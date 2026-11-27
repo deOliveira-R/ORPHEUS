@@ -477,16 +477,11 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         ValueError
             If the view's angular axis is not a restriction, or the view is not the summand restricted at its indices.
         """
-        from orpheus.numerics.factor import Factor, Subquotient
-        from orpheus.numerics.space import TensorSpace
-
         restriction = view.axis("angular").restriction
         if restriction is None:
             raise ValueError("TraceRestrictionOperator.onto: the view's angular axis is not a restriction (it was not cut by Axis.restricted)")
         indices = restriction.indices
-        angular = summand.factor("angular")
-        restricted = Factor(angular.axis.restricted(indices), angular.variance, Subquotient.whole(len(indices)))
-        expected = TensorSpace.of_axes(*[restricted if factor.axis.label == "angular" else factor for factor in summand.factors])
+        expected = summand.restricted_on("angular", indices)
         if view != expected:
             raise ValueError(
                 f"TraceRestrictionOperator.onto: the view is not the summand restricted at the view's indices {indices}: "

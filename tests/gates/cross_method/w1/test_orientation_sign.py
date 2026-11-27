@@ -49,7 +49,6 @@ def test_the_sign_of_a_half_range_and_the_covector_equal_the_outward_cosine_weig
             pytest.fail(f"{rule} {face.key}: the non-tangential rows differ by bytes")
 
 
-@STEP3
 @pytest.mark.parametrize("rule", g.RULES)
 def test_the_net_current_output_is_the_hand_contraction(rule: str) -> None:
     from orpheus.numerics.trace import net_current

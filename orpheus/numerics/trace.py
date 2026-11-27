@@ -1,0 +1,263 @@
+r"""The boundary trace as one direct sum over faces whose summands are tensor spaces (concept ``trace``).
+
+The trace of a transport field on the boundary is the direct sum :math:`\bigoplus_f \Gamma(f)`, one summand per face, labelled by
+the face's key. Each summand is the tensor space :math:`V_\Omega \otimes V_E \otimes V_f` (angular, energy, face-spatial), with a
+fourth factor of moments where the scheme has a face tail, so a face slot has the shape ``(N, ng, *cell_shape[, tail])``.
+
+* The angular factor is the quadrature's axis with the face form :math:`|c|\,w` (``c`` the direction cosine along the face's axis)
+  and the subquotient :math:`V/K`, ``K`` the exact zero set of that form: the tangential ordinates carry no partial current and are
+  quotiented away.
+* The energy factor is the problem's own bulk energy factor.
+* The face-spatial factor is the axis of the face's measure: its atoms are the face-cell positions, listed in C order over the
+  face's cell shape (the law of the pairing, :meth:`~orpheus.numerics.axis.FromMeasure.form_over`), and its label ``"spatial"`` is common to
+  all faces. The face is therefore in the content of the axis, and the spaces of two different faces are different spaces.
+
+The orientation of a face is :class:`~orpheus.numerics.tangential.HalfRange`. The views of a face, :func:`outflow`, :func:`inflow`,
+:func:`current` and :func:`full`, are functions of the summand (and the half-range), and :func:`net_current` is the functional of a
+face that the angular retraction composed with the sign of the half-range makes. :func:`hemispheric_trace` is the diffusion
+trace, built by the same :func:`_face_summand`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.manifold import RealSpace
+from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
+from orpheus.numerics.axis_marginal import AxisRetractionOperator
+from orpheus.numerics.declaration import Coord
+from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.elementary_operators import DiagonalOperator
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.measure import DiscreteMeasure
+from orpheus.numerics.metric import DiagonalMetric
+from orpheus.numerics.space import TensorSpace, factor_tail
+from orpheus.numerics.tangential import HalfRange
+from orpheus.values.content import ContentIdentity
+
+__all__ = [
+    "HEMISPHERIC_INFLOW",
+    "HEMISPHERIC_OUTFLOW",
+    "FaceSpec",
+    "TraceRole",
+    "current",
+    "full",
+    "hemispheric_trace",
+    "inflow",
+    "net_current",
+    "outflow",
+    "trace_space",
+]
+
+#: The four tiers of a face's ladder: the full summand, its two half-traces and the angle-integrated current.
+TraceRole = Literal["full", "outflow", "inflow", "current"]
+
+#: The index sets of the hemispheric trace's two-point angular axis: the outflow point and the inflow point.
+HEMISPHERIC_OUTFLOW = Coord(2, (0,))
+HEMISPHERIC_INFLOW = Coord(2, (1,))
+
+_MEASURE_DENSITY = Variance(Kind.MEASURE, VarianceChart.DENSITY)
+
+
+@dataclass(frozen=True, eq=False)
+class FaceSpec(ContentIdentity):  # concept: trace | role: part | kind: element
+    r"""One boundary face, as the trace reads it: a frozen value with content identity.
+
+    Parameters
+    ----------
+    key : str
+        The face's name, the label of its summand in the trace.
+    axis_index : int
+        The axis the face lies on.
+    sign : int
+        The outward normal's sign along ``axis_index``, ``+1`` or ``-1``.
+    cell_shape : tuple[int, ...]
+        The shape of the face's cells, ``()`` on a 1-D face (a point).
+    measure : NDArray
+        The face-cell measure, of shape ``cell_shape`` (a 0-d array on a point face).
+    positions : NDArray
+        The face-cell positions, shape ``(prod(cell_shape), ndim)``, in C order over ``cell_shape``: the face coordinate on
+        ``axis_index`` and the cell centres on the transverse axes, ascending.
+
+    The arrays are stored read-only; equality and hash read the content.
+
+    SCOPE-BOUNDARY[face-adapter] a face is a record of six attributes that a function builds from a mesh, not a typed object of the mesh.
+    machinery: a typed ``Face`` of the mesh (W6)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"
+    revisit: W6, which types the faces
+    """
+
+    key: str
+    axis_index: int
+    sign: int
+    cell_shape: tuple[int, ...]
+    measure: NDArray
+    positions: NDArray
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.key, str) or not self.key:
+            raise TypeError(f"FaceSpec key must be a non-empty str, got {self.key!r}")
+        axis_index = int(self.axis_index)
+        if axis_index < 0:
+            raise ValueError(f"FaceSpec {self.key!r}: axis_index must be non-negative, got {axis_index}")
+        sign = int(self.sign)
+        if sign not in (-1, 1):
+            raise ValueError(f"FaceSpec {self.key!r}: sign must be +1 or -1, got {self.sign!r}")
+        shape = tuple(int(n) for n in self.cell_shape)
+        if any(n <= 0 for n in shape):
+            raise ValueError(f"FaceSpec {self.key!r}: cell_shape must be positive extents, got {shape}")
+        measure = np.array(self.measure, dtype=float)
+        if measure.shape != shape:
+            raise ValueError(f"FaceSpec {self.key!r}: measure has shape {measure.shape}, expected the cell shape {shape}")
+        positions = np.array(self.positions, dtype=float)
+        cells = int(np.prod(shape, dtype=np.int64))
+        if positions.ndim != 2 or positions.shape[0] != cells or positions.shape[1] <= axis_index:
+            raise ValueError(
+                f"FaceSpec {self.key!r}: positions has shape {positions.shape}, expected ({cells}, ndim) with ndim > axis_index {axis_index}"
+            )
+        if not (bool(np.isfinite(measure).all()) and bool(np.isfinite(positions).all())):
+            raise ValueError(f"FaceSpec {self.key!r}: measure and positions must be finite")
+        measure.setflags(write=False)
+        positions.setflags(write=False)
+        object.__setattr__(self, "axis_index", axis_index)
+        object.__setattr__(self, "sign", sign)
+        object.__setattr__(self, "cell_shape", shape)
+        object.__setattr__(self, "measure", measure)
+        object.__setattr__(self, "positions", positions)
+
+
+def _face_spatial(face: FaceSpec, weights: NDArray) -> Factor:
+    r"""The face-spatial factor: the axis ``"spatial"`` minted from the discrete measure on the face's cells.
+
+    The atoms are the face-cell positions and the weights are ``weights`` (one per cell, in C order over the cell shape), so the
+    face is in the axis's content.
+    """
+    cells = int(np.prod(face.cell_shape, dtype=np.int64))
+    flat = np.asarray(weights, dtype=float).reshape(-1)
+    if flat.size != cells:
+        raise ValueError(f"face {face.key!r}: {flat.size} weights for {cells} face cells")
+    measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=RealSpace(int(face.positions.shape[1])))
+    axis = Axis("spatial", face.cell_shape, origin=FromMeasure(measure))
+    return Factor(axis, _MEASURE_DENSITY, Subquotient.whole(cells))
+
+
+def _face_summand(face: FaceSpec, angular: Factor, energy: Factor, weights: NDArray, moments: Factor | None = None) -> TensorSpace:
+    r"""The one function that builds a face summand: ``<angular, energy, spatial>``, and ``moments`` last where the scheme has a face tail."""
+    factors = [angular, energy, _face_spatial(face, weights)]
+    if moments is not None:
+        factors.append(moments)
+    return TensorSpace.of_axes(*factors)
+
+
+def _angular_factor(face: FaceSpec, quadrature) -> Factor:
+    r"""The face-angular factor ``V/K``: the quadrature's axis with the form :math:`|c|\,w`, ``K`` the exact zero set of that form."""
+    cosine = np.asarray(quadrature.mean_axis_cosine(face.axis_index))
+    if not np.any(cosine):
+        raise ValueError(
+            f"Face {face.key!r} requires genuine mu_{AXIS_NAMES[face.axis_index]} cosines, but every ordinate of the quadrature has "
+            f"mu_{AXIS_NAMES[face.axis_index]} == 0 — a rank-mismatch between the face layout and the angular cubature."
+        )
+    axis = Axis.of_quadrature(quadrature, "angular", face_axis=face.axis_index)
+    n = int(axis.shape[0])
+    kernel = tuple(int(i) for i in np.flatnonzero(np.asarray(axis.form.weights) == 0.0))
+    return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))
+
+
+def _moments_factor(face_moments) -> Factor | None:
+    r"""The face-moment factor, ``None`` where the scheme has no face tail.
+
+    SCOPE-BOUNDARY[cell-moment] the factor is declared nodal with the counting form; its coordinates are expansion coefficients, which that kind does not say.
+    machinery: the typed cell-moment factor and the chart of in-cell and face moments
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The face summand" (P2-3, O1)
+    revisit: W3, the cell-moment factor
+    """
+    if face_moments is None:
+        return None
+    tail = factor_tail(int(face_moments.face_dimension(0)))
+    if not tail:
+        return None
+    return Factor(Axis("moments", tail, origin=Declared(BasisKind.NODAL, None)), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
+
+
+def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace:
+    return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))
+
+
+def _parsed_faces(faces) -> tuple[FaceSpec, ...]:
+    parsed = tuple(faces)
+    if not parsed or not all(isinstance(face, FaceSpec) for face in parsed):
+        raise TypeError(f"a trace is built over a non-empty sequence of FaceSpec, got {[type(f).__name__ for f in parsed]}")
+    keys = [face.key for face in parsed]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"a trace needs one face per key, got the keys {keys}")
+    return parsed
+
+
+def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace:
+    r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
+
+    The face-spatial weights are counting. ``face_moments`` is the scheme's within-cell basis (its face dimension is the tail), or
+    ``None`` on a slopeless closure.
+
+    Raises
+    ------
+    ValueError
+        If a face has a zero cosine on every ordinate ("requires genuine mu"), or two faces share a key.
+    """
+    parsed = _parsed_faces(faces)
+    moments = _moments_factor(face_moments)
+    summands = [
+        _face_summand(face, _angular_factor(face, quadrature), energy, np.ones(int(np.prod(face.cell_shape, dtype=np.int64))), moments)
+        for face in parsed
+    ]
+    return _sum_of(parsed, summands)
+
+
+def hemispheric_trace(faces, energy: Factor) -> DirectSumSpace:
+    r"""The diffusion trace: per face a summand ``<angular_2, energy, spatial>`` over the two-point angular axis (outflow ``{0}``, inflow ``{1}``).
+
+    The angular form is ``Diag(1)`` and the variance ``(MEASURE, INTEGRATED)``, so the stored coordinates are partial currents; the
+    face-spatial weights are the face's measure.
+    """
+    parsed = _parsed_faces(faces)
+    angular = Factor(
+        Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(2)))),
+        Variance(Kind.MEASURE, VarianceChart.INTEGRATED), Subquotient.whole(2),
+    )
+    summands = [_face_summand(face, angular, energy, face.measure) for face in parsed]
+    return _sum_of(parsed, summands)
+
+
+def full(summand: TensorSpace) -> TensorSpace:
+    r"""The full tier of a face: the summand itself."""
+    return summand
+
+
+def outflow(summand: TensorSpace, half: HalfRange) -> TensorSpace:
+    r"""The outflow tier of a face: the summand restricted to the outflow ordinates of ``half``."""
+    return summand.restricted_on("angular", half.outflow.indices)
+
+
+def inflow(summand: TensorSpace, half: HalfRange) -> TensorSpace:
+    r"""The inflow tier of a face: the summand restricted to the inflow ordinates of ``half``."""
+    return summand.restricted_on("angular", half.inflow.indices)
+
+
+def current(summand: TensorSpace) -> TensorSpace:
+    r"""The current tier of a face: the summand with its angular slot contracted."""
+    return summand.without_axis("angular")
+
+
+def net_current(summand: TensorSpace, half_range: HalfRange):
+    r"""The net current through a face, the functional of the face: the angular retraction composed with the sign of the half-range.
+
+    The retraction contracts the angular slot against the face form :math:`|c|\,w`, so the covector is :math:`\sigma\,|c|\,w`
+    (:math:`\sigma` is :meth:`HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
+    summand and its codomain is :func:`current` of it.
+    """
+    return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(0,))

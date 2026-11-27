@@ -70,7 +70,7 @@ TIERS: tuple[tuple[str, ...], ...] = (
      "projection"),
     # the LU inverse densifies through the assembly functor (ruling 60)
     ("matrix_inverse_operator",),
-    ("coupled_system", "frame_faces"),
+    ("coupled_system", "frame_faces", "trace"),
     # the kernel gauge composes frame faces over spanning summands (U3, 2026-10-31)
     ("kernel_projection_gauge", "spaces"),
     # the Fredholm verdict decides on a predicted kernel's projector and annihilators (U0, 2026-10-31);

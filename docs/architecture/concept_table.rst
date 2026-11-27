@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 688
+     - 689
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 133
    * - classes by role: ``component``
-     - 57
+     - 58
    * - classes by role: ``interface``
      - 31
    * - classes by role: ``twin``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 16
    * - classes by kind: ``element``
-     - 193
+     - 194
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -525,7 +525,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, weld 1, part 2, component 11
+     - head 1, arm 1, weld 1, part 1, component 12
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -1166,7 +1166,7 @@ The concepts
      - W1
      - O23
      - missing
-     - weld 2, part 1
+     - weld 2, part 2
      - - :ref:`bc-trace-structure <bc-trace-structure>`
    * - :ref:`transfer <concept-transfer>`
      - Transfer
@@ -1791,7 +1791,6 @@ factor
 
 .. rubric:: part
 
-- ``FromMeasure`` (``orpheus/numerics/axis.py``) ``element``
 - ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
 
 .. rubric:: component
@@ -1800,6 +1799,7 @@ factor
 - ``Declared`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromBasis`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromFrame`` (``orpheus/numerics/axis.py``) ``element``
+- ``FromMeasure`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromQuadrature`` (``orpheus/numerics/axis.py``) ``element``
 - ``Modal`` (``orpheus/numerics/axis.py``) ``element``
 - ``FormlessVariance`` (``orpheus/numerics/factor.py``) ``set``
@@ -3037,6 +3037,7 @@ trace
 .. rubric:: part
 
 - ``HalfRange`` (``orpheus/numerics/tangential.py``) ``set``
+- ``FaceSpec`` (``orpheus/numerics/trace.py``) ``element``
 
 .. _concept-transfer:
 

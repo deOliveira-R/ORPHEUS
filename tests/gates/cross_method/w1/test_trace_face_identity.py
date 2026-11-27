@@ -24,9 +24,6 @@ from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
-STEP2 = pytest.mark.xfail(strict=True, reason="lands at step (2) of N06: numerics/trace.py and trace_faces")
-
-
 def test_the_rank_0_face_spatial_axis_is_minted_through_form_over() -> None:
     from orpheus.geometry.manifold import RealSpace
     from orpheus.numerics.axis import Axis, FromMeasure
@@ -55,7 +52,6 @@ def _tiers(trace, q, face):
     return {"full": full(summand), "outflow": outflow(summand, half), "inflow": inflow(summand, half), "current": current(summand)}
 
 
-@STEP2
 @pytest.mark.parametrize("case", ["cart2d", "slab", "box2d", "box3d"])
 def test_two_faces_are_different_spaces_on_all_four_tiers(case: str) -> None:
     mesh, q = _populations()[case]
@@ -68,7 +64,6 @@ def test_two_faces_are_different_spaces_on_all_four_tiers(case: str) -> None:
             pytest.fail(f"{case}: faces {a.key} and {b.key} have equal {equal} tiers")
 
 
-@STEP2
 def test_the_slab_mirror_views_differ_while_their_angular_factors_are_equal() -> None:
     mesh, q = _populations()["slab"]
     faces, trace = g.build_trace(mesh, q)
@@ -83,7 +78,6 @@ def test_the_slab_mirror_views_differ_while_their_angular_factors_are_equal() ->
         pytest.fail("the angular factors of the mirror views differ: the control is not the slab's equal-cosine pair")
 
 
-@STEP2
 @pytest.mark.parametrize("case", ["box3d", "cart2d"])
 def test_the_chain_composes_on_one_face_and_is_refused_across_faces(case: str) -> None:
     mesh, q = _populations()[case]
@@ -99,7 +93,6 @@ def test_the_chain_composes_on_one_face_and_is_refused_across_faces(case: str) -
             pytest.fail(f"{case}: E({b.key}) @ C({a.key}) composes")
 
 
-@STEP2
 def test_the_legitimate_cross_face_map_composes() -> None:
     from orpheus.numerics.elementary_operators import PermutationOperator, TraceRestrictionOperator
     from orpheus.numerics.trace import inflow, outflow
@@ -117,7 +110,6 @@ def test_the_legitimate_cross_face_map_composes() -> None:
         pytest.fail(f"scatter_in(xmin) @ P @ R_out(xmax) is refused (n={n})")
 
 
-@STEP2
 def test_a_transposed_slot_changes_the_trace_identity() -> None:
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import TensorSpace
@@ -129,7 +121,6 @@ def test_a_transposed_slot_changes_the_trace_identity() -> None:
         pytest.fail("the trace with its energy and spatial slots transposed compares equal to the trace (#684)")
 
 
-@STEP2
 def test_fortran_ordered_atoms_mint_an_unequal_axis_on_every_rank_2_face() -> None:
     from orpheus.geometry.manifold import RealSpace
     from orpheus.numerics.axis import Axis, FromMeasure
@@ -148,7 +139,6 @@ def test_fortran_ordered_atoms_mint_an_unequal_axis_on_every_rank_2_face() -> No
             pytest.fail(f"face {f.key}: atoms listed in Fortran order mint an equal axis")
 
 
-@STEP2
 def test_the_two_hemispheric_faces_of_the_diffusion_slab_are_unequal() -> None:
     from orpheus.numerics.trace import hemispheric_trace
     from orpheus.transport.phase_spaces import trace_faces

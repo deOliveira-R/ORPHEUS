@@ -1071,6 +1071,20 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
             raise ValueError(f"tail takes 1 <= k <= {len(self.factors)} (an int), got {k!r}")
         return self.sub(*self.labels[len(self.factors) - k:])
 
+    def restricted_on(self, label: str, indices: tuple[int, ...]) -> "TensorSpace":
+        r"""This product with the factor ``label`` replaced by its restriction to ``indices``: the axis cut by :meth:`Axis.restricted`,
+        the subquotient whole, the variance the factor's own. The other factors and the slot order are unchanged.
+
+        Raises
+        ------
+        ValueError
+            From :meth:`Axis.restricted` on a bad index set or a non-rank-1 axis, and from :class:`Factor` when the kept indices meet
+            the factor's kernel.
+        """
+        old = self.factor(label)
+        kept = Factor(old.axis.restricted(indices), old.variance, Subquotient.whole(len(indices)))
+        return self._again(tuple(kept if f.axis.label == label else f for f in self.factors), self.carrier)
+
     def without_axis(self, label: str) -> "TensorSpace":
         r"""The product of the OTHER factors, each keeping its variance, form and subquotient."""
         self._axis_index(label)

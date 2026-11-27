@@ -301,7 +301,7 @@ class Declared:  # concept: factor | role: component | kind: element
 
 
 @dataclass(frozen=True, eq=False)
-class FromMeasure:  # concept: factor | role: part | kind: element
+class FromMeasure:  # concept: factor | role: component | kind: element
     r"""The origin of the axis a discrete measure samples: ``NODAL``, on the
     measure's support, at its atoms."""
 

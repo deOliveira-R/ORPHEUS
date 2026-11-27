@@ -268,11 +268,11 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 688
+    assert len(walked) == 689
 
 
 def test_member_lists_equal_the_population() -> None:
-    """The ``(file, qualname)`` of the page's member bullets equal the classes walked by ``ast``: 688 of 688, none extra, none twice.
+    """The ``(file, qualname)`` of the page's member bullets equal the classes walked by ``ast``: 689 of 689, none extra, none twice.
 
     Reddens: a class missing from the page, a class listed that is not in the tree, a class listed under two concepts.
     """

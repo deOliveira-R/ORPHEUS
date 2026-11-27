@@ -24,15 +24,18 @@ mesh and a quadrature, and no problem, builds the same space here: equal content
 """
 from __future__ import annotations
 
+from functools import reduce
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from orpheus.geometry.faces import face_normal
 from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
+from orpheus.numerics.trace import FaceSpec
 from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
 from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 
@@ -41,7 +44,44 @@ if TYPE_CHECKING:
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
-__all__ = ["angular_bulk_space", "angular_face_layout", "angular_trace_space", "scalar_trace_space"]
+__all__ = ["angular_bulk_space", "angular_face_layout", "angular_trace_space", "scalar_trace_space", "trace_faces"]
+
+
+def trace_faces(mesh) -> tuple[FaceSpec, ...]:
+    r"""The traced faces of ``mesh``, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :func:`~orpheus.mesh.axis.trace_face_shapes`, in that order.
+
+    ``measure`` is the face-cell area: on a 1-D mesh the scalar ``areas`` at the face's endpoint (``1.0`` slab, :math:`2\pi R`
+    cylinder, :math:`4\pi R^2` sphere, a 0-d array), and on a mesh of two or more axes the outer product of the OTHER axes' edge
+    widths in ascending axis order (2-D: the single transverse width vector; 3-D: the ``(n_t0, n_t1)`` transverse-area product).
+    ``positions`` lists the face-cell positions in C order over ``cell_shape``: the face coordinate on the face's axis and the
+    cell centres of the transverse axes, ascending.
+
+    SCOPE-BOUNDARY[face-adapter] the faces are read from the mesh's axes and labels by this function; the mesh holds no typed face.
+    machinery: a typed ``Face`` of the mesh (W6)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 4, contract 2 (amended at the opening of N06)
+    revisit: W6, which types the faces
+    """
+    out = []
+    for label, cell_shape in trace_face_shapes(mesh.axes):
+        axis_index, sign = face_normal(label.face_name)
+        edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
+        coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
+        if mesh.ndim == 1:
+            areas = mesh.areas
+            measure = np.asarray(float(areas[-1] if sign > 0 else areas[0]))
+            positions = np.array([[coordinate]])
+        else:
+            transverse = [j for j in range(mesh.ndim) if j != axis_index]
+            measure = reduce(np.multiply.outer, (np.diff(edges[j]) for j in transverse))
+            centres = np.meshgrid(*((edges[j][:-1] + edges[j][1:]) / 2 for j in transverse), indexing="ij")
+            columns = []
+            for j in range(mesh.ndim):
+                columns.append(np.full(centres[0].size, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1))
+            positions = np.stack(columns, axis=1)
+        out.append(FaceSpec(
+            key=label.face_name, axis_index=axis_index, sign=sign, cell_shape=tuple(cell_shape), measure=measure, positions=positions,
+        ))
+    return tuple(out)
 
 
 def angular_bulk_space(mesh: MaterialMesh, quadrature: Quadrature) -> TensorSpace:

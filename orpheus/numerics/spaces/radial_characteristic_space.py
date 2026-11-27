@@ -182,8 +182,12 @@ from typing import ClassVar, NamedTuple, Self
 import numpy as np
 from numpy.typing import NDArray
 
+from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.coproduct_layout import CoproductLayout
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.metric import DiagonalMetric, NoForm
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 __all__ = [
     "RadialCharacteristicInteriorSpace",
@@ -305,6 +309,39 @@ def _radial_characteristic_legs(
                 )
             )
     return legs
+
+
+def leg_label(level: int, sign: int) -> str:
+    r"""The label of the leg ``(level, sign)`` of a radial sum: the one spelling, which nothing parses back."""
+    if sign not in _SIGNS:
+        raise ValueError(f"leg_label: sign must be -1 (inward) or +1 (outward); got {sign!r}")
+    return f"level{int(level)}{'+' if sign > 0 else '-'}"
+
+
+def _radial_sum(part: str, levels, ng, nx, cell_volumes, owner: str) -> DirectSumSpace:
+    r"""The radial sum of the legs of ``part`` (``"cells"`` or ``"corner"``), one summand per leg in the walk's order."""
+    levels, cell_volumes = _validate_ray_space_inputs(owner, levels, ng, nx, cell_volumes)
+    energy = Factor(Axis("energy", (int(ng),), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(int(ng)))
+    pairs = []
+    for leg in _radial_characteristic_legs(levels, ng, nx, cell_volumes):
+        if leg.part != part:
+            continue
+        shape = leg.shape[1:]
+        weights = np.reshape(np.reshape(leg.metric, leg.shape)[0], shape)  # the per-group metric is constant over the groups
+        axis = Axis(part, shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(weights)))
+        spatial = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(shape, dtype=np.int64))))
+        pairs.append((leg_label(*leg.split_key), TensorSpace.of_axes(energy, spatial)))
+    return DirectSumSpace.of_pairs(tuple(pairs))
+
+
+def radial_interior_space(levels: tuple[int, ...], ng: int, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
+    r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``."""
+    return _radial_sum("cells", levels, ng, nx, cell_volumes, "radial_interior_space")
+
+
+def radial_boundary_space(levels: tuple[int, ...], ng: int, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
+    r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume."""
+    return _radial_sum("corner", levels, ng, nx, cell_volumes, "radial_boundary_space")
 
 
 # The historical UNIFIED ``RadialCharacteristicSpace`` (one flat buffer
