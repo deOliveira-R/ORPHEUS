@@ -195,7 +195,7 @@ class TestTheTwoRoutesAgreeByConstruction:
 # ``TestTheTraceDoorsRefuseANonSNCarrier`` (Layer-DAG P3) is RETIRED with its subject (wave 2 S2b): it pinned the typed doors
 # ``from_problem_laws`` / ``prescribed_inflow`` opened on a ``MaterialMesh`` carrier (``TransportMethod.bc`` and
 # ``mesh.angular_trace``), refusing a bare material mesh and a diffusion mesh by name ("owns no angular trace"). ``from_method``
-# takes the method itself, typed by the structural ``AngularTraceMethod`` protocol (its binding, angular trace, realizer table and
-# face-site hook), so a carrier with no angular trace does not satisfy the parameter's type: the refusal is static, and the doors
+# takes the method itself, typed by the structural ``AngularTraceMethod`` protocol (its binding, angular trace, realizer table, face-site hook and
+# ``method_space``), so a carrier with no angular trace does not satisfy the parameter's type: the refusal is static, and the doors
 # have no runtime subject. The diffusion half of the control (``DiffusionMesh``
 # owns no angular trace) is slice S3's. ``prescribed_inflow`` keeps its own door, gated by its callers.

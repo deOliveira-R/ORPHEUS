@@ -144,7 +144,7 @@ def _mirror_kernel(quad, method_space, *, axis: str, face: str, domain_face: str
     motion = mirror_motion(axis, 3)
     op = ScaledOrdinatePermutation(
         alpha=1.0, permutation=quad.ordinate_permutation(RigidMotion(motion.linear)),
-        face=face, partner=domain_face, trace=method_space.trace,
+        face=face, partner=domain_face, method=method_space,
     )
     return op.inner.ops[0]
 

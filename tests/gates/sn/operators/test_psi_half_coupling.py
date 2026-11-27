@@ -900,7 +900,7 @@ class TestB_b_RayBoundary:
         sn = _sphere(bc="reflective")
         # a diffuse re-emission on the sphere's outer face: the SN table refuses it AT ADMIT (#653), so the face is hand-built from
         # the same trace the posed problem carries (the strongest fixture of the three generations).
-        white = RankOneReemission(alpha=1.0, face="xmax", trace=sn.angular_trace)
+        white = RankOneReemission(alpha=1.0, face="xmax", method=sn.method_space)
         B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, white)
         seed_vals = np.random.default_rng(12).standard_normal(
             sn.radial_characteristic_field_space.shape[0])

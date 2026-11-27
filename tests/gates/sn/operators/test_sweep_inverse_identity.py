@@ -248,15 +248,19 @@ class TestSweepInverseIdentity:
         """The identity gate's own tooth: re-introduce the drop (an
         empty outflow selector reproduces the pre-fix clobber) and the
         pure-outflow round-trip must break."""
-        from orpheus.numerics.spaces.angular_trace_space import (
-            AngularTraceSpace,
-        )
+        from dataclasses import replace
 
-        monkeypatch.setattr(
-            AngularTraceSpace,
-            "outflow_indices_for_face",
-            lambda self, face: np.array([], dtype=int),
-        )
+        from orpheus.numerics.declaration import Coord
+        from orpheus.sn.mesh.method_space import SNMethodSpace
+
+        true_half_range = SNMethodSpace.half_range
+
+        def no_outflow(self, key):
+            half = true_half_range(self, key)
+            moved = tuple(sorted(half.outflow.indices + half.tangential.indices))
+            return replace(half, outflow=Coord(half.outflow.n, ()), tangential=Coord(half.outflow.n, moved))
+
+        monkeypatch.setattr(SNMethodSpace, "half_range", no_outflow)
         problem, _lc, sweep = _lc_pair("slab_vacuum")
         boundary = AngularBoundaryFlux.zeros(problem.angular_trace)
         # populate what WOULD be the outflow rows (computed from the

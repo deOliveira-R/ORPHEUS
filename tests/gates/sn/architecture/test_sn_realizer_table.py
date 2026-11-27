@@ -327,18 +327,19 @@ def test_the_realizer_is_a_homomorphism(s: float, d: float) -> None:
     face = "xmax"
     quad = H.QUADRATURES["gl16"]()
     trace = H.trace_of(quad)
+    method = H.method_space(quad, trace)
     n = H.n_outflow(trace, face)
     wall = B.WallCondition.from_amplitudes(s, d)
     op, _, _ = _realize(wall, "gl16", face, trace)
     mirror = H.mirror_pairing(quad, face)
-    spec = R.ScaledOrdinatePermutation(alpha=s, permutation=mirror, face=face, partner=face, trace=trace)
-    diff = R.RankOneReemission(alpha=d, face=face, trace=trace)
+    spec = R.ScaledOrdinatePermutation(alpha=s, permutation=mirror, face=face, partner=face, method=method)
+    diff = R.RankOneReemission(alpha=d, face=face, method=method)
     assert op == R.RealizedSum(terms=(spec, diff)), "the image of a sum is the sum of the images, in the canonical chain order"
     assert op.return_fraction == wall.return_fraction == math.fsum([s, d])
 
     half = 0.5 * B.WallCondition.specular(s)
     scaled, _, _ = _realize(half, "gl16", face, trace)
-    assert scaled == R.ScaledOrdinatePermutation(alpha=0.5 * s, permutation=mirror, face=face, partner=face, trace=trace)
+    assert scaled == R.ScaledOrdinatePermutation(alpha=0.5 * s, permutation=mirror, face=face, partner=face, method=method)
     zero, _, _ = _realize(B.WallCondition.vacuum(), "gl16", face, trace)
     assert isinstance(zero, R.ZeroMap) and zero.return_fraction == 0.0
 

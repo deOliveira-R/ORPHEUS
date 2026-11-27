@@ -26,8 +26,8 @@ whose outflow does it consume, :attr:`~RealizedBoundary.domain_face`; is it the 
 and what operator is it, :attr:`~RealizedBoundary.inner`) used to be answered by asking the LAW the operator came from
 (``law_permutes_ordinates``, ``response_kernel.is_zero``, ``.amplitude``, ``.geometry_map.domain_face``, a ``kind`` string). The
 realizer that builds the operator already knows each fact, so each is DERIVED from the type's parameters, never stored beside
-them. A type holds ONLY its parameters ``(alpha, ..., face, trace)``; the operator is built from spaces READ OFF the trace
-ladder (``trace.outflow_space(f)``, ``trace.current_space(f)``, ``trace.inflow_space(f)``), so a lying ``alpha`` is unspellable
+them. A type holds ONLY its parameters ``(alpha, ..., face, method)``; the operator is built from spaces READ OFF the method
+space's doors (``method.outflow(f)``, ``method.current(f)``, ``method.inflow(f)``), so a lying ``alpha`` is unspellable
 and ``dataclasses.replace(op, alpha=...)`` REBUILDS the operator rather than editing a fact. The types are frozen and compare
 and hash by their CONTENT: the type, the face, the partner, ``alpha``, the permutation's index bytes AND the content of the two
 half-trace spaces the operator is derived from (their ordinate indices and metric weights), not by a stored operator (a
@@ -52,7 +52,7 @@ The plan asked whether ``ScaledOrdinatePermutation`` should take a frozen ``Ordi
 constructor is ``ordinate_pairing``, so that an uncertified ``quadrature.ordinate_permutation(motion)`` could not be realized
 (Pattern 4). The reasons against, in the order they were found. (1) A certified and a raw permutation of the same closed rule are
 the same array, so the carrier would certify a PROVENANCE and not a property; what must hold is a property of the pair
-(permutation, trace). (2) The properties the facts of this type rest on are exactly two, and the constructor now checks both on the
+(permutation, method space). (2) The properties the facts of this type rest on are exactly two, and the constructor now checks both on the
 trace it is given: the pairing crosses (ERR-045, :func:`_crossing`) and it carries the outflow trace measure onto the inflow trace
 measure, which is what makes ``return_fraction == alpha``. ``[M]`` before the amend a mirror composed with a shift constructed,
 reported ``return_fraction`` 1.0 and measured 1.198 on a non-uniform outflow; it is refused at construction now
@@ -66,8 +66,8 @@ read off a trace ladder (a second consumer in CP, MoC or MC), or #657.
 **Rider (c): the tiers are checked once, by the declared network.** The WF2.2 record asked that the line "the realization functor
 checks the tiers" land only with the check. The check is :func:`orpheus.transport.boundary_conditions.network.chain_composes`,
 run at import over every member of the closed sum ``Chain`` (``factors[0].domain == "outflow"``, consecutive factors meet,
-``factors[-1].codomain == "inflow"``), and the trace ladder's rungs are constants (``trace.outflow_space(f)`` is always the outflow
-tier, ``trace.inflow_space(f)`` always the inflow tier). A second check inside the leaf constructors could not fail on any
+``factors[-1].codomain == "inflow"``), and the doors' tiers are constants (``method.outflow(f)`` is always the outflow
+tier, ``method.inflow(f)`` always the inflow tier). A second check inside the leaf constructors could not fail on any
 reachable input (``[M]`` S2b review: turning it into a no-op reddened 0 of 667 tests), so it was deleted rather than kept as a
 second spelling of ``chain_composes``; the attribute :attr:`ScaledOrdinatePermutation.chain` names the chain of the closed sum a
 leaf realizes, and the declared and the realized composition meet because both read the ladder's two fixed rungs.
@@ -126,7 +126,8 @@ from orpheus.values.scalars import parse_finite_real
 if TYPE_CHECKING:
     from orpheus.geometry.transformation import Permutation
     from orpheus.numerics.space import FunctionSpace
-    from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace, AngularTraceSpace
+    from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace
+    from orpheus.sn.mesh.method_space import SNMethodSpace
 
 __all__ = [
     "RankOneReemission",
@@ -305,7 +306,7 @@ class RealizedBoundary(LinearOperator, ABC):  # concept: realized | role: head |
         operands = (*_leaves(self), *_leaves(other))
         if len({term.face for term in operands}) != 1:
             raise ValueError(f"RealizedBoundary.__add__: the terms fill different faces: {[term.face for term in operands]}")
-        if len({_space_content(term.trace.inflow_space(term.face)) for term in operands}) != 1:
+        if len({_space_content(term.method.inflow(term.face)) for term in operands}) != 1:
             raise ValueError("RealizedBoundary.__add__: the terms land on different inflow spaces (different discretizations of the face)")
         survivors = tuple(term for term in operands if not isinstance(term, ZeroMap))
         if not survivors:
@@ -334,7 +335,7 @@ def _leaves(op: RealizedBoundary) -> "tuple[ZeroMap | ScaledOrdinatePermutation 
 
 def _spaces_key(op: "ZeroMap | ScaledOrdinatePermutation | RankOneReemission") -> tuple:
     r"""The content of the two half-trace spaces a leaf operator is derived from (its domain and codomain)."""
-    return (_space_content(op.trace.outflow_space(op.domain_face)), _space_content(op.trace.inflow_space(op.face)))
+    return (_space_content(op.method.outflow(op.domain_face)), _space_content(op.method.inflow(op.face)))
 
 
 @dataclass(frozen=True, eq=False)
@@ -350,18 +351,18 @@ class ZeroMap(RealizedBoundary):  # concept: realized | role: arm | kind: morphi
     ----------
     face
         The face whose inflow it fills (and whose outflow it consumes).
-    trace
-        The :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` of the problem; the spaces are read off its ladder.
+    method
+        The :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` of the problem; the spaces are read off its doors.
     """
 
     face: str
-    trace: "AngularTraceSpace" = field(repr=False)
+    method: "SNMethodSpace" = field(repr=False)
 
     def __post_init__(self) -> None:
-        # Both half-traces are read at construction, so a face the trace does not hold is refused here (ValueError "Unknown face"),
+        # Both half-traces are read at construction, so a face the method space does not hold is refused here (ValueError "Unknown face"),
         # as the sibling ScaledOrdinatePermutation refuses through its gather, and not at the first ``.domain`` read.
-        self.trace.outflow_space(self.face)
-        self.trace.inflow_space(self.face)
+        self.method.outflow(self.face)
+        self.method.inflow(self.face)
 
     @property
     def domain_face(self) -> str:
@@ -376,7 +377,7 @@ class ZeroMap(RealizedBoundary):  # concept: realized | role: arm | kind: morphi
         return False
 
     def _derive_inner(self) -> LinearOperator:
-        return ZeroMorphism(domain=self.trace.outflow_space(self.face), codomain=self.trace.inflow_space(self.face))
+        return ZeroMorphism(domain=self.method.outflow(self.face), codomain=self.method.inflow(self.face))
 
     def _key(self) -> tuple:
         return (self.face, _spaces_key(self))
@@ -402,8 +403,8 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         The face whose inflow it fills.
     partner
         The face whose outflow it consumes: ``face`` for a mirror, ``face_opposite(face)`` for a translation wrap.
-    trace
-        The problem's :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`.
+    method
+        The problem's :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`.
 
     Raises
     ------
@@ -416,7 +417,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
     permutation: "Permutation" = field(repr=False)
     face: str
     partner: str
-    trace: "AngularTraceSpace" = field(repr=False)
+    method: "SNMethodSpace" = field(repr=False)
 
     chain: ClassVar[type[Chain]] = SpecularChain
 
@@ -446,7 +447,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         fraction and is refused here.
         """
         owner = f"ScaledOrdinatePermutation({self.partner!r} -> {self.face!r})"
-        outflow, inflow = self.trace.outflow_space(self.partner), self.trace.inflow_space(self.face)
+        outflow, inflow = self.method.outflow(self.partner), self.method.inflow(self.face)
         local = _crossing(self.permutation, outflow, inflow, owner)
         # ELEGANCE-DEBT[guard] #759 legacy-leaf: the two half-traces are leaf arms whose weights may be absent, so the measure check is skipped on
         # ``None``; it retires at N07, when the half-trace is a tensor space and its measure is its factors' forms, always present.
@@ -460,7 +461,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         return local
 
     def _derive_inner(self) -> LinearOperator:
-        outflow, inflow = self.trace.outflow_space(self.partner), self.trace.inflow_space(self.face)
+        outflow, inflow = self.method.outflow(self.partner), self.method.inflow(self.face)
         return _attenuated_kernel_operator(PermutationOperator(self._gather, axis=_ORDINATE_AXIS, domain=outflow, codomain=inflow), self.alpha)
 
     def _key(self) -> tuple:
@@ -474,8 +475,8 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
     The two-link chain :math:`\Gamma_+ \xrightarrow{R_t} S \xrightarrow{E} \Gamma_-`: the contraction against the trace measure
     :math:`w|\Omega\cdot n_f|` (the outgoing partial current :math:`J^+`, a named intermediate rather than an anonymous local) and
     the uniform re-emission divided by the INFLOW mass. Neither the norm, nor the contraction weights, nor the inflow extent is a
-    parameter: all three are READ from the half-spaces of the trace ladder (the ladder's metric is the retraction's covector), so a
-    free ``norm`` that disagrees with its half-space is unspellable. The hemisphere IS ``trace.outflow_space(face)``, derived from
+    parameter: all three are READ from the half-spaces the method space's doors return (the half-space's metric is the retraction's covector), so a
+    free ``norm`` that disagrees with its half-space is unspellable. The hemisphere IS ``method.outflow(face)``, derived from
     the face name once, so the orientation cross-check of the retired builder has nothing left to compare.
 
     Parameters
@@ -484,19 +485,19 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
         The scale, in ``(0, 1]``: the return fraction, because ``Rt_in o E = id`` on the inflow rung.
     face
         The face whose inflow it fills (and whose outflow it consumes).
-    trace
-        The problem's :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`.
+    method
+        The problem's :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`.
     """
 
     alpha: float
     face: str
-    trace: "AngularTraceSpace" = field(repr=False)
+    method: "SNMethodSpace" = field(repr=False)
 
     chain: ClassVar[type[Chain]] = DiffuseChain
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "alpha", _parse_alpha(self.alpha, "RankOneReemission"))
-        if self.trace.inflow_space(self.face).shape[0] == 0:
+        if self.method.inflow(self.face).shape[0] == 0:
             raise ValueError(f"RankOneReemission: face {self.face!r} has no inflow ordinates, so the re-emitted flux has no Gamma_- to land on")
 
     @property
@@ -512,7 +513,7 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
         return False
 
     def _derive_inner(self) -> LinearOperator:
-        outflow, current, inflow = self.trace.outflow_space(self.face), self.trace.current_space(self.face), self.trace.inflow_space(self.face)
+        outflow, current, inflow = self.method.outflow(self.face), self.method.current(self.face), self.method.inflow(self.face)
         out_weights, in_weights = outflow.inner_product_weights, inflow.inner_product_weights
         assert out_weights is not None and in_weights is not None  # narrowing only: a half-trace built from a quadrature always carries its metric
         contraction = PartialCurrentOperator(out_weights, domain=outflow, codomain=current)

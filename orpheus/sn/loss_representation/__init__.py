@@ -1342,11 +1342,11 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         # (L+C)·ψ̄ accumulator; ``L.apply`` reaches bare-streaming Lψ̄ by running
         # this SAME frame at σ = 0 (#257 S8b), never by subtracting Σ_t·ψ̄.
         LpC = np.zeros((problem.quad.n_ordinates, ng, *spatial, *moment_tail))
-        trace = problem.angular_trace
+        face_keys = tuple(face.key for face in problem.faces)
         boundary = psi.boundary
         streamed = {
             face: np.zeros_like(boundary.face_view(face))
-            for face in trace.face_names
+            for face in face_keys
         }
 
         def pure_z(oct_idx: "np.ndarray") -> None:
@@ -1381,10 +1381,10 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
 
         # Boundary-block residual (O.4b — the active trace).
         out_boundary = AngularBoundarySourceSink.zeros(problem.angular_trace)
-        for face in trace.face_names:
+        for face in face_keys:
             given = boundary.face_view(face)
-            out_idx = trace.outflow_indices_for_face(face)
-            in_idx = trace.inflow_indices_for_face(face)
+            out_idx = problem.half_range(face).outflow.array()
+            in_idx = problem.half_range(face).inflow.array()
             if out_idx.size:
                 out_boundary.face_view(face)[out_idx] = (
                     streamed[face][out_idx] - given[out_idx]
@@ -1482,18 +1482,18 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         )
 
         psi_cot = np.zeros((problem.quad.n_ordinates, ng, *spatial, *moment_tail))
-        trace = problem.angular_trace
+        face_keys = tuple(face.key for face in problem.faces)
         b_bar = phi.boundary
 
         # ── reverse the boundary writeback (see the docstring's algebra) ──
         streamed_bar: dict[str, "np.ndarray"] = {}
         trace_cot: dict[str, "np.ndarray"] = {}
-        for face in trace.face_names:
+        for face in face_keys:
             given_bar = b_bar.face_view(face)
             seeded = np.zeros_like(given_bar)
             cot = np.zeros_like(given_bar)
-            out_idx = trace.outflow_indices_for_face(face)
-            in_idx = trace.inflow_indices_for_face(face)
+            out_idx = problem.half_range(face).outflow.array()
+            in_idx = problem.half_range(face).inflow.array()
             if out_idx.size:
                 seeded[out_idx] = given_bar[out_idx]
                 cot[out_idx] = -given_bar[out_idx]
@@ -1537,7 +1537,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         )
 
         out_boundary = AngularBoundarySourceSink.zeros(problem.angular_trace)
-        for face in trace.face_names:
+        for face in face_keys:
             out_boundary.face_view(face)[...] = trace_cot[face]
 
         return FullField(
@@ -1616,8 +1616,9 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         )
         source_cot = np.zeros((problem.quad.n_ordinates, ng, *spatial, *moment_tail))
         trace = problem.angular_trace
-        given = {face: boundary_cot.face_view(face) for face in trace.face_names}
-        trace_cot = {face: np.array(given[face], copy=True) for face in trace.face_names}
+        face_keys = tuple(face.key for face in problem.faces)
+        given = {face: boundary_cot.face_view(face) for face in face_keys}
+        trace_cot = {face: np.array(given[face], copy=True) for face in face_keys}
 
         def pure_z(oct_idx: "np.ndarray") -> None:
             cot = bulk_cot[oct_idx]
@@ -1652,7 +1653,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         )
 
         m_boundary = AngularBoundarySourceSink.zeros(trace)
-        for face in trace.face_names:
+        for face in face_keys:
             m_boundary.face_view(face)[...] = trace_cot[face]
         return source_cot, m_boundary
 
@@ -3425,7 +3426,7 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         """
         half = half_range(self.problem.quad, 0)
         level_indices = self.angular_closure.level_indices
-        global_deg = np.asarray(half.tangential.indices, dtype=np.intp)
+        global_deg = half.tangential.array()
         deg_level: list[int] = []
         deg_within: list[int] = []
         for n_global in global_deg:
@@ -3651,7 +3652,6 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         sigma_gx = sigma
 
         boundary = psi.boundary
-        trace = problem.angular_trace
         has_inner_face = "xmin" in boundary.layout.blocks
         face_outer = boundary.face_view("xmax")
         face_inner = boundary.face_view("xmin") if has_inner_face else None
@@ -3882,28 +3882,28 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         #     ``ψ.inflow − B·ψ.outflow`` (the consistency the outer loop drives
         #     to q.inflow, the prescribed inflow / zero for vacuum+reflective).
         # The outflow / inflow ordinate sets are the disjoint sign(Ω·n)
-        # partitions read from the unified AngularTraceSpace selector (single source
-        # of truth) — A.4 retired the inline ``mu_x > ±eps`` masks.
+        # partitions of the face's half-range, ``problem.half_range(face)``
+        # (the single source of truth).
         m_boundary = AngularBoundarySourceSink.zeros(problem.angular_trace)
-        outer_outflow = trace.outflow_indices_for_face("xmax")
+        outer_outflow = problem.half_range("xmax").outflow.array()
         if outer_outflow.size:
             m_boundary.face_view("xmax")[outer_outflow, :] = (
                 outflow_at_boundary[:, outer_outflow].T
                 - face_outer[outer_outflow, :]
             )
-        outer_inflow = trace.inflow_indices_for_face("xmax")
+        outer_inflow = problem.half_range("xmax").inflow.array()
         if outer_inflow.size:
             m_boundary.face_view("xmax")[outer_inflow, :] = (
                 face_outer[outer_inflow, :]
             )
         if face_inner is not None:
-            inner_outflow = trace.outflow_indices_for_face("xmin")
+            inner_outflow = problem.half_range("xmin").outflow.array()
             if inner_outflow.size:
                 m_boundary.face_view("xmin")[inner_outflow, :] = (
                     outflow_at_inner[:, inner_outflow].T
                     - face_inner[inner_outflow, :]
                 )
-            inner_inflow = trace.inflow_indices_for_face("xmin")
+            inner_inflow = problem.half_range("xmin").inflow.array()
             if inner_inflow.size:
                 m_boundary.face_view("xmin")[inner_inflow, :] = (
                     face_inner[inner_inflow, :]
@@ -4006,7 +4006,6 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         A = problem.areas
         V = problem.volumes
         sgx = sigma                                  # (ng, nx)
-        trace = problem.angular_trace
         has_inner_face = "xmin" in phi.boundary.layout.blocks
 
         # #282 route (a) → B.2d → step 6: this is the ray-decoupled (A,A)ᵀ
@@ -4056,8 +4055,8 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         # m.outflow = (swept outflow) − ψ.outflow;  m.inflow = ψ.inflow.
         outflow_boundary_bar = np.zeros((ng, N))    # +1 sweep outflow → xmax
         outflow_inner_bar = np.zeros((ng, N))       # −1 sweep outflow → xmin (slab); pole-discarded (curv)
-        oo = trace.outflow_indices_for_face("xmax")
-        oi = trace.inflow_indices_for_face("xmax")
+        oo = problem.half_range("xmax").outflow.array()
+        oi = problem.half_range("xmax").inflow.array()
         if oo.size:
             outflow_boundary_bar[:, oo] += fo[oo].T
             fo_bar[oo] += -fo[oo]
@@ -4065,8 +4064,8 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
             fo_bar[oi] += fo[oi]
         if has_inner_face:
             fi = phi.boundary.face_view("xmin")                   # (N, ng)
-            io = trace.outflow_indices_for_face("xmin")
-            ii = trace.inflow_indices_for_face("xmin")
+            io = problem.half_range("xmin").outflow.array()
+            ii = problem.half_range("xmin").inflow.array()
             if io.size:
                 outflow_inner_bar[:, io] += fi[io].T
                 fi_bar[io] += -fi[io]

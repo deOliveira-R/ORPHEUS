@@ -571,7 +571,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
                     # wrong in 2-D.
                     sel = rows[face]
                     out_boundary.face_view(face)[sel] = image[
-                        trace.inflow_space(face).to_local(sel)
+                        mesh.method_space.inflow(face).to_local(sel)
                     ]
             else:
                 # The forward is ``ι₋ ∘ law ∘ γ₊``, so the Euclidean transpose
@@ -696,10 +696,9 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         iteration.
         """
         lower_rows = schedule.lower_inflow_rows(self.problem)
-        trace = self.problem.angular_trace
         upper_rows = {
             face: np.setdiff1d(
-                trace.inflow_indices_for_face(face),
+                self.problem.half_range(face).inflow.array(),
                 lower_rows.get(face, np.empty(0, dtype=np.intp)),
             )
             # The same face set the per-face law iterates (single source —

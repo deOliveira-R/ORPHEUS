@@ -248,7 +248,6 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
             for gi, group in enumerate(self.groups)
             for face in group.reflect_faces
         }
-        trace = problem.angular_trace
         rows: dict[str, np.ndarray] = {}
         for face, gi_f in reflect_gi.items():
             fresh_ordinates = np.array(
@@ -261,7 +260,7 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
                 dtype=np.intp,
             )
             rows[face] = np.intersect1d(
-                trace.inflow_indices_for_face(face), fresh_ordinates,
+                problem.half_range(face).inflow.array(), fresh_ordinates,
             )
         return rows
 

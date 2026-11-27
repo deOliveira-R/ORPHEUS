@@ -153,7 +153,7 @@ def _kernel(quadrature, method_space, gamma_out, *, motion, face, domain_face, l
     carried only so the rows read as they always did.
     """
     permutation = quadrature.ordinate_permutation(RigidMotion(motion.linear))
-    op = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face=face, partner=domain_face, trace=method_space.trace)
+    op = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face=face, partner=domain_face, method=method_space)
     return op.inner.ops[0]
 
 

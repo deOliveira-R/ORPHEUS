@@ -40,14 +40,14 @@ sweep (12 of 12, plan section 4.3 delta 4).
 
 **One assertion the type system does not replace** (rooted in ``BoundaryError``, :mod:`orpheus.sn.boundary.errors`): ERR-047 (a
 source is sampled on the inflow half-trace of its face, in ``SNSource.sample``). It is not an admission. ERR-041 (the zero map fills
-only the incoming trace) is no longer a realizer guard: the method space holds no index set to cross-check, the zero map reads its
-half-space off the trace ladder, and the invariant is witnessed on the ladder itself
+only the incoming trace) is no longer a realizer guard: the zero map reads its half-space off the method space's door
+``inflow``, and the invariant is witnessed on the ladder itself
 (``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
 
 **Retired with the isinstance ladder** (one body per builder, decision 45): ``_narrowed_zero_operator``, ``_deck_kernel``,
 ``_checked_angular_average`` and ``_specular_crossed_diagnosis`` (their bodies live in
 :mod:`~orpheus.sn.boundary.realized_operators`, which owns them), the Gamma-to-Gamma_+ restrictions ``_outflow_restriction`` and
-``_partner_outflow_restriction`` (dead: the typed operators read the half-spaces off the trace ladder), and the string
+``_partner_outflow_restriction`` (dead: the typed operators read the half-spaces off the method space's doors), and the string
 vocabulary their signatures carried (``law_key``, ``crossed_diagnosis``, ``axis: str``, ``outward_sign``).
 
 References
@@ -140,7 +140,7 @@ class SNZero(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=ZeroNetwor
         return self.inner_refusal() if site.site_class is SiteClass.RAD_INNER else Realized(True)
 
     def realize(self, unit: ZeroNetwork, weight: float, site: FaceSite, space: SNMethodSpace) -> ZeroMap:
-        return ZeroMap(face=site.face, trace=space.trace)
+        return ZeroMap(face=site.face, method=space)
 
 
 class SNSpecularChain(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=SpecularChain):  # concept: realizer | role: part | kind: morphism
@@ -166,9 +166,8 @@ class SNSpecularChain(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=S
         return Realized(True)
 
     def realize(self, unit: SpecularChain, weight: float, site: FaceSite, space: SNMethodSpace) -> ScaledOrdinatePermutation:
-        trace = space.trace
         return ScaledOrdinatePermutation(
-            alpha=weight, permutation=self.mirror_pairing(space, site.face, site.dimension), face=site.face, partner=site.face, trace=trace
+            alpha=weight, permutation=self.mirror_pairing(space, site.face, site.dimension), face=site.face, partner=site.face, method=space
         )
 
 
@@ -193,7 +192,7 @@ class SNDiffuseChain(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=Di
                 assert_never(site.site_class)
 
     def realize(self, unit: DiffuseChain, weight: float, site: FaceSite, space: SNMethodSpace) -> RankOneReemission:
-        return RankOneReemission(alpha=weight, face=site.face, trace=space.trace)
+        return RankOneReemission(alpha=weight, face=site.face, method=space)
 
 
 class SNSource(SourceRealizer[AngularFaceTraceSpace], _SNSites, table=SN_REALIZERS):  # concept: realizer | role: part | kind: morphism
@@ -253,12 +252,11 @@ class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer 
             case TranslationDeck():
                 if space is None:
                     return Realized(True)
-                trace = space.trace
                 try:
                     # The type refuses at construction a pairing that does not cross or that moves measure: admission IS construction.
                     ScaledOrdinatePermutation(
                         alpha=1.0, permutation=Permutation.identity(int(space.quadrature.n_ordinates)),
-                        face=pairing.face, partner=pairing.partner, trace=trace,
+                        face=pairing.face, partner=pairing.partner, method=space,
                     )
                 except ValueError as error:
                     return Refused(RefusalAxis.TOPOLOGY, f"the wrap does not carry Gamma_-({pairing.face}) into Gamma_+({pairing.partner}): {error}")
@@ -267,7 +265,6 @@ class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer 
                 assert_never(deck)
 
     def realize(self, deck: DeckTransformation, pairing: FacePairing, site: FaceSite, space: SNMethodSpace) -> ScaledOrdinatePermutation:
-        trace = space.trace
         match deck:
             case MirrorDeck():
                 permutation = self.mirror_pairing(space, pairing.face, site.dimension)
@@ -275,7 +272,7 @@ class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer 
                 permutation = Permutation.identity(int(space.quadrature.n_ordinates))
             case _:
                 assert_never(deck)
-        return ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face=pairing.face, partner=pairing.partner, trace=trace)
+        return ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face=pairing.face, partner=pairing.partner, method=space)
 
 
 SN_REALIZERS.seal()

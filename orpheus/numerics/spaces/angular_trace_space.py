@@ -521,14 +521,14 @@ class AngularTraceSpace(FunctionSpace):  # concept: trace | role: weld | kind: s
 
         Tangential ordinates are excluded.
         """
-        return np.asarray(self.half_ranges[self._face_row(face)].inflow.indices, dtype=np.int64)
+        return self.half_ranges[self._face_row(face)].inflow.array()
 
     def outflow_indices_for_face(self, face: str) -> np.ndarray:
         r"""Ordinate indices that are outflow at ``face``: the ``outflow`` part of the face's half-range.
 
         Tangential ordinates are excluded.
         """
-        return np.asarray(self.half_ranges[self._face_row(face)].outflow.indices, dtype=np.int64)
+        return self.half_ranges[self._face_row(face)].outflow.array()
 
     # ── The selectors, as OPERATORS: the trace maps γ± ────────────────
 

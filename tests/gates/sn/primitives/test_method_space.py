@@ -1,9 +1,9 @@
 r"""Tests for :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`.
 
-The method space is the pair (quadrature, trace ladder) an SN realizer reads. It names no face and holds no mesh: the face a
+The method space holds the quadrature, the trace ladder and the problem's faces with their half-ranges. It holds no mesh: the face a
 realization acts on is the ``FaceSite`` the realizer receives beside the space, so one realization carries one face value (two
-independently supplied encodings of one orientation are ERR-041's own defect class). WF2.4 retired the ``face`` and ``mesh`` fields,
-the ``minimal`` and ``for_face`` factories, the optional trace and ``inflow_indices_for_face``.
+independently supplied encodings of one orientation are ERR-041's own defect class). It has no ``face`` or ``mesh`` field, no
+``minimal`` or ``for_face`` factory, no optional trace and no ``inflow_indices_for_face``.
 
 These tests pin:
 

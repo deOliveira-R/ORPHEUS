@@ -20,6 +20,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+import numpy as np
+from numpy.typing import NDArray
+
 from orpheus.values.content import ContentIdentity
 
 __all__ = ["Coord", "Spanned", "Ann", "Declaration", "contains", "intersect"]
@@ -62,6 +65,12 @@ class Coord(ContentIdentity):  # concept: declaration | role: arm | kind: set
         r"""The annihilator: the ``Coord`` of the complementary indices."""
         listed = set(self.indices)
         return Coord(self.n, tuple(i for i in range(self.n) if i not in listed))
+
+    def array(self) -> NDArray:
+        r"""The indices as a read-only ``intp`` array, the one spelling of the index set a consumer gathers or tests membership with."""
+        indices = np.asarray(self.indices, dtype=np.intp)
+        indices.setflags(write=False)
+        return indices
 
 
 @dataclass(frozen=True, eq=False)

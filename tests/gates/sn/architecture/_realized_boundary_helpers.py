@@ -87,6 +87,11 @@ def method_space(quadrature: Any, trace: Any) -> Any:
     return method_space_over(quadrature, trace)
 
 
+def method_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax")) -> Any:
+    """The SN method space of ``quadrature`` over the trace of ``faces``."""
+    return method_space(quadrature, trace_of(quadrature, faces))
+
+
 def site(face: str, *, curved: bool = False, dimension: int = 1) -> Any:
     """The ``FaceSite`` of a Cartesian face, or of a radial body's outer face when ``curved``."""
     from orpheus.geometry import CoordSystem
@@ -111,10 +116,10 @@ def identity_pairing(quadrature: Any) -> Any:
     return Permutation(np.arange(int(quadrature.n_ordinates)))
 
 
-def scaled_ordinate_permutation(alpha: float, permutation: Any, face: str, partner: str, trace: Any) -> Any:
-    """``ScaledOrdinatePermutation(alpha, permutation, face, partner, trace)``: the ONE place the constructor is spelled by
+def scaled_ordinate_permutation(alpha: float, permutation: Any, face: str, partner: str, method: Any) -> Any:
+    """``ScaledOrdinatePermutation(alpha, permutation, face, partner, method)``: the ONE place the constructor is spelled by
     keyword, so a ratified rename of ``permutation`` (rider (b): a certified ``OrdinatePairing``) is a one-line edit here."""
-    return ro().ScaledOrdinatePermutation(alpha=alpha, permutation=permutation, face=face, partner=partner, trace=trace)
+    return ro().ScaledOrdinatePermutation(alpha=alpha, permutation=permutation, face=face, partner=partner, method=method)
 
 
 def n_outflow(trace: Any, face: str) -> int:

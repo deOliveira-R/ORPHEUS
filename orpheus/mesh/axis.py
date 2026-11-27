@@ -487,7 +487,7 @@ def face_outflow_ordinates(
     # ordinate is then tangential: neither inflow nor outflow.
     sign = +1 if label.endpoint in _OUTWARD_ENDPOINTS else -1
     half = half_range(quad, label.axis_index, sign=sign)
-    return np.asarray(half.outflow.indices, dtype=np.int64)
+    return half.outflow.array()
 
 
 def coord_system(axes: tuple[Axis1D, ...]):

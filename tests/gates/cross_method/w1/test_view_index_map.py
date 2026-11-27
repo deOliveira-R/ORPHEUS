@@ -61,12 +61,12 @@ def test_a_row_outside_the_kept_set_is_refused_with_the_err_045_sentence() -> No
 def test_the_gather_of_a_mirror_is_the_inverse_of_the_injection_by_the_definition(rule: str) -> None:
     from orpheus.geometry.transformation import RigidMotion
     from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
-    from tests.gates.sn._test_helpers import face_trace
+    from tests.gates.sn._test_helpers import face_method_space
 
     q = g.rule(rule)
     permutation = q.ordinate_permutation(RigidMotion.reflection(normal=np.eye(3)[0]))
-    trace = face_trace(q, ("xmin", "xmax"))
-    live = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face="xmin", partner="xmin", trace=trace)._gather
+    method = face_method_space(q, ("xmin", "xmax"))
+    live = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face="xmin", partner="xmin", method=method)._gather
     outflow, inflow = np.sort(np.asarray(g.hand_outflow(q, "xmin"))), np.asarray(g.hand_inflow(q, "xmin"))
     preimage = np.argsort(np.asarray(permutation.indices))[inflow]
     expected = np.searchsorted(outflow, preimage)

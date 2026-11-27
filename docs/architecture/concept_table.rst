@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 689
+     - 690
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -111,7 +111,7 @@ Summary
    * - classes by role: ``component``
      - 60
    * - classes by role: ``interface``
-     - 31
+     - 32
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 16
    * - classes by kind: ``element``
-     - 194
+     - 195
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -659,7 +659,7 @@ The concepts
      - W5
      - O23
      - ``MethodMesh`` (``orpheus/transport/method.py``)
-     - head 1, arm 1, weld 11, component 2, interface 4, twin 1
+     - head 1, arm 1, weld 11, component 2, interface 5, twin 1
      - - :ref:`the-problem-hub <the-problem-hub>`
    * - :ref:`impresp <concept-impresp>`
      - Importance and response member
@@ -2039,6 +2039,7 @@ hub
 
 - ``_CarriesAngularBulkSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
 - ``_CarriesMomentSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
+- ``AngularTierDoors`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``AngularTraceMethod`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``TransportMethod`` (``orpheus/transport/method.py``) ``element``
 

@@ -10,6 +10,9 @@ r"""G06h: the orientation of a face is ``HalfRange`` and the net current is a fu
 First reds on the base: the sign and value rows are import-only for the successor; the ``ast`` row's first red is behavioural (``AngularBoundaryFlux.net_current`` is defined). Steps: the sign and value arms at
 (2); the output arm reads the holder's ``half_range(key)``, which lands at (3); the ``ast`` arm lands with the deletion at (4). Mutations: flip the sign (value and output rows); drop the sign (output row);
 give ``net_current`` its own ``einsum`` (``ast`` row). Host: the output row compares two spellings of one contraction byte for byte (the prototype measured 28 of 28 and 16 of 16 equal on this host), so it is not claimed exact on every numpy and stays out of the CI step; the sign and covector rows are exact on any host.
+
+Two rows belong to the index arrays of a half-range's ``Coord`` (ruling W17): ``Coord.array()`` is a read-only ``intp`` array of the indices, and ``ast`` finds 0 calls of
+``np.asarray(<expr>.outflow|inflow|tangential.indices, dtype=...)`` under ``orpheus/`` outside ``numerics/declaration.py`` (positive control: a planted source with two such casts and one other cast). Exact on any host.
 """
 
 from __future__ import annotations
@@ -175,3 +178,48 @@ def test_the_net_current_is_one_function_with_no_einsum_and_no_orientation_class
         pytest.fail("a class named Orientation exists")
     if {n for _, n in constructions} - {"half_range"}:
         pytest.fail(f"HalfRange( is called outside half_range: {sorted(set(constructions))}")
+
+
+_COORD_PARTS = {"outflow", "inflow", "tangential"}
+
+
+def _index_casts_of_a_half_range_coord(source: str) -> list[int]:
+    """The lines of ``np.asarray(<expr>.<outflow|inflow|tangential>.indices, dtype=...)`` calls: the cast of a ``HalfRange``'s ``Coord`` that ``Coord.array()`` is."""
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "asarray" and node.args):
+            continue
+        first = node.args[0]
+        if (
+            isinstance(first, ast.Attribute)
+            and first.attr == "indices"
+            and isinstance(first.value, ast.Attribute)
+            and first.value.attr in _COORD_PARTS
+            and any(k.arg == "dtype" for k in node.keywords)
+        ):
+            lines.append(node.lineno)
+    return lines
+
+
+def test_the_coord_array_is_a_read_only_intp_array_of_its_indices() -> None:
+    from orpheus.numerics.declaration import Coord
+
+    coord = Coord(7, (1, 3, 6))
+    array = coord.array()
+    if array.dtype != np.intp or array.tolist() != [1, 3, 6] or array.flags.writeable:
+        pytest.fail(f"Coord.array() is {array.dtype} {array.tolist()} writeable={array.flags.writeable}, expected a read-only intp array [1, 3, 6]")
+    if Coord(4, ()).array().shape != (0,):
+        pytest.fail("the array of the empty Coord is not of shape (0,)")
+
+
+def test_no_consumer_casts_the_indices_of_a_half_range_coord_itself() -> None:
+    planted = "import numpy as np\nx = np.asarray(half.outflow.indices, dtype=np.intp)\ny = np.asarray(a.b.tangential.indices, dtype=np.int64)\nz = np.asarray(rows, dtype=np.intp)\n"
+    if _index_casts_of_a_half_range_coord(planted) != [2, 3]:
+        pytest.fail("the positive control failed: the planted casts are not found by the walk")
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        if path.name == "declaration.py":
+            continue
+        found += [f"{path.relative_to(ROOT)}:{n}" for n in _index_casts_of_a_half_range_coord(path.read_text())]
+    if found:
+        pytest.fail(f"{len(found)} casts of a half-range Coord's indices outside declaration.py, which Coord.array() spells: {found}")

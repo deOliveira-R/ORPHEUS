@@ -197,7 +197,7 @@ def test_octant_labels_are_the_owners_signs() -> None:
         for i, s in enumerate(signs):
             assert s.dtype == np.int8, f"{name} axis {i}: sign() dtype {s.dtype}, wanted int8"
             assert set(np.unique(s).tolist()) <= {-1, 0, 1}, f"{name} axis {i}: sign() takes values {np.unique(s).tolist()}"
-            tangential = np.asarray(half_range(quad, i).tangential.indices, dtype=np.int64)
+            tangential = half_range(quad, i).tangential.array()
             assert np.array_equal(np.flatnonzero(s == 0), tangential), f"{name} axis {i}: sign() is 0 off the tangential set"
         independent = [np.sign(np.asarray(quad.mean_axis_cosine(i), dtype=np.float64)).astype(np.int8) for i in range(dim)]
         for i in range(dim):
