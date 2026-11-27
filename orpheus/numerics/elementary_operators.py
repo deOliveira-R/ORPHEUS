@@ -463,6 +463,37 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         self._domain = self._checked_space(domain, n_total, "domain")
         self._codomain = self._checked_space(codomain, idx.size, "codomain")
 
+    @classmethod
+    def onto(cls, view: "FunctionSpace", summand: "FunctionSpace") -> "TraceRestrictionOperator":
+        r"""The restriction of a face summand onto one of its views, its indices read from the view's own restricted angular axis.
+
+        The view must EQUAL the summand restricted at those indices (the angular factor replaced by ``Axis.restricted(indices)``
+        with whole subquotient and the factor's own variance): a view of another face, or one cut from another axis, is refused, so the
+        pair cannot disagree about which rows are kept. A view whose indices meet the angular factor's kernel is refused by
+        :class:`~orpheus.numerics.factor.Factor` when the restricted summand is built.
+
+        Raises
+        ------
+        ValueError
+            If the view's angular axis is not a restriction, or the view is not the summand restricted at its indices.
+        """
+        from orpheus.numerics.factor import Factor, Subquotient
+        from orpheus.numerics.space import TensorSpace
+
+        restriction = view.axis("angular").restriction
+        if restriction is None:
+            raise ValueError("TraceRestrictionOperator.onto: the view's angular axis is not a restriction (it was not cut by Axis.restricted)")
+        indices = restriction.indices
+        angular = summand.factor("angular")
+        restricted = Factor(angular.axis.restricted(indices), angular.variance, Subquotient.whole(len(indices)))
+        expected = TensorSpace.of_axes(*[restricted if factor.axis.label == "angular" else factor for factor in summand.factors])
+        if view != expected:
+            raise ValueError(
+                f"TraceRestrictionOperator.onto: the view is not the summand restricted at the view's indices {indices}: "
+                f"it belongs to another face or was cut from another axis"
+            )
+        return cls(np.asarray(indices, dtype=np.intp), summand.shape[0], axis=0, domain=summand, codomain=view)
+
     def _checked_space(
         self, space: Optional[FunctionSpace], expected: int, role: str,
     ) -> Optional[FunctionSpace]:

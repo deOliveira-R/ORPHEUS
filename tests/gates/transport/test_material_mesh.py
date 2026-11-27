@@ -257,16 +257,14 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
 
 
 def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
-    """G6b (CS5) — the CS2 rank-d seam, pinned as a CONTRACT.
+    """G6b (CS5) — the multi-dimensional BULK arm, pinned as a CONTRACT.
 
-    A ``DiscreteMeasure`` is a flat atom list, so ``Axis.of_measure`` mints
-    rank 1; a rank-d spatial axis (shape ``(nx, ny, nz)``) has no rank-d
-    measure→axis pairing yet (posed since layer DAG Phase 4 on a 2-D
-    ``MaterialMesh``, d = 2 being rank-d; until then a d = 3 ``SNProblem``,
-    which a transport gate may not build). [M] minting it flat would change every
+    The measure→axis pairing exists at every rank (``FromMeasure.form_over``: the atoms tile the axis in C order, and the trace's
+    face axes are minted on it), and the bulk spatial arm of a mesh of two or more axes has not been re-minted on it: it stays
+    ``Declared`` and this row pins that arm. [M] minting it flat would change every
     d≥2 space name (``spatial(12,)#3712…`` vs ``spatial(3, 4)#1dcb…`` —
     verification plan R1), so the rank-d arm deliberately stays
-    generator-less. ⛔ The day CS2 mints the rank-d pairing, THIS row
+    ``Declared``. ⛔ The day the bulk arm is re-minted on the pairing, THIS row
     must be inverted DELIBERATELY — it is the seam's witness, not a
     permanent truth.
     """

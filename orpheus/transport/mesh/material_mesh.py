@@ -600,11 +600,9 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
             # generator.
             spatial = SpaceFactorAxis.of_measure(self.volume_measure, "spatial")
         else:
-            # Rank-d axes have no rank-d measure->axis mint: the measure
-            # is FLAT (nodes ``(N, d)``, weights ``(N,)``) while the axis
-            # is rank-d — the CS2 rank-d seam, gated as a CONTRACT (G6b):
-            # this arm's axis stays generator-less until CS2 mints the
-            # rank-d pairing, and inverting that row must be deliberate.
+            # The measure-to-axis pairing exists at every rank (``FromMeasure.form_over``: the atoms tile the axis in C order), and
+            # the multi-dimensional bulk arm has not been re-minted on it: the measure is FLAT (nodes ``(N, d)``, weights ``(N,)``)
+            # while the axis is rank-d. This arm's axis stays ``Declared`` (contract G6b), and inverting that row must be deliberate.
             spatial = SpaceFactorAxis(
                 "spatial",
                 self.spatial_shape,

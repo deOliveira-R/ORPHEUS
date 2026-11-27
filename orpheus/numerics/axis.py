@@ -44,10 +44,11 @@ The slots, precisely
   consumer that needs a quadrature names that need in its own refusal.
   ``Declared`` is the honest arm where no generating object exists or may
   be imported here: the energy axes (their content is their edges), the
-  homogeneous one-point axis and the rank-``d`` spatial arm (contract G6b;
-  ruling 82). The LD scheme's spatial-moment axis is ``FromBasis``, the
+  homogeneous one-point axis and the multi-dimensional bulk spatial arm
+  (contract G6b: the pairing of a measure with an axis of any rank exists, ``FromMeasure.form_over``, and the bulk arm has not been
+  re-minted on it). The LD scheme's spatial-moment axis is ``FromBasis``, the
   continuum head of its cell basis (#423).
-* ``kind``, ``support``, ``nodes``, ``layout``, ``form`` — **derived from the origin**, never
+* ``kind``, ``support``, ``nodes``, ``layout``, ``form`` — **derived from the origin** (the form by the verb ``form_over(shape)`` every arm has), never
   passed: :attr:`Axis.kind` is the closed sum ``BasisKind.NODAL |``
   :class:`Modal` ``(unit)`` (ruling 41), so ``Axis(kind=NODAL,
   generator=basis)``, a nodal axis claiming a spectral generator, is
@@ -261,9 +262,8 @@ class Declared:  # concept: factor | role: component | kind: element
 
     Used where the content is complete without atoms — the energy axes
     (their edges are their content, their form :class:`NoForm`), the homogeneous one-point axis and the
-    rank-``d`` spatial arm (contract G6b: no rank-``d`` measure-to-axis
-    pairing exists yet; ruling 82). ``form=None`` is the counting form over the axis's shape, resolved by
-    :class:`Axis` in the one line that spells the default.
+    multi-dimensional bulk spatial arm (contract G6b: the pairing of a measure with an axis of any rank exists, ``FromMeasure.form_over``,
+    and the bulk arm has not been re-minted on it). ``form=None`` is the counting form over the axis's shape, spelled once in :meth:`form_over`.
     """
 
     declared: AxisKind
@@ -277,6 +277,10 @@ class Declared:  # concept: factor | role: component | kind: element
             )
         if self.form is not None and not isinstance(self.form, (DiagonalMetric, DenseMetric, NoForm)):
             raise TypeError(f"Declared: the form must be a DiagonalMetric, a DenseMetric, a NoForm or None, got {type(self.form).__name__}")
+
+    def form_over(self, shape: tuple[int, ...]) -> Form:
+        r"""The declared form, or the counting form over ``shape`` where none was declared (the one place the counting default is spelled)."""
+        return DiagonalMetric.counting(shape) if self.form is None else self.form
 
     @property
     def kind(self) -> AxisKind:
@@ -303,10 +307,21 @@ class FromMeasure:  # concept: factor | role: part | kind: element
 
     measure: DiscreteMeasure
 
-    @property
-    def form(self) -> Form:
-        r"""The measure's weights as a diagonal form."""
-        return DiagonalMetric(self.measure.weights)
+    def form_over(self, shape: tuple[int, ...]) -> Form:
+        r"""The measure's weights as a diagonal form over ``shape``.
+
+        The law of the pairing: a measure with ``N`` atoms tiles an axis of shape ``s`` if and only if ``N == prod(s)``, and the atom of
+        slot ``k`` is the ``k``-th atom in C order over ``s`` (so ``reshape(weights, s)`` in C order); the order of the atoms is part of the law.
+        ``prod(()) == 1``: a one-atom measure tiles a rank-0 axis. The count is checked by :class:`Axis` before this verb is read, and a
+        raw call with another count raises here when the reshape cannot tile.
+        """
+        weights = np.asarray(self.measure.weights)
+        if weights.size != int(np.prod(shape, dtype=np.int64)):
+            raise ValueError(
+                f"FromMeasure.form_over: a measure of {weights.size} atoms does not tile an axis of shape {tuple(shape)} "
+                f"({int(np.prod(shape, dtype=np.int64))} slots)"
+            )
+        return DiagonalMetric(np.reshape(weights, shape))
 
     @property
     def kind(self) -> AxisKind:
@@ -344,9 +359,8 @@ class FromQuadrature:  # concept: factor | role: component | kind: element
     #: face); exactly zero where the cosine is exactly zero. The constructor reads the cosine from the quadrature itself.
     face_axis: int | None = None
 
-    @property
-    def form(self) -> Form:
-        r"""The rule's weights as a diagonal form, face-weighted when ``face_axis`` is given."""
+    def form_over(self, shape: tuple[int, ...]) -> Form:
+        r"""The rule's weights as a diagonal form (``shape`` is the axis's, ``(n,)``), face-weighted when ``face_axis`` is given."""
         weights = np.asarray(self.quadrature.measure.weights, dtype=float)
         if self.face_axis is None:
             return DiagonalMetric(weights)
@@ -384,8 +398,7 @@ class FromBasis:  # concept: factor | role: component | kind: element
 
     basis: Basis | TruncatedBasis
 
-    @property
-    def form(self) -> Form:
+    def form_over(self, shape: tuple[int, ...]) -> Form:
         r"""The basis's coefficient weights as a diagonal form over the layout's shape; :class:`NoForm` where the family has none."""
         weights = self.basis.coefficient_weights
         return NoForm() if weights is None else DiagonalMetric(np.reshape(weights, self.basis.layout.shape))
@@ -434,8 +447,12 @@ class FromFrame:  # concept: factor | role: component | kind: element
 
     frame: FrameBase
 
+    def form_over(self, shape: tuple[int, ...]) -> Form:
+        r"""The frame's Gram form (``shape`` is the axis's, the layout's)."""
+        return self._gram_form
+
     @cached_property
-    def form(self) -> Form:
+    def _gram_form(self) -> Form:
         r"""The frame's Gram on the coefficient side: a :class:`DenseMetric` stating the symmetrised Gram at ``Face.METRIC`` with the
         frame's declared kernel on the DENSE verdict, the diagonal of the Gram as a :class:`DiagonalMetric` on the DIAGONAL verdict.
         The head's integrated metric is this form with its face flipped."""
@@ -489,6 +506,28 @@ class Restriction(ContentIdentity):  # concept: factor | role: part | kind: set
         if not kept or kept != tuple(sorted(set(kept))) or kept[0] < 0:
             raise ValueError(f"Restriction indices must be sorted ascending and unique, non-negative and non-empty; got {self.indices!r}")
         object.__setattr__(self, "indices", kept)
+
+    def positions_of(self, rows: NDArray) -> NDArray:
+        r"""The positions of ``rows`` among the kept indices: ``p`` with ``indices[p] == rows``, the inverse of the view's injection.
+
+        The kept indices are sorted, so the position of a row is its place in that order; for the partner rows of a mirror it is not
+        ``arange(len(rows))`` unless the rows are a prefix of the kept set.
+
+        Raises
+        ------
+        ValueError
+            If a row is not a kept index, which is two different index sets crossed (an inflow row asked of an outflow view, ERR-045).
+        """
+        g = np.asarray(rows, dtype=np.intp)
+        kept = np.asarray(self.indices, dtype=np.intp)
+        outside = g[~np.isin(g, kept)]
+        if outside.size:
+            raise ValueError(
+                f"Restriction.positions_of: row(s) {np.unique(outside).tolist()} are not ordinates of the restricted axis "
+                f"{self.indices!r}, so they have no position in its row order. "
+                f"This usually means two different index sets were crossed (an inflow row asked of an outflow tier)."
+            )
+        return np.searchsorted(kept, g)
 
 
 #: What minted an axis, the closed sum of its five arms (ruling 64).
@@ -575,9 +614,7 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
                 f"axis '{self.label}': a restriction keeps one index per coordinate of the rank-1 axis; "
                 f"{len(self.restriction.indices)} kept indices against shape {shape}"
             )
-        form = self.origin.form
-        if form is None:  # the one line that spells the counting default: a Declared origin handed no form
-            form = DiagonalMetric.counting(shape)
+        form = self.origin.form_over(shape)
         if isinstance(form, DiagonalMetric):
             if np.shape(form.weights) != shape:
                 raise ValueError(
