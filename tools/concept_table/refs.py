@@ -49,13 +49,20 @@ class Edge:
         return f"{self.src} -> {self.dst} [{self.kind}]"
 
 
+FUNCTIONS_OWNER = "<functions>"  # the owner prefix of a module's functions and assignments; ``<functions>:<name>`` is one ``def``
+
+
 @dataclasses.dataclass(frozen=True)
 class FunctionEdge:
-    """A reference from a module-level function or assignment of ``src_file`` to class ``dst``; the checks never judge it."""
+    """A reference from a module-level function or assignment of ``src_file`` to class ``dst``; the checks never judge it.
+
+    ``src_name`` is the name of the ``def`` that owns the reference, and ``None`` for a module-level assignment.
+    """
 
     src_file: str
     dst: ClassKey
     kind: str
+    src_name: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in EDGE_KINDS:
@@ -279,7 +286,7 @@ class _Pass:
                     counted[(owner, found[0], "inherits")] += 1
 
     def edges(self) -> dict[tuple[_Cls, _Cls], str]:
-        """The strongest kind of every (owner, class) pair; a function owner is ``(module, '<functions>')``."""
+        """The strongest kind of every (owner, class) pair; a function owner is ``(module, '<functions>:<name>')`` for a ``def`` and ``(module, '<functions>')`` for an assignment."""
         counted: collections.Counter = collections.Counter()
         for m, tree in self.trees.items():
             for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
@@ -290,12 +297,13 @@ class _Pass:
                     if qualname.startswith(cls.name + "."):  # a nested class owns its own body, beside the class that holds it
                         self._inherits((m, qualname), m, inner, counted)
                         self._scan((m, qualname), m, inner, {}, counted)
-            functions = (m, "<functions>")
             for node in tree.body:
                 if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
                     continue
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Assign, ast.AnnAssign)):
-                    self._scan(functions, m, node, {}, counted)
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    self._scan((m, f"{FUNCTIONS_OWNER}:{node.name}"), m, node, {}, counted)
+                elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                    self._scan((m, FUNCTIONS_OWNER), m, node, {}, counted)
         best: dict[tuple[_Cls, _Cls], str] = {}
         for (src, dst, kind), _ in counted.items():
             if (src, dst) not in best or _RANK[kind] < _RANK[best[(src, dst)]]:
@@ -321,7 +329,7 @@ def read_edges(sources: Mapping[str, str], population: Population) -> tuple[Edge
     keys = _keys(population)
     out = []
     for (src, dst), kind in _pass(sources).edges().items():
-        if src[1] == "<functions>":
+        if src[1].startswith(FUNCTIONS_OWNER):
             continue
         a, b = keys.get(f"{src[0]}.{src[1]}"), keys.get(f"{dst[0]}.{dst[1]}")
         if a is not None and b is not None and a != b:
@@ -335,12 +343,13 @@ def read_function_edges(sources: Mapping[str, str], population: Population) -> t
     pass_ = _pass(sources)
     out = []
     for (src, dst), kind in pass_.edges().items():
-        if src[1] != "<functions>":
+        if not src[1].startswith(FUNCTIONS_OWNER):
             continue
         b = keys.get(f"{dst[0]}.{dst[1]}")
         if b is not None:
-            out.append(FunctionEdge(pass_.files[src[0]], b, kind))
-    return tuple(sorted(out, key=lambda e: (e.src_file, e.dst, e.kind)))
+            name = src[1].partition(":")[2] or None
+            out.append(FunctionEdge(pass_.files[src[0]], b, kind, name))
+    return tuple(sorted(out, key=lambda e: (e.src_file, e.dst, e.kind, e.src_name or "")))
 
 
 def alias_leaves(sources: Mapping[str, str], file: str, alias: str) -> tuple[ClassKey, ...]:

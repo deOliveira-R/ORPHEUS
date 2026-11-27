@@ -23,7 +23,7 @@ def _built(problem):
 
     levels, _ng, nx, cell_volumes = problem._radial_characteristic_for_levels_args()
     energy = g.energy_factor(problem)
-    return radial_interior_space(levels, nx, cell_volumes, energy), radial_boundary_space(levels, nx, cell_volumes, energy)
+    return radial_interior_space(levels, energy, nx, cell_volumes), radial_boundary_space(levels, energy, nx, cell_volumes)
 
 
 @pytest.mark.parametrize("kind", ["sphere", "cylinder"])

@@ -34,7 +34,7 @@ ROLE_INFO: dict[str, tuple[str, str]] = {
     "arm": ("a class of the head's lineage, a leaf of its closed sum, or one listed as its arm", "G3, the arm test"),
     "weld": ("a class that defines two concepts at once, named in its welded list", "the weld list and the unweld rule"),
     "part": ("a class only the concept's own classes read", "G3, the part test"),
-    "component": ("a class that a head, arm, weld or twin of the concept refers to", "G3, the component test"),
+    "component": ("a class that a head, arm, weld or twin of the concept refers to, or, on a concept whose head is functions, that a function of a module defining a head function refers to", "G3, the component test"),
     "interface": ("a Protocol through which the concept is used", "G3, the interface test"),
     "twin": ("a deliberate second realisation outside the head's lineage, never merged with it", "G3, the twin test"),
     "annex": ("a record kept beside the concept that is not part of it", "G4, kind law 2"),

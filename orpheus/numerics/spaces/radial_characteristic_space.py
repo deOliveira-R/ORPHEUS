@@ -344,12 +344,12 @@ def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str)
     return DirectSumSpace.of_pairs(tuple(pairs))
 
 
-def radial_interior_space(levels: tuple[int, ...], nx: int, cell_volumes: NDArray, energy: Factor) -> DirectSumSpace:
+def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
     r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``; ``energy`` is the problem's bulk energy factor."""
     return _radial_sum("cells", levels, nx, cell_volumes, energy, "radial_interior_space")
 
 
-def radial_boundary_space(levels: tuple[int, ...], nx: int, cell_volumes: NDArray, energy: Factor) -> DirectSumSpace:
+def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
     r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
     return _radial_sum("corner", levels, nx, cell_volumes, energy, "radial_boundary_space")
 

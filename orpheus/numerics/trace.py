@@ -115,6 +115,8 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
         if not isinstance(self.key, str) or not self.key:
             raise TypeError(f"FaceSpec key must be a non-empty str, got {self.key!r}")
         axis_index = face_normal(self.key)[0]
+        if any(isinstance(n, (bool, np.bool_)) for n in self.cell_shape):
+            raise TypeError(f"FaceSpec {self.key!r}: a cell extent is an integer and not a bool, got {self.cell_shape!r}")
         shape = tuple(operator.index(n) for n in self.cell_shape)
         if any(n <= 0 for n in shape):
             raise ValueError(f"FaceSpec {self.key!r}: cell_shape must be positive extents, got {shape}")

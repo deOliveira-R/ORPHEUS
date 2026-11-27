@@ -24,7 +24,7 @@ from .debt import (ClassDebt, CovectorOffLineageDebt, CycleDebt, Debt, EdgeDebt,
                    SeedEntry, wave_of)
 from .paths import TABLE_FILE
 from .population import ClassKey, Population
-from .refs import Edge, alias_leaves, module_name, read_function_edges
+from .refs import Edge, alias_leaves, read_function_edges
 from .table import ClassHead, Concept, FunctionsHead, MissingHead, SumHead, heads, rank
 
 CORE_ROLES = ("head", "arm", "weld", "twin")
@@ -227,9 +227,24 @@ def function_resolver(root: Path) -> Callable[[str], str | None]:
     """
     root = Path(root)
 
+    def read(path: str) -> str | None:
+        file = root / path
+        return file.read_text() if file.is_file() else None
+
+    return _resolver_over(read)
+
+
+def function_resolver_of(sources: Mapping[str, str]) -> Callable[[str], str | None]:
+    """The resolver of :func:`function_resolver` over an in-memory ``sources`` (repository-relative path to text), the one
+    resolution of a ``functions`` entry to its file that the role test uses beside G0 and the page."""
+    return _resolver_over(sources.get)
+
+
+def _resolver_over(read: Callable[[str], str | None]) -> Callable[[str], str | None]:
     @functools.lru_cache(maxsize=None)
-    def tree(path: Path) -> ast.Module:
-        return ast.parse(path.read_text())
+    def tree(path: str) -> ast.Module | None:
+        text = read(path)
+        return None if text is None else ast.parse(text)
 
     def defines(body: list[ast.stmt], name: str, *, members: bool) -> ast.stmt | None:
         kinds = (ast.FunctionDef, ast.AsyncFunctionDef) if members else (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -245,19 +260,20 @@ def function_resolver(root: Path) -> Callable[[str], str | None]:
     def resolve(name: str) -> str | None:
         parts = name.split(".")
         for i in range(len(parts), 0, -1):
-            base = root.joinpath(*parts[:i])
-            path = base.with_suffix(".py") if base.with_suffix(".py").is_file() else base / "__init__.py"
-            if not path.is_file():
+            base = "/".join(parts[:i])
+            found = next(((c, m) for c in (f"{base}.py", f"{base}/__init__.py") if (m := tree(c)) is not None), None)
+            if found is None:
                 continue
+            path, module = found
             rest = parts[i:]
             if not rest or len(rest) > 2:
                 return None
-            node = defines(tree(path).body, rest[0], members=False)
+            node = defines(module.body, rest[0], members=False)
             if node is None:
                 return None
             if len(rest) == 2 and not (isinstance(node, ast.ClassDef) and defines(node.body, rest[1], members=True) is not None):
                 return None
-            return path.relative_to(root).as_posix()
+            return path
         return None
 
     return resolve
@@ -397,15 +413,19 @@ def check_roles(population: Population, edges: Iterable[Edge], concepts: tuple[C
     for e in edges:
         readers[e.dst].add(e.src)
     function_readers: dict[ClassKey, set[str]] = collections.defaultdict(set)
+    def_readers: dict[ClassKey, set[str]] = collections.defaultdict(set)
     for fe in read_function_edges(sources, population):
         function_readers[fe.dst].add(fe.src_file)
+        if fe.src_name is not None:
+            def_readers[fe.dst].add(fe.src_file)
     concept_files: dict[str, set[str]] = collections.defaultdict(set)
     for k, d in declared.items():
         for cid in (d.concept, *d.welded[1:]):
             concept_files[cid].add(k.file)
 
+    resolve = function_resolver_of(sources)
     head_function_files: dict[str, set[str]] = {
-        c.id: {file for entry in c.functions for file in sources if module_name(file) == entry.rsplit(".", 1)[0]}
+        c.id: {file for entry in c.functions if (file := resolve(entry)) is not None}
         for c in concepts if isinstance(c.head, FunctionsHead)}
 
     def inside(src: ClassKey, cid: str) -> bool:
@@ -427,7 +447,7 @@ def check_roles(population: Population, edges: Iterable[Edge], concepts: tuple[C
         if d.role == "interface" and not is_protocol(sources[k.file], k.qualname):
             out.add(RoleTestDebt("interface", k))
         core = [s for s in readers.get(k, ()) if s in declared and declared[s].concept == cid and declared[s].role in CORE_ROLES]
-        read_by_head_function = bool(function_readers.get(k, set()) & head_function_files.get(cid, set()))
+        read_by_head_function = bool(def_readers.get(k, set()) & head_function_files.get(cid, set()))
         if d.role == "component" and not core and not read_by_head_function:
             out.add(RoleTestDebt("component_no_core_reader", k))
         if d.role == "part":
