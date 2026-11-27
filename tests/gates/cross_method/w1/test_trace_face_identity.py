@@ -146,7 +146,86 @@ def test_the_two_hemispheric_faces_of_the_diffusion_slab_are_unequal() -> None:
     for ng in fx.GROUPS:
         mesh, _solver, _ = fx.diffusion_problem(ng)
         faces = tuple(trace_faces(mesh))
-        sums = hemispheric_trace(faces, g.energy_factor(ng))
+        sums = hemispheric_trace(faces, g.energy_factor(mesh))
         a, b = (sums.summand(f.key) for f in faces[:2])
         if a == b:
             pytest.fail(f"diffusion ng={ng}: the two faces' hemispheric summands compare equal")
+
+
+@pytest.mark.parametrize("case", ["cart2d", "slab", "box2d", "box3d"])
+def test_the_trace_is_one_value_whatever_the_order_the_faces_are_listed_in(case: str) -> None:
+    from orpheus.numerics.trace import trace_space
+    from orpheus.transport.phase_spaces import trace_faces
+
+    mesh, q = _populations()[case]
+    q = mesh.quad if q is None else q
+    faces, trace = g.build_trace(mesh, q)
+    reordered = trace_space(tuple(reversed(tuple(trace_faces(mesh)))), q, g.energy_factor(mesh))
+    if len(faces) > 1 and tuple(reordered.labels) != tuple(trace.labels):
+        pytest.fail(f"{case}: the reversed order lists the summands {reordered.labels}, not {trace.labels}")
+    if reordered != trace:
+        pytest.fail(f"{case}: two orders of one set of faces are two traces")
+
+
+@pytest.mark.parametrize("case", ["cart2d", "slab", "box2d", "box3d"])
+def test_every_summand_carries_the_problems_own_bulk_energy_factor(case: str) -> None:
+    mesh, q = _populations()[case]
+    q = mesh.quad if q is None else q
+    faces, trace = g.build_trace(mesh, q)
+    bulk = mesh.bulk_space.factor("energy")
+    for face in faces:
+        if trace.summand(face.key).factor("energy") != bulk:
+            pytest.fail(f"{case} {face.key}: the summand's energy factor is not the problem's bulk energy factor")
+
+
+def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() -> None:
+    """The builder's face-spatial axis equals one built here in C order and differs from the Fortran-order one (a builder that lists the atoms in Fortran order reddens this, which the Axis law alone cannot see)."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    mesh = g.box3d_problem()
+    faces, trace = g.build_trace(mesh, mesh.quad)
+    for f in faces:
+        c_order = np.asarray(f.positions)
+        n = len(c_order)
+        f_order = c_order.reshape(f.cell_shape + (c_order.shape[1],)).transpose(1, 0, 2).reshape(c_order.shape)
+
+        def minted(nodes):
+            return Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=np.ones(n), support=RealSpace(mesh.ndim))))
+
+        live = trace.summand(f.key).factor("spatial").axis
+        if live != minted(c_order):
+            pytest.fail(f"face {f.key}: the builder's spatial axis is not the C-order axis")
+        if live == minted(f_order):
+            pytest.fail(f"face {f.key}: the builder's spatial axis equals the Fortran-order axis")
+
+
+def test_the_pairing_of_a_measure_with_an_axis_tiles_the_atoms_in_c_order() -> None:
+    """Distinct weights ``1..6`` on shape ``(3, 2)``: the form's weight at ``(i, j)`` is the weight of atom ``2 i + j`` (a Fortran reading gives ``i + 3 j``). A uniform fixture cannot see the order."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    weights = np.arange(1.0, 7.0)
+    nodes = np.stack([np.arange(6.0), np.zeros(6)], axis=1)
+    axis = Axis("spatial", (3, 2), origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(2))))
+    form = np.asarray(axis.form.weights)
+    if form.shape != (3, 2) or form[0, 1] != weights[1] or form[1, 0] != weights[2] or form[2, 1] != weights[5]:
+        pytest.fail(f"the form of the paired axis is {form.tolist()}, not the C-order reshape of the weights")
+
+
+def test_the_hemispheric_summand_of_a_non_uniform_box_face_weighs_each_cell_by_its_area() -> None:
+    from orpheus.numerics.trace import hemispheric_trace
+    from orpheus.transport.phase_spaces import trace_faces
+
+    mesh = g.box3d_problem()
+    faces = tuple(trace_faces(mesh))
+    trace = hemispheric_trace(faces, g.energy_factor(mesh))
+    for f in faces:
+        measure = np.asarray(f.measure)
+        if np.ptp(measure) == 0.0:
+            pytest.fail(f"the control is inert: face {f.key} has a uniform measure")
+        form = np.asarray(trace.summand(f.key).factor("spatial").axis.form.weights)
+        if form.shape != measure.shape or form.tobytes() != np.ascontiguousarray(measure).tobytes():
+            pytest.fail(f"face {f.key}: the spatial form is not the face measure in C order")

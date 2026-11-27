@@ -520,7 +520,7 @@ class DirectSumSpace(FunctionSpace):  # concept: dsum | role: head | kind: space
 
         ELEGANCE-DEBT[guard] #759 legacy-leaf: retires at N07, when the axis verbs leave the base for the tensor space and this refusal is the absence of the verb.
         """
-        return TypeError(f"{verb}: {self!r} is a direct sum with no named factors of its own; ask a summand, summand(label), as in trace.summand({self.labels[0]!r}), one of {list(self.labels)}")
+        return TypeError(f"{verb}: {self!r} is a direct sum with no named factors of its own; ask a summand, summand(label), as in space.summand({self.labels[0]!r}), one of {list(self.labels)}")
 
     def _axis_index(self, label: str) -> int:
         raise self._no_factors(f"axis lookup {label!r}")

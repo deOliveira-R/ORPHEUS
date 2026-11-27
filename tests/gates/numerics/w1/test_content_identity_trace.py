@@ -26,16 +26,17 @@ from tests.gates._content_identity_helpers import (
 pytestmark = pytest.mark.foundation
 
 
-def _face(key="xmin", axis_index=0, sign=-1, cell_shape=(2,), measure=(0.5, 1.0), positions=((0.0, 0.25), (0.0, 0.75))) -> FaceSpec:
-    return FaceSpec(key=key, axis_index=axis_index, sign=sign, cell_shape=cell_shape, measure=np.asarray(measure), positions=np.asarray(positions))
+def _face(key="xmin", cell_shape=(2,), measure=(0.5, 1.0), positions=((0.0, 0.25), (0.0, 0.75))) -> FaceSpec:
+    return FaceSpec(key=key, cell_shape=cell_shape, measure=np.asarray(measure), positions=np.asarray(positions))
 
 
 _FACE = Entry(
-    cls=FaceSpec, base=lambda: _face(), parts=("key", "axis_index", "sign", "cell_shape", "measure", "positions"),
+    cls=FaceSpec, base=lambda: _face(), parts=("key", "cell_shape", "measure", "positions"),
     perturb={
-        "key": (leg("another key", lambda: _face(key="ymin")),),
-        "axis_index": (leg("another axis", lambda: _face(axis_index=1)),),
-        "sign": (leg("the other sign", lambda: _face(sign=1)),),
+        "key": (
+            leg("another axis", lambda: _face(key="ymin")),
+            leg("the other sign", lambda: _face(key="xmax")),
+        ),
         "cell_shape": (leg("another cell shape", lambda: _face(cell_shape=(1, 2), measure=((0.5, 1.0),)), "measure"),),
         "measure": (leg("another measure", lambda: _face(measure=(0.5, 2.0))),),
         "positions": (leg("another position", lambda: _face(positions=((0.0, 0.25), (0.0, 0.5)))),),

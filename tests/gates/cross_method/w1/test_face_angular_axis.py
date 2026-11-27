@@ -39,5 +39,5 @@ def test_the_angular_axis_carries_the_face_form_and_each_view_restricts_it(rule:
                 pytest.fail(f"{rule} {face.key} {name}: the view's live indices are not the half's")
             if np.asarray(view.form.weights).tobytes() != expected[list(indices)].tobytes():
                 pytest.fail(f"{rule} {face.key} {name}: the view's weights are not the parent's at the indices")
-            if view.restriction.parent_key != angular.axis.digest:
+            if view.restriction.parent_key != angular.axis.content_digest:
                 pytest.fail(f"{rule} {face.key} {name}: the restriction's parent key is not the parent axis digest")

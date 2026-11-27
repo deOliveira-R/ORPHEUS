@@ -28,21 +28,21 @@ def test_the_hemispheric_trace_reproduces_the_stored_bytes(ng: int) -> None:
     from orpheus.transport.phase_spaces import trace_faces
 
     mesh, _solver, _ = fx.diffusion_problem(ng)
-    trace = hemispheric_trace(tuple(trace_faces(mesh)), g.energy_factor(ng))
+    trace = hemispheric_trace(tuple(trace_faces(mesh)), g.energy_factor(mesh))
     name = snap.diffusion_fixture_name(ng)
     stored = snap.load_snapshots(HARNESS)
     recorded = np.load(RECORD)
     n = int(trace.n_coordinates)
     v = snap._probe_vector(n)
-    checks = {
-        (stored[(name, "b.scalar_trace.metric_diagonal")]): np.ascontiguousarray(trace.metric_diagonal()).reshape(-1),
-        (stored[(name, "b.scalar_trace.apply_metric_ones")]): snap._apply(trace, "apply_metric", np.ones(n)),
-        (recorded[f"{name}::scalar_trace.apply_metric"]): snap._apply(trace, "apply_metric", v),
-        (recorded[f"{name}::scalar_trace.apply_inverse_metric"]): snap._apply(trace, "apply_inverse_metric", v),
-        (recorded[f"{name}::scalar_trace.dual.apply_metric"]): snap._apply(trace.dual(), "apply_metric", v),
-        (recorded[f"{name}::scalar_trace.dual.apply_inverse_metric"]): snap._apply(trace.dual(), "apply_inverse_metric", v),
-    }
-    bad = [i for i, (stored_array, live) in enumerate(checks.items()) if stored_array.tobytes() != live.tobytes()]
+    checks = [
+        (stored[(name, "b.scalar_trace.metric_diagonal")], np.ascontiguousarray(trace.metric_diagonal()).reshape(-1)),
+        (stored[(name, "b.scalar_trace.apply_metric_ones")], snap._apply(trace, "apply_metric", np.ones(n))),
+        (recorded[f"{name}::scalar_trace.apply_metric"], snap._apply(trace, "apply_metric", v)),
+        (recorded[f"{name}::scalar_trace.apply_inverse_metric"], snap._apply(trace, "apply_inverse_metric", v)),
+        (recorded[f"{name}::scalar_trace.dual.apply_metric"], snap._apply(trace.dual(), "apply_metric", v)),
+        (recorded[f"{name}::scalar_trace.dual.apply_inverse_metric"], snap._apply(trace.dual(), "apply_inverse_metric", v)),
+    ]
+    bad = [i for i, (stored_array, live) in enumerate(checks) if stored_array.tobytes() != live.tobytes()]
     if bad:
         pytest.fail(f"ng={ng}: {len(bad)} of {len(checks)} hemispheric quantities differ from the stored bytes")
     for key in (f.key for f in trace_faces(mesh)):
@@ -65,3 +65,22 @@ def test_the_hemispheric_builder_calls_no_pushforward_and_no_half_range() -> Non
         pytest.fail(f"hemispheric_trace calls {sorted(forbidden)}")
     if "_face_summand" not in called:
         pytest.fail("the control failed: hemispheric_trace does not call _face_summand")
+
+
+def test_the_face_weight_is_the_face_measure() -> None:
+    """A face of measure other than 1 (cart2d: the transverse widths) has the weights ``1 (angular) x 1 (energy) x A_f`` along its spatial slot, written here by hand."""
+    from orpheus.numerics.trace import hemispheric_trace
+    from orpheus.transport.phase_spaces import trace_faces
+
+    mesh = g.cart2d()
+    faces = tuple(trace_faces(mesh))
+    trace = hemispheric_trace(faces, g.energy_factor(mesh))
+    unit = [face.key for face in faces if np.all(np.asarray(face.measure) == 1.0)]
+    if unit:
+        pytest.fail(f"the control is inert: faces {unit} have unit measure")
+    for face in faces:
+        summand = trace.summand(face.key)
+        expected = np.broadcast_to(np.asarray(g.hand_face_area_cart2d_like(mesh, face.key)).reshape(-1), (2, mesh.ng, int(np.prod(face.cell_shape)))).reshape(-1)
+        live = np.ascontiguousarray(summand.metric_diagonal()).reshape(-1)
+        if live.tobytes() != np.ascontiguousarray(expected).tobytes():
+            pytest.fail(f"{face.key}: the summand's weights are not the face measure A_f")

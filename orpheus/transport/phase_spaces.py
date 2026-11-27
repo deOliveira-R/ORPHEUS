@@ -79,7 +79,7 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
                 columns.append(np.full(centres[0].size, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1))
             positions = np.stack(columns, axis=1)
         out.append(FaceSpec(
-            key=label.face_name, axis_index=axis_index, sign=sign, cell_shape=tuple(cell_shape), measure=measure, positions=positions,
+            key=label.face_name, cell_shape=tuple(cell_shape), measure=measure, positions=positions,
         ))
     return tuple(out)
 

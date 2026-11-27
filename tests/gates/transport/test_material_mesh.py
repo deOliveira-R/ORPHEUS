@@ -282,8 +282,8 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     _require(sp_ax.shape == (2, 3), f"fixture rank moved: {sp_ax.shape}")
     _require(
         isinstance(sp_ax.origin, Declared) and sp_ax.nodes is None,
-        "the rank-d arm must stay Declared until CS2 mints the "
-        "rank-d measure→axis pairing (inverting this is a deliberate act)",
+        "the bulk arm stays Declared until it is re-minted on the "
+        "measure→axis pairing (inverting this is a deliberate act)",
     )
 
 

@@ -487,7 +487,8 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
                 f"TraceRestrictionOperator.onto: the view is not the summand restricted at the view's indices {indices}: "
                 f"it belongs to another face or was cut from another axis"
             )
-        return cls(np.asarray(indices, dtype=np.intp), summand.shape[0], axis=0, domain=summand, codomain=view)
+        slot = summand.labels.index("angular")
+        return cls(np.asarray(indices, dtype=np.intp), summand.shape[slot], axis=slot, domain=summand, codomain=view)
 
     def _checked_space(
         self, space: Optional[FunctionSpace], expected: int, role: str,

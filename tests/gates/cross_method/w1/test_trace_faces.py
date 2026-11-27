@@ -98,15 +98,43 @@ def test_a_face_spec_has_content_identity_and_read_only_arrays() -> None:
     face = a[0]
     if not (isinstance(face, FaceSpec) and face == b[0] and hash(face) == hash(b[0])):
         pytest.fail("two builds of a face are not equal and hash-equal")
+    def _opposite(key: str) -> str:
+        return key[0] + ("max" if key.endswith("min") else "min")
+
     moved = np.array(face.positions)
     moved[0, 0] += 1.0
     for label, other in (
         ("a position", dataclasses.replace(face, positions=moved)),
         ("the measure", dataclasses.replace(face, measure=np.asarray(face.measure) * 2.0)),
-        ("the sign", dataclasses.replace(face, sign=-face.sign)),
+        ("the sign (the opposite face's key)", dataclasses.replace(face, key=_opposite(face.key))),
     ):
         if other == face:
             pytest.fail(f"a face differing in {label} compares equal")
     for array in (face.measure, face.positions):
         if np.asarray(array).flags.writeable:
             pytest.fail("a FaceSpec array is writeable")
+
+
+def test_the_axis_and_the_sign_of_a_face_are_read_from_its_key_and_stored_nowhere_else() -> None:
+    from orpheus.geometry.faces import face_normal
+    from orpheus.numerics.trace import FaceSpec
+    from orpheus.transport.phase_spaces import trace_faces
+
+    mesh = g.box3d_problem()
+    for face in trace_faces(mesh):
+        if (face.axis_index, face.sign) != face_normal(face.key):
+            pytest.fail(f"{face.key}: (axis_index, sign) is not the normal of the key")
+    names = {f.name for f in dataclasses.fields(FaceSpec)}
+    if names & {"axis_index", "sign"}:
+        pytest.fail(f"FaceSpec stores {names & {'axis_index', 'sign'}} beside the key")
+    face = trace_faces(mesh)[0]
+    with pytest.raises(ValueError):
+        dataclasses.replace(face, key="north")
+
+
+def test_a_non_integer_extent_of_the_cell_shape_is_refused_and_not_truncated() -> None:
+    from orpheus.transport.phase_spaces import trace_faces
+
+    face = trace_faces(g.box3d_problem())[0]
+    with pytest.raises(TypeError):
+        dataclasses.replace(face, cell_shape=(3.5, 2))

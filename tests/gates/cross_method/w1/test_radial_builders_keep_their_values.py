@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap
+from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap, _trace_gate_fixtures as g
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -21,8 +21,9 @@ pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_me
 def _built(problem):
     from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
 
-    args = problem._radial_characteristic_for_levels_args()
-    return radial_interior_space(*args) if isinstance(args, tuple) else radial_interior_space(**args), radial_boundary_space(*args) if isinstance(args, tuple) else radial_boundary_space(**args)
+    levels, _ng, nx, cell_volumes = problem._radial_characteristic_for_levels_args()
+    energy = g.energy_factor(problem)
+    return radial_interior_space(levels, nx, cell_volumes, energy), radial_boundary_space(levels, nx, cell_volumes, energy)
 
 
 @pytest.mark.parametrize("kind", ["sphere", "cylinder"])
@@ -32,6 +33,7 @@ def test_the_builders_reproduce_the_stored_bytes_and_label_each_leg(kind: str, n
 
     problem, _ = fx.sn_problem(kind, ng)
     interior, boundary = _built(problem)
+    energy = g.energy_factor(problem)
     name = snap.sn_fixture_name(kind, ng)
     live = {
         "interior": (interior, "radial_interior"),
@@ -51,9 +53,15 @@ def test_the_builders_reproduce_the_stored_bytes_and_label_each_leg(kind: str, n
             if array.tobytes() != stored.tobytes():
                 pytest.fail(f"{name} {tag} {quantity}: differs from the stored bytes")
     levels = tuple(problem.radial_characteristic_levels)
-    expected = [leg_label(level, sign) for level in levels for sign in (-1, +1)]
-    if sorted(interior.labels) != sorted(expected) or sorted(boundary.labels) != sorted(expected):
-        pytest.fail(f"{name}: the summand labels are not leg_label(level, sign) over the levels")
+    expected = tuple(leg_label(level, sign) for level in levels for sign in (-1, +1))
+    literal = tuple(f"level{level}{mark}" for level in levels for mark in ("-", "+"))
+    if expected != literal:
+        pytest.fail(f"{name}: leg_label is not the literal 'level<k>-'/'level<k>+' spelling: {expected} against {literal}")
+    if tuple(interior.labels) != literal or tuple(boundary.labels) != literal:
+        pytest.fail(f"{name}: the summand labels {tuple(interior.labels)}, {tuple(boundary.labels)} are not the literal labels {literal} in the walk's order")
+    for label in interior.labels:
+        if interior.summand(label).factor("energy") != energy or boundary.summand(label).factor("energy") != energy:
+            pytest.fail(f"{name}: a summand's energy factor is not the problem's bulk energy factor")
     for label in interior.labels:
         if tuple(interior.summand(label).labels) != ("energy", "cells"):
             pytest.fail(f"{name}: an interior summand is not <energy, cells>")

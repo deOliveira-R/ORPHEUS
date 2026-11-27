@@ -1,11 +1,11 @@
 r"""G06l: the index map of a view is the inverse of its injection (N06, spec 7.7 row G06l; D3).
 
 ``Restriction.positions_of(rows)`` satisfies ``indices[positions_of(g)] == g``; a row outside the kept set is refused with the fragment ``'are not ordinates of'`` (ERR-045's sentence); on cart2d at
-``product(4,4)`` the partner rows of the mirror of x are not a prefix of the outflow set, so ``arange`` differs from the answer, and the answer equals ``np.searchsorted`` into the sorted indices, computed
-here from the definition and independent of ``positions_of``. First red on the base: import only (``Restriction.positions_of`` does not exist); today the map is ``AngularFaceTraceSpace.to_local``.
+``lebedev(17)`` the partner rows of the mirror of x are not a prefix of the outflow set, so ``arange`` differs from the answer, and the answer equals ``np.searchsorted`` into the sorted indices, computed
+here from the definition and independent of ``positions_of``. (On ``product(4,4)`` and ``level_symmetric(4)`` the partner rows ARE a prefix on every face, which makes the ``arange`` mutation invisible there; ``[M]`` a sweep
+found a prefix on 8 of 8 (rule, face) pairs for those two rules and a non-prefix on 8 of 8 for ``lebedev(17)`` and ``lebedev(13)``.) First red on the base: import only (``Restriction.positions_of`` does not exist); today the map is ``AngularFaceTraceSpace.to_local``.
 Mutations: return ``arange(len(rows))`` (cart2d row); drop the refusal (crossed-set row). Exact on any host (integer index arithmetic). Step (1): the row builds its axes by hand.
-NOT written here (see the report's NEEDS): the specification's third arm compares the gather of ``ScaledOrdinatePermutation`` on the harness box and slab with the inverse computed by the definition; the
-gather is the private ``_gather`` of a realized boundary built from a method space, whose construction changes at step (3), and the arm is written with that construction.
+The third arm compares the gather of ``ScaledOrdinatePermutation`` (its private ``_gather``) on a mirror of x with the inverse computed here by the definition (``argsort`` of the permutation, then ``searchsorted`` into the sorted outflow set).
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def _mirror_x_partners(q, rows) -> np.ndarray:
 def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d() -> None:
     from orpheus.numerics.axis import Axis
 
-    q = g.rule("product(4,4)")
+    q = g.rule("lebedev(17)")
     parent = Axis.of_quadrature(q, "angular", face_axis=0)
     outflow = np.asarray(g.hand_outflow(q, "xmin"))
     view = parent.restricted(tuple(int(i) for i in outflow))
@@ -49,9 +49,28 @@ def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d
 def test_a_row_outside_the_kept_set_is_refused_with_the_err_045_sentence() -> None:
     from orpheus.numerics.axis import Axis
 
-    q = g.rule("product(4,4)")
+    q = g.rule("lebedev(17)")
     parent = Axis.of_quadrature(q, "angular", face_axis=0)
     view = parent.restricted(tuple(int(i) for i in g.hand_outflow(q, "xmin")))
     crossed = np.asarray(g.hand_inflow(q, "xmin"))
     with pytest.raises(ValueError, match="are not ordinates of"):
         view.restriction.positions_of(crossed)
+
+
+@pytest.mark.parametrize("rule", ["lebedev(17)", "level_symmetric(4)"])
+def test_the_gather_of_a_mirror_is_the_inverse_of_the_injection_by_the_definition(rule: str) -> None:
+    from orpheus.geometry.transformation import RigidMotion
+    from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
+    from tests.gates.sn._test_helpers import face_trace
+
+    q = g.rule(rule)
+    permutation = q.ordinate_permutation(RigidMotion.reflection(normal=np.eye(3)[0]))
+    trace = face_trace(q, ("xmin", "xmax"))
+    live = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face="xmin", partner="xmin", trace=trace)._gather
+    outflow, inflow = np.sort(np.asarray(g.hand_outflow(q, "xmin"))), np.asarray(g.hand_inflow(q, "xmin"))
+    preimage = np.argsort(np.asarray(permutation.indices))[inflow]
+    expected = np.searchsorted(outflow, preimage)
+    if rule == "lebedev(17)" and np.array_equal(expected, np.arange(len(expected))):
+        pytest.fail("the control is inert: the gather is a prefix, so arange cannot be told from the answer")
+    if not np.array_equal(np.asarray(live), expected):
+        pytest.fail(f"{rule}: the gather of the mirror is not the position of each partner row in the sorted outflow set")

@@ -45,8 +45,13 @@ def box3d_problem():
     return _d3_vacuum_sn_mesh()
 
 
-def energy_factor(ng: int):
-    """A bulk-style energy factor built by hand: ``Declared(NODAL, NoForm)`` under ``FormlessVariance.MEASURE``."""
+def energy_factor(mesh):
+    """The problem's own bulk energy factor (an ``EnergyAxis``), the factor production's ``angular_bulk_space`` reuses."""
+    return mesh.bulk_space.factor("energy")
+
+
+def hand_energy_factor(ng: int):
+    """A plain energy factor built by hand: ``Declared(NODAL, NoForm)`` under ``FormlessVariance.MEASURE``. NOT the production factor (an ``EnergyAxis``); only for the hand-built summands of the restriction laws, which never read the energy slot's origin."""
     from orpheus.numerics.axis import Axis, BasisKind, Declared
     from orpheus.numerics.factor import FormlessVariance, Factor, Subquotient
     from orpheus.numerics.metric import NoForm
@@ -138,7 +143,7 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
     spatial = Factor(
         Axis("spatial", tuple(cell_shape), origin=FromMeasure(DiscreteMeasure(nodes=np.asarray(positions), weights=np.ones(cells), support=RealSpace(np.asarray(positions).shape[1])))),
         md, Subquotient.whole(cells))
-    factors = [angular, energy_factor(ng), spatial]
+    factors = [angular, hand_energy_factor(ng), spatial]
     if tail:
         factors.append(Factor(Axis("moments", tuple(tail), origin=Declared(BasisKind.NODAL, None)), md, Subquotient.whole(int(np.prod(tail)))))
     return TensorSpace.of_axes(*factors)
@@ -160,7 +165,7 @@ def build_trace(mesh, q, scheme_name: str = "DD"):
 
     faces = tuple(trace_faces(mesh))
     moments = None if scheme_name == "DD" else scheme(scheme_name).cell_basis(mesh.ndim)
-    return faces, trace_space(faces, q, energy_factor(mesh.ng), face_moments=moments)
+    return faces, trace_space(faces, q, energy_factor(mesh), face_moments=moments)
 
 
 def half_of(q, face):

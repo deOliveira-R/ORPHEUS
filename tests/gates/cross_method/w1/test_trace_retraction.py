@@ -43,7 +43,7 @@ def test_the_sum_refuses_the_retraction_and_names_the_summand_address() -> None:
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
     faces, trace = g.build_trace(g.cart2d(), g.rule("product(4,4)"))
-    with pytest.raises(Exception, match=r"trace\.summand\(") as caught:
+    with pytest.raises(Exception, match=r"space\.summand\(") as caught:
         AxisRetractionOperator.of(trace, "angular")
     if faces[0].key not in str(caught.value) and "<face>" not in str(caught.value):
         pytest.fail(f"the refusal names the address but no face: {caught.value}")

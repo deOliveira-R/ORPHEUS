@@ -92,3 +92,21 @@ def test_the_index_constructor_refuses_a_codomain_view_of_another_face() -> None
     summand, _, outflow = s["xmin"]
     with pytest.raises(ValueError, match="same extent,"):
         TraceRestrictionOperator(np.asarray(outflow), n_total=summand.shape[0], axis=0, domain=summand, codomain=s["ymin"][1])
+
+
+def test_onto_gathers_along_the_angular_slot_of_a_summand_whose_angular_slot_is_not_leading() -> None:
+    """A summand ordered ``<energy, angular, spatial>`` is a legal space: ``onto`` reads the slot by its label, so the gather lands on the angular rows, not on the energy rows."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+    from orpheus.numerics.space import TensorSpace
+
+    q, s = _setup()
+    summand, _view, outflow = s["xmin"]
+    n = int(summand.factor("angular").axis.shape[0])
+    moved = TensorSpace.of_axes(g.hand_energy_factor(n), summand.factor("angular"), summand.factor("spatial"))
+    view = moved.restricted_on("angular", tuple(int(i) for i in outflow))
+    R = TraceRestrictionOperator.onto(view, moved)
+    x = np.random.default_rng(4).standard_normal(tuple(moved.shape))
+    got = np.ascontiguousarray(R.apply(x))
+    want = np.ascontiguousarray(x[:, list(outflow), :])
+    if got.shape != want.shape or got.tobytes() != want.tobytes():
+        pytest.fail("onto of an <energy, angular, spatial> summand does not gather the angular rows")

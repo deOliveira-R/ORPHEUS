@@ -185,8 +185,8 @@ from numpy.typing import NDArray
 from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
-from orpheus.numerics.metric import DiagonalMetric, NoForm
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 __all__ = [
@@ -318,30 +318,40 @@ def leg_label(level: int, sign: int) -> str:
     return f"level{int(level)}{'+' if sign > 0 else '-'}"
 
 
-def _radial_sum(part: str, levels, ng, nx, cell_volumes, owner: str) -> DirectSumSpace:
-    r"""The radial sum of the legs of ``part`` (``"cells"`` or ``"corner"``), one summand per leg in the walk's order."""
+def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str) -> DirectSumSpace:
+    r"""The radial sum of the legs of ``part`` (``"cells"`` or ``"corner"``), one summand per leg in the walk's order.
+
+    ``energy`` is the problem's own bulk energy factor, reused as the energy factor of every summand; its extent is ``ng``.
+
+    Raises
+    ------
+    ValueError
+        If the walk's metric of a leg varies over the groups (the per-group weights are read from the first group).
+    """
+    ng = int(np.prod(energy.axis.shape, dtype=np.int64))
     levels, cell_volumes = _validate_ray_space_inputs(owner, levels, ng, nx, cell_volumes)
-    energy = Factor(Axis("energy", (int(ng),), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(int(ng)))
     pairs = []
     for leg in _radial_characteristic_legs(levels, ng, nx, cell_volumes):
         if leg.part != part:
             continue
         shape = leg.shape[1:]
-        weights = np.reshape(np.reshape(leg.metric, leg.shape)[0], shape)  # the per-group metric is constant over the groups
-        axis = Axis(part, shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(weights)))
+        rows = np.reshape(leg.metric, leg.shape)
+        if not bool((rows == rows[0]).all()):
+            raise ValueError(f"{owner}: the metric of the leg {leg.split_key} varies over the groups, so a per-group weight is not defined")
+        axis = Axis(part, shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(np.reshape(rows[0], shape))))
         spatial = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(shape, dtype=np.int64))))
         pairs.append((leg_label(*leg.split_key), TensorSpace.of_axes(energy, spatial)))
     return DirectSumSpace.of_pairs(tuple(pairs))
 
 
-def radial_interior_space(levels: tuple[int, ...], ng: int, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
-    r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``."""
-    return _radial_sum("cells", levels, ng, nx, cell_volumes, "radial_interior_space")
+def radial_interior_space(levels: tuple[int, ...], nx: int, cell_volumes: NDArray, energy: Factor) -> DirectSumSpace:
+    r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``; ``energy`` is the problem's bulk energy factor."""
+    return _radial_sum("cells", levels, nx, cell_volumes, energy, "radial_interior_space")
 
 
-def radial_boundary_space(levels: tuple[int, ...], ng: int, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
-    r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume."""
-    return _radial_sum("corner", levels, ng, nx, cell_volumes, "radial_boundary_space")
+def radial_boundary_space(levels: tuple[int, ...], nx: int, cell_volumes: NDArray, energy: Factor) -> DirectSumSpace:
+    r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
+    return _radial_sum("corner", levels, nx, cell_volumes, energy, "radial_boundary_space")
 
 
 # The historical UNIFIED ``RadialCharacteristicSpace`` (one flat buffer

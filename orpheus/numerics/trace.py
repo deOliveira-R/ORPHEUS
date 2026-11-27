@@ -20,13 +20,14 @@ trace, built by the same :func:`_face_summand`.
 
 from __future__ import annotations
 
+import operator
 from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.faces import AXIS_NAMES, face_normal
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
@@ -71,44 +72,50 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: part | kind: element
     Parameters
     ----------
     key : str
-        The face's name, the label of its summand in the trace.
-    axis_index : int
-        The axis the face lies on.
-    sign : int
-        The outward normal's sign along ``axis_index``, ``+1`` or ``-1``.
+        The face's canonical name (``"xmin"``, ``"ymax"``, ...), the label of its summand in the trace. The axis the face lies on
+        and the sign of its outward normal are read from the key (:func:`~orpheus.geometry.faces.face_normal`) and stored nowhere
+        else, so the key and the normal cannot disagree.
     cell_shape : tuple[int, ...]
         The shape of the face's cells, ``()`` on a 1-D face (a point).
     measure : NDArray
         The face-cell measure, of shape ``cell_shape`` (a 0-d array on a point face).
     positions : NDArray
         The face-cell positions, shape ``(prod(cell_shape), ndim)``, in C order over ``cell_shape``: the face coordinate on
-        ``axis_index`` and the cell centres on the transverse axes, ascending.
+        :attr:`axis_index` and the cell centres on the transverse axes, ascending.
 
     The arrays are stored read-only; equality and hash read the content.
 
-    SCOPE-BOUNDARY[face-adapter] a face is a record of six attributes that a function builds from a mesh, not a typed object of the mesh.
+    Raises
+    ------
+    ValueError
+        If ``key`` is not a canonical face name, or the shapes disagree.
+
+    SCOPE-BOUNDARY[face-adapter] a face is a record of four attributes that a function builds from a mesh, not a typed object of the mesh.
     machinery: a typed ``Face`` of the mesh (W6)
     ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"
     revisit: W6, which types the faces
     """
 
     key: str
-    axis_index: int
-    sign: int
     cell_shape: tuple[int, ...]
     measure: NDArray
     positions: NDArray
 
+    @property
+    def axis_index(self) -> int:
+        r"""The axis the face lies on, read from :attr:`key`."""
+        return face_normal(self.key)[0]
+
+    @property
+    def sign(self) -> int:
+        r"""The outward normal's sign along :attr:`axis_index`, ``+1`` or ``-1``, read from :attr:`key`."""
+        return face_normal(self.key)[1]
+
     def __post_init__(self) -> None:
         if not isinstance(self.key, str) or not self.key:
             raise TypeError(f"FaceSpec key must be a non-empty str, got {self.key!r}")
-        axis_index = int(self.axis_index)
-        if axis_index < 0:
-            raise ValueError(f"FaceSpec {self.key!r}: axis_index must be non-negative, got {axis_index}")
-        sign = int(self.sign)
-        if sign not in (-1, 1):
-            raise ValueError(f"FaceSpec {self.key!r}: sign must be +1 or -1, got {self.sign!r}")
-        shape = tuple(int(n) for n in self.cell_shape)
+        axis_index = face_normal(self.key)[0]
+        shape = tuple(operator.index(n) for n in self.cell_shape)
         if any(n <= 0 for n in shape):
             raise ValueError(f"FaceSpec {self.key!r}: cell_shape must be positive extents, got {shape}")
         measure = np.array(self.measure, dtype=float)
@@ -124,8 +131,6 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: part | kind: element
             raise ValueError(f"FaceSpec {self.key!r}: measure and positions must be finite")
         measure.setflags(write=False)
         positions.setflags(write=False)
-        object.__setattr__(self, "axis_index", axis_index)
-        object.__setattr__(self, "sign", sign)
         object.__setattr__(self, "cell_shape", shape)
         object.__setattr__(self, "measure", measure)
         object.__setattr__(self, "positions", positions)
@@ -168,8 +173,8 @@ def _angular_factor(face: FaceSpec, quadrature) -> Factor:
     return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))
 
 
-def _moments_factor(face_moments) -> Factor | None:
-    r"""The face-moment factor, ``None`` where the scheme has no face tail.
+def _moments_factor(face_moments, axis_index: int) -> Factor | None:
+    r"""The face-moment factor of a face on the axis ``axis_index``, ``None`` where the scheme has no face tail on it.
 
     SCOPE-BOUNDARY[cell-moment] the factor is declared nodal with the counting form; its coordinates are expansion coefficients, which that kind does not say.
     machinery: the typed cell-moment factor and the chart of in-cell and face moments
@@ -178,7 +183,7 @@ def _moments_factor(face_moments) -> Factor | None:
     """
     if face_moments is None:
         return None
-    tail = factor_tail(int(face_moments.face_dimension(0)))
+    tail = factor_tail(int(face_moments.face_dimension(axis_index)))
     if not tail:
         return None
     return Factor(Axis("moments", tail, origin=Declared(BasisKind.NODAL, None)), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
@@ -189,13 +194,14 @@ def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectS
 
 
 def _parsed_faces(faces) -> tuple[FaceSpec, ...]:
+    r"""The faces of a trace in the one order a trace lists them, ``(axis_index, sign)`` ascending (the order of :func:`~orpheus.mesh.axis.face_labels`), so two orders of one set of faces are one trace."""
     parsed = tuple(faces)
     if not parsed or not all(isinstance(face, FaceSpec) for face in parsed):
         raise TypeError(f"a trace is built over a non-empty sequence of FaceSpec, got {[type(f).__name__ for f in parsed]}")
     keys = [face.key for face in parsed]
     if len(set(keys)) != len(keys):
         raise ValueError(f"a trace needs one face per key, got the keys {keys}")
-    return parsed
+    return tuple(sorted(parsed, key=lambda face: (face.axis_index, face.sign)))
 
 
 def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace:
@@ -210,9 +216,11 @@ def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> Dire
         If a face has a zero cosine on every ordinate ("requires genuine mu"), or two faces share a key.
     """
     parsed = _parsed_faces(faces)
-    moments = _moments_factor(face_moments)
     summands = [
-        _face_summand(face, _angular_factor(face, quadrature), energy, np.ones(int(np.prod(face.cell_shape, dtype=np.int64))), moments)
+        _face_summand(
+            face, _angular_factor(face, quadrature), energy, np.ones(int(np.prod(face.cell_shape, dtype=np.int64))),
+            _moments_factor(face_moments, face.axis_index),
+        )
         for face in parsed
     ]
     return _sum_of(parsed, summands)
@@ -260,4 +268,5 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     (:math:`\sigma` is :meth:`HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
     summand and its codomain is :func:`current` of it.
     """
-    return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(0,))
+    slot = summand.labels.index("angular")
+    return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))

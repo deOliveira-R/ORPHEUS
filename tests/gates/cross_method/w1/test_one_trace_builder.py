@@ -70,6 +70,6 @@ def test_the_two_builders_call_the_one_face_summand_and_return_plain_sums() -> N
     mesh, _solver, _ = fx.diffusion_problem(2)
     from orpheus.transport.phase_spaces import trace_faces
 
-    hemi = trace_module.hemispheric_trace(tuple(trace_faces(mesh)), g.energy_factor(2))
+    hemi = trace_module.hemispheric_trace(tuple(trace_faces(mesh)), g.energy_factor(mesh))
     if type(hemi) is not DirectSumSpace:
         pytest.fail(f"hemispheric_trace returns {type(hemi).__name__}, not DirectSumSpace exactly")
