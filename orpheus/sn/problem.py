@@ -77,6 +77,8 @@ if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+    from orpheus.numerics.tangential import HalfRange
+    from orpheus.numerics.trace import FaceSpec
     from orpheus.transport.fields import AngularBoundarySourceSink
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.spaces.radial_characteristic_space import (
@@ -853,6 +855,30 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         carries a trace.
         """
         return self._trace
+
+    @cached_property
+    def faces(self) -> "tuple[FaceSpec, ...]":
+        r"""The traced faces of the mesh, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :attr:`angular_trace`, in the order of
+        :func:`~orpheus.mesh.axis.face_labels`. Built once; a consumer that holds this problem and no mesh reads the faces here."""
+        return phase_spaces.trace_faces(self)
+
+    @cached_property
+    def half_ranges(self) -> "tuple[HalfRange, ...]":
+        r"""The half-range of each face of :attr:`faces`, in that order: ``half_range(quad, face.axis_index, sign=face.sign)``."""
+        return tuple(half_range(self.quad, face.axis_index, sign=face.sign) for face in self.faces)
+
+    def half_range(self, key: str) -> "HalfRange":
+        r"""The half-range of the face keyed ``key``.
+
+        Raises
+        ------
+        KeyError
+            If ``key`` is not the key of a traced face (the message names the keys).
+        """
+        for face, half in zip(self.faces, self.half_ranges):
+            if face.key == key:
+                return half
+        raise KeyError(f"Unknown face {key!r}: the traced faces are {[face.key for face in self.faces]}")
 
     @cached_property
     def radial_characteristic_levels(self) -> tuple[int, ...]:

@@ -25,7 +25,6 @@ from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
 ROOT = Path(__file__).resolve().parents[4] / "orpheus"
-STEP3 = pytest.mark.xfail(strict=True, reason="the holder's half_range(key) lands at step (3) of N06")
 STEP4 = pytest.mark.xfail(strict=True, reason="AngularBoundaryFlux.net_current is deleted at step (4) of N06")
 
 
@@ -66,7 +65,6 @@ def test_the_net_current_output_is_the_hand_contraction(rule: str) -> None:
             pytest.fail(f"{rule} {face.key}: net_current's output differs from the hand contraction")
 
 
-@STEP3
 def test_the_problem_holds_the_half_range_of_each_face() -> None:
     problem, _ = fx.sn_problem("box", 2)
     for face in problem.faces:
