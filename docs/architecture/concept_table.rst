@@ -107,9 +107,9 @@ Summary
    * - classes by role: ``weld``
      - 82
    * - classes by role: ``part``
-     - 133
+     - 131
    * - classes by role: ``component``
-     - 58
+     - 60
    * - classes by role: ``interface``
      - 31
    * - classes by role: ``twin``
@@ -135,9 +135,9 @@ Summary
    * - concepts with head status ``sum``
      - 6
    * - concepts with head status ``functions``
-     - 1
+     - 2
    * - concepts with head status ``missing``
-     - 15
+     - 14
 
 The concepts
 ------------
@@ -1163,11 +1163,16 @@ The concepts
      - space
      - structure
      - numerics
-     - W1
-     - O23
-     - missing
-     - weld 2, part 2
-     - - :ref:`bc-trace-structure <bc-trace-structure>`
+     - 
+     - O36
+     - functions
+
+       - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
+     - weld 2, component 2
+     - - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
+       - :ref:`bc-trace-structure <bc-trace-structure>`
    * - :ref:`transfer <concept-transfer>`
      - Transfer
      - the group-transfer kernel and its angular lift
@@ -3034,7 +3039,7 @@ trace
 - ``AngularTraceSpace`` (``orpheus/numerics/spaces/angular_trace_space.py``) ``space`` [welded: trace, dsum, fmetric]
 - ``ScalarTraceSpace`` (``orpheus/numerics/spaces/scalar_trace_space.py``) ``space`` [welded: trace, dsum, fmetric]
 
-.. rubric:: part
+.. rubric:: component
 
 - ``HalfRange`` (``orpheus/numerics/tangential.py``) ``set``
 - ``FaceSpec`` (``orpheus/numerics/trace.py``) ``element``
@@ -3203,7 +3208,7 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
    * - ``weld``
      - 93
-     - W1 5, W2 20, W3 9, W4 15, W5 19, W6 14, W7 5, W8a 6
+     - W1 3, W2 20, W3 9, W4 15, W5 19, W6 14, W7 5, W8a 6
    * - ``role_test``
      - 3
      - W6 3

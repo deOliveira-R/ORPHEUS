@@ -24,7 +24,7 @@ from .debt import (ClassDebt, CovectorOffLineageDebt, CycleDebt, Debt, EdgeDebt,
                    SeedEntry, wave_of)
 from .paths import TABLE_FILE
 from .population import ClassKey, Population
-from .refs import Edge, alias_leaves, read_function_edges
+from .refs import Edge, alias_leaves, module_name, read_function_edges
 from .table import ClassHead, Concept, FunctionsHead, MissingHead, SumHead, heads, rank
 
 CORE_ROLES = ("head", "arm", "weld", "twin")
@@ -380,7 +380,8 @@ def check_roles(population: Population, edges: Iterable[Edge], concepts: tuple[C
     has ``typing.Protocol`` as a base. ``part``: every reference to it comes from its concept (class, a class whose welded
     list holds the concept, or a function of a module defining one); an outside reader that includes a core class of the
     concept makes it ``part_component_candidate``, otherwise ``part_no_core_reader``. ``component``: a head, arm, weld or
-    twin of its concept refers to it.
+    twin of its concept refers to it; on a concept whose head is functions, a module-level function of a module that
+    defines one of the head's functions counts as that head (the head has no class to read the component).
     """
     edges = tuple(edges)
     declared = _declared(population)
@@ -403,6 +404,10 @@ def check_roles(population: Population, edges: Iterable[Edge], concepts: tuple[C
         for cid in (d.concept, *d.welded[1:]):
             concept_files[cid].add(k.file)
 
+    head_function_files: dict[str, set[str]] = {
+        c.id: {file for entry in c.functions for file in sources if module_name(file) == entry.rsplit(".", 1)[0]}
+        for c in concepts if isinstance(c.head, FunctionsHead)}
+
     def inside(src: ClassKey, cid: str) -> bool:
         d = declared.get(src)
         return d is not None and cid in (d.concept, *d.welded)
@@ -422,7 +427,8 @@ def check_roles(population: Population, edges: Iterable[Edge], concepts: tuple[C
         if d.role == "interface" and not is_protocol(sources[k.file], k.qualname):
             out.add(RoleTestDebt("interface", k))
         core = [s for s in readers.get(k, ()) if s in declared and declared[s].concept == cid and declared[s].role in CORE_ROLES]
-        if d.role == "component" and not core:
+        read_by_head_function = bool(function_readers.get(k, set()) & head_function_files.get(cid, set()))
+        if d.role == "component" and not core and not read_by_head_function:
             out.add(RoleTestDebt("component_no_core_reader", k))
         if d.role == "part":
             outside = [s for s in readers.get(k, ()) if not inside(s, cid)]

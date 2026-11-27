@@ -36,7 +36,7 @@ class AxisCosineSource(Protocol):  # concept: quadrature | role: interface | kin
 
 
 @dataclass(frozen=True)
-class HalfRange:  # concept: trace | role: part | kind: set
+class HalfRange:  # concept: trace | role: component | kind: set
     r"""A partition of the ordinate index set ``range(n)`` into outflow, inflow and tangential ordinates.
 
     Each part is a :class:`~orpheus.numerics.declaration.Coord` on the ordinate set. The parts are pairwise disjoint and cover

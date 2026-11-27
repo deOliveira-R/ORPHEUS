@@ -483,6 +483,17 @@ def test_check_roles_planted():
     assert not _role_tests(_roles({"orpheus/numerics/a.py": head + comp + klass("A", "x", "arm", bases="H", body="    c: C")}))
 
 
+def test_component_of_a_functions_head_is_read_by_a_head_function():
+    """On a concept whose head is functions, a module-level function of the module that defines a head function is the head's reader."""
+    table = toml_row("x", wave=None, ruling="O36", extra='functions_head = true\nfunctions = ["orpheus.numerics.a.build"]')
+    comp = klass("C", "x", "component")
+    reads = "def build(c: C):\n    return c\n"
+    assert not _role_tests(_roles({"orpheus/numerics/a.py": comp + reads}, table)), "a component read by a head function"
+    assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + "def build():\n    return 1\n"}, table)), "a component no head function reads"
+    other = "def elsewhere(c: C):\n    return c\n"
+    assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + "def build():\n    return 1\n", "orpheus/numerics/b.py": "from .a import C\n" + other}, table)), "a function of another module is not the head"
+
+
 # --- G4 ----------------------------------------------------------------------------------------------------------
 
 def _kinds(sources: dict[str, str], table_text: str):

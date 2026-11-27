@@ -66,7 +66,7 @@ _MEASURE_DENSITY = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 
 
 @dataclass(frozen=True, eq=False)
-class FaceSpec(ContentIdentity):  # concept: trace | role: part | kind: element
+class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: element
     r"""One boundary face, as the trace reads it: a frozen value with content identity.
 
     Parameters

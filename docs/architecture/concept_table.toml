@@ -902,9 +902,9 @@ definition = "the boundary trace space, a summand of the direct sum"
 kind = "space"
 phase = "structure"
 layer = "numerics"
-wave = "W1"
-ruling = "O23"
-missing = true
+ruling = "O36"
+functions_head = true
+functions = ["orpheus.numerics.trace.trace_space", "orpheus.numerics.trace.hemispheric_trace"]
 theory = ["ref:bc-trace-structure"]
 
 [[concept]]
