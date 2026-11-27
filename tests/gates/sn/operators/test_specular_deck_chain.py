@@ -112,6 +112,7 @@ from orpheus.numerics.spaces import AngularTraceSpace
 from orpheus.geometry.deck import mirror_motion
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
+from tests.gates.sn._test_helpers import method_space_over
 
 pytestmark = pytest.mark.l1
 
@@ -156,7 +157,7 @@ def _fixture(case: str):
         [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
     )
     trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
-    method_space = SNMethodSpace(quadrature=quad, trace=trace)
+    method_space = method_space_over(quad, trace)
     gamma_out = trace.outflow_restriction(face)
     kernel = _mirror_kernel(quad, method_space, axis=axis, face=face, domain_face=face)
     return quad, trace, method_space, gamma_out, kernel, axis, face
@@ -578,7 +579,7 @@ def test_the_unbound_twin_is_the_control_of_every_refusal() -> None:
         [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
     )
     bound_trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
-    with_trace = SNMethodSpace(quadrature=quad, trace=bound_trace)
+    with_trace = method_space_over(quad, bound_trace)
     bound = _mirror_kernel(quad, with_trace, axis="x", face="xmin", domain_face="xmin")
     unbound_twin = PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
     assert unbound_twin.domain is None
@@ -609,7 +610,7 @@ def test_the_realized_operator_carries_the_binding() -> None:
         [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
     )
     trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
-    method_space = SNMethodSpace(quadrature=quad, trace=trace)
+    method_space = method_space_over(quad, trace)
     realized = _mirror_kernel(quad, method_space, axis="x", face="xmin", domain_face="xmin")
     assert realized.domain is trace.outflow_space("xmin")
     assert realized.codomain is trace.inflow_space("xmin")

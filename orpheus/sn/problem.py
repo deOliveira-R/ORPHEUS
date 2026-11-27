@@ -449,9 +449,9 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         r"""Realize one declaration (a deck, or the condition the face's tag is bound to) on ``face`` — the SN arm of the
         :class:`~orpheus.transport.method.TransportMethod` hook.
 
-        Called per face with a trace by the shared :func:`~orpheus.transport.method.realize_boundary` body. Build an
-        :class:`SNMethodSpace` carrying the precomputed unified
-        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`, and hand the declaration to
+        Called per face with a trace by the shared :func:`~orpheus.transport.method.realize_boundary` body. Hand the declaration, with
+        :attr:`method_space` (the :class:`SNMethodSpace` carrying the precomputed unified
+        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`), to
         :attr:`boundary_realizers` ``.realize``, which admits first (a declaration the SN table does not admit on this face raises
         :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` at construction, carrying the refusal's axis and issue) and
         then returns the typed :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`: the SN-side call surface sees a
@@ -462,8 +462,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         angular closure, not here, and a hollow body's inner face has a tag but no trace (the shared body meets the table through
         ``require`` there).
         """
-        method_space = SNMethodSpace(quadrature=self.quad, trace=self._trace)
-        return self.boundary_realizers.realize(role, self.face_site(face), method_space)
+        return self.boundary_realizers.realize(role, self.face_site(face), self.method_space)
 
     def declared_boundary_source(self) -> "AngularBoundarySourceSink":
         r"""The DECLARED boundary conditions' :math:`q` as a field on :attr:`angular_trace`: the user's path to a prescribed inflow.
@@ -868,17 +867,22 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         return tuple(half_range(self.quad, face.axis_index, sign=face.sign) for face in self.faces)
 
     def half_range(self, key: str) -> "HalfRange":
-        r"""The half-range of the face keyed ``key``.
+        r"""The half-range of the face keyed ``key``, read from :attr:`method_space`.
 
         Raises
         ------
         KeyError
             If ``key`` is not the key of a traced face (the message names the keys).
         """
-        for face, half in zip(self.faces, self.half_ranges):
-            if face.key == key:
-                return half
-        raise KeyError(f"Unknown face {key!r}: the traced faces are {[face.key for face in self.faces]}")
+        return self.method_space.half_range(key)
+
+    @cached_property
+    def method_space(self) -> SNMethodSpace:
+        r"""The method space of this problem: its quadrature, its trace ladder, its :attr:`faces` and their :attr:`half_ranges`.
+
+        Built once; :meth:`realize_boundary_role` and every reader that reaches the faces' views through the problem read this one
+        object."""
+        return SNMethodSpace(quadrature=self.quad, trace=self._trace, faces=self.faces, half_ranges=self.half_ranges)
 
     @cached_property
     def radial_characteristic_levels(self) -> tuple[int, ...]:

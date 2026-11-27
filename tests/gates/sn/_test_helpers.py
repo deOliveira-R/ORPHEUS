@@ -178,6 +178,24 @@ def face_trace(quadrature, faces=("xmin", "xmax")):
     return AngularTraceSpace.from_quadrature_and_layout(quadrature, layout)
 
 
+def method_space_over(quadrature, trace):
+    r"""The :class:`SNMethodSpace` of ``quadrature`` over ``trace``: the faces of the trace, each a one-cell point face, with their half-ranges.
+
+    A mesh-less test has no cell geometry, so each face is the point face of unit measure (``cell_shape=()``); the half-range of a face
+    is read from the quadrature along the face's axis with the sign of its outward normal. The faces are in the order of
+    ``trace.face_names``.
+    """
+    from orpheus.numerics.tangential import half_range
+    from orpheus.numerics.trace import FaceSpec
+    from orpheus.sn.mesh.method_space import SNMethodSpace
+
+    faces = tuple(
+        FaceSpec(key=name, cell_shape=(), measure=np.array(1.0), positions=np.zeros((1, 3))) for name in trace.face_names
+    )
+    half_ranges = tuple(half_range(quadrature, face.axis_index, sign=face.sign) for face in faces)
+    return SNMethodSpace(quadrature=quadrature, trace=trace, faces=faces, half_ranges=half_ranges)
+
+
 def local_positions(global_rows, index_set) -> np.ndarray:
     r"""Positions of ``global_rows`` within ``index_set`` — by LINEAR SCAN.
 
@@ -203,9 +221,7 @@ def face_method_space(quadrature, faces=("xmin", "xmax")):
     The space names no face: the face a realization acts on is the ``FaceSite`` handed to ``realize`` beside it, so a test that needs
     a face names it at the realize call.
     """
-    from orpheus.sn.mesh.method_space import SNMethodSpace
-
-    return SNMethodSpace(quadrature=quadrature, trace=face_trace(quadrature, faces))
+    return method_space_over(quadrature, face_trace(quadrature, faces))
 
 
 # ── Shared curvilinear / slab mesh builders ──────────────────────────

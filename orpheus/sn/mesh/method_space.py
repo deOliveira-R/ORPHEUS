@@ -10,6 +10,9 @@ unit (a chain of the response network) into a
 * :attr:`trace` -- the unified :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` precomputed for the
   quadrature and the face layout. The typed realized operators read every half-space of a face off it
   (``trace.inflow_space(face)``, ``trace.outflow_space(face)``).
+* :attr:`faces` -- the traced faces (:class:`~orpheus.numerics.trace.FaceSpec`), in the order of the trace's faces.
+* :attr:`half_ranges` -- the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of each face, in the order of :attr:`faces`;
+  the method :meth:`~SNMethodSpace.half_range` reads one by the face's key.
 
 The space names no face and holds no mesh. The face a realization acts on is the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 the realizer receives beside the space, so there is exactly one face value per realization. A method space that also carried a face
@@ -27,8 +30,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
     from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+    from orpheus.numerics.tangential import HalfRange
+    from orpheus.numerics.trace import FaceSpec
 
 
 __all__ = ["SNMethodSpace"]
@@ -36,11 +41,26 @@ __all__ = ["SNMethodSpace"]
 
 @dataclass(frozen=True)
 class SNMethodSpace:  # concept: hub | role: component | kind: element
-    r"""The method space of an SN face realization: the quadrature and the trace ladder over the problem's faces.
+    r"""The method space of an SN face realization: the quadrature, the trace ladder and the faces with their half-ranges.
 
-    See the module docstring for the field semantics. The canonical construction site is ``SNProblem.realize_boundary_role``,
-    which builds the trace once per quadrature and layout and passes it through.
+    See the module docstring for the field semantics. :attr:`faces` and :attr:`half_ranges` are tuples that compare by content, in
+    the same order. The canonical construction site is ``SNProblem.method_space``, which is built once per problem.
     """
 
     quadrature: "Quadrature"
     trace: "AngularTraceSpace"
+    faces: "tuple[FaceSpec, ...]"
+    half_ranges: "tuple[HalfRange, ...]"
+
+    def half_range(self, key: str) -> "HalfRange":
+        r"""The half-range of the face keyed ``key``.
+
+        Raises
+        ------
+        KeyError
+            If ``key`` is not the key of a traced face (the message names the keys).
+        """
+        for face, half in zip(self.faces, self.half_ranges):
+            if face.key == key:
+                return half
+        raise KeyError(f"Unknown face {key!r}: the traced faces are {[face.key for face in self.faces]}")

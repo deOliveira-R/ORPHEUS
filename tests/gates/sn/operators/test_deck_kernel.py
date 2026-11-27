@@ -58,6 +58,7 @@ from orpheus.numerics.spaces import AngularTraceSpace
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.geometry._geometry_oracles import permutes
+from tests.gates.sn._test_helpers import method_space_over
 
 pytestmark = pytest.mark.l1
 
@@ -134,7 +135,7 @@ def _deck_fixture(case: str, *, face: str, domain_face: str):
     factory, faces = _QUADS[case]
     quad = factory()
     trace = _trace(quad, faces)
-    method_space = SNMethodSpace(quadrature=quad, trace=trace)
+    method_space = method_space_over(quad, trace)
     gamma_out = trace.outflow_space(domain_face)
     return quad, trace, method_space, gamma_out, quad.measure.support.ambient_points(quad.measure.nodes)
 

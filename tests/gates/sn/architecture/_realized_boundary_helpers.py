@@ -82,9 +82,9 @@ def trace_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax")) -> Any:
 
 def method_space(quadrature: Any, trace: Any) -> Any:
     """The SN method space over ``trace`` (what ``realize`` receives as ``space``; the face travels in the site)."""
-    from orpheus.sn.mesh.method_space import SNMethodSpace
+    from tests.gates.sn._test_helpers import method_space_over
 
-    return SNMethodSpace(quadrature=quadrature, trace=trace)
+    return method_space_over(quadrature, trace)
 
 
 def site(face: str, *, curved: bool = False, dimension: int = 1) -> Any:
