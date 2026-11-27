@@ -1,0 +1,62 @@
+r"""G06i: the radial builders reproduce the stored harness bytes (N06, spec 7.7 row G06i; D9).
+
+``radial_interior_space`` and ``radial_boundary_space``, built from ``SNProblem._radial_characteristic_for_levels_args()``, reproduce the stored harness rows ``radial_characteristic_interior_space`` (group (d))
+and ``radial_characteristic_boundary_space`` (groups (b) and (d)) on the sphere and cylinder at ``ng`` 1, 2, 3, and the record's ``metric_diagonal`` and ``apply_metric(ones)`` of the interior (group (b)). The
+summand labels are ``leg_label(level, sign)`` in the walk's order; each summand is ``<energy, cells>`` or ``<energy, corner ()>``. First red on the base: import only (the two builders and ``leg_label`` are not
+in ``radial_characteristic_space.py``). Mutation: replace ``V(R)`` by the face area ``A_f`` and the bytes differ. Host-keyed (stored LAPACK-path bytes); not in the CI step.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap
+
+pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
+
+
+def _built(problem):
+    from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
+
+    args = problem._radial_characteristic_for_levels_args()
+    return radial_interior_space(*args) if isinstance(args, tuple) else radial_interior_space(**args), radial_boundary_space(*args) if isinstance(args, tuple) else radial_boundary_space(**args)
+
+
+@pytest.mark.parametrize("kind", ["sphere", "cylinder"])
+@pytest.mark.parametrize("ng", fx.GROUPS)
+def test_the_builders_reproduce_the_stored_bytes_and_label_each_leg(kind: str, ng: int) -> None:
+    from orpheus.numerics.spaces.radial_characteristic_space import leg_label
+
+    problem, _ = fx.sn_problem(kind, ng)
+    interior, boundary = _built(problem)
+    name = snap.sn_fixture_name(kind, ng)
+    live = {
+        "interior": (interior, "radial_interior"),
+        "boundary": (boundary, "radial_boundary"),
+    }
+    recorded = np.load(Path(__file__).resolve().parent / "trace_probes" / "trace_probes.npz")
+    for tag, (space, prefix) in live.items():
+        n = int(space.n_coordinates)
+        got = {
+            "metric_diagonal": np.ascontiguousarray(space.metric_diagonal()).reshape(-1),
+            "apply_metric_ones": snap._apply(space, "apply_metric", np.ones(n)),
+            "apply_metric": snap._apply(space, "apply_metric", snap._probe_vector(n)),
+            "apply_inverse_metric": snap._apply(space, "apply_inverse_metric", snap._probe_vector(n)),
+        }
+        for quantity, array in got.items():
+            stored = recorded[f"{name}::{prefix}.{quantity}"]
+            if array.tobytes() != stored.tobytes():
+                pytest.fail(f"{name} {tag} {quantity}: differs from the stored bytes")
+    levels = tuple(problem.radial_characteristic_levels)
+    expected = [leg_label(level, sign) for level in levels for sign in (-1, +1)]
+    if sorted(interior.labels) != sorted(expected) or sorted(boundary.labels) != sorted(expected):
+        pytest.fail(f"{name}: the summand labels are not leg_label(level, sign) over the levels")
+    for label in interior.labels:
+        if tuple(interior.summand(label).labels) != ("energy", "cells"):
+            pytest.fail(f"{name}: an interior summand is not <energy, cells>")
+    for label in boundary.labels:
+        if tuple(boundary.summand(label).labels) != ("energy", "corner") or boundary.summand(label).shape != (ng,):
+            pytest.fail(f"{name}: a boundary summand is not <energy, corner ()> of shape ({ng},)")

@@ -1,0 +1,57 @@
+r"""G06l: the index map of a view is the inverse of its injection (N06, spec 7.7 row G06l; D3).
+
+``Restriction.positions_of(rows)`` satisfies ``indices[positions_of(g)] == g``; a row outside the kept set is refused with the fragment ``'are not ordinates of'`` (ERR-045's sentence); on cart2d at
+``product(4,4)`` the partner rows of the mirror of x are not a prefix of the outflow set, so ``arange`` differs from the answer, and the answer equals ``np.searchsorted`` into the sorted indices, computed
+here from the definition and independent of ``positions_of``. First red on the base: import only (``Restriction.positions_of`` does not exist); today the map is ``AngularFaceTraceSpace.to_local``.
+Mutations: return ``arange(len(rows))`` (cart2d row); drop the refusal (crossed-set row). Exact on any host (integer index arithmetic). Step (1): the row builds its axes by hand.
+NOT written here (see the report's NEEDS): the specification's third arm compares the gather of ``ScaledOrdinatePermutation`` on the harness box and slab with the inverse computed by the definition; the
+gather is the private ``_gather`` of a realized boundary built from a method space, whose construction changes at step (3), and the arm is written with that construction.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+
+pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
+
+
+def _mirror_x_partners(q, rows) -> np.ndarray:
+    """For each ordinate row, the row of the ordinate whose mu_x is negated and whose other cosines are equal (the mirror of x), found by matching the cosines."""
+    mu = np.stack([np.asarray(q.mean_axis_cosine(i)) for i in range(3)], axis=1)
+    out = []
+    for r in rows:
+        target = mu[r] * np.array([-1.0, 1.0, 1.0])
+        hit = np.flatnonzero(np.all(np.isclose(mu, target, rtol=0.0, atol=1e-12), axis=1))
+        out.append(int(hit[0]))
+    return np.asarray(out)
+
+
+def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d() -> None:
+    from orpheus.numerics.axis import Axis
+
+    q = g.rule("product(4,4)")
+    parent = Axis.of_quadrature(q, "angular", face_axis=0)
+    outflow = np.asarray(g.hand_outflow(q, "xmin"))
+    view = parent.restricted(tuple(int(i) for i in outflow))
+    rows = _mirror_x_partners(q, np.asarray(g.hand_inflow(q, "xmin")))
+    positions = np.asarray(view.restriction.positions_of(rows))
+    if not np.array_equal(np.asarray(view.restriction.indices)[positions], rows):
+        pytest.fail("indices[positions_of(g)] != g")
+    if not np.array_equal(positions, np.searchsorted(np.sort(outflow), rows)):
+        pytest.fail("positions_of differs from the searchsorted definition")
+    if np.array_equal(positions, np.arange(len(rows))):
+        pytest.fail("the control is inert: the partner rows are a prefix, so arange cannot be told from the answer")
+
+
+def test_a_row_outside_the_kept_set_is_refused_with_the_err_045_sentence() -> None:
+    from orpheus.numerics.axis import Axis
+
+    q = g.rule("product(4,4)")
+    parent = Axis.of_quadrature(q, "angular", face_axis=0)
+    view = parent.restricted(tuple(int(i) for i in g.hand_outflow(q, "xmin")))
+    crossed = np.asarray(g.hand_inflow(q, "xmin"))
+    with pytest.raises(ValueError, match="are not ordinates of"):
+        view.restriction.positions_of(crossed)

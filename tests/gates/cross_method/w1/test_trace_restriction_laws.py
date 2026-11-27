@@ -1,0 +1,94 @@
+r"""G06e: the restriction onto a view and its adjoint (N06, spec 7.7 row G06e; D3, D4).
+
+On cart2d/``product(4,4)`` (8 tangential ordinates per x face): ``R = TraceRestrictionOperator.onto(view, summand)`` satisfies ``R E = id`` on the view, ``R.H = E`` under the diagonal face form
+and ``E R`` is the projector that zeroes the other half and the tangential rows; its shapes are ``(|indices|, ng, *face_shape)``. The ``onto`` refusals: a view of ``ymin`` against ``summand(xmin)``
+is refused by ``Factor`` ("needs the quotient by its kernel"), a view of ``xmax`` by ``onto``'s own equality check (its sentence is written at the build and the specification fixes no fragment, so the row pins the exception class). The ERR-077 row uses the index constructor and pins
+``'same extent,'`` (an unconditional ``raise``, so it runs under ``-O``).
+
+The summand and its views are built by hand (``_trace_gate_fixtures.hand_summand``, ``view_of``) because ``numerics.trace`` does not exist at step (1). First red on the base: the ``onto`` rows are
+import-only (``TraceRestrictionOperator.onto`` does not exist); the ERR-077 row's first red is behavioural: today the index constructor ACCEPTS the pair ``(summand(xmin), view of ymin)`` (3 of 3 views
+constructed, ``getattr(space, "ordinate_indices", None)`` reads ``None`` on a tensor view). Mutations: transpose the scatter; read the restriction by ``getattr(space, "ordinate_indices", None)``
+(reds the ERR-077 row); skip the equality check in ``onto`` (reds the ``xmax`` row).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+
+pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
+
+NG = 2
+
+
+def _setup():
+    mesh, q = g.cart2d(), g.rule("product(4,4)")
+    out = {}
+    for key in ("xmin", "xmax", "ymin"):
+        positions, shape = g.cart2d_face_positions(mesh, key)
+        summand = g.hand_summand(q, key, positions, shape, NG)
+        axis_index, sign = g.hand_face_axis_and_sign(key)
+        outflow = g.hand_outflow(q, key)
+        out[key] = (summand, g.view_of(summand, outflow), outflow)
+    return q, out
+
+
+def test_onto_satisfies_the_restriction_laws_on_the_x_face() -> None:
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    q, s = _setup()
+    summand, view, outflow = s["xmin"]
+    R = TraceRestrictionOperator.onto(view, summand)
+    n = summand.shape[0]
+    if tuple(R.codomain.shape) != (len(outflow), NG, 2):
+        pytest.fail(f"the restriction's codomain shape is {tuple(R.codomain.shape)}, expected {(len(outflow), NG, 2)}")
+    rng = np.random.default_rng(3)
+    y = rng.standard_normal(tuple(view.shape))
+    x = rng.standard_normal(tuple(summand.shape))
+    E = R.H
+    if not np.array_equal(R.apply(E.apply(y)), y):
+        pytest.fail("R E != id on the view")
+    # E R zeroes every row outside the outflow set, tangential rows included, and keeps the outflow rows.
+    projected = E.apply(R.apply(x))
+    keep = np.zeros(n, dtype=bool)
+    keep[list(outflow)] = True
+    if np.any(projected[~keep] != 0.0) or not np.array_equal(projected[keep], x[keep]):
+        pytest.fail("E R is not the projector onto the outflow rows")
+    # R.H = E under the diagonal face form |c| w: <R x, y>_view = <x, E y>_summand, computed with hand weights.
+    w = g.hand_flat_weight(q, "xmin", tuple(summand.shape)).reshape(summand.shape)
+    wv = w[list(outflow)]
+    left = float(np.sum(wv * R.apply(x) * y))
+    right = float(np.sum(w * x * E.apply(y)))
+    if abs(left - right) > 1e-13 * max(abs(left), abs(right), 1.0):
+        pytest.fail(f"R.H is not the face-form adjoint: {left} against {right}")
+
+
+def test_onto_refuses_a_view_whose_kernel_the_summand_cannot_restrict_to() -> None:
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    _, s = _setup()
+    with pytest.raises(ValueError, match="needs the quotient by its kernel"):
+        TraceRestrictionOperator.onto(s["ymin"][1], s["xmin"][0])
+
+
+def test_onto_refuses_the_view_of_another_face_with_the_same_indices() -> None:
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    _, s = _setup()
+    accepted = TraceRestrictionOperator.onto(s["xmin"][1], s["xmin"][0])
+    if accepted is None:
+        pytest.fail("onto refuses the face's own view")
+    with pytest.raises(ValueError):
+        TraceRestrictionOperator.onto(s["xmax"][1], s["xmin"][0])
+
+
+@pytest.mark.xfail(strict=True, reason="the ERR-077 check is re-pointed to the codomain's restricted angular axis at step (4) of N06")
+def test_the_index_constructor_refuses_a_codomain_view_of_another_face() -> None:
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    _, s = _setup()
+    summand, _, outflow = s["xmin"]
+    with pytest.raises(ValueError, match="same extent,"):
+        TraceRestrictionOperator(np.asarray(outflow), n_total=summand.shape[0], axis=0, domain=summand, codomain=s["ymin"][1])
