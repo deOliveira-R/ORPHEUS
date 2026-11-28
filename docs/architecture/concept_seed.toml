@@ -379,7 +379,7 @@ fingerprint = "blake2b:5cf77ed5a3f0e178eb5072d19682224579056960a3ab8e00f5d5666c6
 
 [[seed]]
 class = "orpheus/sn/operators/boundary.py::RadialCharacteristicBoundaryOperator"
-fingerprint = "blake2b:4c3eed852d8852b9ec310f780f014536dac34e4e1e9fc5c8f9a562993aaacc5a"
+fingerprint = "blake2b:44a4a67f079c28b82a8794547474d9883b1bbe897516854d85d4254139bb0989"
 
 [[seed]]
 class = "orpheus/sn/operators/boundary.py::SNBoundaryOperator"

@@ -652,6 +652,7 @@ def build_within_group_system(
     )
     B_b = RadialCharacteristicBoundaryOperator(
         member_space, problem.bc["xmax"],
+        levels=problem.radial_characteristic_levels,
     )
     march = RadialCharacteristicOperator(
         member_space,

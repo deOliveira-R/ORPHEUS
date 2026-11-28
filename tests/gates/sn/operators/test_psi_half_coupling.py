@@ -582,7 +582,7 @@ class TestBoundaryUnweld:
         reflective corner arm emits a zero corner."""
         sn = _sphere(bc="reflective")
         rng = np.random.default_rng(2)
-        block = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"])
+        block = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels)
         # The BLOCK's structural half: composite in/out, SOURCE members out.
         block_out = block.apply(
             _seed_leaf(
@@ -618,7 +618,7 @@ class TestBoundaryUnweld:
         coupled = _random_pair(sn, np.random.default_rng(3))
         out = n_grid.apply(coupled)
         B_a = SNBoundaryOperator(sn)
-        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"])
+        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels)
         # Row A's trace is exactly B_a's reflection of ψ_A.
         np.testing.assert_array_equal(
             out.systems[0].boundary.values,
@@ -641,7 +641,7 @@ class TestBoundaryUnweld:
             )).partition(CellsByCount.uniform_width(5)).mesh,
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         with pytest.raises(ValueError, match="carries no ψ½ ray"):
-            RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc["xmax"])
+            RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc["xmax"], levels=slab.radial_characteristic_levels)
         # The production boundary on a seedless mesh is B_a alone.
         slab_solver = SNSolver(slab)
         slab_system = build_within_group_system(
@@ -735,7 +735,7 @@ class TestB_b_RayBoundary:
         ns = sn.radial_characteristic_field_space.shape[0]
         seed_vals = np.random.default_rng(6).standard_normal(ns)
         seed = _ray_composite(sn, seed_vals)
-        out = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"]).apply(seed)
+        out = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels).apply(seed)
         for level in sn.radial_characteristic_levels:
             np.testing.assert_array_equal(
                 out.boundary.corner(level, -1), seed.boundary.corner(level, +1),
@@ -752,7 +752,7 @@ class TestB_b_RayBoundary:
         same-direction transpose would equal ``dense(apply)`` (not its transpose)
         and — since the swap matrix is non-symmetric — red this gate."""
         sn = _sphere(bc="reflective")
-        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"])
+        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels)
         fwd = _dense_ray(B_b.apply, sn)
         T = _dense_ray(B_b.apply_transpose, sn)
         np.testing.assert_array_equal(
@@ -765,7 +765,7 @@ class TestB_b_RayBoundary:
         (a wrong-direction transpose, an asymmetric gauge) prove it is not vacuous
         — a future asymmetric gauge that reopened Mode-12 would red the gate."""
         sn = _sphere(bc="reflective")
-        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"])
+        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels)
         fwd = _dense_ray(B_b.apply, sn)
         T = _dense_ray(B_b.apply_transpose, sn)
         # The unified-layout G_sd carries the SAME numbers as System B's
@@ -802,7 +802,7 @@ class TestB_b_RayBoundary:
         sn = _sphere(bc="vacuum")
         seed_vals = np.random.default_rng(10).standard_normal(
             sn.radial_characteristic_field_space.shape[0])
-        out = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"]).apply(_ray_composite(sn, seed_vals))
+        out = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, sn.bc["xmax"], levels=sn.radial_characteristic_levels).apply(_ray_composite(sn, seed_vals))
         np.testing.assert_array_equal(
             out.to_flat(), 0.0,
             err_msg="vacuum B_b emitted a non-zero corner (it did the reflective swap).")
@@ -857,9 +857,10 @@ class TestB_b_RayBoundary:
         sn = _posed_curvilinear(coord, WallCondition.specular(alpha))
         mirror = _posed_curvilinear(coord, WallCondition.specular(1.0))
         space = sn.radial_characteristic_field_space
-        B_alpha = RadialCharacteristicBoundaryOperator(space, sn.bc["xmax"])
+        B_alpha = RadialCharacteristicBoundaryOperator(space, sn.bc["xmax"], levels=sn.radial_characteristic_levels)
         B_mirror = RadialCharacteristicBoundaryOperator(
             mirror.radial_characteristic_field_space, mirror.bc["xmax"],
+            levels=mirror.radial_characteristic_levels,
         )
         fwd = _dense_ray(B_alpha.apply, sn)
         transpose = _dense_ray(B_alpha.apply_transpose, sn)
@@ -902,7 +903,7 @@ class TestB_b_RayBoundary:
         # a diffuse re-emission on the sphere's outer face: the SN table refuses it AT ADMIT (#653), so the face is hand-built from
         # the same trace the posed problem carries (the strongest fixture of the three generations).
         white = RankOneReemission(alpha=1.0, face="xmax", method=sn.method_space)
-        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, white)
+        B_b = RadialCharacteristicBoundaryOperator(sn.radial_characteristic_field_space, white, levels=sn.radial_characteristic_levels)
         seed_vals = np.random.default_rng(12).standard_normal(
             sn.radial_characteristic_field_space.shape[0])
         with pytest.raises(NotImplementedError, match="no ruled corner action yet"):
@@ -914,11 +915,13 @@ class TestB_b_RayBoundary:
         refl = _sphere(bc="reflective")
         if not RadialCharacteristicBoundaryOperator(
             refl.radial_characteristic_field_space, refl.bc["xmax"],
+            levels=refl.radial_characteristic_levels,
         ).is_adjointable:
             pytest.fail("reflective B_b is not adjointable (the involution should be).")
         vac = _sphere(bc="vacuum")
         if not RadialCharacteristicBoundaryOperator(
             vac.radial_characteristic_field_space, vac.bc["xmax"],
+            levels=vac.radial_characteristic_levels,
         ).is_adjointable:
             pytest.fail("vacuum B_b is not adjointable (the zero map should be).")
 
@@ -3162,7 +3165,7 @@ class TestCoupledBuilder:
                 coord=CoordSystem.CARTESIAN,
                 levels=slab.radial_characteristic_levels)
         with pytest.raises(ValueError, match="carries no ψ½ ray"):
-            RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc["xmax"])                   # B_b
+            RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc["xmax"], levels=slab.radial_characteristic_levels)                   # B_b
 
     # ── G-c2.3 — THE centrepiece: grid ≡ the complete fused loss ──────────
 

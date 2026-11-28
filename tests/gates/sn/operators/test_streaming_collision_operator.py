@@ -1043,6 +1043,7 @@ class TestStreamingCollisionSolveBridgeRegression:
             RadialCharacteristicBoundaryOperator(
                 problem.radial_characteristic_field_space,
                 problem.bc["xmax"],
+                levels=problem.radial_characteristic_levels,
             )
             if carrying
             else None

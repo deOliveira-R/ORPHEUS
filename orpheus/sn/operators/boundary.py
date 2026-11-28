@@ -788,17 +788,24 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
 
     Parameters
     ----------
-    problem : SNProblem
-        The SN Problem (seed-carrying — 1-D curvilinear). Carries the
-        outer-face law ``problem.bc["xmax"]`` and the ray space
-        (the split ψ½ spaces; the mesh-identity invariant of
-        :class:`SNBoundaryOperator` applies here too).
+    field_space : DirectSumSpace or None
+        System B's member composite (``problem.radial_characteristic_field_space``,
+        the split ψ½ spaces); ``None`` (a seedless pose) is refused.
+    outer_face : RealizedBoundary
+        The outer-radius face's realized boundary operator
+        (``problem.bc["xmax"]``).
+    levels : Iterable of int
+        The level indices whose corners the operator reflects,
+        ``problem.radial_characteristic_levels`` in the problem's order; kept
+        as :attr:`levels`.
     """
 
     def __init__(
         self,
         field_space: "DirectSumSpace | None",
         outer_face: "RealizedBoundary",
+        *,
+        levels: "Iterable[int]",
     ) -> None:
         if field_space is None:
             raise ValueError(
@@ -812,6 +819,9 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
             )
         #: System B's member composite — endomorphic domain/codomain.
         self._field_space = field_space
+        #: The level indices whose corners the operator reflects, in the order
+        #: the problem holds them (``problem.radial_characteristic_levels``).
+        self.levels = tuple(levels)
         #: The outer-radius face's realized boundary operator (a carrying mesh is
         #: 1-D curvilinear: exactly ONE boundary face — ``xmax`` — carries
         #: it). Bound at construction (un-weld arc O-1).
@@ -913,7 +923,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
         # unit mirror; a scalar, so the transpose carries the same α).
         if face.permutes_ordinates:
             alpha = face.return_fraction
-            for level in seed.levels:
+            for level in self.levels:
                 if method == "apply":
                     out.corner(level, -1)[...] = alpha * seed.corner(level, +1)
                 else:  # apply_transpose — the Euclidean mirror image
