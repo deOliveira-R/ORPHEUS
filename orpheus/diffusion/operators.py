@@ -145,6 +145,7 @@ from scipy import sparse
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+from orpheus.numerics.trace import HEMISPHERIC_INFLOW, HEMISPHERIC_OUTFLOW
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.full_field import FullField
@@ -423,10 +424,10 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
             j_plus = trace.outflow_view(face)             # (ng,)
             j_minus = trace.inflow_view(face)             # (ng,)
             slot = out_boundary.face_view(face)
-            slot[ScalarTraceSpace.OUTFLOW_ROW] = (
+            slot[HEMISPHERIC_OUTFLOW.indices[0]] = (
                 j_plus - c.c_phi * phi[:, c.edge] - c.c_inflow * j_minus
             )
-            slot[ScalarTraceSpace.INFLOW_ROW] = j_minus
+            slot[HEMISPHERIC_INFLOW.indices[0]] = j_minus
 
         return FullField(
             interior=ScalarSourceSink(values=out_bulk, space=self.mesh.bulk_space),
@@ -508,10 +509,10 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         # ── Boundary faces: trace coupling + the P1 closure rows ─────────
         for face, c in self._face_closures.items():
             j_plus = _trace_dof_columns(
-                n_interior, layout, face, ScalarTraceSpace.OUTFLOW_ROW,
+                n_interior, layout, face, HEMISPHERIC_OUTFLOW.indices[0],
             )
             j_minus = _trace_dof_columns(
-                n_interior, layout, face, ScalarTraceSpace.INFLOW_ROW,
+                n_interior, layout, face, HEMISPHERIC_INFLOW.indices[0],
             )
             edge_cell = np.arange(ng) * nx + c.edge
             # Edge bulk row: A_s (J⁺ − J⁻)/V_e — the axis_sign squares
@@ -610,7 +611,7 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
             )
         out_boundary = ScalarBoundarySourceSink.zeros(self.mesh.scalar_trace)
         for face, law in self.face_laws.items():
-            out_boundary.face_view(face)[ScalarTraceSpace.INFLOW_ROW] = (
+            out_boundary.face_view(face)[HEMISPHERIC_INFLOW.indices[0]] = (
                 law.apply(trace.outflow_view(face))
             )
         return FullField(
@@ -650,10 +651,10 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
         for face, law in self.face_laws.items():
             law_matrix = law.as_matrix(basis_shape=(ng,))     # (ng, ng)
             j_plus = _trace_dof_columns(
-                n_interior, layout, face, ScalarTraceSpace.OUTFLOW_ROW,
+                n_interior, layout, face, HEMISPHERIC_OUTFLOW.indices[0],
             )
             j_minus = _trace_dof_columns(
-                n_interior, layout, face, ScalarTraceSpace.INFLOW_ROW,
+                n_interior, layout, face, HEMISPHERIC_INFLOW.indices[0],
             )
             to_row, from_col = np.nonzero(law_matrix)
             rows.append(j_minus[to_row])
