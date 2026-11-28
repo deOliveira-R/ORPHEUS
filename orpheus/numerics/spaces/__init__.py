@@ -57,8 +57,8 @@ from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.numerics.spaces.angular_trace_space import (
     AngularFaceTraceSpace,
     AngularTraceSpace,
-    TraceRole,
 )
+from orpheus.numerics.trace import TraceRole
 
 __all__ = [
     "AngularFaceTraceSpace",

@@ -8,7 +8,7 @@ and this module holds the LINEAR part :math:`R`, never :math:`q` (that is :mod:`
 typed factor tensors on the rungs of one face's trace ladder, the ladder of
 :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`: the outflow half-trace :math:`\Gamma_+`
 (tier ``"outflow"``), the partial current :math:`S` (``"current"``) and the inflow half-trace :math:`\Gamma_-`
-(``"inflow"``). The tier marker is numerics' own :data:`~orpheus.numerics.spaces.angular_trace_space.TraceRole`: no
+(``"inflow"``). The tier marker is numerics' own :data:`~orpheus.numerics.trace.TraceRole`: no
 second enumeration of the tiers exists here (decision 49), and "embedding" is not an operator name in this project.
 
 **The factors** (each a field-less frozen dataclass: a factor is a TYPE, its realization is the method's):
@@ -77,7 +77,7 @@ import math
 from dataclasses import dataclass
 from typing import ClassVar, TypeAlias, assert_never, get_args
 
-from orpheus.numerics.spaces.angular_trace_space import TraceRole
+from orpheus.numerics.trace import TraceRole
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_finite_real
 
