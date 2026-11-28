@@ -337,6 +337,11 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         #: composite space).
         self._ray_space = interior_space
 
+    @property
+    def levels(self) -> tuple[int, ...]:
+        r"""The level indices the march visits: the keys of ``start_cosines``, in order."""
+        return tuple(self._start_cosines)
+
     # ── Spaces ────────────────────────────────────────────────────────
     #
     # Endomorphic on System B's member space (B.2c): both the source (input
@@ -424,6 +429,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
             comp.interior.space, comp.boundary.space,
             self.total_cross_section.values,
             self._dr,
+            levels=self.levels,
             start_cosines=self._start_cosines,
         )
         return RadialCharacteristicField(
@@ -468,6 +474,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
             comp.interior.space, comp.boundary.space,
             self.total_cross_section.values,
             self._dr,
+            levels=self.levels,
             start_cosines=self._start_cosines,
         )
         return RadialCharacteristicField(
@@ -518,7 +525,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         in-sweep inline twin is retired — see the module docstring "Single
         source").
 
-        The per-level slot key is the carrier's own ``space.levels`` member
+        The per-level slot key is the operator's own :attr:`levels` member
         (the level POSITION, ``p_idx`` in the in-sweep) — the coordinate
         that keys the space slots, pinned by
         :mod:`tests.gates.sn.mesh.test_radial_characteristic_slot_coordination`.
@@ -561,7 +568,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         start_cosines = self._start_cosines
 
         flux = RadialCharacteristicField.flux_zeros(self._field_space)
-        for level in comp.interior.space.levels:
+        for level in self.levels:
             # The engine marches in PATH length: the start ray at radial
             # cosine |η_start| traverses Δr of radius over Δr/|η_start| of
             # path (sphere: |μ| = 1, unchanged bit-for-bit; folded-cylinder
@@ -659,7 +666,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         # Duality typing (#276 A4, docstring above): dual-of-source = the
         # adjoint ray FLUX — the flux-role zeros buffer.
         src_bar = RadialCharacteristicField.flux_zeros(self._field_space)
-        for level in comp.interior.space.levels:
+        for level in self.levels:
             # The transpose of the PATH-length march uses the same per-level
             # path widths as the forward (sphere: ÷1.0, byte-identical).
             dr_path = dr / start_cosines[level]

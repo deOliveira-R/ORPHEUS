@@ -46,7 +46,6 @@ def test_every_levels_read_is_on_self() -> None:
         pytest.fail(f"{len(other)} reads of .levels have a receiver other than self: {other[:6]}")
 
 
-@STEP3
 def test_the_signatures_carry_the_levels() -> None:
     seed = _tree("sn/sweep/psi_half_angle_seed.py")
     for name in ("radial_characteristic_forward_residual", "radial_characteristic_forward_residual_transpose"):
@@ -92,7 +91,6 @@ def _reachable_radial_operators(system) -> list[object]:
     return found
 
 
-@STEP3
 @pytest.mark.parametrize("kind", ["sphere", "cylinder"])
 @pytest.mark.parametrize("ng", [1, 2])
 def test_the_operators_built_by_the_coupled_system_carry_the_problems_levels(kind: str, ng: int) -> None:

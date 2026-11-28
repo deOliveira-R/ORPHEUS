@@ -93,6 +93,8 @@ from orpheus.transport.spatial.diamond import _DD_W
 from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from orpheus.numerics.spaces.radial_characteristic_space import (
         RadialCharacteristicBoundarySpace,
         RadialCharacteristicInteriorSpace,
@@ -269,7 +271,7 @@ def radial_characteristic_forward_residual(
     interior_space: "RadialCharacteristicInteriorSpace",
     boundary_space: "RadialCharacteristicBoundarySpace",
     sigma: np.ndarray, dr: np.ndarray,
-    *, start_cosines: "dict[int, float] | None" = None,
+    *, levels: "Iterable[int]", start_cosines: "dict[int, float] | None" = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""The forward ``(L+C)`` action :math:`A_{BB}\,\psi_{1/2} =
     (\mu\,\partial_r + \sigma_t)\,\psi_{1/2}` on the starting-direction block —
@@ -299,11 +301,13 @@ def radial_characteristic_forward_residual(
     targets differ.  ``sigma`` is the caller's diagonal (:math:`\sigma_t`
     for the fused ``(L+C)``, ZERO for the σ-free streaming block — the seed
     rows are affine in σ like the bulk walk).  Returns the
-    ``(interior, boundary)`` residual buffer pair.
+    ``(interior, boundary)`` residual buffer pair.  ``levels`` are the level
+    indices the march visits, ``problem.radial_characteristic_levels`` in the
+    problem's order.
     """
     interior_out = np.zeros_like(interior_values)
     boundary_out = np.zeros_like(boundary_values)
-    for p in interior_space.levels:
+    for p in levels:
         # Per-level PATH widths (Q5.6): the start ray at radial cosine s_p
         # traverses Δr of radius over Δr/s_p of path.  Spelled dr/s_p (the
         # same expression the solve's march uses) so the residual replays
@@ -341,7 +345,7 @@ def radial_characteristic_forward_residual_transpose(
     interior_space: "RadialCharacteristicInteriorSpace",
     boundary_space: "RadialCharacteristicBoundarySpace",
     sigma: np.ndarray, dr: np.ndarray,
-    *, start_cosines: "dict[int, float] | None" = None,
+    *, levels: "Iterable[int]", start_cosines: "dict[int, float] | None" = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Euclidean transpose of :func:`radial_characteristic_forward_residual`
     — the PURE :math:`A_{BB}^{\mathsf T}` reverse-mode (NO ``A_AB`` coupling).
@@ -359,11 +363,12 @@ def radial_characteristic_forward_residual_transpose(
     that term is NOT part of ``A_BB`` and is never applied here.  The cotangent
     arrives split-native (4e — interior rows / boundary corner rows) and the
     pullback returns the ``(interior, boundary)`` pair; the reversal
-    arithmetic is byte-identical to the retired unified spelling.
+    arithmetic is byte-identical to the retired unified spelling.  ``levels``
+    are the level indices the reversal visits, in the forward's order.
     """
     interior_out = np.zeros_like(interior_values)
     boundary_out = np.zeros_like(boundary_values)
-    for p in interior_space.levels:
+    for p in levels:
         # Per-level PATH widths — the exact reverse-mode of the forward's
         # dr/s_p spelling (see the forward's comment; sphere byte-identical).
         s_p = 1.0 if start_cosines is None else start_cosines[p]

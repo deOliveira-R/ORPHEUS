@@ -395,7 +395,7 @@ fingerprint = "blake2b:886641488b760e95a9c31d622d23befd4c7bca35ffbf9b696ecc0903f
 
 [[seed]]
 class = "orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicOperator"
-fingerprint = "blake2b:1511ea6ee546b3c44644d76f49bccca3c578f24a5b6e6def75406ff3943f6f8f"
+fingerprint = "blake2b:c2e88834cb8226dac9c685e0d4c78b817c528636f147e837bbabeeeeeab21185"
 
 [[seed]]
 class = "orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicReconstruction"
