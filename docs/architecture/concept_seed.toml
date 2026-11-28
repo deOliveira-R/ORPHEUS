@@ -495,7 +495,7 @@ fingerprint = "blake2b:83f467f270469cccc0dd429a757e2484fcb4d700ee14fec8677a70352
 
 [[seed]]
 class = "orpheus/transport/fields/angular_boundary_source_sink.py::AngularBoundarySourceSink"
-fingerprint = "blake2b:821ccc0ab9685ad39b9d2c323e97e5646fd6e5b96fa738a5106507d0438f0101"
+fingerprint = "blake2b:ce0095b88ce59e733ae967c209b751cb9f683650413979358c759d589a6a8a3d"
 
 [[seed]]
 class = "orpheus/transport/fields/angular_flux.py::AngularFlux"

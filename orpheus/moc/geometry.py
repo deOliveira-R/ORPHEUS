@@ -30,7 +30,6 @@ import numpy as np
 
 from orpheus.geometry import CoordSystem
 from orpheus.mesh import Mesh1D
-from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.boundary_conditions import (
     Admission,
     Approximated,
@@ -306,7 +305,7 @@ SQUARE_CELL = "an equal-area square cell with reflecting flat faces, not the dec
 #: the unregistered-unit door as a state-cone refusal. ``unregistered_issue=654``: the table holds only what the retired string registry
 #: held (``reflective``), and #654 tracks the rest. The realizers register below the mesh class (the linking rule is its method) and the
 #: table is sealed on the last line of that block.
-MOC_REALIZERS: RealizerTable["MOCMesh", TrackLinking, FunctionSpace] = RealizerTable(
+MOC_REALIZERS: RealizerTable["MOCMesh", TrackLinking] = RealizerTable(
     "moc", state_cone=StateCone.NONNEGATIVE_FLUX, unregistered_issue=654,
 )
 

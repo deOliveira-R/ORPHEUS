@@ -57,7 +57,6 @@ from orpheus.mesh import Mesh1D
 from orpheus.numerics.bickley import ki3
 from orpheus.numerics.generating_measure import LEGENDRE
 from orpheus.numerics.measure import DiscreteMeasure
-from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.boundary_conditions import (
     Admission,
     BoundaryCondition,
@@ -183,7 +182,7 @@ CPClosure = Callable[[np.ndarray, np.ndarray], np.ndarray]
 #: door as a state-cone refusal. ``unregistered_issue=654``: the table holds only what the retired string registry held (``white`` and
 #: ``vacuum``), and #654 tracks the rest. The realizers register below the mesh class (the white closure is a method of the mesh) and the
 #: table is sealed on the last line of that block.
-CP_REALIZERS: RealizerTable["CPMesh", CPClosure, FunctionSpace] = RealizerTable(
+CP_REALIZERS: RealizerTable["CPMesh", CPClosure] = RealizerTable(
     "cp", state_cone=StateCone.NONNEGATIVE_FLUX, unregistered_issue=654,
 )
 

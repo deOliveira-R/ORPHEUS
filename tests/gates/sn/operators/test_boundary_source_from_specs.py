@@ -7,7 +7,7 @@ than as duplicates:
 * :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.prescribed_inflow` — the **known-per-face-array** route;
 * :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.from_method` — the **declared-condition** route: it reads the
   sources of a ``Binding`` (the tagged faces whose bound ``WallCondition`` has a nonzero source), samples each on that face's inflow
-  half-trace through the method's realizer table, and packs the result.
+  half-trace (the table's source verb takes the method space and samples on ``method_space.inflow(face)``) and packs the result.
 
 The earlier bridge ``from_specs`` took a per-face mapping of ``InflowSourceSpec`` recipes; the recipe is now the condition's
 ``InflowTerms`` (``WallCondition.uniform(v)`` for a constant, ``WallCondition.framed(FaceFrameInflow(sampler))`` for a profile),
@@ -31,10 +31,9 @@ import pytest
 from orpheus.geometry import StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.sn.boundary.errors import BoundarySourceNotOnIncomingTraceError
 from orpheus.sn.boundary.realizer import SN_REALIZERS
 from orpheus.sn.problem import SNProblem
-from orpheus.transport.boundary_conditions import FaceFrameInflow, FaceSite, WallCondition
+from orpheus.transport.boundary_conditions import FaceFrameInflow, InflowTerms, WallCondition
 from orpheus.transport.fields import AngularBoundarySourceSink
 from tests.gates.transport._materials import placeholder_materials
 
@@ -56,10 +55,11 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
     r""":math:`q \in \Gamma_-` — by construction, not by an erasure.
 
     ⭐ **The ERR-047 marker MIGRATED here at P3** (2026-08-05) from the law-tier rows of
-    ``tests/gates/geometry/test_bc_universal_invariants.py``, and at wave 2 S2b the refusal that the SN side keeps is
-    ``SNSource.sample``'s: a source sampled on a space that is NOT the inflow half-trace of its face is refused
-    (``BoundarySourceNotOnIncomingTraceError``). The catalogued hazard is unchanged in substance: an inflow source written into
-    slots the sweep discards leaves the total inflow SHORT of intent. What changed is which code could commit it.
+    ``tests/gates/geometry/test_bc_universal_invariants.py``. The source verb of the SN table takes the METHOD space and
+    ``SNSource.sample`` samples on ``method_space.inflow(face)``, so a source sampled off the inflow half-trace of its face cannot
+    be written, and the catcher is the value row ``test_a_source_is_sampled_on_the_inflow_tier_of_every_face``. The catalogued
+    hazard is unchanged in substance: an inflow source written into slots the sweep discards leaves the total inflow SHORT of
+    intent. What changed is which code could commit it.
     """
 
     def test_the_inflow_rows_carry_the_recipes_value(self) -> None:
@@ -101,18 +101,30 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         sn = _slab(xmin=wall)
         assert sn.declared_boundary_source().linf == AngularBoundarySourceSink.zeros(sn.angular_trace).linf == 0.0
 
-    def test_a_source_sampled_off_the_inflow_tier_is_refused(self) -> None:
-        r"""⭐ ERR-047 at the realizer: the sampler is handed a space that is not :math:`\Gamma_-` of the face and the source realizer
-        refuses it, naming the tier. Run on the face's OUTFLOW half-trace (a real space of the same size, so no shape check
-        could tell) with the inflow half-trace as the positive control."""
+    def test_a_source_is_sampled_on_the_inflow_tier_of_every_face(self) -> None:
+        r"""⭐ ERR-047 as a value: the source the table's verb returns on the method space equals the terms sampled on
+        ``method.inflow(face)``, on every face of the fixture.
+
+        The sampler is a tier probe: it answers ``3`` on a space equal to the face's inflow half-trace and ``-7`` on any other
+        space, so a source sampled on the face's OUTFLOW half-trace (a real space of the same size, which no shape check could
+        tell apart) reads ``-7`` where the hand-written expectation, :math:`u + w \cdot 3` on the shape of
+        :math:`\Gamma_-(f)`, reads ``2.25``. The expectation is written from the definition of the terms, not through
+        ``sample_terms``."""
         sn = _slab()
-        assert sn.mesh is not None
-        site = FaceSite("xmin", sn.mesh.coord, 1)
-        terms = WallCondition.uniform(1.0).source
-        inflow, outflow = sn.angular_trace.inflow_space("xmin"), sn.angular_trace.outflow_space("xmin")
-        np.testing.assert_array_equal(SN_REALIZERS.sample_inflow(terms, site, inflow), 1.0)
-        with pytest.raises(BoundarySourceNotOnIncomingTraceError):
-            SN_REALIZERS.sample_inflow(terms, site, outflow)  # the refusal input: a trace half-space
+        faces = tuple(face.key for face in sn.faces)
+        assert faces == ("xmin", "xmax"), faces
+        for key in faces:
+            inflow = sn.method_space.inflow(key)
+
+            class _TierProbe:
+                def sample(self, space, expected=inflow):
+                    return np.full(space.shape, 3.0 if space == expected else -7.0)
+
+            terms = InflowTerms(1.5, ((0.25, FaceFrameInflow(_TierProbe())),))
+            sampled = SN_REALIZERS.sample_inflow(terms, sn.face_site(key), sn.method_space)
+            expected = 1.5 + 0.25 * 3.0 * np.ones(inflow.shape)
+            assert sampled.shape == expected.shape == tuple(inflow.shape)
+            np.testing.assert_array_equal(sampled, expected, err_msg=f"face {key!r}: the source was not sampled on the inflow tier")
 
 
 class TestTheContractIsEnforced:

@@ -30,8 +30,9 @@ layer per row (``vv-principles``):
 * (i) ``test_face_site``: the three geometric site classes are derived once, from ``(face, coord, dimension)``;
   that the hollow inner face is derived (a ``RAD_INNER`` site class), not a stored field, was pinned by a
   ``hollow_inner`` test retired with the property, 2026-11-20.
-* (j) ``test_the_source_verb``: ``sample_inflow`` is ``require`` plus the registered ``SourceRealizer.sample``,
-  whose default is ``sample_terms``.
+* (j) ``test_the_source_verb``: ``sample_inflow`` is ``require`` plus the registered ``SourceRealizer.sample`` on the method
+  space, whose default is ``sample_terms``; ``test_an_embedded_source_is_admitted_at_site_level_and_a_bare_one_with_the_method_space``:
+  the two admission paths of one source pass the source realizer different spaces.
 
 Activation: the SN-like table activates every refusal axis the section lists and the three site classes, so a
 mutation of any arm of the meet, the door or the lookup moves some row; a one-unit table would null the meet.
@@ -203,6 +204,9 @@ def test_registration_by_class_keyword() -> None:
         class SecondSource(bc.SourceRealizer, table=t):
             status = R(True)
 
+            def sample(self, terms, site, method_space):
+                return bc.sample_terms(terms, method_space)
+
     with pytest.raises(_REFUSED_REGISTRATION):
         class SecondDeck(bc.DeckRealizer, table=t):
             def admit(self, deck, pairing, site, space=None):
@@ -231,6 +235,9 @@ def test_registration_by_class_keyword() -> None:
     with pytest.raises(bc.SealedTableError):
         class LateSource(bc.SourceRealizer, table=t):
             status = R(True)
+
+            def sample(self, terms, site, method_space):
+                return bc.sample_terms(terms, method_space)
     require(local().NegativeProbe not in t.catalogue(), "a refused late registration still entered the table")
 
     with pytest.raises(TypeError):
@@ -652,9 +659,10 @@ def test_face_site() -> None:
 
 @pytest.mark.rests_on(_DOOR)
 def test_the_source_verb() -> None:
-    """``sample_inflow(terms, site, space)`` is ``require`` then the registered ``SourceRealizer.sample``; the default
-    ``sample`` is ``sample_terms(terms, space)``; a test-local override is the one called (it receives the terms, the
-    site and the space); a refused source raises ``BoundaryRefused`` BEFORE the sampler is read.
+    """``sample_inflow(terms, site, method_space)`` is ``require`` then the registered ``SourceRealizer.sample``; the default
+    ``sample`` is ``sample_terms(terms, space)`` on the space it is handed (here a plain function space stands for the method space);
+    a test-local override is the one called (it receives the terms, the site and the method space); a refused source raises
+    ``BoundaryRefused`` BEFORE the sampler is read.
 
     Reddens on: a ``sample_inflow`` that samples before ``require``; one that bypasses the registered realizer; a
     default body other than ``sample_terms``.
@@ -687,6 +695,41 @@ def test_the_source_verb() -> None:
 
     weighted = bc.InflowTerms(1.0, ((0.25, bc.FaceFrameInflow(Counting())),))
     require(np.array_equal(built.table.sample_inflow(weighted, site("CART"), space), 1.25 * np.ones(3)), "a weighted sampled term is not multiplied by its weight")
+
+
+def test_an_embedded_source_is_admitted_at_site_level_and_a_bare_one_with_the_method_space() -> None:
+    r"""The two admission paths of one source pass the source realizer different spaces, as ``RealizerTable.admit`` documents: a
+    source embedded in a condition arrives with ``space=None`` (never the method space), a bare ``InflowTerms`` with the method
+    space it was given. A recording source realizer on a fresh table observes both.
+
+    Red input: a table that handed the method space to the embedded source records it here.
+    Mutation: ``_admit_source(declared.source, site, space)`` in the condition path.
+    """
+    seen: list[object] = []
+    table = bc.RealizerTable("probe", state_cone=bc.StateCone.NONNEGATIVE_FLUX, unregistered_issue=1)
+
+    class Recorder(bc.SourceRealizer, table=table):
+        status = bc.Realized(True)
+
+        def admit(self, terms, site, space=None):
+            seen.append(space)
+            return self.status
+
+        def sample(self, terms, site, method_space):
+            return bc.sample_terms(terms, method_space)
+
+    class Vacuum(bc.ResponseRealizer, table=table, realizes=bc.ZeroNetwork):
+        status = bc.Realized(True)
+
+        def realize(self, unit, weight, site, space):
+            raise AssertionError("not called")
+
+    table.seal()
+    site_ = bc.FaceSite("xmin", CoordSystem.CARTESIAN, 1)
+    method_space = object()
+    table.admit(bc.WallCondition.uniform(1.0), site_, method_space)
+    table.admit(bc.InflowTerms(1.0, ()), site_, method_space)
+    assert seen == [None, method_space], seen
 
 
 # ── the S2a review's rows ────────────────────────────────────────────────────
@@ -768,6 +811,9 @@ def test_the_source_door_is_met_for_every_condition() -> None:
 
                 def admit(self, terms, site, space=None):
                     return self.status if site.site_class is bc.SiteClass.CART else bc.Refused(bc.RefusalAxis.TOPOLOGY, "no source here")
+
+                def sample(self, terms, site, method_space):
+                    return bc.sample_terms(terms, method_space)
 
         t.seal()
         return t

@@ -284,9 +284,9 @@ and travels the boundary-source channel (:ref:`bc-affine-source-channel`): the
 (:meth:`SNProblem.declared_boundary_source
 <orpheus.sn.problem.SNProblem.declared_boundary_source>` reads the problem's
 binding through ``AngularBoundarySourceSink.from_method`` and packs each face's
-sample). ``SNSource.sample`` is the one place SN checks, at the call, that the trace
-it samples on is an inflow half-trace (ERR-047): a source written anywhere else is
-discarded by the sweep. The two eigenvalue entries (``solve_sn``, ``solve_sn_adjoint``) refuse a
+sample). ``SNSource.sample`` samples on ``method_space.inflow(face)``, the inflow half-trace
+of the face, so a source written anywhere else (ERR-047), which the sweep would
+discard, cannot be spelled. The two eigenvalue entries (``solve_sn``, ``solve_sn_adjoint``) refuse a
 declared source (``_refuse_a_boundary_source``: a k-eigenvalue problem has no
 external inflow), and ``solve_sn_adjoint_fixed_source`` builds a zero boundary
 source and never reads the declared :math:`q`, which is correct: :math:`q`

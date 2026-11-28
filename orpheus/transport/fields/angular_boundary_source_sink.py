@@ -23,7 +23,7 @@ There are TWO distinct objects for the inflow :math:`q`, related as **declaratio
 
 * :class:`~orpheus.transport.boundary_conditions.InflowTerms` (the transport-layer **declaration**, the affine part of a
   condition): :math:`q` as a weighted sum of uniform and sampled profiles, with no trace or mesh handle. The SAMPLING of it onto
-  a half-trace is the method's, through ONE verb, ``RealizerTable.sample_inflow(terms, site, space)``: the table's ``require``
+  a half-trace is the method's, through ONE verb, ``RealizerTable.sample_inflow(terms, site, method_space)``: the table's ``require``
   (a source the method cannot carry is refused at the door), then the registered
   :class:`~orpheus.transport.boundary_conditions.SourceRealizer`'s ``sample``.
 * :class:`AngularBoundarySourceSink` (THIS class, the L2 transport **field**): the *eager, whole-boundary, mesh-bound,
@@ -130,7 +130,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, ClassVar, Protocol
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, TypeVar
 
 import numpy as np
 
@@ -144,35 +144,35 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
-    from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace, AngularTraceSpace
+    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
     from orpheus.transport.boundary_conditions import Binding, FaceSite, RealizerTable
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
 
-__all__ = ["AngularBoundarySourceSink", "AngularTierDoors", "AngularTraceMethod"]
+__all__ = ["AngularBoundarySourceSink", "AngularTraceMethod"]
 
 
-class AngularTierDoors(Protocol):  # concept: hub | role: interface | kind: element
-    r"""The door of a method space that :meth:`AngularBoundarySourceSink.from_method` reads: the inflow half-trace of the face keyed ``key``."""
-
-    def inflow(self, key: str) -> "AngularFaceTraceSpace": ...
+SpaceT = TypeVar("SpaceT")
 
 
-class AngularTraceMethod(Protocol):  # concept: hub | role: interface | kind: element
-    r"""The five coordinates of one method-mesh that :meth:`AngularBoundarySourceSink.from_method` reads (structural, never imported by a method)."""
+class AngularTraceMethod(Protocol[SpaceT]):  # concept: hub | role: interface | kind: element
+    r"""The five coordinates of one method-mesh that :meth:`AngularBoundarySourceSink.from_method` reads (structural, never imported by a method).
 
+    ``SpaceT`` is the method space of the method's realizer table (``SNMethodSpace`` for SN), which the source verb takes whole.
+    """
     @property
     def binding(self) -> "Binding": ...
 
     @property
     def angular_trace(self) -> "AngularTraceSpace": ...
 
-    boundary_realizers: ClassVar["RealizerTable"]
+    @property
+    def boundary_realizers(self) -> "RealizerTable[SpaceT, Any]": ...
 
     def face_site(self, face: str) -> "FaceSite": ...
 
     @property
-    def method_space(self) -> "AngularTierDoors": ...
+    def method_space(self) -> SpaceT: ...
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
@@ -336,13 +336,13 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
     # ── The declaration → snapshot bridge ────────────────────────────
 
     @classmethod
-    def from_method(cls, method: "AngularTraceMethod") -> "AngularBoundarySourceSink":
+    def from_method(cls, method: "AngularTraceMethod[SpaceT]") -> "AngularBoundarySourceSink":
         r"""⭐ The DECLARED boundary conditions' :math:`q` — the user's path.
 
         Reads ``binding.sources`` (the tagged faces whose bound condition has a nonzero source, read through
         ``BoundaryCondition.source`` of every condition type), samples each face's :class:`~orpheus.transport.boundary_conditions.InflowTerms`
         on that face's inflow half-trace :math:`\Gamma_-` through the method's own realizer table
-        (``realizers.sample_inflow(terms, site, method.method_space.inflow(face))``, the ONE source verb), and packs the result into the
+        (``realizers.sample_inflow(terms, site, method.method_space)``, the ONE source verb, which samples on ``method_space.inflow(face)``), and packs the result into the
         flat layout with the same rule :meth:`prescribed_inflow` states: inflow slots written, everything else zero. Faces whose
         condition carries no source contribute nothing: vacuum, specular, white and every deck are :math:`q = 0`, their entire
         content is the linear factor :math:`R`.
@@ -383,10 +383,10 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
                 raise ValueError(
                     f"{cls.__name__}.from_method: the source of {face!r} names no face of the layout; available: {sorted(known)!r}"
                 )
-            # ⭐ the sampler is handed Γ₋(f) ITSELF, not a shape tuple: the space is the discretization — its rows ARE the inflow
-            # ordinates, its ``directions`` are those rows' Ω (so an angular source is spellable), and its ``shape`` is exactly what
-            # the sample must return.
-            values = np.asarray(realizers.sample_inflow(terms, face_site(face), method.method_space.inflow(face)), dtype=float)
+            # ⭐ the verb is handed the method space and the realizer samples on Γ₋(f) ITSELF, not a shape tuple: the space is the
+            # discretization — its rows ARE the inflow ordinates, its ``directions`` are those rows' Ω (so an angular source is
+            # spellable), and its ``shape`` is exactly what the sample must return.
+            values = np.asarray(realizers.sample_inflow(terms, face_site(face), method.method_space), dtype=float)
             # The scatter ι₋ places the Γ₋(f) sample in the full face slot (zeros elsewhere); the packing rule's projector
             # ι₋ ∘ γ₋ then leaves it unchanged, so this path rests on ι₋ and the direct path on the projector.
             face_values[face] = trace.inflow_restriction(face).apply_transpose(values)

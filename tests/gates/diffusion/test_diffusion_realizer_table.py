@@ -100,15 +100,15 @@ def _realize(declared: Any, kind: str = "CART") -> Any:
 def test_the_table_registers_the_six_realizers_and_is_sealed() -> None:
     r"""``DIFFUSION_REALIZERS`` is a sealed ``RealizerTable`` of method ``"diffusion"`` on the signed-current cone whose
     unregistered-unit door cites #659; it is filled by ``DiffusionZero`` (``ZeroNetwork``), ``DiffusionSpecularChain``,
-    ``DiffusionDiffuseChain``, ``DiffusionZeroFlux`` (``ZeroFluxCondition``), ``DiffusionSource`` (a ``SourceRealizer`` that
-    overrides no ``sample``: a source is an array and the door raises before the default body) and ``DiffusionDecks`` (the one
+    ``DiffusionDiffuseChain``, ``DiffusionZeroFlux`` (``ZeroFluxCondition``), ``DiffusionSource`` (a ``SourceRealizer`` whose
+    ``sample`` is its refusal: a source is an array and the door raises before the body) and ``DiffusionDecks`` (the one
     ``DeckRealizer``). The catalogue lists the zero network and zero flux at ``Realized(True)``, the two chains at
     ``Realized(False)`` and the source at ``Refused(PLUMBING, 656)``. The retired door is gone from the realizer module:
     ``DiffusionBoundaryRealizer`` and ``_partial_current_albedo``; ``_albedo_operator`` stays.
 
     Red input: the base tip has no table (``import orpheus.diffusion`` raises, and the module defines
     ``DiffusionBoundaryRealizer``). Mutation: M-door-cone; a table sealed before ``DiffusionDecks`` registers; ``DiffusionSource``
-    given a ``sample``.
+    with a ``realize``.
     """
     module = boundary_realizer
     B = H.bc()
@@ -119,7 +119,7 @@ def test_the_table_registers_the_six_realizers_and_is_sealed() -> None:
         ("DiffusionZeroFlux", B.ResponseRealizer), ("DiffusionSource", B.SourceRealizer), ("DiffusionDecks", B.DeckRealizer),
     ):
         assert issubclass(getattr(module, name), base), f"{name} is not a {base.__name__}"
-    assert "sample" not in vars(module.DiffusionSource) and not hasattr(module.DiffusionSource, "realize"), "a source realizer has no body to stub"
+    assert "sample" in vars(module.DiffusionSource) and not hasattr(module.DiffusionSource, "realize"), "a source realizer states its own sample (the refusal) and has no realize"
     assert callable(module._albedo_operator), "_albedo_operator stays (the shared scalar-to-operator collapse)"
     catalogue = table.catalogue()
     assert H.summary(catalogue[B.ZeroNetwork]) == ("R", True) and H.summary(catalogue[H.zero_flux_condition()]) == ("R", True)
@@ -239,8 +239,8 @@ def test_diffusion_source_is_plumbing(monkeypatch: pytest.MonkeyPatch) -> None:
     r"""Gate 7 of 6.3. A nonzero source is ``Refused(PLUMBING, 656)`` at every site with a trace (the hollow inner site
     refuses it on #511 first, the admission matrix's row), alone (``WallCondition.uniform(1)``, the bare
     ``InflowTerms``), over a response (``specular(0.5) + uniform(1)``) and through ``realize``; ``sample_inflow`` raises
-    ``BoundaryRefused`` BEFORE any sampling (``sample_terms`` is called 0 times; a positive control calls the default
-    ``SourceRealizer.sample`` of the registered realizer directly and counts 1, so the spy is live), and a ``DiffusionMesh`` over a
+    ``BoundaryRefused`` BEFORE any sampling (``sample_terms`` is called 0 times; a positive control calls ``sample_terms`` directly
+    and counts 1, so the spy is live; the registered realizer's own ``sample`` is the same refusal and never reaches ``sample_terms``), and a ``DiffusionMesh`` over a
     uniform inflow refuses at construction with the same admission. #656 is the issue that tracks diffusion's affine channel
     (the closed #290 is not it).
 
@@ -264,13 +264,16 @@ def test_diffusion_source_is_plumbing(monkeypatch: pytest.MonkeyPatch) -> None:
     real = realization.sample_terms
     monkeypatch.setattr(realization, "sample_terms", lambda terms, space: calls.append(terms) or real(terms, space))
     terms = B.InflowTerms(1.0, ())
-    space = type("Space", (), {"shape": (2,)})()
+    method_space = type("Space", (), {"shape": (2,)})()  # a stand-in with the one attribute the default body reads
     with pytest.raises(B.BoundaryRefused):
-        H.table().sample_inflow(terms, H.site("CART"), space)
+        H.table().sample_inflow(terms, H.site("CART"), method_space)
     assert calls == [], "the source verb sampled before the door refused"
     registered = boundary_realizer.DiffusionSource()
-    np.testing.assert_array_equal(B.SourceRealizer.sample(registered, terms, H.site("CART"), space), 1.0)
-    assert len(calls) == 1, "the spy is dead: the default body did not reach sample_terms"
+    with pytest.raises(B.BoundaryRefused):
+        registered.sample(terms, H.site("CART"), method_space)
+    assert calls == [], "the registered realizer's sample reached sample_terms"
+    np.testing.assert_array_equal(realization.sample_terms(terms, method_space), 1.0)
+    assert len(calls) == 1, "the spy is dead: sample_terms was not counted"
 
     mesh = H.chart_mesh("slab", left=0, right=0)
     with pytest.raises(B.BoundaryRefused) as info:

@@ -6793,15 +6793,15 @@ Three consumers read the mask today:
   gathered ordinate is placed through the half-space's ``to_local``; the
   narrowing is the one of campaign phase B3.2 (see
   :ref:`bc-domain-narrowing`).
-* The SN source realizer's check (ERR-047), which replaced the retired
-  ``BoundaryTraceLaw.assert_source_is_placeable``: ``SNSource.sample`` refuses
-  a space that is not the inflow half-trace of the face, because a source
-  sampled on any other tier would write into slots the sweep silently
-  discards. (Until campaign phase **P6** the retired check was a *presence*
+* The SN source realizer's placement (ERR-047), which replaced the retired
+  ``BoundaryTraceLaw.assert_source_is_placeable``: the source verb takes the
+  method space and ``SNSource.sample`` samples on ``method_space.inflow(face)``,
+  so a source sampled on any other tier, which would write into slots the sweep
+  silently discards, cannot be spelled. (Until campaign phase **P6** the retired check was a *presence*
   check that first probed the source's values — and a source could decline it
   by answering the probe with zeros. A sampler now receives
   :math:`\Gamma_-(f)` itself, so :math:`q \in \Gamma_-` holds by
-  construction and only the structural precondition remains.) Where the face
+  construction and the signature carries the structural precondition.) Where the face
   CAN name it, the delivery is structural — since campaign phase B3.4a the
   realizer sizes the source's block from :math:`|\Gamma_-|`, so
   :math:`q \in \Gamma_-` holds by typing rather than by masking a

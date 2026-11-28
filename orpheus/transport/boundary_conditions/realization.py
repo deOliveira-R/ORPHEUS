@@ -42,13 +42,15 @@ the method's to say: the table is built with a required ``unregistered_issue`` (
 keep the old string registries' coverage; SN and diffusion cite #659, whose tables register every shared unit and meet
 this door only with another method's own condition; the orchestrator's ruling, 2026-10-23).
 
-**Two spaces, two type parameters.** ``RealizerTable[SpaceT, OpT, SourceSpaceT]``: ``realize`` takes the METHOD space of the face
-(``SpaceT``; ``SNMethodSpace`` for SN) and returns the method's operator type ``OpT``, while ``sample_inflow`` takes the trace's
-inflow half-space (``SourceSpaceT``; SN passes ``trace.inflow_space(face)``), the space on which a source :math:`q` lives. They are
-different spaces, so one parameter could not type both and a typed call of the source verb needed a ``type: ignore``.
+**One space, two verbs.** ``RealizerTable[SpaceT, OpT]``: ``realize`` and ``sample_inflow`` both take the METHOD space of the face
+(``SpaceT``; ``SNMethodSpace`` for SN). ``realize`` returns the method's operator type ``OpT``; ``sample_inflow`` returns the array
+:math:`q` on the inflow tier of the face, which the registered :class:`SourceRealizer` reads off the method space's own door
+(``SNSource`` samples on ``method_space.inflow(face)``). The tier a source lives on is therefore chosen where the pairing of a face
+with its tiers is held, and a source sampled on any other tier cannot be written.
 
 **Sampling.** The ONE source verb is :meth:`RealizerTable.sample_inflow`: ``require`` the source, then the registered
-:meth:`SourceRealizer.sample`, whose default body is :func:`sample_terms`: ``q = uniform * ones + sum_i w_i sampler_i.sample(space)``.
+:meth:`SourceRealizer.sample`, which has no default body: which tier of the face a source is sampled on is the method's answer. A
+method that samples calls :func:`sample_terms` on that tier: ``q = uniform * ones + sum_i w_i sampler_i.sample(space)``.
 
 **Gotchas.**
 
@@ -77,7 +79,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from enum import Enum
 from functools import reduce
-from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar, cast, get_args, overload
+from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar, get_args
 
 import numpy as np
 
@@ -93,10 +95,6 @@ if TYPE_CHECKING:
 
 SpaceT = TypeVar("SpaceT")
 OpT = TypeVar("OpT")
-#: The space the source verb samples on: the INFLOW half-space :math:`\Gamma_-` of a face (SN passes ``trace.inflow_space(face)``),
-#: a different space from the method space ``SpaceT`` the response verb realizes on, so it is a type parameter of its own
-#: (hand-over (a) of slice S2b, closed in slice S3).
-SourceSpaceT = TypeVar("SourceSpaceT", bound="FunctionSpace")
 K = TypeVar("K")
 
 __all__ = [
@@ -127,7 +125,7 @@ class StateCone(Enum):  # concept: cone | role: head | kind: set
 
 
 def sample_terms(terms: InflowTerms, space: FunctionSpace) -> np.ndarray:
-    r""":math:`q` on ``space``: ``uniform * ones + sum_i w_i sampler_i.sample(space)`` (the default body of the source verb)."""
+    r""":math:`q` on ``space``: ``uniform * ones + sum_i w_i sampler_i.sample(space)`` (the body a method's source realizer calls on the tier it samples on)."""
     q = terms.uniform * np.ones(space.shape)
     for weight, profile in terms.sampled:
         sample = np.asarray(profile.sampler.sample(space))
@@ -152,7 +150,7 @@ def _units(declared: BoundaryCondition) -> tuple[tuple[type, object, float], ...
     return ((type(declared), declared, 1.0),)
 
 
-class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | role: head | kind: morphism
+class RealizerTable(Generic[SpaceT, OpT]):  # concept: realizer | role: head | kind: morphism
     """The realizers of ONE method, keyed by unit type; registered by class keyword, then sealed (see the module docstring)."""
 
     def __init__(self, method: str, *, state_cone: StateCone, unregistered_issue: int) -> None:
@@ -162,7 +160,7 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
         self.state_cone = state_cone
         self.unregistered_issue = unregistered_issue
         self._responses: dict[type, ResponseRealizer] = {}
-        self._source: SourceRealizer[SourceSpaceT] | None = None
+        self._source: SourceRealizer[SpaceT] | None = None
         self._deck: DeckRealizer | None = None
         self._sealed = False
 
@@ -181,7 +179,7 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
             raise ValueError(f"{self.method}: {key.__name__} is registered twice")
         self._responses[key] = realizer
 
-    def _register_source(self, realizer: SourceRealizer[SourceSpaceT]) -> None:
+    def _register_source(self, realizer: SourceRealizer[SpaceT]) -> None:
         self._open()
         if self._source is not None:
             raise ValueError(f"{self.method}: a source realizer is registered twice")
@@ -231,7 +229,7 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
         realizer = self._responses.get(key)
         return self._unregistered(unit) if realizer is None else realizer.admit(unit, weight, site, space)
 
-    def _admit_source(self, terms: InflowTerms, site: FaceSite, space: SourceSpaceT | None) -> Admission:
+    def _admit_source(self, terms: InflowTerms, site: FaceSite, space: SpaceT | None) -> Admission:
         if self._source is None:
             return Refused(RefusalAxis.PLUMBING, f"{self.method} registers no source realizer", self.unregistered_issue)
         return self._source.admit(terms, site, space)
@@ -241,11 +239,7 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
             return Refused(RefusalAxis.PLUMBING, f"{self.method} registers no deck realizer", self.unregistered_issue)
         return self._deck.admit(deck, pairing_of(deck, site.face, dimension=site.dimension), site, space)
 
-    @overload
-    def admit(self, declared: DeckTransformation | BoundaryCondition, site: FaceSite, space: SpaceT | None = None) -> Admission: ...
-    @overload
-    def admit(self, declared: InflowTerms, site: FaceSite, space: SourceSpaceT | None = None) -> Admission: ...
-    def admit(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | SourceSpaceT | None = None) -> Admission:
+    def admit(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | None = None) -> Admission:
         """ONE door, per face and per value. ``space=None`` is the type- and site-level answer (the front end).
 
         Any condition is the meet over the admission of its units (:func:`_units`: each nonzero chain with its weight,
@@ -254,28 +248,21 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
         ``InflowTerms`` is the source channel's own unit (what :meth:`sample_inflow` asks about). Anything else is a
         ``TypeError``: a refusal is a statement about a declaration.
 
-        ``space`` is the space of the declaration's own verb: the method space for a deck or a condition, the source (inflow
-        half-)space for a bare ``InflowTerms``. The ``@overload`` pair types the two pairings and refuses the two crossed ones
-        (an ``InflowTerms`` with a method space, a deck or condition with an inflow space); the implementation's union and its
-        ``cast`` calls are the single place the pairing is trusted, because the runtime ``isinstance`` split below is what the
-        overloads state. The source EMBEDDED in a condition is admitted at the site level (``space=None``) and never with the
-        method space: which site accepts a source is a fact of the site, and the method space is not the space the source is
-        sampled on. A bare ``InflowTerms`` is admitted with its inflow space; both paths reach the same ``SourceRealizer.admit``,
-        which therefore receives ``space=None`` for an embedded source and the inflow space for a bare one (pinned by
-        ``test_realizer_table_source_space.py``).
+        ``space`` is the method space of the face, for a deck, a condition or a bare ``InflowTerms`` alike. The source EMBEDDED in
+        a condition is admitted at the site level (``space=None``) and never with the method space: which site accepts a source is a
+        fact of the site. A bare ``InflowTerms`` is admitted with the method space; both paths reach the same
+        ``SourceRealizer.admit``, which therefore receives ``space=None`` for an embedded source and the method space for a bare one
+        (pinned by ``test_an_embedded_source_is_admitted_at_site_level_and_a_bare_one_with_the_method_space`` of
+        ``tests/gates/transport/test_admission_mechanism.py``).
         """
-        return self._admit(declared, site, space)
-
-    def _admit(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | SourceSpaceT | None) -> Admission:
-        """The body of :meth:`admit` behind its overloads, shared with :meth:`require` (whose overloads are the same pair)."""
         self._require_sealed()
         if isinstance(declared, DeckTransformation):
-            return self._admit_deck(declared, site, cast("SpaceT | None", space))
+            return self._admit_deck(declared, site, space)
         if isinstance(declared, InflowTerms):
-            return self._admit_source(declared, site, cast("SourceSpaceT | None", space))
+            return self._admit_source(declared, site, space)
         if not isinstance(declared, BoundaryCondition):
             raise TypeError(f"{self.method}: admit takes a DeckTransformation, a BoundaryCondition or an InflowTerms, got {declared!r}")
-        members = [self._admit_unit(key, unit, weight, site, cast("SpaceT | None", space)) for key, unit, weight in _units(declared)]
+        members = [self._admit_unit(key, unit, weight, site, space) for key, unit, weight in _units(declared)]
         if not declared.source.is_zero:
             members.append(self._admit_source(declared.source, site, None))
         return Admission.meet(*members)
@@ -284,13 +271,9 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
         message = f"{self.method} realizes {self._admitted_names}; not {type(declared).__name__} ({admission.axis.name}: {admission.reason})"
         return BoundaryRefused(message, declared, method=self.method, face=site.face, admission=admission)
 
-    @overload
-    def require(self, declared: DeckTransformation | BoundaryCondition, site: FaceSite, space: SpaceT | None = None) -> None: ...
-    @overload
-    def require(self, declared: InflowTerms, site: FaceSite, space: SourceSpaceT | None = None) -> None: ...
-    def require(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | SourceSpaceT | None = None) -> None:
+    def require(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | None = None) -> None:
         """:meth:`admit`, then the raise of :class:`BoundaryRefused` iff refused: the ONE definition of the refusal."""
-        admission = self._admit(declared, site, space)
+        admission = self.admit(declared, site, space)
         if isinstance(admission, Refused):
             raise self._refusal(declared, site, admission)
 
@@ -303,11 +286,11 @@ class RealizerTable(Generic[SpaceT, OpT, SourceSpaceT]):  # concept: realizer | 
         assert isinstance(declared, BoundaryCondition)  # require() passed: admit raised TypeError for anything else  # noqa: S101
         return reduce(operator.add, (self._responses[key].realize(unit, weight, site, space) for key, unit, weight in _units(declared)))
 
-    def sample_inflow(self, terms: InflowTerms, site: FaceSite, space: SourceSpaceT) -> np.ndarray:
-        """The ONE source verb: ``require`` the source, then the registered :meth:`SourceRealizer.sample`."""
-        self.require(terms, site, space)
+    def sample_inflow(self, terms: InflowTerms, site: FaceSite, method_space: SpaceT) -> np.ndarray:
+        """The ONE source verb: ``require`` the source, then the registered :meth:`SourceRealizer.sample` on the method space of the face."""
+        self.require(terms, site, method_space)
         assert self._source is not None  # require() passed: a source realizer is registered  # noqa: S101
-        return self._source.sample(terms, site, space)
+        return self._source.sample(terms, site, method_space)
 
 
 class ResponseRealizer(ABC, Generic[K, SpaceT, OpT]):  # concept: realizer | role: component | kind: morphism
@@ -349,7 +332,7 @@ class RefusingRealizer(ResponseRealizer[K, SpaceT, OpT]):  # concept: realizer |
         raise AssertionError(f"{type(self).__name__}: the unit is refused at admission, so it is never realized")
 
 
-class SourceRealizer(ABC, Generic[SourceSpaceT]):  # concept: realizer | role: component | kind: morphism
+class SourceRealizer(ABC, Generic[SpaceT]):  # concept: realizer | role: component | kind: morphism
     """Exactly one per table that admits a source: the realizer of the key ``InflowTerms``. A source is an array, never an operator."""
 
     status: ClassVar[Admission]
@@ -359,13 +342,13 @@ class SourceRealizer(ABC, Generic[SourceSpaceT]):  # concept: realizer | role: c
         if table is not None:
             table._register_source(cls())
 
-    def admit(self, terms: InflowTerms, site: FaceSite, space: SourceSpaceT | None = None) -> Admission:
+    def admit(self, terms: InflowTerms, site: FaceSite, space: SpaceT | None = None) -> Admission:
         """Default: :attr:`status`."""
         return self.status
 
-    def sample(self, terms: InflowTerms, site: FaceSite, space: SourceSpaceT) -> np.ndarray:
-        """Default: :func:`sample_terms`; SN overrides to run the source-placement check on the sampled ``q``."""
-        return sample_terms(terms, space)
+    @abstractmethod
+    def sample(self, terms: InflowTerms, site: FaceSite, method_space: SpaceT) -> np.ndarray:
+        """:math:`q` on the tier of the face the method keeps its source on (SN: the inflow half-trace read off ``method_space``); a method that refuses sources makes the body its refusal."""
 
 
 class DeckRealizer(ABC, Generic[SpaceT, OpT]):  # concept: realizer | role: component | kind: morphism

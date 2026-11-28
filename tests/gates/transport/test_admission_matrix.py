@@ -255,6 +255,9 @@ def test_the_pin_has_teeth() -> None:
                 case bc.SiteClass.RAD_INNER:
                     return Refused(bc.RefusalAxis.PLUMBING, "inner", 511)
 
+        def sample(self, terms, site, method_space):
+            return bc.sample_terms(terms, method_space)
+
     drifted.seal()
     report = pin_disagreements(drifted, tuple(row for row in ROWS if row.method == "mechanism"))
     cells = sorted(line.split(": ")[0] for line in report)

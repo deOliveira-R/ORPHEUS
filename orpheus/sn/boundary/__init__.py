@@ -15,8 +15,6 @@ operators :math:`\Gamma_+ \to \Gamma_-` consumable by the sweep and the Krylov p
 * :mod:`~orpheus.sn.boundary.angular` — the angular primitives the Lambertian image consumes:
   :class:`~orpheus.sn.boundary.angular.PartialCurrentOperator` and :class:`~orpheus.sn.boundary.angular.IsotropicEmissionOperator`,
   the two links of the factored Lambertian.
-* :mod:`~orpheus.sn.boundary.errors` — the one certification of the realizer's own support that the type system does not replace
-  (ERR-047: a source is sampled on the inflow half-trace of its face).
 
 This seam was one of the two recorded witnesses of the :class:`~orpheus.transport.method.TransportMethod` Protocol (the other: the
 homogenization method-layer in :mod:`orpheus.transport.mesh.material_mesh`). Mirrors the role-keyed layout of

@@ -46,7 +46,6 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.mesh import Mesh1D
-from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.boundary_conditions import (
     Admission,
     BoundaryCondition,
@@ -204,7 +203,7 @@ class PeriodicWrap:  # concept: realized | role: twin | kind: morphism
 #: unregistered-unit door as a state-cone refusal. ``unregistered_issue=654``: the table holds only what the retired string registry
 #: held (``periodic``), and #654 tracks the rest. The realizers register below the mesh class and the table is sealed on the last line
 #: of that block.
-MC_REALIZERS: RealizerTable["MCMesh", PeriodicWrap, FunctionSpace] = RealizerTable(
+MC_REALIZERS: RealizerTable["MCMesh", PeriodicWrap] = RealizerTable(
     "mc", state_cone=StateCone.NONNEGATIVE_FLUX, unregistered_issue=654,
 )
 

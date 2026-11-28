@@ -1108,9 +1108,10 @@ exactly ``space.shape``, in the units of :math:`\psi`).
 is refused at the door, so the refusal and the sampling cannot disagree), then the table's registered
 :class:`~orpheus.transport.boundary_conditions.SourceRealizer`, whose default body is
 :func:`~orpheus.transport.boundary_conditions.sample_terms`: ``q = uniform * ones + sum_i w_i sampler_i.sample(space)``, with a
-``ValueError`` when a sampler returns anything but ``space.shape`` (a wrong-shape array would otherwise be broadcast silently). SN
-overrides ``sample`` to run the placement check of ``ERR-047``: the space sampled on must be the inflow half-trace of the face, since
-a source written anywhere else is discarded by the sweep. The sampled arrays are packed into the boundary leaf of the composite
+``ValueError`` when a sampler returns anything but ``space.shape`` (a wrong-shape array would otherwise be broadcast silently). The
+verb takes the METHOD space of the face, and SN overrides ``sample`` to sample on ``method_space.inflow(face)``, the one tier the holder
+of the pairing of a face with its tiers hands out: a source sampled on any other tier (``ERR-047``: it would be discarded by the sweep)
+cannot be written, so no placement check runs. The sampled arrays are packed into the boundary leaf of the composite
 source :math:`q = q_{\rm bulk} \oplus q_\partial`,
 :class:`~orpheus.transport.fields.AngularBoundarySourceSink` (:meth:`~orpheus.transport.fields.AngularBoundarySourceSink.from_method`
 reads the faces whose bound condition carries a nonzero source), and
@@ -1261,8 +1262,8 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
      - :class:`~orpheus.numerics.quadrature.ordinate_pairing.PairingDoesNotCrossError` (``ERR-045``)
    * - R2
      - ``BoundarySourceNotOnIncomingTraceError (the old home)``
-     - :class:`~orpheus.sn.boundary.errors.BoundarySourceNotOnIncomingTraceError` (SN's own, rooted at the transport
-       :class:`~orpheus.transport.boundary_conditions.BoundaryError`; ``ERR-047``)
+     - none: ``ERR-047`` is unspellable, because the source verb takes the method space and
+       :meth:`~orpheus.sn.boundary.realizer.SNSource.sample` samples on its inflow tier
    * - R3
      - ``TAG_REGISTRY``
      - :meth:`~orpheus.derivations.continuous.characteristic.walls.Walls.of` (the exterior of a reference is plain
@@ -1343,7 +1344,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
        :class:`~orpheus.transport.boundary_conditions.WallCondition` (``ERR-046``)
    * - R6
      - ``assert_source_is_placeable``
-     - :meth:`~orpheus.sn.boundary.realizer.SNSource.sample` (the placement check, ``ERR-047``)
+     - :meth:`~orpheus.sn.boundary.realizer.SNSource.sample` (samples on ``method_space.inflow(face)``, so the placement of ``ERR-047`` is unspellable)
    * - R6
      - ``law_permutes_ordinates``
      - :attr:`~orpheus.sn.boundary.realized_operators.RealizedBoundary.permutes_ordinates`
@@ -3065,9 +3066,10 @@ certifications that sat in the realizer, ERR-041 (vacuum fills the
 incoming trace only) moved to where the data lives and is witnessed on
 the ladder, in
 ``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``,
-and ERR-047 (a source lies on :math:`\Gamma_-`) remains the one SN-side
-check, :meth:`~orpheus.sn.boundary.realizer.SNSource.sample`, which
-refuses a space that is not an inflow half-trace; the face's own
+and ERR-047 (a source lies on :math:`\Gamma_-`) is unspellable, because the
+source verb takes the method space and
+:meth:`~orpheus.sn.boundary.realizer.SNSource.sample` samples on its inflow
+tier; the face's own
 :math:`\Gamma_-` is what ``from_method`` hands it.
 
 
@@ -3433,7 +3435,8 @@ unreachable on the realize path.
    :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.from_method`
    (through ``SNSource.sample`` and ``sample_terms``) on the way into the
    boundary-source channel, and ERR-047 is still closed by the type rather
-   than by an erasure. What B3.4a could not
+   than by an erasure (since N06 the source verb takes the method space, so the
+   tier a source is sampled on is not a caller's choice). What B3.4a could not
    see is that the operator was ALSO affine — it returned :math:`q`
    whatever it was handed — and that this put an affine term inside the
    linear :math:`B` block, which the missing ``BlockRole.BOUNDARY``
@@ -3832,8 +3835,8 @@ rung delegating to the next so the packing rule is stated exactly once:
    * - :meth:`~orpheus.transport.boundary_conditions.RealizerTable.sample_inflow`
      - **the one source verb** — ``require`` the method table's admission
        of the source on the face's site, then the registered
-       ``SourceRealizer.sample`` (SN: ``SNSource.sample``, which checks
-       the ERR-047 placement and calls ``sample_terms``,
+       ``SourceRealizer.sample`` on the method space (SN: ``SNSource.sample``,
+       which calls ``sample_terms`` on ``method_space.inflow(face)``,
        ``q = uniform·1 + Σᵢ wᵢ samplerᵢ.sample(space)``), evaluated at
        :math:`\Gamma_-(f)` itself with exactly ``space.shape``
      - :func:`~orpheus.transport.boundary_conditions.realization.sample_terms`
@@ -6335,15 +6338,15 @@ consumers need:
   ``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``
   witnesses that ``trace.inflow_space(face)`` holds exactly the ordinates with
   :math:`\Omega\cdot\hat n_f < 0`.
-* **A source is placed on** :math:`\Gamma_-` **by typing and checked at the
-  one place it is sampled.** ``SNSource.sample``
-  (in ``orpheus.sn.boundary.realizer``) raises
-  :class:`~orpheus.sn.boundary.errors.BoundarySourceNotOnIncomingTraceError`
-  (ERR-047) when the space it samples on is not an inflow half-trace. The
+* **A source is placed on** :math:`\Gamma_-` **by typing, at the one place it
+  is sampled.** The source verb takes the method space and ``SNSource.sample``
+  (in ``orpheus.sn.boundary.realizer``) samples on
+  ``method_space.inflow(face)``, so a source off the inflow half-trace
+  (ERR-047) is unspellable and no run-time check remains. The
   realized linear part never carries a source (a pure inflow's linear image
   is the zero map; :math:`q` is an array on :math:`\Gamma_-`), so
-  :math:`q \in \Gamma_-` holds by construction and the check guards the
-  one caller that could pass another space. The retired form was the universal invariant
+  :math:`q \in \Gamma_-` holds by construction; the catcher is the value row
+  ``test_a_source_is_sampled_on_the_inflow_tier_of_every_face``. The retired form was the universal invariant
   ``BoundaryTraceLaw.assert_source_is_placeable``, which read the inflow set as a
   **structural** check (can the realization NAME :math:`\Gamma_-`?). ⭐ Until
   campaign phase **P6** it probed the source's *support* on the per-ordinate
@@ -7847,7 +7850,7 @@ The carve removed both gaps by construction and not by assertion: each transport
      - **The parse of the wall's cone**, :class:`~orpheus.transport.boundary_conditions.WallCondition`: a negative response weight or a negative inflow weight raises ``BoundaryResponseNotPositiveError`` at construction (``WallCondition.white(-0.1)``), so a wall outside the cone does not exist. The error is no longer a check on a realized kernel's output.
    * - ``assert_source_is_placeable`` (the only universal with a real base body; no law overrode it)
      - ERR-047
-     - **The SN source realizer**, ``SNSource.sample``: a space that is not an inflow half-trace is refused with ``BoundarySourceNotOnIncomingTraceError`` (``orpheus.sn.boundary.errors``). The old method asked that a source-carrying law be realized with a nameable :math:`\Gamma_-`, which needed an inflow-index set; at its P6 re-pose it had stopped probing the values of :math:`q` for support on :math:`\Gamma_-` and required that index set instead, which is why the ``NoSource`` default passed; there is no index set now, and the sampler is handed :math:`\Gamma_-(f)` itself and must return exactly its shape (``sample_terms`` raises ``ValueError`` otherwise), so the support of :math:`q` holds by construction and the one residual fact is that the space IS an inflow half-trace. Catcher: ``tests/gates/sn/operators/test_boundary_source_from_specs.py::TestTheRecipeLandsOnTheInflowSlotsOnly``.
+     - **The SN source realizer**, ``SNSource.sample``: it samples on ``method_space.inflow(face)``, so a space that is not an inflow half-trace cannot be named (the class ``BoundarySourceNotOnIncomingTraceError`` that refused it at run time is retired). The old method asked that a source-carrying law be realized with a nameable :math:`\Gamma_-`, which needed an inflow-index set; at its P6 re-pose it had stopped probing the values of :math:`q` for support on :math:`\Gamma_-` and required that index set instead, which is why the ``NoSource`` default passed; there is no index set now, and the sampler is handed :math:`\Gamma_-(f)` itself and must return exactly its shape (``sample_terms`` raises ``ValueError`` otherwise), so the support of :math:`q` holds by construction, and the residual fact that the space IS an inflow half-trace is carried by the source verb's signature. Catcher: ``tests/gates/sn/operators/test_boundary_source_from_specs.py::TestTheRecipeLandsOnTheInflowSlotsOnly``.
 
 .. list-table:: The specific invariants of the retired surface, and where each lives now
    :header-rows: 1
@@ -7930,9 +7933,9 @@ Per Grand Report v3 §26A.4 and the `vv-principles` skill's "Log every caught bu
      - Boundary source :math:`q` has nonzero outflow entries.
      - #6 (convention)
      - ``BoundarySourceNotOnIncomingTraceError`` (old home)
-     - The same name at ``orpheus.sn.boundary.errors``, raised by ``SNSource.sample`` for a space that is not the inflow half-trace of its face.
+     - None: the class is retired, because the source verb takes the method space and ``SNSource.sample`` samples on its inflow tier, so the placement is unspellable.
 
-Before wave 2 all eight extended :class:`ValueError` through one base, ``BoundaryError``, and a catch site could recover the offending law's NAME from ``BoundaryError.law``. The roots now differ by layer, and every one still extends ``ValueError``, so an ``except ValueError`` written against the pre-refactor code keeps working. Transport's ``BoundaryError`` carries ``.declaration``, the refused OBJECT or its type, so a test compares objects (``err.declaration == MirrorDeck()``) and not a spelling; it roots ERR-043, ERR-046 and ERR-047 and the door refusals (``BoundaryRefused``, which carries the method, the face and the admission with its axis and issue; ``UnboundTagError``; ``UnusedConditionError``; ``NonInvariantConditionError``). The three quadrature certifications root in numerics' ``OrdinatePairingError``, and geometry's refusals in ``DeckError``, because neither layer holds a module named for boundary conditions.
+Before wave 2 all eight extended :class:`ValueError` through one base, ``BoundaryError``, and a catch site could recover the offending law's NAME from ``BoundaryError.law``. The roots now differ by layer, and every one still extends ``ValueError``, so an ``except ValueError`` written against the pre-refactor code keeps working. Transport's ``BoundaryError`` carries ``.declaration``, the refused OBJECT or its type, so a test compares objects (``err.declaration == MirrorDeck()``) and not a spelling; it roots ERR-043 and ERR-046 and the door refusals (``BoundaryRefused``, which carries the method, the face and the admission with its axis and issue; ``UnboundTagError``; ``UnusedConditionError``; ``NonInvariantConditionError``). The three quadrature certifications root in numerics' ``OrdinatePairingError``, and geometry's refusals in ``DeckError``, because neither layer holds a module named for boundary conditions.
 
 
 .. _bc-rank-n-algebra:

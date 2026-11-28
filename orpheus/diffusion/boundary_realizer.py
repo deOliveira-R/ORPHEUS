@@ -82,8 +82,8 @@ Refusals
 * **A source is plumbing** (``Refused(PLUMBING, #656)``). :math:`J^- = q` is the AFFINE part of the trace map: it is a vector of
   the inflow half-trace, which here is one number per face, and the trace carries it perfectly well. Nothing about the :math:`P_1`
   projection makes it unrepresentable, so the refusal disappears the day the fixed-source arm is wired, with no theory changing
-  (#656 tracks diffusion's affine channel; the closed #290 is not the issue). ``DiffusionSource`` has no ``realize`` and no
-  ``sample``: the door of :meth:`~orpheus.transport.boundary_conditions.RealizerTable.sample_inflow` raises before any body would run.
+  (#656 tracks diffusion's affine channel; the closed #290 is not the issue). ``DiffusionSource`` has no ``realize``, and its
+  ``sample`` is the refusal itself: the door of :meth:`~orpheus.transport.boundary_conditions.RealizerTable.sample_inflow` raises before the body would run.
 
   Do not rebuild the SN design this used to cite: SN realizes the LINEAR factor of an inflow wall (the zero map) while :math:`q`
   travels the boundary-source channel (:ref:`bc-affine-source-channel`). If a diffusion source arm is built here, build it as a
@@ -119,11 +119,12 @@ from __future__ import annotations
 
 from typing import Any, assert_never
 
+import numpy as np
+
 from orpheus.diffusion.method_space import DiffusionMethodSpace
 from orpheus.diffusion.zero_flux import ZeroFluxCondition
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.numerics.operator import IdentityOperator, LinearOperator
-from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.boundary_conditions import (
     DeckRealizer,
     DiffuseChain,
@@ -167,9 +168,9 @@ def _albedo_operator(albedo: float) -> LinearOperator:
 
 #: Diffusion's realizer table. ``SIGNED_CURRENT``: the trace state is a partial current, so a negative return fraction (zero flux) is
 #: inside the cone. ``unregistered_issue=659``: the table registers every shared unit and meets its unregistered-unit door only with
-#: another method's own condition (#659 tracks the SN and diffusion tables' unregistered units). The source space is the trace's
-#: inflow half-space, a plain ``FunctionSpace`` here (the source verb is refused before any sampling).
-DIFFUSION_REALIZERS: RealizerTable[DiffusionMethodSpace, LinearOperator, FunctionSpace] = RealizerTable(
+#: another method's own condition (#659 tracks the SN and diffusion tables' unregistered units). The source verb takes the method space
+#: and is refused before any sampling.
+DIFFUSION_REALIZERS: RealizerTable[DiffusionMethodSpace, LinearOperator] = RealizerTable(
     "diffusion", state_cone=StateCone.SIGNED_CURRENT, unregistered_issue=659,
 )
 
@@ -239,14 +240,19 @@ class DiffusionZeroFlux(_DiffusionSites, table=DIFFUSION_REALIZERS, realizes=Zer
         return _albedo_operator(unit.return_fraction)
 
 
-class DiffusionSource(SourceRealizer[FunctionSpace], table=DIFFUSION_REALIZERS):  # concept: realizer | role: annex | kind: record
+class DiffusionSource(SourceRealizer[DiffusionMethodSpace], table=DIFFUSION_REALIZERS):  # concept: realizer | role: annex | kind: record
     r"""The source channel: refused. The affine part :math:`q` of the trace map has no channel in diffusion yet (#656, plumbing).
 
-    No ``realize`` (a source is an array, never an operator) and no ``sample`` override (the table's door raises before the
-    default body, which is inherited, would run). Lifts with no theory change: see the module docstring.
+    No ``realize`` (a source is an array, never an operator). :meth:`sample`'s body is the refusal: it asks the table's own door,
+    which raises the one :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` this realizer's status states (the door
+    raises before the body in every call of the table's source verb). Lifts with no theory change: see the module docstring.
     """
 
     status = Refused(RefusalAxis.PLUMBING, "diffusion's affine boundary source has no channel: J^- = q is a vector of the inflow half-trace the scalar trace carries, and the fixed-source arm is not wired", 656)
+
+    def sample(self, terms: InflowTerms, site: FaceSite, method_space: DiffusionMethodSpace) -> np.ndarray:
+        DIFFUSION_REALIZERS.require(terms, site, method_space)  # raises: the admission of this realizer is its Refused status
+        raise AssertionError("a diffusion source is refused at admission, so it is never sampled")
 
 
 class DiffusionDecks(DeckRealizer, table=DIFFUSION_REALIZERS):  # concept: realizer | role: part | kind: morphism

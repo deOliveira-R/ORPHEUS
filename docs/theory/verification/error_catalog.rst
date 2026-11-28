@@ -4153,8 +4153,11 @@ older entries classify against.
    :title: Boundary source q has nonzero entries on the outflow trace (q ∉ Γ_-)
 
 
-   **Status:** **TYPE SHIPPED Wave 3 2026-05-11**; the catching tests are the ones named under "Catching tests"
-   below (the Wave 7 prescribed-inflow BC it was promised with retired with the law family in WF2.4).
+   **Status:** **TYPE SHIPPED Wave 3 2026-05-11; the placement is unspellable since unit N06 of the ontology chart**: the
+   source verb of the realizer table takes the METHOD space and ``SNSource.sample`` samples on ``method_space.inflow(face)``, so
+   no caller names the space a source is sampled on and the run-time check, with its class, is retired. The catching tests are the
+   ones named under "Catching tests" below (the Wave 7 prescribed-inflow BC it was promised with retired with the law family in
+   WF2.4).
 
    **Failure mode:** **#6 (convention drift)** — the source ``q`` in
    the affine form ``γ_- ψ = R G γ_+ ψ + q`` is constructed with
@@ -4162,8 +4165,8 @@ older entries classify against.
    realiser then writes a positive flux into outflow slots that the
    sweep will OVERWRITE — silently dropping the source contribution.
 
-   **Module:** ``orpheus.sn.boundary.errors.BoundarySourceNotOnIncomingTraceError`` (the successor of the class of the
-   retired ``orpheus.geometry.boundary._errors``).
+   **Module:** ``orpheus.sn.boundary.realizer.SNSource.sample`` (the class ``BoundarySourceNotOnIncomingTraceError``, which was the
+   successor of the class of the retired ``orpheus.geometry.boundary._errors``, is retired in unit N06).
 
    **Mechanism:** The affine form's ``q`` lives on ``Γ_-`` by definition.
    If the user passes an array shaped like the full ordinate set but
@@ -4201,11 +4204,13 @@ older entries classify against.
      marker on all its rows. ``test_every_other_row_of_that_face_is_zero`` catches values written to the wrong rows
      (``[M]`` qa's ``mask_to_outflow`` arm, ``outflow_restriction`` substituted for ``inflow_restriction`` on both
      routes, reddened 2 of the class's 6 ids, this row and ``test_the_inflow_rows_carry_the_recipes_value``, and both
-     direct-path rows; re-run on the operator spelling, 2026-11-01). ``test_a_source_sampled_off_the_inflow_tier_is_refused`` catches the realizer's refusal being dropped:
-     ``SNSource.sample`` raises ``BoundarySourceNotOnIncomingTraceError`` for a space that is not the inflow half-trace
-     of its face, and the row hands it the face's OUTFLOW half-trace, a real space of the same size, so no shape check
-     could tell the two apart (``[M]`` qa's ``refusal_dropped`` arm reddened this 1 row; re-run on the operator spelling, 2026-11-01;
-     the realizer's refusal did not change in Phase 4). A sampler that returns a
+     direct-path rows; re-run on the operator spelling, 2026-11-01). ``test_a_source_is_sampled_on_the_inflow_tier_of_every_face`` catches a source sampled on the wrong tier, as a
+     value: the source the table's verb returns on the method space equals the terms sampled on ``method.inflow(face)``, on
+     every face of the fixture, with a tier-probing sampler (``3`` on a space equal to the inflow half-trace, ``-7`` on any other),
+     so a source sampled on the face's OUTFLOW half-trace, a real space of the same size that no shape check could tell
+     apart, reads ``-7`` (``[M]`` unit N06, 2026-11-27: an in-process mutation making ``SNSource.sample`` sample on
+     ``method_space.outflow(face)`` reddens this 1 row of the module's 12; the run-time refusal and its row
+     ``test_a_source_sampled_off_the_inflow_tier_is_refused`` are retired). A sampler that returns a
      whole face slot cannot reach either row: ``sample_terms`` refuses any sample whose shape is not exactly
      :math:`\Gamma_-(f)`'s, the row of ``TestTheContractIsEnforced``, which is the mechanism and not an ERR-047 catcher.
 

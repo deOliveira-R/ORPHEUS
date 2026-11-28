@@ -164,7 +164,7 @@ def make_table(
                 spies.sample.append((terms, site, space))
                 if sample_override is not None:
                     return sample_override(terms, site, space)
-                return super().sample(terms, site, space)
+                return bc.sample_terms(terms, space)
         Src = _Src
 
     if with_deck:

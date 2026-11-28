@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 690
+     - 688
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -111,11 +111,11 @@ Summary
    * - classes by role: ``component``
      - 60
    * - classes by role: ``interface``
-     - 32
+     - 31
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
-     - 138
+     - 137
    * - classes by kind: ``set``
      - 84
    * - classes by kind: ``measure``
@@ -123,11 +123,11 @@ Summary
    * - classes by kind: ``space``
      - 16
    * - classes by kind: ``element``
-     - 195
+     - 194
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
-     - 161
+     - 160
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
@@ -345,7 +345,7 @@ The concepts
      - W7
      - O23
      - ``InflowTerms`` (``orpheus/transport/boundary_conditions/inflow.py``)
-     - head 1, weld 1, component 2, interface 1, annex 1
+     - head 1, weld 1, component 2, interface 1
      -
    * - :ref:`cellmoment <concept-cellmoment>`
      - Cell moment
@@ -659,7 +659,7 @@ The concepts
      - W5
      - O23
      - ``MethodMesh`` (``orpheus/transport/method.py``)
-     - head 1, arm 1, weld 11, component 2, interface 5, twin 1
+     - head 1, arm 1, weld 11, component 2, interface 4, twin 1
      - - :ref:`the-problem-hub <the-problem-hub>`
    * - :ref:`impresp <concept-impresp>`
      - Importance and response member
@@ -1546,10 +1546,6 @@ bsource
 
 - ``InflowSampler`` (``orpheus/transport/boundary_conditions/inflow.py``) ``morphism``
 
-.. rubric:: annex
-
-- ``BoundarySourceNotOnIncomingTraceError`` (``orpheus/sn/boundary/errors.py``) ``record``
-
 .. _concept-cellmoment:
 
 cellmoment
@@ -2039,7 +2035,6 @@ hub
 
 - ``_CarriesAngularBulkSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
 - ``_CarriesMomentSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
-- ``AngularTierDoors`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``AngularTraceMethod`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``TransportMethod`` (``orpheus/transport/method.py``) ``element``
 

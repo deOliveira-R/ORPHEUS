@@ -3767,8 +3767,8 @@ not as duplicates:
      - known per-face ``(N, ng)`` arrays
      - the source of the ``WallCondition`` bound to each tagged face
        (``WallCondition.uniform(v)`` or ``framed(profile)``), sampled on
-       :math:`\Gamma_-` of its face by ``SNSource.sample`` (which also checks
-       the placement, ERR-047)
+       :math:`\Gamma_-` of its face by ``SNSource.sample`` (the source verb takes
+       the method space, so the placement of ERR-047 is unspellable)
    * - When
      - the inflow values are already computed (the MMS case)
      - the inflow is declared with the problem

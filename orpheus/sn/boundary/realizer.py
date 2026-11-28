@@ -38,8 +38,9 @@ body's inner face, a tag with NO trace slot, so it never reaches ``realize``: th
 diffuse chain and every source are refused at ``RAD_OUTER`` AT ADMIT (#653), where they used to construct and refuse at the first
 sweep (12 of 12, plan section 4.3 delta 4).
 
-**One assertion the type system does not replace** (rooted in ``BoundaryError``, :mod:`orpheus.sn.boundary.errors`): ERR-047 (a
-source is sampled on the inflow half-trace of its face, in ``SNSource.sample``). It is not an admission. ERR-041 (the zero map fills
+**What the type system now carries.** ERR-047 (a source is sampled on the inflow half-trace of its face) is unspellable: the source
+verb takes the METHOD space and ``SNSource.sample`` samples on ``method_space.inflow(site.face)``, the one tier the holder of the pairing
+of a face with its tiers hands out, so no caller names the space a source is written on. ERR-041 (the zero map fills
 only the incoming trace) is no longer a realizer guard: the zero map reads its half-space off the method space's door
 ``inflow``, and the invariant is witnessed on the ladder itself
 (``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
@@ -66,8 +67,6 @@ from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, T
 from orpheus.geometry.faces import AXIS_NAMES, face_normal
 from orpheus.geometry.transformation import Permutation
 from orpheus.numerics.quadrature.ordinate_pairing import OrdinatePairingError, ordinate_pairing
-from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace
-from orpheus.sn.boundary.errors import BoundarySourceNotOnIncomingTraceError
 from orpheus.sn.boundary.realized_operators import (
     RankOneReemission,
     RealizedBoundary,
@@ -99,7 +98,7 @@ __all__ = ["SN_REALIZERS", "SNDecks", "SNDiffuseChain", "SNSource", "SNSpecularC
 
 #: SN's realizer table. ``unregistered_issue=659``: SN registers every shared unit, so its unregistered-unit door meets only
 #: another method's own condition (issue #659 tracks the SN and diffusion tables' unregistered units).
-SN_REALIZERS: RealizerTable[SNMethodSpace, RealizedBoundary, AngularFaceTraceSpace] = RealizerTable("sn", state_cone=StateCone.NONNEGATIVE_FLUX, unregistered_issue=659)
+SN_REALIZERS: RealizerTable[SNMethodSpace, RealizedBoundary] = RealizerTable("sn", state_cone=StateCone.NONNEGATIVE_FLUX, unregistered_issue=659)
 
 
 class _SNSites:  # concept: realizer | role: part | kind: morphism
@@ -195,17 +194,17 @@ class SNDiffuseChain(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=Di
         return RankOneReemission(alpha=weight, face=site.face, method=space)
 
 
-class SNSource(SourceRealizer[AngularFaceTraceSpace], _SNSites, table=SN_REALIZERS):  # concept: realizer | role: part | kind: morphism
+class SNSource(SourceRealizer[SNMethodSpace], _SNSites, table=SN_REALIZERS):  # concept: realizer | role: part | kind: morphism
     r"""The source channel: :math:`q` as an ARRAY on :math:`\Gamma_-`, never an operator (no ``realize``).
 
     Admitted on a Cartesian face. A radial outer face is refused (#653: a source is a free parameter the corner block, a linear
-    operator on the ray alone, cannot carry), and so is the hollow inner face (#511). :meth:`sample` runs the ERR-047 placement
-    check: the space it samples on must be the inflow half-trace of the face.
+    operator on the ray alone, cannot carry), and so is the hollow inner face (#511). :meth:`sample` samples on the inflow half-trace
+    of the face, read off the method space's door ``inflow``.
     """
 
     status = Realized(True)
 
-    def admit(self, terms: InflowTerms, site: FaceSite, space: AngularFaceTraceSpace | None = None) -> Admission:
+    def admit(self, terms: InflowTerms, site: FaceSite, space: SNMethodSpace | None = None) -> Admission:
         match site.site_class:
             case SiteClass.CART:
                 return Realized(True)
@@ -216,14 +215,8 @@ class SNSource(SourceRealizer[AngularFaceTraceSpace], _SNSites, table=SN_REALIZE
             case _:
                 assert_never(site.site_class)
 
-    def sample(self, terms: InflowTerms, site: FaceSite, space: AngularFaceTraceSpace) -> np.ndarray:
-        if getattr(space, "role", None) != "inflow":
-            raise BoundarySourceNotOnIncomingTraceError(
-                f"the boundary source of face {site.face!r} was sampled on {getattr(space, 'name', space)!r}, which is not an inflow half-trace: the "
-                f"affine trace map has q on Gamma_- only, and a source written anywhere else is discarded by the sweep (ERR-047).",
-                terms,
-            )
-        return sample_terms(terms, space)
+    def sample(self, terms: InflowTerms, site: FaceSite, method_space: SNMethodSpace) -> np.ndarray:
+        return sample_terms(terms, method_space.inflow(site.face))
 
 
 class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer | role: part | kind: morphism

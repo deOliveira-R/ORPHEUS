@@ -24,8 +24,8 @@ The two names are kept from the retiring vocabulary (retirement-audit B.11: two 
   colouring group that moves a face of its tag; it carries the ``isometry`` (or ``None`` where the group is not
   computed) and the ``faces``.
 
-One certification error stays SN-side, rooted here: ``BoundarySourceNotOnIncomingTraceError`` (ERR-047) in
-``orpheus/sn/boundary/errors.py``, because the support it checks is the SN realizer's own. The certifications of the
+No certification error stays SN-side: ERR-047 (a source sampled off the inflow half-trace of its face) is unspellable, because the
+source verb takes the method space. The certifications of the
 quadrature (ERR-042, 044, 045) are numerics' errors, ``PairingNotMeasurePreservingError``, ``PairingNotInvolutiveError`` and
 ``PairingDoesNotCrossError`` in ``orpheus/numerics/quadrature/ordinate_pairing.py``, under the root ``OrdinatePairingError``.
 
