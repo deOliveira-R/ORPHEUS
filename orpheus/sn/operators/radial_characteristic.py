@@ -332,7 +332,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         self._start_cosines = dict(start_cosines)
         interior_space = field_space.summand(INTERIOR)
         assert isinstance(interior_space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
-        #: The ψ½ interior split space (levels/ng/nx metadata for repr;
+        #: The ψ½ interior split space (the ng/nx extents for repr;
         #: non-None by the ctor guard — presence-coextensive with the
         #: composite space).
         self._ray_space = interior_space
@@ -724,7 +724,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
 
     def __repr__(self) -> str:
         return (
-            f"RadialCharacteristicOperator(levels={self._ray_space.levels}, "
+            f"RadialCharacteristicOperator(levels={self.levels}, "
             f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
         )
 
@@ -817,7 +817,7 @@ class RadialCharacteristicSeeding(
         # pose pattern — one posing-time hub read); apply/apply_transpose
         # consume the bound field, never the mesh attribute.
         self._angular_closure = problem.angular_closure
-        #: The ψ½ interior split space (level metadata for the gather loops).
+        #: The ψ½ interior split space (the ng/nx extents).
         #: The declared DOMAIN is the member composite space (B.2c) — see
         #: :attr:`domain`.
         self._ray_space = space
@@ -909,7 +909,7 @@ class RadialCharacteristicSeeding(
             np.zeros((N, ng, nx)), radial_characteristic=comp.interior,
         )
         out_g_first = np.zeros((ng, N, nx))
-        for p in space.levels:
+        for p in mesh.radial_characteristic_levels:
             ordinates = np.asarray(level_indices[p])
             within = np.arange(ordinates.size)
             for i in range(nx):
@@ -1009,7 +1009,7 @@ class RadialCharacteristicSeeding(
 
     def __repr__(self) -> str:
         return (
-            f"RadialCharacteristicSeeding(levels={self._ray_space.levels}, "
+            f"RadialCharacteristicSeeding(levels={self.problem.radial_characteristic_levels}, "
             f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
         )
 
@@ -1279,7 +1279,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
     def __repr__(self) -> str:
         return (
             f"RadialCharacteristicReconstruction("
-            f"n_moments={self.n_moments}, levels={self._ray_space.levels}, "
+            f"n_moments={self.n_moments}, levels={self.levels}, "
             f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
         )
 
@@ -1424,7 +1424,7 @@ def radial_characteristic_source_from_angular(
     level_indices = problem.angular_closure.level_indices
     arc_family = problem.coord is CoordSystem.CYLINDRICAL
     seed = RadialCharacteristicField.source_zeros(problem.radial_characteristic_field_space)
-    for p in seed.interior.space.levels:
+    for p in problem.radial_characteristic_levels:
         ords = np.asarray(level_indices[p])
         mu_p = mu[ords]
         q_p = vals[ords]                                  # (M_p, ng, nx)
@@ -1477,7 +1477,7 @@ def radial_characteristic_source_from_angular(
         # face. Carrying meshes are 1-D curvilinear (R12a), whose one
         # boundary face is "xmax" (the pole r = 0 is not a face).
         inflow_at_outer = np.asarray(boundary_trace.face_view("xmax"))
-        for p in seed.interior.space.levels:
+        for p in problem.radial_characteristic_levels:
             ords = np.asarray(level_indices[p])
             # ords is stored eta-ascending (the level's SORT
             # CONTRACT), so the most-inward member IS ords[0] — the
@@ -1642,7 +1642,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         self.levels = tuple(levels)
         space = field_space.summand(INTERIOR)
         assert isinstance(space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
-        #: The ψ½ interior split space (level metadata for repr; non-None by
+        #: The ψ½ interior split space (the ng/nx extents for repr; non-None by
         #: the ctor guard). The declared codomain is the composite space.
         self._ray_space = space
 
@@ -1778,7 +1778,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         return (
             f"RadialCharacteristicEmission("
             f"emission_kernel={type(self.emission_kernel).__name__}, "
-            f"levels={self._ray_space.levels}, ng={self._ray_space.ng}, "
+            f"levels={self.levels}, ng={self._ray_space.ng}, "
             f"nx={self._ray_space.nx})"
         )
 

@@ -35,7 +35,6 @@ def _tree(rel: str) -> ast.AST:
     return ast.parse((ROOT / rel).read_text())
 
 
-@STEP3
 def test_every_levels_read_is_on_self() -> None:
     other = []
     for rel in FILES:
