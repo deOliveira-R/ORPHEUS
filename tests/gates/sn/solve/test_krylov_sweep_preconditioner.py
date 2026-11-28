@@ -191,10 +191,9 @@ def test_p200_1_a_boundary_only_residual_round_trips(geom: str) -> None:
         np.testing.assert_allclose(
             _flat(back.systems[1]), 0.0, atol=1e-12, err_msg=f"{geom}: and to a zero ψ½ state",
         )
-    trace = problem.angular_trace
     n_live = 0
     for face in q_a.boundary.layout.blocks:
-        live = np.union1d(trace.inflow_indices_for_face(face), trace.outflow_indices_for_face(face))
+        live = np.union1d(problem.half_range(face).inflow.array(), problem.half_range(face).outflow.array())
         n_live += live.size
         np.testing.assert_allclose(
             np.asarray(back_a.boundary.face_view(face))[live], np.asarray(q_a.boundary.face_view(face))[live],

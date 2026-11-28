@@ -1411,7 +1411,7 @@ def test_ld_2d_boundary_slope_threaded_through_inflow_to_moments():
     for face in ("xmin", "xmax", "ymin", "ymax"):
         view = bss.face_view(face)                # (N, ng, n_t, 2)
         _, slope_ref = bufs[face]                 # (N, ng, n_t), leggauss
-        inflow_face = sn.angular_trace.inflow_indices_for_face(face)
+        inflow_face = sn.half_range(face).inflow.array()
         np.testing.assert_array_equal(
             view[inflow_face, ..., 1], slope_ref[inflow_face],
             err_msg=f"the MMS case's inflow_face_values did NOT emit the "

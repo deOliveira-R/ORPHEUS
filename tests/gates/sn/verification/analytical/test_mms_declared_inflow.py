@@ -190,13 +190,13 @@ def _declared_solve(case, n_cells: int, inner: str = "source_iteration"):
 
 
 def _gamma_minus(solution, sn, face: str) -> np.ndarray:
-    rows = np.asarray(sn.angular_trace.inflow_indices_for_face(face))
+    rows = np.asarray(sn.half_range(face).inflow.array())
     return np.asarray(solution.angular_flux.boundary.face_view(face))[rows]
 
 
 def _expected_trace(case, sn, face: str, x_face: float) -> np.ndarray:
     """The oracle: the CASE's own ansatz, never the spec (design §7.2)."""
-    rows = np.asarray(sn.angular_trace.inflow_indices_for_face(face))
+    rows = np.asarray(sn.half_range(face).inflow.array())
     mu = case.quadrature.mu_x[rows]
     W = float(case.quadrature.weights.sum())
     return np.stack(
@@ -393,7 +393,7 @@ def test_the_declared_and_supplied_channels_are_one_float_program() -> None:
     )
 
     for face, _ in _faces(case):
-        rows = np.asarray(sn.angular_trace.inflow_indices_for_face(face))
+        rows = np.asarray(sn.half_range(face).inflow.array())
         d = np.asarray(declared.face_view(face))
         s = np.asarray(supplied.face_view(face))
         np.testing.assert_array_equal(
@@ -453,7 +453,7 @@ def test_the_spec_is_asked_exactly_ONCE_and_for_gamma_minus_ITSELF() -> None:
     )
     # …and what it returned for that space is what was delivered, so the single
     # call is the REAL one rather than a discarded rehearsal.
-    rows = np.asarray(sn.angular_trace.inflow_indices_for_face("xmin"))
+    rows = np.asarray(sn.half_range("xmin").inflow.array())
     np.testing.assert_array_equal(
         np.asarray(q.face_view("xmin"))[rows],
         spec.sample(gamma_minus),

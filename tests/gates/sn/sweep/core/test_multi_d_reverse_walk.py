@@ -239,7 +239,7 @@ def _pairing(a, b, faces: tuple[str, ...]) -> float:
 
 def _pairing_defect(sn: SNProblem, rep, sig: np.ndarray, rng) -> float:
     """Relative defect of ``⟨Fx, w⟩ − ⟨x, Fᵀw⟩`` on random full composites."""
-    faces = tuple(sn.angular_trace.face_names)
+    faces = tuple(tuple(face.key for face in sn.faces))
     x = _random_composite(sn, rng)
     w = _random_composite(sn, rng)
     lhs = _pairing(rep.loss_action(sig, x), w, faces)
@@ -251,7 +251,7 @@ def _probe_dense(sn: SNProblem, sig: np.ndarray, action) -> np.ndarray:
     """Column-probe ONE direction's dense matrix over the FULL composite
     basis (bulk ⊕ trace) — the shared dense-object artifact.  ``action`` is
     a rep's ``loss_action`` or ``loss_action_transpose`` bound method."""
-    faces = tuple(sn.angular_trace.face_names)
+    faces = tuple(tuple(face.key for face in sn.faces))
     n = _basis_size(sn, faces)
     M = np.empty((n, n))
     for k, e in enumerate(_basis_composites(sn, faces)):
@@ -518,7 +518,7 @@ def test_d1_cross_realization_bit_identical():
             np.asarray(z_scan.interior.values),
             err_msg=f"[{name}] bulk cotangents differ between realizations",
         )
-        for f in sn.angular_trace.face_names:
+        for f in tuple(face.key for face in sn.faces):
             np.testing.assert_array_equal(
                 np.asarray(z_dag.boundary.face_view(f)),
                 np.asarray(z_scan.boundary.face_view(f)),
@@ -615,7 +615,7 @@ def test_reverse_window_equals_full():
                 "storage must be BIT-identical)"
             ),
         )
-        for f in sn.angular_trace.face_names:
+        for f in tuple(face.key for face in sn.faces):
             np.testing.assert_array_equal(
                 np.asarray(window.boundary.face_view(f)),
                 np.asarray(full.boundary.face_view(f)),
@@ -698,7 +698,7 @@ def test_scanmarch_reverse_matches_oracle():
             rtol=1e-12, atol=1e-13 * scale,
             err_msg=f"[{name}] row-march reverse bulk ≠ oracle reverse bulk",
         )
-        for f in sn.angular_trace.face_names:
+        for f in tuple(face.key for face in sn.faces):
             np.testing.assert_allclose(
                 np.asarray(march.boundary.face_view(f)),
                 np.asarray(oracle.boundary.face_view(f)),
@@ -933,7 +933,7 @@ def test_ld_2d_reverse_window_equals_full():
                 "n_face_moments = 2"
             ),
         )
-        for f in sn.angular_trace.face_names:
+        for f in tuple(face.key for face in sn.faces):
             np.testing.assert_array_equal(
                 np.asarray(window.boundary.face_view(f)),
                 np.asarray(full.boundary.face_view(f)),
@@ -997,7 +997,7 @@ def test_ld_2d_moment_drop_mutation_asymmetry(monkeypatch):
     sn = _ld2d_probe_mesh()
     sig = _het_sigma(sn, rng)
     rep = FullFieldWavefront.pose(sn)
-    faces = tuple(sn.angular_trace.face_names)
+    faces = tuple(tuple(face.key for face in sn.faces))
 
     def defect(x, w):
         lhs = _pairing(rep.loss_action(sig, x), w, faces)

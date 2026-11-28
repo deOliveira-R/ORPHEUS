@@ -177,8 +177,8 @@ def test_2d_cartesian_reflective_ymax_returns_narrowed_permutation(quad_2d):
 
     rng = np.random.default_rng(1)
     psi = rng.standard_normal(size=(quad_2d.n_ordinates, 4, 2))
-    inflow = sn.angular_trace.inflow_indices_for_face("ymax")
-    outflow = sn.angular_trace.outflow_indices_for_face("ymax")
+    inflow = sn.half_range("ymax").inflow.array()
+    outflow = sn.half_range("ymax").outflow.array()
     expected = psi[mirror_partner_indices(quad_2d, "y")][inflow]
     np.testing.assert_array_equal(sn.bc["ymax"].apply(psi[outflow]), expected)
 
@@ -217,8 +217,8 @@ def test_2d_reflective_y_face_builds_y_axis_permutation(quad_2d):
     for face, axis, wrong_axis in (
         ("ymin", "y", "x"), ("ymax", "y", "x"), ("xmin", "x", "y"),
     ):
-        inflow = sn.angular_trace.inflow_indices_for_face(face)
-        outflow = sn.angular_trace.outflow_indices_for_face(face)
+        inflow = sn.half_range(face).inflow.array()
+        outflow = sn.half_range(face).outflow.array()
         expected = local_positions(
             mirror_partner_indices(quad_2d, axis)[inflow], outflow,
         )
@@ -253,10 +253,10 @@ def test_2d_cartesian_construction_populates_trace(quad_2d):
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert sn._trace is not None
-    assert sn._trace.face_names == ("xmin", "xmax", "ymin", "ymax")
+    assert tuple(face.key for face in sn.faces) == ("xmin", "xmax", "ymin", "ymax")
     # xmin: inflow ordinates have mu_x > 0
     np.testing.assert_array_equal(
-        sn._trace.inflow_indices_for_face("xmin"),
+        sn.half_range("xmin").inflow.array(),
         np.flatnonzero(quad_2d.mu_x > 0.0),
     )
 
@@ -397,19 +397,19 @@ def test_1d_spherical_vacuum_routes_through_realizer(quad_1d):
     assert set(sn.bc) == {"xmax"}
     # The unified trace carries only the outer ``xmax`` face.
     assert sn._trace is not None
-    assert sn._trace.face_names == ("xmax",)
+    assert tuple(face.key for face in sn.faces) == ("xmax",)
     # The outer-face inflow indices are the mu_x < 0 ordinates
     # (Ω · n_xmax = +mu_x; inflow iff Ω · n < 0).
     expected_inflow = np.flatnonzero(quad_1d.mu_x < 0.0)
     np.testing.assert_array_equal(
-        sn._trace.inflow_indices_for_face("xmax"),
+        sn.half_range("xmax").inflow.array(),
         expected_inflow,
     )
 
     # B3.2: the zero map onto Γ₋ — the whole image, not a masked full face.
     # S4-amendment: an honest Γ₊ element carries the declared ng=1 tail.
     psi = np.arange(quad_1d.n_ordinates, dtype=float).reshape(quad_1d.n_ordinates, 1) + 1.0
-    outflow = sn._trace.outflow_indices_for_face("xmax")
+    outflow = sn.half_range("xmax").outflow.array()
     out = sn.bc["xmax"].apply(psi[outflow])
     assert out.shape == (expected_inflow.size, 1)
     np.testing.assert_array_equal(out, 0.0)
@@ -442,15 +442,15 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     # closure's regularity condition, always symmetric by geometry).
     assert set(sn.bc) == {"xmax"}
     assert sn._trace is not None
-    assert sn._trace.face_names == ("xmax",)
+    assert tuple(face.key for face in sn.faces) == ("xmax",)
     # Outer face: realizer path; the entry is a realized 1-arg op,
     # post-T.1 lifted into ``Permutation ⊗ Identity``.
     assert isinstance(sn.bc["xmax"], ScaledOrdinatePermutation)
     outer_perm = _angular_factor(sn.bc["xmax"].inner)
     assert isinstance(outer_perm, PermutationOperator)
     assert not hasattr(sn.bc["xmax"], "_quadrature")
-    inflow = sn._trace.inflow_indices_for_face("xmax")
-    outflow = sn._trace.outflow_indices_for_face("xmax")
+    inflow = sn.half_range("xmax").inflow.array()
+    outflow = sn.half_range("xmax").outflow.array()
     np.testing.assert_array_equal(
         outer_perm.perm,
         local_positions(mirror_partner_indices(quad, "x")[inflow], outflow),

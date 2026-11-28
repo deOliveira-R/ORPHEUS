@@ -142,7 +142,7 @@ def _deck_fixture(case: str, *, face: str, domain_face: str):
 
 def _inflow(method_space: SNMethodSpace, face: str) -> np.ndarray:
     """The face's :math:`\\Gamma_-` ordinate indices, read off the trace ladder the method space holds."""
-    return np.asarray(method_space.trace.inflow_indices_for_face(face), dtype=np.intp)
+    return np.asarray(method_space.half_range(face).inflow.array(), dtype=np.intp)
 
 
 def _kernel(quadrature, method_space, gamma_out, *, motion, face, domain_face, law_key):

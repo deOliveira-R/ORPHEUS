@@ -148,7 +148,7 @@ def test_source_fold_is_the_arc_endpoint_synthesis():
 
     seed = radial_characteristic_source_from_angular(vals, sn)
     assert seed is not None
-    for p in seed.interior.space.levels:
+    for p in sn.radial_characteristic_levels:
         np.testing.assert_allclose(
             seed.interior.cells(p, -1)[0], a - b + c2, rtol=0, atol=1e-13,
             err_msg=f"level {p}: the ω = π endpoint synthesis is wrong",
@@ -178,7 +178,7 @@ def test_the_march_rides_the_level_ray_exactly_for_linear_flux():
 
     src = RadialCharacteristicField.source_zeros(sn.radial_characteristic_field_space)
     psi_lin = A + B * r                                     # (nx,)
-    for p in src.interior.space.levels:
+    for p in sn.radial_characteristic_levels:
         ords = np.asarray(sn.quad.level_indices[p])
         mu_z0 = float(sn.quad.mu_z[ords[0]])
         s_p = float(np.sqrt(1.0 - mu_z0**2))
@@ -187,7 +187,7 @@ def test_the_march_rides_the_level_ray_exactly_for_linear_flux():
         src.boundary.corner(p, -1)[...] = A + B * _RADIUS
 
     flux = op.solve(src)
-    for p in flux.interior.space.levels:
+    for p in sn.radial_characteristic_levels:
         np.testing.assert_allclose(
             flux.interior.cells(p, -1)[0], psi_lin, rtol=1e-12,
             err_msg=(
@@ -225,7 +225,7 @@ def test_apply_solve_round_trip_closes():
     rng = np.random.default_rng(20260808)
     src = RadialCharacteristicField.source_zeros(sn.radial_characteristic_field_space)
     src.interior.values[...] = rng.uniform(0.5, 2.0, src.interior.values.shape)
-    for p in src.interior.space.levels:
+    for p in sn.radial_characteristic_levels:
         src.boundary.corner(p, -1)[...] = rng.uniform(0.5, 2.0, size=1)
 
     round_trip = op.apply(op.solve(src))
@@ -233,7 +233,7 @@ def test_apply_solve_round_trip_closes():
         round_trip.interior.values, src.interior.values, rtol=1e-11,
         err_msg="A_BB ∘ A_BB⁻¹ drifted on the interior cells",
     )
-    for p in src.interior.space.levels:
+    for p in sn.radial_characteristic_levels:
         np.testing.assert_allclose(
             round_trip.boundary.corner(p, -1),
             src.boundary.corner(p, -1),

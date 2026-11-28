@@ -290,8 +290,8 @@ class TestApply:
         out = SNBoundaryOperator(sn).apply(psi)
         for face in sn.angular_trace.layout.blocks:
             bc = sn.bc[face]
-            inflow = sn.angular_trace.inflow_indices_for_face(face)
-            outflow = sn.angular_trace.outflow_indices_for_face(face)
+            inflow = sn.half_range(face).inflow.array()
+            outflow = sn.half_range(face).outflow.array()
             got = out.boundary.face_view(face)
             gamma_plus = _gather(psi.boundary.face_view(face), outflow)
             np.testing.assert_array_equal(
@@ -334,7 +334,7 @@ class TestApply:
         out = SNBoundaryOperator(sn).apply(psi)
         for face in sn.angular_trace.layout.blocks:
             got = out.boundary.face_view(face)
-            inflow = sn.angular_trace.inflow_indices_for_face(face)
+            inflow = sn.half_range(face).inflow.array()
             off_codomain = np.setdiff1d(np.arange(got.shape[0]), inflow)
             peak = float(np.abs(got[off_codomain]).max()) if off_codomain.size else 0.0
             if peak != 0.0:
@@ -371,7 +371,7 @@ class TestApply:
         live = sum(
             int(np.count_nonzero(
                 out.boundary.face_view(face)[
-                    sn.angular_trace.inflow_indices_for_face(face)
+                    sn.half_range(face).inflow.array()
                 ]
             ))
             for face in sn.angular_trace.layout.blocks
@@ -431,8 +431,8 @@ class TestApplyTransposeCapability:
         out = B.apply_transpose(psi)
         for face in sn.angular_trace.layout.blocks:
             bc = sn.bc[face]
-            inflow = sn.angular_trace.inflow_indices_for_face(face)
-            outflow = sn.angular_trace.outflow_indices_for_face(face)
+            inflow = sn.half_range(face).inflow.array()
+            outflow = sn.half_range(face).outflow.array()
             got = out.boundary.face_view(face)
             face_in = psi.boundary.face_view(face)
             # B3.2: the forward is ``ι₋ ∘ law ∘ γ₊``, so the Euclidean
@@ -480,7 +480,7 @@ class TestApplyTransposeCapability:
         out = B.apply_transpose(_random_state(sn))
         for face in sn.angular_trace.layout.blocks:
             got = out.boundary.face_view(face)
-            outflow = sn.angular_trace.outflow_indices_for_face(face)
+            outflow = sn.half_range(face).outflow.array()
             off = np.setdiff1d(np.arange(got.shape[0]), outflow)
             peak = float(np.abs(got[off]).max()) if off.size else 0.0
             if peak != 0.0:
@@ -507,7 +507,7 @@ class TestApplyTransposeCapability:
         """
 
         sn = _sn(CoordSystem.CARTESIAN, (_V, _R))
-        _n_inflow = sn.angular_trace.inflow_indices_for_face("xmin").size
+        _n_inflow = sn.half_range("xmin").inflow.array().size
 
         class _NoTransposeLaw(LinearOperator):
             # Honest per-axis predicates (the caps frozenset retired with
@@ -742,8 +742,8 @@ class TestNarrowedLawDomain:
         sn = _sn(*_CASES[case_id])
         for face in sn.angular_trace.layout.blocks:
             law = sn.bc[face]
-            inflow = sn.angular_trace.inflow_indices_for_face(face)
-            outflow = sn.angular_trace.outflow_indices_for_face(face)
+            inflow = sn.half_range(face).inflow.array()
+            outflow = sn.half_range(face).outflow.array()
             slot = _random_state(sn).boundary.face_view(face)
             n_face = slot.shape[0]
             if inflow.size == n_face:
@@ -818,7 +818,7 @@ class TestNarrowedLawDomain:
         face = next(iter(sn.angular_trace.layout.blocks))
         law = sn.bc[face]
         slot = _random_state(sn).boundary.face_view(face)
-        outflow = sn.angular_trace.outflow_indices_for_face(face)
+        outflow = sn.half_range(face).outflow.array()
         if outflow.size == slot.shape[0]:
             pytest.fail(
                 f"{case_id} face {face!r}: |Γ₊| == N, so a full-face input is "
@@ -895,7 +895,7 @@ class TestScheduleSplitPartition2D:
             sn.ndim, sn.quad.octants, reflective_faces(sn)).lower_inflow_rows(sn)
         discriminating = []
         for face, sel in lower_rows.items():
-            inflow = sn.angular_trace.inflow_indices_for_face(face)
+            inflow = sn.half_range(face).inflow.array()
             sel = np.asarray(sel)
             if sel.size and not np.array_equal(
                 np.searchsorted(inflow, sel), np.arange(sel.size)
@@ -941,9 +941,8 @@ class TestFaceRestrictedReflect:
         reflect's input) are the original's — the additive reflect then reads
         as the assignment."""
         out = boundary.copy()
-        trace = sn.angular_trace
         for face in out.layout.blocks:
-            out.face_view(face)[trace.inflow_indices_for_face(face)] = 0.0
+            out.face_view(face)[sn.half_range(face).inflow.array()] = 0.0
         return out
 
     def test_subset_reflects_only_selected_faces(self) -> None:
@@ -953,13 +952,12 @@ class TestFaceRestrictedReflect:
         boundary = _random_state(sn).boundary
         assert isinstance(boundary, AngularBoundaryFlux)
         mask = self._full_inflow_mask(sn)
-        trace = sn.angular_trace
         only_xmax = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(only_xmax, ("xmax",))
         full = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(full, tuple(full.layout.blocks))
-        xmax_inflow = trace.inflow_indices_for_face("xmax")
-        xmin_inflow = trace.inflow_indices_for_face("xmin")
+        xmax_inflow = sn.half_range("xmax").inflow.array()
+        xmin_inflow = sn.half_range("xmin").inflow.array()
         # Selected face: bit-identical to the whole-trace reflect (the exact
         # restriction — each target row is written independently from the
         # same input trace).
@@ -984,7 +982,6 @@ class TestFaceRestrictedReflect:
         boundary = _random_state(sn).boundary
         assert isinstance(boundary, AngularBoundaryFlux)
         mask = self._full_inflow_mask(sn)
-        trace = sn.angular_trace
         full = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(full, tuple(full.layout.blocks))
         xmin_only = self._inflow_zeroed(sn, boundary)
@@ -992,7 +989,7 @@ class TestFaceRestrictedReflect:
         xmax_only = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(xmax_only, ("xmax",))
         for face in full.layout.blocks:
-            rows = trace.inflow_indices_for_face(face)
+            rows = sn.half_range(face).inflow.array()
             np.testing.assert_array_equal(
                 full.face_view(face)[rows],
                 xmin_only.face_view(face)[rows] + xmax_only.face_view(face)[rows],
@@ -1052,18 +1049,17 @@ class TestPeriodicReadsThePartnerFace:
         """
         sn = self._periodic_slab()
         B = SNBoundaryOperator(sn)
-        trace = sn.angular_trace
         psi = _random_state(sn, seed=11)
         out = B.apply(psi)
         for face, partner in (("xmin", "xmax"), ("xmax", "xmin")):
             got = out.boundary.face_view(face)[
-                trace.inflow_indices_for_face(face)
+                sn.half_range(face).inflow.array()
             ]
             partner_out = psi.boundary.face_view(partner)[
-                trace.outflow_indices_for_face(partner)
+                sn.half_range(partner).outflow.array()
             ]
             own_out = psi.boundary.face_view(face)[
-                trace.outflow_indices_for_face(face)
+                sn.half_range(face).outflow.array()
             ]
             np.testing.assert_array_equal(got, partner_out)
             assert not np.array_equal(got, own_out), (

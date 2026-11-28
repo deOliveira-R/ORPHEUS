@@ -66,7 +66,7 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         """A constant recipe fills every inflow ordinate of the named face."""
         sn = _slab(xmin=WallCondition.uniform(2.5))
         q = sn.declared_boundary_source()
-        inflow = sn.angular_trace.inflow_indices_for_face("xmin")
+        inflow = sn.half_range("xmin").inflow.array()
         np.testing.assert_array_equal(np.asarray(q.face_view("xmin"))[inflow], 2.5)
 
     def test_every_other_row_of_that_face_is_zero(self) -> None:
@@ -80,7 +80,7 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         are ``tests/gates/transport/fields/test_angular_boundary_source_sink_residual.py``'s two ERR-047 rows.
         """
         sn = _slab(xmin=WallCondition.uniform(2.5))
-        inflow = sn.angular_trace.inflow_indices_for_face("xmin")
+        inflow = sn.half_range("xmin").inflow.array()
         view = np.asarray(sn.declared_boundary_source().face_view("xmin"))
         others = np.ones(view.shape[0], dtype=bool)
         others[inflow] = False
@@ -169,7 +169,7 @@ class TestTheTwoRoutesAgreeByConstruction:
         """Bit-identical to the recipe's own output, on the inflow rows."""
         sn = _slab(xmin=WallCondition.uniform(value))
         trace = sn.angular_trace
-        inflow = trace.inflow_indices_for_face("xmin")
+        inflow = sn.half_range("xmin").inflow.array()
         bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
         direct = value * np.ones(trace.inflow_space("xmin").shape)
         np.testing.assert_array_equal(bridged, direct)
@@ -192,7 +192,7 @@ class TestTheTwoRoutesAgreeByConstruction:
 
         sn = _slab(xmin=WallCondition.framed(FaceFrameInflow(_Ramp())))
         trace = sn.angular_trace
-        inflow = trace.inflow_indices_for_face("xmin")
+        inflow = sn.half_range("xmin").inflow.array()
         bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
         direct = _Ramp().sample(trace.inflow_space("xmin"))
 

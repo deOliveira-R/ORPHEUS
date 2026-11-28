@@ -102,7 +102,7 @@ def _prescribed_inflow_source(
     N, ng = sn.quad.n_ordinates, sn.ng
     bulk_vals = np.zeros((N, ng, *sn.spatial_shape))
     bss = AngularBoundarySourceSink.zeros(sn.angular_trace)
-    inflow = sn.angular_trace.inflow_indices_for_face(face)
+    inflow = sn.half_range(face).inflow.array()
     bss.face_view(face)[inflow] = psi_in
     return TimedFullField(
         interior=AngularSourceSink(values=bulk_vals, space=sn.angular_bulk_space),
@@ -207,7 +207,7 @@ def test_prescribed_inflow_consistency_si_jacobi_gs_krylov(config: str):
 
     face = "xmin"
     q_ext = _prescribed_inflow_source(sn, psi_in=psi_in, face=face)
-    inflow = sn.angular_trace.inflow_indices_for_face(face)
+    inflow = sn.half_range(face).inflow.array()
 
     # PRECONDITION 1 — the inflow slot is actually written (guards the
     # silently-vacuum dud where all three trivially agree on ψ≡0).

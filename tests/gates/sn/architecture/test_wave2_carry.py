@@ -234,7 +234,7 @@ def test_the_carry_of_the_face_operators(declaration: tuple, face: str) -> None:
     mesh = S.mesh_of("slab", **roles)
     quad = S.quadrature_of("slab", carry.S16_ORDINATES)
     problem = S.problem(mesh, quad, conditions)
-    n = int(len(problem.angular_trace.outflow_indices_for_face(face)))
+    n = int(len(problem.half_range(face).outflow.array()))
     np.testing.assert_array_equal(H.dense(problem.bc[face], n), carry.expected(carry.face_key(declaration, face)))
 
 

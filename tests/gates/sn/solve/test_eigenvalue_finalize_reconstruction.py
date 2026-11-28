@@ -975,10 +975,9 @@ class TestTheReturnedTrace:
         # morphism.  (Until CS4c step 6 item 6.5 this datum came from the
         # retired boundary-only ``reflect_into_inflow`` source, whose outflow
         # rows were zero by construction; the exclusion is by INDEX now.)
-        _trace = sol.problem.angular_trace
         b_magnitude = max(
             float(np.max(np.abs(
-                reflected.face_view(face)[_trace.inflow_indices_for_face(face)]
+                reflected.face_view(face)[sol.problem.half_range(face).inflow.array()]
             )))
             for face in reflected.layout.blocks
         )

@@ -646,8 +646,7 @@ class TestLFullReadsInflow:
         def _state(inflow_scale: float) -> TimedFullField:
             b = AngularBoundaryFlux.zeros(problem.angular_trace)
             # populate the OUTER-face inflow slots with a non-zero trace.
-            trace = problem.angular_trace
-            inflow = trace.inflow_indices_for_face("xmax")
+            inflow = problem.half_range("xmax").inflow.array()
             face = b.face_view("xmax")
             if inflow.size:
                 face[inflow, :] = inflow_scale
@@ -709,16 +708,15 @@ class TestLFullOutflowDefectKept:
             boundary=AngularBoundaryFlux.zeros(problem.angular_trace),
             _history=(), history_depth=2,
         )
-        trace = problem.angular_trace
         for face in state.boundary.layout.blocks:
             src = state.boundary.face_view(face)
             dst = state2.boundary.face_view(face)
-            inflow = trace.inflow_indices_for_face(face)
+            inflow = problem.half_range(face).inflow.array()
             if inflow.size:
                 dst[inflow, :] = src[inflow, :]
         out2 = _LpC_apply(problem, state2, sigma_t)
 
-        outer_outflow = trace.outflow_indices_for_face("xmax")
+        outer_outflow = problem.half_range("xmax").outflow.array()
         if outer_outflow.size:
             a = out.boundary.face_view("xmax")[outer_outflow, :]
             b = out2.boundary.face_view("xmax")[outer_outflow, :]
@@ -769,11 +767,10 @@ class TestVacuumBoundaryDefectKept:
         sigma_t = np.full((ng, *problem.spatial_shape), 2.0)
         rng = np.random.default_rng(9)
         bulk = rng.standard_normal((N, ng, *problem.spatial_shape))
-        trace = problem.angular_trace
 
         def _run(outflow_fill: float) -> np.ndarray:
             b = AngularBoundaryFlux.zeros(problem.angular_trace)
-            outflow = trace.outflow_indices_for_face("xmax")
+            outflow = problem.half_range("xmax").outflow.array()
             if outflow.size:
                 b.face_view("xmax")[outflow, :] = outflow_fill
             st = TimedFullField(
@@ -782,10 +779,10 @@ class TestVacuumBoundaryDefectKept:
                 _history=(), history_depth=2,
             )
             out = _LpC_apply(problem, st, sigma_t)
-            outflow_idx = trace.outflow_indices_for_face("xmax")
+            outflow_idx = problem.half_range("xmax").outflow.array()
             return out.boundary.face_view("xmax")[outflow_idx, :].copy()
 
-        outer_outflow = trace.outflow_indices_for_face("xmax")
+        outer_outflow = problem.half_range("xmax").outflow.array()
         if outer_outflow.size:
             a = _run(0.0)   # streamed − 0
             b = _run(3.0)   # streamed − 3

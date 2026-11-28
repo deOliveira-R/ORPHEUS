@@ -118,9 +118,8 @@ def _consistent_state(sn, LC, *, seed: int):
     dropped-row bug, so the outflow rows are zeroed here.
     """
     raw = _random_state(sn, seed=seed)
-    trace = sn.angular_trace
     for face in raw.boundary.layout.blocks:
-        out_rows = trace.outflow_indices_for_face(face)
+        out_rows = sn.half_range(face).outflow.array()
         raw.boundary.face_view(face)[out_rows] = 0.0
     return LC.solve(raw)
 
@@ -197,15 +196,14 @@ def test_off_domain_outflow_rhs_is_not_completed_yet():
     y = M.apply(x)
     # Structurally populate the outflow rows (an off-domain rhs — the
     # role-conflated iterate-trace cast ERR-071 documents).
-    trace = sn.angular_trace
     for face in y.boundary.layout.blocks:
-        out_rows = trace.outflow_indices_for_face(face)
+        out_rows = sn.half_range(face).outflow.array()
         y.boundary.face_view(face)[out_rows] = 1.0
     z = M.inverse().apply(_as_timed(y, x))
     defect = M.apply(z)
     worst = 0.0
     for face in y.boundary.layout.blocks:
-        in_rows = trace.inflow_indices_for_face(face)
+        in_rows = sn.half_range(face).inflow.array()
         worst = max(worst, float(np.abs(
             np.asarray(defect.boundary.face_view(face))[in_rows]
             - np.asarray(y.boundary.face_view(face))[in_rows]
@@ -268,11 +266,10 @@ def test_w2_split_exactness():
                     f"split is not an exact partition",
         )
     # Row supports are complementary within each face's inflow.
-    trace = sn.angular_trace
     for face in psi.boundary.layout.blocks:
         lo = np.asarray(parts.lower.rows.get(face, np.empty(0, dtype=np.intp)))
         up = np.asarray(parts.upper.rows[face])
-        inflow = trace.inflow_indices_for_face(face)
+        inflow = sn.half_range(face).inflow.array()
         np.testing.assert_array_equal(
             np.sort(np.concatenate([lo, up])), np.sort(inflow),
             err_msg=f"lower ∪ upper ≠ inflow rows on {face}",
@@ -376,9 +373,8 @@ def test_mutation_split_direction_reddens_round_trip(monkeypatch):
 
     def flipped(self, problem):
         rows = real(self, problem)
-        trace = problem.angular_trace
         return {
-            face: np.setdiff1d(trace.inflow_indices_for_face(face), lo)
+            face: np.setdiff1d(problem.half_range(face).inflow.array(), lo)
             for face, lo in rows.items()
         }
 

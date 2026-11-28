@@ -264,11 +264,10 @@ def test_b1pp_constant_flux_collapses_to_collision(name, builder):
     # "WDD residual = 0".  On each face the OUTFLOW ordinate slots carry the
     # self-consistency defect ``streamed − ψ.outflow`` (= 0 for flat ψ) and the
     # INFLOW ordinate slots carry the identity ``ψ.inflow`` (= 1 here).
-    trace = problem.angular_trace
     for face in out.boundary.layout.blocks:
         fv = out.boundary.face_view(face)
-        outflow = trace.outflow_indices_for_face(face)
-        inflow = trace.inflow_indices_for_face(face)
+        outflow = problem.half_range(face).outflow.array()
+        inflow = problem.half_range(face).inflow.array()
         np.testing.assert_allclose(
             fv[outflow], 0.0, rtol=1e-12, atol=1e-13,
             err_msg=(

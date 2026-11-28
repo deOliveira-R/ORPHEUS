@@ -418,7 +418,7 @@ def test_the_fixture_activates_B_on_the_reflective_face_alone() -> None:
             "back in the boundary block (ERR-075)."
         ),
     )
-    reflective_rows = sn.angular_trace.inflow_indices_for_face("xmax")
+    reflective_rows = sn.half_range("xmax").inflow.array()
     live = float(np.max(np.abs(
         np.asarray(out.boundary.face_view("xmax"))[reflective_rows]
     )))

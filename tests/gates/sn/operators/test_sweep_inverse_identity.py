@@ -103,7 +103,6 @@ class TestSweepInverseIdentity:
         the identity is additionally claimed on the ψ½ System-B
         block."""
         problem, lc, sweep = _lc_pair(geom)
-        trace = problem.angular_trace
         rhs = _random_state(problem, lc, seed=17)
         psi = sweep.apply(rhs)
         back = lc.apply(psi)
@@ -127,8 +126,8 @@ class TestSweepInverseIdentity:
         n_degenerate = 0
         for face in rhs_a.boundary.layout.blocks:
             live = np.union1d(
-                trace.inflow_indices_for_face(face),
-                trace.outflow_indices_for_face(face),
+                problem.half_range(face).inflow.array(),
+                problem.half_range(face).outflow.array(),
             )
             degenerate = np.setdiff1d(
                 np.arange(problem.quad.n_ordinates), live,
@@ -189,17 +188,16 @@ class TestSweepInverseIdentity:
         outflow-trace rows must round-trip exactly (the old sweep
         mapped it to ZERO — the singular preconditioner's kernel)."""
         problem, lc, sweep = _lc_pair(geom)
-        trace = problem.angular_trace
         boundary = AngularBoundaryFlux.zeros(problem.angular_trace)
         rng = np.random.default_rng(23)
         for face in boundary.layout.blocks:
-            out_rows = trace.outflow_indices_for_face(face)
+            out_rows = problem.half_range(face).outflow.array()
             view = boundary.face_view(face)
             view[out_rows] = rng.normal(size=view[out_rows].shape)
         if isinstance(lc, CoupledOperator):
             rhs_a = _zero_source_composite(problem)
             for face in rhs_a.boundary.layout.blocks:
-                out_rows = trace.outflow_indices_for_face(face)
+                out_rows = problem.half_range(face).outflow.array()
                 rhs_a.boundary.face_view(face)[out_rows] = (
                     np.asarray(boundary.face_view(face))[out_rows]
                 )

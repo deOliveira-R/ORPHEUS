@@ -296,7 +296,7 @@ class TestStreamingEquilibrium2D:
         )
         # Consistent reflective trace: every boundary face carries ψ_n,g = φ_g/W
         # (the reflection of a spatially-flat field is itself).
-        for face in problem.angular_trace.face_names:
+        for face in tuple(face.key for face in problem.faces):
             fv = state.boundary.face_view(face)
             for g in range(ng):
                 fv[:, g, :] = phi[g] / W
@@ -463,14 +463,13 @@ class TestBoundaryResidual2DDrivesToZero:
 
         psi = res.angular_flux  # TimedFullField (bulk + boundary)
         mesh = res.problem
-        trace = mesh.angular_trace
         # R·G·ψ.outflow via the canonical operator (inflow slots carry it).
         B = SNBoundaryOperator(mesh)
         coupled = B.apply(psi)  # boundary-only; inflow slots = R·G·ψ.outflow
 
         worst_face, worst_defect = None, 0.0
-        for face in trace.face_names:
-            in_idx = trace.inflow_indices_for_face(face)
+        for face in tuple(face.key for face in mesh.faces):
+            in_idx = mesh.half_range(face).inflow.array()
             if not in_idx.size:
                 continue
             given_inflow = psi.boundary.face_view(face)[in_idx]
@@ -547,12 +546,11 @@ class TestBoundaryResidual2DResponds:
         problem = _homogeneous_reflective_2d(nx=4, ny=4)
         sig_t = _sigt_2g(problem)
         L = StreamingOperator.pose(problem)
-        trace = problem.angular_trace
 
         base = self._perturbable_state(problem, seed=7)
         pert = self._copy_state(base, problem)
         delta = 0.37
-        in_idx = trace.inflow_indices_for_face("xmin")
+        in_idx = problem.half_range("xmin").inflow.array()
         pert.boundary.face_view("xmin")[in_idx] += delta
 
         r_base = L.apply(base)
@@ -595,13 +593,12 @@ class TestBoundaryResidual2DResponds:
         problem = _homogeneous_reflective_2d(nx=4, ny=4)
         sig_t = _sigt_2g(problem)
         L = StreamingOperator.pose(problem)
-        trace = problem.angular_trace
 
         base = self._perturbable_state(problem, seed=7)
         pert = self._copy_state(base, problem)
         delta = 0.37
-        in_idx = trace.inflow_indices_for_face("xmin")
-        out_idx = trace.outflow_indices_for_face("xmin")
+        in_idx = problem.half_range("xmin").inflow.array()
+        out_idx = problem.half_range("xmin").outflow.array()
         pert.boundary.face_view("xmin")[out_idx] += delta
 
         r_base = L.apply(base)

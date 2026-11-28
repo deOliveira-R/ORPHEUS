@@ -211,7 +211,7 @@ class TestBitIdentityAgainstTheRetiredExpression:
             expected = _pre_b32_face_action(
                 _declared_axis(sn, face),
                 psi.boundary.face_view(face),
-                sn.angular_trace.inflow_indices_for_face(face),
+                sn.half_range(face).inflow.array(),
                 sn.quad,
                 transpose=transpose,
             )
@@ -258,7 +258,7 @@ class TestBitIdentityAgainstTheRetiredExpression:
         for face in sn.angular_trace.layout.blocks:
             if _declared_axis(sn, face) is None:
                 continue  # vacuum's image is zero for ANY input, by design
-            outflow = sn.angular_trace.outflow_indices_for_face(face)
+            outflow = sn.half_range(face).outflow.array()
             bumped.boundary.face_view(face)[outflow] += 1.0
             touched = True
         assert touched, f"{case_id}: no reflective face to perturb"
@@ -363,9 +363,8 @@ class TestEveryLawsDomain:
         this row cannot quietly credit the weaker property as the stronger one.
         """
         sn = _posed_xmax(_LAWS[law_id])
-        trace = sn.angular_trace
-        n_in = trace.inflow_indices_for_face("xmax").size
-        n_out = trace.outflow_indices_for_face("xmax").size
+        n_in = sn.half_range("xmax").inflow.array().size
+        n_out = sn.half_range("xmax").outflow.array().size
         # Fixture non-vacuity, OUTSIDE the claim: if the face were degenerate
         # (|Γ₋| == N) Leg B could never fail and the row would be theatre.
         assert 0 < n_in < _QUAD.n_ordinates and 0 < n_out < _QUAD.n_ordinates

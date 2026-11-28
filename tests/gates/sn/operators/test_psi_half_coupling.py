@@ -4048,7 +4048,7 @@ class TestPrescribedCornerDatum:
         seed = rhs.systems[1]
         mu = sn.quad.mu_x
         level_indices = sn.angular_closure.level_indices
-        levels = tuple(seed.boundary.space.levels)
+        levels = tuple(sn.radial_characteristic_levels)
         if not levels:
             pytest.fail("sphere rhs has no carrying levels — the pin is vacuous")
         for p in levels:
@@ -4078,7 +4078,7 @@ class TestPrescribedCornerDatum:
         if not isinstance(rhs, CoupledField):
             pytest.fail("carrying rhs builder did not return the coupled pair")
         seed = rhs.systems[1]
-        for p in seed.boundary.space.levels:
+        for p in sn.radial_characteristic_levels:
             for sign in (-1, +1):
                 np.testing.assert_array_equal(
                     seed.boundary.corner(p, sign), np.zeros(sn.ng),

@@ -883,7 +883,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
     V = np.asarray(sn.volumes, dtype=float).ravel()
     iw = np.zeros(int(ii.shape[0]))
     bw = np.zeros(int(bb.shape[0]))
-    for p in ii.levels:
+    for p in sn.radial_characteristic_levels:
         for sign in (-1, +1):
             ii.slot_view(iw, p, sign)[:] = V[None, :]
             bb.slot_view(bw, p, sign)[:] = V[-1]
@@ -1158,10 +1158,9 @@ def reflect_outflow_into_inflow(boundary_flux, problem: "SNProblem") -> None:
     full_inflow = operator.split(
         SweepSchedule.jacobi(problem.ndim, problem.quad.octants),
     ).upper
-    trace = problem.angular_trace
     faces = tuple(boundary_flux.layout.blocks)
     for face in faces:
-        boundary_flux.face_view(face)[trace.inflow_indices_for_face(face)] = 0.0
+        boundary_flux.face_view(face)[problem.half_range(face).inflow.array()] = 0.0
     full_inflow.reflect_rows_inplace(boundary_flux, faces)
 
 

@@ -120,9 +120,8 @@ def test_g5_2_the_jacobi_split_upper_is_the_full_inflow_mask(geometry):
     problem = _GEOMETRIES[geometry]()
     operator = SNBoundaryOperator(problem)
     parts = _full_inflow_mask(operator)
-    trace = problem.angular_trace
 
-    want = {face: trace.inflow_indices_for_face(face) for face in operator._face_operators}
+    want = {face: problem.half_range(face).inflow.array() for face in operator._face_operators}
     if not want:
         pytest.fail(f"[{geometry}] the mesh declares no boundary face laws — row vacuous")
     if set(parts.upper.rows) != set(want):
@@ -178,7 +177,6 @@ def test_g5_1_zero_then_add_reproduces_the_assignment_bit_for_bit(geometry):
     """
     problem = _GEOMETRIES[geometry]()
     operator = SNBoundaryOperator(problem)
-    trace = problem.angular_trace
 
     old = _random_trace(problem, seed=101)
     new = _random_trace(problem, seed=101)
@@ -186,7 +184,7 @@ def test_g5_1_zero_then_add_reproduces_the_assignment_bit_for_bit(geometry):
         pytest.fail("the two fixed-seed buffers differ — the comparison is not old-vs-new")
 
     inflow_magnitudes = {
-        face: float(np.abs(old.face_view(face)[trace.inflow_indices_for_face(face)]).max())
+        face: float(np.abs(old.face_view(face)[problem.half_range(face).inflow.array()]).max())
         for face in old.layout.blocks
     }
     if min(inflow_magnitudes.values(), default=0.0) <= 0.0:
@@ -213,7 +211,7 @@ def test_g5_1_zero_then_add_reproduces_the_assignment_bit_for_bit(geometry):
     reflect_outflow_into_inflow(new, problem)
 
     for face in new.layout.blocks:
-        rows = trace.inflow_indices_for_face(face)
+        rows = problem.half_range(face).inflow.array()
         if not np.array_equal(via_apply.face_view(face)[rows], new.face_view(face)[rows]):
             pytest.fail(
                 f"[{geometry}] face {face!r}: the helper's inflow rows are not "
@@ -256,11 +254,10 @@ def test_g5_1b_dropping_the_zeroing_is_the_positive_control(geometry):
     ).boundary
     mask.reflect_rows_inplace(unzeroed, tuple(unzeroed.layout.blocks))
 
-    trace = problem.angular_trace
     delta = max(
         float(np.abs(
-            via_apply.face_view(face)[trace.inflow_indices_for_face(face)]
-            - unzeroed.face_view(face)[trace.inflow_indices_for_face(face)]
+            via_apply.face_view(face)[problem.half_range(face).inflow.array()]
+            - unzeroed.face_view(face)[problem.half_range(face).inflow.array()]
         ).max())
         for face in unzeroed.layout.blocks
     )

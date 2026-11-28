@@ -806,8 +806,7 @@ def test_bc_trace_contract_capture_and_compare_sphere(bc_kind):
     # outflow.  Pin it bit-exact against the independent WDD chain on the
     # outflow ordinates of the outer face (the §16A.3 substance, relocated
     # to the matvec's emission).
-    trace = problem.angular_trace
-    outflow_idx = trace.outflow_indices_for_face("xmax")
+    outflow_idx = problem.half_range("xmax").outflow.array()
     got_outflow = _sysA(out).boundary.face_view("xmax")[outflow_idx, :]   # (M, ng)
     expected_outflow_face = expected_outflow.T[outflow_idx, :]      # (M, ng)
     assert np.allclose(

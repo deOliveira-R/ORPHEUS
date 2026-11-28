@@ -312,7 +312,7 @@ class TestA4SeedStateMetricVcell:
             pytest.fail("the state metric must be EXPLICIT V_cell weights, "
                         "not None (None selects the Euclidean inner product)")
         V = np.asarray(sn.volumes, dtype=float).ravel()
-        for p in interior.levels:
+        for p in sn.radial_characteristic_levels:
             for sign in (-1, +1):
                 np.testing.assert_array_equal(
                     interior.slot_view(iw, p, sign),
@@ -348,7 +348,7 @@ class TestA4SeedStateMetricVcell:
         V = np.asarray(sn.volumes, dtype=float).ravel()
         iw = np.zeros(interior.shape[0])
         bw = np.zeros(boundary.shape[0])
-        for p in interior.levels:
+        for p in sn.radial_characteristic_levels:
             for sign in (-1, +1):
                 interior.slot_view(iw, p, sign)[:] = V[None, :]
                 boundary.slot_view(bw, p, sign)[:] = V[-1]

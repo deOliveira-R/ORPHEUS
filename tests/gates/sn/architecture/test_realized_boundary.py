@@ -346,7 +346,7 @@ def test_reciprocity(face: str) -> None:
     assert H.reciprocity_defect(H.dense(diff, n), quad, trace, face) <= 1e-15
 
     m_out, m_in = H.trace_weights(trace, face)
-    mu_out = np.abs(np.asarray(quad.mean_axis_cosine(0), dtype=float))[np.asarray(trace.outflow_indices_for_face(face))]
+    mu_out = np.abs(np.asarray(quad.mean_axis_cosine(0), dtype=float))[np.asarray(method.half_range(face).outflow.array())]
     wrong = np.ones((m_in.size, 1)) * (m_out * mu_out)[None, :] * 0.3 / float(np.sum(m_in))
     assert H.reciprocity_defect(wrong, quad, trace, face) > 1e-3, "the control: a non-reciprocal response must read a defect"
 

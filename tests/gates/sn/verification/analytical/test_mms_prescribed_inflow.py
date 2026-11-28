@@ -194,7 +194,7 @@ def test_mms_prescribed_inflow_slab_converges_second_order(case_kind: str):
 
         # (3) Inflow-honoured spot-check on the finest mesh.
         for face, x_face in (("xmin", 0.0), ("xmax", case.slab_length)):
-            inflow = sn_f.angular_trace.inflow_indices_for_face(face)
+            inflow = sn_f.half_range(face).inflow.array()
             got = psi_f.boundary.face_view(face)[inflow, g]
             want = (case.A(x_face, g) + mu[inflow] * case.B(x_face, g)) / W
             np.testing.assert_allclose(
@@ -297,7 +297,7 @@ def test_sphere_nonvacuum_inflow_honoured_and_redistribution_live():
 
     # (1) inflow honoured at r=R (the sphere's only boundary face).
     face = "xmax"
-    inflow = sn.angular_trace.inflow_indices_for_face(face)
+    inflow = sn.half_range(face).inflow.array()
     got = psi.boundary.face_view(face)[inflow, 0]
     R = case.radius
     want = (case.A(np.array([R]))[0] + mu[inflow] * case.B(np.array([R]))[0]) / W

@@ -100,7 +100,7 @@ class TestOnlyPrescribedInflowContributes:
         r""":math:`q \in \Gamma_-(f)` for the declaring face, zero elsewhere."""
         sn = _slab(xmin=WallCondition.uniform(_VALUE))
         q = sn.declared_boundary_source()
-        inflow = sn.angular_trace.inflow_indices_for_face("xmin")
+        inflow = sn.half_range("xmin").inflow.array()
         view = np.asarray(q.face_view("xmin"))
 
         np.testing.assert_array_equal(view[inflow], _VALUE)
@@ -114,7 +114,7 @@ class TestOnlyPrescribedInflowContributes:
         sn = _slab(xmin=WallCondition.uniform(1.0), xmax=WallCondition.uniform(3.0))
         q = sn.declared_boundary_source()
         for face, value in (("xmin", 1.0), ("xmax", 3.0)):
-            rows = sn.angular_trace.inflow_indices_for_face(face)
+            rows = sn.half_range(face).inflow.array()
             np.testing.assert_array_equal(
                 np.asarray(q.face_view(face))[rows], value
             )
@@ -176,7 +176,7 @@ class TestTheSourceCannotBeSpecifiedTwice:
         from orpheus.transport.fields import AngularSourceSink
         from orpheus.transport.timed_full_field import TimedFullField
 
-        inflow_rows = sn.angular_trace.inflow_indices_for_face("xmin")
+        inflow_rows = sn.half_range("xmin").inflow.array()
         slot = np.zeros(
             AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
         )
@@ -207,7 +207,7 @@ class TestTheSourceCannotBeSpecifiedTwice:
         from orpheus.transport.fields import AngularSourceSink
         from orpheus.transport.timed_full_field import TimedFullField
 
-        inflow_rows = sn.angular_trace.inflow_indices_for_face("xmin")
+        inflow_rows = sn.half_range("xmin").inflow.array()
         slot = np.zeros(
             AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
         )
@@ -272,7 +272,7 @@ def _composite(sn: SNProblem, *, boundary_value: float = 0.0,
     slot = np.zeros(
         AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
     )
-    slot[sn.angular_trace.inflow_indices_for_face("xmin")] = boundary_value
+    slot[sn.half_range("xmin").inflow.array()] = boundary_value
     return TimedFullField(
         interior=AngularSourceSink.from_isotropic(
             np.full((sn.ng, *sn.spatial_shape), bulk_level), sn,
@@ -314,7 +314,7 @@ def _solve(sn: SNProblem, inner: str, **kw):
 
 def _gamma_minus(sol, sn: SNProblem, face: str) -> np.ndarray:
     """The converged INFLOW trace of ``face`` — the boundary law's own output."""
-    rows = sn.angular_trace.inflow_indices_for_face(face)
+    rows = sn.half_range(face).inflow.array()
     return np.asarray(sol.angular_flux.boundary.face_view(face))[rows]
 
 
