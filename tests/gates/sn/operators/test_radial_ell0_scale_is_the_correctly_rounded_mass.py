@@ -76,6 +76,7 @@ def _sphere() -> SNProblem:
 def _operator(sn: SNProblem) -> RadialCharacteristicReconstruction:
     return RadialCharacteristicReconstruction(
         sn.radial_characteristic_field_space, coord=sn.coord, angular_bulk_space=sn.angular_bulk_space,
+        levels=sn.radial_characteristic_levels,
     )
 
 

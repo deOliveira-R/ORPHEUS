@@ -1072,6 +1072,9 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         (:math:`\ell = 0`); a larger order is the manufactured anisotropic
         case. Fixed at construction so the transpose has a well-defined
         codomain ``(n_moments, ng, nx)``.
+    levels : Iterable of int
+        The level indices the fold writes, ``problem.radial_characteristic_levels``
+        in the problem's order; kept as :attr:`levels`.
     """
 
     def __init__(
@@ -1080,6 +1083,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         *,
         coord: "CoordSystem",
         angular_bulk_space: "FunctionSpace",
+        levels: "Iterable[int]",
         n_moments: int = 1,
     ) -> None:
         from orpheus.geometry import CoordSystem
@@ -1115,9 +1119,11 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         #: The angular Legendre-moment order of the domain (``1`` = isotropic,
         #: the production reach; larger is the manufactured anisotropic case).
         self.n_moments = n_moments
-        #: The ψ½ interior split space (level metadata + fold-loop keys;
-        #: non-None by the ctor guard). The declared codomain is the member
-        #: composite space.
+        #: The level indices the fold writes, in the order the problem holds them
+        #: (``problem.radial_characteristic_levels``).
+        self.levels = tuple(levels)
+        #: The ψ½ interior split space (the ``ng`` / ``nx`` extents; non-None by
+        #: the ctor guard). The declared codomain is the member composite space.
         self._ray_space = space
         #: The arc family's ℓ = 0 fold weight — the CONSTANT function's
         #: reproducing weight ``1/M`` with ``M`` the angular section's mass,
@@ -1191,7 +1197,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
             owner="RadialCharacteristicReconstruction.apply (n_moments, ng, nx)",
         )
         seed = RadialCharacteristicField.source_zeros(self._field_space)
-        for level in self._ray_space.levels:
+        for level in self.levels:
             for sign in (-1, +1):
                 if self._ell0_scale is not None:
                     # Arc family: the ℓ = 0 constant's reproducing weight
@@ -1248,7 +1254,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
             (self.n_moments, self._ray_space.ng, self._ray_space.nx),
             dtype=float,
         )
-        for level in self._ray_space.levels:
+        for level in self.levels:
             for sign in (-1, +1):
                 cells_bar = cotangent.interior.cells(level, sign)
                 if self._ell0_scale is not None:
@@ -1579,6 +1585,10 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         The angular rule whose weights spell the ``(∫dμ)ᵀ`` broadcast.
     coord : CoordSystem
         The geometry commitment, forwarded to the internal fold factor.
+    levels : Iterable of int
+        The level indices of the ray legs, ``problem.radial_characteristic_levels``
+        in the problem's order; forwarded to the fold factor and kept as
+        :attr:`levels`.
     """
 
     def __init__(
@@ -1591,6 +1601,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         angular_trace: "FunctionSpace",
         quadrature: "Quadrature",
         coord: "CoordSystem",
+        levels: "Iterable[int]",
     ) -> None:
         if field_space is None:
             raise ValueError(
@@ -1618,7 +1629,10 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         #: The fold factor (the migrated reconstruction, ℓ=0 production reach).
         self._fold = RadialCharacteristicReconstruction(
             field_space, coord=coord, angular_bulk_space=angular_bulk_space,
+            levels=levels,
         )
+        #: The level indices of the ray legs, in the order the problem holds them.
+        self.levels = tuple(levels)
         space = field_space.summand(INTERIOR)
         assert isinstance(space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
         #: The ψ½ interior split space (level metadata for repr; non-None by

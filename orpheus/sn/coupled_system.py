@@ -648,6 +648,7 @@ def build_within_group_system(
         angular_trace=problem.angular_trace,
         quadrature=problem.quad,
         coord=problem.coord,
+        levels=problem.radial_characteristic_levels,
     )
     B_b = RadialCharacteristicBoundaryOperator(
         member_space, problem.bc["xmax"],
@@ -703,6 +704,7 @@ def build_within_group_system(
                 angular_trace=problem.angular_trace,
                 quadrature=problem.quad,
                 coord=problem.coord,
+                levels=problem.radial_characteristic_levels,
             )],
         ],
         domain=restrict_bulk.codomain,

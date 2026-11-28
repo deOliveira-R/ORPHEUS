@@ -1059,6 +1059,7 @@ def _radial_characteristic_fission_seed(
         problem.radial_characteristic_field_space,
         coord=problem.coord,
         angular_bulk_space=problem.angular_bulk_space,
+        levels=problem.radial_characteristic_levels,
     ).apply(
         np.asarray(fission_source)[None],
     )

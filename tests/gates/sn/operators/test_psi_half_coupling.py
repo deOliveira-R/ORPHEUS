@@ -116,6 +116,7 @@ def _rc_fold(sn, n_moments: int = 1):
         sn.radial_characteristic_field_space,
         coord=sn.coord,
         angular_bulk_space=sn.angular_bulk_space,
+        levels=sn.radial_characteristic_levels,
         n_moments=n_moments,
     )
 import orpheus.sn.solver as _solver_mod
@@ -1978,6 +1979,7 @@ def _a_ba_scatter(sn) -> RadialCharacteristicEmission:
         angular_trace=sn.angular_trace,
         quadrature=sn.quad,
         coord=sn.coord,
+        levels=sn.radial_characteristic_levels,
     )
 
 
@@ -3157,7 +3159,8 @@ class TestCoupledBuilder:
                 angular_bulk_space=slab.angular_bulk_space,
                 angular_trace=slab.angular_trace,
                 quadrature=slab.quad,
-                coord=CoordSystem.CARTESIAN)
+                coord=CoordSystem.CARTESIAN,
+                levels=slab.radial_characteristic_levels)
         with pytest.raises(ValueError, match="carries no ψ½ ray"):
             RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc["xmax"])                   # B_b
 

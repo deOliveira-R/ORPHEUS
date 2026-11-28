@@ -184,6 +184,7 @@ class TestO11ReconstructionTranspose:
                 sn.radial_characteristic_field_space,
                 coord=sn.coord,
                 angular_bulk_space=sn.angular_bulk_space,
+                levels=sn.radial_characteristic_levels,
             ).apply_transpose(cot)
 
     def test_forward_arm_sibling_still_witnessed(self):
