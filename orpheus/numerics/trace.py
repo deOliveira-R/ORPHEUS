@@ -36,7 +36,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
-from orpheus.numerics.metric import DiagonalMetric
+from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
 from orpheus.numerics.space import TensorSpace, factor_tail
 from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity
@@ -171,8 +171,12 @@ def _angular_factor(face: FaceSpec, quadrature) -> Factor:
         )
     axis = Axis.of_quadrature(quadrature, "angular", face_axis=face.axis_index)
     n = int(axis.shape[0])
-    kernel = tuple(int(i) for i in np.flatnonzero(np.asarray(axis.form.weights) == 0.0))
-    return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))
+    match axis.form:
+        case DiagonalMetric() as form:
+            kernel = form.kernel
+        case DenseMetric() | NoForm():
+            raise TypeError(f"Face {face.key!r}: the angular axis of a quadrature carries a diagonal form, got {type(axis.form).__name__}")
+    return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), kernel))
 
 
 def _moments_factor(face_moments, axis_index: int) -> Factor | None:
