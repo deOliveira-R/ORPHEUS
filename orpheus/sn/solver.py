@@ -1741,9 +1741,10 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
                 f"compute_keff: the converged iterate's trace must be an "
                 f"AngularBoundaryFlux; got {type(trace).__name__}."
             )
+        face_measures = {spec.key: spec.measure for spec in self.problem.faces}
         for face in leaking_faces:
             net_current = trace.net_current(face)  # (ng, *face_spatial[, moments])
-            face_area = self._face_area_of(face)
+            face_area = face_measures[face]
             if net_current.ndim - 1 != np.ndim(face_area):
                 raise NotImplementedError(
                     f"boundary leakage on {face!r}: the trace carries a "

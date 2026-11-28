@@ -460,25 +460,29 @@ class TestGateTeeth:
     ):
         """d=3 face-measure enumeration mutants must be caught.
 
-        Two mutants of ``_face_area_of`` on the Mode-2 asymmetric box:
+        Two mutants of the face measure ``trace_faces`` hands the leakage read, on the Mode-2 asymmetric box:
 
         * REVERSED — the first transverse axis enumerated descending
-          (``area[::-1]``): shape-silent, value-wrong on the
+          (``measure[::-1]``): shape-silent, value-wrong on the
           non-uniform widths; the reported k must leave the k* band.
-        * TRANSPOSED — the transverse axes swapped (``area.T``): with
-          distinct per-axis counts the broadcast against
-          ``(ng, *face_spatial)`` cannot align, so the accepted
-          detection is a loud crash-RED; a square-face survivor would
-          have to miss k*. The only forbidden outcome is a mutant that
-          solves AND matches k*.
+        * TRANSPOSED — the transverse axes swapped (``measure.T``): with
+          distinct per-axis counts the swapped array has the wrong shape,
+          and the accepted detection is a loud crash-RED (``FaceSpec``
+          refuses a measure that is not of its cell shape); a square-face
+          survivor would have to miss k*. The only forbidden outcome is a
+          mutant that solves AND matches k*.
         """
-        true_area = SNSolver._face_area_of
+        from orpheus.transport import phase_spaces
+
+        true_faces = phase_spaces.trace_faces
+
+        def mutated(measure_of):
+            return lambda mesh: tuple(
+                replace(face, measure=measure_of(face.measure)) for face in true_faces(mesh)
+            )
 
         with monkeypatch.context() as m:
-            m.setattr(
-                SNSolver, "_face_area_of",
-                lambda self, face: true_area(self, face)[::-1],
-            )
+            m.setattr(phase_spaces, "trace_faces", mutated(lambda measure: measure[::-1]))
             solver, k_mut, phi = _d3_vacuum_solve()
             k_star = _map_ratio_kstar(solver, phi)
             gap = abs(k_mut / k_star - 1.0)
@@ -490,19 +494,16 @@ class TestGateTeeth:
             )
 
         with monkeypatch.context() as m:
-            m.setattr(
-                SNSolver, "_face_area_of",
-                lambda self, face: true_area(self, face).T,
-            )
+            m.setattr(phase_spaces, "trace_faces", mutated(lambda measure: measure.T))
             try:
                 solver, k_mut, phi = _d3_vacuum_solve()
             except ValueError:
-                return  # broadcast refuses the swapped enumeration — RED
+                return  # FaceSpec refuses the swapped enumeration — RED
             k_star = _map_ratio_kstar(solver, phi)
             assert abs(k_mut / k_star - 1.0) > \
                 100 * TestReportedKeffIsThePosedEigenvalue.RTOL, (
                     "a transposed transverse enumeration survived the "
-                    "broadcast AND matched k* — the d=3 vacuum leg has "
+                    "face constructor AND matched k* — the d=3 vacuum leg has "
                     "no teeth against the axis swap."
                 )
 
