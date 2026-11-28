@@ -103,10 +103,10 @@ class _Reader:
     def current(self, face: str):
         return self.trace.current_space(face)
 
-    def outflow_indices(self, face: str) -> np.ndarray:
+    def outflow_positions(self, face: str) -> np.ndarray:
         return np.asarray(self.trace.outflow_indices_for_face(face))
 
-    def inflow_indices(self, face: str) -> np.ndarray:
+    def inflow_positions(self, face: str) -> np.ndarray:
         return np.asarray(self.trace.inflow_indices_for_face(face))
 
     def tangential_indices(self, face: str) -> np.ndarray:
@@ -174,7 +174,7 @@ def _trace_arrays(reader: _Reader) -> dict[str, np.ndarray]:
         diagonal = current.metric_diagonal()
         if diagonal is not None:
             out[f"{face}.current.metric_diagonal"] = _flat(diagonal)
-        outflow, inflow = reader.outflow_indices(face), reader.inflow_indices(face)
+        outflow, inflow = reader.outflow_positions(face), reader.inflow_positions(face)
         out[f"{face}.index.outflow"] = outflow.astype(np.int64)
         out[f"{face}.index.inflow"] = inflow.astype(np.int64)
         out[f"{face}.index.tangential"] = reader.tangential_indices(face).astype(np.int64)

@@ -153,12 +153,13 @@ __all__ = ["AngularBoundarySourceSink", "AngularTraceMethod"]
 
 
 SpaceT = TypeVar("SpaceT")
+SpaceT_co = TypeVar("SpaceT_co", covariant=True)
 
 
-class AngularTraceMethod(Protocol[SpaceT]):  # concept: hub | role: interface | kind: element
+class AngularTraceMethod(Protocol[SpaceT_co]):  # concept: hub | role: interface | kind: element
     r"""The five coordinates of one method-mesh that :meth:`AngularBoundarySourceSink.from_method` reads (structural, never imported by a method).
 
-    ``SpaceT`` is the method space of the method's realizer table (``SNMethodSpace`` for SN), which the source verb takes whole.
+    ``SpaceT_co`` is the method space (``SNMethodSpace`` for SN), which the source verb takes whole. The realizer table is a class variable of the method, so its declaration carries no type variable.
     """
     @property
     def binding(self) -> "Binding": ...
@@ -166,13 +167,12 @@ class AngularTraceMethod(Protocol[SpaceT]):  # concept: hub | role: interface | 
     @property
     def angular_trace(self) -> "AngularTraceSpace": ...
 
-    @property
-    def boundary_realizers(self) -> "RealizerTable[SpaceT, Any]": ...
+    boundary_realizers: ClassVar["RealizerTable"]
 
     def face_site(self, face: str) -> "FaceSite": ...
 
     @property
-    def method_space(self) -> SpaceT: ...
+    def method_space(self) -> SpaceT_co: ...
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)

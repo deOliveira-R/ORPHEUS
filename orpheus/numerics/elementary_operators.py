@@ -51,7 +51,7 @@ from orpheus.numerics.vector import Vector
 
 if TYPE_CHECKING:
     from orpheus.numerics.functional import Functional
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 __all__ = [
     "PermutationOperator",
@@ -464,7 +464,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         self._codomain = self._checked_space(codomain, idx.size, "codomain")
 
     @classmethod
-    def onto(cls, view: "FunctionSpace", summand: "FunctionSpace") -> "TraceRestrictionOperator":
+    def onto(cls, view: "FunctionSpace", summand: "TensorSpace") -> "TraceRestrictionOperator":
         r"""The restriction of a face summand onto one of its views, its indices read from the view's own restricted angular axis.
 
         The view must EQUAL the summand restricted at those indices (the angular factor replaced by ``Axis.restricted(indices)``
