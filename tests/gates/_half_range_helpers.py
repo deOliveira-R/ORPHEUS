@@ -89,7 +89,8 @@ def octant_labels(quad) -> np.ndarray:
 
 def _parts(n: int, out, inn, tan) -> SimpleNamespace:
     def part(idx) -> SimpleNamespace:
-        return SimpleNamespace(n=n, indices=tuple(int(i) for i in idx))
+        indices = tuple(int(i) for i in idx)
+        return SimpleNamespace(n=n, indices=indices, array=lambda: np.asarray(indices, dtype=np.intp))
 
     def sign() -> np.ndarray:
         s = np.zeros(n, dtype=np.int8)
