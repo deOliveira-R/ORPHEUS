@@ -3815,7 +3815,7 @@ older entries classify against.
 
    **Module:** ``IncomingOutgoingTraceClassificationError`` of the retired ``orpheus.geometry.boundary._errors`` (the law
    package retired in WF2.4 with the carve of wave 2; the classification is carried by the trace ladder,
-   :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`, whose half-spaces exclude the tangential ordinates
+   ``AngularTraceSpace``, whose half-spaces exclude the tangential ordinates
    from both halves).
 
    **Mechanism:** Reflective BCs require a clean inflow→outflow
@@ -3833,7 +3833,7 @@ older entries classify against.
    AND a reflective BC contract. Caught today by the trace ladder's gate (below).
 
    **Catching test (as it stands):**
-   ``tests/gates/numerics/test_angular_trace_space.py::test_axis_aligned_ordinates_excluded_from_both_selectors``,
+   ``tests/gates/cross_method/w1/test_trace_selectors.py::test_axis_aligned_ordinates_excluded_from_both_selectors``,
    tagged ``@pytest.mark.catches("ERR-040")``. It builds the trace ladder on ``Quadrature.lebedev(11)``, finds the
    ``(0, 0, ±1)`` ordinates (asserting there are at least two, so the fixture holds the tangential nodes) and requires
    them in NEITHER ``inflow_indices_for_face("xmin")`` NOR ``outflow_indices_for_face("xmin")``. The law-side
@@ -3865,7 +3865,7 @@ older entries classify against.
 
    **Module:** ``VacuumAppliedToOutgoingTraceError`` of the retired ``orpheus.geometry.boundary._errors``, which the realizer
    guard raised; both retired in WF2.4 (see "Catching test" below). The invariant is now carried by the trace ladder,
-   :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`.
+   ``AngularTraceSpace``.
 
    **Mechanism:** Vacuum is the rank-0 case of the affine form
    ``γ_- ψ = R G γ_+ ψ + q`` with ``R = 0``, ``G = 0``, ``q = 0``. The
@@ -3890,7 +3890,7 @@ older entries classify against.
    from the outflow space to the inflow space of its own face. The marker ``@pytest.mark.catches("ERR-041")`` is on TWO witnesses,
    one per side of the defect:
 
-   * the LADDER side, ``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates`` (the
+   * the LADDER side, ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates`` (the
      per-face predicate is written out from the quadrature's own direction cosines, a route that shares no code with
      ``face_normal``; mutate the sign in ``face_normal`` or return the opposite tier from ``inflow_space`` and every row of the
      faces it moves reddens);
@@ -5620,7 +5620,7 @@ older entries classify against.
 
 
    **Date:** 2026-07-06 (the FaceField codim-1 design session; the ghost framing was authored 2026-07-04 in the #280 2.5d carrier work and refuted here — derived by numerics-investigator via the adjoint constraint ``AᵀG = GA†`` on the dense augmented sphere operator).
-   **Module:** ``numerics`` (``spaces/starting_direction_space.py::for_levels`` built ``np.zeros``; the same rename of 2026-07-07 carried that file to ``orpheus/numerics/spaces/radial_characteristic_space.py``, where ``for_levels`` now lives on ``_RadialCharacteristicSubSpace``) / ``sn`` (the augmented loss composite's G-adjoint).
+   **Module:** ``numerics`` (``spaces/starting_direction_space.py::for_levels`` built ``np.zeros``; the same rename of 2026-07-07 carried that file to ``orpheus/numerics/spaces/radial_characteristic_space.py``, where the ``cell_volumes`` precondition now lives in ``_validate_ray_space_inputs``) / ``sn`` (the augmented loss composite's G-adjoint).
    **Class:** Mode 12 (invariant-functional gate blindness) — a state's inner-product metric conflated with an angular-integration weight.
 
    **Failure mode.** THREE quantities all vanish at the pole μ=±1 for DIFFERENT reasons, in DIFFERENT objects, and the bug welded them: **M1** the moment/output weight ``w_moment = 0`` (open Gauss–Legendre has no node at the pole — correctly excludes ψ½ from ``φ = Σ wₙψₙ``); **M2** the angular through-flux ``(1−μ²)|_pole = 0`` (the α-dome endpoint ``α_{1/2}=0`` — an OPERATOR coefficient in the angular-derivative term, governing the straight-characteristic/triangular structure); **M3** the STATE metric ``G_sd`` — the inner product, governing the G-adjoint. Installing M2 (=0) as M3 put the seed in ``ker G``, so ``A.H = G⁻¹AᵀG`` (with ``G⁺_sd = 0``) zeroed the adjoint seed block ``A†_sb = G⁺_sd A_bsᵀ G_b`` — the seed→bulk coupling ``A_bs ≠ 0`` (the Morel–Montry recurrence) went unmatched. Measured production ``A.H`` reciprocity: **4.6e-16 on a zero seed, 1.3e-2 on a random seed** — a wrong adjoint the instant ψ½ carries data. ψ½ is a first-class radial STATE field (its self-block ``A_ss`` is a banded radial transport operator ``μ∂_r + σ_t``, off-diag ‖71‖ vs the trace's reflection-map ‖2‖), so its Hilbert metric is the bulk's spatial measure restricted to the ray: ``G_sd = V_cell``.

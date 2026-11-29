@@ -142,16 +142,8 @@ def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[TensorSpace]":
     factor the mesh's own bulk energy factor, and the face metric the face-cell measure of :func:`trace_faces` (slab 1, cylinder
     :math:`2\pi R`, sphere :math:`4\pi R^2`).
 
-    A mesh of two or more axes is refused with :class:`ValueError`: the scalar trace is posed on one-dimensional meshes only, the scope of the diffusion stencil (#685).
-
-    SCOPE-BOUNDARY[guard] machinery: one ``face_measure(mesh, label)`` for every dimension, with a per-face-cell measure
-    on the scalar trace (#685).
-    ruling: the elegance review of layer DAG Phase 4 (2026-11-01, ``.claude/plans/layer_dag.md``), filed as #685.
-    revisit: when #685 lands, the 2-D scalar trace is built and this refusal retires.
+    The faces' measures are the per-face-cell measures of :func:`trace_faces` at every dimension, so the builder carries no dimension check: the
+    diffusion stencil that consumes this trace refuses a mesh of two or more axes where it is built
+    (:class:`~orpheus.diffusion.augmented_mesh.DiffusionMesh`).
     """
-    if mesh.ndim != 1:
-        raise ValueError(
-            f"scalar_trace_space: a {mesh.ndim}-D mesh has a per-face-cell surface measure, which the scalar trace "
-            "does not carry yet (#685)."
-        )
     return hemispheric_trace(trace_faces(mesh), mesh.bulk_space.factor("energy"))

@@ -35,10 +35,10 @@ ordered product of its axes (:class:`~orpheus.numerics.axis.Axis`):
 
 * ``MeshFunctionSpace`` — the spatial axis, minted by the hub from the
   cell volumes (``MaterialMesh.bulk_space``).
-* **AngularTraceSpace** — shipped as ONE whole-boundary space
-  (:mod:`orpheus.numerics.spaces.angular_trace_space`); inflow / outflow
-  are selectors over its signed :math:`\Omega\cdot\hat n`, not
-  directional tags.
+* **The angular boundary trace** — shipped as ONE whole-boundary direct
+  sum (:func:`~orpheus.numerics.trace.trace_space`), one tensor-space
+  summand per face; inflow / outflow are half-range views over the
+  summand's signed :math:`\Omega\cdot\hat n`, not directional tags.
 * ``RegionSpace`` — a coarser stage of the same filtration, reached by
   the axis marginal (:mod:`orpheus.numerics.axis_marginal`: retraction
   and section), not by a class.
@@ -195,18 +195,12 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
 
 
 #: The subclasses of :class:`FunctionSpace`: module-qualified class name to the unit that removes the arm. :class:`TensorSpace` is the arm that
-#: stays; the direct sum is the second arm that stays; the seven legacy arms leave with the unit named (N06 the trace spaces, N07 the dual). The class-creation hook
+#: stays; the direct sum is the second arm that stays; the dual leaf :class:`DualSpace` is the one legacy arm and leaves with the unit named (N07). The class-creation hook
 #: of :class:`FunctionSpace` refuses every other subclass at any depth. A module-level constant, so that the names it holds are data and
 #: not reference edges of the concept table.
 FUNCTION_SPACE_ARMS: Mapping[str, str | None] = MappingProxyType({
     "orpheus.numerics.space.TensorSpace": None,
     "orpheus.numerics.direct_sum.DirectSumSpace": None,
-    "orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace": "N06",
-    "orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace": "N06",
-    "orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace": "N06",
-    "orpheus.numerics.spaces.radial_characteristic_space._RadialCharacteristicSubSpace": "N06",
-    "orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace": "N06",
-    "orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicBoundarySpace": "N06",
     "orpheus.numerics.space.DualSpace": "N07",
 })
 
@@ -239,7 +233,7 @@ class CarrierSpec:  # concept: tensor | role: component | kind: set
 
 @dataclass(frozen=True, eq=False)
 class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: space | welded: tensor, fmetric, factor
-    r"""The common type of the spaces of discrete fields: a :class:`TensorSpace` over factors, and the legacy leaves and sums that leave with N05 to N07.
+    r"""The common type of the spaces of discrete fields: a :class:`TensorSpace` over factors, a direct sum of spaces, and the dual leaf :class:`DualSpace`, which leaves with N07.
 
     A leaf is stored by its ``name``, its ``shape`` and its metric, which is either diagonal weights (``inner_product_weights``, broadcastable
     to the shape, leading-aligned) or a metric object (``metric``), or neither, which is the Euclidean inner product. The axis-built arm is
@@ -318,7 +312,7 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
           different metrics apart;
         * a tensor space, a dual, a direct sum and a coupled system override this with their members' keys, tagged.
 
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the leaf key is the identity of the five legacy leaves; retires at N07, when they are tensor spaces.
+        ELEGANCE-DEBT[guard] #759 legacy-leaf: the leaf key is the identity of the one legacy leaf, the dual; retires at N07, when it is a tensor space.
         """
         return (
             "named", type(self), self.name, self.shape,
@@ -367,8 +361,8 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         )
 
     def axis_index_of_coordinates(self, label: str) -> NDArray:
-        r"""The index along the factor labeled ``label`` of every flat coordinate: :class:`TensorSpace` answers; a leaf has no named factors and refuses it
-        (the trace leaves override it for the one axis they know). Untagged like :meth:`axis`, its sibling: the leaf-arm set of G04o is pinned."""
+        r"""The index along the factor labeled ``label`` of every flat coordinate: :class:`TensorSpace` and the direct sum answer; a leaf has no named factors and refuses it.
+        Untagged like :meth:`axis`, its sibling: the leaf-arm set of G04o is pinned."""
         raise TypeError(
             f"axis index {label!r}: {self!r} is a leaf space with no named factors. Compose the space with TensorSpace.of_axes."
         )

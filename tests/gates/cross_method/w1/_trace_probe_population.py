@@ -3,7 +3,7 @@
 Not a test module. Every function RETURNS data and none asserts (``python -O`` strips an ``assert`` outside a collected module).
 
 The record is taken ONCE, on the unchanged base (commit (0) of unit N06), by ``write_record``. Its keys and stored bytes are fixed there and
-are never re-taken. The record was taken on the leaf traces of that base (``AngularTraceSpace``, ``ScalarTraceSpace``, the two radial space
+are never re-taken. The record was taken on the legacy leaf traces of that base (the angular, scalar and two radial space
 classes) through their verbs; the angular population is now read through the holder of the pairing of a face with its tiers,
 ``SNMethodSpace`` (``_Reader`` below: the doors ``full``, ``outflow``, ``inflow``, ``current``, ``net_current``, ``restriction`` and
 ``half_range``), over the trace ``trace_space`` builds, and the radial rows through the radial sums the problem binds. The re-point changed

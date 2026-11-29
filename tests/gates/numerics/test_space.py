@@ -147,6 +147,6 @@ def test_norm_consistent_with_inner_product():
 
 # NOTE: the directional ``boundary_trace_space()`` factory was retired
 # in the #205/#201 trace-space unification — the whole-boundary trace is
-# now the concrete :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
-# (see ``tests/gates/numerics/test_trace_space.py``), with inflow/outflow as
-# selectors rather than a directional space tag.
+# now the direct sum :func:`~orpheus.numerics.trace.trace_space`
+# (see ``tests/gates/cross_method/w1/test_trace_selectors.py``), with inflow/outflow as
+# half-range views rather than a directional space tag.

@@ -624,14 +624,14 @@ covered too.
 
 **The method space.** :class:`SNProblem` constructs the table's argument as
 ``SNMethodSpace(quadrature=..., trace=...)`` from the quadrature and the unified
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` that the
+``AngularTraceSpace`` that the
 construction body builds once for every supported mesh (1-D Cartesian, spherical,
 cylindrical, 2-D Cartesian). The space names no face: the face a realization acts
 on is the ``FaceSite`` the realizer receives beside it, so there is exactly one face
 value per realization (two independently supplied encodings of one orientation are
 ERR-041's defect class, and the invariant itself, that the inflow half-space holds
 exactly the ordinates with :math:`\Omega\cdot n_f < 0`, is witnessed on the
-trace ladder in ``tests/gates/numerics/test_angular_trace_space.py``). The reflective
+trace ladder in ``tests/gates/cross_method/w1/test_trace_selectors.py``). The reflective
 arm reads its reflection axis from the face's own name, ``AXIS_NAMES[axis_index]``,
 so the partner is correct at any dimension by construction
 (:ref:`bc-face-name-latent-d3-bug`).

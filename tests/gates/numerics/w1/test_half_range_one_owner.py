@@ -211,17 +211,17 @@ def test_octant_labels_are_the_owners_signs() -> None:
 
 
 def test_no_selector_compares_a_cosine_array() -> None:
-    r"""In the scopes S no ``Compare`` reads a cosine array, and the two trace selectors read ``half_ranges`` and compare nothing."""
+    r"""In the scopes S no ``Compare`` reads a cosine array, and the two trace tier functions read the half-range they are given and compare nothing."""
     root = H.orpheus_root()
     hits = H.scope_cosine_compares(root)
     assert not hits, f"{len(hits)} Compare nodes read a cosine array in the scopes (file, line): {hits}"
 
-    tree = ast.parse((root / "numerics/spaces/angular_trace_space.py").read_text())
-    for name in ("inflow_indices_for_face", "outflow_indices_for_face"):
-        fn = H.find_function(tree, f"AngularTraceSpace.{name}")
-        assert fn is not None, f"AngularTraceSpace.{name} is not found"
+    tree = ast.parse((root / "numerics/trace.py").read_text())
+    for name, part in (("inflow", "inflow"), ("outflow", "outflow")):
+        fn = H.find_function(tree, name)
+        assert fn is not None, f"{name} is not found in numerics/trace.py"
         assert not [n for n in ast.walk(fn) if isinstance(n, ast.Compare)], f"{name} contains a Compare"
-        assert any(isinstance(n, ast.Attribute) and n.attr == "half_ranges" for n in ast.walk(fn)), f"{name} does not read half_ranges"
+        assert any(isinstance(n, ast.Attribute) and n.attr == part for n in ast.walk(fn)), f"{name} does not read the {part} part of its half-range"
 
 
 def test_the_cosine_compare_predicate_reads_a_put_back_compare_on_synthetic_text() -> None:

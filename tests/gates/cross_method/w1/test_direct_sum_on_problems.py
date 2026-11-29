@@ -1,4 +1,4 @@
-r"""G05a (runtime half), G05c, G05d, G05f (carrier half), G05g, G05j, G05l, G05o (trace-leaf arms), G05q and G05r: the direct sum on the harness problems (N05, spec 6.6 and 7.6).
+r"""G05a (runtime half), G05c, G05d, G05f (carrier half), G05g, G05j, G05l, G05o (legacy-leaf arms), G05q and G05r: the direct sum on the harness problems (N05, spec 6.6 and 7.6).
 
 The rows that build a harness problem live here (the N04 rule, 7.5); the rows that build only ``numerics`` objects live in ``tests/gates/numerics/w1/test_direct_sum.py``. The population is the 33
 composites of the 15 harness fixtures (21 full fields: 12 SN, 6 System-B ray instances, 3 diffusion; 12 coupled spaces: 6 with one summand, 6 with two, the second a ray instance), reached through the
@@ -150,7 +150,7 @@ def test_flip_addressed_to_a_label() -> None:
                 space.riesz()
     _require(seen == 33, f"c2 ran on {seen} composites, expected 33")
     _require(leaf_holding == 0, f"c2: {leaf_holding} composites hold a legacy leaf, expected 0 (every production trace is a tensor sum)")
-    witness = S.of(bulk=a, trace=_legacy_scalar_leaf())
+    witness = S.of(bulk=a, trace=_legacy_leaf())
     _require(_holds_a_legacy_leaf(witness) and not _holds_a_legacy_leaf(a), "c2: the hand composite does not hold a legacy leaf (the control of the refusal arm)")
     with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
         witness.dual(on={"angular"})
@@ -158,11 +158,12 @@ def test_flip_addressed_to_a_label() -> None:
         witness.riesz()
 
 
-def _legacy_scalar_leaf():
-    """A legacy trace leaf, the one a hand composite holds as the witness of the leaf arms (no problem binds it since K9)."""
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+def _legacy_leaf():
+    """A legacy leaf, the one a hand composite holds as the witness of the leaf arms: a :class:`DualSpace`, which is neither a tensor space nor a sum and holds no factor labels (no problem binds one)."""
+    from orpheus.numerics.space import DualSpace
 
-    return ScalarTraceSpace.for_faces([("xmin", ()), ("xmax", ())], 2, {"xmin": 1.0, "xmax": 1.0})
+    primal = dp.space_of(dp.A_ARGS)
+    return DualSpace(name="leaf", shape=primal.shape, primal=primal)
 
 
 def _holds_a_legacy_leaf(space) -> bool:
@@ -581,26 +582,26 @@ def test_the_sum_acts_through_its_summands() -> None:
             _require("systems" not in keywords and keywords == {"values"}, f"a replace( call of direct_sum.py has keywords {sorted(k for k in keywords if k)}, expected exactly values (line {n.lineno})")
 
 
-# ──────────────────────────────── G05o, the trace-leaf arms ────────────────────────────────
+# ──────────────────────────────── G05o, the legacy-leaf arms ────────────────────────────────
 
 
-def test_cone_conjunction_with_a_trace_leaf() -> None:
-    """G05o, the arms with a legacy trace leaf (the numerics-only arms are in ``test_direct_sum.py``). A trace leaf answers None (precondition, control); on a sum with a trace leaf and nodal tensor summands
-    ``has_coordinate_cone`` is None; on (modal head + trace leaf) it is False; on a sum nesting that sum beside a nodal tensor summand it is False (the order False before None, ON05-10); on the 33 harness
-    composites it reads True on 33 and None on 0 (measured at K9: the SN trace, the radial legs and the diffusion trace are nodal tensor spaces; at K7 the 3 diffusion full fields read None while their scalar trace was a leaf); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
-    None on the modal-head sum. Mutation: evaluate None before False (the (modal head + trace leaf) and the nested arms redden; the older arms stay green, ``[M]`` check F4)."""
+def test_cone_conjunction_with_a_legacy_leaf() -> None:
+    """G05o, the arms with a legacy leaf (the numerics-only arms are in ``test_direct_sum.py``). A legacy leaf answers None (precondition, control); on a sum with a legacy leaf and nodal tensor summands
+    ``has_coordinate_cone`` is None; on (modal head + legacy leaf) it is False; on a sum nesting that sum beside a nodal tensor summand it is False (the order False before None, ON05-10); on the 33 harness
+    composites it reads True on 33 and None on 0 (the SN trace, the radial legs and the diffusion trace are nodal tensor spaces); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
+    None on the modal-head sum. Mutation: evaluate None before False (the (modal head + legacy leaf) and the nested arms redden; the older arms stay green, ``[M]`` check F4)."""
     S = dp.direct_sum()
-    leaf = _legacy_scalar_leaf()
+    leaf = _legacy_leaf()
     head, _ = dp.modal_head_and_tail()
     nodal = dp.space_of(dp.A_ARGS)
     _require(leaf.has_coordinate_cone is None and head.has_coordinate_cone is False and nodal.has_coordinate_cone is True, "the controls of the cone arms do not read None, False and True")
-    _require(S.of(t=leaf, a=nodal).has_coordinate_cone is None, "a trace leaf beside a nodal tensor summand is not None")
+    _require(S.of(t=leaf, a=nodal).has_coordinate_cone is None, "a legacy leaf beside a nodal tensor summand is not None")
     mixed = S.of(h=head, t=leaf)
-    _require(mixed.has_coordinate_cone is False, f"(modal head + trace leaf) reads {mixed.has_coordinate_cone!r}, expected False")
+    _require(mixed.has_coordinate_cone is False, f"(modal head + legacy leaf) reads {mixed.has_coordinate_cone!r}, expected False")
     _require(S.of(n=mixed, a=nodal).has_coordinate_cone is False, "the nested sum with a modal head reads other than False")
     answers = {"none": 0, "true": 0}
     for name, space in composites():
-        expected = None if _holds_a_legacy_leaf(space) else True  # a sum answers None while a trace leaf does, and True once every summand is a nodal tensor space
+        expected = None if _holds_a_legacy_leaf(space) else True  # a sum answers None while a legacy leaf does, and True once every summand is a nodal tensor space
         _require(space.has_coordinate_cone is expected, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected {expected!r}")
         answers["none" if expected is None else "true"] += 1
     _require(answers == {"none": 0, "true": 33}, f"the 33 composites answered {answers}, expected 0 None and 33 True")

@@ -365,7 +365,7 @@ def _make_ld_2d(ng: int = 2, sigma: float = 0.5):
       convention: the trace metric carries no spatial measure at all (no
       face area, hence no spatial moment mass; the θ-mass is a bulk
       phase-space-measure concept).  ``g_inner``'s trace term and the
-      production :func:`_build_trace_metric_weights` spell the same
+      production :func:`~orpheus.numerics.trace.trace_space` (the face form of each summand) spell the same
       broadcast, so the cross-check row pins the convention too.
 
     Non-uniform on BOTH axes (``M = diag`` varies cell-to-cell), reflective

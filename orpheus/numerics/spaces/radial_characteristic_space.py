@@ -45,27 +45,23 @@ dead). The predicate is evaluated by
 :attr:`~orpheus.sn.problem.SNProblem.radial_characteristic_levels`;
 this space is deliberately quadrature-blind (pure layout + metric).
 
-Layout — one flat backing buffer, shaped views (R13)
-====================================================
+Layout — two direct sums, one summand per leg (R13)
+===================================================
 
 Per ruling R13 both directions are STATE (the outward corner's defect
 row must be linear in state) and the (R, μ = ∓1) corner slots land with
-the carrier. The flat layout, mirroring the
-:class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`
-flat-backing precedent::
+the carrier. The ψ½ ray is posed as two direct sums
+(:func:`radial_interior_space`, :func:`radial_boundary_space`), each with one
+summand per leg, labelled by :func:`leg_label` and laid out flat in the
+sum's own order::
 
     for level in levels (ascending):          # the DAG order
         for sign in (-1, +1):                 # seed⁻ ≺ seed⁺ (pole continuation)
-            cells  (ng, nx)   — ψ½ at every radial cell
-            corner (ng,)      — ψ½ at r = R (inflow: given data / outflow: defect)
+            cells  (ng, nx)   — ψ½ at every radial cell      (interior sum)
+            corner (ng,)      — ψ½ at r = R (inflow: given data / outflow: defect)  (boundary sum)
 
-Access goes through :meth:`cells_view` / :meth:`corner_view` — slice
-views into the flat buffer, no copies. The offsets are sourced from a
-real :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` carried on the
-space layouts, keyed by the structured
-``(level, sign, part)`` tuple — the SAME flat-buffer discipline the
-spatial trace uses with ``str`` face-name keys (``CoproductLayout[str]``), the
-key merely typed instead of stringly.
+A leg is read as a view of the flat buffer through the sum's own
+``slice_of(label)``, no copy.
 
 The state metric — radial cell volume :math:`V_{\rm cell}` (SPD)
 ================================================================
@@ -135,9 +131,7 @@ are **bitwise gauge-invariant** (the block-upper-triangular
 record:
 ``.claude/agent-memory/numerics-investigator/radial_characteristic_metric_gauge_derivation.md``.
 
-Consequences (inherited from
-:class:`~orpheus.numerics.space.FunctionSpace` with the SPD weight
-vector — no overrides):
+Consequences (read through each summand's diagonal metric):
 :meth:`~orpheus.numerics.space.FunctionSpace.apply_metric` **scales** the
 block by :math:`V_{\rm cell}`;
 :meth:`~orpheus.numerics.space.FunctionSpace.apply_inverse_metric`
@@ -176,22 +170,18 @@ References
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import ClassVar, NamedTuple, Self
+from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.numerics.axis import Axis, BasisKind, Declared
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
-from orpheus.numerics.space import FunctionSpace, TensorSpace
+from orpheus.numerics.space import TensorSpace
 
 __all__ = [
-    "RadialCharacteristicInteriorSpace",
-    "RadialCharacteristicBoundarySpace",
     "fold_moments_to_radial_characteristic",
     "fold_moments_to_radial_characteristic_transpose",
     "leg_label",
@@ -213,44 +203,42 @@ def _validate_ray_space_inputs(
     nx: int,
     cell_volumes: NDArray,
 ) -> tuple[tuple[int, ...], NDArray]:
-    r"""The shared ``for_levels`` precondition check for every ψ½ ray space.
+    r"""The precondition check shared by the two radial sums :func:`radial_interior_space` and :func:`radial_boundary_space`.
 
-    The two split
-    :class:`RadialCharacteristicInteriorSpace` / :class:`RadialCharacteristicBoundarySpace`
-    share ONE construction contract: non-empty strictly-ascending seed levels,
+    One construction contract: non-empty strictly-ascending seed levels,
     positive ``ng`` / ``nx``, and a strictly-positive ``cell_volumes`` of shape
     ``(nx,)`` (the SPD ``G_sd = V_cell`` state metric — a zero weight is the
     forbidden ghost metric that severs the seed from the G-adjoint, ERR-067). The
     check is single-sourced here (``cls_name`` selects the message prefix) so the
-    three spaces cannot validate differently. Returns the cleaned ``(levels,
+    two sums cannot validate differently. Returns the cleaned ``(levels,
     cell_volumes)`` (int-tuple levels; float ``cell_volumes``).
     """
     levels = tuple(int(p) for p in levels)
     if not levels:
         raise ValueError(
-            f"{cls_name}.for_levels: levels is empty — a mesh "
+            f"{cls_name}: levels is empty — a mesh "
             f"with no seed-carrying levels has NO starting-direction "
             f"space (spelled None), not an empty one."
         )
     if any(b <= a for a, b in zip(levels, levels[1:])):
         raise ValueError(
-            f"{cls_name}.for_levels: levels must be strictly "
+            f"{cls_name}: levels must be strictly "
             f"ascending (the canonical layout order); got {levels!r}."
         )
     if ng <= 0 or nx <= 0:
         raise ValueError(
-            f"{cls_name}.for_levels: ng and nx must be "
+            f"{cls_name}: ng and nx must be "
             f"positive; got ng={ng}, nx={nx}."
         )
     cell_volumes = np.asarray(cell_volumes, dtype=float)
     if cell_volumes.shape != (nx,):
         raise ValueError(
-            f"{cls_name}.for_levels: cell_volumes must have "
+            f"{cls_name}: cell_volumes must have "
             f"shape ({nx},) to match nx; got {cell_volumes.shape}."
         )
     if np.any(cell_volumes <= 0.0):
         raise ValueError(
-            f"{cls_name}.for_levels: cell_volumes must be "
+            f"{cls_name}: cell_volumes must be "
             f"strictly positive — the state metric G_sd = V_cell must be "
             f"SPD (a zero weight is the forbidden ghost metric that severs "
             f"the seed from the G-adjoint; see the module docstring)."
@@ -263,9 +251,8 @@ class _RayLeg(NamedTuple):  # concept: rayspace | role: part | kind: set
 
     #: ``"cells"`` (interior) or ``"corner"`` (boundary).
     part: str
-    #: ``(level, sign)`` — the split interior / boundary spaces' layout key.
+    #: ``(level, sign)`` — the leg's key, spelled as the summand label by :func:`leg_label`.
     split_key: tuple[int, int]
-    #: ``(level, sign, part)`` — the unified space's 3-tuple layout key.
     #: The per-leg block shape (``(ng, nx)`` cells / ``(ng,)`` corner).
     shape: tuple[int, ...]
     #: The ``G_sd = V_cell`` state-metric weights for this leg.
@@ -278,16 +265,13 @@ def _radial_characteristic_legs(
     nx: int,
     cell_volumes: NDArray,
 ) -> list[_RayLeg]:
-    r"""The single-source ``(level, sign)`` leg walk shared by every ψ½ ray space.
+    r"""The single-source ``(level, sign)`` leg walk shared by the two radial sums.
 
     Emits, in the canonical flat-layout (= DAG) order — ``level`` ascending,
     ``sign ∈ (-1, +1)``, ``cells`` then ``corner`` — one :data:`_RayLeg` per leg.
-    Each split space filters on its ``part`` (keying
-    by ``split_key``). Because all three spaces read their layout order AND their
-    ``G_sd = V_cell`` state metric from THIS one walk, a split space's
-    layout/metric cannot drift from the unified (Pattern 2 — the twin-path is
-    unspellable; the split-fidelity gate is then a safety net, not the only
-    guard). Per leg: ``V_cell`` per group over the ``(ng, nx)`` cells, and
+    Each sum filters on its ``part``. Because both sums read their leg order AND their
+    ``G_sd = V_cell`` state metric from THIS one walk, the interior and the boundary
+    sum cannot drift apart. Per leg: ``V_cell`` per group over the ``(ng, nx)`` cells, and
     ``V(r = R) = cell_volumes[-1]`` over the ``(ng,)`` corner (the free-gauge
     weight — see the module docstring's "state metric" section for why the corner
     gauge is the outer cell volume and why ``w`` is dropped).
@@ -380,195 +364,6 @@ def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell
 def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
     r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
     return _radial_sum("corner", levels, nx, cell_volumes, energy, "radial_boundary_space")
-
-
-# The historical UNIFIED ``RadialCharacteristicSpace`` (one flat buffer
-# keyed by the 3-tuple ``(level, sign, part)``) RETIRED at Phase C 4e —
-# the fused walk marches System B's split composite natively, so the split
-# interior / boundary spaces below are the ONLY ψ½ layouts. The shared
-# ``(level, sign)`` leg walk + metric (``_radial_characteristic_legs``)
-# and validation (``_validate_ray_space_inputs``) single-source both.
-
-
-# ═══════════════════════════════════════════════════════════════════════
-# The SPLIT ψ½ spaces — System B's interior ⊕ boundary (Phase B)
-# ═══════════════════════════════════════════════════════════════════════
-
-
-@dataclass(frozen=True, eq=False)
-class _RadialCharacteristicSubSpace(FunctionSpace):  # concept: rayspace | role: head | kind: space
-    r"""Shared base of the two SPLIT ψ½ spaces (interior cells / boundary corner).
-
-    Phase B (the coupled-block campaign) poses the ψ½ ray as **System B** — its
-    OWN ``interior ⊕ boundary`` composite — by splitting the unified
-    the retired unified space (keyed by the 3-tuple ``(level, sign,
-    part)``) along its ``part`` axis into two per-``(level, sign)`` spaces:
-
-    * :class:`RadialCharacteristicInteriorSpace` — the ``cells`` legs
-      (``(ng, nx)`` ψ½ at every radial cell), A_BB's marched interior state,
-      metric ``G_sd = V_cell``;
-    * :class:`RadialCharacteristicBoundarySpace` — the ``corner`` legs
-      (``(ng,)`` ψ½ at r = R), B_b's BC locus (inflow = data / outflow = defect),
-      metric ``G = V(r = R)``.
-
-    Both are ``CoproductLayout[tuple[int, int]]`` spaces keyed by ``(level, sign)``,
-    differing ONLY in their per-leg block and their name; each concrete subclass
-    fixes those via the ``_PART`` / ``_SPACE_NAME`` ClassVars. The ``(level,
-    sign)`` leg order AND the metric are single-sourced from
-    :func:`_radial_characteristic_legs` (shared with the unified space), so a
-    split space cannot drift from the unified — the split-fidelity gate is a
-    safety net, not the only guard. Space identity stays the ``(name, shape)``
-    tuple (the metadata fields are ``compare=False``).
-    """
-
-    #: The ``part`` this space projects the shared leg walk onto — ``"cells"``
-    #: (interior) or ``"corner"`` (boundary). Set by each concrete subclass; the
-    #: base is abstract (a bare ``_RadialCharacteristicSubSpace`` has no ``_PART``).
-    _PART: ClassVar[str]
-    #: The ``(name, shape)`` identity name. Set by each concrete subclass.
-    _SPACE_NAME: ClassVar[str]
-
-    levels: tuple[int, ...] = field(kw_only=True, compare=False, repr=False)
-    ng: int = field(kw_only=True, compare=False, repr=False)
-    nx: int = field(kw_only=True, compare=False, repr=False)
-    #: The flat-buffer :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` keyed by
-    #: ``(level, sign)`` (the ``part`` is fixed by ``_PART``). Metadata
-    #: (``compare=False`` — identity stays ``(name, shape)``); built by
-    #: :meth:`for_levels`.
-    layout: CoproductLayout[tuple[int, int]] = field(
-        kw_only=True, compare=False, repr=False,
-    )
-
-
-    def __repr__(self) -> str:
-        return (
-            f"{type(self).__name__}(levels={self.levels}, ng={self.ng}, "
-            f"nx={self.nx}, shape={self.shape})"
-        )
-
-    # ── Construction (a projection of the unified for_levels) ─────────
-    @classmethod
-    def for_levels(
-        cls,
-        levels: tuple[int, ...],
-        *,
-        ng: int,
-        nx: int,
-        cell_volumes: NDArray,
-    ) -> Self:
-        r"""Build the split space for the given seed-carrying levels.
-
-        The SAME contract + inputs as
-        the retired unified ``for_levels`` (the split spaces project the same
-        leg walk): validated by the shared
-        :func:`_validate_ray_space_inputs`, then the shared
-        :func:`_radial_characteristic_legs` walk FILTERED to this space's
-        ``_PART``. ``nx`` / ``cell_volumes`` are required by BOTH spaces even
-        though the boundary corner is ``(ng,)`` — the corner's ``V(r = R)`` gauge
-        is ``cell_volumes[-1]``, and the shared walk / validation are uniform
-        across the three spaces.
-        """
-        levels, cell_volumes = _validate_ray_space_inputs(
-            cls.__name__, levels, ng, nx, cell_volumes,
-        )
-        named_shapes: list[tuple[tuple[int, int], tuple[int, ...]]] = []
-        metric_pieces: list[NDArray] = []
-        for leg in _radial_characteristic_legs(levels, ng, nx, cell_volumes):
-            if leg.part != cls._PART:
-                continue
-            named_shapes.append((leg.split_key, leg.shape))
-            metric_pieces.append(leg.metric)
-        layout = CoproductLayout.from_named_shapes(named_shapes)
-        # CS4b S3 (F2): the name carries a CONTENT digest — the level set,
-        # the split layout, and the ray metric — so the inherited
-        # ``(name, shape)`` equality IS content equality (mirrors the
-        # trace-space mints). Two carriers with the same ray structure mint
-        # EQUAL spaces; a different level set, grid, or metric refuses.
-        # The one content encoder (#405 P1 step 5), shared by every space
-        # name.
-        from orpheus.values.content import name_digest
-
-        metric = np.concatenate(metric_pieces)
-        digest = name_digest((
-            layout.structure,
-            tuple(int(lv) for lv in levels),
-            metric,
-        ))
-        return cls(
-            name=f"{cls._SPACE_NAME}#{digest}",
-            shape=(layout.total_size,),
-            inner_product_weights=metric,
-            levels=levels,
-            ng=int(ng),
-            nx=int(nx),
-            layout=layout,
-        )
-
-    # ── Layout access ─────────────────────────────────────────────────
-    @property
-    def n_levels(self) -> int:
-        r"""Number of seed-carrying levels."""
-        return len(self.levels)
-
-    def _slot_key(self, level: int, sign: int) -> tuple[int, int]:
-        r"""Validate ``(level, sign)`` and return the layout key.
-
-        Reproduces the retired unified ``_slot_key``'s error contract,
-        minus the ``part`` (fixed per space by ``_PART``).
-        """
-        if sign not in _SIGNS:
-            raise ValueError(
-                f"{type(self).__name__}: sign must be -1 (inward) or +1 "
-                f"(outward); got {sign!r}."
-            )
-        if level not in self.levels:
-            raise KeyError(
-                f"{type(self).__name__}: level {level!r} carries no "
-                f"starting-direction block; seed-carrying levels are "
-                f"{self.levels!r} (R12a predicate)."
-            )
-        return (level, sign)
-
-    def slot_view(self, buffer: NDArray, level: int, sign: int) -> NDArray:
-        r"""The ``(level, sign)`` block view of ``buffer`` — memory-shared.
-
-        A reshaped slice view through the :attr:`layout` slot (interior:
-        ``(ng, nx)`` cells; boundary: ``(ng,)`` corner). Shares memory with
-        ``buffer``. The field leaves expose it under their own name
-        (``cells`` / ``corner``).
-        """
-        slot = self.layout.blocks[self._slot_key(level, sign)]
-        return slot.slice_view(buffer)
-
-
-@dataclass(frozen=True, eq=False)
-class RadialCharacteristicInteriorSpace(_RadialCharacteristicSubSpace):  # concept: rayspace | role: arm | kind: space
-    r"""The ψ½ interior (``cells``) space — System B's interior block.
-
-    The ``(ng, nx)`` half-angle flux at every radial cell, per seed-carrying
-    ``(level, sign)`` leg, under the SPD ``G_sd = V_cell`` state metric.
-    :class:`~orpheus.sn.operators.radial_characteristic.RadialCharacteristicOperator`
-    (A_BB) marches this block (μ∂_r + σ_t); A_AB reads its inward leg; A_BA
-    writes it. See :class:`_RadialCharacteristicSubSpace`.
-    """
-
-    _PART: ClassVar[str] = "cells"
-    _SPACE_NAME: ClassVar[str] = "radial_characteristic_interior"
-
-
-@dataclass(frozen=True, eq=False)
-class RadialCharacteristicBoundarySpace(_RadialCharacteristicSubSpace):  # concept: rayspace | role: weld | kind: space | welded: rayspace, trace
-    r"""The ψ½ boundary (``corner``) space — System B's boundary block.
-
-    The ``(ng,)`` half-angle flux at r = R, per seed-carrying ``(level, sign)``
-    leg, under the ``G = V(r = R)`` corner gauge. Inflow corner (``sign = -1``) =
-    given BC data; outflow corner (``sign = +1``) = the defect row (ruling R13).
-    :class:`~orpheus.sn.operators.boundary.RadialCharacteristicBoundaryOperator`
-    (B_b) acts on this block. See :class:`_RadialCharacteristicSubSpace`.
-    """
-
-    _PART: ClassVar[str] = "corner"
-    _SPACE_NAME: ClassVar[str] = "radial_characteristic_boundary"
 
 
 def _radial_characteristic_reconstruction_weights(

@@ -824,10 +824,6 @@ near-kernel witness reaches SN's sweep. The laws are
    :members:
    :show-inheritance:
 
-.. automodule:: orpheus.numerics.face_measure
-   :members:
-   :show-inheritance:
-
 .. automodule:: orpheus.numerics.coupled_system
    :members:
    :undoc-members:
@@ -945,7 +941,7 @@ codim-1 (face) quantities, both re-homing their
 :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` onto the space as
 ``compare=False`` leaf-data (the A.5 "layout-on-space" pattern):
 
-* :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` — the
+* ``AngularTraceSpace`` — the
   **boundary** trace cochain :math:`C^1_\partial`, carrying
   ``omega_dot_n`` for the inflow / outflow directional partition. The
   space of :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`.

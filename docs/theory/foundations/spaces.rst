@@ -2526,7 +2526,7 @@ carried its own gate when it was added.
    defined their own ``__post_init__`` at P7 —
    ``SphericalHarmonicSpace`` (retired at S7), the since-retired
    ``SpatialMomentSpace``, and
-   :class:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace`
+   ``AngularFaceTraceSpace``
    — **overrode without chaining**, so *every* base construction guard
    (not only the new one) had been silently opted out of since each
    subclass was written. All three were made to call

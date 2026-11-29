@@ -9,7 +9,6 @@ derived once, here, from the sizes (law L13), so no consumer slices a block by h
 Two families of consumers share it. The summands of a :class:`~orpheus.numerics.direct_sum.DirectSumSpace` are keyed by their labels. The faces
 of a boundary trace space are keyed by name (the axis letters and the bijection ``(axis, outward sign) <-> "{axis}{min|max}"`` are geometry and live in
 :mod:`orpheus.geometry.faces`; a layout is key-generic and reads none of it) or, for the ψ½ starting-direction space, by ``(level, sign, part)``.
-The streaming-normal measure lives in :mod:`orpheus.numerics.face_measure`.
 
 Why one flat buffer. A boundary field stores its values in a single flat backing buffer
 (:class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux` inherits :class:`~orpheus.numerics.field.Field`), so the field algebra

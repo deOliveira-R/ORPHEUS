@@ -192,8 +192,8 @@ class TestFieldAlgebraInherited:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
         bf.values[:] = 1.5
-        # inner_product(x, x) == l2(x)² under the space metric. The AngularTraceSpace
-        # now carries the |Ω·n|·w partial-current weights (Phase 4.1 G-adjoint),
+        # inner_product(x, x) == l2(x)² under the space metric. The angular trace
+        # carries the |Ω·n|·w partial-current weights (Phase 4.1 G-adjoint),
         # so this is the weighted norm, NOT the Euclidean N·x² — assert the
         # genuine (metric-robust) identity against the space-induced l2.
         np.testing.assert_allclose(bf.inner_product(bf), bf.l2 ** 2)

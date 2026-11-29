@@ -302,18 +302,6 @@ class = "orpheus/numerics/space.py::FunctionSpace"
 fingerprint = "blake2b:6bb311f37419f553965cbe9341297eb6c4168e41e9d11a6092bf3749b27afcf8"
 
 [[seed]]
-class = "orpheus/numerics/spaces/angular_trace_space.py::AngularTraceSpace"
-fingerprint = "blake2b:719ac783732b0679d4452025e4f4736891df396a4f0ef8250ad8fa9eaf14568e"
-
-[[seed]]
-class = "orpheus/numerics/spaces/radial_characteristic_space.py::RadialCharacteristicBoundarySpace"
-fingerprint = "blake2b:7b41b059999993f167c5b05421c058cb750c48063e01c7d480a290b4e5bbc0d9"
-
-[[seed]]
-class = "orpheus/numerics/spaces/scalar_trace_space.py::ScalarTraceSpace"
-fingerprint = "blake2b:b845e2e2f1e550794ce0907214edcf323dd4242ef0ba14285ccc23c322ddce28"
-
-[[seed]]
 class = "orpheus/reference/published.py::PublishedSolution"
 fingerprint = "blake2b:425b6503b3b08b8f658bf9116f1cc01c4dbc2ddb2b008ea74c2bd96b71aa0cba"
 
@@ -403,7 +391,7 @@ fingerprint = "blake2b:bd3c1abc01b6d193be54a79fa6effc8499fac8e593cbde48fe648a894
 
 [[seed]]
 class = "orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicSeeding"
-fingerprint = "blake2b:6b14dd6264482c31bce23020fdf02fa9b2bb2148d7d2a8a137557c3af14c9d7f"
+fingerprint = "blake2b:595670ee1cad759210ce6c65d23c11194ba1356d5aaf818e18897999f3dff792"
 
 [[seed]]
 class = "orpheus/sn/operators/streaming.py::StreamingCollisionOperator"
@@ -435,7 +423,7 @@ fingerprint = "blake2b:cdfbdb29c17a594d20df913e92176e55faa8caacf8d682a455d1e4403
 
 [[seed]]
 class = "orpheus/sn/solver.py::SNSolver"
-fingerprint = "blake2b:025c028dad23bbd8563997b600545bab8c58f8d3f1cf7c1e9d706ad020f10c92"
+fingerprint = "blake2b:7f7329feaedc1c69fab7c62737bd7470de36c8c42fc70dd435abe2a07d1175f0"
 
 [[seed]]
 class = "orpheus/sn/sweep/cache.py::StreamingCoefficientCache"

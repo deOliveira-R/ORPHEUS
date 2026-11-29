@@ -456,7 +456,7 @@ def test_inherited_verbs_are_the_sums_own() -> None:
     """G05o. On a sum whose bulk is a modal head (``ff.basis_space(ff.angular_frame(Quadrature.folded_product(2, 4), 2))``) beside a 3-point tensor summand: ``unit`` is the concatenation of the summands'
     units in label order, ``integral`` is the concatenation of the summands' integrals (it raises on ``FullFieldSpace`` today), ``has_coordinate_cone`` is False; on a sum of two nodal tensor summands it is
     True; ``flat`` equals ``apply_metric`` on the flat chart; each leaf-arm axis verb (``axis``, ``without_axis``, ``with_axis``, ``positions_spanned_by``, ``_axis_index``, ``_axis_block``) raises the sum's own
-    ``TypeError`` naming ``summand(label)``. The arms with a trace leaf (None, and False before None) are ``test_direct_sum_on_problems.py::test_cone_conjunction_with_a_trace_leaf``. Red on today's tree on
+    ``TypeError`` naming ``summand(label)``. The arms with a legacy leaf (None, and False before None) are ``test_direct_sum_on_problems.py::test_cone_conjunction_with_a_legacy_leaf``. Red on today's tree on
     the production class, by behaviour: ``FullFieldSpace.unit`` is ``np.ones(shape)``, which differs from the concatenation by 11.566 on this input (positive control in the row: the modal head's own
     unit is not all ones), ``integral`` raises ``AttributeError`` on 21 of 21 full fields, and ``has_coordinate_cone`` reads None on the composite where its head reads False; the gate is written on
     ``DirectSumSpace``, where it is import-only. Mutations: inherit the base's ``np.ones(shape)`` for ``unit`` (reddens by 11.566); evaluate None before False in the conjunction (the cone row of the companion file)."""

@@ -101,7 +101,7 @@ def hand_net_current(q, key: str, view: np.ndarray) -> np.ndarray:
 
 
 def hand_face_area_cart2d_like(mesh, key: str) -> np.ndarray:
-    """The face-cell areas of a Cartesian mesh by the definition: the transverse widths, outer product in ascending axis order (the arithmetic ``_face_area_of`` carries)."""
+    """The face-cell areas of a Cartesian mesh by the definition: the transverse widths, outer product in ascending axis order (the arithmetic of the face area: widths of the transverse axes, multiplied in ascending axis order)."""
     edges = [np.asarray(a.edges, float) for a in mesh.axes]
     axis, _ = hand_face_axis_and_sign(key)
     widths = [np.diff(e) for i, e in enumerate(edges) if i != axis]

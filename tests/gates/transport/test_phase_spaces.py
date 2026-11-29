@@ -14,7 +14,7 @@ hand):
 * ``angular_trace_space(...)``: equal to ``trace_space(<hand faces>, quadrature, energy, face_moments=...)``, the faces built here from the inventory and the cell edges;
 * ``scalar_trace_space(mesh)``: equal to ``hemispheric_trace(<hand faces>, energy)``, the faces built here from the inventory with the
   areas from the geometry (slab 1, cylinder ``2 pi R``, sphere ``4 pi R^2``; a hollow body's inner surface carries no
-  trace, #511); a 2-D mesh is refused by the constructor itself (SCOPE-BOUNDARY, #685).
+  trace, #511) and, on the rectangle, the cell widths along each face from the cell edges; the refusal of a mesh of two axes is the diffusion mesh's own, pinned by ``tests/gates/diffusion/test_augmented_mesh.py::TestAdmissionRefusals``.
 
 The constructors are raw: two calls give EQUAL spaces with equal hashes; ``is`` is not asserted (a problem's cached
 property is where one instance per problem lives, gated in ``tests/gates/sn/mesh/test_angular_bulk_space.py`` and
@@ -36,7 +36,7 @@ import pytest
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
-from orpheus.transport.phase_spaces import angular_bulk_space, angular_face_layout, angular_trace_space, scalar_trace_space
+from orpheus.transport.phase_spaces import angular_bulk_space, angular_face_layout, angular_trace_space, scalar_trace_space, trace_faces
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from tests.gates.transport import _phase_space_cases as cases
 from orpheus.numerics.metric import DiagonalMetric
@@ -207,13 +207,22 @@ def test_the_angular_trace_is_the_numerics_trace_over_the_hand_faces(geometry: s
 # ── scalar_trace_space ──
 
 
-@pytest.mark.parametrize("geometry", [g for g in cases.GEOMETRIES if g != "cart2d"])
+def _hand_face_measures(geometry: str, mesh, key: str, shape: tuple[int, ...]) -> np.ndarray:
+    """The face-cell measures from the geometry: a 1-D face carries its outer-surface area (``_HAND_AREAS``); a face of the rectangle carries the
+    width of each cell along the transverse axis, from the cell edges (the face of axis ``k`` has the cells of the other axis)."""
+    if mesh.ndim == 1:
+        return np.full(shape, _HAND_AREAS[geometry])
+    transverse = 1 - face_normal(key)[0]
+    return np.diff(np.asarray(mesh.axes[transverse].edges, dtype=float))
+
+
+@pytest.mark.parametrize("geometry", list(cases.GEOMETRIES))
 @pytest.mark.rests_on("tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory")
 def test_the_scalar_trace_is_the_numerics_trace_over_the_hand_faces_and_areas(geometry: str) -> None:
     mesh = cases.GEOMETRIES[geometry]()
     got = scalar_trace_space(mesh)
     faces = tuple(
-        FaceSpec(key=f.key, cell_shape=f.cell_shape, measure=np.full(f.cell_shape, _HAND_AREAS[geometry]), positions=f.positions)
+        FaceSpec(key=f.key, cell_shape=f.cell_shape, measure=_hand_face_measures(geometry, mesh, f.key, f.cell_shape), positions=f.positions)
         for f in _hand_faces(geometry, mesh)
     )
     expected = hemispheric_trace(faces, mesh.bulk_space.factor("energy"))
@@ -222,11 +231,28 @@ def test_the_scalar_trace_is_the_numerics_trace_over_the_hand_faces_and_areas(ge
     np.testing.assert_allclose(np.asarray(got.metric_diagonal()), np.asarray(expected.metric_diagonal()), rtol=4 * np.finfo(float).eps, atol=0)
 
 
-def test_the_scalar_trace_refuses_a_rectangle_naming_its_scope_boundary() -> None:
-    """A 2-D mesh's faces carry a per-face-cell surface measure the scalar trace does not hold yet: the constructor
-    refuses it by name (SCOPE-BOUNDARY, #685), before any ``areas`` read."""
-    with pytest.raises(ValueError, match="scalar_trace_space: a 2-D mesh has a per-face-cell surface measure"):
-        scalar_trace_space(cases.cart2d())
+def test_the_scalar_trace_of_a_non_uniform_rectangle_carries_the_cell_widths_in_order() -> None:
+    """On the 4 x 3 rectangle with non-uniform cells on both axes, each face's measure is the cell widths along the face in ascending order
+    (a uniform face cannot tell an order from its reverse): the trace equals the numerics trace over faces whose measures are the hand widths, and
+    differs from the one over the reversed widths."""
+    mesh, _ = cases.monomorphic()["cart2d"]
+    got = scalar_trace_space(mesh)
+    energy = mesh.bulk_space.factor("energy")
+
+    def over(reverse: bool):
+        faces = tuple(
+            FaceSpec(
+                key=f.key, cell_shape=f.cell_shape, positions=f.positions,
+                measure=(lambda w: w[::-1] if reverse else w)(np.diff(np.asarray(mesh.axes[1 - face_normal(f.key)[0]].edges, dtype=float))),
+            )
+            for f in trace_faces(mesh)
+        )
+        return hemispheric_trace(faces, energy)
+
+    if got != over(reverse=False):
+        pytest.fail("the scalar trace of the non-uniform rectangle differs from the numerics trace over the hand cell widths")
+    if got == over(reverse=True):
+        pytest.fail("control: the reversed widths build an equal trace, so the row cannot see an order")
 
 
 # ── Moved from tests/gates/numerics/test_axis_marginal.py by layer DAG Phase 4 (2026-11-01) ──

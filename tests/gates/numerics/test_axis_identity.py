@@ -315,12 +315,11 @@ def _all_space_classes():
 
 
 def test_K1_equality_and_hash_are_defined_once_on_the_base():
-    """At N04, 12 of 12 subclasses define their own __eq__/__hash__ (8 delegate, 4 dataclass-generated:
-    AngularTraceSpace, AngularFaceTraceSpace, the two radial-characteristic spaces)."""
+    """No subclass of ``FunctionSpace`` defines its own ``__eq__`` or ``__hash__``: equality and hash are the base's, over the content identity."""
     # the production family only: a test module may define a toy subclass
     classes = [c for c in _all_space_classes() if c.__module__.startswith("orpheus.")]
     names = {c.__qualname__ for c in classes}
-    assert len(classes) >= 9 and {"AngularTraceSpace", "DualSpace", "DirectSumSpace"} <= names, \
+    assert len(classes) >= 3 and {"TensorSpace", "DualSpace", "DirectSumSpace"} <= names, \
         f"CENSUS BROKEN: {sorted(names)}"
     own = sorted(c.__qualname__ for c in classes if "__eq__" in vars(c) or "__hash__" in vars(c))
     assert own == [], f"{len(own)} of {len(classes)} space classes define their own __eq__/__hash__: {own}"

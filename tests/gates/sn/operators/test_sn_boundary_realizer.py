@@ -337,7 +337,7 @@ class TestRealizeWhite:
 
     def test_a_face_the_quadrature_does_not_carry_has_no_trace(self):
         r"""A ``z`` face on a 1-D Gauss-Legendre rule is a RANK MISMATCH between the face and the cubature, and says so where the
-        trace is built (the single face-name to signed-projection primitive, ``build_omega_dot_n``), before any realizer runs."""
+        trace is built (the face-angular factor of ``trace_space``, which reads the face's direction cosines), before any realizer runs."""
         with pytest.raises(ValueError, match="requires genuine mu_z"):
             face_method_space(Quadrature.gauss_legendre(8), faces=("zmin", "zmax"))
 
@@ -537,8 +537,8 @@ class TestVacuumRealizesOnTheTrace:
 
     ERR-041 (the zero map fills only the incoming trace) used to be a realizer guard that cross-checked a hand-supplied inflow index
     set against the face name; the method space holds no index set any more, so the guard retired (WF2.4). The invariant has two
-    witnesses: on the LADDER (``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``,
-    which reddens when ``inflow_space`` returns the wrong tier) and here on the REALIZER (which reddens when the realizer's zero map
+    witnesses: on the LADDER (``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``,
+    which reddens when ``inflow`` returns the wrong tier) and here on the REALIZER (which reddens when the realizer's zero map
     swaps its domain and codomain, a defect the ladder witness cannot see because the ladder is still right).
     """
 

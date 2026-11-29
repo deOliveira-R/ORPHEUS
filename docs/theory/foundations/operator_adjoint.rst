@@ -328,7 +328,7 @@ n|\,\psi\,\mathrm d\Omega`, so the surface measure carries the
 **cosine factor** :math:`|\Omega\cdot\hat n_f|`. This is the same
 :math:`|\Omega\cdot\hat n|`-weighted inner product under which the
 reflective / white boundary operators are self-adjoint (see
-:ref:`bc-extraction` and :mod:`orpheus.numerics.spaces.angular_trace_space`),
+:ref:`bc-extraction` and ``orpheus.numerics.spaces.angular_trace_space``),
 already populated in sub-step 4.1 (commit ``89b2f62``). R5 reuses it
 verbatim as the trace block — it does **not** re-derive it.
 
@@ -351,7 +351,7 @@ space :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
 (``orpheus/numerics/direct_sum.py``). It holds the two leaf
 spaces — a bulk :class:`~orpheus.numerics.space.FunctionSpace` whose
 ``inner_product_weights`` is :math:`G_{\rm bulk}`, and the existing
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` whose
+``AngularTraceSpace`` whose
 ``inner_product_weights`` is :math:`G_{\rm trace}` — and **overrides**
 the three metric primitives to dispatch **per block**:
 
@@ -1241,8 +1241,7 @@ second out on the S\ :sub:`N` loss:
 
 * **The boundary law reads the trace only through the selectors.** The
   inflow / outflow selectors
-  (:meth:`AngularTraceSpace.outflow_indices_for_face
-  <orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace>`)
+  (``AngularTraceSpace.outflow_indices_for_face``)
   classify an ordinate as inflow
   (:math:`\Omega\cdot\hat n < 0`), outflow
   (:math:`> 0`), or **tangential**

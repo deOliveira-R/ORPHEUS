@@ -43,7 +43,7 @@ verb takes the METHOD space and ``SNSource.sample`` samples on ``method_space.in
 of a face with its tiers hands out, so no caller names the space a source is written on. ERR-041 (the zero map fills
 only the incoming trace) is no longer a realizer guard: the zero map reads its half-space off the method space's door
 ``inflow``, and the invariant is witnessed on the ladder itself
-(``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
+(``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
 
 **Retired with the isinstance ladder** (one body per builder, decision 45): ``_narrowed_zero_operator``, ``_deck_kernel``,
 ``_checked_angular_average`` and ``_specular_crossed_diagnosis`` (their bodies live in

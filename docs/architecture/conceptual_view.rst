@@ -282,10 +282,10 @@ transpose :math:`\iota_S` scatters (:eq:`bc-trace-restriction-pair`,
 boundary trace is one whole-boundary space whose inflow and outflow
 halves are selectors over the sign of :math:`\Omega \cdot \hat n`
 (:ref:`bc-trace-structure`;
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`),
+``AngularTraceSpace``),
 and one face's inflow or outflow half is a space of its own, a
 :ref:`half-trace <bc-half-trace>`
-(:class:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace`).
+(``AngularFaceTraceSpace``).
 Along a system, the **system restriction** selects a member of a
 coupled field and its transpose is extension by zero
 (:ref:`coupled-block-system-restriction`,

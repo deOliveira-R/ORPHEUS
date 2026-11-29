@@ -3,7 +3,7 @@ r"""The typed realized boundary operators of SN: the images of the response netw
 **The mathematics.** A face of an SN problem is closed by the affine trace map :math:`\gamma_-\psi|_f = R\,\gamma_+\psi|_{f'} + q`
 (:mod:`orpheus.transport.boundary_conditions`), whose linear part :math:`R` is a weighted sum of factor chains on the rungs of
 the face's trace ladder, outflow half-trace :math:`\Gamma_+`, partial current :math:`S`, inflow half-trace :math:`\Gamma_-`
-(:mod:`orpheus.numerics.spaces.angular_trace_space`). Realization is a FUNCTOR on that network: the SN table
+(:func:`~orpheus.numerics.trace.trace_space`). Realization is a FUNCTOR on that network: the SN table
 (:data:`orpheus.sn.boundary.realizer.SN_REALIZERS`) sends each chain to an operator :math:`\Gamma_+ \to \Gamma_-`, and the image
 of a sum is the sum of the images.
 

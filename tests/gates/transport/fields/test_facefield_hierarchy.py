@@ -53,8 +53,11 @@ from typing import NamedTuple
 from orpheus.geometry import StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
-from orpheus.numerics.spaces.radial_characteristic_space import RadialCharacteristicInteriorSpace
+from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.space import TensorSpace
+from orpheus.numerics.axis import EnergyAxis
+from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.spaces.radial_characteristic_space import radial_interior_space
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_trace_space
 from orpheus.transport.spatial import DiamondDifference
@@ -67,14 +70,14 @@ pytestmark = [pytest.mark.foundation]
 class _Loci(NamedTuple):
     """The two codim-1 loci of one sphere: its angular boundary trace and its ψ½ pole (interior) space."""
 
-    angular_trace: AngularTraceSpace
-    pole_space: RadialCharacteristicInteriorSpace
+    angular_trace: DirectSumSpace[TensorSpace]
+    pole_space: DirectSumSpace[TensorSpace]
 
 
 def _sphere_mesh() -> _Loci:
     r"""A 2-cell equal-volume reflective sphere of radius 1, one group, GL2 — it carries ONE seed-carrying mu-level
-    (a ψ½ block, levels ``(0,)``) AND an angular boundary trace, so both codim-1 loci are constructible. Layer DAG
-    Phase 4: the trace is the raw constructor's and the pole space is posed by hand from the numerics class
+    (a ψ½ block, levels ``(0,)``) AND an angular boundary trace, so both codim-1 loci are constructible. The trace is
+    the builder's and the pole space is posed by hand from the radial interior builder
     (``[M]`` the SN problem on this mesh reads levels ``(0,)``); the SN problem's own mint of the ψ½ spaces is gated in
     ``tests/gates/sn/mesh/test_radial_characteristic_split_spaces.py``."""
     mesh = MaterialMesh(
@@ -82,9 +85,8 @@ def _sphere_mesh() -> _Loci:
         placeholder_materials(ng=1),
     )
     quadrature = Quadrature.gauss_legendre(2)
-    pole = RadialCharacteristicInteriorSpace.for_levels(
-        (0,), ng=1, nx=2, cell_volumes=np.asarray(mesh.volumes, dtype=float).ravel(),
-    )
+    energy = Factor.whole_on(EnergyAxis.synthetic(1), Kind.MEASURE, VarianceChart.DENSITY)
+    pole = radial_interior_space((0,), energy, 2, np.asarray(mesh.volumes, dtype=float).ravel())
     return _Loci(angular_trace_space(mesh, quadrature, DiamondDifference()), pole)
 
 

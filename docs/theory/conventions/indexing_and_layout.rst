@@ -1318,7 +1318,7 @@ the table below.  These types are
        answers admission and realization together. A realized SN face is
        typed :math:`\Gamma_+ \to \Gamma_-` (see :ref:`bc-domain-narrowing`)
    * - ``AngularTraceSpace``
-     - :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+     - ``AngularTraceSpace``
      - **One** space carrying the whole boundary, with inflow /
        outflow as directional *selectors* over it (the per-direction
        ``InflowTraceSpace`` / ``OutflowTraceSpace`` pair was collapsed

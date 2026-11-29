@@ -795,8 +795,8 @@ class RadialCharacteristicSeeding(
     """
 
     def __init__(self, problem: "SNProblem") -> None:
-        space = problem.radial_characteristic_interior_space
-        if space is None:
+        member_space = problem.radial_characteristic_field_space
+        if member_space is None:
             raise ValueError(
                 "RadialCharacteristicSeeding: the mesh carries no "
                 "starting-direction ray (the split ψ½ spaces are None) "
@@ -808,6 +808,8 @@ class RadialCharacteristicSeeding(
             )
         #: The SN Problem (ray carrier + the M-M closure + volumes).
         self.problem = problem
+        #: System B's member space (interior ⊕ boundary), bound at construction: the presence of the ray is read once, here.
+        self._member_space = member_space
         # P4.9b: the operator BINDS the hub's closure at construction (the
         # pose pattern — one posing-time hub read); apply/apply_transpose
         # consume the bound field, never the mesh attribute.
@@ -832,7 +834,7 @@ class RadialCharacteristicSeeding(
         # System B's member space — the ψ½ seed composite (the input to
         # :meth:`apply`). Non-None by the ctor guard (presence-coextensive
         # with the unified engine carrier).
-        return self.problem.radial_characteristic_field_space
+        return self._member_space
 
     @property
     def codomain(self) -> Optional["FunctionSpace"]:
@@ -883,10 +885,8 @@ class RadialCharacteristicSeeding(
         )
 
         mesh = self.problem
-        rc_space = mesh.radial_characteristic_field_space
-        assert rc_space is not None  # ctor guard: carrying mesh; narrowing only
         comp = RadialCharacteristicField.require_member(
-            seed, space=rc_space, context="RadialCharacteristicSeeding.apply",
+            seed, space=self._member_space, context="RadialCharacteristicSeeding.apply",
         )
         closure = self._angular_closure
         N = mesh.quad.n_ordinates
@@ -974,7 +974,7 @@ class RadialCharacteristicSeeding(
         )
         _, seed_cells_bar = closure.angular_adjoint(numer_bar)
 
-        src_bar = RadialCharacteristicField.source_zeros(mesh.radial_characteristic_field_space)
+        src_bar = RadialCharacteristicField.source_zeros(self._member_space)
         for p, cells_bar in seed_cells_bar.items():
             src_bar.interior.cells(p, -1)[...] = cells_bar
         return src_bar

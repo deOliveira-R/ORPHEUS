@@ -3,7 +3,7 @@ r"""G02c: no cutoff on a direction cosine survives in ``orpheus/`` (N02, spec 7.
 Two ``ast`` arms over source files, with no import of the modules read (the arm reads ``sn/`` and ``mesh/`` sources by path):
 
 (i) none of the six cutoff names is defined, imported or read anywhere in ``orpheus/`` (``derivations/`` excluded);
-(ii) in the 9 production files that held a cutoff, the ``Compare`` nodes that carry a tolerance operand equal the allow-list (one
+(ii) in the 8 production files that held a cutoff and still exist, the ``Compare`` nodes that carry a tolerance operand equal the allow-list (one
 comparison, ``reading <= _GAUGE_AUDIBLE_FLOOR`` of ``loss_kernel_gauge.py``), keyed on the file and the source segment, never a line.
 
 What it cannot see: a cutoff under a new name in a file outside the nine, a cutoff held in a parameter (a default or an argument), a

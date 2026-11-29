@@ -63,10 +63,9 @@ from orpheus.numerics.operator import (
     RieszRaiseOperator,
     AdjointOperator,
 )
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import DualSpace, FunctionSpace
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+from orpheus.numerics.trace import FaceSpec, trace_space
 from orpheus.numerics.factor import Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
@@ -319,26 +318,19 @@ def test_adjoint_transpose_is_the_leg_theorem():
 # ── Trace-space rows: the raising leg on the SN boundary-trace metric ─────
 #
 # The inverse metric G^+ : V* -> V of a space is the raising leg (the arrow's two ends are G-H4's, above). Here its laws on the
-# angular trace space, whose metric G = |Omega . n| w_n is EXACTLY zero on tangential ordinates, so the pseudo-inverse masking
-# is the normal case. Layer DAG Phase 2: the trace space is built in numerics (``AngularTraceSpace.from_quadrature_and_layout``),
-# not through an ``SNProblem`` (`[M]` the same space, see ``_trace_space``).
-
-#: The four faces of a 3 × 3 two-group 2-D box, each slot ``(N, ng, 3)`` — the
-#: layout the SN hub derives for that box (``SNProblem.boundary_face_layout``).
-_FACES = ("xmin", "xmax", "ymin", "ymax")
+# face summand of the angular trace, whose metric G = |Omega . n| w_n is EXACTLY zero on tangential ordinates, so the pseudo-inverse masking
+# is the normal case. The summand is built in numerics by ``trace_space`` from a hand face (no mesh, no hub).
 
 
-def _trace_space(quadrature: Quadrature) -> AngularTraceSpace:
-    """The boundary-trace space of a 3 × 3, two-group 2-D box, built from the
-    quadrature and the face layout alone (numerics; no mesh, no hub).
+def _trace_space(quadrature: Quadrature) -> TensorSpace:
+    """The ``xmin`` face summand of the boundary trace of a two-group 2-D box face of three cells, slot ``(N, 2, 3)``, built from the
+    quadrature and a hand ``FaceSpec`` alone (numerics; no mesh, no hub)."""
+    from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
 
-    ``[M]`` 2026-10-30 (``scratch/layer_dag/refiling/specs_2/proto/probe_trace.py``):
-    ``==`` the space the SN hub mints for the all-reflective 3 × 3 ``Mesh2D``,
-    ``inner_product_weights`` ``array_equal``, for both quadratures below.
-    """
-    n = quadrature.n_ordinates
-    layout = CoproductLayout.from_named_shapes([(face, (n, 2, 3)) for face in _FACES])
-    return AngularTraceSpace.from_quadrature_and_layout(quadrature, layout)
+    positions = np.zeros((3, 2))
+    positions[:, 1] = np.arange(3)
+    face = FaceSpec("xmin", (3,), np.ones(3), positions)
+    return trace_space((face,), quadrature, g.hand_energy_factor(2)).summand("xmin")
 
 
 #: ``level_symmetric`` has NO tangential ordinate, ``product`` has many —
@@ -357,7 +349,7 @@ def test_the_raising_leg_is_self_adjoint_on_a_trace_space(name):
     space = _trace_space(_QUADRATURES[name])
     operator = RieszRaiseOperator(space)
     rng = np.random.default_rng(0)
-    shape = np.asarray(space.inner_product_weights).shape
+    shape = np.asarray(space.metric_diagonal()).shape
     f, g = rng.standard_normal(shape), rng.standard_normal(shape)
     assert operator.is_adjointable
     np.testing.assert_array_equal(operator.apply(f), operator.apply_transpose(f))
@@ -381,14 +373,14 @@ def test_the_raising_leg_has_no_solve_and_is_spelled_by_ABSENCE():
 
 @pytest.mark.foundation
 def test_the_raising_leg_masks_the_trace_metrics_null_space():
-    """`[M]` 192 of 384 ``product(4,4)`` trace rows carry ``G == 0`` exactly.
+    """The tangential rows of a ``product(4,4)`` trace face carry ``G == 0`` exactly.
 
     On those rows the pseudo-inverse returns 0 — it does NOT divide.
     The ``level_symmetric`` control has zero such rows, which is exactly
     why it cannot witness this and the pair must both be exercised.
     """
     degenerate = _trace_space(_QUADRATURES["product(4,4)"])
-    weights = np.asarray(degenerate.inner_product_weights)
+    weights = np.asarray(degenerate.metric_diagonal())
     null_rows = np.abs(weights.ravel()) == 0.0
     assert null_rows.any(), "fixture no longer has a degenerate metric"
 
@@ -398,7 +390,7 @@ def test_the_raising_leg_masks_the_trace_metrics_null_space():
     assert np.all(np.isfinite(out)), "a masked row must not divide by zero"
 
     control = np.asarray(
-        _trace_space(_QUADRATURES["level_symmetric(4)"]).inner_product_weights
+        _trace_space(_QUADRATURES["level_symmetric(4)"]).metric_diagonal()
     )
     assert not np.any(np.abs(control.ravel()) == 0.0), (
         "level_symmetric is the NONDEGENERATE control; if it grows a "
@@ -411,7 +403,7 @@ def test_the_raising_leg_masks_the_trace_metrics_null_space():
 def test_the_raising_leg_inverts_the_trace_metric_off_the_null_space(name):
     """``G (G⁺ x) == x`` wherever the metric is nonzero (``x`` annihilates ``ker G``) — the actual contract."""
     space = _trace_space(_QUADRATURES[name])
-    weights = np.asarray(space.inner_product_weights)
+    weights = np.asarray(space.metric_diagonal())
     live = np.abs(weights.ravel()) > 0.0
     x = np.ones(weights.shape)
     round_trip = space.apply_metric(RieszRaiseOperator(space).apply(x))

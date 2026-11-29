@@ -21,6 +21,7 @@ trace, built by the same :func:`_face_summand`.
 from __future__ import annotations
 
 import operator
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -93,7 +94,8 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
     Raises
     ------
     ValueError
-        If ``key`` is not a canonical face name, or the shapes disagree.
+        If ``key`` is not a canonical face name, or the shapes disagree; under ``if __debug__:`` also if a face-cell measure is not positive
+        (a raw-constructor misuse check, not a guarantee).
 
     SCOPE-BOUNDARY[face-adapter] a face is a record of four attributes that a function builds from a mesh, not a typed object of the mesh.
     machinery: a typed ``Face`` of the mesh (W6)
@@ -136,6 +138,11 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
             )
         if not (bool(np.isfinite(measure).all()) and bool(np.isfinite(positions).all())):
             raise ValueError(f"FaceSpec {self.key!r}: measure and positions must be finite")
+        if __debug__:
+            # ELEGANCE-DEBT[guard] #706: a face cell of non-positive measure is refused by the raw constructor under ``if __debug__:``; it retires when a metric
+            # refuses a non-positive weight where one is not admitted, so that the face-cell measure reaches the metric checked.
+            if not bool((measure > 0.0).all()):
+                raise ValueError(f"FaceSpec {self.key!r}: every face-cell measure must be positive, got a non-positive entry (minimum {float(measure.min()):g})")
         measure.setflags(write=False)
         positions.setflags(write=False)
         object.__setattr__(self, "cell_shape", shape)
@@ -210,7 +217,7 @@ def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectS
     return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))
 
 
-def _parsed_faces(faces) -> tuple[FaceSpec, ...]:
+def _parsed_faces(faces: Sequence[FaceSpec]) -> tuple[FaceSpec, ...]:
     r"""The faces of a trace in the one order a trace lists them, ``(axis_index, sign)`` ascending (the order of :func:`~orpheus.mesh.axis.face_labels`), so two orders of one set of faces are one trace."""
     parsed = tuple(faces)
     if not parsed or not all(isinstance(face, FaceSpec) for face in parsed):
@@ -221,7 +228,7 @@ def _parsed_faces(faces) -> tuple[FaceSpec, ...]:
     return tuple(sorted(parsed, key=lambda face: (face.axis_index, face.sign)))
 
 
-def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
+def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
     r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
 
     The face-spatial weights are counting. ``face_moments`` is the scheme's within-cell basis (its face dimension is the tail), or
@@ -243,7 +250,7 @@ def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> Dire
     return _sum_of(parsed, summands)
 
 
-def hemispheric_trace(faces, energy: Factor) -> DirectSumSpace[TensorSpace]:
+def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpace[TensorSpace]:
     r"""The diffusion trace: per face a summand ``<angular_2, energy, spatial>`` over the two-point angular axis (outflow ``{0}``, inflow ``{1}``).
 
     The angular form is ``Diag(1)`` and the variance ``(MEASURE, INTEGRATED)``, so the stored coordinates are partial currents; the

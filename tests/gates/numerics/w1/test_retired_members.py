@@ -61,7 +61,6 @@ def test_the_walk_finds_the_names_it_must_find() -> None:
         pytest.fail(f"the positive control of the walk failed ({files} files; half_range {census['half_range']}, DirectSumSpace {census['DirectSumSpace']})")
 
 
-@pytest.mark.xfail(strict=True, reason="the 23 names are deleted at step (4) of N06")
 def test_none_of_the_23_names_is_read_or_defined() -> None:
     census, _ = _census()
     present = {name: census[name] for name in RETIRED if census[name]}

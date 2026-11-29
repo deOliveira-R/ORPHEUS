@@ -1,11 +1,13 @@
 r"""G04x: the abstract base does not construct, a tensor space answers no legacy metric field, a leaf states one metric source, a mixed product keeps the default carrier (N04, rulings W1, W2, W5a, W6).
 
 (i) ``FunctionSpace`` itself is refused with a ``TypeError`` (a real ``raise``: this file runs under ``-O``) whose message says a space is a ``TensorSpace`` of factors or one of the
-listed arms; each class of the allow-list ``FUNCTION_SPACE_ARMS`` still constructs, from the fixtures of ``tests/gates/test_content_identity_census.py`` (one instance per arm; the
-common base ``_RadialCharacteristicSubSpace`` is reached through its two subclasses). Mutation: the refusal removed from ``FunctionSpace.__post_init__`` reddens the bare row.
-(ii) on a ``TensorSpace`` the two leaf fields ``inner_product_weights`` and ``metric`` raise ``AttributeError`` naming ``factor(label).form``, and on a leaf arm they answer. Mutation: the
+listed arms; each class of the allow-list ``FUNCTION_SPACE_ARMS`` still constructs (one instance per arm, built here). Mutation: the refusal removed from ``FunctionSpace.__post_init__`` reddens the bare row.
+(ii) on a ``TensorSpace`` the two leaf fields ``inner_product_weights`` and ``metric`` raise ``AttributeError`` naming ``factor(label).form``, and on the one leaf arm, ``DualSpace``, they answer ``None``. Mutation: the
 fields returning ``None`` on a tensor space again reddens the refusal row.
-(iii) a leaf arm built with two metric sources (the array and the object) is refused, "one metric source only". Mutation: the refusal removed reddens the row.
+(iii) the one leaf arm, ``DualSpace``, refuses every metric source of its own, in three arms: the array (``inner_product_weights``) alone, the object (``metric``) alone, and both, each "carries a metric source of its own";
+the refusal of ``DualSpace.__post_init__`` is not under ``__debug__``, so the rows read the same with and without ``-O``, and a control builds the dual with no source. The base guard of ``FunctionSpace.__post_init__``
+("one metric source only", ELEGANCE-DEBT #759) has no constructible witness until N07: no class reaches it, since ``DualSpace`` refuses first and ``TensorSpace`` and ``DirectSumSpace`` pass no metric field. It is not gated here and not deleted.
+Mutation: the refusal removed from ``DualSpace.__post_init__`` reddens the three arms.
 (iv) the product of two spaces whose carriers disagree (a dual times a primal: a mixed tensor) does not raise and takes the default carrier, so it mints ``Member``; the product of two spaces
 whose carriers agree keeps that carrier. Mutation: the product taking the left factor's carrier reddens the mixed row.
 
@@ -18,7 +20,8 @@ import numpy as np
 import pytest
 
 from tests.gates.numerics.w1 import _tensor_probe as T
-from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation
 
@@ -29,34 +32,17 @@ def _require(cond: object, msg: str) -> None:
 
 
 def arm_instances() -> dict[str, object]:
-    r"""One instance per allow-listed arm, keyed by the arm's module-qualified name; the radial base is represented by its two subclasses."""
+    r"""One instance per allow-listed arm, keyed by the arm's module-qualified name."""
     from orpheus.numerics.axis import EnergyAxis
-    from orpheus.numerics.coproduct_layout import CoproductLayout
     from orpheus.numerics.factor import Factor, Kind, VarianceChart
-    from orpheus.numerics.quadrature import Quadrature
-    from orpheus.numerics.space import TensorSpace
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
-    from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.spaces.radial_characteristic_space import RadialCharacteristicBoundarySpace, RadialCharacteristicInteriorSpace
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+    from orpheus.numerics.space import DualSpace, TensorSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
 
-    quad = Quadrature.gauss_legendre(4)
-    layout = CoproductLayout.from_named_shapes([("xmin", (quad.n_ordinates, 1)), ("xmax", (quad.n_ordinates, 1))])
-    angular = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
-    scalar = ScalarTraceSpace.for_faces([("xmin", ()), ("xmax", ())], 2, {"xmin": 1.0, "xmax": 1.0})
-    levels, volumes = (0, 2, 5), np.array([1.5, 2.5, 3.5, 4.5])
     bulk = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY))
     instances: list[object] = [
         bulk,
-        angular,
-        angular.outflow_space("xmin"),
-        scalar,
-        RadialCharacteristicInteriorSpace.for_levels(levels, ng=2, nx=4, cell_volumes=volumes),
-        RadialCharacteristicBoundarySpace.for_levels(levels, ng=2, nx=4, cell_volumes=volumes),
-        DirectSumSpace.of_pairs(((BULK, bulk), (TRACE, scalar))),
         DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((bulk, bulk.dual())))),
-        angular.dual(),
+        DualSpace(name="leaf", shape=bulk.shape, primal=bulk),
     ]
     return {f"{type(x).__module__}.{type(x).__qualname__}": x for x in instances}
 
@@ -95,22 +81,39 @@ def test_a_tensor_space_answers_no_legacy_metric_field() -> None:
         with pytest.raises(AttributeError):
             getattr(space.dual(), name)
     instances = arm_instances()
-    angular = next(x for k, x in instances.items() if k.endswith(".AngularTraceSpace"))
     dual = next(x for k, x in instances.items() if k.endswith(".DualSpace"))
-    _require(np.asarray(angular.inner_product_weights).shape == angular.shape, "a leaf arm does not answer inner_product_weights")  # type: ignore[attr-defined]
-    _require(angular.metric is None and dual.metric is None and dual.inner_product_weights is None, "a leaf arm does not answer its metric fields")  # type: ignore[attr-defined]
+    _require(dual.metric is None and dual.inner_product_weights is None, "a leaf arm does not answer its metric fields")  # type: ignore[attr-defined]
 
 
-def test_a_leaf_states_one_metric_source() -> None:
+def _leaf_dual() -> tuple[TensorSpace, np.ndarray]:
+    from orpheus.numerics.axis import EnergyAxis
+    from orpheus.numerics.factor import Factor, Kind, VarianceChart
+
+    primal = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY))
+    return primal, np.ones(primal.shape)
+
+
+@pytest.mark.parametrize("sources", ["array", "object", "both"])
+def test_a_leaf_refuses_a_metric_source_of_its_own(sources: str) -> None:
     from orpheus.numerics.metric import DiagonalMetric
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+    from orpheus.numerics.space import DualSpace
 
-    scalar = ScalarTraceSpace.for_faces([("xmin", ()), ("xmax", ())], 2, {"xmin": 1.0, "xmax": 1.0})
-    weights = np.ones(scalar.shape)
-    with pytest.raises(ValueError, match="one metric source only"):
-        ScalarTraceSpace(name="two", shape=scalar.shape, inner_product_weights=weights, metric=DiagonalMetric(weights), layout=scalar.layout)
-    one = ScalarTraceSpace(name="one", shape=scalar.shape, inner_product_weights=weights, layout=scalar.layout)
-    _require(one.metric is None, "the control with one source does not construct")
+    primal, weights = _leaf_dual()
+    given = {
+        "array": dict(inner_product_weights=weights),
+        "object": dict(metric=DiagonalMetric(weights)),
+        "both": dict(inner_product_weights=weights, metric=DiagonalMetric(weights)),
+    }[sources]
+    with pytest.raises(ValueError, match="carries a metric source of its own"):
+        DualSpace(name="two", shape=primal.shape, primal=primal, **given)
+
+
+def test_a_leaf_with_no_metric_source_constructs() -> None:
+    from orpheus.numerics.space import DualSpace
+
+    primal, _ = _leaf_dual()
+    one = DualSpace(name="none", shape=primal.shape, primal=primal)
+    _require(one.metric is None and one.inner_product_weights is None, "the control with no source does not construct as a leaf")
 
 
 def test_a_mixed_product_takes_the_default_carrier() -> None:

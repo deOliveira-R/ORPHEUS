@@ -2724,7 +2724,7 @@ must be found to STORE the transverse face-moments, and the elegant answer is a
 single attribute on the Problem.
 
 The trace's per-face slot shape is owned not by the
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` itself but by the
+``AngularTraceSpace`` itself but by the
 :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` it is built from, and that
 layout is minted by the trace's rule and read as ``SNProblem.angular_trace.layout``.
 The widening is therefore ONE site: append the scheme's per-face transverse
@@ -2757,7 +2757,7 @@ divided by the one normal-axis factor.
 
 Three properties make this the clean lever:
 
-* **The** :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` **needs ZERO
+* **The** ``AngularTraceSpace`` **needs ZERO
   changes — it was "moment-ready by accident".**  The trace's partial-current
   metric (the :math:`|\Omega\!\cdot\!n|\,w_n` weighting) and its
   ``omega_dot_n`` inflow/outflow table are **per-ordinate** (they classify and
@@ -3742,7 +3742,7 @@ would be an illegal state. Rather than accept-then-ignore them,
 :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.prescribed_inflow`
 makes the illegal state **unrepresentable by construction** — it reads
 the inflow ordinate index set
-(:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`)
+(``inflow_indices_for_face``)
 and copies *only* those rows, so an accidentally-populated outflow row
 in the caller's array simply cannot reach the field. This is
 ``coding-elegance`` Pattern 4 (illegal states unrepresentable). It

@@ -5209,7 +5209,7 @@ a different facet of the object:
   :math:`(L{+}1, 2L{+}1, n_g, *\text{spatial})` layout; Scalar is the
   angle-integrated :math:`(n_g, *\text{spatial})` layout; Trace is the
   boundary face-cochain (the flat :math:`(\,\text{layout.total\_size}\,)`
-  buffer on the :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`).
+  buffer on the ``AngularTraceSpace``).
   Changing representation is a change of basis between two *realisations of
   the same physical quantity* — the addition theorem :math:`M`/:math:`R`
   between per-ordinate and moment angular space, the angular integral
@@ -6727,32 +6727,36 @@ transport equation's boundary trace. Per Grand Report v3 §5.3 and
    \Gamma_+ \;=\; \{(\mathbf{r}, \Omega) : \Omega \cdot \hat n > 0\}.
 
 .. implements:: trace-half-decomposition
-   :by: orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face
+   :by: orpheus.numerics.trace.inflow
 
-   **Implemented by** the :math:`\Gamma_-` selector — the ordinate
-   indices with :math:`\Omega\cdot\hat n_f < 0`, i.e. the strictly
-   **inward** half.
+   **Implemented by** the :math:`\Gamma_-` tier — the face's summand
+   restricted to the ordinates of the **inflow** part of the face's
+   half-range, those with :math:`\Omega\cdot\hat n_f < 0`, i.e. the
+   strictly **inward** half. The tier reads the half-range's part; the
+   comparison with zero is made once, in
+   :func:`~orpheus.numerics.tangential.half_range`, and no comparison lives
+   in ``trace.py``.
 
 .. implements:: trace-half-decomposition
-   :by: orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face
+   :by: orpheus.numerics.trace.outflow
 
-   **Implemented by** the :math:`\Gamma_+` selector, :math:`\Omega\cdot
-   \hat n_f > 0`.
+   **Implemented by** the :math:`\Gamma_+` tier, the same restriction onto
+   the **outflow** part of the half-range, :math:`\Omega\cdot\hat n_f > 0`.
 
-   Between them the two selectors realize exactly the property the
+   Between them the two tiers realize exactly the property the
    surrounding prose insists on: **disjoint but not exhaustive**. Each
-   excludes the tangential set independently, so "not inflow" is never
-   "outflow" — a fact no single mask could carry.
+   part of the half-range excludes the tangential set independently, so
+   "not inflow" is never "outflow" — a fact no single mask could carry.
 
 .. vv-status: trace-half-decomposition documented
 
 The two halves are directional selectors on the single unified
 :class:`~orpheus.numerics.space.FunctionSpace` subclass
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+``AngularTraceSpace``
 (the per-face ``InflowTraceSpace`` / ``OutflowTraceSpace`` classes were
 consolidated into inflow/outflow selectors on it — the
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`
-/ :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`
+``inflow_indices_for_face``
+/ ``outflow_indices_for_face``
 methods), which carry a **per-face directional mask**:
 
 .. math::
@@ -6770,11 +6774,11 @@ methods), which carry a **per-face directional mask**:
    sign of the face's outward normal, and compares with zero exactly.
 
 .. implements:: per-face-inflow-mask
-   :by: orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face
+   :by: orpheus.numerics.trace.inflow
 
-   **Implemented by** the predicate itself — the ``inflow`` part of the face's
-   half-range (:func:`~orpheus.numerics.tangential.half_range`), which the factory builds
-   once from the quadrature's cosines along the face's axis by exact comparisons with zero.
+   **Implemented by** the inflow tier, which reads the predicate itself — the ``inflow`` part of the face's
+   half-range (:func:`~orpheus.numerics.tangential.half_range`), which the problem builds
+   once per face from the quadrature's cosines along the face's axis by exact comparisons with zero.
 
 .. vv-status: per-face-inflow-mask documented
 
@@ -6811,8 +6815,7 @@ Three consumers read the mask today:
   paths (Issue #188 + #176, closed 2026-05-11).
 
 Construction goes through the classmethod factory
-:meth:`AngularTraceSpace.from_quadrature_and_layout
-<orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout>`,
+``AngularTraceSpace.from_quadrature_and_layout``,
 which (since Issue #225 / C5.3) is **geometry-blind**: it builds the
 per-face :math:`\Omega\cdot\hat n` masks from the angular quadrature's
 direction-cosine arrays and a :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`
@@ -10870,7 +10873,7 @@ each
 assembles the balance diagonal *and* divides by it;
 :meth:`LegendreMomentTransfer.apply <orpheus.transport.operators.transfer.LegendreMomentTransfer.apply>`
 is both the :math:`\ell`-sum and the carrier grid's role-changing edge;
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`
+``inflow_indices_for_face``
 is both the :math:`\Gamma_-` half and the inflow predicate) — so the
 directive count exceeds the symbol count by design.
 

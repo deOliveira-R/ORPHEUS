@@ -36,14 +36,12 @@ def test_the_walk_finds_the_classes_it_must_find() -> None:
         pytest.fail("the positive control of the class walk failed: it does not find DirectSumSpace and TensorSpace")
 
 
-@pytest.mark.xfail(strict=True, reason="the six classes are deleted at step (4) of N06")
 def test_none_of_the_six_trace_and_radial_classes_is_defined() -> None:
     present = sorted(set(RETIRED) & _class_names())
     if present:
         pytest.fail(f"{len(present)} of 6 retired classes are still defined: {present}")
 
 
-@pytest.mark.xfail(strict=True, reason="FUNCTION_SPACE_ARMS loses its six N06 entries at step (4) of N06")
 def test_the_allow_list_holds_no_n06_entry() -> None:
     from orpheus.numerics.space import FUNCTION_SPACE_ARMS
 

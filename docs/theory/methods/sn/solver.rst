@@ -503,7 +503,7 @@ angular sibling of the scalar trace's :math:`J = J^+ - J^-`
 <orpheus.transport.fields.scalar_boundary_flux.ScalarBoundaryFlux.net_current>`).
 It is spelled through the trace space's own atoms — the signed
 projection table
-:attr:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.omega_dot_n`
+``omega_dot_n``
 and the :math:`|\Omega\cdot\hat n|\odot w` partial-current metric (using
 the identity :math:`\operatorname{sign}(\Omega\cdot\hat n)\cdot
 |\Omega\cdot\hat n|\,w = \Omega\cdot\hat n\,w`) — so no consumer
@@ -511,7 +511,7 @@ re-derives the cosine weighting.  Tangential :term:`ordinates <ordinate>` carry 
 and drop out.
 
 The face measure :math:`dA` is supplied by
-:meth:`SNSolver._face_area_of`, matching the cell
+``SNSolver._face_area_of``, matching the cell
 ``volume_measure`` exactly so the balance identity closes:
 
 .. list-table:: Boundary-face measure by geometry
@@ -2201,7 +2201,7 @@ in its MRO, so ``==`` **is object identity** —
 two content-equal hubs give ``g1 == g2`` → ``False``, and a ``==`` row
 would be a permanent false red.  (``apply`` is not a route either: the
 gauge's domain is an
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`,
+``AngularTraceSpace``,
 which has no ``zeros()``.)  What is true, and what the re-posed gate
 asserts on the seedless slab anchor, is
 ``np.array_equal(g1.as_matrix(), g2.as_matrix())`` → ``True``

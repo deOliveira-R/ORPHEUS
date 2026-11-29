@@ -4,7 +4,7 @@ every μ-level is CARRYING (Q5.6 step 6.3, the flip).
 The admission tier sits BETWEEN two older guards, and the three fire in a
 fixed order on the constructor path:
 
-1. **trace-rank** (``numerics/spaces/angular_trace_space.build_omega_dot_n``)
+1. **trace-rank** (``numerics/trace.py``, the face-angular factor of ``trace_space``)
    — refuses a rule with no genuine μ_x cosine (the all-tangential
    ``folded_product(n, 2)`` class; gate_design §8.1);
 2. **structure-less** (``sn/mesh/reduced_operator.cylindrical_streaming``,
@@ -258,7 +258,7 @@ def test_the_structureless_guard_still_owns_the_slab_and_sphere_cubatures():
 def test_the_trace_rank_guard_owns_the_all_tangential_folded_rule():
     """A-D2 (gate_design §8.1) — ``folded_product(n, 2)`` folds to ONE
     pure-azimuthal angle per level (every μ_x == 0.0 bit-exact) and is
-    refused by the TRACE tier's ``build_omega_dot_n`` — an EARLIER guard
+    refused by the TRACE tier's face-angular factor (``trace_space``) — an EARLIER guard
     than the carrying predicate (which `[M]` reports carrying=True for
     this rule).  Admission is the tier guards' CONJUNCTION in firing
     order; this row pins the order for the all-tangential class."""

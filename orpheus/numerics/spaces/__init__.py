@@ -1,62 +1,33 @@
-r"""Function-space subclasses, organised by geometric / algebraic role.
+r"""Space builders and the doors a space is read through: the moment head and the radial characteristic sums.
 
-The base :class:`~orpheus.numerics.space.FunctionSpace` lives in
-``numerics/space.py``. This sub-package houses the specialised
-subclasses that carry domain-specific metadata beyond
-``(name, shape, inner_product_weights)``:
+The base :class:`~orpheus.numerics.space.FunctionSpace` lives in ``numerics/space.py`` and its subclasses are the allow-list
+:data:`~orpheus.numerics.space.FUNCTION_SPACE_ARMS`: :class:`~orpheus.numerics.space.TensorSpace`, :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
+and the dual leaf :class:`~orpheus.numerics.space.DualSpace`. This sub-package defines no subclass of it; its modules are functions that mint
+or read spaces of those arms:
 
-* :mod:`~orpheus.numerics.spaces.moment_head` — the one door a moment
-  head is read through, :func:`moment_head_axis` (its layout, since S7 a
-  value the basis carries; the head space is the generic
-  :meth:`~orpheus.numerics.space.TensorSpace.of_basis` space, and the
-  ``SphericalHarmonicSpace`` / ``LegendreSpace`` classes retired).
+* :mod:`~orpheus.numerics.spaces.moment_head` — the one door a moment head is read through, :func:`~orpheus.numerics.spaces.moment_head.moment_head_axis`
+  (its layout is a value the basis carries; the head space is the generic :meth:`~orpheus.numerics.space.TensorSpace.of_basis` space).
+* :mod:`~orpheus.numerics.spaces.radial_characteristic_space` — :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`
+  and :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`, the two direct sums of tensor spaces, one summand per leg
+  labelled by :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label`, that carry the psi-half state of the radial characteristic method.
 
-* :class:`AngularTraceSpace` (#205 / #201 unification) — the single
-  whole-boundary trace function space. Carries the :class:`CoproductLayout`
-  + the signed :math:`\Omega\cdot\hat n` per face; inflow / outflow are
-  *selectors* over it (no longer separate ``Inflow`` / ``Outflow``
-  subclasses).
-* :class:`AngularFaceTraceSpace` (G6.1, #330) — one directional tier of
-  that trace at ONE face: the whole ordinate slot :math:`\Gamma(f)`, or
-  the half-traces :math:`\Gamma_+(f)` / :math:`\Gamma_-(f)`. These are
-  the spaces the boundary operators BIND to, so that
-  :math:`\gamma_\pm`, the deck transformation :math:`G` and the
-  constitutive response :math:`R` carry a domain and a codomain and
-  their adjoints fall out of :math:`A^\dagger = G_V^{-1}A^{\mathsf T}G_W`
-  instead of being hand-rolled. Built by the parent trace space
-  (:meth:`~AngularTraceSpace.face_space` /
-  :meth:`~AngularTraceSpace.outflow_space` /
-  :meth:`~AngularTraceSpace.inflow_space`), never directly. Note the
-  three tiers do NOT partition — tangential ordinates belong to
-  :math:`\Gamma(f)` alone.
-* The full field (Wave O / O.2b R5) is no class of this package: it is the
-  :class:`~orpheus.numerics.direct_sum.DirectSumSpace` of a ``bulk`` and a
-  ``trace`` summand carrying the block-diagonal G-adjoint metric (bulk
-  :math:`V\,w_n` :math:`\oplus` trace :math:`|\Omega\cdot\hat n|\,w_n`);
-  the carrier of the FULL streaming operator and every bulk :math:`\oplus`
-  boundary composite.
-* Future: ``MeshFunctionSpace``, ``EnergyGroupSpace``,
-  ``DiscreteAngularSpace`` per Grand Report v3 §5.3.
+The trace spaces are in :mod:`orpheus.numerics.trace`, whose tier marker :data:`~orpheus.numerics.trace.TraceRole` this package re-exports. The full field is no class of this package: it is the
+:class:`~orpheus.numerics.direct_sum.DirectSumSpace` of a ``bulk`` and a ``trace`` summand, the carrier of the full streaming operator and of every bulk
+:math:`\oplus` boundary composite.
 
 References
 ----------
 
 * Grand Report v3 §5.3 — Space hierarchy.
-* :mod:`orpheus.numerics.space` — the :class:`FunctionSpace` base.
+* :mod:`orpheus.numerics.space` — the :class:`~orpheus.numerics.space.FunctionSpace` base.
 """
 
 from __future__ import annotations
 
 from orpheus.numerics.spaces.moment_head import head_layout, moment_head_axis
-from orpheus.numerics.spaces.angular_trace_space import (
-    AngularFaceTraceSpace,
-    AngularTraceSpace,
-)
 from orpheus.numerics.trace import TraceRole
 
 __all__ = [
-    "AngularFaceTraceSpace",
-    "AngularTraceSpace",
     "TraceRole",
     "head_layout",
     "moment_head_axis",

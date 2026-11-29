@@ -38,7 +38,6 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from functools import reduce
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar, cast
 
@@ -55,7 +54,6 @@ from orpheus.numerics.convergence import (
     warn_if_unconverged,
 )
 from orpheus.numerics.eigenvalue import power_iteration
-from orpheus.geometry.faces import face_normal
 from orpheus.sn.operators.loss_kernel_gauge import gauge_freedom, warn_if_gauge_freedom
 from orpheus.sn.operators.radial_characteristic import (
     radial_characteristic_source_from_angular,
@@ -1769,48 +1767,6 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
                 "solve's flux carries non-positive fission production."
             )
         return rate * (fission_production / reference)
-
-    def _face_area_of(self, face: str) -> "float | np.ndarray":
-        r"""Spatial measure of a boundary face, matching ``volume_measure``.
-
-        1-D: the scalar face area from
-        :attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.areas`
-        — ``1.0`` (slab, per unit cross-section), :math:`2\pi R`
-        (cylinder, per unit height), :math:`4\pi R^2` (sphere) — the
-        same geometric convention the cell volumes integrate under, so
-        the balance identity closes.
-
-        d ≥ 2 Cartesian: the per-face-cell transverse measure
-
-        .. math::
-
-            A_{\mathbf{c}} \;=\; \prod_{j \ne a} \Delta_j[c_j]
-
-        — the outer product of the OTHER axes' edge widths in
-        **ascending axis order**, the same codimension-1 enumeration as
-        :func:`~orpheus.mesh.axis.face_shape`, so the array
-        broadcasts cell-for-cell against the ``(ng, *face_spatial)``
-        net current (2-D: the single transverse width vector, unit
-        depth; 3-D: the ``(n_t0, n_t1)`` transverse-area product —
-        the #291 estimator's d=3 arm). Equivalent to the boundary
-        layer's ``volumes / Δ_axis`` — the object-level pin in
-        ``tests/gates/sn/eigenvalue/test_keff_estimator_gate.py``.
-        """
-        mesh = self.problem
-        # One parse of the face name yields BOTH halves of its outward normal.
-        # Until **B3.4c** this read the axis off a hand-written ``{"x": 0, ...}``
-        # literal and the endpoint off a ``face == "xmin"`` compare — two
-        # transcriptions of a convention with a single home.
-        axis_index, outward_sign = face_normal(face)
-        if mesh.ndim == 1:
-            areas = mesh.areas
-            return float(areas[-1] if outward_sign > 0 else areas[0])
-        transverse_widths = (
-            np.diff(np.asarray(mesh.axes[j].edges, dtype=float))
-            for j in range(mesh.ndim)
-            if j != axis_index
-        )
-        return reduce(np.multiply.outer, transverse_widths)
 
     def measure_stopping_criteria(
         self, keff: float, keff_old: float,

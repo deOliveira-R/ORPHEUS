@@ -394,7 +394,7 @@ The wall condition: an affine trace map on the sub-Markov simplex
 -----------------------------------------------------------------
 
 **The response is a tensor network of typed factors.** The linear part :math:`R` of a wall is a network of factor tensors on the
-rungs of one face's trace ladder, the ladder of :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`: the
+rungs of one face's trace ladder, the ladder of ``AngularTraceSpace``: the
 outflow half-trace :math:`\Gamma_+` (tier ``"outflow"``), the partial current :math:`S` (tier ``"current"``) and the inflow
 half-trace :math:`\Gamma_-` (tier ``"inflow"``); the tier marker is numerics' own ``TraceRole``, and "embedding" is not an
 operator name in this project (the reading of an operator as a tensor network is :doc:`/theory/foundations/operator_tensor_network`).
@@ -1245,7 +1245,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
    * - R2
      - ``IncomingOutgoingTraceClassificationError``
      - none: the classification is carried by the trace ladder,
-       :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`, whose half-spaces exclude the
+       ``AngularTraceSpace``, whose half-spaces exclude the
        tangential ordinates from both halves (``ERR-040``)
    * - R2
      - ``VacuumAppliedToOutgoingTraceError``
@@ -1320,7 +1320,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
        :meth:`~orpheus.transport.boundary_conditions.RealizerTable.require` (admission is the table's)
    * - R6
      - ``assert_inflow_outflow_classification``
-     - the trace ladder, :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` (``ERR-040``)
+     - the trace ladder, ``AngularTraceSpace`` (``ERR-040``)
    * - R6
      - ``assert_outgoing_leakage_unconstrained``
      - none: a realized response is typed :math:`\Gamma_+ \to \Gamma_-`, so no outflow row is in its codomain
@@ -2305,7 +2305,7 @@ Lambertian's realization used to compute and immediately throw away as
 the anonymous local ``psi_avg`` inside the welded
 ``AngularAverageOperator``'s apply. Both halves shipped at **G6.3**
 (2026-08-04): the per-face accessor is
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.current_space`
+``current_space``
 (step 2) and the factored :math:`B \circ C` spelling is
 :class:`~orpheus.sn.boundary.angular.IsotropicEmissionOperator`
 :math:`\circ`
@@ -2314,7 +2314,7 @@ the anonymous local ``psi_avg`` inside the welded
 .. note::
 
    **The host is a new tier of the** :math:`\Gamma` **ladder, not**
-   :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`.
+   ``ScalarTraceSpace``.
    This paragraph predicted the latter — "the type that will host it
    exists" — and the prediction did **not** hold. ``S(f)`` is not a
    subset of ordinates but the *collapse of the ordinate axis*, one
@@ -2322,7 +2322,7 @@ the anonymous local ``psi_avg`` inside the welded
    metric because the angular measure
    :math:`\lvert\Omega\cdot\hat n\rvert \odot w` has already been
    consumed by the contraction that lands there.
-   :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
+   ``ScalarTraceSpace``
    carries the :math:`(J^+, J^-)` **pair** for the whole boundary under
    the face-**area** metric — diffusion's P1 Cauchy data. Same physical
    name, different object, different metric, different scope; hosting
@@ -2387,8 +2387,8 @@ For :math:`R = B \circ C` with :math:`C : \Gamma_+ \to S` and
    carries ``verifies("bc-response-factored-adjoint")``, alongside six
    abstract-matrix gates in ``tests/gates/numerics/test_factored_adjoint_identity.py``.
    Its PRECONDITION is separately gated:
-   ``tests/gates/numerics/test_angular_face_trace_space.py::
-   test_the_half_trace_metric_is_strictly_positive`` pins the non-degeneracy
+   ``tests/gates/cross_method/w1/test_trace_tiers.py::
+   test_the_half_trace_metric_is_strictly_positive_and_is_the_face_form_at_its_kept_rows`` pins the non-degeneracy
    this equation requires of the intermediate, and
    ``test_the_metric_is_not_euclidean`` pins that the metric is load-bearing.
 
@@ -2516,7 +2516,7 @@ trace-law type) flipped to ``True`` in the same step.
    and the composite's Hilbert adjoint follows from its bound spaces.
    The honest channel is therefore still ``.H``, carrying the metrics
    of the
-   :class:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace`
+   ``AngularFaceTraceSpace``
    the chain is bound to — measured `[M]` equal to
    :math:`G_+^{-1} R^{\mathsf T} G_-` to :math:`\le` 1 ULP, with
    :math:`\langle Rx, y\rangle_{G_-} - \langle x, R^{*}y\rangle_{G_+}`
@@ -3017,16 +3017,16 @@ Layer 1 — trace structure
 The trace operators :math:`\gamma_\pm` carry their domain
 information on **one** typed
 :class:`~orpheus.numerics.space.FunctionSpace` subclass,
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`, which stores
+``AngularTraceSpace``, which stores
 the whole boundary :math:`\Gamma = \partial\Omega \times S^d` once and
 exposes inflow / outflow as two directional **selectors** over it:
 
-* :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`
+* ``inflow_indices_for_face``
   selects :math:`\Gamma_- = \{(\mathbf{r}, \Omega) \in \partial\Omega
   \times S^2 : \Omega \cdot \hat n(\mathbf{r}) < 0\}` — the per-face
   directional half of the boundary on which the incoming angular flux
   is constrained by the boundary condition.
-* :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`
+* ``outflow_indices_for_face``
   selects :math:`\Gamma_+` symmetrically — the boundary half on which
   the outgoing flux is *not* constrained by the BC but is *consumed* by
   it (as :math:`\gamma_+ \psi`).
@@ -3035,22 +3035,21 @@ exposes inflow / outflow as two directional **selectors** over it:
    pre-#188 design carried two separate typed spaces,
    ``InflowTraceSpace`` and ``OutflowTraceSpace``, one per direction.
    The View-G field-vocabulary refactor (#205 / #201) collapsed them
-   into the single :class:`AngularTraceSpace
-   <orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace>` on the observation
+   into the single ``AngularTraceSpace`` on the observation
    that **inflow and outflow are operations on one space, not two
    spaces**: whether an :term:`ordinate` is incoming or outgoing at a face is a
    *predicate* — :math:`\mathrm{sign}(\Omega \cdot \hat n_f)` —
    evaluated against the same signed-projection data, not a property of
-   the space's identity. :class:`AngularTraceSpace` stores the signed
+   the space's identity. ``AngularTraceSpace`` stores the signed
    projection :math:`\Omega \cdot \hat n_f` once per face; the two
    ``*_indices_for_face`` methods are selectors over it (see
    :ref:`bc-trace-structure`).
 
 The signed-projection table is read **once**.
-:func:`~orpheus.numerics.spaces.angular_trace_space.build_omega_dot_n`
+``build_omega_dot_n``
 renders :math:`\Omega\cdot\hat n_f` from the quadrature and the face
 names, and
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout`
+``from_quadrature_and_layout``
 derives from it every half-space of every face, so no consumer holds a
 second classifier of "incoming" and "outgoing". A realized face
 operator of :ref:`bc-realizer-layer` names its two half-traces by
@@ -3065,7 +3064,7 @@ sign of its own
 certifications that sat in the realizer, ERR-041 (vacuum fills the
 incoming trace only) moved to where the data lives and is witnessed on
 the ladder, in
-``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``,
+``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``,
 and ERR-047 (a source lies on :math:`\Gamma_-`) is unspellable, because the
 source verb takes the method space and
 :meth:`~orpheus.sn.boundary.realizer.SNSource.sample` samples on its inflow
@@ -3120,9 +3119,9 @@ transpose rather than an inverse. Inheriting would promise what the
 type cannot honour.
 
 The two named instances live on the trace space, cached per face
-(:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_restriction`
+(``outflow_restriction``
 :math:`= \gamma_+` and
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_restriction`
+``inflow_restriction``
 :math:`= \gamma_-`), and the SN face action is their composition with
 the face's realized response :math:`R_f` (the operator :math:`\Gamma_+ \to \Gamma_-`
 of :ref:`bc-realizer-layer`):
@@ -3204,7 +3203,7 @@ sets have nothing to hand each other.
    1. **The index remap is** ``searchsorted``, **not** ``arange``.
       Mapping a subset of *global* rows into positions inside a
       restricted space is
-      :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace.to_local`
+      ``to_local``
       (owned by the half-trace SPACE since G6.5 — the embedding data,
       ``ordinate_indices``, is the space's), which needs a sorted index
       set — which is why sortedness is a **construction guard** on the
@@ -3389,7 +3388,7 @@ while its opposite face is wrong.
 B3.4a's fix was to route the classification through the codebase's
 **single** face-name :math:`\to` signed-projection primitive:
 ``(axis, outward_sign)`` is rendered as the face NAME and handed to
-:func:`~orpheus.numerics.spaces.angular_trace_space.build_omega_dot_n`,
+``build_omega_dot_n``,
 which classified against the trace space's tolerance band, as the trace
 space did. (The band is retired: the one classifier is now the exact
 half-range :func:`~orpheus.numerics.tangential.half_range`, and the twin
@@ -3773,7 +3772,7 @@ The typed :math:`q` is
 :class:`~orpheus.transport.fields.AngularBoundarySourceSink` —
 the *eager, whole-boundary, hub-bound* snapshot of the inflow,
 packed into the unified
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+``AngularTraceSpace``
 flat layout (one flat vector of ``layout.total_size`` values, with
 per-face views). It carries angular-flux units, because :math:`q` is
 added to :math:`\gamma_-\psi`, not to a volumetric rate.
@@ -3850,7 +3849,7 @@ rung delegating to the next so the packing rule is stated exactly once:
        and no problem calls it directly) — each named face's slot is written
        through the projector :math:`\iota_-\circ\gamma_-` onto that face's
        inflow rows, with :math:`\gamma_- =`
-       :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_restriction`
+       ``inflow_restriction``
        and :math:`\iota_- = \gamma_-^{\mathsf T}` its scatter
        (:eq:`bc-trace-restriction-pair`, :ref:`bc-domain-narrowing`), so
        every other slot is zero (a prescribed source's outflow rows are
@@ -3935,10 +3934,10 @@ convergence
    others.
 
 .. implements:: bc-single-delivery
-   :by: orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face
+   :by: orpheus.numerics.trace.inflow
 
 .. implements:: bc-single-delivery
-   :by: orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_restriction
+   :by: orpheus.sn.mesh.method_space.SNMethodSpace.restriction
 
 .. implements:: bc-single-delivery
    :by: orpheus.sn.solver._build_fixed_source_rhs
@@ -4899,9 +4898,9 @@ where :math:`V_{\rm bulk}` is the cell-centre angular flux
 partitioned per face by the sign of :math:`\Omega\cdot\hat n` into the
 inflow (:math:`\Omega\cdot\hat n < 0`) and outflow
 (:math:`\Omega\cdot\hat n > 0`) ordinate slots (the
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` selectors
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`
-/ :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`,
+``AngularTraceSpace`` selectors
+``inflow_indices_for_face``
+/ ``outflow_indices_for_face``,
 single source of truth — see :ref:`trace-spaces-doc`).
 
 .. vv-status: bc-extraction-direct-sum-state documented
@@ -6254,11 +6253,11 @@ face :math:`f`'s ordinate slot with :math:`\Omega_n\cdot\hat n_f <
 n_f > 0`, each carrying the trace metric
 :math:`|\Omega_n\cdot\hat n_f|\,w_n` restricted to its own rows. It is a
 space in its own right,
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace`,
+``AngularFaceTraceSpace``,
 minted and cached by the whole-boundary space
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
-(:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_space`,
-:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_space`),
+``AngularTraceSpace``
+(``outflow_space``,
+``inflow_space``),
 and this paragraph is the corpus's one definition of the term. A
 realized boundary operator is an arrow from an outflow half-trace to
 the inflow half-trace of the face it fills,
@@ -6312,18 +6311,18 @@ The mask :eq:`inflow-mask-discrete` is the discrete realization of
 consumers need:
 
 * **The SN realized operators read BOTH half-traces off the trace ladder**:
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_space`
+  ``outflow_space``
   and
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_space`
+  ``inflow_space``
   give a face's :math:`\Gamma_+` and :math:`\Gamma_-` (the index sets
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`
+  ``outflow_indices_for_face``
   and
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`
+  ``inflow_indices_for_face``
   are what those spaces are built from), and the sweep composes a face's
   action through the restrictions
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_restriction`
+  ``outflow_restriction``
   and
-  :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_restriction`
+  ``inflow_restriction``
   (:ref:`bc-worked-example`, Steps 3 and 6). The method space the realizer
   receives, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, holds
   exactly two fields, the quadrature and the trace. It held the index sets
@@ -6335,7 +6334,7 @@ consumers need:
   reader and ``inflow_indices`` was read only by the check, which compared an
   index set the zero map never consumed. ERR-041's invariant, that the zero map fills
   only the incoming trace, is carried by the ladder itself:
-  ``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``
+  ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``
   witnesses that ``trace.inflow_space(face)`` holds exactly the ordinates with
   :math:`\Omega\cdot\hat n_f < 0`.
 * **A source is placed on** :math:`\Gamma_-` **by typing, at the one place it
@@ -6360,12 +6359,12 @@ consumers need:
   realized operator masked a full-face evaluation, :ref:`bc-narrowing-b34a`).
 * The SN curvilinear sweep (1-D spherical / cylindrical) consumes
   the same realizer-routed trace as the Cartesian path — Issue #188
-  (C188.1+C188.2 in :mod:`orpheus.numerics.spaces.angular_trace_space`, C188.3 in
+  (C188.1+C188.2 in ``orpheus.numerics.spaces.angular_trace_space``, C188.3 in
   :mod:`orpheus.sn.problem`) lifted the curvilinear deferral and
   Issue #176 then dropped the legacy 2-arg shim that existed only
   to bridge that deferral.
 
-The class :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+The class ``AngularTraceSpace``
 carries the signed projection :math:`\Omega\cdot\hat n_f` as the ``omega_dot_n``
 array of shape ``(n_faces, N)``, beside the ordinate ``directions`` and the
 ``layout``; the three are required keyword-only fields excluded from
@@ -6378,8 +6377,7 @@ key on 2026-10-30: the name alone did not carry the weights, and `[M]` the
 U1 qa review found two ``AngularFaceTraceSpace`` tiers with different
 weights comparing equal, so a member of one was admitted by the other
 (:ref:`spaces-membership`). Construction goes through the classmethod factory
-:meth:`AngularTraceSpace.from_quadrature_and_layout
-<orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout>`;
+``AngularTraceSpace.from_quadrature_and_layout``;
 since the three fields are required, a trace space with an unpopulated
 projection is not constructible.
 
@@ -7170,7 +7168,7 @@ realizer's second argument. At the last tree that carried the ladder it held:
   ``BoundaryError`` naming ``for_face`` when a narrowed law was realized
   without it.
 * ``mesh`` and ``trace`` — the (optional) spatial mesh and the single unified
-  :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` for any
+  ``AngularTraceSpace`` for any
   realizer branch that needed more than the per-face index list. Since
   the #205 / #201 unification this was **one** ``trace`` attribute, not a
   separate ``inflow_trace`` / ``outflow_trace`` pair — inflow and
@@ -7457,10 +7455,9 @@ Step 3 — the method space and the trace ladder
 
 ``SNProblem`` binds the conditions to its own faces at construction (the problem
 is the carrier) and builds ONE unified
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` for the
+``AngularTraceSpace`` for the
 whole problem, through the geometry-blind factory
-:meth:`AngularTraceSpace.from_quadrature_and_layout
-<orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout>`,
+``AngularTraceSpace.from_quadrature_and_layout``,
 which takes the angular quadrature and the face layout
 :func:`~orpheus.transport.phase_spaces.angular_face_layout` builds from the
 problem's material mesh, quadrature and scheme (the single source of truth for
@@ -7838,7 +7835,7 @@ The carve removed both gaps by construction and not by assertion: each transport
      - Where the invariant lives now, and what it asserts there
    * - ``assert_inflow_outflow_classification``
      - ERR-040
-     - **The trace ladder**, :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`: the partition is a property of two SPACES and not an assertion. The inflow half-trace of a face holds exactly the ordinates with :math:`\Omega\cdot\hat n_f < 0`, the outflow half-trace those with :math:`\Omega\cdot\hat n_f > 0`, and a tangential ordinate (:math:`\Omega\cdot\hat n_f = 0`, decided by the exact half-range) is in neither (:eq:`ordinate-partition-inflow-outflow`). The error class ``IncomingOutgoingTraceClassificationError`` had no production raise site and was not carried over: no class is minted for it. Catcher of ERR-040: ``tests/gates/numerics/test_angular_trace_space.py::test_axis_aligned_ordinates_excluded_from_both_selectors``.
+     - **The trace ladder**, ``AngularTraceSpace``: the partition is a property of two SPACES and not an assertion. The inflow half-trace of a face holds exactly the ordinates with :math:`\Omega\cdot\hat n_f < 0`, the outflow half-trace those with :math:`\Omega\cdot\hat n_f > 0`, and a tangential ordinate (:math:`\Omega\cdot\hat n_f = 0`, decided by the exact half-range) is in neither (:eq:`ordinate-partition-inflow-outflow`). The error class ``IncomingOutgoingTraceClassificationError`` had no production raise site and was not carried over: no class is minted for it. Catcher of ERR-040: ``tests/gates/cross_method/w1/test_trace_selectors.py::test_axis_aligned_ordinates_excluded_from_both_selectors``.
    * - ``assert_outgoing_leakage_unconstrained``
      - none
      - **Nowhere: the method retired, and its claim became unspellable.** It asserted that the BC does not constrain the outgoing trace flux, and asserted nothing. A realized face operator is a map :math:`\Gamma_+ \to \Gamma_-` that reads the outgoing trace as its input and writes only the inflow trace, so a constraint on the outgoing trace has no slot in its codomain. A future Dirichlet-outflow law would be a different codomain, hence a new type.
@@ -8432,7 +8429,7 @@ The two functions agree **on** :math:`I_f` (both give 0) and
       :math:`|\Omega\cdot\hat n|\,w` trace metric, which is a separate
       and genuinely structural fact — see :ref:`g-adjoint`.)
    2. The mask preserved :math:`O_f \cup T_f` while
-      :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`
+      ``outflow_indices_for_face``
       selects **strict** :math:`O_f`. So
       :math:`I - P_{\rm in} \neq P_{\rm out}`, and the mask was never a
       projector onto :math:`\Gamma_+` — it is
@@ -9259,13 +9256,12 @@ split** at the hub-side resolver then named ``SNProblem._resolve_one``
 :meth:`~orpheus.sn.problem.SNProblem.realize_boundary_role`):
 the slab and 2-D Cartesian
 paths constructed a trace space (then named ``InflowTraceSpace``,
-unified into :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+unified into ``AngularTraceSpace``
 post-#188 and made geometry-blind in C5.3) and routed the BC through
 ``SNBoundaryRealizer``, while spherical and cylindrical ``Mesh1D``
 bypassed the realizer entirely because that factory
 (``from_mesh_and_quadrature``, since C5.3
-:meth:`AngularTraceSpace.from_quadrature_and_layout
-<orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout>`)
+``AngularTraceSpace.from_quadrature_and_layout``)
 raised :class:`NotImplementedError` on those coord systems. The bypass
 wrapped the bare law instance in
 ``_BoundBoundaryOperator(law, quadrature=self.quad)``, a
@@ -9394,7 +9390,7 @@ Three SN-side structures key on the same boundary-face string names
        that pack them into one backing array.
    * - **Trace space**
      - :attr:`SNProblem._trace`
-       (:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`)
+       (``AngularTraceSpace``)
      - The inner-product geometry on the boundary: per-face
        inflow / outflow ordinate masks over the signed
        :math:`\Omega\cdot\hat n` it carries (``trace.layout.blocks``
@@ -10208,8 +10204,7 @@ refusal is **unreachable**: a curvilinear ``Mesh2D`` cannot become an
 :class:`SNProblem` in the first place (2-D cylindrical SN has no sweep), so
 no such mesh ever reached the factory. The ``isinstance`` check carried
 no data the factory used. C5.3 therefore renames the factory to
-:meth:`AngularTraceSpace.from_quadrature_and_layout
-<orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.from_quadrature_and_layout>`
+``AngularTraceSpace.from_quadrature_and_layout``
 and **retires the dead mesh parameter** (aggressive retirement; callers
 and the bare-constructor error message migrated). Every datum now comes
 from the quadrature (the :math:`\mu_x` / :math:`\mu_y` / :math:`\mu_z`

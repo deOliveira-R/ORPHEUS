@@ -152,9 +152,9 @@ def face_normal(face: str) -> tuple[int, int]:
     The reverse direction of the face-name bijection: ``"xmin" -> (0, -1)``.
     Inverse of :func:`face_name`. The returned pair IS the face's outward
     normal :math:`\hat n_f = \mathrm{sign}\cdot\hat e_{\rm axis}`, stored
-    sparsely — which is why
-    :func:`~orpheus.numerics.spaces.angular_trace_space.build_omega_dot_n`
-    can derive the whole signed-projection table from face NAMES alone.
+    sparsely — which is why :attr:`~orpheus.numerics.trace.FaceSpec.axis_index`
+    and :attr:`~orpheus.numerics.trace.FaceSpec.sign` read it from the face NAME
+    alone.
 
     Raises
     ------

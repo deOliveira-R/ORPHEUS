@@ -123,11 +123,11 @@ def test_a_three_way_partition_resolves_the_identity() -> None:
     assert np.array_equal(three_way, np.eye(n))
 
 
-# ``to_local`` and its gates (the round-trip, the N8 non-prefix trap, the
-# crossed-set refusal) moved to the half-trace SPACE at G6.5 — the remap is
-# a fact about the subspace's embedding, which the space owns. See
-# ``tests/gates/numerics/test_angular_face_trace_space.py``, section "The
-# local↔global map".
+# The remap of global ordinates to positions in a view and its gates (the round-trip, the N8 non-prefix trap, the
+# crossed-set refusal) are owned by the record of the kept indices — the remap is
+# a fact about the subspace's embedding. See
+# ``tests/gates/cross_method/w1/test_view_index_map.py`` (the inverse of the
+# injection of a view, now owned by ``Restriction.positions_of``).
 
 
 def test_composes_along_a_trailing_axis_leaving_others_untouched() -> None:

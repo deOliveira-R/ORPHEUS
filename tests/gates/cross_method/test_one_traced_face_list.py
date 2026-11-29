@@ -12,9 +12,7 @@ load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways
   diffusion mesh may refuse a shortened face list at its binding), so the traces' content comes from the one list and not only the call;
   without the decoy both read the full list. The control leg (no decoy) keeps the honest order;
 * the CENSUS: over ``orpheus/`` (AST), the face-layout and trace-space builders are called only where the list has its
-  one reader: ``CoproductLayout.from_named_shapes`` at 3 sites (the angular layout, ``ScalarTraceSpace.for_faces``'s own body
-  and the radial-characteristic corner layout), ``trace_space`` and ``hemispheric_trace`` at 1 each, all in
-  ``orpheus/transport/phase_spaces.py`` but the two numerics-internal sites; ``ScalarTraceSpace.for_faces`` is called nowhere; ``AngularTraceSpace.from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
+  one reader: ``CoproductLayout.from_named_shapes``, ``trace_space`` and ``hemispheric_trace`` at 1 site each, all in ``orpheus/transport/phase_spaces.py``; ``for_faces`` is called nowhere; ``from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
 
 Cross-method because it poses both an SN problem and a diffusion mesh.
 """
@@ -98,8 +96,7 @@ def test_both_traces_read_the_list_trace_faces_returns(monkeypatch: pytest.Monke
 
 _BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space", "hemispheric_trace")
 _EXPECTED = {
-    "from_named_shapes": {"transport/phase_spaces.py", "numerics/spaces/scalar_trace_space.py",
-                          "numerics/spaces/radial_characteristic_space.py"},
+    "from_named_shapes": {"transport/phase_spaces.py"},
     "for_faces": set(),
     "from_quadrature_and_layout": set(),
     "trace_space": {"transport/phase_spaces.py"},

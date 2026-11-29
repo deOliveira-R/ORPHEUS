@@ -3469,10 +3469,10 @@ from the bulk:
 * **It lives on a codim-1 locus.**  The bulk is codim-0 (cell centres,
   the full :math:`(N, n_g, n_x)` phase space); the spatial trace is
   codim-1 (the :math:`r`-faces); ψ½ is codim-1 too — the angular-domain
-  edge :math:`\mu = \mu_{\rm start}`.  Its storage — the split
-  :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace`
+  edge :math:`\mu = \mu_{\rm start}`.  Its storage — the two radial direct sums
+  :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`
   (cells) and
-  :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicBoundarySpace`
+  :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`
   (the :math:`r = R` corner) — deliberately mirrors the spatial trace's
   flat-buffer :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` discipline
   (typed ``(level, sign)`` views in place of ``FaceLabel`` views).
@@ -3522,7 +3522,7 @@ rather than a forced one.
    discipline instead of hand-copying it.  (Since 4e-e1b the name
    ``RadialCharacteristicField`` denotes the **composite** that binds those
    two leaves — System B's carrier — **not** a ``FaceField`` subclass.)  The
-   :func:`~orpheus.numerics.face_measure.face_streaming_normal` measure also
+   ``face_streaming_normal`` measure also
    exists, but as the spatial-trace partial-current metric **only** (see
    the refuted-unification note below).  The per-leaf **metrics are correct
    and landed**: the spatial trace carries
@@ -3577,7 +3577,7 @@ rather than a forced one.
    The through-flux equals the state metric only when the face's operator
    self-block is trivial — true for the spatial trace (a restriction map),
    false for ψ½ (a banded radial transport operator :math:`A_{\rm ss}`).
-   So :func:`~orpheus.numerics.face_measure.face_streaming_normal` stays the
+   So ``face_streaming_normal`` stays the
    spatial-trace measure **only**, and the ``FaceField`` unification is
    **structural** (flat layout + presence), **not** metric: the metric is
    a per-leaf property (spatial trace → partial current; pole →

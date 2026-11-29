@@ -32,8 +32,7 @@ evidence is still on disk:
 
 - The B3 plan's acceptance gate names a **31-mutation harness** ("the sweep
   still catches 30/31"). It lived only in a job-scratch directory and
-  **evaporated with the session**. `b3_2_boundary.py` is its reconstruction,
-  and it carries 10 mutations, not 31.
+  **evaporated with the session**.
 - `tests/gates/sn/operators/__pycache__/` still contains
   `conftest_mutate_kernel.*.pyo` and `conftest_mutate_pr.*.pyo` — but
   `git log --all -- 'tests/gates/sn/operators/conftest_mutate*'` is **empty**. Two
@@ -45,18 +44,10 @@ A battery that cannot be re-run is not evidence. It is a claim.
 ## Running one
 
 Batteries are pytest **plugins**, loaded with `-p`, and selected by an
-environment variable. Canonical invocation is `-O` and **SERIAL** (xdist is
-unstable on this interpreter):
-
-```sh
-# CONTROL leg — nothing patched. Everything must be GREEN.
-.venv/bin/python -O -m pytest tests/gates/sn/operators \
-    -p no:randomly -p tests._harness.mutation_batteries.b3_2_boundary -q
-
-# One mutation. Expect RED, and read WHICH gates went red.
-ORPHEUS_B32=N1 .venv/bin/python -O -m pytest tests/gates/sn/operators \
-    -p no:randomly -p tests._harness.mutation_batteries.b3_2_boundary -q -rf
-```
+environment variable named in the module's docstring. Canonical invocation is
+`-O` and **SERIAL** (xdist is unstable on this interpreter): a CONTROL leg with
+the variable unset, which patches nothing and must be GREEN, then one leg per
+mutation, which must be RED, read with `-rf` for WHICH gates went red.
 
 **Always run the CONTROL leg first.** A battery whose control is red is
 measuring its own breakage, and `vv-principles` #17 is explicit that the
@@ -64,19 +55,10 @@ harness lies before the code does — and lies in the *safe-looking* direction.
 
 ## The inventory
 
-| module | what it mutates | mutations | env var |
-|---|---|---|---|
-| `b3_2_boundary.py` | `SNBoundaryOperator._reflect_trace`, the SN boundary realizer, `TraceRestrictionOperator.to_local` | 10 (`N1`–`N5`, `N7`–`N9`, `M1`, `M2`) | `ORPHEUS_B32` |
-
-`[M]` 2026-08-14 at `0f5ca91c`, `b3_2_boundary.py` against `tests/gates/sn/operators`:
-CONTROL → **1167 passed, 1 skipped, 5 xfailed** in 38.9 s;
-`ORPHEUS_B32=N1` → **66 failed**, 1101 passed in 138.7 s.
-
-⚠ A full 10-leg sweep costs **~20–25 min**: a mutated leg runs ~140 s rather
-than ~39 s, because a broken boundary makes downstream fixed-source solves
-iterate to their budget caps. It also runs all 1174 tests in
-`tests/gates/sn/operators`, so its reds are *not* scoped to the gates being
-justified — use `-rf` and read the names.
+No battery is kept. The one this directory held, `b3_2_boundary.py`, transcribed the body of `SNBoundaryOperator._reflect_trace` and
+called members the trace refactor retired (`outflow_restriction`, `inflow_restriction`, `to_local`), so its legs broke the code they were
+measuring (`[M]` 2026-11-29: `ORPHEUS_B32=N1` over `tests/gates/sn/operators` read 258 failed, against the 66 of its own record, and nothing
+in `tests/`, `tools/`, `.github/` or the docs imported or ran it). It was removed rather than repaired; a gate shows its teeth by an in-process mutation reported with the gate.
 
 ## Not yet migrated
 

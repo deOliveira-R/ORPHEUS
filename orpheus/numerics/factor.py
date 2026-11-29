@@ -140,7 +140,7 @@ class Variance:  # concept: factor | role: component | kind: set
 
 
 @dataclass(frozen=True, eq=False)
-class Subquotient(ContentIdentity):  # concept: factor | role: component | kind: space
+class Subquotient(ContentIdentity):  # concept: subspace | role: head | kind: space
     r"""The subspace ``S`` of :math:`\mathbb{R}^n` a slot ranges over, modulo the kernel ``K`` it is quotiented by, with
     :math:`K \subseteq S` decided.
 

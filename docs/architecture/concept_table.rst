@@ -97,19 +97,19 @@ Summary
    * - quantity
      - count
    * - classes
-     - 689
+     - 683
    * - concepts
      - 88
    * - classes by role: ``head``
-     - 66
+     - 65
    * - classes by role: ``arm``
-     - 120
+     - 119
    * - classes by role: ``weld``
-     - 82
+     - 79
    * - classes by role: ``part``
      - 130
    * - classes by role: ``component``
-     - 61
+     - 60
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -121,7 +121,7 @@ Summary
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
-     - 16
+     - 10
    * - classes by kind: ``element``
      - 195
    * - classes by kind: ``morphism``
@@ -131,13 +131,13 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 66
+     - 65
    * - concepts with head status ``sum``
      - 6
    * - concepts with head status ``functions``
      - 2
    * - concepts with head status ``missing``
-     - 14
+     - 15
 
 The concepts
 ------------
@@ -525,7 +525,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, weld 1, component 13
+     - head 1, arm 1, weld 1, component 12
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -972,9 +972,10 @@ The concepts
      - numerics
      - W4
      - O29
-     - ``_RadialCharacteristicSubSpace`` (``orpheus/numerics/spaces/radial_characteristic_space.py``)
-     - head 1, arm 1, weld 1, part 1
-     -
+     - missing
+     - part 1
+     - - ``orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`` (``orpheus/numerics/spaces/radial_characteristic_space.py``)
+       - ``orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`` (``orpheus/numerics/spaces/radial_characteristic_space.py``)
    * - :ref:`realized <concept-realized>`
      - Realized
      - a realized face operator `Γ+ → Γ−`
@@ -1133,13 +1134,13 @@ The concepts
      -
    * - :ref:`subspace <concept-subspace>`
      - Subspace
-     - a subspace on an index subset
+     - the subquotient S/K of a factor's coordinate space
      - space
      - structure
      - numerics
      - W1
      - O23
-     - ``AngularFaceTraceSpace`` (``orpheus/numerics/spaces/angular_trace_space.py``)
+     - ``Subquotient`` (``orpheus/numerics/factor.py``)
      - head 1
      - - :ref:`bc-half-trace <bc-half-trace>`
    * - :ref:`tensor <concept-tensor>`
@@ -1169,7 +1170,7 @@ The concepts
 
        - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
        - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
-     - weld 2, component 2
+     - component 2
      - - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
        - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
        - :ref:`bc-trace-structure <bc-trace-structure>`
@@ -1802,7 +1803,6 @@ factor
 - ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
 - ``FormlessVariance`` (``orpheus/numerics/factor.py``) ``set``
 - ``Kind`` (``orpheus/numerics/factor.py``) ``set``
-- ``Subquotient`` (``orpheus/numerics/factor.py``) ``space``
 - ``Variance`` (``orpheus/numerics/factor.py``) ``set``
 - ``VarianceChart`` (``orpheus/numerics/factor.py``) ``set``
 
@@ -2649,18 +2649,6 @@ rate
 rayspace
 ~~~~~~~~
 
-.. rubric:: head
-
-- ``_RadialCharacteristicSubSpace`` (``orpheus/numerics/spaces/radial_characteristic_space.py``) ``space``
-
-.. rubric:: arm
-
-- ``RadialCharacteristicInteriorSpace`` (``orpheus/numerics/spaces/radial_characteristic_space.py``) ``space``
-
-.. rubric:: weld
-
-- ``RadialCharacteristicBoundarySpace`` (``orpheus/numerics/spaces/radial_characteristic_space.py``) ``space`` [welded: rayspace, trace]
-
 .. rubric:: part
 
 - ``_RayLeg`` (``orpheus/numerics/spaces/radial_characteristic_space.py``) ``set``
@@ -3004,7 +2992,7 @@ subspace
 
 .. rubric:: head
 
-- ``AngularFaceTraceSpace`` (``orpheus/numerics/spaces/angular_trace_space.py``) ``space``
+- ``Subquotient`` (``orpheus/numerics/factor.py``) ``space``
 
 .. _concept-tensor:
 
@@ -3027,11 +3015,6 @@ tensor
 
 trace
 ~~~~~
-
-.. rubric:: weld
-
-- ``AngularTraceSpace`` (``orpheus/numerics/spaces/angular_trace_space.py``) ``space`` [welded: trace, dsum, fmetric]
-- ``ScalarTraceSpace`` (``orpheus/numerics/spaces/scalar_trace_space.py``) ``space`` [welded: trace, dsum, fmetric]
 
 .. rubric:: component
 
@@ -3201,8 +3184,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 61
      - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 93
-     - W1 3, W2 20, W3 9, W4 15, W5 19, W6 14, W7 5, W8a 6
+     - 90
+     - W1 3, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
    * - ``role_test``
      - 3
      - W6 3
@@ -3299,7 +3282,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, block, bsource, closure, compose, covector, dsum, dual, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, streaming, subspace, tensor, trace, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, block, bsource, closure, compose, covector, dsum, dual, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, streaming, tensor, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

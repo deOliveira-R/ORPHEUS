@@ -1,6 +1,6 @@
 r"""G06k: ``trace_faces(mesh)`` yields one ``FaceSpec`` per traced face (N06, spec 7.7 row G06k; D12).
 
-Per face in ``face_labels`` order: ``measure`` a 0-d array on a 1-D face and of ``cell_shape`` otherwise, byte-equal to a copy of ``_face_area_of``'s arithmetic kept here (``hand_face_area``: the 1-D
+Per face in ``face_labels`` order: ``measure`` a 0-d array on a 1-D face and of ``cell_shape`` otherwise, byte-equal to the face-area arithmetic written out here (``hand_face_area``: the 1-D
 ``areas[0|-1]``, and the ascending-axis outer product of the transverse widths for ``d >= 2``) on the harness slab, sphere, cylinder and box and on the 3-D box, and, the independent leg a copy cannot be, equal
 within rtol 1e-13 on every box face to ``volumes / width`` of the boundary layer. ``FaceSpec.positions`` has shape ``(prod(cell_shape), mesh.ndim)`` in C order over ``cell_shape``: the atom of the named slot
 ``(0, 1)`` of each 3-D box face is the face coordinate on the face's axis and the centres of cell 0 and cell 1 of the transverse axes in ascending order (computed here from the mesh's edges), and on a 1-D face
@@ -45,7 +45,7 @@ def test_the_measure_is_the_face_area_by_the_definition_and_by_bytes(name: str) 
         measure = np.asarray(face.measure)
         want = _hand_area(mesh, face)
         if measure.shape != (() if mesh.ndim == 1 else tuple(face.cell_shape)) or measure.dtype != want.dtype or measure.tobytes() != want.tobytes():
-            pytest.fail(f"{name} {face.key}: measure {measure.shape} differs from the arithmetic of _face_area_of")
+            pytest.fail(f"{name} {face.key}: measure {measure.shape} differs from the hand face-area arithmetic")
 
 
 def test_a_box_face_area_is_the_boundary_layer_volume_over_its_width() -> None:

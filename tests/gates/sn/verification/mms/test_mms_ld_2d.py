@@ -1042,7 +1042,7 @@ def test_moment_resolved_bulk_still_rejects_wrong_trailing_axis():
 #   * The scalar-inflow no-op is BYTE-IDENTICAL (slope=0 → array_equal to today).
 #
 # Face-moment NORMALIZATION (the CRUX, locked — coordinate with the
-# method-implementer's AngularTraceSpace widening): the trace must carry the BARE
+# method-implementer's face-moment widening of the angular trace): the trace must carry the BARE
 # per-transverse Legendre coefficients [face-bar=slot 0, transverse-slope=slot
 # 1].  The cochain's transverse mass `mass_1d(h_t, θ)=diag(h_t, θh_t)`
 # (assemble_inflow_axis, _ubld.py:270) adds the h_t/θ weighting — the projection
@@ -1360,7 +1360,7 @@ def test_ld_2d_boundary_slope_threaded_through_inflow_to_moments():
     # POSITIVE: the widened _inflow_to_moments must thread slot-1 through.  We
     # build the moment-resolved inflow the production trace will carry and assert
     # the producer preserves slot-1.  (Targets _inflow_to_moments directly — the
-    # stable single producer site — independent of the eventual AngularTraceSpace shape.)
+    # stable single producer site — independent of the eventual shape of the angular trace.)
     bufs = _face_transverse_buffers(case, mesh)
     # Take face xmin's inflow ordinates as a representative moment-resolved face.
     centre, slope = bufs["xmin"]                       # (N, ng, n_t)

@@ -79,7 +79,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 # μ_r = 0 pure-azimuthal ordinate per level (the degenerate class that
 # survives the fold — the redistribution telescoping must hold through
 # it), while an all-tangential folded(n, 2) rule cannot build an SNProblem at
-# all (`build_omega_dot_n` refuses a rule with no genuine μ_x cosine).
+# all (`trace_space` refuses a rule with no genuine μ_x cosine).
 @pytest.mark.parametrize("n_phi", [4, 6])
 def test_cylinder_apply_matvec_preserves_flat_psi(
     n_cells: int, n_mu: int, n_phi: int,

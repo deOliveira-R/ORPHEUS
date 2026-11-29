@@ -174,8 +174,8 @@ def _build_composite(
     if boundary_values is None:
         boundary = AngularBoundaryFlux.zeros(problem.angular_trace)
     else:
-        # A.5: the AngularBoundaryFlux space IS the mesh's unified AngularTraceSpace
-        # (it carries the CoproductLayout); no ad-hoc sn_boundary_flat build.
+        # A.5: the AngularBoundaryFlux space IS the mesh's angular trace
+        # (a direct sum over the faces); no ad-hoc sn_boundary_flat build.
         boundary = AngularBoundaryFlux(
             values=boundary_values, space=problem.angular_trace,
         )

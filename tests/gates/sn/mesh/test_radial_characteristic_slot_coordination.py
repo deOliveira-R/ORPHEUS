@@ -1,21 +1,20 @@
-r"""The ψ½ direct-march slot-coordination invariant: ``slot_view`` is keyed by
-the level POSITION (``p_idx``), and the gate that admits a ``p_idx`` shares its
-source with the space's key validator.
+r"""The ψ½ direct-march slot-coordination invariant: a leg of a radial sum is addressed by
+``leg_label(level, sign)`` of the level POSITION (``p_idx``), and the gate that admits a ``p_idx``
+shares its source with the legs the sum holds.
 
 **The invariant (why the direct ψ½ solve is correct by construction).** The
 direct-march block in
 :mod:`orpheus.sn.loss_representation` (the ``for p_idx, level in enumerate(levels)``
-solve) passes ``p_idx`` — the enumerate POSITION — to
-:meth:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace.slot_view`
-``(buffer, level, sign)``, whose ``_slot_key`` raises unless the argument is a
-member of ``self.levels``. This is **correct, not a coincidence**:
+solve) passes ``p_idx`` — the enumerate POSITION — to the leg address
+``leg_label(level, sign)`` of the radial interior sum, whose own lookup raises ``KeyError`` unless the
+label is one of the sum's summands. This is **correct, not a coincidence**:
 
-* the space's ``levels`` are level POSITIONS (``enumerate(raw)`` in
-  :meth:`SNProblem.radial_characteristic_levels`), the same coordinate that keys the
-  space slots AND indexes ``level_ordinates_list[p_idx]`` in the sweep;
+* the sum's levels are level POSITIONS (``enumerate(raw)`` in
+  :meth:`SNProblem.radial_characteristic_levels`), the same coordinate that labels the
+  legs AND indexes ``level_ordinates_list[p_idx]`` in the sweep;
 * the gate ``seed_levels = frozenset(mesh.radial_characteristic_levels)`` and the
-  space ``for_levels(mesh.radial_characteristic_levels)`` read the SAME tuple, so
-  the gate ``p_idx in seed_levels`` admits ONLY a valid slot key — ``_slot_key``
+  sum ``radial_interior_space(mesh.radial_characteristic_levels, ...)`` read the SAME tuple, so
+  the gate ``p_idx in seed_levels`` admits ONLY a held leg — the lookup
   can never raise, for any carrying configuration (contiguous, sparse, or
   multi-level).
 
@@ -152,12 +151,12 @@ def test_carrying_levels_match_the_family_prediction(name, coord, quad,
 )
 def test_gate_source_is_the_space_key_source(name, coord, quad, expected_fn):
     """THE INVARIANT: the gate ``p_idx in seed_levels`` and the key validator
-    ``level in space.levels`` read the SAME ``radial_characteristic_levels``.
+    ``leg_label(p_idx, sign) in space.labels`` read the SAME ``radial_characteristic_levels``.
 
     ``seed_levels = frozenset(mesh.radial_characteristic_levels)`` and
-    ``space = mesh.radial_characteristic_space`` built ``for_levels(mesh.
-    radial_characteristic_levels)``. Therefore the gate ONLY admits ``p_idx ∈
-    space.levels`` — so ``slot_view(buf, p_idx, sign)``'s ``_slot_key`` guard can
+    ``space = mesh.radial_characteristic_interior_space`` built from
+    ``mesh.radial_characteristic_levels``. Therefore the gate ONLY admits a
+    ``p_idx`` whose legs the sum holds — so the leg lookup of ``(p_idx, sign)`` can
     NEVER raise, regardless of contiguity/multiplicity.  Since Q5.6.3 the
     folded rows exercise this on GENUINE multi-level carriers, not only the
     sphere's single slot.
@@ -183,7 +182,7 @@ def test_gate_source_is_the_space_key_source(name, coord, quad, expected_fn):
 
 def test_sphere_p_idx_is_the_correct_slot_key_and_level_is_None():
     """Sphere: the ``level is None`` carrying geometry. ``p_idx == 0`` is the
-    correct ``slot_view`` key; the loop's ``level`` is ``None`` (the walk's
+    correct leg key; the loop's ``level`` is ``None`` (the walk's
     ``mu_level_idx``), so the proposed "fix" (pass ``level`` not ``p_idx``)
     would CRASH here — proving ``p_idx`` is deliberate, not a typo.  (The
     folded cylinder — carrying since Q5.6.3 — has integer levels where the
@@ -241,7 +240,7 @@ def test_folded_cylinder_multilevel_slots_are_disjoint_and_level_keyed(
 ):
     """Q5.6.3 — the multi-level coordination, verified DIRECTLY.
 
-    The folded cylinder carries every μ-level, so ``slot_view`` must key
+    The folded cylinder carries every μ-level, so the leg labels must key
     ``n_mu × 2`` disjoint regions by ``(p_idx, sign)``.  Markers are chosen
     ASYMMETRIC across levels (``10·p_idx ± 1``): folded per-level data are
     bit-palindromic under the ξ-mirror (only signed μ_z distinguishes a

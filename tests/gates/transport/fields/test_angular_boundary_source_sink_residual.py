@@ -14,7 +14,7 @@ already pinned by ``test_boundary_flux.py``. This module adds:
 * construction of the two NEW leaves (space-primary zeros /
   ``from_face_arrays``), and
 * the **load-bearing cross-class invariant** unique to the boundary
-  family: all three leaves share the SAME ``AngularTraceSpace`` (``angular_trace_space(mesh, quadrature, scheme)``),
+  family: all three leaves share the SAME angular trace (``angular_trace_space(mesh, quadrature, scheme)``),
   so the space gate would PASS — it is the **class-identity** gate that
   rejects ``AngularBoundarySourceSink ± AngularBoundaryFlux`` etc. This is the boundary
   analogue of the bulk "same units / same space ≠ same meaning"
@@ -230,7 +230,7 @@ class TestAlgebraClosedWithinClass:
 
 # ════════════════════════════════════════════════════════════════════
 # The load-bearing boundary invariant: cross-class arithmetic RAISES
-# even though all three boundary leaves share the SAME AngularTraceSpace.
+# even though all three boundary leaves share the SAME angular trace.
 #
 # This is structurally DIFFERENT from the bulk families, where
 # cross-class operands also have different spaces/shapes (so either gate

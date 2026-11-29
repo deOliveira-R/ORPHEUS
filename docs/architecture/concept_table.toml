@@ -716,6 +716,8 @@ phase = "structure"
 layer = "numerics"
 wave = "W4"
 ruling = "O29"
+missing = true
+functions = ["orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space", "orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space"]
 
 [[concept]]
 id = "realized"
@@ -875,7 +877,7 @@ sum = "orpheus/numerics/declaration.py:Declaration"
 [[concept]]
 id = "subspace"
 name = "Subspace"
-definition = "a subspace on an index subset"
+definition = "the subquotient S/K of a factor's coordinate space"
 kind = "space"
 phase = "structure"
 layer = "numerics"

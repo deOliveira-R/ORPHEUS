@@ -91,7 +91,7 @@ _PLANTED = {
 _PLANTED_CLEAN = (
     "from orpheus.geometry.deck import MirrorDeck\n"
     "from orpheus.geometry import deck\n"
-    "from orpheus.numerics.spaces.angular_trace_space import TraceRole\n"
+    "from orpheus.numerics.trace import TraceRole\n"
     "from orpheus.snake import x\n"
     "from orpheus.values.content import ContentIdentity\n"
     "from .errors import BoundaryError\n"

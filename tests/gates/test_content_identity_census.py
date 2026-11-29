@@ -256,21 +256,15 @@ def test_s5_9_the_population_is_the_roster() -> None:
 def _space_names() -> dict[str, Callable[[], str]]:
     """Every derived space name the plan moves onto the encoder (5a)."""
     from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
-    from orpheus.numerics.coproduct_layout import CoproductLayout
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import FunctionSpace
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.spaces.radial_characteristic_space import (
-        RadialCharacteristicBoundarySpace,
-        RadialCharacteristicInteriorSpace,
-    )
-    from orpheus.numerics.trace import FaceSpec, hemispheric_trace
+    from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
+    from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
-    def angular() -> AngularTraceSpace:
-        quad = Quadrature.gauss_legendre(4)
-        layout = CoproductLayout.from_named_shapes([("xmin", (quad.n_ordinates, 1)), ("xmax", (quad.n_ordinates, 1))])
-        return AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+    def angular() -> DirectSumSpace:
+        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]])) for key, x in (("xmin", 0.0), ("xmax", 1.0)))
+        return trace_space(faces, Quadrature.gauss_legendre(4), Factor.whole_on(EnergyAxis.synthetic(1), Kind.MEASURE, VarianceChart.DENSITY))
 
     def scalar() -> DirectSumSpace:
         energy = Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY)
@@ -282,10 +276,8 @@ def _space_names() -> dict[str, Callable[[], str]]:
         "of_axes": lambda: TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("harmonic", (3,), origin=Declared(Modal(np.eye(3)[0]))), Kind.MEASURE, VarianceChart.DENSITY)).name,
         "angular trace": lambda: angular().name,
         "scalar trace": lambda: scalar().name,
-        "radial interior": lambda: RadialCharacteristicInteriorSpace.for_levels(
-            levels, ng=2, nx=4, cell_volumes=cell_volumes).name,
-        "radial boundary": lambda: RadialCharacteristicBoundarySpace.for_levels(
-            levels, ng=2, nx=4, cell_volumes=cell_volumes).name,
+        "radial interior": lambda: radial_interior_space(levels, Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), 4, cell_volumes).name,
+        "radial boundary": lambda: radial_boundary_space(levels, Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), 4, cell_volumes).name,
         "full field over content-named blocks": lambda: DirectSumSpace.of_pairs(((BULK, TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY))), (TRACE, scalar()))).name,
         "full field over raw blocks": lambda: DirectSumSpace.of_pairs(((BULK, TensorSpace.declared("bulk", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))), (TRACE, TensorSpace.declared("trace", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))))).name,
     }

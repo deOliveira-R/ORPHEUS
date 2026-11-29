@@ -4233,7 +4233,7 @@ Sweep-frame apply matvec
    * The structural-frame name for the rewrite is the **sweep /
      wavefront frame** (cross-domain-attacker 2026-05-12 analysis):
      the "ghost cell" idiom is realised as a typed
-     :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` vector
+     ``AngularTraceSpace`` vector
      defined by the realised BC operator, not extrapolated from
      interior cell centres.
 
@@ -4977,7 +4977,7 @@ the old slice-write discarded are not in the operator's domain at all.
 What survives unchanged is the **idiom**: the inflow face trace is the
 user's "ghost cell for higher-order boundary closure", realised as a
 typed
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
+``AngularTraceSpace``
 vector defined by the realised BC operator — not extrapolated from
 interior cell centres.
 
@@ -5731,9 +5731,9 @@ The direct starting-direction ψ½ solve
    :math:`\psi_{1/2}` to **first-class typed state** — System B's own
    :class:`~orpheus.transport.radial_characteristic_field.RadialCharacteristicField`
    composite (a :math:`V_{\rm cell}`-state-metric ``interior ⊕ boundary``
-   of ψ½ role leaves on the split
-   :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace`
-   / :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicBoundarySpace`)
+   of ψ½ role leaves on the two radial sums
+   :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`
+   / :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`)
    — and marches it **directly** from the true within-group source
    :math:`\bar q_{1/2}` through System B's named resolvent
    :meth:`RadialCharacteristicOperator.solve <orpheus.sn.operators.radial_characteristic.RadialCharacteristicOperator.solve>`
@@ -5996,9 +5996,9 @@ one starting-direction block :math:`V_{1/2,p}^{\pm}` per **carrying**
 and, since Q5.6, every level of a σ_y-folded cylinder carries — its
 arcs start genuinely off-node, T22b).  Each block holds the level's half-angle flux at
 every radial cell (the **interior**
-:class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace`)
+:func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`)
 plus its two :math:`r = R` corner slots (the **boundary**
-:class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicBoundarySpace`)
+:func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`)
 — two flat backing buffers with typed ``(level, sign)`` views, mirroring the
 :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`
 trace layout.  The single unified ψ½ buffer (which then held the
@@ -6179,7 +6179,7 @@ metric while for the other it does not:
      - Vanishes when…
      - State metric M3
    * - **spatial** :math:`r`-face — the boundary trace
-       (:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`)
+       (``AngularTraceSpace``)
      - :math:`\lvert\Omega\cdot n\rvert\,w`
      - :math:`\Omega` is **tangent** to the surface
        (:math:`\lvert\Omega\cdot n\rvert = 0`, grazing incidence)

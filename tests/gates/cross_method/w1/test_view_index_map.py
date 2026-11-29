@@ -3,7 +3,7 @@ r"""G06l: the index map of a view is the inverse of its injection (N06, spec 7.7
 ``Restriction.positions_of(rows)`` satisfies ``indices[positions_of(g)] == g``; a row outside the kept set is refused with the fragment ``'are not ordinates of'`` (ERR-045's sentence); on cart2d at
 ``lebedev(17)`` the partner rows of the mirror of x are not a prefix of the outflow set, so ``arange`` differs from the answer, and the answer equals ``np.searchsorted`` into the sorted indices, computed
 here from the definition and independent of ``positions_of``. (On ``product(4,4)`` and ``level_symmetric(4)`` the partner rows ARE a prefix on every face, which makes the ``arange`` mutation invisible there; ``[M]`` a sweep
-found a prefix on 8 of 8 (rule, face) pairs for those two rules and a non-prefix on 8 of 8 for ``lebedev(17)`` and ``lebedev(13)``.) First red on the base: import only (``Restriction.positions_of`` does not exist); today the map is ``AngularFaceTraceSpace.to_local``.
+found a prefix on 8 of 8 (rule, face) pairs for those two rules and a non-prefix on 8 of 8 for ``lebedev(17)`` and ``lebedev(13)``.) First red on the base: import only (``Restriction.positions_of`` does not exist).
 Mutations: return ``arange(len(rows))`` (cart2d row); drop the refusal (crossed-set row). Exact on any host (integer index arithmetic). Step (1): the row builds its axes by hand.
 The third arm compares the gather of ``ScaledOrdinatePermutation`` (its private ``_gather``) on a mirror of x with the inverse computed here by the definition (``argsort`` of the permutation, then ``searchsorted`` into the sorted outflow set).
 """

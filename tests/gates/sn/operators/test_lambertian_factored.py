@@ -33,10 +33,10 @@ import pytest
 
 from orpheus.numerics.operator import MissingAdjoint
 
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces import AngularTraceSpace
+from orpheus.numerics.trace import current
+from tests.gates.sn.operators.test_lambertian_chain import _Trace
 from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
@@ -58,17 +58,14 @@ class _Lambertian:
 
     def __init__(self, quad_name: str, ng: int = 3, face: str = "xmin") -> None:
         quad = _QUADRATURES[quad_name]()
-        layout = CoproductLayout.from_named_shapes(
-            [("xmin", (int(quad.n_ordinates), ng)), ("xmax", (int(quad.n_ordinates), ng))]
-        )
-        self.trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+        self.trace = _Trace(quad, ("xmin", "xmax"), ng=ng)
         self.face = face
-        self.gamma_plus = self.trace.outflow_space(face)
-        self.gamma_minus = self.trace.inflow_space(face)
-        self.current = self.trace.current_space(face)
+        self.gamma_plus = self.trace.tier(face, "outflow")
+        self.gamma_minus = self.trace.tier(face, "inflow")
+        self.current = current(self.trace.summand(face))
 
-        full_metric = np.asarray(self.trace.face_space(face).inner_product_weights)
-        self.cos_w = full_metric[self.trace.outflow_indices_for_face(face)]
+        full_metric = np.asarray(self.trace.summand(face).metric_diagonal())[:, 0]
+        self.cos_w = full_metric[self.trace.kept_outflow(face)]
         self.norm = float(self.cos_w.sum())
 
         self.C = PartialCurrentOperator(
@@ -150,7 +147,7 @@ def test_the_composite_is_typed_end_to_end(quad_name):
 def test_the_chain_REFUSES_to_compose_the_wrong_way_round(quad_name):
     r"""``C @ B`` does not connect — ``S(f) != Γ₋(f)``."""
     lam = _Lambertian(quad_name)
-    with pytest.raises(IncompatibleOperatorComposition, match="angular_trace"):
+    with pytest.raises(IncompatibleOperatorComposition, match="domain to equal the codomain"):
         _ = lam.C @ lam.B
 
 
@@ -351,8 +348,8 @@ def test_the_chain_is_CONSERVATIVE_on_a_symmetric_quadrature(quad_name):
     normalisation silently assumes it.
     """
     lam = _Lambertian(quad_name)
-    face_metric = np.asarray(lam.trace.face_space(lam.face).inner_product_weights)
-    cos_w_in = face_metric[lam.trace.inflow_indices_for_face(lam.face)]
+    face_metric = np.asarray(lam.trace.summand(lam.face).metric_diagonal())[:, 0]
+    cos_w_in = face_metric[lam.trace.kept_inflow(lam.face)]
 
     psi = np.ones(lam.gamma_plus.shape)
     j_out = lam.C.apply(psi)

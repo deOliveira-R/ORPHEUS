@@ -1,7 +1,7 @@
 """Intrinsic-property gates for the scalar trace substrate (#290 P2).
 
 Every math-bearing type ships a test of its DEFINING laws (project
-standard): here the :class:`ScalarTraceSpace` space laws, the
+standard): here the scalar trace's space laws (:func:`~orpheus.transport.phase_spaces.scalar_trace_space`), the
 :class:`ScalarBoundaryFlux` P1 partial-current dictionary
 
     J = J⁺ − J⁻          (net outward current)
@@ -42,7 +42,7 @@ from orpheus.geometry import StructuredGeometry
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+from orpheus.numerics.trace import FaceSpec
 from orpheus.numerics.trace import HEMISPHERIC_OUTFLOW
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.transport.fields import ScalarBoundaryFlux, ScalarFlux
@@ -72,11 +72,11 @@ def _one_group_mesh(nx: int = 4, width: float = 10.0) -> MaterialMesh:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# ScalarTraceSpace laws
+# The scalar trace's laws
 # ─────────────────────────────────────────────────────────────────────
 
 
-class TestScalarTraceSpace:
+class TestScalarTrace:
     def test_slab_dim_faces_and_area_metric(self):
         """1-D slab: 2 faces × 2 components × ng DOFs; unit-area metric."""
         ts = scalar_trace_space(_slab_mesh())
@@ -116,15 +116,28 @@ class TestScalarTraceSpace:
         if a == TensorSpace.declared("scalar_flux", a.shape, Variance(Kind.FUNCTION, VarianceChart.DENSITY)):
             pytest.fail("different-name space must not compare equal")
 
-    def test_for_faces_rejects_bad_areas(self):
-        with pytest.raises(ValueError, match="face_areas"):
-            ScalarTraceSpace.for_faces(
-                [("xmin", ()), ("xmax", ())], 2, {"xmax": 1.0},
-            )
-        with pytest.raises(ValueError, match="positive"):
-            ScalarTraceSpace.for_faces(
-                [("xmin", ()), ("xmax", ())], 2, {"xmin": 0.0, "xmax": 1.0},
-            )
+    @pytest.mark.parametrize("measure", [(0.0, 1.0), (1.0, -0.5), (-2.0, -2.0)], ids=["zero", "negative", "both-negative"])
+    def test_a_face_cell_of_non_positive_measure_is_refused_under_debug_and_accepted_under_O(self, measure):
+        """A face's measure is the weight of its cells in the trace metric, so a non-positive entry is degenerate. The check is the raw
+        constructor's misuse check of :class:`~orpheus.numerics.trace.FaceSpec`, under ``__debug__`` (it does not run under ``-O``); the
+        control builds the same face with positive measures."""
+        positions = np.array([[0.0, 0.25], [0.0, 0.75]])
+        FaceSpec(key="xmin", cell_shape=(2,), measure=np.array([0.5, 1.0]), positions=positions)
+        if __debug__:
+            with pytest.raises(ValueError, match="every face-cell measure must be positive"):
+                FaceSpec(key="xmin", cell_shape=(2,), measure=np.array(measure), positions=positions)
+        else:
+            face = FaceSpec(key="xmin", cell_shape=(2,), measure=np.array(measure), positions=positions)
+            np.testing.assert_array_equal(face.measure, np.array(measure))
+
+    def test_a_point_face_of_non_positive_measure_is_refused_under_debug_and_accepted_under_O(self):
+        """The 1-D face is a point with a 0-d measure: the same check reads the zero-dimensional case."""
+        positions = np.array([[0.0]])
+        if __debug__:
+            with pytest.raises(ValueError, match="every face-cell measure must be positive"):
+                FaceSpec(key="xmin", cell_shape=(), measure=np.array(0.0), positions=positions)
+        else:
+            FaceSpec(key="xmin", cell_shape=(), measure=np.array(0.0), positions=positions)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -136,7 +149,7 @@ class TestPartialCurrentLaws:
     def test_p1_dictionary_identities(self):
         """J = J⁺ − J⁻ and φ_Γ = 2(J⁺ + J⁻), exactly (same float ops)."""
         mm = _slab_mesh()
-        j_plus = np.array([[3.0, 1.0]])   # placed on OUTFLOW_ROW below
+        j_plus = np.array([[3.0, 1.0]])   # placed on the HEMISPHERIC_OUTFLOW point below
         j_minus = np.array([[1.0, 0.25]])
         pc = ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm),
             {

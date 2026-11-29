@@ -50,7 +50,7 @@ from typing import get_args
 
 import pytest
 
-from orpheus.numerics.spaces.angular_trace_space import TraceRole
+from orpheus.numerics.trace import TraceRole
 from orpheus.values.content import FrozenMapping, content_digest
 from tests.gates._content_identity_helpers import require
 from tests.gates.transport._boundary_conditions_helpers import (

@@ -426,7 +426,7 @@ plain dense arrays indexed by the batch, never per-face objects):
 This mirrored :class:`AngularBoundaryFlux`, which still uses
 ``flat-buffer + CoproductLayout + face_view``. The interior space was the
 retired ``InteriorFaceSpace`` — the **layout-on-space** (A.5) sibling
-of :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` minus the
+of ``AngularTraceSpace`` minus the
 ``omega_dot_n`` directional selectors (the interior cochain has no
 inflow/outflow partition — it is flux-only). It was axis-parametric: its
 ``interior_layout`` builder took the axis count as a parameter (one

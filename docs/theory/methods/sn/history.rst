@@ -1677,8 +1677,8 @@ them.  Trust ``git``, not this column.
        survives.**  Every axes-less space keeps ``(name, shape)``.  For
        the content-digest-named classes —
        :class:`~orpheus.numerics.direct_sum.DirectSumSpace`,
-       :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`,
-       :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
+       ``AngularTraceSpace``,
+       ``ScalarTraceSpace``
        and the two radial-characteristic sub-spaces (``[M]`` five
        classes, four digest-minting factories) — that IS content
        identity, because their factories fold their content into the name

@@ -444,7 +444,7 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
     #
     # Direct-sum flat representation: ``concat(interior.values.ravel(),
     # boundary.values)``. The boundary values are already a flat 1-D ndarray (per
-    # the trace leaf's flat-backing storage); the interior values are reshaped via
+    # the trace field's flat-backing storage); the interior values are reshaped via
     # :meth:`ndarray.ravel`. The Krylov adapter at
     # :mod:`orpheus.numerics.iteration` consumes this flat representation as the
     # GMRES iterate vector; round-trip exactness is the load-bearing invariant.

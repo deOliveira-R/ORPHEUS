@@ -250,12 +250,12 @@ def partition_refusal_violations(half_range_cls, coord_cls) -> list[str]:
 CONSUMERS: tuple[tuple[str, str], ...] = (
     ("mesh/axis.py", "face_outflow_ordinates"),
     ("numerics/quadrature/ordinate_pairing.py", "ordinate_pairing"),
-    ("numerics/spaces/angular_trace_space.py", "AngularTraceSpace.from_quadrature_and_layout"),
     ("numerics/quadrature/directional.py", "Quadrature.octants"),
     ("sn/operators/loss_kernel_gauge.py", "_reflection_orbits"),
     ("sn/loss_representation/__init__.py", "_OneDimScanWalk._dag_legs"),
     ("sn/loss_representation/__init__.py", "_OneDimScanWalk._degenerate_positions"),
     ("sn/sweep/cache.py", "StreamingCoefficientCache.from_mesh_and_quad"),
+    ("sn/problem.py", "SNProblem.half_ranges"),
     ("sn/problem.py", "SNProblem._representative_ordinate"),
     ("sn/problem.py", "SNProblem._iter_cylindrical_visits"),
 )
@@ -330,7 +330,7 @@ COSINE_SCOPE_FILES = (
     "mesh/axis.py",
     "numerics/quadrature/ordinate_pairing.py",
     "numerics/quadrature/directional.py",
-    "numerics/spaces/angular_trace_space.py",
+    "numerics/trace.py",
     "sn/sweep/cache.py",
 )
 COSINE_SCOPE_FUNCTIONS = {
@@ -381,13 +381,12 @@ def scope_cosine_compares(root: Path) -> list[tuple[str, int]]:
 #: The six cutoff names of G02c (i).
 CUTOFF_NAMES = ("TANGENTIAL_EPS", "_OUTFLOW_COSINE_TOL", "_TANGENTIAL_MU", "_MU_DIRECTION_EPS", "_OCTANT_SIGN_EPS", "_DEGENERATE_ABS_ETA_THRESHOLD")
 
-#: The 9 edited production files that held a cutoff (G02c (ii)).
+#: The 8 production files that held a cutoff and still exist (G02c (ii)).
 CUTOFF_FILES = (
     "mesh/axis.py",
     "numerics/tangential.py",
     "numerics/quadrature/ordinate_pairing.py",
     "numerics/quadrature/directional.py",
-    "numerics/spaces/angular_trace_space.py",
     "sn/loss_representation/__init__.py",
     "sn/operators/loss_kernel_gauge.py",
     "sn/problem.py",
@@ -465,5 +464,5 @@ def tolerance_compares(source: str) -> list[tuple[int, str]]:
     return sorted(out)
 
 
-#: The one comparison with a tolerance operand that survives in the 9 files: ``(file, source segment)``.
+#: The one comparison with a tolerance operand that survives in the 8 files: ``(file, source segment)``.
 TOLERANCE_ALLOW_LIST = frozenset({("sn/operators/loss_kernel_gauge.py", "reading <= _GAUGE_AUDIBLE_FLOOR")})

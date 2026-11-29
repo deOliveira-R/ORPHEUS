@@ -374,15 +374,13 @@ _SPACE_FAMILY = (
     "orpheus/numerics/space.py",
     "orpheus/numerics/axis.py",
     "orpheus/numerics/direct_sum.py",
-    "orpheus/numerics/spaces/scalar_trace_space.py",
     "orpheus/numerics/spaces/radial_characteristic_space.py",
-    "orpheus/numerics/spaces/angular_trace_space.py",
 )
 
 #: MEASURED 2026-09-07 at `b889089e`, by the AST census below: TEN ``__eq__``
 #: definitions over nine files, of which NINE delegated to
 #: ``FunctionSpace.__eq__`` and one (``Axis``) was already structural.
-#: ``angular_trace_space.py`` defines none (it inherits). Re-measured at CS4c
+#: Re-measured at CS4c
 #: step 6 item 6.2c-iii (2026-09-08): ``spatial_moment_space.py`` and its
 #: delegating ``__eq__`` RETIRED (the tail is the scheme's axis) — NINE sites
 #: over eight files, SEVEN subclass one-liners; the two head axes

@@ -1,24 +1,20 @@
 r"""B.1b — the split ψ½ ray spaces (System B's interior ⊕ boundary layout).
 
-Space-level gates for the Phase-B (coupled-block campaign) split of the unified
-``RadialCharacteristicSpace`` (keyed ``(level, sign, part)``; retired BY the
-split, hence a literal and not a cross-reference) into the two per-``(level,
-sign)`` spaces
-:class:`RadialCharacteristicInteriorSpace` (the ``cells`` legs, ``G_sd = V_cell``)
-and :class:`RadialCharacteristicBoundarySpace` (the ``corner`` legs, ``G = V(r =
-R)``) — the substrate for posing the ψ½ ray as its own composite.
+Space-level gates for the two radial direct sums of the ψ½ ray, one summand per
+``(level, sign)`` leg: :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`
+(the ``cells`` legs, ``G_sd = V_cell``) and
+:func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`
+(the ``corner`` legs, ``G = V(r = R)``) — the substrate for posing the ψ½ ray as
+its own composite.
 
-The split-fidelity oracle is a **hand-known arange fingerprint** (NOT
-``split == unified`` — the split spaces and the unified space read the ONE
-shared ``_radial_characteristic_legs`` walk, so a split-vs-unified check was
-self-referential to a walk bug even while the unified space still existed; the
-arange pins the layout order/offsets against a value computed independently of
-production).
+The layout oracle is a **hand-known arange fingerprint**: the two sums read the ONE
+shared ``_radial_characteristic_legs`` walk, so the arange pins the layout
+order and the offsets against a value computed independently of production.
 
 ⚠ **Mandatory config-blindness fixture (test-architect
 ``coupled_operator_b1_split_verification.md``):** the sphere carries ONE level,
 so a per-level-position offset bug (``2*pos → pos``) is INVISIBLE on it
-(``pos ∈ {0}`` ⇒ ``2·0 = 0``). A MULTI-LEVEL synthetic ``for_levels((0, 2, 5))``
+(``pos ∈ {0}`` ⇒ ``2·0 = 0``). A MULTI-LEVEL synthetic ``(0, 2, 5)``
 fixture (non-contiguous levels) is required — such a bug reds it while staying
 green on the sphere, and the asymmetry IS the evidence.
 
@@ -37,14 +33,12 @@ import pytest
 from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces.radial_characteristic_space import (
-    RadialCharacteristicBoundarySpace as Boundary,
-    RadialCharacteristicInteriorSpace as Interior,
-    _RadialCharacteristicSubSpace,
-    leg_label,
-)
+from orpheus.numerics.axis import EnergyAxis
+from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.spaces.radial_characteristic_space import leg_label, radial_boundary_space, radial_interior_space
 from orpheus.sn.problem import SNProblem
-from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, reflective_role
+from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, radial_leg_view, reflective_role
 from tests.gates._exterior import conditions_for
 from orpheus.transport.radial_characteristic_field import RadialCharacteristicField
 
@@ -57,6 +51,19 @@ _CV = np.array([0.065, 0.458, 1.244, 2.422])
 _NG, _NX = 2, 4
 _SPHERE_LEVELS: tuple[int, ...] = (0,)  # the production carrying instance
 _MULTI_LEVELS: tuple[int, ...] = (0, 2, 5)  # the config-blindness fixture
+
+
+def _energy() -> Factor:
+    """The problem's bulk energy factor, ``_NG`` groups: the factor every summand of the two sums reuses."""
+    return Factor.whole_on(EnergyAxis.synthetic(_NG), Kind.MEASURE, VarianceChart.DENSITY)
+
+
+def _interior(levels: tuple[int, ...], cell_volumes: np.ndarray = _CV) -> DirectSumSpace:
+    return radial_interior_space(levels, _energy(), _NX, cell_volumes)
+
+
+def _boundary(levels: tuple[int, ...], cell_volumes: np.ndarray = _CV) -> DirectSumSpace:
+    return radial_boundary_space(levels, _energy(), _NX, cell_volumes)
 
 
 def _legs(levels: tuple[int, ...]) -> list[tuple[int, int]]:
@@ -99,108 +106,89 @@ def _slab() -> SNProblem:
 # ── Construction + identity ──
 
 
-class TestSplitSpaceConstruction:
-    def test_split_shapes_sum_to_the_combined_layout(self) -> None:
-        i = Interior.for_levels(_MULTI_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
-        b = Boundary.for_levels(_MULTI_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
+class TestRadialSumConstruction:
+    def test_the_sums_shapes_sum_to_the_combined_layout(self) -> None:
+        i = _interior(_MULTI_LEVELS)
+        b = _boundary(_MULTI_LEVELS)
         n_legs = len(_MULTI_LEVELS) * 2
         np.testing.assert_array_equal(i.shape, (n_legs * _NG * _NX,))
         np.testing.assert_array_equal(b.shape, (n_legs * _NG,))
-        # The split shapes sum to the hand-known combined ψ½ layout size (per
-        # leg: cells ng·nx + corner ng) — the successor of the retired unified
-        # space's total (4e; the composite space is (ni + nb,)).
+        # The two shapes sum to the hand-known combined ψ½ layout size (per
+        # leg: cells ng·nx + corner ng); the composite space is (ni + nb,).
         np.testing.assert_equal(
             i.shape[0] + b.shape[0], n_legs * (_NG * _NX + _NG),
         )
 
     def test_identity_is_name_shape(self) -> None:
-        i1 = Interior.for_levels(_SPHERE_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
-        i2 = Interior.for_levels(_SPHERE_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
-        b = Boundary.for_levels(_SPHERE_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
+        i1 = _interior(_SPHERE_LEVELS)
+        i2 = _interior(_SPHERE_LEVELS)
+        b = _boundary(_SPHERE_LEVELS)
         if i1 != i2 or hash(i1) != hash(i2):
             pytest.fail("(name, shape) identity: two equal-input builds differ")
         if i1 == b:
-            pytest.fail("interior and boundary spaces must have distinct names")
-        # CS4b S3: the names carry a CONTENT digest suffix (never pin the
-        # full literal, R4) — the role prefix remains the readable half.
-        if not i1.name.startswith("radial_characteristic_interior#"):
-            pytest.fail(f"interior name is {i1.name!r}")
-        if not b.name.startswith("radial_characteristic_boundary#"):
-            pytest.fail(f"boundary name is {b.name!r}")
+            pytest.fail("interior and boundary sums must have distinct names")
+        # The identity is content identity: a different cell-volume vector (the
+        # metric) is a different interior sum, whose shape is unchanged.
+        other = _interior(_SPHERE_LEVELS, 2.0 * _CV)
+        if other.shape != i1.shape or other == i1:
+            pytest.fail("a different metric must mint a different interior sum of the same shape")
+        # The name carries a CONTENT digest suffix (never pin the full literal,
+        # R4); the readable half is the legs' labels.
+        for space in (i1, b):
+            if not (space.name.startswith("dsum(") and "level0-" in space.name and "#" in space.name):
+                pytest.fail(f"the name {space.name!r} does not carry the legs and a content digest")
 
     def test_empty_levels_rejected(self) -> None:
         with pytest.raises(ValueError, match="levels is empty"):
-            Interior.for_levels((), ng=_NG, nx=_NX, cell_volumes=_CV)
+            _interior(())
 
     def test_nonascending_levels_rejected(self) -> None:
         with pytest.raises(ValueError, match="strictly ascending"):
-            Boundary.for_levels((2, 0), ng=_NG, nx=_NX, cell_volumes=_CV)
+            _boundary((2, 0))
 
     def test_cell_volumes_must_be_spd(self) -> None:
         with pytest.raises(ValueError, match="strictly positive"):
-            Interior.for_levels(
-                _SPHERE_LEVELS, ng=_NG, nx=_NX,
-                cell_volumes=np.array([0.0, 1.0, 1.0, 1.0]),
-            )
-
-    def test_subspace_base_is_abstract(self) -> None:
-        # The base carries no _PART; for_levels on it hits the abstract ClassVar.
-        with pytest.raises(AttributeError):
-            _RadialCharacteristicSubSpace.for_levels(
-                _SPHERE_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV,
-            )
+            _interior(_SPHERE_LEVELS, np.array([0.0, 1.0, 1.0, 1.0]))
 
 
-# ── G-B1: split-fidelity via HAND-KNOWN arange fingerprint ──
+# ── G-B1: layout fidelity via HAND-KNOWN arange fingerprint ──
 
 
-class TestSplitFidelityArangeFingerprint:
-    """Each split ``(level, sign)`` slot maps to a CONTIGUOUS, hand-known arange
-    range (legs in level-ascending, sign ∈ (-1, +1) order). Independent of the
-    unified space, so a shared-walk bug cannot hide. The multi-level fixture is
-    the load-bearing case (the sphere is offset-blind at one level)."""
+class TestLayoutFidelityArangeFingerprint:
+    """Each ``(level, sign)`` leg maps to a CONTIGUOUS, hand-known arange
+    range (legs in level-ascending, sign ∈ (-1, +1) order), read by the leg's
+    label through the sum's own slice. The multi-level fixture is the
+    load-bearing case (the sphere is offset-blind at one level)."""
 
     @pytest.mark.parametrize("levels", [_SPHERE_LEVELS, _MULTI_LEVELS])
     def test_interior_slots_are_hand_known_aranges(self, levels) -> None:
-        i = Interior.for_levels(levels, ng=_NG, nx=_NX, cell_volumes=_CV)
+        i = _interior(levels)
         buf = np.arange(i.shape[0], dtype=float)
         block = _NG * _NX
         for leg_idx, (level, sign) in enumerate(_legs(levels)):
             expected = np.arange(
                 leg_idx * block, (leg_idx + 1) * block, dtype=float,
             ).reshape(_NG, _NX)
-            np.testing.assert_array_equal(i.slot_view(buf, level, sign), expected)
+            np.testing.assert_array_equal(radial_leg_view(i, buf, level, sign), expected)
 
     @pytest.mark.parametrize("levels", [_SPHERE_LEVELS, _MULTI_LEVELS])
     def test_boundary_slots_are_hand_known_aranges(self, levels) -> None:
-        b = Boundary.for_levels(levels, ng=_NG, nx=_NX, cell_volumes=_CV)
+        b = _boundary(levels)
         buf = np.arange(b.shape[0], dtype=float)
         block = _NG
         for leg_idx, (level, sign) in enumerate(_legs(levels)):
             expected = np.arange(
                 leg_idx * block, (leg_idx + 1) * block, dtype=float,
             )
-            np.testing.assert_array_equal(b.slot_view(buf, level, sign), expected)
+            np.testing.assert_array_equal(radial_leg_view(b, buf, level, sign), expected)
 
     def test_unknown_level_and_sign_reject(self) -> None:
-        i = Interior.for_levels(_SPHERE_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
+        i = _interior(_SPHERE_LEVELS)
         buf = np.zeros(i.shape[0])
-        with pytest.raises(KeyError, match="carries no"):
-            i.slot_view(buf, 7, -1)  # level 7 not carrying
+        with pytest.raises(KeyError):
+            radial_leg_view(i, buf, 7, -1)  # level 7 not carrying: the sum's own lookup of a label it does not hold
         with pytest.raises(ValueError, match="sign must be"):
-            i.slot_view(buf, 0, 0)  # sign 0 illegal
-
-
-# ── G-B2: recompose exact — the "split IS the unified, re-typed" contract ──
-
-
-# The G-B3 "split ↔ unified buffer" recompose licence (``test_split_then_
-# recompose_is_the_unified_buffer``) RETIRED at Phase C 4e with its referent:
-# the unified ``RadialCharacteristicSpace`` buffer is gone. Its "the split
-# loses nothing" claim is now carried by the successors that do NOT reference
-# the unified: the arange-fingerprint slots (``TestSplitFidelityArangeFingerprint``
-# — the exact per-slot layout) + the composite ``to_flat``/``from_flat``
-# round-trip in the composite carrier suite (``test_radial_characteristic_field``).
+            radial_leg_view(i, buf, 0, 0)  # sign 0 illegal
 
 
 # ── G-B3: metric partition + conservation (ERR-067-adjacent gauge) ──
@@ -208,20 +196,14 @@ class TestSplitFidelityArangeFingerprint:
 
 class TestMetricPartition:
     def test_interior_metric_is_tile_v_cell(self) -> None:
-        i = Interior.for_levels(_MULTI_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
+        i = _interior(_MULTI_LEVELS)
         expected = np.concatenate([np.tile(_CV, _NG)] * (len(_MULTI_LEVELS) * 2))
-        np.testing.assert_array_equal(i.inner_product_weights, expected)
+        np.testing.assert_array_equal(i.metric_diagonal(), expected)
 
     def test_boundary_metric_is_v_at_outer_radius(self) -> None:
-        b = Boundary.for_levels(_MULTI_LEVELS, ng=_NG, nx=_NX, cell_volumes=_CV)
+        b = _boundary(_MULTI_LEVELS)
         expected = np.full(len(_MULTI_LEVELS) * 2 * _NG, _CV[-1])
-        np.testing.assert_array_equal(b.inner_product_weights, expected)
-
-    # ``test_unified_metric_is_the_interleave_of_the_split`` RETIRED at 4e with
-    # its referent (the unified metric is gone). The split gauges are pinned
-    # directly, without the unified, by ``test_interior_metric_is_tile_v_cell``
-    # + ``test_boundary_metric_is_v_at_outer_radius`` above (single-sourced from
-    # ``_radial_characteristic_legs``, so no cross-space drift is spellable).
+        np.testing.assert_array_equal(b.metric_diagonal(), expected)
 
 
 # ── G-C2: mesh presence = ray-carrying (the new SNProblem properties) ──

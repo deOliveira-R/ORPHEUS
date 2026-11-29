@@ -28,8 +28,8 @@ emission guards all live there. The complements this module adds are:
 * **a hand-spelled reference.** Every reference here is written from
   ``quad.weights`` / ``quad.mu_*`` and the face convention spelled out in
   :func:`_axis_and_sign` — never from
-  :func:`~orpheus.numerics.spaces.angular_trace_space.build_omega_dot_n`, the
-  primitive production reads. The arithmetic (:math:`\mathrm{sign}\cdot\mu`) is
+  :func:`~orpheus.numerics.tangential.half_range` or :class:`~orpheus.numerics.trace.FaceSpec`, the
+  primitives production reads. The arithmetic (:math:`\mathrm{sign}\cdot\mu`) is
   necessarily the same on both sides; what the hand spelling keeps independent
   is *which face carries which outward normal* and *where the tangential set
   is*.
@@ -60,11 +60,11 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.geometry.faces import face_opposite
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces import AngularTraceSpace
-from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace
+from orpheus.numerics.tangential import half_range
+from orpheus.numerics.trace import FaceSpec, current, inflow, outflow, trace_space
+from tests.gates.cross_method.w1 import _trace_gate_fixtures as _g
 from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
@@ -165,15 +165,15 @@ class _Lambertian:
     ``scratch/g6_3b_test_migration.md`` §6.
     """
 
-    def __init__(self, trace: AngularTraceSpace, face: str) -> None:
+    def __init__(self, trace: "_Trace", face: str) -> None:
         self.trace = trace
         self.face = face
-        self.gamma_plus = trace.outflow_space(face)
-        self.gamma_minus = trace.inflow_space(face)
-        self.current = trace.current_space(face)
+        self.gamma_plus = trace.tier(face, "outflow")
+        self.gamma_minus = trace.tier(face, "inflow")
+        self.current = current(trace.summand(face))
 
-        face_metric = np.asarray(trace.face_space(face).inner_product_weights)
-        self.cos_w = face_metric[trace.outflow_indices_for_face(face)]
+        face_metric = np.asarray(trace.summand(face).metric_diagonal())[:, 0]
+        self.cos_w = face_metric[trace.kept_outflow(face)]
         self.norm = float(self.cos_w.sum())
 
         self.C = PartialCurrentOperator(
@@ -186,12 +186,43 @@ class _Lambertian:
         self.R = self.B @ self.C
 
 
-def _trace(quad: Quadrature, faces) -> AngularTraceSpace:
+class _Trace:
+    r"""The production trace of one-point faces over ``faces`` (a direct sum of tensor spaces), with the quadrature it was built from.
+
+    Each face is a hand ``FaceSpec`` of one point-like cell (the slot of a face is ``(N, _NG)``) whose position carries the face
+    coordinate, so two faces are different spaces.
+    """
+
+    def __init__(self, quad: Quadrature, faces, ng: int = _NG) -> None:
+        self.quad = quad
+        specs = []
+        for key in faces:
+            axis, sign = _g.hand_face_axis_and_sign(key)
+            position = np.zeros((1, 3))
+            position[0, axis] = 0.0 if sign < 0 else 1.0
+            specs.append(FaceSpec(key, (), np.ones(()), position))
+        self.sum = trace_space(tuple(specs), quad, _g.hand_energy_factor(ng))
+
+    def summand(self, face: str):
+        return self.sum.summand(face)
+
+    def half(self, face: str):
+        axis, sign = _g.hand_face_axis_and_sign(face)
+        return half_range(self.quad, axis, sign=sign)
+
+    def tier(self, face: str, which: str):
+        return (outflow if which == "outflow" else inflow)(self.summand(face), self.half(face))
+
+    def kept_outflow(self, face: str) -> np.ndarray:
+        return np.asarray(self.tier(face, "outflow").factor("angular").axis.restriction.indices)
+
+    def kept_inflow(self, face: str) -> np.ndarray:
+        return np.asarray(self.tier(face, "inflow").factor("angular").axis.restriction.indices)
+
+
+def _trace(quad: Quadrature, faces) -> "_Trace":
     """The production trace space over ``faces``, one slot of ``_NG`` groups."""
-    layout = CoproductLayout.from_named_shapes(
-        [(f, (int(quad.n_ordinates), _NG)) for f in faces]
-    )
-    return AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+    return _Trace(quad, faces)
 
 
 def _one_face(quad: Quadrature, face: str) -> _Lambertian:
@@ -275,11 +306,11 @@ class TestTheDomainIsGammaPlus:
         outflow, inflow = _half_traces(quad, face)
 
         np.testing.assert_array_equal(
-            lam.trace.outflow_indices_for_face(face), outflow,
+            lam.trace.kept_outflow(face), outflow,
             err_msg=f"Γ₊({face}) is not the hand-spelled sign·μ > 0 set.",
         )
         np.testing.assert_array_equal(
-            lam.trace.inflow_indices_for_face(face), inflow,
+            lam.trace.kept_inflow(face), inflow,
             err_msg=f"Γ₋({face}) is not the hand-spelled sign·μ < 0 set.",
         )
         assert lam.gamma_plus.shape[0] == outflow.size
@@ -289,15 +320,12 @@ class TestTheDomainIsGammaPlus:
             f"the {quad.n_ordinates}-ordinate face slot — a full-N domain would be the "
             f"retired welded shape."
         )
-        # The endpoints know WHICH face they are: `FunctionSpace.__eq__` is
-        # (name, shape), and every quadrature gives |Γ₊(xmin)| == |Γ₊(xmax)|,
-        # so the face in the name is the only thing refusing a cross-face
-        # composition.
+        # The endpoints know WHICH face they are: every quadrature gives
+        # |Γ₊(xmin)| == |Γ₊(xmax)|, so the face in the content of the spatial
+        # axis is the only thing refusing a cross-face composition.
         domain, codomain = lam.R.domain, lam.R.codomain
-        assert isinstance(domain, AngularFaceTraceSpace)
-        assert isinstance(codomain, AngularFaceTraceSpace)
-        assert (domain.face, domain.role) == (face, "outflow")
-        assert (codomain.face, codomain.role) == (face, "inflow")
+        assert domain == lam.trace.tier(face, "outflow") and domain != lam.trace.tier(face, "inflow")
+        assert codomain == lam.trace.tier(face, "inflow") and codomain != lam.trace.tier(face, "outflow")
 
     def test_the_domain_is_the_owners_outflow_on_a_nudged_fixture(self):
         r"""The domain is the owner's outflow set: a cosine of ``eps`` is genuine outflow, not tangential.
@@ -322,7 +350,7 @@ class TestTheDomainIsGammaPlus:
         assert nudged.size == 4, f"fixture not activated: cosines in (0, 4 eps) at {nudged.tolist()}"
 
         trace = _trace(quad, ("xmin", "xmax"))
-        outflow = trace.outflow_indices_for_face("xmax")
+        outflow = trace.kept_outflow("xmax")
         assert outflow.size == 6, f"the trace outflow tier has {outflow.size} ordinates at xmax, wanted 6: {outflow.tolist()}"
         assert set(nudged.tolist()) <= set(outflow.tolist()), "a cosine of eps is not read as outflow"
 
@@ -472,21 +500,21 @@ class TestReciprocityAgainstTheMirrorFace:
         """The two preconditions, asserted rather than assumed."""
         face, opp = lam.face, mirror.face
         np.testing.assert_array_equal(
-            lam.trace.outflow_indices_for_face(opp),
-            lam.trace.inflow_indices_for_face(face),
+            lam.trace.kept_outflow(opp),
+            lam.trace.kept_inflow(face),
             err_msg=f"Γ₊({opp}) is not Γ₋({face}); the mirror is not the adjoint's shape.",
         )
         np.testing.assert_array_equal(
-            lam.trace.inflow_indices_for_face(opp),
-            lam.trace.outflow_indices_for_face(face),
+            lam.trace.kept_inflow(opp),
+            lam.trace.kept_outflow(face),
         )
         np.testing.assert_allclose(
             mirror.norm, lam.norm, rtol=1e-15,
             err_msg="the two faces' normalisations differ; reciprocity is not posed.",
         )
-        # The two spaces carry the SAME ordinates and are still not equal —
-        # `FunctionSpace.__eq__` is (name, shape) and the name carries the
-        # face. This is the reciprocity's cross-face content in one line.
+        # The two spaces carry the SAME ordinates and are still not equal:
+        # the face is in the content of the spatial axis. This is the
+        # reciprocity's cross-face content in one line.
         assert lam.gamma_minus != mirror.gamma_plus, (
             "Γ₋(f) compares EQUAL to Γ₊(f_opposite); a cross-face composition "
             "would then type-check while being wrong."
@@ -595,9 +623,8 @@ class TestFaceRealizability:
         RE-POSED onto its honest home. The retired row put this on
         ``AngularAverageOperator.from_quadrature``; the raise never came from
         the operator — it comes from
-        :func:`~orpheus.numerics.spaces.angular_trace_space.build_omega_dot_n`,
-        the single face-name → signed-projection primitive, reached here
-        through the trace-space constructor that production uses. `[M]` message
+        :func:`~orpheus.numerics.trace.trace_space`, which reads the face's
+        direction cosines, reached here through the builder that production uses. `[M]` message
         unchanged by the retirement.
 
         The positive control is the point of the second half: the SAME

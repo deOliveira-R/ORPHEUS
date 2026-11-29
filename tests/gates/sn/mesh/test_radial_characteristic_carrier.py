@@ -57,9 +57,9 @@ import pytest
 from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces.radial_characteristic_space import (
-    RadialCharacteristicInteriorSpace,
-)
+from orpheus.numerics.axis import EnergyAxis
+from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.spaces.radial_characteristic_space import radial_interior_space
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -268,8 +268,8 @@ class TestA1PresenceR12a:
         (not a TypeError from the missing kwarg) is what we pin.
         """
         with pytest.raises(ValueError, match="levels is empty"):
-            RadialCharacteristicInteriorSpace.for_levels(
-                (), ng=2, nx=4, cell_volumes=np.ones(4),
+            radial_interior_space(
+                (), Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), 4, np.ones(4),
             )
 
 

@@ -354,9 +354,8 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         here (axial ≡ z), so the name is not misleading.
 
         A view over :meth:`mean_axis_cosine`, **not** over
-        :meth:`axis_cosines`: `[M]` the census attributes 31 reads of this
-        property to ``spaces/angular_trace_space.py`` building
-        :math:`\Omega\cdot\hat n_f`, which is a flux question.
+        :meth:`axis_cosines`: the direction cosine along an axis is read
+        as a flux question (nothing flows along an axis a rule suppresses).
         """
         return self.mean_axis_cosine(2)
 

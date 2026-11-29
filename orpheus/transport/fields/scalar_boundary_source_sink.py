@@ -18,7 +18,7 @@ one-for-one on the scalar trace:
     :data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
     point plus the inflow identity on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point;
   - :class:`~orpheus.diffusion.operators.DiffusionBoundaryOperator`
-    (``B``, BOUNDARY) — ``𝒜·J⁺`` on the ``INFLOW_ROW`` only;
+    (``B``, BOUNDARY) — ``𝒜·J⁺`` on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point only;
   - ``C`` / ``S`` / ``F`` (BULK) — the auto-allocated zero.
 
   The loss matvec ``(L + C − S − B).apply`` then composes as a CLOSED

@@ -14,8 +14,8 @@ The claims kept here, each with its kind (``vv-principles``) and the input that 
 * the layer gate's cold-import list names no retired module (a retired module imported in a fresh interpreter is an
   ``ImportError``, so the gate would turn red by the deletion alone).
 * ERR-041's index sets retire: ``SNMethodSpace`` carries no ``inflow_indices`` / ``outflow_indices`` (the typed operators read
-  their half-spaces off the trace ladder, and ERR-041's invariant is carried there by
-  ``test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
+  their half-spaces off the trace tiers, and ERR-041's invariant is carried there by
+  ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
 
 **No exemption, and the two capture scripts.** ``tests/gates/transport/_capture_carry_head.py`` and
 ``tests/gates/derivations/_capture_reference_carry_head.py`` spelled the retired API by design (frozen records of how
@@ -75,9 +75,9 @@ def test_the_cold_import_list_of_the_layer_gate_names_no_retired_module() -> Non
 @pytest.mark.foundation
 def test_the_sn_method_space_carries_no_index_sets() -> None:
     r"""ERR-041's index sets are retired: ``SNMethodSpace`` has no ``inflow_indices`` and no ``outflow_indices`` field. The typed
-    operators read their half-spaces off the trace ladder (``trace.inflow_space(face)``), so the pair had 0 production readers
+    operators read their half-spaces off the trace tiers (``inflow(summand, half)``), so the pair had 0 production readers
     outside the zero map's own cross-check, and the invariant that guard checked is carried by the ladder's own witness
-    (``tests/gates/numerics/test_angular_trace_space.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
+    (``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
 
     The method space also names no ``face`` and holds no ``mesh``: the face is the ``FaceSite`` beside the space, so a realization
     has one face value (the space's own, once cross-checked against the site's, was two encodings of one orientation).

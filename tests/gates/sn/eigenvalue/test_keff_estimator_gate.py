@@ -285,7 +285,7 @@ class TestReportedKeffIsThePosedEigenvalue:
 
 
 class TestFaceAreaObjectPin:
-    """``_face_area_of`` ≡ boundary-layer ``volumes / Δ_axis``, all faces.
+    """The ``measure`` of each ``FaceSpec`` of the problem ≡ boundary-layer ``volumes / Δ_axis``, all faces.
 
     The k gate above sees the face measure only through the leakage
     functional; this pin fixes the ARRAY itself against an
@@ -299,18 +299,17 @@ class TestFaceAreaObjectPin:
 
     def test_d3_face_measure_matches_volume_ratio_on_all_six_faces(self):
         sn = _d3_vacuum_sn_mesh()
-        solver = SNSolver(sn)
+        measures = {spec.key: spec.measure for spec in sn.faces}
         volumes = np.asarray(sn.volumes, dtype=float).reshape(
             sn.spatial_shape
         )
         widths = [np.diff(e) for e in _D3_EDGES]
         for axis, prefix in enumerate("xyz"):
             for face, layer in ((f"{prefix}min", 0), (f"{prefix}max", -1)):
-                area = np.asarray(solver._face_area_of(face))
-                # Trace-layout authority: the slot is (N, ng, *face_spatial).
-                slot = sn.angular_trace.layout.blocks[face]
+                area = np.asarray(measures[face])
+                # Trace authority: the summand is (N, ng, *face_spatial).
                 np.testing.assert_equal(
-                    area.shape, slot.shape[2:],
+                    area.shape, sn.angular_trace.summand(face).shape[2:],
                     err_msg=f"{face}: face measure vs trace-slot spatial "
                             f"shape",
                 )
@@ -327,8 +326,8 @@ class TestFaceAreaObjectPin:
         """The d=2 arm is the single-axis degenerate of the same body.
 
         ``reduce(outer, [w])`` IS ``w`` — assert the 2-D face measure
-        still equals the transverse width vector bitwise, so the #291
-        2-D estimator arithmetic is untouched by the generalization.
+        equals the transverse width vector bitwise, so the #291
+        2-D estimator arithmetic reads the transverse widths.
         """
         axes = (
             AxisMesh(edges=_D3_EDGES[0], role_low=_VACUUM, role_high=_VACUUM),
@@ -338,13 +337,9 @@ class TestFaceAreaObjectPin:
             axes, Quadrature.level_symmetric(sn_order=4),
             {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(axes, _CONDITIONS),
         )
-        solver = SNSolver(sn)
-        np.testing.assert_array_equal(
-            solver._face_area_of("xmin"), np.diff(_D3_EDGES[1]),
-        )
-        np.testing.assert_array_equal(
-            solver._face_area_of("ymax"), np.diff(_D3_EDGES[0]),
-        )
+        measures = {spec.key: spec.measure for spec in sn.faces}
+        np.testing.assert_array_equal(measures["xmin"], np.diff(_D3_EDGES[1]))
+        np.testing.assert_array_equal(measures["ymax"], np.diff(_D3_EDGES[0]))
 
 
 # ═══════════════════════════════════════════════════════════════════════
