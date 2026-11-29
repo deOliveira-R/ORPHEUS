@@ -98,6 +98,7 @@ from typing import TYPE_CHECKING, Generic, Mapping, Self, TypeVar, Protocol, cas
 import numpy as np
 from numpy.typing import NDArray
 
+from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.field import Field
 from orpheus.numerics.axis import EnergyAxis, FromBasis
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, TensorProductBasis, spatial_moment_basis
@@ -109,7 +110,6 @@ from orpheus.numerics.axis_marginal import AxisRetractionOperator
 if TYPE_CHECKING:
     from orpheus.numerics.coefficient_layout import DegreeLayout
     from orpheus.numerics.coproduct_layout import CoproductLayout
-    from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
 
@@ -999,7 +999,7 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
 class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | kind: element.member
     r"""Codim-1 face storage base — a mesh-bound flat-buffer :class:`Field`
-    on a layout-bearing face space (method- and locus-agnostic).
+    on a face space that is a direct sum of its faces' spaces (method- and locus-agnostic).
 
     The single parent of every **codim-1** transport field — the faces and
     edges bounding a phase-space cell, as opposed to :class:`BulkField`'s
@@ -1037,7 +1037,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
       the ANGULAR domain (:math:`\mu = \mu_{\rm start}`), keyed by the leg label
       :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label` of ``(level, sign)``.
 
-    A face field is an ELEMENT of its layout-bearing face space (CS4b S4
+    A face field is an ELEMENT of its face space, a direct sum that carries the layout (CS4b S4
     — ``(values, space)`` is the whole state; the pre-S4 ``mesh`` binding
     retired with its reads, and the carrier's knowledge enters through
     the factories' mesh ARGUMENT and the ``space_on`` admission seams).
@@ -1045,6 +1045,9 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     slice-view, no copies. Inherits Field's same-class/same-space dunder
     algebra. Abstract — instantiate a concrete role leaf of one of the loci.
     """
+
+    # The static twin of the floor in ``__post_init__`` (a covariant narrowing of the base ``space`` field): a face field's space IS a direct sum, which carries the layout.
+    space: "DirectSumSpace"
 
     # ── The per-family face-space source ─────────────────────────────
 
@@ -1058,7 +1061,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         no angular trace, i.e. not an SN carrier) / ``mesh.scalar_trace`` (a :class:`DiffusionMesh`
         member, raising on a bare MaterialMesh — #290 P7a); the
         starting-direction family reads the split ψ½ mesh spaces
-        (R12a-keyed). MUST return a layout-bearing space or raise
+        (R12a-keyed). MUST return a face space (a direct sum) or raise
         :class:`ValueError` with the family's own diagnosis.
         """
         raise NotImplementedError
@@ -1067,31 +1070,18 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
 
     def __post_init__(self) -> None:
         super().__post_init__()  # Field: values.shape == space.shape.
-        # The space IS the face space and carries the CoproductLayout
-        # (illegal-states-unrepresentable): a face field on a layout-less
-        # space cannot do face_view. Families ADD their space-type narrowing
-        # (the angular trace / the hemispheric trace / the radial sums) on
-        # top of this structural floor.
-        layout = getattr(self.space, "layout", None)
-        if layout is None:
-            raise TypeError(
-                f"{type(self).__name__} requires a layout-bearing face "
-                f"space (a trace / starting-direction space built via its "
-                f"factory); got space={self.space!r}. Construct on the "
-                f"carrier's cached face space (mesh.angular_trace / "
-                f"mesh.scalar_trace / the split ψ½ spaces)."
-            )
-        expected = (layout.total_size,)
-        if self.values.shape != expected:
-            raise ValueError(
-                f"{type(self).__name__}: values.shape {self.values.shape!r} "
-                f"does not match (layout.total_size,) = {expected!r}"
-            )
-        if self.space.shape != expected:
-            raise ValueError(
-                f"{type(self).__name__}: space.shape {self.space.shape!r} "
-                f"does not match (layout.total_size,) = {expected!r}"
-            )
+        # The space IS the face space: a direct sum of its faces' (or legs') spaces, whose flat shape is ``(layout.total_size,)`` by the sum's own construction, so the
+        # buffer's length is the layout's once ``Field`` has compared the buffer with the space. Families ADD their space-type narrowing on top of this floor.
+        if __debug__:
+            # SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the face space is a direct sum (the only space that carries a layout); a raw construction on another space is a misuse the check does not guarantee against under ``-O``, where the first read of the layout raises ``AttributeError``.
+            # machinery: the typed boundary members, whose class follows their space (W3)
+            # ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"; the floor's ruling W50 (``scratch/ontology/w1/open/N06/rulings.md``)
+            # revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
+            if not isinstance(self.space, DirectSumSpace):
+                raise TypeError(
+                    f"{type(self).__name__} requires a face space that is a direct sum of its faces' spaces (a trace or a radial sum built by its "
+                    f"factory); got space={self.space!r}. Construct on the problem's own face space (its angular trace, its scalar trace or its radial sums)."
+                )
 
     # ── Algebra extension (over Field) ───────────────────────────────
 
@@ -1127,7 +1117,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         ``field.layout`` access surface (``field.layout.blocks``,
         ``.total_size``).
         """
-        return self.space.layout  # type: ignore[attr-defined]
+        return self.space.layout
 
     def face_view(self, key: K) -> NDArray:
         r"""Return a per-face slice view into the flat backing buffer.
@@ -1414,7 +1404,7 @@ class RadialCharacteristicInteriorField(FaceField[str]):  # concept: member | ro
                     f"{type(self).__name__} requires the radial interior sum (one tensor space <energy, cells> per leg, read off "
                     f"mesh.radial_characteristic_interior_space); got space={self.space!r}."
                 )
-        super().__post_init__()  # FaceField: Field shape + layout-bearing check.
+        super().__post_init__()  # FaceField: Field shape + the direct-sum floor.
 
     @classmethod
     def _face_space_of(
@@ -1475,7 +1465,7 @@ class RadialCharacteristicBoundaryField(FaceField[str]):  # concept: member | ro
                     f"{type(self).__name__} requires the radial boundary sum (one tensor space <energy, corner> per leg, read off "
                     f"mesh.radial_characteristic_boundary_space); got space={self.space!r}."
                 )
-        super().__post_init__()  # FaceField: Field shape + layout-bearing check.
+        super().__post_init__()  # FaceField: Field shape + the direct-sum floor.
 
     @classmethod
     def _face_space_of(

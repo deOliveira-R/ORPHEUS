@@ -210,12 +210,14 @@ class TestPartialCurrentGuards:
     def test_requires_scalar_trace_space(self):
         """An angular/bare space is rejected with the family message."""
         mm = _slab_mesh()
-        # the family door is a ``__debug__`` check; under ``-O`` the face-field base refuses first, with its own sentence
-        with pytest.raises(TypeError, match="requires the hemispheric trace" if __debug__ else "requires a layout-bearing face space"):
-            ScalarBoundaryFlux(
-                values=np.zeros(8),
-                space=TensorSpace.declared("scalar_trace", (8,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)),
-            )
+        # the family door and the face-field floor are ``__debug__`` checks: under ``-O`` the bare space constructs and its layout is unreadable
+        bare = TensorSpace.declared("scalar_trace", (8,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
+        if __debug__:
+            with pytest.raises(TypeError, match="requires the hemispheric trace"):
+                ScalarBoundaryFlux(values=np.zeros(8), space=bare)
+        else:
+            with pytest.raises(AttributeError):
+                ScalarBoundaryFlux(values=np.zeros(8), space=bare).layout
 
     def test_the_family_predicate_is_true_of_the_hemispheric_trace_only(self):
         """The content predicate the family door reads, with its value on the right space and on three wrong ones (it runs under ``-O``, where the door does not)."""

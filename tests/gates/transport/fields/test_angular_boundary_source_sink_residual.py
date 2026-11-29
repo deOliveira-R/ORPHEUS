@@ -180,9 +180,13 @@ class TestConstructionInherited:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         from orpheus.numerics.space import FunctionSpace
         plain = TensorSpace.declared("sn_boundary_flat", (trace.shape[0],), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-        # the angular door is a ``__debug__`` check; under ``-O`` the face-field base refuses first, with its own sentence
-        with pytest.raises(TypeError, match="requires the angular boundary trace" if __debug__ else "requires a layout-bearing face space"):
-            Leaf(values=np.zeros(trace.shape[0]), space=plain)
+        # the angular door and the face-field floor are ``__debug__`` checks: under ``-O`` the bare space constructs and its layout is unreadable
+        if __debug__:
+            with pytest.raises(TypeError, match="requires the angular boundary trace"):
+                Leaf(values=np.zeros(trace.shape[0]), space=plain)
+        else:
+            with pytest.raises(AttributeError):
+                Leaf(values=np.zeros(trace.shape[0]), space=plain).layout
 
 
 @pytest.mark.parametrize("Leaf", NEW_BOUNDARY_LEAVES)

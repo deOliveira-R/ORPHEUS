@@ -138,3 +138,16 @@ def test_a_non_integer_extent_of_the_cell_shape_is_refused_and_not_truncated() -
     face = trace_faces(g.box3d_problem())[0]
     with pytest.raises(TypeError):
         dataclasses.replace(face, cell_shape=(3.5, 2))
+
+
+@pytest.mark.parametrize("geometry, keys", [("slab", ("xmin", "xmax")), ("sphere", ("xmax",)), ("cylinder", ("xmax",)), ("hollow_sphere", ("xmax",))], ids=["slab", "sphere", "cylinder", "hollow_sphere"])
+def test_the_traced_faces_of_a_curvilinear_body_are_its_outer_face_alone(geometry: str, keys: tuple[str, ...]) -> None:
+    r"""A solid sphere or cylinder traces ``xmax`` alone (the pole at r = 0 is the angular closure's regularity condition, not a face), the slab traces both ends: an assertion on the face
+    list of the mesh itself, the keys written out here (the bare material mesh, so no boundary condition of a problem names a face that the list could be checked against by a raise).
+    The hollow sphere is the control that its inner face is a tag with no trace in the list as well. Mutation: the single face of the curvilinear list renamed ``xmin``."""
+    from orpheus.transport.phase_spaces import trace_faces
+    from tests.gates.transport import _phase_space_cases as cases
+
+    got = tuple(face.key for face in trace_faces(cases.GEOMETRIES[geometry]()))
+    if got != keys:
+        pytest.fail(f"{geometry}: the traced faces read {got}, expected {keys}")

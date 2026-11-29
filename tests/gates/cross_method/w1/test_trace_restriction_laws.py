@@ -132,3 +132,102 @@ def test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codom
     with pytest.raises(ValueError, match="same extent,"):
         TraceRestrictionOperator(shifted, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
     TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
+
+
+# ── the negative legs of the hand-built dishonest pairs (N06 W48; the rows the first re-posing dropped, qa-A A1) ──
+
+_RULES = ["gauss_legendre(4)", "product(4,4)", "lebedev(17)"]
+
+
+def _rule(rule_name: str):
+    from orpheus.numerics.quadrature import Quadrature
+
+    return {"gauss_legendre(4)": lambda: Quadrature.gauss_legendre(4), "product(4,4)": lambda: g.rule("product(4,4)"), "lebedev(17)": lambda: g.rule("lebedev(17)")}[rule_name]()
+
+
+def _xmin(q):
+    r"""``(summand, outflow indices, view)`` of the face ``xmin`` of cart2d under ``q``, by hand."""
+    positions, shape = g.cart2d_face_positions(g.cart2d(), "xmin")
+    summand = g.hand_summand(q, "xmin", positions, shape, NG)
+    outflow = g.hand_outflow(q, "xmin")
+    return summand, outflow, g.view_of(summand, outflow)
+
+
+@pytest.mark.catches("ERR-077")
+@pytest.mark.parametrize("rule_name", _RULES)
+def test_the_index_constructor_refuses_a_view_cut_from_another_angular_axis_with_the_same_indices(rule_name: str) -> None:
+    r"""The parent comparison of ``_checked_space`` (ERR-077): a codomain whose restriction keeps the SAME rows but was cut from another angular axis (the same rule with its weights
+    scaled by 1.01, so the face form ``|c| w`` differs) is refused with the sentence naming "another angular axis". The honest pair constructs (the positive control) and the rows
+    comparison, which this pair passes, does not fire: the only difference is the parent. The comparison reads the angular axis alone, so it does not claim to tell two faces
+    apart (they are told apart by ``onto``'s whole-summand comparison, ``test_onto_refuses_the_view_of_another_face_with_the_same_indices``)."""
+    from dataclasses import replace
+
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    q = _rule(rule_name)
+    summand, outflow, view = _xmin(q)
+    other = replace(q, measure=replace(q.measure, weights=np.asarray(q.measure.weights) * 1.01))
+    _, other_outflow, other_view = _xmin(other)
+    if tuple(other_outflow) != tuple(outflow):
+        pytest.fail("the scaled rule changed the outflow rows: the pair would be refused by the rows comparison")
+    honest = np.asarray(outflow, dtype=np.intp)
+    TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
+    with pytest.raises(ValueError, match="another angular axis"):
+        TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=other_view)
+
+
+@pytest.mark.parametrize("rule_name", _RULES)
+def test_the_two_halves_of_one_face_do_not_compose(rule_name: str) -> None:
+    r"""``gamma_+ @ gamma_-``: the codomain of ``gamma_-`` is ``Gamma_-(f)``, not the ``Gamma(f)`` that ``gamma_+`` acts on, so the chain does not connect (the ROLE, not the face, fails to match). The positive control:
+    ``gamma_+ @ E_+`` composes (its codomain is the view the other end starts from)."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    q = _rule(rule_name)
+    summand, outflow, out_view = _xmin(q)
+    inflow = g.hand_inflow(q, "xmin")
+    gamma_out = TraceRestrictionOperator.onto(out_view, summand)
+    gamma_in = TraceRestrictionOperator.onto(g.view_of(summand, inflow), summand)
+    if not g.composes(gamma_out, gamma_out.H):
+        pytest.fail("the positive control gamma_+ @ E_+ does not compose")
+    if g.composes(gamma_out, gamma_in):
+        pytest.fail("gamma_+ @ gamma_- composed: the two halves of one face connect")
+
+
+@pytest.mark.catches("ERR-077")
+@pytest.mark.parametrize("rule_name", _RULES)
+def test_a_codomain_of_the_wrong_extent_is_refused(rule_name: str) -> None:
+    r"""The extent leg of ``_checked_space`` alone: a gather of the outflow rows bound to the FULL tier as its codomain (no restricted angular axis, so the rows comparison has nothing to
+    read, and the extent of the angular slot differs from the number of rows) is refused with "along axis 0". The honest codomain constructs. Mutation: the extent check removed."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    q = _rule(rule_name)
+    summand, outflow, view = _xmin(q)
+    honest = np.asarray(outflow, dtype=np.intp)
+    TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
+    with pytest.raises(ValueError, match="along axis 0"):
+        TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=summand)
+
+
+@pytest.mark.parametrize("rule_name", _RULES)
+def test_the_hilbert_adjoint_applies_the_metric_of_a_foreign_codomain(rule_name: str) -> None:
+    r"""The metric is APPLIED by ``.H``; on the honest pair it merely cancels. Positive leg: on the honest pair ``.H`` equals the bare transpose to 2 ulp (the cancellation
+    ``(g y)/g``). Negative leg: the same gather bound to a codomain of the same extent whose form is the view's own times 3 (a declared space, no restriction, so it is no other
+    check's refusal) moves ``.H`` away from the transpose by a relative amount above 0.1 (O(1), against the 2 ulp). Mutation: ``adjoint`` returning ``self.dual()``, which ignores the metric,
+    leaves the negative leg at 0."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.space import TensorSpace
+    from tests.gates.numerics._declared_support import leading_aligned
+
+    q = _rule(rule_name)
+    summand, outflow, view = _xmin(q)
+    honest = TraceRestrictionOperator.onto(view, summand)
+    y = np.random.default_rng(20260804).standard_normal(tuple(view.shape))
+    np.testing.assert_array_almost_equal_nulp(honest.H.apply(y), honest.apply_transpose(y), nulp=2)
+    weights = np.asarray(view.apply_metric(np.ones(tuple(view.shape))), dtype=float) * 3.0
+    foreign = TensorSpace.declared("foreign", tuple(view.shape), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=leading_aligned(weights, tuple(view.shape)))
+    rebound = TraceRestrictionOperator(np.asarray(outflow, dtype=np.intp), n_total=summand.shape[0], axis=0, domain=summand, codomain=foreign)
+    hilbert, euclidean = rebound.H.apply(y), rebound.apply_transpose(y)
+    relative = float(np.abs(hilbert - euclidean).max() / np.abs(euclidean).max())
+    if not relative > 0.1:
+        pytest.fail(f"a x3 foreign metric shifted the adjoint by only {relative:.2e} relative: the metric is not applied")

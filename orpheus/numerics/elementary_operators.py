@@ -478,6 +478,10 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         ------
         ValueError
             If the view's angular axis is not a restriction, or the view is not the summand restricted at its indices.
+
+        ELEGANCE-DEBT[guard] #761: the two refusals exist because the view and the operator are minted apart (the holder cuts the view and then builds the operator from it);
+        they retire when one arrow, an operator built from ``(summand, "angular", rows)`` that mints its own codomain, makes the view its codomain, so that a view that is not the
+        summand restricted at the operator's rows cannot be spelled.
         """
         restriction = view.axis("angular").restriction
         if restriction is None:
@@ -504,7 +508,12 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         rows and its parent axis. Its kept rows must be the SAME rows, and its
         parent must be the domain's angular axis, or the view's
         :meth:`~orpheus.numerics.axis.Restriction.positions_of` answers a row
-        order this gather never produces, or the view belongs to another face.
+        order this gather never produces, or the view was cut from another
+        angular axis (another rule, or another face's cosine weighting).
+        The parent comparison reads the ANGULAR axis alone, so it does not tell
+        two faces apart whose angular axes are equal (the slab's ``xmin`` and
+        ``xmax``): the face lives in the face-spatial factor, which
+        :meth:`onto` compares by comparing the whole summand.
         The agreement is CHECKED where the pair is bound rather than assumed,
         read from the view's restricted axis. A codomain with no angular
         axis, or one whose angular axis is not a restriction (the measure
@@ -522,7 +531,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
                 raise ValueError(
                     f"TraceRestrictionOperator: the bound codomain {space!r} keeps the angular rows {list(declared.indices)} of its parent "
                     f"axis, but this gather reads rows {self.indices.tolist()} of the domain's angular axis — same extent, different rows "
-                    f"or the rows of another face's axis. The view's positions_of would answer a row order the gather does not emit (ERR-077)."
+                    f"or the rows of another angular axis. The view's positions_of would answer a row order the gather does not emit (ERR-077)."
                 )
         return space
 

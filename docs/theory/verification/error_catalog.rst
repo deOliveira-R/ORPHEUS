@@ -6640,11 +6640,16 @@ older entries classify against.
      (``test_deck_kernel.py::test_the_LOCAL_remap_is_not_arange``) round-trips through the
      same array (``searchsorted(sort(idx), idx[perm])`` returns ``perm`` for ANY perm) — a
      self-referential reference (the L11/ERR-051 family).
-   - **Fix**: ``_checked_space`` compares ``indices`` elementwise against a bound codomain's
-     declared ``ordinate_indices`` (duck-typed — numerics cannot import the spaces module) —
-     one place, every call site; gated by
-     ``tests/gates/cross_method/w1/test_trace_restriction_laws.py::test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codomains_in_one_row``
-     and ``tests/gates/cross_method/w1/test_trace_restriction_laws.py::test_the_index_constructor_refuses_a_codomain_view_of_another_face``.
+   - **Fix**: ``_checked_space`` compares ``indices`` elementwise against the rows a bound codomain's angular axis declares
+     (``space.axis("angular").restriction``, read where the codomain is a tensor space; a codomain with no restricted angular axis is
+     checked by its extent alone) and the restriction's parent digest against the domain's angular axis — one place, every call site. The parent
+     comparison reads the angular axis alone, so it detects a view cut from ANOTHER ANGULAR AXIS (another rule, another cosine weighting), not a view of
+     another face whose angular axis is equal (the slab's ``xmin`` and ``xmax``): that pair is refused by ``TraceRestrictionOperator.onto``, which compares the
+     whole summand. Gated, each row by its own comparison, by
+     ``tests/gates/cross_method/w1/test_trace_restriction_laws.py::test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codomains_in_one_row`` (the rows),
+     ``...::test_the_index_constructor_refuses_a_codomain_view_of_another_face`` (the rows of another face's view, refused by the rows comparison),
+     ``...::test_the_index_constructor_refuses_a_view_cut_from_another_angular_axis_with_the_same_indices`` (the parent comparison, the one pair the rows comparison passes) and
+     ``...::test_a_codomain_of_the_wrong_extent_is_refused`` (the extent leg).
    - **Lesson**: when a METHOD moves between hosts, re-derive its PRECONDITIONS at the new
      host — a precondition the old host satisfied by construction does not travel with the
      function; it must be re-established (checked) where the two objects meet.
