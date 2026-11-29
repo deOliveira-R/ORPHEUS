@@ -265,15 +265,17 @@ def _space_names() -> dict[str, Callable[[], str]]:
         RadialCharacteristicBoundarySpace,
         RadialCharacteristicInteriorSpace,
     )
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+    from orpheus.numerics.trace import FaceSpec, hemispheric_trace
 
     def angular() -> AngularTraceSpace:
         quad = Quadrature.gauss_legendre(4)
         layout = CoproductLayout.from_named_shapes([("xmin", (quad.n_ordinates, 1)), ("xmax", (quad.n_ordinates, 1))])
         return AngularTraceSpace.from_quadrature_and_layout(quad, layout)
 
-    def scalar() -> ScalarTraceSpace:
-        return ScalarTraceSpace.for_faces([("xmin", ()), ("xmax", ())], 2, {"xmin": 1.0, "xmax": 1.0})
+    def scalar() -> DirectSumSpace:
+        energy = Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY)
+        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]])) for key, x in (("xmin", 0.0), ("xmax", 1.0)))
+        return hemispheric_trace(faces, energy)
 
     levels, cell_volumes = (0, 2, 5), np.array([1.5, 2.5, 3.5, 4.5])
     return {

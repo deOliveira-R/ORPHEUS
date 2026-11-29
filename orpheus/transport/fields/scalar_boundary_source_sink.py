@@ -15,8 +15,8 @@ one-for-one on the scalar trace:
 
   - :class:`~orpheus.diffusion.operators.LeakageOperator` (``L``, FULL)
     — the non-zero trace block: the outflow-definition defect on the
-    :attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.OUTFLOW_ROW`
-    plus the inflow identity on the ``INFLOW_ROW``;
+    :data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
+    point plus the inflow identity on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point;
   - :class:`~orpheus.diffusion.operators.DiffusionBoundaryOperator`
     (``B``, BOUNDARY) — ``𝒜·J⁺`` on the ``INFLOW_ROW`` only;
   - ``C`` / ``S`` / ``F`` (BULK) — the auto-allocated zero.
@@ -66,7 +66,7 @@ class ScalarBoundarySourceSink(ScalarBoundaryField, flux=ScalarBoundaryFlux):  #
     ----------
     values : NDArray
         Flat backing buffer, shape ``(space.layout.total_size,)``.
-    space : ScalarTraceSpace
+    space : DirectSumSpace
         The mesh's cached scalar trace
         (:attr:`DiffusionMesh.scalar_trace
         <orpheus.diffusion.augmented_mesh.DiffusionMesh.scalar_trace>`).
@@ -83,8 +83,7 @@ class ScalarBoundarySourceSink(ScalarBoundaryField, flux=ScalarBoundaryFlux):  #
     packer are all inherited from :class:`ScalarBoundaryField`. The
     leaf carries no source-specific behaviour beyond its class identity
     — all three scalar boundary leaves share the SAME
-    :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
-    (``mesh.scalar_trace``), so it is the **class** gate (not the space
+    hemispheric trace (``mesh.scalar_trace``), so it is the **class** gate (not the space
     gate) that rejects ``ScalarBoundarySourceSink ± ScalarBoundaryFlux``.
     Same-class arithmetic is closed (the loss-sum composition).
     """

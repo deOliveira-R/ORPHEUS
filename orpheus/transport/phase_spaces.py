@@ -35,8 +35,7 @@ from orpheus.numerics.axis import Axis
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
-from orpheus.numerics.trace import FaceSpec, trace_space
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
 if TYPE_CHECKING:
     from orpheus.numerics.direct_sum import DirectSumSpace
@@ -135,15 +134,15 @@ def angular_trace_space(
     return trace_space(trace_faces(mesh), quadrature, mesh.bulk_space.factor("energy"), face_moments=scheme.cell_basis(mesh.ndim))
 
 
-def scalar_trace_space(mesh: MaterialMesh) -> ScalarTraceSpace:
-    r"""The scalar boundary trace: per traced face a ``(J⁺, J⁻)`` pair per group, under the face-area metric.
+def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[TensorSpace]":
+    r"""The scalar boundary trace: :func:`~orpheus.numerics.trace.hemispheric_trace` over :func:`trace_faces`.
 
-    The faces are :func:`~orpheus.mesh.axis.trace_face_shapes`; each face's surface measure is the material mesh's
-    :attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.areas` at its endpoint (slab 1, cylinder
+    One summand ``<angular_2, energy, spatial>`` per traced face: a ``(J⁺, J⁻)`` pair per group, the pair being the two points of the
+    angular axis (:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`, :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW`), the energy
+    factor the mesh's own bulk energy factor, and the face metric the face-cell measure of :func:`trace_faces` (slab 1, cylinder
     :math:`2\pi R`, sphere :math:`4\pi R^2`).
 
-    A mesh of two or more axes is refused with :class:`ValueError`: its face measure is a per-face-cell array (the
-    product of the transverse edge widths), and :class:`ScalarTraceSpace` takes one scalar per face.
+    A mesh of two or more axes is refused with :class:`ValueError`: the scalar trace is posed on one-dimensional meshes only, the scope of the diffusion stencil (#685).
 
     SCOPE-BOUNDARY[guard] machinery: one ``face_measure(mesh, label)`` for every dimension, with a per-face-cell measure
     on the scalar trace (#685).
@@ -155,9 +154,4 @@ def scalar_trace_space(mesh: MaterialMesh) -> ScalarTraceSpace:
             f"scalar_trace_space: a {mesh.ndim}-D mesh has a per-face-cell surface measure, which the scalar trace "
             "does not carry yet (#685)."
         )
-    faces = trace_face_shapes(mesh.axes)
-    face_areas = {
-        label.face_name: float(mesh.areas[0] if label.endpoint == "min" else mesh.areas[-1])
-        for label, _ in faces
-    }
-    return ScalarTraceSpace.for_faces([(label.face_name, shape) for label, shape in faces], mesh.ng, face_areas)
+    return hemispheric_trace(trace_faces(mesh), mesh.bulk_space.factor("energy"))

@@ -113,10 +113,10 @@ def test_the_production_sums_have_the_declared_shape() -> None:
 def test_flip_addressed_to_a_label() -> None:
     """G05c, L6, two populations. (c1) tensor-only sums: a label held by one summand flips only that summand, and ``dual(on=L)`` likewise; a label held by no summand is a ``KeyError`` naming the labels; a
     flip whose addressed slot is formless in a summand that holds it (``riesz(on={"energy"})`` on a sum whose summand has a formless energy slot) is refused whole (``ValueError``) and nothing is returned;
-    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) on the 33 composites, whole ``dual()`` is the sum of the summands' duals, and a composite that still holds a legacy leaf
-    (3 of 33: the diffusion full fields, whose scalar trace is a leaf until K9) refuses every non-empty ``on=`` flip and a whole ``riesz()``
-    ("a legacy leaf holds no factor labels", SD-22 widened), while the other 30 refuse a whole ``riesz()`` for their formless energy slot ("riesz is not defined").
-    Before K7 the production full field was (tensor + leaf) in 15 of 21 and (leaf + leaf) in the other 6, and 12 of 12 coupled spaces were mixed; K7 swapped the angular and radial leaves. First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
+    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) on the 33 composites, whole ``dual()`` is the sum of the summands' duals, and a composite that holds a legacy leaf
+    (0 of 33 since K9: the production traces are all tensor sums; the hand composite of a nodal tensor space and the legacy scalar trace stands for the arm) refuses every non-empty ``on=`` flip and a whole ``riesz()``
+    ("a legacy leaf holds no factor labels", SD-22 widened), while the 33 production composites refuse a whole ``riesz()`` for their formless energy slot ("riesz is not defined").
+    Before K7 the production full field was (tensor + leaf) in 15 of 21 and (leaf + leaf) in the other 6, and 12 of 12 coupled spaces were mixed; K7 swapped the angular and radial leaves and K9 the scalar one. First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
     the law needs is built from the formless summand). Mutations: (c1) apply the flip to the summands that accept it and skip the refusing one (the whole-refusal arm reddens); (c2) the pre-widening rule,
     flip only the tensor summand (the refusal arm reddens)."""
     S = dp.direct_sum()
@@ -149,7 +149,20 @@ def test_flip_addressed_to_a_label() -> None:
             with pytest.raises(ValueError, match="riesz is not defined"):  # every summand's energy slot is formless, as in (c1)
                 space.riesz()
     _require(seen == 33, f"c2 ran on {seen} composites, expected 33")
-    _require(leaf_holding == 3, f"c2: {leaf_holding} composites hold a legacy leaf, expected 3 (the three diffusion full fields, whose scalar trace is still a leaf)")
+    _require(leaf_holding == 0, f"c2: {leaf_holding} composites hold a legacy leaf, expected 0 (every production trace is a tensor sum)")
+    witness = S.of(bulk=a, trace=_legacy_scalar_leaf())
+    _require(_holds_a_legacy_leaf(witness) and not _holds_a_legacy_leaf(a), "c2: the hand composite does not hold a legacy leaf (the control of the refusal arm)")
+    with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
+        witness.dual(on={"angular"})
+    with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
+        witness.riesz()
+
+
+def _legacy_scalar_leaf():
+    """A legacy trace leaf, the one a hand composite holds as the witness of the leaf arms (no problem binds it since K9)."""
+    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+
+    return ScalarTraceSpace.for_faces([("xmin", ()), ("xmax", ())], 2, {"xmin": 1.0, "xmax": 1.0})
 
 
 def _holds_a_legacy_leaf(space) -> bool:
@@ -574,10 +587,10 @@ def test_the_sum_acts_through_its_summands() -> None:
 def test_cone_conjunction_with_a_trace_leaf() -> None:
     """G05o, the arms with a legacy trace leaf (the numerics-only arms are in ``test_direct_sum.py``). A trace leaf answers None (precondition, control); on a sum with a trace leaf and nodal tensor summands
     ``has_coordinate_cone`` is None; on (modal head + trace leaf) it is False; on a sum nesting that sum beside a nodal tensor summand it is False (the order False before None, ON05-10); on the 33 harness
-    composites it reads True on 30 and None on the 3 diffusion full fields (measured at K7: the SN trace and the radial legs are nodal tensor spaces; the scalar trace of diffusion is still a leaf that answers None until K9); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
+    composites it reads True on 33 and None on 0 (measured at K9: the SN trace, the radial legs and the diffusion trace are nodal tensor spaces; at K7 the 3 diffusion full fields read None while their scalar trace was a leaf); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
     None on the modal-head sum. Mutation: evaluate None before False (the (modal head + trace leaf) and the nested arms redden; the older arms stay green, ``[M]`` check F4)."""
     S = dp.direct_sum()
-    leaf = diffusion_fixtures()[0][1].scalar_trace
+    leaf = _legacy_scalar_leaf()
     head, _ = dp.modal_head_and_tail()
     nodal = dp.space_of(dp.A_ARGS)
     _require(leaf.has_coordinate_cone is None and head.has_coordinate_cone is False and nodal.has_coordinate_cone is True, "the controls of the cone arms do not read None, False and True")
@@ -590,7 +603,7 @@ def test_cone_conjunction_with_a_trace_leaf() -> None:
         expected = None if _holds_a_legacy_leaf(space) else True  # a sum answers None while a trace leaf does, and True once every summand is a nodal tensor space
         _require(space.has_coordinate_cone is expected, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected {expected!r}")
         answers["none" if expected is None else "true"] += 1
-    _require(answers == {"none": 3, "true": 30}, f"the 33 composites answered {answers}, expected 3 None (the diffusion full fields) and 30 True")
+    _require(answers == {"none": 0, "true": 33}, f"the 33 composites answered {answers}, expected 0 None and 33 True")
     lifted = [pop._lifted_full_field(fx.sn_problem(kind, ng)[0]) for kind in ("slab", "box") for ng in fx.GROUPS]
     _require(len(lifted) == 6 and all(s.has_coordinate_cone is False for s in lifted), f"the lifted full fields read {[s.has_coordinate_cone for s in lifted]}, expected False on 6 of 6")
 

@@ -52,6 +52,7 @@ __all__ = [
     "face_form_weights",
     "inflow",
     "is_angular_trace",
+    "is_hemispheric_trace",
     "is_radial_boundary",
     "is_radial_interior",
     "net_current",
@@ -297,6 +298,13 @@ def is_angular_trace(space) -> bool:
     r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature."""
     return isinstance(space, DirectSumSpace) and all(
         isinstance(s, TensorSpace) and "angular" in s.labels and isinstance(s.axis("angular").origin, FromQuadrature) for _, s in space.summands
+    )
+
+
+def is_hemispheric_trace(space) -> bool:
+    r"""The content predicate of the diffusion family: a direct sum of tensor spaces ``<angular_2, energy, spatial>`` whose angular factor has two points and the variance ``(MEASURE, INTEGRATED)``."""
+    return _summands_carry(space, ("angular", "energy", "spatial")) and all(
+        s.axis("angular").shape == (2,) and s.factor("angular").variance == Variance(Kind.MEASURE, VarianceChart.INTEGRATED) for _, s in space.summands
     )
 
 

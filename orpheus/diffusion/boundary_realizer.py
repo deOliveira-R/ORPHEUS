@@ -11,7 +11,7 @@ Every diffusion boundary condition is an albedo
 ===============================================
 
 Diffusion's boundary state is the scalar partial-current pair :math:`(J^+, J^-)` on the
-:class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`: ONE outflow degree of freedom and ONE inflow degree of
+:func:`~orpheus.numerics.trace.hemispheric_trace`: ONE outflow degree of freedom and ONE inflow degree of
 freedom per face per group. A linear homogeneous boundary law therefore collapses to a single scalar response per face per group,
 
 .. math::

@@ -35,14 +35,14 @@ The full convention contract is ``.claude/plans/diffusion_crosswalk.md``.
 
 Storage follows the :class:`~orpheus.transport.fields._bases.BoundaryField`
 locus discipline: ONE flat backing buffer on the mesh's cached
-:class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
+hemispheric trace, the direct sum :func:`~orpheus.numerics.trace.hemispheric_trace`
 (:attr:`DiffusionMesh.scalar_trace
 <orpheus.diffusion.augmented_mesh.DiffusionMesh.scalar_trace>` — a
 boundary trace is method behavior, #290 P7a), face
 slots of shape ``(2, ng, *face_spatial)`` with the component-row
 convention owned by
-:attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.OUTFLOW_ROW`
-/ :attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.INFLOW_ROW`.
+:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
+/ :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW`.
 
 Units: :data:`~orpheus.numerics.units.SCALAR_FLUX_UNITS`
 (:math:`1/(\mathrm{cm^2\,s})`) — a partial current is an areal rate, the
@@ -80,7 +80,7 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
     ----------
     values : NDArray
         Flat backing buffer of shape ``(layout.total_size,)``.
-    space : ScalarTraceSpace
+    space : DirectSumSpace
         The mesh's cached scalar trace
         (:attr:`DiffusionMesh.scalar_trace
         <orpheus.diffusion.augmented_mesh.DiffusionMesh.scalar_trace>`);

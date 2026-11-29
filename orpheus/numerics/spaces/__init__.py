@@ -29,11 +29,6 @@ subclasses that carry domain-specific metadata beyond
   :meth:`~AngularTraceSpace.inflow_space`), never directly. Note the
   three tiers do NOT partition — tangential ordinates belong to
   :math:`\Gamma(f)` alone.
-* :class:`ScalarTraceSpace` (#290 P2) — the quadrature-free scalar
-  sibling of :class:`AngularTraceSpace`: per-face ``(J⁺, J⁻)``
-  partial-current pairs under the face-AREA metric, for methods whose
-  boundary state is already angle-integrated (diffusion; CP / MoC
-  scalar traces to follow).
 * The full field (Wave O / O.2b R5) is no class of this package: it is the
   :class:`~orpheus.numerics.direct_sum.DirectSumSpace` of a ``bulk`` and a
   ``trace`` summand carrying the block-diagonal G-adjoint metric (bulk
@@ -53,7 +48,6 @@ References
 from __future__ import annotations
 
 from orpheus.numerics.spaces.moment_head import head_layout, moment_head_axis
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.numerics.spaces.angular_trace_space import (
     AngularFaceTraceSpace,
     AngularTraceSpace,
@@ -63,7 +57,6 @@ from orpheus.numerics.trace import TraceRole
 __all__ = [
     "AngularFaceTraceSpace",
     "AngularTraceSpace",
-    "ScalarTraceSpace",
     "TraceRole",
     "head_layout",
     "moment_head_axis",

@@ -12,7 +12,7 @@ hand):
 * ``angular_face_layout(mesh, quadrature, scheme)``: the hand layout ``(face, (N, ng, *face shape, *tail))`` with the
   tail ``(2,)`` exactly on a 2-D LD face (``p^{d-1} = 2``) and absent elsewhere (a 1-D face is a point);
 * ``angular_trace_space(...)``: equal to ``trace_space(<hand faces>, quadrature, energy, face_moments=...)``, the faces built here from the inventory and the cell edges;
-* ``scalar_trace_space(mesh)``: equal to ``ScalarTraceSpace.for_faces(<hand faces>, ng, <hand areas>)``, with the
+* ``scalar_trace_space(mesh)``: equal to ``hemispheric_trace(<hand faces>, energy)``, the faces built here from the inventory with the
   areas from the geometry (slab 1, cylinder ``2 pi R``, sphere ``4 pi R^2``; a hollow body's inner surface carries no
   trace, #511); a 2-D mesh is refused by the constructor itself (SCOPE-BOUNDARY, #685).
 
@@ -35,8 +35,7 @@ import pytest
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.geometry.faces import face_normal
-from orpheus.numerics.trace import FaceSpec, trace_space
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 from orpheus.transport.phase_spaces import angular_bulk_space, angular_face_layout, angular_trace_space, scalar_trace_space
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from tests.gates.transport import _phase_space_cases as cases
@@ -213,8 +212,11 @@ def test_the_angular_trace_is_the_numerics_trace_over_the_hand_faces(geometry: s
 def test_the_scalar_trace_is_the_numerics_trace_over_the_hand_faces_and_areas(geometry: str) -> None:
     mesh = cases.GEOMETRIES[geometry]()
     got = scalar_trace_space(mesh)
-    faces = list(_HAND_FACES[geometry])
-    expected = ScalarTraceSpace.for_faces(faces, mesh.ng, {face: _HAND_AREAS[geometry] for face, _ in faces})
+    faces = tuple(
+        FaceSpec(key=f.key, cell_shape=f.cell_shape, measure=np.full(f.cell_shape, _HAND_AREAS[geometry]), positions=f.positions)
+        for f in _hand_faces(geometry, mesh)
+    )
+    expected = hemispheric_trace(faces, mesh.bulk_space.factor("energy"))
     if got != expected or hash(got) != hash(expected):
         pytest.fail(f"{geometry}: the scalar trace differs from the numerics trace over the hand faces and areas")
     np.testing.assert_allclose(np.asarray(got.metric_diagonal()), np.asarray(expected.metric_diagonal()), rtol=4 * np.finfo(float).eps, atol=0)

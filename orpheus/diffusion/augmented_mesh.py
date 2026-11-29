@@ -109,8 +109,8 @@ if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.geometry.deck import DeckTransformation
     from orpheus.numerics.operator import LinearOperator
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import TensorSpace
     from orpheus.mesh import Axis1D
     from orpheus.transport.boundary_conditions import Binding, BoundaryCondition, RealizerTable
 
@@ -144,8 +144,9 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
 
     Attributes
     ----------
-    scalar_trace : ScalarTraceSpace
-        The per-face ``(J⁺, J⁻)`` boundary-trace space (face-AREA
+    scalar_trace : DirectSumSpace
+        The per-face ``(J⁺, J⁻)`` boundary-trace space, the direct sum
+        :func:`~orpheus.numerics.trace.hemispheric_trace` (face-AREA
         metric; a curvilinear pole is not a face and never appears).
     binding : Binding
         The declared conditions joined to this mesh's faces
@@ -328,7 +329,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
     # ── The method layer's spaces ──────────────────────────────────────
 
     @property
-    def scalar_trace(self) -> "ScalarTraceSpace":
+    def scalar_trace(self) -> "DirectSumSpace[TensorSpace]":
         r"""The scalar boundary-trace space — per-face ``(J⁺, J⁻)`` pairs.
 
         Built once at construction from the mesh's own axis data

@@ -42,7 +42,7 @@ provides the *locus + family* axes as ABCs; the *role* leaves
          │   │   ├─ AngularBoundaryFlux          role leaf  (flux)
          │   │   ├─ AngularBoundarySourceSink    role leaf  (source)
          │   │   ├─ AngularBoundaryResidual      role leaf  (residual; B.3 — orpheus.transport.residuals)
-         │   └─ ScalarBoundaryField (ABC)    ScalarTraceSpace (DiffusionMesh.scalar_trace; #290 P2/P7a)
+         │   └─ ScalarBoundaryField (ABC)    the hemispheric trace, a direct sum (DiffusionMesh.scalar_trace; #290 P2/P7a)
          │       ├─ ScalarBoundaryFlux           role leaf  (flux — the per-face (J⁺, J⁻) pair)
          ├─ RadialCharacteristicInteriorField (ABC, FaceField[(level,sign)])  ANGULAR edge — the ψ½
          │   │                    marched cells (μ = μ_start; #282 route (a); System B's interior);
@@ -102,9 +102,8 @@ from orpheus.numerics.field import Field
 from orpheus.numerics.axis import EnergyAxis, FromBasis
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, TensorProductBasis, spatial_moment_basis
 from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
-from orpheus.numerics.trace import is_angular_trace, is_radial_boundary, is_radial_interior
+from orpheus.numerics.trace import is_angular_trace, is_hemispheric_trace, is_radial_boundary, is_radial_interior
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
 if TYPE_CHECKING:
@@ -1071,7 +1070,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         # The space IS the face space and carries the CoproductLayout
         # (illegal-states-unrepresentable): a face field on a layout-less
         # space cannot do face_view. Families ADD their space-type narrowing
-        # (the angular trace / ScalarTraceSpace / the radial sums) on
+        # (the angular trace / the hemispheric trace / the radial sums) on
         # top of this structural floor.
         layout = getattr(self.space, "layout", None)
         if layout is None:
@@ -1175,9 +1174,8 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
       :class:`SNProblem`, space to the angular trace, the direct sum
       :func:`~orpheus.numerics.trace.trace_space`).
     * :class:`ScalarBoundaryField` — the SCALAR family (``mesh`` narrowed to
-      :class:`DiffusionMesh`, space to
-      :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`;
-      per-face ``(J⁺, J⁻)`` partial-current pairs).
+      :class:`DiffusionMesh`, space to the direct sum
+      :func:`~orpheus.numerics.trace.hemispheric_trace`; per-face ``(J⁺, J⁻)`` partial-current pairs).
 
     A boundary trace is method BEHAVIOR (#290 P7a): the bare MaterialMesh
     data carrier owns no trace, so a boundary field on one is
@@ -1297,9 +1295,9 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     r"""Scalar boundary-trace storage base — the ``(J⁺, J⁻)`` family of
     the :class:`BoundaryField` locus (#290 P2).
 
-    Carries what is SCALAR about the locus: the space narrowing to
-    :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
-    (per-face partial-current pairs under the face-AREA metric), the
+    Carries what is SCALAR about the locus: the space narrowing to the direct sum
+    :func:`~orpheus.numerics.trace.hemispheric_trace` (one tensor-space summand per face,
+    a partial-current pair per group under the face-AREA metric), the
     :class:`DiffusionMesh` binding (covariant narrowing of the base
     ``mesh: MaterialMesh`` — the exact :class:`AngularBoundaryField` /
     ``SNProblem`` discipline; #290 P7a), and the trace-space source
@@ -1313,7 +1311,17 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     differences are same-typed); source/residual siblings join when their
     operator codomains demand them (#290 P4). Abstract — instantiate a
     role leaf.
+
+    SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the space is a hemispheric trace (:func:`~orpheus.numerics.trace.is_hemispheric_trace`); a raw construction on another space is a misuse the check does not guarantee against under ``-O``.
+    machinery: the typed boundary members, whose class follows their space (W3)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"
+    revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
     """
+
+    # The static twin of the __post_init__ content check below (a covariant
+    # narrowing of the base ``space`` field): a scalar boundary field's space
+    # IS the hemispheric trace, a direct sum of tensor spaces.
+    space: "DirectSumSpace[TensorSpace]"
 
     # ── Construction validation (scalar narrowing) ────────────────────
 
@@ -1321,20 +1329,21 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
         # The family's space narrowing runs FIRST so the family-specific
         # message fires for the common misuse (the angular trace or
         # a bare FunctionSpace passed where the scalar trace belongs).
-        if not isinstance(self.space, ScalarTraceSpace):
-            raise TypeError(
-                f"{type(self).__name__} requires a ScalarTraceSpace (the "
-                f"(J⁺, J⁻) partial-current trace); got space="
-                f"{self.space!r}. Build via "
-                f"{type(self).__name__}.from_face_arrays, or pass "
-                f"mesh.scalar_trace as the space."
-            )
+        if __debug__:
+            if not is_hemispheric_trace(self.space):
+                raise TypeError(
+                    f"{type(self).__name__} requires the hemispheric trace (a direct sum of tensor spaces "
+                    f"<angular_2, energy, spatial>, the (J⁺, J⁻) partial-current trace); got space="
+                    f"{self.space!r}. Build via "
+                    f"{type(self).__name__}.from_face_arrays, or pass "
+                    f"mesh.scalar_trace as the space."
+                )
         super().__post_init__()
 
     # ── The scalar trace-space source (``mesh.scalar_trace``) ─────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> ScalarTraceSpace:
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
         space = getattr(mesh, "scalar_trace", None)
         if space is None:
             raise ValueError(

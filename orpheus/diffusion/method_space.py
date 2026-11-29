@@ -12,20 +12,20 @@ carries differs because the method does:
 
 * :attr:`~orpheus.diffusion.method_space.DiffusionMethodSpace.face` -- the face label (``"xmin"`` / ``"xmax"`` / …).
   Identifies WHICH face the realized BC operates on.
-* :attr:`trace` -- the
-  :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`
+* :attr:`trace` -- the hemispheric trace, the direct sum
+  :func:`~orpheus.numerics.trace.hemispheric_trace`
   (``DiffusionMesh.scalar_trace``, passed to :meth:`for_face` by the
-  mesh, #290 P7a). Carries the face inventory, the
-  ``(2, ng, *face_spatial)`` slot shapes, and the
-  :attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.OUTFLOW_ROW`
-  / ``INFLOW_ROW`` component convention the P4 boundary operator
+  mesh, #290 P7a). Its labels are the face inventory; its summands carry the
+  ``(2, ng, *face_spatial)`` slot shapes and the
+  :data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
+  / :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` component convention the P4 boundary operator
   assembles against.
 
 There is deliberately NO quadrature and NO ``inflow_indices`` field:
 the SN trace's inflow/outflow split is a quadrature-dependent sign
 partition (read off its ladder), while the scalar trace's
 inflow/outflow split is STRUCTURAL — the fixed ``(J⁺, J⁻)`` component
-rows owned by :class:`ScalarTraceSpace`. The diffusion realizer's
+rows owned by :mod:`orpheus.numerics.trace`. The diffusion realizer's
 albedo-family scalars read nothing from the method space at all; the fields exist for the P4
 ``DiffusionBoundaryOperator`` assembly and the uniform cross-method
 construction surface (the ``TransportMethod`` Protocol, #290 P7).
@@ -53,7 +53,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
-    from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import TensorSpace
 
 
 __all__ = ["DiffusionMethodSpace"]
@@ -77,13 +78,13 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
     """
 
     face: Optional[str] = None
-    trace: "Optional[ScalarTraceSpace]" = None
+    trace: "Optional[DirectSumSpace[TensorSpace]]" = None
 
     @classmethod
     def for_face(
         cls,
         *,
-        trace: "ScalarTraceSpace",
+        trace: "DirectSumSpace[TensorSpace]",
         face: str,
     ) -> "DiffusionMethodSpace":
         r"""Build the method space for one boundary face of ``trace``.
@@ -102,9 +103,9 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
         Parameters
         ----------
         trace
-            The mesh's
-            :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`,
-            which supplies the face inventory.
+            The mesh's hemispheric trace
+            (:func:`~orpheus.numerics.trace.hemispheric_trace`),
+            whose labels are the face inventory.
         face
             Face name (``"{axis}{min|max}"`` — e.g. ``"xmin"``; a
             radial outer face renders ``"xmax"``; the pole is not a
@@ -115,10 +116,10 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
         ValueError
             If ``face`` is not in the trace's face inventory.
         """
-        if face not in trace.face_names:
+        if face not in trace.labels:
             raise ValueError(
                 f"DiffusionMethodSpace.for_face: face {face!r} is not a "
-                f"boundary face of the mesh's ScalarTraceSpace; "
-                f"available: {trace.face_names}."
+                f"boundary face of the mesh's hemispheric trace; "
+                f"available: {trace.labels}."
             )
         return cls(face=face, trace=trace)

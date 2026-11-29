@@ -39,8 +39,8 @@ currents ``(J⁺, J⁻)`` (ruling 2; crosswalk)::
 
 ``L``'s trace block mirrors the SN streaming convention exactly: the
 **outflow-definition defect** on the
-:attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.OUTFLOW_ROW`
-plus the **inflow identity** on the ``INFLOW_ROW``, so that the loss's
+:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
+point plus the **inflow identity** on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point, so that the loss's
 trace rows read
 
 .. math::
@@ -144,7 +144,6 @@ from scipy import sparse
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.operator import LinearOperator
-from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.numerics.trace import HEMISPHERIC_INFLOW, HEMISPHERIC_OUTFLOW
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
@@ -221,21 +220,6 @@ def _boundary_closure(
     return 1.0 / (rho + 2.0), (rho - 2.0) / (rho + 2.0)
 
 
-def _require_trace_layout(space: ScalarTraceSpace) -> CoproductLayout[str]:
-    r"""The trace's :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`, guarded.
-
-    ``layout`` is an optional dataclass field (the ``compare=False``
-    convention); a trace built by :meth:`ScalarTraceSpace.for_faces` — the
-    only production path — always carries one. Fail with intent on the
-    bare-constructor footgun (the ``face_names`` guard's sibling)."""
-    if space.layout is None:
-        raise RuntimeError(
-            "ScalarTraceSpace has no CoproductLayout; build it via "
-            "ScalarTraceSpace.for_faces, not the bare constructor."
-        )
-    return space.layout
-
-
 def _trace_dof_columns(
     n_interior: int, layout: CoproductLayout[str], face: str, row: int,
 ) -> np.ndarray:
@@ -245,8 +229,8 @@ def _trace_dof_columns(
     (crosswalk "Global DOF numbering"): the composite flat vector is
     ``[bulk C-ravel | trace buffer]``, and a face's ``(2, ng)`` slot is the
     block the :class:`CoproductLayout` cuts for it, component-major in C-order.
-    The positions of component ``row`` (:attr:`ScalarTraceSpace.OUTFLOW_ROW`
-    = J⁺ / ``INFLOW_ROW`` = J⁻) are read from the block's own view of the
+    The positions of component ``row`` (:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
+    = J⁺ / :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` = J⁻) are read from the block's own view of the
     trace's flat positions, so no offset is computed here. Returns the
     index vector of that component in the block's C-order: ``(ng,)``, one
     per group, on the 1-D diffusion mesh, whose face is one point.
@@ -478,7 +462,7 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         nx = self._volumes.size
         n_interior = ng * nx
         space = self.mesh.full_field_space
-        layout = _require_trace_layout(self.mesh.scalar_trace)
+        layout = self.mesh.scalar_trace.layout
         n_total = int(space.shape[0])
 
         rows: list[np.ndarray] = []
@@ -553,7 +537,7 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
     :class:`~orpheus.sn.operators.boundary.SNBoundaryOperator`:
     block-diagonal over the mesh's boundary faces, ``B.apply(ψ)``
     returns a composite with **zero bulk** and, on each face's
-    :attr:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace.INFLOW_ROW`,
+    :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point,
     the face's realized law applied to the outflow partial current —
     :math:`\mathcal{A}\,J^+` for the albedo family the
     :data:`~orpheus.diffusion.boundary_realizer.DIFFUSION_REALIZERS`
@@ -641,7 +625,7 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
         """
         ng = int(self.mesh.ng)
         space = self.mesh.full_field_space
-        layout = _require_trace_layout(self.mesh.scalar_trace)
+        layout = self.mesh.scalar_trace.layout
         n_interior = int(space.shape[0]) - layout.total_size
         n_total = int(space.shape[0])
 

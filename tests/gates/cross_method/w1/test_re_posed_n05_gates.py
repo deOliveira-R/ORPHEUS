@@ -35,7 +35,6 @@ def test_the_energy_guard_refuses_all_33_harness_composites_at_a_wrong_group_cou
         pytest.fail(f"the guard refused {refused} and passed {passed} of the 33 harness composites at ng + 1, expected 33 and 0")
 
 
-@pytest.mark.xfail(strict=True, reason="the trace becomes a tensor sum at step (4) of N06")
 def test_the_33_harness_composites_answer_a_coordinate_cone() -> None:
     answers = [(name, space.has_coordinate_cone) for name, space, _ng in composites_with_ng()]
     wrong = [(n, a) for n, a in answers if a is not True]

@@ -42,7 +42,7 @@ from orpheus.geometry import StructuredGeometry
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.spaces import ScalarTraceSpace
+from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.numerics.trace import HEMISPHERIC_OUTFLOW
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.transport.fields import ScalarBoundaryFlux, ScalarFlux
@@ -81,14 +81,14 @@ class TestScalarTraceSpace:
         """1-D slab: 2 faces × 2 components × ng DOFs; unit-area metric."""
         ts = scalar_trace_space(_slab_mesh())
         np.testing.assert_array_equal(ts.shape, (2 * 2 * 2,))
-        if ts.face_names != ("xmin", "xmax"):
-            pytest.fail(f"slab faces should be (xmin, xmax); got {ts.face_names}")
+        if ts.labels != ("xmin", "xmax"):
+            pytest.fail(f"slab faces should be (xmin, xmax); got {ts.labels}")
         assert ts.layout is not None
         if ts.layout.blocks["xmax"].shape != (2, 2):
             pytest.fail(f"slot shape should be (2, ng); got {ts.layout.blocks['xmax'].shape}")
         # Slab boundary areas are exactly 1 → the metric is exactly ones.
         np.testing.assert_array_equal(
-            ts.inner_product_weights, np.ones(ts.shape)
+            np.asarray(ts.metric_diagonal()), np.ones(ts.shape)
         )
 
     def test_sphere_has_single_outer_face_with_surface_area(self):
@@ -99,11 +99,11 @@ class TestScalarTraceSpace:
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         mm = MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
         ts = scalar_trace_space(mm)
-        if ts.face_names != ("xmax",):
-            pytest.fail(f"sphere trace must have only xmax; got {ts.face_names}")
+        if ts.labels != ("xmax",):
+            pytest.fail(f"sphere trace must have only xmax; got {ts.labels}")
         # Same-source claim: the metric IS mesh.areas[-1] broadcast.
         np.testing.assert_array_equal(
-            ts.inner_product_weights,
+            np.asarray(ts.metric_diagonal()),
             np.full(ts.shape, mm.areas[-1]),
         )
 
@@ -197,11 +197,31 @@ class TestPartialCurrentGuards:
     def test_requires_scalar_trace_space(self):
         """An angular/bare space is rejected with the family message."""
         mm = _slab_mesh()
-        with pytest.raises(TypeError, match="ScalarTraceSpace"):
+        # the family door is a ``__debug__`` check; under ``-O`` the face-field base refuses first, with its own sentence
+        with pytest.raises(TypeError, match="requires the hemispheric trace" if __debug__ else "requires a layout-bearing face space"):
             ScalarBoundaryFlux(
                 values=np.zeros(8),
                 space=TensorSpace.declared("scalar_trace", (8,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)),
             )
+
+    def test_the_family_predicate_is_true_of_the_hemispheric_trace_only(self):
+        """The content predicate the family door reads, with its value on the right space and on three wrong ones (it runs under ``-O``, where the door does not)."""
+        from orpheus.numerics.trace import is_hemispheric_trace
+        from orpheus.transport.phase_spaces import angular_trace_space
+        from orpheus.transport.spatial import DiamondDifference
+        from tests.gates.transport import _phase_space_cases as cases
+
+        right = scalar_trace_space(_slab_mesh())
+        plain = TensorSpace.declared("scalar_trace", (8,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
+        angular = angular_trace_space(cases.slab(), cases.QUADRATURES["slab"](), DiamondDifference())
+        verdicts = {
+            "hemispheric": is_hemispheric_trace(right),
+            "plain": is_hemispheric_trace(plain),
+            "sum of plain": is_hemispheric_trace(DirectSumSpace.of_pairs((("a", plain),))),
+            "angular": is_hemispheric_trace(angular),
+        }
+        if verdicts != {"hemispheric": True, "plain": False, "sum of plain": False, "angular": False}:
+            pytest.fail(f"is_hemispheric_trace reads {verdicts}")
 
     def test_space_content_guard(self):
         """CS4b S3 (F2): twin carriers mint EQUAL scalar traces and mix; a

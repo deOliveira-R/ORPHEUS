@@ -4,15 +4,14 @@ Before Phase 4 the list ``[(face_name, face_shape) for label in face_labels(axes
 ``SNProblem.boundary_face_layout`` and ``DiffusionMesh._init_core``: a twin. Its retirement makes the mesh function
 load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways:
 
-* the ROUTE: a decoy list (the honest one reversed) installed on ``orpheus.transport.phase_spaces`` moves BOTH a freshly
-  posed SN slab's traced faces (``SNProblem.faces``; the angular trace sum itself packs its summands in the canonical order of the face keys, so it
-  does not move) and a diffusion slab's scalar trace, and an activation counter proves each pose called
-  it; the control leg (no decoy) keeps the honest order;
+* the ROUTE: a decoy list (the honest one reversed) installed on ``orpheus.transport.phase_spaces`` moves a freshly
+  posed SN slab's traced faces (``SNProblem.faces``), and an activation counter proves that the diffusion pose called it too. Both trace sums
+  pack their summands in the canonical order of the face keys, so neither sum moves: the diffusion trace's labels read the canonical order under the decoy.
+  The control leg (no decoy) keeps the honest order;
 * the CENSUS: over ``orpheus/`` (AST), the face-layout and trace-space builders are called only where the list has its
   one reader: ``CoproductLayout.from_named_shapes`` at 3 sites (the angular layout, ``ScalarTraceSpace.for_faces``'s own body
-  and the radial-characteristic corner layout), ``ScalarTraceSpace.for_faces`` and
-  ``trace_space`` at 1 each, all in ``orpheus/transport/phase_spaces.py`` but the two
-  numerics-internal sites; ``AngularTraceSpace.from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
+  and the radial-characteristic corner layout), ``trace_space`` and ``hemispheric_trace`` at 1 each, all in
+  ``orpheus/transport/phase_spaces.py`` but the two numerics-internal sites; ``ScalarTraceSpace.for_faces`` is called nowhere; ``AngularTraceSpace.from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
 
 Cross-method because it poses both an SN problem and a diffusion mesh.
 """
@@ -66,18 +65,24 @@ def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> 
     if not calls:
         pytest.fail("activation: neither pose called the list through phase_spaces")
     if angular != ["xmax", "xmin"]:
-        pytest.fail(f"the SN angular trace did not move with the list: {angular}")
-    if scalar != ["xmax", "xmin"]:
-        pytest.fail(f"the diffusion scalar trace did not move with the list: {scalar}")
+        pytest.fail(f"the SN angular faces did not move with the list: {angular}")
+    if scalar != ["xmin", "xmax"]:
+        pytest.fail(f"the diffusion scalar trace is not packed in the canonical order of the face keys under the decoy: {scalar}")
+    mm = cases.slab()
+    before = len(calls)
+    DiffusionMesh(cases.legacy_mesh(mm), mm.materials)
+    if len(calls) == before:
+        pytest.fail("activation: the diffusion pose did not read the list through phase_spaces")
 
 
-_BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space")
+_BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space", "hemispheric_trace")
 _EXPECTED = {
     "from_named_shapes": {"transport/phase_spaces.py", "numerics/spaces/scalar_trace_space.py",
                           "numerics/spaces/radial_characteristic_space.py"},
-    "for_faces": {"transport/phase_spaces.py"},
+    "for_faces": set(),
     "from_quadrature_and_layout": set(),
     "trace_space": {"transport/phase_spaces.py"},
+    "hemispheric_trace": {"transport/phase_spaces.py"},
 }
 
 
