@@ -19,7 +19,7 @@ the mirror, a closed form for the Lambertian, the weighted-adjoint law of ERR-07
 or a gate of the new tree owns it):
 
 * *the white orientation guard* (``TestWhiteOrientationGuard``: a law declared for ``xmax`` installed on ``xmin``): a shared wall
-  holds no axis and no outward sign, and the hemisphere of the Lambertian IS ``trace.outflow_space(face)``, derived from the face
+  holds no axis and no outward sign, and the hemisphere of the Lambertian IS ``method.outflow(face)``, derived from the face
   name once, so the mismatch is unspellable. The replacement witness is law L-E (naturality of the mirror,
   ``tests/gates/sn/architecture/test_sn_realizer_table.py::test_mirror_naturality``), which catches a wrong-hemisphere realizer
   without reading ``face_normal``; the positive control (each of four 2-D faces realizes the Lambertian over its own

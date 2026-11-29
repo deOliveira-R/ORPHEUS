@@ -1317,12 +1317,14 @@ the table below.  These types are
      - SN-side discretisation of the condition, through one door that
        answers admission and realization together. A realized SN face is
        typed :math:`\Gamma_+ \to \Gamma_-` (see :ref:`bc-domain-narrowing`)
-   * - ``AngularTraceSpace``
-     - ``AngularTraceSpace``
-     - **One** space carrying the whole boundary, with inflow /
-       outflow as directional *selectors* over it (the per-direction
+   * - the angular boundary trace
+     - :func:`~orpheus.numerics.trace.trace_space` (a :class:`~orpheus.numerics.direct_sum.DirectSumSpace`)
+     - **One** space carrying the whole boundary, one tensor-space summand
+       per face, with inflow / outflow as restrictions of a face's summand at
+       the parts of its half-range (the per-direction
        ``InflowTraceSpace`` / ``OutflowTraceSpace`` pair was collapsed
-       at #205 / #201). The ordinate set at a face is a **three-way**
+       at #205 / #201, into a leaf class that the direct sum has since replaced;
+       :ref:`bc-trace-direct-sum`). The ordinate set at a face is a **three-way**
        partition — inflow ⊔ outflow ⊔ tangential
    * - :class:`~orpheus.geometry.deck.MirrorDeck` /
        ``WallCondition.vacuum()``, ``WallCondition.specular(alpha)``,
@@ -1632,10 +1634,11 @@ one instance.
   :attr:`~orpheus.sn.problem.SNProblem.angular_trace` (and of
   the trace's ``layout``, which ``SNProblem.angular_trace.layout`` reads);
 - :func:`~orpheus.transport.phase_spaces.scalar_trace_space` ``(mesh)`` is the
-  rule of :attr:`~orpheus.diffusion.augmented_mesh.DiffusionMesh.scalar_trace`.
-  It refuses a mesh of two or more axes, whose face measure is a per-face-cell
-  array that the scalar trace does not yet carry (a declared scope boundary,
-  #685);
+  rule of :attr:`~orpheus.diffusion.augmented_mesh.DiffusionMesh.scalar_trace`:
+  :func:`~orpheus.numerics.trace.hemispheric_trace` over the faces of
+  :func:`~orpheus.transport.phase_spaces.trace_faces`, whose face measure is a per-face-cell
+  array at every dimension. The builder refuses nothing; the diffusion
+  mesh refuses a mesh of two or more axes where it is built;
 - the trial widening is the scheme's verb,
   :meth:`~orpheus.transport.spatial.scheme.DiscretizationSchemeBase.trial_space`
   ``(space, axes)``, the rule of
@@ -1714,12 +1717,13 @@ meshes, each named first red an in-process arm of
        A bare ``MaterialMesh`` carries none as a property — a scalar trace is
        diffusion *behaviour*, not method-agnostic *data* (#290 P7a) — but
        :func:`~orpheus.transport.phase_spaces.scalar_trace_space` builds one
-       from it (1-D only, #685)
+       from it (at every dimension: the builder is posed on the per-face-cell
+       measure, and the diffusion mesh is 1-D only)
    * - :attr:`~orpheus.sn.problem.SNProblem.radial_characteristic_interior_space`
        / :attr:`~orpheus.sn.problem.SNProblem.radial_characteristic_boundary_space`
      - the :math:`\psi_{1/2}` starting-direction leaves (System B)
-     - the split ``cells`` and ``corner`` ray spaces, keyed by
-       ``(level, sign)``.  Both are ``None`` on a carrier whose
+     - the two radial sums (``cells`` and ``corner``), one tensor-space summand per leg, labelled by
+       ``leg_label`` of ``(level, sign)``.  Both are ``None`` on a carrier whose
        :math:`\mu`-levels consume no independent starting direction
        (R12a — Cartesian and the production cylinder rules)
 

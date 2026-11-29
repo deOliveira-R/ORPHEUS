@@ -279,13 +279,15 @@ subset, the **trace restriction** :math:`\gamma_S` gathers and its
 transpose :math:`\iota_S` scatters (:eq:`bc-trace-restriction-pair`,
 :ref:`bc-domain-narrowing`;
 :class:`~orpheus.numerics.elementary_operators.TraceRestrictionOperator`); the
-boundary trace is one whole-boundary space whose inflow and outflow
-halves are selectors over the sign of :math:`\Omega \cdot \hat n`
+boundary trace is one whole-boundary space, the direct sum over faces of tensor spaces,
+whose inflow and outflow
+halves are restrictions of a face's summand at the parts of its half-range, the partition by the sign of
+:math:`\Omega \cdot \hat n`
 (:ref:`bc-trace-structure`;
-``AngularTraceSpace``),
+:func:`~orpheus.numerics.trace.trace_space`),
 and one face's inflow or outflow half is a space of its own, a
 :ref:`half-trace <bc-half-trace>`
-(``AngularFaceTraceSpace``).
+(a tensor space, :func:`~orpheus.numerics.trace.outflow` and :func:`~orpheus.numerics.trace.inflow`).
 Along a system, the **system restriction** selects a member of a
 coupled field and its transpose is extension by zero
 (:ref:`coupled-block-system-restriction`,

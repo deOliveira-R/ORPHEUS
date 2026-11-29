@@ -66,9 +66,8 @@ inflow). Construction runs two steps:
 2. :func:`~orpheus.transport.method.realize_boundary`, the one method-generic
    face loop, hands each face's declaration (its deck, or the condition its tag
    is bound to) to :meth:`SNProblem.realize_boundary_role
-   <orpheus.sn.problem.SNProblem.realize_boundary_role>`. That method builds an
-   ``SNMethodSpace`` (the quadrature and the trace ladder, two fields and no
-   face) and calls ``SN_REALIZERS.realize``, which admits first and realizes
+   <orpheus.sn.problem.SNProblem.realize_boundary_role>`. That method reads the problem's one
+   ``SNMethodSpace`` (the quadrature, the trace ladder, the faces and their half-ranges: four fields) and calls ``SN_REALIZERS.realize``, which admits first and realizes
    second. A declaration the table does not admit on that face raises
    ``BoundaryRefused`` at construction, carrying the refusal's axis and, for a
    plumbing refusal, the issue that tracks it; an admitted one returns a typed
@@ -622,11 +621,12 @@ same question as whether the table admits, and it is read at the binding of the
 carrier's faces, so a mesh built without a geometry (the bare constructor) is
 covered too.
 
-**The method space.** :class:`SNProblem` constructs the table's argument as
-``SNMethodSpace(quadrature=..., trace=...)`` from the quadrature and the unified
-``AngularTraceSpace`` that the
-construction body builds once for every supported mesh (1-D Cartesian, spherical,
-cylindrical, 2-D Cartesian). The space names no face: the face a realization acts
+**The method space.** :class:`SNProblem` constructs the table's argument, once per problem, as
+``SNMethodSpace(quadrature=..., trace=..., faces=..., half_ranges=...)`` from the quadrature, the angular
+trace (the direct sum over faces of tensor spaces that the
+construction body builds once for every supported mesh: 1-D Cartesian, spherical,
+cylindrical, 2-D Cartesian), the traced faces and their half-ranges
+(:ref:`bc-trace-direct-sum`). The space names no face as a selection: the face a realization acts
 on is the ``FaceSite`` the realizer receives beside it, so there is exactly one face
 value per realization (two independently supplied encodings of one orientation are
 ERR-041's defect class, and the invariant itself, that the inflow half-space holds

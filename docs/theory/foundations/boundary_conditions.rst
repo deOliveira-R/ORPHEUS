@@ -394,7 +394,7 @@ The wall condition: an affine trace map on the sub-Markov simplex
 -----------------------------------------------------------------
 
 **The response is a tensor network of typed factors.** The linear part :math:`R` of a wall is a network of factor tensors on the
-rungs of one face's trace ladder, the ladder of ``AngularTraceSpace``: the
+rungs of one face's trace ladder, the four tiers of the face's summand of the angular trace (:ref:`the trace as a direct sum <bc-trace-direct-sum>`): the
 outflow half-trace :math:`\Gamma_+` (tier ``"outflow"``), the partial current :math:`S` (tier ``"current"``) and the inflow
 half-trace :math:`\Gamma_-` (tier ``"inflow"``); the tier marker is numerics' own ``TraceRole``, and "embedding" is not an
 operator name in this project (the reading of an operator as a tensor network is :doc:`/theory/foundations/operator_tensor_network`).
@@ -1244,8 +1244,9 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
        no successor symbol
    * - R2
      - ``IncomingOutgoingTraceClassificationError``
-     - none: the classification is carried by the trace ladder,
-       ``AngularTraceSpace``, whose half-spaces exclude the
+     - none: the classification is carried by the trace ladder
+       (:func:`~orpheus.numerics.trace.outflow` and :func:`~orpheus.numerics.trace.inflow` over a
+       :class:`~orpheus.numerics.tangential.HalfRange`), whose half-spaces exclude the
        tangential ordinates from both halves (``ERR-040``)
    * - R2
      - ``VacuumAppliedToOutgoingTraceError``
@@ -1320,7 +1321,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
        :meth:`~orpheus.transport.boundary_conditions.RealizerTable.require` (admission is the table's)
    * - R6
      - ``assert_inflow_outflow_classification``
-     - the trace ladder, ``AngularTraceSpace`` (``ERR-040``)
+     - the trace ladder, :func:`~orpheus.numerics.trace.outflow` and :func:`~orpheus.numerics.trace.inflow` over a half-range (``ERR-040``)
    * - R6
      - ``assert_outgoing_leakage_unconstrained``
      - none: a realized response is typed :math:`\Gamma_+ \to \Gamma_-`, so no outflow row is in its codomain
@@ -1542,17 +1543,17 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
      - moved to ``realized_operators.py`` as the one private helper
    * - R20
      - ``_outflow_restriction``
-     - the trace ladder's ``trace.outflow_space(face)``
+     - the method space's door ``method.outflow(face)``
    * - R20
      - ``_partner_outflow_restriction``
-     - the trace ladder's ``trace.outflow_space(partner)``
+     - the method space's door ``method.outflow(partner)``
    * - R-ERR041
      - ``SNMethodSpace.inflow_indices and SNMethodSpace.outflow_indices``
-     - the trace ladder: ``trace.inflow_space(face)``, ``trace.outflow_space(face)``
+     - the method space's doors ``method.inflow(face)`` and ``method.outflow(face)``
    * - R-ERR041
      - ``SNMethodSpace.face, for_face, minimal and inflow_indices_for_face``
-     - :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is now ``(quadrature, trace)``; the face travels in the
-       :class:`~orpheus.transport.boundary_conditions.FaceSite`
+     - :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(quadrature, trace, faces, half_ranges)``; the face a realization acts on
+       travels in the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 
 
 .. _bc-overview-three-layers:
@@ -2305,16 +2306,14 @@ Lambertian's realization used to compute and immediately throw away as
 the anonymous local ``psi_avg`` inside the welded
 ``AngularAverageOperator``'s apply. Both halves shipped at **G6.3**
 (2026-08-04): the per-face accessor is
-``current_space``
-(step 2) and the factored :math:`B \circ C` spelling is
+the ``current`` tier of the face's ladder (:func:`~orpheus.numerics.trace.current`, step 2) and the factored :math:`B \circ C` spelling is
 :class:`~orpheus.sn.boundary.angular.IsotropicEmissionOperator`
 :math:`\circ`
 :class:`~orpheus.sn.boundary.angular.PartialCurrentOperator` (step 3).
 
 .. note::
 
-   **The host is a new tier of the** :math:`\Gamma` **ladder, not**
-   ``ScalarTraceSpace``.
+   **The host is a new tier of the** :math:`\Gamma` **ladder, not the diffusion trace.**
    This paragraph predicted the latter — "the type that will host it
    exists" — and the prediction did **not** hold. ``S(f)`` is not a
    subset of ordinates but the *collapse of the ordinate axis*, one
@@ -2322,7 +2321,7 @@ the anonymous local ``psi_avg`` inside the welded
    metric because the angular measure
    :math:`\lvert\Omega\cdot\hat n\rvert \odot w` has already been
    consumed by the contraction that lands there.
-   ``ScalarTraceSpace``
+   The diffusion trace (:func:`~orpheus.numerics.trace.hemispheric_trace`)
    carries the :math:`(J^+, J^-)` **pair** for the whole boundary under
    the face-**area** metric — diffusion's P1 Cauchy data. Same physical
    name, different object, different metric, different scope; hosting
@@ -2378,7 +2377,7 @@ For :math:`R = B \circ C` with :math:`C : \Gamma_+ \to S` and
    exist in code yet — the Lambertian ships as one operator with
    ``is_adjointable=False``, so there is no function for a ``verifies`` marker
    to point at." Both halves shipped — ``S(f)`` is
-   ``AngularTraceSpace.current_space``, the factorization is
+   the ``current`` tier of the face's ladder (then ``AngularTraceSpace.current_space``), the factorization is
    ``IsotropicEmissionOperator @ PartialCurrentOperator`` — so the precondition
    expired and the directive is removed rather than left as a standing claim
    that the equation is documented-only. It is now GATED on the shipped chain:
@@ -2445,8 +2444,8 @@ index-pairing error would be invisible, and equal sizes are `[M]` what
 ``level_symmetric(6)`` (24/24) and ``lebedev(17)`` (49/49). That
 equality is an **accident, not a contract**, which is why the retired
 ``_narrowed_zero_operator`` refused to lean on it. Its successors take three positions.
-The zero image (``ZeroMap``) reads both half-spaces off the trace ladder
-(``trace.outflow_space(face)``, ``trace.inflow_space(face)``) and needs no index pairing. The
+The zero image (``ZeroMap``) reads both half-spaces off the method space's doors
+(``method.outflow(face)``, ``method.inflow(face)``) and needs no index pairing. The
 permutation image (``ScaledOrdinatePermutation``) pairs by index and therefore ASSERTS the
 bijection at construction instead of assuming it from the accidental equality: equal sizes,
 inflow-to-outflow membership and measure carried (ERR-045 is the crossing check; a size
@@ -2516,7 +2515,7 @@ trace-law type) flipped to ``True`` in the same step.
    and the composite's Hilbert adjoint follows from its bound spaces.
    The honest channel is therefore still ``.H``, carrying the metrics
    of the
-   ``AngularFaceTraceSpace``
+   face's half-trace (a tensor space, the summand cut at the half-range)
    the chain is bound to — measured `[M]` equal to
    :math:`G_+^{-1} R^{\mathsf T} G_-` to :math:`\le` 1 ULP, with
    :math:`\langle Rx, y\rangle_{G_-} - \langle x, R^{*}y\rangle_{G_+}`
@@ -2626,8 +2625,8 @@ The realized operator does not carry the full reflection table; it carries the
 table **narrowed to** :math:`\Gamma_+`-local indices (today the crossing function
 of ``ScaledOrdinatePermutation`` reads it off the certified pairing), because the
 boundary map was narrowed to :math:`\Gamma_+ \to \Gamma_-` in B3.4a. Whether that narrowed
-array satisfies ``perm[perm] == arange`` depends on how ``to_local``'s
-``searchsorted`` happens to order the locals — which is a property of the
+array satisfies ``perm[perm] == arange`` depends on how ``Restriction.positions_of``'s
+``searchsorted`` (the half-trace's ``to_local`` when this was measured) happens to order the locals — which is a property of the
 quadrature, not of the mirror. `[M]` for **one** value, a mirror about
 ``x`` on ``xmin`` (in today's spelling, ``MirrorDeck()`` on ``xmin``):
 
@@ -2677,14 +2676,17 @@ expression at all, and ``@`` says so at construction:
    P @ P            -> IncompatibleOperatorComposition:
                        OperatorProduct requires each factor's domain to equal the codomain of the
                        factors to its right; ScaledOrdinatePermutation declares domain
-                       AngularFaceTraceSpace('angular_trace[xmin:outflow]', shape=(8,)) against
-                       AngularFaceTraceSpace('angular_trace[xmin:inflow]', shape=(8,)).
-   P_xmin @ P_xmax  -> IncompatibleOperatorComposition   (cross-face: ... against 'angular_trace[xmax:inflow]')
+                       TensorSpace('angular(8,)*energy(1,)*spatial()#4404c4...', shape=(8, 1)) against
+                       TensorSpace('angular(8,)*energy(1,)*spatial()#29a719...', shape=(8, 1)).
+   P_xmin @ P_xmax  -> IncompatibleOperatorComposition   (cross-face: the same message, the two half-traces being
+                                                           different spaces by the content of their face-spatial axis)
    P @ P.inverse()  -> composes: OperatorProduct (Γ₋ → Γ₊ → Γ₋)
 
-   `[M]` 2026-10-24, ``P`` the specular ``ScaledOrdinatePermutation`` of ``gauss_legendre(16)`` on a slab
-   face (built with the helpers of ``tests/gates/sn/architecture/_realized_boundary_helpers.py``),
-   the three expressions evaluated, the messages printed.
+   `[M]` 2026-11-29, ``P`` the specular ``ScaledOrdinatePermutation`` of ``gauss_legendre(16)`` on the unit-slab face ``xmax``
+   (the method space built by hand from two ``FaceSpec`` records and ``trace_space``, as in the Marshak block of the worked example below),
+   the three expressions evaluated, the messages printed with the digests shortened. The text of the error before 2026-11-29 named
+   ``AngularFaceTraceSpace('angular_trace[xmin:outflow]', shape=(8,))``, a class retired since; the two ends are now two tensor
+   spaces of shape ``(8, 1)`` (ordinate, group).
 
 ⭐ So the flag was **retired rather than corrected**, and that is the
 load-bearing choice. A refined flag would have answered ``False`` for a
@@ -3015,23 +3017,23 @@ Layer 1 — trace structure
 -------------------------
 
 The trace operators :math:`\gamma_\pm` carry their domain
-information on **one** typed
-:class:`~orpheus.numerics.space.FunctionSpace` subclass,
-``AngularTraceSpace``, which stores
+information on the summands of **one** direct sum, the angular trace
+:math:`\Gamma = \bigoplus_f \Gamma(f)` that :func:`~orpheus.numerics.trace.trace_space` builds
+(:ref:`the trace as a direct sum <bc-trace-direct-sum>`), which holds
 the whole boundary :math:`\Gamma = \partial\Omega \times S^d` once and
-exposes inflow / outflow as two directional **selectors** over it:
+exposes inflow / outflow as two **restrictions** of a face's summand along its angular axis:
 
-* ``inflow_indices_for_face``
-  selects :math:`\Gamma_- = \{(\mathbf{r}, \Omega) \in \partial\Omega
+* ``method.inflow(face)``
+  is :math:`\Gamma_- = \{(\mathbf{r}, \Omega) \in \partial\Omega
   \times S^2 : \Omega \cdot \hat n(\mathbf{r}) < 0\}` — the per-face
   directional half of the boundary on which the incoming angular flux
   is constrained by the boundary condition.
-* ``outflow_indices_for_face``
-  selects :math:`\Gamma_+` symmetrically — the boundary half on which
+* ``method.outflow(face)``
+  is :math:`\Gamma_+` symmetrically — the boundary half on which
   the outgoing flux is *not* constrained by the BC but is *consumed* by
   it (as :math:`\gamma_+ \psi`).
 
-.. note:: **One space, two selectors (Issues #205 / #201).** The
+.. note:: **One sum, two restrictions (Issues #205 / #201).** The
    pre-#188 design carried two separate typed spaces,
    ``InflowTraceSpace`` and ``OutflowTraceSpace``, one per direction.
    The View-G field-vocabulary refactor (#205 / #201) collapsed them
@@ -3039,26 +3041,29 @@ exposes inflow / outflow as two directional **selectors** over it:
    that **inflow and outflow are operations on one space, not two
    spaces**: whether an :term:`ordinate` is incoming or outgoing at a face is a
    *predicate* — :math:`\mathrm{sign}(\Omega \cdot \hat n_f)` —
-   evaluated against the same signed-projection data, not a property of
-   the space's identity. ``AngularTraceSpace`` stores the signed
-   projection :math:`\Omega \cdot \hat n_f` once per face; the two
-   ``*_indices_for_face`` methods are selectors over it (see
+   evaluated against the same boundary data, not a property of
+   the space's identity. That class stored the signed
+   projection :math:`\Omega \cdot \hat n_f` once per face and its two
+   ``*_indices_for_face`` methods were selectors over it. The direct sum
+   of tensor spaces keeps the observation and drops the table: the one
+   predicate is the face's half-range, and the two tiers are
+   restrictions of a summand at its parts (see
    :ref:`bc-trace-structure`).
 
-The signed-projection table is read **once**.
-``build_omega_dot_n``
-renders :math:`\Omega\cdot\hat n_f` from the quadrature and the face
-names, and
-``from_quadrature_and_layout``
-derives from it every half-space of every face, so no consumer holds a
-second classifier of "incoming" and "outgoing". A realized face
+The half-range is read **once**.
+:func:`~orpheus.numerics.tangential.half_range`
+renders the partition of the ordinates of a face from the quadrature's cosine along the face's axis
+and the face's outward sign, and the holder
+:class:`~orpheus.sn.mesh.method_space.SNMethodSpace` pairs each face's
+summand with its half-range, so no consumer holds a second classifier of
+"incoming" and "outgoing". A realized face
 operator of :ref:`bc-realizer-layer` names its two half-traces by
 reading them off that ladder: its domain :math:`\Gamma_+` is
-``trace.outflow_space(face)`` and its codomain :math:`\Gamma_-` is
-``trace.inflow_space(face)``, and each type holds its face, the trace and, where it has one, its
+``method.outflow(face)`` and its codomain :math:`\Gamma_-` is
+``method.inflow(face)``, and each type holds its face, the method space and, where it has one, its
 amplitude and partner (``RankOneReemission`` holds ``(alpha, face,
-trace)``, ``ZeroMap`` ``(face, trace)``, ``ScaledOrdinatePermutation``
-``(alpha, permutation, face, partner, trace)``), and no axis or outward
+method)``, ``ZeroMap`` ``(face, method)``, ``ScaledOrdinatePermutation``
+``(alpha, permutation, face, partner, method)``), and no axis or outward
 sign of its own
 (``orpheus/sn/boundary/realized_operators.py``). Of the two
 certifications that sat in the realizer, ERR-041 (vacuum fills the
@@ -3118,11 +3123,12 @@ restriction is rank-deficient by construction and has a *scatter*
 transpose rather than an inverse. Inheriting would promise what the
 type cannot honour.
 
-The two named instances live on the trace space, cached per face
-(``outflow_restriction``
+The two named instances live on the method space, cached per face and tier
+(``restriction(face, "outflow")``
 :math:`= \gamma_+` and
-``inflow_restriction``
-:math:`= \gamma_-`), and the SN face action is their composition with
+``restriction(face, "inflow")``
+:math:`= \gamma_-`; the restriction of a face summand onto a half-trace is built by
+``TraceRestrictionOperator.onto``), and the SN face action is their composition with
 the face's realized response :math:`R_f` (the operator :math:`\Gamma_+ \to \Gamma_-`
 of :ref:`bc-realizer-layer`):
 
@@ -3203,9 +3209,8 @@ sets have nothing to hand each other.
    1. **The index remap is** ``searchsorted``, **not** ``arange``.
       Mapping a subset of *global* rows into positions inside a
       restricted space is
-      ``to_local``
-      (owned by the half-trace SPACE since G6.5 — the embedding data,
-      ``ordinate_indices``, is the space's), which needs a sorted index
+      ``Restriction.positions_of`` of the restricted angular axis (the half-trace's ``to_local`` until 2026-11-29, owned by the half-trace
+      SPACE since G6.5), which needs a sorted index
       set — which is why sortedness is a **construction guard** on the
       space, not tidiness. The naive
       ``arange(sel.size)`` is right only when the subset is a *prefix*
@@ -3309,8 +3314,8 @@ outflow indices (periodic for want of a face), and so did
 space refused as well, while the same ten on a face method space
 realized 8. No production code called it (0 of 352 modules under
 ``orpheus/``); 6 test modules did. The constructor retired in WF2.4
-(``c2a14005``): the SN method space is the pair ``(quadrature, trace)``,
-the face is an argument of the realization, and face orientation is a
+(``c2a14005``): the SN method space was then the pair ``(quadrature, trace)`` (it holds the traced faces and their half-ranges beside
+them since 2026-11-29, :ref:`bc-trace-direct-sum`), the face is an argument of the realization, and face orientation is a
 structural demand of realization, not an implementation detail.
 
 
@@ -3398,7 +3403,7 @@ constructor, and after **G6.3 step 3b** retired that operator the same
 lines lived one layer out, in the realizer's ``_checked_angular_average``
 factory, until wave 2 replaced that factory by the typed
 :class:`~orpheus.sn.boundary.realized_operators.RankOneReemission`,
-whose hemisphere is ``trace.outflow_space(face)`` read off the ladder.
+whose hemisphere is ``method.outflow(face)`` read off the ladder.
 With the domain narrowed the kernel classifies **nothing**: it
 is *handed* :math:`\Gamma_+`. The twin is not fixed, it is unspellable,
 and every ``cos_w`` entry is strictly positive by construction rather
@@ -3434,7 +3439,7 @@ unreachable on the realize path.
    :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.from_method`
    (through ``SNSource.sample`` and ``sample_terms``) on the way into the
    boundary-source channel, and ERR-047 is still closed by the type rather
-   than by an erasure (since N06 the source verb takes the method space, so the
+   than by an erasure (since 2026-11-29 the source verb takes the method space, so the
    tier a source is sampled on is not a caller's choice). What B3.4a could not
    see is that the operator was ALSO affine — it returned :math:`q`
    whatever it was handed — and that this put an affine term inside the
@@ -3539,8 +3544,8 @@ quadrature in the tree would have made a size comparison Mode-12 blind.
 Wave 2 removed the second encoding rather than keep the guard: a
 ``DiffuseChain`` carries no axis and no outward sign, the realized
 :class:`~orpheus.sn.boundary.realized_operators.RankOneReemission` holds
-``(alpha, face, trace)``, and its hemisphere is
-``trace.outflow_space(face)``, read from the one face name, so a
+``(alpha, face, trace)`` (it then bound the trace; it binds the method space now), and its hemisphere is
+``trace.outflow_space(face)`` (now ``method.outflow(face)``), read from the one face name, so a
 declaration and a method space can no longer disagree about the
 orientation. The cross-check retired with the index sets (WF2.4, the
 realizer module's "Retired with the isinstance ladder").
@@ -3697,8 +3702,9 @@ realized through :meth:`SNProblem.realize_boundary_role
    and space-identity assertions, not by a value. Gated at the production tier
    by ``tests/gates/sn/operators/test_sn_boundary_operator.py``
    (``test_prescribed_inflow_realizes_the_same_object_vacuum_does``:
-   ``type(...) is type(...)`` plus ``domain is`` / ``codomain is`` against the
-   TRACE's own ``outflow_space`` / ``inflow_space``) and by
+   ``type(...) is type(...)`` plus ``domain ==`` / ``codomain ==`` against the
+   method space's own ``outflow`` / ``inflow`` doors, which replaced the identity tests ``is`` against the
+   trace's former ``outflow_space`` / ``inflow_space``) and by
    ``tests/gates/sn/operators/test_capability_survival.py``'s re-posed capability
    rows; the ``ZeroMorphism`` two-space contract itself is pinned by the
    foundation suite ``tests/gates/numerics/test_zero_operator_spaces.py``. An
@@ -3743,11 +3749,12 @@ section S1; the untracked script is re-run from outside the repository,
 ``PYTHONPATH=<worktree>``): the realized leaf is a ``ZeroMap`` and so is
 the leaf of the vacuum face, ``type(prescribed) is type(vacuum)`` is
 ``True``, and each leaf is bound to the TRACE's own half-spaces:
-``prescribed.domain is trace.outflow_space("xmin")`` and
-``prescribed.codomain is trace.inflow_space("xmin")`` are both ``True``,
+at that date ``prescribed.domain is trace.outflow_space("xmin")`` and
+``prescribed.codomain is trace.inflow_space("xmin")`` were both ``True``,
 with ``domain = AngularFaceTraceSpace('angular_trace[xmin:outflow]',
-shape=(4, 2))`` and ``codomain = …[xmin:inflow]…`` — i.e. exactly
-:math:`\Gamma_+(f)` and :math:`\Gamma_-(f)`. There is no "default-source
+shape=(4, 2))`` and ``codomain = …[xmin:inflow]…`` (classes retired since) — i.e. exactly
+:math:`\Gamma_+(f)` and :math:`\Gamma_-(f)`. The row reads the same claim now as
+``op.domain == sn.method_space.outflow(face)`` and ``op.codomain == sn.method_space.inflow(face)``, by content. There is no "default-source
 spelling" to compare: ``WallCondition.uniform(0.0) ==
 WallCondition.vacuum()`` is ``True`` (the drop rule: a zero weight is not
 stored), the pair realizes to the same ``ZeroMap`` type, and its
@@ -3771,10 +3778,9 @@ Where :math:`q` travels instead — the composite source
 The typed :math:`q` is
 :class:`~orpheus.transport.fields.AngularBoundarySourceSink` —
 the *eager, whole-boundary, hub-bound* snapshot of the inflow,
-packed into the unified
-``AngularTraceSpace``
-flat layout (one flat vector of ``layout.total_size`` values, with
-per-face views). It carries angular-flux units, because :math:`q` is
+packed into the flat layout of the angular trace (one flat vector of
+``layout.total_size`` values, the summands of the direct sum packed in the
+canonical face order, with per-face views). It carries angular-flux units, because :math:`q` is
 added to :math:`\gamma_-\psi`, not to a volumetric rate.
 
 It is not a second, parallel source object.
@@ -3828,7 +3834,7 @@ rung delegating to the next so the packing rule is stated exactly once:
        :class:`~orpheus.transport.boundary_conditions.InflowTerms` on
        that face's own :math:`\Gamma_-(f)`, then places each sample in
        the full face slot with the scatter :math:`\iota_-`
-       (``trace.inflow_restriction(face).apply_transpose(values)``,
+       (``method_space.restriction(face, "inflow").apply_transpose(values)``,
        zeros on the outflow and tangential rows)
      - ``sample_inflow``, then :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.prescribed_inflow_on`
    * - :meth:`~orpheus.transport.boundary_conditions.RealizerTable.sample_inflow`
@@ -3849,7 +3855,7 @@ rung delegating to the next so the packing rule is stated exactly once:
        and no problem calls it directly) — each named face's slot is written
        through the projector :math:`\iota_-\circ\gamma_-` onto that face's
        inflow rows, with :math:`\gamma_- =`
-       ``inflow_restriction``
+       ``method_space.restriction(face, "inflow")``
        and :math:`\iota_- = \gamma_-^{\mathsf T}` its scatter
        (:eq:`bc-trace-restriction-pair`, :ref:`bc-domain-narrowing`), so
        every other slot is zero (a prescribed source's outflow rows are
@@ -4614,10 +4620,10 @@ control: a hand-built lopsided table reads unequal). This is a textbook
 ``vv-principles`` **Mode 12** blindness: the measured functional (mutual
 agreement) has the error class in its invariance group.
 
-The production row is not that row. It asserts ``op.domain is
-sn.angular_trace.outflow_space(face)`` and ``op.codomain is
-sn.angular_trace.inflow_space(face)`` for the vacuum face and the
-prescribed face, against the **trace's** own spaces and not against a
+The production row is not that row. It asserts ``op.domain ==
+sn.method_space.outflow(face)`` and ``op.codomain ==
+sn.method_space.inflow(face)`` for the vacuum face and the
+prescribed face, against the **method space's** own half-traces and not against a
 sibling, and the ``ZeroMap`` derives its two ends from the trace ladder
 at one site (``_derive_inner``). ``[M]`` the swap mutation reddens it:
 ``MUT=swap PYTHONPATH=scratch:<worktree> python -O -m pytest -p
@@ -4898,10 +4904,9 @@ where :math:`V_{\rm bulk}` is the cell-centre angular flux
 partitioned per face by the sign of :math:`\Omega\cdot\hat n` into the
 inflow (:math:`\Omega\cdot\hat n < 0`) and outflow
 (:math:`\Omega\cdot\hat n > 0`) ordinate slots (the
-``AngularTraceSpace`` selectors
-``inflow_indices_for_face``
-/ ``outflow_indices_for_face``,
-single source of truth — see :ref:`trace-spaces-doc`).
+two parts of the face's half-range,
+``HalfRange.inflow`` and ``HalfRange.outflow``,
+single source of truth — see :ref:`bc-trace-direct-sum` and :ref:`trace-spaces-doc`).
 
 .. vv-status: bc-extraction-direct-sum-state documented
 
@@ -5157,7 +5162,7 @@ outflow emission corrupts the outflow-definition residual
 nonzero :math:`R\cdot\psi.\text{inflow}`.
 
 The extraction's fix was an **output projection** —
-``_reflect_trace`` wrote only the ``inflow_indices_for_face`` slots of
+``_reflect_trace`` wrote only the inflow-index slots (the ``inflow_indices_for_face`` method, retired since) of
 the law's full-face image. Campaign phase **B3.2** replaced that with
 the honest domain: the law is typed :math:`\Gamma_+ \to \Gamma_-`, so
 the composition is :math:`\iota_-\circ\text{law}\circ\gamma_+` and the
@@ -6207,7 +6212,7 @@ n(\mathbf{r})` at every regular point. For an angular flux
 :math:`\Omega \cdot \hat n`, :math:`\Gamma_-` (inward) and
 :math:`\Gamma_+` (outward). The equation is stated once, as
 :eq:`trace-half-decomposition` on the operator-algebra page, where the
-two selectors that implement it are bound; this page carries its
+two tiers that implement it are bound; this page carries its
 discrete realisation, :eq:`inflow-mask-discrete`.
 
 Points with :math:`\Omega \cdot \hat n = 0` are **tangential** —
@@ -6246,18 +6251,17 @@ sign predicate :eq:`trace-half-decomposition` then collapses to a
 
 .. _bc-half-trace:
 
-**A half-trace is the restriction of the whole-boundary trace space to
-one face's inflow or outflow selector**: :math:`\Gamma_-(f)`, the rows of
+**A half-trace is the face's summand of the trace, restricted along its angular axis to one part of the face's half-range**:
+:math:`\Gamma_-(f)`, the rows of
 face :math:`f`'s ordinate slot with :math:`\Omega_n\cdot\hat n_f <
 0`, or :math:`\Gamma_+(f)`, the rows with :math:`\Omega_n\cdot\hat
 n_f > 0`, each carrying the trace metric
 :math:`|\Omega_n\cdot\hat n_f|\,w_n` restricted to its own rows. It is a
-space in its own right,
-``AngularFaceTraceSpace``,
-minted and cached by the whole-boundary space
-``AngularTraceSpace``
-(``outflow_space``,
-``inflow_space``),
+tensor space in its own right: the summand cut by :func:`~orpheus.numerics.trace.outflow` or
+:func:`~orpheus.numerics.trace.inflow` at the indices of the face's :class:`~orpheus.numerics.tangential.HalfRange`
+(``summand.restricted_on("angular", half.outflow.indices)``), reached on a problem through the doors
+:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.outflow` and :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.inflow`
+of its method space,
 and this paragraph is the corpus's one definition of the term. A
 realized boundary operator is an arrow from an outflow half-trace to
 the inflow half-trace of the face it fills,
@@ -6296,36 +6300,30 @@ to neither, and the count of them depends on the quadrature:
 The run above is the command behind the counts, `[M]` 2026-10-24: 0 of 4, 8 of 16 and 12 of
 110 ordinates on an :math:`x` face of ``gauss_legendre(4)``, ``product(4,4)`` and ``lebedev(17)``. Those
 rows are, on every shipped quadrature, exactly the kernel of the face's metric (the
-measurement is recorded on the class), so the whole face tier is the direct
+measurement is the gate ``tests/gates/cross_method/w1/test_trace_quotient_typing.py``, over the 2-D rules of its population), so the whole face tier is the direct
 sum of its two half-traces only in the quotient by that kernel, and a
 half-trace, whose metric is strictly positive, can be the intermediate
 space of a factored boundary response where the whole face tier cannot.
-The face and the direction are part of a half-trace's identity (its name
-is ``angular_trace[<face>:<role>]``), because the two faces of a slab
-carry half-traces of equal size over different ordinates.
+The face and the direction are part of a half-trace's identity, and neither is a name. The direction is the set of kept
+ordinates of the restricted angular axis; the face is in the content of the face-spatial axis, whose measure has the face-cell
+positions as its atoms (:ref:`the trace as a direct sum <bc-trace-direct-sum>` below). So the two faces of a slab carry
+half-traces of equal size that are different spaces, `[M]` 2026-11-29: on the slab of Step 3 below,
+``method.inflow("xmin") == method.inflow("xmax")`` and ``method.outflow("xmin") == method.inflow("xmin")`` both read ``False``.
 
 The mask :eq:`inflow-mask-discrete` is the discrete realization of
-:math:`\Gamma_\pm`. The trace space stores the signed projection
-:math:`\Omega_n\cdot\hat n_f` and derives the two masks from it on demand
-(Step 3 of :ref:`bc-worked-example` prints it). It is the load-bearing primitive that downstream
+:math:`\Gamma_\pm`. The half-range of a face is that mask read from the quadrature once, as the three index sets
+(outflow, inflow, tangential) of a partition of the ordinates, and the trace stores none of it: the two masks are derived from the
+half-range on demand (Step 3 of :ref:`bc-worked-example` prints them). It is the load-bearing primitive that downstream
 consumers need:
 
-* **The SN realized operators read BOTH half-traces off the trace ladder**:
-  ``outflow_space``
-  and
-  ``inflow_space``
-  give a face's :math:`\Gamma_+` and :math:`\Gamma_-` (the index sets
-  ``outflow_indices_for_face``
-  and
-  ``inflow_indices_for_face``
-  are what those spaces are built from), and the sweep composes a face's
-  action through the restrictions
-  ``outflow_restriction``
-  and
-  ``inflow_restriction``
+* **The SN realized operators read BOTH half-traces off the method space's doors**:
+  ``method.outflow(face)`` and ``method.inflow(face)``
+  give a face's :math:`\Gamma_+` and :math:`\Gamma_-`, both the face's summand cut at the parts of its half-range, and the sweep composes
+  a face's action through the restrictions ``method.restriction(face, "outflow")`` and
+  ``method.restriction(face, "inflow")``
   (:ref:`bc-worked-example`, Steps 3 and 6). The method space the realizer
-  receives, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, holds
-  exactly two fields, the quadrature and the trace. It held the index sets
+  receives, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, holds the quadrature, the trace, and the traced faces with
+  their half-ranges (the fields ``faces`` and ``half_ranges``). It held the index sets
   as ``inflow_indices`` / ``outflow_indices`` **fields** until WF2.4 (so that a
   hand-built space could name its own half-traces, :ref:`bc-domain-narrowing`),
   together with an ERR-041 cross-check of the claimed ``inflow_indices`` against the
@@ -6335,7 +6333,7 @@ consumers need:
   index set the zero map never consumed. ERR-041's invariant, that the zero map fills
   only the incoming trace, is carried by the ladder itself:
   ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``
-  witnesses that ``trace.inflow_space(face)`` holds exactly the ordinates with
+  witnesses that ``method.inflow(face)`` holds exactly the ordinates with
   :math:`\Omega\cdot\hat n_f < 0`.
 * **A source is placed on** :math:`\Gamma_-` **by typing, at the one place it
   is sampled.** The source verb takes the method space and ``SNSource.sample``
@@ -6364,45 +6362,183 @@ consumers need:
   Issue #176 then dropped the legacy 2-arg shim that existed only
   to bridge that deferral.
 
-The class ``AngularTraceSpace``
-carries the signed projection :math:`\Omega\cdot\hat n_f` as the ``omega_dot_n``
-array of shape ``(n_faces, N)``, beside the ordinate ``directions`` and the
-``layout``; the three are required keyword-only fields excluded from
-:meth:`__eq__` and :meth:`__hash__` (``compare=False``). The class is
-axes-less, so its identity is the axes-less leaf's key of
-:ref:`spaces-identity-key`: its class, its name (the factory folds the
-quadrature and layout into an ``angular_trace#<digest>`` name), its shape,
-and the content of its weights and metric object. The last two joined the
-key on 2026-10-30: the name alone did not carry the weights, and `[M]` the
-U1 qa review found two ``AngularFaceTraceSpace`` tiers with different
-weights comparing equal, so a member of one was admitted by the other
-(:ref:`spaces-membership`). Construction goes through the classmethod factory
-``AngularTraceSpace.from_quadrature_and_layout``;
-since the three fields are required, a trace space with an unpopulated
-projection is not constructible.
+.. _bc-trace-direct-sum:
 
-**Geometry-blind, layout-driven (post Issue #225 / C5.3).** The factory
-is **geometry-blind**: it takes only the angular quadrature and a
-:class:`~orpheus.numerics.coproduct_layout.CoproductLayout` (canonically
-``SNProblem.angular_trace.layout``), and
-reads every datum from those two — the layout's ``"{axis}{min|max}"``
-face names imply axis-aligned outward normals, so the
-:math:`\Omega\cdot\hat n` row for an axis-:math:`a` face is
-:math:`\pm\mu_a` (sign from ``min`` / ``max``). It works for every
-constructible :class:`~orpheus.mesh.structured.Mesh1D` coord system
-(``CARTESIAN`` / ``SPHERICAL`` / ``CYLINDRICAL`` — all share the
-``("xmin", "xmax")`` radial-axis face structure, with the
-:math:`\mu_x` of a :meth:`Quadrature.gauss_legendre
-<orpheus.numerics.quadrature.Quadrature.gauss_legendre>` quadrature as
-the direction cosine along that axis), for 2-D Cartesian, and — since
-C5.5 — for 3-axis Cartesian. The factory has **no** geometry refusal:
-the former ``mesh`` parameter (on the retired
-``from_mesh_and_quadrature``) was gate-only and is gone (see
-:ref:`sn-c5-geometry-blind-trace`). The 2-D cylindrical
-(axisymmetric :math:`(r, z)`) case never reaches the factory because
-such a :class:`~orpheus.mesh.structured.Mesh2D` cannot become an
-:class:`SNProblem` (no 2-D cylindrical SN sweep exists); the refusal lives
-at the :class:`SNProblem` construction surface, not in the trace factory.
+The boundary trace as a direct sum over faces of tensor spaces
+--------------------------------------------------------------
+
+The boundary trace of a transport flux is not a class of its
+own. It is the :class:`~orpheus.numerics.direct_sum.DirectSumSpace` that :func:`~orpheus.numerics.trace.trace_space` builds over
+the faces of the problem,
+
+.. math::
+
+   \Gamma \;=\; \bigoplus_{f \in F} \Gamma(f),
+   \qquad
+   \Gamma(f) \;=\; V_\Omega \otimes V_E \otimes V_x^{(f)}\,\bigl[\otimes\, V_{\rm mom}^{(f)}\bigr],
+
+one summand per face, labelled by the face's key (``"xmin"``, ``"xmax"``, ``"ymin"``, ...) and listed in the one canonical order,
+:math:`(\text{axis index},\ \text{sign})` ascending, so that two orders of one set of faces are one trace. A summand is a
+``TensorSpace`` (:doc:`/theory/foundations/spaces`), the tensor product of the factors below in the fixed slot order
+``(angular, energy, spatial[, moments])``; a face's slot therefore has the shape ``(N, ng, *cell_shape[, tail])``, with
+``cell_shape == ()`` on a 1-D face, which is a point. The slot order is part of the identity of the space (a summand ordered
+``(angular, spatial, energy)`` is a different space). A factor is an axis with its form, its variance and its subquotient
+(:doc:`/theory/foundations/spaces`).
+
+* **The angular factor** :math:`V_\Omega / K` is the quadrature's own axis
+  (:meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`) with the face form :math:`|\Omega_n\cdot\hat n_f|\,w_n`,
+  that is :math:`|\mu_a|\,w_n` for a face on axis :math:`a`, of variance ``(MEASURE, DENSITY)``. The subquotient is the quotient by
+  the kernel :math:`K` of that form, the exact zero set of :math:`|\mu_a|\,w`: the tangential ordinates carry no partial current
+  and are quotiented away, and :math:`K` equals the tangential set of the face's half-range (`[M]` the gate
+  ``tests/gates/cross_method/w1/test_trace_quotient_typing.py``, on every two-dimensional rule of its population). A quadrature with
+  :math:`\mu_a = 0` on every ordinate has no genuine cosine on that face, and the builder refuses it ("requires genuine mu").
+* **The energy factor** is the problem's own bulk energy factor.
+* **The face-spatial factor** is the axis ``"spatial"`` minted from the discrete measure on the face's cells: the atoms of the
+  measure are the face-cell positions and the label is common to every face. The law of the pairing of a measure with an axis of
+  shape :math:`s` is that the measure has :math:`N = \prod s` atoms and the atom of slot :math:`k` is the :math:`k`-th atom in C order
+  over :math:`s` (:meth:`FromMeasure.form_over <orpheus.numerics.axis.FromMeasure.form_over>`); the face-cell positions of a face are
+  listed in the same C order over its cell shape, which is also the order of the area array. A rank-0 face (the slab's point) has one
+  atom and a face-spatial slot of shape ``()``. The weights are counting on the angular trace.
+* **The moments factor**, last, exists where the scheme has a face tail (the linear-discontinuous closure): the factor is declared
+  nodal with the counting form, and its coordinates are expansion coefficients, which the nodal kind does not say (the typed
+  cell-moment factor is not built; the declaration is tagged ``SCOPE-BOUNDARY[cell-moment]`` in ``orpheus/numerics/trace.py``).
+
+**The face is in the content of the face-spatial axis, so two faces are two spaces.** There is no face name in a space: a summand
+of ``xmin`` and a summand of ``xmax`` differ because the atoms of their face-spatial measures differ (the face-cell positions
+:math:`x = 0` and :math:`x = 1` on the unit slab), and their angular factors may be equal. `[M]` 2026-11-29, a 2-D box with hand-built
+:class:`~orpheus.numerics.trace.FaceSpec` records of equal positions on all four faces, ``product(2, 4)``, 2 groups, 3 face cells:
+the summands of ``xmin`` and ``xmax`` compare equal, because the two faces of that box then have equal face-spatial content and equal
+angular forms. The identity is the content, not a label, and a hand-built face record whose position does not distinguish two faces
+does not distinguish their spaces. A face built from a mesh by :func:`~orpheus.transport.phase_spaces.trace_faces` carries its
+positions, so the faces of a mesh are different spaces on all four tiers (the gate
+``tests/gates/cross_method/w1/test_trace_face_identity.py`` pins it on the slab, the 2-D box and the 3-D box).
+
+**The four tiers of a face are functions of its summand, and the orientation is the half-range.** A face's ladder is a set of spaces
+read off one summand; none of them is a class.
+
+.. list-table:: The tiers of the ladder of one face
+   :header-rows: 1
+   :widths: 14 26 30 30
+
+   * - tier
+     - function of :mod:`orpheus.numerics.trace`
+     - space
+     - door on a problem
+   * - full
+     - :func:`~orpheus.numerics.trace.full` of the summand
+     - :math:`\Gamma(f)`, the summand itself
+     - :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.full`
+   * - outflow
+     - :func:`~orpheus.numerics.trace.outflow` of the summand and the half-range
+     - :math:`\Gamma_+(f)`, the summand restricted on its angular axis to the outflow ordinates
+     - :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.outflow`
+   * - inflow
+     - :func:`~orpheus.numerics.trace.inflow` of the summand and the half-range
+     - :math:`\Gamma_-(f)`, restricted to the inflow ordinates
+     - :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.inflow`
+   * - current
+     - :func:`~orpheus.numerics.trace.current` of the summand
+     - :math:`S(f)`, the summand with its angular slot contracted (the group and the face cells remain)
+     - :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current`
+
+The net current through a face is the functional of the face, :func:`~orpheus.numerics.trace.net_current`: the angular retraction
+(contraction of the angular slot against the face form) composed with the sign of the half-range, so that the covector on the
+summand is :math:`\sigma_n\,|\Omega_n\cdot\hat n_f|\,w_n` with :math:`\sigma_n = +1, -1, 0` on the outflow, inflow and tangential
+ordinates,
+
+.. math::
+
+   J_f \;=\; \sum_n \sigma_n\,|\Omega_n\cdot\hat n_f|\,w_n\,\psi_n \;=\; \sum_n (\Omega_n\cdot\hat n_f)\,w_n\,\psi_n ,
+
+an operator from the summand to :math:`S(f)`, reached through :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`. `[M]`
+2026-11-29, a 2-D box, ``product(2, 4)``, 2 groups: on each of the four faces the operator's output equals
+``np.einsum("n,ngc->gc", sign * c * w, psi)`` for a seeded random ``psi``, maximum absolute difference ``0.0`` on 4 of 4 faces, with
+``c`` the quadrature's ``mean_axis_cosine`` along the face's axis and ``sign`` the face's outward sign. The covector is compared by
+value with the outward :math:`c\,w`: the two differ only in the sign of a zero on tangential ordinates.
+
+**The method space is the one holder of the pairing of a summand with its half-range.** A half-range is a partition of the
+ordinates and names no face, so the pair (summand, half-range) can be mis-paired: the other face's half-range applied to a summand
+returns the other tier, and the net current flips its sign. The pairing is therefore made in one place,
+:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, whose doors take the face's key and read ``trace.summand(key)`` with
+``half_range(key)``; the functions of :mod:`orpheus.numerics.trace` are the primitives the doors call, and the gate
+``tests/gates/cross_method/w1/test_orientation_sign.py`` pins the sign of the half-range and the value of the net-current functional
+against a hand contraction. The method space keeps its
+restrictions, one per ``(tier, key)``, in a ``cached_property``, so they enter neither its equality nor its hash.
+
+**The orientation is the half-range and nothing else.** The signed projection :math:`\Omega_n\cdot\hat n_f` is not stored on
+the trace: a trace has no table of signs, no ``omega_dot_n`` array, and no orientation class beside the half-range, and a space
+does not know which way a face points. The one classifier of an ordinate as outflow, inflow or tangential is the half-range
+:func:`~orpheus.numerics.tangential.half_range`, which compares a direction cosine with exact zero.
+
+**The diffusion trace is the same sum on a two-point angular axis.** :func:`~orpheus.numerics.trace.hemispheric_trace` builds, per
+face, the summand ``(angular_2, energy, spatial)``. Its angular axis has two points, the outflow point
+:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW` (index 0) and the inflow point
+:data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` (index 1), with the form ``Diag(1)`` and the variance
+``(MEASURE, INTEGRATED)``. The variance says what the coordinates are: they are partial currents :math:`(J^+, J^-)` per group, the
+quantities already integrated over the hemisphere, and not angular densities. The face-spatial weights are the face-cell measure
+of the face (the area: 1 for the slab, :math:`2\pi R` for the cylinder, :math:`4\pi R^2` for the sphere), where the angular trace's
+weights are counting. The angular trace and the hemispheric trace are built by the same function of the face summand, which
+differs only in the angular factor and the weights.
+
+**The area is not in the angular trace's metric.** The face-spatial weights of the angular trace are counting, so the face area
+enters a leakage sum through ``FaceSpec.measure``, which
+``SNSolver.compute_keff`` reads beside the net-current functional (the face
+measures are those of :func:`~orpheus.transport.phase_spaces.trace_faces`, which carries the arithmetic of the former solver
+method); the hemispheric trace carries the area in its metric. A reader that sums over the angular trace's metric alone sums over
+counting weights.
+
+**Why the classes were replaced.** The retirement table of ``.claude/plans/ontology_w1_spec.md`` gives three structural reasons, and the history of this page a fourth. The per-face
+tier class was a subspace carried as data, with no link to the space it was cut from and an identity made of a name (the open issue #684: the
+layout of a trace omits the slot shapes, so a transposed slot is invisible to its identity). The whole-boundary class was a direct sum over faces
+with a flat weight slot and no axes. The radial classes subclassed ``FunctionSpace``, which is closed on an allow-list of arms that a leaf
+class cannot join (measured above: three subclasses). And the face classifier was spelled twice (the retired white-operator twin of
+:ref:`bc-narrowing-b34a`). The trace was three leaf classes of function spaces with no factors: a whole-boundary class
+carrying the signed projection ``omega_dot_n`` of shape ``(n_faces, N)``, the face layout and the quadrature directions as
+fields excluded from equality and hash (``compare=False``), a per-face tier class that stored a name of the form
+``angular_trace[<face>:<role>]`` and a row remap ``to_local``, and a scalar twin for diffusion. Each of the two trace classes declared itself a weld of
+three concepts (the trace, the direct sum and the face metric). The consequences were a second classifier of the ordinates beside the
+quadrature's cosines (the exposure of ERR-040: a classification that two readers computed separately), an identity carried by a name and a digest and not by the content, and a
+hand-written layout for what the algebra already has: a face is a summand of a direct sum, a tier is a restriction along an axis,
+the current is the contraction of an axis, and the face form is the metric of a factor. Spelled in that algebra, the adjoint
+of a face operator follows from its bound spaces, and the tiers cannot disagree with the quadrature. The row remap ``to_local`` became the
+inverse of the injection of a restricted axis, :meth:`Restriction.positions_of <orpheus.numerics.axis.Restriction.positions_of>`, which
+refuses a row outside the kept set (ERR-045); the restriction of a summand onto a view is
+``TraceRestrictionOperator.onto``, which requires the view to equal
+the summand restricted at the view's own indices, so a view of another face is refused.
+
+**Gotchas of the new objects.**
+
+1. The two tuples of the method space, ``faces`` and ``half_ranges``, are paired by position. A reversed ``half_ranges`` answers the other
+   face's half-range with no error; build both from one list (the problem does: its ``faces`` are the one face list of
+   :func:`~orpheus.transport.phase_spaces.trace_faces` and its ``half_ranges`` are computed from that tuple, in its order, which is the
+   canonical face order of the trace).
+2. ``has_coordinate_cone`` of the trace answered ``None`` while the trace was a leaf and answers ``True`` now, as any tensor space does
+   (`[M]` 2026-11-29: ``True`` on the trace of the 2-D box above); its one consumer in ``orpheus/numerics/field.py`` branches only on
+   ``False``, so no value moved (`[M]` 2026-11-27, measured on the leaf trace before it was replaced: its answer was ``None``).
+3. Under ``python -O`` the checks of the four field families (an angular trace, a hemispheric trace, a radial interior sum, a radial
+   boundary sum: :func:`~orpheus.numerics.trace.is_angular_trace`, :func:`~orpheus.numerics.trace.is_hemispheric_trace`,
+   :func:`~orpheus.numerics.trace.is_radial_interior`, :func:`~orpheus.numerics.trace.is_radial_boundary`) are not run: each is a
+   raw-constructor misuse check under ``if __debug__:``, tagged ``SCOPE-BOUNDARY[guard]``. The gate
+   ``tests/gates/cross_method/w1/test_family_doors.py`` runs the refusal rows in a subprocess without ``-O``, so they run in the canonical
+   ``-O`` invocation, and its control row runs the same code under ``-O`` and sees all four wrong spaces accepted.
+4. The radial characteristic spaces are direct sums built the same way,
+   ``radial_interior_space`` and
+   ``radial_boundary_space``: one summand per leg ``(level, sign)`` of the walk,
+   labelled by ``leg_label`` and never parsed back; the levels are a datum of the
+   problem (``radial_characteristic_levels``), and an operator that addresses a leg is given them.
+5. Only the face-spatial axes are minted from a measure at every rank. The bulk spatial axis of a mesh of two or more axes stays a
+   declared axis, so the bulk and a face of one mesh are not minted by one route.
+
+**The trace factory is geometry-blind.** :func:`~orpheus.numerics.trace.trace_space` takes the face records, the angular quadrature
+and the energy factor, and reads every datum from them: the outward normal of a face is read from its key
+(``"{axis}{min|max}"``, ``orpheus.geometry.faces.face_normal``), so the :math:`\Omega\cdot\hat n` of an axis-:math:`a` face is
+:math:`\pm\mu_a`, with the sign from ``min`` / ``max``. It works for every constructible :class:`~orpheus.mesh.structured.Mesh1D`
+coord system (``CARTESIAN`` / ``SPHERICAL`` / ``CYLINDRICAL``, all of which share the ``("xmin", "xmax")`` radial-axis face structure,
+with the :math:`\mu_x` of a :meth:`Quadrature.gauss_legendre <orpheus.numerics.quadrature.Quadrature.gauss_legendre>` quadrature as the
+direction cosine along that axis), for 2-D Cartesian and for 3-axis Cartesian. The builder has no geometry refusal; the 2-D cylindrical
+(axisymmetric :math:`(r, z)`) case never reaches it, because such a :class:`~orpheus.mesh.structured.Mesh2D` cannot become an
+:class:`SNProblem` (no 2-D cylindrical SN sweep exists), and the refusal lives at the :class:`SNProblem` construction surface (see
+:ref:`sn-c5-geometry-blind-trace`).
 
 
 .. _bc-law-layer:
@@ -7168,17 +7304,17 @@ realizer's second argument. At the last tree that carried the ladder it held:
   ``BoundaryError`` naming ``for_face`` when a narrowed law was realized
   without it.
 * ``mesh`` and ``trace`` — the (optional) spatial mesh and the single unified
-  ``AngularTraceSpace`` for any
+  ``AngularTraceSpace`` (a class retired since) for any
   realizer branch that needed more than the per-face index list. Since
   the #205 / #201 unification this was **one** ``trace`` attribute, not a
   separate ``inflow_trace`` / ``outflow_trace`` pair — inflow and
   outflow are selectors over the same trace space (see the
-  one-space-two-selectors note above). The ``mesh`` slot was optional
+  one-sum-two-restrictions note above). The ``mesh`` slot was optional
   metadata (C5.3, #225): nothing in the realizer chain read it, and an
   axis-native ``SNProblem`` with no legacy mesh adapter passed ``None``.
 
-The present class holds only ``quadrature`` and ``trace``
-(:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`; the face is the
+The present class holds ``quadrature``, ``trace``, ``faces`` and ``half_ranges``
+(:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`; the face a realization acts on is the
 ``FaceSite`` the table receives beside it, :ref:`bc-worked-example` Step 4).
 
 ``SNMethodSpace.for_face`` was the standard construction site inside
@@ -7341,7 +7477,7 @@ through ``SN_REALIZERS``, the realized operator, and its consumption by the
 sweep's face action. The blocks are one script run in order in a single
 namespace (each block uses the names of the earlier ones) and every printed line
 is the real output of that run, `[M]` 2026-10-24, on the tree of this page's
-commit. The example is a 1-D Cartesian slab; the same chain runs on a 2-D
+commit, and re-run on 2026-11-29 after the trace classes were deleted (the blocks whose output changed are dated at the block). The example is a 1-D Cartesian slab; the same chain runs on a 2-D
 Cartesian mesh with the faces ``xmin`` / ``xmax`` / ``ymin`` / ``ymax``. The
 tree before wave 2 ran a different chain for the same slab (``BC("vacuum")``,
 a law class looked up in a registry, ``SNBoundaryRealizer.realize``, a shim
@@ -7454,23 +7590,19 @@ Step 3 — the method space and the trace ladder
 ----------------------------------------------
 
 ``SNProblem`` binds the conditions to its own faces at construction (the problem
-is the carrier) and builds ONE unified
-``AngularTraceSpace`` for the
-whole problem, through the geometry-blind factory
-``AngularTraceSpace.from_quadrature_and_layout``,
-which takes the angular quadrature and the face layout
-:func:`~orpheus.transport.phase_spaces.angular_face_layout` builds from the
-problem's material mesh, quadrature and scheme (the single source of truth for
-which faces exist; the problem's one call is
-:func:`~orpheus.transport.phase_spaces.angular_trace_space`, and
-``SNProblem.angular_trace.layout`` is that layout read back
-off the trace) and nothing else. The trace stores the **signed
-projection** :math:`\Omega\cdot\hat n_f` once per face, as an ``(n_faces, N)``
-array, not two boolean masks: inflow and outflow are **selectors** over this one
-table, derived on demand by the sign of :math:`\Omega\cdot\hat n_f` against
-the half-range (:ref:`bc-trace-structure`; the one-space-two-selectors design
+is the carrier) and builds ONE angular trace for the
+whole problem, the direct sum of tensor spaces
+:func:`~orpheus.transport.phase_spaces.angular_trace_space` builds (it is
+:func:`~orpheus.numerics.trace.trace_space` over the faces
+:func:`~orpheus.transport.phase_spaces.trace_faces` reads off the problem's material mesh,
+the quadrature and the scheme's face tail: the single source of truth for
+which faces exist), and the method space
+``SNProblem.method_space``, which pairs each face with its
+half-range. The trace stores no table of signs: inflow and outflow are
+**restrictions** of a face's summand, cut at the parts of the face's half-range
+(:ref:`bc-trace-structure`; the one-space-two-tiers design
 of Issues #205 / #201). Whether an ordinate is incoming or outgoing at a face is a
-predicate evaluated against the same boundary data, not a property of two distinct
+predicate evaluated once, by the half-range, not a property of two distinct
 domains; one space removes the class of bugs where the inflow and outflow
 descriptions of one boundary drift apart.
 
@@ -7486,32 +7618,38 @@ descriptions of one boundary drift apart.
                      SigS=[csr_matrix(np.array([[0.8]]))], Sig2=[csr_matrix(np.zeros((1, 1)))], chi=np.zeros(1))
    problem = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: mixture}, boundary_conditions=conditions)
    trace = problem.angular_trace
-   print(type(trace).__name__, trace.face_names)
-   print(trace.omega_dot_n)
-   for face in trace.face_names:
-       print(face, "inflow", trace.inflow_indices_for_face(face), "outflow", trace.outflow_indices_for_face(face))
-   print(trace.outflow_space("xmin").name, trace.outflow_space("xmin").shape, "->", trace.inflow_space("xmin").name)
+   method = problem.method_space
+   print(type(trace).__name__, trace.labels)
+   print(trace.summand("xmin").labels, trace.summand("xmin").shape)
+   for face in trace.labels:
+       half = method.half_range(face)
+       print(face, "inflow", list(half.inflow.indices), "outflow", list(half.outflow.indices), "tangential", list(half.tangential.indices))
+   print(method.outflow("xmin").shape, "->", method.inflow("xmin").shape, method.outflow("xmin") == method.inflow("xmin"))
+   print(method.inflow("xmin") == method.inflow("xmax"), method.outflow("xmin") == method.inflow("xmax"))
 
 .. code-block:: text
 
-   AngularTraceSpace ('xmin', 'xmax')
-   [[ 0.86113631  0.33998104 -0.33998104 -0.86113631]
-    [-0.86113631 -0.33998104  0.33998104  0.86113631]]
-   xmin inflow [2 3] outflow [0 1]
-   xmax inflow [0 1] outflow [2 3]
-   angular_trace[xmin:outflow] (2, 1) -> angular_trace[xmin:inflow]
+   DirectSumSpace ('xmin', 'xmax')
+   ('angular', 'energy', 'spatial') (4, 1)
+   xmin inflow [2, 3] outflow [0, 1] tangential []
+   xmax inflow [0, 1] outflow [2, 3] tangential []
+   (2, 1) -> (2, 1) False
+   False False
 
 
-The printed projection has the ``xmin`` row :math:`-\mu_x` (outward normal
-:math:`-\hat x`) and the ``xmax`` row :math:`+\mu_x`; on ``xmin`` the inflow
-ordinates (:math:`\Omega\cdot\hat n < 0`, that is :math:`\mu_x > 0`:
-rightward-pointing) are the indices ``[2 3]`` and the outflow ordinates ``[0 1]``,
-and each half-trace is a space named by its face and direction. Neither index set is
+`[M]` 2026-11-29, the block run in the namespace of the earlier blocks from outside the repository (``PYTHONPATH=<worktree root>``,
+``orpheus.__file__`` resolved into the worktree), its output pasted. The trace is a direct sum whose summands are labelled by the
+face keys ``('xmin', 'xmax')``; a summand has the factors ``(angular, energy, spatial)`` and a slot of shape ``(4, 1)``: four
+ordinates, one group and a point face. The ``xmin`` face has the outward normal :math:`-\hat x` and ``xmax`` the normal :math:`+\hat x`,
+so on ``xmin`` the inflow ordinates (:math:`\Omega\cdot\hat n < 0`, that is :math:`\mu_x > 0`: rightward-pointing) are the indices
+``[2, 3]`` and the outflow ordinates ``[0, 1]``, and the half-range of ``xmax`` is the reverse. Each half-trace is a tensor space of
+shape ``(2, 1)``, and the three comparisons print ``False``: the outflow and the inflow of ``xmin`` keep different ordinates, and the
+inflow of ``xmin`` and that of ``xmax`` differ by the ordinates they keep and by the positions of the face. Neither index set is
 the complement of the other: the tangential set belongs to neither
 (:ref:`the half-trace <bc-half-trace>`; on ``gauss_legendre(4)`` it is empty). The method space the
 realizer receives is
-:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`: the quadrature and this trace,
-two fields, and no face (the face is the ``FaceSite`` that travels beside it).
+:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`: the quadrature, this trace, and the faces with their half-ranges;
+the face a realization acts on is the ``FaceSite`` that travels beside it.
 
 .. note::
 
@@ -7524,7 +7662,8 @@ two fields, and no face (the face is the ``FaceSite`` that travels beside it).
    derived BOTH per-face index sets from it (``inflow_indices`` = the codomain
    :math:`\Gamma_-`, ``outflow_indices`` = the domain :math:`\Gamma_+`), and the
    ``mesh=`` argument was optional metadata that nothing in the realizer chain read
-   (C5.3, #225). Wave 2 retired ``for_face``, ``minimal`` and the three index fields.
+   (C5.3, #225). Wave 2 retired ``for_face``, ``minimal`` and the three index fields, and on 2026-11-29 the direct sum of tensor spaces (:ref:`bc-trace-direct-sum`) replaced the unified class and the method space gained the
+   ``faces`` and ``half_ranges`` fields.
 
 Step 4 — realization through the table
 --------------------------------------
@@ -7542,12 +7681,11 @@ a condition that belongs to another method:
 .. code-block:: python
 
    from orpheus.sn.boundary.realizer import SN_REALIZERS
-   from orpheus.sn.mesh.method_space import SNMethodSpace
    from orpheus.transport.boundary_conditions import BoundaryRefused
    from orpheus.diffusion.zero_flux import ZeroFluxCondition
 
    assert problem.boundary_realizers is SN_REALIZERS
-   method_space = SNMethodSpace(quadrature=problem.quad, trace=trace)
+   method_space = problem.method_space
    site = problem.face_site("xmin")
    print(SN_REALIZERS.admit(WallCondition.vacuum(), site, method_space))
    spellings = {"vacuum": WallCondition.vacuum(), "specular(0.5)": WallCondition.specular(0.5), "white(0.5)": WallCondition.white(0.5),
@@ -7650,7 +7788,7 @@ and ``problem.py``) ask the operator what the face DOES and not which declaratio
 
    import dataclasses
    for face, op in problem.bc.items():
-       print(face, type(op).__name__, op.domain.name, "->", op.codomain.name)
+       print(face, type(op).__name__, op.domain.shape, "->", op.codomain.shape)
        print("   return_fraction", op.return_fraction, "permutes_ordinates", op.permutes_ordinates,
              "domain_face", op.domain_face, "is_vacuum", op.is_vacuum, "closes_axis", op.closes_axis)
    unit_specular = SN_REALIZERS.realize(WallCondition.specular(1.0), problem.face_site("xmax"), method_space)
@@ -7660,9 +7798,9 @@ and ``problem.py``) ask the operator what the face DOES and not which declaratio
 
 .. code-block:: text
 
-   xmin ZeroMap angular_trace[xmin:outflow] -> angular_trace[xmin:inflow]
+   xmin ZeroMap (2, 1) -> (2, 1)
       return_fraction 0.0 permutes_ordinates False domain_face xmin is_vacuum True closes_axis False
-   xmax ScaledOrdinatePermutation angular_trace[xmax:outflow] -> angular_trace[xmax:inflow]
+   xmax ScaledOrdinatePermutation (2, 1) -> (2, 1)
       return_fraction 1.0 permutes_ordinates True domain_face xmax is_vacuum False closes_axis True
    mirror deck == unit specular wall: True
    replace(alpha=0.5) rebuilds the operator: 0.5 [2.  1.5]
@@ -7676,7 +7814,7 @@ the reflective face list all read one fact. And ``dataclasses.replace`` of the
 weight rebuilds the operator (``alpha = 0.5`` gives return fraction ``0.5`` and half of
 the gathered values) instead of editing a fact beside an operator that disagrees: the
 type holds only its parameters, and the operator is built from the half-trace spaces
-read off the trace ladder, so a lying ``alpha`` is unspellable. The types are frozen
+read off the method space's doors, so a lying ``alpha`` is unspellable. The types are frozen
 and compare and hash by content (the type, the face, the partner, ``alpha``, the
 permutation's index bytes and the two half-spaces' ordinates and metric weights).
 
@@ -7737,8 +7875,8 @@ per ordinate:
    psi = np.arange(1.0, 5.0)[:, None]                    # one group, four ordinates of the face slot
    for face in ("xmin", "xmax"):
        law = problem.bc[face]
-       gamma_out = trace.outflow_restriction(law.domain_face)   # gamma_+ of the domain face
-       gamma_in = trace.inflow_restriction(face)                # gamma_- of the face
+       gamma_out = method.restriction(law.domain_face, "outflow")   # gamma_+ of the domain face
+       gamma_in = method.restriction(face, "inflow")                # gamma_- of the face
        face_action = law @ gamma_out                            # the composed face action; the composability check runs here
        image = face_action.apply(psi)                           # (|Gamma_+|, ng) -> (|Gamma_-|, ng)
        print(face, "image on Gamma_-:", image.ravel(), " scattered into the face slot:", gamma_in.apply_transpose(image).ravel())
@@ -7751,8 +7889,8 @@ per ordinate:
 
 The vacuum face returns zero on :math:`\Gamma_-`; the mirror face returns the outflow
 values at the mirrored ordinates (the ``xmax`` outflow values ``[3. 4.]`` come back
-reversed as ``[4. 3.]``, which is why a slab mirror needs the half-trace space's own
-row remap, ``to_local``, and not an ``arange``), and both are scattered into the two
+reversed as ``[4. 3.]``, which is why a slab mirror needs the row remap of the restricted angular axis,
+:meth:`Restriction.positions_of <orpheus.numerics.axis.Restriction.positions_of>`, and not an ``arange``), and both are scattered into the two
 inflow rows of a four-row slot with the outflow rows left at zero, so that a non-zero
 outflow emission, which would corrupt the outflow-definition residual
 :math:`\psi_{\text{out}} - \text{streamed}`, is unrepresentable. The transpose leg is
@@ -7835,7 +7973,7 @@ The carve removed both gaps by construction and not by assertion: each transport
      - Where the invariant lives now, and what it asserts there
    * - ``assert_inflow_outflow_classification``
      - ERR-040
-     - **The trace ladder**, ``AngularTraceSpace``: the partition is a property of two SPACES and not an assertion. The inflow half-trace of a face holds exactly the ordinates with :math:`\Omega\cdot\hat n_f < 0`, the outflow half-trace those with :math:`\Omega\cdot\hat n_f > 0`, and a tangential ordinate (:math:`\Omega\cdot\hat n_f = 0`, decided by the exact half-range) is in neither (:eq:`ordinate-partition-inflow-outflow`). The error class ``IncomingOutgoingTraceClassificationError`` had no production raise site and was not carried over: no class is minted for it. Catcher of ERR-040: ``tests/gates/cross_method/w1/test_trace_selectors.py::test_axis_aligned_ordinates_excluded_from_both_selectors``.
+     - **The trace ladder**, the tiers of a face's summand over its half-range (:ref:`bc-trace-direct-sum`): the partition is a property of two SPACES and not an assertion. The inflow half-trace of a face holds exactly the ordinates with :math:`\Omega\cdot\hat n_f < 0`, the outflow half-trace those with :math:`\Omega\cdot\hat n_f > 0`, and a tangential ordinate (:math:`\Omega\cdot\hat n_f = 0`, decided by the exact half-range) is in neither (:eq:`ordinate-partition-inflow-outflow`). The error class ``IncomingOutgoingTraceClassificationError`` had no production raise site and was not carried over: no class is minted for it. Catcher of ERR-040: ``tests/gates/cross_method/w1/test_trace_selectors.py::test_axis_aligned_ordinates_excluded_from_both_selectors``.
    * - ``assert_outgoing_leakage_unconstrained``
      - none
      - **Nowhere: the method retired, and its claim became unspellable.** It asserted that the BC does not constrain the outgoing trace flux, and asserted nothing. A realized face operator is a map :math:`\Gamma_+ \to \Gamma_-` that reads the outgoing trace as its input and writes only the inflow trace, so a constraint on the outgoing trace has no slot in its codomain. A future Dirichlet-outflow law would be a different codomain, hence a new type.
@@ -7972,9 +8110,12 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    import numpy as np
 
    from orpheus.geometry import CoordSystem
-   from orpheus.numerics.coproduct_layout import CoproductLayout
+   from orpheus.numerics.axis import Axis, BasisKind, Declared
+   from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
+   from orpheus.numerics.metric import NoForm
    from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+   from orpheus.numerics.tangential import half_range
+   from orpheus.numerics.trace import FaceSpec, trace_space
    from orpheus.sn.boundary.realizer import SN_REALIZERS
    from orpheus.sn.mesh.method_space import SNMethodSpace
    from orpheus.transport.boundary_conditions import FaceSite, WallCondition
@@ -7987,8 +8128,10 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
 
    # Realize it on the face xmax of a slab, through the SN table.
    quad = Quadrature.lebedev(17)
-   layout = CoproductLayout.from_named_shapes([(f, (int(quad.n_ordinates),)) for f in ("xmin", "xmax")])
-   space = SNMethodSpace(quadrature=quad, trace=AngularTraceSpace.from_quadrature_and_layout(quad, layout))
+   energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
+   faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
+   space = SNMethodSpace(quadrature=quad, trace=trace_space(faces, quad, energy), faces=faces,
+                         half_ranges=tuple(half_range(quad, f.axis_index, sign=f.sign) for f in faces))
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
    op = SN_REALIZERS.realize(marshak, site, space)
    print(type(op).__name__, [(type(t).__name__, t.return_fraction) for t in op.terms])
@@ -7998,8 +8141,8 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    print(psi_in.shape)
 
    # The partition of the 110 ordinates at this face: inflow, outflow, tangential.
-   n_in = len(space.trace.inflow_indices_for_face("xmax"))
-   n_out = len(space.trace.outflow_indices_for_face("xmax"))
+   half = space.half_range("xmax")
+   n_in, n_out = len(half.inflow.indices), len(half.outflow.indices)
    print(n_in, n_out, quad.n_ordinates - n_in - n_out)
 
    # Nesting folds at construction; a wall written two ways is one value.
@@ -8012,7 +8155,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
                          SN_REALIZERS.realize(b + a, site, space).apply(psi_out))
    print((a + b) == (b + a), same)
 
-`[M]` 2026-10-24 at the tip ``471c4737``: the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
+`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output of 2026-10-24, tip ``471c4737``, differed only in the shapes, ``(49,)`` for the ``(49, 1)`` of the group axis the face slot now carries): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
 
 .. code-block:: text
 
@@ -8020,8 +8163,8 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    True
    False
    RealizedSum [('ScaledOrdinatePermutation', 0.3), ('RankOneReemission', 0.7)]
-   (49,) (49,)
-   (49,)
+   (49, 1) (49, 1)
+   (49, 1)
    49 49 12
    True
    [('ScaledOrdinatePermutation', 0.15), ('RankOneReemission', 0.35)]
@@ -8154,16 +8297,21 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    from orpheus.diffusion.zero_flux import ZeroFluxCondition
    from orpheus.geometry import CoordSystem
    from orpheus.geometry.deck import MirrorDeck
-   from orpheus.numerics.coproduct_layout import CoproductLayout
+   from orpheus.numerics.axis import Axis, BasisKind, Declared
+   from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
+   from orpheus.numerics.metric import NoForm
    from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+   from orpheus.numerics.tangential import half_range
+   from orpheus.numerics.trace import FaceSpec, trace_space
    from orpheus.sn.boundary.realizer import SN_REALIZERS
    from orpheus.sn.mesh.method_space import SNMethodSpace
    from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, WallCondition
 
    quad = Quadrature.lebedev(17)
-   layout = CoproductLayout.from_named_shapes([(f, (int(quad.n_ordinates),)) for f in ("xmin", "xmax")])
-   space = SNMethodSpace(quadrature=quad, trace=AngularTraceSpace.from_quadrature_and_layout(quad, layout))
+   energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
+   faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
+   space = SNMethodSpace(quadrature=quad, trace=trace_space(faces, quad, energy), faces=faces,
+                         half_ranges=tuple(half_range(quad, f.axis_index, sign=f.sign) for f in faces))
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
 
    # A right-kind declaration the method does not realize: a refusal that names its axis.
@@ -8188,7 +8336,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    except TypeError as err:
        print("TypeError:", err)
 
-`[M]` 2026-10-24 at the tip ``471c4737``: the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
+`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output is that of 2026-10-24, tip ``471c4737``, unchanged): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
 
 .. code-block:: text
 
@@ -8429,8 +8577,8 @@ The two functions agree **on** :math:`I_f` (both give 0) and
       :math:`|\Omega\cdot\hat n|\,w` trace metric, which is a separate
       and genuinely structural fact — see :ref:`g-adjoint`.)
    2. The mask preserved :math:`O_f \cup T_f` while
-      ``outflow_indices_for_face``
-      selects **strict** :math:`O_f`. So
+      the outflow half-trace (the ``outflow_indices_for_face`` selector of that date,
+      and now the outflow part of the half-range) selects **strict** :math:`O_f`. So
       :math:`I - P_{\rm in} \neq P_{\rm out}`, and the mask was never a
       projector onto :math:`\Gamma_+` — it is
       :math:`I - \iota_-\gamma_-`, a different map whenever the
@@ -9389,12 +9537,13 @@ Three SN-side structures key on the same boundary-face string names
        per-face shape ``(N, ng, *codim-1 cells)``, and the offsets
        that pack them into one backing array.
    * - **Trace space**
-     - :attr:`SNProblem._trace`
-       (``AngularTraceSpace``)
-     - The inner-product geometry on the boundary: per-face
-       inflow / outflow ordinate masks over the signed
-       :math:`\Omega\cdot\hat n` it carries (``trace.layout.blocks``
-       reproduces the same names).
+     - ``SNProblem._trace``
+       (the direct sum of :func:`~orpheus.numerics.trace.trace_space`)
+     - The inner-product geometry on the boundary: one tensor-space
+       summand per face carrying the face form
+       :math:`|\Omega\cdot\hat n|\,w` (``trace.layout.blocks``
+       reproduces the same names); the per-face inflow / outflow
+       ordinate sets are the half-ranges the method space holds.
    * - **BC dict**
      - :attr:`SNProblem.bc`
        (``dict[str, RealizedBoundary]``,
@@ -9567,7 +9716,7 @@ declaration. The realizer plumbing it drove (registry →
 was **unchanged** from the pre-C4 path: C4 changed only the *keying and
 storage*, not the *realization*, so the resolved operators were bit-identical
 objects to the pre-C4 ones (see :ref:`bc-face-name-carve-verification`). Today
-the hook builds ``SNMethodSpace(quadrature, trace)`` and calls
+the hook reads the problem's one method space (``SNProblem.method_space``: the quadrature, the trace, the faces and their half-ranges) and calls
 ``SN_REALIZERS.realize(role, face_site(face), method_space)``, which admits the
 declaration on the face first and then returns the face's
 :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`.
@@ -10214,14 +10363,13 @@ by the ``"{axis}{min|max}"`` convention).
 With the gate gone, the trace is built **unconditionally** (the pre-C5.3
 ``isinstance`` gate excluded only the unconstructible 2-D cylindrical mesh): at
 C5.3 inside ``SNProblem.realize_boundary_law``, today in the :class:`SNProblem`
-constructor (``self._trace = AngularTraceSpace.from_quadrature_and_layout(...)``),
+constructor (``self._trace = phase_spaces.angular_trace_space(...)``, after the retirement of the class this paragraph names),
 ahead of the binding's realization. :attr:`SNProblem.angular_trace` is typed
 and documented as **always non-None**. The ``mesh`` parameter of
 ``SNMethodSpace.for_face`` became **optional metadata** — nothing in the
 realizer chain read it, and an axis-native :class:`SNProblem` passed
 ``None``; its successor
-:class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is the plain pair
-``(quadrature, trace)`` and holds no mesh.
+:class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(quadrature, trace, faces, half_ranges)`` and holds no mesh.
 
 .. note::
 
@@ -10232,7 +10380,10 @@ realizer chain read it, and an axis-native :class:`SNProblem` passed
    producing a face on which *no* ordinate is inflow or outflow. C5.5
    makes ``_build_omega_dot_n`` raise loudly on that rank mismatch:
    asking for a ``"zmax"`` face from a 2-D quadrature is a
-   construction error, not a silent all-tangential face.
+   construction error, not a silent all-tangential face. The refusal
+   survives in :func:`~orpheus.numerics.trace.trace_space` (a face whose axis has no
+   genuine direction cosine on any ordinate: "requires genuine mu"), after the
+   retirement of the builder this note names.
 
 .. _sn-c5-windowing-gs-gate:
 
@@ -10724,6 +10875,23 @@ branch; trust ``git`` over this table for merge status.
      - Milestone
      - Issue
      - Where
+   * - 2026-11-27 to 2026-11-29
+     - **The boundary trace is a direct sum over faces of tensor spaces, and the six leaf classes that spelled it are deleted.** The angular
+       trace, the diffusion trace and the two radial characteristic spaces are now :class:`~orpheus.numerics.direct_sum.DirectSumSpace` values
+       built by :func:`~orpheus.numerics.trace.trace_space`, :func:`~orpheus.numerics.trace.hemispheric_trace` and the radial builders
+       (:ref:`bc-trace-direct-sum`). What landed: the face identity lives in the content of the face-spatial axis (its measure's atoms are
+       the face-cell positions, in C order), the faces are the records :class:`~orpheus.numerics.trace.FaceSpec` that
+       :func:`~orpheus.transport.phase_spaces.trace_faces` reads off the mesh, the orientation is the half-range alone (no signed
+       projection table, no orientation class), the tiers of a face are the functions ``full``, ``outflow``, ``inflow``, ``current`` and
+       ``net_current`` of :mod:`orpheus.numerics.trace`, and the one place a summand meets its half-range is
+       :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, whose doors the realized operators and the source verb read. The source verb
+       takes the method space, so a source sampled on a tier other than the inflow is unspellable and the run-time check of ERR-047 and its
+       error class are gone. Deleted: the whole-boundary trace class, its per-face tier class, the scalar trace class, the three radial
+       characteristic space classes, ``face_streaming_normal``, ``SNSolver._face_area_of`` and ``AngularBoundaryFlux.net_current``. `[M]`
+       ``git diff --shortstat 89d19f768 4a0f8cdb4`` on the branch ``refactor/ontology-w1-n06``: 214 files changed, 8321 insertions, 6425 deletions. The rulings behind
+       each choice are in the specification ``.claude/plans/ontology_w1_spec.md`` (sections 6.7 and 7.7), not on this page.
+     - #685 #706 #759 #760
+     - ``4a0f8cdb4`` on ``refactor/ontology-w1-n06`` (the last code commit of this change; trust ``git`` for merge status)
    * - 2026-10-22 to 2026-10-24
      - **A boundary condition is a face role, one wall condition on the sub-Markov simplex, a binding and a realizer table (wave 2 of the layer
        DAG, workflow WF2.5 documents it).** The trace-law architecture, ``BoundaryTraceLaw`` and its seven concretes chosen by

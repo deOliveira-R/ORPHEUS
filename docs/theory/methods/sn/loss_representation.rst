@@ -3473,9 +3473,10 @@ from the bulk:
   :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`
   (cells) and
   :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`
-  (the :math:`r = R` corner) — deliberately mirrors the spatial trace's
-  flat-buffer :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` discipline
-  (typed ``(level, sign)`` views in place of ``FaceLabel`` views).
+  (the :math:`r = R` corner) — is built like the spatial trace: a direct sum
+  of tensor spaces with one summand per leg ``(level, sign)``, labelled by ``leg_label(level, sign)`` and read through the
+  sum's own ``slice_of(label)``; the label is an address built from the level and is never parsed back, and the levels are a datum of
+  the problem (``radial_characteristic_levels``).
 * **Its metric is a STATE metric, not the through-flux.**  ψ½ is a
   first-class radial state field, so its Hilbert metric is the SPD radial
   cell volume :math:`G_{\rm sd} = V_{\rm cell}` (mirroring the bulk's
@@ -3523,7 +3524,8 @@ rather than a forced one.
    ``RadialCharacteristicField`` denotes the **composite** that binds those
    two leaves — System B's carrier — **not** a ``FaceField`` subclass.)  The
    ``face_streaming_normal`` measure also
-   exists, but as the spatial-trace partial-current metric **only** (see
+   existed (deleted since: the partial-current metric is the face form :math:`|c|\,w` of the trace summand's angular axis,
+   minted by ``Axis.of_quadrature(..., face_axis=)``), but as the spatial-trace partial-current metric **only** (see
    the refuted-unification note below).  The per-leaf **metrics are correct
    and landed**: the spatial trace carries
    :math:`\lvert\Omega\cdot n\rvert\,w` and the ψ½ block its SPD state
@@ -3577,8 +3579,8 @@ rather than a forced one.
    The through-flux equals the state metric only when the face's operator
    self-block is trivial — true for the spatial trace (a restriction map),
    false for ψ½ (a banded radial transport operator :math:`A_{\rm ss}`).
-   So ``face_streaming_normal`` stays the
-   spatial-trace measure **only**, and the ``FaceField`` unification is
+   So ``face_streaming_normal`` stayed the
+   spatial-trace measure **only** (its successor, the face form of ``Axis.of_quadrature(..., face_axis=)``, is that measure and nothing else), and the ``FaceField`` unification is
    **structural** (flat layout + presence), **not** metric: the metric is
    a per-leaf property (spatial trace → partial current; pole →
    :math:`V_{\rm cell}`), exactly as the bulk's metric is its own per-leaf

@@ -395,8 +395,8 @@ def test_f0_7_synthetic_3d_face_outflow_axis_2_ls4_native_mu_z() -> None:
 # ``V_bulk ⊕ V_trace`` (``SNProblem.full_field_space``): the interior carries
 # every ordinate of every group in every cell, and EVERY traced face carries
 # EVERY ordinate of every group on each of its face cells (inflow, outflow and
-# tangential alike; the inflow / outflow split is a selector over the trace's
-# signed Ω·n, not a size). Each leg poses the problem through
+# tangential alike; the inflow / outflow split is a restriction at the parts of the face's
+# half-range, not a size). Each leg poses the problem through
 # ``SNProblem.from_axes`` and asserts the three sizes against a closed-form
 # count written here from the cell counts, the face inventory and the
 # quadrature's ordinate count; nothing in the count calls the code that builds

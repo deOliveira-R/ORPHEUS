@@ -5209,7 +5209,7 @@ a different facet of the object:
   :math:`(L{+}1, 2L{+}1, n_g, *\text{spatial})` layout; Scalar is the
   angle-integrated :math:`(n_g, *\text{spatial})` layout; Trace is the
   boundary face-cochain (the flat :math:`(\,\text{layout.total\_size}\,)`
-  buffer on the ``AngularTraceSpace``).
+  buffer on the direct sum of the faces' tensor spaces, :func:`~orpheus.numerics.trace.trace_space`).
   Changing representation is a change of basis between two *realisations of
   the same physical quantity* — the addition theorem :math:`M`/:math:`R`
   between per-ordinate and moment angular space, the angular integral
@@ -6750,14 +6750,11 @@ transport equation's boundary trace. Per Grand Report v3 §5.3 and
 
 .. vv-status: trace-half-decomposition documented
 
-The two halves are directional selectors on the single unified
-:class:`~orpheus.numerics.space.FunctionSpace` subclass
-``AngularTraceSpace``
-(the per-face ``InflowTraceSpace`` / ``OutflowTraceSpace`` classes were
-consolidated into inflow/outflow selectors on it — the
-``inflow_indices_for_face``
-/ ``outflow_indices_for_face``
-methods), which carry a **per-face directional mask**:
+The two halves are two restrictions of a face's summand of the **one** boundary trace, the direct sum
+:math:`\bigoplus_f \Gamma(f)` of :func:`~orpheus.numerics.trace.trace_space` (the per-face
+``InflowTraceSpace`` / ``OutflowTraceSpace`` classes were first consolidated into the selectors
+``inflow_indices_for_face`` / ``outflow_indices_for_face`` of a single class, and that class is itself replaced:
+:ref:`bc-trace-direct-sum`), cut at the parts of the face's **half-range**, which carries a **per-face directional mask**:
 
 .. math::
    :label: per-face-inflow-mask
@@ -6782,7 +6779,7 @@ methods), which carry a **per-face directional mask**:
 
 .. vv-status: per-face-inflow-mask documented
 
-The mask has shape ``(n_faces, n_ordinates)`` boolean; the
+The mask, one boolean array of ``n_ordinates`` entries per face, is held as the index sets of the face's half-range; the
 tangential set :math:`\Omega_n \cdot \hat n_f = 0`
 (decided by exact comparison in :func:`~orpheus.numerics.tangential.half_range`) is in neither half — so **"not
 inflow" is never "outflow"**, and the two index sets are disjoint but
@@ -6790,11 +6787,12 @@ NOT exhaustive.
 
 Three consumers read the mask today:
 
-* The SN realizer reads **both** halves of a face's trace from the trace
-  ladder (``trace.inflow_space(face)`` is a realized operator's codomain
-  :math:`\Gamma_-`, and ``trace.outflow_space(face)`` its **domain**
-  :math:`\Gamma_+`), whose half-spaces are the two selectors' index sets, and a
-  gathered ordinate is placed through the half-space's ``to_local``; the
+* The SN realizer reads **both** halves of a face's trace from the method space's
+  doors (``method.inflow(face)`` is a realized operator's codomain
+  :math:`\Gamma_-`, and ``method.outflow(face)`` its **domain**
+  :math:`\Gamma_+`), whose half-spaces are the summand cut at the two parts of the half-range, and a
+  gathered ordinate is placed through the row remap of the restricted angular axis
+  (:meth:`Restriction.positions_of <orpheus.numerics.axis.Restriction.positions_of>`); the
   narrowing is the one of campaign phase B3.2 (see
   :ref:`bc-domain-narrowing`).
 * The SN source realizer's placement (ERR-047), which replaced the retired
@@ -6814,13 +6812,14 @@ Three consumers read the mask today:
   the same realizer-routed mask as the slab and 2-D Cartesian
   paths (Issue #188 + #176, closed 2026-05-11).
 
-Construction goes through the classmethod factory
-``AngularTraceSpace.from_quadrature_and_layout``,
-which (since Issue #225 / C5.3) is **geometry-blind**: it builds the
-per-face :math:`\Omega\cdot\hat n` masks from the angular quadrature's
-direction-cosine arrays and a :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`
-whose ``"{axis}{min|max}"`` face names imply axis-aligned outward
-normals — no spatial mesh is consulted. Every :class:`Mesh1D` coord
+Construction goes through the function
+:func:`~orpheus.numerics.trace.trace_space`,
+which (since Issue #225 / C5.3 for its predecessor) is **geometry-blind**: it builds the
+per-face summands from the face records, the angular quadrature's
+direction-cosine arrays and the energy factor, the
+``"{axis}{min|max}"`` face keys implying axis-aligned outward
+normals, and the half-range of a face is
+:func:`~orpheus.numerics.tangential.half_range` of the same cosines — no spatial mesh is consulted. Every :class:`Mesh1D` coord
 system (``CARTESIAN`` / ``SPHERICAL`` / ``CYLINDRICAL``) shares the
 same ``("xmin", "xmax")`` radial-axis face structure —
 :meth:`~orpheus.numerics.quadrature.Quadrature.gauss_legendre` is the
@@ -10873,7 +10872,7 @@ each
 assembles the balance diagonal *and* divides by it;
 :meth:`LegendreMomentTransfer.apply <orpheus.transport.operators.transfer.LegendreMomentTransfer.apply>`
 is both the :math:`\ell`-sum and the carrier grid's role-changing edge;
-``inflow_indices_for_face``
+the tier function :func:`~orpheus.numerics.trace.inflow`
 is both the :math:`\Gamma_-` half and the inflow predicate) — so the
 directive count exceeds the symbol count by design.
 
@@ -11096,6 +11095,14 @@ the cheapest tell.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-11-29
+     - **The boundary trace of this section is a direct sum over faces of tensor spaces.** The class this section named as the one
+       unified trace space, its per-face tier class and the scalar twin are deleted; the trace is the sum
+       :func:`~orpheus.numerics.trace.trace_space` builds, the tiers of a face are functions of its summand and half-range, and the
+       method space holds the pairing (:ref:`bc-trace-direct-sum`, the full account and its development-history row at
+       :ref:`bc-history`).
+     - #685 #759 #760
+     - ``4a0f8cdb4`` on ``refactor/ontology-w1-n06``
    * - 2026-11-20
      - **The cross-class source dunder and BulkField.CONTAINS retired; the
        angular mass single-sourced on the section.** The dunder was the
@@ -11116,8 +11123,9 @@ the cheapest tell.
        ruling 24). :mod:`orpheus.transport.phase_spaces` spells each space's
        rule once, as a function of a material mesh and the method's
        generators: ``angular_bulk_space``, ``angular_face_layout`` and
-       ``angular_trace_space``, and ``scalar_trace_space``, which refuses a
-       mesh of two or more axes (a declared scope boundary, #685). The trial
+       ``angular_trace_space``, and ``scalar_trace_space``, which then refused a
+       mesh of two or more axes (a declared scope boundary, #685; the builder refuses nothing now, and ``DiffusionMesh`` refuses a
+       mesh of two or more axes where it is built). The trial
        widening is the scheme's verb ``trial_space(space, axes)``, which
        refuses axes that disagree with the space, and the traced faces are
        one list, ``orpheus.mesh.trace_face_shapes``, which retires the face
@@ -11128,7 +11136,8 @@ the cheapest tell.
        only a space: ``BoundaryField.from_face_arrays_on`` and
        ``AngularBoundarySourceSink.prescribed_inflow_on``. The latter writes
        the projector :math:`\iota_-\circ\gamma_-` through
-       ``trace.inflow_restriction(face)``, and ``from_method`` places its
+       ``trace.inflow_restriction(face)`` (a method retired since: the restriction is
+       ``method_space.restriction(face, "inflow")``), and ``from_method`` places its
        samples with the scatter :math:`\iota_-`, so the two hand-written
        inflow masks that covered for each other on the declared route are
        gone (qa finding F1; ERR-047 names each route's catchers).

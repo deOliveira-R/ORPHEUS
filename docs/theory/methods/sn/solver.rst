@@ -495,23 +495,26 @@ for a partial reflector (whose net current is :math:`(1-\alpha)J^+`),
 and 1 for a face that returns every particle (the mirror, a white or
 unit-albedo wall, a periodic face), which is skipped (below).  The
 angular-to-scalar reduction :math:`J_g` is
-:meth:`AngularBoundaryFlux.net_current
-<orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux.net_current>`
+the functional :meth:`SNMethodSpace.net_current
+<orpheus.sn.mesh.method_space.SNMethodSpace.net_current>` of the face (the function
+:func:`~orpheus.numerics.trace.net_current`: the angular retraction against the face form
+:math:`|\Omega\cdot\hat n|\,w`, composed with the sign of the face's half-range)
 — the single source of the :math:`\Omega\cdot\hat n\,w` contraction, the
 angular sibling of the scalar trace's :math:`J = J^+ - J^-`
 (:meth:`ScalarBoundaryFlux.net_current
 <orpheus.transport.fields.scalar_boundary_flux.ScalarBoundaryFlux.net_current>`).
-It is spelled through the trace space's own atoms — the signed
-projection table
-``omega_dot_n``
-and the :math:`|\Omega\cdot\hat n|\odot w` partial-current metric (using
+It is spelled through the trace space's own atoms — the half-range, whose sign is
+:math:`+1`, :math:`-1` and :math:`0` on the outflow, inflow and tangential ordinates,
+and the :math:`|\Omega\cdot\hat n|\odot w` face form (using
 the identity :math:`\operatorname{sign}(\Omega\cdot\hat n)\cdot
 |\Omega\cdot\hat n|\,w = \Omega\cdot\hat n\,w`) — so no consumer
 re-derives the cosine weighting.  Tangential :term:`ordinates <ordinate>` carry zero weight
-and drop out.
+and drop out. A method of the boundary flux field that found the sign by itself no longer exists:
+a field holds only its space, and a space does not know the orientation of a face.
 
-The face measure :math:`dA` is supplied by
-``SNSolver._face_area_of``, matching the cell
+The face measure :math:`dA` is the face-cell measure ``FaceSpec.measure`` of the problem's
+traced faces (``SNProblem.faces``, built by
+:func:`~orpheus.transport.phase_spaces.trace_faces`), matching the cell
 ``volume_measure`` exactly so the balance identity closes:
 
 .. list-table:: Boundary-face measure by geometry
@@ -538,7 +541,7 @@ The face measure :math:`dA` is supplied by
        (transverse-area outer product)
      - ``mesh.axes`` transverse extents
 
-The :math:`d \ge 2` Cartesian arms are ONE generic body: the outer
+The :math:`d \ge 2` Cartesian arms are ONE generic body of ``trace_faces`` (it carries the arithmetic of the former solver method ``SNSolver._face_area_of``): the outer
 product of the *other* axes' edge widths in **ascending axis order** —
 the same codimension-1 enumeration as
 :func:`~orpheus.mesh.axis.face_shape`, so the measure array
@@ -2200,9 +2203,11 @@ space-membership unit U3 of 2026-10-31) defines no ``__eq__`` anywhere
 in its MRO, so ``==`` **is object identity** —
 two content-equal hubs give ``g1 == g2`` → ``False``, and a ``==`` row
 would be a permanent false red.  (``apply`` is not a route either: the
-gauge's domain is an
-``AngularTraceSpace``,
-which has no ``zeros()``.)  What is true, and what the re-posed gate
+gauge's domain was an
+``AngularTraceSpace``
+(a class deleted since; the trace is now a direct sum of tensor spaces),
+which had no ``zeros()``, and neither the sum nor a summand has one: `[M]` 2026-11-29,
+``hasattr(trace, "zeros")`` is ``False`` on ``trace_space(...)`` and on one of its summands.)  What is true, and what the re-posed gate
 asserts on the seedless slab anchor, is
 ``np.array_equal(g1.as_matrix(), g2.as_matrix())`` → ``True``
 (:math:`\max|\Delta| = 0.0`) across a :math:`\times 3` σ-variant.  The

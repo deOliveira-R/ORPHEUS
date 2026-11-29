@@ -328,7 +328,7 @@ n|\,\psi\,\mathrm d\Omega`, so the surface measure carries the
 **cosine factor** :math:`|\Omega\cdot\hat n_f|`. This is the same
 :math:`|\Omega\cdot\hat n|`-weighted inner product under which the
 reflective / white boundary operators are self-adjoint (see
-:ref:`bc-extraction` and ``orpheus.numerics.spaces.angular_trace_space``),
+:ref:`bc-extraction` and :ref:`bc-trace-direct-sum`: the face form of the trace summand),
 already populated in sub-step 4.1 (commit ``89b2f62``). R5 reuses it
 verbatim as the trace block — it does **not** re-derive it.
 
@@ -348,11 +348,10 @@ The carrier — :class:`DirectSumSpace`, a per-block metric dispatcher
 
 The metric :eq:`g-adjoint-block-metric` is carried by a new function
 space :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
-(``orpheus/numerics/direct_sum.py``). It holds the two leaf
+(``orpheus/numerics/direct_sum.py``). It holds the two
 spaces — a bulk :class:`~orpheus.numerics.space.FunctionSpace` whose
-``inner_product_weights`` is :math:`G_{\rm bulk}`, and the existing
-``AngularTraceSpace`` whose
-``inner_product_weights`` is :math:`G_{\rm trace}` — and **overrides**
+``inner_product_weights`` is :math:`G_{\rm bulk}`, and the angular trace, itself a direct sum over faces of tensor
+spaces (:ref:`bc-trace-direct-sum`), whose metric is :math:`G_{\rm trace}` — and **overrides**
 the three metric primitives to dispatch **per block**:
 
 .. code-block:: python
@@ -1241,7 +1240,7 @@ second out on the S\ :sub:`N` loss:
 
 * **The boundary law reads the trace only through the selectors.** The
   inflow / outflow selectors
-  (``AngularTraceSpace.outflow_indices_for_face``)
+  (the outflow and inflow parts of a face's half-range, :func:`~orpheus.numerics.tangential.half_range`)
   classify an ordinate as inflow
   (:math:`\Omega\cdot\hat n < 0`), outflow
   (:math:`> 0`), or **tangential**
@@ -1369,7 +1368,7 @@ These results are pinned by two foundation-tagged test files:
   the G-adjoint reciprocity on slab / sphere / cylinder / slab-2g /
   sphere-2g (5), a metric-population cross-check that
   ``op.codomain.inner_product`` matches an independent reference built
-  directly from ``omega_dot_n`` / ``volumes`` (5), and the L11
+  directly from a hand-built signed-projection table (the test's ``face_omega_dot_n``) and ``volumes`` (5), and the L11
   wrong-metric control on slab / sphere (2). The reciprocity inner
   products are evaluated with an **independent** Gram fold so a wrong
   *metric* cannot mask a wrong *adjoint*.

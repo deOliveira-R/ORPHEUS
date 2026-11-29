@@ -2,8 +2,8 @@ r"""G06h: the orientation of a face is ``HalfRange`` and the net current is a fu
 
 ``half_range(q, face.axis_index, sign=face.sign).sign()`` is +1 on outflow, -1 on inflow, 0 on tangential for the four tangential rules; the covector ``sign * |c| w`` equals the outward ``c w`` BY VALUE
 (``np.array_equal``) and byte for byte on the non-tangential rows (the two differ in the sign of zero on the tangential rows of a min face); the OUTPUT of ``net_current(summand, half_range)`` of
-``numerics/trace.py`` on a seeded view is byte-equal to the hand rule ``sum_m sign |c| w view`` on the four tangential rules at ``ng = 2`` and, against the record, the value of today's
-``AngularBoundaryFlux.net_current`` (gate G06n holds those bytes); the output arm reads the half-range through ``problem.half_range(key)`` (one production caller, ``sn/solver.py:1745``); ``ast``: no
+``numerics/trace.py`` on a seeded view is byte-equal to the hand rule ``sum_m sign |c| w view`` on the four tangential rules at ``ng = 2`` and, against the record, the value of the former
+``AngularBoundaryFlux.net_current`` (a method deleted on 2026-11-29; gate G06n holds its bytes); the output arm reads the half-range through ``problem.half_range(key)`` (one production caller, ``sn/solver.py:1745``); ``ast``: no
 ``FunctionDef`` named ``net_current`` in class ``AngularBoundaryFlux``, exactly one at module level in ``numerics/trace.py`` with no ``einsum`` in its body (positive control:
 ``ScalarBoundaryFlux.net_current`` is found by the same walk), ``HalfRange(`` is called only inside ``half_range`` and no class named ``Orientation`` exists.
 
@@ -76,7 +76,7 @@ def _record_row(recorded, fixture: str, face: str) -> np.ndarray:
 
 
 def test_the_net_current_output_is_the_recorded_bytes_on_the_harness_problems() -> None:
-    """The OUTPUT of ``net_current(summand, problem.half_range(key))`` on the seeded view, byte for byte against the value the record holds (today's ``AngularBoundaryFlux.net_current``), on the 12 harness SN problems (0 of 12 differ is required)."""
+    """The OUTPUT of ``net_current(summand, problem.half_range(key))`` on the seeded view, byte for byte against the value the record holds (the bytes of the deleted ``AngularBoundaryFlux.net_current``), on the 12 harness SN problems (0 of 12 differ is required)."""
     from orpheus.numerics.trace import net_current, trace_space
     from tests.gates.cross_method.w1 import _snapshot as snap
 

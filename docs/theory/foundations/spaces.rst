@@ -490,10 +490,11 @@ ordinate axis prepended to the material mesh's own scalar-bulk axes, so the
 scalar bulk is that space minus axis 0); the trial space appends the scheme's
 modal moment axis through
 :meth:`~orpheus.transport.spatial.scheme.DiscretizationSchemeBase.trial_space`;
-the two boundary traces are
+the two boundary traces, direct sums over faces of tensor spaces (:ref:`bc-trace-direct-sum`), are
 :func:`~orpheus.transport.phase_spaces.angular_trace_space` and
-:func:`~orpheus.transport.phase_spaces.scalar_trace_space`, laid out over the one
-traced-face list :func:`~orpheus.mesh.axis.trace_face_shapes`. A problem's
+:func:`~orpheus.transport.phase_spaces.scalar_trace_space`, built over the one
+traced-face list :func:`~orpheus.transport.phase_spaces.trace_faces`, whose shapes are
+:func:`~orpheus.mesh.axis.trace_face_shapes`. A problem's
 cached property is a specialised mint of the constructor, one call with the
 problem's own ingredients; the full table, and where the rule's pin is, is
 :ref:`indexing-carrier-cached-mints`.
@@ -624,7 +625,8 @@ family re-states equality. The key is a tagged tuple per kind of space:
        wearing a factory leaf's name from passing for one. The two digests
        keep two spaces of one name and shape with different metrics apart:
        `[M]` 2026-10-30, the U1 qa review (its finding F2), without them two
-       ``AngularFaceTraceSpace`` tiers with different weights compared
+       ``AngularFaceTraceSpace`` tiers (a class deleted since; its tiers are tensor spaces now, whose identity is the content of their
+       factors) with different weights compared
        equal, so a member of one was admitted by the other
        (:ref:`spaces-membership`). Until then the key was
        ``("named", class, name, shape)``, on the premise that the
@@ -2526,7 +2528,7 @@ carried its own gate when it was added.
    defined their own ``__post_init__`` at P7 —
    ``SphericalHarmonicSpace`` (retired at S7), the since-retired
    ``SpatialMomentSpace``, and
-   ``AngularFaceTraceSpace``
+   ``AngularFaceTraceSpace`` (deleted since)
    — **overrode without chaining**, so *every* base construction guard
    (not only the new one) had been silently opted out of since each
    subclass was written. All three were made to call
@@ -2535,7 +2537,9 @@ carried its own gate when it was added.
    ``FunctionSpace.__subclasses__`` after importing every ``orpheus``
    module: 3 of the 10 subclasses define ``__post_init__``
    (``DualSpace``, ``DirectSumSpace``, ``AngularFaceTraceSpace``), and all
-   3 call ``super().__post_init__()``. It surfaced only because the
+   3 call ``super().__post_init__()``. `[M]` 2026-11-29, the same walk after the six legacy trace and radial
+   space classes were deleted: the concrete subclasses of ``FunctionSpace`` are ``TensorSpace``, ``DirectSumSpace`` and ``DualSpace``
+   (3 subclasses), and all 3 define ``__post_init__``. It surfaced only because the
    first dressing attempt left the
    spherical-harmonic basis's continuum weights in the field *beside*
    the new metric object and nothing refused it — the two-source illegal
@@ -4909,7 +4913,7 @@ The last metric-blind identity closed on 2026-10-30 (unit U1 of
 key was still its class, name and shape, so two such spaces of one name and
 shape with different weights compared equal, and once membership became
 the space's verb a member of one was admitted by the other (`[M]` the U1
-qa review, two ``AngularFaceTraceSpace`` tiers). The key now carries the
+qa review, two ``AngularFaceTraceSpace`` tiers, a class deleted since). The key now carries the
 content digests of the leaf's weights and metric object
 (:ref:`spaces-identity-key`), so each of the six kinds of space in that
 table now carries its metric in its key.

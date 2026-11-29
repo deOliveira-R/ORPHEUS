@@ -2038,6 +2038,17 @@ issues for finer granularity.
    * - Phase
      - Architectural milestone (what + why)
      - Commit
+   * - **The trace as a direct sum (2026-11-29)**
+     - **The scalar trace is the hemispheric trace, a direct sum over faces of tensor spaces.** The class that carried the
+       :math:`(J^+, J^-)` pair for the whole boundary is deleted (the rows P2 and P2.5 below name it as it was).
+       :func:`~orpheus.numerics.trace.hemispheric_trace`, over the faces
+       :func:`~orpheus.transport.phase_spaces.trace_faces` reads off the mesh, builds one summand per face on a **two-point
+       angular axis**: the outflow point (index 0) and the inflow point (index 1), the form ``Diag(1)`` and the variance
+       ``(MEASURE, INTEGRATED)``, so the stored coordinates are the partial currents :math:`J^+` and :math:`J^-` and not angular
+       densities, and the face-spatial weights are the face-cell measure (the area). The builder is posed at every dimension and
+       refuses nothing; ``DiffusionMesh`` refuses a mesh of two or more axes where it is built. The method space reads the face
+       inventory from the sum's labels. The full account is :ref:`bc-trace-direct-sum`.
+     - ``4a0f8cdb4`` on ``refactor/ontology-w1-n06``
    * - **U0 (space membership)**
      - **The Fredholm verdict on a closed absorption-free medium**
        (2026-10-31, unit U0 of

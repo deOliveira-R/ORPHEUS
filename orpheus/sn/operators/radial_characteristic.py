@@ -832,8 +832,10 @@ class RadialCharacteristicSeeding(
     @property
     def domain(self) -> Optional["FunctionSpace"]:
         # System B's member space — the ψ½ seed composite (the input to
-        # :meth:`apply`). Non-None by the ctor guard (presence-coextensive
-        # with the unified engine carrier).
+        # :meth:`apply`). The member space the constructor read once and bound
+        # (``problem.radial_characteristic_field_space``, which the constructor
+        # refuses to bind as ``None``); this property returns the bound value and
+        # tests no presence.
         return self._member_space
 
     @property

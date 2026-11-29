@@ -16,7 +16,7 @@ the deck group gives
    \gamma_-\psi|_f(\Omega) \;=\; \gamma_+\psi|_{f'}(h^{-1}\Omega),
 
 so with :func:`~tests.gates.geometry._geometry_oracles.permutes`' convention :math:`h(x_i) = x_{\pi(i)}` the row for inflow
-ordinate ``j`` gathers global ordinate :math:`\pi^{-1}(j)`, remapped into :math:`\Gamma_+(f')`'s local index by ``to_local``.
+ordinate ``j`` gathers global ordinate :math:`\pi^{-1}(j)`, remapped into :math:`\Gamma_+(f')`'s local index by ``Restriction.positions_of`` of its restricted angular axis (the half-trace space's ``to_local`` until 2026-11-29).
 
 **What this file keeps, and why only this.** Every SHIPPED deck is an involution (the mirror) or the identity (the wrap), for which
 :math:`\pi = \pi^{-1}`: the two gather conventions coincide there, and only a non-involutive pairing (a sector rotation, the
@@ -25,7 +25,7 @@ admissible 90-degree rotation fixtures, where the wrong convention is *unrealiza
 consumer inherits it correct. ⭐ Three measured facts shaped them (`[M]` 2026-08-07, kept):
 
 **1.** The wrong gather direction is REFUSED, not silently wrong: on all six rotation fixtures :math:`\pi^{-1}[\text{inflow}]` lands
-inside :math:`\Gamma_+(f')` and :math:`\pi[\text{inflow}]` lands outside it, so ``to_local`` raises (structural: :math:`h(\Gamma_-(f)) =
+inside :math:`\Gamma_+(f')` and :math:`\pi[\text{inflow}]` lands outside it, so ``positions_of`` raises (structural: :math:`h(\Gamma_-(f)) =
 h^2(\Gamma_+(f'))`, which equals :math:`\Gamma_+(f')` iff h is an involution). Consequence for credit: a mutation that reds by RAISING
 attributes nothing to the value rows; the discrimination is pinned by :meth:`TestTheGatherIsThePreimage.test_the_forward_gather_is_OUT_of_range`.
 
@@ -179,7 +179,7 @@ def _linear_part(motion: RigidMotion) -> RigidMotion:
 def _global_gather(kernel, gamma_out) -> np.ndarray:
     """The kernel's LOCAL permutation lifted back to global ordinate indices.
 
-    ``to_local`` is a bijection onto the restriction's index set, so this is
+    ``positions_of`` is a bijection onto the restriction's index set, so this is
     exact and loses nothing — it just states the claim at the tier where an
     independent reference can be written.
     """
@@ -352,10 +352,10 @@ class TestTheGatherIsThePreimage:
 
     @pytest.mark.parametrize("case", _ROTATION_NONTRIVIAL_LOCAL)
     def test_the_LOCAL_remap_is_not_arange(self, case: str) -> None:
-        r"""The ``to_local`` step, pinned separately from the gather.
+        r"""The ``positions_of`` step, pinned separately from the gather.
 
-        A correct global gather with a dropped ``to_local`` — the
-        ``arange(g.size)`` shortcut ``to_local``'s own docstring warns about —
+        A correct global gather with a dropped ``positions_of`` — the
+        ``arange(g.size)`` shortcut its docstring warns about —
         reds here and only here. The reference is ``searchsorted`` against the
         restriction's sorted index set, written out rather than delegated, so
         the two sides are different expressions.

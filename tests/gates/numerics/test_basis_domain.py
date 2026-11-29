@@ -10,7 +10,8 @@ two producers hard-coded it.
 The defect that forced this
 ===========================
 
-:meth:`~orpheus.numerics.basis.indicator_basis.IndicatorBasis.space` built
+The method ``IndicatorBasis.space`` (it no longer exists: the basis states the manifold it eats
+through :meth:`~orpheus.numerics.basis.indicator_basis.IndicatorBasis.domain`) built
 ``f"L2[coarse_cells_R{ndim}]"``, asserting a SPATIAL manifold whatever the
 edges actually partitioned. `[M]` 2026-09-01, pre-fix: a 2-group **energy**
 indicator space and a 2-cell **spatial** indicator space were ``==``-equal

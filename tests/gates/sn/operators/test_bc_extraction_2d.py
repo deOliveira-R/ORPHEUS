@@ -31,7 +31,7 @@ The matvec emits its boundary block typed as ``AngularBoundarySourceSink``
 (the source/sink role — ``Aψ``, NOT a residual; a residual arises only from
 ``from_balance(Aψ, b)``).  These gates read the block via
 ``.boundary.face_view(face)`` / ``.boundary.values`` and
-``trace.inflow_indices_for_face`` / ``outflow_indices_for_face``.
+the inflow and outflow parts of the face's half-range (``problem.half_range(face).inflow`` / ``.outflow``).
 
 Baseline mechanism (Gate V-2D)
 ==============================
@@ -438,7 +438,7 @@ class TestBoundaryResidual2DDrivesToZero:
         keff/flux_tol 1e-10, take the converged angular flux (typed
         ``TimedFullField``), and assert the per-face inflow-balance defect is
         < 10× solver_tol.  Reads the inflow slots type-agnostically via
-        ``trace.inflow_indices_for_face`` + ``face_view`` (survives the future
+        ``problem.half_range(face).inflow`` + ``face_view`` (survives the future
         AngularBoundaryResidual retype).
         """
         from orpheus.sn.solver import solve_sn

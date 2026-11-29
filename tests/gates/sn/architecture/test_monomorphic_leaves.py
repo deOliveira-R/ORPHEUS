@@ -163,7 +163,7 @@ reason plus one more: they carry ``placeholder_materials``, whose ``SigS``,
 be the zero operator and both G1.4 rows would be vacuous. They are also
 uniform-``h``. The structurally-independent metric oracle
 :func:`~tests.gates.sn._test_helpers.g_inner` IS reused (it is the designated
-shared home, and it is built from raw ``omega_dot_n`` / ``quad.weights`` /
+shared home, and it is built from the raw table ``face_omega_dot_n`` / ``quad.weights`` /
 ``volumes`` rather than from the production metric under test — anti-R1).
 
 Mandatory configuration (§8), checked per gate
@@ -478,7 +478,7 @@ def _reciprocity_residual(
     row is not vacuously satisfied by both sides being zero.
 
     The inner product is :func:`~tests.gates.sn._test_helpers.g_inner`, built from
-    raw ``volumes`` / ``quad.weights`` / ``omega_dot_n`` — **structurally
+    raw ``volumes`` / ``quad.weights`` / ``face_omega_dot_n`` — **structurally
     independent** of the production metric under test. Evaluating with the
     production metric would be a false green by construction: a wrong
     internal metric ``G'`` satisfies its own reciprocity trivially.

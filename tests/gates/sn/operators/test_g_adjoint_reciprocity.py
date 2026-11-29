@@ -23,7 +23,7 @@ Anti-R1 (metric-blind false green)
 ==================================
 
 The reciprocity inner products are evaluated with an **independent**
-``g_inner`` built directly from ``sn.angular_trace.omega_dot_n`` + ``sn.quad.weights``
+``g_inner`` built directly from the hand-built table ``face_omega_dot_n(sn)`` (the signed direction cosines of the quadrature through each traced face) + ``sn.quad.weights``
 + ``sn.volumes`` — NOT from the production metric under test
 (``op.codomain.inner_product``). If ``op.H`` used a *wrong internal* metric
 :math:`G'`, then :math:`\langle A\psi,\varphi\rangle_{G'} \ne \langle\psi,
@@ -121,7 +121,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 #   * ``test_full_field_space_metric_matches_independent_reference`` on BOTH new
 #     cases — bit-identical to ``[slab_2g]`` (`[M]` ``g_inner ==
 #     inner_product == -0.6830574021861343`` for all three). The metric is built
-#     from ``volumes`` / ``weights`` / ``omega_dot_n`` and never reads
+#     from ``volumes`` / ``weights`` / ``face_omega_dot_n`` and never reads
 #     ``sn.bc``, so no boundary-law change can EVER move it.
 #   * ``test_full_loss_reciprocity_per_group_one_hot[slab_declared_prescribed_2g]``
 #     — B-blind by construction: ``_one_hot_group_composite`` zeroes the whole
@@ -565,7 +565,7 @@ def test_full_field_space_metric_matches_independent_reference(case):
     Cross-check that ``op.codomain.inner_product`` (the
     :class:`~orpheus.numerics.direct_sum.DirectSumSpace` metric
     built from ``sn.full_field_space``) reproduces the reference built from raw
-    ``omega_dot_n`` / ``volumes`` — catches a wrong metric *population* (a
+    ``face_omega_dot_n`` / ``volumes`` — catches a wrong metric *population* (a
     dropped factor, a double-count, a mis-broadcast over the group axis).
     """
     sn, sig_t = _BUILDERS[case]()

@@ -1017,7 +1017,7 @@ captures and what a green selection does not say are
        pyright_baseline.json  # the ratchet's committed baseline
        xs.py                  # shared cross-section builders (re-exports)
        references.py          # independent geometric references (mirror partners)
-       mutation_batteries/    # hand-written, hazard-named mutation batteries
+       mutation_batteries/    # the home of hand-written, hazard-named mutation batteries (a README and no battery: its one battery was removed on 2026-11-29)
 
 ``xs.py`` re-exports the canonical cross-section helpers from
 ``orpheus.data.macro_xs.synthetic`` (``make_mixture``, ``get_mixture``,

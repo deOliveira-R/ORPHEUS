@@ -3228,6 +3228,9 @@ reference's transport block is memoised on them
         - the text ``"<name>:<shape>|<name>:<shape>"`` of its two blocks
         - a text join with no tags
 
+   The three trace mints in the table (the two trace classes and the radial one) are retired with their classes: a trace summand's
+   identity is the content of its factors (:ref:`bc-trace-direct-sum`), encoded by the one encoder like every tensor space.
+
    The in-process keys that duplicated a type's equality retired with them:
    ``Axis._identity_key`` and ``Axis``'s hand-written ``__eq__`` and
    ``__hash__`` (the dataclass fields replace them, with the generator

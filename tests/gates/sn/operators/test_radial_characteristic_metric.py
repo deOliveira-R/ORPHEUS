@@ -24,8 +24,8 @@ established, from the adjoint constraint :math:`A^{\mathsf T} G = G A^\dagger`:
   gate historically fed a present-but-ZERO seed (**vv-principles Mode 12**,
   ERR-067).
 
-The shipped fix (``RadialCharacteristicSpace.for_levels`` builds ``G_sd = V_cell``,
-the radial cell volume — mirroring ``G_bulk = V_cell·w_n``; the angular ``w`` is a
+The shipped fix (``G_sd = V_cell`` is installed by the ``cell_volumes`` argument of ``radial_interior_space`` and ``radial_boundary_space``,
+the one source of the metric of both radial sums; the class method ``RadialCharacteristicSpace.for_levels`` that first built it is deleted; ``V_cell`` is the radial cell volume, mirroring ``G_bulk = V_cell·w_n``; the angular ``w`` is a
 free gauge, a single :math:`\mu=\pm 1` ray carries no canonical quadrature weight)
 moves the seed rows OUT of the reciprocity functional's invariance group, closing
 Mode 12. ψ½ is a first-class radial STATE field (its self-block ``A_ss`` is a
@@ -225,7 +225,7 @@ def _v_cell_seed(sn):
     cell volume group-broadcast, corner (ng,) = outer-cell volume (gauge).
 
     Built by HAND from ``sn.volumes`` through the SPLIT spaces' own
-    ``slot_view`` — the SAME layout ``for_levels`` populates — so it reproduces
+    ``slice_of(leg_label(level, sign))`` — the SAME layout the radial builders populate — so it reproduces
     the shipped seed block bit-for-bit (a structurally-independent reference:
     the diagonal comes from ``sn.volumes``, not from the space's stored metric).
     """
@@ -432,7 +432,7 @@ def test_production_path_vcell_honest_adjoint_for_nonzero_seed():
     the random-seed defect BREAK ``> 1e-3``). Post-fix the random-seed defect is
     ``~8e-16``.
 
-    Mutation tooth: reverting production ``for_levels`` to the ``np.zeros`` ghost
+    Mutation tooth: reverting the production metric (the ``cell_volumes`` of the radial builders, which took over from ``for_levels``) to the ``np.zeros`` ghost
     makes the random-seed defect jump to ``~1e-1`` (unmatched ``A_bs`` coupling) →
     RED. The zero-seed leg is the control (holds under both metrics).
     """
@@ -467,7 +467,7 @@ def test_shipped_metric_block_values():
     identically-zero ghost and ``(g>0).sum() == nb+nt``). Post-fix the seed block
     is ``V_cell ∈ [~4, ~155]`` and ``(g>0).sum() == nb+nt+ns``.
 
-    Mutation tooth: reverting production ``for_levels`` to ``np.zeros`` makes the
+    Mutation tooth: reverting the production metric (the ``cell_volumes`` of the radial builders, which took over from ``for_levels``) to ``np.zeros`` makes the
     seed block all-zero → the positivity check and the count ``nb+nt+ns`` both RED.
     """
     sn, A = _build_sphere(4, 2, 0.5)
@@ -505,7 +505,7 @@ def test_trace_and_pole_faces_both_hold_reciprocity():
     trace/pole asymmetry ratio — that ratio assertion is DELETED). Post-fix the
     seed-active defect is ``~6.6e-16``.
 
-    Mutation tooth: reverting production ``for_levels`` to ``np.zeros`` makes the
+    Mutation tooth: reverting the production metric (the ``cell_volumes`` of the radial builders, which took over from ``for_levels``) to ``np.zeros`` makes the
     ``bulk + SEED`` leg jump to ``~1e-1`` → RED, while bulk-only and bulk+trace
     stay green (the seed metric is the only thing that changed).
     """

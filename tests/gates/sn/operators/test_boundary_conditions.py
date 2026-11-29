@@ -107,8 +107,8 @@ class TestSNBCResolution:
     def test_2d_mesh_resolution(self):
         """2-D Cartesian BC resolution. Needs a genuine-2-D quadrature:
         the y-faces require ordinates with non-zero mu_y, which the shared
-        1-D ``gauss_legendre`` fixture lacks (the trace-space guard at
-        ``angular_trace_space.py`` correctly rejects it). ``level_symmetric``
+        1-D ``gauss_legendre`` fixture lacks (the trace builder's "requires genuine mu" refusal in
+        ``orpheus/numerics/trace.py`` correctly rejects it). ``level_symmetric``
         carries genuine mu_y."""
         quad = Quadrature.level_symmetric(sn_order=4)
         mesh = Mesh2D(

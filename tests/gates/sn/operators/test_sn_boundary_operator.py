@@ -153,8 +153,8 @@ def _sn_2d(nx: int = 4, ny: int = 4, ng: int = 2) -> SNProblem:
 
     B3.2 introduced a NEW piece of index arithmetic on the schedule-split
     path: the requested rows are a subset of :math:`\Gamma_-`, so they must be
-    remapped to POSITIONS within it (``Γ₋(f).to_local(sel)`` — the half-trace
-    SPACE's remap since G6.5). In 1-D the
+    remapped to POSITIONS within it (``positions_of(sel)`` of the restricted angular axis of
+    :math:`\Gamma_-(f)`, which took over from the half-trace SPACE's ``to_local`` of G6.5). In 1-D the
     schedule hands each face entirely to one half, so the requested rows ARE a
     prefix of the inflow set and the naive ``arange(sel.size)`` is *exactly
     correct* — the whole 1-D suite is blind. In 2-D the lower-half rows
@@ -834,7 +834,7 @@ class TestScheduleSplitPartition2D:
     B3.2's row-restricted emission carries index arithmetic that did not exist
     before it: the requested rows ``sel`` index the FACE, but the law's image
     is indexed by POSITION WITHIN :math:`\Gamma_-`, so the write needs
-    ``Γ₋(f).to_local(sel)`` (the half-trace SPACE's remap since G6.5).
+    ``positions_of(sel)`` of the restricted angular axis of :math:`\Gamma_-(f)` (the half-trace SPACE's ``to_local`` of G6.5 until 2026-11-29).
 
     **[M]** The plausible transcription ``arange(sel.size)`` is *exactly
     correct in 1-D* — the schedule hands each face entirely to one half, so
@@ -883,7 +883,7 @@ class TestScheduleSplitPartition2D:
 
         Pins the structural property that makes the 2-D mesh discriminating:
         on at least one face, the schedule's lower-half rows are NOT a prefix
-        of :math:`\Gamma_-`, so ``arange`` and ``to_local`` genuinely differ.
+        of :math:`\Gamma_-`, so ``arange`` and ``positions_of`` genuinely differ.
         """
         from orpheus.sn.loss_representation.sweep_schedule import (
             SweepSchedule,

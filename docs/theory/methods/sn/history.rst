@@ -42,6 +42,19 @@ them.  Trust ``git``, not this column.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-11-29
+     - **The boundary trace and the radial starting-direction spaces are direct sums over faces (or legs) of tensor spaces.** The
+       angular trace, the scalar trace and the two radial characteristic spaces were four leaf classes of function spaces; they are
+       now :class:`~orpheus.numerics.direct_sum.DirectSumSpace` values built by
+       :func:`~orpheus.numerics.trace.trace_space`, :func:`~orpheus.numerics.trace.hemispheric_trace` and the radial builders, and
+       the six classes are deleted. For the SN solver: the tiers of a face are read through the doors of
+       :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` (which now also holds the traced faces and their half-ranges); the face
+       area of the leakage sum is ``FaceSpec.measure`` (``SNSolver._face_area_of`` is deleted); the net current through a face is the functional
+       ``net_current`` of :mod:`orpheus.numerics.trace` (``AngularBoundaryFlux.net_current`` is deleted); and the source verb takes the method
+       space, so a source sampled off the inflow tier is unspellable. The full account is the development-history row of
+       :ref:`bc-history` and the section :ref:`bc-trace-direct-sum`.
+     - #685 #759 #760
+     - ``4a0f8cdb4`` on ``refactor/ontology-w1-n06``
    * - 2026-10-31
      - **The transposed sweep** :math:`(L+C)^{-\mathsf T}` **runs on every
        multi-dimensional Cartesian representation** (the first carve of
@@ -1680,7 +1693,8 @@ them.  Trust ``git``, not this column.
        ``AngularTraceSpace``,
        ``ScalarTraceSpace``
        and the two radial-characteristic sub-spaces (``[M]`` five
-       classes, four digest-minting factories) — that IS content
+       classes, four digest-minting factories; the four trace and radial classes are deleted since,
+       and only ``DirectSumSpace`` remains of the five) — that IS content
        identity, because their factories fold their content into the name
        (the landed **CS4b S3** re-key, a different step).  For the moment
        heads it is not: ``[M]`` ``SphericalHarmonicSpace.from_L(2).name``
@@ -3100,8 +3114,9 @@ them.  Trust ``git``, not this column.
        fission by :math:`1/k` through (#259 root / #291 SN symptom).**
        SN's :meth:`~orpheus.sn.solver.SNSolver.compute_keff` gained the
        #291 boundary-leakage term :math:`L` (the
-       :meth:`AngularBoundaryFlux.net_current
-       <orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux.net_current>`
+       ``AngularBoundaryFlux.net_current``
+       method of that date, now the functional :meth:`SNMethodSpace.net_current
+       <orpheus.sn.mesh.method_space.SNMethodSpace.net_current>`,
        :math:`\sum_m(\Omega_m\cdot\hat n)w_m\psi_m` face-integral, a
        structural zero on reflective faces so lattice anchors stay
        bit-identical) and the R7 :math:`(n,2n)` convention (emission on

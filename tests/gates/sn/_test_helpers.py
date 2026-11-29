@@ -849,7 +849,7 @@ def g_inner(a: "TimedFullField", b: "TimedFullField", sn: "SNProblem", *,
             with_cosine: bool = True) -> float:
     r"""``⟨a,b⟩_G = Σ_bulk a·b·(V·w_n) + Σ_trace a·b·(|Ω·n|·w_n)``.
 
-    Built directly from ``omega_dot_n`` / ``quad.weights`` / ``volumes`` —
+    Built directly from the hand-built table ``face_omega_dot_n`` / ``quad.weights`` / ``volumes`` —
     the structurally-independent reference inner product on System A's
     2-block composite. ``with_cosine=False`` drops the ``|Ω·n|`` factor
     (the L11 wrong-metric control).
@@ -887,7 +887,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
       ``test_radial_characteristic_carrier``.
 
     Built ENTIRELY from raw data (``sn.volumes`` / ``quad.weights`` /
-    ``omega_dot_n`` / ``slot_view`` layout) — never from a space's stored
+    ``face_omega_dot_n`` / the ``radial_leg_view`` layout) — never from a space's stored
     ``inner_product_weights`` — so a production metric bug is CAUGHT by a
     gate using this diagonal rather than inherited into its reference
     (anti-R1; the coupled sibling of :func:`g_inner`).

@@ -54,7 +54,7 @@ __all__ = ["SNMethodSpace"]
 class SNMethodSpace:  # concept: hub | role: component | kind: element
     r"""The method space of an SN face realization: the quadrature, the boundary trace and the faces with their half-ranges.
 
-    See the module docstring for the field semantics. :attr:`faces` and :attr:`half_ranges` are tuples that compare by content, in
+    See the module docstring for the field semantics. ``faces`` and ``half_ranges`` are tuples that compare by content, in
     the same order. The canonical construction site is ``SNProblem.method_space``, which is built once per problem. The cache of the
     restrictions is a :func:`~functools.cached_property`, so it is no field: it enters neither the equality nor the hash.
     """

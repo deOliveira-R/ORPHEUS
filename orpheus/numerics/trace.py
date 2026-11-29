@@ -289,7 +289,7 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     r"""The net current through a face, the functional of the face: the angular retraction composed with the sign of the half-range.
 
     The retraction contracts the angular slot against the face form :math:`|c|\,w`, so the covector is :math:`\sigma\,|c|\,w`
-    (:math:`\sigma` is :meth:`HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
+    (:math:`\sigma` is :meth:`~orpheus.numerics.tangential.HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
     summand and its codomain is :func:`current` of it.
     """
     slot = summand.labels.index("angular")

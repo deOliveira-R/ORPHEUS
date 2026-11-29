@@ -2723,12 +2723,13 @@ such carrier — *the boundary trace is scalar-per-face end-to-end*.  A new plac
 must be found to STORE the transverse face-moments, and the elegant answer is a
 single attribute on the Problem.
 
-The trace's per-face slot shape is owned not by the
-``AngularTraceSpace`` itself but by the
-:class:`~orpheus.numerics.coproduct_layout.CoproductLayout` it is built from, and that
-layout is minted by the trace's rule and read as ``SNProblem.angular_trace.layout``.
+The trace's per-face slot shape is the shape of the face's summand of the direct sum
+(:ref:`bc-trace-direct-sum`), whose factors
+``(angular, energy, spatial)`` take a fourth factor ``moments`` where the scheme has a face tail; the
+:class:`~orpheus.numerics.coproduct_layout.CoproductLayout` the sum carries is minted by the trace's rule
+and read as ``SNProblem.angular_trace.layout``.
 The widening is therefore ONE site: append the scheme's per-face transverse
-moment tail to each slot,
+moment tail to each slot (the builder's ``face_moments`` argument),
 
 .. math::
    :label: ld-cartesian-2d-face-slot-shape
@@ -2741,7 +2742,7 @@ moment tail to each slot,
 
 .. (vv-status rationale) representational: the boundary-trace per-face slot
 .. SHAPE (the codimension-1 :math:`2^{d-1}` transverse-moment tail appended by
-.. ``SNProblem.angular_trace.layout``). A storage-layout identity; its
+.. the face summand's ``moments`` factor, and read back by ``SNProblem.angular_trace.layout``). A storage-layout identity; its
 .. verifiable content — the live slot shapes (LD ``(24,2,6,2)`` vs DD
 .. ``(24,2,6)``) and the DD/Step byte-identical negative control — is pinned
 .. by the FOUNDATION LD gates in the (owned) ``test_mms_ld_2d.py`` /
@@ -2757,14 +2758,16 @@ divided by the one normal-axis factor.
 
 Three properties make this the clean lever:
 
-* **The** ``AngularTraceSpace`` **needs ZERO
-  changes — it was "moment-ready by accident".**  The trace's partial-current
+* **The trace space needed ZERO changes — it was "moment-ready by accident".**  The trace's partial-current
   metric (the :math:`|\Omega\!\cdot\!n|\,w_n` weighting) and its
-  ``omega_dot_n`` inflow/outflow table are **per-ordinate** (they classify and
+  inflow/outflow table (at that date the signed projection ``omega_dot_n``; now the face's half-range)
+  are **per-ordinate** (they classify and
   weight by ordinate, axis 0) and broadcast over ALL trailing axes by
   construction.  A moment axis appended to the slot rides the metric and the
-  directional selectors for free.  The trace space was already
-  moment-polymorphic; only its layout-supplier was scalar.  This is the
+  directional tiers for free.  The trace space was already
+  moment-polymorphic; only its layout-supplier was scalar.  The direct sum that replaced that class keeps the property: the
+  angular factor is the first of the summand's factors and the ``moments`` factor the last, so the tiers cut the angular axis and leave the tail
+  untouched.  This is the
   illegal-states-unrepresentable payoff of the Depth-B field-space refactor: the
   boundary FIELDS (``AngularBoundaryFlux`` / ``AngularBoundarySourceSink`` /
   ``AngularBoundaryResidual``; ``AngularBoundaryDisplacement`` existed too
@@ -3742,7 +3745,7 @@ would be an illegal state. Rather than accept-then-ignore them,
 :meth:`~orpheus.transport.fields.AngularBoundarySourceSink.prescribed_inflow`
 makes the illegal state **unrepresentable by construction** — it reads
 the inflow ordinate index set
-(``inflow_indices_for_face``)
+(the inflow part of the face's half-range; the ``inflow_indices_for_face`` method of that date)
 and copies *only* those rows, so an accidentally-populated outflow row
 in the caller's array simply cannot reach the field. This is
 ``coding-elegance`` Pattern 4 (illegal states unrepresentable). It

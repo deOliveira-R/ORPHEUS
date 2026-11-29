@@ -3815,8 +3815,8 @@ older entries classify against.
 
    **Module:** ``IncomingOutgoingTraceClassificationError`` of the retired ``orpheus.geometry.boundary._errors`` (the law
    package retired in WF2.4 with the carve of wave 2; the classification is carried by the trace ladder,
-   ``AngularTraceSpace``, whose half-spaces exclude the tangential ordinates
-   from both halves).
+   the tiers ``outflow`` and ``inflow`` of ``orpheus.numerics.trace`` over a face's ``HalfRange``, whose half-spaces exclude the
+   tangential ordinates from both halves).
 
    **Mechanism:** Reflective BCs require a clean inflow→outflow
    involution: every inflow ordinate at the face must have an outflow
@@ -3836,7 +3836,7 @@ older entries classify against.
    ``tests/gates/cross_method/w1/test_trace_selectors.py::test_axis_aligned_ordinates_excluded_from_both_selectors``,
    tagged ``@pytest.mark.catches("ERR-040")``. It builds the trace ladder on ``Quadrature.lebedev(11)``, finds the
    ``(0, 0, ±1)`` ordinates (asserting there are at least two, so the fixture holds the tangential nodes) and requires
-   them in NEITHER ``inflow_indices_for_face("xmin")`` NOR ``outflow_indices_for_face("xmin")``. The law-side
+   them in NEITHER the inflow tier NOR the outflow tier of the face ``xmin`` (the ordinates each tier of its summand keeps). The law-side
    test this entry originally promised (a concrete ``ReflectiveBoundary`` raising
    ``IncomingOutgoingTraceClassificationError`` on a Lebedev-13 quadrature) went with the law family; the ladder's
    gate is the catcher the marker names.
@@ -3865,7 +3865,7 @@ older entries classify against.
 
    **Module:** ``VacuumAppliedToOutgoingTraceError`` of the retired ``orpheus.geometry.boundary._errors``, which the realizer
    guard raised; both retired in WF2.4 (see "Catching test" below). The invariant is now carried by the trace ladder,
-   ``AngularTraceSpace``.
+   the tiers of a face's summand over its half-range.
 
    **Mechanism:** Vacuum is the rank-0 case of the affine form
    ``γ_- ψ = R G γ_+ ψ + q`` with ``R = 0``, ``G = 0``, ``q = 0``. The
@@ -3882,17 +3882,17 @@ older entries classify against.
    **Catching test — carried by the ladder (WF2.4 of the wave-2 carve, 2026-10-24):** the invariant went production-live at the
    coupled-block campaign task #52 (``51c22396``, 2026-07-12) as a realizer-seam guard in the vacuum arm of the SN realizer: a
    hand-supplied ``inflow_indices`` array was cross-checked against the orientation the FACE NAME alone implies. The typed
-   realized operators of the carve read their half-spaces off the trace ladder (``trace.inflow_space(face)``), so the method
+   realized operators of the carve read their half-spaces off the trace ladder (then ``trace.inflow_space(face)``, now ``method.inflow(face)``), so the method
    space no longer holds an index set, the guard checked an array the zero map never consumed, and the guard, its error class
    and the two index fields (``SNMethodSpace.inflow_indices``, ``outflow_indices``) retired together. What the guard protected
-   is now a claim about the object the operators read: ``trace.inflow_space(face)`` holds exactly the ordinates with
+   is now a claim about the object the operators read: ``method.inflow(face)`` holds exactly the ordinates with
    :math:`\Omega\cdot n_f < 0` on that face, and the outflow space exactly those with :math:`> 0`, and the realized zero map runs
    from the outflow space to the inflow space of its own face. The marker ``@pytest.mark.catches("ERR-041")`` is on TWO witnesses,
    one per side of the defect:
 
    * the LADDER side, ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates`` (the
      per-face predicate is written out from the quadrature's own direction cosines, a route that shares no code with
-     ``face_normal``; mutate the sign in ``face_normal`` or return the opposite tier from ``inflow_space`` and every row of the
+     ``face_normal``; mutate the sign in ``face_normal`` or return the opposite tier from the inflow door and every row of the
      faces it moves reddens);
    * the REALIZER side,
      ``tests/gates/sn/operators/test_sn_boundary_realizer.py::TestVacuumRealizesOnTheTrace::test_the_zero_map_runs_outflow_to_inflow_of_its_own_face``
@@ -4153,7 +4153,7 @@ older entries classify against.
    :title: Boundary source q has nonzero entries on the outflow trace (q ∉ Γ_-)
 
 
-   **Status:** **TYPE SHIPPED Wave 3 2026-05-11; the placement is unspellable since unit N06 of the ontology chart**: the
+   **Status:** **TYPE SHIPPED Wave 3 2026-05-11; the placement is unspellable since 2026-11-29**: the
    source verb of the realizer table takes the METHOD space and ``SNSource.sample`` samples on ``method_space.inflow(face)``, so
    no caller names the space a source is sampled on and the run-time check, with its class, is retired. The catching tests are the
    ones named under "Catching tests" below (the Wave 7 prescribed-inflow BC it was promised with retired with the law family in
@@ -4166,7 +4166,7 @@ older entries classify against.
    sweep will OVERWRITE — silently dropping the source contribution.
 
    **Module:** ``orpheus.sn.boundary.realizer.SNSource.sample`` (the class ``BoundarySourceNotOnIncomingTraceError``, which was the
-   successor of the class of the retired ``orpheus.geometry.boundary._errors``, is retired in unit N06).
+   successor of the class of the retired ``orpheus.geometry.boundary._errors``, is retired on 2026-11-29).
 
    **Mechanism:** The affine form's ``q`` lives on ``Γ_-`` by definition.
    If the user passes an array shaped like the full ordinate set but
@@ -4208,7 +4208,7 @@ older entries classify against.
      value: the source the table's verb returns on the method space equals the terms sampled on ``method.inflow(face)``, on
      every face of the fixture, with a tier-probing sampler (``3`` on a space equal to the inflow half-trace, ``-7`` on any other),
      so a source sampled on the face's OUTFLOW half-trace, a real space of the same size that no shape check could tell
-     apart, reads ``-7`` (``[M]`` unit N06, 2026-11-27: an in-process mutation making ``SNSource.sample`` sample on
+     apart, reads ``-7`` (``[M]`` 2026-11-27: an in-process mutation making ``SNSource.sample`` sample on
      ``method_space.outflow(face)`` reddens this 1 row of the module's 12; the run-time refusal and its row
      ``test_a_source_sampled_off_the_inflow_tier_is_refused`` are retired). A sampler that returns a
      whole face slot cannot reach either row: ``sample_terms`` refuses any sample whose shape is not exactly
@@ -4222,7 +4222,7 @@ older entries classify against.
    qa's ``mask_dropped`` arm reddened 0 of the 6 ids then carrying the marker, and the only rows it reddened were the
    two direct-path rows above, which carried no marker (``scratch/layer_dag/phase4/qa_report.md``, F1). Phase 4 changed
    two things. The two hand-written index lists became two typed operators read off one object,
-   ``trace.inflow_restriction(face)`` (:math:`\gamma_-`): ``from_method`` places the :math:`\Gamma_-(f)` sample with
+   ``trace.inflow_restriction(face)`` (:math:`\gamma_-`; ``method_space.restriction(face, "inflow")`` since 2026-11-29): ``from_method`` places the :math:`\Gamma_-(f)` sample with
    the scatter :math:`\iota_-`, and ``prescribed_inflow_on`` applies the projector :math:`\iota_-\circ\gamma_-`, so
    a defect in the inflow-row set reaches both paths through one operator. And the two direct-path rows carry the
    marker, so a dropped projector has a catcher. On the declared route a dropped projector stays invisible by
@@ -5573,7 +5573,7 @@ older entries classify against.
 
    **How it hid.** No vacuum ABSOLUTE-k anchor existed anywhere in tests/gates/sn — the only vacuum-k consumers asserted orderings and banded DIFFERENCES of the reported k (``test_p1_lowers_heterogeneous_keff`` band, ``test_vacuum_keff_lower_than_reflective`` ordering), all of which the biased functional satisfies. The protocol docstring (``numerics/eigenvalue.py``) had stated ``k = production/(absorption + leakage)`` all along — the implementation violated its own contract, and nothing compared reported-k to an independently posed eigenvalue.
 
-   **Fix.** The unified estimator discipline (#259 P1): ``k = R_νΣf/(R_Σa + L − E_2n)`` with ``L`` the net outflow through vacuum faces — the face-area integral of the NEW ``AngularBoundaryFlux.net_current(face)`` (the ``Σ_m (Ω·n̂)w_m ψ_m`` contraction, single-sourced from the trace space's ``omega_dot_n`` + partial-current metric), read from the solver-held trace of the last inner solve with a fission-production scale bridge. Reflective faces are a STRUCTURAL zero (skipped, never accumulated) so all-reflective Σ₂=0 problems remain BITWISE the historical P/A — zero re-baseline blast radius outside vacuum problems. vv decision: principled re-baseline (the two P1-effect sphere docstring values re-measured; the band survived — Δ doubled to 2.73e-2, still in (1e-3, 5e-2)).
+   **Fix.** The unified estimator discipline (#259 P1): ``k = R_νΣf/(R_Σa + L − E_2n)`` with ``L`` the net outflow through vacuum faces — the face-area integral of the NEW ``AngularBoundaryFlux.net_current(face)`` (the ``Σ_m (Ω·n̂)w_m ψ_m`` contraction, single-sourced from the trace space's ``omega_dot_n`` + partial-current metric; both the method and the table are deleted, and the contraction is now the functional ``net_current(summand, half_range)`` of ``orpheus.numerics.trace``, reached through ``SNMethodSpace.net_current``), read from the solver-held trace of the last inner solve with a fission-production scale bridge. Reflective faces are a STRUCTURAL zero (skipped, never accumulated) so all-reflective Σ₂=0 problems remain BITWISE the historical P/A — zero re-baseline blast radius outside vacuum problems. vv decision: principled re-baseline (the two P1-effect sphere docstring values re-measured; the band survived — Δ doubled to 2.73e-2, still in (1e-3, 5e-2)).
 
    **Which test catches it.** ``tests/gates/sn/eigenvalue/test_keff_estimator_gate.py::TestReportedKeffIsThePosedEigenvalue`` — reported k ≡ the converged-fixed-point map ratio ``k* = P(Mφ*)/P(φ*)`` (structurally independent: consumes only the iteration map + a linear functional, never the A/L/E decomposition), across {vacuum slab, vacuum sphere (pins the 4πR² face-area convention against ``volume_measure``), reflective bitwise pin, Σ₂≠0}. Teeth mutation-verified in-file: the leakage-drop mutant re-opens the 87% bias on vacuum AND leaves reflective bitwise green (that asymmetry IS the catcher); the sign-flip mutant is caught by the scale-bridge guard (crash-RED).
 
@@ -5627,7 +5627,7 @@ older entries classify against.
 
    **How it hid.** Every G-adjoint reciprocity gate (``test_g_adjoint_reciprocity``, the #282 seed gates, the ``full_field_space`` metric tests) fed a present-but-**ZERO** ψ½ block — and with a zero seed the coupling term ``ψ½ᵀ A_bsᵀ G_b φ_b`` is identically zero regardless of ``G_sd``, so the seed rows sat inside the reciprocity functional's invariance group: **designed-green at every tolerance, in every regime** (the exact Mode-12 mechanism — annihilation, not sub-floor). The blindness was even DOCUMENTED as correct (a "Mode-12 honest-scope note"), which is how a wrong adjoint shipped behind a green wall. Reachable-wrong the moment the #276/#281 adjoint work routes φ* through ``A.H`` on a curvilinear (nonzero-seed) problem.
 
-   **Fix.** ``G_sd = V_cell`` (radial cell volume, SPD), installed in ``StartingDirectionSpace.for_levels`` (mirroring ``G_bulk = V_cell·w_n``; the angular factor ``w`` is a free gauge — a single pole ray has no canonical quadrature weight — gauge-fixed to ``V_cell`` so the adjoint seed block is the physical backward radial march and bulk/trace observables are bitwise gauge-invariant). The metric is pinned only up to SPD by ``AᵀG = GA†`` (since ``apply_transpose`` is the EXACT Euclidean transpose, ``‖T−Aᵀ‖ ≈ 3e-16``); ``0`` is the single forbidden value (the boundary of the SPD cone). **Forward path bit-identical** (the metric is read only by ``A.H`` + ``inner_product``, never the forward sweep/matvec — the #208 trace-metric-install precedent).
+   **Fix.** ``G_sd = V_cell`` (radial cell volume, SPD), installed in ``StartingDirectionSpace.for_levels`` (a class deleted since: the metric is now the ``cell_volumes`` argument of the two radial builders, one source for both radial sums; mirroring ``G_bulk = V_cell·w_n``; the angular factor ``w`` is a free gauge — a single pole ray has no canonical quadrature weight — gauge-fixed to ``V_cell`` so the adjoint seed block is the physical backward radial march and bulk/trace observables are bitwise gauge-invariant). The metric is pinned only up to SPD by ``AᵀG = GA†`` (since ``apply_transpose`` is the EXACT Euclidean transpose, ``‖T−Aᵀ‖ ≈ 3e-16``); ``0`` is the single forbidden value (the boundary of the SPD cone). **Forward path bit-identical** (the metric is read only by ``A.H`` + ``inner_product``, never the forward sweep/matvec — the #208 trace-metric-install precedent).
 
    **Which test catches it.** ``tests/gates/sn/operators/test_radial_characteristic_metric.py::test_derive_gsd_and_close_mode12`` (``@pytest.mark.foundation`` at module level + ``@pytest.mark.catches("ERR-067")``; the module was ``test_starting_direction_metric.py`` until the ``StartingDirection → RadialCharacteristic`` rename of 2026-07-07, ``b015e362``, which moved the whole family — the test function name is unchanged) — the dense structurally-independent ``G⁺TG`` sweep over {0, id, V_cell, V·w} × {zero-seed, random-seed, seed-row-flip}, proving ``g_sd=0`` is blind AND ``V_cell`` closes; corroborated on the production path by ``tests/gates/sn/sweep/curvilinear/test_282_direct_seed_fixed_point.py::test_mode12_g_reciprocity_catches_a_seed_row_flip``. Mutation-verified teeth: revert ``G_sd → 0`` reds both; a seed-row sign-flip reds; the corner-gauge ``V[-1] → 2·V[-1]`` leaves reciprocity + bulk observables green (gauge inert). **Critical gate-design note:** the closure gate carries a **control leg** (unmutated nonzero-seed reciprocity ``< 1e-12``) so the red is attributable to the flip — without it, a broken ``G_sd=0`` baseline (also ``> tol`` on a random seed) mimics "caught."
 

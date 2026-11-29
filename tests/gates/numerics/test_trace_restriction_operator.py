@@ -180,7 +180,7 @@ def test_neither_direction_aliases_its_input() -> None:
 
 
 def test_unsorted_indices_are_refused() -> None:
-    """Sortedness is what makes ``to_local``'s ``searchsorted`` correct."""
+    """Sortedness is what makes ``Restriction.positions_of``'s ``searchsorted`` correct (the half-trace's ``to_local`` until 2026-11-29)."""
     with pytest.raises(ValueError, match="SORTED"):
         TraceRestrictionOperator(np.array([3, 1, 2]), n_total=5)
 
@@ -222,4 +222,5 @@ def test_apply_transpose_refuses_an_input_of_the_wrong_length() -> None:
 
 
 # The crossed-index-set refusal moved with ``to_local`` to the half-trace
-# space's battery (G6.5).
+# space's battery (G6.5), and from there to ``Restriction.positions_of`` and
+# ``TraceRestrictionOperator.onto`` (2026-11-29).

@@ -230,7 +230,8 @@ class TestA1PresenceR12a:
         flat buffer (the AngularBoundaryFlux flat-storage discipline)."""
         sn = _sphere(ng=1)
         # 4e: the split spaces carry their own flat backings (cells in the
-        # interior space, corners in the boundary space); slot_view is a slice
+        # interior space, corners in the boundary space); the leg view
+        # (``radial_leg_view``: the sum's ``slice_of(leg_label)``) is a slice
         # VIEW into each, so writes mutate the flat buffer.
         interior = sn.radial_characteristic_interior_space
         boundary = sn.radial_characteristic_boundary_space

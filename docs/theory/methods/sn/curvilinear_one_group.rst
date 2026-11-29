@@ -4233,7 +4233,8 @@ Sweep-frame apply matvec
    * The structural-frame name for the rewrite is the **sweep /
      wavefront frame** (cross-domain-attacker 2026-05-12 analysis):
      the "ghost cell" idiom is realised as a typed
-     ``AngularTraceSpace`` vector
+     inflow-trace vector (a member of the face's inflow half-trace; the class then
+     named ``AngularTraceSpace`` is the direct sum of :ref:`bc-trace-direct-sum` now)
      defined by the realised BC operator, not extrapolated from
      interior cell centres.
 
@@ -4977,8 +4978,8 @@ the old slice-write discarded are not in the operator's domain at all.
 What survives unchanged is the **idiom**: the inflow face trace is the
 user's "ghost cell for higher-order boundary closure", realised as a
 typed
-``AngularTraceSpace``
-vector defined by the realised BC operator — not extrapolated from
+inflow-trace vector (a member of the face's inflow half-trace,
+:ref:`bc-trace-direct-sum`) defined by the realised BC operator — not extrapolated from
 interior cell centres.
 
 **Gate 1.5** (foundation,
@@ -5999,9 +6000,11 @@ every radial cell (the **interior**
 :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`)
 plus its two :math:`r = R` corner slots (the **boundary**
 :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`)
-— two flat backing buffers with typed ``(level, sign)`` views, mirroring the
-:class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`
-trace layout.  The single unified ψ½ buffer (which then held the
+— two direct sums of tensor spaces, one summand per leg ``(level, sign)``
+(``<energy, cells>`` for the interior, ``<energy, corner>`` for the boundary),
+labelled by ``leg_label(level, sign)`` and read through the sum's own ``slice_of(label)``, built like the
+angular trace (:ref:`bc-trace-direct-sum`); a label is an address built from the level and is never
+parsed back, and the levels are a datum of the problem, ``radial_characteristic_levels``.  The single unified ψ½ buffer (which then held the
 ``RadialCharacteristicSpace`` name) split into this interior ⊕ boundary
 pair at 4e-e1.  Like every typed phase-space quantity in this codebase
 the seed is realised by a **role family** — here a quadruple of roles,
@@ -6179,7 +6182,7 @@ metric while for the other it does not:
      - Vanishes when…
      - State metric M3
    * - **spatial** :math:`r`-face — the boundary trace
-       (``AngularTraceSpace``)
+       (the angular trace, :func:`~orpheus.numerics.trace.trace_space`)
      - :math:`\lvert\Omega\cdot n\rvert\,w`
      - :math:`\Omega` is **tangent** to the surface
        (:math:`\lvert\Omega\cdot n\rvert = 0`, grazing incidence)

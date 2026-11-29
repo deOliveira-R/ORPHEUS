@@ -857,6 +857,70 @@ language in which a dense form states its kernel
    :members:
    :show-inheritance:
 
+The boundary trace, :mod:`orpheus.numerics.trace`: the two builders of the trace as a direct sum over faces
+(:func:`~orpheus.numerics.trace.trace_space`, :func:`~orpheus.numerics.trace.hemispheric_trace`), the face record
+(:class:`~orpheus.numerics.trace.FaceSpec`) and the tiers of a face's ladder
+(:func:`~orpheus.numerics.trace.full`, :func:`~orpheus.numerics.trace.outflow`, :func:`~orpheus.numerics.trace.inflow`,
+:func:`~orpheus.numerics.trace.current`, :func:`~orpheus.numerics.trace.net_current`). The theory is :ref:`bc-trace-structure`.
+
+.. py:module:: orpheus.numerics.trace
+
+The module docstring of ``orpheus/numerics/trace.py`` is the short form of :ref:`bc-trace-direct-sum`. The module holds one record, the
+constants of the hemispheric axis, the two builders and the tier functions; each function below is rendered from its own docstring.
+
+.. autoclass:: orpheus.numerics.trace.FaceSpec
+   :members: axis_index, sign
+
+
+.. py:data:: TraceRole
+
+   The four tiers of a face's ladder: ``"full"``, ``"outflow"``, ``"inflow"`` and ``"current"``.
+
+.. py:data:: HEMISPHERIC_OUTFLOW
+
+   The index set of the outflow point of the hemispheric trace's two-point angular axis, ``Coord(2, (0,))``.
+
+.. py:data:: HEMISPHERIC_INFLOW
+
+   The index set of the inflow point of the hemispheric trace's two-point angular axis, ``Coord(2, (1,))``.
+
+.. autofunction:: orpheus.numerics.trace.trace_space
+
+.. autofunction:: orpheus.numerics.trace.hemispheric_trace
+
+.. autofunction:: orpheus.numerics.trace.full
+
+.. autofunction:: orpheus.numerics.trace.outflow
+
+.. autofunction:: orpheus.numerics.trace.inflow
+
+.. autofunction:: orpheus.numerics.trace.current
+
+.. autofunction:: orpheus.numerics.trace.net_current
+
+.. autofunction:: orpheus.numerics.trace.face_form_weights
+
+.. autofunction:: orpheus.numerics.trace.is_angular_trace
+
+.. autofunction:: orpheus.numerics.trace.is_hemispheric_trace
+
+.. autofunction:: orpheus.numerics.trace.is_radial_interior
+
+.. autofunction:: orpheus.numerics.trace.is_radial_boundary
+
+The radial characteristic spaces, the two direct sums of the ray-march seed, have no class of their own: they are built by two functions of
+the module below, one summand per leg ``(level, sign)`` of the walk, labelled by
+``leg_label``. The theory is :ref:`bc-trace-direct-sum` (the same construction) and
+:doc:`/theory/methods/sn/curvilinear_one_group`.
+
+.. py:module:: orpheus.numerics.spaces.radial_characteristic_space
+
+.. autofunction:: orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space
+
+.. autofunction:: orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space
+
+.. autofunction:: orpheus.numerics.spaces.radial_characteristic_space.leg_label
+
 The half-range, :mod:`orpheus.numerics.tangential`: the one selector of the outflow, inflow and
 tangential ordinates of a face, which compares a direction cosine with exact zero
 (:func:`~orpheus.numerics.tangential.half_range`, :class:`~orpheus.numerics.tangential.HalfRange`,
@@ -937,17 +1001,19 @@ and has never entered ``==``.  On an axis-built space the measure DOES
 reach identity, but through the axes, which is the doctrine *metric
 differences imply space differences*. Two **face** spaces specialise it
 for the SN sweep's
-codim-1 (face) quantities, both re-homing their
-:class:`~orpheus.numerics.coproduct_layout.CoproductLayout` onto the space as
-``compare=False`` leaf-data (the A.5 "layout-on-space" pattern):
+codim-1 (face) quantities:
 
-* ``AngularTraceSpace`` — the
-  **boundary** trace cochain :math:`C^1_\partial`, carrying
-  ``omega_dot_n`` for the inflow / outflow directional partition. The
-  space of :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`.
+* the **boundary** trace cochain :math:`C^1_\partial` is not a leaf class of its own. It is a
+  :class:`~orpheus.numerics.direct_sum.DirectSumSpace` with one
+  :class:`~orpheus.numerics.space.TensorSpace` summand per face, labelled by the face's key and built by
+  :func:`~orpheus.numerics.trace.trace_space` (the angular trace, the space of
+  :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`) or
+  :func:`~orpheus.numerics.trace.hemispheric_trace` (the diffusion trace). The inflow / outflow directional partition is the
+  :class:`~orpheus.numerics.tangential.HalfRange` of a face, which the holder
+  :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` pairs with the face's summand. The theory is :ref:`bc-trace-structure`.
 * the **interior** face cochain :math:`C^1_{\rm int}` — through S6.4
   the typed ``InteriorFaceSpace`` (the trace space *minus*
-  ``omega_dot_n``; flux-only, axis-parametric) carrying
+  the signed projection; flux-only, axis-parametric) carrying
   ``WavefrontFlux``; RETIRED at S6.4(f) when the walk re-layering
   dissolved the type's boundary algebra into the shared octant frame.
   The cochain concept's live realizations are the rolling front

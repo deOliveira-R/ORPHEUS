@@ -158,7 +158,7 @@ def test_2d_cartesian_reflective_ymax_returns_narrowed_permutation(quad_2d):
     RE-POSED at B3.2. The reference is the pre-B3.2 full-face gather with the
     inflow rows selected — which is exactly the bit-identity claim the phase
     makes at the mesh-wired operator — and its partner map is the independent
-    geometric reference (§7d.3), built without ``to_local`` and without any
+    geometric reference (§7d.3), built without ``positions_of`` and without any
     production pairing derivation, so neither a remap error nor a pairing
     error can cancel against it.
     """

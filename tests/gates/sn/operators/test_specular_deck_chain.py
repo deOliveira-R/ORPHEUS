@@ -275,7 +275,7 @@ class TestTheSquareDoesNotExist:
 
         `[M]` on ``lebedev(17)`` the narrowed permutation is *not* an index
         involution, while on the other three it is. Same physical law, same
-        face: the raw index answer tracks how ``to_local``'s ``searchsorted``
+        face: the raw index answer tracks how ``Restriction.positions_of``'s ``searchsorted``
         orders the locals, not the mirror. That variation is why a stored
         ``bool`` could not be right — and why the refusal below must be
         credited to the spaces rather than to this row.
