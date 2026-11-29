@@ -255,7 +255,7 @@ class TestA1PresenceR12a:
         assert interior is not None and boundary is not None
         ibuf = np.zeros(interior.shape)
         bbuf = np.zeros(boundary.shape)
-        with pytest.raises(KeyError):  # the sum's own lookup of a label it does not hold (the legacy message "no starting-direction block" is gone)
+        with pytest.raises(KeyError, match="is not a block"):  # the sum's own lookup of a label it does not hold (the legacy message "no starting-direction block" is gone)
             radial_leg_view(interior, ibuf, 1, -1)
         with pytest.raises(ValueError, match="sign must be"):
             radial_leg_view(boundary, bbuf, 0, 0)

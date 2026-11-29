@@ -474,14 +474,14 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         pair cannot disagree about which rows are kept. A view whose indices meet the angular factor's kernel is refused by
         :class:`~orpheus.numerics.factor.Factor` when the restricted summand is built.
 
+        ELEGANCE-DEBT[guard] #761: the two refusals exist because the view and the operator are minted apart (the holder cuts the view and then builds the operator from it);
+        they retire when one arrow, an operator built from ``(summand, "angular", rows)`` that mints its own codomain, makes the view its codomain, so that a view that is not the
+        summand restricted at the operator's rows cannot be spelled.
+
         Raises
         ------
         ValueError
             If the view's angular axis is not a restriction, or the view is not the summand restricted at its indices.
-
-        ELEGANCE-DEBT[guard] #761: the two refusals exist because the view and the operator are minted apart (the holder cuts the view and then builds the operator from it);
-        they retire when one arrow, an operator built from ``(summand, "angular", rows)`` that mints its own codomain, makes the view its codomain, so that a view that is not the
-        summand restricted at the operator's rows cannot be spelled.
         """
         restriction = view.axis("angular").restriction
         if restriction is None:

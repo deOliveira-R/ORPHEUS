@@ -866,10 +866,21 @@ The boundary trace, :mod:`orpheus.numerics.trace`: the two builders of the trace
 .. py:module:: orpheus.numerics.trace
 
 The module docstring of ``orpheus/numerics/trace.py`` is the short form of :ref:`bc-trace-direct-sum`. The module holds one record, the
-constants of the hemispheric axis, the two builders and the tier functions; each function below is rendered from its own docstring.
+half-range constant of the hemispheric axis, the two builders and the tier functions; each function below is rendered from its own docstring.
 
 .. autoclass:: orpheus.numerics.trace.FaceSpec
    :members: axis_index, sign
+
+The three classes that the trace's pages cross-reference are rendered here, class docstring only, so that the references resolve:
+
+.. autoclass:: orpheus.numerics.space.TensorSpace
+   :no-members:
+
+.. autoclass:: orpheus.numerics.operator.LinearOperator
+   :no-members:
+
+.. autoclass:: orpheus.numerics.elementary_operators.TraceRestrictionOperator
+   :no-members:
 
 
 .. py:data:: TraceRole
@@ -884,6 +895,8 @@ constants of the hemispheric axis, the two builders and the tier functions; each
 .. autofunction:: orpheus.numerics.trace.trace_space
 
 .. autofunction:: orpheus.numerics.trace.hemispheric_trace
+
+.. autofunction:: orpheus.numerics.trace.face_rule
 
 .. autofunction:: orpheus.numerics.trace.full
 

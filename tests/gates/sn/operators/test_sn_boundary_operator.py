@@ -905,7 +905,7 @@ class TestScheduleSplitPartition2D:
             pytest.fail(
                 "No face of the 2-D fixture has lower-half rows that differ "
                 "from a prefix of Γ₋ — RG-5 has decayed into a 1-D-equivalent "
-                "configuration and no longer exercises the to_local remap. "
+                "configuration and no longer exercises the local-index remap (the restriction's ``positions_of``). "
                 f"lower_rows={ {f: np.asarray(s).tolist() for f, s in lower_rows.items()} }"
             )
 

@@ -39,7 +39,7 @@ def cart2d():
 
 
 def box3d_problem():
-    """The 3-D box of ``test_keff_estimator_gate.py::_d3_vacuum_sn_mesh``: 6 faces of shape ``(3, 2)``."""
+    """The 3-D box of ``test_keff_estimator_gate.py::_d3_vacuum_sn_mesh``: 6 faces, ``xmin`` and ``xmax`` of shape ``(3, 2)``, ``ymin`` and ``ymax`` of shape ``(4, 2)``, ``zmin`` and ``zmax`` of shape ``(4, 3)`` (measured, qa-B P2)."""
     from tests.gates.sn.eigenvalue.test_keff_estimator_gate import _d3_vacuum_sn_mesh
 
     return _d3_vacuum_sn_mesh()

@@ -1,8 +1,8 @@
-r"""The starting-direction space — per-level ψ½ carrier with the V_cell state metric.
+r"""The radial characteristic sums — the ψ½ interior and boundary spaces, with the V_cell state metric.
 
-The function space of the **starting-direction block** of the augmented
-transport composite :math:`V = V_{\rm bulk} \oplus V_{\rm trace} \oplus
-V_{\rm sd}` (#282 route (a), campaign #280 phase 2.5d). Its elements are
+The two direct sums that pose System B, the starting-direction block of the augmented
+transport problem (:func:`radial_interior_space` and :func:`radial_boundary_space`, one summand per leg ``(level, sign)``; #282 route (a), campaign #280 phase 2.5d;
+the singular space of that name and the three-term composite :math:`V_{\rm bulk} \oplus V_{\rm trace} \oplus V_{\rm sd}` are history). Its elements are
 the per-μ-level half-angle fluxes :math:`\psi_{1/2}` — the angular flux
 evaluated at a level's starting-direction edge :math:`\mu_{\rm start}`
 (Hébert §3.9.4: the :math:`\mu = \pm 1` rays of a sphere are straight
@@ -69,7 +69,7 @@ The state metric — radial cell volume :math:`V_{\rm cell}` (SPD)
 The inner-product weight of this space is the **state metric**
 :math:`G_{\rm sd} = V_{\rm cell}` — the radial cell-volume measure,
 strictly positive and therefore symmetric positive-definite (SPD),
-group-broadcast across the cells and gauge-extended to the corners. It
+``Diag(V_cell)`` on the cells slot of every leg (the energy slot is the problem's own energy factor, shared by the legs), and gauge-extended to the corners. It
 mirrors the bulk metric :math:`G_{\rm bulk} = V_{\rm cell}\,w_n`: the
 SAME spatial measure, restricted to the single :math:`\mu = \pm 1` ray
 (the angular factor :math:`w` is dropped — see the gauge argument).

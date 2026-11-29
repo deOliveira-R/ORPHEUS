@@ -94,16 +94,16 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
 
     The arrays are stored read-only; equality and hash read the content.
 
+    SCOPE-BOUNDARY[face-adapter] a face is a record of four attributes that a function builds from a mesh, not a typed object of the mesh.
+    machinery: a typed ``Face`` of the mesh (W6)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"
+    revisit: W6, which types the faces
+
     Raises
     ------
     ValueError
         If ``key`` is not a canonical face name, or the shapes disagree; under ``if __debug__:`` also if a face-cell measure is not positive
         (a raw-constructor misuse check, not a guarantee).
-
-    SCOPE-BOUNDARY[face-adapter] a face is a record of four attributes that a function builds from a mesh, not a typed object of the mesh.
-    machinery: a typed ``Face`` of the mesh (W6)
-    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"
-    revisit: W6, which types the faces
     """
 
     key: str

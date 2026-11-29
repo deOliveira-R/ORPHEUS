@@ -16,21 +16,23 @@ from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
 
-def _population():
-    out = []
-    for kind in ("slab", "sphere"):
-        for ng in (2, 3):
-            problem, _ = fx.sn_problem(kind, ng)
-            out.append((f"{kind}_ng{ng}", problem, problem.quad, "DD"))
-    for rule in g.RULES:
-        for scheme in ("DD", "LD"):
-            out.append((f"cart2d_{rule}_{scheme}", g.cart2d(), g.rule(rule), scheme))
-    return out
+#: The names of the population (a static list: no production is called at collection, so a production raise reddens the rows that read it and does not kill the collection of the scope).
+_NAMES = [f"{kind}_ng{ng}" for kind in ("slab", "sphere") for ng in (2, 3)] + [f"cart2d_{rule}_{scheme}" for rule in g.RULES for scheme in ("DD", "LD")]
 
 
-@pytest.mark.parametrize("name", [p[0] for p in _population()])
+def _entry(name: str):
+    r"""``(mesh, quadrature, scheme)`` of the population member ``name``, built on demand."""
+    if name.startswith("cart2d_"):
+        rule, scheme = name[len("cart2d_"):].rsplit("_", 1)
+        return g.cart2d(), g.rule(rule), scheme
+    kind, ng = name.split("_ng")
+    problem, _ = fx.sn_problem(kind, int(ng))
+    return problem, problem.quad, "DD"
+
+
+@pytest.mark.parametrize("name", _NAMES)
 def test_the_flat_weight_of_each_face_slot_is_the_cosine_weighted_form_with_the_angular_slot_leading(name: str) -> None:
-    mesh, q, scheme = next((m, qq, s) for n, m, qq, s in _population() if n == name)
+    mesh, q, scheme = _entry(name)
     faces, trace = g.build_trace(mesh, q, scheme)
     for face in faces:
         summand = trace.summand(face.key)

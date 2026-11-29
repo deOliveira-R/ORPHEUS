@@ -373,7 +373,7 @@ class TestTheGatherIsThePreimage:
         assert not np.array_equal(kernel.perm, np.arange(kernel.n)), (
             f"{case} was chosen because its local permutation is NOT the "
             f"identity; if it has become the identity the fixture no longer "
-            f"discriminates a dropped to_local and this list must be re-picked"
+            f"discriminates a remap by arange (the restriction's ``positions_of`` replaced by the identity) and this list must be re-picked"
         )
 
     @pytest.mark.parametrize("case", ["product(2,4)", "product(4,4)"])

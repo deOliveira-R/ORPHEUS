@@ -6487,6 +6487,12 @@ measures are those of :func:`~orpheus.transport.phase_spaces.trace_faces`, which
 method); the hemispheric trace carries the area in its metric. A reader that sums over the angular trace's metric alone sums over
 counting weights.
 
+**A face cell of non-positive measure is refused (W40).** The retired scalar-trace class refused a non-positive area ("non-positive area"); the claim lives on
+:class:`~orpheus.numerics.trace.FaceSpec`: every entry of ``measure`` is positive, checked under ``if __debug__:`` (a raw-constructor misuse check, not a
+guarantee: under ``python -O`` a non-positive face measure constructs), tagged ``ELEGANCE-DEBT[guard]`` #706 and retiring when a metric refuses a non-positive weight where one is
+not admitted, so that the face-cell measure reaches the metric checked. The gate
+``tests/gates/transport/fields/test_scalar_boundary_flux.py`` pairs the refusal without ``-O`` with the acceptance under ``-O``, for a 1-D and a 2-D face.
+
 **Why the classes were replaced.** The retirement table of ``.claude/plans/ontology_w1_spec.md`` gives three structural reasons, and the history of this page a fourth. The per-face
 tier class was a subspace carried as data, with no link to the space it was cut from and an identity made of a name (the open issue #684: the
 layout of a trace omits the slot shapes, so a transposed slot is invisible to its identity). The whole-boundary class was a direct sum over faces

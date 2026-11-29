@@ -194,7 +194,7 @@ class TestLayoutFidelityArangeFingerprint:
     def test_unknown_level_and_sign_reject(self) -> None:
         i = _interior(_SPHERE_LEVELS)
         buf = np.zeros(i.shape[0])
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="is not a block"):
             radial_leg_view(i, buf, 7, -1)  # level 7 not carrying: the sum's own lookup of a label it does not hold
         with pytest.raises(ValueError, match="sign must be"):
             radial_leg_view(i, buf, 0, 0)  # sign 0 illegal

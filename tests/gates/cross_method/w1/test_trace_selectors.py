@@ -99,6 +99,7 @@ def test_axis_aligned_ordinates_excluded_from_both_selectors() -> None:
 
 
 @pytest.mark.foundation
+@pytest.mark.verifies("inflow-mask-discrete")
 @pytest.mark.verifies("ordinate-partition-inflow-outflow")
 def test_a_slab_trace_partitions_the_ordinates_by_the_mu_signs_and_the_tiers_are_disjoint() -> None:
     r"""Gauss-Legendre ordinates lie strictly in (-1, 1), so there is no tangential ordinate: inflow and outflow partition every ordinate per face."""
@@ -229,7 +230,6 @@ _LADDER_CASES = {
 
 
 @pytest.mark.foundation
-@pytest.mark.catches("ERR-041")
 @pytest.mark.parametrize("case", sorted(_LADDER_CASES))
 class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
     r"""ERR-041, carried by the trace: the inflow tier of a face keeps exactly the ordinates with :math:`\Omega\cdot n_f < 0` on that face,
@@ -258,6 +258,7 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
             assert not tiny.any(), (case, face)
             assert enters.any() and leaves.any(), (case, face)
 
+    @pytest.mark.catches("ERR-041")
     @pytest.mark.rests_on("tests/gates/cross_method/w1/test_trace_selectors.py::test_the_tiers_of_each_face_of_a_2d_lebedev_trace_are_the_ordinates_by_the_mu_signs")
     def test_the_inflow_tier_is_the_ordinates_that_enter(self, case):
         make, faces = _LADDER_CASES[case]
