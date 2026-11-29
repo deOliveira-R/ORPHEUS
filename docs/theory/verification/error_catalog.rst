@@ -6643,7 +6643,8 @@ older entries classify against.
    - **Fix**: ``_checked_space`` compares ``indices`` elementwise against a bound codomain's
      declared ``ordinate_indices`` (duck-typed — numerics cannot import the spaces module) —
      one place, every call site; gated by
-     ``tests/gates/numerics/test_angular_face_trace_space.py::test_a_codomain_declaring_DIFFERENT_rows_is_REFUSED``.
+     ``tests/gates/cross_method/w1/test_trace_restriction_laws.py::test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codomains_in_one_row``
+     and ``tests/gates/cross_method/w1/test_trace_restriction_laws.py::test_the_index_constructor_refuses_a_codomain_view_of_another_face``.
    - **Lesson**: when a METHOD moves between hosts, re-derive its PRECONDITIONS at the new
      host — a precondition the old host satisfied by construction does not travel with the
      function; it must be re-established (checked) where the two objects meet.

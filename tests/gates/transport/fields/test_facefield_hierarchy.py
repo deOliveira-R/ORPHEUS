@@ -192,8 +192,10 @@ class TestMetricIsPerLeaf:
         would collapse them to equal — this reddens.
         """
         mesh = _sphere_mesh()
-        pole_w = RadialCharacteristicInteriorFlux.zeros(mesh.pole_space).space.inner_product_weights
-        trace_w = AngularBoundaryFlux.zeros(mesh.angular_trace).space.inner_product_weights
+        pole_space = RadialCharacteristicInteriorFlux.zeros(mesh.pole_space).space
+        trace_space_ = AngularBoundaryFlux.zeros(mesh.angular_trace).space
+        pole_w = pole_space.apply_metric(np.ones(tuple(pole_space.shape)))
+        trace_w = trace_space_.apply_metric(np.ones(tuple(trace_space_.shape)))
 
         # The pole's state metric exists and is SPD (nonzero) — NOT the ghost 0.
         np.testing.assert_(pole_w is not None, "pole carries no state metric")

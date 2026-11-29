@@ -71,13 +71,11 @@ def bc() -> types.ModuleType:
     return boundary_conditions
 
 
-def trace_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax")) -> Any:
-    """The ``AngularTraceSpace`` of ``quadrature`` over ``faces`` (geometry-blind: the normals come from the names)."""
-    from orpheus.numerics.coproduct_layout import CoproductLayout
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+def trace_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
+    """The angular trace of ``quadrature`` over the faces ``faces`` (geometry-blind: the normals come from the keys)."""
+    from tests.gates.sn._test_helpers import face_trace
 
-    layout = CoproductLayout.from_named_shapes([(f, (int(quadrature.n_ordinates),)) for f in faces])
-    return AngularTraceSpace.from_quadrature_and_layout(quadrature, layout)
+    return face_trace(quadrature, faces, ng, cell_shape)
 
 
 def method_space(quadrature: Any, trace: Any) -> Any:
@@ -122,8 +120,8 @@ def scaled_ordinate_permutation(alpha: float, permutation: Any, face: str, partn
     return ro().ScaledOrdinatePermutation(alpha=alpha, permutation=permutation, face=face, partner=partner, method=method)
 
 
-def n_outflow(trace: Any, face: str) -> int:
-    return int(len(trace.outflow_indices_for_face(face)))
+def n_outflow(method: Any, face: str) -> int:
+    return int(len(method.half_range(face).outflow.indices))
 
 
 def dense(op: Any, n_outflow_rows: int) -> np.ndarray:
@@ -136,22 +134,24 @@ def positive_outflow(n: int, seed: int = 1234) -> np.ndarray:
     return 0.5 + np.random.default_rng(seed).random(n)
 
 
-def trace_weights(trace: Any, face: str) -> tuple[np.ndarray, np.ndarray]:
-    """``(w |mu| on Gamma_+, w |mu| on Gamma_-)``: the ladder's metric on the two half-spaces (read, never re-derived)."""
+def trace_weights(method: Any, face: str) -> tuple[np.ndarray, np.ndarray]:
+    """``(w |mu| on Gamma_+, w |mu| on Gamma_-)``: the angular factor's form on the two half-traces the method space hands (read, never re-derived)."""
+    from orpheus.numerics.trace import face_form_weights
+
     return (
-        np.asarray(trace.outflow_space(face).inner_product_weights, dtype=float),
-        np.asarray(trace.inflow_space(face).inner_product_weights, dtype=float),
+        np.asarray(face_form_weights(method.outflow(face)), dtype=float),
+        np.asarray(face_form_weights(method.inflow(face)), dtype=float),
     )
 
 
-def reversal(quadrature: Any, trace: Any, face: str) -> np.ndarray:
+def reversal(quadrature: Any, method: Any, face: str) -> np.ndarray:
     r"""The slab's time reversal :math:`\mu \to -\mu` from ``Gamma_-(face)`` to ``Gamma_+(face)``, as an
     ``(n_out, n_in)`` permutation matrix: entry ``[k, j]`` is 1 iff outflow ordinate ``k`` has the direction cosine
     opposite to inflow ordinate ``j``. Built by matching the cosines (``mean_axis_cosine``), not from the realizer.
     """
     mu = np.asarray(quadrature.mean_axis_cosine(0), dtype=float)
-    out_ix = np.asarray(trace.outflow_indices_for_face(face))
-    in_ix = np.asarray(trace.inflow_indices_for_face(face))
+    out_ix = np.asarray(method.half_range(face).outflow.indices)
+    in_ix = np.asarray(method.half_range(face).inflow.indices)
     r = np.zeros((out_ix.size, in_ix.size))
     for j, g in enumerate(in_ix):
         k = int(np.argmin(np.abs(mu[out_ix] + mu[g])))
@@ -161,11 +161,11 @@ def reversal(quadrature: Any, trace: Any, face: str) -> np.ndarray:
     return r
 
 
-def reciprocity_defect(b: np.ndarray, quadrature: Any, trace: Any, face: str) -> float:
+def reciprocity_defect(b: np.ndarray, quadrature: Any, method: Any, face: str) -> float:
     r""":math:`\max |M_+^{-1} B^{\mathsf T} M_- - P_{\rm rev} B P_{\rm rev}|` (law L-A (i)): zero for a reciprocal
     response, with ``M_\pm`` the half-space metrics and ``P_rev`` the slab reversal."""
-    m_out, m_in = trace_weights(trace, face)
-    p = reversal(quadrature, trace, face)
+    m_out, m_in = trace_weights(method, face)
+    p = reversal(quadrature, method, face)
     left = b.T * (m_in[None, :] / m_out[:, None])  # the metric ratio first: 1.0 exactly where the paired weights are bit-equal
     right = p @ b @ p
     return float(np.max(np.abs(left - right)))
@@ -173,16 +173,20 @@ def reciprocity_defect(b: np.ndarray, quadrature: Any, trace: Any, face: str) ->
 
 def asymmetric_trace(scale: float = 1.1) -> tuple[Any, Any]:
     """``(proxy_quadrature, trace)`` with the OUTFLOW side of ``xmax`` scaled by ``scale`` (``M_+ != M_-``), law L-A (iv)."""
-    from orpheus.numerics.spaces.angular_trace_space import build_omega_dot_n
+    from orpheus.numerics.tangential import half_range
 
     base = QUADRATURES["gl8"]()
-    omega_dot_n = build_omega_dot_n(base, ("xmax",))[0]
     weights = np.array(base.weights, dtype=float)
-    weights[omega_dot_n > 0] *= scale
+    weights[np.asarray(half_range(base, 0, sign=+1).outflow.indices)] *= scale
+
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    scaled = DiscreteMeasure(nodes=base.measure.nodes, weights=weights, support=base.measure.support)
 
     class Proxy:
         def __init__(self) -> None:
             self.weights = weights
+            self.measure = scaled
 
         def __getattr__(self, name: str) -> Any:
             return getattr(base, name)

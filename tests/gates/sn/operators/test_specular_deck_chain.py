@@ -104,15 +104,17 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.numerics.coproduct_layout import CoproductLayout
+from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.elementary_operators import PermutationOperator
+from orpheus.numerics.metric import DiagonalMetric
+from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces import AngularTraceSpace
 from orpheus.geometry.deck import mirror_motion
+from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from tests.gates.sn._test_helpers import method_space_over
+from tests.gates.sn._test_helpers import face_trace, method_space_over
 
 pytestmark = pytest.mark.l1
 
@@ -149,16 +151,24 @@ def _mirror_kernel(quad, method_space, *, axis: str, face: str, domain_face: str
     return op.inner.ops[0]
 
 
+def _with_angular_form_scaled(view, factor: float):
+    """``view`` with the form of its angular factor multiplied by ``factor``: the same factors in the same order, the angular axis
+    re-declared nodal over the scaled diagonal form (its record of a cut is dropped, which the metric does not read)."""
+    angular = view.factor("angular")
+    scaled = Axis(
+        "angular", angular.axis.shape,
+        origin=Declared(BasisKind.NODAL, DiagonalMetric(factor * np.asarray(face_form_weights(view), dtype=float))),
+    )
+    return TensorSpace.of_axes(*(replace(angular, axis=scaled) if label == "angular" else view.factor(label) for label in view.labels))
+
+
 def _fixture(case: str):
     """``(quad, trace, method_space, gamma_out, P, axis, face)`` for a case."""
     factory, face, axis = _CASES[case]
     quad = factory()
-    layout = CoproductLayout.from_named_shapes(
-        [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
-    )
-    trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+    trace = face_trace(quad, ("xmin", "xmax"), _NG)
     method_space = method_space_over(quad, trace)
-    gamma_out = trace.outflow_restriction(face)
+    gamma_out = method_space.restriction(face, "outflow")
     kernel = _mirror_kernel(quad, method_space, axis=axis, face=face, domain_face=face)
     return quad, trace, method_space, gamma_out, kernel, axis, face
 
@@ -194,11 +204,11 @@ class TestTheSquareDoesNotExist:
         both, which is what makes the diagnosis readable — shape cannot,
         since the two halves have identical shape.
         """
-        _, _, _, _, kernel, _, _ = _fixture(case)
+        _, _, method_space, _, kernel, _, face = _fixture(case)
         with pytest.raises(IncompatibleOperatorComposition) as excinfo:
             _ = kernel @ kernel
         message = str(excinfo.value)
-        assert "outflow" in message and "inflow" in message, (
+        assert repr(method_space.outflow(face)) in message and repr(method_space.inflow(face)) in message, (
             f"the refusal must name both half-traces so the reader can see "
             f"WHICH end mismatched; got: {message}"
         )
@@ -286,19 +296,20 @@ class TestTheSquareDoesNotExist:
 class TestTheBindingIsTheRightWayRound:
     r"""⭐ Which space is which END. The module docstring's swap mutation.
 
-    Asserted with ``is``, not ``==``:
-    :meth:`~orpheus.numerics.space.FunctionSpace.__eq__` compares
-    ``(name, shape)``, and the trace caches its per-face accessors, so object
-    identity is available and is strictly stronger — an ``==`` gate would
-    accept a freshly-derived look-alike.
+    Asserted with ``==``: a half-trace view is cut afresh at every door call
+    (``SNMethodSpace.outflow``), so object identity is not available on it, and
+    the equality of a tensor space reads its content (its factors, hence the
+    face's restriction and the sign of its form), so a view of the other
+    face, or of the other tier, is unequal. The ends that are stored objects
+    (the face's full summand) are asserted with ``is``.
     """
 
     @pytest.mark.parametrize("case", list(_CASES))
     def test_the_kernel_maps_outflow_to_inflow(self, case: str) -> None:
         """The ends are the face's own Γ₊ and Γ₋, by object identity."""
-        _, trace, _, _, kernel, _, face = _fixture(case)
-        assert kernel.domain is trace.outflow_space(face)
-        assert kernel.codomain is trace.inflow_space(face)
+        _, _, method_space, _, kernel, _, face = _fixture(case)
+        assert kernel.domain == method_space.outflow(face)
+        assert kernel.codomain == method_space.inflow(face)
 
     def test_the_binding_is_to_THIS_face_not_the_opposite_one(self) -> None:
         r"""Cross-face: :math:`\Gamma_+(\text{xmin})` is not :math:`\Gamma_+(\text{xmax})`.
@@ -308,12 +319,12 @@ class TestTheBindingIsTheRightWayRound:
         them. This row is the load-bearing justification for binding spaces at
         all rather than checking lengths.
         """
-        _, trace, _, _, kernel, _, _ = _fixture("gauss_legendre(8) xmin")
-        assert kernel.domain is not trace.outflow_space("xmax")
-        assert kernel.codomain is not trace.inflow_space("xmax")
+        _, _, method_space, _, kernel, _, _ = _fixture("gauss_legendre(8) xmin")
+        assert kernel.domain != method_space.outflow("xmax")
+        assert kernel.codomain != method_space.inflow("xmax")
         assert (
-            trace.outflow_space("xmin").shape
-            == trace.outflow_space("xmax").shape
+            method_space.outflow("xmin").shape
+            == method_space.outflow("xmax").shape
         ), (
             "if these shapes ever differ, the cross-face claim above stops "
             "being the space check's exclusive territory — re-read the gate"
@@ -330,9 +341,9 @@ class TestTheBindingIsTheRightWayRound:
         its own consumer an untyped domain while typing that consumer's
         output.
         """
-        _, trace, _, gamma_out, _, _, face = _fixture(case)
-        assert gamma_out.domain is trace.face_space(face)
-        assert gamma_out.codomain is trace.outflow_space(face)
+        _, _, method_space, gamma_out, _, _, face = _fixture(case)
+        assert gamma_out.domain is method_space.full(face)
+        assert gamma_out.codomain == method_space.outflow(face)
 
     @pytest.mark.parametrize("case", list(_CASES))
     def test_the_whole_face_action_types_end_to_end(self, case: str) -> None:
@@ -343,10 +354,10 @@ class TestTheBindingIsTheRightWayRound:
         whose ends are the face's full trace and its inflow half. Neither
         binding alone gives this.
         """
-        _, trace, _, gamma_out, kernel, _, face = _fixture(case)
+        _, _, method_space, gamma_out, kernel, _, face = _fixture(case)
         face_action = kernel @ gamma_out
-        assert face_action.domain is trace.face_space(face)
-        assert face_action.codomain is trace.inflow_space(face)
+        assert face_action.domain is method_space.full(face)
+        assert face_action.codomain == method_space.inflow(face)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -456,12 +467,12 @@ class TestTheMirrorPreservesTheTraceMetric:
         self, case: str
     ) -> None:
         """Bit-exact — no tolerance, because the weights are the same floats."""
-        _, trace, _, _, kernel, _, face = _fixture(case)
+        _, _, method_space, _, kernel, _, face = _fixture(case)
         outflow_weights = np.asarray(
-            trace.outflow_space(face).inner_product_weights, dtype=float
+            face_form_weights(method_space.outflow(face)), dtype=float
         )
         inflow_weights = np.asarray(
-            trace.inflow_space(face).inner_product_weights, dtype=float
+            face_form_weights(method_space.inflow(face)), dtype=float
         )
         np.testing.assert_array_equal(
             inflow_weights.reshape(-1)[: kernel.n],
@@ -515,12 +526,7 @@ class TestTheHilbertAdjointCarriesTheMetric:
         """
         _, _, _, _, kernel, _, _ = _fixture(case)
         end_space = getattr(kernel, end)
-        perturbed = replace(
-            end_space,
-            inner_product_weights=(
-                np.asarray(end_space.inner_product_weights, dtype=float) * 3.0
-            ),
-        )
+        perturbed = _with_angular_form_scaled(end_space, 3.0)
         rebuilt = PermutationOperator(
             np.asarray(kernel.perm).copy(),
             axis=kernel.axis,
@@ -575,10 +581,7 @@ def test_the_unbound_twin_is_the_control_of_every_refusal() -> None:
     itself, so every refusal in this module is attributable to the bound spaces, never to the permutation.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    layout = CoproductLayout.from_named_shapes(
-        [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
-    )
-    bound_trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+    bound_trace = face_trace(quad, ("xmin", "xmax"), _NG)
     with_trace = method_space_over(quad, bound_trace)
     bound = _mirror_kernel(quad, with_trace, axis="x", face="xmin", domain_face="xmin")
     unbound_twin = PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
@@ -606,11 +609,8 @@ def test_the_realized_operator_carries_the_binding() -> None:
     outside the binding gates.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    layout = CoproductLayout.from_named_shapes(
-        [("xmin", (int(quad.n_ordinates), _NG)), ("xmax", (int(quad.n_ordinates), _NG))]
-    )
-    trace = AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+    trace = face_trace(quad, ("xmin", "xmax"), _NG)
     method_space = method_space_over(quad, trace)
     realized = _mirror_kernel(quad, method_space, axis="x", face="xmin", domain_face="xmin")
-    assert realized.domain is trace.outflow_space("xmin")
-    assert realized.codomain is trace.inflow_space("xmin")
+    assert realized.domain == method_space.outflow("xmin")
+    assert realized.codomain == method_space.inflow("xmin")

@@ -550,12 +550,17 @@ class TestP14SphereAdjointVector:
             "defining-law residual is above the iteration floor.",
         )
 
-    def test_gsd_metric_drop_is_k_blind_but_vector_red(self):
+    def test_gsd_metric_drop_is_k_blind_but_vector_red(self, monkeypatch):
         r"""THE Mode-12 tooth: ``G_sd = V_cell → 1`` leaves k EXACTLY
         equal (metric-similar pencil — every k row is designed-green on
         a metric error) while the residual reds O(1).  ERR-067 family:
         the ray state-metric is sphere-specific System-B content only
-        this vector row can see."""
+        this vector row can see.
+
+        The metric of the two radial sums has one source, the ``cell_volumes`` argument of ``radial_interior_space`` and
+        ``radial_boundary_space`` (``SNProblem`` imports them from ``orpheus.numerics.spaces.radial_characteristic_space`` at the call): the
+        mutation wraps both builders to receive ``np.ones_like(cell_volumes)`` before the mutated problem reads its cached spaces."""
+        from orpheus.numerics.spaces import radial_characteristic_space as ray_module
         from orpheus.transport.radial_characteristic_field import (
             RadialCharacteristicField,
         )
@@ -564,41 +569,36 @@ class TestP14SphereAdjointVector:
         mats, mesh = _het_sphere()
         k_fwd = _k(_solve_fwd(mats, mesh))
 
-        sn_mut = _as_problem(mesh, _quad(), mats, boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        ii = sn_mut.radial_characteristic_interior_space
-        bb = sn_mut.radial_characteristic_boundary_space
-        cspace = sn_mut.radial_characteristic_field_space
-        if ii is None or bb is None or cspace is None:
+        sn_ref = _as_problem(mesh, _quad(), mats, boundary_conditions=conditions_for(mesh, _CONDITIONS))
+        cspace_ref = sn_ref.radial_characteristic_field_space
+        if cspace_ref is None:
             pytest.fail("the carrying sphere must expose the ray spaces.")
-        iw0 = ii.inner_product_weights
-        bw0 = bb.inner_product_weights
-        if iw0 is None or bw0 is None:
-            pytest.fail(
-                "the carrying sphere must expose explicit ray metric "
-                "weights (None selects Euclidean — the ghost family)."
-            )
-        # Propagation probe: the mutation must reach the metric surface
-        # the daggered .H reads at solve time (frozen dataclass →
-        # object.__setattr__; a construction-time snapshot would leave
-        # `after == before` and fail here rather than silently pass).
-        tmpl = RadialCharacteristicField.flux_zeros(sn_mut.radial_characteristic_field_space)
+        tmpl_ref = RadialCharacteristicField.flux_zeros(cspace_ref)
+        ones_ref = RadialCharacteristicField.from_flat(np.ones(int(cspace_ref.shape[0])), tmpl_ref)
+        before = float(cspace_ref.inner_product(ones_ref, ones_ref))
+
+        for name in ("radial_interior_space", "radial_boundary_space"):
+            true_builder = getattr(ray_module, name)
+
+            def dropped(levels, energy, nx, cell_volumes, _true=true_builder):
+                return _true(levels, energy, nx, np.ones_like(np.asarray(cell_volumes, dtype=float)))
+
+            monkeypatch.setattr(ray_module, name, dropped)
+
+        sn_mut = _as_problem(mesh, _quad(), mats, boundary_conditions=conditions_for(mesh, _CONDITIONS))
+        cspace = sn_mut.radial_characteristic_field_space
+        if cspace is None:
+            pytest.fail("the carrying sphere must expose the ray spaces.")
+        # Propagation probe: the mutation must reach the metric surface the daggered .H reads at solve time.
+        tmpl = RadialCharacteristicField.flux_zeros(cspace)
         ones_ray = RadialCharacteristicField.from_flat(
             np.ones(int(cspace.shape[0])), tmpl,
-        )
-        before = float(cspace.inner_product(ones_ray, ones_ray))
-        object.__setattr__(
-            ii, "inner_product_weights",
-            np.ones_like(np.asarray(iw0, dtype=float)),
-        )
-        object.__setattr__(
-            bb, "inner_product_weights",
-            np.ones_like(np.asarray(bw0, dtype=float)),
         )
         after = float(cspace.inner_product(ones_ray, ones_ray))
         require(
             abs(after - before) > 1e-12 * max(abs(before), 1.0),
             "the G_sd mutation did not reach the ray metric surface — "
-            "the tooth would be vacuous (construction-time snapshot?).",
+            "the tooth would be vacuous.",
         )
 
         k_mut, psi_mut = _sphere_daggered_run(sn_mut)

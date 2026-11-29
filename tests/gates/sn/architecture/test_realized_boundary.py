@@ -62,6 +62,7 @@ import pytest
 from tests.gates.sn.architecture import _realized_boundary_helpers as H
 from orpheus.numerics.factor import Factor, Kind, VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.numerics.trace import face_form_weights
 
 _THIS = "tests/gates/sn/architecture/test_realized_boundary.py"
 
@@ -71,10 +72,9 @@ _FACES = ("xmin", "xmax")
 
 
 def _build(kind: str, quad_name: str, face: str, *, alpha: float = 0.7):
-    """One typed operator of ``kind`` on ``face`` of the slab trace of ``quad_name``; returns ``(op, quad, trace)``."""
+    """One typed operator of ``kind`` on ``face`` of the slab trace of ``quad_name``; returns ``(op, quad, method)``."""
     quad = H.QUADRATURES[quad_name]()
     method = H.method_of(quad)
-    trace = method.trace
     R = H.ro()
     if kind == "zero":
         op = R.ZeroMap(face=face, method=method)
@@ -91,7 +91,7 @@ def _build(kind: str, quad_name: str, face: str, *, alpha: float = 0.7):
         op = R.RealizedSum(terms=(a, b))
     else:  # pragma: no cover
         raise ValueError(kind)
-    return op, quad, trace
+    return op, quad, method
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -128,16 +128,16 @@ def test_the_mass_census_inflow_equals_outflow_on_every_registry_rule() -> None:
     unequal = []
     for name, build in _CENSUS:
         quad = build()
-        trace = H.method_of(quad).trace
+        method = H.method_of(quad)
         for face in _FACES:
-            m_out, m_in = H.trace_weights(trace, face)
+            m_out, m_in = H.trace_weights(method, face)
             if float(np.sum(m_out)) != float(np.sum(m_in)):
                 unequal.append((name, face))
     population = len(_CENSUS) * len(_FACES)
     assert population == 70, f"the census population changed: {population} pairs"
     assert frozenset(unequal) == DECLARED_MASS_EXCEPTIONS, f"{len(unequal)} of {population} (quadrature, face) pairs have M_+ != M_-: {unequal}; list them in R-11"
     proxy, trace = H.asymmetric_trace()
-    m_out, m_in = H.trace_weights(trace, "xmax")
+    m_out, m_in = H.trace_weights(H.method_space(proxy, trace), "xmax")
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the control: the scaled trace must read M_+ != M_-"
 
 
@@ -202,7 +202,7 @@ def test_the_typed_operators_answer_from_their_type(quad_name: str, face: str) -
     diffuse, _, _ = _build("diffuse", quad_name, face, alpha=0.3)
     assert diffuse.permutes_ordinates is False and diffuse.return_fraction == 0.3 and diffuse.domain_face == face and diffuse.is_vacuum is False
 
-    total, quad, trace = _build("sum", quad_name, face)
+    total, quad, method = _build("sum", quad_name, face)
     assert total.permutes_ordinates is False and total.is_vacuum is False and total.domain_face == face
     assert total.return_fraction == math.fsum([0.3, 0.5])
 
@@ -225,7 +225,6 @@ def test_alpha_is_a_scale_in_the_half_open_unit_interval_and_the_sum_is_parsed()
     R = H.ro()
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    trace = method.trace
     pairing = H.mirror_pairing(quad, "xmax")
     for bad in (0.0, -0.1, 1.0000000000000002, 2.0, float("nan"), float("inf")):
         with pytest.raises(ValueError):
@@ -258,11 +257,11 @@ def test_a_fact_cannot_be_set_by_hand() -> None:
     settable field.
     """
     R = H.ro()
-    op, quad, trace = _build("specular", "gl8", "xmax", alpha=0.7)
+    op, quad, method = _build("specular", "gl8", "xmax", alpha=0.7)
     for name, value in (("alpha", 0.2), ("return_fraction", 0.2), ("permutes_ordinates", False), ("domain_face", "xmin"), ("inner", None)):
         with pytest.raises(AttributeError):
             setattr(op, name, value)
-    n = H.n_outflow(trace, "xmax")
+    n = H.n_outflow(method, "xmax")
     before = H.dense(op, n)
     rebuilt = dataclasses.replace(op, alpha=0.3)
     after = H.dense(rebuilt, n)
@@ -302,16 +301,16 @@ def test_return_fraction_is_the_measured_partial_current_ratio(kind: str, quad_n
     stronger. Red input: the module does not exist at the base tip. Mutation M-alpha-squared: a builder scaling by
     ``alpha**2`` reads ``0.49`` against ``0.7``.
     """
-    op, quad, trace = _build(kind, quad_name, face, alpha=0.7)
-    n_out = H.n_outflow(trace, face)
+    op, quad, method = _build(kind, quad_name, face, alpha=0.7)
+    n_out = H.n_outflow(method, face)
     psi = H.positive_outflow(n_out)
     if kind == "translation":
         domain_face = op.domain_face
-        m_out, _ = H.trace_weights(trace, domain_face)
-        _, m_in = H.trace_weights(trace, face)
-        psi = H.positive_outflow(H.n_outflow(trace, domain_face))
+        m_out, _ = H.trace_weights(method, domain_face)
+        _, m_in = H.trace_weights(method, face)
+        psi = H.positive_outflow(H.n_outflow(method, domain_face))
     else:
-        m_out, m_in = H.trace_weights(trace, face)
+        m_out, m_in = H.trace_weights(method, face)
     j_plus = float(np.sum(m_out * psi))
     j_minus = float(np.sum(m_in * np.asarray(op.apply(psi))))
     assert abs(j_minus / j_plus - op.return_fraction) <= 1e-12, f"{kind} on {quad_name}/{face}: J-/J+ = {j_minus / j_plus!r}, return_fraction = {op.return_fraction!r}"
@@ -338,17 +337,16 @@ def test_reciprocity(face: str) -> None:
     """
     quad = H.QUADRATURES["gl16"]()
     method = H.method_of(quad)
-    trace = method.trace
-    n = H.n_outflow(trace, face)
+    n = H.n_outflow(method, face)
     spec, _, _ = _build("specular", "gl16", face, alpha=0.7)
     diff, _, _ = _build("diffuse", "gl16", face, alpha=0.3)
-    assert H.reciprocity_defect(H.dense(spec, n), quad, trace, face) == 0.0
-    assert H.reciprocity_defect(H.dense(diff, n), quad, trace, face) <= 1e-15
+    assert H.reciprocity_defect(H.dense(spec, n), quad, method, face) == 0.0
+    assert H.reciprocity_defect(H.dense(diff, n), quad, method, face) <= 1e-15
 
-    m_out, m_in = H.trace_weights(trace, face)
+    m_out, m_in = H.trace_weights(method, face)
     mu_out = np.abs(np.asarray(quad.mean_axis_cosine(0), dtype=float))[np.asarray(method.half_range(face).outflow.array())]
     wrong = np.ones((m_in.size, 1)) * (m_out * mu_out)[None, :] * 0.3 / float(np.sum(m_in))
-    assert H.reciprocity_defect(wrong, quad, trace, face) > 1e-3, "the control: a non-reciprocal response must read a defect"
+    assert H.reciprocity_defect(wrong, quad, method, face) > 1e-3, "the control: a non-reciprocal response must read a defect"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -371,8 +369,8 @@ def test_the_algebra_object_delegates(kind: str) -> None:
 
     Red input: the module does not exist at the base tip. Mutation: a ``__eq__`` that keeps the string arm.
     """
-    op, quad, trace = _build(kind, "gl8", "xmax")
-    n_out = H.n_outflow(trace, "xmax") if kind != "translation" else H.n_outflow(trace, op.domain_face)
+    op, quad, method = _build(kind, "gl8", "xmax")
+    n_out = H.n_outflow(method, "xmax") if kind != "translation" else H.n_outflow(method, op.domain_face)
     x = H.positive_outflow(n_out)
     np.testing.assert_array_equal(op.apply(x), op.inner.apply(x))
     y = np.asarray(op.apply(x))
@@ -404,7 +402,6 @@ def test_equality_reads_the_partner_the_alpha_the_permutation_and_the_trace() ->
     """
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    trace = method.trace
     ident = H.identity_pairing(quad)
     mirror = H.mirror_pairing(quad, "xmin")
 
@@ -435,7 +432,7 @@ def test_equality_reads_the_partner_the_alpha_the_permutation_and_the_trace() ->
 # ═════════════════════════════════════════════════════════════════════════════
 
 
-def _split_pair_witness(trace, face: str, alpha: float, psi: np.ndarray) -> np.ndarray:
+def _split_pair_witness(method, face: str, alpha: float, psi: np.ndarray) -> np.ndarray:
     r""":math:`\alpha\,(E \circ R_t)\psi` built from ``AxisRetractionOperator`` and ``AxisSectionOperator`` over a
     TEST-LOCAL nodal axis carrying the measure :math:`w|\mu|` (the trace half-spaces carry no axes, so the numerics pair
     cannot be read off them: section 2.6, decision 57). A trivial one-group energy axis supplies the second axis a
@@ -452,7 +449,7 @@ def _split_pair_witness(trace, face: str, alpha: float, psi: np.ndarray) -> np.n
         measure = DiscreteMeasure(nodes=np.arange(weights.size, dtype=float), weights=weights, support=points)
         return TensorSpace.of_axes(Factor.whole_on(Axis.of_measure(measure, "angular"), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(EnergyAxis.synthetic(1), Kind.MEASURE, VarianceChart.DENSITY))
 
-    m_out, m_in = H.trace_weights(trace, face)
+    m_out, m_in = H.trace_weights(method, face)
     retraction = AxisRetractionOperator.of(space_of(m_out), "angular")
     section = AxisSectionOperator.of(space_of(m_in), "angular")
     return alpha * np.asarray(section.apply(retraction.apply(psi[:, None])))[:, 0]
@@ -477,9 +474,9 @@ def test_the_left_eigenvector_rider(quad_name: str, face: str) -> None:
     reads ``alpha**2 m`` against ``alpha m``); the divisor mutation M-outflow-divisor is NOT visible here (the masses
     are bit-equal on every shipped rule) and reddens the asymmetric-trace row below.
     """
-    spec, quad, trace = _build("specular", quad_name, face, alpha=0.7)
+    spec, quad, method = _build("specular", quad_name, face, alpha=0.7)
     diff, _, _ = _build("diffuse", quad_name, face, alpha=0.3)
-    m_out, m_in = H.trace_weights(trace, face)
+    m_out, m_in = H.trace_weights(method, face)
     np.testing.assert_array_equal(spec.apply_transpose(m_in), 0.7 * m_out)
     bound = math.ceil(m_out.size / 3)
     got = np.asarray(diff.apply_transpose(m_in))
@@ -487,7 +484,7 @@ def test_the_left_eigenvector_rider(quad_name: str, face: str) -> None:
     assert ulps <= bound, f"rider of the Lambertian: {ulps} ulp > {bound}"
 
     psi = H.positive_outflow(m_out.size)
-    witness = _split_pair_witness(trace, face, 0.3, psi)
+    witness = _split_pair_witness(method, face, 0.3, psi)
     image = np.asarray(diff.apply(psi))
     witness_ulps = np.max(np.abs(image - witness) / np.spacing(np.abs(witness)))
     assert witness_ulps <= bound + 1, f"the realized Lambertian differs from alpha (E o Rt) of the numerics pair by {witness_ulps} ulp > {bound + 1}"
@@ -508,7 +505,7 @@ def test_the_rider_on_a_trace_whose_masses_differ() -> None:
     R = H.ro()
     proxy, trace = H.asymmetric_trace()
     method = H.method_space(proxy, trace)
-    m_out, m_in = H.trace_weights(trace, "xmax")
+    m_out, m_in = H.trace_weights(method, "xmax")
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the fixture must carry M_+ != M_-"
     op = R.RankOneReemission(alpha=0.3, face="xmax", method=method)
     got = np.asarray(op.apply_transpose(m_in))
@@ -546,19 +543,19 @@ def test_the_declared_and_the_realized_composition_meet(face: str) -> None:
     R = H.ro()
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    trace = method.trace
     images = {
         B.SpecularChain: H.scaled_ordinate_permutation(1.0, H.mirror_pairing(quad, face), face, face, method),
         B.DiffuseChain: R.RankOneReemission(alpha=1.0, face=face, method=method),
     }
     assert set(images) == set(get_args(B.Chain)), "a chain of the closed sum has no image in this gate"
-    outflow, inflow, current = trace.outflow_space(face), trace.inflow_space(face), trace.current_space(face)
+    outflow, inflow, current = method.outflow(face), method.inflow(face), method.current(face)
     for chain, image in images.items():
-        assert chain.factors[0].domain == outflow.role == image.inner.domain.role, f"{chain.__name__}: the first factor does not start on the outflow tier"
-        assert chain.factors[-1].codomain == inflow.role == image.inner.codomain.role, f"{chain.__name__}: the last factor does not end on the inflow tier"
+        first, last = getattr(method, chain.factors[0].domain)(face), getattr(method, chain.factors[-1].codomain)(face)
+        assert chain.factors[0].domain == "outflow" and image.inner.domain == first == outflow, f"{chain.__name__}: the first factor does not start on the outflow tier"
+        assert chain.factors[-1].codomain == "inflow" and image.inner.codomain == last == inflow, f"{chain.__name__}: the last factor does not end on the inflow tier"
     diffuse = B.DiffuseChain
     assert diffuse.factors[0].codomain == diffuse.factors[1].domain == "current"
-    assert current.name.startswith(f"angular_trace[{face}:current]"), "the current space is named for its tier"
+    assert current.labels == tuple(label for label in outflow.labels if label != "angular"), "the current tier is the face summand with its angular slot contracted"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -583,7 +580,6 @@ def test_the_sum_is_parsed_as_the_declared_cone() -> None:
     R = H.ro()
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    trace = method.trace
 
     def perm(alpha, q=quad, me=method):
         return H.scaled_ordinate_permutation(alpha, H.mirror_pairing(q, "xmin"), "xmin", "xmin", me)
@@ -636,15 +632,14 @@ def test_a_pairing_that_does_not_cross_or_moves_measure_is_refused_at_constructi
 
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    trace = method.trace
     H.scaled_ordinate_permutation(1.0, H.mirror_pairing(quad, "xmin"), "xmin", "xmin", method)
     H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), "xmin", "xmax", method)
     with pytest.raises(ValueError, match="ERR-045"):
         H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), "xmin", "xmin", method)
     # a mirror followed by a transposition of two OUTFLOW ordinates of different measure: pi o sigma still maps inflow into outflow
     # (so it crosses) and moves measure, which is exactly the uncertified permutation a mirror-plus-shift would be.
-    outflow = np.asarray(trace.outflow_space("xmin").ordinate_indices)
-    weights = np.asarray(trace.outflow_space("xmin").inner_product_weights)
+    outflow = np.asarray(method.half_range("xmin").outflow.indices)
+    weights = face_form_weights(method.outflow("xmin"))
     first = 0
     second = next(j for j in range(1, len(outflow)) if weights[j] != weights[first])
     sigma = np.arange(quad.n_ordinates)

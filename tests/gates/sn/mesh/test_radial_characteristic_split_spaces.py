@@ -41,6 +41,7 @@ from orpheus.numerics.spaces.radial_characteristic_space import (
     RadialCharacteristicBoundarySpace as Boundary,
     RadialCharacteristicInteriorSpace as Interior,
     _RadialCharacteristicSubSpace,
+    leg_label,
 )
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, reflective_role
@@ -234,8 +235,9 @@ class TestMeshPresence:
         c = sn.radial_characteristic_field_space
         if i is None or b is None or c is None:
             pytest.fail("sphere must carry the ψ½ spaces (R12a)")
-        if not (i.levels == b.levels):
-            pytest.fail(f"level mismatch: {i.levels} / {b.levels}")
+        legs = tuple(leg_label(0, sign) for sign in (-1, +1))
+        if not (i.labels == b.labels == legs):
+            pytest.fail(f"leg mismatch: {i.labels} / {b.labels}")
         # The split shapes sum to the composite space's flat size (4e — the
         # composite is the successor of the retired unified space).
         np.testing.assert_array_equal(
@@ -253,8 +255,9 @@ class TestMeshPresence:
         if i is None or b is None or c is None:
             pytest.fail("folded cylinder must carry the ψ½ spaces (R12a)")
         n_levels = len(sn.quad.level_indices)
-        if i.levels != tuple(range(n_levels)) or b.levels != i.levels:
-            pytest.fail(f"level mismatch: {i.levels} / {b.levels}")
+        legs = tuple(leg_label(p, sign) for p in range(n_levels) for sign in (-1, +1))
+        if i.labels != legs or b.labels != legs:
+            pytest.fail(f"leg mismatch: {i.labels} / {b.labels}")
         np.testing.assert_array_equal(
             (i.shape[0] + b.shape[0],), c.shape,
         )

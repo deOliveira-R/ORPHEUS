@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 688
+     - 689
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -107,11 +107,11 @@ Summary
    * - classes by role: ``weld``
      - 82
    * - classes by role: ``part``
-     - 131
+     - 130
    * - classes by role: ``component``
-     - 60
+     - 61
    * - classes by role: ``interface``
-     - 31
+     - 32
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 16
    * - classes by kind: ``element``
-     - 194
+     - 195
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -525,7 +525,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, weld 1, part 1, component 12
+     - head 1, arm 1, weld 1, component 13
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -659,7 +659,7 @@ The concepts
      - W5
      - O23
      - ``MethodMesh`` (``orpheus/transport/method.py``)
-     - head 1, arm 1, weld 11, component 2, interface 4, twin 1
+     - head 1, arm 1, weld 11, component 2, interface 5, twin 1
      - - :ref:`the-problem-hub <the-problem-hub>`
    * - :ref:`impresp <concept-impresp>`
      - Importance and response member
@@ -1790,10 +1790,6 @@ factor
 
 - ``Axis`` (``orpheus/numerics/axis.py``) ``space`` [welded: factor, fmetric]
 
-.. rubric:: part
-
-- ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
-
 .. rubric:: component
 
 - ``BasisKind`` (``orpheus/numerics/axis.py``) ``element``
@@ -1803,6 +1799,7 @@ factor
 - ``FromMeasure`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromQuadrature`` (``orpheus/numerics/axis.py``) ``element``
 - ``Modal`` (``orpheus/numerics/axis.py``) ``element``
+- ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
 - ``FormlessVariance`` (``orpheus/numerics/factor.py``) ``set``
 - ``Kind`` (``orpheus/numerics/factor.py``) ``set``
 - ``Subquotient`` (``orpheus/numerics/factor.py``) ``space``
@@ -2035,6 +2032,7 @@ hub
 
 - ``_CarriesAngularBulkSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
 - ``_CarriesMomentSpace`` (``orpheus/transport/fields/_bases.py``) ``element``
+- ``AngularTierDoors`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``AngularTraceMethod`` (``orpheus/transport/fields/angular_boundary_source_sink.py``) ``element``
 - ``TransportMethod`` (``orpheus/transport/method.py``) ``element``
 
@@ -3301,7 +3299,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, block, bsource, closure, compose, covector, dsum, dual, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, rayspace, realized, realizer, restrict, scheme, streaming, subspace, tensor, trace, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, block, bsource, closure, compose, covector, dsum, dual, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, streaming, subspace, tensor, trace, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

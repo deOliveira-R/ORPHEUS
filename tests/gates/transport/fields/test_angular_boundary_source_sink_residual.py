@@ -98,6 +98,31 @@ def _cartesian_2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
+
+class _Doors:
+    """A stand-in for the method space of an SN problem (``AngularTierDoors``): the trace and, per face and half tier, the restriction onto
+    that half-trace of the face summand, built from the quadrature's half-range of the face. A transport test holds no SN holder."""
+
+    def __init__(self, trace, quadrature) -> None:
+        from orpheus.geometry.faces import face_normal
+        from orpheus.numerics.tangential import half_range
+
+        self.trace = trace
+        self.halves = {key: half_range(quadrature, face_normal(key)[0], sign=face_normal(key)[1]) for key in trace.labels}
+
+    def restriction(self, key: str, tier: str):
+        from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+        from orpheus.numerics.trace import inflow, outflow
+
+        summand = self.trace.summand(key)
+        half = self.halves[key]
+        view = inflow(summand, half) if tier == "inflow" else outflow(summand, half)
+        return TraceRestrictionOperator.onto(view, summand)
+
+    def inflow_rows(self, key: str) -> np.ndarray:
+        return self.halves[key].inflow.array()
+
+
 # ════════════════════════════════════════════════════════════════════
 # Construction + inheritance (both new leaves share AngularBoundaryFlux's
 # inherited machinery; spot-check it is wired on the new classes).
@@ -155,7 +180,8 @@ class TestConstructionInherited:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         from orpheus.numerics.space import FunctionSpace
         plain = TensorSpace.declared("sn_boundary_flat", (trace.shape[0],), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-        with pytest.raises(TypeError, match="AngularTraceSpace"):
+        # the angular door is a ``__debug__`` check; under ``-O`` the face-field base refuses first, with its own sentence
+        with pytest.raises(TypeError, match="requires the angular boundary trace" if __debug__ else "requires a layout-bearing face space"):
             Leaf(values=np.zeros(trace.shape[0]), space=plain)
 
 
@@ -281,10 +307,10 @@ class TestPrescribedInflowGenerator:
         # Full (N, ng) slot with EVERY ordinate non-zero on purpose: the
         # generator MUST mask the outflow ordinates back to zero.
         vals = np.outer(mu + 2.0, np.array([1.0, 0.5]))  # (N, 2), all non-zero
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(trace, {"xmin": vals})
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": vals})
         assert isinstance(bss, AngularBoundarySourceSink)
 
-        inflow = trace.inflow_indices_for_face("xmin")
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmin")
         outflow = np.setdiff1d(np.arange(N), inflow)
         view = bss.face_view("xmin")
         # inflow ordinates carry the prescribed values ...
@@ -300,8 +326,8 @@ class TestPrescribedInflowGenerator:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         vals = np.full((N, 2), 3.0)
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(trace, {"xmax": vals})
-        inflow = trace.inflow_indices_for_face("xmax")
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmax": vals})
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmax")
         outflow = np.setdiff1d(np.arange(N), inflow)
         view = bss.face_view("xmax")
         np.testing.assert_array_equal(view[inflow, :], 3.0)
@@ -312,14 +338,14 @@ class TestPrescribedInflowGenerator:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         with pytest.raises(ValueError, match="not a"):
-            AngularBoundarySourceSink.prescribed_inflow_on(trace, {"nope": np.zeros((N, 2))})
+            AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"nope": np.zeros((N, 2))})
 
     def test_shape_mismatch_raises(self) -> None:
         m = slab_mesh(nx=5, ng=2)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         with pytest.raises(ValueError, match="shape"):
-            AngularBoundarySourceSink.prescribed_inflow_on(trace, {"xmin": np.zeros((N, 1))})
+            AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": np.zeros((N, 1))})
 
     def test_generator_is_source_role_only(self) -> None:
         """The prescribed-inflow generator is the SOURCE-role leaf's verb;
@@ -338,13 +364,13 @@ class TestPrescribedInflowGenerator:
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
         trace = angular_trace_space(m, posing_quadrature(m), LinearDiscontinuous())
         N = posing_quadrature(m).n_ordinates
-        slot = trace.layout.blocks["xmin"].shape
+        slot = trace.summand("xmin").shape
         assert slot == (N, 2, 2, 2), f"precondition: an LD 2-D face slot carries the transverse moment, got {slot}"
         rng = np.random.default_rng(5)
         vals = rng.uniform(0.5, 1.5, size=(N, 2, 2))  # (N, ng, ny): every entry non-zero
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(trace, {"xmin": vals})
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": vals})
         view = bss.face_view("xmin")
-        inflow = trace.inflow_indices_for_face("xmin")
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmin")
         outflow = np.setdiff1d(np.arange(N), inflow)
         assert inflow.size > 0 and outflow.size > 0
         np.testing.assert_array_equal(view[inflow, ..., 0], vals[inflow])

@@ -38,7 +38,7 @@ provides the *locus + family* axes as ABCs; the *role* leaves
          │                        (spatial |Ω·n̂|·w; pole V_cell), never on this ABC (ERR-067).
          ├─ BoundaryField (ABC, FaceField[str])   SPATIAL faces (keyed by name) + from_face_arrays;
          │   │                    the FullField boundary-slot discriminator (the pole is NOT one)
-         │   ├─ AngularBoundaryField (ABC)   an SNProblem-carried AngularTraceSpace (mesh.angular_trace)
+         │   ├─ AngularBoundaryField (ABC)   an SNProblem-carried angular trace, a direct sum (mesh.angular_trace)
          │   │   ├─ AngularBoundaryFlux          role leaf  (flux)
          │   │   ├─ AngularBoundarySourceSink    role leaf  (source)
          │   │   ├─ AngularBoundaryResidual      role leaf  (residual; B.3 — orpheus.transport.residuals)
@@ -103,23 +103,21 @@ from orpheus.numerics.axis import EnergyAxis, FromBasis
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, TensorProductBasis, spatial_moment_basis
 from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
 from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
-from orpheus.numerics.spaces.radial_characteristic_space import (
-    RadialCharacteristicBoundarySpace,
-    RadialCharacteristicInteriorSpace,
-)
+from orpheus.numerics.spaces.radial_characteristic_space import leg_label
+from orpheus.numerics.trace import is_angular_trace, is_radial_boundary, is_radial_interior
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
 if TYPE_CHECKING:
     from orpheus.numerics.coefficient_layout import DegreeLayout
     from orpheus.numerics.coproduct_layout import CoproductLayout
+    from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
 
 #: The face-key type of a :class:`FaceField` and its
 #: :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`: ``str`` face names for
-#: the spatial :class:`BoundaryField`, the ``(level, sign)`` tuple for
-#: the ψ½ split loci. Bounded by
+#: the spatial :class:`BoundaryField` and the leg labels of
+#: :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label` for the ψ½ split loci. Bounded by
 #: :class:`~collections.abc.Hashable` — the face key is a mapping key.
 K = TypeVar("K", bound=Hashable)
 
@@ -1010,7 +1008,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     codim-1 loci share: the single-buffer storage contract
     (``values.shape == (layout.total_size,)``), per-face slice-view access
     keyed by the layout key ``K`` (a ``str`` face name for the spatial trace,
-    a ``(level, sign, part)`` tuple for the ψ½ pole edge), the cross-mesh /
+    a ``str`` leg label for the ψ½ pole edge), the cross-mesh /
     cross-layout arithmetic guards, the read-through :attr:`layout` property,
     and the single :meth:`_face_space_of` space hook — the family's cached
     face-space read behind :meth:`space_on` and the family diagnoses (the
@@ -1021,7 +1019,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     carries no metric (each bulk leaf's ``V·w`` lives on its own space), a
     face field's Hilbert metric descends **per leaf**, on the leaf's face
     space: the spatial trace carries the partial-current ``|Ω·n̂|·w`` metric
-    (:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`),
+    (the direct sum :func:`~orpheus.numerics.trace.trace_space`),
     the ψ½ pole the SPD radial cell-volume STATE metric :math:`V_{\rm cell}`
     (the split ψ½ spaces in :mod:`orpheus.numerics.spaces.radial_characteristic_space`).
     The through-flux coefficient is NOT the state metric (ERR-067, vv Mode 12)
@@ -1036,9 +1034,9 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
       boundary of the SPATIAL domain, keyed by face name.
     * the ψ½ split loci (:class:`RadialCharacteristicInteriorField` /
       :class:`RadialCharacteristicBoundaryField`) — the **angular** edge
-      (``FaceField[tuple[int, int, str]]``): the ψ½ pole seed, the boundary of
-      the ANGULAR domain (:math:`\mu = \mu_{\rm start}`), keyed by
-      ``(level, sign, part)``.
+      (``FaceField[str]``): the ψ½ pole seed, the boundary of
+      the ANGULAR domain (:math:`\mu = \mu_{\rm start}`), keyed by the leg label
+      :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label` of ``(level, sign)``.
 
     A face field is an ELEMENT of its layout-bearing face space (CS4b S4
     — ``(values, space)`` is the whole state; the pre-S4 ``mesh`` binding
@@ -1073,7 +1071,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         # The space IS the face space and carries the CoproductLayout
         # (illegal-states-unrepresentable): a face field on a layout-less
         # space cannot do face_view. Families ADD their space-type narrowing
-        # (AngularTraceSpace / ScalarTraceSpace / the split ψ½ spaces) on
+        # (the angular trace / ScalarTraceSpace / the radial sums) on
         # top of this structural floor.
         layout = getattr(self.space, "layout", None)
         if layout is None:
@@ -1174,8 +1172,8 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
     P2.5 axis-coherence ruling — family-qualified, uniform role tokens):
 
     * :class:`AngularBoundaryField` — the ANGULAR family (``mesh`` narrowed to
-      :class:`SNProblem`, space to the quadrature-coupled
-      :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`).
+      :class:`SNProblem`, space to the angular trace, the direct sum
+      :func:`~orpheus.numerics.trace.trace_space`).
     * :class:`ScalarBoundaryField` — the SCALAR family (``mesh`` narrowed to
       :class:`DiffusionMesh`, space to
       :class:`~orpheus.numerics.spaces.scalar_trace_space.ScalarTraceSpace`;
@@ -1245,50 +1243,49 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
     r"""Angular boundary-trace storage base — the SN family of the
     :class:`BoundaryField` locus.
 
-    Carries what is ANGULAR about the locus: the :class:`SNProblem`
-    binding (covariant narrowing of the base ``mesh: MaterialMesh``)
-    and the space narrowing to the unified quadrature-coupled
-    :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` (the
-    ``|Ω·n̂|⊙w_n`` partial-current metric + the ``omega_dot_n``
-    selector table). All storage/factory/guard machinery is inherited
-    from :class:`BoundaryField`. The concrete role leaves are
-    ``AngularBoundaryFlux``, ``AngularBoundarySourceSink``, ``AngularBoundaryResidual``.
-    Abstract — instantiate a role leaf.
+    Carries what is ANGULAR about the locus: the space narrowing to the
+    angular boundary trace, the direct sum
+    :func:`~orpheus.numerics.trace.trace_space` (one tensor-space summand per
+    face under the ``|Ω·n̂|⊙w_n`` partial-current face form). All
+    storage/factory/guard machinery is inherited from :class:`BoundaryField`.
+    The concrete role leaves are ``AngularBoundaryFlux``,
+    ``AngularBoundarySourceSink``, ``AngularBoundaryResidual``. Abstract —
+    instantiate a role leaf.
+
+    SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the space is an angular trace (:func:`~orpheus.numerics.trace.is_angular_trace`); a raw construction on another space is a misuse the check does not guarantee against under ``-O``.
+    machinery: the typed boundary members, whose class follows their space (W3)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"
+    revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
     """
 
-    # The static twin of the __post_init__ isinstance gate below (a
-    # covariant narrowing of the base ``space`` field): an angular boundary
-    # field's space IS the quadrature-coupled AngularTraceSpace, so
-    # consumers of its atoms (``omega_dot_n``, the face layout, the
-    # partial-current metric) type-check without re-narrowing.
-    space: AngularTraceSpace
+    # The static twin of the __post_init__ content check below (a covariant
+    # narrowing of the base ``space`` field): an angular boundary field's
+    # space IS the angular trace, a direct sum of tensor spaces, so consumers
+    # of its face layout and its summands type-check without re-narrowing.
+    space: "DirectSumSpace[TensorSpace]"
 
     # ── Construction validation (angular narrowing) ──────────────────
 
     def __post_init__(self) -> None:
-        # A.5: the space IS the unified angular AngularTraceSpace. The
-        # isinstance narrowing runs FIRST so the family-specific
-        # message fires for the common misuse (a bare FunctionSpace or
-        # a scalar trace passed where the angular trace belongs).
-        if not isinstance(self.space, AngularTraceSpace):
-            raise TypeError(
-                f"{type(self).__name__} requires an AngularTraceSpace carrying a "
-                f"CoproductLayout (A.5 re-home); got space={self.space!r}. Build "
-                f"via {type(self).__name__}.from_face_arrays, or pass "
-                f"mesh.angular_trace as the space."
-            )
+        if __debug__:
+            if not is_angular_trace(self.space):
+                raise TypeError(
+                    f"{type(self).__name__} requires the angular boundary trace (a direct sum of tensor spaces with an angular "
+                    f"factor minted from a quadrature); got space={self.space!r}. Build via {type(self).__name__}.from_face_arrays, "
+                    f"or pass mesh.angular_trace as the space."
+                )
         super().__post_init__()
 
     # ── The angular trace-space source (``mesh.angular_trace``) ──────────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> AngularTraceSpace:
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
         space = getattr(mesh, "angular_trace", None)
         if space is None:
             raise ValueError(
                 f"{cls.__name__}: {type(mesh).__name__} owns no angular trace "
                 f"(mesh.angular_trace) — only the SN phase-space carrier binds a "
-                f"quadrature and mints the AngularTraceSpace (every SNProblem carries "
+                f"quadrature and mints the angular trace (every SNProblem carries "
                 f"one, C5.3). Build the field on an SNProblem "
                 f"(SNProblem.from_material_mesh promotes a MaterialMesh)."
             )
@@ -1322,7 +1319,7 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
 
     def __post_init__(self) -> None:
         # The family's space narrowing runs FIRST so the family-specific
-        # message fires for the common misuse (an angular AngularTraceSpace or
+        # message fires for the common misuse (the angular trace or
         # a bare FunctionSpace passed where the scalar trace belongs).
         if not isinstance(self.space, ScalarTraceSpace):
             raise TypeError(
@@ -1370,20 +1367,21 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
-class RadialCharacteristicInteriorField(FaceField[tuple[int, int]]):  # concept: member | role: arm | kind: element.member
+class RadialCharacteristicInteriorField(FaceField[str]):  # concept: member | role: arm | kind: element.member
     r"""System B's INTERIOR locus — the ψ½ cells (Phase B split).
 
     The ``(ng, nx)`` half-angle flux at every radial cell, per seed-carrying
     ``(level, sign)`` leg — the marched interior state that
     :class:`~orpheus.sn.operators.radial_characteristic.RadialCharacteristicOperator`
     (A_BB) evolves (μ∂_r + σ_t), that A_AB reads (inward leg) and A_BA writes.
-    The interior half of the ψ½ split; a ``FaceField[tuple[int, int]]`` keyed by
-    ``(level, sign)`` on the
-    :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicInteriorSpace`
+    The interior half of the ψ½ split; a ``FaceField[str]`` on the direct sum
+    :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`,
+    one summand ``<energy, cells>`` per leg, addressed by
+    :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label`
     (SPD ``G_sd = V_cell`` state metric). A :class:`FaceField` **sibling** of the
     boundary locus :class:`RadialCharacteristicBoundaryField`, NOT a child (like
-    :class:`BulkField` vs :class:`BoundaryField`). ``mesh`` is :class:`SNProblem` and
-    the space source is the R12a-keyed ``mesh.radial_characteristic_interior_space``
+    :class:`BulkField` vs :class:`BoundaryField`). The space source is the R12a-keyed
+    ``mesh.radial_characteristic_interior_space``
     — construction on a non-carrying mesh is unrepresentable (the factory raises;
     the composite spells absence as ``None``). The concrete role leaves are
     ``RadialCharacteristicInteriorFlux`` (state — same-class signed differences
@@ -1391,24 +1389,28 @@ class RadialCharacteristicInteriorField(FaceField[tuple[int, int]]):  # concept:
     displacement sibling retired) and
     ``RadialCharacteristicInteriorSourceSink`` (emission). Abstract
     — instantiate a role leaf.
+
+    SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the space is a sum of ``<energy, cells>`` legs (:func:`~orpheus.numerics.trace.is_radial_interior`); a raw construction on another space is a misuse the check does not guarantee against under ``-O``.
+    machinery: the typed boundary members, whose class follows their space (W3)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"
+    revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
     """
 
-    space: RadialCharacteristicInteriorSpace
+    space: "DirectSumSpace"
 
     def __post_init__(self) -> None:
-        if not isinstance(self.space, RadialCharacteristicInteriorSpace):
-            raise TypeError(
-                f"{type(self).__name__} requires a "
-                f"RadialCharacteristicInteriorSpace (read off "
-                f"mesh.radial_characteristic_interior_space); got "
-                f"space={self.space!r}."
-            )
+        if __debug__:
+            if not is_radial_interior(self.space):
+                raise TypeError(
+                    f"{type(self).__name__} requires the radial interior sum (one tensor space <energy, cells> per leg, read off "
+                    f"mesh.radial_characteristic_interior_space); got space={self.space!r}."
+                )
         super().__post_init__()  # FaceField: Field shape + layout-bearing check.
 
     @classmethod
     def _face_space_of(
         cls, mesh: "MaterialMesh",
-    ) -> RadialCharacteristicInteriorSpace:
+    ) -> "DirectSumSpace":
         r"""Return ``mesh``'s cached ψ½ interior space, or raise (R12a)."""
         space = getattr(mesh, "radial_characteristic_interior_space", None)
         if space is None:
@@ -1421,55 +1423,55 @@ class RadialCharacteristicInteriorField(FaceField[tuple[int, int]]):  # concept:
             )
         return space
 
-    @property
-    def levels(self) -> tuple[int, ...]:
-        r"""The seed-carrying μ-level indices (read off the space)."""
-        return self.space.levels
-
     def cells(self, level: int, sign: int) -> NDArray:
-        r"""The ``(ng, nx)`` ψ½ cells view for ``(level, sign)`` — memory-shared."""
-        return self.space.slot_view(self.values, level, sign)
+        r"""The ``(ng, nx)`` ψ½ cells view of the leg ``(level, sign)`` — memory-shared."""
+        return self.face_view(leg_label(level, sign))
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
-class RadialCharacteristicBoundaryField(FaceField[tuple[int, int]]):  # concept: member | role: arm | kind: element.member
+class RadialCharacteristicBoundaryField(FaceField[str]):  # concept: member | role: arm | kind: element.member
     r"""System B's BOUNDARY locus — the ψ½ r = R corner (Phase B split).
 
     The ``(ng,)`` half-angle flux at the outer radius r = R, per seed-carrying
     ``(level, sign)`` leg — System B's BC locus, on which
     :class:`~orpheus.sn.operators.boundary.RadialCharacteristicBoundaryOperator`
     (B_b) acts. Inflow corner (``sign = -1``) is the given BC data; outflow corner
-    (``sign = +1``) is the defect row (ruling R13). The boundary half of the split
-    of the ψ½ split; a ``FaceField[tuple[int, int]]`` keyed
-    by ``(level, sign)`` on the
-    :class:`~orpheus.numerics.spaces.radial_characteristic_space.RadialCharacteristicBoundarySpace`
+    (``sign = +1``) is the defect row (ruling R13). The boundary half of the ψ½
+    split; a ``FaceField[str]`` on the direct sum
+    :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`,
+    one summand ``<energy, corner>`` per leg, addressed by
+    :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label`
     (``G = V(r = R)`` corner gauge). A :class:`FaceField` **sibling** of the
     interior locus :class:`RadialCharacteristicInteriorField`, NOT a child.
-    ``mesh`` is :class:`SNProblem` and the space source is the R12a-keyed
+    The space source is the R12a-keyed
     ``mesh.radial_characteristic_boundary_space``. The concrete role leaves are
     ``RadialCharacteristicBoundaryFlux`` (state — same-class signed differences
     carry the iterate increment since campaign 1 CS3, 2026-08-19, when the
     displacement sibling retired) and
     ``RadialCharacteristicBoundarySourceSink`` (emission). Abstract
     — instantiate a role leaf.
+
+    SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the space is a sum of ``<energy, corner>`` legs (:func:`~orpheus.numerics.trace.is_radial_boundary`); a raw construction on another space is a misuse the check does not guarantee against under ``-O``.
+    machinery: the typed boundary members, whose class follows their space (W3)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"
+    revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
     """
 
-    space: RadialCharacteristicBoundarySpace
+    space: "DirectSumSpace"
 
     def __post_init__(self) -> None:
-        if not isinstance(self.space, RadialCharacteristicBoundarySpace):
-            raise TypeError(
-                f"{type(self).__name__} requires a "
-                f"RadialCharacteristicBoundarySpace (read off "
-                f"mesh.radial_characteristic_boundary_space); got "
-                f"space={self.space!r}."
-            )
+        if __debug__:
+            if not is_radial_boundary(self.space):
+                raise TypeError(
+                    f"{type(self).__name__} requires the radial boundary sum (one tensor space <energy, corner> per leg, read off "
+                    f"mesh.radial_characteristic_boundary_space); got space={self.space!r}."
+                )
         super().__post_init__()  # FaceField: Field shape + layout-bearing check.
 
     @classmethod
     def _face_space_of(
         cls, mesh: "MaterialMesh",
-    ) -> RadialCharacteristicBoundarySpace:
+    ) -> "DirectSumSpace":
         r"""Return ``mesh``'s cached ψ½ boundary space, or raise (R12a)."""
         space = getattr(mesh, "radial_characteristic_boundary_space", None)
         if space is None:
@@ -1481,16 +1483,10 @@ class RadialCharacteristicBoundaryField(FaceField[tuple[int, int]]):  # concept:
             )
         return space
 
-    @property
-    def levels(self) -> tuple[int, ...]:
-        r"""The seed-carrying μ-level indices (read off the space)."""
-        return self.space.levels
-
     def corner(self, level: int, sign: int) -> NDArray:
-        r"""The ``(ng,)`` r = R corner view for ``(level, sign)`` — memory-shared.
+        r"""The ``(ng,)`` r = R corner view of the leg ``(level, sign)`` — memory-shared.
 
         Inflow corner (``sign = -1``): the given-data / identity row;
         outflow corner (``sign = +1``): the defect row (ruling R13).
         """
-        return self.space.slot_view(self.values, level, sign)
-
+        return self.face_view(leg_label(level, sign))

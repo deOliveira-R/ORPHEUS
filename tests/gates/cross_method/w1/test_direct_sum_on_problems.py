@@ -113,9 +113,10 @@ def test_the_production_sums_have_the_declared_shape() -> None:
 def test_flip_addressed_to_a_label() -> None:
     """G05c, L6, two populations. (c1) tensor-only sums: a label held by one summand flips only that summand, and ``dual(on=L)`` likewise; a label held by no summand is a ``KeyError`` naming the labels; a
     flip whose addressed slot is formless in a summand that holds it (``riesz(on={"energy"})`` on a sum whose summand has a formless energy slot) is refused whole (``ValueError``) and nothing is returned;
-    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) a mixed sum, a tensor summand and a legacy leaf: every non-empty ``on=`` flip and a whole ``riesz()`` is refused
-    ("a legacy leaf holds no factor labels", SD-22 widened); whole ``dual()`` is the sum of the summands' duals. The production full field is (tensor + leaf) in 15 of 21 and (leaf + leaf) in the other
-    6, and 12 of 12 coupled spaces are mixed, so (c2) runs on the 33. First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
+    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) on the 33 composites, whole ``dual()`` is the sum of the summands' duals, and a composite that still holds a legacy leaf
+    (3 of 33: the diffusion full fields, whose scalar trace is a leaf until K9) refuses every non-empty ``on=`` flip and a whole ``riesz()``
+    ("a legacy leaf holds no factor labels", SD-22 widened), while the other 30 refuse a whole ``riesz()`` for their formless energy slot ("riesz is not defined").
+    Before K7 the production full field was (tensor + leaf) in 15 of 21 and (leaf + leaf) in the other 6, and 12 of 12 coupled spaces were mixed; K7 swapped the angular and radial leaves. First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
     the law needs is built from the formless summand). Mutations: (c1) apply the flip to the summands that accept it and skip the refusing one (the whole-refusal arm reddens); (c2) the pre-widening rule,
     flip only the tensor summand (the refusal arm reddens)."""
     S = dp.direct_sum()
@@ -132,17 +133,33 @@ def test_flip_addressed_to_a_label() -> None:
     with pytest.raises(ValueError, match="riesz is not defined"):
         d.riesz(on={"energy"})
     _require(d.dual().summand("t") == a.dual() and d.dual().summand("p") == p.dual(), "whole dual is not the sum of the summands' duals")
-    seen = 0
+    seen = leaf_holding = 0
     for name, space in composites():
         seen += 1
-        with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-            space.dual(on={"angular"})
-        with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-            space.riesz()
         whole = space.dual()
         for label in space.labels:
             _require(whole.summand(label) == space.summand(label).dual(), f"{name}: the dual's summand {label!r} is not the dual of the summand")
+        if _holds_a_legacy_leaf(space):
+            leaf_holding += 1
+            with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
+                space.dual(on={"angular"})
+            with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
+                space.riesz()
+        else:
+            with pytest.raises(ValueError, match="riesz is not defined"):  # every summand's energy slot is formless, as in (c1)
+                space.riesz()
     _require(seen == 33, f"c2 ran on {seen} composites, expected 33")
+    _require(leaf_holding == 3, f"c2: {leaf_holding} composites hold a legacy leaf, expected 3 (the three diffusion full fields, whose scalar trace is still a leaf)")
+
+
+def _holds_a_legacy_leaf(space) -> bool:
+    """Whether a summand, at any depth, is neither a direct sum nor a tensor space (a legacy leaf: it holds no factor labels); written from the two classes, not from the sum's own predicate."""
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import TensorSpace
+
+    if isinstance(space, DirectSumSpace):
+        return any(_holds_a_legacy_leaf(summand) for _, summand in space.summands)
+    return not isinstance(space, TensorSpace)
 
 
 # ──────────────────────────────── G05d ────────────────────────────────
@@ -435,8 +452,7 @@ def _energy_summand(groups: int):
 
 def test_energy_extent_of_a_sum() -> None:
     """G05j. A sum of tensor summands, one with an ``EnergyAxis`` of 2 groups, bound with data ``ng = 3``: refused with the fragment "energy extent"; with ``ng = 2`` it passes; a summand with no energy
-    axis is skipped; a nested sum recurses; the 6 System-B ray instances of the harness pass at every ``ng``, because both their summands are legacy leaves with no energy axis until N06 (the row asserts that
-    they pass, so that N06's removal of the edge is a red it must repair); the 27 tensor summands of the harness that hold an energy axis are refused at ``ng + 1`` and pass at the true ``ng``. The walk's
+    axis is skipped; a nested sum recurses; the 6 System-B ray instances of the harness, whose summands are sums of ``<energy, cells>`` and ``<energy, corner>`` legs since K7, are refused at ``ng + 1`` like the other 27 composites (33 of 33 refused, 0 passed); every composite passes at the true ``ng``. The walk's
     leaf skip is tagged ``ELEGANCE-DEBT[guard] #759 legacy-leaf`` (pinned in G04o's tagged set by the unit's commit). First red: 33 of 33 harness composites pass unchecked today, at a wrong ``ng`` too
     (the guard returns on a sum), so the refusal arms are behavioural reds at the base tip (positive control: the bulk summand alone with ``ng = 3`` is refused today). Mutation: make the guard return on a
     sum again (today's behaviour)."""
@@ -455,15 +471,10 @@ def test_energy_extent_of_a_sum() -> None:
     refused = passed = 0
     for name, space, ng in composites_with_ng():
         guard(space, ng, operator="G05j")  # the true ng always passes
-        if name.endswith("radial_field_space"):
-            guard(space, ng + 1, operator="G05j")  # the edge: both summands are legacy leaves
-            guard(space, ng + 7, operator="G05j")
-            passed += 1
-            continue
         with pytest.raises(ValueError, match="energy extent"):
             guard(space, ng + 1, operator="G05j")
         refused += 1
-    _require((refused, passed) == (27, 6), f"the guard refused {refused} and passed {passed} of the 33 harness composites at ng + 1, expected 27 and 6")
+    _require((refused, passed) == (33, 0), f"the guard refused {refused} and passed {passed} of the 33 harness composites at ng + 1, expected 33 and 0")
 
 
 # ──────────────────────────────── G05l ────────────────────────────────
@@ -476,8 +487,7 @@ def _class_names(blocks) -> list[str]:
 def test_the_two_charts_agree() -> None:
     """G05l. ``apply_metric`` and ``apply_inverse_metric`` of the sum on the typed carrier and on the flat coordinates (with and without a trailing payload) agree: ``to_flat(apply_metric(x)) ==
     apply_metric(to_flat(x))`` byte for byte on the 33 harness composites (the coupled spaces are the production nested shape); the payload chart equals the flat chart column by column within a relative
-    1e-13 of the largest entry; the typed result is the carrier's own class, keeps the blocks' classes and ``.space``; ``inner_product`` and ``norm`` take the carrier only (flat arrays raise
-    ``AttributeError``: 33 of 33 today); the sum reads and rebuilds its typed element through the carrier's ``blocks`` and ``with_blocks`` and, for a block whose summand is not a sum, through ONE helper
+    1e-13 of the largest entry; the typed result is the carrier's own class, keeps the blocks' classes and ``.space``; ``inner_product`` and ``norm`` of the flat chart are the one weighted sum over the flat chart and its square root (the flat arm of W28, tagged #760; before K7 a flat array raised ``AttributeError`` on 33 of 33); the sum reads and rebuilds its typed element through the carrier's ``blocks`` and ``with_blocks`` and, for a block whose summand is not a sum, through ONE helper
     that calls ``dataclasses.replace(block, values=...)`` (ON05-16): the ``ast`` arms are ``test_the_sum_acts_through_its_summands``. Today's classes accept both charts (33 of 33), so a regression row: its
     first red is the mutation; the calls to ``blocks`` are red at the base tip. Mutations: return the typed result as the base class; apply the metric to the flat chart in summand order reversed."""
     for name, space in composites():
@@ -496,10 +506,10 @@ def test_the_two_charts_agree() -> None:
                 column = np.asarray(getattr(space, verb)(np.ascontiguousarray(payload[:, k]))).reshape(-1)
                 scale = max(float(np.max(np.abs(column))), 1e-300)
                 _require(float(np.max(np.abs(both[:, k] - column))) <= PAYLOAD_RTOL * scale, f"{name}.{verb}: payload column {k} differs from the flat chart beyond {PAYLOAD_RTOL:g}")
-        with pytest.raises(AttributeError):
-            space.inner_product(v, v)
-        with pytest.raises(AttributeError):
-            space.norm(v)
+        # the flat arm of ``inner_product`` (W28, tagged #760): one weighted sum over the whole flat chart, which this row spells by hand from the metric leg
+        hand = float(np.sum(np.asarray(space.apply_metric(v)) * v))
+        _require(space.inner_product(v, v) == hand, f"{name}: the flat inner product is not the one weighted sum over the flat chart")
+        _require(space.norm(v) == float(np.sqrt(hand)), f"{name}: the flat norm is not the square root of the flat inner product")
 
 
 def dp_payload(n: int) -> np.ndarray:
@@ -564,7 +574,7 @@ def test_the_sum_acts_through_its_summands() -> None:
 def test_cone_conjunction_with_a_trace_leaf() -> None:
     """G05o, the arms with a legacy trace leaf (the numerics-only arms are in ``test_direct_sum.py``). A trace leaf answers None (precondition, control); on a sum with a trace leaf and nodal tensor summands
     ``has_coordinate_cone`` is None; on (modal head + trace leaf) it is False; on a sum nesting that sum beside a nodal tensor summand it is False (the order False before None, ON05-10); on the 33 harness
-    composites it stays None (every production sum has a trace leaf that answers None until N06); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
+    composites it reads True on 30 and None on the 3 diffusion full fields (measured at K7: the SN trace and the radial legs are nodal tensor spaces; the scalar trace of diffusion is still a leaf that answers None until K9); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
     None on the modal-head sum. Mutation: evaluate None before False (the (modal head + trace leaf) and the nested arms redden; the older arms stay green, ``[M]`` check F4)."""
     S = dp.direct_sum()
     leaf = diffusion_fixtures()[0][1].scalar_trace
@@ -575,8 +585,12 @@ def test_cone_conjunction_with_a_trace_leaf() -> None:
     mixed = S.of(h=head, t=leaf)
     _require(mixed.has_coordinate_cone is False, f"(modal head + trace leaf) reads {mixed.has_coordinate_cone!r}, expected False")
     _require(S.of(n=mixed, a=nodal).has_coordinate_cone is False, "the nested sum with a modal head reads other than False")
+    answers = {"none": 0, "true": 0}
     for name, space in composites():
-        _require(space.has_coordinate_cone is None, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected None")
+        expected = None if _holds_a_legacy_leaf(space) else True  # a sum answers None while a trace leaf does, and True once every summand is a nodal tensor space
+        _require(space.has_coordinate_cone is expected, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected {expected!r}")
+        answers["none" if expected is None else "true"] += 1
+    _require(answers == {"none": 3, "true": 30}, f"the 33 composites answered {answers}, expected 3 None (the diffusion full fields) and 30 True")
     lifted = [pop._lifted_full_field(fx.sn_problem(kind, ng)[0]) for kind in ("slab", "box") for ng in fx.GROUPS]
     _require(len(lifted) == 6 and all(s.has_coordinate_cone is False for s in lifted), f"the lifted full fields read {[s.has_coordinate_cone for s in lifted]}, expected False on 6 of 6")
 

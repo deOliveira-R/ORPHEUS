@@ -168,10 +168,9 @@ class TestTheTwoRoutesAgreeByConstruction:
     def test_the_bridge_reproduces_the_recipes_own_values(self, value: float) -> None:
         """Bit-identical to the recipe's own output, on the inflow rows."""
         sn = _slab(xmin=WallCondition.uniform(value))
-        trace = sn.angular_trace
         inflow = sn.half_range("xmin").inflow.array()
         bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
-        direct = value * np.ones(trace.inflow_space("xmin").shape)
+        direct = value * np.ones(sn.method_space.inflow("xmin").shape)
         np.testing.assert_array_equal(bridged, direct)
 
     def test_a_nonconstant_recipe_also_agrees(self) -> None:
@@ -191,10 +190,9 @@ class TestTheTwoRoutesAgreeByConstruction:
                 return (np.arange(n, dtype=float)[:, None] + 10.0 * np.arange(ng, dtype=float)[None, :]).reshape(shape)
 
         sn = _slab(xmin=WallCondition.framed(FaceFrameInflow(_Ramp())))
-        trace = sn.angular_trace
         inflow = sn.half_range("xmin").inflow.array()
         bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
-        direct = _Ramp().sample(trace.inflow_space("xmin"))
+        direct = _Ramp().sample(sn.method_space.inflow("xmin"))
 
         np.testing.assert_array_equal(bridged, direct)
         # Activation guard: the fixture must actually vary, or the ordering claim above is vacuous.

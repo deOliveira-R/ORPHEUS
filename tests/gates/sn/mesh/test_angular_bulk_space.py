@@ -550,17 +550,18 @@ class TestG15ConePredicates:
         assert sn.angular_bulk_space.has_coordinate_cone is True
         assert sn.bulk_space.has_coordinate_cone is True
 
-    def test_the_harmonic_moment_family_answers_false_and_the_trace_family_none(self):
+    def test_the_harmonic_moment_family_answers_false_and_the_trace_family_true(self):
         """The moment head is a MODAL axis since CS4c step 6 item 6.2c-ii
         (a spectral coefficient may be negative for a positive function), so
         the moment product's cone answer is a definite ``False`` — the typed
         refusal :meth:`Field.cone_violations` turns it into — where the
-        axes-less head answered ``None`` (unanswerable). The trace family is
-        still name-built and still answers ``None``."""
+        axes-less head answered ``None`` (unanswerable). The trace family is a
+        direct sum of tensor spaces over a nodal angular factor, so its cone
+        answer is ``True`` (the ruled answer of N06, pinned by G06p)."""
         sn = _slab()
         moment_space = HarmonicMomentFlux.zeros_for_problem_and_L(sn, 1).space
         assert moment_space.has_coordinate_cone is False
-        assert sn.angular_trace.has_coordinate_cone is None
+        assert sn.angular_trace.has_coordinate_cone is True
 
     def test_the_ld_moment_tail_is_modal_so_the_cone_reads_false(self):
         """The Q6-ratified routing base: a moment-tailed LD bulk space

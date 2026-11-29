@@ -155,45 +155,64 @@ def stamp_capability_marker(items, conftest_file: str, capability: str) -> None:
 # ── B3.2: face-ful method spaces for mesh-less realizer tests ────────
 
 
-def face_trace(quadrature, faces=("xmin", "xmax")):
-    r"""An :class:`AngularTraceSpace` over ``faces`` for a bare quadrature.
+def point_faces(faces=("xmin", "xmax"), cell_shape: tuple[int, ...] = ()):
+    r"""The traced faces of a mesh-less test: one face of unit measure per name, in the order given, each of ``cell_shape`` cells (``()`` is a point face)."""
+    from orpheus.numerics.trace import FaceSpec
 
-    Campaign phase **B3.2** typed the SN boundary law :math:`\Gamma_+ \to
-    \Gamma_-`, so realizing one needs the face's OUTFLOW ordinates (its
-    domain) as well as its inflow ordinates (its codomain) — face-orientation
-    data a quadrature alone cannot supply. Every mesh-less realizer test
-    therefore needs a face, and this is the ONE place the trace is stood up
-    (Pattern 2: a per-file copy of the layout incantation is a drift habitat).
-
-    ``AngularTraceSpace.from_quadrature_and_layout`` is geometry-blind — it
-    derives the outward normals from the ``"{axis}{min|max}"`` face-name
-    convention — so no mesh is needed.
-    """
-    from orpheus.numerics.coproduct_layout import CoproductLayout
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
-
-    layout = CoproductLayout.from_named_shapes(
-        [(f, (int(quadrature.n_ordinates),)) for f in faces]
+    cells = int(np.prod(cell_shape, dtype=np.int64))
+    return tuple(
+        FaceSpec(key=name, cell_shape=cell_shape, measure=np.ones(cell_shape), positions=np.zeros((cells, 3))) for name in faces
     )
-    return AngularTraceSpace.from_quadrature_and_layout(quadrature, layout)
+
+
+def plain_energy_factor(ng: int = 1):
+    r"""A plain energy factor of ``ng`` groups, built by hand (``Declared(NODAL, NoForm)`` under ``FormlessVariance.MEASURE``): the energy slot of a mesh-less trace."""
+    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
+    from orpheus.numerics.metric import NoForm
+
+    return Factor(Axis("energy", (ng,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(ng))
+
+
+def face_trace(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()):
+    r"""The angular boundary trace of ``quadrature`` over the point faces ``faces``, ``ng`` groups: :func:`~orpheus.numerics.trace.trace_space`.
+
+    Campaign phase **B3.2** typed the SN boundary law :math:`\Gamma_+ \to \Gamma_-`, so realizing one needs the face's OUTFLOW ordinates (its
+    domain) as well as its inflow ordinates (its codomain) — face-orientation data a quadrature alone cannot supply. Every mesh-less
+    realizer test therefore needs a face, and this is the ONE place the trace is stood up (Pattern 2: a per-file copy of the layout
+    incantation is a drift habitat). ``trace_space`` reads the outward normal of a face from its key, so no mesh is needed.
+    """
+    from orpheus.numerics.trace import trace_space
+
+    return trace_space(point_faces(faces, cell_shape), quadrature, plain_energy_factor(ng))
 
 
 def method_space_over(quadrature, trace):
     r"""The :class:`SNMethodSpace` of ``quadrature`` over ``trace``: the faces of the trace, each a one-cell point face, with their half-ranges.
 
-    A mesh-less test has no cell geometry, so each face is the point face of unit measure (``cell_shape=()``); the half-range of a face
-    is read from the quadrature along the face's axis with the sign of its outward normal. The faces are in the order of
-    ``trace.face_names``.
+    A mesh-less test has no cell geometry, so each face is a face of unit measure with the cell shape of its summand's spatial factor
+    (a point face on the default trace); the half-range of a face is read from the quadrature along the face's axis with the sign of its
+    outward normal. The faces are in the order of the trace's labels, which are the face keys.
     """
     from orpheus.numerics.tangential import half_range
-    from orpheus.numerics.trace import FaceSpec
     from orpheus.sn.mesh.method_space import SNMethodSpace
 
     faces = tuple(
-        FaceSpec(key=name, cell_shape=(), measure=np.array(1.0), positions=np.zeros((1, 3))) for name in trace.face_names
+        face for key in trace.labels for face in point_faces((key,), tuple(trace.summand(key).axis("spatial").shape))
     )
     half_ranges = tuple(half_range(quadrature, face.axis_index, sign=face.sign) for face in faces)
     return SNMethodSpace(quadrature=quadrature, trace=trace, faces=faces, half_ranges=half_ranges)
+
+
+def trace_metric(sn: "SNProblem") -> np.ndarray:
+    r"""The flat diagonal of the problem's angular trace metric, through the sum's own metric leg (the hand oracles of the tests are written beside it)."""
+    space = sn.angular_trace
+    return np.asarray(space.apply_metric(np.ones(tuple(space.shape))), dtype=float)
+
+
+def trace_face_block(trace, flat: np.ndarray, face: str) -> np.ndarray:
+    r"""The block of the face ``face`` in the packed buffer ``flat`` of the trace sum ``trace``, as a writable view of the shape of its summand: the face is addressed by its key and cut by the sum's own slice."""
+    return flat[trace.slice_of(face)].reshape(trace.summand(face).shape)
 
 
 def local_positions(global_rows, index_set) -> np.ndarray:
@@ -215,13 +234,13 @@ def local_positions(global_rows, index_set) -> np.ndarray:
     return np.array([lookup[int(k)] for k in np.asarray(global_rows)], dtype=int)
 
 
-def face_method_space(quadrature, faces=("xmin", "xmax")):
+def face_method_space(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()):
     r"""The :class:`SNMethodSpace` of ``quadrature`` over the trace ladder of ``faces`` (both half-traces of every face).
 
     The space names no face: the face a realization acts on is the ``FaceSite`` handed to ``realize`` beside it, so a test that needs
     a face names it at the realize call.
     """
-    return method_space_over(quadrature, face_trace(quadrature, faces))
+    return method_space_over(quadrature, face_trace(quadrature, faces, ng, cell_shape))
 
 
 # ── Shared curvilinear / slab mesh builders ──────────────────────────
@@ -794,13 +813,35 @@ def g_bulk_measure(sn: "SNProblem") -> np.ndarray:
     return base
 
 
+def face_omega_dot_n(sn: "SNProblem") -> np.ndarray:
+    r"""The signed direction cosine :math:`\Omega\cdot\hat n_f` of every ordinate through every traced face, shape ``(n_faces, N)``, rows in the order of the problem's trace labels.
+
+    Built from the raw quadrature: the outward sign of the face (read from its key by ``face_normal``) times the quadrature's mean cosine along the face's axis.
+    """
+    from orpheus.geometry.faces import face_normal
+
+    rows = []
+    for key in sn.angular_trace.labels:
+        axis_index, sign = face_normal(key)
+        rows.append(sign * np.asarray(sn.quad.mean_axis_cosine(axis_index), dtype=float))
+    return np.stack(rows)
+
+
+def radial_leg_view(space, flat: np.ndarray, level: int, sign: int) -> np.ndarray:
+    r"""The leg ``(level, sign)`` of the flat buffer ``flat`` of a radial sum ``space``, as a writable view of the shape of its summand: the leg is addressed by its label (``leg_label``) and cut by the sum's own slice."""
+    from orpheus.numerics.spaces.radial_characteristic_space import leg_label
+
+    leg = leg_label(level, sign)
+    return flat[space.slice_of(leg)].reshape(space.summand(leg).shape)
+
+
 def g_trace_cosine_weight(
     sn: "SNProblem", face_idx: int, *, with_cosine: bool,
 ) -> np.ndarray:
     r"""Per-ordinate trace weight for a face: ``|Ω·n|·w_n`` (true) or ``w_n`` (wrong)."""
     w_n = np.asarray(sn.quad.weights, dtype=float)
     if with_cosine:
-        return np.abs(sn.angular_trace.omega_dot_n[face_idx]) * w_n
+        return np.abs(face_omega_dot_n(sn)[face_idx]) * w_n
     return w_n  # the L11 wrong metric: drops |Ω·n|
 
 
@@ -820,7 +861,7 @@ def g_inner(a: "TimedFullField", b: "TimedFullField", sn: "SNProblem", *,
     """
     bulk = float(np.sum(g_bulk_measure(sn) * a.interior.values * b.interior.values))
     trace = 0.0
-    for f_idx, face in enumerate(sn.angular_trace.layout.blocks):
+    for f_idx, face in enumerate(sn.angular_trace.labels):
         af = a.boundary.face_view(face)
         bf = b.boundary.face_view(face)
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=with_cosine)
@@ -862,7 +903,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
     ).ravel().astype(float)
 
     bfield = AngularBoundaryFlux.zeros(sn.angular_trace)
-    for f_idx, face in enumerate(sn.angular_trace.layout.blocks):
+    for f_idx, face in enumerate(sn.angular_trace.labels):
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=True)
         view = bfield.face_view(face)
         view[:] = np.broadcast_to(
@@ -885,8 +926,8 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
     bw = np.zeros(int(bb.shape[0]))
     for p in sn.radial_characteristic_levels:
         for sign in (-1, +1):
-            ii.slot_view(iw, p, sign)[:] = V[None, :]
-            bb.slot_view(bw, p, sign)[:] = V[-1]
+            radial_leg_view(ii, iw, p, sign)[:] = V[None, :]
+            radial_leg_view(bb, bw, p, sign)[:] = V[-1]
 
     g = np.concatenate([bulk, trace, iw, bw])
     if not np.all(g > 0.0):

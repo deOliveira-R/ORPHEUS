@@ -194,6 +194,10 @@ __all__ = [
     "RadialCharacteristicBoundarySpace",
     "fold_moments_to_radial_characteristic",
     "fold_moments_to_radial_characteristic_transpose",
+    "leg_label",
+    "radial_boundary_space",
+    "radial_interior_space",
+    "require_legs_of_levels",
 ]
 
 #: The two starting-direction legs, in flat-layout (and DAG) order:
@@ -318,7 +322,31 @@ def leg_label(level: int, sign: int) -> str:
     return f"level{int(level)}{'+' if sign > 0 else '-'}"
 
 
-def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str) -> DirectSumSpace:
+def require_legs_of_levels(space: DirectSumSpace, levels, owner: str) -> None:
+    r"""The raw-constructor check of an operator that addresses the legs of ``space`` by ``leg_label(level, sign)``: its ``levels`` address every leg the sum holds, and no other.
+
+    A level the sum does not hold is already the sum's own ``KeyError`` at the first address; a level the sum holds and the operator was
+    not given is not refused by the sum, so this check states both directions, under ``__debug__`` (a misuse check, not a guarantee).
+
+    SCOPE-BOUNDARY[guard] the labels of a direct sum are strings, so the legs an operator visits are spelled from its levels and compared with the sum's labels.
+    machinery: a typed index set on a direct sum (a sum indexed by ``(level, sign)`` would make the iteration over the legs the space's own)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The routes of the levels (R3 as amended)", item (vi)
+    revisit: when a direct sum carries a typed index set and the operators iterate its legs
+
+    Raises
+    ------
+    ValueError
+        If the legs of ``levels`` are not exactly the summand labels of ``space`` (without ``-O`` only).
+    """
+    if __debug__:
+        legs = {leg_label(level, sign) for level in levels for sign in _SIGNS}
+        if legs != set(space.labels):
+            raise ValueError(
+                f"{owner}: the levels {tuple(levels)} address the legs {sorted(legs)}, but the radial sum holds the legs {sorted(space.labels)}"
+            )
+
+
+def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str) -> DirectSumSpace[TensorSpace]:
     r"""The radial sum of the legs of ``part`` (``"cells"`` or ``"corner"``), one summand per leg in the walk's order.
 
     ``energy`` is the problem's own bulk energy factor, reused as the energy factor of every summand; its extent is ``ng``.
@@ -344,12 +372,12 @@ def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str)
     return DirectSumSpace.of_pairs(tuple(pairs))
 
 
-def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
+def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
     r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``; ``energy`` is the problem's bulk energy factor."""
     return _radial_sum("cells", levels, nx, cell_volumes, energy, "radial_interior_space")
 
 
-def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace:
+def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
     r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
     return _radial_sum("corner", levels, nx, cell_volumes, energy, "radial_boundary_space")
 

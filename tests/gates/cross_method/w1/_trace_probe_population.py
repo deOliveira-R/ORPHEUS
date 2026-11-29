@@ -3,9 +3,11 @@
 Not a test module. Every function RETURNS data and none asserts (``python -O`` strips an ``assert`` outside a collected module).
 
 The record is taken ONCE, on the unchanged base (commit (0) of unit N06), by ``write_record``. Its keys and stored bytes are fixed there and
-are never re-taken. At commit (0) the population reads today's leaf traces (``AngularTraceSpace``, ``ScalarTraceSpace``, the two radial
-space classes) through today's verbs; at step (4) of the unit the ONE section of this file that names a retiring member, ``_Reader`` below,
-is re-pointed to the new builders, changing how each quantity is READ and never which key it is stored under.
+are never re-taken. The record was taken on the leaf traces of that base (``AngularTraceSpace``, ``ScalarTraceSpace``, the two radial space
+classes) through their verbs; the angular population is now read through the holder of the pairing of a face with its tiers,
+``SNMethodSpace`` (``_Reader`` below: the doors ``full``, ``outflow``, ``inflow``, ``current``, ``net_current``, ``restriction`` and
+``half_range``), over the trace ``trace_space`` builds, and the radial rows through the radial sums the problem binds. The re-point changed
+how each quantity is READ and never which key it is stored under.
 
 Population: the 12 harness SN problems (the harness slab, box, sphere and cylinder at ``ng`` 1, 2, 3), cart2d (the ``_phase_space_cases``
 mesh, ``nx = 3``, ``ny = 2``, ``ng = 2``) at the four tangential rules ``product(4,4)``, ``lebedev(17)``, ``level_symmetric(4)`` and the
@@ -53,77 +55,79 @@ def _scheme(name: str):
 
 
 def cart2d_traces() -> dict[str, tuple[object, object]]:
-    """``{fixture: (trace, quadrature)}`` for cart2d at the four rules, both closures."""
+    """``{fixture: (method space, quadrature)}`` for cart2d at the four rules, both closures: the trace of ``angular_trace_space`` held by an
+    ``SNMethodSpace`` with the mesh's faces and their half-ranges."""
     from tests.gates.transport import _phase_space_cases as cases
-    from orpheus.transport.phase_spaces import angular_trace_space
+    from orpheus.numerics.tangential import half_range
+    from orpheus.sn.mesh.method_space import SNMethodSpace
+    from orpheus.transport.phase_spaces import angular_trace_space, trace_faces
 
     out: dict[str, tuple[object, object]] = {}
     mesh = cases.GEOMETRIES["cart2d"]()
+    faces = trace_faces(mesh)
     for rule in RULES:
         for scheme in SCHEMES:
             q = _rule(rule)
-            out[f"cart2d_{rule}_{scheme}"] = (angular_trace_space(mesh, q, _scheme(scheme)), q)
+            halves = tuple(half_range(q, face.axis_index, sign=face.sign) for face in faces)
+            holder = SNMethodSpace(quadrature=q, trace=angular_trace_space(mesh, q, _scheme(scheme)), faces=faces, half_ranges=halves)
+            out[f"cart2d_{rule}_{scheme}"] = (holder, q)
     return out
 
 
 def harness_traces() -> dict[str, tuple[object, object]]:
-    """``{fixture: (trace, quadrature)}`` for the 12 harness SN problems."""
+    """``{fixture: (method space, quadrature)}`` for the 12 harness SN problems: each problem's own ``method_space``."""
     out: dict[str, tuple[object, object]] = {}
     for kind in fx.SN_KINDS:
         for ng in fx.GROUPS:
             problem, _ = fx.sn_problem(kind, ng)
-            out[snap.sn_fixture_name(kind, ng)] = (problem.angular_trace, problem.quad)
+            out[snap.sn_fixture_name(kind, ng)] = (problem.method_space, problem.quad)
     return out
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------
-# The one section that names today's members. Re-pointed at step (4) of N06 to ``numerics/trace.py`` (full, outflow, inflow, current,
-# net_current, the holder's ``faces`` and ``half_range(key)``); the keys below do not change.
+# The one section that names production's members: the doors of the holder (``SNMethodSpace``); the keys below do not change.
 # --------------------------------------------------------------------------------------------------------------------------------------
 
 
 class _Reader:
-    """Reads a trace, its faces and its views through today's leaf members."""
+    """Reads a trace, its faces and its views through the doors of the method space that holds them."""
 
-    def __init__(self, trace, quadrature) -> None:
-        self.trace, self.quadrature = trace, quadrature
+    def __init__(self, method_space, quadrature) -> None:
+        self.method, self.quadrature = method_space, quadrature
+        self.trace = method_space.trace
 
     def faces(self) -> tuple[str, ...]:
-        return tuple(self.trace.face_names)
+        return tuple(face.key for face in self.method.faces)
 
     def summand(self, face: str):
-        return self.trace.face_space(face)
+        return self.method.full(face)
 
     def outflow(self, face: str):
-        return self.trace.outflow_space(face)
+        return self.method.outflow(face)
 
     def inflow(self, face: str):
-        return self.trace.inflow_space(face)
+        return self.method.inflow(face)
 
     def current(self, face: str):
-        return self.trace.current_space(face)
+        return self.method.current(face)
 
     def outflow_positions(self, face: str) -> np.ndarray:
-        return np.asarray(self.trace.outflow_indices_for_face(face))
+        return np.asarray(self.method.half_range(face).outflow.indices)
 
     def inflow_positions(self, face: str) -> np.ndarray:
-        return np.asarray(self.trace.inflow_indices_for_face(face))
+        return np.asarray(self.method.half_range(face).inflow.indices)
 
     def tangential_indices(self, face: str) -> np.ndarray:
-        return np.asarray(self.trace.half_ranges[self.faces().index(face)].tangential.indices)
+        return np.asarray(self.method.half_range(face).tangential.indices)
 
     def outflow_restriction(self, face: str):
-        return self.trace.outflow_restriction(face)
+        return self.method.restriction(face, "outflow")
 
     def inflow_restriction(self, face: str):
-        return self.trace.inflow_restriction(face)
+        return self.method.restriction(face, "inflow")
 
     def net_current(self, face: str, view: np.ndarray) -> np.ndarray:
-        from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
-
-        flux = AngularBoundaryFlux.zeros(self.trace)
-        flux.face_view(face)[...] = view
-        return flux.net_current(face)
+        return self.method.net_current(face).apply(view)
 
     def slot_shape(self, face: str) -> tuple[int, ...]:
         return tuple(self.trace.layout.blocks[face].shape)

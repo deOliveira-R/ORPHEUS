@@ -70,6 +70,8 @@ import warnings
 
 import numpy as np
 import pytest
+
+from tests.gates.sn._test_helpers import face_omega_dot_n, trace_face_block, trace_metric
 from orpheus.numerics.evidence import Measured
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
@@ -141,9 +143,10 @@ def _currents(solution, problem) -> dict[tuple[str, str], float]:
     cosines = {0: np.asarray(problem.quad.mu_x, dtype=float),
                1: np.asarray(problem.quad.mu_y, dtype=float)}
     out: dict[tuple[str, str], float] = {}
-    for face, slot in problem.angular_trace.layout.blocks.items():
+    for face in problem.angular_trace.labels:
         axis, _ = face_normal(face)
-        per_ordinate = slot.slice_view(trace).reshape(slot.shape[0], -1).sum(1)
+        block = trace_face_block(problem.angular_trace, trace, face)
+        per_ordinate = block.reshape(block.shape[0], -1).sum(1)
         for component in (0, 1):
             role = "normal" if component == axis else "tangential"
             out[(face, role)] = float(
@@ -379,7 +382,7 @@ def test_every_MIRROR_EVEN_functional_is_blind_to_the_gauge():
     gauged = np.asarray(solution.boundary_flux.values, dtype=float)
     gauge = hub_kernel(problem).projector
     weights = np.asarray(_QUAD.weights, dtype=float)
-    metric = np.asarray(problem.angular_trace.inner_product_weights, dtype=float)
+    metric = trace_metric(problem)
 
     # A DIFFERENT member of the same solution manifold: the returned trace plus
     # an arbitrary kernel vector. Both solve the discrete system exactly, so any
@@ -394,12 +397,12 @@ def test_every_MIRROR_EVEN_functional_is_blind_to_the_gauge():
     assert np.linalg.norm(kernel_member) > 1e-6, "degenerate: nothing in ker A"
     other_member = gauged + kernel_member
 
-    for face, slot in problem.angular_trace.layout.blocks.items():
-        face_index = list(problem.angular_trace.layout.blocks).index(face)
-        normal = np.abs(
-            np.asarray(problem.angular_trace.omega_dot_n)[face_index])
-        before = slot.slice_view(other_member).reshape(slot.shape[0], -1).sum(1)
-        after = slot.slice_view(gauged).reshape(slot.shape[0], -1).sum(1)
+    for face_index, face in enumerate(problem.angular_trace.labels):
+        normal = np.abs(face_omega_dot_n(problem)[face_index])
+        block_before = trace_face_block(problem.angular_trace, other_member, face)
+        block_after = trace_face_block(problem.angular_trace, gauged, face)
+        before = block_before.reshape(block_before.shape[0], -1).sum(1)
+        after = block_after.reshape(block_after.shape[0], -1).sum(1)
         for name, weighting in (("|Omega.n|^0 moment", weights),
                                 ("partial current", weights * normal)):
             lhs, rhs = float(weighting @ before), float(weighting @ after)

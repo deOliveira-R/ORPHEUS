@@ -70,6 +70,7 @@ from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests.gates.sn._test_helpers import radial_leg_view
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -151,7 +152,7 @@ def _composite(sn, *, bulk: bool, trace: bool, seed: bool, rng):
     )
 
     N, nx, ng = sn.quad.n_ordinates, sn.nx, sn.ng
-    n_tr = int(sn.angular_trace.layout.total_size)
+    n_tr = int(sn.angular_trace.n_coordinates)
     psi_a = FullField(
         interior=AngularFlux(values=rng.standard_normal((N, ng, nx)) if bulk else np.zeros((N, ng, nx)), space=sn.angular_bulk_space),
         boundary=AngularBoundaryFlux(
@@ -194,7 +195,7 @@ def _blocks(sn):
     within the slice)."""
     N, nx, ng = sn.quad.n_ordinates, sn.nx, sn.ng
     nb = N * ng * nx
-    nt = int(sn.angular_trace.layout.total_size)
+    nt = int(sn.angular_trace.n_coordinates)
     ns = sn.radial_characteristic_field_space.shape[0]
     return slice(0, nb), slice(nb, nb + nt), slice(nb + nt, nb + nt + ns), (nb, nt, ns)
 
@@ -235,8 +236,8 @@ def _v_cell_seed(sn):
     boundary = np.zeros(boundary_space.shape[0])
     for p in sn.radial_characteristic_levels:
         for sign in (-1, +1):
-            interior_space.slot_view(interior, p, sign)[:] = V[None, :]
-            boundary_space.slot_view(boundary, p, sign)[:] = V[-1]
+            radial_leg_view(interior_space, interior, p, sign)[:] = V[None, :]
+            radial_leg_view(boundary_space, boundary, p, sign)[:] = V[-1]
     return np.concatenate([interior, boundary])
 
 
@@ -252,8 +253,8 @@ def _seed_vw(sn):
     boundary = np.zeros(boundary_space.shape[0])
     for p in sn.radial_characteristic_levels:
         for sign in (-1, +1):
-            interior_space.slot_view(interior, p, sign)[:] = V[None, :] * w0
-            boundary_space.slot_view(boundary, p, sign)[:] = V[-1] * w0
+            radial_leg_view(interior_space, interior, p, sign)[:] = V[None, :] * w0
+            radial_leg_view(boundary_space, boundary, p, sign)[:] = V[-1] * w0
     return np.concatenate([interior, boundary])
 
 
@@ -685,48 +686,74 @@ def test_r3_vcell_closes_mode12_across_configs(nx, ng, sigma):
     _fail_unless_above(d_flip, 1e-3, f"seed-row flip should RED under V_cell ({d_flip:.2e})")
 
 
+def _install_gauge_builders(monkeypatch, scale: float) -> None:
+    """Install, BEFORE a problem reads its cached ψ½ spaces, wrappers of the two radial builders that hand the true builder ``scale`` times the cell volumes.
+
+    The metric of the two radial sums has one source, the ``cell_volumes`` argument of the builders (``SNProblem`` imports them from this module at
+    the call and no other production site builds them): a changed argument is a changed ``G_sd`` with every summand's form and every metric leg
+    consistent."""
+    from orpheus.numerics.spaces import radial_characteristic_space as module
+
+    for name in ("radial_interior_space", "radial_boundary_space"):
+        true_builder = getattr(module, name)
+
+        def wrapped(levels, energy, nx, cell_volumes, _true=true_builder):
+            return _true(levels, energy, nx, scale * np.asarray(cell_volumes, dtype=float))
+
+        monkeypatch.setattr(module, name, wrapped)
+
+
+def _forward_and_metric(nx, ng, sigma):
+    """``A.apply`` of a fixed random composite and the coupled space's ``apply_metric`` of it, on a freshly built problem."""
+    sn, A = _build_sphere(nx, ng, sigma)
+    A, cspace = _joint_M(sn, A)
+    tpl = _template(sn)
+    x = type(tpl).from_flat(np.random.default_rng(5).standard_normal(tpl.to_flat().size), tpl)
+    return A.apply(x).to_flat(), cspace.apply_metric(x).to_flat()
+
+
 @pytest.mark.parametrize("nx,ng,sigma", [(4, 2, 0.5), (6, 3, 1.0)])
-def test_r4_gauge_perturbing_gsd_leaves_forward_bit_identical(nx, ng, sigma):
+def test_r4_gauge_perturbing_gsd_leaves_forward_bit_identical(monkeypatch, nx, ng, sigma):
     r"""(R4 — install/gauge de-risk) The seed metric is read ONLY by the adjoint
     path (``A.H``) and ``inner_product``, NEVER the forward sweep/matvec — so
     gauge-perturbing ``G_sd`` leaves EVERY forward result BYTE-for-byte unchanged
     (the same guarantee the O.2b trace-metric install carried, #208).
 
-    Proven by monkeypatching the cached seed space's ``inner_product_weights``
-    with an explicit non-vacuous gauge metric (``2·V_cell`` — a uniform gauge
-    scaling that includes the corner ``V[-1]→2·V[-1]`` tooth (c)) and confirming
-    ``A.apply`` on a random composite is bit-identical. The perturbation is a
-    freshly-computed ``2·V_cell`` (NOT ``2×`` the shipped value), so the gate is a
-    pure forward-blindness probe, decoupled from the shipped metric's value.
+    Proven at the source of the metric: the two radial builders are wrapped (``_install_gauge_builders``) to receive ``2·V_cell`` (a uniform gauge
+    scaling that includes the corner ``V[-1]→2·V[-1]`` tooth (c)), a second problem is built over them, and ``A.apply`` of the same random
+    composite is bit-identical to the unperturbed problem's. Every summand's form and every metric leg of the perturbed sums are consistent.
 
     Mutation tooth: if the forward path READ the metric, ``y_after`` would differ
-    from ``y_before`` → the ``assert_array_equal`` REDS. The gauge change here is
+    from ``y_before`` → the ``assert_array_equal`` REDS (the control row below installs such a read and reads red). The gauge change here is
     the observable-inert side of note (c): the forward stays GREEN under it.
     """
-    sn, A = _build_sphere(nx, ng, sigma)
-    A, cspace = _joint_M(sn, A)
-    tpl = _template(sn)
-    n = tpl.to_flat().size
-    rng = np.random.default_rng(5)
-    x = type(tpl).from_flat(rng.standard_normal(n), tpl)
-
-    y_before = A.apply(x).to_flat()
-
-    # A non-vacuous GAUGE change on the (cached) seed metric: an explicit 2·V_cell
-    # (includes the corner V[-1]→2·V[-1]). The forward path must never read the
-    # metric, so the result is byte-for-byte unchanged.
-    interior_space = sn.radial_characteristic_interior_space
-    boundary_space = sn.radial_characteristic_boundary_space
-    ni = interior_space.shape[0]
-    perturbed = 2.0 * _v_cell_seed(sn)
-    object.__setattr__(interior_space, "inner_product_weights", perturbed[:ni])
-    object.__setattr__(boundary_space, "inner_product_weights", perturbed[ni:])
-
-    y_after = A.apply(x).to_flat()
+    y_before, metric_before = _forward_and_metric(nx, ng, sigma)
+    _install_gauge_builders(monkeypatch, 2.0)
+    y_after, metric_after = _forward_and_metric(nx, ng, sigma)
     np.testing.assert_array_equal(
         y_before, y_after,
         err_msg="forward A.apply changed when the seed metric was gauge-perturbed — "
                 "the forward path MUST NOT read the metric")
-    # sanity: the metric really did change (non-vacuous perturbation).
-    _fail_unless_above(np.max(np.abs(perturbed)), 0.0,
-                       "perturbed seed metric should be nonzero (non-vacuous gauge change)")
+    # sanity: the metric really did change (non-vacuous perturbation): the coupled space reads the perturbed seed spaces.
+    _fail_unless_above(np.max(np.abs(metric_after - metric_before)), 0.0,
+                       "the coupled metric should read the gauge-perturbed seed metric (non-vacuous gauge change)")
+
+
+@pytest.mark.parametrize("nx,ng,sigma", [(4, 2, 0.5)])
+def test_r4_control_a_forward_that_reads_the_summands_form_is_not_bit_identical(monkeypatch, nx, ng, sigma):
+    """The control of the row above: the ray operator's ``apply`` made to read the ``metric_diagonal`` of its field space (the summands' forms) and
+    scale its result by it makes the forward move under the same gauge change, so the row above is able to read red."""
+    from orpheus.sn.operators.radial_characteristic import RadialCharacteristicOperator
+
+    true_apply = RadialCharacteristicOperator.apply
+
+    def reading_apply(self, x):
+        out = true_apply(self, x)
+        return type(out).from_flat(out.to_flat() * float(np.sum(self._field_space.metric_diagonal())), out)
+
+    monkeypatch.setattr(RadialCharacteristicOperator, "apply", reading_apply)
+    y_before, _ = _forward_and_metric(nx, ng, sigma)
+    _install_gauge_builders(monkeypatch, 2.0)
+    y_after, _ = _forward_and_metric(nx, ng, sigma)
+    if np.array_equal(y_before, y_after):
+        pytest.fail("a forward that reads the summands' forms did not move under the gauge change: the row above cannot detect such a read")

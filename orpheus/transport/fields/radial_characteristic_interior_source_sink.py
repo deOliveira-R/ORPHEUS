@@ -50,8 +50,8 @@ class RadialCharacteristicInteriorSourceSink(RadialCharacteristicInteriorField, 
     values : NDArray
         Flat backing buffer, shape ``(space.shape[0],)`` — per level and
         direction sign, the ``(ng, nx)`` cells.
-    space : RadialCharacteristicInteriorSpace
-        The R12a-keyed interior space (canonically
+    space : DirectSumSpace
+        The R12a-keyed interior sum of legs (canonically
         ``mesh.radial_characteristic_interior_space``) carrying the layout and
         the SPD ``G_sd = V_cell`` state metric.
     """

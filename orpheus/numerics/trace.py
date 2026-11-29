@@ -29,7 +29,7 @@ from numpy.typing import NDArray
 
 from orpheus.geometry.faces import AXIS_NAMES, face_normal
 from orpheus.geometry.manifold import RealSpace
-from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
+from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure, FromQuadrature
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -49,7 +49,11 @@ __all__ = [
     "current",
     "full",
     "hemispheric_trace",
+    "face_form_weights",
     "inflow",
+    "is_angular_trace",
+    "is_radial_boundary",
+    "is_radial_interior",
     "net_current",
     "outflow",
     "trace_space",
@@ -161,6 +165,16 @@ def _face_summand(face: FaceSpec, angular: Factor, energy: Factor, weights: NDAr
     return TensorSpace.of_axes(*factors)
 
 
+def _diagonal_face_form(axis: Axis, owner: str) -> DiagonalMetric:
+    r"""The face form :math:`|c|\,w` of a face-angular axis, which is diagonal: read through an exhaustive ``match`` on the form, the
+    two other arms refused by name (the convention :class:`~orpheus.numerics.metric.NoForm`'s docstring states)."""
+    match axis.form:
+        case DiagonalMetric() as form:
+            return form
+        case DenseMetric() | NoForm():
+            raise TypeError(f"{owner}: the angular axis of a quadrature carries a diagonal form, got {type(axis.form).__name__}")
+
+
 def _angular_factor(face: FaceSpec, quadrature) -> Factor:
     r"""The face-angular factor ``V/K``: the quadrature's axis with the form :math:`|c|\,w`, ``K`` the exact zero set of that form."""
     cosine = np.asarray(quadrature.mean_axis_cosine(face.axis_index))
@@ -171,11 +185,7 @@ def _angular_factor(face: FaceSpec, quadrature) -> Factor:
         )
     axis = Axis.of_quadrature(quadrature, "angular", face_axis=face.axis_index)
     n = int(axis.shape[0])
-    match axis.form:
-        case DiagonalMetric() as form:
-            kernel = form.kernel
-        case DenseMetric() | NoForm():
-            raise TypeError(f"Face {face.key!r}: the angular axis of a quadrature carries a diagonal form, got {type(axis.form).__name__}")
+    kernel = _diagonal_face_form(axis, f"Face {face.key!r}").kernel
     return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), kernel))
 
 
@@ -195,7 +205,7 @@ def _moments_factor(face_moments, axis_index: int) -> Factor | None:
     return Factor(Axis("moments", tail, origin=Declared(BasisKind.NODAL, None)), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
 
 
-def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace:
+def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[TensorSpace]:
     return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))
 
 
@@ -210,7 +220,7 @@ def _parsed_faces(faces) -> tuple[FaceSpec, ...]:
     return tuple(sorted(parsed, key=lambda face: (face.axis_index, face.sign)))
 
 
-def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace:
+def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
     r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
 
     The face-spatial weights are counting. ``face_moments`` is the scheme's within-cell basis (its face dimension is the tail), or
@@ -232,7 +242,7 @@ def trace_space(faces, quadrature, energy: Factor, *, face_moments=None) -> Dire
     return _sum_of(parsed, summands)
 
 
-def hemispheric_trace(faces, energy: Factor) -> DirectSumSpace:
+def hemispheric_trace(faces, energy: Factor) -> DirectSumSpace[TensorSpace]:
     r"""The diffusion trace: per face a summand ``<angular_2, energy, spatial>`` over the two-point angular axis (outflow ``{0}``, inflow ``{1}``).
 
     The angular form is ``Diag(1)`` and the variance ``(MEASURE, INTEGRATED)``, so the stored coordinates are partial currents; the
@@ -276,3 +286,31 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     """
     slot = summand.labels.index("angular")
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
+
+
+def _summands_carry(space, labels: tuple[str, ...]) -> bool:
+    r"""Every summand of the direct sum ``space`` is a tensor space whose factor labels are ``labels``, in that order."""
+    return isinstance(space, DirectSumSpace) and all(isinstance(s, TensorSpace) and s.labels == labels for _, s in space.summands)
+
+
+def is_angular_trace(space) -> bool:
+    r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature."""
+    return isinstance(space, DirectSumSpace) and all(
+        isinstance(s, TensorSpace) and "angular" in s.labels and isinstance(s.axis("angular").origin, FromQuadrature) for _, s in space.summands
+    )
+
+
+def is_radial_interior(space) -> bool:
+    r"""The content predicate of the radial interior family: a direct sum of tensor spaces ``<energy, cells>``, one per leg."""
+    return _summands_carry(space, ("energy", "cells"))
+
+
+def is_radial_boundary(space) -> bool:
+    r"""The content predicate of the radial boundary family: a direct sum of tensor spaces ``<energy, corner>``, one per leg."""
+    return _summands_carry(space, ("energy", "corner"))
+
+
+def face_form_weights(view: TensorSpace) -> NDArray:
+    r"""The per-ordinate face form :math:`|c|\,w` of a face summand or one of its views: the weights of its angular axis's diagonal form, one per kept ordinate."""
+    return np.asarray(_diagonal_face_form(view.axis("angular"), repr(view)).weights)
+

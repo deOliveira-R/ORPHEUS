@@ -28,7 +28,6 @@ from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
 ROOT = Path(__file__).resolve().parents[4] / "orpheus"
-STEP4 = pytest.mark.xfail(strict=True, reason="AngularBoundaryFlux.net_current is deleted at step (4) of N06")
 
 
 @pytest.mark.parametrize("rule", g.RULES)
@@ -154,7 +153,6 @@ def test_the_ast_walk_finds_the_scalar_flux_net_current() -> None:
         pytest.fail("the positive control failed: ScalarBoundaryFlux.net_current is not found")
 
 
-@STEP4
 def test_the_net_current_is_one_function_with_no_einsum_and_no_orientation_class_exists() -> None:
     if "net_current" in _functions(ROOT / "transport/fields/angular_boundary_flux.py", "AngularBoundaryFlux"):
         pytest.fail("AngularBoundaryFlux still defines net_current")

@@ -707,9 +707,8 @@ def _block_support(
 ) -> tuple[NDArray, tuple[_FacePlacement, ...]]:
     r"""The block's trace DOFs, sorted, plus where each face writes into them.
 
-    Indices are **trace-local** — offsets into the flat
-    :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
-    buffer, which is the carrier
+    Indices are **trace-local** — offsets into the flat buffer of the angular trace
+    (:func:`~orpheus.numerics.trace.trace_space`), which is the carrier
     :class:`~orpheus.numerics.elementary_operators.TraceRestrictionOperator` gathers from.
     (⚠ Not full-field offsets: the full field's carrier is the *typed
     composite*, so a ``np.take`` operator declaring it as a domain would be a

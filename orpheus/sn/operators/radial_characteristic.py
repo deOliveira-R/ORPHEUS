@@ -126,9 +126,9 @@ from orpheus.numerics.operator import (
     NotInvertible,
 )
 from orpheus.numerics.spaces.radial_characteristic_space import (
-    RadialCharacteristicInteriorSpace,
     fold_moments_to_radial_characteristic,
     fold_moments_to_radial_characteristic_transpose,
+    require_legs_of_levels,
 )
 from orpheus.sn.sweep.psi_half_angle_seed import (
     carlson_inward_sweep_from_source,
@@ -145,7 +145,7 @@ if TYPE_CHECKING:
     from orpheus.geometry import CoordSystem
     from orpheus.sn.mesh.reduced_operator import ReducedStreamingOperator
     from orpheus.numerics.quadrature.directional import Quadrature
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.fields.cross_section_field import CrossSectionField
@@ -274,7 +274,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
 
     def __init__(
         self,
-        field_space: "DirectSumSpace | None",
+        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         total_cross_section: "CrossSectionField",
         *,
         bulk_space: "FunctionSpace",
@@ -330,12 +330,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
         #: |η_start| per carried level (see :func:`march_start_cosines`,
         #: the single-sourced producer the assembly calls).
         self._start_cosines = dict(start_cosines)
-        interior_space = field_space.summand(INTERIOR)
-        assert isinstance(interior_space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
-        #: The ψ½ interior split space (the ng/nx extents for repr;
-        #: non-None by the ctor guard — presence-coextensive with the
-        #: composite space).
-        self._ray_space = interior_space
+        require_legs_of_levels(field_space.summand(INTERIOR), self.levels, "RadialCharacteristicOperator")
 
     @property
     def levels(self) -> tuple[int, ...]:
@@ -347,8 +342,8 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
     # Endomorphic on System B's member space (B.2c): both the source (input
     # to solve) and the flux (its output) live on the SAME composite space —
     # the role (source / flux) lives on the member field types, not the
-    # space. The unified `_ray_space` stays the ENGINE's carrier (slot views
-    # inside the march), never the declared block boundary.
+    # space. The march addresses each leg of the member fields by its label
+    # (``leg_label(level, sign)``), never through a declared block boundary.
 
     @property
     def domain(self) -> Optional["FunctionSpace"]:
@@ -725,7 +720,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
     def __repr__(self) -> str:
         return (
             f"RadialCharacteristicOperator(levels={self.levels}, "
-            f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
+            f"legs={len(self._field_space.summand(INTERIOR).labels)})"
         )
 
 
@@ -817,10 +812,8 @@ class RadialCharacteristicSeeding(
         # pose pattern — one posing-time hub read); apply/apply_transpose
         # consume the bound field, never the mesh attribute.
         self._angular_closure = problem.angular_closure
-        #: The ψ½ interior split space (the ng/nx extents).
-        #: The declared DOMAIN is the member composite space (B.2c) — see
-        #: :attr:`domain`.
-        self._ray_space = space
+        # The declared DOMAIN is the member composite space (B.2c) — see
+        # :attr:`domain`; the group and cell extents are the problem's.
 
     # ── Predicates / spaces ───────────────────────────────────────────
 
@@ -896,9 +889,8 @@ class RadialCharacteristicSeeding(
             seed, space=rc_space, context="RadialCharacteristicSeeding.apply",
         )
         closure = self._angular_closure
-        space = self._ray_space
         N = mesh.quad.n_ordinates
-        ng = space.ng
+        ng = int(mesh.bulk_space.axis("energy").shape[0])
         nx = mesh.nx
         V = mesh.volumes
         level_indices = closure.level_indices
@@ -1009,8 +1001,7 @@ class RadialCharacteristicSeeding(
 
     def __repr__(self) -> str:
         return (
-            f"RadialCharacteristicSeeding(levels={self.problem.radial_characteristic_levels}, "
-            f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
+            f"RadialCharacteristicSeeding(levels={self.problem.radial_characteristic_levels})"
         )
 
 
@@ -1086,7 +1077,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
 
     def __init__(
         self,
-        field_space: "DirectSumSpace | None",
+        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         *,
         coord: "CoordSystem",
         angular_bulk_space: "FunctionSpace",
@@ -1104,7 +1095,6 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
                 "coupling to fold."
             )
         space = field_space.summand(INTERIOR)
-        assert isinstance(space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
         if n_moments < 1:
             raise ValueError(
                 f"RadialCharacteristicReconstruction: n_moments must be ≥ 1 "
@@ -1129,9 +1119,12 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         #: The level indices the fold writes, in the order the problem holds them
         #: (``problem.radial_characteristic_levels``).
         self.levels = tuple(levels)
-        #: The ψ½ interior split space (the ``ng`` / ``nx`` extents; non-None by
-        #: the ctor guard). The declared codomain is the member composite space.
+        require_legs_of_levels(space, self.levels, "RadialCharacteristicReconstruction")
+        #: The ψ½ interior sum, which the cotangent's interior must equal. The declared codomain is the member composite space.
         self._ray_space = space
+        #: The shape of the bulk moments the fold reads, ``(n_moments, ng, nx)``: the energy and spatial factors of the angular bulk, which
+        #: every leg's ``<energy, cells>`` repeats.
+        self._moments_shape = (n_moments, *angular_bulk_space.axis("energy").shape, *angular_bulk_space.axis("spatial").shape)
         #: The arc family's ℓ = 0 fold weight — the CONSTANT function's
         #: reproducing weight ``1/M`` with ``M`` the angular section's mass,
         #: the correctly rounded sum of the stored weights ``Σw`` (a level-constant moment's value at
@@ -1200,7 +1193,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         # intermediate with no minted space (``domain`` is None), parsed at
         # its intrinsic shape.
         arr = coordinates(
-            np.asarray(moments), (self.n_moments, self._ray_space.ng, self._ray_space.nx),
+            np.asarray(moments), self._moments_shape,
             owner="RadialCharacteristicReconstruction.apply (n_moments, ng, nx)",
         )
         seed = RadialCharacteristicField.source_zeros(self._field_space)
@@ -1257,10 +1250,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
                 f"interior space {cotangent.interior.space!r} vs "
                 f"{self._ray_space!r}."
             )
-        moment_bar = np.zeros(
-            (self.n_moments, self._ray_space.ng, self._ray_space.nx),
-            dtype=float,
-        )
+        moment_bar = np.zeros(self._moments_shape, dtype=float)
         for level in self.levels:
             for sign in (-1, +1):
                 cells_bar = cotangent.interior.cells(level, sign)
@@ -1279,8 +1269,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
     def __repr__(self) -> str:
         return (
             f"RadialCharacteristicReconstruction("
-            f"n_moments={self.n_moments}, levels={self.levels}, "
-            f"ng={self._ray_space.ng}, nx={self._ray_space.nx})"
+            f"n_moments={self.n_moments}, levels={self.levels})"
         )
 
 
@@ -1602,7 +1591,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         self,
         emission_kernel: "_EmissionKernel",
         *,
-        field_space: "DirectSumSpace | None",
+        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         full_field_space: "DirectSumSpace",
         angular_bulk_space: "FunctionSpace",
         angular_trace: "FunctionSpace",
@@ -1640,11 +1629,6 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         )
         #: The level indices of the ray legs, in the order the problem holds them.
         self.levels = tuple(levels)
-        space = field_space.summand(INTERIOR)
-        assert isinstance(space, RadialCharacteristicInteriorSpace)  # System-B mint; narrowing only
-        #: The ψ½ interior split space (the ng/nx extents for repr; non-None by
-        #: the ctor guard). The declared codomain is the composite space.
-        self._ray_space = space
 
     # ── Predicates / spaces ───────────────────────────────────────────
 
@@ -1778,8 +1762,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         return (
             f"RadialCharacteristicEmission("
             f"emission_kernel={type(self.emission_kernel).__name__}, "
-            f"levels={self.levels}, ng={self._ray_space.ng}, "
-            f"nx={self._ray_space.nx})"
+            f"levels={self.levels})"
         )
 
 

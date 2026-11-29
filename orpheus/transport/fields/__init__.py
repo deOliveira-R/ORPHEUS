@@ -22,8 +22,8 @@ Migration sequence (Depth B plan §6, with the as-built outcome):
 * D-F — :class:`AngularSourceSink` / :class:`AngularBoundarySourceSink`
   (the source/sink role leaves; they live in this package, below).
 * D-G — :class:`AngularBoundaryFlux` (the boundary trace cochain
-  :math:`C^1_\partial`, on a
-  :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`).
+  :math:`C^1_\partial`, on the angular trace, the direct sum
+  :func:`~orpheus.numerics.trace.trace_space`).
 * D-H — :class:`AngularFlux` (the phase-space directional flux, on the
   ``TimedFullField`` composite).
 

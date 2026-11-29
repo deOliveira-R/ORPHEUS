@@ -49,6 +49,9 @@ UNTAGGED_DOORS = {
     ("orpheus/transport/frames/harmonic_frame.py", "HarmonicFrame.for_space"): "takes an angular tensor space and refuses anything else with a TypeError: a direct sum names no quadrature",
     ("orpheus/transport/frames/harmonic_frame.py", "HarmonicFrame.moment_space_on"): "takes an angular tensor space and refuses anything else with a TypeError: a direct sum names no cell axes",
     ("orpheus/transport/operators/fission.py", "FissionOperator.from_solver_data"): "takes a composite whose interior is a tensor space and refuses a non-tensor interior with a TypeError: a direct sum names no quadrature",
+    ("orpheus/numerics/elementary_operators.py", "TraceRestrictionOperator._checked_space"): "the ERR-077 check reads a restricted angular axis only on a tensor-space codomain, and the parent digest only on a tensor-space domain; a direct sum, a gauge's measure space or an unbound end declares no rows and is checked by its extent alone",
+    ("orpheus/numerics/trace.py", "_summands_carry"): "the content predicate of a radial field door: False on any space that is not a direct sum whose every summand is a tensor space with the family's factor labels",
+    ("orpheus/numerics/trace.py", "is_angular_trace"): "the content predicate of the angular field door: False on any space that is not a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature",
 }
 PINNED = frozenset(
     {

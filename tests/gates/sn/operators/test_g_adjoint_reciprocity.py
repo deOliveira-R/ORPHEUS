@@ -82,6 +82,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.numerics.operator import RieszLowerOperator
 from tests.gates.sn._test_helpers import (
     cart2d_2g_nonsquare,
+    face_omega_dot_n,
     g_bulk_measure,
     g_inner,
     g_trace_cosine_weight,
@@ -707,8 +708,7 @@ def test_wrong_trace_metric_breaks_reciprocity(case):
     # VARY across ordinates on a reflective face, else dropping it is a no-op
     # and the control cannot fire (G-4 latent-dud lesson).
     spreads = [
-        float(np.ptp(np.abs(sn.angular_trace.omega_dot_n[f])))
-        for f in range(sn.angular_trace.omega_dot_n.shape[0])
+        float(np.ptp(np.abs(row))) for row in face_omega_dot_n(sn)
     ]
     if not max(spreads) > 0.1:
         pytest.fail(
@@ -1116,18 +1116,17 @@ def _tangential_kernel_mask(sn: SNProblem) -> np.ndarray:
 
     Over the flat composite ``[bulk.ravel(), trace]``: a bulk slot never
     (its weight ``V·w_n`` is positive); a trace slot iff its ordinate's
-    ``Ω·n`` on that face is EXACTLY ``0.0``. Face rows of ``omega_dot_n``
-    follow ``layout.blocks`` order.
+    ``Ω·n`` on that face is EXACTLY ``0.0``. Face rows of ``face_omega_dot_n``
+    follow the order of the trace's labels.
     """
     n_bulk = sn.quad.n_ordinates * sn.ng * int(np.prod(sn.spatial_shape))
-    layout = sn.angular_trace.layout
-    omega_dot_n = np.asarray(sn.angular_trace.omega_dot_n)
-    trace = np.zeros(int(layout.total_size), dtype=bool)
-    for row, face in enumerate(layout.blocks):
-        slot = layout.blocks[face]
-        on_face = np.zeros(slot.shape, dtype=bool)
+    trace_space = sn.angular_trace
+    omega_dot_n = face_omega_dot_n(sn)
+    trace = np.zeros(int(trace_space.n_coordinates), dtype=bool)
+    for row, face in enumerate(trace_space.labels):
+        on_face = np.zeros(trace_space.summand(face).shape, dtype=bool)
         on_face[omega_dot_n[row] == 0.0] = True
-        trace[slot.offset: slot.offset + slot.flat_size] = on_face.ravel()
+        trace[trace_space.slice_of(face)] = on_face.ravel()
     return np.concatenate([np.zeros(n_bulk, dtype=bool), trace])
 
 

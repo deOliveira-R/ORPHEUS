@@ -249,16 +249,19 @@ class TestSweepInverseIdentity:
         from dataclasses import replace
 
         from orpheus.numerics.declaration import Coord
-        from orpheus.sn.mesh.method_space import SNMethodSpace
+        from orpheus.sn.problem import SNProblem
 
-        true_half_range = SNMethodSpace.half_range
+        # The restore of the rhs's outflow rows is the loop in ``StreamingCollisionOperator.solve`` that reads
+        # ``problem.half_range(face).outflow``; an empty outflow selector there is the pre-fix drop. The mutation is made on the
+        # PROBLEM's forwarder only (the holder's own ``half_range``, which the tier views read, stays true, because an empty outflow view is unspellable).
+        true_half_range = SNProblem.half_range
 
         def no_outflow(self, key):
             half = true_half_range(self, key)
             moved = tuple(sorted(half.outflow.indices + half.tangential.indices))
             return replace(half, outflow=Coord(half.outflow.n, ()), tangential=Coord(half.outflow.n, moved))
 
-        monkeypatch.setattr(SNMethodSpace, "half_range", no_outflow)
+        monkeypatch.setattr(SNProblem, "half_range", no_outflow)
         problem, _lc, sweep = _lc_pair("slab_vacuum")
         boundary = AngularBoundaryFlux.zeros(problem.angular_trace)
         # populate what WOULD be the outflow rows (computed from the

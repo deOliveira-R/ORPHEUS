@@ -37,10 +37,10 @@ from orpheus.numerics.quadrature import Quadrature
 from typing import NamedTuple
 
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.spaces.radial_characteristic_space import (
-    RadialCharacteristicBoundarySpace,
-    RadialCharacteristicInteriorSpace,
-)
+from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
+from orpheus.numerics.metric import NoForm
+from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
 from tests.gates.transport import _phase_space_cases as cases
 from tests.gates.transport._phase_space_cases import angular_full_field_space
 from orpheus.transport.fields.radial_characteristic_boundary_flux import (
@@ -67,8 +67,8 @@ pytestmark = pytest.mark.foundation
 class _PsiHalfSpaces(NamedTuple):
     """The ψ½ (radial-characteristic) spaces of one solid sphere, posed by hand (layer DAG Phase 4)."""
 
-    interior: RadialCharacteristicInteriorSpace
-    boundary: RadialCharacteristicBoundarySpace
+    interior: DirectSumSpace
+    boundary: DirectSumSpace
     composite: DirectSumSpace
 
 
@@ -79,8 +79,9 @@ def _sphere() -> _PsiHalfSpaces:
     ``tests/gates/sn/mesh/test_radial_characteristic_split_spaces.py``; this file's subject is the composite FIELD."""
     edges = np.linspace(0.0, 1.0, 5)
     volumes = 4.0 * np.pi / 3.0 * np.diff(edges ** 3)
-    interior = RadialCharacteristicInteriorSpace.for_levels((0,), ng=2, nx=4, cell_volumes=volumes)
-    boundary = RadialCharacteristicBoundarySpace.for_levels((0,), ng=2, nx=4, cell_volumes=volumes)
+    energy = Factor(Axis("energy", (2,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(2))
+    interior = radial_interior_space((0,), energy, 4, volumes)
+    boundary = radial_boundary_space((0,), energy, 4, volumes)
     return _PsiHalfSpaces(interior, boundary, DirectSumSpace.of_pairs(((INTERIOR, interior), (BOUNDARY, boundary))))
 
 

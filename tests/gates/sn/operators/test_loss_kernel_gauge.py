@@ -414,7 +414,7 @@ def test_each_block_gram_is_the_identity_which_is_what_earns_DIAGONAL(
     """
     mesh = _mesh(cells, bcs, **kwargs)
     gauge = _dd_gauge(mesh)
-    metric = np.asarray(mesh.angular_trace.inner_product_weights, dtype=float)
+    metric = _trace_metric(mesh)
 
     saw_multimode = False
     for block in gauge.summands:
@@ -447,7 +447,7 @@ def test_the_frame_gram_probe_agrees_with_the_true_gram():
     mesh = _mesh((2, 2, 2), [(_R, _R)] * 3, ng=1)
     gauge = _dd_gauge(mesh)
     assert gauge.summands, "fixture is no longer singular"
-    metric = np.asarray(mesh.angular_trace.inner_product_weights, dtype=float)
+    metric = _trace_metric(mesh)
     for block in gauge.summands:
         indices = _trace_indices(mesh, block)
         # ⛔ RE-KEYED 2026-09-02 (#429 tracker 2.2). The probe measure named
@@ -483,7 +483,7 @@ def test_it_is_an_idempotent_G_self_adjoint_projector(
     """
     mesh = _mesh(cells, bcs, **kwargs)
     gauge = _dd_gauge(mesh)
-    metric = np.asarray(mesh.angular_trace.inner_product_weights, dtype=float)
+    metric = _trace_metric(mesh)
     rng = np.random.default_rng(0)
     x = rng.standard_normal(metric.size)
     y = rng.standard_normal(metric.size)
@@ -576,12 +576,13 @@ def _uniform_source_fixture(cells, ng=2):
     for g in range(ng):
         block[:, g, ...] = per_group[g]
     exact[:n_bulk] = block.ravel()
-    for slot in mesh.angular_trace.layout.blocks.values():
-        face = np.zeros(slot.shape)
+    trace = mesh.angular_trace
+    for label in trace.labels:
+        face = np.zeros(trace.summand(label).shape)
         for g in range(ng):
             face[:, g, ...] = per_group[g]
-        exact[n_bulk + slot.offset:
-              n_bulk + slot.offset + slot.flat_size] = face.ravel()
+        exact[n_bulk + trace.slice_of(label).start:
+              n_bulk + trace.slice_of(label).stop] = face.ravel()
     return mesh, system, template, source, exact, n_bulk
 
 
@@ -851,7 +852,7 @@ def test_the_TANGENTIAL_component_is_untouched_not_annihilated():
     mesh = _mesh((3, 4), [(_R, _R)] * 2,
                  quad=Quadrature.product(n_mu=4, n_phi=4))
     gauge = _dd_gauge(mesh)
-    metric = np.asarray(mesh.angular_trace.inner_product_weights, dtype=float)
+    metric = _trace_metric(mesh)
 
     tangential = metric == 0.0
     assert tangential.sum() > 0, "fixture has no tangential rows to test"

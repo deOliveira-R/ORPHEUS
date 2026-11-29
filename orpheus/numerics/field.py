@@ -26,7 +26,7 @@ It lives at L1 because it knows nothing about transport: it is just
 "values + space + algebra". The mesh-bound transport types (AngularFlux,
 etc.) lift this ABC at L2 (``orpheus/transport/fields/...``) by adding
 their domain-specific narrowings (e.g. the angular boundary family's
-``space: AngularTraceSpace``).
+``space: DirectSumSpace[TensorSpace]``, the angular trace).
 
 Dimensional enforcement under View-G
 ====================================

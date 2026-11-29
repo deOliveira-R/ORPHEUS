@@ -8,8 +8,8 @@ affine boundary law
 
     \gamma_-\psi \;=\; R\,G\,\gamma_+\psi \;+\; q ,
 
-realised as concrete per-face values packed into the unified
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` flat layout
+realised as concrete per-face values packed into the flat layout of the
+angular trace, the direct sum :func:`~orpheus.numerics.trace.trace_space`
 (``(layout.total_size,)``). It is the *source* role leaf of
 :class:`~orpheus.transport.fields._bases.AngularBoundaryField`, sibling to
 :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux` (flux)
@@ -130,7 +130,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar
 
 import numpy as np
 
@@ -144,28 +144,37 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+    from orpheus.numerics.space import TensorSpace
     from orpheus.transport.boundary_conditions import Binding, FaceSite, RealizerTable
-    from orpheus.transport.mesh.material_mesh import MaterialMesh
 
 
-__all__ = ["AngularBoundarySourceSink", "AngularTraceMethod"]
+__all__ = ["AngularBoundarySourceSink", "AngularTierDoors", "AngularTraceMethod"]
 
 
-SpaceT = TypeVar("SpaceT")
-SpaceT_co = TypeVar("SpaceT_co", covariant=True)
+class AngularTierDoors(Protocol):  # concept: hub | role: interface | kind: element
+    r"""The doors of a method space that the packing rule of :class:`AngularBoundarySourceSink` reads (structural, never imported by a method):
+    the angular trace and the restriction of a face's summand onto one of its two half-traces. ``SNMethodSpace`` meets it."""
+
+    @property
+    def trace(self) -> "DirectSumSpace[TensorSpace]": ...
+
+    def restriction(self, key: str, tier: Literal["outflow", "inflow"]) -> "TraceRestrictionOperator": ...
+
+
+SpaceT = TypeVar("SpaceT", bound=AngularTierDoors)
+SpaceT_co = TypeVar("SpaceT_co", bound=AngularTierDoors, covariant=True)
 
 
 class AngularTraceMethod(Protocol[SpaceT_co]):  # concept: hub | role: interface | kind: element
-    r"""The five coordinates of one method-mesh that :meth:`AngularBoundarySourceSink.from_method` reads (structural, never imported by a method).
+    r"""The four coordinates of one method-mesh that :meth:`AngularBoundarySourceSink.from_method` reads (structural, never imported by a method).
 
-    ``SpaceT_co`` is the method space (``SNMethodSpace`` for SN), which the source verb takes whole. The realizer table is a class variable of the method, so its declaration carries no type variable.
+    ``SpaceT_co`` is the method space (``SNMethodSpace`` for SN), which the source verb takes whole and whose doors the packing rule reads
+    (:class:`AngularTierDoors`). The realizer table is a class variable of the method, so its declaration carries no type variable.
     """
     @property
     def binding(self) -> "Binding": ...
-
-    @property
-    def angular_trace(self) -> "AngularTraceSpace": ...
 
     boundary_realizers: ClassVar["RealizerTable"]
 
@@ -184,10 +193,10 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
     ----------
     values : NDArray
         Flat backing buffer, shape ``(space.layout.total_size,)``.
-    space : AngularTraceSpace
-        The unified boundary
-        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
-        (canonically ``mesh.angular_trace``), carrying the per-geometry
+    space : DirectSumSpace
+        The angular boundary trace, the direct sum
+        :func:`~orpheus.numerics.trace.trace_space`
+        (canonically ``mesh.angular_trace``), carrying the per-face
         :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`.
 
     Notes
@@ -199,7 +208,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
     no source-specific behaviour beyond its class identity — which is
     exactly what Field's Layer-1 gate uses to keep boundary source, flux,
     and residual arithmetic from silently mixing. Note that all three
-    boundary leaves share the SAME ``AngularTraceSpace`` (``mesh.angular_trace``); the
+    boundary leaves share the SAME angular trace (``mesh.angular_trace``); the
     space comparison would pass, so it is the **class** gate (not the
     space gate) that rejects ``AngularBoundarySourceSink ± AngularBoundaryFlux`` /
     ``AngularBoundarySourceSink ± AngularBoundaryResidual``. Same-class arithmetic is
@@ -221,7 +230,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
     @classmethod
     def prescribed_inflow(
         cls,
-        problem: "MaterialMesh",
+        problem: "AngularTraceMethod[SpaceT]",
         face_values: "Mapping[str, NDArray]",
     ) -> "AngularBoundarySourceSink":
         r"""Build a prescribed-inflow source :math:`q` from per-face values.
@@ -260,12 +269,11 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
 
         Parameters
         ----------
-        problem : MaterialMesh
-            The material mesh; ``problem.angular_trace`` supplies the
-            trace: its
-            :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` and the
-            per-face inflow ordinate index sets
-            (:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.inflow_indices_for_face`).
+        problem : AngularTraceMethod
+            The SN problem; its ``method_space`` supplies the trace (its
+            :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`) and
+            the restriction of each face onto its inflow half-trace
+            (:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.restriction`).
         face_values : Mapping[str, NDArray]
             ``{face_name: values}`` where ``values`` is the full per-face
             slot, shape ``(N, ng, *face_shape[, 2^{d-1}])`` over all
@@ -282,21 +290,22 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         Raises
         ------
         ValueError
-            If the carrier owns no angular trace (not an SN carrier); if a key is not a face of the layout;
+            If a key is not a face of the layout;
             or if a per-face array shape does not match the ``(N, ng)``
             layout slot.
         """
-        return cls.prescribed_inflow_on(cls._face_space_of(problem), face_values)
+        return cls.prescribed_inflow_on(problem.method_space, face_values)
 
     @classmethod
-    def prescribed_inflow_on(cls, trace: "AngularTraceSpace", face_values: "Mapping[str, NDArray]") -> "AngularBoundarySourceSink":
+    def prescribed_inflow_on(cls, method_space: "AngularTierDoors", face_values: "Mapping[str, NDArray]") -> "AngularBoundarySourceSink":
         r"""The ONE packing rule: the inflow ordinate rows of each named face are written, everything else is zero.
 
         Shared by :meth:`prescribed_inflow` (known per-face arrays) and :meth:`from_method` (declared terms sampled through the
-        method's realizer table), so the rule lives in exactly one place. It is the space-keyed form of
-        :meth:`prescribed_inflow`: a caller holding the angular trace (built by
-        :func:`~orpheus.transport.phase_spaces.angular_trace_space`) and no problem calls it directly.
+        method's realizer table), so the rule lives in exactly one place. It is the method-space-keyed form of
+        :meth:`prescribed_inflow`: a caller holding a method space (the trace and the restriction of each face onto its half-traces,
+        :class:`AngularTierDoors`) and no problem calls it directly.
         """
+        trace = method_space.trace
         bss = cls.zeros(trace)
         known = set(trace.layout.blocks.keys())
         for face, values in face_values.items():
@@ -309,7 +318,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
             arr = np.asarray(values, dtype=float)
             # The projector onto the inflow rows, ι₋ ∘ γ₋: the restriction γ₋ onto Γ₋(f) and its scatter ι₋ back into the
             # full slot (zeros on the outflow and tangential rows).
-            gamma_in = trace.inflow_restriction(face)
+            gamma_in = method_space.restriction(face, "inflow")
             # A moment-resolved LD trace slot is (N, ng, *transverse, 2^{d-1})
             # (#251).  The caller may supply EITHER the full moment slot OR a
             # SCALAR (N, ng, *transverse) array (the existing scalar prescribed
@@ -358,7 +367,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         ----------
         method : AngularTraceMethod
             The method-mesh whose declared conditions are read: its ``binding`` (the declared conditions joined to its faces), its
-            ``angular_trace`` (the unified boundary trace, canonically ``mesh.angular_trace``), its ``boundary_realizers`` (the
+            ``method_space`` (the trace and the restrictions of each face onto its half-traces, :class:`AngularTierDoors`), its ``boundary_realizers`` (the
             METHOD's realizer table: transport names no method table, the method passes its own; a table that refuses a source on
             the face, a radial outer face of SN #653, raises :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` here as
             it did at construction) and its ``face_site`` hook (where a face sits, the table's site key). The four are coordinates
@@ -375,7 +384,8 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
             If a sampler returns an array that is not exactly the shape of the face's :math:`\Gamma_-` (the sampler contract's one
             invariant), or a source names a face the layout does not carry.
         """
-        binding, trace, realizers, face_site = method.binding, method.angular_trace, method.boundary_realizers, method.face_site
+        binding, method_space, realizers, face_site = method.binding, method.method_space, method.boundary_realizers, method.face_site
+        trace = method_space.trace
         face_values: "dict[str, NDArray]" = {}
         known = set(trace.layout.blocks.keys())
         for face, terms in binding.sources.items():
@@ -386,8 +396,8 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
             # ⭐ the verb is handed the method space and the realizer samples on Γ₋(f) ITSELF, not a shape tuple: the space is the
             # discretization — its rows ARE the inflow ordinates, its ``directions`` are those rows' Ω (so an angular source is
             # spellable), and its ``shape`` is exactly what the sample must return.
-            values = np.asarray(realizers.sample_inflow(terms, face_site(face), method.method_space), dtype=float)
+            values = np.asarray(realizers.sample_inflow(terms, face_site(face), method_space), dtype=float)
             # The scatter ι₋ places the Γ₋(f) sample in the full face slot (zeros elsewhere); the packing rule's projector
             # ι₋ ∘ γ₋ then leaves it unchanged, so this path rests on ι₋ and the direct path on the projector.
-            face_values[face] = trace.inflow_restriction(face).apply_transpose(values)
-        return cls.prescribed_inflow_on(trace, face_values)
+            face_values[face] = method_space.restriction(face, "inflow").apply_transpose(values)
+        return cls.prescribed_inflow_on(method_space, face_values)

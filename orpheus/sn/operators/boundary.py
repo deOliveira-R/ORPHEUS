@@ -67,6 +67,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+from orpheus.numerics.direct_sum import BOUNDARY
+from orpheus.numerics.spaces.radial_characteristic_space import require_legs_of_levels
 from orpheus.numerics.operator import (
     LinearOperator,
     MissingAdjoint,
@@ -76,7 +78,7 @@ from orpheus.numerics.operator import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.sn.boundary.realized_operators import RealizedBoundary
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.sn.loss_representation.sweep_schedule import SweepSchedule
@@ -419,8 +421,8 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
           stopped being a thing to remember — see there.
         * The ``ι₋`` end stays an explicit ``γ₋`` verb rather than joining the
           product, because the ``rows`` branch does not emit through a plain
-          scatter (it writes a SUBSET of Γ₋, placed by the half-trace SPACE's
-          ``to_local`` — G6.5). Composing it would need a second,
+          scatter (it writes a SUBSET of Γ₋, placed by the inflow view's
+          restriction, :meth:`~orpheus.numerics.axis.Restriction.positions_of`). Composing it would need a second,
           row-restricted operator per call to say something the whole-slot
           branch already says.
         * ⭐ **Periodic's check is LIVE — and it is the law the check was
@@ -499,7 +501,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         # ``self.problem``, so a mismatched input trace cannot desync the
         # projection from the buffer geometry.
         mesh = self.problem
-        trace = mesh.angular_trace
+        method_space = mesh.method_space
         out_boundary = AngularBoundarySourceSink.zeros(mesh.angular_trace)
         # ``faces=None`` reflects every boundary face (the whole-trace ``B``);
         # a face subset restricts the reflection to those faces — the Phase 3
@@ -544,8 +546,8 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
             # see :meth:`_face_domains`.
             domain_face = face_domains[face]
             face_in = boundary.face_view(domain_face)
-            gamma_out = trace.outflow_restriction(domain_face)   # γ₊(domain)
-            gamma_in = trace.inflow_restriction(face)            # γ₋(face)
+            gamma_out = method_space.restriction(domain_face, "outflow")   # γ₊(domain)
+            gamma_in = method_space.restriction(face, "inflow")            # γ₋(face)
             # ⭐ G6.3 step 8 — COMPOSE the pair, do not apply it in sequence.
             # ``law ∘ γ₊`` is one operator ``Γ(domain) → Γ₋(face)``, and
             # building it runs the composability check that a sequence of
@@ -564,14 +566,14 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
                 else:
                     # A row-restricted emission (the schedule's split halves):
                     # keep only the requested inflow rows of the image. The
-                    # remap MUST go through the SPACE's ``to_local`` (G6.5 —
-                    # Γ₋(f) owns its row order): the requested rows are a
+                    # remap MUST go through the view's restriction (its
+                    # ``positions_of``; Γ₋(f) owns its row order): the requested rows are a
                     # subset of Γ₋, and they are a PREFIX of it only in 1-D,
                     # so a hand-written ``arange`` is right on a slab and
                     # wrong in 2-D.
                     sel = rows[face]
                     out_boundary.face_view(face)[sel] = image[
-                        mesh.method_space.inflow(face).to_local(sel)
+                        method_space.kept(face, "inflow").positions_of(sel)
                     ]
             else:
                 # The forward is ``ι₋ ∘ law ∘ γ₊``, so the Euclidean transpose
@@ -802,7 +804,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
 
     def __init__(
         self,
-        field_space: "DirectSumSpace | None",
+        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         outer_face: "RealizedBoundary",
         *,
         levels: "Iterable[int]",
@@ -822,6 +824,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
         #: The level indices whose corners the operator reflects, in the order
         #: the problem holds them (``problem.radial_characteristic_levels``).
         self.levels = tuple(levels)
+        require_legs_of_levels(field_space.summand(BOUNDARY), self.levels, "RadialCharacteristicBoundaryOperator")
         #: The outer-radius face's realized boundary operator (a carrying mesh is
         #: 1-D curvilinear: exactly ONE boundary face — ``xmax`` — carries
         #: it). Bound at construction (un-weld arc O-1).

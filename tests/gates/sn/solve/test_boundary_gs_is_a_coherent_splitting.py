@@ -46,6 +46,8 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+
+from tests.gates.sn._test_helpers import face_omega_dot_n
 from orpheus.numerics.evidence import Measured
 
 from orpheus.sn.solver import _balance_projection
@@ -177,15 +179,15 @@ def test_the_gauss_seidel_inverse_is_exact_on_the_DRIVER_RHS_subspace():
     n_dof = template.to_flat().size
     n_bulk = template.interior.values.size
 
-    omega_dot_n = np.asarray(problem.angular_trace.omega_dot_n)
-    layout = problem.angular_trace.layout
+    omega_dot_n = face_omega_dot_n(problem)
+    trace = problem.angular_trace
     outflow = np.zeros(n_dof, dtype=bool)
-    for index, face in enumerate(layout.blocks):
-        slot = layout.blocks[face]
-        per_ordinate = int(np.prod(slot.shape[1:]))
-        for ordinate in range(slot.shape[0]):
+    for index, face in enumerate(trace.labels):
+        shape = trace.summand(face).shape
+        per_ordinate = int(np.prod(shape[1:]))
+        for ordinate in range(shape[0]):
             if omega_dot_n[index, ordinate] > 0:
-                start = n_bulk + slot.offset + ordinate * per_ordinate
+                start = n_bulk + trace.slice_of(face).start + ordinate * per_ordinate
                 outflow[start:start + per_ordinate] = True
     assert outflow.any(), "no outflow rows — the subspace claim is vacuous"
 

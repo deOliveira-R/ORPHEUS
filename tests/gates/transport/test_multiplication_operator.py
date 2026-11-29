@@ -80,7 +80,6 @@ from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from tests.gates.transport._phase_space_cases import angular_full_field_space
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
 from orpheus.mesh import CellEdges
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.fields.angular_flux import AngularFlux
@@ -824,8 +823,8 @@ def _dd_cart2d_case():
 def _random_composite(ffs: DirectSumSpace, rng: np.random.Generator) -> TimedFullField:
     """A random NON-FLAT 2-block state on ``ffs`` (bulk, with an LD bulk's slope moments, and trace both random)."""
     interior, trace = ffs.summand("bulk"), ffs.summand("trace")
-    if not isinstance(trace, AngularTraceSpace):
-        pytest.fail(f"the SN full-field space's trace is {type(trace).__name__}, not an AngularTraceSpace")
+    if not (isinstance(trace, DirectSumSpace) and all("angular" in face.labels for _, face in trace.summands)):
+        pytest.fail(f"the SN full-field space's trace is {type(trace).__name__}, not a direct sum of face summands over an angular factor")
     return TimedFullField(
         interior=AngularFlux(values=rng.standard_normal(interior.shape), space=interior),
         boundary=AngularBoundaryFlux(values=rng.standard_normal(trace.shape), space=trace),

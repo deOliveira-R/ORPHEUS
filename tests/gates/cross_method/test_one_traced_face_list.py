@@ -5,13 +5,14 @@ Before Phase 4 the list ``[(face_name, face_shape) for label in face_labels(axes
 load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways:
 
 * the ROUTE: a decoy list (the honest one reversed) installed on ``orpheus.transport.phase_spaces`` moves BOTH a freshly
-  posed SN slab's angular trace and a diffusion slab's scalar trace, and an activation counter proves each pose called
+  posed SN slab's traced faces (``SNProblem.faces``; the angular trace sum itself packs its summands in the canonical order of the face keys, so it
+  does not move) and a diffusion slab's scalar trace, and an activation counter proves each pose called
   it; the control leg (no decoy) keeps the honest order;
 * the CENSUS: over ``orpheus/`` (AST), the face-layout and trace-space builders are called only where the list has its
   one reader: ``CoproductLayout.from_named_shapes`` at 3 sites (the angular layout, ``ScalarTraceSpace.for_faces``'s own body
   and the radial-characteristic corner layout), ``ScalarTraceSpace.for_faces`` and
-  ``AngularTraceSpace.from_quadrature_and_layout`` at 1 each, all in ``orpheus/transport/phase_spaces.py`` but the two
-  numerics-internal sites. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
+  ``trace_space`` at 1 each, all in ``orpheus/transport/phase_spaces.py`` but the two
+  numerics-internal sites; ``AngularTraceSpace.from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
 
 Cross-method because it poses both an SN problem and a diffusion mesh.
 """
@@ -42,7 +43,7 @@ def _poses():
     scalar_layout = diffusion.scalar_trace.layout
     if scalar_layout is None:
         pytest.fail("the diffusion scalar trace carries no face layout")
-    return list(sn.angular_trace.layout.blocks), list(scalar_layout.blocks)
+    return [face.key for face in sn.faces], list(scalar_layout.blocks)
 
 
 def test_the_control_poses_read_the_honest_order() -> None:
@@ -70,12 +71,13 @@ def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> 
         pytest.fail(f"the diffusion scalar trace did not move with the list: {scalar}")
 
 
-_BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout")
+_BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space")
 _EXPECTED = {
     "from_named_shapes": {"transport/phase_spaces.py", "numerics/spaces/scalar_trace_space.py",
                           "numerics/spaces/radial_characteristic_space.py"},
     "for_faces": {"transport/phase_spaces.py"},
-    "from_quadrature_and_layout": {"transport/phase_spaces.py"},
+    "from_quadrature_and_layout": set(),
+    "trace_space": {"transport/phase_spaces.py"},
 }
 
 
@@ -86,8 +88,10 @@ def _call_sites() -> dict[str, list[str]]:
         pytest.fail(f"the census read {len(files)} files under {ORPHEUS_ROOT}")
     for path in files:
         for node in ast.walk(ast.parse(path.read_text())):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _BUILDERS:
-                sites[node.func.attr].append(path.relative_to(ORPHEUS_ROOT).as_posix())
+            if isinstance(node, ast.Call):
+                name = node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id if isinstance(node.func, ast.Name) else None
+                if name in _BUILDERS:
+                    sites[name].append(path.relative_to(ORPHEUS_ROOT).as_posix())
     return sites
 
 

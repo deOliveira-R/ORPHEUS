@@ -60,6 +60,7 @@ from tests.gates.sn.operators._hub_kernel import hub_kernel
 import numpy as np
 import pytest
 
+from tests.gates.sn._test_helpers import face_omega_dot_n, trace_face_block, trace_metric
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn.operators._kernel_dimension import predicted_kernel_dimension
@@ -233,7 +234,7 @@ def test_the_kernel_is_PURE_TRACE_and_carries_no_tangential_mass(singular_box):
     assert float(null_mass[n_bulk:].sum()) == pytest.approx(
         basis.shape[1], rel=1e-9), "the null mass does not sum to the dimension"
 
-    omega_dot_n = np.asarray(problem.angular_trace.omega_dot_n)
+    omega_dot_n = face_omega_dot_n(problem)
     assert tangential_dof_count(problem) == 0, (
         f"fixture precondition broken: level_symmetric grew a tangential "
         f"ordinate (min |Omega.n| = {np.min(np.abs(omega_dot_n)):.6e}), so "
@@ -370,7 +371,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
     mode = basis @ (coefficients / np.linalg.norm(coefficients))
     field = type(template).from_flat(mode, template)
 
-    metric = np.asarray(problem.angular_trace.partial_current_metric)
+    metric = trace_metric(problem)
     g_norm = float(np.sqrt(np.sum(metric * mode[n_bulk:] ** 2)))
     assert g_norm > 1e-2, (
         f"the kernel is metric-annihilated after all: <v,v>_G^(1/2) = "
@@ -381,13 +382,13 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
     weights = np.asarray(problem.quad.weights, dtype=float)
     cosines = (np.asarray(problem.quad.mu_x, dtype=float),
                np.asarray(problem.quad.mu_y, dtype=float))
-    omega_dot_n = np.asarray(problem.angular_trace.omega_dot_n)
+    omega_dot_n = face_omega_dot_n(problem)
     worst_tangential = 0.0
-    for index, (name, slot) in enumerate(
-            problem.angular_trace.layout.blocks.items()):
+    for index, name in enumerate(problem.angular_trace.labels):
         axis, _sign = face_normal(name)
-        per_ordinate = slot.slice_view(
-            mode[n_bulk:]).reshape(slot.shape[0], -1).sum(1)
+        per_ordinate = trace_face_block(
+            problem.angular_trace, mode[n_bulk:], name).reshape(
+                problem.angular_trace.summand(name).shape[0], -1).sum(1)
         for moment, weighting in (
                 ("|Omega.n|^0", weights),
                 ("partial current", weights * np.abs(omega_dot_n[index]))):
@@ -398,7 +399,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
                 f"exactly zero, and the whole no-scalar-summary-reveals-it "
                 f"argument rests on that"
             )
-        net = float(np.max(np.abs(field.boundary.net_current(name))))
+        net = float(np.max(np.abs(problem.method_space.net_current(name).apply(np.asarray(field.boundary.face_view(name))))))
         assert net < 1e-11, (
             f"{name}: a kernel mode carries net current max|J| = {net:.6e}; "
             f"if a manifold member can carry one, the normal-current negative "
@@ -488,7 +489,7 @@ def test_psi_exact_is_the_minimum_G_norm_member_of_the_manifold():
     bulk[...] = (weights.reshape((weights.size, 1) + (1,) * (bulk.ndim - 2))
                  * volumes.reshape((1, 1) + template.interior.values.shape[2:]))
     metric[:n_bulk] = bulk.ravel()
-    metric[n_bulk:] = np.asarray(problem.angular_trace.partial_current_metric)
+    metric[n_bulk:] = trace_metric(problem)
 
     root = np.sqrt(metric)
     orthonormal, _r = np.linalg.qr(root[:, None] * basis)

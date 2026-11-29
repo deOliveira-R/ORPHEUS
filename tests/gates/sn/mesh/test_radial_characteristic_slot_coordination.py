@@ -58,7 +58,8 @@ from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
-from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, reflective_role
+from orpheus.numerics.spaces.radial_characteristic_space import leg_label
+from tests.gates.sn._test_helpers import radial_leg_view, placeholder_materials, CURVED_REFLECTIVE, reflective_role
 from tests.gates._exterior import conditions_for
 
 pytestmark = pytest.mark.foundation
@@ -173,10 +174,11 @@ def test_gate_source_is_the_space_key_source(name, coord, quad, expected_fn):
 
     _require(space is not None, f"{name}: carrying mesh but space is None")
     # Same source ⟹ gate ⊆ key-set: every admitted p_idx is a valid slot key.
-    _require(seed_levels == frozenset(space.levels),
-             f"{name}: gate source {seed_levels} != space key set "
-             f"{frozenset(space.levels)} — a p_idx could pass the gate yet "
-             f"crash cells_view, or vice-versa.")
+    keys = frozenset(leg_label(p, sign) for p in seed_levels for sign in (-1, +1))
+    _require(keys == frozenset(space.labels),
+             f"{name}: gate source {sorted(seed_levels)} addresses legs {sorted(keys)} != the sum's legs "
+             f"{sorted(space.labels)} — a p_idx could pass the gate yet "
+             f"miss its leg, or vice-versa.")
 
 
 def test_sphere_p_idx_is_the_correct_slot_key_and_level_is_None():
@@ -190,22 +192,22 @@ def test_sphere_p_idx_is_the_correct_slot_key_and_level_is_None():
     """
     sn = _mesh_1d(CoordSystem.SPHERICAL, Quadrature.gauss_legendre(4))
     space = sn.radial_characteristic_interior_space
-    _require(space is not None and space.levels == (0,),
-             f"sphere space.levels expected (0,), got "
-             f"{None if space is None else space.levels}")
+    _require(space is not None and space.labels == (leg_label(0, -1), leg_label(0, +1)),
+             f"sphere space legs expected {(leg_label(0, -1), leg_label(0, +1))}, got "
+             f"{None if space is None else space.labels}")
     assert space is not None  # narrow for the type-checker
 
     # The sweep's sphere branch is levels=[None]: enumerate([None]) →
     # (p_idx=0, level=None). p_idx=0 is the slot key.
     buf = np.zeros(space.shape)
     # p_idx = 0 is a valid key (no raise) and returns the (ng, nx) cells view.
-    view = space.slot_view(buf, 0, -1)
-    _require(view.shape == (space.ng, space.nx),
-             f"cells_view(0,-1) shape {view.shape} != {(space.ng, space.nx)}")
+    view = radial_leg_view(space, buf, 0, -1)
+    _require(view.shape == space.summand(leg_label(0, -1)).shape,
+             f"leg (0,-1) shape {view.shape} != {space.summand(leg_label(0, -1)).shape}")
 
     # The proposed "fix" passes ``level`` (== None for the sphere) — a crash.
     with pytest.raises((KeyError, TypeError, ValueError)):
-        space.slot_view(buf, None, -1)  # type: ignore[arg-type]
+        radial_leg_view(space, buf, None, -1)  # type: ignore[arg-type]
 
 
 def test_slot_coordination_writes_the_processed_levels_seed():
@@ -221,17 +223,16 @@ def test_slot_coordination_writes_the_processed_levels_seed():
     assert space is not None  # narrow for the type-checker
 
     # Sphere: one M-M level (all N ordinates), one space slot keyed 0.
-    _require(space.n_levels == 1 and space.levels == (0,),
-             f"sphere expected 1 level (0,), got n_levels={space.n_levels} "
-             f"levels={space.levels}")
+    _require(space.labels == (leg_label(0, -1), leg_label(0, +1)),
+             f"sphere expected the two legs of level 0, got {space.labels}")
 
     # Write a distinct marker through slot key p_idx=0 and read it back — the
     # -1 (inward) and +1 (outward) cells views are disjoint memory regions.
     buf = np.zeros(space.shape)
-    space.slot_view(buf, 0, -1)[...] = 1.0
-    space.slot_view(buf, 0, +1)[...] = 2.0
-    np.testing.assert_array_equal(space.slot_view(buf, 0, -1), 1.0)
-    np.testing.assert_array_equal(space.slot_view(buf, 0, +1), 2.0)
+    radial_leg_view(space, buf, 0, -1)[...] = 1.0
+    radial_leg_view(space, buf, 0, +1)[...] = 2.0
+    np.testing.assert_array_equal(radial_leg_view(space, buf, 0, -1), 1.0)
+    np.testing.assert_array_equal(radial_leg_view(space, buf, 0, +1), 2.0)
 
 
 @pytest.mark.parametrize("n_mu,n_phi", [(2, 4), (4, 8), (4, 6)])
@@ -255,22 +256,22 @@ def test_folded_cylinder_multilevel_slots_are_disjoint_and_level_keyed(
     _require(space is not None,
              f"folded({n_mu},{n_phi}) cylinder must carry — space is None")
     assert space is not None  # narrow for the type-checker
-    _require(space.levels == tuple(range(n_mu)),
-             f"folded({n_mu},{n_phi}) space.levels {space.levels} != "
-             f"{tuple(range(n_mu))}")
+    levels = tuple(range(n_mu))
+    _require(space.labels == tuple(leg_label(p, sign) for p in levels for sign in (-1, +1)),
+             f"folded({n_mu},{n_phi}) legs {space.labels} != the legs of levels {levels}")
 
     buf = np.zeros(space.shape)
-    for p in space.levels:
-        space.slot_view(buf, p, -1)[...] = 10.0 * p + 1.0
-        space.slot_view(buf, p, +1)[...] = 10.0 * p + 2.0
+    for p in levels:
+        radial_leg_view(space, buf, p, -1)[...] = 10.0 * p + 1.0
+        radial_leg_view(space, buf, p, +1)[...] = 10.0 * p + 2.0
     # Read back AFTER all writes: any slot overlap / permutation would have
     # clobbered an earlier marker.
-    for p in space.levels:
+    for p in levels:
         np.testing.assert_array_equal(
-            space.slot_view(buf, p, -1), 10.0 * p + 1.0,
+            radial_leg_view(space, buf, p, -1), 10.0 * p + 1.0,
             err_msg=f"level {p} inward slot lost/permuted its marker",
         )
         np.testing.assert_array_equal(
-            space.slot_view(buf, p, +1), 10.0 * p + 2.0,
+            radial_leg_view(space, buf, p, +1), 10.0 * p + 2.0,
             err_msg=f"level {p} outward slot lost/permuted its marker",
         )

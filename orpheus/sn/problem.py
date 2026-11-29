@@ -76,15 +76,11 @@ if TYPE_CHECKING:
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.numerics.space import FunctionSpace, TensorSpace
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
     from orpheus.numerics.tangential import HalfRange
     from orpheus.numerics.trace import FaceSpec
     from orpheus.transport.fields import AngularBoundarySourceSink
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.spaces.radial_characteristic_space import (
-        RadialCharacteristicBoundarySpace,
-        RadialCharacteristicInteriorSpace,
-    )
+    from orpheus.numerics.factor import Factor
     from orpheus.geometry.deck import DeckTransformation
     from orpheus.transport.boundary_conditions import BoundaryCondition, RealizerTable
     from orpheus.numerics.fredholm import PredictedKernel
@@ -375,13 +371,13 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
                 self._streaming_axes = None
 
         # ── Boundary trace + realized laws ──
-        # Build ONE unified trace space per SNProblem, keyed on the mesh's
-        # TRUE boundary faces (the layout ``transport.phase_spaces.angular_face_layout``
-        # derives from ``mesh.axis.trace_face_shapes``): slab
+        # Build ONE trace per SNProblem, a direct sum over the mesh's
+        # TRUE boundary faces (``transport.phase_spaces.trace_faces``, from
+        # ``mesh.axis.trace_face_shapes``): slab
         # ``xmin``/``xmax``, curvilinear ``xmax`` only (the pole at r=0
         # is the angular closure's regularity condition, not a BC
         # face), multi-D Cartesian all ``2·ndim`` faces. Inflow /
-        # outflow are selectors over the signed Ω·n it carries.
+        # outflow are the views of each face cut by its half-range.
         # UNCONDITIONAL — every constructible SNProblem builds its trace
         # (geometry-blind: quadrature + face names); built HERE, in the
         # construction body, as phase-space substrate — not inside BC
@@ -450,8 +446,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         :class:`~orpheus.transport.method.TransportMethod` hook.
 
         Called per face with a trace by the shared :func:`~orpheus.transport.method.realize_boundary` body. Hand the declaration, with
-        :attr:`method_space` (the :class:`SNMethodSpace` carrying the precomputed unified
-        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`), to
+        :attr:`method_space` (the :class:`SNMethodSpace` carrying this problem's trace, its faces and their half-ranges), to
         :attr:`boundary_realizers` ``.realize``, which admits first (a declaration the SN table does not admit on this face raises
         :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` at construction, carrying the refusal's axis and issue) and
         then returns the typed :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`: the SN-side call surface sees a
@@ -833,20 +828,13 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @property
-    def angular_trace(self) -> "AngularTraceSpace":
-        r"""The unified boundary :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`.
+    def angular_trace(self) -> "DirectSumSpace[TensorSpace]":
+        r"""The angular boundary trace: the direct sum :func:`~orpheus.transport.phase_spaces.angular_trace_space`, one summand per face.
 
-        One concrete trace space for the whole boundary :math:`\Gamma`,
-        built (A.2/A.3) from this Problem's quadrature and the face layout
-        :func:`~orpheus.transport.phase_spaces.angular_face_layout` derives from the
-        mesh's :func:`~orpheus.mesh.axis.trace_face_shapes` (geometry-blind since
-        C5.3, #225).
-        It is the single source of truth for the signed projection
-        :math:`\Omega\cdot\hat n_f` per face; the inflow / outflow
-        *selectors*
-        (:meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_indices_for_face`)
-        replace the inline ``sign(Ω·n)`` masks that the streaming matvec
-        and the boundary realizer previously each recomputed.
+        One trace for the whole boundary :math:`\Gamma`, built from this problem's quadrature, its traced faces
+        (:func:`~orpheus.transport.phase_spaces.trace_faces`, geometry-blind since C5.3, #225) and its scheme's face tail. Each
+        summand is a tensor space ``<angular, energy, spatial[, moments]>`` labelled by the face's key; the inflow and outflow views
+        of a face are cut by its half-range through the doors of :attr:`method_space`.
 
         ALWAYS non-``None`` (C5.3): the only mesh the pre-C5.3 gate
         excluded — a cylindrical :class:`~orpheus.mesh.structured.Mesh2D`
@@ -876,12 +864,18 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         """
         return self.method_space.half_range(key)
 
-    @cached_property
+    @property
     def method_space(self) -> SNMethodSpace:
-        r"""The method space of this problem: its quadrature, its trace ladder, its :attr:`faces` and their :attr:`half_ranges`.
+        r"""The method space of this problem: its quadrature, its trace, its :attr:`faces` and their :attr:`half_ranges`.
 
-        Built once; :meth:`realize_boundary_role` and every reader that reaches the faces' views through the problem read this one
-        object."""
+        Built once (:attr:`_method_space`); :meth:`realize_boundary_role` and every reader that reaches the faces' views through the problem
+        read this one object, so the restriction cache of the method space has one holder. A property over the cached value, because
+        the problem meets the protocol :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularTraceMethod` through this
+        member and pyright 1.1.410 does not read a ``cached_property`` as the property of a protocol."""
+        return self._method_space
+
+    @cached_property
+    def _method_space(self) -> SNMethodSpace:
         return SNMethodSpace(quadrature=self.quad, trace=self._trace, faces=self.faces, half_ranges=self.half_ranges)
 
     @cached_property
@@ -929,19 +923,19 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             if start.consumes_independent_seed
         )
 
-    def _radial_characteristic_for_levels_args(
+    def _radial_characteristic_builder_args(
         self,
-    ) -> "tuple[tuple[int, ...], int, int, np.ndarray] | None":
-        r"""The shared ``for_levels`` args for the ψ½ ray spaces, or ``None``.
+    ) -> "tuple[tuple[int, ...], Factor, int, np.ndarray] | None":
+        r"""The shared arguments of the two ψ½ radial builders, or ``None``.
 
-        Single-sources the R12a levels gate + the ``(ng, nx, cell_volumes)``
-        sourcing across the split :attr:`radial_characteristic_interior_space`
-        / :attr:`radial_characteristic_boundary_space` (Phase B — the
-        coupled-block campaign poses the ψ½ ray as System B, its own
-        interior ⊕ boundary composite; the unified space retired at 4e), so
-        the ψ½ spaces are built from ONE set of inputs. ``None`` ⟺
+        Single-sources the R12a levels gate and the ``(energy, nx, cell_volumes)``
+        sourcing across :attr:`radial_characteristic_interior_space` and
+        :attr:`radial_characteristic_boundary_space` (the coupled-block campaign
+        poses the ψ½ ray as System B, its own interior ⊕ boundary composite), so
+        the two radial sums are built from ONE set of inputs. ``None`` ⟺
         :attr:`radial_characteristic_levels` is empty (absence is spelled
-        ``None``, never a zero-DOF space). ``cell_volumes`` is the
+        ``None``, never a zero-DOF space). ``energy`` is this problem's bulk
+        energy factor, which every leg summand reuses; ``cell_volumes`` is the
         ``G_sd = V_cell`` state metric — the SAME radial cell-volume measure the
         bulk metric ``G_bulk = V_cell·w_n`` reads (:attr:`full_field_space`).
         """
@@ -950,7 +944,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             return None
         return (
             levels,
-            self.ng,
+            self.bulk_space.factor("energy"),
             int(self.spatial_shape[0]),
             np.asarray(self.volumes, dtype=float).ravel(),
         )
@@ -958,56 +952,46 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def radial_characteristic_interior_space(
         self,
-    ) -> "RadialCharacteristicInteriorSpace | None":
+    ) -> "DirectSumSpace[TensorSpace] | None":
         r"""The ψ½ INTERIOR (cells) space — System B's interior block, or ``None``.
 
-        The ``(ng, nx)`` cells legs under the SPD ``G_sd = V_cell`` metric, on
-        which
+        The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`:
+        one tensor space ``<energy, cells>`` of shape ``(ng, nx)`` per leg, under the SPD
+        ``G_sd = V_cell`` metric, labelled by
+        :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label`. On it
         :class:`~orpheus.sn.operators.radial_characteristic.RadialCharacteristicOperator`
         (A_BB) marches — the seed sibling of :attr:`angular_trace`, paired
-        with :attr:`radial_characteristic_boundary_space` (Phase B; the
-        historical unified space retired at 4e). ``None`` on non-carrying
+        with :attr:`radial_characteristic_boundary_space`. ``None`` on non-carrying
         meshes (R12a). Cached (one per mesh), built from the shared
-        :meth:`_radial_characteristic_for_levels_args`.
+        :meth:`_radial_characteristic_builder_args`.
         """
-        args = self._radial_characteristic_for_levels_args()
+        args = self._radial_characteristic_builder_args()
         if args is None:
             return None
-        from orpheus.numerics.spaces.radial_characteristic_space import (
-            RadialCharacteristicInteriorSpace,
-        )
+        from orpheus.numerics.spaces.radial_characteristic_space import radial_interior_space
 
-        levels, ng, nx, cell_volumes = args
-        return RadialCharacteristicInteriorSpace.for_levels(
-            levels, ng=ng, nx=nx, cell_volumes=cell_volumes,
-        )
+        return radial_interior_space(*args)
 
     @cached_property
     def radial_characteristic_boundary_space(
         self,
-    ) -> "RadialCharacteristicBoundarySpace | None":
+    ) -> "DirectSumSpace[TensorSpace] | None":
         r"""The ψ½ BOUNDARY (corner) space — System B's boundary block, or ``None``.
 
-        The corner sibling of :attr:`radial_characteristic_interior_space`
-        (Phase B): the
-        ``(ng,)`` r = R corner legs under the ``G = V(r = R)`` corner gauge, on
-        which
+        The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`:
+        one tensor space ``<energy, corner>`` of shape ``(ng,)`` per leg (the r = R corner)
+        under the ``G = V(r = R)`` corner gauge, on which
         :class:`~orpheus.sn.operators.boundary.RadialCharacteristicBoundaryOperator`
         (B_b) acts (inflow = given data; outflow = the defect row). ``None`` on
         the same non-carrying meshes (R12a). Cached (one per mesh), built from
-        the shared :meth:`_radial_characteristic_for_levels_args`.
+        the shared :meth:`_radial_characteristic_builder_args`.
         """
-        args = self._radial_characteristic_for_levels_args()
+        args = self._radial_characteristic_builder_args()
         if args is None:
             return None
-        from orpheus.numerics.spaces.radial_characteristic_space import (
-            RadialCharacteristicBoundarySpace,
-        )
+        from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space
 
-        levels, ng, nx, cell_volumes = args
-        return RadialCharacteristicBoundarySpace.for_levels(
-            levels, ng=ng, nx=nx, cell_volumes=cell_volumes,
-        )
+        return radial_boundary_space(*args)
 
     @cached_property
     def reflective_axes(self) -> tuple[int, ...]:
@@ -1201,7 +1185,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @cached_property
-    def radial_characteristic_field_space(self) -> "DirectSumSpace | None":
+    def radial_characteristic_field_space(self) -> "DirectSumSpace[DirectSumSpace[TensorSpace]] | None":
         r"""System B's member space — the ψ½ ``interior ⊕ boundary`` composite, or ``None``.
 
         The :class:`~orpheus.numerics.space.FunctionSpace` the re-typed

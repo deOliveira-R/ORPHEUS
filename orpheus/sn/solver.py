@@ -1662,9 +1662,10 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             J_g \;=\; \sum_m (\Omega_m\cdot\hat n_f)\, w_m\, \psi_{m,g}
 
         — the face-area integral of the boundary trace's net outward
-        current (:meth:`AngularBoundaryFlux.net_current
-        <orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux.net_current>`,
-        the single source of the :math:`\Omega\cdot\hat n\,w`
+        current (the functional :meth:`SNMethodSpace.net_current
+        <orpheus.sn.mesh.method_space.SNMethodSpace.net_current>` of the face, the
+        sign of its half-range composed with the angular retraction against the
+        face form :math:`|\Omega\cdot\hat n|\,w`, the single source of the
         contraction), read from the trace of the last inner solve
         (``self._inner.iterate.boundary``). The sum runs over the faces
         whose law's response amplitude :math:`\alpha_f` (the partial-current
@@ -1736,15 +1737,16 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         rate = 0.0
         trace = _system_a_member(psi).boundary  # System A carries the trace
         # #289-F2 role parse: the widened FullField.boundary slot erases the
-        # family; the SN leakage read needs the ANGULAR trace's net_current.
+        # family; the SN leakage read needs the ANGULAR trace.
         if not isinstance(trace, AngularBoundaryFlux):
             raise TypeError(
                 f"compute_keff: the converged iterate's trace must be an "
                 f"AngularBoundaryFlux; got {type(trace).__name__}."
             )
         face_measures = {spec.key: spec.measure for spec in self.problem.faces}
+        method = self.problem.method_space
         for face in leaking_faces:
-            net_current = trace.net_current(face)  # (ng, *face_spatial[, moments])
+            net_current = np.asarray(method.net_current(face).apply(trace.face_view(face)))  # (ng, *face_spatial[, moments])
             face_area = face_measures[face]
             if net_current.ndim - 1 != np.ndim(face_area):
                 raise NotImplementedError(

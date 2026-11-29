@@ -6,8 +6,8 @@ package), the scheme's within-cell moment axis (:mod:`orpheus.transport.spatial`
 (:mod:`orpheus.mesh`). This module spells each space once, as a raw function of those ingredients:
 
 * :func:`angular_bulk_space` — :math:`V_\Omega \otimes V_E \otimes V_r`;
-* :func:`angular_face_layout` and :func:`angular_trace_space` — the angular boundary trace, one slot per traced face
-  shaped ``(N, ng, *face_shape, *moment_tail)``;
+* :func:`angular_face_layout` and :func:`angular_trace_space` — the angular boundary trace, one tensor-space summand per traced
+  face shaped ``(N, ng, *face_shape, *moment_tail)``;
 * :func:`scalar_trace_space` — the scalar ``(J⁺, J⁻)`` trace, the angular trace with the angular measure integrated out.
 
 The angular TRIAL space is the scheme's verb,
@@ -35,11 +35,11 @@ from orpheus.numerics.axis import Axis
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
-from orpheus.numerics.trace import FaceSpec
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+from orpheus.numerics.trace import FaceSpec, trace_space
 from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 
 if TYPE_CHECKING:
+    from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.quadrature.directional import Quadrature
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
@@ -124,13 +124,15 @@ def angular_face_layout(
 
 def angular_trace_space(
     mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> AngularTraceSpace:
-    r"""The angular boundary trace over :func:`angular_face_layout`, carrying the signed :math:`\Omega\cdot\hat n_f`.
+) -> "DirectSumSpace[TensorSpace]":
+    r"""The angular boundary trace of ``mesh``: :func:`~orpheus.numerics.trace.trace_space` over :func:`trace_faces`.
 
-    Its metric is the partial-current surface measure :math:`|\Omega\cdot\hat n_f|\,w_n`
-    (:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`).
+    One summand ``<angular, energy, spatial[, moments]>`` per traced face, the energy factor the mesh's own bulk energy factor and the
+    face-moment tail the scheme's within-cell basis (:meth:`~orpheus.transport.spatial.scheme.DiscretizationSchemeBase.cell_basis`).
+    Its metric is the partial-current surface measure :math:`|\Omega\cdot\hat n_f|\,w_n` on each face, and its slots are the
+    slots of :func:`angular_face_layout`.
     """
-    return AngularTraceSpace.from_quadrature_and_layout(quadrature, angular_face_layout(mesh, quadrature, scheme))
+    return trace_space(trace_faces(mesh), quadrature, mesh.bulk_space.factor("energy"), face_moments=scheme.cell_basis(mesh.ndim))
 
 
 def scalar_trace_space(mesh: MaterialMesh) -> ScalarTraceSpace:

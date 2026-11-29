@@ -39,8 +39,8 @@ class RadialCharacteristicBoundaryFlux(RadialCharacteristicBoundaryField):  # co
     values : NDArray
         Flat backing buffer, shape ``(space.shape[0],)`` — per level and
         direction sign, the ``(ng,)`` corner.
-    space : RadialCharacteristicBoundarySpace
-        The R12a-keyed boundary space (canonically
+    space : DirectSumSpace
+        The R12a-keyed boundary sum of legs (canonically
         ``mesh.radial_characteristic_boundary_space``) carrying the layout and
         the ``G = V(r = R)`` corner gauge.
     """

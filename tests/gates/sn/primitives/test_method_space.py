@@ -19,19 +19,16 @@ import dataclasses
 import numpy as np
 import pytest
 
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from tests.gates.sn._test_helpers import method_space_over
+from tests.gates.sn._test_helpers import face_trace, method_space_over
 
 
 pytestmark = pytest.mark.l0
 
 
-def _trace(quad, faces=("xmin", "xmax")) -> AngularTraceSpace:
-    layout = CoproductLayout.from_named_shapes([(f, (quad.n_ordinates, 1)) for f in faces])
-    return AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+def _trace(quad, faces=("xmin", "xmax")):
+    return face_trace(quad, faces)
 
 
 def test_the_field_set_is_quadrature_trace_faces_and_half_ranges():
@@ -53,8 +50,9 @@ def test_the_space_holds_the_trace_its_half_spaces_are_read_from():
     trace = _trace(quad, ("xmin", "xmax", "ymin", "ymax"))
     space = method_space_over(quad, trace)
     assert space.quadrature is quad and space.trace is trace
-    np.testing.assert_array_equal(space.trace.inflow_indices_for_face("xmin"), np.flatnonzero(quad.mu_x > 0.0))
-    np.testing.assert_array_equal(space.trace.inflow_indices_for_face("ymax"), np.flatnonzero(quad.mu_y < 0.0))
+    np.testing.assert_array_equal(space.half_range("xmin").inflow.array(), np.flatnonzero(quad.mu_x > 0.0))
+    np.testing.assert_array_equal(space.half_range("ymax").inflow.array(), np.flatnonzero(quad.mu_y < 0.0))
+    np.testing.assert_array_equal(np.asarray(space.kept("xmin", "inflow").indices), np.flatnonzero(quad.mu_x > 0.0))
 
 
 def test_the_faces_and_half_ranges_are_read_by_key_and_compare_by_content():

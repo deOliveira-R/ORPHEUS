@@ -52,13 +52,11 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.spaces import AngularTraceSpace
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.geometry._geometry_oracles import permutes
-from tests.gates.sn._test_helpers import method_space_over
+from tests.gates.sn._test_helpers import face_trace, method_space_over
 
 pytestmark = pytest.mark.l1
 
@@ -118,15 +116,13 @@ _ROTATION_NONTRIVIAL_LOCAL = [
 ]
 
 
-def _trace(quad: Quadrature, faces) -> AngularTraceSpace:
-    layout = CoproductLayout.from_named_shapes(
-        [(f, (int(quad.n_ordinates), _NG)) for f in faces]
-    )
-    return AngularTraceSpace.from_quadrature_and_layout(quad, layout)
+def _trace(quad: Quadrature, faces):
+    """The angular trace of ``quad`` over the point faces ``faces``, ``_NG`` groups."""
+    return face_trace(quad, faces, _NG)
 
 
 def _deck_fixture(case: str, *, face: str, domain_face: str):
-    """``(quad, trace, method_space(face), gamma_out(domain_face), nodes)``.
+    """``(quad, trace, method_space(face), gamma_out(domain_face), nodes)``, ``gamma_out`` the record of the cut onto the outflow half-trace (``SNMethodSpace.kept``).
 
     ``gamma_out`` is built on the DOMAIN face — which is the whole content of
     a genuine pair, and the thing a same-face restriction would silently get
@@ -136,7 +132,7 @@ def _deck_fixture(case: str, *, face: str, domain_face: str):
     quad = factory()
     trace = _trace(quad, faces)
     method_space = method_space_over(quad, trace)
-    gamma_out = trace.outflow_space(domain_face)
+    gamma_out = method_space.kept(domain_face, "outflow")
     return quad, trace, method_space, gamma_out, quad.measure.support.ambient_points(quad.measure.nodes)
 
 
@@ -187,7 +183,7 @@ def _global_gather(kernel, gamma_out) -> np.ndarray:
     exact and loses nothing — it just states the claim at the tier where an
     independent reference can be written.
     """
-    return np.asarray(gamma_out.ordinate_indices, dtype=np.intp)[np.asarray(kernel.perm)]
+    return np.asarray(gamma_out.indices, dtype=np.intp)[np.asarray(kernel.perm)]
 
 
 # ============================================================================
@@ -371,7 +367,7 @@ class TestTheGatherIsThePreimage:
                          face="xmin", domain_face="ymin", law_key="sector")
         gather = _global_gather(kernel, gamma_out)
         expected_local = np.searchsorted(
-            np.sort(np.asarray(gamma_out.ordinate_indices)), gather
+            np.sort(np.asarray(gamma_out.indices)), gather
         )
         np.testing.assert_array_equal(kernel.perm, expected_local)
         assert not np.array_equal(kernel.perm, np.arange(kernel.n)), (
@@ -413,7 +409,7 @@ class TestTheGatherIsThePreimage:
         `[M]` on all six rotation fixtures ``π[inflow]`` lands in
         :math:`\Gamma_-(f')`, not :math:`\Gamma_+(f')`, so the domain
         space's
-        :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace.to_local`
+        :meth:`~orpheus.numerics.axis.Restriction.positions_of`
         refuses it. Structural:
         :math:`h(\Gamma_-(f)) = h^2(\Gamma_+(f'))`, and that equals
         :math:`\Gamma_+(f')` **iff h² = e** — i.e. only for the involutions,
@@ -440,10 +436,10 @@ class TestTheGatherIsThePreimage:
             f"motion it claims to be"
         )
         with pytest.raises(ValueError, match="are not ordinates of"):
-            gamma_out.to_local(forward)
+            gamma_out.positions_of(forward)
         # …and the correct one is accepted, so the refusal above is about the
         # DIRECTION and not about the space refusing everything.
-        gamma_out.to_local(backward)
+        gamma_out.positions_of(backward)
 
 
 def _parse_product(case: str) -> tuple[int, int]:

@@ -5,8 +5,8 @@ r"""The response of a wall as a tensor network of typed factors (``network.py`` 
 .. math:: \gamma_-\psi|_f = R\,\gamma_+\psi|_f + q ,
 
 and this module holds the LINEAR part :math:`R`, never :math:`q` (that is :mod:`.inflow`). :math:`R` is a network of
-typed factor tensors on the rungs of one face's trace ladder, the ladder of
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`: the outflow half-trace :math:`\Gamma_+`
+typed factor tensors on the rungs of one face's trace ladder, the views of a face summand of
+:func:`~orpheus.numerics.trace.trace_space`: the outflow half-trace :math:`\Gamma_+`
 (tier ``"outflow"``), the partial current :math:`S` (``"current"``) and the inflow half-trace :math:`\Gamma_-`
 (``"inflow"``). The tier marker is numerics' own :data:`~orpheus.numerics.trace.TraceRole`: no
 second enumeration of the tiers exists here (decision 49), and "embedding" is not an operator name in this project.

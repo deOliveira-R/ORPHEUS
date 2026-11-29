@@ -491,7 +491,7 @@ class FromFrame:  # concept: factor | role: component | kind: element
 
 
 @dataclass(frozen=True, eq=False)
-class Restriction(ContentIdentity):  # concept: factor | role: part | kind: set
+class Restriction(ContentIdentity):  # concept: factor | role: component | kind: set
     r"""A restricted axis's record of its parent: the parent's content digest and the kept indices (sorted, unique, non-negative)."""
 
     parent_key: bytes
@@ -651,8 +651,13 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         sub = DiagonalMetric(np.asarray(self.form.weights)[list(kept)])
         return Axis(
             self.label, (len(kept),), origin=Declared(BasisKind.NODAL, sub),
-            restriction=Restriction(self.content_digest, kept),
+            restriction=self.restriction_at(kept),
         )
+
+    def restriction_at(self, indices: tuple[int, ...]) -> Restriction:
+        r"""The record of the cut of this axis at the kept ``indices``: this axis's content digest and the indices. The one place the record is
+        formed; :meth:`restricted` stores it on the cut axis, and the holder that cut a view hands it to a reader without reading it back."""
+        return Restriction(self.content_digest, tuple(int(i) for i in indices))
 
     @property
     def unit(self) -> NDArray:

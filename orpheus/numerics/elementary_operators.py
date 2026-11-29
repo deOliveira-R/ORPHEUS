@@ -47,11 +47,12 @@ from orpheus.numerics.operator import (
     adjointable,
 )
 from orpheus.numerics.coordinate_space import coordinates
+from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.vector import Vector
 
 if TYPE_CHECKING:
     from orpheus.numerics.functional import Functional
-    from orpheus.numerics.space import FunctionSpace, TensorSpace
+    from orpheus.numerics.space import FunctionSpace
 
 __all__ = [
     "PermutationOperator",
@@ -363,16 +364,17 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
     ----------------------------------
 
     **Sorted** is canonical form, and it is load-bearing one tier up: the
-    local↔global remap (``to_local``) lives on the half-trace SPACE since
-    G6.5 — the embedding data is the space's — and its ``searchsorted``
-    haystack carries, on the canonical trace-builder path, the same VALUES
-    as this gather's index array (two objects; the agreement is CHECKED
-    elementwise at binding — ERR-077 — not assumed). One ascending
-    spelling per subspace means the gather, the space's row order, and the
-    metric restriction are three views of one selection that cannot drift.
-    (The 1-D-prefix-vs-2-D lesson that used to justify the remap living
-    here travels with it — see
-    :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularFaceTraceSpace.to_local`.)
+    local↔global remap lives on the half-trace VIEW, in the record of its
+    restricted angular axis
+    (:meth:`~orpheus.numerics.axis.Restriction.positions_of`) — the
+    embedding data is the view's — and its ``searchsorted`` haystack
+    carries, on the canonical trace-builder path, the same VALUES as this
+    gather's index array (two objects; the agreement is CHECKED at binding —
+    ERR-077 — not assumed). One ascending spelling per subspace means the
+    gather, the view's row order, and the metric restriction are three
+    views of one selection that cannot drift. (The positions of a subset of
+    the kept rows are a prefix of them only in 1-D, so a hand-written
+    ``arange`` is right on a slab and wrong in 2-D.)
 
     **Unique** because a repeated row is not a restriction — the transpose
     would silently drop all but one contribution, and the pair would stop
@@ -414,8 +416,8 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         mandate (#330) retires them in favour of MANDATORY spaces. (G6.5,
         2026-08-07, measured why the retirement cannot land sooner: binding
         is optional this era, and the trace-less arm must still name its
-        extent. What G6.5 did move is the local↔global remap — ``to_local``
-        now lives on the half-trace space, where the index data does.) A
+        extent. What G6.5 did move is the local↔global remap, which lives
+        with the half-trace's index data, on the view's restricted axis.) A
         binding that contradicts its own lengths is the one failure this
         class cannot detect any other way — the shapes still broadcast, so
         the wrong answer would be silent.
@@ -454,7 +456,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
             raise ValueError(
                 "TraceRestrictionOperator indices must be SORTED ascending — "
                 "one canonical spelling per subspace, matching the half-trace "
-                "space's own row order (whose `to_local` searchsorts the same "
+                "view's own row order (whose `positions_of` searchsorts the same "
                 f"array). Got {idx!r}; pass `np.sort(indices)`."
             )
         self.indices = idx
@@ -496,31 +498,31 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         """Refuse a space whose extent along :attr:`axis` contradicts the length.
 
         For the CODOMAIN, extent alone is not enough (**ERR-077**): the gather
-        emits rows in :attr:`indices` order, and a space that declares its own
-        ambient rows (``ordinate_indices``) must declare the SAME ones — or
-        the space's ``to_local`` answers a row order this gather never
-        produces. Pre-G6.5 the operator-side ``to_local`` was implicitly
-        closed under the gather's own array; relocating the remap to the
-        space made the agreement a separate fact, so it is CHECKED where the
-        pair is bound rather than assumed. Duck-typed deliberately: numerics
-        cannot import the spaces module (circular), and any space declaring
-        ambient rows owes the agreement regardless of its class.
+        emits rows in :attr:`indices` order, and a codomain whose angular axis
+        is a restriction (a half-trace view, cut by
+        :meth:`~orpheus.numerics.axis.Axis.restricted`) declares its own kept
+        rows and its parent axis. Its kept rows must be the SAME rows, and its
+        parent must be the domain's angular axis, or the view's
+        :meth:`~orpheus.numerics.axis.Restriction.positions_of` answers a row
+        order this gather never produces, or the view belongs to another face.
+        The agreement is CHECKED where the pair is bound rather than assumed,
+        read from the view's restricted axis. A codomain with no angular
+        axis, or one whose angular axis is not a restriction (the measure
+        space of a kernel gauge's gather), declares no rows and is checked by
+        its extent alone.
         """
         space = checked_space_extent(
             space, expected,
             axis=self.axis, owner="TraceRestrictionOperator", role=role,
         )
-        declared = getattr(space, "ordinate_indices", None)
-        if role == "codomain" and declared is not None:
-            declared = np.asarray(declared, dtype=np.intp)
-            if not np.array_equal(declared, self.indices):
+        if role == "codomain" and isinstance(space, TensorSpace) and "angular" in space.labels:
+            declared = space.axis("angular").restriction
+            parent = self._domain.axis("angular").content_digest if isinstance(self._domain, TensorSpace) and "angular" in self._domain.labels else None
+            if declared is not None and (declared.indices != tuple(int(i) for i in self.indices) or (parent is not None and declared.parent_key != parent)):
                 raise ValueError(
-                    f"TraceRestrictionOperator: the bound codomain "
-                    f"{getattr(space, 'name', space)!r} declares "
-                    f"ordinate_indices {declared.tolist()} but this gather "
-                    f"reads rows {self.indices.tolist()} — same extent, "
-                    f"different rows. The space's to_local would answer a row "
-                    f"order the gather does not emit (ERR-077)."
+                    f"TraceRestrictionOperator: the bound codomain {space!r} keeps the angular rows {list(declared.indices)} of its parent "
+                    f"axis, but this gather reads rows {self.indices.tolist()} of the domain's angular axis — same extent, different rows "
+                    f"or the rows of another face's axis. The view's positions_of would answer a row order the gather does not emit (ERR-077)."
                 )
         return space
 
@@ -572,9 +574,9 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         out[tuple(sel)] = x
         return out
 
-    # NO ``to_local``: the local↔global remap moved to the half-trace SPACE
-    # at G6.5 (`AngularFaceTraceSpace.to_local`) — the embedding data is the
-    # space's, and on the canonical builder path the space's row order and
+    # NO local↔global remap here: it lives on the half-trace view's restricted
+    # angular axis (``Restriction.positions_of``) — the embedding data is the
+    # view's, and on the canonical builder path the view's row order and
     # this operator's gather are the same array by construction.
 
     # NO ``inverse()``: a restriction is rank-deficient by construction.

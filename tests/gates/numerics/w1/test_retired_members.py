@@ -84,7 +84,6 @@ def test_the_levels_walk_finds_a_synthetic_property_and_the_two_field_properties
         pytest.fail("the positive control of the levels walk failed on a synthetic class")
 
 
-@pytest.mark.xfail(strict=True, reason="the field properties levels are deleted at step (4) of N06")
 def test_the_two_radial_field_classes_define_no_levels() -> None:
     counts = _levels_functions(ROOT / "transport/fields/_bases.py", {"RadialCharacteristicInteriorField", "RadialCharacteristicBoundaryField"})
     if set(counts) != {"RadialCharacteristicInteriorField", "RadialCharacteristicBoundaryField"} or any(counts.values()):

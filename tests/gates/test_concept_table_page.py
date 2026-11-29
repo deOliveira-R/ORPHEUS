@@ -268,7 +268,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 688
+    assert len(walked) == 689
 
 
 def test_member_lists_equal_the_population() -> None:

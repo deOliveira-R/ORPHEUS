@@ -7,9 +7,8 @@ residual of the affine boundary law
 
     r_\Gamma \;=\; \gamma_-\psi \;-\; \bigl(R\,G\,\gamma_+\psi + q\bigr),
 
-stored as a field on the unified
-:class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` (flat
-``(layout.total_size,)`` buffer). It is the *residual* role leaf of
+stored as a field on the angular trace, the direct sum
+:func:`~orpheus.numerics.trace.trace_space` (flat ``(layout.total_size,)`` buffer). It is the *residual* role leaf of
 :class:`~orpheus.transport.fields._bases.AngularBoundaryField`, sibling to
 :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux` (flux)
 and :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularBoundarySourceSink`
@@ -90,10 +89,10 @@ class AngularBoundaryResidual(AngularBoundaryField):  # concept: fluxsrc | role:
     ----------
     values : NDArray
         Flat backing buffer, shape ``(space.layout.total_size,)``.
-    space : AngularTraceSpace
-        The unified boundary
-        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`
-        (canonically ``mesh.angular_trace``), carrying the per-geometry
+    space : DirectSumSpace
+        The angular boundary trace, the direct sum
+        :func:`~orpheus.numerics.trace.trace_space`
+        (canonically ``mesh.angular_trace``), carrying the per-face
         :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`.
 
     Notes
@@ -102,7 +101,7 @@ class AngularBoundaryResidual(AngularBoundaryField):  # concept: fluxsrc | role:
     access, and the :meth:`from_face_arrays` packer are inherited from
     :class:`AngularBoundaryField`. The leaf carries no
     residual-specific behaviour beyond its class identity. All three
-    boundary leaves share the SAME ``AngularTraceSpace`` (``mesh.angular_trace``), so it
+    boundary leaves share the SAME angular trace (``mesh.angular_trace``), so it
     is the **class** gate (not the space gate) that rejects
     ``AngularBoundaryResidual ± AngularBoundaryFlux`` / ``AngularBoundaryResidual ±
     AngularBoundarySourceSink``. Same-class arithmetic is closed.

@@ -86,8 +86,9 @@ class _ManufacturedFaceInflow:
     ===========================  =============================================
     was a constructor argument   now read from ``space``
     ===========================  =============================================
-    ``mu_inflow``                ``space.directions`` — the per-row Ω, in this
-                                 space's own row order, so a permuted trace is
+    ``mu_inflow``                the quadrature's ``mu_x`` at the rows the view
+                                 keeps (its angular axis's record of the cut), in
+                                 the view's own row order, so a permuted trace is
                                  unspellable rather than silently wrong
     ``n_ordinates``              nothing needs it: there is ONE call at ONE
                                  shape, so there is no probe to recognise
@@ -112,8 +113,8 @@ class _ManufacturedFaceInflow:
         self.case = case
         self.x_face = float(x_face)
         self.W = float(np.asarray(case.quadrature.weights).sum())
-        #: Every space this spec was asked for, by name — G8 reads it.
-        self.spaces_seen: list[str] = []
+        #: Every space this spec was asked for — G8 reads it (a view is told from another by its content, not by a name).
+        self.spaces_seen: list = []
 
     def _coefficients(self) -> "tuple[np.ndarray, np.ndarray]":
         x = np.array([self.x_face])
@@ -125,11 +126,11 @@ class _ManufacturedFaceInflow:
         return A, B
 
     def sample(self, space) -> np.ndarray:
-        self.spaces_seen.append(space.name)
+        self.spaces_seen.append(space)
         # γ₋ψ is the angular FLUX on the trace, so it carries the ansatz's own
         # 1/W — a DIFFERENT reason from the bulk source's /W (design §1.3/§1.4).
-        mu = np.asarray(space.directions, dtype=float)
-        mu = mu if mu.ndim == 1 else mu[:, 0]
+        rows = np.asarray(space.axis("angular").restriction.indices, dtype=np.intp)
+        mu = np.asarray(self.case.quadrature.mu_x, dtype=float)[rows]
         A, B = self._coefficients()
         return (A[None, :] + mu[:, None] * B[None, :]) / self.W
 
@@ -443,12 +444,12 @@ def test_the_spec_is_asked_exactly_ONCE_and_for_gamma_minus_ITSELF() -> None:
     sn = SNProblem(mesh, case.quadrature, case.materials, boundary_conditions=conditions)
     q = AngularBoundarySourceSink.from_method(sn)
 
-    gamma_minus = sn.angular_trace.inflow_space("xmin")
+    gamma_minus = sn.method_space.inflow("xmin")
     _require(
-        spec.spaces_seen == [gamma_minus.name],
+        spec.spaces_seen == [gamma_minus],
         f"the spec was asked for {spec.spaces_seen}; expected exactly one "
-        f"call, for {gamma_minus.name!r}. More than one means a probe or a "
-        f"shape sniff is back; a different name means it was handed the wrong "
+        f"call, for {gamma_minus!r}. More than one means a probe or a "
+        f"shape sniff is back; a different space means it was handed the wrong "
         f"face or the wrong directional tier.",
     )
     # …and what it returned for that space is what was delivered, so the single

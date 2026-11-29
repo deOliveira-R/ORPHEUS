@@ -11,7 +11,7 @@ hand):
   sphere ``4 pi / 3 (r_o^3 - r_i^3)``, rectangle ``dx dy``), not read from the mesh;
 * ``angular_face_layout(mesh, quadrature, scheme)``: the hand layout ``(face, (N, ng, *face shape, *tail))`` with the
   tail ``(2,)`` exactly on a 2-D LD face (``p^{d-1} = 2``) and absent elsewhere (a 1-D face is a point);
-* ``angular_trace_space(...)``: equal to ``AngularTraceSpace.from_quadrature_and_layout(quadrature, <hand layout>)``;
+* ``angular_trace_space(...)``: equal to ``trace_space(<hand faces>, quadrature, energy, face_moments=...)``, the faces built here from the inventory and the cell edges;
 * ``scalar_trace_space(mesh)``: equal to ``ScalarTraceSpace.for_faces(<hand faces>, ng, <hand areas>)``, with the
   areas from the geometry (slab 1, cylinder ``2 pi R``, sphere ``4 pi R^2``; a hollow body's inner surface carries no
   trace, #511); a 2-D mesh is refused by the constructor itself (SCOPE-BOUNDARY, #685).
@@ -34,7 +34,8 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
-from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
+from orpheus.geometry.faces import face_normal
+from orpheus.numerics.trace import FaceSpec, trace_space
 from orpheus.numerics.spaces.scalar_trace_space import ScalarTraceSpace
 from orpheus.transport.phase_spaces import angular_bulk_space, angular_face_layout, angular_trace_space, scalar_trace_space
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
@@ -82,6 +83,27 @@ def _hand_layout(name: str, mesh, quadrature, scheme) -> CoproductLayout:
     return CoproductLayout.from_named_shapes(
         [(face, (quadrature.n_ordinates, mesh.ng, *shape, *tail)) for face, shape in _HAND_FACES[name]]
     )
+
+
+def _hand_faces(name: str, mesh) -> tuple[FaceSpec, ...]:
+    """The traced faces built by hand from the inventory ``_HAND_FACES`` and the mesh's cell edges: the face coordinate on the face's axis and the
+    transverse cell centres in ascending axis order (C order over the face's cells); the counting weights of the trace read only the cell shape."""
+    edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
+    out = []
+    for key, shape in _HAND_FACES[name]:
+        axis_index, sign = face_normal(key)
+        coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
+        cells = int(np.prod(shape, dtype=np.int64))
+        if mesh.ndim == 1:
+            positions = np.array([[coordinate]])
+        else:
+            transverse = [j for j in range(mesh.ndim) if j != axis_index]
+            centres = np.meshgrid(*((edges[j][:-1] + edges[j][1:]) / 2 for j in transverse), indexing="ij")
+            positions = np.stack(
+                [np.full(cells, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1) for j in range(mesh.ndim)], axis=1
+            )
+        out.append(FaceSpec(key=key, cell_shape=shape, measure=np.ones(shape), positions=positions))
+    return tuple(out)
 
 
 _CASES = [(g, type(s).__name__) for g in cases.GEOMETRIES for s in _schemes(g)]
@@ -174,12 +196,12 @@ def test_the_face_layout_is_the_hand_layout(geometry: str, scheme_name: str) -> 
 
 @pytest.mark.parametrize("geometry,scheme_name", _CASES, ids=[f"{g}-{s}" for g, s in _CASES])
 @pytest.mark.rests_on("tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory")
-def test_the_angular_trace_is_the_numerics_trace_over_the_hand_layout(geometry: str, scheme_name: str) -> None:
+def test_the_angular_trace_is_the_numerics_trace_over_the_hand_faces(geometry: str, scheme_name: str) -> None:
     mesh, quadrature, scheme = _case(geometry, scheme_name)
     got = angular_trace_space(mesh, quadrature, scheme)
-    expected = AngularTraceSpace.from_quadrature_and_layout(quadrature, _hand_layout(geometry, mesh, quadrature, scheme))
+    expected = trace_space(_hand_faces(geometry, mesh), quadrature, mesh.bulk_space.factor("energy"), face_moments=scheme.cell_basis(mesh.ndim))
     if got != expected or hash(got) != hash(expected):
-        pytest.fail(f"{geometry}/{scheme_name}: the angular trace differs from the numerics trace over the hand layout")
+        pytest.fail(f"{geometry}/{scheme_name}: the angular trace differs from the numerics trace over the hand faces")
     np.testing.assert_array_equal(np.asarray(got.metric_diagonal()), np.asarray(expected.metric_diagonal()))
 
 

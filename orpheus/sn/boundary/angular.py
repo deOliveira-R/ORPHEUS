@@ -96,8 +96,8 @@ class PartialCurrentOperator(LinearOperator):  # concept: natural | role: twin |
         HANDED its half-trace and classifies nothing).
     domain, codomain : FunctionSpace, optional
         :math:`\Gamma_+(f)` and :math:`S(f)`, from
-        :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.outflow_space`
-        / :meth:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.current_space`.
+        :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.outflow`
+        / :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current`.
     """
 
     def __init__(

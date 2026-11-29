@@ -70,6 +70,8 @@ from orpheus.transport.radial_characteristic_field import (
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import cart2d_2g_nonsquare, placeholder_materials, CURVED_REFLECTIVE, reflective_role
 from tests.gates._exterior import conditions_for
+from orpheus.numerics.spaces.radial_characteristic_space import leg_label
+from tests.gates.sn._test_helpers import radial_leg_view
 
 pytestmark = pytest.mark.foundation
 
@@ -127,9 +129,7 @@ class TestA1PresenceR12a:
         # flat size (the successor of the retired unified space total, 4e).
         expected = 1 * 2 * (sn.ng * 4 + sn.ng)
         np.testing.assert_array_equal(space.shape, (expected,))
-        np.testing.assert_array_equal(
-            sn.radial_characteristic_interior_space.levels, (0,),
-        )
+        assert sn.radial_characteristic_interior_space.labels == (leg_label(0, -1), leg_label(0, +1))
 
     def test_sphere_constructs_system_b(self):
         """The presence FACT, re-homed (B.2d): a carrying mesh's System B
@@ -237,14 +237,15 @@ class TestA1PresenceR12a:
         assert interior is not None and boundary is not None
         ibuf = np.zeros(interior.shape)
         bbuf = np.zeros(boundary.shape)
-        interior.slot_view(ibuf, 0, -1)[:] = 1.0
-        boundary.slot_view(bbuf, 0, +1)[:] = 2.0
-        np.testing.assert_allclose(np.sum(ibuf == 1.0), interior.ng * interior.nx)
-        np.testing.assert_allclose(np.sum(bbuf == 2.0), boundary.ng)
+        ng, nx = interior.summand(leg_label(0, -1)).shape
+        radial_leg_view(interior, ibuf, 0, -1)[:] = 1.0
+        radial_leg_view(boundary, bbuf, 0, +1)[:] = 2.0
+        np.testing.assert_allclose(np.sum(ibuf == 1.0), ng * nx)
+        np.testing.assert_allclose(np.sum(bbuf == 2.0), boundary.summand(leg_label(0, +1)).shape[0])
         # Interior layout order: (−1 cells, +1 cells) ⇒ the −1 cells are the
         # first slot; boundary: (−1 corner, +1 corner) ⇒ the +1 corner is last.
-        np.testing.assert_array_equal(ibuf[: interior.ng * interior.nx], 1.0)
-        np.testing.assert_array_equal(bbuf[boundary.ng :], 2.0)
+        np.testing.assert_array_equal(ibuf[: ng * nx], 1.0)
+        np.testing.assert_array_equal(bbuf[boundary.summand(leg_label(0, +1)).shape[0] :], 2.0)
 
     def test_unknown_level_and_sign_rejected(self):
         sn = _sphere()
@@ -253,10 +254,10 @@ class TestA1PresenceR12a:
         assert interior is not None and boundary is not None
         ibuf = np.zeros(interior.shape)
         bbuf = np.zeros(boundary.shape)
-        with pytest.raises(KeyError, match="no starting-direction block"):
-            interior.slot_view(ibuf, 1, -1)
+        with pytest.raises(KeyError):  # the sum's own lookup of a label it does not hold (the legacy message "no starting-direction block" is gone)
+            radial_leg_view(interior, ibuf, 1, -1)
         with pytest.raises(ValueError, match="sign must be"):
-            boundary.slot_view(bbuf, 0, 0)
+            radial_leg_view(boundary, bbuf, 0, 0)
 
     def test_empty_levels_space_unrepresentable(self):
         """Absence is spelled None, never a zero-DOF phantom space.
@@ -306,19 +307,16 @@ class TestA4SeedStateMetricVcell:
         interior = sn.radial_characteristic_interior_space
         boundary = sn.radial_characteristic_boundary_space
         assert interior is not None and boundary is not None
-        iw = interior.inner_product_weights
-        bw = boundary.inner_product_weights
-        if iw is None or bw is None:
-            pytest.fail("the state metric must be EXPLICIT V_cell weights, "
-                        "not None (None selects the Euclidean inner product)")
+        iw = np.asarray(interior.apply_metric(np.ones(tuple(interior.shape))), dtype=float)
+        bw = np.asarray(boundary.apply_metric(np.ones(tuple(boundary.shape))), dtype=float)
         V = np.asarray(sn.volumes, dtype=float).ravel()
         for p in sn.radial_characteristic_levels:
             for sign in (-1, +1):
                 np.testing.assert_array_equal(
-                    interior.slot_view(iw, p, sign),
-                    np.broadcast_to(V, (interior.ng, interior.nx)),
+                    radial_leg_view(interior, iw, p, sign),
+                    np.broadcast_to(V, interior.summand(leg_label(p, sign)).shape),
                 )
-                np.testing.assert_array_equal(boundary.slot_view(bw, p, sign), V[-1])
+                np.testing.assert_array_equal(radial_leg_view(boundary, bw, p, sign), V[-1])
         if not (np.all(iw > 0.0) and np.all(bw > 0.0)):
             pytest.fail("state metric must be SPD (strictly positive) — the "
                         "forbidden ghost value")
@@ -350,8 +348,8 @@ class TestA4SeedStateMetricVcell:
         bw = np.zeros(boundary.shape[0])
         for p in sn.radial_characteristic_levels:
             for sign in (-1, +1):
-                interior.slot_view(iw, p, sign)[:] = V[None, :]
-                boundary.slot_view(bw, p, sign)[:] = V[-1]
+                radial_leg_view(interior, iw, p, sign)[:] = V[None, :]
+                radial_leg_view(boundary, bw, p, sign)[:] = V[-1]
         w = np.concatenate([iw, bw])
         hand_term = float(np.sum(w * x.to_flat() * y.to_flat()))
         composite_term = cspace.inner_product(x, y)

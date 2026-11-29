@@ -1,6 +1,6 @@
 r"""G06i: the radial builders reproduce the stored harness bytes (N06, spec 7.7 row G06i; D9).
 
-``radial_interior_space`` and ``radial_boundary_space``, built from ``SNProblem._radial_characteristic_for_levels_args()``, reproduce the stored harness rows ``radial_characteristic_interior_space`` (group (d))
+``radial_interior_space`` and ``radial_boundary_space``, built from ``SNProblem._radial_characteristic_builder_args()``, reproduce the stored harness rows ``radial_characteristic_interior_space`` (group (d))
 and ``radial_characteristic_boundary_space`` (groups (b) and (d)) on the sphere and cylinder at ``ng`` 1, 2, 3, and the record's ``metric_diagonal`` and ``apply_metric(ones)`` of the interior (group (b)). The
 summand labels are ``leg_label(level, sign)`` in the walk's order; each summand is ``<energy, cells>`` or ``<energy, corner ()>``. First red on the base: import only (the two builders and ``leg_label`` are not
 in ``radial_characteristic_space.py``). Mutation: replace ``V(R)`` by the face area ``A_f`` and the bytes differ. Host-keyed (stored LAPACK-path bytes); not in the CI step.
@@ -21,8 +21,7 @@ pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_me
 def _built(problem):
     from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
 
-    levels, _ng, nx, cell_volumes = problem._radial_characteristic_for_levels_args()
-    energy = g.energy_factor(problem)
+    levels, energy, nx, cell_volumes = problem._radial_characteristic_builder_args()
     return radial_interior_space(levels, energy, nx, cell_volumes), radial_boundary_space(levels, energy, nx, cell_volumes)
 
 

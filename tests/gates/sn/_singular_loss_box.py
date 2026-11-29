@@ -261,12 +261,13 @@ def tangential_dof_count(problem) -> int:
     :math:`G = |\Omega\cdot\hat n|\,w_n` vanishes, so they are a *different*
     object from the component ``R`` the gauge builds.
     """
-    omega_dot_n = problem.angular_trace.omega_dot_n
-    layout = problem.angular_trace.layout
+    from tests.gates.sn._test_helpers import face_omega_dot_n
+
+    omega_dot_n = face_omega_dot_n(problem)
+    trace = problem.angular_trace
     total = 0
-    for index, face in enumerate(layout.blocks):
-        slot = layout.blocks[face]
-        per_ordinate = int(np.prod(slot.shape[1:]))
+    for index, face in enumerate(trace.labels):
+        per_ordinate = int(np.prod(trace.summand(face).shape[1:]))
         total += int(np.sum(omega_dot_n[index] == 0.0)) * per_ordinate
     return total
 
@@ -297,12 +298,13 @@ def uniform_source_fixture(cells, ng: int = 2):
     for group in range(ng):
         block[:, group, ...] = per_group[group]
     exact[:n_bulk] = block.ravel()
-    for slot in problem.angular_trace.layout.blocks.values():
-        face = np.zeros(slot.shape)
+    trace = problem.angular_trace
+    for label in trace.labels:
+        face = np.zeros(trace.summand(label).shape)
         for group in range(ng):
             face[:, group, ...] = per_group[group]
-        exact[n_bulk + slot.offset:
-              n_bulk + slot.offset + slot.flat_size] = face.ravel()
+        exact[n_bulk + trace.slice_of(label).start:
+              n_bulk + trace.slice_of(label).stop] = face.ravel()
     return problem, system, template, n_dof, n_bulk, source, exact
 
 

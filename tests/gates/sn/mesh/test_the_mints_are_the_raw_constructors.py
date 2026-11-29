@@ -51,7 +51,7 @@ def _pose(geometry: str, scheme: str) -> tuple[SNProblem, MaterialMesh]:
 @pytest.mark.parametrize("geometry,scheme", _ROWS, ids=[f"{g}-{s}" for g, s in _ROWS])
 @pytest.mark.rests_on(
     "tests/gates/transport/test_phase_spaces.py::test_the_angular_bulk_is_the_ordinate_axis_on_the_meshs_own_axes",
-    "tests/gates/transport/test_phase_spaces.py::test_the_angular_trace_is_the_numerics_trace_over_the_hand_layout",
+    "tests/gates/transport/test_phase_spaces.py::test_the_angular_trace_is_the_numerics_trace_over_the_hand_faces",
     "tests/gates/transport/spatial/test_trial_space.py::test_a_slopeless_closure_returns_the_space_itself",
     "tests/gates/transport/spatial/test_trial_space.py::test_a_multi_moment_closure_appends_the_moment_axis_with_its_mass",
 )

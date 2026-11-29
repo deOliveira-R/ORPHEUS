@@ -124,9 +124,8 @@ from orpheus.transport.fields.cross_section_field import CrossSectionField
 
 if TYPE_CHECKING:
     from orpheus.numerics.quadrature.directional import Quadrature
-    from orpheus.numerics.spaces.angular_trace_space import AngularTraceSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.sn.boundary.realized_operators import RealizedBoundary
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.full_field import FullField
@@ -558,7 +557,7 @@ class DSACorrection(LinearOperator["FullField", "FullField"]):  # concept: EXT:c
         *,
         full_field_space: "DirectSumSpace",
         angular_bulk_space: "FunctionSpace",
-        angular_trace: "AngularTraceSpace",
+        angular_trace: "DirectSumSpace[TensorSpace]",
         scattering_order: int = 0,
     ):
         self._low_order = low_order

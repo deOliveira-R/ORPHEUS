@@ -148,6 +148,7 @@ from orpheus.sn.sweep.psi_half_angle_seed import (
 )
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator, CoupledSubstitutionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
+from tests.gates.sn._test_helpers import radial_leg_view
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
@@ -526,15 +527,13 @@ def _dense_ray(fn, sn) -> NDArray:
 
 
 def _v_cell_seed(sn) -> NDArray:
-    """The ``G_sd = V_cell`` seed metric in composite ``to_flat`` order (the split
-    interior ⊕ boundary ``inner_product_weights``)."""
+    """The ``G_sd = V_cell`` seed metric in composite ``to_flat`` order (the metric legs of the
+    interior and boundary sums)."""
+    interior = sn.radial_characteristic_interior_space
+    boundary = sn.radial_characteristic_boundary_space
     return np.concatenate([
-        np.asarray(
-            sn.radial_characteristic_interior_space.inner_product_weights,
-            dtype=float),
-        np.asarray(
-            sn.radial_characteristic_boundary_space.inner_product_weights,
-            dtype=float),
+        np.asarray(interior.apply_metric(np.ones(tuple(interior.shape))), dtype=float),
+        np.asarray(boundary.apply_metric(np.ones(tuple(boundary.shape))), dtype=float),
     ])
 
 
@@ -789,7 +788,7 @@ class TestB_b_RayBoundary:
         g_bad_boundary = g_bad[ni:]
         boundary_space = sn.radial_characteristic_boundary_space
         for level in sn.radial_characteristic_levels:
-            boundary_space.slot_view(g_bad_boundary, level, +1)[:] *= 2.0
+            radial_leg_view(boundary_space, g_bad_boundary, level, +1)[:] *= 2.0
         tooth_b = _g_recip(fwd, T, g_bad, rng)
         print(f"    teeth: wrong-transpose={tooth_a:.2f}  gauge-asymmetry={tooth_b:.2f}")
         if not (tooth_a > 1e-3 and tooth_b > 1e-3):
@@ -1020,7 +1019,7 @@ def _two_leg_reference(op, source) -> RadialCharacteristicField:
     sigma = op.total_cross_section.values
     dr = np.asarray(op._dr)  # the operator's own bound widths (un-weld O-1)
     out = RadialCharacteristicField.flux_zeros(op._field_space)
-    for lv in op._ray_space.levels:
+    for lv in op.levels:
         q_minus = source.interior.cells(lv, -1)
         q_plus = source.interior.cells(lv, +1)
         corner_in = source.boundary.corner(lv, -1)

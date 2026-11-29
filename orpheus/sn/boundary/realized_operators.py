@@ -119,14 +119,15 @@ from orpheus.numerics.operator import (
     adjointable,
     invertible,
 )
+from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.angular import IsotropicEmissionOperator, PartialCurrentOperator
 from orpheus.transport.boundary_conditions.network import Chain, DiffuseChain, SpecularChain
 from orpheus.values.scalars import parse_finite_real
 
 if TYPE_CHECKING:
     from orpheus.geometry.transformation import Permutation
+    from orpheus.numerics.axis import Restriction
     from orpheus.numerics.space import FunctionSpace
-    from orpheus.numerics.spaces.angular_trace_space import AngularFaceTraceSpace
     from orpheus.sn.mesh.method_space import SNMethodSpace
 
 __all__ = [
@@ -137,7 +138,7 @@ __all__ = [
     "ZeroMap",
 ]
 
-#: The ordinate axis of every per-face half-trace space: LEADING (the half-trace spaces state it as "row order is the contract").
+#: The ordinate axis of every per-face half-trace view: LEADING (the face summand is ``<angular, energy, spatial[, moments]>``).
 _ORDINATE_AXIS: int = 0
 
 
@@ -164,26 +165,18 @@ def _parse_alpha(alpha: object, owner: str) -> float:
     return value
 
 
-def _space_content(space: "AngularFaceTraceSpace") -> tuple:
-    r"""The content of a half-trace space: its name, shape, ordinate indices and metric weights, as bytes (a space's own ``==`` sees only ``(name, shape)``)."""
-    # ELEGANCE-DEBT[guard] #759 legacy-leaf: a half-trace space is a leaf arm that stores its weights (``None`` when it stores none), so this reader
-    # branches on the leaf field; it retires at N07, when the half-trace is a tensor space and its content is its factors' forms.
-    weights = space.inner_product_weights
-    return (space.name, space.shape, space.ordinate_indices.tobytes(), b"" if weights is None else np.asarray(weights).tobytes())
-
-
-def _crossing(permutation: "Permutation", outflow: "AngularFaceTraceSpace", inflow: "AngularFaceTraceSpace", owner: str) -> np.ndarray:
+def _crossing(permutation: "Permutation", kept_out: "Restriction", kept_in: "Restriction", owner: str) -> np.ndarray:
     r"""The local gather of a pairing :math:`\Gamma_+(f') \to \Gamma_-(f)`: row :math:`j` reads the ordinate :math:`\pi^{-1}(\mathrm{inflow}[j])`.
 
     The quotient equivariance :math:`\psi(g x, g\Omega) = \psi(x, \Omega)` evaluated on the trace gives
     :math:`\gamma_-\psi|_f(\Omega) = \gamma_+\psi|_{f'}(h^{-1}\Omega)`, with :math:`h` the deck element carrying the domain face onto
     the installation face. With :math:`\pi` the ordinate permutation :math:`h` induces (convention :math:`h(\Omega_i) = \Omega_{\pi(i)}`),
     row :math:`j` therefore gathers ordinate :math:`\pi^{-1}(\mathrm{inflow}[j])` at that ordinate's position INSIDE :math:`\Gamma_+(f')`,
-    which is what the half-space's ``to_local`` computes (the space owns its row order; on a slab the mirror REVERSES order, so a
+    which is what the record of the outflow cut computes (:meth:`~orpheus.numerics.axis.Restriction.positions_of` of ``method.kept(face, tier)``, the holder's record of the cut: the view's row order; on a slab the mirror REVERSES order, so a
     hand-written ``arange`` would be wrong). The inverse is load-bearing only for a latent case (a sector rotation, where
     :math:`\pi \neq \pi^{-1}`); every shipped pairing is an involution or the identity.
 
-    The ERR-045 invariant (a pairing maps inflow to OUTFLOW, never to itself) is enforced by ``to_local``: a gathered ordinate
+    The ERR-045 invariant (a pairing maps inflow to OUTFLOW, never to itself) is enforced by ``positions_of``: a gathered ordinate
     outside :math:`\Gamma_+(f')` raises. A pairing is a BIJECTION between the two half-traces, so two sets of different size have
     no realization.
 
@@ -192,16 +185,16 @@ def _crossing(permutation: "Permutation", outflow: "AngularFaceTraceSpace", infl
     ValueError
         The half-traces differ in size, or the pairing sends an inflow ordinate outside :math:`\Gamma_+` (ERR-045).
     """
-    if inflow.shape[0] != outflow.shape[0]:
+    if len(kept_in.indices) != len(kept_out.indices):
         raise ValueError(
-            f"{owner}: |Gamma_-| = {inflow.shape[0]} but |Gamma_+| = {outflow.shape[0]}. A pairing is a BIJECTION between the two "
+            f"{owner}: |Gamma_-| = {len(kept_in.indices)} but |Gamma_+| = {len(kept_out.indices)}. A pairing is a BIJECTION between the two "
             f"half-traces, so a pair that differs in size has no realization (the quadrature's tangential set holds ordinates asymmetrically)."
         )
     try:
-        return outflow.to_local(permutation.inverse().indices[inflow.ordinate_indices])
+        return kept_out.positions_of(permutation.inverse().indices[np.asarray(kept_in.indices, dtype=np.intp)])
     except ValueError as error:
         raise ValueError(
-            f"{owner}: the pairing does not map Gamma_-({inflow.name}) into Gamma_+({outflow.name}) (ERR-045: an inflow ordinate "
+            f"{owner}: the pairing does not map Gamma_-({kept_in.indices}) into Gamma_+({kept_out.indices}) (ERR-045: an inflow ordinate "
             f"whose partner is not outflow). Underlying: {error}"
         ) from error
 
@@ -306,7 +299,7 @@ class RealizedBoundary(LinearOperator, ABC):  # concept: realized | role: head |
         operands = (*_leaves(self), *_leaves(other))
         if len({term.face for term in operands}) != 1:
             raise ValueError(f"RealizedBoundary.__add__: the terms fill different faces: {[term.face for term in operands]}")
-        if len({_space_content(term.method.inflow(term.face)) for term in operands}) != 1:
+        if len({term.method.inflow(term.face) for term in operands}) != 1:
             raise ValueError("RealizedBoundary.__add__: the terms land on different inflow spaces (different discretizations of the face)")
         survivors = tuple(term for term in operands if not isinstance(term, ZeroMap))
         if not survivors:
@@ -334,8 +327,8 @@ def _leaves(op: RealizedBoundary) -> "tuple[ZeroMap | ScaledOrdinatePermutation 
 
 
 def _spaces_key(op: "ZeroMap | ScaledOrdinatePermutation | RankOneReemission") -> tuple:
-    r"""The content of the two half-trace spaces a leaf operator is derived from (its domain and codomain)."""
-    return (_space_content(op.method.outflow(op.domain_face)), _space_content(op.method.inflow(op.face)))
+    r"""The two half-trace views a leaf operator is derived from (its domain and codomain): values that compare by content."""
+    return (op.method.outflow(op.domain_face), op.method.inflow(op.face))
 
 
 @dataclass(frozen=True, eq=False)
@@ -448,16 +441,13 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         """
         owner = f"ScaledOrdinatePermutation({self.partner!r} -> {self.face!r})"
         outflow, inflow = self.method.outflow(self.partner), self.method.inflow(self.face)
-        local = _crossing(self.permutation, outflow, inflow, owner)
-        # ELEGANCE-DEBT[guard] #759 legacy-leaf: the two half-traces are leaf arms whose weights may be absent, so the measure check is skipped on
-        # ``None``; it retires at N07, when the half-trace is a tensor space and its measure is its factors' forms, always present.
-        if outflow.inner_product_weights is not None and inflow.inner_product_weights is not None:
-            carried, wanted = np.asarray(outflow.inner_product_weights)[local], np.asarray(inflow.inner_product_weights)
-            if not np.allclose(carried, wanted, rtol=MEASURE_RTOL, atol=0.0):
-                raise ValueError(
-                    f"{owner}: the pairing does not carry the outflow trace measure onto the inflow trace measure (worst relative gap "
-                    f"{float(np.max(np.abs(carried - wanted) / np.abs(wanted))):.3e}), so its return fraction is not alpha = {self.alpha}."
-                )
+        local = _crossing(self.permutation, self.method.kept(self.partner, "outflow"), self.method.kept(self.face, "inflow"), owner)
+        carried, wanted = face_form_weights(outflow)[local], face_form_weights(inflow)
+        if not np.allclose(carried, wanted, rtol=MEASURE_RTOL, atol=0.0):
+            raise ValueError(
+                f"{owner}: the pairing does not carry the outflow trace measure onto the inflow trace measure (worst relative gap "
+                f"{float(np.max(np.abs(carried - wanted) / np.abs(wanted))):.3e}), so its return fraction is not alpha = {self.alpha}."
+            )
         return local
 
     def _derive_inner(self) -> LinearOperator:
@@ -497,7 +487,7 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "alpha", _parse_alpha(self.alpha, "RankOneReemission"))
-        if self.method.inflow(self.face).shape[0] == 0:
+        if self.method.inflow(self.face).axis("angular").shape[0] == 0:
             raise ValueError(f"RankOneReemission: face {self.face!r} has no inflow ordinates, so the re-emitted flux has no Gamma_- to land on")
 
     @property
@@ -514,10 +504,9 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
 
     def _derive_inner(self) -> LinearOperator:
         outflow, current, inflow = self.method.outflow(self.face), self.method.current(self.face), self.method.inflow(self.face)
-        out_weights, in_weights = outflow.inner_product_weights, inflow.inner_product_weights
-        assert out_weights is not None and in_weights is not None  # narrowing only: a half-trace built from a quadrature always carries its metric
+        out_weights, in_weights = face_form_weights(outflow), face_form_weights(inflow)
         contraction = PartialCurrentOperator(out_weights, domain=outflow, codomain=current)
-        emission = IsotropicEmissionOperator(float(np.sum(in_weights)), int(inflow.shape[0]), domain=current, codomain=inflow)
+        emission = IsotropicEmissionOperator(float(np.sum(in_weights)), int(inflow.axis("angular").shape[0]), domain=current, codomain=inflow)
         return _attenuated_kernel_operator(emission @ contraction, self.alpha)
 
     def _key(self) -> tuple:

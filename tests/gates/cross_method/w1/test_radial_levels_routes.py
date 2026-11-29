@@ -6,7 +6,8 @@ functions ``radial_characteristic_forward_residual`` and its transpose have a ke
 ``problem.system`` carries ``levels == problem.radial_characteristic_levels`` (and at least 3 are reached); in a subprocess WITHOUT ``-O`` an operator constructed with a level the space does not hold, and one lacking a
 level the space holds, are refused, and the control runs the same code under ``-O`` and sees both accepted.
 First reds on the base: 14 ``Attribute``s named ``levels`` have another receiver (13 on a radial space, 1 on the boundary field ``seed``) and the free functions read ``interior_space.levels``; the other rows are
-behavioural (the constructors take no ``levels``). Step (3) lands the routes; the guard row (subprocess) lands at step (3) with its ``__debug__`` check. Mutations: construct ``RadialCharacteristicBoundaryOperator``
+behavioural (the constructors take no ``levels``). The guard row (subprocess) reads the ``__debug__`` check written once over the labels of the
+radial sums (``require_legs_of_levels``, ruling W20). Mutations: construct ``RadialCharacteristicBoundaryOperator``
 with ``levels=()`` at one site (equality row); read ``self._ray_space.levels`` in one operator (``ast`` row). Exact on any host.
 Unverified at the gates phase (see NEEDS): the constructor arguments of the subprocess row follow ``sn/coupled_system.py:652`` (``RadialCharacteristicBoundaryOperator(member_space, bc)``) with the field space of the problem as ``member_space``.
 """
@@ -27,7 +28,6 @@ pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_me
 
 _ROOT = Path(__file__).resolve().parents[4]
 ROOT = _ROOT / "orpheus"
-STEP3 = pytest.mark.xfail(strict=True, reason="the levels routes land at step (3) of N06")
 FILES = ("sn/operators/radial_characteristic.py", "sn/sweep/psi_half_angle_seed.py", "sn/operators/boundary.py")
 
 
@@ -132,7 +132,6 @@ def _run(*flags: str) -> dict[str, str]:
     return dict(line.split(" ", 1) for line in lines[1:])
 
 
-@STEP3
 def test_a_level_mismatch_is_refused_under_debug_and_accepted_under_O() -> None:
     got = _run()
     if set(got) != {"extra_level", "missing_level"} or not all(v.startswith("refused") and not v.endswith("TypeError") for v in got.values()):

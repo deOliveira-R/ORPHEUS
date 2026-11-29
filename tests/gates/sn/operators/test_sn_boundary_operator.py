@@ -220,10 +220,10 @@ class TestBoundaryLeaves:
         )
         vacuum, prescribed = sn.bc["xmin"], sn.bc["xmax"]
         assert type(prescribed) is type(vacuum)
-        # one trace, so the identity of the bound spaces is available: each operator is bound to its OWN face's half-traces.
+        # one holder, so the content of the bound views is comparable: each operator is bound to its OWN face's half-traces.
         for face, op in (("xmin", vacuum), ("xmax", prescribed)):
-            assert op.domain is sn.angular_trace.outflow_space(face)
-            assert op.codomain is sn.angular_trace.inflow_space(face)
+            assert op.domain == sn.method_space.outflow(face)
+            assert op.codomain == sn.method_space.inflow(face)
         # …and the source amplitude is invisible here, which is the point: the LINEAR factor cannot depend on q.
         sourceless = _boundary_under_test(WallCondition.uniform(0.0))
         assert type(sourceless) is type(prescribed)
@@ -636,15 +636,15 @@ class TestTheFaceActionIsCOMPOSED:
         form, which is a visible structural edit rather than a one-word slip.
         """
         sn = self._slab()
-        trace = sn.angular_trace
+        method = sn.method_space
         law = sn.bc["xmin"]
         # The right one composes...
-        assert (law @ trace.outflow_restriction("xmin")).codomain is (
-            trace.inflow_space("xmin")
+        assert (law @ method.restriction("xmin", "outflow")).codomain == (
+            method.inflow("xmin")
         )
         # ...and the wrong one cannot be formed.
         with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):  # S2 n-ary wording
-            _ = law @ trace.inflow_restriction("xmin")
+            _ = law @ method.restriction("xmin", "inflow")
 
     @pytest.mark.parametrize("case_id", list(_CASES))
     def test_composing_changed_no_ARITHMETIC(self, case_id) -> None:
@@ -657,14 +657,14 @@ class TestTheFaceActionIsCOMPOSED:
         would mean ``@`` is not function composition.
         """
         sn = _sn(*_CASES[case_id])
-        trace = sn.angular_trace
+        method = sn.method_space
         rng = np.random.default_rng(11)
-        for face, law in ((f, sn.bc[f]) for f in trace.layout.blocks):
-            gamma_out = trace.outflow_restriction(face)
-            gamma_in = trace.inflow_restriction(face)
+        for face, law in ((f, sn.bc[f]) for f in sn.angular_trace.labels):
+            gamma_out = method.restriction(face, "outflow")
+            gamma_in = method.restriction(face, "inflow")
             composed = law @ gamma_out
 
-            face_in = rng.standard_normal(trace.layout.blocks[face].shape)
+            face_in = rng.standard_normal(method.full(face).shape)
             np.testing.assert_array_equal(
                 composed.apply(face_in), law.apply(gamma_out.apply(face_in)),
             )
@@ -702,13 +702,13 @@ class TestTheFaceActionIsCOMPOSED:
         """
         sn = TestPeriodicReadsThePartnerFace._periodic_slab()
         law = sn.bc["xmin"]
-        trace = sn.angular_trace
-        assert law.domain == trace.outflow_space("xmax")
-        assert law.codomain == trace.inflow_space("xmin")
-        composed = law @ trace.outflow_restriction("xmax")
-        assert composed.codomain == trace.inflow_space("xmin")
+        method = sn.method_space
+        assert law.domain == method.outflow("xmax")
+        assert law.codomain == method.inflow("xmin")
+        composed = law @ method.restriction("xmax", "outflow")
+        assert composed.codomain == method.inflow("xmin")
         with pytest.raises(IncompatibleOperatorComposition):
-            law @ trace.outflow_restriction("xmin")
+            law @ method.restriction("xmin", "outflow")
 
 
 class TestNarrowedLawDomain:

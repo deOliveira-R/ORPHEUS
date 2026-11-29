@@ -89,16 +89,14 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from orpheus.transport.spatial.diamond import _DD_W
 from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from orpheus.numerics.spaces.radial_characteristic_space import (
-        RadialCharacteristicBoundarySpace,
-        RadialCharacteristicInteriorSpace,
-    )
+    from orpheus.numerics.direct_sum import DirectSumSpace
 
 #: The Hébert (3.435) face chain ``f ← 2·c − f`` IS the diamond (``w = ½``)
 #: affine chain, so every reverse march below pulls its chain cotangent pair
@@ -268,8 +266,8 @@ def radial_characteristic_residual_march(
 def radial_characteristic_forward_residual(
     interior_values: np.ndarray,
     boundary_values: np.ndarray,
-    interior_space: "RadialCharacteristicInteriorSpace",
-    boundary_space: "RadialCharacteristicBoundarySpace",
+    interior_space: "DirectSumSpace",
+    boundary_space: "DirectSumSpace",
     sigma: np.ndarray, dr: np.ndarray,
     *, levels: "Iterable[int]", start_cosines: "dict[int, float] | None" = None,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -307,7 +305,10 @@ def radial_characteristic_forward_residual(
     """
     interior_out = np.zeros_like(interior_values)
     boundary_out = np.zeros_like(boundary_values)
+    cells, corners = interior_space.unpack(interior_values), boundary_space.unpack(boundary_values)
+    cells_out, corners_out = interior_space.unpack(interior_out), boundary_space.unpack(boundary_out)
     for p in levels:
+        inward, outward = leg_label(p, -1), leg_label(p, +1)
         # Per-level PATH widths (Q5.6): the start ray at radial cosine s_p
         # traverses Δr of radius over Δr/s_p of path.  Spelled dr/s_p (the
         # same expression the solve's march uses) so the residual replays
@@ -316,34 +317,34 @@ def radial_characteristic_forward_residual(
         # bit-exactly — those paths are byte-identical to the pre-Q5.6 code.
         s_p = 1.0 if start_cosines is None else start_cosines[p]
         two_over_dr = 2.0 / (dr / s_p)
-        c_minus = interior_space.slot_view(interior_values, p, -1)   # (ng, nx)
-        k_minus = boundary_space.slot_view(boundary_values, p, -1)   # (ng,)
-        c_plus = interior_space.slot_view(interior_values, p, +1)
-        k_plus = boundary_space.slot_view(boundary_values, p, +1)
+        c_minus = cells[inward]     # (ng, nx)
+        k_minus = corners[inward]   # (ng,)
+        c_plus = cells[outward]
+        k_plus = corners[outward]
         # inward starting-direction leg: enter at the outer corner; march the
         # reversed data so the ascending helper covers outer→inner; exit
         # face = pole.
         rows_rev, f_pole = radial_characteristic_residual_march(
             sigma[:, ::-1], c_minus[:, ::-1], two_over_dr[::-1], k_minus,
         )
-        interior_space.slot_view(interior_out, p, -1)[:] = rows_rev[:, ::-1]
+        cells_out[inward][:] = rows_rev[:, ::-1]
         # outward leg: pole continuation ψ½⁺(0) = ψ½⁻(0).
         rows_plus, f_outer = radial_characteristic_residual_march(
             sigma, c_plus, two_over_dr, f_pole,
         )
-        interior_space.slot_view(interior_out, p, +1)[:] = rows_plus
+        cells_out[outward][:] = rows_plus
         # corner rows: inflow = identity I·ψ½.corner(−1); outflow = streamed −
         # stored (the free-sign self-consistency defect).
-        boundary_space.slot_view(boundary_out, p, -1)[:] = k_minus
-        boundary_space.slot_view(boundary_out, p, +1)[:] = f_outer - k_plus
+        corners_out[inward][:] = k_minus
+        corners_out[outward][:] = f_outer - k_plus
     return interior_out, boundary_out
 
 
 def radial_characteristic_forward_residual_transpose(
     interior_values: np.ndarray,
     boundary_values: np.ndarray,
-    interior_space: "RadialCharacteristicInteriorSpace",
-    boundary_space: "RadialCharacteristicBoundarySpace",
+    interior_space: "DirectSumSpace",
+    boundary_space: "DirectSumSpace",
     sigma: np.ndarray, dr: np.ndarray,
     *, levels: "Iterable[int]", start_cosines: "dict[int, float] | None" = None,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -368,20 +369,23 @@ def radial_characteristic_forward_residual_transpose(
     """
     interior_out = np.zeros_like(interior_values)
     boundary_out = np.zeros_like(boundary_values)
+    cells, corners = interior_space.unpack(interior_values), boundary_space.unpack(boundary_values)
+    cells_out, corners_out = interior_space.unpack(interior_out), boundary_space.unpack(boundary_out)
     for p in levels:
+        inward, outward = leg_label(p, -1), leg_label(p, +1)
         # Per-level PATH widths — the exact reverse-mode of the forward's
         # dr/s_p spelling (see the forward's comment; sphere byte-identical).
         s_p = 1.0 if start_cosines is None else start_cosines[p]
         two_over_dr = 2.0 / (dr / s_p)
-        mb_minus = interior_space.slot_view(interior_values, p, -1)  # m̄½⁻ (ng, nx)
-        kb_minus = boundary_space.slot_view(boundary_values, p, -1)  # m̄k⁻ (ng,)
-        mb_plus = interior_space.slot_view(interior_values, p, +1)
-        kb_plus = boundary_space.slot_view(boundary_values, p, +1)
-        cb_minus = interior_space.slot_view(interior_out, p, -1)
-        cb_plus = interior_space.slot_view(interior_out, p, +1)
+        mb_minus = cells[inward]     # m̄½⁻ (ng, nx)
+        kb_minus = corners[inward]   # m̄k⁻ (ng,)
+        mb_plus = cells[outward]
+        kb_plus = corners[outward]
+        cb_minus = cells_out[inward]
+        cb_plus = cells_out[outward]
         # reverse the corner rows: mk⁺ = f_R⁺ − k⁺ ⟹ f̄ = m̄k⁺, k̄⁺ = −m̄k⁺;
         # mk⁻ = k⁻ ⟹ k̄⁻ += m̄k⁻.
-        boundary_space.slot_view(boundary_out, p, +1)[:] = -kb_plus
+        corners_out[outward][:] = -kb_plus
         f_bar = kb_plus.copy()
         corner_minus_bar = kb_minus.copy()
         # reverse the + (outward) leg: cells descending.
@@ -399,7 +403,7 @@ def radial_characteristic_forward_residual_transpose(
             f_bar += -two_over_dr[i] * mb_minus[:, i]
         # the − chain's entry face was the inflow corner.
         corner_minus_bar += f_bar
-        boundary_space.slot_view(boundary_out, p, -1)[:] = corner_minus_bar
+        corners_out[inward][:] = corner_minus_bar
     return interior_out, boundary_out
 
 

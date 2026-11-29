@@ -222,7 +222,7 @@ from orpheus.transport.operators.multiplication_operator import (
 )
 from orpheus.transport.operators.scattering import ScatteringOperator
 from orpheus.transport.timed_full_field import TimedFullField
-from tests.gates.sn._test_helpers import g_inner
+from tests.gates.sn._test_helpers import face_omega_dot_n, g_inner
 
 if TYPE_CHECKING:
     from orpheus.numerics.operator import LinearOperator
@@ -540,7 +540,7 @@ def _assert_metric_is_constant(problem: SNProblem) -> float:
     """
     weights = np.asarray(problem.quad.weights, dtype=float)
     volumes = np.asarray(problem.volumes, dtype=float)
-    cosines = np.abs(np.asarray(problem.angular_trace.omega_dot_n, dtype=float))
+    cosines = np.abs(face_omega_dot_n(problem))
     entries = np.concatenate([
         np.outer(weights, volumes).ravel(),
         (cosines * weights[None, :]).ravel(),

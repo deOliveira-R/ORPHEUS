@@ -4,7 +4,7 @@ L2 typed wrapper for the angular flux at the SN domain boundary,
 inheriting :class:`~orpheus.transport.fields._bases.AngularBoundaryField`.
 Storage is a SINGLE flat backing buffer; per-face access goes through a
 :class:`~orpheus.numerics.coproduct_layout.CoproductLayout` descriptor (carried by
-the :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` since A.5)
+the angular trace, the direct sum :func:`~orpheus.numerics.trace.trace_space`)
 that maps face names to ``(offset, shape)`` slice views — no copies.
 
 Migration status (Depth B step D-G → A.5 → B.1)
@@ -20,8 +20,8 @@ Post-D-G this class:
 
 * **Is a pure Field** (single flat ``values`` array + L1 ``space``
   + Field-inherited algebra) — and since **A.5** (View-G, #205/#201)
-  that ``space`` IS the unified
-  :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace`, so the
+  that ``space`` IS the angular trace (the direct sum
+  :func:`~orpheus.numerics.trace.trace_space`), so the
   storage is genuinely ``values + space`` with NO extra geometry
   attribute. Cross-method generality: MoC's per-track-family "boundary
   faces" (thousands) work with the same flat-buffer arithmetic as SN's
@@ -31,7 +31,7 @@ Post-D-G this class:
   sweep-side EPHEMERAL local arrays + functional reconstruction at
   iteration boundaries.
 * **Carries face geometry via** :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`
-  **on the** :class:`AngularTraceSpace` **(A.5)**, not as a separate field
+  **on the angular trace (A.5)**, not as a separate field
   attribute. ``mesh.angular_trace`` is the cached source; the underlying
   per-geometry descriptor is still
   ``SNProblem.angular_trace.layout`` (1-D slab:
@@ -53,7 +53,7 @@ Post-D-G this class:
   carrier.**
 
 **B.1 (field vocabulary):** every member that was generic to a boundary
-trace field — the ``mesh`` field, the cross-mesh guard, the AngularTraceSpace
+trace field — the ``mesh`` field, the cross-mesh guard, the angular-trace
 contract, the :attr:`layout` property, :meth:`face_view`, and the
 :meth:`from_face_arrays` packer — moved up
 to the :class:`~orpheus.transport.fields._bases.AngularBoundaryField` storage
@@ -65,7 +65,7 @@ References
 ==========
 
 * Depth B plan §3.4 (Option Ω flat-buffer storage) and §6 step D-G;
-  ``field_role_typing_view_g.md`` A.5 (AngularTraceSpace re-home) + B.1
+  ``field_role_typing_view_g.md`` A.5 (the trace-space re-home) + B.1
   (storage-base ABCs).
 * `.claude/agent-memory/test-architect/dg_boundary_flux_pure_field_verification.md`.
 * `.claude/agent-memory/explorer/dg_boundary_flux_consumer_audit.md`.
@@ -78,9 +78,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import ClassVar
-
-import numpy as np
-from numpy.typing import NDArray
 
 from orpheus.numerics.units import ANGULAR_FLUX_UNITS, Unit
 from orpheus.transport.fields._bases import AngularBoundaryField
@@ -98,11 +95,11 @@ class AngularBoundaryFlux(AngularBoundaryField):  # concept: fluxsrc | role: twi
     ----------
     values : NDArray
         Flat backing buffer, shape ``(space.layout.total_size,)``.
-    space : AngularTraceSpace
-        The unified boundary
-        :class:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace` — the
-        L1 space anchor (Euclidean inner product) that also carries the
-        per-geometry :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`.
+    space : DirectSumSpace
+        The angular boundary trace, the direct sum
+        :func:`~orpheus.numerics.trace.trace_space` — the L1 space anchor
+        (the partial-current face form on each summand) that also carries the
+        per-face :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`.
         Canonically the mesh's cached
         :attr:`~orpheus.sn.problem.SNProblem.angular_trace`.
 
@@ -111,13 +108,14 @@ class AngularBoundaryFlux(AngularBoundaryField):  # concept: fluxsrc | role: twi
     All storage, validation, algebra, per-face access, and construction
     machinery is inherited from
     :class:`~orpheus.transport.fields._bases.AngularBoundaryField` (B.1). The
-    one flux-specific behaviour this leaf carries is :meth:`net_current`
-    — a *current* is an angle-weighted flux moment, so the reduction is
-    flux-role semantics (mirroring
-    :meth:`~orpheus.transport.fields.scalar_boundary_flux.ScalarBoundaryFlux.net_current`
-    on the scalar sibling); the class identity otherwise remains what
-    Field's Layer-1 gate uses to keep boundary flux, source, and
-    residual arithmetic from silently mixing. Build
+    net current through a face is not a method of this leaf: a field holds
+    only its space, and a space does not know the orientation of a face, so
+    the net current is the functional
+    :func:`~orpheus.numerics.trace.net_current` of the face's summand and its
+    half-range, read through the holder of the pairing,
+    :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`. The class
+    identity remains what Field's Layer-1 gate uses to keep boundary flux,
+    source, and residual arithmetic from silently mixing. Build
     on the carrier's cached ``mesh.angular_trace`` (CS4b S5) or via
     :meth:`~orpheus.transport.fields._bases.AngularBoundaryField.from_face_arrays`.
     """
@@ -128,37 +126,3 @@ class AngularBoundaryFlux(AngularBoundaryField):  # concept: fluxsrc | role: twi
     #: ``AngularFlux`` and the sibling boundary leaves (the boundary is
     #: all-flux). Metadata, not the arithmetic gate.
     UNITS: ClassVar[Unit] = ANGULAR_FLUX_UNITS
-
-    def net_current(self, face: str) -> NDArray:
-        r"""Net OUTWARD current on ``face`` — shape ``(ng, *face_spatial)``, a copy.
-
-        The angular-to-scalar reduction
-
-        .. math::
-
-            J_g \;=\; \sum_m (\Omega_m\cdot\hat n_f)\, w_m\, \psi_{m,g}
-
-        — the angular sibling of
-        :meth:`ScalarBoundaryFlux.net_current
-        <orpheus.transport.fields.scalar_boundary_flux.ScalarBoundaryFlux.net_current>`
-        (``J = J⁺ − J⁻``), under the same face-local outward-normal
-        convention: positive = leakage out of the domain.
-
-        Spelled through the trace space's own atoms — the signed
-        projection table
-        (:attr:`~orpheus.numerics.spaces.angular_trace_space.AngularTraceSpace.omega_dot_n`)
-        and the :math:`|\Omega\cdot\hat n|\odot w` partial-current metric
-        (``sign(Ω·n̂) · metric = Ω·n̂ · w``) — so no consumer re-derives
-        the cosine weighting (the #291 leakage term and the future DSA
-        boundary restriction both read THIS reduction). Tangential
-        ordinates carry zero weight and drop out.
-        """
-        view = self.face_view(face)  # validates the face name
-        space = self.space
-        row = space.omega_dot_n[space.face_names.index(face)]
-        slot = space.layout.blocks[face]
-        metric = space.partial_current_metric[slot.region].reshape(slot.shape)
-        sign_axis0 = np.sign(row).reshape(
-            (row.shape[0],) + (1,) * (len(slot.shape) - 1)
-        )
-        return np.einsum("m...,m...->...", sign_axis0 * metric, view)

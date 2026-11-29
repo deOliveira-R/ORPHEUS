@@ -66,11 +66,11 @@ _WALLS = {
 }
 
 
-def _realize(declared, quad_name: str, face: str, trace=None):
+def _realize(declared, quad_name: str, face: str, method=None):
     """``SN_REALIZERS.realize`` of ``declared`` on the Cartesian ``face`` of the slab trace of ``quad_name``."""
     quad = H.QUADRATURES[quad_name]()
-    trace = trace if trace is not None else H.trace_of(quad)
-    return H.sn_table().realize(declared, H.site(face), H.method_space(quad, trace)), quad, trace
+    method = method if method is not None else H.method_of(quad)
+    return H.sn_table().realize(declared, H.site(face), method), quad, method
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -189,9 +189,9 @@ def test_return_fraction_is_the_declared_and_the_measured(label: str, quad_name:
     """
     B = H.bc()
     declared = _WALLS[label](B.WallCondition)
-    op, quad, trace = _realize(declared, quad_name, face)
+    op, quad, method = _realize(declared, quad_name, face)
     assert op.return_fraction == declared.return_fraction
-    m_out, m_in = H.trace_weights(trace, face)
+    m_out, m_in = H.trace_weights(method, face)
     psi = H.positive_outflow(m_out.size)
     j_plus = float(np.sum(m_out * psi))
     j_minus = float(np.sum(m_in * np.asarray(op.apply(psi))))
@@ -213,8 +213,8 @@ def test_the_left_eigenvector_rider_through_the_realizer(quad_name: str, face: s
     """
     B = H.bc()
     for declared, exact in ((B.WallCondition.specular(0.7), True), (B.WallCondition.white(0.3), False)):
-        op, _, trace = _realize(declared, quad_name, face)
-        m_out, m_in = H.trace_weights(trace, face)
+        op, _, method = _realize(declared, quad_name, face)
+        m_out, m_in = H.trace_weights(method, face)
         got = np.asarray(op.apply_transpose(m_in))
         want = declared.return_fraction * m_out
         if exact:
@@ -229,7 +229,7 @@ def test_the_left_eigenvector_rider_through_the_realizer(quad_name: str, face: s
 # ═════════════════════════════════════════════════════════════════════════════
 
 
-def _sigma(quad, trace) -> tuple[np.ndarray, np.ndarray]:
+def _sigma(quad, method) -> tuple[np.ndarray, np.ndarray]:
     r"""The slab mirror :math:`\sigma` between the two faces as permutation matrices ``(S_+, S_-)``: ``S_+`` carries
     ``Gamma_+(xmin)`` onto ``Gamma_+(xmax)`` and ``S_-`` carries ``Gamma_-(xmin)`` onto ``Gamma_-(xmax)``, built by
     matching direction cosines (``mu -> -mu``), not from any realizer."""
@@ -244,8 +244,8 @@ def _sigma(quad, trace) -> tuple[np.ndarray, np.ndarray]:
         return p
 
     return (
-        carry(np.asarray(trace.outflow_indices_for_face("xmin")), np.asarray(trace.outflow_indices_for_face("xmax"))),
-        carry(np.asarray(trace.inflow_indices_for_face("xmin")), np.asarray(trace.inflow_indices_for_face("xmax"))),
+        carry(np.asarray(method.half_range("xmin").outflow.indices), np.asarray(method.half_range("xmax").outflow.indices)),
+        carry(np.asarray(method.half_range("xmin").inflow.indices), np.asarray(method.half_range("xmax").inflow.indices)),
     )
 
 
@@ -264,13 +264,13 @@ def test_mirror_naturality(label: str) -> None:
     """
     B = H.bc()
     quad = H.QUADRATURES["gl16"]()
-    trace = H.trace_of(quad)
-    s_plus, s_minus = _sigma(quad, trace)
+    method = H.method_of(quad)
+    s_plus, s_minus = _sigma(quad, method)
     declared = _WALLS[label](B.WallCondition)
     mats = {}
     for face in _FACES:
-        op, _, _ = _realize(declared, "gl16", face, trace)
-        mats[face] = H.dense(op, H.n_outflow(trace, face))
+        op, _, _ = _realize(declared, "gl16", face, method)
+        mats[face] = H.dense(op, H.n_outflow(method, face))
     np.testing.assert_array_equal(s_minus @ mats["xmin"] @ s_plus.T, mats["xmax"])
 
 
@@ -282,9 +282,9 @@ def test_mirror_naturality_holds_for_the_mirror_deck() -> None:
     from orpheus.geometry.deck import MirrorDeck
 
     quad = H.QUADRATURES["gl16"]()
-    trace = H.trace_of(quad)
-    s_plus, s_minus = _sigma(quad, trace)
-    mats = {face: H.dense(_realize(MirrorDeck(), "gl16", face, trace)[0], H.n_outflow(trace, face)) for face in _FACES}
+    method = H.method_of(quad)
+    s_plus, s_minus = _sigma(quad, method)
+    mats = {face: H.dense(_realize(MirrorDeck(), "gl16", face, method)[0], H.n_outflow(method, face)) for face in _FACES}
     np.testing.assert_array_equal(s_minus @ mats["xmin"] @ s_plus.T, mats["xmax"])
 
 
@@ -326,11 +326,10 @@ def test_the_realizer_is_a_homomorphism(s: float, d: float) -> None:
     R = H.ro()
     face = "xmax"
     quad = H.QUADRATURES["gl16"]()
-    trace = H.trace_of(quad)
-    method = H.method_space(quad, trace)
-    n = H.n_outflow(trace, face)
+    method = H.method_of(quad)
+    n = H.n_outflow(method, face)
     wall = B.WallCondition.from_amplitudes(s, d)
-    op, _, _ = _realize(wall, "gl16", face, trace)
+    op, _, _ = _realize(wall, "gl16", face, method)
     mirror = H.mirror_pairing(quad, face)
     spec = R.ScaledOrdinatePermutation(alpha=s, permutation=mirror, face=face, partner=face, method=method)
     diff = R.RankOneReemission(alpha=d, face=face, method=method)
@@ -338,13 +337,13 @@ def test_the_realizer_is_a_homomorphism(s: float, d: float) -> None:
     assert op.return_fraction == wall.return_fraction == math.fsum([s, d])
 
     half = 0.5 * B.WallCondition.specular(s)
-    scaled, _, _ = _realize(half, "gl16", face, trace)
+    scaled, _, _ = _realize(half, "gl16", face, method)
     assert scaled == R.ScaledOrdinatePermutation(alpha=0.5 * s, permutation=mirror, face=face, partner=face, method=method)
-    zero, _, _ = _realize(B.WallCondition.vacuum(), "gl16", face, trace)
+    zero, _, _ = _realize(B.WallCondition.vacuum(), "gl16", face, method)
     assert isinstance(zero, R.ZeroMap) and zero.return_fraction == 0.0
 
-    unit_spec = H.dense(_realize(B.WallCondition.specular(1.0), "gl16", face, trace)[0], n)
-    unit_diff = H.dense(_realize(B.WallCondition.white(1.0), "gl16", face, trace)[0], n)
+    unit_spec = H.dense(_realize(B.WallCondition.specular(1.0), "gl16", face, method)[0], n)
+    unit_diff = H.dense(_realize(B.WallCondition.white(1.0), "gl16", face, method)[0], n)
     got = H.dense(op, n)
     want = s * unit_spec + d * unit_diff
     dyadic = all(float(x) * 8 == int(x * 8) for x in (s, d))
@@ -354,4 +353,4 @@ def test_the_realizer_is_a_homomorphism(s: float, d: float) -> None:
         assert _ulps(got, want) < 5, f"(s, d) = ({s}, {d}): {_ulps(got, want)} ulp"
     if d == 0.0 or s == 0.0:
         np.testing.assert_array_equal(got, want)
-    np.testing.assert_array_equal(H.dense(_realize(B.WallCondition.specular(s), "gl16", face, trace)[0], n), s * unit_spec)
+    np.testing.assert_array_equal(H.dense(_realize(B.WallCondition.specular(s), "gl16", face, method)[0], n), s * unit_spec)

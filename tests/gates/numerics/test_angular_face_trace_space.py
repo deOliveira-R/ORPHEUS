@@ -1017,40 +1017,6 @@ def test_the_restriction_and_the_space_carry_ONE_index_set(quad_name, role):
     )
 
 
-@pytest.mark.parametrize("quad_name", _ALL)
-@pytest.mark.catches("ERR-077")
-def test_a_codomain_declaring_DIFFERENT_rows_is_REFUSED(quad_name):
-    r"""ERR-077 — same extent, DIFFERENT rows: refused where the pair binds.
-
-    The G6.5 relocation made the remap's haystack (the space's
-    ``ordinate_indices``) and the gather's index array two objects whose
-    agreement the extent guard cannot see. Pre-G6.5 the operator-side
-    ``to_local`` was implicitly closed under the gather's own rows; `[M]`
-    (qa, 2026-08-07) the post-carve deck kernel ACCEPTED a hand-built
-    divergent pair and emitted ``local_perm = [0, 1, 2, 3]`` against gather
-    rows it never produces, where the pre-carve kernel refused with the
-    crossed-set message. The agreement is therefore CHECKED elementwise at
-    construction — the one place every call site funnels through.
-    """
-    trace = _trace(quad_name)
-    space = trace.outflow_space("xmin")
-    honest = np.asarray(space.ordinate_indices, dtype=np.intp)
-    shifted = honest.copy()
-    shifted[-1] = int(honest[-1]) + 1        # same extent, one different row
-    with pytest.raises(ValueError, match="same extent,"):
-        TraceRestrictionOperator(
-            shifted,
-            n_total=int(shifted[-1]) + 1,
-            axis=0,
-            codomain=space,
-        )
-    # PC⁺: the honest pair still binds through the same guard.
-    TraceRestrictionOperator(
-        honest, n_total=int(trace.omega_dot_n.shape[1]), axis=0,
-        codomain=space,
-    )
-
-
 # ─────────────────────────────────────────────────────────────────────
 # The tier names of the ladder (decision 49 of the wave-2 plan, unit L4)
 #

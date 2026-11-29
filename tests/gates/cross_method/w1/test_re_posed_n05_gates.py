@@ -18,7 +18,6 @@ from tests.gates.cross_method.w1.test_direct_sum_on_problems import composites_w
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_direct_sum_on_problems.py")]
 
 
-@pytest.mark.xfail(strict=True, reason="the ray summands and the trace become tensor sums at step (4) of N06")
 def test_the_energy_guard_refuses_all_33_harness_composites_at_a_wrong_group_count() -> None:
     from orpheus.transport.operators._energy_conformity import assert_energy_extent_conforms as guard
 

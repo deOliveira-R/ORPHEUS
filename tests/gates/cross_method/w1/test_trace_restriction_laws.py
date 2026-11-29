@@ -84,7 +84,7 @@ def test_onto_refuses_the_view_of_another_face_with_the_same_indices() -> None:
         TraceRestrictionOperator.onto(s["xmax"][1], s["xmin"][0])
 
 
-@pytest.mark.xfail(strict=True, reason="the ERR-077 check is re-pointed to the codomain's restricted angular axis at step (4) of N06")
+@pytest.mark.catches("ERR-077")
 def test_the_index_constructor_refuses_a_codomain_view_of_another_face() -> None:
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
@@ -110,3 +110,25 @@ def test_onto_gathers_along_the_angular_slot_of_a_summand_whose_angular_slot_is_
     want = np.ascontiguousarray(x[:, list(outflow), :])
     if got.shape != want.shape or got.tobytes() != want.tobytes():
         pytest.fail("onto of an <energy, angular, spatial> summand does not gather the angular rows")
+
+
+@pytest.mark.catches("ERR-077")
+@pytest.mark.parametrize("rule_name", ["gauss_legendre(4)", "product(4,4)", "lebedev(17)"])
+def test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codomains_in_one_row(rule_name: str) -> None:
+    """ERR-077, same extent and DIFFERENT rows: the gather's index array and the codomain view's stored restriction are two objects whose
+    agreement the extent check cannot see, so the constructor compares them elementwise. The gather is the honest outflow rows with the last row
+    moved by one; the codomain is the face's own outflow view. The honest pair constructs (the positive control)."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+    from orpheus.numerics.quadrature import Quadrature
+
+    q = {"gauss_legendre(4)": lambda: Quadrature.gauss_legendre(4), "product(4,4)": lambda: g.rule("product(4,4)"), "lebedev(17)": lambda: g.rule("lebedev(17)")}[rule_name]()
+    positions, shape = g.cart2d_face_positions(g.cart2d(), "xmin")
+    summand = g.hand_summand(q, "xmin", positions, shape, NG)
+    outflow = g.hand_outflow(q, "xmin")
+    view = g.view_of(summand, outflow)
+    honest = np.asarray(outflow, dtype=np.intp)
+    shifted = honest.copy()
+    shifted[-1] += 1
+    with pytest.raises(ValueError, match="same extent,"):
+        TraceRestrictionOperator(shifted, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
+    TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
