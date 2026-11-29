@@ -3892,8 +3892,10 @@ older entries classify against.
 
    * the LADDER side, ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates`` (the
      per-face predicate is written out from the quadrature's own direction cosines, a route that shares no code with
-     ``face_normal``; mutate the sign in ``face_normal`` or return the opposite tier from the inflow door and every row of the
-     faces it moves reddens);
+     ``face_normal``; `[M]` 2026-11-29, the half-range returning its two tiers swapped, the ladder form of the swapped
+     ``(inflow, outflow)`` annotation, reddens 3 of 3 inflow rows and 3 of 3 outflow rows; flipping the sign in ``face_normal``
+     reddens 0 of the class's 9 rows, because the class reads the sign through its own written-out table, and the inflow door returning
+     the outflow tier reddens the 3 inflow rows only);
    * the REALIZER side,
      ``tests/gates/sn/operators/test_sn_boundary_realizer.py::TestVacuumRealizesOnTheTrace::test_the_zero_map_runs_outflow_to_inflow_of_its_own_face``
      (realizes vacuum through ``SN_REALIZERS`` on ``xmin`` and ``xmax`` and asserts the operator's domain and codomain against the

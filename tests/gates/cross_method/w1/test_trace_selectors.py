@@ -241,8 +241,9 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
 
     Kind: REFERENCE (the incoming set is read from the quadrature's own direction cosines by a per-face written-out predicate, a route
     that shares no code with ``face_normal`` or ``half_range``). Layer: model. Activation: every face of the layout, the tangential
-    ordinates of each axis (excluded from both halves), and on the 3-D rules all three axes with both signs. Mutation (described for the
-    reviewers): flip the sign in ``face_normal``, or return the opposite tier from ``inflow``; each reddens every row of the faces it moves.
+    ordinates of each axis (excluded from both halves), and on the 3-D rules all three axes with both signs. Mutation (measured, 2026-11-29): the half-range
+    returning its two tiers swapped reddens 3 of 3 inflow rows and 3 of 3 outflow rows; the catalogued swap of the zero map's domain and codomain reddens the 2 realizer rows and 0 of the
+    6 ladder rows.
     """
 
     def test_the_cosines_leave_no_ordinate_between_tangential_and_genuine(self, case):

@@ -8122,7 +8122,6 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
    from orpheus.numerics.metric import NoForm
    from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.tangential import half_range
    from orpheus.numerics.trace import FaceSpec, trace_space
    from orpheus.sn.boundary.realizer import SN_REALIZERS
    from orpheus.sn.mesh.method_space import SNMethodSpace
@@ -8308,7 +8307,6 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
    from orpheus.numerics.metric import NoForm
    from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.tangential import half_range
    from orpheus.numerics.trace import FaceSpec, trace_space
    from orpheus.sn.boundary.realizer import SN_REALIZERS
    from orpheus.sn.mesh.method_space import SNMethodSpace
@@ -9722,7 +9720,7 @@ declaration. The realizer plumbing it drove (registry →
 was **unchanged** from the pre-C4 path: C4 changed only the *keying and
 storage*, not the *realization*, so the resolved operators were bit-identical
 objects to the pre-C4 ones (see :ref:`bc-face-name-carve-verification`). Today
-the hook reads the problem's one method space (``SNProblem.method_space``: the quadrature, the trace, the faces and their half-ranges) and calls
+the hook reads the problem's one method space (``SNProblem.method_space``: it holds the trace, and the quadrature, the faces and their half-ranges are derived from it) and calls
 ``SN_REALIZERS.realize(role, face_site(face), method_space)``, which admits the
 declaration on the face first and then returns the face's
 :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`.

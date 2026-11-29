@@ -30,7 +30,9 @@ through these doors, and every door answers a face that is not in the trace with
 What stays a trust point is the pairing of a label with its summand, made at the one production door,
 :func:`~orpheus.numerics.trace.trace_space`, which pairs each :class:`~orpheus.numerics.trace.FaceSpec` with its own key: the face form
 :math:`|c|\,w` does not see the sign, so a trace built by hand with two opposite faces' summands under each other's labels is a trace this
-class accepts.
+class accepts. There is a second state: under ``-O``, where the parse of :meth:`~SNMethodSpace.__post_init__` does not run, a summand of another axis under a face's label
+(the ``ymin`` summand under ``xmin``) is accepted too, and that face then answers the other face's half-range. Neither state is reachable from a problem: the one
+``FaceSpec(`` site and the one ``trace_space(`` site of production (``phase_spaces.py``) are both keyed per face.
 
 The space holds no mesh. The face a realization acts on is the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 the realizer receives beside the space, so there is exactly one face value per realization. The ERR-041 invariant itself, that ``inflow(face)`` holds exactly the ordinates with
@@ -74,9 +76,10 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
 
     def __post_init__(self) -> None:
         if __debug__:
-            # ELEGANCE-DEBT[guard] #706: a raw-constructor misuse check, under ``if __debug__:`` (the guarantee is the derivation of the quadrature and the half-ranges
-            # from the trace, not this parse); it retires when the trace is typed as the angular trace of one rule at its construction, so that a sum of another family or of
-            # two rules is unspellable here.
+            # SCOPE-BOUNDARY[guard] a raw-constructor misuse check, under ``if __debug__:`` (the guarantee is the derivation of the quadrature and the half-ranges from the trace, not this parse); a raw construction on a trace whose summands are another family, another axis or two rules is a misuse the check does not guarantee against under ``-O``.
+            # machinery: the angular trace of one rule as a type, minted at the trace's construction (W3)
+            # ruling: W46 and W62 of unit N06 (``scratch/ontology/w1/open/N06/rulings.md``), with the user's standing ruling of 2026-10-30
+            # revisit: W3, when the trace is typed as the angular trace of one rule and a sum of another family or of two rules is unspellable here
             if not is_angular_trace(self.trace):
                 raise TypeError(f"SNMethodSpace is posed on the angular boundary trace (a direct sum of face summands whose angular axes are minted from a quadrature with a face axis), got {self.trace!r}")
             rule = face_rule(self.trace.summands[0][1])[0]

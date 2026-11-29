@@ -1089,8 +1089,9 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         partner = super()._check_partner(other)
         # The base gate's space CONTENT equality carries the discrimination: a direct sum's identity is its labels, in order, and the content of each
         # summand (the face-spatial axis of a face summand holds the face's cell positions, its angular axis the rule's weights and directions), so ``space ==``
-        # is content equality. Same-boundary carriers mix whatever their interiors or boundary LAWS; a different layout, quadrature or face geometry refuses,
-        # and no input reaches a layout mismatch past the base's space arm (the pre-CS4b layout arm, an ``is``/structural fallback, retired: a gate that cannot fail).
+        # is content equality. Same-boundary carriers mix whatever their interiors or boundary LAWS. Two face spaces differ where a face form sees a difference: the layout,
+        # the face geometry, and the angular axis's coordinates and its form ``|Omega.n| w``; a rule's metadata, and a weight on an ordinate tangent to every traced face,
+        # do not enter the space's equality, so a field over one passes the partner check of the other. No input reaches a layout mismatch past the base's space arm (the pre-CS4b layout arm, an ``is``/structural fallback, retired: a gate that cannot fail).
         return partner
 
     def space_on(self, mesh: "MaterialMesh") -> FunctionSpace:

@@ -11,9 +11,10 @@ These tests pin:
   (the lost gate of the retired trace class, qa-A F1: a half-range of the wrong sign was spellable at the holder in both modes);
 * the derived half-range of every face is the strict sign of the cosine on the face's own axis, with the face's own sign, written out from the quadrature's raw
   cosines and a literal axis and sign table (no ``face_normal`` and no ``half_range`` on the oracle side), on 3 rules and 6 faces;
+* the two faces of one axis are unequal spaces in the mesh-less helper, and a restriction refuses the other face's summand (the witness of the helper's side-carrying atoms);
 * the trace is required, the holder compares and hashes by the trace's content, and its face keys are the trace's labels;
 * every door answers a face that is not in the trace with the one ``KeyError`` sentence (qa-A A6);
-* the parse of the trace in ``__post_init__`` (a raw-constructor misuse check under ``__debug__``, ``ELEGANCE-DEBT[guard] #706``): a trace whose summand's angular
+* the parse of the trace in ``__post_init__`` (a raw-constructor misuse check under ``__debug__``, ``SCOPE-BOUNDARY[guard]``): a trace whose summand's angular
   axis weights a cosine on another axis than its label's, a trace of two rules and a trace of another family are refused WITHOUT ``-O`` (a child process), and the same
   constructions are accepted under ``-O`` (the control row), where the derivation reads the labels and the origins as they stand.
 """
@@ -93,6 +94,24 @@ def test_the_derived_half_range_is_the_strict_sign_of_the_cosine_on_the_faces_ow
         np.testing.assert_array_equal(half.outflow.array(), np.flatnonzero(mu > 0.0), err_msg=f"{key}: outflow")
         np.testing.assert_array_equal(half.inflow.array(), np.flatnonzero(mu < 0.0), err_msg=f"{key}: inflow")
         assert half.outflow.array().size and half.inflow.array().size and not np.array_equal(half.outflow.array(), half.inflow.array())
+
+
+def test_the_two_faces_of_one_axis_are_unequal_spaces_and_a_restriction_refuses_the_other_faces_summand():
+    """The mesh-less helper's faces carry their side in the atoms of their face-spatial axis (``point_faces``), so the ``xmin`` and the ``xmax`` summands of ``face_trace`` are unequal spaces,
+    though their angular axes are equal, and ``TraceRestrictionOperator.onto`` refuses the ``xmax`` inflow view against the ``xmin`` summand.
+
+    The positive control: against its own summand the same view is accepted. The activation: with the atoms of both faces at zeros (the helper before ``627c97128``) the two summands compare
+    equal and the refusal does not fire.
+    """
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    quad = Quadrature.gauss_legendre(4)
+    trace = _trace(quad)
+    space = method_space_over(quad, trace)
+    assert trace.summand("xmin") != trace.summand("xmax")
+    assert TraceRestrictionOperator.onto(space.inflow("xmax"), trace.summand("xmax")) is not None
+    with pytest.raises(ValueError, match="it belongs to another face or was cut from another axis"):
+        TraceRestrictionOperator.onto(space.inflow("xmax"), trace.summand("xmin"))
 
 
 def test_two_holders_over_equal_traces_are_equal_and_hash_equal_and_another_face_set_is_not():
