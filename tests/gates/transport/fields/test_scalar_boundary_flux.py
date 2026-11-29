@@ -214,13 +214,24 @@ class TestPartialCurrentGuards:
         right = scalar_trace_space(_slab_mesh())
         plain = TensorSpace.declared("scalar_trace", (8,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
         angular = angular_trace_space(cases.slab(), cases.QUADRATURES["slab"](), DiamondDifference())
+        from orpheus.numerics.quadrature import Quadrature
+        from orpheus.numerics.trace import is_angular_trace
+
+        # two ordinates per face: the angular shape is (2,) as the hemispheric trace's is, so only the variance (DENSITY against INTEGRATED) tells them apart
+        s2 = angular_trace_space(cases.slab(), Quadrature.gauss_legendre(2), DiamondDifference())
+        shapes = {tuple(s.axis("angular").shape) for _, s in s2.summands}
+        if shapes != {(2,)}:
+            pytest.fail(f"the S2 control has angular shapes {shapes}, expected {{(2,)}}")
+        if (is_angular_trace(s2), is_angular_trace(right)) != (True, False):
+            pytest.fail("the S2 trace is not angular, or the scalar trace is")
         verdicts = {
+            "S2 angular": is_hemispheric_trace(s2),
             "hemispheric": is_hemispheric_trace(right),
             "plain": is_hemispheric_trace(plain),
             "sum of plain": is_hemispheric_trace(DirectSumSpace.of_pairs((("a", plain),))),
             "angular": is_hemispheric_trace(angular),
         }
-        if verdicts != {"hemispheric": True, "plain": False, "sum of plain": False, "angular": False}:
+        if verdicts != {"S2 angular": False, "hemispheric": True, "plain": False, "sum of plain": False, "angular": False}:
             pytest.fail(f"is_hemispheric_trace reads {verdicts}")
 
     def test_space_content_guard(self):

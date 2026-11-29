@@ -7,7 +7,10 @@ load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways
 * the ROUTE: a decoy list (the honest one reversed) installed on ``orpheus.transport.phase_spaces`` moves a freshly
   posed SN slab's traced faces (``SNProblem.faces``), and an activation counter proves that the diffusion pose called it too. Both trace sums
   pack their summands in the canonical order of the face keys, so neither sum moves: the diffusion trace's labels read the canonical order under the decoy.
-  The control leg (no decoy) keeps the honest order;
+  A second decoy drops a face from the list ``phase_spaces.trace_faces`` returns: under it the SN angular trace's labels and the diffusion scalar
+  trace's labels both read the shortened list (built through ``angular_trace_space`` and ``scalar_trace_space`` on the mesh, since a problem or a
+  diffusion mesh may refuse a shortened face list at its binding), so the traces' content comes from the one list and not only the call;
+  without the decoy both read the full list. The control leg (no decoy) keeps the honest order;
 * the CENSUS: over ``orpheus/`` (AST), the face-layout and trace-space builders are called only where the list has its
   one reader: ``CoproductLayout.from_named_shapes`` at 3 sites (the angular layout, ``ScalarTraceSpace.for_faces``'s own body
   and the radial-characteristic corner layout), ``trace_space`` and ``hemispheric_trace`` at 1 each, all in
@@ -73,6 +76,24 @@ def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> 
     DiffusionMesh(cases.legacy_mesh(mm), mm.materials)
     if len(calls) == before:
         pytest.fail("activation: the diffusion pose did not read the list through phase_spaces")
+
+
+def test_both_traces_read_the_list_trace_faces_returns(monkeypatch: pytest.MonkeyPatch) -> None:
+    from orpheus.transport.spatial import DiamondDifference
+
+    mm = cases.slab()
+    quadrature = Quadrature.gauss_legendre(4)
+
+    def labels():
+        return list(phase_spaces.angular_trace_space(mm, quadrature, DiamondDifference()).labels), list(phase_spaces.scalar_trace_space(mm).labels)
+
+    if labels() != (["xmin", "xmax"], ["xmin", "xmax"]):
+        pytest.fail(f"control: the full list reads {labels()}")
+    honest = phase_spaces.trace_faces
+    monkeypatch.setattr(phase_spaces, "trace_faces", lambda mesh: honest(mesh)[:1])
+    angular, scalar = labels()
+    if angular != ["xmin"] or scalar != ["xmin"]:
+        pytest.fail(f"with a face dropped from the list the angular trace reads {angular} and the scalar trace {scalar}, expected ['xmin'] both")
 
 
 _BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space", "hemispheric_trace")
