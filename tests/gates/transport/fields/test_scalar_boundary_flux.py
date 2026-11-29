@@ -43,7 +43,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.trace import FaceSpec
-from orpheus.numerics.trace import HEMISPHERIC_OUTFLOW
+from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.transport.fields import ScalarBoundaryFlux, ScalarFlux
 from orpheus.transport.full_field import FullField
@@ -199,7 +199,7 @@ class TestPartialCurrentLaws:
         pc = ScalarBoundaryFlux.zeros(scalar_trace_space(mm))
         pc.outflow_view("xmin")[:] = 7.0
         np.testing.assert_array_equal(
-            pc.face_view("xmin")[HEMISPHERIC_OUTFLOW.indices[0]],
+            pc.face_view("xmin")[HEMISPHERIC_HALF_RANGE.outflow.indices[0]],
             np.full(2, 7.0),
         )
         if float(pc.values.sum()) != 14.0:

@@ -17,8 +17,8 @@ carries differs because the method does:
   (``DiffusionMesh.scalar_trace``, passed to :meth:`for_face` by the
   mesh, #290 P7a). Its labels are the face inventory; its summands carry the
   ``(2, ng, *face_spatial)`` slot shapes and the
-  :data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
-  / :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` component convention the P4 boundary operator
+  :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.outflow``
+  / :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow`` component convention the P4 boundary operator
   assembles against.
 
 There is deliberately NO quadrature and NO ``inflow_indices`` field:

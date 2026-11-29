@@ -876,13 +876,10 @@ constants of the hemispheric axis, the two builders and the tier functions; each
 
    The four tiers of a face's ladder: ``"full"``, ``"outflow"``, ``"inflow"`` and ``"current"``.
 
-.. py:data:: HEMISPHERIC_OUTFLOW
+.. py:data:: HEMISPHERIC_HALF_RANGE
 
-   The index set of the outflow point of the hemispheric trace's two-point angular axis, ``Coord(2, (0,))``.
-
-.. py:data:: HEMISPHERIC_INFLOW
-
-   The index set of the inflow point of the hemispheric trace's two-point angular axis, ``Coord(2, (1,))``.
+   The half-range of the hemispheric trace's two-point angular axis: outflow ``Coord(2, (0,))``, inflow ``Coord(2, (1,))``, no tangential point. The hemispheric trace's
+   net current is :func:`~orpheus.numerics.trace.net_current` read on it.
 
 .. autofunction:: orpheus.numerics.trace.trace_space
 

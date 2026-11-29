@@ -148,7 +148,7 @@ def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[TensorSpace]":
     r"""The scalar boundary trace: :func:`~orpheus.numerics.trace.hemispheric_trace` over :func:`trace_faces`.
 
     One summand ``<angular_2, energy, spatial>`` per traced face: a ``(J⁺, J⁻)`` pair per group, the pair being the two points of the
-    angular axis (:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`, :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW`), the energy
+    angular axis (:data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.outflow``, :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow``), the energy
     factor the mesh's own bulk energy factor, and the face metric the face-cell measure of :func:`trace_faces` (slab 1, cylinder
     :math:`2\pi R`, sphere :math:`4\pi R^2`).
 

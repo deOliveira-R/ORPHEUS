@@ -6472,8 +6472,8 @@ does not know which way a face points. The one classifier of an ordinate as outf
 
 **The diffusion trace is the same sum on a two-point angular axis.** :func:`~orpheus.numerics.trace.hemispheric_trace` builds, per
 face, the summand ``(angular_2, energy, spatial)``. Its angular axis has two points, the outflow point
-:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW` (index 0) and the inflow point
-:data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` (index 1), with the form ``Diag(1)`` and the variance
+:data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.outflow`` (index 0) and the inflow point
+:data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow`` (index 1), with the form ``Diag(1)`` and the variance
 ``(MEASURE, INTEGRATED)``. The variance says what the coordinates are: they are partial currents :math:`(J^+, J^-)` per group, the
 quantities already integrated over the hemisphere, and not angular densities. The face-spatial weights are the face-cell measure
 of the face (the area: 1 for the slab, :math:`2\pi R` for the cylinder, :math:`4\pi R^2` for the sphere), where the angular trace's

@@ -15,10 +15,10 @@ one-for-one on the scalar trace:
 
   - :class:`~orpheus.diffusion.operators.LeakageOperator` (``L``, FULL)
     — the non-zero trace block: the outflow-definition defect on the
-    :data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
-    point plus the inflow identity on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point;
+    :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.outflow``
+    point plus the inflow identity on the :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow`` point;
   - :class:`~orpheus.diffusion.operators.DiffusionBoundaryOperator`
-    (``B``, BOUNDARY) — ``𝒜·J⁺`` on the :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW` point only;
+    (``B``, BOUNDARY) — ``𝒜·J⁺`` on the :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow`` point only;
   - ``C`` / ``S`` / ``F`` (BULK) — the auto-allocated zero.
 
   The loss matvec ``(L + C − S − B).apply`` then composes as a CLOSED

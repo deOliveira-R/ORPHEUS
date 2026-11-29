@@ -84,3 +84,40 @@ def test_the_face_weight_is_the_face_measure() -> None:
         live = np.ascontiguousarray(summand.metric_diagonal()).reshape(-1)
         if live.tobytes() != np.ascontiguousarray(expected).tobytes():
             pytest.fail(f"{face.key}: the summand's weights are not the face measure A_f")
+
+
+def _diffusion_meshes():
+    r"""The diffusion slab (face area 1), a sphere and a cylinder of outer radius 5 (face areas ``4 pi R^2`` and ``2 pi R``): one white wall each."""
+    from orpheus.diffusion import DiffusionMesh
+
+    yield "slab", fx.diffusion_problem(2)[0]
+    for coord in (fx.CoordSystem.SPHERICAL, fx.CoordSystem.CYLINDRICAL):
+        (role,), conditions = fx.declare_sides(fx.WallCondition.white(fx.WHITE_ALBEDO))
+        geometry = fx.StructuredGeometry.from_thicknesses(coord=coord, thicknesses=(0.5, 2.5, 2.0), mat_ids=(0, 1, 0), face_roles=(role,))
+        mesh = fx.Mesher(geometry).partition(tuple(fx.CellEdges(np.array(e)) for e in fx.DIFFUSION_CELL_EDGES)).mesh
+        yield coord.name.lower(), DiffusionMesh(mesh, fx._het_materials(), boundary_conditions=conditions)
+
+
+def test_the_net_current_of_a_scalar_boundary_flux_is_bit_equal_to_the_difference_of_its_partial_currents() -> None:
+    r"""``ScalarBoundaryFlux.net_current`` is the functional ``numerics.trace.net_current`` read on ``HEMISPHERIC_HALF_RANGE`` (W47); the oracle is the hand difference
+    ``J+ - J-`` of the literal points 0 and 1 of the face slot, which shares neither the functional nor the constant. ``array_equal`` on a seeded field, 5 seeds, every face of the slab, the sphere and
+    the cylinder (the slab alone has face area 1; the curved two do not). The activation: the field is non-zero on both points, so a dropped sign or a dropped inflow
+    term changes the value."""
+    from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
+
+    rng = np.random.default_rng(7)
+    read = 0
+    for name, mesh in _diffusion_meshes():
+        space = mesh.scalar_trace
+        for _ in range(5):
+            field = ScalarBoundaryFlux(values=rng.standard_normal(space.shape), space=space)
+            for key in space.labels:
+                hand = field.face_view(key)[0] - field.face_view(key)[1]  # the literal points of the angular axis: outflow 0, inflow 1
+                got = field.net_current(key)
+                if got.shape != hand.shape or not np.array_equal(got, hand):
+                    pytest.fail(f"{name} {key}: the net current differs from J+ - J- (max |diff| {float(np.max(np.abs(got - hand))):g})")
+                if not (np.any(field.face_view(key)[0]) and np.any(field.face_view(key)[1])):
+                    pytest.fail(f"{name} {key}: a partial current is identically zero, the row cannot see a dropped term")
+                read += 1
+    if read != 5 * (2 + 1 + 1):
+        pytest.fail(f"read {read} faces, expected 20")

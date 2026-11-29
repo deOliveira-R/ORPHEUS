@@ -46,8 +46,7 @@ if TYPE_CHECKING:
     from orpheus.numerics.quadrature import Quadrature
 
 __all__ = [
-    "HEMISPHERIC_INFLOW",
-    "HEMISPHERIC_OUTFLOW",
+    "HEMISPHERIC_HALF_RANGE",
     "FaceSpec",
     "TraceRole",
     "current",
@@ -68,9 +67,9 @@ __all__ = [
 #: The four tiers of a face's ladder: the full summand, its two half-traces and the angle-integrated current.
 TraceRole = Literal["full", "outflow", "inflow", "current"]
 
-#: The index sets of the hemispheric trace's two-point angular axis: the outflow point and the inflow point.
-HEMISPHERIC_OUTFLOW = Coord(2, (0,))
-HEMISPHERIC_INFLOW = Coord(2, (1,))
+#: The half-range of the hemispheric trace's two-point angular axis: the outflow point (index 0), the inflow point (index 1), no tangential point. The two points ARE the two parts
+#: of a half-range of a two-point ordinate set, so the tiers and the net current of the hemispheric trace are the functions of this module (:func:`net_current`) read on it.
+HEMISPHERIC_HALF_RANGE = HalfRange(Coord(2, (0,)), Coord(2, (1,)), Coord(2, ()), 2)
 
 _MEASURE_DENSITY = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 

@@ -41,8 +41,8 @@ hemispheric trace, the direct sum :func:`~orpheus.numerics.trace.hemispheric_tra
 boundary trace is method behavior, #290 P7a), face
 slots of shape ``(2, ng, *face_spatial)`` with the component-row
 convention owned by
-:data:`~orpheus.numerics.trace.HEMISPHERIC_OUTFLOW`
-/ :data:`~orpheus.numerics.trace.HEMISPHERIC_INFLOW`.
+:data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.outflow``
+/ :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow``.
 
 Units: :data:`~orpheus.numerics.units.SCALAR_FLUX_UNITS`
 (:math:`1/(\mathrm{cm^2\,s})`) — a partial current is an areal rate, the
@@ -64,7 +64,7 @@ from typing import ClassVar
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.numerics.trace import HEMISPHERIC_INFLOW, HEMISPHERIC_OUTFLOW
+from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE, net_current
 from orpheus.numerics.units import SCALAR_FLUX_UNITS, Unit
 from orpheus.transport.fields._bases import ScalarBoundaryField
 
@@ -113,7 +113,7 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
         Writes propagate to the backing buffer (the operator-side write
         target for the leakage operator's boundary emission).
         """
-        return self.face_view(face)[HEMISPHERIC_OUTFLOW.indices[0]]
+        return self.face_view(face)[HEMISPHERIC_HALF_RANGE.outflow.indices[0]]
 
     def inflow_view(self, face: str) -> NDArray:
         r"""``J⁻`` on ``face`` — shape ``(ng, *face_spatial)``, a VIEW.
@@ -121,14 +121,15 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
         The incoming partial current (the BC datum: the albedo family
         sets ``J⁻ = 𝒜·J⁺``).
         """
-        return self.face_view(face)[HEMISPHERIC_INFLOW.indices[0]]
+        return self.face_view(face)[HEMISPHERIC_HALF_RANGE.inflow.indices[0]]
 
     def net_current(self, face: str) -> NDArray:
-        r"""Net OUTWARD current ``J = J⁺ − J⁻`` on ``face`` (a copy).
+        r"""Net OUTWARD current ``J = J⁺ − J⁻`` on ``face`` (a copy): the functional :func:`~orpheus.numerics.trace.net_current` of the face's summand read on
+        :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE`, the one net current the angular trace's faces have too.
 
         Positive = leakage out of the domain, at every face (face-local
         outward-normal convention; conversion to an axis-signed vector
         current happens at the consumer that needs it — the crosswalk's
         orientation row).
         """
-        return np.asarray(self.outflow_view(face) - self.inflow_view(face))
+        return np.asarray(net_current(self.space.summand(face), HEMISPHERIC_HALF_RANGE).apply(self.face_view(face)))
