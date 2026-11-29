@@ -1109,7 +1109,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     # ── Per-face access (slice views into the flat buffer) ───────────
 
     @property
-    def layout(self) -> "CoproductLayout[K]":
+    def layout(self) -> "CoproductLayout[str]":
         r"""The per-geometry :class:`CoproductLayout`, read off the space.
 
         The layout lives on the face space (``space.layout``), not as a
@@ -1119,7 +1119,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         """
         return self.space.layout
 
-    def face_view(self, key: K) -> NDArray:
+    def face_view(self, key: str) -> NDArray:
         r"""Return a per-face slice view into the flat backing buffer.
 
         The returned ndarray shares memory with :attr:`values`.
@@ -1215,15 +1215,14 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
             If ``space`` carries no face layout, if ``face_arrays`` keys differ from its faces, or if a per-face
             ndarray's shape mismatches its slot.
         """
-        layout = getattr(space, "layout", None)
-        if layout is None:
+        if not isinstance(space, DirectSumSpace):
             raise ValueError(
                 f"{cls.__name__}.from_face_arrays_on: the trace space carries "
                 f"no CoproductLayout (a bare-constructor space, not one built "
                 f"via its factory). A trace field cannot be packed "
                 f"without a face layout."
             )
-        return cls(values=layout.pack(face_arrays), space=space)
+        return cls(values=space.layout.pack(face_arrays), space=space)
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
