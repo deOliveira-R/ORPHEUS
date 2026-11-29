@@ -113,7 +113,7 @@ import enum
 import struct
 import weakref
 from collections.abc import Iterable, Iterator, Mapping
-from typing import Any, ClassVar, Generic, TypeVar
+from typing import Any, ClassVar, Generic, Self, TypeVar
 
 import numpy as np
 
@@ -525,6 +525,16 @@ class ContentIdentity:  # concept: value | role: head | kind: element
             return digest
         _DIGESTS[key] = digest
         return digest
+
+    def __copy__(self) -> Self:
+        """A copy of a value is the value: it is immutable (a frozen dataclass, or a class that refuses assignment), so a copy could not differ."""
+        return self
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> Self:
+        """A deep copy of a value is the value, for the reason :meth:`__copy__` gives. Rebuilding it instead (the pickle route, :meth:`__reduce__`)
+        re-runs its constructor on a graph a deep copy is still filling in: a frame's cache holds spaces whose axes name the frame, and the
+        half-built frame refused the rebuild of the axis. A container that holds a value (a field) still copies its own state and shares the value."""
+        return self
 
     def __reduce__(self):
         """Pickle through the constructor, so every law re-runs on load.

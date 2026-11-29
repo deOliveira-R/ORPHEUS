@@ -900,6 +900,7 @@ class FactoredMetric(HilbertMetric):  # concept: fmetric | role: arm | kind: mor
             )
 
 
+@dataclass(frozen=True, eq=False, repr=False)
 class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: arm | kind: morphism
     r"""The metric of a dual space :math:`V^*`: a primal metric with its two faces swapped.
 
@@ -918,12 +919,12 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
     last bit, and :math:`1/(1/w) \ne w`).
 
     Built by :meth:`HilbertMetric.dual`, never directly; its own
-    :meth:`dual` is the primal, by object identity.
+    :meth:`dual` is the primal, by object identity. A frozen value, as every content-identity value is: its content (the primal) cannot be
+    reassigned under a holder.
     """
 
-    def __init__(self, primal: HilbertMetric) -> None:
-        #: The metric of :math:`V` whose inverse form this is.
-        self.primal = primal
+    #: The metric of :math:`V` whose inverse form this is.
+    primal: HilbertMetric
 
     def content_parts(self) -> tuple[tuple[str, object], ...]:
         r"""The content of a dual form is its primal: ``==`` and ``hash`` read the digest of the primal."""
