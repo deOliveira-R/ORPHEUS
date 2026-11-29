@@ -270,6 +270,7 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
                 err_msg=f"{case}: Gamma_-({face}) is not the ordinates that enter through it",
             )
 
+    @pytest.mark.catches("ERR-041")
     @pytest.mark.rests_on("tests/gates/cross_method/w1/test_trace_selectors.py::test_the_tiers_of_each_face_of_a_2d_lebedev_trace_are_the_ordinates_by_the_mu_signs")
     def test_the_outflow_tier_is_the_ordinates_that_leave(self, case):
         make, faces = _LADDER_CASES[case]

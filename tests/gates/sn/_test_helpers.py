@@ -360,8 +360,9 @@ def random_radial_characteristic_field(sn: "SNProblem", rng):
     ``RadialCharacteristicField`` name) in favour of the split
     ``interior ⊕ boundary`` composite — reminted as
     :class:`RadialCharacteristicField` at 4e-e1b. The unified leg walk
-    (:func:`~orpheus.numerics.spaces.radial_characteristic_space._leg_keys`)
-    interleaves ``cells`` then ``corner`` PER ``(level, sign)`` leg, and the old
+    (retired; the two sums now list their legs by
+    :func:`~orpheus.numerics.spaces.radial_characteristic_space._leg_keys`)
+    interleaved ``cells`` then ``corner`` PER ``(level, sign)`` leg, and the old
     fill was one ``rng.standard_normal(unified.values.shape)`` over that flat
     buffer. Drawing per-leg in the SAME order — the ``cells`` slot then the
     ``corner`` slot, each an ``rng.standard_normal(slot.shape)`` — consumes the

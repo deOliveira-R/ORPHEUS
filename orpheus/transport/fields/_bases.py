@@ -1087,19 +1087,10 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
 
     def _check_partner(self, other: Field) -> Self:
         partner = super()._check_partner(other)
-        # CS4b S3 (F2 re-key): the mesh-identity arm RETIRED. The base
-        # gate's space CONTENT equality carries the discrimination: since
-        # S3 the trace-space names fold a content digest (layout identity,
-        # quadrature weights/directions, face areas), so ``(name, shape)``
-        # equality IS content equality — same-boundary carriers mix
-        # whatever their interiors or boundary LAWS; a different layout,
-        # quadrature, or face geometry refuses.
-        # The pre-CS4b layout arm (an ``is``/structural fallback) RETIRED
-        # with the content digest: the trace-space name now folds the
-        # layout's structural identity, so ``space ==`` already implies
-        # layout-content equality — no input can reach a layout mismatch
-        # past the base's space arm ([M] the S3 battery measured the arm
-        # blind; keeping it would be a gate that cannot fail).
+        # The base gate's space CONTENT equality carries the discrimination: a direct sum's identity is its labels, in order, and the content of each
+        # summand (the face-spatial axis of a face summand holds the face's cell positions, its angular axis the rule's weights and directions), so ``space ==``
+        # is content equality. Same-boundary carriers mix whatever their interiors or boundary LAWS; a different layout, quadrature or face geometry refuses,
+        # and no input reaches a layout mismatch past the base's space arm (the pre-CS4b layout arm, an ``is``/structural fallback, retired: a gate that cannot fail).
         return partner
 
     def space_on(self, mesh: "MaterialMesh") -> FunctionSpace:
