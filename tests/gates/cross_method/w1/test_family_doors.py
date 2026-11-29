@@ -123,7 +123,7 @@ def _family_spaces() -> dict[str, object]:
     from orpheus.numerics.space import TensorSpace
     from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
     from orpheus.transport.mesh.material_mesh import MaterialMesh
-    from orpheus.transport.phase_spaces import angular_trace_space, scalar_trace_space
+    from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space, scalar_trace_space
     from orpheus.transport.spatial import DiamondDifference
 
     mesh = MaterialMesh(Mesher(StructuredGeometry.from_homogeneous(10.0, MirrorDeck())).partition(CellsByCount.uniform_width(4)).mesh, {0: get_mixture("A", "2g")})
@@ -136,12 +136,13 @@ def _family_spaces() -> dict[str, object]:
         "radial_interior": radial_interior_space((0, 1), energy, 4, volumes),
         "radial_boundary": radial_boundary_space((0, 1), energy, 4, volumes),
         "plain": plain,
+        "sum of bulk angular": DirectSumSpace.of_pairs((("xmin", angular_bulk_space(mesh, Quadrature.gauss_legendre(4))),)),
         "sum of plain": DirectSumSpace.of_pairs((("a", plain), ("b", plain))),
     }
 
 
 def test_each_family_predicate_is_true_of_its_own_space_only() -> None:
-    r"""The value of the four content predicates on the six spaces: the diagonal is True and every other cell False (it runs under ``-O``, where the doors do not)."""
+    r"""The value of the four content predicates on the seven spaces: the diagonal is True and every other cell False (it runs under ``-O``, where the doors do not)."""
     from orpheus.numerics.trace import is_angular_trace, is_hemispheric_trace, is_radial_boundary, is_radial_interior
 
     predicates = {"angular": is_angular_trace, "scalar": is_hemispheric_trace, "radial_interior": is_radial_interior, "radial_boundary": is_radial_boundary}
@@ -149,5 +150,5 @@ def test_each_family_predicate_is_true_of_its_own_space_only() -> None:
     read = {(p, s): predicates[p](spaces[s]) for p in predicates for s in spaces}
     expected = {(p, s): p == s for p in predicates for s in spaces}
     wrong = {k: (read[k], expected[k]) for k in read if read[k] != expected[k]}
-    if wrong or len(read) != 24:
+    if wrong or len(read) != 28:
         pytest.fail(f"{len(wrong)} of {len(read)} predicate readings differ from the expectation (read, expected): {wrong}")

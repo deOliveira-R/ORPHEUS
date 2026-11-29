@@ -56,20 +56,17 @@ def _scheme(name: str):
 
 def cart2d_traces() -> dict[str, tuple[object, object]]:
     """``{fixture: (method space, quadrature)}`` for cart2d at the four rules, both closures: the trace of ``angular_trace_space`` held by an
-    ``SNMethodSpace`` with the mesh's faces and their half-ranges."""
+    ``SNMethodSpace`` (its half-ranges are derived from the trace)."""
     from tests.gates.transport import _phase_space_cases as cases
-    from orpheus.numerics.tangential import half_range
     from orpheus.sn.mesh.method_space import SNMethodSpace
-    from orpheus.transport.phase_spaces import angular_trace_space, trace_faces
+    from orpheus.transport.phase_spaces import angular_trace_space
 
     out: dict[str, tuple[object, object]] = {}
     mesh = cases.GEOMETRIES["cart2d"]()
-    faces = trace_faces(mesh)
     for rule in RULES:
         for scheme in SCHEMES:
             q = _rule(rule)
-            halves = tuple(half_range(q, face.axis_index, sign=face.sign) for face in faces)
-            holder = SNMethodSpace(quadrature=q, trace=angular_trace_space(mesh, q, _scheme(scheme)), faces=faces, half_ranges=halves)
+            holder = SNMethodSpace(angular_trace_space(mesh, q, _scheme(scheme)))
             out[f"cart2d_{rule}_{scheme}"] = (holder, q)
     return out
 
@@ -97,7 +94,7 @@ class _Reader:
         self.trace = method_space.trace
 
     def faces(self) -> tuple[str, ...]:
-        return tuple(face.key for face in self.method.faces)
+        return self.method.trace.labels
 
     def summand(self, face: str):
         return self.method.full(face)

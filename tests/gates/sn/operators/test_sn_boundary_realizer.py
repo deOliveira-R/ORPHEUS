@@ -562,14 +562,13 @@ class TestVacuumRealizesOnTheTrace:
 
     @pytest.mark.parametrize(
         "declared, refusal",
-        [(WallCondition.vacuum(), KeyError), (WallCondition.white(0.5), KeyError), (WallCondition.specular(1.0), ValueError)],
+        [(WallCondition.vacuum(), KeyError), (WallCondition.white(0.5), KeyError), (WallCondition.specular(1.0), KeyError)],
         ids=["vacuum", "white", "specular"],
     )
     def test_unknown_face_name_is_refused_at_realize(self, declared, refusal):
-        """A face the trace does not hold is refused by the realizer itself, at ``realize``, whatever the declaration. The vacuum and white
-        arms read the face from the method space and meet the holder's ``KeyError`` (``SNMethodSpace.half_range``: "Unknown face"; it was a
-        ``ValueError`` while the trace held the lookup), and the specular arm parses the face name first (``face_normal``'s ``ValueError``,
-        "Unknown face name"). The site is built by hand, not through ``face_normal``, which would refuse ``"right"`` itself before the realizer
+        """A face the trace does not hold is refused by the realizer itself, at ``realize``, whatever the declaration, with the holder's one ``KeyError``
+        sentence (``SNMethodSpace.half_range``: "Unknown face"): the vacuum and white arms read the face from the method space, and the specular arm looks
+        the face up in the holder before it parses the face's label (it parsed first and met ``face_normal``'s ``ValueError``; qa-A A6). The site is built by hand, not through ``face_normal``, which would refuse ``"right"`` itself before the realizer
         runs. Positive control: a known face realizes. Mutation (`[M]` 2026-10-24, in-process): ``ZeroMap.__post_init__`` made a no-op reddens
         the vacuum case."""
         on = _on(Quadrature.gauss_legendre(8), "xmax")

@@ -83,10 +83,10 @@ def test_the_sn_method_space_carries_no_index_sets() -> None:
     has one face value (the space's own, once cross-checked against the site's, was two encodings of one orientation).
 
     Read from the dataclass fields (a name grep would read a homonym local). Positive control: the same class still carries
-    ``quadrature`` and ``trace``. Red input at the base tip: the index fields, ``face`` and ``mesh`` exist.
+    ``trace`` (its one field: the quadrature and the half-ranges are derived, W46). Red input at the base tip: the index fields, ``face`` and ``mesh`` exist.
     """
     from orpheus.sn.mesh.method_space import SNMethodSpace
 
     names = {f.name for f in dataclasses.fields(SNMethodSpace)}
-    assert {"quadrature", "trace"} <= names, sorted(names)
+    assert "trace" in names, sorted(names)
     assert not {"inflow_indices", "outflow_indices", "face", "mesh"} & names, sorted(names)

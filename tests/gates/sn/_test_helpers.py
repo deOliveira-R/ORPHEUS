@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.faces import face_normal
 from orpheus.numerics.quadrature import directional, rules_product
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -156,13 +157,21 @@ def stamp_capability_marker(items, conftest_file: str, capability: str) -> None:
 
 
 def point_faces(faces=("xmin", "xmax"), cell_shape: tuple[int, ...] = ()):
-    r"""The traced faces of a mesh-less test: one face of unit measure per name, in the order given, each of ``cell_shape`` cells (``()`` is a point face)."""
+    r"""The traced faces of a mesh-less test: one face of unit measure per name, in the order given, each of ``cell_shape`` cells (``()`` is a point face).
+
+    A face's identity is the content of its face-spatial axis (its atoms are the cell positions), so the atoms of a face carry its side: the coordinate on the face's own axis is the
+    sign of its outward normal, and two faces of one axis, or of two axes, are different spaces here as on a mesh.
+    """
     from orpheus.numerics.trace import FaceSpec
 
     cells = int(np.prod(cell_shape, dtype=np.int64))
-    return tuple(
-        FaceSpec(key=name, cell_shape=cell_shape, measure=np.ones(cell_shape), positions=np.zeros((cells, 3))) for name in faces
-    )
+    out = []
+    for name in faces:
+        positions = np.zeros((cells, 3))
+        axis_index, sign = face_normal(name)
+        positions[:, axis_index] = float(sign)
+        out.append(FaceSpec(key=name, cell_shape=cell_shape, measure=np.ones(cell_shape), positions=positions))
+    return tuple(out)
 
 
 def plain_energy_factor(ng: int = 1):
@@ -188,20 +197,17 @@ def face_trace(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tupl
 
 
 def method_space_over(quadrature, trace):
-    r"""The :class:`SNMethodSpace` of ``quadrature`` over ``trace``: the faces of the trace, each a one-cell point face, with their half-ranges.
+    r"""The :class:`SNMethodSpace` of ``trace``: its quadrature and its half-ranges are derived from the trace, so the quadrature the trace was built on is the one argument that is not passed.
 
-    A mesh-less test has no cell geometry, so each face is a face of unit measure with the cell shape of its summand's spatial factor
-    (a point face on the default trace); the half-range of a face is read from the quadrature along the face's axis with the sign of its
-    outward normal. The faces are in the order of the trace's labels, which are the face keys.
+    ``quadrature`` is kept in the signature of the mesh-less helpers' callers and is asserted to be the one the trace samples, so a test that
+    pairs a trace with another rule fails here and not in a realizer.
     """
-    from orpheus.numerics.tangential import half_range
     from orpheus.sn.mesh.method_space import SNMethodSpace
 
-    faces = tuple(
-        face for key in trace.labels for face in point_faces((key,), tuple(trace.summand(key).axis("spatial").shape))
-    )
-    half_ranges = tuple(half_range(quadrature, face.axis_index, sign=face.sign) for face in faces)
-    return SNMethodSpace(quadrature=quadrature, trace=trace, faces=faces, half_ranges=half_ranges)
+    space = SNMethodSpace(trace)
+    if space.quadrature != quadrature:
+        raise ValueError("method_space_over: the trace samples another quadrature than the one given")
+    return space
 
 
 def trace_metric(sn: "SNProblem") -> np.ndarray:

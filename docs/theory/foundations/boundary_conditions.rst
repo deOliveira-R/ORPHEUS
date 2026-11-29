@@ -1552,7 +1552,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
      - the method space's doors ``method.inflow(face)`` and ``method.outflow(face)``
    * - R-ERR041
      - ``SNMethodSpace.face, for_face, minimal and inflow_indices_for_face``
-     - :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(quadrature, trace, faces, half_ranges)``; the face a realization acts on
+     - :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(trace,)``, its quadrature and half-ranges derived from the trace; the face a realization acts on
        travels in the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 
 
@@ -6322,8 +6322,8 @@ consumers need:
   a face's action through the restrictions ``method.restriction(face, "outflow")`` and
   ``method.restriction(face, "inflow")``
   (:ref:`bc-worked-example`, Steps 3 and 6). The method space the realizer
-  receives, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, holds the quadrature, the trace, and the traced faces with
-  their half-ranges (the fields ``faces`` and ``half_ranges``). It held the index sets
+  receives, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, holds the boundary trace alone (its quadrature and the
+  half-range of each face are derived from it). It held the index sets
   as ``inflow_indices`` / ``outflow_indices`` **fields** until WF2.4 (so that a
   hand-built space could name its own half-traces, :ref:`bc-domain-narrowing`),
   together with an ERR-041 cross-check of the claimed ``inflow_indices`` against the
@@ -6508,10 +6508,12 @@ the summand restricted at the view's own indices, so a view of another face is r
 
 **Gotchas of the new objects.**
 
-1. The two tuples of the method space, ``faces`` and ``half_ranges``, are paired by position. A reversed ``half_ranges`` answers the other
-   face's half-range with no error; build both from one list (the problem does: its ``faces`` are the one face list of
-   :func:`~orpheus.transport.phase_spaces.trace_faces` and its ``half_ranges`` are computed from that tuple, in its order, which is the
-   canonical face order of the trace).
+1. The method space has one field, the trace; its quadrature and the half-range of each face are derived from the trace (the rule and the face axis of each
+   summand's angular origin, the sign of the face's label), so a half-range of the wrong sign, of another face, a missing one and a rule that differs from the trace's
+   have no spelling. What stays a trust point is the pairing of a label with its summand, made at :func:`~orpheus.numerics.trace.trace_space`: the face form
+   :math:`|c|\,w` does not see the sign, so a trace built by hand with two opposite faces' summands under each other's labels is accepted (and on summands whose
+   face-spatial atoms are equal the two are equal spaces). A parse under ``if __debug__:`` refuses a label on another axis than the summand's, two rules and
+   another family (``tests/gates/sn/primitives/test_method_space.py``, both modes).
 2. ``has_coordinate_cone`` of the trace answered ``None`` while the trace was a leaf and answers ``True`` now, as any tensor space does
    (`[M]` 2026-11-29: ``True`` on the trace of the 2-D box above); its one consumer in ``orpheus/numerics/field.py`` branches only on
    ``False``, so no value moved (`[M]` 2026-11-27, measured on the leaf trace before it was replaced: its answer was ``None``).
@@ -7313,7 +7315,7 @@ realizer's second argument. At the last tree that carried the ladder it held:
   metadata (C5.3, #225): nothing in the realizer chain read it, and an
   axis-native ``SNProblem`` with no legacy mesh adapter passed ``None``.
 
-The present class holds ``quadrature``, ``trace``, ``faces`` and ``half_ranges``
+The present class holds the ``trace`` and derives its quadrature and its half-ranges from it
 (:class:`~orpheus.sn.mesh.method_space.SNMethodSpace`; the face a realization acts on is the
 ``FaceSite`` the table receives beside it, :ref:`bc-worked-example` Step 4).
 
@@ -7662,8 +7664,8 @@ the face a realization acts on is the ``FaceSite`` that travels beside it.
    derived BOTH per-face index sets from it (``inflow_indices`` = the codomain
    :math:`\Gamma_-`, ``outflow_indices`` = the domain :math:`\Gamma_+`), and the
    ``mesh=`` argument was optional metadata that nothing in the realizer chain read
-   (C5.3, #225). Wave 2 retired ``for_face``, ``minimal`` and the three index fields, and on 2026-11-29 the direct sum of tensor spaces (:ref:`bc-trace-direct-sum`) replaced the unified class and the method space gained the
-   ``faces`` and ``half_ranges`` fields.
+   (C5.3, #225). Wave 2 retired ``for_face``, ``minimal`` and the three index fields, and on 2026-11-29 the direct sum of tensor spaces (:ref:`bc-trace-direct-sum`) replaced the unified class, and the method space (which held ``faces`` and ``half_ranges`` fields beside the trace for one day, 2026-11-29) holds the trace alone and
+   derives both.
 
 Step 4 — realization through the table
 --------------------------------------
@@ -8130,8 +8132,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    quad = Quadrature.lebedev(17)
    energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
    faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
-   space = SNMethodSpace(quadrature=quad, trace=trace_space(faces, quad, energy), faces=faces,
-                         half_ranges=tuple(half_range(quad, f.axis_index, sign=f.sign) for f in faces))
+   space = SNMethodSpace(trace_space(faces, quad, energy))
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
    op = SN_REALIZERS.realize(marshak, site, space)
    print(type(op).__name__, [(type(t).__name__, t.return_fraction) for t in op.terms])
@@ -8310,8 +8311,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    quad = Quadrature.lebedev(17)
    energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
    faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
-   space = SNMethodSpace(quadrature=quad, trace=trace_space(faces, quad, energy), faces=faces,
-                         half_ranges=tuple(half_range(quad, f.axis_index, sign=f.sign) for f in faces))
+   space = SNMethodSpace(trace_space(faces, quad, energy))
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
 
    # A right-kind declaration the method does not realize: a refusal that names its axis.
@@ -10369,7 +10369,7 @@ and documented as **always non-None**. The ``mesh`` parameter of
 ``SNMethodSpace.for_face`` became **optional metadata** — nothing in the
 realizer chain read it, and an axis-native :class:`SNProblem` passed
 ``None``; its successor
-:class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(quadrature, trace, faces, half_ranges)`` and holds no mesh.
+:class:`~orpheus.sn.mesh.method_space.SNMethodSpace` is ``(trace,)`` and holds no mesh.
 
 .. note::
 

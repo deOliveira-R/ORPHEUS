@@ -255,7 +255,7 @@ CONSUMERS: tuple[tuple[str, str], ...] = (
     ("sn/loss_representation/__init__.py", "_OneDimScanWalk._dag_legs"),
     ("sn/loss_representation/__init__.py", "_OneDimScanWalk._degenerate_positions"),
     ("sn/sweep/cache.py", "StreamingCoefficientCache.from_mesh_and_quad"),
-    ("sn/problem.py", "SNProblem.half_ranges"),
+    ("sn/mesh/method_space.py", "SNMethodSpace._half_ranges"),
     ("sn/problem.py", "SNProblem._representative_ordinate"),
     ("sn/problem.py", "SNProblem._iter_cylindrical_visits"),
 )

@@ -4,7 +4,7 @@ The :class:`DiffusionMethodSpace` is the diffusion-specific argument to
 :data:`~orpheus.diffusion.boundary_realizer.DIFFUSION_REALIZERS`
 — the sibling of :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`
 (same ``trace`` field name — the per-method protocol surface kept at
-#290 P2.5). SN's space is ``(quadrature, trace, faces, half_ranges)``: it selects no face (the
+#290 P2.5). SN's space is ``(trace,)``, from which its quadrature and half-ranges are derived: it selects no face (the
 face a realization acts on travels in the ``FaceSite`` beside it, WF2.4); this one still
 carries a face label that no realizer reads (the same two-encodings
 exposure; #661 holds the collapse trigger). What it

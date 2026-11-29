@@ -26,7 +26,7 @@ import pytest
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.tangential import half_range
 from orpheus.numerics.trace import FaceSpec, inflow, outflow, trace_space
-from orpheus.sn import problem as sn_problem
+from orpheus.sn.mesh import method_space
 from tests.gates import _half_range_helpers as H
 from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
 
@@ -282,17 +282,14 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
 
 
 def _held_half_ranges(quad) -> dict:
-    r"""``{face key: HalfRange}`` as ``SNProblem.half_ranges`` reads them: its body run on a stub that holds the quadrature and the two x faces."""
-    from types import SimpleNamespace
-
-    faces = tuple(FaceSpec(key, (), np.ones(()), np.zeros((1, 3))) for key in ("xmin", "xmax"))
-    held = sn_problem.SNProblem.half_ranges.func(SimpleNamespace(quad=quad, faces=faces))
-    return dict(zip((f.key for f in faces), held))
+    r"""``{face key: HalfRange}`` as ``SNMethodSpace.half_range`` reads them: a fresh holder (the derivation is cached per holder) over the trace of the two x faces."""
+    holder = method_space.SNMethodSpace(_trace(quad, ("xmin", "xmax")))
+    return {key: holder.half_range(key) for key in holder.trace.labels}
 
 
 @pytest.mark.foundation
-def test_the_half_ranges_a_problem_holds_are_the_owners_on_a_nudged_fixture() -> None:
-    r"""The problem's per-face half-ranges, which the trace tiers read, equal ``half_range`` of the same face on ``product(2, 4)`` with its 4 exactly-zero
+def test_the_half_ranges_a_holder_derives_are_the_owners_on_a_nudged_fixture() -> None:
+    r"""The holder's per-face half-ranges, which the trace tiers read, equal ``half_range`` of the same face on ``product(2, 4)`` with its 4 exactly-zero
     ``mu_x`` replaced by ``9.5e-16`` (a cosine below the retired ``1e-15`` cutoff and above ``4 eps``): the outflow of ``xmax`` has 6 ordinates, not 2."""
     quad = H.nudged_product(9.5e-16)
     mu_x = np.asarray(quad.mean_axis_cosine(0))
@@ -304,9 +301,9 @@ def test_the_half_ranges_a_problem_holds_are_the_owners_on_a_nudged_fixture() ->
 
 
 @pytest.mark.foundation
-def test_a_banded_owner_in_the_problem_reddens_the_held_row(monkeypatch: pytest.MonkeyPatch) -> None:
-    r"""Mutation: the ``half_range`` name that ``orpheus.sn.problem`` binds replaced by the ``1e-15`` tolerance classifier; the held half-ranges then read 2 outflow ordinates at ``xmax`` instead of 6."""
+def test_a_banded_owner_in_the_holder_reddens_the_held_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""Mutation: the ``half_range`` name that ``orpheus.sn.mesh.method_space`` binds replaced by the ``1e-15`` tolerance classifier; the held half-ranges then read 2 outflow ordinates at ``xmax`` instead of 6."""
     quad = H.nudged_product(9.5e-16)
     assert len(_held_half_ranges(quad)["xmax"].outflow.indices) == 6, "the held reader is wrong before the mutation"
-    monkeypatch.setattr(sn_problem, "half_range", H.banded_owner(1e-15))
-    assert len(_held_half_ranges(quad)["xmax"].outflow.indices) != 6, "a 1e-15 tolerance classifier in the problem reads the same as the owner (the mutation did not bite)"
+    monkeypatch.setattr(method_space, "half_range", H.banded_owner(1e-15))
+    assert len(_held_half_ranges(quad)["xmax"].outflow.indices) != 6, "a 1e-15 tolerance classifier in the holder reads the same as the owner (the mutation did not bite)"

@@ -622,11 +622,11 @@ carrier's faces, so a mesh built without a geometry (the bare constructor) is
 covered too.
 
 **The method space.** :class:`SNProblem` constructs the table's argument, once per problem, as
-``SNMethodSpace(quadrature=..., trace=..., faces=..., half_ranges=...)`` from the quadrature, the angular
+``SNMethodSpace(trace)`` from the angular
 trace (the direct sum over faces of tensor spaces that the
 construction body builds once for every supported mesh: 1-D Cartesian, spherical,
-cylindrical, 2-D Cartesian), the traced faces and their half-ranges
-(:ref:`bc-trace-direct-sum`). The space names no face as a selection: the face a realization acts
+cylindrical, 2-D Cartesian); the quadrature and the half-ranges of the faces are
+derived from the trace (:ref:`bc-trace-direct-sum`). The space names no face as a selection: the face a realization acts
 on is the ``FaceSite`` the realizer receives beside it, so there is exactly one face
 value per realization (two independently supplied encodings of one orientation are
 ERR-041's defect class, and the invariant itself, that the inflow half-space holds

@@ -2,7 +2,7 @@ r"""G02a's nudged-fixture row: every selector reads the half-range owner (N02, s
 
 The fixture is the shipped ``product(2, 4)`` with its 4 exactly-zero ``mu_x`` replaced by ``9.5e-16`` (a ``dataclasses.replace`` of the
 measure). For ``xmin`` and ``xmax`` the readers of "which ordinates leave the face" must give one index set: ``face_outflow_ordinates``,
-the x label of ``Quadrature.octants`` and ``half_range(quad, 0, sign=+-1)``; the reader of the problem (``SNProblem.half_ranges``, which the trace tiers
+the x label of ``Quadrature.octants`` and ``half_range(quad, 0, sign=+-1)``; the reader of the holder (``SNMethodSpace._half_ranges``, which the trace tiers
 read) is gated in ``tests/gates/cross_method/w1/test_trace_selectors.py``, since the layer of this file cannot import ``orpheus.sn``. The file lives under ``tests/gates/mesh/w1`` because it calls ``face_outflow_ordinates``, and the
 test-layer gate refuses an import of ``orpheus.mesh`` from ``tests/gates/numerics``.
 

@@ -23,7 +23,7 @@ from __future__ import annotations
 import operator
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -42,6 +42,9 @@ from orpheus.numerics.space import TensorSpace, factor_tail
 from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity
 
+if TYPE_CHECKING:
+    from orpheus.numerics.quadrature import Quadrature
+
 __all__ = [
     "HEMISPHERIC_INFLOW",
     "HEMISPHERIC_OUTFLOW",
@@ -51,6 +54,7 @@ __all__ = [
     "full",
     "hemispheric_trace",
     "face_form_weights",
+    "face_rule",
     "inflow",
     "is_angular_trace",
     "is_hemispheric_trace",
@@ -301,10 +305,30 @@ def _summands_carry(space, labels: tuple[str, ...]) -> bool:
     return isinstance(space, DirectSumSpace) and all(isinstance(s, TensorSpace) and s.labels == labels for _, s in space.summands)
 
 
+def _face_origin(summand: TensorSpace) -> FromQuadrature | None:
+    r"""The origin of the summand's angular axis when it is a quadrature's face-weighted axis (a face axis given, as :func:`trace_space` builds it), else ``None``: the bulk's angular axis has no face axis."""
+    origin = summand.axis("angular").origin
+    return origin if isinstance(origin, FromQuadrature) and origin.face_axis is not None else None
+
+
+def face_rule(summand: TensorSpace) -> "tuple[Quadrature, int]":
+    r"""The quadrature a face summand's angular axis samples and the axis of the direction cosine that weights it: the angular origin's content.
+
+    Raises
+    ------
+    TypeError
+        If the angular axis is not minted from a quadrature with a face axis (the summand is not a summand of :func:`trace_space`).
+    """
+    origin = _face_origin(summand)
+    if origin is None or origin.face_axis is None:
+        raise TypeError(f"the angular axis of a face summand is minted from a quadrature with a face axis, got the origin {type(summand.axis('angular').origin).__name__}")
+    return origin.quadrature, origin.face_axis
+
+
 def is_angular_trace(space) -> bool:
-    r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature."""
+    r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature WITH a face axis (a sum of bulk angular spaces is not the trace)."""
     return isinstance(space, DirectSumSpace) and all(
-        isinstance(s, TensorSpace) and "angular" in s.labels and isinstance(s.axis("angular").origin, FromQuadrature) for _, s in space.summands
+        isinstance(s, TensorSpace) and "angular" in s.labels and _face_origin(s) is not None for _, s in space.summands
     )
 
 

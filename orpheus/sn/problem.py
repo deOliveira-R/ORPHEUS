@@ -382,7 +382,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # (geometry-blind: quadrature + face names); built HERE, in the
         # construction body, as phase-space substrate — not inside BC
         # resolution.
-        self._trace = phase_spaces.angular_trace_space(self, self.quad, self.scheme)
+        self._trace = phase_spaces.angular_trace_over_faces(self.faces, self, self.quad, self.scheme)
 
         # Bind the declared exterior conditions to THIS carrier's faces (its ``face_roles`` and its colouring ``symmetry``, read
         # inside ``bind`` once, so a binding checked against another carrier's group is unspellable), then realize the binding
@@ -829,7 +829,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     @property
     def angular_trace(self) -> "DirectSumSpace[TensorSpace]":
-        r"""The angular boundary trace: the direct sum :func:`~orpheus.transport.phase_spaces.angular_trace_space`, one summand per face.
+        r"""The angular boundary trace: the direct sum :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces` over :attr:`faces`, one summand per face.
 
         One trace for the whole boundary :math:`\Gamma`, built from this problem's quadrature, its traced faces
         (:func:`~orpheus.transport.phase_spaces.trace_faces`, geometry-blind since C5.3, #225) and its scheme's face tail. Each
@@ -849,11 +849,6 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         :func:`~orpheus.mesh.axis.face_labels`. Built once; a consumer that holds this problem and no mesh reads the faces here."""
         return phase_spaces.trace_faces(self)
 
-    @cached_property
-    def half_ranges(self) -> "tuple[HalfRange, ...]":
-        r"""The half-range of each face of :attr:`faces`, in that order: ``half_range(quad, face.axis_index, sign=face.sign)``."""
-        return tuple(half_range(self.quad, face.axis_index, sign=face.sign) for face in self.faces)
-
     def half_range(self, key: str) -> "HalfRange":
         r"""The half-range of the face keyed ``key``, read from :attr:`method_space`.
 
@@ -866,7 +861,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     @property
     def method_space(self) -> SNMethodSpace:
-        r"""The method space of this problem: its quadrature, its trace, its :attr:`faces` and their :attr:`half_ranges`.
+        r"""The method space of this problem: its boundary trace, from which its quadrature and its half-ranges are derived.
 
         Built once (:attr:`_method_space`); :meth:`realize_boundary_role` and every reader that reaches the faces' views through the problem
         read this one object, so the restriction cache of the method space has one holder. A property over the cached value, because
@@ -876,7 +871,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     @cached_property
     def _method_space(self) -> SNMethodSpace:
-        return SNMethodSpace(quadrature=self.quad, trace=self._trace, faces=self.faces, half_ranges=self.half_ranges)
+        return SNMethodSpace(self._trace)
 
     @cached_property
     def radial_characteristic_levels(self) -> tuple[int, ...]:

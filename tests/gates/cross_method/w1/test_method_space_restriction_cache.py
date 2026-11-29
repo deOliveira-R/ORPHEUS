@@ -22,8 +22,8 @@ def _two_holders():
 
     problem, _ = fx.sn_problem("slab", 2)
     held = problem.method_space
-    twin = SNMethodSpace(quadrature=held.quadrature, trace=held.trace, faces=held.faces, half_ranges=held.half_ranges)
-    fresh = SNMethodSpace(quadrature=held.quadrature, trace=held.trace, faces=held.faces, half_ranges=held.half_ranges)
+    twin = SNMethodSpace(held.trace)
+    fresh = SNMethodSpace(held.trace)
     return twin, fresh
 
 
@@ -31,7 +31,7 @@ def test_two_equal_holders_stay_equal_after_one_builds_its_cache() -> None:
     twin, fresh = _two_holders()
     if twin != fresh or hash(twin) != hash(fresh):
         pytest.fail("two holders of equal content are not equal before any restriction is read")
-    key = twin.faces[0].key
+    key = twin.trace.labels[0]
     twin.restriction(key, "inflow")
     if twin != fresh or hash(twin) != hash(fresh):
         pytest.fail("a holder that has built its restriction cache no longer equals a holder that has not")
@@ -39,13 +39,13 @@ def test_two_equal_holders_stay_equal_after_one_builds_its_cache() -> None:
 
 def test_the_cached_restriction_is_built_once_and_is_the_onto_of_the_door_view() -> None:
     twin, _ = _two_holders()
-    for face in twin.faces:
+    for key in twin.trace.labels:
         for tier, door in (("outflow", twin.outflow), ("inflow", twin.inflow)):
-            first, second = twin.restriction(face.key, tier), twin.restriction(face.key, tier)
+            first, second = twin.restriction(key, tier), twin.restriction(key, tier)
             if first is not second:
-                pytest.fail(f"{face.key} {tier}: the restriction is rebuilt on a second read")
-            if first.codomain != door(face.key) or first.domain != twin.full(face.key):
-                pytest.fail(f"{face.key} {tier}: the cached restriction is not the onto restriction of the door view")
+                pytest.fail(f"{key} {tier}: the restriction is rebuilt on a second read")
+            if first.codomain != door(key) or first.domain != twin.full(key):
+                pytest.fail(f"{key} {tier}: the cached restriction is not the onto restriction of the door view")
 
 
 def test_an_unknown_face_is_the_holders_key_error() -> None:
@@ -57,7 +57,7 @@ def test_an_unknown_face_is_the_holders_key_error() -> None:
 def test_the_holders_record_of_a_cut_is_the_record_the_view_stores() -> None:
     """``SNMethodSpace.kept(key, tier)`` is equal by content to the restriction the door view's angular axis stores (ruling W29), on every face and tier."""
     twin, _ = _two_holders()
-    for face in twin.faces:
+    for key in twin.trace.labels:
         for tier, door in (("outflow", twin.outflow), ("inflow", twin.inflow)):
-            if twin.kept(face.key, tier) != door(face.key).axis("angular").restriction:
-                pytest.fail(f"{face.key} {tier}: the holder's record of the cut differs from the view's")
+            if twin.kept(key, tier) != door(key).axis("angular").restriction:
+                pytest.fail(f"{key} {tier}: the holder's record of the cut differs from the view's")

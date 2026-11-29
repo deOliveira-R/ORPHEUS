@@ -121,6 +121,7 @@ class _SNSites:  # concept: realizer | role: part | kind: morphism
     @staticmethod
     def mirror_pairing(space: SNMethodSpace, face: str, dimension: int) -> Permutation:
         r"""The certified ordinate permutation of the mirror of ``face``'s own plane (``ordinate_pairing`` of ``mirror_motion``)."""
+        space.half_range(face)  # the holder's lookup: a face that is not traced is its KeyError, before the face's label is parsed
         axis, _ = face_normal(face)
         return ordinate_pairing(space.quadrature, mirror_motion(AXIS_NAMES[axis], dimension))
 
