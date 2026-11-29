@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
@@ -144,9 +144,15 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         ------
         KeyError
             If ``key`` is not the key of a traced face.
+        AssertionError
+            If ``tier`` is neither ``"outflow"`` nor ``"inflow"`` (the dispatch is closed; ``typing.assert_never``, which no ``-O`` strips).
         """
         self.half_range(key)
-        return self._restrictions[(tier, key)]
+        match tier:
+            case "outflow" | "inflow":
+                return self._restrictions[(tier, key)]
+            case _:
+                assert_never(tier)
 
     def kept(self, key: str, tier: Literal["outflow", "inflow"]) -> "Restriction":
         r"""The record of the cut of the face keyed ``key`` onto its ``tier`` half-trace: the ordinates the view keeps, with
@@ -158,6 +164,8 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
                 rows = half.outflow
             case "inflow":
                 rows = half.inflow
+            case _:
+                assert_never(tier)
         return self._summand(key).axis("angular").restriction_at(rows.indices)
 
     def half_range(self, key: str) -> "HalfRange":

@@ -170,8 +170,6 @@ References
 
 from __future__ import annotations
 
-from typing import NamedTuple
-
 import numpy as np
 from numpy.typing import NDArray
 
@@ -197,7 +195,7 @@ _SIGNS: tuple[int, int] = (-1, +1)
 
 
 def _validate_ray_space_inputs(
-    cls_name: str,
+    owner: str,
     levels: tuple[int, ...],
     ng: int,
     nx: int,
@@ -206,39 +204,41 @@ def _validate_ray_space_inputs(
     r"""The precondition check shared by the two radial sums :func:`radial_interior_space` and :func:`radial_boundary_space`.
 
     One construction contract: non-empty strictly-ascending seed levels,
-    positive ``ng`` / ``nx``, and a strictly-positive ``cell_volumes`` of shape
+    positive ``ng`` / ``nx``, and a finite, strictly-positive ``cell_volumes`` of shape
     ``(nx,)`` (the SPD ``G_sd = V_cell`` state metric — a zero weight is the
     forbidden ghost metric that severs the seed from the G-adjoint, ERR-067). The
-    check is single-sourced here (``cls_name`` selects the message prefix) so the
+    check is single-sourced here (``owner``, the name of the builder, is the message prefix) so the
     two sums cannot validate differently. Returns the cleaned ``(levels,
-    cell_volumes)`` (int-tuple levels; float ``cell_volumes``).
+    cell_volumes)`` (int-tuple levels; a float copy of ``cell_volumes``).
     """
     levels = tuple(int(p) for p in levels)
     if not levels:
         raise ValueError(
-            f"{cls_name}: levels is empty — a mesh "
+            f"{owner}: levels is empty — a mesh "
             f"with no seed-carrying levels has NO starting-direction "
             f"space (spelled None), not an empty one."
         )
     if any(b <= a for a, b in zip(levels, levels[1:])):
         raise ValueError(
-            f"{cls_name}: levels must be strictly "
+            f"{owner}: levels must be strictly "
             f"ascending (the canonical layout order); got {levels!r}."
         )
     if ng <= 0 or nx <= 0:
         raise ValueError(
-            f"{cls_name}: ng and nx must be "
+            f"{owner}: ng and nx must be "
             f"positive; got ng={ng}, nx={nx}."
         )
-    cell_volumes = np.asarray(cell_volumes, dtype=float)
+    cell_volumes = np.array(cell_volumes, dtype=float)
     if cell_volumes.shape != (nx,):
         raise ValueError(
-            f"{cls_name}: cell_volumes must have "
+            f"{owner}: cell_volumes must have "
             f"shape ({nx},) to match nx; got {cell_volumes.shape}."
         )
+    if not bool(np.isfinite(cell_volumes).all()):
+        raise ValueError(f"{owner}: cell_volumes must be finite; got {cell_volumes.tolist()}.")
     if np.any(cell_volumes <= 0.0):
         raise ValueError(
-            f"{cls_name}: cell_volumes must be "
+            f"{owner}: cell_volumes must be "
             f"strictly positive — the state metric G_sd = V_cell must be "
             f"SPD (a zero weight is the forbidden ghost metric that severs "
             f"the seed from the G-adjoint; see the module docstring)."
@@ -246,57 +246,27 @@ def _validate_ray_space_inputs(
     return levels, cell_volumes
 
 
-class _RayLeg(NamedTuple):  # concept: rayspace | role: part | kind: set
-    r"""One shared leg of the ψ½ layout walk (see :func:`_radial_characteristic_legs`)."""
+def _leg_keys(levels: tuple[int, ...]) -> list[tuple[int, int]]:
+    r"""The ``(level, sign)`` keys of the legs in the canonical flat-layout (= DAG) order: ``level`` ascending, ``sign`` in ``(-1, +1)``.
 
-    #: ``"cells"`` (interior) or ``"corner"`` (boundary).
-    part: str
-    #: ``(level, sign)`` — the leg's key, spelled as the summand label by :func:`leg_label`.
-    split_key: tuple[int, int]
-    #: The per-leg block shape (``(ng, nx)`` cells / ``(ng,)`` corner).
-    shape: tuple[int, ...]
-    #: The ``G_sd = V_cell`` state-metric weights for this leg.
-    metric: NDArray
-
-
-def _radial_characteristic_legs(
-    levels: tuple[int, ...],
-    ng: int,
-    nx: int,
-    cell_volumes: NDArray,
-) -> list[_RayLeg]:
-    r"""The single-source ``(level, sign)`` leg walk shared by the two radial sums.
-
-    Emits, in the canonical flat-layout (= DAG) order — ``level`` ascending,
-    ``sign ∈ (-1, +1)``, ``cells`` then ``corner`` — one :data:`_RayLeg` per leg.
-    Each sum filters on its ``part``. Because both sums read their leg order AND their
-    ``G_sd = V_cell`` state metric from THIS one walk, the interior and the boundary
-    sum cannot drift apart. Per leg: ``V_cell`` per group over the ``(ng, nx)`` cells, and
-    ``V(r = R) = cell_volumes[-1]`` over the ``(ng,)`` corner (the free-gauge
-    weight — see the module docstring's "state metric" section for why the corner
-    gauge is the outer cell volume and why ``w`` is dropped).
+    Both radial sums read their leg order from THIS walk, so the interior and the boundary sum cannot drift apart. The metric of a leg is not read from
+    the walk: each sum mints its spatial factor once (:func:`_cells_factor`, :func:`_corner_factor`) and every leg is the tensor space of the energy factor and
+    that factor.
     """
-    corner_gauge = float(cell_volumes[-1])
-    legs: list[_RayLeg] = []
-    for level in levels:
-        for sign in _SIGNS:
-            legs.append(
-                _RayLeg(
-                    part="cells",
-                    split_key=(level, sign),
-                    shape=(ng, nx),
-                    metric=np.tile(cell_volumes, ng),
-                )
-            )
-            legs.append(
-                _RayLeg(
-                    part="corner",
-                    split_key=(level, sign),
-                    shape=(ng,),
-                    metric=np.full(ng, corner_gauge),
-                )
-            )
-    return legs
+    return [(level, sign) for level in levels for sign in _SIGNS]
+
+
+_DENSITY = Variance(Kind.MEASURE, VarianceChart.DENSITY)
+
+
+def _cells_factor(nx: int, cell_volumes: NDArray) -> Factor:
+    r"""The cells factor of the interior sum: the axis ``"cells"`` of ``nx`` cells under ``Diag(V_cell)``, the SPD state metric :math:`G_{\rm sd}`."""
+    return Factor(Axis("cells", (nx,), origin=Declared(BasisKind.NODAL, DiagonalMetric(cell_volumes))), _DENSITY, Subquotient.whole(nx))
+
+
+def _corner_factor(cell_volumes: NDArray) -> Factor:
+    r"""The corner factor of the boundary sum: the axis ``"corner"`` of one point (index shape ``()``) under ``Diag(V(R))``, ``V(R) = cell_volumes[-1]`` the outer cell volume (the free-gauge weight; see the module docstring's "state metric" section)."""
+    return Factor(Axis("corner", (), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(float(cell_volumes[-1]))))), _DENSITY, Subquotient.whole(1))
 
 
 def leg_label(level: int, sign: int) -> str:
@@ -330,40 +300,30 @@ def require_legs_of_levels(space: DirectSumSpace, levels, owner: str) -> None:
             )
 
 
-def _radial_sum(part: str, levels, nx, cell_volumes, energy: Factor, owner: str) -> DirectSumSpace[TensorSpace]:
-    r"""The radial sum of the legs of ``part`` (``"cells"`` or ``"corner"``), one summand per leg in the walk's order.
+def _radial_sum(levels, spatial: Factor, energy: Factor) -> DirectSumSpace[TensorSpace]:
+    r"""The radial sum over the legs of ``levels``: one summand ``<energy, spatial>`` per leg, labelled by :func:`leg_label`, in the walk's order.
 
-    ``energy`` is the problem's own bulk energy factor, reused as the energy factor of every summand; its extent is ``ng``.
-
-    Raises
-    ------
-    ValueError
-        If the walk's metric of a leg varies over the groups (the per-group weights are read from the first group).
+    ``energy`` is the problem's own bulk energy factor, reused as the energy factor of every summand; ``spatial`` is the sum's spatial factor, minted once.
     """
-    ng = int(np.prod(energy.axis.shape, dtype=np.int64))
-    levels, cell_volumes = _validate_ray_space_inputs(owner, levels, ng, nx, cell_volumes)
-    pairs = []
-    for leg in _radial_characteristic_legs(levels, ng, nx, cell_volumes):
-        if leg.part != part:
-            continue
-        shape = leg.shape[1:]
-        rows = np.reshape(leg.metric, leg.shape)
-        if not bool((rows == rows[0]).all()):
-            raise ValueError(f"{owner}: the metric of the leg {leg.split_key} varies over the groups, so a per-group weight is not defined")
-        axis = Axis(part, shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(np.reshape(rows[0], shape))))
-        spatial = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(shape, dtype=np.int64))))
-        pairs.append((leg_label(*leg.split_key), TensorSpace.of_axes(energy, spatial)))
-    return DirectSumSpace.of_pairs(tuple(pairs))
+    summand = TensorSpace.of_axes(energy, spatial)
+    return DirectSumSpace.of_pairs(tuple((leg_label(level, sign), summand) for level, sign in _leg_keys(levels)))
+
+
+def _extent(energy: Factor) -> int:
+    r"""The number of groups ``ng`` of the problem's bulk energy factor."""
+    return int(np.prod(energy.axis.shape, dtype=np.int64))
 
 
 def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
     r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``; ``energy`` is the problem's bulk energy factor."""
-    return _radial_sum("cells", levels, nx, cell_volumes, energy, "radial_interior_space")
+    levels, volumes = _validate_ray_space_inputs("radial_interior_space", levels, _extent(energy), nx, cell_volumes)
+    return _radial_sum(levels, _cells_factor(nx, volumes), energy)
 
 
 def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
     r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
-    return _radial_sum("corner", levels, nx, cell_volumes, energy, "radial_boundary_space")
+    levels, volumes = _validate_ray_space_inputs("radial_boundary_space", levels, _extent(energy), nx, cell_volumes)
+    return _radial_sum(levels, _corner_factor(volumes), energy)
 
 
 def _radial_characteristic_reconstruction_weights(

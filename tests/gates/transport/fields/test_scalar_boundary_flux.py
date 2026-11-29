@@ -149,7 +149,7 @@ class TestPartialCurrentLaws:
     def test_p1_dictionary_identities(self):
         """J = J⁺ − J⁻ and φ_Γ = 2(J⁺ + J⁻), exactly (same float ops)."""
         mm = _slab_mesh()
-        j_plus = np.array([[3.0, 1.0]])   # placed on the HEMISPHERIC_OUTFLOW point below
+        j_plus = np.array([[3.0, 1.0]])   # placed on the outflow point of HEMISPHERIC_HALF_RANGE below
         j_minus = np.array([[1.0, 0.25]])
         pc = ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm),
             {

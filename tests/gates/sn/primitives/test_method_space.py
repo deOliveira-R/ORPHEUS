@@ -55,13 +55,13 @@ def test_the_field_set_is_the_trace_alone_and_the_constructor_takes_no_other_arg
     quad = Quadrature.gauss_legendre(4)
     for extra in ("half_ranges", "faces", "quadrature"):
         with pytest.raises(TypeError):
-            SNMethodSpace(_trace(quad), **{extra: ()})  # type: ignore[call-arg]
+            SNMethodSpace(_trace(quad), **{extra: ()})
 
 
 def test_the_trace_is_required():
     """A trace-less space is unspellable: the realizers read every half-space off the ladder."""
     with pytest.raises(TypeError):
-        SNMethodSpace()  # type: ignore[call-arg]
+        SNMethodSpace()
 
 
 def test_the_space_derives_its_quadrature_and_its_keys_from_the_trace_it_was_given():
@@ -117,6 +117,20 @@ def test_every_door_answers_an_unknown_face_with_the_one_key_error_sentence():
         with pytest.raises(KeyError, match=r"Unknown face 'zmax': the traced faces are \['xmin', 'xmax', 'ymin', 'ymax'\]"):
             call()
         assert name
+
+
+@pytest.mark.parametrize("tier", ["full", "current", "net_current", ""])
+def test_the_tier_dispatch_is_closed_on_the_two_half_tiers(tier):
+    """``kept`` and ``restriction`` are defined on the two half tiers; any other tier reaches ``typing.assert_never`` (an ``AssertionError`` that ``-O`` does not strip), and not the
+    ``UnboundLocalError`` (``kept``) or ``KeyError`` (``restriction``) that the open dispatch gave. The positive control: both half tiers answer."""
+    quad = Quadrature.lebedev(17)
+    space = method_space_over(quad, _trace(quad))
+    for good in ("outflow", "inflow"):
+        assert space.kept("xmin", good).indices is not None and space.restriction("xmin", good) is not None
+    with pytest.raises(AssertionError):
+        space.kept("xmin", tier)
+    with pytest.raises(AssertionError):
+        space.restriction("xmin", tier)
 
 
 _PARSE_CODE = """

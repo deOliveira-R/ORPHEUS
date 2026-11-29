@@ -8,7 +8,7 @@ Space-level gates for the two radial direct sums of the ψ½ ray, one summand pe
 its own composite.
 
 The layout oracle is a **hand-known arange fingerprint**: the two sums read the ONE
-shared ``_radial_characteristic_legs`` walk, so the arange pins the layout
+shared ``_leg_keys`` walk, so the arange pins the layout
 order and the offsets against a value computed independently of production.
 
 ⚠ **Mandatory config-blindness fixture (test-architect
@@ -149,6 +149,15 @@ class TestRadialSumConstruction:
     def test_cell_volumes_must_be_spd(self) -> None:
         with pytest.raises(ValueError, match="strictly positive"):
             _interior(_SPHERE_LEVELS, np.array([0.0, 1.0, 1.0, 1.0]))
+
+    @pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+    @pytest.mark.parametrize("build", [_interior, _boundary], ids=["interior", "boundary"])
+    def test_cell_volumes_must_be_finite(self, build, bad) -> None:
+        r"""A non-finite volume is refused AS non-finite, by both sums (``nan <= 0`` is False, so the positivity check read it as valid and the retired group-uniformity
+        refusal then misdiagnosed it as "the metric varies over the groups"). The positive control: the finite volumes build."""
+        build(_SPHERE_LEVELS, np.array([1.0, 2.0, 3.0, 4.0]))
+        with pytest.raises(ValueError, match="must be finite"):
+            build(_SPHERE_LEVELS, np.array([1.0, bad, 1.0, 1.0]))
 
 
 # ── G-B1: layout fidelity via HAND-KNOWN arange fingerprint ──

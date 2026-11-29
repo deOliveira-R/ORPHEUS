@@ -12,7 +12,7 @@ load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways
   diffusion mesh may refuse a shortened face list at its binding), so the traces' content comes from the one list and not only the call;
   without the decoy both read the full list. The control leg (no decoy) keeps the honest order;
 * the CENSUS: over ``orpheus/`` (AST), the face-layout and trace-space builders are called only where the list has its
-  one reader: ``CoproductLayout.from_named_shapes``, ``trace_space`` and ``hemispheric_trace`` at 1 site each, all in ``orpheus/transport/phase_spaces.py``; ``for_faces`` is called nowhere; ``from_quadrature_and_layout`` is called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``from_named_shapes`` call.
+  one reader: ``trace_space`` and ``hemispheric_trace`` at 1 site each, all in ``orpheus/transport/phase_spaces.py``; ``CoproductLayout.from_named_shapes`` (the retired ``angular_face_layout`` was its one caller, N06 W54), ``for_faces`` and ``from_quadrature_and_layout`` are called nowhere. Positive control: the census finds ``phase_spaces.py``'s ``trace_space`` call.
 
 Cross-method because it poses both an SN problem and a diffusion mesh.
 """
@@ -96,7 +96,7 @@ def test_both_traces_read_the_list_trace_faces_returns(monkeypatch: pytest.Monke
 
 _BUILDERS = ("from_named_shapes", "for_faces", "from_quadrature_and_layout", "trace_space", "hemispheric_trace")
 _EXPECTED = {
-    "from_named_shapes": {"transport/phase_spaces.py"},
+    "from_named_shapes": set(),
     "for_faces": set(),
     "from_quadrature_and_layout": set(),
     "trace_space": {"transport/phase_spaces.py"},
@@ -120,8 +120,8 @@ def _call_sites() -> dict[str, list[str]]:
 
 def test_the_trace_builders_are_called_only_beside_the_one_list() -> None:
     sites = _call_sites()
-    if "transport/phase_spaces.py" not in sites["from_named_shapes"]:
-        pytest.fail("positive control: the census does not find phase_spaces' own from_named_shapes call")
+    if "transport/phase_spaces.py" not in sites["trace_space"]:
+        pytest.fail("positive control: the census does not find phase_spaces' own trace_space call")
     for name, expected in _EXPECTED.items():
         if set(sites[name]) != expected or len(sites[name]) != len(expected):
             pytest.fail(f"{name} is called at {sorted(sites[name])}; the one-list sites are {sorted(expected)}")

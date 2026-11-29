@@ -430,7 +430,7 @@ def _require_sizes(problem: SNProblem, *, interior: int, trace: int) -> None:
 
 
 @pytest.mark.rests_on(
-    "tests/gates/transport/test_phase_spaces.py::test_the_face_layout_is_the_hand_layout",
+    "tests/gates/transport/test_phase_spaces.py::test_the_trace_layout_is_the_hand_layout",
     "tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory",
 )
 def test_f0_8_full_field_size_slab() -> None:
@@ -445,7 +445,7 @@ def test_f0_8_full_field_size_slab() -> None:
 
 
 @pytest.mark.rests_on(
-    "tests/gates/transport/test_phase_spaces.py::test_the_face_layout_is_the_hand_layout",
+    "tests/gates/transport/test_phase_spaces.py::test_the_trace_layout_is_the_hand_layout",
     "tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory",
 )
 def test_f0_8_full_field_size_sphere() -> None:
@@ -460,7 +460,7 @@ def test_f0_8_full_field_size_sphere() -> None:
 
 
 @pytest.mark.rests_on(
-    "tests/gates/transport/test_phase_spaces.py::test_the_face_layout_is_the_hand_layout",
+    "tests/gates/transport/test_phase_spaces.py::test_the_trace_layout_is_the_hand_layout",
     "tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory",
 )
 def test_f0_8_full_field_size_2d_cartesian() -> None:
@@ -478,7 +478,7 @@ def test_f0_8_full_field_size_2d_cartesian() -> None:
 
 
 @pytest.mark.rests_on(
-    "tests/gates/transport/test_phase_spaces.py::test_the_face_layout_is_the_hand_layout",
+    "tests/gates/transport/test_phase_spaces.py::test_the_trace_layout_is_the_hand_layout",
     "tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory",
 )
 def test_f0_8_full_field_size_3d_cartesian() -> None:

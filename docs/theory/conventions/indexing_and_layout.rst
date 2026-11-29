@@ -1628,9 +1628,8 @@ one instance.
 
 - :func:`~orpheus.transport.phase_spaces.angular_bulk_space` ``(mesh, quadrature)``
   is the rule of :attr:`~orpheus.sn.problem.SNProblem.angular_bulk_space`;
-- :func:`~orpheus.transport.phase_spaces.angular_face_layout` and
-  :func:`~orpheus.transport.phase_spaces.angular_trace_space`
-  ``(mesh, quadrature, scheme)`` are the rule of
+- :func:`~orpheus.transport.phase_spaces.angular_trace_space`
+  ``(mesh, quadrature, scheme)`` is the rule of
   :attr:`~orpheus.sn.problem.SNProblem.angular_trace` (and of
   the trace's ``layout``, which ``SNProblem.angular_trace.layout`` reads);
 - :func:`~orpheus.transport.phase_spaces.scalar_trace_space` ``(mesh)`` is the

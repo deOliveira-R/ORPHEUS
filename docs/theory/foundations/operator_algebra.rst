@@ -6543,7 +6543,7 @@ CS4b S5 the same factor was composed on by an explicit
 which is the one composer every widened space rides — the angular and
 scalar mints, and, since CS4c step 6 item 6.2c-iii, the carrier's
 harmonic-moment product too), and the flat face-buffer moment tail minted by
-:func:`~orpheus.transport.phase_spaces.angular_face_layout` (read back as
+:func:`~orpheus.transport.phase_spaces.angular_trace_space` (its layout read back as
 ``SNProblem.angular_trace.layout``) on
 the boundary — rather than as its own field type.  A ``BoundaryMomentField`` leaf whose
 partner-check added nothing beyond class identity would be the vacuous naming
@@ -11122,8 +11122,8 @@ the cheapest tell.
        tests are posed on them** (Phase 4 of ``.claude/plans/layer_dag.md``,
        ruling 24). :mod:`orpheus.transport.phase_spaces` spells each space's
        rule once, as a function of a material mesh and the method's
-       generators: ``angular_bulk_space``, ``angular_face_layout`` and
-       ``angular_trace_space``, and ``scalar_trace_space``, which then refused a
+       generators: ``angular_bulk_space`` and
+       ``angular_trace_space`` (and ``angular_face_layout``, retired when the trace became a direct sum whose layout is its own), and ``scalar_trace_space``, which then refused a
        mesh of two or more axes (a declared scope boundary, #685; the builder refuses nothing now, and ``DiffusionMesh`` refuses a
        mesh of two or more axes where it is built). The trial
        widening is the scheme's verb ``trial_space(space, axes)``, which

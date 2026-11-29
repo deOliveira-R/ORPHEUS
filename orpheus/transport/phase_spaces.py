@@ -6,8 +6,8 @@ package), the scheme's within-cell moment axis (:mod:`orpheus.transport.spatial`
 (:mod:`orpheus.mesh`). This module spells each space once, as a raw function of those ingredients:
 
 * :func:`angular_bulk_space` — :math:`V_\Omega \otimes V_E \otimes V_r`;
-* :func:`angular_face_layout` and :func:`angular_trace_space` — the angular boundary trace, one tensor-space summand per traced
-  face shaped ``(N, ng, *face_shape, *moment_tail)``;
+* :func:`angular_trace_over_faces` and :func:`angular_trace_space` — the angular boundary trace, one tensor-space summand per traced
+  face shaped ``(N, ng, *face_shape, *moment_tail)`` (its layout is the trace's own, ``trace.layout.blocks``);
 * :func:`scalar_trace_space` — the scalar ``(J⁺, J⁻)`` trace, the angular trace with the angular measure integrated out.
 
 The angular TRIAL space is the scheme's verb,
@@ -32,9 +32,8 @@ import numpy as np
 from orpheus.geometry.faces import face_normal
 from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
-from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
-from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
+from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
 if TYPE_CHECKING:
@@ -43,7 +42,7 @@ if TYPE_CHECKING:
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
-__all__ = ["angular_bulk_space", "angular_face_layout", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_faces"]
+__all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_faces"]
 
 
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:
@@ -101,24 +100,6 @@ def angular_bulk_space(mesh: MaterialMesh, quadrature: Quadrature) -> TensorSpac
         Factor(angular, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(angular.shape)))),
         *mesh.bulk_space.factors,
     )
-
-
-def angular_face_layout(
-    mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> CoproductLayout[str]:
-    r"""The angular boundary trace's face layout: one slot per traced face, shaped ``(N, ng, *face_shape, *tail)``.
-
-    The faces and their spatial shapes are :func:`~orpheus.mesh.axis.trace_face_shapes`, in the canonical
-    :func:`~orpheus.mesh.axis.face_labels` order. The tail is the scheme's per-face transverse moment count
-    :math:`p^{d-1}` through :func:`~orpheus.numerics.space.factor_tail` ("append iff > 1"), so a slopeless closure and
-    every 1-D face (a point) carry no tail (#251).
-    """
-    n_ordinates = quadrature.n_ordinates
-    moment_tail = factor_tail(scheme.face_moment_count(mesh.ndim))
-    return CoproductLayout.from_named_shapes([
-        (label.face_name, (n_ordinates, mesh.ng, *shape, *moment_tail))
-        for label, shape in trace_face_shapes(mesh.axes)
-    ])
 
 
 def angular_trace_over_faces(

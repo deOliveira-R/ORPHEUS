@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 683
+     - 682
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -107,7 +107,7 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 130
+     - 129
    * - classes by role: ``component``
      - 60
    * - classes by role: ``interface``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 137
    * - classes by kind: ``set``
-     - 84
+     - 83
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -973,7 +973,7 @@ The concepts
      - W4
      - O29
      - missing
-     - part 1
+     - 
      - - ``orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`` (``orpheus/numerics/spaces/radial_characteristic_space.py``)
        - ``orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`` (``orpheus/numerics/spaces/radial_characteristic_space.py``)
    * - :ref:`realized <concept-realized>`
@@ -2648,10 +2648,6 @@ rate
 
 rayspace
 ~~~~~~~~
-
-.. rubric:: part
-
-- ``_RayLeg`` (``orpheus/numerics/spaces/radial_characteristic_space.py``) ``set``
 
 .. _concept-realized:
 

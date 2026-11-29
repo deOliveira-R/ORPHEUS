@@ -6,7 +6,7 @@ The ψ½ ray is posed as two direct sums
 each with one summand per leg, labelled by
 :func:`~orpheus.numerics.spaces.radial_characteristic_space.leg_label` and laid out
 flat in the order of the single
-:func:`~orpheus.numerics.spaces.radial_characteristic_space._radial_characteristic_legs`
+:func:`~orpheus.numerics.spaces.radial_characteristic_space._leg_keys`
 walk (so the level-stride generalization this module pins holds for both sums).
 
 **Why this gate exists (test-architect deliverable-1 gap).** The production

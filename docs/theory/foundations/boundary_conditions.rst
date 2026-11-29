@@ -9653,7 +9653,7 @@ structure:
         │
         ├─── angular_trace.layout : one slot per label,
         │       named  label.face_name,  shaped (N, ng, *face_shape(label), *tail)
-        │       (the rule: phase_spaces.angular_face_layout over trace_face_shapes)
+        │       (the layout of the direct sum that phase_spaces.angular_trace_space builds over trace_face_shapes)
         │
         └─── bc : one entry per label,
                 keyed  label.face_name,  realized from that face's role
@@ -9721,18 +9721,19 @@ the hook reads the problem's one method space (``SNProblem.method_space``: the q
 declaration on the face first and then returns the face's
 :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`.
 
-The face-layout producer is the dual comprehension. Since layer DAG Phase 4
-(2026-11-01) its rule is the raw constructor
-:func:`~orpheus.transport.phase_spaces.angular_face_layout`, a function of the
-material mesh, the quadrature and the scheme, and
-``SNProblem.angular_trace.layout`` is the
+The face-layout producer was the dual comprehension. From layer DAG Phase 4
+(2026-11-01) to 2026-11-29 its rule was the raw constructor
+``phase_spaces.angular_face_layout``, a function of the
+material mesh, the quadrature and the scheme; it had no production reader once the trace became a
+direct sum (N06, ruling W54, which compared its blocks with the trace's own, ``tests/gates/transport/test_phase_spaces.py::test_the_trace_layout_is_the_hand_layout``).
+``SNProblem.angular_trace.layout`` is now the
 layout of the problem's one angular trace, which
-the problem built with
-:func:`~orpheus.transport.phase_spaces.angular_trace_space` over that rule:
+the problem builds with
+:func:`~orpheus.transport.phase_spaces.angular_trace_over_faces` over :attr:`~orpheus.sn.problem.SNProblem.faces`. The retired body:
 
 .. code-block:: python
 
-   # orpheus/transport/phase_spaces.py — angular_face_layout
+   # orpheus/transport/phase_spaces.py — angular_face_layout (retired)
    n_ordinates = quadrature.n_ordinates
    moment_tail = factor_tail(scheme.face_moment_count(mesh.ndim))
    return CoproductLayout.from_named_shapes([

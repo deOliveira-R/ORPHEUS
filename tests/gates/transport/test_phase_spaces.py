@@ -9,7 +9,7 @@ hand):
   ``w_n``), axes 1.. are the material mesh's own ``bulk_space`` axes, the SAME objects; its metric diagonal is
   ``w_n x 1 x V_cell`` with ``V_cell`` computed here from the cell edges (slab ``h``, cylinder ``pi (r_o^2 - r_i^2)``,
   sphere ``4 pi / 3 (r_o^3 - r_i^3)``, rectangle ``dx dy``), not read from the mesh;
-* ``angular_face_layout(mesh, quadrature, scheme)``: the hand layout ``(face, (N, ng, *face shape, *tail))`` with the
+* ``angular_trace_space(mesh, quadrature, scheme).layout.blocks``: the hand layout ``(face, (N, ng, *face shape, *tail))`` with the
   tail ``(2,)`` exactly on a 2-D LD face (``p^{d-1} = 2``) and absent elsewhere (a 1-D face is a point);
 * ``angular_trace_space(...)``: equal to ``trace_space(<hand faces>, quadrature, energy, face_moments=...)``, the faces built here from the inventory and the cell edges;
 * ``scalar_trace_space(mesh)``: equal to ``hemispheric_trace(<hand faces>, energy)``, the faces built here from the inventory with the
@@ -36,7 +36,7 @@ import pytest
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
-from orpheus.transport.phase_spaces import angular_bulk_space, angular_face_layout, angular_trace_space, scalar_trace_space, trace_faces
+from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space, scalar_trace_space, trace_faces
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from tests.gates.transport import _phase_space_cases as cases
 from orpheus.numerics.metric import DiagonalMetric
@@ -177,14 +177,14 @@ def test_a_different_mesh_builds_a_different_bulk() -> None:
         pytest.fail("a slab and a slab of twice the width build equal angular bulks")
 
 
-# ── angular_face_layout and angular_trace_space ──
+# ── angular_trace_space and its layout ──
 
 
 @pytest.mark.parametrize("geometry,scheme_name", _CASES, ids=[f"{g}-{s}" for g, s in _CASES])
 @pytest.mark.rests_on("tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory")
-def test_the_face_layout_is_the_hand_layout(geometry: str, scheme_name: str) -> None:
+def test_the_trace_layout_is_the_hand_layout(geometry: str, scheme_name: str) -> None:
     mesh, quadrature, scheme = _case(geometry, scheme_name)
-    got = angular_face_layout(mesh, quadrature, scheme)
+    got = angular_trace_space(mesh, quadrature, scheme).layout
     expected = _hand_layout(geometry, mesh, quadrature, scheme)
     got_slots = [(key, slot.shape) for key, slot in got.blocks.items()]
     expected_slots = [(key, slot.shape) for key, slot in expected.blocks.items()]
