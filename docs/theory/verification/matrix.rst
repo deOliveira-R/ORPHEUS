@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **21831**
+Total tests collected: **21920**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2253, 10.3%
-   L1, 2996, 13.7%
+   L0, 2255, 10.3%
+   L1, 2982, 13.6%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16423, 75.2%
+   foundation, 16524, 75.4%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21678
+   explicit, 21767
    class-name, 46
    func-name, 0
    case, 33
@@ -136,6 +136,7 @@ Module × level grid
    cp/test_sphere_specular_transmission, 3, 0, 0, 0, 0, 0
    cp/test_verification, 4, 25, 5, 0, 0, 0
    cp/test_white_boundary_infinite_medium, 0, 103, 0, 0, 2, 0
+   cross_method/test_a_copy_of_a_value_is_the_value, 0, 0, 0, 0, 8, 0
    cross_method/test_admission_matrix_s4, 0, 0, 0, 0, 101, 0
    cross_method/test_convergence, 0, 0, 1, 0, 0, 0
    cross_method/test_eigenvalue, 0, 31, 0, 0, 53, 0
@@ -146,7 +147,7 @@ Module × level grid
    cross_method/test_method, 0, 0, 0, 0, 5, 0
    cross_method/test_method_mesh_binding, 0, 4, 0, 0, 0, 0
    cross_method/test_one_parse_on_production, 54, 0, 0, 0, 0, 0
-   cross_method/test_one_traced_face_list, 0, 0, 0, 0, 3, 0
+   cross_method/test_one_traced_face_list, 0, 0, 0, 0, 4, 0
    cross_method/test_polymorphism, 0, 0, 0, 0, 2, 0
    cross_method/test_production_pairs_typed_members, 0, 0, 0, 0, 4, 0
    cross_method/test_source_chart_law, 0, 0, 0, 0, 57, 0
@@ -346,7 +347,7 @@ Module × level grid
    fields/test_meshless_construction, 0, 0, 0, 0, 8, 0
    fields/test_moment_field_agrees_with_its_space, 0, 0, 0, 0, 15, 0
    fields/test_role_partners, 0, 0, 0, 0, 23, 0
-   fields/test_scalar_boundary_flux, 0, 0, 0, 0, 15, 0
+   fields/test_scalar_boundary_flux, 0, 0, 0, 0, 19, 0
    fields/test_scalar_source_does_not_add_to_an_angular_one, 0, 0, 0, 0, 5, 0
    fields/test_spatial_moment_field_space, 0, 0, 0, 0, 9, 0
    frames/test_binding_tightness, 0, 0, 0, 0, 20, 0
@@ -446,7 +447,7 @@ Module × level grid
    mesh/test_radial_characteristic_carrier, 0, 0, 0, 0, 13, 0
    mesh/test_radial_characteristic_slot_coordination, 0, 0, 0, 0, 25, 0
    mesh/test_radial_characteristic_split_leaves, 0, 0, 0, 0, 23, 0
-   mesh/test_radial_characteristic_split_spaces, 0, 0, 0, 0, 22, 0
+   mesh/test_radial_characteristic_split_spaces, 0, 0, 0, 0, 27, 0
    mesh/test_radial_inner_role, 0, 0, 0, 0, 25, 0
    mesh/test_reduced_operator, 0, 0, 0, 0, 54, 0
    mesh/test_reflective_axis_pairs, 0, 0, 0, 0, 7, 0
@@ -481,9 +482,7 @@ Module × level grid
    moc/test_verification, 27, 15, 6, 0, 0, 0
    numerics/test_adjointability_is_honest, 0, 0, 0, 0, 15, 0
    numerics/test_advertised_degree_is_measured, 0, 0, 0, 0, 41, 0
-   numerics/test_angular_face_trace_space, 0, 0, 0, 0, 132, 0
    numerics/test_angular_symmetry, 0, 0, 0, 0, 39, 0
-   numerics/test_angular_trace_space, 10, 14, 0, 0, 11, 0
    numerics/test_assembled_operator, 0, 0, 0, 0, 21, 0
    numerics/test_assembly_functor, 0, 0, 0, 0, 36, 0
    numerics/test_axis, 0, 0, 0, 0, 18, 0
@@ -512,7 +511,6 @@ Module × level grid
    numerics/test_enclosure, 0, 0, 0, 0, 38, 0
    numerics/test_estimators_as_functionals, 0, 0, 0, 0, 4, 0
    numerics/test_exactness, 0, 0, 0, 0, 21, 0
-   numerics/test_face_streaming_normal, 0, 0, 0, 0, 5, 0
    numerics/test_factored_adjoint_identity, 13, 0, 0, 0, 0, 0
    numerics/test_field, 0, 0, 0, 0, 31, 0
    numerics/test_fixed_point_step, 0, 0, 0, 0, 9, 0
@@ -647,7 +645,7 @@ Module × level grid
    operators/test_pure_L_sigma_free, 0, 0, 0, 0, 9, 0
    operators/test_quotient_adjoint_sn, 0, 0, 0, 0, 22, 0
    operators/test_radial_characteristic_cylinder_arm, 5, 0, 0, 0, 0, 0
-   operators/test_radial_characteristic_metric, 0, 0, 0, 0, 19, 0
+   operators/test_radial_characteristic_metric, 0, 0, 0, 0, 20, 0
    operators/test_radial_ell0_scale_is_the_correctly_rounded_mass, 13, 0, 0, 0, 0, 0
    operators/test_ray_operator, 0, 6, 0, 0, 0, 0
    operators/test_reflect_helper_reexpression, 0, 0, 0, 0, 16, 0
@@ -677,7 +675,7 @@ Module × level grid
    primitives/test_degenerate_ordinate_reads_the_owner, 0, 0, 0, 0, 30, 0
    primitives/test_face_name_crosswalk, 0, 0, 0, 0, 4, 0
    primitives/test_harmonic_moment_flux, 0, 0, 0, 0, 25, 0
-   primitives/test_method_space, 3, 0, 0, 0, 0, 0
+   primitives/test_method_space, 15, 0, 0, 0, 0, 0
    primitives/test_octants_property, 59, 0, 0, 0, 0, 0
    primitives/test_properties, 4, 0, 0, 0, 0, 0
    primitives/test_quadrature, 50, 0, 0, 0, 0, 0
@@ -770,7 +768,7 @@ Module × level grid
    test_angular_mass_retirement_rows, 0, 0, 0, 0, 2, 0
    test_assembly_functor_census, 0, 0, 0, 0, 12, 0
    test_concept_table, 0, 0, 0, 0, 43, 0
-   test_concept_table_machinery, 0, 0, 0, 0, 66, 0
+   test_concept_table_machinery, 0, 0, 0, 0, 67, 0
    test_concept_table_page, 0, 0, 0, 0, 36, 0
    test_content_identity_census, 0, 0, 0, 0, 7, 0
    test_dead_b_census_and_row_mutation, 0, 0, 0, 0, 2, 0
@@ -779,7 +777,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 585, 0
+   test_layer_imports, 0, 0, 0, 0, 582, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -810,7 +808,7 @@ Module × level grid
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
    transport/test_absorbing_chain_predictor, 15, 0, 0, 0, 0, 0
    transport/test_admission_matrix, 0, 0, 0, 0, 25, 0
-   transport/test_admission_mechanism, 0, 0, 0, 0, 13, 0
+   transport/test_admission_mechanism, 0, 0, 0, 0, 14, 0
    transport/test_angular_lift, 0, 0, 0, 0, 18, 0
    transport/test_angular_lift_divides_by_the_sections_mass, 0, 0, 0, 0, 17, 0
    transport/test_binding, 0, 0, 0, 0, 5, 0
@@ -834,11 +832,10 @@ Module × level grid
    transport/test_multiplication_operator, 0, 0, 0, 0, 31, 0
    transport/test_n2n_multiplicity_census, 0, 0, 0, 0, 2, 0
    transport/test_no_carrier_dispatch, 0, 0, 0, 0, 15, 0
-   transport/test_phase_spaces, 0, 0, 0, 0, 50, 0
+   transport/test_phase_spaces, 0, 0, 0, 0, 51, 0
    transport/test_radial_characteristic_field, 0, 0, 0, 0, 16, 0
    transport/test_reaction_rate_functional, 0, 0, 0, 0, 7, 0
    transport/test_realize_boundary_fills_no_default, 0, 0, 0, 0, 1, 0
-   transport/test_realizer_table_source_space, 0, 0, 0, 0, 4, 0
    transport/test_refusing_realizer, 0, 0, 0, 0, 2, 0
    transport/test_response_network, 0, 0, 0, 0, 4, 0
    transport/test_specification_material_mesh, 0, 1, 0, 0, 0, 0
@@ -860,11 +857,12 @@ Module × level grid
    w1/test_axis_index_of_coordinates, 0, 0, 0, 0, 0, 6
    w1/test_axis_reader_mapping, 0, 0, 0, 0, 3, 0
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
-   w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 4, 0
+   w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 7, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_metric, 0, 0, 0, 0, 16, 0
+   w1/test_content_identity_trace, 0, 0, 0, 0, 9, 0
    w1/test_coproduct_layout, 0, 0, 0, 0, 1, 0
    w1/test_declaration_normal_form, 0, 0, 0, 0, 21, 0
    w1/test_declared_requires_a_variance, 0, 0, 0, 0, 2, 0
@@ -875,21 +873,25 @@ Module × level grid
    w1/test_direct_sum, 0, 0, 0, 0, 11, 0
    w1/test_direct_sum_on_problems, 0, 0, 0, 0, 17, 0
    w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
-   w1/test_face_measure_home, 0, 0, 0, 0, 1, 0
+   w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
    w1/test_factor_energy_law, 0, 0, 0, 0, 1, 0
    w1/test_factor_induced_form, 0, 0, 0, 0, 5, 0
    w1/test_factor_klein, 0, 0, 0, 0, 3, 0
    w1/test_factor_singular_face, 0, 0, 0, 0, 1, 0
+   w1/test_family_doors, 0, 0, 0, 0, 5, 0
    w1/test_flat_in_slot_order, 0, 0, 0, 0, 3, 0
+   w1/test_flat_member_on_a_summed_space, 0, 0, 0, 0, 7, 0
    w1/test_form_equality, 0, 0, 0, 0, 5, 0
    w1/test_form_kernel_signature, 0, 0, 0, 0, 3, 0
    w1/test_frame_measure_sign, 0, 0, 0, 0, 4, 0
    w1/test_half_range_one_owner, 0, 0, 0, 0, 26, 0
    w1/test_half_range_population, 0, 0, 0, 0, 8, 0
-   w1/test_half_range_selectors, 0, 0, 0, 0, 7, 0
+   w1/test_half_range_selectors, 0, 0, 0, 0, 6, 0
+   w1/test_hemispheric_trace, 0, 0, 0, 0, 6, 0
    w1/test_invertible_form, 0, 0, 0, 0, 2, 0
    w1/test_leaf_branches_are_pinned, 0, 0, 0, 0, 6, 0
+   w1/test_method_space_restriction_cache, 0, 0, 0, 0, 4, 0
    w1/test_mixed_kind_slots, 0, 0, 0, 0, 2, 0
    w1/test_n04_review_repairs, 0, 0, 0, 0, 10, 0
    w1/test_no_axes_arm_and_no_overlay, 0, 0, 0, 0, 3, 0
@@ -897,7 +899,13 @@ Module × level grid
    w1/test_no_cutoff_symbols, 0, 0, 0, 0, 4, 0
    w1/test_one_spelling_of_the_contraction, 0, 0, 0, 0, 2, 0
    w1/test_one_tensor_type, 0, 0, 0, 0, 4, 0
+   w1/test_one_trace_builder, 0, 0, 0, 0, 4, 0
+   w1/test_orientation_sign, 0, 0, 0, 0, 23, 0
    w1/test_production_variance, 0, 0, 0, 0, 4, 0
+   w1/test_radial_builders_keep_their_values, 0, 0, 0, 0, 6, 0
+   w1/test_radial_levels_routes, 0, 0, 0, 0, 7, 0
+   w1/test_re_posed_n05_gates, 0, 0, 0, 0, 3, 0
+   w1/test_retired_members, 0, 0, 0, 0, 4, 0
    w1/test_retraction_reads_the_factor, 0, 0, 0, 0, 1, 0
    w1/test_signature_guarantee, 0, 0, 0, 0, 24, 0
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
@@ -909,8 +917,17 @@ Module × level grid
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
-   w1/test_trace_half_range_coherence, 0, 0, 0, 0, 2, 0
+   w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
+   w1/test_trace_faces, 0, 0, 0, 0, 14, 0
+   w1/test_trace_metric_bytes, 0, 0, 0, 0, 12, 0
+   w1/test_trace_quotient_typing, 0, 0, 0, 0, 3, 0
+   w1/test_trace_record_bytes, 0, 0, 0, 0, 3, 0
+   w1/test_trace_restriction_laws, 0, 0, 0, 0, 20, 0
+   w1/test_trace_retraction, 0, 0, 0, 0, 3, 0
+   w1/test_trace_selectors, 0, 0, 0, 0, 21, 0
+   w1/test_trace_tiers, 0, 0, 0, 0, 50, 0
    w1/test_variance_literal, 0, 0, 0, 0, 3, 0
+   w1/test_view_index_map, 0, 0, 0, 0, 4, 0
 
 Equation coverage
 -----------------

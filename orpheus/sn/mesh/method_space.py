@@ -78,7 +78,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         if __debug__:
             # SCOPE-BOUNDARY[guard] a raw-constructor misuse check, under ``if __debug__:`` (the guarantee is the derivation of the quadrature and the half-ranges from the trace, not this parse); a raw construction on a trace whose summands are another family, another axis or two rules is a misuse the check does not guarantee against under ``-O``.
             # machinery: the angular trace of one rule as a type, minted at the trace's construction (W3)
-            # ruling: W46 and W62 of unit N06 (``scratch/ontology/w1/open/N06/rulings.md``), with the user's standing ruling of 2026-10-30
+            # ruling: W46 and W62 of unit N06 (``.claude/plans/ontology_w1_spec.md`` section 7.7), with the user's standing ruling of 2026-10-30
             # revisit: W3, when the trace is typed as the angular trace of one rule and a sum of another family or of two rules is unspellable here
             if not is_angular_trace(self.trace):
                 raise TypeError(f"SNMethodSpace is posed on the angular boundary trace (a direct sum of face summands whose angular axes are minted from a quadrature with a face axis), got {self.trace!r}")

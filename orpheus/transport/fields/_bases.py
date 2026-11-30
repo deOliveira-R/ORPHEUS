@@ -1075,7 +1075,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         if __debug__:
             # SCOPE-BOUNDARY[guard] the construction checks, under ``__debug__``, that the face space is a direct sum (the only space that carries a layout); a raw construction on another space is a misuse the check does not guarantee against under ``-O``, where the first read of the layout raises ``AttributeError``.
             # machinery: the typed boundary members, whose class follows their space (W3)
-            # ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"; the floor's ruling W50 (``scratch/ontology/w1/open/N06/rulings.md``)
+            # ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"; the floor's ruling W50 (``.claude/plans/ontology_w1_spec.md`` section 7.7)
             # revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
             if not isinstance(self.space, DirectSumSpace):
                 raise TypeError(

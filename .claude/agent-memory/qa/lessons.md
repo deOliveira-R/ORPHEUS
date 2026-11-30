@@ -674,6 +674,10 @@ split, then the mutated file is diffed against `git show <hash>:<path>` after a
 kill. `[M]` 2026-10-24: `p1.py` printed another agent's probe output; the battery
 was killed at its limit with `reference_body.py` left mutated. → L-105b
 
+**H17. A pyright reading is the reading of WHICHEVER config pyright loaded: an ancestor `pyrightconfig.json` beats the tree's
+own `pyproject.toml`.** check: `npx pyright --verbose <one file> | head -1` names the config ("Loading configuration file at");
+run with `-p pyproject.toml`, quote `filesAnalyzed` beside `errorCount`, and plant one error before believing a zero. → L-108
+
 ---
 
 ## I. Retired INTO the skills and rules — point, don't restate

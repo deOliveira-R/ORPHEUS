@@ -6189,6 +6189,20 @@ at HEAD, green at base. The builder's done-when list did not name that file; onl
 
 ---
 
+## L-108 — an ANCESTOR `pyrightconfig.json` silently replaces the tree's own `pyproject.toml` (2026-11-29, N06 verify qa, `bb6f307e2`)
+
+Not covered by: the digest's H tripwire "a worktree pyright count needs the main `.venv` symlinked" (L-041/L-045/L-049), which
+assumes pyright reads the tree's own config; `code-search` (no pyright clause); `instrument-doctrine` X1's input-count
+procedure names the clause but not this mechanism. pyright loads a `pyrightconfig.json` found in an ancestor directory in
+preference to the cwd's `pyproject.toml`. `[M]` An untracked main-root `pyrightconfig.json` whose `exclude` holds `**/.*`
+made every in-worktree run read `filesAnalyzed 0` (`.claude/...` matched from the main root), so `test_pyright_ratchet.py`
+(baseline total 0, never reads `filesAnalyzed`) is green from any worktree; a second stray config in the session scratchpad
+root made the orchestrator's export read 632 errors (numpy unresolved, ignored packages' diagnostics) where `-p pyproject.toml`
+reads 0, and its plant 633 where the truth is 1. A/B in an owned folder: ancestor config with `**/.*` 0 files; without it 407.
+Digest rule: H17.
+
+---
+
 ## Ledger — digest rules retired into the skills and rules (moved from the digest's §I, 2026-11-16)
 
 This table was the digest's §I until the 2026-11-16 distillation; the digest now

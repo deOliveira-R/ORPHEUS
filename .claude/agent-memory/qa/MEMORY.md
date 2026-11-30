@@ -7,7 +7,7 @@ Two files, read at different times. Do **not** summarize lesson content here.
 - **[lessons.md](lessons.md)** — the HOT digest: one imperative, its check, an
   `→ L-0NN` pointer per rule; §I says where retired rules went. **Read before
   every review.**
-- **[lessons_archive.md](lessons_archive.md)** — the COLD archive (L-001..L-106):
+- **[lessons_archive.md](lessons_archive.md)** — the COLD archive (L-001..L-108):
   war stories, evidence, measured tables; two ledgers at the end (retired rules,
   the review record). **Open only the `L-0NN` a rule points at.**
 

@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**127 entries · 368 catching tests · 3 uncaught · 5 dormant.**
+**127 entries · 370 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -90,7 +90,7 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-038 | 2 |  | Atalay 1997 Tables 2-5 first-order Fredholm precision floor at small slab thicknesses |
 | ERR-039 | 12 |  | HarmonicMomentProjection.apply_transpose claimed Π* = R but used the addition-theorem reconstru… |
 | ERR-040 | 1 |  | Tangential ordinate silently classified as inflow OR outflow at a face requiring strict partiti… |
-| ERR-041 | 4 |  | Vacuum BC constructed against an outgoing trace (Γ_+ instead of Γ_-) |
+| ERR-041 | 3 |  | Vacuum BC constructed against an outgoing trace (Γ_+ instead of Γ_-) |
 | ERR-042 | 2 |  | Reflection-index table inconsistent with quadrature weights (measure-non-preserving G) |
 | ERR-043 | 1 |  | Boundary response kernel produces negative output (e.g. negative albedo via sign-flipped constr… |
 | ERR-044 | 2 |  | Reflection permutation is not an involution (perm ∘ perm ≠ id) |
@@ -126,7 +126,7 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-074 | 1 |  | _find_reflections computed a reflection partner map by bare argmin and never checked that the r… |
 | ERR-075 | 6 |  | the SN realizer returned an AFFINE operator for prescribed inflow and withheld the BlockRole.BO… |
 | ERR-076 | 12 |  | TensorProductOperator derived NO spaces from its factors, so (K_ω ⊗ I).H silently degraded from… |
-| ERR-077 | 1 |  | relocating to_local from the restriction operator to the half-trace space (G6.5) turned an impl… |
+| ERR-077 | 4 |  | relocating to_local from the restriction operator to the half-trace space (G6.5) turned an impl… |
 | ERR-078 | 3 |  | RadialCharacteristicOperator.solve set the outflow corner to the marched value and never read t… |
 | ERR-079 | 10 |  | IterationRecord.exhausted_budget compared a scipy GMRES restart-cycle budget against an Arnoldi… |
 | ERR-080 | 16 |  | A 1-D quadrature supplies mu_y = mu_z = 0 meaning "there is no azimuthal information" and the r… |
