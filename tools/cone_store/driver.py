@@ -50,6 +50,37 @@ def module_groups(repo: Path, expected: Sequence[str], arguments: Sequence[str])
     return groups
 
 
+#: The time one git call may take before the walk gives up on git and walks unpruned.
+_GIT_TIMEOUT_S = 60
+
+
+def _git(repo: str, *argv: str) -> subprocess.CompletedProcess[bytes] | None:
+    """``git -C repo argv``, or ``None`` when git is missing or does not answer in time: a failure is never raised."""
+    try:
+        return subprocess.run(["git", "-C", repo, *argv], capture_output=True, timeout=_GIT_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _tracked_directories(repo: str) -> frozenset[str] | None:
+    """The real paths of the directories with a tracked file under them, when ``repo`` is the top level of a git work
+    tree and git answers; ``None`` otherwise (a fixture tree, a ``git archive`` export, a directory inside another
+    repository, git missing or timed out), where nothing is pruned."""
+    top = _git(repo, "rev-parse", "--show-toplevel")
+    if top is None or top.returncode != 0 or os.path.realpath(top.stdout.decode().strip()) != repo:
+        return None
+    listed = _git(repo, "ls-files", "-z")
+    if listed is None or listed.returncode != 0:
+        return None
+    directories: set[str] = set()
+    for name in listed.stdout.decode().split("\0"):
+        parent = os.path.dirname(name)
+        while parent and os.path.join(repo, parent) not in directories:
+            directories.add(os.path.join(repo, parent))
+            parent = os.path.dirname(parent)
+    return frozenset(directories)
+
+
 def recent_identities(repo: Path, since_ns: int) -> dict[str, list[int]]:
     """The identity, at ``since_ns``, of every file a cone can pin (:meth:`Reading.kept`) that is not settled against
     it (written within the memo's ``TRUSTED_AGE_NS`` before, or after): the baseline a worker compares a file with,
@@ -58,10 +89,23 @@ def recent_identities(repo: Path, since_ns: int) -> dict[str, list[int]]:
     git, a process no test's cone admits); a file with no baseline that a capture finds unsettled makes its cone
     unknown, never a wrong one. Elegance's final pass on B2 (F0): this walked only the package and ``tests/`` while
     ``Reading`` counted ``tools/`` first-party, so a ``tools/`` file written just before a capture made every test
-    that ran it unknown."""
+    that ran it unknown.
+
+    In a git work tree whose top level is ``repo`` the walk also does not enter a directory that git neither tracks
+    (no tracked file lies under it) nor ignores (``git check-ignore``): stray working material, such as the
+    untracked ``scratch/`` of the main checkout (1.6 million files, 100 s a capture, issue #770). An ignored directory
+    is walked whole with no further git call below it, because the memo store ``.cache/`` is ignored and tests read
+    it; files directly in a tracked directory are walked, tracked or not. The cost of a pruned directory: a test that
+    reads a file written there within the trust window has no baseline for it, so its cone is unknown, never wrong.
+    Anywhere else (not a work tree's top level, git failing or slow) nothing is pruned by this rule."""
     reading = Reading(repo)
+    tracked = _tracked_directories(reading.repo)
     found: dict[str, list[int]] = {}
+    ignored_roots: list[str] = []
     for directory, names, files in os.walk(reading.repo):
+        if not any(directory == root or directory.startswith(root + os.sep) for root in ignored_roots):
+            names[:] = [name for name in names if tracked is None or _walked(reading.repo, directory, name, tracked,
+                                                                           ignored_roots)]
         names[:] = [name for name in names
                     if name not in ("__pycache__", ".git") and reading.kept(os.path.join(directory, name) + os.sep)]
         for file in files:
@@ -71,6 +115,21 @@ def recent_identities(repo: Path, since_ns: int) -> dict[str, list[int]]:
             if stat is not None and not witness.settled:
                 found[reading.relative(path)] = list(witness.seen[0][1] or ())
     return found
+
+
+def _walked(repo: str, directory: str, name: str, tracked: frozenset[str], ignored_roots: list[str]) -> bool:
+    """Whether the walk enters ``directory/name``: it is tracked, or git ignores it (then recorded in
+    ``ignored_roots``, so nothing below it asks git again). A git failure keeps the directory."""
+    path = os.path.join(directory, name)
+    if path in tracked:
+        return True
+    ignored = _git(repo, "check-ignore", "-q", path)
+    if ignored is None or ignored.returncode not in (0, 1):
+        return True
+    if ignored.returncode == 0:
+        ignored_roots.append(path)
+        return True
+    return False
 
 
 def capture(repo: str | Path, store: str | Path, package: str = "orpheus", memo_root: str | Path | None = None,

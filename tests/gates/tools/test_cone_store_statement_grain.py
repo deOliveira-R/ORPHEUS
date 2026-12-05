@@ -576,6 +576,55 @@ def test_sg8_the_capture_baseline_covers_every_repository_source(tmp_path: Path)
     assert not [p for p in found if p.startswith(".git") or "__pycache__" in p], sorted(found)
 
 
+def _walk_tree(root: Path, *, git_init: bool) -> None:
+    """The layout of the pruning gates: tracked ``pkg/a.py``, ignored ``store/``, and, written just now, a file in each
+    of ``stray/`` (untracked, not ignored), ``store/`` (ignored), and ``pkg/`` (tracked directory, untracked file)."""
+    (root / "pkg").mkdir(parents=True, exist_ok=True)
+    (root / "pkg" / "a.py").write_text("x = 1\n")
+    (root / ".gitignore").write_text("store/\n")
+    if git_init:
+        git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        for argv in (["init", "-q"], ["add", ".gitignore", "pkg/a.py"], ["commit", "-q", "-m", "x"]):
+            done = subprocess.run([*git, *argv], capture_output=True, text=True)
+            if done.returncode != 0:
+                raise RuntimeError(f"git {argv}: {done.stderr}")
+    for relative in ("stray/b.py", "store/c.py", "pkg/new.py"):
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_text("x = 1\n")
+
+
+def test_sg8b_the_baseline_walk_skips_directories_git_neither_tracks_nor_ignores(tmp_path: Path) -> None:
+    """SG8b (issue #770). In a git work tree the walk does not enter a directory that holds no tracked file and is not
+    ignored (``stray/``); it enters an ignored one (``store/``, as the memo store ``.cache/`` is) and a tracked one
+    (``pkg/``, whose untracked file is found). Positive control: the same layout outside a work tree finds the
+    ``stray/`` file. Reddening mutation: drop the pruning (``stray/b.py`` found) or prune every untracked directory
+    (``store/c.py`` lost)."""
+    from tools.cone_store.driver import recent_identities
+
+    work, plain = tmp_path / "work", tmp_path / "plain"
+    _walk_tree(work, git_init=True)
+    _walk_tree(plain, git_init=False)
+    found = set(recent_identities(work.resolve(), time.time_ns()))
+    assert "stray/b.py" not in found, sorted(found)
+    assert {"store/c.py", "pkg/new.py"} <= found, sorted(found)
+    assert "stray/b.py" in recent_identities(plain.resolve(), time.time_ns())
+
+
+def test_sg8c_a_subdirectory_of_a_work_tree_is_walked_unpruned(tmp_path: Path) -> None:
+    """SG8c (issue #770). The pruning applies only where the directory is the top level of its work tree: the same
+    layout one level below a repository's top is walked whole (``stray/b.py`` found), since no file of it is tracked
+    and pruning would drop it all. Reddening mutation: ask git without the top-level check."""
+    from tools.cone_store.driver import recent_identities
+
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    subprocess.run(["git", "-C", str(outer), "init", "-q"], check=True, capture_output=True)
+    inner = outer / "inner"
+    _walk_tree(inner, git_init=False)
+    found = set(recent_identities(inner.resolve(), time.time_ns()))
+    assert {"stray/b.py", "store/c.py", "pkg/new.py", "pkg/a.py"} <= found, sorted(found)
+
+
 _F5_NODE = "tests/gates/test_layer_imports.py::test_the_points_and_the_group_action_are_geometry"
 
 
