@@ -6,6 +6,12 @@ run by ``--route fresh`` on one node id, so route is the only axis that differs 
 ground is R1-R5. ``[M]`` first red of T1: the single shared parent loses five nodes of ``test_b`` (§0.1).
 
 What containment cannot see (spec §7 finding 1): over-selection. CU-OVER records it; nothing bounds it.
+
+The time limits on the real captures are hang backstops, not budgets (the user's ruling of 2026-12-05, #770): a limit
+that load can cross turns the test red with no reading of the tool, and hid a stale pin for one unit. ``[M]`` the T2
+fork capture alone: 102.5 s in a clean worktree, 193.4 s in a checkout with 1.6 million untracked files; the T3
+capture: 470 s to 711 s; T3 whole: 12657 s. T3 runs on demand (``ORPHEUS_CONE_TRUTH_T3=1``), when the capture tool
+changes, with ``ORPHEUS_JOB_WIDTH=all`` so that no other session shares the machine.
 """
 from __future__ import annotations
 
@@ -22,6 +28,12 @@ import tools.cone_store as cone
 from ._cone_store_fixture import BASE_IDS, MEMO_IDS, REPO, Captured, capture, capture_base, paths, store_of
 
 pytestmark = pytest.mark.foundation
+
+#: Hang backstops for one real capture command (seconds): several times the slowest reading, never a verdict on time.
+ALONE_BACKSTOP = 900
+SAMPLE_BACKSTOP = 1800
+T3_BACKSTOP = 7200
+T3_ON_DEMAND = "ORPHEUS_CONE_TRUTH_T3"
 
 #: T2's sample, by mechanism (spec §3.6). The spawner is asserted unknown in both captures and excluded
 #: from containment.
@@ -145,9 +157,9 @@ def test_t4_the_fork_and_the_alone_run_give_the_same_outcomes_on_the_fixture(fix
 def real_pair(tmp_path_factory) -> tuple[object, object, float]:
     where = tmp_path_factory.mktemp("truth-real")
     started = time.monotonic()
-    _real_cli("capture", where / "store.sqlite", *T2_IDS, T2_SPAWNER, timeout=120)
+    _real_cli("capture", where / "store.sqlite", *T2_IDS, T2_SPAWNER, timeout=SAMPLE_BACKSTOP)
     for test in (*T2_IDS, T2_SPAWNER):
-        _real_cli("capture", where / "alone.sqlite", "--route", "fresh", test, timeout=120)
+        _real_cli("capture", where / "alone.sqlite", "--route", "fresh", test, timeout=ALONE_BACKSTOP)
     elapsed = time.monotonic() - started
     return cone.open_store(where / "store.sqlite"), cone.open_store(where / "alone.sqlite"), elapsed
 
@@ -156,7 +168,7 @@ def test_t2_a_mechanism_sample_of_the_real_suite_contains_its_alone_cones(real_p
     """T2. 15 real tests by mechanism (parametrize fill, in-module cache, plain, a ``tests/`` helper, memo
     children, a spawner): every non-spawner's store rows contain its alone rows, 0 misses. Activation leg:
     the 14 non-spawners were captured by ``fork`` (a real conftest that started a thread pool would make every
-    route ``fresh``, and fresh against fresh is green for every design). Budget: 120 s per command."""
+    route ``fresh``, and fresh against fresh is green for every design). The capture time is printed, not asserted."""
     store, alone, elapsed = real_pair
     records = store.tests()
     assert {t: records[t].route for t in T2_IDS} == dict.fromkeys(T2_IDS, "fork")
@@ -187,18 +199,35 @@ def test_t4_the_fork_and_the_alone_run_give_the_same_outcomes_on_the_sample(real
     assert {t: store.tests()[t].outcome for t in T2_IDS} == {t: alone.tests()[t].outcome for t in T2_IDS}
 
 
+def _collected(*files: str) -> int:
+    """How many tests pytest collects from ``files`` (a session that runs no test and takes no job slot)."""
+    run = subprocess.run([sys.executable, "-O", "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-q", *files],
+                         cwd=REPO, capture_output=True, text=True, timeout=ALONE_BACKSTOP)
+    if run.returncode != 0:
+        raise AssertionError(f"collection of {files} exited {run.returncode}:\n{run.stdout[-2000:]}\n{run.stderr[-2000:]}")
+    return sum(1 for line in run.stdout.splitlines() if "::" in line)
+
+
+def test_t3s_sample_is_195_tests() -> None:
+    """The pin of T3's sample, read by collection alone so that it is checked on every run and before any capture
+    (it sat behind a capture that timed out from W1 unit N04 to N06, #770). Mutation: add or remove a test function
+    in one of ``T3_FILES``."""
+    assert _collected(*T3_FILES) == 195
+
+
 @pytest.mark.slow
+@pytest.mark.skipif(not os.environ.get(T3_ON_DEMAND), reason=f"on demand: about 3.5 h alone; set {T3_ON_DEMAND}=1 when tools/cone_store changes (#770)")
 def test_t3_round_2s_sample_n_contains_its_alone_cones(tmp_path: Path) -> None:
     """T3. Round 2's sample N, 195 tests, at the grain round 2 omitted (module code, ``tests/``, reads): 0 misses
     (:func:`_misses`). The activation leg: some alone pin observes a statement by name, beyond those every run
-    observes by effect, so a store that lost names would read as a miss. Budget about 45 min."""
+    observes by effect, so a store that lost names would read as a miss. ``[M]`` 2026-11-30: 12657 s."""
     store_path, alone_path = tmp_path / "store.sqlite", tmp_path / "alone.sqlite"
-    _real_cli("capture", store_path, *T3_FILES, timeout=600)
+    _real_cli("capture", store_path, *T3_FILES, timeout=T3_BACKSTOP)
     store = cone.open_store(store_path)
     tests = sorted(store.tests())
     assert len(tests) == 195, len(tests)
     for test in tests:
-        _real_cli("capture", alone_path, "--route", "fresh", test, timeout=120)
+        _real_cli("capture", alone_path, "--route", "fresh", test, timeout=ALONE_BACKSTOP)
     alone = cone.open_store(alone_path)
     by_name = sum(1 for t in tests for pin in alone.pins(t) if type(pin).__name__ == "StatementsPin"
                   and _observed(REPO, pin.path, _names(pin)) - _observed(REPO, pin.path, frozenset()))

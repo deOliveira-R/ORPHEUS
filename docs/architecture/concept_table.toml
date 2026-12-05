@@ -906,7 +906,7 @@ phase = "structure"
 layer = "numerics"
 ruling = "O36"
 functions_head = true
-functions = ["orpheus.numerics.trace.trace_space", "orpheus.numerics.trace.hemispheric_trace"]
+functions = ["orpheus.numerics.trace.trace_space", "orpheus.numerics.trace.hemispheric_trace", "orpheus.numerics.trace.outflow", "orpheus.numerics.trace.inflow", "orpheus.numerics.trace.net_current"]
 theory = ["ref:bc-trace-structure"]
 
 [[concept]]

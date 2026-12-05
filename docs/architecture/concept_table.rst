@@ -46,7 +46,7 @@ The roles
      - a class only the concept's own classes read
      - G3, the part test
    * - ``component``
-     - a class that a head, arm, weld or twin of the concept refers to, or, on a concept whose head is functions, that a function of a module defining a head function refers to
+     - a class that a head, arm, weld or twin of the concept refers to, or, on a concept whose head is functions, that one of the head's functions refers to
      - G3, the component test
    * - ``interface``
      - a Protocol through which the concept is used
@@ -1170,9 +1170,15 @@ The concepts
 
        - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
        - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.outflow`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.inflow`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.net_current`` (``orpheus/numerics/trace.py``)
      - component 2
      - - ``orpheus.numerics.trace.trace_space`` (``orpheus/numerics/trace.py``)
        - ``orpheus.numerics.trace.hemispheric_trace`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.outflow`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.inflow`` (``orpheus/numerics/trace.py``)
+       - ``orpheus.numerics.trace.net_current`` (``orpheus/numerics/trace.py``)
        - :ref:`bc-trace-structure <bc-trace-structure>`
    * - :ref:`transfer <concept-transfer>`
      - Transfer

@@ -483,12 +483,13 @@ def test_check_roles_planted():
     assert not _role_tests(_roles({"orpheus/numerics/a.py": head + comp + klass("A", "x", "arm", bases="H", body="    c: C")}))
 
 
-def test_component_of_a_functions_head_is_read_by_a_function_of_a_head_module():
-    """On a concept whose head is functions, a ``def`` at module level of the file that defines a head function is the head's reader.
+def test_component_of_a_functions_head_is_read_by_a_head_function():
+    """On a concept whose head is functions, a head function that is a module-level ``def`` is the head's reader.
 
-    The clause is keyed on the head's file and the source's kind, not on the head function's name: a private helper of that
-    file counts (the third arm states it), a module-level assignment, a function of another module and a function of a
-    package ``__init__`` that a re-exported entry names do not.
+    The clause is keyed on the head function itself (its file and its name): another function of that file does not
+    count (a module is not a concept; the user's ruling of 2026-12-05 narrowed the clause of W1 unit N06, which counted
+    every ``def`` of the head's module), and neither do a module-level assignment, a function of another module and a
+    function of a package ``__init__`` that a re-exported entry names.
     """
     table = toml_row("x", wave=None, ruling="O36", extra='functions_head = true\nfunctions = ["orpheus.numerics.a.build"]')
     comp = klass("C", "x", "component")
@@ -498,7 +499,10 @@ def test_component_of_a_functions_head_is_read_by_a_function_of_a_head_module():
     assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + build}, table)), "a component no function reads"
     other = "from .a import C\ndef elsewhere(c: C):\n    return c\n"
     assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + build, "orpheus/numerics/b.py": other}, table)), "a function of another module is not the head"
-    assert not _role_tests(_roles({"orpheus/numerics/a.py": comp + build + "def helper(c: C):\n    return c\n"}, table)), "a non-head function of the head's module counts (the proxy)"
+    helper = "def helper(c: C):\n    return c\n"
+    assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + build + helper}, table)), "a non-head function of the head's module is not the head"
+    two = toml_row("x", wave=None, ruling="O36", extra='functions_head = true\nfunctions = ["orpheus.numerics.a.build", "orpheus.numerics.a.helper"]')
+    assert not _role_tests(_roles({"orpheus/numerics/a.py": comp + build + helper}, two)), "a second listed head function reads it"
     for assignment in ("_ALIAS = C\n", "DEFAULT: C | None = None\n"):
         assert ("component_no_core_reader", "C") in _role_tests(_roles({"orpheus/numerics/a.py": comp + build + assignment}, table)), "a module-level assignment is no reader"
     reexport = toml_row("x", wave=None, ruling="O36", extra='functions_head = true\nfunctions = ["orpheus.numerics.build"]')
