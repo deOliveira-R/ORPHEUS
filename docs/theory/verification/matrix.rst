@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22016**
+Total tests collected: **22019**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16620, 75.5%
+   foundation, 16623, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21863
+   explicit, 21866
    class-name, 46
    func-name, 0
    case, 33
@@ -150,6 +150,7 @@ Module × level grid
    cross_method/test_one_traced_face_list, 0, 0, 0, 0, 4, 0
    cross_method/test_polymorphism, 0, 0, 0, 0, 2, 0
    cross_method/test_production_pairs_typed_members, 0, 0, 0, 0, 4, 0
+   cross_method/test_realizer_table_serves_its_method, 0, 0, 0, 0, 6, 0
    cross_method/test_source_chart_law, 0, 0, 0, 0, 57, 0
    cross_method/test_specification_infinite_medium_k, 0, 2, 0, 0, 0, 0
    cross_method/test_true_ends_acceptance, 0, 0, 0, 0, 23, 0
@@ -792,7 +793,7 @@ Module × level grid
    test_withdrawal, 0, 0, 0, 0, 47, 0
    test_withdrawal_binders, 0, 0, 0, 0, 1, 0
    tools/test_cone_store_collection, 0, 0, 0, 0, 8, 0
-   tools/test_cone_store_freshness, 0, 0, 0, 0, 6, 0
+   tools/test_cone_store_freshness, 0, 0, 0, 0, 7, 0
    tools/test_cone_store_ground_truth, 0, 0, 0, 0, 8, 0
    tools/test_cone_store_memo_coexistence, 0, 0, 0, 0, 5, 0
    tools/test_cone_store_phases, 0, 0, 0, 0, 5, 0
@@ -802,7 +803,7 @@ Module × level grid
    tools/test_cone_store_recorder, 0, 0, 0, 0, 12, 0
    tools/test_cone_store_routes, 0, 0, 0, 0, 13, 0
    tools/test_cone_store_selection, 0, 0, 0, 0, 34, 0
-   tools/test_cone_store_statement_grain, 0, 0, 0, 0, 25, 0
+   tools/test_cone_store_statement_grain, 0, 0, 0, 0, 27, 0
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
@@ -838,7 +839,6 @@ Module × level grid
    transport/test_radial_characteristic_field, 0, 0, 0, 0, 16, 0
    transport/test_reaction_rate_functional, 0, 0, 0, 0, 7, 0
    transport/test_realize_boundary_fills_no_default, 0, 0, 0, 0, 1, 0
-   transport/test_realizer_table_serves_its_method, 0, 0, 0, 0, 6, 0
    transport/test_refusing_realizer, 0, 0, 0, 0, 2, 0
    transport/test_response_network, 0, 0, 0, 0, 4, 0
    transport/test_specification_material_mesh, 0, 1, 0, 0, 0, 0
