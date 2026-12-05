@@ -24,8 +24,14 @@ def _line(record: slot.Record, now: float) -> str:
 def _status() -> int:
     now = time.time()
     for kind, entry in slot.status().items():
-        holder, waiters = entry["holder"], entry["waiters"]
-        print(f"{kind}: " + ("free" if holder is None else "held by " + _line(holder, now)))
+        holders, waiters = entry["holders"], entry["waiters"]
+        print(f"{kind}: {entry['taken']} of {entry['slots']} taken" if entry["taken"] else f"{kind}: free")
+        for holder in holders:
+            wide = ""
+            if holder.get("width", 1) > 1:
+                rest = "" if holder["held"] == holder["width"] else ", waiting for the rest"
+                wide = f" ({holder['held']} of {holder['width']} slots{rest})"
+            print(f"  held by {_line(holder, now)}{wide}")
         for place, waiter in enumerate(waiters, start=1):
             print(f"  waiting {place}: " + _line(waiter, now))
     return 0

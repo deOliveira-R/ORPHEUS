@@ -254,8 +254,8 @@ _JOB_SLOT = pytest.StashKey[job_slot.Slot | None]()
 def _take_the_tests_slot(config: pytest.Config) -> job_slot.Slot | None:
     """Hold the machine-wide ``tests`` slot for this session, waiting for it.
 
-    One pytest session runs at a time on this machine, across every checkout:
-    the slot is a kernel file lock taken here, before collection and before
+    At most three pytest sessions run at once on this machine, across every
+    checkout: the slot is a kernel file lock taken here, before collection and before
     any test's time budget starts, and the kernel drops it when this process
     ends for any reason. No slot is taken by a session that runs no test
     (``--collect-only``, ``--fixtures``, ``--fixtures-per-test``, ``--markers``,

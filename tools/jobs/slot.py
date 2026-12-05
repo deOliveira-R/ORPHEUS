@@ -1,11 +1,20 @@
-"""A machine-wide semaphore for heavy commands, held as a kernel file lock.
+"""A machine-wide semaphore for heavy commands, held as kernel file locks.
 
 The rule "never two pytest sessions at once on this machine" was prose in
 every brief, and prose is not enforcement: on 2026-12-04 about twenty shell
 jobs launched by parallel agents ran at once and progress stopped. Here the
-rule is ``fcntl.flock`` on one file per *kind* of job, taken by the job
-itself when it starts (pytest in ``tests/conftest.py``, Sphinx in
+rule is ``fcntl.flock`` on the slot files of a *kind* of job, taken by the
+job itself when it starts (pytest in ``tests/conftest.py``, Sphinx in
 ``docs/conf.py``, anything else through ``python -m tools.jobs run``).
+
+A kind has :data:`SLOTS` slots, one lock file each: three for ``tests``
+(``[R]`` the user, 2026-12-05; 10 cores, 8 of them fast), one for ``build``.
+A job holds one slot, or ``width`` of them: ``ORPHEUS_JOB_WIDTH=all`` gives
+a run every slot it sees, for a run whose timing must not be shared.
+``ORPHEUS_JOB_LIMIT=n`` makes a process see only the first ``n`` slots of
+every kind; it can only narrow, so it cannot admit a job the machine's
+count refuses. Slot 0 keeps the file names of the one-slot code
+(``<kind>.slot``, ``<kind>.holder.json``); slot ``i`` is ``<kind>.<i>.slot``.
 
 What the kernel guarantees, and what this module adds:
 
@@ -15,9 +24,10 @@ What the kernel guarantees, and what this module adds:
   (``SIGKILL``, a harness timeout, a crash). No daemon holds state, so there
   is no state to go stale.
 * **Order** is this module's: a waiter is a ticket file it holds a lock on,
-  and a waiter takes the slot only when its ticket is the oldest live one
-  (lower priority number first, then arrival). A ticket whose lock can be
-  taken belongs to a dead process and is removed by whoever notices.
+  naming the slots it sees, and a waiter takes a slot only when no live
+  ticket ahead of it (lower priority number first, then arrival) can use
+  that slot. A ticket whose lock can be taken belongs to a dead process and
+  is removed by whoever notices.
 * **Nested sessions** are this module's: the holder puts ``kind:pid`` in
   ``ORPHEUS_JOB_SLOT``, child processes inherit it, and :func:`acquire`
   returns ``None`` for a kind the token names, provided the slot is held
@@ -42,12 +52,16 @@ Holes, stated:
 * A process that sets ``ORPHEUS_JOB_DIR`` uses a private lock directory, and
   one that sets a live holder's token skips the lock; the ``job-guard`` hook
   refuses both spellings in a Bash call.
-* A waiter that is stopped (``SIGSTOP``) keeps its place, so the waiters
-  behind it wait while :func:`status` shows the slot free.
-* Deleting ``<kind>.slot`` while it is held lets a second process take a
+* A waiter that is stopped (``SIGSTOP``) keeps its place and any slot a
+  wide job already took, so the waiters behind it wait while :func:`status`
+  shows a slot free.
+* Deleting a slot's lock file while it is held lets a second process take a
   new file of that name.
-* Deleting ``<kind>.holder.json`` while the slot is held makes the holder's
-  own child wait for its ancestor: the token is checked against that record.
+* Deleting a slot's holder record while it is held makes the holder's own
+  child wait for its ancestor: the token is checked against that record.
+* A process running the one-slot code (a checkout between ``144327699`` and
+  ``1e3b9a0e9``) uses slot 0 only, waits behind every ticket ahead of it,
+  and its child waits for slot 0 when its parent holds another slot.
 * A waiter killed while it creates its ticket leaves a hidden file in the
   queue directory; nothing reads it.
 * :func:`status` takes the slot lock for an instant to see whether it is
@@ -62,9 +76,14 @@ import os
 import sys
 import time
 from pathlib import Path
+from collections.abc import Iterable, Sequence
 from typing import IO, Any
 
-KINDS = ("tests", "build")
+#: How many jobs of each kind run at once on this machine.
+SLOTS = {"tests": 3, "build": 1}
+KINDS = tuple(SLOTS)
+LIMIT_ENV = "ORPHEUS_JOB_LIMIT"
+WIDTH_ENV = "ORPHEUS_JOB_WIDTH"
 DIR_ENV = "ORPHEUS_JOB_DIR"
 TOKEN_ENV = "ORPHEUS_JOB_SLOT"
 WAIT_ENV = "ORPHEUS_JOB_WAIT"
@@ -113,25 +132,14 @@ def _token_entries() -> list[str]:
 
 
 def _token_covers(kind: str, directory: Path) -> bool:
-    """Whether an ancestor named by the token holds the slot of ``kind`` now."""
+    """Whether an ancestor named by the token holds a slot of ``kind`` now."""
     pids = {e.split(":", 1)[1] for e in _token_entries()
             if ":" in e and e.split(":", 1)[0] == kind}
     if not pids:
         return False
-    try:
-        fd = os.open(directory / f"{kind}.slot", os.O_RDWR)
-    except FileNotFoundError:
-        return False
-    try:
-        if _try_lock(fd):
-            fcntl.flock(fd, fcntl.LOCK_UN)
-            return False
-    finally:
-        os.close(fd)
-    # The record is read after the lock is seen held: a holder that took the slot between
+    # Each record is read after its lock is seen held: a holder that took the slot between
     # the two steps has written its own pid, which the token does not name.
-    holder = _read(directory / f"{kind}.holder.json")
-    return holder is not None and str(holder.get("pid")) in pids
+    return any(str(r.get("pid")) in pids for r in _held_records(kind, directory, range(SLOTS[kind])))
 
 
 def _number(name: str, convert: type, default: Any) -> Any:
@@ -232,38 +240,87 @@ class _Ticket:
         os.close(self._fd)
 
 
-def _held_line(kind: str, directory: Path, ahead: int) -> tuple[str, Record | None]:
-    holder = _read(directory / f"{kind}.holder.json")
+def _unit_paths(directory: Path, kind: str, unit: int) -> tuple[Path, Path]:
+    """The lock file and the holder's record of one slot; slot 0 keeps the one-slot names."""
+    stem = kind if unit == 0 else f"{kind}.{unit}"
+    return directory / f"{stem}.slot", directory / f"{stem}.holder.json"
+
+
+def _held_records(kind: str, directory: Path, units: Iterable[int]) -> list[Record]:
+    """The record of every slot among ``units`` whose lock is held now (``{}`` when unrecorded)."""
+    held: list[Record] = []
+    for unit in units:
+        lock_path, record_path = _unit_paths(directory, kind, unit)
+        try:
+            fd = os.open(lock_path, os.O_RDWR)
+        except FileNotFoundError:
+            continue
+        try:
+            if _try_lock(fd):
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                continue
+        finally:
+            os.close(fd)
+        held.append(_read(record_path) or {})
+    return held
+
+
+def _holders(records: list[Record]) -> list[Record]:
+    """The recorded holders, one per process, each with ``held``: how many slots it has now.
+
+    A wide job records itself on every slot it takes, so ``held`` below its
+    ``width`` marks a job that is still waiting for the rest of the kind.
+    """
+    seen: dict[Any, Record] = {}
+    for record in records:
+        if record:
+            entry = seen.setdefault(record.get("pid"), {**record, "held": 0})
+            entry["held"] += 1
+    return list(seen.values())
+
+
+def _describe(record: Record) -> str:
+    elapsed = max(0.0, time.time() - float(record.get("since", time.time())))
+    return (f"pid {record.get('pid')} for {elapsed:.0f} s, "
+            f"tree {record.get('tree')}, command: {record.get('command')}")
+
+
+def _held_line(kind: str, directory: Path, ahead: int, units: Sequence[int]) -> tuple[str, Record | None]:
+    records = _held_records(kind, directory, units)
+    holders = _holders(records)
     behind = f"; {ahead} waiter(s) ahead" if ahead else ""
-    if holder is None:
-        return f"the {kind} slot is taken (holder not recorded){behind}", None
-    elapsed = max(0.0, time.time() - float(holder.get("since", time.time())))
-    return (f"the {kind} slot is held by pid {holder.get('pid')} for {elapsed:.0f} s, "
-            f"tree {holder.get('tree')}, command: {holder.get('command')}{behind}"), holder
+    names = "; by ".join(map(_describe, holders)) if holders else "a holder not recorded"
+    if len(units) == 1:
+        text = f"the {kind} slot is held by {names}" if records else f"the {kind} slot is free"
+    else:
+        text = f"{len(records)} of {len(units)} {kind} slots are taken" + (f", by {names}" if records else "")
+    return text + behind, holders[0] if holders else None
 
 
 class Slot:
-    """A held slot; release it, or let the process end."""
+    """One or more held slots of a kind; release them, or let the process end."""
 
-    def __init__(self, kind: str, directory: Path, lock: IO[str], record: Record) -> None:
+    def __init__(self, kind: str, record: Record, units: list[tuple[Path, IO[str]]]) -> None:
         self.kind, self.record = kind, record
-        self._directory, self._lock = directory, lock
+        self._units = units
+
+    @property
+    def width(self) -> int:
+        return len(self._units)
 
     def release(self) -> None:
-        if self._lock.closed:
+        if not self._units:
             return
-        entry = f"{self.kind}:{self.record['pid']}"
-        if os.getpid() == self.record["pid"]:
-            holder_path = self._directory / f"{self.kind}.holder.json"
-            current = _read(holder_path)
-            if current is not None and current.get("pid") == self.record["pid"]:
-                try:
-                    os.unlink(holder_path)
-                except FileNotFoundError:
-                    pass
+        units, self._units = self._units, []
+        mine = os.getpid() == self.record["pid"]
+        if mine:
+            entry = f"{self.kind}:{self.record['pid']}"
             _token_set([e for e in _token_entries() if e != entry])
-            fcntl.flock(self._lock, fcntl.LOCK_UN)
-        self._lock.close()
+        for record_path, lock in units:
+            if mine:
+                _forget(record_path, self.record["pid"])
+                fcntl.flock(lock, fcntl.LOCK_UN)
+            lock.close()
 
     def __enter__(self) -> "Slot":
         return self
@@ -272,16 +329,48 @@ class Slot:
         self.release()
 
 
-def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
-            wait: float | None = None, priority: int | None = None,
-            stream: IO[str] | None = None, poll: float = 0.2) -> Slot | None:
-    """Hold the slot of ``kind``; ``None`` when a live ancestor already holds it.
+def _forget(record_path: Path, pid: int) -> None:
+    current = _read(record_path)
+    if current is not None and current.get("pid") == pid:
+        try:
+            os.unlink(record_path)
+        except FileNotFoundError:
+            pass
 
-    Blocks, in arrival order within a priority, until the slot is this
-    process's. While it waits it writes ``job-slot:`` lines, flushed at
-    once, to ``stream`` (the real stderr by default): one when the wait
-    starts and one a minute. ``wait`` (seconds, else ``$ORPHEUS_JOB_WAIT``,
-    else unbounded) bounds the wait and raises :class:`SlotBusy`.
+
+def _limit(kind: str) -> int:
+    limit = _number(LIMIT_ENV, int, SLOTS[kind])
+    if limit < 1:
+        raise ValueError(f"{PREFIX} ${LIMIT_ENV} must be at least 1, got {limit}")
+    return min(SLOTS[kind], limit)
+
+
+def _width(requested: int | None, visible: int) -> int:
+    if requested is None:
+        raw = os.environ.get(WIDTH_ENV)
+        requested = visible if raw == "all" else _number(WIDTH_ENV, int, 1)
+    if requested < 1:
+        raise ValueError(f"{PREFIX} the width must be at least 1, got {requested}")
+    return min(visible, requested)
+
+
+def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
+            wait: float | None = None, priority: int | None = None, width: int | None = None,
+            stream: IO[str] | None = None, poll: float = 0.2) -> Slot | None:
+    """Hold ``width`` slots of ``kind``; ``None`` when a live ancestor already holds one.
+
+    Blocks until the slots are this process's. A waiter takes a slot only
+    when no ticket ahead of it (smaller priority number, then arrival) can
+    use that slot, so the order is first come, first served among the jobs
+    that compete for a slot, and a job that sees fewer slots does not stall
+    the ones behind it. While it waits it writes ``job-slot:`` lines,
+    flushed at once, to ``stream`` (the real stderr by default): one when
+    the wait starts and one a minute. ``wait`` (seconds, else
+    ``$ORPHEUS_JOB_WAIT``, else unbounded) bounds the wait and raises
+    :class:`SlotBusy`. ``width`` (else ``$ORPHEUS_JOB_WIDTH``, a number or
+    ``all``, else 1) is how many of the slots it sees the job holds; a wide
+    job keeps the slots it has while it waits for the rest, and gives back
+    any slot a ticket that arrives ahead of it can use.
     """
     if kind not in KINDS:
         raise ValueError(f"unknown job kind {kind!r}; the kinds are {KINDS}")
@@ -293,24 +382,58 @@ def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
     if priority is None:
         priority = _number(PRIORITY_ENV, int, DEFAULT_PRIORITY)
     priority = min(999, max(0, priority))
+    visible = range(_limit(kind))
+    width = _width(width, len(visible))
     out = stream if stream is not None else sys.__stderr__
     record: Record = {"pid": os.getpid(), "tree": tree or os.getcwd(),
-                      "command": command or " ".join(sys.argv), "since": time.time()}
+                      "command": command or " ".join(sys.argv), "since": time.time(),
+                      "width": width, "units": list(visible)}
+    locks: dict[int, IO[str]] = {}
+    held: list[int] = []
+
+    def give_back(units: Iterable[int]) -> None:
+        for unit in list(units):
+            try:
+                _forget(_unit_paths(directory, kind, unit)[1], record["pid"])
+            except OSError:
+                pass
+            fcntl.flock(locks[unit], fcntl.LOCK_UN)
+            held.remove(unit)
+
+    def refuse(exc: OSError) -> JobDirError:
+        return JobDirError(exc.errno or errno.EACCES,
+                           f"{PREFIX} cannot write in the lock directory {directory} ({exc})")
+
     try:
-        lock = open(directory / f"{kind}.slot", "a+")
+        for unit in visible:
+            locks[unit] = open(_unit_paths(directory, kind, unit)[0], "a+")
         ticket = _Ticket(directory / f"{kind}.queue", priority, record)
     except OSError as exc:
-        raise JobDirError(exc.errno or errno.EACCES,
-                          f"{PREFIX} cannot write in the lock directory {directory} ({exc})") from exc
+        for lock in locks.values():
+            lock.close()
+        raise refuse(exc) from exc
+    queue = ticket.path.parent
     started = time.monotonic()
     announced: float | None = None
     try:
         while True:
-            ahead = _live_tickets(ticket.path.parent, stop_at=ticket.name)
-            if not ahead and _try_lock(lock.fileno()):
+            ahead = _live_tickets(queue, stop_at=ticket.name)
+            # The slots a ticket ahead can use; a ticket of the one-slot code names none and uses slot 0.
+            wanted = {unit for name in ahead for unit in (_read(queue / name) or {"units": []}).get("units", [0])}
+            give_back(unit for unit in held if unit in wanted)
+            for unit in visible:
+                if (len(held) < width and unit not in held and unit not in wanted
+                        and _try_lock(locks[unit].fileno())):
+                    held.append(unit)
+                    record["since"] = time.time()
+                    try:
+                        _write_atomic(_unit_paths(directory, kind, unit)[1], record)
+                    except OSError as exc:
+                        raise refuse(exc) from exc
+            if len(held) == width:
                 break
             now = time.monotonic()
-            text, holder = _held_line(kind, directory, len(ahead))
+            text, holder = _held_line(kind, directory, len(ahead), visible)
             if wait is not None and now - started >= wait:
                 raise SlotBusy(f"{PREFIX} gave up after {now - started:.1f} s: {text}", holder)
             # A holder writes its record just after it takes the lock; the first
@@ -324,44 +447,33 @@ def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
                 announced = now
             time.sleep(poll)
     except BaseException:
-        lock.close()
+        give_back(held)
+        for lock in locks.values():
+            lock.close()
         raise
     finally:
         ticket.close()
-    record["since"] = time.time()
-    try:
-        _write_atomic(directory / f"{kind}.holder.json", record)
-    except OSError as exc:
-        lock.close()
-        raise JobDirError(exc.errno or errno.EACCES,
-                          f"{PREFIX} cannot write in the lock directory {directory} ({exc})") from exc
+    for unit in visible:
+        if unit not in held:
+            locks[unit].close()
     _token_set(_token_entries() + [f"{kind}:{record['pid']}"])
-    return Slot(kind, directory, lock, record)
+    return Slot(kind, record, [(_unit_paths(directory, kind, unit)[1], locks[unit]) for unit in held])
 
 
 def status() -> dict[str, dict[str, Any]]:
-    """Per kind, the holder's record (or ``None``) and the waiters in service order.
+    """Per kind: the slot count, the holders' records and the waiters in service order.
 
-    A holder record whose slot lock can be taken is stale (its process is
-    dead) and is reported as ``None``.
+    ``holder`` is the first holder or ``None`` (``{}`` for a held slot with no
+    record). A record whose slot lock can be taken is stale (its process is
+    dead) and is not reported.
     """
     directory = job_dir()
     report: dict[str, dict[str, Any]] = {}
     for kind in KINDS:
-        holder: Record | None = None
-        try:
-            fd = os.open(directory / f"{kind}.slot", os.O_RDWR)
-        except FileNotFoundError:
-            fd = None
-        if fd is not None:
-            try:
-                if _try_lock(fd):
-                    fcntl.flock(fd, fcntl.LOCK_UN)
-                else:
-                    holder = _read(directory / f"{kind}.holder.json") or {}
-            finally:
-                os.close(fd)
+        records = _held_records(kind, directory, range(SLOTS[kind]))
+        holders = _holders(records)
         queue = directory / f"{kind}.queue"
         waiters = [w for w in (_read(queue / n) for n in _live_tickets(queue)) if w is not None]
-        report[kind] = {"holder": holder, "waiters": waiters}
+        report[kind] = {"slots": SLOTS[kind], "taken": len(records), "holders": holders,
+                        "holder": holders[0] if holders else ({} if records else None), "waiters": waiters}
     return report

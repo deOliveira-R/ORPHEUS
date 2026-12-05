@@ -271,9 +271,23 @@ docs/development/{rules,skills,agents}/*.md + lessons.md + onboarding.md     (SO
 
 ## The job slot
 
-One pytest session and one heavy build run at a time on a machine, enforced by
-a kernel file lock that the job takes itself (`tools/jobs/slot.py`, wired in
-`tests/conftest.py` and `docs/conf.py`, read through `python -m tools.jobs`).
+At most three pytest sessions and one heavy build run at once on a machine,
+enforced by kernel file locks that the job takes itself (`tools/jobs/slot.py`,
+wired in `tests/conftest.py` and `docs/conf.py`, read through
+`python -m tools.jobs`).
+
+**The count.** A kind has a fixed number of slots, one lock file each
+(`SLOTS` in the module): three for `tests`, one for `build` (Sphinx, pyright,
+a Nexus analyze). Three is the user's ruling of 2026-12-05 for a machine with
+10 cores, 8 of them fast, that other sessions also use. `[M]` 2026-12-05,
+`tests/gates/sn/operators` and `tests/gates/sn/solve` under `-m "not slow"`
+(1921 tests), `OMP_NUM_THREADS` unset: one session takes 1329 s of wall time
+at 0.95 CPU-seconds per second, so a session is one busy core; three sessions
+at once take 1617 s each (22 % longer), which is 2.5 times the serial
+throughput. A job holds one slot,
+or the whole kind: `ORPHEUS_JOB_WIDTH=all` is for a run whose timing must not
+be shared (a test with a wall-clock budget, a timing measurement). It keeps
+the slots it has while it waits for the rest, and the jobs behind it wait.
 
 **Why.** The rule "never two pytest sessions at once on this machine" was prose
 in every brief, and prose is not enforcement: on 2026-12-04 about twenty shell
@@ -287,10 +301,11 @@ jobs launched by parallel agents ran at once and progress stopped. `[M]`
   is held by one open file description and is dropped when the last descriptor
   on it closes, which includes any death of the holder (`SIGKILL`, a harness
   timeout, a crash). No daemon holds state, so there is no state to go stale.
-- Order is the module's. A waiter is a ticket file it holds a lock on, and it
-  takes the slot only when its ticket is the oldest live one (lower priority
-  number first, then arrival). A ticket whose lock can be taken belongs to a
-  dead process and is removed by whoever notices.
+- Order is the module's. A waiter is a ticket file it holds a lock on, naming
+  the slots it sees, and it takes a slot only when no live ticket ahead of it
+  (lower priority number first, then arrival) can use that slot. A ticket
+  whose lock can be taken belongs to a dead process and is removed by whoever
+  notices.
 - Nested sessions are the module's. The holder puts `kind:pid` in
   `ORPHEUS_JOB_SLOT`, child processes inherit it, and `acquire` returns `None`
   for a kind the token names, provided the slot is held now and its holder's
@@ -315,8 +330,8 @@ it runs no test (`--collect-only`, `--fixtures`, `--fixtures-per-test`,
 runs as `python -m tools.jobs run [--kind build] -- <command>`, which takes the
 slot (default kind `build`), runs the command and exits with its code. The
 build slot is therefore shared by Sphinx, pyright and `nexus analyze`.
-`python -m tools.jobs status` prints, per kind, the holder (pid, seconds held,
-tree, command) and the waiters in service order.
+`python -m tools.jobs status` prints, per kind, how many slots are taken, each
+holder (pid, seconds held, tree, command) and the waiters in service order.
 
 **What a waiting job prints.** A job that waits writes `job-slot:` lines to
 the real stderr, flushed at once: one when the wait starts (naming the holder,
@@ -337,6 +352,12 @@ not start its command.
   means unbounded.
 - `ORPHEUS_JOB_PRIORITY`: the ticket's priority, 0 to 999, default 50; a lower
   number is served first, then arrival order.
+- `ORPHEUS_JOB_WIDTH`: how many of the slots it sees the job holds, a number
+  or `all`, default 1. A wide job keeps the slots it has while it waits for
+  the rest, and gives back any slot a ticket that arrives ahead of it can use.
+- `ORPHEUS_JOB_LIMIT`: the process sees only the first `n` slots of every
+  kind. It can only narrow, so it cannot admit a job the machine's count
+  refuses; the gates of the one-slot behaviour set it to 1.
 - `ORPHEUS_JOB_SLOT`: the token a holder hands to its children. It is never
   set by hand: a process that sets a live holder's token skips the lock.
 
@@ -384,17 +405,21 @@ times of 40 s, 61 s and 81 s.
   keyword or brace (`then`, `do`, `{`), inside the string of `bash -c` or
   `sh -c`, with a version suffix (`npx pyright@1.1`), or inside a script
   file.
-- A waiter that is stopped (`SIGSTOP`) keeps its place, so the waiters behind
-  it wait while `status` shows the slot free.
-- Deleting `<kind>.slot` while it is held lets a second process take a new
-  file of that name.
-- Deleting `<kind>.holder.json` while the slot is held makes the holder's own
+- A waiter that is stopped (`SIGSTOP`) keeps its place and any slot a wide job
+  already took, so the waiters behind it wait while `status` shows a slot
+  free.
+- Deleting a slot's lock file while it is held lets a second process take a
+  new file of that name.
+- Deleting a slot's holder record while it is held makes the holder's own
   child wait for its ancestor: the token is checked against that record.
 - `status` takes the slot lock for an instant to see whether it is held, so a
   wait bounded at zero seconds at that instant reads busy (`[M]` 2026-12-04:
   1 of 300 attempts).
-- There is one `tests` slot, so a whole-tree run blocks every scoped run while
-  it holds the slot. The slot count is an open ruling.
+- A wide job ahead in the queue makes the narrow jobs behind it wait even
+  while a slot is free.
+- A checkout at a commit between the first job slot (`144327699`) and the
+  three-slot count uses slot 0 only, waits behind every ticket ahead of it,
+  and its child session waits for slot 0 when its parent holds another slot.
 
 ## Session start
 

@@ -1,4 +1,5 @@
-"""The machine-wide job slot (``tools/jobs``): one kernel file lock per kind, taken by pytest itself.
+"""The machine-wide job slots (``tools/jobs``): kernel file locks, three for ``tests`` and one for
+``build``, taken by pytest itself. The gates of the one-slot behaviour run with ``ORPHEUS_JOB_LIMIT=1``.
 
 Every gate drives CHILD Python processes through ``subprocess``: the lock is per process, so only a
 second process can see it held. Each child gets a fresh temporary ``ORPHEUS_JOB_DIR`` and no
@@ -78,9 +79,11 @@ class Procs:
         self.n = 0
 
     def env(self, **extra: str) -> dict[str, str]:
-        drop = ("ORPHEUS_JOB_SLOT", "ORPHEUS_JOB_WAIT", "ORPHEUS_JOB_PRIORITY", "PYTEST_XDIST_WORKER")
+        drop = ("ORPHEUS_JOB_SLOT", "ORPHEUS_JOB_WAIT", "ORPHEUS_JOB_PRIORITY", "ORPHEUS_JOB_WIDTH",
+                "PYTEST_XDIST_WORKER")
         env = {k: v for k, v in os.environ.items() if k not in drop}
         env["ORPHEUS_JOB_DIR"] = str(self.jobdir)
+        env["ORPHEUS_JOB_LIMIT"] = "1"  # the one-slot gates; the gates about the count pass their own limit
         env.update(extra)
         return env
 
@@ -597,3 +600,270 @@ def test_a_malformed_wait_raises_value_error_naming_the_variable(procs: Procs) -
               "raise SystemExit(4)")
     done = procs.run(["-c", script], procs.env(ORPHEUS_JOB_WAIT="abc"))
     assert done.returncode == 0 and "ORPHEUS_JOB_WAIT" in done.stdout, (done.stdout, done.stderr)
+
+
+# --------------------------------------------------------------------------- several slots per kind
+#
+# The gates above run with ``ORPHEUS_JOB_LIMIT=1`` (``Procs.env``). The gates below pass their own limit,
+# 3 (the count of the ``tests`` kind), and so exercise the real count. Handshakes are files and the
+# ``status`` report; a sleep only bounds an absence.
+
+THREE = "3"
+THREE_HOLD_GATE = ME + "test_three_holders_of_tests_hold_at_once_and_a_fourth_takes_the_slot_one_frees"
+WIDE_GATE = ME + "test_a_wide_job_waits_for_the_whole_kind_and_then_excludes_every_narrow_job"
+
+BUSY_PROBE = ("from tools.jobs import slot\n"
+              "try:\n    slot.acquire('{kind}', wait=0.5)\n"
+              "except slot.SlotBusy:\n    raise SystemExit(0)\n"
+              "raise SystemExit(4)")
+
+
+def env3(procs: Procs, **extra: str) -> dict[str, str]:
+    return procs.env(ORPHEUS_JOB_LIMIT=THREE, **extra)
+
+
+def spawn_holder(procs: Procs, env: dict[str, str], kind: str = "tests"
+                 ) -> tuple[subprocess.Popen[str], pathlib.Path, pathlib.Path]:
+    """Like ``Procs.holder`` but returns at once: the child may still be waiting for its slots."""
+    ready, go = procs.tmp / f"ready{procs.n + 1}", procs.tmp / f"go{procs.n + 1}"
+    handle, _ = procs.popen(["-c", HOLDER, kind, str(ready), str(go)], env)
+    return handle, ready, go
+
+
+def is_busy(procs: Procs, env: dict[str, str], kind: str = "tests") -> bool:
+    done = procs.run(["-c", BUSY_PROBE.format(kind=kind)], env)
+    if done.returncode not in (0, 4):
+        raise RuntimeError(done.stderr)
+    return done.returncode == 0
+
+
+@pytest.mark.rests_on(EXCLUSION)
+def test_three_holders_of_tests_hold_at_once_and_a_fourth_takes_the_slot_one_frees(procs: Procs) -> None:
+    """The count. Mutation: ``SLOTS = {"tests": 1, ...}`` (or ``_limit`` returning 1), so the second
+    holder never acquires and ``procs.holder`` raises."""
+    env = env3(procs)
+    held = [procs.holder("tests", env) for _ in range(3)]
+    report = procs.status(env)["tests"]
+    assert report["slots"] == 3 and report["taken"] == 3, report
+    assert sorted(h["pid"] for h in report["holders"]) == sorted(h[0].pid for h in held), report
+    assert is_busy(procs, env), "a fourth job took a slot while three were held"
+    log = procs.tmp / "log"
+    procs.popen(["-c", WAITER, "tests", str(log), "D", "50"], env)
+    assert not wait_for(lambda: lines(log) == ["D"], 1.0), "D acquired while three were held"
+    held[1][2].write_text("go")
+    assert wait_for(lambda: lines(log) == ["D"], BOUND), "D did not take the slot the middle holder freed"
+    for _, _, go in held:
+        go.write_text("go")
+
+
+@pytest.mark.rests_on(EXCLUSION)
+def test_the_build_kind_still_admits_one_holder_whatever_the_limit(procs: Procs) -> None:
+    """``ORPHEUS_JOB_LIMIT`` only narrows. Mutation: ``_limit`` returns ``limit`` without the
+    ``min(SLOTS[kind], ...)``, so a limit of 3 gives ``build`` three slots and the probe takes one."""
+    env = env3(procs)
+    procs.holder("build", env)
+    assert is_busy(procs, env, "build"), "a second build job was admitted"
+    assert procs.status(env)["build"]["taken"] == 1
+
+
+@pytest.mark.rests_on(EXCLUSION, THREE_HOLD_GATE)
+def test_a_wide_job_waits_for_the_whole_kind_and_then_excludes_every_narrow_job(procs: Procs) -> None:
+    """Width ``all``. Mutation: ``_width`` returns 1 whatever is asked, so the wide job takes a free
+    slot while the narrow holder holds (the 'still waiting' leg reddens)."""
+    env = env3(procs)
+    narrow, _, go_narrow = procs.holder("tests", env)
+    wide, wide_ready, go_wide = spawn_holder(procs, env3(procs, ORPHEUS_JOB_WIDTH="all"))
+    assert wait_for(lambda: any(w["pid"] == wide.pid for w in procs.status(env)["tests"]["waiters"]), BOUND)
+    # over several polls of the waiter: a slot counted twice shows on its second poll
+    assert not wait_for(wide_ready.exists, 1.5), "the wide job started while a narrow job held a slot"
+    go_narrow.write_text("go")
+    assert narrow.wait(timeout=BOUND) == 0
+    assert wait_for(lambda: wide_ready.exists() or wide.poll() is not None, BOUND) and wide_ready.exists()
+    assert is_busy(procs, env), "a narrow job took a slot while the wide job held the kind"
+    report = procs.status(env)["tests"]
+    assert report["taken"] == 3 and len(report["holders"]) == 1, report
+    assert report["holders"][0]["pid"] == wide.pid and report["holders"][0]["width"] == 3, report
+    go_wide.write_text("go")
+    assert wide.wait(timeout=BOUND) == 0
+
+
+WIDTH_SCRIPT = ("from tools.jobs import slot\n"
+                "s = slot.acquire('tests'{arg})\n"
+                "print(s.width); s.release()")
+ERROR_SCRIPT = ("from tools.jobs import slot\n"
+                "try:\n    slot.acquire('tests', wait=1)\n"
+                "except ValueError as e:\n    print(e); raise SystemExit(0)\n"
+                "raise SystemExit(4)")
+
+
+@pytest.mark.rests_on(EXCLUSION)
+@pytest.mark.parametrize("case", ["env_all", "argument", "bad_width", "zero_limit"])
+def test_the_width_and_the_limit_are_read_and_a_malformed_value_names_its_variable(procs: Procs, case: str) -> None:
+    """Configuration. Mutations, per case: ``env_all``, ``raw == "all"`` becomes ``raw == "none"`` (the
+    child raises on the int conversion); ``argument``, ``acquire`` calls ``_width(None, ...)``;
+    ``bad_width``, ``_number`` returns the default on ``ValueError``; ``zero_limit``, ``_limit`` drops
+    its ``< 1`` refusal (limit 0 then gives an empty range and the width check raises a different message)."""
+    if case == "env_all":
+        done = procs.run(["-c", WIDTH_SCRIPT.format(arg="")], env3(procs, ORPHEUS_JOB_WIDTH="all"))
+        assert done.returncode == 0 and done.stdout.strip() == "3", (done.stdout, done.stderr)
+    elif case == "argument":
+        done = procs.run(["-c", WIDTH_SCRIPT.format(arg=", width=3")], env3(procs))
+        assert done.returncode == 0 and done.stdout.strip() == "3", (done.stdout, done.stderr)
+    else:
+        env = (env3(procs, ORPHEUS_JOB_WIDTH="abc") if case == "bad_width"
+               else procs.env(ORPHEUS_JOB_LIMIT="0"))
+        name = "ORPHEUS_JOB_WIDTH" if case == "bad_width" else "ORPHEUS_JOB_LIMIT"
+        done = procs.run(["-c", ERROR_SCRIPT], env)
+        assert done.returncode == 0 and name in done.stdout, (done.returncode, done.stdout, done.stderr)
+
+
+@pytest.mark.rests_on(EXCLUSION, WIDE_GATE)
+def test_a_wide_waiter_gives_its_partial_slots_back_to_a_smaller_priority_number(procs: Procs) -> None:
+    """Give-back. A narrow holder holds slot 0; the wide waiter holds slots 1 and 2 (``taken == 3``,
+    two holders); a priority-10 job then arrives and must acquire at once. Mutation: ``give_back()``
+    in ``acquire`` becomes ``pass``, so the wide waiter keeps its slots and the priority-10 job never acquires."""
+    env = env3(procs)
+    narrow, _, go_narrow = procs.holder("tests", env)
+    wide, wide_ready, go_wide = spawn_holder(procs, env3(procs, ORPHEUS_JOB_WIDTH="all"))
+
+    def partial() -> bool:
+        report = procs.status(env)["tests"]
+        by_pid = {h["pid"]: h for h in report["holders"]}
+        return (report["taken"] == 3 and set(by_pid) == {narrow.pid, wide.pid}
+                and (by_pid[wide.pid]["held"], by_pid[wide.pid]["width"]) == (2, 3))
+
+    assert wait_for(partial, BOUND), "the wide waiter never held the two free slots"
+    assert not wide_ready.exists()
+    log = procs.tmp / "log"
+    procs.popen(["-c", WAITER, "tests", str(log), "N", "10"], env)
+    assert wait_for(lambda: lines(log) == ["N"], 10.0), "the priority-10 job waited for the wide waiter"
+    assert not wide_ready.exists(), "the wide waiter acquired while the narrow job still held a slot"
+    go_narrow.write_text("go")
+    assert wait_for(lambda: wide_ready.exists() or wide.poll() is not None, BOUND) and wide_ready.exists()
+    go_wide.write_text("go")
+    assert wide.wait(timeout=BOUND) == 0
+
+
+@pytest.mark.rests_on(EXCLUSION, THREE_HOLD_GATE)
+@pytest.mark.parametrize("unit", [1, 2])
+def test_a_token_naming_the_holder_of_a_later_slot_skips(procs: Procs, unit: int) -> None:
+    """The token reaches every slot. Mutation: ``_token_covers`` reads ``range(1)`` (slot 0 only), so
+    the child of the slot-``unit`` holder takes a free slot and prints ``SLOT``."""
+    env = env3(procs)
+    holders = [procs.holder("tests", env) for _ in range(unit + 1)]
+    script = ("from tools.jobs import slot\n"
+              "r = slot.acquire('tests', wait=0.5)\n"
+              "print('NONE' if r is None else 'SLOT')")
+    done = procs.run(["-c", script], env3(procs, ORPHEUS_JOB_SLOT=f"tests:{holders[unit][0].pid}"))
+    assert done.returncode == 0 and done.stdout.strip() == "NONE", (done.stdout, done.stderr)
+
+
+@pytest.mark.rests_on(EXCLUSION, WIDE_GATE)
+def test_releasing_a_wide_holder_removes_every_record_and_frees_every_slot(procs: Procs) -> None:
+    """Release. Mutation: ``Slot.release`` loops over ``units[:1]``, so slots 1 and 2 stay locked with
+    their records (the child exits 5 or 6)."""
+    script = ("from tools.jobs import slot\n"
+              "s = slot.acquire('tests', width=3)\n"
+              "d = slot.job_dir()\n"
+              "names = ['tests.holder.json', 'tests.1.holder.json', 'tests.2.holder.json']\n"
+              "if s.width != 3 or not all((d / n).exists() for n in names): raise SystemExit(3)\n"
+              "if slot.status()['tests']['taken'] != 3: raise SystemExit(4)\n"
+              "s.release()\n"
+              "if any((d / n).exists() for n in names): raise SystemExit(5)\n"
+              "if slot.status()['tests']['taken'] != 0: raise SystemExit(6)\n"
+              "again = slot.acquire('tests', width=3, wait=1)\n"
+              "if again is None or again.width != 3: raise SystemExit(7)\n"
+              "again.release(); print('OK')")
+    done = procs.run(["-c", script], env3(procs))
+    assert done.returncode == 0 and done.stdout.strip() == "OK", (done.returncode, done.stderr)
+
+
+@pytest.mark.rests_on(EXCLUSION, WIDE_GATE)
+def test_a_killed_wide_holder_frees_all_three_slots(procs: Procs) -> None:
+    """Death. Mutation: ``_held_records`` reports every slot that has a lock file as held (drops the
+    ``_try_lock`` probe), so ``status`` still shows ``taken == 3`` after the kill."""
+    env = env3(procs)
+    wide, _, _ = procs.holder("tests", env3(procs, ORPHEUS_JOB_WIDTH="all"))
+    before = procs.status(env)["tests"]
+    assert before["taken"] == 3 and before["holders"][0]["pid"] == wide.pid, "control: the wide holder is live"
+    wide.send_signal(signal.SIGKILL)
+    wide.wait(timeout=BOUND)
+    assert (procs.jobdir / "tests.2.holder.json").exists(), "the kill must leave the records behind"
+    after = procs.status(env)["tests"]
+    assert after["taken"] == 0 and after["holders"] == [] and after["holder"] is None, after
+    log = procs.tmp / "log"
+    procs.popen(["-c", WAITER, "tests", str(log), "W", "50"], env3(procs, ORPHEUS_JOB_WIDTH="all"))
+    assert wait_for(lambda: lines(log) == ["W"], BOUND), "a wide job could not take the kind after the kill"
+
+
+@pytest.mark.rests_on(EXCLUSION, THREE_HOLD_GATE)
+def test_the_cli_status_counts_the_taken_slots_and_names_each_holder(procs: Procs) -> None:
+    """The CLI. Mutation: ``_status`` prints ``holders[:1]``, so one ``held by`` line is missing; or its
+    header drops the count, so ``tests: 2 of 3 taken`` is absent."""
+    env = env3(procs)
+    free = procs.run(["-m", "tools.jobs", "status"], env)
+    assert free.returncode == 0 and "tests: free" in free.stdout.splitlines(), free.stdout
+    holders = [procs.holder("tests", env) for _ in range(2)]
+    done = procs.run(["-m", "tools.jobs", "status"], env)
+    out = done.stdout.splitlines()
+    assert done.returncode == 0 and "tests: 2 of 3 taken" in out, done.stdout
+    held = [x for x in out if "held by" in x]
+    assert len(held) == 2 and all(any(f"pid {h[0].pid}" in x for x in held) for h in holders), done.stdout
+    for _, _, go in holders:
+        go.write_text("go")
+
+
+@pytest.mark.rests_on(EXCLUSION)
+def test_the_machines_count_is_three_tests_slots_with_no_limit_set(procs: Procs) -> None:
+    """The shipped count. Mutation: ``SLOTS["tests"]`` becomes 1 or 4 (or ``_limit`` defaults to 1), so
+    the second holder never acquires or the fourth job is admitted."""
+    env = {k: v for k, v in procs.env().items() if k != "ORPHEUS_JOB_LIMIT"}
+    for _ in range(3):
+        procs.holder("tests", env)
+    assert procs.status(env)["tests"]["taken"] == 3
+    assert is_busy(procs, env), "a fourth job was admitted with no limit set"
+
+
+@pytest.mark.rests_on(EXCLUSION, THREE_HOLD_GATE)
+def test_a_waiter_that_sees_one_slot_does_not_stall_a_job_that_sees_three(procs: Procs) -> None:
+    """Order is among the jobs that compete for a slot. Mutation: wait for every ticket ahead
+    (``wanted`` becomes all the visible slots whenever a ticket is ahead), so C waits behind B while
+    slots 1 and 2 are free."""
+    one = procs.env()  # ORPHEUS_JOB_LIMIT=1
+    procs.holder("tests", one)
+    log = procs.tmp / "log"
+    b, _ = procs.popen(["-c", WAITER, "tests", str(log), "B", "50"], one)
+    assert wait_for(lambda: any(w["pid"] == b.pid for w in procs.status(one)["tests"]["waiters"]), BOUND)
+    procs.popen(["-c", WAITER, "tests", str(log), "C", "50"], env3(procs))
+    assert wait_for(lambda: lines(log) == ["C"], BOUND), "C waited behind a ticket that cannot use slots 1 and 2"
+
+
+@pytest.mark.rests_on(EXCLUSION, WIDE_GATE)
+def test_a_failed_record_write_of_a_wide_job_leaves_no_record_and_no_lock(procs: Procs) -> None:
+    """The failure path gives back what it took. Mutation: drop ``give_back(held)`` from the
+    exception path, so the record of slot 0 stays behind naming a process that holds nothing."""
+    procs.jobdir.mkdir(parents=True, exist_ok=True)
+    (procs.jobdir / "tests.1.holder.json").mkdir()
+    script = ("import os\nfrom tools.jobs import slot\n"
+              "try:\n    slot.acquire('tests', wait=2, width=3)\n"
+              "except slot.JobDirError:\n"
+              "    left = (slot.job_dir() / 'tests.holder.json').exists()\n"
+              "    print('LEFT' if left else 'CLEAN', slot.status()['tests']['taken']); raise SystemExit(0)\n"
+              "raise SystemExit(4)")
+    done = procs.run(["-c", script], env3(procs))
+    assert done.returncode == 0 and done.stdout.split() == ["CLEAN", "0"], (done.stdout, done.stderr)
+
+
+@pytest.mark.rests_on(EXCLUSION, THREE_HOLD_GATE)
+def test_a_token_reaches_a_later_slot_from_a_child_that_sees_one_slot(procs: Procs) -> None:
+    """The token is checked against the machine's count, not the child's limit. Mutation:
+    ``_token_covers`` reads ``range(_limit(kind))``, so a child with ``ORPHEUS_JOB_LIMIT=1`` of the
+    slot-1 holder waits for slot 0 (``SlotBusy``, exit 3)."""
+    env = env3(procs)
+    holders = [procs.holder("tests", env) for _ in range(2)]
+    script = ("from tools.jobs import slot\n"
+              "try:\n    r = slot.acquire('tests', wait=0.5)\n"
+              "except slot.SlotBusy:\n    raise SystemExit(3)\n"
+              "print('NONE' if r is None else 'SLOT')")
+    done = procs.run(["-c", script], procs.env(ORPHEUS_JOB_SLOT=f"tests:{holders[1][0].pid}"))
+    assert done.returncode == 0 and done.stdout.strip() == "NONE", (done.returncode, done.stdout, done.stderr)

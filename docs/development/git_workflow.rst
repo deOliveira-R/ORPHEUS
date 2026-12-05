@@ -216,8 +216,8 @@ deterministic half of the project's acceptance, in this order:
 5. ``git diff --exit-code`` — the build changed no tracked file, so every
    generated artefact committed to the tree was current.
 
-The full pytest suite is NOT in CI. It is serial (one pytest session at a
-time on a machine, by a kernel file lock; see "The job slot" in
+The full pytest suite is NOT in CI. It is serial within a session (at most three pytest
+sessions at once on a machine, by kernel file locks; see "The job slot" in
 :doc:`the harness page <harness>`) and takes over ninety
 minutes per tier, and it stays the local gate run before a merge (the
 canonical invocation is ``python -O -m pytest``).
