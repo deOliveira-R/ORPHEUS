@@ -17,7 +17,9 @@ and the full contributor guide.
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 from typing import Any
 
 import pytest
@@ -32,6 +34,7 @@ from orpheus.reference.withdrawal import Withdrawal
 from orpheus.derivations.reference_values import get as get_reference
 from tests._harness import registry
 from tests._harness.registry import TestMetadata
+from tools.jobs import slot as job_slot
 
 
 def pytest_addoption(parser) -> None:
@@ -240,6 +243,47 @@ def pytest_configure(config: pytest.Config) -> None:
         raise pytest.UsageError(
             f"{exc} (unset {RUN_WITHDRAWN_VARIABLE} to run with every withdrawal in force)"
         ) from exc
+    config.stash[_JOB_SLOT] = _take_the_tests_slot(config)
+
+
+#: The machine-wide ``tests`` slot this session holds (``tools/jobs/slot.py``),
+#: or ``None`` when it takes none.
+_JOB_SLOT = pytest.StashKey[job_slot.Slot | None]()
+
+
+def _take_the_tests_slot(config: pytest.Config) -> job_slot.Slot | None:
+    """Hold the machine-wide ``tests`` slot for this session, waiting for it.
+
+    One pytest session runs at a time on this machine, across every checkout:
+    the slot is a kernel file lock taken here, before collection and before
+    any test's time budget starts, and the kernel drops it when this process
+    ends for any reason. No slot is taken by a session that runs no test
+    (``--collect-only``, ``--help``, ``--version``), by an xdist worker (its
+    controller holds the slot), or by a session an ancestor's slot already
+    covers (:func:`tools.jobs.slot.acquire` returns ``None`` on the inherited
+    token). A bounded wait that passes (``ORPHEUS_JOB_WAIT``) ends the session
+    with exit code 75 and a ``job-slot:`` line, never a verdict.
+    """
+    option = config.option
+    if (getattr(option, "collectonly", False) or getattr(option, "help", False)
+            or getattr(option, "version", 0) or os.environ.get("PYTEST_XDIST_WORKER")):
+        return None
+    try:
+        return job_slot.acquire(
+            "tests",
+            command="pytest " + " ".join(config.invocation_params.args),
+            tree=str(config.rootpath),
+        )
+    except job_slot.SlotBusy as busy:
+        print(busy, file=sys.__stderr__, flush=True)
+        pytest.exit(str(busy), returncode=job_slot.BUSY_EXIT)
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """Release the ``tests`` slot (the kernel releases it on any other exit)."""
+    held = config.stash.get(_JOB_SLOT, None)
+    if held is not None:
+        held.release()
 
 
 def _withdrawal_of(item: pytest.Item) -> Withdrawal | None:

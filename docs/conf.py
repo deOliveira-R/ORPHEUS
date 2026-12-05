@@ -192,7 +192,24 @@ def _make_regenerator(module, label):
     return _regenerate
 
 
+def _hold_the_build_slot(app):
+    """Hold the machine-wide ``build`` slot for this Sphinx build.
+
+    One heavy build (Sphinx, pyright, a Nexus analyze) runs at a time on
+    this machine (``tools/jobs/slot.py``). The slot is a kernel file lock
+    taken when this configuration is set up, before any generator runs, and
+    released when the build finishes or the process ends.
+    """
+    from tools.jobs import slot
+
+    held = slot.acquire("build", command="sphinx-build " + " ".join(sys.argv[1:]),
+                        tree=str(project_root))
+    if held is not None:
+        app.connect("build-finished", lambda _app, _exception: held.release())
+
+
 def setup(app):
+    _hold_the_build_slot(app)
     for module, label, event in _GENERATORS:
         app.connect(event, _make_regenerator(module, label))
 
