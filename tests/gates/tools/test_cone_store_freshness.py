@@ -46,6 +46,29 @@ def test_f1_an_unchanged_checkout_is_judged_without_reading_a_source(captured: P
     assert selected == BASELINE
 
 
+def test_f2b_an_unsettled_file_with_no_baseline_is_changed_during_the_capture() -> None:
+    """F2b (issue #770). ``_changed_during_capture`` is what makes a file with no baseline in ``Config.recent`` unknown:
+    the pruned baseline walk (``recent_identities`` does not enter a directory git neither tracks nor ignores) rests on
+    it. (a) An unsettled file with an identity and no baseline is reported. (b) Control: with its identity as the
+    baseline it is not. (c) A settled file with no baseline is not. The leg from the report to the cone's ``unknown``
+    is ``cone_of`` line ``unknown += _changed_during_capture(...)``, reachable only through a recording, so a full
+    capture; not asserted here. Reddening mutation: skip a missing baseline (``path in config.recent and ...``): (a) red."""
+    from tools.cone_store.cone import _changed_during_capture
+    from tools.cone_store.plan import Config
+    from tools.cone_store.store import FileState
+
+    ident = (1, 2, 3, 4, 5)
+    unsettled, settled = FileState(ident, False), FileState(ident, True)
+    bare = Config("r", "p", None, "x")
+    based = Config("r", "p", None, "x", recent={"a.py": list(ident)})
+    if _changed_during_capture({"a.py": unsettled}, bare) != ["a.py changed during the capture"]:
+        raise AssertionError("(a) an unsettled file with no baseline is not reported")
+    if _changed_during_capture({"a.py": unsettled}, based) != []:
+        raise AssertionError("(b) control: a file at its baseline is reported")
+    if _changed_during_capture({"a.py": settled}, bare) != []:
+        raise AssertionError("(c) a settled file is reported")
+
+
 def test_f2_an_identity_unsettled_at_capture_is_read_again(tmp_path: Path) -> None:
     """F2. A file written less than ``TRUSTED_AGE_NS`` before the capture recorded its identity is marked
     unsettled, and ``select`` opens it at stage two even though its identity is unchanged (git's racily
