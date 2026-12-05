@@ -20,19 +20,38 @@ What the kernel guarantees, and what this module adds:
   taken belongs to a dead process and is removed by whoever notices.
 * **Nested sessions** are this module's: the holder puts ``kind:pid`` in
   ``ORPHEUS_JOB_SLOT``, child processes inherit it, and :func:`acquire`
-  returns ``None`` for a kind the token names. A pytest session that
-  launches a child pytest session therefore does not wait for itself.
+  returns ``None`` for a kind the token names, provided the slot is held
+  now and its holder's record carries the pid the token names. A pytest
+  session that launches a child pytest session therefore does not wait for
+  itself, and a token that outlived its holder skips nothing.
 
 The lock's descriptor is not inherited across ``exec`` (Python opens files
 non-inheritable), so a ``subprocess`` child holds nothing and only the token
-tells it to skip; a ``fork`` child shares the descriptor, so the slot stays
-held while a forked worker outlives its parent.
+tells it to skip. A ``fork`` child shares the descriptor: the slot stays
+held while a forked worker outlives a parent that died, a ``release`` called
+in the child is ignored, and an explicit ``release`` by the parent frees the
+slot under a child that is still running.
 
-Holes, stated: a checkout at a commit before this module carries no lock; a
-``subprocess`` child that outlives a killed holder runs without the slot;
-the token is an environment variable, so a process that sets it by hand
-skips the lock (the ``job-guard`` hook refuses that spelling in a Bash
-call).
+Holes, stated:
+
+* A checkout at a commit before this module carries no lock, and neither
+  does a pytest session that loads no ``tests/conftest.py``
+  (``--noconftest``, a ``--confcutdir`` below ``tests/``).
+* A child of the holder that outlives it runs without the slot, whether the
+  holder was killed or released.
+* A process that sets ``ORPHEUS_JOB_DIR`` uses a private lock directory, and
+  one that sets a live holder's token skips the lock; the ``job-guard`` hook
+  refuses both spellings in a Bash call.
+* A waiter that is stopped (``SIGSTOP``) keeps its place, so the waiters
+  behind it wait while :func:`status` shows the slot free.
+* Deleting ``<kind>.slot`` while it is held lets a second process take a
+  new file of that name.
+* Deleting ``<kind>.holder.json`` while the slot is held makes the holder's
+  own child wait for its ancestor: the token is checked against that record.
+* A waiter killed while it creates its ticket leaves a hidden file in the
+  queue directory; nothing reads it.
+* :func:`status` takes the slot lock for an instant to see whether it is
+  held, so an ``acquire`` with ``wait=0`` at that instant reads busy.
 """
 from __future__ import annotations
 
@@ -93,8 +112,36 @@ def _token_entries() -> list[str]:
     return [e for e in os.environ.get(TOKEN_ENV, "").split(",") if e]
 
 
-def _token_names(kind: str) -> bool:
-    return any(e.split(":", 1)[0] == kind for e in _token_entries())
+def _token_covers(kind: str, directory: Path) -> bool:
+    """Whether an ancestor named by the token holds the slot of ``kind`` now."""
+    pids = {e.split(":", 1)[1] for e in _token_entries()
+            if ":" in e and e.split(":", 1)[0] == kind}
+    if not pids:
+        return False
+    try:
+        fd = os.open(directory / f"{kind}.slot", os.O_RDWR)
+    except FileNotFoundError:
+        return False
+    try:
+        if _try_lock(fd):
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            return False
+    finally:
+        os.close(fd)
+    # The record is read after the lock is seen held: a holder that took the slot between
+    # the two steps has written its own pid, which the token does not name.
+    holder = _read(directory / f"{kind}.holder.json")
+    return holder is not None and str(holder.get("pid")) in pids
+
+
+def _number(name: str, convert: type, default: Any) -> Any:
+    raw = os.environ.get(name)
+    if not raw:
+        return default
+    try:
+        return convert(raw)
+    except ValueError:
+        raise ValueError(f"{PREFIX} ${name} must be {convert.__name__}, got {raw!r}") from None
 
 
 def _token_set(entries: list[str]) -> None:
@@ -228,7 +275,7 @@ class Slot:
 def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
             wait: float | None = None, priority: int | None = None,
             stream: IO[str] | None = None, poll: float = 0.2) -> Slot | None:
-    """Hold the slot of ``kind``; ``None`` when an ancestor already holds it.
+    """Hold the slot of ``kind``; ``None`` when a live ancestor already holds it.
 
     Blocks, in arrival order within a priority, until the slot is this
     process's. While it waits it writes ``job-slot:`` lines, flushed at
@@ -238,13 +285,13 @@ def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
     """
     if kind not in KINDS:
         raise ValueError(f"unknown job kind {kind!r}; the kinds are {KINDS}")
-    if _token_names(kind):
-        return None
     directory = job_dir()
-    if wait is None and os.environ.get(WAIT_ENV):
-        wait = float(os.environ[WAIT_ENV])
+    if _token_covers(kind, directory):
+        return None
+    if wait is None:
+        wait = _number(WAIT_ENV, float, None)
     if priority is None:
-        priority = int(os.environ.get(PRIORITY_ENV) or DEFAULT_PRIORITY)
+        priority = _number(PRIORITY_ENV, int, DEFAULT_PRIORITY)
     priority = min(999, max(0, priority))
     out = stream if stream is not None else sys.__stderr__
     record: Record = {"pid": os.getpid(), "tree": tree or os.getcwd(),
@@ -282,7 +329,12 @@ def acquire(kind: str, *, command: str | None = None, tree: str | None = None,
     finally:
         ticket.close()
     record["since"] = time.time()
-    _write_atomic(directory / f"{kind}.holder.json", record)
+    try:
+        _write_atomic(directory / f"{kind}.holder.json", record)
+    except OSError as exc:
+        lock.close()
+        raise JobDirError(exc.errno or errno.EACCES,
+                          f"{PREFIX} cannot write in the lock directory {directory} ({exc})") from exc
     _token_set(_token_entries() + [f"{kind}:{record['pid']}"])
     return Slot(kind, directory, lock, record)
 

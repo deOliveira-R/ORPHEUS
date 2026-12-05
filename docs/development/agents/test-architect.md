@@ -58,7 +58,7 @@ Every gate names the input in today's tree that reddens it, and the spec is done
 - A mutation battery is a `-p` plugin installed at `pytest_configure` that rebinds its target in every `sys.modules` binding, refuses to run otherwise, and prints the rebind count in its result line. Each arm checks that the mutant's answer differs from the honest one computed before the patch, and opens with a precondition that raises a distinct `Uninstallable`; a textual mutant is built by transforming `inspect.getsource`, never by hand. A row read through a traced memo is out of an in-process arm's reach: `bypass()` at `pytest_configure`, or a textual arm (`vv-principles` #17).
 - Scope the battery to the subset the positive control reddens, measured, and state what the scope excludes. Report the verdict per arm, and separate new catchers from pre-existing ones.
 - Before calling an arm blind, rule out four causes: the instrument never installed, the mutation did not bite, a twin predicate still guards the path, the fixture annihilates the degree of freedom.
-- Gates run serially on the host `.venv`; the full suite takes over 90 minutes, so a long run goes to the background with its collected count printed.
+- Gates run on the host `.venv`; a pytest session waits by itself for the machine's one `tests` slot, and a `job-slot:` line means the run is queued, never retried or duplicated. Pyright runs through `python -m tools.jobs run --`. The full suite takes over 90 minutes, so a long run goes to the background with its collected count printed.
 
 ## Return
 

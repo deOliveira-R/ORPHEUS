@@ -258,15 +258,19 @@ def _take_the_tests_slot(config: pytest.Config) -> job_slot.Slot | None:
     the slot is a kernel file lock taken here, before collection and before
     any test's time budget starts, and the kernel drops it when this process
     ends for any reason. No slot is taken by a session that runs no test
-    (``--collect-only``, ``--help``, ``--version``), by an xdist worker (its
+    (``--collect-only``, ``--fixtures``, ``--fixtures-per-test``, ``--markers``,
+    ``--setup-plan``, ``--help``, ``--version``), by an xdist worker (its
     controller holds the slot), or by a session an ancestor's slot already
     covers (:func:`tools.jobs.slot.acquire` returns ``None`` on the inherited
     token). A bounded wait that passes (``ORPHEUS_JOB_WAIT``) ends the session
     with exit code 75 and a ``job-slot:`` line, never a verdict.
     """
     option = config.option
-    if (getattr(option, "collectonly", False) or getattr(option, "help", False)
-            or getattr(option, "version", 0) or os.environ.get("PYTEST_XDIST_WORKER")):
+    runs_no_test = ("collectonly", "showfixtures", "show_fixtures_per_test", "markers",
+                    "setupplan", "help", "version")
+    if any(getattr(option, name, False) for name in runs_no_test):
+        return None
+    if os.environ.get("PYTEST_XDIST_WORKER"):
         return None
     try:
         return job_slot.acquire(

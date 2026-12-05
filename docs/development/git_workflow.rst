@@ -181,10 +181,11 @@ deterministic half of the project's acceptance, in this order:
    edit inside a generated file, or a source edited without regeneration,
    reds here.
 2. ``python -O -m pytest tests/gates/tools/test_harness_generator.py
-   tests/gates/tools/test_write_guards.py tests/gates/test_harness_generated.py tests/gates/test_layer_imports.py
+   tests/gates/tools/test_write_guards.py tests/gates/tools/test_job_slot.py tests/gates/tools/test_job_guard.py
+   tests/gates/test_harness_generated.py tests/gates/test_layer_imports.py
    tests/gates/test_error_catalogue_reconciles.py tests/gates/test_elegance_debt_is_tagged.py
    tests/gates/test_vv_harness_audit.py`` — the generator's own tests and
-   its write guards, the generated-tree gate, the layer contract, and the three text ledgers: the
+   its write guards, the job slot's own gates and its hook's, the generated-tree gate, the layer contract, and the three text ledgers: the
    error catalogue against its markers, its generated index and the tests its
    entries cite; the elegance-debt tags; the V&V harness audit (444 tests;
    [M] 2026-09-22: 9.9 s locally). The ledgers joined on 2026-09-22 because
@@ -215,7 +216,9 @@ deterministic half of the project's acceptance, in this order:
 5. ``git diff --exit-code`` — the build changed no tracked file, so every
    generated artefact committed to the tree was current.
 
-The full pytest suite is NOT in CI. It is serial and takes over ninety
+The full pytest suite is NOT in CI. It is serial (one pytest session at a
+time on a machine, by a kernel file lock; see "The job slot" in
+:doc:`the harness page <harness>`) and takes over ninety
 minutes per tier, and it stays the local gate run before a merge (the
 canonical invocation is ``python -O -m pytest``).
 

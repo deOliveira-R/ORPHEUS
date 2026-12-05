@@ -269,6 +269,133 @@ docs/development/{rules,skills,agents}/*.md + lessons.md + onboarding.md     (SO
   (5 822 against 3 209); the roster is the environment's, not the project's,
   so the cost grows with plugins the project never uses.
 
+## The job slot
+
+One pytest session and one heavy build run at a time on a machine, enforced by
+a kernel file lock that the job takes itself (`tools/jobs/slot.py`, wired in
+`tests/conftest.py` and `docs/conf.py`, read through `python -m tools.jobs`).
+
+**Why.** The rule "never two pytest sessions at once on this machine" was prose
+in every brief, and prose is not enforcement: on 2026-12-04 about twenty shell
+jobs launched by parallel agents ran at once and progress stopped. `[M]`
+2026-12-04, over the shell calls of one campaign session: 12075 ran pytest
+(9561 of them from sub-agents), 2265 ran pyright and 326 ran `sphinx-build`.
+
+**What the kernel guarantees, and what the module adds.**
+
+- Mutual exclusion and release on death are the kernel's. An exclusive `flock`
+  is held by one open file description and is dropped when the last descriptor
+  on it closes, which includes any death of the holder (`SIGKILL`, a harness
+  timeout, a crash). No daemon holds state, so there is no state to go stale.
+- Order is the module's. A waiter is a ticket file it holds a lock on, and it
+  takes the slot only when its ticket is the oldest live one (lower priority
+  number first, then arrival). A ticket whose lock can be taken belongs to a
+  dead process and is removed by whoever notices.
+- Nested sessions are the module's. The holder puts `kind:pid` in
+  `ORPHEUS_JOB_SLOT`, child processes inherit it, and `acquire` returns `None`
+  for a kind the token names, provided the slot is held now and its holder's
+  record carries the pid the token names. A pytest session that launches a
+  child pytest session therefore does not wait for itself, and a token that
+  outlived its holder skips nothing.
+- The lock's descriptor is not inherited across `exec`, so a `subprocess`
+  child holds nothing and only the token tells it to skip. A `fork` child
+  shares the descriptor: the slot stays held while a forked worker outlives a
+  parent that died, a `release` called in the child is ignored, and an
+  explicit `release` by the parent frees the slot under a child that is still
+  running.
+
+**The kinds and who takes them.** There are two kinds, `tests` and `build`. A
+pytest session takes `tests` in `pytest_configure` of `tests/conftest.py`,
+before collection and before any test's time budget starts; it takes none when
+it runs no test (`--collect-only`, `--fixtures`, `--fixtures-per-test`,
+`--markers`, `--setup-plan`, `--help`, `--version`) or is an xdist worker
+(its controller holds the slot). A Sphinx build takes `build` when
+`docs/conf.py` is set up, before any generator runs, and releases it at
+`build-finished`. A command with no lock of its own (pyright, `nexus analyze`)
+runs as `python -m tools.jobs run [--kind build] -- <command>`, which takes the
+slot (default kind `build`), runs the command and exits with its code. The
+build slot is therefore shared by Sphinx, pyright and `nexus analyze`.
+`python -m tools.jobs status` prints, per kind, the holder (pid, seconds held,
+tree, command) and the waiters in service order.
+
+**What a waiting job prints.** A job that waits writes `job-slot:` lines to
+the real stderr, flushed at once: one when the wait starts (naming the holder,
+the tree, the command and the number of waiters ahead) and one a minute. A run
+that printed such a line is queued, and is never retried or duplicated: a
+second launch only adds a second ticket. A bounded wait that passes ends the
+job with exit code 75 and a `job-slot:` line, never a verdict, and `run` does
+not start its command.
+
+**Environment variables.**
+
+- `ORPHEUS_JOB_DIR`: the lock directory, else `~/.cache/orpheus-jobs`. A
+  directory that cannot be created or written is an error naming the variable,
+  never swallowed. `[M]` 2026-12-04: the default directory was writable from
+  the main session, a sub-agent, a `git archive` export and a detached run (4
+  of 4).
+- `ORPHEUS_JOB_WAIT`: seconds after which a wait gives up (exit 75); unset
+  means unbounded.
+- `ORPHEUS_JOB_PRIORITY`: the ticket's priority, 0 to 999, default 50; a lower
+  number is served first, then arrival order.
+- `ORPHEUS_JOB_SLOT`: the token a holder hands to its children. It is never
+  set by hand: a process that sets a live holder's token skips the lock.
+
+**The hook.** `.claude/hooks/job-guard.py`, a PreToolUse hook on Bash
+registered in `.claude/settings.json`, is the second line. It exits 2 (the
+call is refused and the reason goes back to the agent) on two spellings: a bare
+`pyright` or `nexus analyze` at command position (line start, or after `;`,
+`&&`, `||`, `|`, `$(` or `(`, optionally behind a path or a launcher: `npx`,
+`time`, `timeout N`, `nice`, `nohup`, `env`, `xargs`, `uv run`, `python -m`),
+and a command that sets `ORPHEUS_JOB_SLOT` or `ORPHEUS_JOB_DIR`. A quoted
+mention is text and passes, the body of a heredoc is not read, and the simple
+command that `tools.jobs run` starts is queued up to its first unquoted `;`,
+`|`, `&` or line end; what follows that separator is read again.
+pytest and Sphinx need no hook, because they take their slot themselves. The
+gates are `tests/gates/tools/test_job_slot.py` and
+`tests/gates/tools/test_job_guard.py`. `[M]` 2026-12-04: the hook refused
+inside sub-agents in 3 of 3 attempts.
+
+**Measured.** `[M]` 2026-12-04: three agents launching the same 21 s test run
+at once gave one holder and two waiters served in arrival order, with wall
+times of 40 s, 61 s and 81 s.
+
+**Considered and not chosen.**
+
+- A scheduler agent that serialises launches: it is prose again, because an
+  executor can still launch pytest directly and nothing refuses it.
+- The `pueue` daemon: it guarantees nothing without a hook that forces every
+  launch through it, and its state lives in a daemon, which is the state that
+  can go stale; the kernel lock needs neither.
+- HyperQueue: its documentation names only Linux binaries, and the machine is
+  macOS.
+
+**Holes, stated.**
+
+- A checkout at a commit before this module carries no lock.
+- A pytest run that loads no `tests/conftest.py` (a path outside `tests/`, or
+  `--noconftest`, or `--confcutdir`) takes no slot.
+- A child of the holder that outlives it runs without the slot, whether the
+  holder was killed or released.
+- A process that sets `ORPHEUS_JOB_DIR` uses a private lock directory, and one
+  that sets a live holder's token skips the lock. The hook refuses only the
+  Bash spellings of both.
+- The hook reads the command's text. A heavy command is not refused behind a
+  launcher it does not list (`exec`, `command`, `watch`), after a shell
+  keyword or brace (`then`, `do`, `{`), inside the string of `bash -c` or
+  `sh -c`, with a version suffix (`npx pyright@1.1`), or inside a script
+  file.
+- A waiter that is stopped (`SIGSTOP`) keeps its place, so the waiters behind
+  it wait while `status` shows the slot free.
+- Deleting `<kind>.slot` while it is held lets a second process take a new
+  file of that name.
+- Deleting `<kind>.holder.json` while the slot is held makes the holder's own
+  child wait for its ancestor: the token is checked against that record.
+- `status` takes the slot lock for an instant to see whether it is held, so a
+  wait bounded at zero seconds at that instant reads busy (`[M]` 2026-12-04:
+  1 of 300 attempts).
+- There is one `tests` slot, so a whole-tree run blocks every scoped run while
+  it holds the slot. The slot count is an open ruling.
+
 ## Session start
 
 `.claude/hooks/session-start.txt` (printed by a SessionStart hook after the

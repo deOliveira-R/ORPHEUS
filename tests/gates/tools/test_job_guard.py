@@ -34,6 +34,23 @@ REFUSED_HEAVY = [
     "FOO=1 npx --yes pyright",
     ".venv/bin/nexus analyze orpheus --project-root .",
     "ls; nexus analyze tests",
+    "pyright;",
+    "npx pyright|tail -3",
+    "pyright>log",
+    "nexus analyze; ls",
+    "time npx pyright orpheus/",
+    "timeout 600 pyright",
+    "nice -n 5 npx pyright",
+    "nohup pyright &",
+    "env X=1 pyright",
+    "echo x | xargs pyright",
+    ".venv/bin/python -m pyright orpheus",
+    "uv run pyright",
+    "python -m tools.jobs status\nnpx pyright",
+    "python -m tools.jobs run -- true; pyright orpheus",
+    "python -m tools.jobs run -- cd /x && npx pyright",
+    "echo tools.jobs run; pyright",
+    "# tools.jobs run\npyright",
 ]
 
 ALLOWED = [
@@ -46,12 +63,18 @@ ALLOWED = [
     ".venv/bin/python -O -m pytest tests/gates/tools/test_job_guard.py",
     "sphinx-build -W docs docs/_build/html",
     "env | grep ORPHEUS_JOB_SLOT",
+    "cat <<'EOF' > notes.txt\nsome prose\npyright is a type checker\nORPHEUS_JOB_SLOT=1\nEOF",
+    "python -m tools.jobs run -- bash -c 'cd x && pyright orpheus'",
+    "git log --grep pyright",
+    "python -m tools.jobs run -- npx pyright --outputjson orpheus/ > out.json",
+    'python -m tools.jobs run -- bash -c "cd x; pyright orpheus"',
 ]
 
 REFUSED_TOKEN = [
     "ORPHEUS_JOB_SLOT=tests:1 python -O -m pytest tests",
     "export ORPHEUS_JOB_SLOT=tests:1; python -O -m pytest tests",
     "cd /x && ORPHEUS_JOB_SLOT=build:7 sphinx-build docs out",
+    "ORPHEUS_JOB_DIR=/tmp/x python -m pytest tests",
 ]
 
 
@@ -66,7 +89,8 @@ def test_a_bare_heavy_command_is_refused_and_told_the_queued_spelling(command: s
 def test_a_hand_set_slot_token_is_refused(command: str) -> None:
     code, why = run(command)
     assert code == 2, command
-    assert "ORPHEUS_JOB_SLOT" in why and "skips the lock" in why
+    variable = "ORPHEUS_JOB_DIR" if "ORPHEUS_JOB_DIR=" in command else "ORPHEUS_JOB_SLOT"
+    assert f"`{variable}` by hand" in why and "skips the lock" in why, why
 
 
 @pytest.mark.parametrize("command", ALLOWED)
