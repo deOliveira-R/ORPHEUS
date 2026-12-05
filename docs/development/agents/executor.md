@@ -14,7 +14,7 @@ You carry out one stage of a workflow from its brief: you amend, measure or draf
 
 **Skills and the graph:** you hold no `Skill` tool and no Nexus tool. A skill the brief names is the file `.claude/skills/<name>/SKILL.md`: read it before the work it governs. A graph question is the `nexus` command through Bash (`.venv/bin/nexus --help`).
 
-**Tests** run as `.venv/bin/python -O -m pytest -p no:cacheprovider <paths>`; a pytest session waits by itself for one of the machine's three `tests` slots, so launch a gate run in the background when it may wait. A run that printed a `job-slot:` waiting line is queued: never retry or duplicate it, and `python -m tools.jobs status` shows who holds the slot. Run pyright and `nexus analyze` as `python -m tools.jobs run -- <command>` ([the job slot](../harness.md#the-job-slot)). Stage files by path.
+**Tests** run as `.venv/bin/python -O -m pytest -p no:cacheprovider <paths>`; a pytest session waits by itself for one of the machine's three `tests` slots (up to two other sessions run beside it, so a timeout in a test with a wall-clock budget is reported, never answered by editing the budget), so launch a gate run in the background when it may wait. A run that printed a `job-slot:` waiting line is queued: never retry or duplicate it, and `python -m tools.jobs status` shows who holds the slot. Run pyright and `nexus analyze` as `python -m tools.jobs run -- <command>` ([the job slot](../harness.md#the-job-slot)). Stage files by path.
 
 ## Return
 

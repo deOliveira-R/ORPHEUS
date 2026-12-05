@@ -285,8 +285,8 @@ a Nexus analyze). Three is the user's ruling of 2026-12-05 for a machine with
 at 0.95 CPU-seconds per second, so a session is one busy core; three sessions
 at once take 1617 s each (22 % longer), which is 2.5 times the serial
 throughput. A job holds one slot,
-or the whole kind: `ORPHEUS_JOB_WIDTH=all` is for a run whose timing must not
-be shared (a test with a wall-clock budget, a timing measurement). It keeps
+or every slot it sees: `ORPHEUS_JOB_WIDTH=all` is for a run whose timing must
+not be shared (a test with a wall-clock budget, a timing measurement). It keeps
 the slots it has while it waits for the rest, and the jobs behind it wait.
 
 **Why.** The rule "never two pytest sessions at once on this machine" was prose
