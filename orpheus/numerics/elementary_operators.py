@@ -630,7 +630,7 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
 
     Its owner knows the domain. ``MultiplicationOperator`` mints its engine
     with the bulk's shape and the positions its cross section spans, read by
-    axis label (:meth:`~orpheus.numerics.space.FunctionSpace.positions_spanned_by`);
+    axis label (:meth:`~orpheus.numerics.space.TensorSpace.positions_spanned_by`);
     a 1-D weight on one axis is the placement ``spans=(k,)``.
 
     Its Euclidean transpose is itself (a real-valued coefficient), so

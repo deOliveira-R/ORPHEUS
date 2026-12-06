@@ -73,7 +73,7 @@ The raw pointwise multiply is delegated to the N-D
 (#257 S3a; minted with its domain shape since U1b): a per-cell-per-group coefficient spans the energy and spatial
 axes, and the engine is minted with the bulk's shape and the positions the
 coefficient spans, read by label off the bound spaces
-(:meth:`~orpheus.numerics.space.FunctionSpace.positions_spanned_by`); it is
+(:meth:`~orpheus.numerics.space.TensorSpace.positions_spanned_by`); it is
 constant over every other bulk position: the leading ordinate axis of a
 per-ordinate carrier ``(N, ng, *spatial)``, so
 ``engine.apply(psi.interior.values) == f.values[None] * psi.interior.values``,

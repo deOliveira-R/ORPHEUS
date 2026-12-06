@@ -3195,8 +3195,8 @@ carries are labelled:
 - **Placed by label, when the operator is built.** An operator whose
   coefficient spans a labelled sub-product of its domain is minted with the
   domain shape and the positions the coefficient spans. The placement is
-  :meth:`FunctionSpace.positions_spanned_by
-  <orpheus.numerics.space.FunctionSpace.positions_spanned_by>`: given a
+  :meth:`TensorSpace.positions_spanned_by
+  <orpheus.numerics.space.TensorSpace.positions_spanned_by>`: given a
   sub-product ``sub`` of this space's axes, in this space's order, it
   returns the ARRAY positions its factors occupy (an axis may span several,
   a 2-D spatial mesh is one axis of rank 2). It refuses a space without
@@ -8122,8 +8122,8 @@ status.
        marginal keeps every positioned form of the axes that remain
        (it dropped them, a defect reached by 0 of 1 891 suite mints), and
        a collapsed axis carrying a form is refused. Two space verbs,
-       :meth:`~orpheus.numerics.space.FunctionSpace.without_axis` and
-       :meth:`~orpheus.numerics.space.FunctionSpace.with_axis`, over one
+       :meth:`~orpheus.numerics.space.TensorSpace.without_axis` and
+       :meth:`~orpheus.numerics.space.TensorSpace.with_axis`, over one
        overlay reader. The S\ :sub:`N` adjoint entry lifts its detector
        by :math:`R^{\dagger}`, bit-exact. Record:
        :ref:`spaces-collapse-pair-pullback`.

@@ -11736,8 +11736,8 @@ older entries classify against.
    **Since U1b** (``112106eb``, 2026-10-30, merged @ ``1c1d8d1c``), the paragraph above is the fix's history:
    the private helper ``_broadcast_axes`` and the engine's ``broadcast_axes=``
    argument are retired. The by-label reading moved into numerics as
-   :meth:`FunctionSpace.positions_spanned_by
-   <orpheus.numerics.space.FunctionSpace.positions_spanned_by>`, which returns
+   :meth:`TensorSpace.positions_spanned_by
+   <orpheus.numerics.space.TensorSpace.positions_spanned_by>`, which returns
    the array positions a sub-product's axes occupy (the complement of the old
    tuple) and also refuses a sub-space whose labels run in another order (a
    transposed coefficient). The multiplier mints its engine as
@@ -11748,7 +11748,7 @@ older entries classify against.
    catching rows below are unchanged and still carry the marker. The re-drop
    recipe recorded under them (``_broadcast_axes`` monkeypatched) was run
    against the retired helper and cannot be run as written. The successor
-   site to mutate is ``FunctionSpace.positions_spanned_by``, the one
+   site to mutate is ``TensorSpace.positions_spanned_by``, the one
    placement the engine and the assembled diagonal read; a re-drop recipe
    in that spelling has not been written or run since U1b.
 

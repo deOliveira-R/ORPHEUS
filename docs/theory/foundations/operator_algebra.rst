@@ -2849,7 +2849,7 @@ multiplies each moment alike, :math:`(\sigma\psi)_k = \sigma\,\psi_k`.
 The placement is read by label off the bound spaces when the engine is
 minted, ``DiagonalOperator(σ.values, shape=bulk.shape,
 spans=bulk.positions_spanned_by(σ.space))``
-(:meth:`~orpheus.numerics.space.FunctionSpace.positions_spanned_by` returns
+(:meth:`~orpheus.numerics.space.TensorSpace.positions_spanned_by` returns
 the positions the coefficient occupies; until U1b, ``112106eb``, the
 multiplier's private helper ``_broadcast_axes`` returned their complement,
 and the engine took it as ``broadcast_axes=``). Its gate is

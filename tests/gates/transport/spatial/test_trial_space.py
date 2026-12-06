@@ -4,13 +4,13 @@ The verb is the one spelling of "append the scheme's moment axis". Its law, pose
 from numerics axes and a mesh's axis tuple:
 
 * a slopeless closure (Diamond Difference) returns ``space`` ITSELF, the same object (`is`), on every chart and on
-  an axes-less space too: its trial basis is the cell average;
+  a declared space too (``TensorSpace.declared``: one factor named by the space, no spatial axis): its trial basis is the cell average;
 * a multi-moment closure (Linear Discontinuous) returns ``space.with_axis(moment_axis(axes))``: the leading
   axes are the input's own axis objects, and the appended axis carries the scheme's mass, the hand reference
   ``prod_a 1/(2 o_a + 1)`` over the Legendre orders ``o_a in {0, 1}``: ``[1, 1/3]`` on a slab and
   ``[1, 1/3, 1/3, 1/9]`` on a 2-D Cartesian mesh. The LD row's result is a fresh value: ``is`` is NOT asserted;
   equality to a second call is (a value type re-mints);
-* Linear Discontinuous refuses an axes-less space (``TypeError`` from ``FunctionSpace.with_axis``, fragment "is not axis-built") and a radial
+* Linear Discontinuous refuses a radial
   chart (``NotImplementedError`` from ``moment_axis``, fragment "has no moment mass on a radial_"; that refusal is
   the scheme's, pinned at its source by ``test_cell_basis_head.py``; this row pins that the verb does not
   swallow it).
