@@ -66,9 +66,10 @@ T2_SAMPLE = {
 T2_SPAWNER = "tests/gates/tools/test_test_durations.py::test_node_ids_are_the_ones_pytest_collects"
 T2_IDS = tuple(t for group in T2_SAMPLE.values() for t in group)
 
-#: Round 2's sample N: 195 tests collected (``[M]`` 2026-11-29; 200 on 2026-11-01, before the four cases of
+#: Round 2's sample N: 194 tests collected (``[M]`` 2026-12-06; 200 on 2026-11-01, before the four cases of
 #: ``TestR2SelectionIsUnchanged`` retired with the quadrature selector they read, W0 dead-A; 196 until W1 unit N04's
-#: ``ca5be0180`` replaced five functions of ``test_space_of_axes.py`` by four, #770).
+#: ``ca5be0180`` replaced five functions of ``test_space_of_axes.py`` by four, #770; 195 until W1 unit N07's
+#: ``fa5fff765`` deleted the legacy leaf and with it ``test_a_leaf_space_refuses_the_by_label_resolver``).
 T3_FILES = ("tests/gates/numerics/test_invariance.py", "tests/gates/numerics/test_measure.py",
             "tests/gates/numerics/test_space_of_axes.py")
 
@@ -208,24 +209,24 @@ def _collected(*files: str) -> int:
     return sum(1 for line in run.stdout.splitlines() if "::" in line)
 
 
-def test_t3s_sample_is_195_tests() -> None:
+def test_t3s_sample_is_194_tests() -> None:
     """The pin of T3's sample, read by collection alone so that it is checked on every run and before any capture
     (it sat behind a capture that timed out from W1 unit N04 to N06, #770). Mutation: add or remove a test function
     in one of ``T3_FILES``."""
-    assert _collected(*T3_FILES) == 195
+    assert _collected(*T3_FILES) == 194
 
 
 @pytest.mark.slow
 @pytest.mark.skipif(not os.environ.get(T3_ON_DEMAND), reason=f"on demand: about 3.5 h alone; set {T3_ON_DEMAND}=1 when tools/cone_store changes (#770)")
 def test_t3_round_2s_sample_n_contains_its_alone_cones(tmp_path: Path) -> None:
-    """T3. Round 2's sample N, 195 tests, at the grain round 2 omitted (module code, ``tests/``, reads): 0 misses
+    """T3. Round 2's sample N, 194 tests, at the grain round 2 omitted (module code, ``tests/``, reads): 0 misses
     (:func:`_misses`). The activation leg: some alone pin observes a statement by name, beyond those every run
     observes by effect, so a store that lost names would read as a miss. ``[M]`` 2026-11-30: 12657 s."""
     store_path, alone_path = tmp_path / "store.sqlite", tmp_path / "alone.sqlite"
     _real_cli("capture", store_path, *T3_FILES, timeout=T3_BACKSTOP)
     store = cone.open_store(store_path)
     tests = sorted(store.tests())
-    assert len(tests) == 195, len(tests)
+    assert len(tests) == 194, len(tests)
     for test in tests:
         _real_cli("capture", alone_path, "--route", "fresh", test, timeout=ALONE_BACKSTOP)
     alone = cone.open_store(alone_path)
