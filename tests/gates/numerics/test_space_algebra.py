@@ -1,5 +1,5 @@
 r"""Foundation tests for :mod:`orpheus.numerics.space`'s algebraic
-constructions — :class:`TensorSpace`, :class:`DualSpace`, and
+constructions — :class:`TensorSpace` and
 the :meth:`TensorSpace.__mul__` / :meth:`TensorSpace.dual` verbs.
 
 Depth B step D-B (load-bearing). Pins the grand-report §6.1 / §15
@@ -21,7 +21,6 @@ import pytest
 
 from orpheus.numerics.metric import FactoredMetric
 from orpheus.numerics.space import (
-    DualSpace,
     FunctionSpace,
     TensorSpace,
 )

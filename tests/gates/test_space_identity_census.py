@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from orpheus.numerics import frame_faces as ff
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.space import DualSpace, FunctionSpace
+from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace

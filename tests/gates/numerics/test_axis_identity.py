@@ -25,7 +25,7 @@ from orpheus.geometry.manifold import Quotient
 from orpheus.numerics.metric import DenseMetric, Face
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
-from orpheus.numerics.space import DualSpace, FunctionSpace
+from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -176,7 +176,7 @@ def test_I6_F7_a_composite_dual_is_not_a_composite_of_named_spaces():
     _separated(lhs, rhs, "F7: composite dual vs composite of starred names")
     _one(lhs, DirectSumSpace.of_pairs(((BULK, TensorSpace.declared("a", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))), (TRACE, TensorSpace.declared("b", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))))).dual(),
          "control: two composite duals of equal primals")
-    _one(DualSpace.of(a), DualSpace.of(TensorSpace.declared("a", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))), "control: DualSpace of equal primals")
+    _one(a.dual(), TensorSpace.declared("a", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)).dual(), "control: the dual of equal primals")
 
 
 # ═════════════════════════════════════════════════════════════════════════

@@ -378,21 +378,11 @@ def test_has_coordinate_cone_follows_the_basis_kinds(
     )
 
 
-def test_has_coordinate_cone_is_None_on_a_legacy_space() -> None:
-    """B8b — ``axes is None`` ⟹ ``None``, the third state.
-
-    Three-valued deliberately: ``False`` means "provably no coordinate
-    cone", ``None`` means "not migrated". Collapsing them would make the
-    step-4 refusal fire on every legacy space in the tree.
-    """
-    from orpheus.numerics.space import DualSpace
-
-    primal = TensorSpace.declared("legacy", (5,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-    leaf = DualSpace(name="leaf", shape=(5,), primal=primal)  # a legacy leaf: the base arm answers
-    _require(leaf.has_coordinate_cone is None, "a legacy leaf must answer None (not migrated), never True/False")
+def test_a_declared_nodal_space_has_a_coordinate_cone() -> None:
+    """B8b — a declared nodal space answers ``True``: it has a coordinate cone."""
     _require(
         TensorSpace.declared("declared", (5,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)).has_coordinate_cone is True,
-        "a declared nodal space answers True (it was None while the name-built spaces were leaves)",
+        "a declared nodal space answers True",
     )
 
 

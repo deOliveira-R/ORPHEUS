@@ -130,7 +130,7 @@ _MEMBER_SPACES: dict[str, tuple[Callable[[], FunctionSpace], type]] = {
 def test_m1_coordinates_of_member_is_the_identity(case: str) -> None:
     """``coordinates_of(member(c)) == c`` (bit-exact: a reshape and a float cast), in the space's own shape; the member
     lives on the space (``is``) and is of the class R5 names. Fed both a flat and a shaped ``c``.
-    First red: ``member`` minting on another space, or ``DualSpace.member`` returning a bare ``Member``."""
+    First red: ``member`` minting on another space, or the ``member`` of a dual returning a bare ``Member``."""
     builder, cls = _MEMBER_SPACES[case]
     V = builder()
     c = np.random.default_rng(7).standard_normal(V.n_coordinates)

@@ -18,7 +18,7 @@ ACROSS owners and ``is``-identity WITHIN each.
   product keeps the head's family tag, the ``of_axes`` mint is a pure
   digest), so the gate asserts identity and NOT the name;
 * **P10** — the structural / memory leg: on every (geometry × L) row the
-  moment space is axis-built, ``inner_product_weights is None``, the metric
+  moment space is axis-built, the metric
   is derived (no object on a DIAGONAL-Gram frame), and no reachable array
   has the product's size.
 

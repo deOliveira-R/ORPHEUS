@@ -35,7 +35,7 @@ witnesses predate it: ``test_factored_adjoint_identity``,
 * **G-H4** — arrow bookkeeping and the dagger laws as object identities:
   ``A.H.H is A``, ``A.dual().dual() is A``, the dual arrow's ends are the
   swapped duals, the dagger–dual square commutes bitwise, and the legs
-  ADMIT a ``DualSpace``, which carries the inverse form G⁻¹ (S6a, ruling
+  ADMIT a dual space, which carries the inverse form G⁻¹ (S6a, ruling
   26): ``lower_{V*}(lower_V(x)) = x``. Until S6a the legs refused a dual
   space, because the dual then carried G and the double lowering read
   ``G²x = [0.25, 4, 16]`` for ``w = [.5, 2, 4]`` (the G² trap).
@@ -64,7 +64,7 @@ from orpheus.numerics.operator import (
     AdjointOperator,
 )
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.space import DualSpace, FunctionSpace
+from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.trace import FaceSpec, trace_space
 from orpheus.numerics.factor import Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -219,7 +219,7 @@ def test_the_adjoint_composite_routes_through_the_legs(monkeypatch):
 
 def test_the_dual_arrow_carries_the_swapped_duals():
     """For ``A : V → W``: ``A.dual() : W* → V*`` — both ends are
-    ``DualSpace``s of the SWAPPED originals (the exchange realized in
+    the duals of the SWAPPED originals (the exchange realized in
     code, per the R2 ruling's articulation)."""
     A = _Rect()
     D = A.dual()
@@ -257,7 +257,7 @@ def test_the_legs_admit_a_dual_space():
     ``♭_{V*}`` applies ``G⁻¹`` and the double lowering is the identity,
     exactly, on the power-of-two weights ``w = [.5, 2, 4]`` (`[M]` with
     ``V*`` carrying ``G`` it read ``G²x = [0.25, 4, 16]``). Until S6a both
-    legs refused a ``DualSpace`` (``TypeError: PRIMAL space only``)."""
+    legs refused a dual space (``TypeError: PRIMAL space only``)."""
     V = _v()
     dual = V.dual()
     low_d, high_d = RieszLowerOperator(dual), RieszRaiseOperator(dual)

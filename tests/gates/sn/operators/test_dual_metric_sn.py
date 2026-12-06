@@ -4,7 +4,7 @@ The production carriers are a ``DirectSumSpace`` over ``DirectSumSpace`` members
 (slab, sphere, cylinder, and a cylinder whose trace metric is exactly zero on
 its tangential ordinates). Their dual is the coupled space of the member duals
 (biproduct duality, rulings 26 and 75); the dagger–dual square commutes bit for
-bit on the Strategy's implicit operator; and the DualSpace constructions of an
+bit on the Strategy's implicit operator; and the dual mints of an
 adjoint solve do not grow with its iteration count. Row ids are those of the
 verification spec (``scratch/numerics_untangling/packages/S6a_gate_spec.md``).
 The numerics rows are ``tests/gates/numerics/test_dual_metric.py``.
@@ -18,7 +18,6 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.numerics.space import DualSpace
 
 pytestmark = [
     pytest.mark.foundation,
@@ -81,7 +80,7 @@ def test_C1_a_composite_dual_reads_the_member_inverse_metrics(name):
     """On the production carriers (``DirectSumSpace`` over ``DirectSumSpace``
     members; the cylinder's trace degenerate): ``V*.apply_metric ≡
     V.apply_inverse_metric`` and the reverse, bitwise, and the dual metric MOVES
-    the sample. First red TODAY (census §3(a)): ``V*`` is a ``DualSpace`` with no
+    the sample. First red TODAY (census §3(a)): ``V*`` is a leaf dual with no
     members, Euclidean (``[M]`` probe p2: the dual metric moves y by 0.0 while the
     primal's moves it by 3.3)."""
     _, M, template = _sn_problem(name)
@@ -101,15 +100,15 @@ def test_C1_a_composite_dual_reads_the_member_inverse_metrics(name):
 @pytest.mark.parametrize("name", _SN)
 def test_C2_the_composite_dual_is_the_biproduct_of_member_duals(name):
     """``DirectSumSpace.dual()`` is a ``DirectSumSpace`` whose systems are the member
-    duals (each a ``DirectSumSpace`` over the interior and trace duals); it is not
-    a ``DualSpace``; ``V*.dual() is V`` through the memo; the zero factories swap
+    duals (each a ``DirectSumSpace`` over the interior and trace duals);
+    ``V*.dual() is V`` through the memo; the zero factories swap
     (the cotangent zeros are V*'s zeros; accepted 2026-10-21); ``V* ≠ V``."""
     from orpheus.numerics.direct_sum import DirectSumSpace
 
     _, M, _ = _sn_problem(name)
     V = _coupled_domain(M)
     Vd = V.dual()
-    if not isinstance(Vd, DirectSumSpace) or type(Vd) is not DirectSumSpace or isinstance(Vd, DualSpace):
+    if not isinstance(Vd, DirectSumSpace) or type(Vd) is not DirectSumSpace :
         pytest.fail(f"V* is a {type(Vd).__name__}, not the DirectSumSpace of member duals")
     for s, sd in zip((s for _, s in V.summands), (s for _, s in Vd.summands), strict=True):
         _require(sd == s.dual(), f"member dual mismatch on {s.name}")
@@ -142,9 +141,10 @@ def test_C3_the_dagger_dual_square_commutes_on_the_sn_carrier(name):
 # ═══════════════════════════════════════════════════════════════════════
 
 
-def test_K2_dual_space_mints_do_not_grow_with_the_iteration_count(monkeypatch):
+def test_K2_dual_mints_do_not_grow_with_the_iteration_count(monkeypatch):
     """``solve_sn_adjoint`` on the 3-region slab at two tolerance settings (3 vs 5
-    outers): the DualSpace constructions are EQUAL and bounded by the number of
+    outers): the mints of ``TensorSpace._make_dual`` and
+    ``DirectSumSpace._make_dual`` (one per space, the dual being memoised) are EQUAL and bounded by the number of
     distinct primals asked for. `[M]` TODAY 5645 vs 10965, every one from
     ``_DualOperator.domain``/``.codomain`` (probe p1); a per-arrow cache leaves both
     unchanged (the _DualOperators are rebuilt per apply, 3383 of 3394 at
@@ -153,15 +153,21 @@ def test_K2_dual_space_mints_do_not_grow_with_the_iteration_count(monkeypatch):
     from orpheus.sn.solver import solve_sn_adjoint
     from tests.gates.sn.regression import _generate_snapshots as G
 
-    real_init = DualSpace.__init__
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import TensorSpace
+
     mints, primals = [], []
 
-    def counting(self, *a, **k):
-        real_init(self, *a, **k)
-        mints.append(1)
-        primals.append(self.primal)
+    def counting(real):
+        def make_dual(self):
+            mints.append(1)
+            primals.append(self)
+            return real(self)
 
-    monkeypatch.setattr(DualSpace, "__init__", counting)
+        return make_dual
+
+    for arm in (TensorSpace, DirectSumSpace):
+        monkeypatch.setattr(arm, "_make_dual", counting(arm._make_dual))
     counts, outers = [], []
     for tols in ((1e-7, 1e-6, 1e-8), (1e-10, 1e-9, 1e-11)):
         c = G._slab_3region("2g", 40)
@@ -171,25 +177,25 @@ def test_K2_dual_space_mints_do_not_grow_with_the_iteration_count(monkeypatch):
         counts.append(len(mints))
         outers.append(len(sol.outcome.trajectory))
         distinct = len({id(p) for p in primals})
-        _require(len(mints) <= max(distinct, 1) * 1, f"{len(mints)} DualSpace mints for {distinct} distinct primals")
+        _require(len(mints) <= max(distinct, 1) * 1, f"{len(mints)} dual mints for {distinct} distinct primals")
     _require(outers[1] > outers[0], f"activation: the tight solve ran {outers} outers")
-    _require(counts[0] == counts[1], f"DualSpace mints grow with iterations: {counts} for outers {outers}")
+    _require(counts[0] == counts[1], f"dual mints grow with iterations: {counts} for outers {outers}")
 
 
 
 
-def test_R2b_dual_space_of_a_composite_is_its_composite_dual():
-    """``DualSpace.of(V)`` on the coupled carrier and on its full-field member
-    is the composite dual (qa F2), never a ``DualSpace`` over the composite.
-    First red: ``of`` wrapping the composite (the pre-S6a member-less dual)."""
+def test_R2b_the_dual_of_a_composite_is_its_composite_dual():
+    """``V.dual()`` on the coupled carrier and on its full-field member
+    is the memoised composite dual (qa F2), a ``DirectSumSpace`` of the members' duals.
+    First red: a dual wrapping the composite (the pre-S6a member-less dual)."""
     from orpheus.numerics.direct_sum import DirectSumSpace
 
     _, M, _ = _sn_problem("slab3")
     V = _coupled_domain(M)
-    _require(DualSpace.of(V) is V.dual() and type(V.dual()) is DirectSumSpace, "of(coupled) is not its dual")
+    _require(V.dual() is V.dual() and type(V.dual()) is DirectSumSpace, "the dual of the coupled carrier is not its composite dual")
     member = V.summand(V.summand_labels[0])
-    _require(isinstance(member, DirectSumSpace) and DualSpace.of(member) is member.dual()
-             and type(member.dual()) is DirectSumSpace, "of(full field) is not its dual")
+    _require(isinstance(member, DirectSumSpace) and member.dual() is member.dual()
+             and type(member.dual()) is DirectSumSpace, "the dual of the full field is not its composite dual")
 
 
 @pytest.mark.parametrize("name", ["slab3", "cyl_degenerate"])

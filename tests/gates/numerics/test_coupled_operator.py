@@ -75,7 +75,7 @@ from orpheus.numerics.operator import (
     AdjointOperator,
 )
 from orpheus.numerics.factor import Kind, Variance, VarianceChart
-from orpheus.numerics.space import DualSpace, FunctionSpace, TensorSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import declared_mod_kernel
 from orpheus.numerics.direct_sum import DirectSumSpace, SumCarrier

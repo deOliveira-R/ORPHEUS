@@ -440,7 +440,7 @@ class TestFamilyLaws:
         by ITS cell volume, so the raw matrix is V-similar to the
         symmetric bilinear form on a non-uniform mesh: ``diag(V) @
         block`` is the honest SPD object (exactly the composite bulk
-        space's ``inner_product_weights``). The FULL multigroup loss is
+        space's metric diagonal). The FULL multigroup loss is
         NOT symmetric (down-scatter is lower-triangular) — the SPD
         claim is per-group only."""
         mesh, mat_xs, template, _ = _config_setup(config)

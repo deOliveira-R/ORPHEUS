@@ -894,8 +894,8 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
       ``test_radial_characteristic_carrier``.
 
     Built ENTIRELY from raw data (``sn.volumes`` / ``quad.weights`` /
-    ``face_omega_dot_n`` / the ``radial_leg_view`` layout) — never from a space's stored
-    ``inner_product_weights`` — so a production metric bug is CAUGHT by a
+    ``face_omega_dot_n`` / the ``radial_leg_view`` layout) — never from a space's own
+    metric — so a production metric bug is CAUGHT by a
     gate using this diagonal rather than inherited into its reference
     (anti-R1; the coupled sibling of :func:`g_inner`).
     """

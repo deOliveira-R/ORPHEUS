@@ -381,7 +381,7 @@ def _sn_inverse_of_leaf() -> Posed:
     C = MultiplicationOperator.from_mesh(sig_t, sn)
     for end in (C.domain, C.codomain):
         if isinstance(end, DirectSumSpace):
-            # a sum stores no metric source: its metric is diagonal when every summand's is (the diagonal exists)
+            # a sum holds no metric of its own: its metric is diagonal when every summand's is (the diagonal exists)
             diagonal = end.metric_diagonal() is not None
         else:
             m = getattr(end, "_resolved_metric", "absent")
@@ -560,7 +560,7 @@ def _sn_sweep_dual() -> Posed:
     of its members' duals). Until S6a this row paired through a hand-built
     ``G⁻¹`` because the composite dual was Euclidean (census: the dual metric
     moved a sample by 0.0); `[M]` 2026-10-21 the row reds when the composite
-    dual is restored to a member-less ``DualSpace``."""
+    dual is restored to a member-less leaf dual."""
     sn, sig_t = _sn("slab_2g")
     sweep = _lc(sn, sig_t).inverse()
     x = _sn_composite(sn)

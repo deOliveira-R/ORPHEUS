@@ -7,12 +7,11 @@ the flat chart, the order the legacy leaf used.
 
 Rows:
 (a) on the harness full fields (bulk ⊕ trace) and radial fields (interior ⊕ boundary), whose second block is a flat member of a summed
-    space, the three verbs give the bytes the composite record holds (taken on the base, with the legacy leaves):
+    space, the verbs give the bytes the composite record holds (taken on the base, before the sums replaced the leaves):
     ``primal.apply_metric.carrier_to_flat``, ``primal.apply_inverse_metric.carrier_to_flat``, ``primal.inner_product``,
     ``primal.member_roundtrip``;
 (b) the flat arm written as the sum of the summands' pairings changes recorded inner products (the mutation, in process);
-(c) over the same composites, a flat block sits on a summed summand only where that summand is one of the new sums (an angular trace or
-    a radial sum), and no composite block sits on a summand that is not a sum.
+Row (c), which reads no record, is ``test_flat_member_on_a_summed_space_live.py``.
 The record is host-keyed (its stamp), so this file stays out of the CI step, as ``test_composite_record_bytes.py`` does.
 """
 
@@ -39,7 +38,7 @@ def _composite(kind: str, ng: int, which: str):
 
 
 @pytest.mark.parametrize("kind, ng, which", CASES)
-def test_a_flat_member_on_a_summed_space_gives_the_legacy_leafs_bytes(kind: str, ng: int, which: str) -> None:
+def test_a_flat_member_on_a_summed_space_gives_the_recorded_bytes(kind: str, ng: int, which: str) -> None:
     from orpheus.numerics.direct_sum import DirectSumSpace
 
     name, space = _composite(kind, ng, which)
@@ -77,29 +76,3 @@ def test_the_flat_arm_as_summand_pairings_changes_recorded_inner_products(monkey
             moved.append(name)
     if not moved:
         pytest.fail("the per-summand pairing reproduces every recorded inner product: the row cannot tell the two orders apart")
-
-
-def test_a_flat_block_sits_on_a_summed_summand_only_where_the_summand_is_a_new_sum(monkeypatch: pytest.MonkeyPatch) -> None:
-    from orpheus.numerics import direct_sum as ds
-    from orpheus.numerics.trace import is_angular_trace, is_radial_boundary, is_radial_interior
-
-    cells: dict[str, int] = {"flat on a new sum": 0, "flat on another sum": 0, "composite on a non-sum": 0, "composite on a sum": 0}
-    original = ds.DirectSumSpace._block_forms
-
-    def spy(self, x, verb):
-        out = original(self, x, verb)
-        for _, s, _block, flat in out:
-            if flat and isinstance(s, ds.DirectSumSpace):
-                cells["flat on a new sum" if (is_angular_trace(s) or is_radial_interior(s) or is_radial_boundary(s)) else "flat on another sum"] += 1
-            elif not flat:
-                cells["composite on a sum" if isinstance(s, ds.DirectSumSpace) else "composite on a non-sum"] += 1
-        return out
-
-    monkeypatch.setattr(ds.DirectSumSpace, "_block_forms", spy)
-    for kind, ng, which in CASES:
-        _, space = _composite(kind, ng, which)
-        pop.arrays_of(space)
-    if cells["flat on a new sum"] == 0:
-        pytest.fail(f"the spy saw no flat block on a new sum, so the row is blind: {cells}")
-    if cells["flat on another sum"] or cells["composite on a non-sum"]:
-        pytest.fail(f"an off-diagonal cell is reached outside the new sums: {cells}")

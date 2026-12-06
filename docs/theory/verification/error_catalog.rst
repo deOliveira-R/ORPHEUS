@@ -6625,7 +6625,7 @@ older entries classify against.
    :title: relocating to_local from the restriction operator to the half-trace space (G6.5) turned an implicitly-closed membership check into TWO arrays cross-checked only by EXTENT: a hand-built method space whose outflow_indices diverge from the trace's declared ordinate_indices was ACCEPTED by the deck kernel, which emitted local_perm = [0, 1, 2, 3] against a gather row order the restriction never produces, where the pre-G6.5 operator-side to_local refused with the crossed-set message
 
 
-   - **Where**: ``orpheus/numerics/elementary_operators.py`` (``TraceRestrictionOperator._checked_space``) ×
+   - **Where**: ``orpheus/numerics/elementary_operators.py`` (``TraceRestrictionOperator._check_codomain_rows``) ×
      ``orpheus/sn/boundary/realizer.py`` (``_deck_kernel`` post-``0d99140c``; ``_deck_kernel`` retired with the
      isinstance ladder in the wave-2 carve, one body per builder).
    - **Class**: guard DEMOTION by relocation — the moved function's precondition
@@ -6642,9 +6642,9 @@ older entries classify against.
      (``test_deck_kernel.py::test_the_LOCAL_remap_is_not_arange``) round-trips through the
      same array (``searchsorted(sort(idx), idx[perm])`` returns ``perm`` for ANY perm) — a
      self-referential reference (the L11/ERR-051 family).
-   - **Fix**: ``_checked_space`` compares ``indices`` elementwise against the rows a bound codomain's angular axis declares
-     (``space.axis("angular").restriction``, read where the codomain is a tensor space; a codomain with no restricted angular axis is
-     checked by its extent alone) and the restriction's parent digest against the domain's angular axis — one place, every call site. The parent
+   - **Fix**: ``_check_codomain_rows`` compares ``indices`` elementwise against the rows a bound codomain's angular axis declares
+     (``codomain.axis("angular").restriction``; a codomain with no restricted angular axis is
+     checked by its extent alone, in ``_checked_space``) and the restriction's parent digest against the domain's angular axis — one place, every call site. The parent
      comparison reads the angular axis alone, so it detects a view cut from ANOTHER ANGULAR AXIS (another rule, another cosine weighting), not a view of
      another face whose angular axis is equal (the slab's ``xmin`` and ``xmax``): that pair is refused by ``TraceRestrictionOperator.onto``, which compares the
      whole summand. Gated, each row by its own comparison, by

@@ -1052,22 +1052,18 @@ def test_dense_frames_are_dressed_with_the_pseudo_inverse_gram(make_frame):
     assert frame_faces.test_space(frame) is frame_faces.basis_space(frame)
 
 
-def _dressed_measure(frame) -> np.ndarray | None:
-    """The dressed head's DIAGONAL metric where the axis doctrine put it (CS4c
-    step 6 item 6.2c-ii): the metric the space applies to the unit of its single
-    head axis on an axis-built coefficient space (the head's form is its Gram; the metric is the masked reciprocal), the legacy
-    weights slot on an axes-less one (the indicator bases, CS2)."""
+def _dressed_measure(frame) -> np.ndarray:
+    """The dressed head's DIAGONAL metric where the axis doctrine puts it: the metric the space applies to the unit of its single
+    head axis (the head's form is its Gram; the metric is the masked reciprocal)."""
     space = frame_faces.basis_space(frame)
-    if space.axes is not None:
-        assert len(space.axes) == 1, "a coefficient space is single-axis"
-        return np.asarray(space.apply_metric(np.ones(space.shape)))
-    return space.inner_product_weights
+    assert len(space.axes) == 1, "a coefficient space is single-axis"
+    return np.asarray(space.apply_metric(np.ones(space.shape)))
 
 
 def _continuum_measure(frame) -> np.ndarray:
     """The basis's own CONTINUUM Gram — the head axis's measure on ``basis.space`` (axis-built since item 6.2c-ii)."""
     space = TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(frame.basis), Kind.MEASURE, VarianceChart.DENSITY))
-    measure = space.axes[0].form.weights if space.axes is not None else space.inner_product_weights
+    measure = space.axes[0].form.weights
     assert measure is not None
     return np.asarray(measure)
 

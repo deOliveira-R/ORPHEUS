@@ -1,4 +1,4 @@
-r"""G05a (runtime half), G05c, G05d, G05f (carrier half), G05g, G05j, G05l, G05o (legacy-leaf arms), G05q and G05r: the direct sum on the harness problems (N05, spec 6.6 and 7.6).
+r"""G05a (runtime half), G05c, G05d, G05f (carrier half), G05g, G05j, G05l, G05o (the cone arms over tensor summands), G05q and G05r: the direct sum on the harness problems (N05, spec 6.6 and 7.6).
 
 The rows that build a harness problem live here (the N04 rule, 7.5); the rows that build only ``numerics`` objects live in ``tests/gates/numerics/w1/test_direct_sum.py``. The population is the 33
 composites of the 15 harness fixtures (21 full fields: 12 SN, 6 System-B ray instances, 3 diffusion; 12 coupled spaces: 6 with one summand, 6 with two, the second a ray instance), reached through the
@@ -113,12 +113,9 @@ def test_the_production_sums_have_the_declared_shape() -> None:
 def test_flip_addressed_to_a_label() -> None:
     """G05c, L6, two populations. (c1) tensor-only sums: a label held by one summand flips only that summand, and ``dual(on=L)`` likewise; a label held by no summand is a ``KeyError`` naming the labels; a
     flip whose addressed slot is formless in a summand that holds it (``riesz(on={"energy"})`` on a sum whose summand has a formless energy slot) is refused whole (``ValueError``) and nothing is returned;
-    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) on the 33 composites, whole ``dual()`` is the sum of the summands' duals, and a composite that holds a legacy leaf
-    (0 of 33 since K9: the production traces are all tensor sums; the hand composite of a nodal tensor space and the legacy scalar trace stands for the arm) refuses every non-empty ``on=`` flip and a whole ``riesz()``
-    ("a legacy leaf holds no factor labels", SD-22 widened), while the 33 production composites refuse a whole ``riesz()`` for their formless energy slot ("riesz is not defined").
-    Before K7 the production full field was (tensor + leaf) in 15 of 21 and (leaf + leaf) in the other 6, and 12 of 12 coupled spaces were mixed; K7 swapped the angular and radial leaves and K9 the scalar one. First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
-    the law needs is built from the formless summand). Mutations: (c1) apply the flip to the summands that accept it and skip the refusing one (the whole-refusal arm reddens); (c2) the pre-widening rule,
-    flip only the tensor summand (the refusal arm reddens)."""
+    a summand label passed as ``on=`` is a ``KeyError`` (two namespaces). (c2) on the 33 composites, whole ``dual()`` is the sum of the summands' duals, and the 33 production composites refuse a whole ``riesz()`` for their formless energy slot ("riesz is not defined").
+    Every summand of a production composite is a tensor space (K7 swapped the angular and radial leaves and K9 the scalar one). First red: import-only (a fixture with a whole ``sk`` on a singular diagonal form is unconstructible after N03, so the refusal
+    the law needs is built from the formless summand). Mutations: (c1) apply the flip to the summands that accept it and skip the refusing one (the whole-refusal arm reddens)."""
     S = dp.direct_sum()
     a, c, p = dp.space_of(dp.A_ARGS), dp.space_of(dp.C_ARGS), dp.positive_space()
     d = S.of(t=a, p=p)
@@ -133,47 +130,15 @@ def test_flip_addressed_to_a_label() -> None:
     with pytest.raises(ValueError, match="riesz is not defined"):
         d.riesz(on={"energy"})
     _require(d.dual().summand("t") == a.dual() and d.dual().summand("p") == p.dual(), "whole dual is not the sum of the summands' duals")
-    seen = leaf_holding = 0
+    seen = 0
     for name, space in composites():
         seen += 1
         whole = space.dual()
         for label in space.summand_labels:
             _require(whole.summand(label) == space.summand(label).dual(), f"{name}: the dual's summand {label!r} is not the dual of the summand")
-        if _holds_a_legacy_leaf(space):
-            leaf_holding += 1
-            with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-                space.dual(on={"angular"})
-            with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-                space.riesz()
-        else:
-            with pytest.raises(ValueError, match="riesz is not defined"):  # every summand's energy slot is formless, as in (c1)
-                space.riesz()
+        with pytest.raises(ValueError, match="riesz is not defined"):  # every summand's energy slot is formless, as in (c1)
+            space.riesz()
     _require(seen == 33, f"c2 ran on {seen} composites, expected 33")
-    _require(leaf_holding == 0, f"c2: {leaf_holding} composites hold a legacy leaf, expected 0 (every production trace is a tensor sum)")
-    witness = S.of(bulk=a, trace=_legacy_leaf())
-    _require(_holds_a_legacy_leaf(witness) and not _holds_a_legacy_leaf(a), "c2: the hand composite does not hold a legacy leaf (the control of the refusal arm)")
-    with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-        witness.dual(on={"angular"})
-    with pytest.raises((ValueError, TypeError), match="legacy leaf holds no factor labels"):
-        witness.riesz()
-
-
-def _legacy_leaf():
-    """A legacy leaf, the one a hand composite holds as the witness of the leaf arms: a :class:`DualSpace`, which is neither a tensor space nor a sum and holds no factor labels (no problem binds one)."""
-    from orpheus.numerics.space import DualSpace
-
-    primal = dp.space_of(dp.A_ARGS)
-    return DualSpace(name="leaf", shape=primal.shape, primal=primal)
-
-
-def _holds_a_legacy_leaf(space) -> bool:
-    """Whether a summand, at any depth, is neither a direct sum nor a tensor space (a legacy leaf: it holds no factor labels); written from the two classes, not from the sum's own predicate."""
-    from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.space import TensorSpace
-
-    if isinstance(space, DirectSumSpace):
-        return any(_holds_a_legacy_leaf(summand) for _, summand in space.summands)
-    return not isinstance(space, TensorSpace)
 
 
 # ──────────────────────────────── G05d ────────────────────────────────
@@ -582,29 +547,20 @@ def test_the_sum_acts_through_its_summands() -> None:
             _require("systems" not in keywords and keywords == {"values"}, f"a replace( call of direct_sum.py has keywords {sorted(k for k in keywords if k)}, expected exactly values (line {n.lineno})")
 
 
-# ──────────────────────────────── G05o, the legacy-leaf arms ────────────────────────────────
+# ──────────────────────────────── G05o, the cone arms ────────────────────────────────
 
 
-def test_cone_conjunction_with_a_legacy_leaf() -> None:
-    """G05o, the arms with a legacy leaf (the numerics-only arms are in ``test_direct_sum.py``). A legacy leaf answers None (precondition, control); on a sum with a legacy leaf and nodal tensor summands
-    ``has_coordinate_cone`` is None; on (modal head + legacy leaf) it is False; on a sum nesting that sum beside a nodal tensor summand it is False (the order False before None, ON05-10); on the 33 harness
-    composites it reads True on 33 and None on 0 (the SN trace, the radial legs and the diffusion trace are nodal tensor spaces); on the 6 lifted full fields (moment bulk) it is False. First red at the base tip: the composite classes answer
-    None on the modal-head sum. Mutation: evaluate None before False (the (modal head + legacy leaf) and the nested arms redden; the older arms stay green, ``[M]`` check F4)."""
-    S = dp.direct_sum()
-    leaf = _legacy_leaf()
+def test_cone_conjunction_over_the_summands() -> None:
+    """G05o, the arms over tensor summands (the numerics-only arms are in ``test_direct_sum.py``). A modal head answers False and a nodal tensor space True (the controls); on the 33 harness
+    composites ``has_coordinate_cone`` reads True on 33 (the SN trace, the radial legs and the diffusion trace are nodal tensor spaces); on the 6 lifted full fields (moment bulk) it is False."""
     head, _ = dp.modal_head_and_tail()
     nodal = dp.space_of(dp.A_ARGS)
-    _require(leaf.has_coordinate_cone is None and head.has_coordinate_cone is False and nodal.has_coordinate_cone is True, "the controls of the cone arms do not read None, False and True")
-    _require(S.of(t=leaf, a=nodal).has_coordinate_cone is None, "a legacy leaf beside a nodal tensor summand is not None")
-    mixed = S.of(h=head, t=leaf)
-    _require(mixed.has_coordinate_cone is False, f"(modal head + legacy leaf) reads {mixed.has_coordinate_cone!r}, expected False")
-    _require(S.of(n=mixed, a=nodal).has_coordinate_cone is False, "the nested sum with a modal head reads other than False")
-    answers = {"none": 0, "true": 0}
+    _require(head.has_coordinate_cone is False and nodal.has_coordinate_cone is True, "the controls of the cone arms do not read False and True")
+    answers = {"true": 0}
     for name, space in composites():
-        expected = None if _holds_a_legacy_leaf(space) else True  # a sum answers None while a legacy leaf does, and True once every summand is a nodal tensor space
-        _require(space.has_coordinate_cone is expected, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected {expected!r}")
-        answers["none" if expected is None else "true"] += 1
-    _require(answers == {"none": 0, "true": 33}, f"the 33 composites answered {answers}, expected 0 None and 33 True")
+        _require(space.has_coordinate_cone is True, f"{name}: has_coordinate_cone is {space.has_coordinate_cone!r}, expected True (every summand is a nodal tensor space)")
+        answers["true"] += 1
+    _require(answers == {"true": 33}, f"the 33 composites answered {answers}, expected 33 True")
     lifted = [pop._lifted_full_field(fx.sn_problem(kind, ng)[0]) for kind in ("slab", "box") for ng in fx.GROUPS]
     _require(len(lifted) == 6 and all(s.has_coordinate_cone is False for s in lifted), f"the lifted full fields read {[s.has_coordinate_cone for s in lifted]}, expected False on 6 of 6")
 

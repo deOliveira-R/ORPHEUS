@@ -21,7 +21,7 @@ The laws, as the rows state them:
 * ``posed`` reads only the ends; no class defines ``is_adjoint_posed``; the
   dual arrow's adjoint is the base door, and the dagger–dual square commutes
   bitwise (P1, P2, D1–D3);
-* the DualSpace mint count of a solve does not grow with its iteration count (K2);
+* the dual mint count of a solve does not grow with its iteration count (K2);
 * a spaceless pointwise operator acts on coordinates; a bound composite holding
   one on a dense metric has the right adjoint (Q1–Q3, #625);
 * the composition guard refuses ``R @ R.dual()`` (G1, G2);
@@ -308,19 +308,16 @@ def _distinctness_families():
 
 @pytest.mark.parametrize("name", list(_distinctness_families()))
 def test_S4_V_star_is_not_V_in_both_orders(name):
-    """``V* ≠ V`` and ``V ≠ V*`` (``==`` and ``!=``, both orders), the hash is
-    ``hash(("dual", V))``, a set/dict holding V does not hold V*, and two mints of
-    the dual are equal. First red TODAY (ruling 75): the axis-built families
+    """``V* ≠ V`` and ``V ≠ V*`` (``==`` and ``!=``, both orders), a set/dict
+    holding V does not hold V*, and two mints of the dual are equal. First red TODAY (ruling 75): the axis-built families
     (``of_axes``, ``basis_space_*``, ``tensor``) read ``V.dual() == V`` with equal
     hashes (census §3(b))."""
     V = _distinctness_families()[name]
     Vd = V.dual()
     _require((Vd == V) is False and (V == Vd) is False, f"[{name}] V* == V")
     _require((Vd != V) is True and (V != Vd) is True, f"[{name}] V* != V is not True")
-    if isinstance(Vd, DualSpace):  # a leaf dual; a product's dual is the product of duals (R1)
-        _require(hash(Vd) == hash(("dual", V)), f"[{name}] hash(V*) is not hash(('dual', V))")
     _require(Vd not in {V} and {V: 1}.get(Vd) is None, f"[{name}] a container holding V holds V*")
-    _require(DualSpace.of(V) == Vd and hash(DualSpace.of(V)) == hash(Vd), f"[{name}] two mints of V* differ")
+    _require(V.dual() == Vd and hash(V.dual()) == hash(Vd), f"[{name}] two mints of V* differ")
 
 
 def test_S5_duals_are_equal_iff_their_primals_are():
@@ -330,9 +327,9 @@ def test_S5_duals_are_equal_iff_their_primals_are():
     b = TensorSpace.declared("s6a_same", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([2.0, 3.0])))
     c = TensorSpace.declared("s6a_other", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
     d = TensorSpace.declared("s6a_same", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([5.0, 7.0])))
-    _require(a == b and DualSpace.of(a) == DualSpace.of(b), "equal primals, unequal duals")
-    _require(a != c and DualSpace.of(a) != DualSpace.of(c), "unequal primals, equal duals")
-    _require(a != d and DualSpace.of(a) != DualSpace.of(d), "primals differing only in their metric, equal duals")
+    _require(a == b and a.dual() == b.dual(), "equal primals, unequal duals")
+    _require(a != c and a.dual() != c.dual(), "unequal primals, equal duals")
+    _require(a != d and a.dual() != d.dual(), "primals differing only in their metric, equal duals")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -752,13 +749,13 @@ def test_R1_a_product_with_a_dual_factor_carries_that_factors_inverse_form(kind)
     np.testing.assert_array_equal(P.dual().apply_metric(x), P.apply_inverse_metric(x))
 
 
-def test_R2_dual_space_of_is_the_memoised_dual():
-    """``DualSpace.of(V) is V.dual()`` (qa F2), and ``of(of(V)) is V``."""
+def test_R2_the_dual_is_memoised_and_its_dual_is_the_primal():
+    """``V.dual() is V.dual()`` (qa F2: one mint per space), and ``V.dual().dual() is V``."""
     V = TensorSpace.declared("s6a_R2", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     P = _r_factors("named")[0] * _r_factors("named")[1]
     for S in (V, P):
-        _require(DualSpace.of(S) is S.dual(), f"DualSpace.of({S!r}) is not its memoised dual")
-        _require(DualSpace.of(DualSpace.of(S)) is S, "of(of(V)) is not V")
+        _require(S.dual() is S.dual(), f"{S!r}.dual() is not memoised")
+        _require(S.dual().dual() is S, "V.dual().dual() is not V")
 
 
 def test_R3_the_memo_survives_replace():

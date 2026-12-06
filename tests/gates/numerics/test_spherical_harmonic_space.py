@@ -89,13 +89,12 @@ def _mask_non_existent_m(c: np.ndarray, L: int) -> np.ndarray:
 @pytest.mark.l1
 @pytest.mark.catches("ERR-039")
 @pytest.mark.verifies("sh-space-metric")
-def test_space_inner_product_weights_equal_4pi_over_2l_plus_1():
+def test_space_head_weights_equal_4pi_over_2l_plus_1():
     r"""The SH basis's coefficient head (``TensorSpace.of_basis``) carries :math:`4\pi/(2\ell+1)` per degree.
 
     The Gram-matrix diagonal :math:`g_C` lives in exactly one place —
     on the space's single head axis (:meth:`~orpheus.numerics.axis.Axis.of_basis`) as its
-    measure (CS4c step 6 item 6.2c-ii; the legacy ``inner_product_weights``
-    slot stays ``None``) — and the padded ``(L+1, 2L+1)`` layout matches the
+    measure (CS4c step 6 item 6.2c-ii) — and the padded ``(L+1, 2L+1)`` layout matches the
     :class:`~orpheus.transport.fields.harmonic_moment_flux.HarmonicMomentFlux`
     storage convention (row :math:`\ell` carries
     :math:`4\pi/(2\ell+1)` in the :math:`2\ell+1` valid slots, zero in

@@ -63,7 +63,7 @@ import pytest
 
 from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis, FromMeasure
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
-from orpheus.numerics.space import DualSpace, FunctionSpace, TensorSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
 
@@ -269,7 +269,7 @@ def test_g1_4_comparing_spaces_that_differ_only_in_dense_weights_does_not_raise(
     tp_b = (TensorSpace.declared("A", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(weights_b))
             * TensorSpace.declared("B", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)))
     for pair, label in ((( tp_a, tp_b), "TensorSpace"),
-                        ((DualSpace.of(a), DualSpace.of(b)), "DualSpace")):
+                        ((a.dual(), b.dual()), "dual")):
         try:
             same_content = pair[0] == pair[1]
         except Exception as exc:                   # noqa: BLE001
