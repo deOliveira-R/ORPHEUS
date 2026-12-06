@@ -18,7 +18,7 @@ shows its predicate reads a known member:
 The door predicate is the one of the unit's door census (``check/w_3_door_predicate.py`` of the opening), written here from its definition: this file reads no scratch
 file. The two door literals are written from 7.8's row for the state AFTER the unit (R19: gates first); a door the built tree places differently is a finding reported with
 the door it concerns, never a silent re-pin. The tagged set after the unit holds ``axis_marginal._mint``, ``moment_head.moment_head_axis``,
-``MultiplicationOperator.__post_init__``, ``direct_sum.bulk_and_trace`` and ``FaceField.__post_init__`` (the W3 tag of ``_bases.py``); the second ``FaceField`` door,
+``MultiplicationOperator.__post_init__``, ``direct_sum.bulk_and_trace``, ``isotropic_transfer._plain_scalar_end`` (R31, the energy family's plain-scalar end) and ``FaceField.__post_init__`` (the W3 tag of ``_bases.py``); the second ``FaceField`` door,
 ``BoundaryField.from_face_arrays_on``, is a refuser (R20) and is either tagged (in the tagged set) or retyped (in neither set): it is never untagged. The untagged set holds the
 functions that answer per arm. ``TraceRestrictionOperator._check_codomain_rows``, ``direct_sum.is_full_field`` (the one predicate of the full field, R24), ``_summands_carry``, ``is_angular_trace``, ``assert_energy_extent_conforms``, ``TensorSpace.__mul__`` and the
 sum's own helpers (``_is_sum``, ``leaf``, ``with_coordinates``).
@@ -69,6 +69,7 @@ TAGGED_DOORS = frozenset({
     ("orpheus/transport/operators/multiplication_operator.py", "MultiplicationOperator.__post_init__"),
     ("orpheus/numerics/direct_sum.py", "bulk_and_trace"),
     ("orpheus/transport/fields/_bases.py", "FaceField.__post_init__"),
+    ("orpheus/transport/operators/isotropic_transfer.py", "_plain_scalar_end"),
 })
 #: R20: a refuser that is tagged joins the tagged set, one that is retyped leaves both sets; never untagged.
 FACE_FIELD_SECOND_DOOR = ("orpheus/transport/fields/_bases.py", "BoundaryField.from_face_arrays_on")

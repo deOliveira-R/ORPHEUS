@@ -5,12 +5,17 @@ r"""The two energy-binding callers branch on ``is_full_field`` and catch nothing
 so the bulk refusal reaches the caller's caller. Witnesses, one row per caller and per leg:
 
 * a sum labelled ``(bulk, trace)`` whose bulk is itself a sum raises the bulk refusal ("needs the bulk summand of the full field to be a tensor space") at BOTH callers;
-* a sum with other labels takes the "not a full field" branch at both: ``_admit_plain_scalar_ends`` falls through to its shape check (it names the group axis), ``MultiplicationOperator`` raises its own
+* a sum with other labels takes the "not a full field" branch at both: ``_admit_plain_scalar_ends`` refuses it as not a tensor space (without the lift's message), ``MultiplicationOperator`` raises its own
   "not the full field" refusal;
+* a sum with other labels and flat size ``ng`` is refused at ``IsotropicScattering``, ``IsotropicN2N`` and ``IsotropicFission`` (R31; ``_plain_scalar_end``), where the leading-axis check alone admitted it;
 * the predicate itself reads ``True`` on a ``(bulk, trace)`` sum whatever its bulk, and ``False`` on a sum with other labels, on a tensor space and on a ray instance.
 
-First red: on commit 3 of N07 (``d8c95821b``), where the callers catch ``TypeError``, the two refusal rows read the "not a full field" branch (the bulk refusal is swallowed), and the predicate rows fail on the import.
-Mutation (in-process, ``monkeypatch``): make ``is_full_field`` return ``False`` at the callers' module namespaces, and the two refusal rows read red. Exact on any host.
+First red: on commit 3 of N07 (``d8c95821b``), where the callers catch ``TypeError``, the two refusal rows read the "not a full field" branch (the bulk refusal is swallowed), and the predicate rows fail on the import;
+on ``ce060f4e8`` (this file copied onto an export of it) 4 of 6 rows read red: the admission row (a sum with other labels and flat size ``ng`` is admitted) and the energy-binding row on each of the three classes (the sum is admitted: DID NOT RAISE).
+Source mutations, each made on a copy of the tree outside every repository and run on this file (`[M]` the build of the fix on commit 4): the swallow re-introduced in ``_plain_scalar_end`` (1 of 6 rows red:
+the admission row), the swallow in ``MultiplicationOperator.__post_init__`` (1 of 6: the multiplier row), a predicate that ignores the labels (6 of 6), a predicate that also reads the bulk's type (3 of 6: the predicate
+row and both refusal rows), and a ``_plain_scalar_end`` without its sum arm (4 of 6: the energy-binding row on each of the three classes and the admission row). The earlier file's fourth row patched ``is_full_field`` to
+``False`` in the two caller modules; no source mutation reddened it, so it was deleted. Exact on any host.
 """
 
 from __future__ import annotations
@@ -79,9 +84,9 @@ def test_the_plain_scalar_admission_does_not_swallow_the_bulk_refusal() -> None:
     a, full_bad, other = spaces()
     with pytest.raises(TypeError, match=BULK_REFUSAL):
         _admit_plain_scalar_ends(energy_binding_stub(full_bad, full_bad), 2)
-    with pytest.raises(TypeError, match=r"requires a scalar \(ng, \*spatial\) space") as caught:
-        _admit_plain_scalar_ends(energy_binding_stub(other, other), -1)
-    _require("binds the plain scalar space" not in str(caught.value) and BULK_REFUSAL not in str(caught.value), f"a sum with other labels is read as a full field: {caught.value}")
+    with pytest.raises(TypeError, match="of an energy binding is a tensor space") as caught:
+        _admit_plain_scalar_ends(energy_binding_stub(other, other), 2)
+    _require("composite" not in str(caught.value) and BULK_REFUSAL not in str(caught.value), f"a sum with other labels is read as a full field: {caught.value}")
 
 
 @pytest.mark.rests_on("tests/gates/cross_method/w1/test_full_field_predicate_callers.py::test_the_predicate_reads_the_labels_and_nothing_else")
@@ -95,17 +100,21 @@ def test_the_multiplier_does_not_swallow_the_bulk_refusal() -> None:
 
 
 @pytest.mark.rests_on("tests/gates/cross_method/w1/test_full_field_predicate_callers.py::test_the_predicate_reads_the_labels_and_nothing_else")
-def test_the_refusal_rows_are_red_when_the_callers_read_every_end_as_not_a_full_field(monkeypatch: pytest.MonkeyPatch) -> None:
-    r"""The mutation of the module docstring, run in-process: a predicate that answers ``False`` at both callers puts the bulk-refusal inputs on the "not a full field" branch."""
-    from orpheus.transport.operators import isotropic_transfer as it
-    from orpheus.transport.operators import multiplication_operator as mo
+@pytest.mark.parametrize("class_name", ["IsotropicScattering", "IsotropicN2N", "IsotropicFission"])
+def test_a_sum_that_is_not_a_full_field_is_no_end_of_an_energy_binding(class_name: str) -> None:
+    r"""A direct sum with labels other than ``(bulk, trace)`` whose flat size equals ``ng`` is refused at each energy binding (R31).
 
-    _, full_bad, _ = spaces()
-    monkeypatch.setattr(it, "is_full_field", lambda space: False)
-    monkeypatch.setattr(mo, "is_full_field", lambda space: False)
-    with pytest.raises(TypeError) as first:
-        it._admit_plain_scalar_ends(energy_binding_stub(full_bad, full_bad), 2)
-    _require(BULK_REFUSAL not in str(first.value), "the plain-scalar admission still raises the bulk refusal under the mutation: the row cannot see the predicate")
-    with pytest.raises(TypeError) as second:
-        multiplier(full_bad)
-    _require(BULK_REFUSAL not in str(second.value), "the multiplier still raises the bulk refusal under the mutation: the row cannot see the predicate")
+    Its leading extent is ``ng``, so the leading-axis check alone admits it (it did before ``_plain_scalar_end``); the sum is refused by arm, as not a tensor space."""
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.space import TensorSpace
+    from orpheus.transport.operators import isotropic_transfer as it
+    from tests.gates.transport._phase_space_cases import slab_mesh
+
+    mat_xs = slab_mesh().mat_xs
+    one = TensorSpace.declared("one", (1,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
+    two = TensorSpace.declared("two", (1,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
+    flat = DirectSumSpace.of_pairs((("x", one), ("y", two)))
+    _require(int(flat.shape[0]) == mat_xs.ng, f"the witness sum has leading extent {flat.shape[0]}, not ng={mat_xs.ng}: the row would not reach the admission it guards")
+    with pytest.raises(TypeError, match="of an energy binding is a tensor space"):
+        getattr(it, class_name).from_material_xs(mat_xs, space=flat)

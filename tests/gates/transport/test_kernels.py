@@ -746,16 +746,17 @@ def test_the_plain_row_and_the_lift_row_agree_on_the_values():
 )
 @pytest.mark.parametrize("shape", [(4, 2), (3, 4)], ids=["spatial-first", "wrong-ng"])
 def test_a_plain_space_whose_leading_axis_is_not_the_group_axis_is_refused(energy_cls, shape):
-    r"""**The plain-scalar admission's SECOND arm, pinned at its own predicate.**
+    r"""**The plain-scalar admission's leading-axis arm, pinned at its own predicate.**
 
-    ``_admit_plain_scalar_ends`` has two arms: (1) a composite end → the
-    refusal naming ``BulkLift``; (2) a plain space whose leading extent is
+    ``_plain_scalar_end`` (which ``_admit_plain_scalar_ends`` calls for each end) has three arms: (1) a full-field end → the
+    refusal naming ``BulkLift``; (2) any other direct sum → the refusal that an energy binding's end is a tensor space;
+    (3) a plain space whose leading extent is
     not the group count → *"… wants the ANGULAR binding"*. Until CS4c step 5
     the ONE arm's witness fed a composite; the step's arm 1 now intercepts
-    that operand first, and the re-key re-pointed the pin — leaving arm 2
+    that operand first, and the re-key re-pointed the pin — leaving arm 3
     with `[M]` **zero** ``match=`` pins tree-wide while still reachable
     (`vv` #17's new-guard-preempts clause; the qa review's F-4). This row
-    reaches arm 2 directly: no composite, no mesh — a plain space of the
+    reaches arm 3 directly: no composite, no mesh — a plain space of the
     wrong leading extent on 2-group data.
     """
     from orpheus.numerics.space import FunctionSpace

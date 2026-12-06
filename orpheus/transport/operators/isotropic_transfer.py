@@ -101,6 +101,7 @@ from typing import TYPE_CHECKING, ClassVar, Self
 import numpy as np
 
 from orpheus.numerics.direct_sum import bulk_and_trace, is_full_field
+from orpheus.numerics.space import TensorSpace
 from orpheus.transport.material_field import (
     FissionMaterialField,
     TransferMaterialField,
@@ -127,37 +128,54 @@ __all__ = [
 ]
 
 
-def _admit_plain_scalar_ends(op: "BoundOperator", ng: int) -> None:
-    r"""The energy family's construction admission: PLAIN scalar ends
-    whose leading axis is the group axis.
+def _plain_scalar_end(space: "FunctionSpace", *, owner: str, end: str, ng: int) -> TensorSpace:
+    r"""The plain scalar space an energy binding's ``end`` is: a tensor space whose leading axis is the group axis, or a refusal naming ``owner``.
 
-    A composite ``DirectSumSpace`` end is refused naming the lift — the
-    composite action belongs to
-    :class:`~orpheus.transport.operators.lift.BulkLift`, once, not to an
-    arm on each energy operator (CS4c step 5, R-2/R-4). The gather and
-    the einsum both size the group axis from the data, so a bulk whose
-    LEADING axis is not the group axis (an angular composite's, an
-    ordinate-first array) refuses here, loudly.
+    The sum arm is refused arm by arm. A full field (:func:`~orpheus.numerics.direct_sum.is_full_field`) first goes through
+    :func:`~orpheus.numerics.direct_sum.bulk_and_trace`, so that a full field whose bulk is not a tensor space raises that refusal, and then is refused
+    naming the lift, whose composite action belongs to :class:`~orpheus.transport.operators.lift.BulkLift`, once, not to an arm on each energy operator
+    (CS4c step 5, R-2/R-4). Any other direct sum is refused as not a tensor space. The gather and the einsum both size the group axis from the data, so a
+    tensor space whose LEADING axis is not the group axis (an angular composite's, an ordinate-first array) refuses here, loudly. The space is returned
+    narrowed, so the caller reads its axes without a second arm question.
+
+    SCOPE-BOUNDARY[guard]
+    machinery: operator ends typed by arm, so that an operator's ends say which space they are (the true-ends campaign, issue #707)
+    ruling: R31 of the amendment record in .claude/plans/ontology_w1_spec.md
+    revisit: #707
+    """
+    if is_full_field(space):
+        bulk_and_trace(space, owner=owner)  # a full field whose bulk is not a tensor space is refused here, with its own message
+        raise TypeError(
+            f"{owner} binds the plain scalar space; its {end} is the "
+            f"composite {space!r}. The composite action of an energy "
+            f"binding is the lift's — build "
+            f"BulkLift({owner}(..., domain=bulk, codomain=bulk), "
+            f"domain=composite, codomain=composite)."
+        )
+    if not isinstance(space, TensorSpace):
+        raise TypeError(
+            f"{owner} binds the plain scalar space; the {end} of an energy binding is a tensor space "
+            f"(leading axis = the group axis, ng={ng}); got the direct sum {space!r}."
+        )
+    if len(space.shape) < 1 or int(space.shape[0]) != int(ng):
+        raise TypeError(
+            f"{owner} requires a scalar (ng, *spatial) space (leading "
+            f"axis = the group axis, ng={ng}); got {end} shape "
+            f"{tuple(space.shape)}. An angular composite wants the "
+            f"ANGULAR binding."
+        )
+    return space
+
+
+def _admit_plain_scalar_ends(op: "BoundOperator", ng: int) -> None:
+    r"""The energy family's construction admission: both ends are plain scalar spaces, each read by :func:`_plain_scalar_end`.
+
+    A direct-sum end is refused, a full field naming the lift and any other sum as not a tensor space; a tensor end whose leading axis is not the group axis is refused. Nothing is
+    returned: the construction only admits.
     """
     owner = type(op).__name__
-    for name in ("domain", "codomain"):
-        space = getattr(op, name)
-        if is_full_field(space):
-            bulk_and_trace(space, owner=owner)  # a full field whose bulk is not a tensor space is refused here, with its own message
-            raise TypeError(
-                f"{owner} binds the plain scalar space; its {name} is the "
-                f"composite {space!r}. The composite action of an energy "
-                f"binding is the lift's — build "
-                f"BulkLift({owner}(..., domain=bulk, codomain=bulk), "
-                f"domain=composite, codomain=composite)."
-            )
-        if len(space.shape) < 1 or int(space.shape[0]) != int(ng):
-            raise TypeError(
-                f"{owner} requires a scalar (ng, *spatial) space (leading "
-                f"axis = the group axis, ng={ng}); got {name} shape "
-                f"{tuple(space.shape)}. An angular composite wants the "
-                f"ANGULAR binding."
-            )
+    for end in ("domain", "codomain"):
+        _plain_scalar_end(getattr(op, end), owner=owner, end=end, ng=ng)
 
 
 @dataclass(eq=False)
@@ -454,7 +472,7 @@ class IsotropicFission(BoundOperator):  # concept: fission | role: head | kind: 
             ReactionRateFunctional,
         )
 
-        bulk = self.domain
+        bulk = _plain_scalar_end(self.domain, owner="IsotropicFission", end="domain", ng=self.fission.ng)
         nu_sig_f = self.fission.gather_nu_sig_f(tuple(bulk.shape[1:]))
         return ReactionRateFunctional(
             CrossSectionField(values=nu_sig_f, space=bulk),
