@@ -567,7 +567,7 @@ fingerprint = "blake2b:c2c51964545f4d856f89115267471ad36c88ef85a868e7f709f13b597
 
 [[seed]]
 class = "orpheus/transport/operators/multiplication_operator.py::MultiplicationOperator"
-fingerprint = "blake2b:1bdba52cdc30e5e9273fb6452674106c9b209a328f23f5dee3938c29784c94fd"
+fingerprint = "blake2b:ef1864e898ae5181318832d91d0c816be3fe6cb268707e12a31c0d7e782dd02f"
 
 [[seed]]
 class = "orpheus/transport/operators/transfer.py::LegendreMomentTransfer"

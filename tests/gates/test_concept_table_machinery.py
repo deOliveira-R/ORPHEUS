@@ -228,7 +228,7 @@ def test_refs_control_1_inheritance_across_packages_on_the_tree():
     sources = {str(r.key.file): (ROOT / r.key.file).read_text() for r in pop.rows}
     got = {(str(e.src), str(e.dst), e.kind) for e in m.refs.read_edges(sources, pop)}
     assert any(s.endswith("::DirectSumSpace") and d.endswith("::FunctionSpace") and k == "inherits" for s, d, k in got)
-    assert any(s.endswith("::SNProblem") and d.endswith("::FunctionSpace") for s, d, k in got)
+    assert any(s.endswith("::SNProblem") and d.endswith("::TensorSpace") and k == "typing" for s, d, k in got)
 
 
 def test_refs_control_2_generic_subscript_is_not_a_base():

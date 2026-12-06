@@ -7611,7 +7611,7 @@ refusal of a sum that mints no zero is its door: ``has_zero`` and ``has_dual_zer
 carrier's fields.
 
 **Admission by label.** A typed element is admitted by its labels, never by the position of its blocks: a verb of the sum, the coupled operator's block matvec, the
-restriction onto a summand and its extension by zero each compare the element's ``labels`` with the sum's before reading a block, and the arithmetic of two coupled fields
+restriction onto a summand and its extension by zero each compare the element's ``summand_labels`` with the sum's before reading a block, and the arithmetic of two coupled fields
 compares the two operands' labels (a ``ValueError`` naming both tuples), so a coupled field labelled ``(B, A)`` over the blocks
 ``(a, b)`` is refused where a positional read would answer on the wrong metric. The coupled states the solver mints take their labels from the sum the hub
 built (``problem.system.space.summand_labels``) and never re-spell them.

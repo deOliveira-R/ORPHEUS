@@ -94,13 +94,13 @@ References
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar, Self
 
 import numpy as np
 
-from orpheus.numerics.direct_sum import bulk_and_trace
+from orpheus.numerics.direct_sum import bulk_and_trace, is_full_field
 from orpheus.transport.material_field import (
     FissionMaterialField,
     TransferMaterialField,
@@ -114,7 +114,7 @@ if TYPE_CHECKING:
     from scipy import sparse
 
     from orpheus.numerics.operator import LinearOperator, TensorProductOperator
-    from orpheus.numerics.space import FunctionSpace, Member, TensorSpace
+    from orpheus.numerics.space import FunctionSpace, Member
     from orpheus.transport.mesh.material_xs_field import MaterialXSField
     from orpheus.transport.reaction_rate_functional import ReactionRateFunctional
 
@@ -142,13 +142,8 @@ def _admit_plain_scalar_ends(op: "BoundOperator", ng: int) -> None:
     owner = type(op).__name__
     for name in ("domain", "codomain"):
         space = getattr(op, name)
-        try:
-            bulk_and_trace(space, owner=owner)
-        except TypeError:
-            composite = False
-        else:
-            composite = True
-        if composite:
+        if is_full_field(space):
+            bulk_and_trace(space, owner=owner)  # a full field whose bulk is not a tensor space is refused here, with its own message
             raise TypeError(
                 f"{owner} binds the plain scalar space; its {name} is the "
                 f"composite {space!r}. The composite action of an energy "
@@ -414,11 +409,6 @@ class IsotropicFission(BoundOperator):  # concept: fission | role: head | kind: 
 
     fission: "FissionMaterialField"
 
-    # The static twin of the plain-scalar admission below (a covariant narrowing of the two ends of :class:`BoundOperator`, as ``FaceField.space`` narrows ``Field.space``): the ends of the
-    # energy binding are the scalar-flux tensor space ``(ng, *spatial)``, which the production-rate field of the binding is born on.
-    domain: "TensorSpace" = field(kw_only=True)  # pyright: ignore[reportIncompatibleMethodOverride, reportIncompatibleVariableOverride]
-    codomain: "TensorSpace" = field(kw_only=True)  # pyright: ignore[reportIncompatibleMethodOverride, reportIncompatibleVariableOverride]
-
     def __post_init__(self) -> None:
         # CS4a K2 → CS4c per-END form (one shared guard, per end), then the
         # plain-scalar admission: the gather sizes the factors from the
@@ -430,7 +420,7 @@ class IsotropicFission(BoundOperator):  # concept: fission | role: head | kind: 
 
     @classmethod
     def from_material_xs(
-        cls, mat_xs: "MaterialXSField", *, space: "TensorSpace",
+        cls, mat_xs: "MaterialXSField", *, space: "FunctionSpace",
     ) -> "IsotropicFission":
         r"""Tier-2 extract-and-mint: the facade's fission channel as
         validated per-material kernels, endomorphic on one ``space=``."""

@@ -156,7 +156,7 @@ def _xmin(q):
 @pytest.mark.catches("ERR-077")
 @pytest.mark.parametrize("rule_name", _RULES)
 def test_the_index_constructor_refuses_a_view_cut_from_another_angular_axis_with_the_same_indices(rule_name: str) -> None:
-    r"""The parent comparison of ``_checked_space`` (ERR-077): a codomain whose restriction keeps the SAME rows but was cut from another angular axis (the same rule with its weights
+    r"""The parent comparison of ``_check_codomain_rows`` (ERR-077): a codomain whose restriction keeps the SAME rows but was cut from another angular axis (the same rule with its weights
     scaled by 1.01, so the face form ``|c| w`` differs) is refused with the sentence naming "another angular axis". The honest pair constructs (the positive control) and the rows
     comparison, which this pair passes, does not fire: the only difference is the parent. The comparison reads the angular axis alone, so it does not claim to tell two faces
     apart (they are told apart by ``onto``'s whole-summand comparison, ``test_onto_refuses_the_view_of_another_face_with_the_same_indices``)."""

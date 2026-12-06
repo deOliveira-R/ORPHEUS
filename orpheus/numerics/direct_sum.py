@@ -37,7 +37,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from collections.abc import Sequence
-from typing import Any, Callable, Generic, Optional, TypeAlias, TypeIs, TypeVar, final
+from typing import Any, Callable, Generic, Optional, TypeAlias, TypeGuard, TypeIs, TypeVar, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -62,6 +62,7 @@ __all__ = [
     "SpaceArms",
     "SumCarrier",
     "bulk_and_trace",
+    "is_full_field",
     "with_values",
 ]
 
@@ -593,10 +594,24 @@ for _field_name in ("inner_product_weights", "metric"):
 del _field_name
 
 
+def is_full_field(space: FunctionSpace) -> TypeGuard[DirectSumSpace]:
+    r"""Whether ``space`` is the full field: a direct sum whose summand labels are exactly ``(bulk, trace)``.
+
+    The one place the question "is this the full field?" is asked; it answers from the arm and the summand labels and nothing else, never by arity and never by the summands' own types
+    (that the bulk is a tensor space is :func:`bulk_and_trace`'s refusal, one question later). A sum labelled ``(bulk, trace)`` whose bulk is itself a sum is a full field here, so that the
+    caller that branches on this predicate and then reads the bulk meets the bulk refusal and not a silent fall-through.
+    """
+    match space:
+        case DirectSumSpace():
+            return space.summand_labels == (BULK, TRACE)
+        case _:
+            return False
+
+
 def bulk_and_trace(space: FunctionSpace, *, owner: str) -> tuple[TensorSpace, FunctionSpace]:
     r"""The bulk and the trace summands of a full-field sum, or a refusal naming ``owner``.
 
-    Accepts by the labels (``bulk``, ``trace``) and never by arity: a ray instance (``interior``, ``boundary``) and a coupled sum are refused. The bulk is a tensor space
+    Accepts by :func:`is_full_field` (the labels ``bulk``, ``trace``) and never by arity: a ray instance (``interior``, ``boundary``) and a coupled sum are refused. The bulk is a tensor space
     by type: a full field whose bulk summand is not one is refused here, once, so that the interior the callers read off the full field carries axes.
 
     SCOPE-BOUNDARY[guard]
@@ -604,20 +619,15 @@ def bulk_and_trace(space: FunctionSpace, *, owner: str) -> tuple[TensorSpace, Fu
     ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md
     revisit: W2
     """
-    match space:
-        case DirectSumSpace() if space.summand_labels == (BULK, TRACE):
-            bulk = space.summand(BULK)
-            if not isinstance(bulk, TensorSpace):
-                raise TypeError(
-                    f"{owner} needs the bulk summand of the full field to be a tensor space (the axes of the angular lift are read off it); got {bulk!r}"
-                )
-            return bulk, space.summand(TRACE)
-        case DirectSumSpace():
-            labels = list(space.summand_labels)
-        case _:
-            labels = None
-    raise TypeError(
-        f"{owner} needs a composite DirectSumSpace labelled ({BULK!r}, {TRACE!r}) (the full field); got {space!r}"
-        + ("" if labels is None else f" with labels {labels}")
-    )
-
+    if not is_full_field(space):
+        labels = list(space.summand_labels) if _is_sum(space) else None
+        raise TypeError(
+            f"{owner} needs a composite DirectSumSpace labelled ({BULK!r}, {TRACE!r}) (the full field); got {space!r}"
+            + ("" if labels is None else f" with labels {labels}")
+        )
+    bulk = space.summand(BULK)
+    if not isinstance(bulk, TensorSpace):
+        raise TypeError(
+            f"{owner} needs the bulk summand of the full field to be a tensor space (the axes of the angular lift are read off it); got {bulk!r}"
+        )
+    return bulk, space.summand(TRACE)
