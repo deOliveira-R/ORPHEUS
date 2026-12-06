@@ -766,9 +766,11 @@ a 2-cell spatial space were one value: both are hand-named, axes-less
 :class:`~orpheus.numerics.space.FunctionSpace` mints, whose identity was
 ``(name, shape)`` — before AND after the 2026-09-07 identity flip, which
 made identity structural only where a space declares its ``axes``
-(:ref:`spaces-identity-bridge`). A false name is therefore not cosmetic
-but an illegal state that IS representable, and staying axes-less is
-exactly why the flip could not have repaired this one.
+(:ref:`spaces-identity-bridge`). A false name was therefore not cosmetic
+but an illegal state that WAS representable, and staying axes-less was
+exactly why the flip could not have repaired this one. Since N07
+(2026-12-06) the state cannot be built at all: the axes-less leaf, the hand-named class of spaces whose identity was
+``(name, shape)``, was deleted, and every space is a ``TensorSpace`` or a ``DirectSumSpace``, whose identity is the content of its factors or summands.
 
 ✅ **REMEDIED 2026-09-01 by #429 tracker 2.1.** The
 :class:`~orpheus.numerics.basis.base.Basis` ABC now asks every basis what
