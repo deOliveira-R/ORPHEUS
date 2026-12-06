@@ -1126,8 +1126,8 @@ class RieszLowerOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # co
     Constructed by :class:`~orpheus.numerics.operator.RieszLowerOperator`
     and by :class:`AdjointOperator` (whose codomain-side factor this is).
 
-    **On a dual space** the leg is the inverse map: a
-    :class:`~orpheus.numerics.space.DualSpace` carries the inverse Riesz form
+    **On a dual space** the leg is the inverse map: a dual space
+    (:meth:`~orpheus.numerics.space.FunctionSpace.dual`) carries the inverse Riesz form
     :math:`G^{+}` (numerics_untangling.md ruling 26, issue #617), so
     ``RieszLowerOperator(V*)`` : :math:`V^* \to V^{**} = V` applies
     :math:`G^{+}`, and ``lower_{V*}(lower_V(x))`` is :math:`x` on the
@@ -1230,7 +1230,7 @@ class _DualOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[Do
     :meth:`LinearOperator.dual`). ``apply`` IS ``inner.apply_transpose``;
     what this wrapper adds is the ARROW: domain/codomain are the DUALS of
     the inner's codomain/domain, so a composition chain can track bras vs
-    kets through :class:`~orpheus.numerics.space.DualSpace` (its minted
+    kets through :meth:`~orpheus.numerics.space.FunctionSpace.dual` (its minted
     consumer — the §1 non-endomorphism made physical).
 
     Same explicit ``Generic[Domain, Codomain]`` pinning as

@@ -14,8 +14,7 @@ import numpy as np
 from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.metric import DiagonalMetric, NoForm
-from orpheus.numerics.factor import Kind as _Kind
-from orpheus.numerics.space import DualSpace, TensorSpace
+from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 
 
@@ -49,8 +48,3 @@ def leading_aligned(weights: Any, shape: tuple[int, ...]) -> DiagonalMetric:
     w = np.asarray(weights, dtype=float)
     return DiagonalMetric(np.broadcast_to(w.reshape(w.shape + (1,) * (len(shape) - w.ndim)), tuple(int(d) for d in shape)))
 
-
-def legacy_leaf(name: str, shape: tuple[int, ...]) -> DualSpace:
-    """A legacy leaf space (no named factors) over ``shape``: the one arm of ``FunctionSpace`` a test can build that has no factors to look up (a ``DualSpace``)."""
-    primal = TensorSpace.declared(name, shape, Variance(_Kind.FUNCTION, VarianceChart.DENSITY))
-    return DualSpace(name=name, shape=tuple(int(d) for d in shape), primal=primal)

@@ -48,8 +48,8 @@ throw-away frame's Gram entry) on 68 of 120 shipped rules.
 **What is refused, and why** (at the one mint, :func:`_mint`, except the
 section's zero-mass refusal, at :meth:`AxisSectionOperator.of`):
 
-* an axes-less space, or a label naming not exactly one axis (the space's
-  by-label resolver, ``TensorSpace._axis_index``; a direct sum is refused first, by the guard of :func:`_mint`);
+* a direct sum, refused first by the guard of :func:`_mint` (it has no named factors of its own: ask a summand), or a label naming not exactly one axis (the tensor space's
+  by-label resolver, ``TensorSpace._axis_index``);
 * a typed :class:`~orpheus.numerics.axis.EnergyAxis`: the energy axis
   persists at its one-cell member, and its collapse is condensation;
 * a single-axis space: its marginal would be a bare scalar, not a space;

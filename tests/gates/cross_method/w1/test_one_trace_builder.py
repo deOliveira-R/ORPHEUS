@@ -1,9 +1,8 @@
-r"""G06b: one builder, plain direct sums, no legacy class (N06, spec 7.7 row G06b).
+r"""G06b: one builder, plain direct sums (N06, spec 7.7 row G06b).
 
-``ast`` over ``orpheus/`` (derivations excluded): 0 ``ClassDef`` named for the six deleted classes; ``trace_space`` and ``hemispheric_trace`` both call ``_face_summand`` and return plain
-``DirectSumSpace``s (the type of the value is ``DirectSumSpace`` exactly); ``FUNCTION_SPACE_ARMS`` holds no ``"N06"`` entry. Positive control: the walk finds ``DirectSumSpace`` and
-``TensorSpace``. First red on the base: 6 of 6 ``ClassDef``s present and 6 ``"N06"`` entries. The class and allow-list rows land with the deletion (step (4)); the builder rows at step (2).
-Mutation: define a subclass of ``DirectSumSpace`` in ``numerics/trace.py`` AND return it from ``trace_space``; this gate's exact-type row and G04c (the allow-list gate at N06) redden.
+``trace_space`` and ``hemispheric_trace`` both call ``_face_summand`` and return plain ``DirectSumSpace``s (the type of the value is ``DirectSumSpace`` exactly). The absence of the six deleted
+classes is asserted once, by ``tests/gates/numerics/w1/test_retired_space_classes.py`` (G07a), and the closure of ``FunctionSpace`` by ``test_closed_on_two_arms.py`` (G07b). First red on the base: the builder rows at step (2).
+Mutation: return a subclass of ``DirectSumSpace`` from ``trace_space``; this gate's exact-type row reddens, and G07b refuses the subclass at its definition.
 """
 
 from __future__ import annotations
@@ -16,38 +15,6 @@ import pytest
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
-
-ROOT = Path(__file__).resolve().parents[4] / "orpheus"
-RETIRED = ("AngularTraceSpace", "AngularFaceTraceSpace", "ScalarTraceSpace", "_RadialCharacteristicSubSpace", "RadialCharacteristicInteriorSpace", "RadialCharacteristicBoundarySpace")
-
-
-def _class_names() -> set[str]:
-    names: set[str] = set()
-    for path in ROOT.rglob("*.py"):
-        if "derivations" in path.relative_to(ROOT).parts:
-            continue
-        names |= {n.name for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.ClassDef)}
-    return names
-
-
-def test_the_walk_finds_the_classes_it_must_find() -> None:
-    found = _class_names()
-    if not {"DirectSumSpace", "TensorSpace"} <= found:
-        pytest.fail("the positive control of the class walk failed: it does not find DirectSumSpace and TensorSpace")
-
-
-def test_none_of_the_six_trace_and_radial_classes_is_defined() -> None:
-    present = sorted(set(RETIRED) & _class_names())
-    if present:
-        pytest.fail(f"{len(present)} of 6 retired classes are still defined: {present}")
-
-
-def test_the_allow_list_holds_no_n06_entry() -> None:
-    from orpheus.numerics.space import FUNCTION_SPACE_ARMS
-
-    held = [k for k, v in dict(FUNCTION_SPACE_ARMS).items() if "N06" in str(v)] if hasattr(FUNCTION_SPACE_ARMS, "items") else [a for a in FUNCTION_SPACE_ARMS if "N06" in str(a)]
-    if held:
-        pytest.fail(f"FUNCTION_SPACE_ARMS holds {len(held)} N06 entries: {held}")
 
 
 def test_the_two_builders_call_the_one_face_summand_and_return_plain_sums() -> None:

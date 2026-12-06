@@ -11,6 +11,7 @@ import dataclasses
 import importlib
 import inspect
 import pkgutil
+import typing
 
 import numpy as np
 import pytest
@@ -26,7 +27,7 @@ from orpheus.numerics.metric import DenseMetric, Face
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
@@ -319,8 +320,9 @@ def test_K1_equality_and_hash_are_defined_once_on_the_base():
     # the production family only: a test module may define a toy subclass
     classes = [c for c in _all_space_classes() if c.__module__.startswith("orpheus.")]
     names = {c.__qualname__ for c in classes}
-    assert len(classes) >= 3 and {"TensorSpace", "DualSpace", "DirectSumSpace"} <= names, \
-        f"CENSUS BROKEN: {sorted(names)}"
+    arms = {c.__qualname__ for c in typing.get_args(SpaceArms)}
+    assert arms and arms <= names, \
+        f"CENSUS BROKEN: the arms {sorted(arms)} are not all among {sorted(names)}"
     own = sorted(c.__qualname__ for c in classes if "__eq__" in vars(c) or "__hash__" in vars(c))
     assert own == [], f"{len(own)} of {len(classes)} space classes define their own __eq__/__hash__: {own}"
     assert "identity_key" in vars(FunctionSpace)

@@ -1,8 +1,8 @@
 r"""Space builders and the doors a space is read through: the moment head and the radial characteristic sums.
 
 The base :class:`~orpheus.numerics.space.FunctionSpace` lives in ``numerics/space.py`` and its subclasses are the allow-list
-:data:`~orpheus.numerics.space.FUNCTION_SPACE_ARMS`: :class:`~orpheus.numerics.space.TensorSpace`, :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
-and the dual leaf :class:`~orpheus.numerics.space.DualSpace`. This sub-package defines no subclass of it; its modules are functions that mint
+:data:`~orpheus.numerics.space.FUNCTION_SPACE_ARMS`: :class:`~orpheus.numerics.space.TensorSpace` and :class:`~orpheus.numerics.direct_sum.DirectSumSpace`.
+This sub-package defines no subclass of it; its modules are functions that mint
 or read spaces of those arms:
 
 * :mod:`~orpheus.numerics.spaces.moment_head` — the one door a moment head is read through, :func:`~orpheus.numerics.spaces.moment_head.moment_head_axis`

@@ -279,8 +279,8 @@ def test_metric_and_inner_product_agree_on_a_NONSQUARE_axis_space() -> None:
     r"""B6 ⭐ — the inner product equals the independently-built weighted
     pairing on a non-square space.
 
-    The ERR-067 family, one layer up. ``FunctionSpace._diagonal_inner_product``'s
-    own Notes record that ``inner_product`` and ``apply_metric`` DIVERGED
+    The ERR-067 family, one layer up. ``TensorSpace.inner_product``'s
+    own docstring records that ``inner_product`` and ``apply_metric`` DIVERGED
     in the tree until 2026-08-04 (trailing vs leading broadcast; ``[M]``
     456 vs 552 on a ``(3,3)`` probe, invisible whenever
     ``w.ndim >= x.ndim``). ``A.H = G^-1 A^T G`` is built from
@@ -497,10 +497,3 @@ class TestAxisAccessor:
         two = Factor.whole_on(Axis("a", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)
         with pytest.raises(ValueError, match="unique labels"):
             TensorSpace.of_axes(one, two)
-
-    def test_a_leaf_space_refuses_the_by_label_resolver(self) -> None:
-        from orpheus.numerics.space import DualSpace
-
-        leaf = DualSpace(name="leaf", shape=(2,), primal=TensorSpace.declared("p", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY)))
-        with pytest.raises(TypeError, match="no named factors"):
-            leaf._axis_index("energy")

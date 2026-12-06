@@ -337,9 +337,6 @@ class = "orpheus/numerics/quadrature/registry.py::AngularSymmetry"
 class = "orpheus/numerics/quadrature/rules_sphere.py::LevelStructure"
 
 [[weld]]
-class = "orpheus/numerics/space.py::FunctionSpace"
-
-[[weld]]
 class = "orpheus/sn/acceleration/dsa.py::DSACorrection"
 
 [[weld]]
@@ -721,7 +718,7 @@ dst = "orpheus/sn/solver.py::SNSolver"
 kind = "typing"
 
 [[cycle]]
-concepts = ["adjoint", "block", "bsource", "closure", "compose", "covector", "dsum", "dual", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "streaming", "tensor", "transfer", "transpose", "walllaw", "xsfield"]
+concepts = ["adjoint", "block", "bsource", "closure", "compose", "covector", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "space", "streaming", "transfer", "transpose", "walllaw", "xsfield"]
 
 [[cycle]]
 concepts = ["group", "manifold", "measure", "orbit", "quadrature", "refmeasure"]

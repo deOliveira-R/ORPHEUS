@@ -461,20 +461,15 @@ class Field(Member, ABC):  # concept: member | role: weld | kind: element.member
         **The basis-kind consult (campaign 1, CS1 step 4).** The
         per-component sign test is only meaningful on a COORDINATE cone,
         and whether the space has one is the space's own structural
-        answer (:attr:`FunctionSpace.has_coordinate_cone`, three-valued):
+        answer (:attr:`FunctionSpace.has_coordinate_cone`):
 
-        * ``False`` (axis-built, any MODAL factor) ⟹ **REFUSE** with a
+        * ``False`` (any MODAL factor, in any summand of a sum) ⟹ **REFUSE** with a
           typed error — components are expansion coefficients, a positive
           function may have negative coefficients, so answering would
           manufacture violations out of a basis choice;
-        * ``True`` (axis-built, all NODAL) ⟹ answer, same arithmetic as
-          the legacy path;
-        * ``None`` (legacy space, ``axes is None``) ⟹ the pre-CS1
-          behavior unchanged, deliberately — the question cannot be
-          answered structurally, and refusing would fire on every legacy
-          space in the tree.
+        * ``True`` (all NODAL) ⟹ answer.
         """
-        if self.space.has_coordinate_cone is False:
+        if not self.space.has_coordinate_cone:
             raise ValueError(
                 f"cone_violations is meaningless on {self.space.name!r}: "
                 f"the space carries a MODAL factor, so its components are "

@@ -162,7 +162,7 @@ def _factored_arm(factors):
     product = factors[0]
     for f in factors[1:]:
         product = product * f
-    return product._resolved_metric
+    return product._whole_metric
 
 
 # ═════════════════════════════════════════════════════════════════════════

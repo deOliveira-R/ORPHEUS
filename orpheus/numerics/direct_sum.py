@@ -1,4 +1,4 @@
-r"""The direct sum of function spaces: one type for the full field and the coupled system (concept ``dsum``).
+r"""The direct sum of function spaces: one type for the full field and the coupled system (concept ``space``).
 
 A :class:`DirectSumSpace` is the biproduct :math:`V = \bigoplus_l V_l` of labelled summand spaces. Its coordinates are the summands'
 coordinates concatenated in label order, and the layout that cuts the concatenation (:class:`~orpheus.numerics.coproduct_layout.CoproductLayout`)
@@ -37,19 +37,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from collections.abc import Sequence
-from typing import Any, Callable, Generic, Optional, TypeAlias, TypeGuard, TypeIs, TypeVar, final
+from typing import Any, Callable, Generic, Optional, TypeAlias, TypeGuard, TypeIs, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import linalg as scipy_linalg
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
-from orpheus.numerics.metric import HilbertMetric
 from orpheus.numerics.space import (
     FunctionSpace,
     Member,
     TensorSpace,
-    _refused_legacy_metric_field,
 )
 from orpheus.values.content import name_digest
 
@@ -80,7 +78,7 @@ SummandT = TypeVar("SummandT", bound=FunctionSpace, default=FunctionSpace, covar
 
 
 @dataclass(frozen=True)
-class SumCarrier:  # concept: dsum | role: component | kind: set
+class SumCarrier:  # concept: space | role: component | kind: set
     r"""The pair of zero factories of a sum: ``zeros`` mints the zero element of the sum and ``dual_zeros`` the zero element of its dual.
 
     A pair that was never installed stays ``None`` and its use raises. :meth:`dual` swaps the two, so the dual of a sum carries the swapped
@@ -118,7 +116,7 @@ def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
 
 @final
 @dataclass(frozen=True, eq=False)
-class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role: head | kind: space
+class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role: arm | kind: space
     r"""The direct sum :math:`V = \bigoplus_l V_l` of labelled summand spaces, with the block-diagonal metric.
 
     Parameters
@@ -137,12 +135,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         The labelled slices of the flat chart, derived from the summands' sizes (``init=False``).
     """
 
-    # The leaf fields of the base are closed (``name`` and ``shape`` are derived, the two metric fields are refused on read), as on a tensor space.
-    # ELEGANCE-DEBT[guard] #759 legacy-leaf: the four leaf fields are re-declared closed until N07 removes them from the base.
-    name: str = field(init=False)
-    shape: tuple[int, ...] = field(init=False)
-    inner_product_weights: Optional[NDArray] = field(init=False, default=None, repr=False, compare=False)
-    metric: Optional[HilbertMetric] = field(init=False, default=None, repr=False, compare=False, kw_only=True)
     summands: tuple[tuple[str, SummandT], ...]
     layout: CoproductLayout[str] = field(init=False, repr=False, compare=False)
     carrier: SumCarrier = field(default_factory=SumCarrier, repr=False, compare=False, kw_only=True)
@@ -167,11 +159,23 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
             raise ValueError(
                 f"the layout sizes {layout.sizes} are not the summands' coordinate counts {tuple(s.n_coordinates for _, s in pairs)}"
             )
-        digest = name_digest(tuple((label, s.name, s.shape) for label, s in pairs))
         object.__setattr__(self, "summands", pairs)
         object.__setattr__(self, "layout", layout)
-        object.__setattr__(self, "shape", (layout.total_size,))
-        object.__setattr__(self, "name", f"dsum({' ⊕ '.join(labels)})#{digest}")
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        r"""The flat length of the chart: the summands' coordinates concatenated."""
+        return (self.layout.total_size,)
+
+    @cached_property
+    def _name(self) -> str:
+        digest = name_digest(tuple((label, s.name, s.shape) for label, s in self.summands))
+        return f"dsum({' ⊕ '.join(self.summand_labels)})#{digest}"
+
+    @property
+    def name(self) -> str:
+        r"""``dsum(`` the summand labels joined by `` ⊕ ``, then the content digest of the summands' names and shapes."""
+        return self._name
 
     # ------------------------------------------------------------------
     # Construction and identity
@@ -265,25 +269,9 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
     def _make_dual(self) -> "DirectSumSpace":
         return DirectSumSpace.of_pairs(tuple((label, s.dual()) for label, s in self.summands), carrier=self.carrier.dual())
 
-    def _held(self) -> frozenset[str]:
-        r"""The factor labels held by the summands of this sum, or a refusal where a summand is a legacy leaf.
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: a flip addressed by label needs factors, which a legacy leaf does not hold; retires at N07, when no space is a leaf.
-        """
-        held: set[str] = set()
-        for label, s in self.summands:
-            # ELEGANCE-DEBT[guard] #759 legacy-leaf: the door tells a tensor space from a legacy leaf and nothing else;
-            # it retires at N07, when no space is a legacy leaf (G04o pins it).
-            if isinstance(s, TensorSpace):
-                held |= set(s.labels)
-            elif _is_sum(s):
-                held |= s._held()
-            else:
-                raise TypeError(
-                    f"a legacy leaf holds no factor labels: the summand {label!r} ({s!r}) is not built from factors, so a flip addressed to factor labels "
-                    f"cannot be applied to this sum; flip it whole with dual()"
-                )
-        return frozenset(held)
+    def factor_labels(self) -> frozenset[str]:
+        r"""The factor labels held by the summands of this sum: the union over its summands (summand labels are not factor labels)."""
+        return frozenset().union(*(s.factor_labels() for _, s in self.summands))
 
     def _on(self, on: Any) -> frozenset[str]:
         if isinstance(on, str):
@@ -291,7 +279,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         labels = frozenset(on)
         if not labels:
             return labels
-        held = self._held()
+        held = self.factor_labels()
         unknown = sorted(labels - held)
         if unknown:
             raise KeyError(f"unknown factor labels {unknown}; the summands hold {sorted(held)} (summand labels are not factor labels)")
@@ -303,30 +291,28 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
             return self
         pairs = []
         for label, s in self.summands:
-            held = s._held() if _is_sum(s) else frozenset(s.labels)  # type: ignore[attr-defined]
-            mine = labels & held
+            mine = labels & s.factor_labels()
             pairs.append((label, verb(s, mine) if mine else s))
         return DirectSumSpace.of_pairs(tuple(pairs))
 
     def dual(self, on: Any = None) -> "DirectSumSpace":
         r"""The dual: summand-wise, memoised (``V.dual().dual() is V``); with ``on=`` a set of factor labels, the flip of the factors with those labels
-        in the summands that hold them (law L6). An unknown label is a ``KeyError``; a sum with a legacy-leaf summand refuses a non-empty ``on=``.
+        in the summands that hold them (law L6). An unknown label is a ``KeyError``.
         The partial flip (``on=``), like :meth:`riesz`, returns a sum with no carrier: the swapped carrier pair of the whole dual does not mint the
         elements of a half-flipped space, as :meth:`with_summand` also drops it."""
         if on is None:
-            return self._dual  # type: ignore[return-value]
-        return self._flip(on, lambda s, mine: s.dual(on=mine))  # type: ignore[call-arg]
+            return cast("DirectSumSpace", self._dual)
+        return self._flip(on, lambda s, mine: s.dual(on=mine))
 
     def riesz(self, on: Any = None) -> "DirectSumSpace":
         r"""The Riesz image: summand-wise (the chart flipped through each form), or with ``on=`` the factors with those labels (law L6).
 
-        Refused where a flipped slot is formless (the summand's own refusal) and where a summand is a legacy leaf, whole: nothing half applied is returned.
+        Refused where a flipped slot is formless (the summand's own refusal), whole: nothing half applied is returned.
         The result carries no carrier (a Riesz image is neither the dual nor the primal space, so no installed pair mints its elements).
         """
         if on is None:
-            self._held()
-            return DirectSumSpace.of_pairs(tuple((label, s.riesz()) for label, s in self.summands))  # type: ignore[attr-defined]
-        return self._flip(on, lambda s, mine: s.riesz(on=mine))  # type: ignore[attr-defined]
+            return DirectSumSpace.of_pairs(tuple((label, s.riesz()) for label, s in self.summands))
+        return self._flip(on, lambda s, mine: s.riesz(on=mine))
 
     # ------------------------------------------------------------------
     # The typed element and the two charts
@@ -430,10 +416,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         return np.concatenate([np.asarray(d).reshape(-1) for d in diagonals])
 
     @property
-    def n_coordinates(self) -> int:
-        return int(self.layout.total_size)
-
-    @property
     def rank(self) -> int:
         r"""The sum of the summands' ranks."""
         return int(sum(s.rank for _, s in self.summands))
@@ -448,24 +430,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         return int(sum(s.negative for _, s in self.summands))
 
     @property
-    def positive(self) -> bool:
-        r"""Whether every summand's form has no negative direction (what ``_require_positive`` asks of a space)."""
-        return all(s.positive for _, s in self.summands)
-
-    @property
     def unit(self) -> NDArray:
         r"""The coordinates of the constant function 1: the summands' units concatenated in label order."""
         return np.concatenate([np.asarray(s.unit).reshape(-1) for _, s in self.summands])
 
     @property
-    def has_coordinate_cone(self) -> bool | None:
-        r"""The three-valued conjunction of the summands' answers: False if any summand answers False, otherwise None if any answers None, otherwise True."""
-        answers = [s.has_coordinate_cone for _, s in self.summands]
-        if any(a is False for a in answers):
-            return False
-        if any(a is None for a in answers):
-            return None
-        return True
+    def has_coordinate_cone(self) -> bool:
+        r"""The conjunction of the summands' answers, a nested sum answering through its own: False if any summand answers False, otherwise True."""
+        return all(s.has_coordinate_cone for _, s in self.summands)
 
     # ------------------------------------------------------------------
     # The element: the inverse of the coordinate chart
@@ -549,35 +521,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
             raise ValueError(f"{type(x).__name__} on {space!r} is not a member of {self!r}.")
         return np.asarray(x.to_flat(), dtype=float)
 
-    # ------------------------------------------------------------------
-    # The leaf-arm axis verbs: a sum has no named factors of its own
-    # ------------------------------------------------------------------
-
-    def _no_factors(self, verb: str) -> TypeError:
-        r"""The refusal of an axis verb: the factors are the summands', addressed through ``summand(label)``.
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: retires at N07, when the axis verbs leave the base for the tensor space and this refusal is the absence of the verb.
-        """
-        return TypeError(f"{verb}: {self!r} is a direct sum with no named factors of its own; ask a summand, summand(label), as in space.summand({self.summand_labels[0]!r}), one of {list(self.summand_labels)}")
-
-    def _axis_index(self, label: str) -> int:
-        raise self._no_factors(f"axis lookup {label!r}")
-
-    def axis(self, label: str) -> Any:
-        raise self._no_factors(f"axis {label!r}")
-
-    def _axis_block(self, k: int) -> Any:
-        raise self._no_factors(f"axis block {k}")
-
-    def without_axis(self, label: str) -> Any:
-        raise self._no_factors(f"without_axis {label!r}")
-
-    def with_axis(self, factor: Any) -> Any:
-        raise self._no_factors("with_axis")
-
-    def positions_spanned_by(self, sub: Any) -> Any:
-        raise self._no_factors("positions_spanned_by")
-
 
 #: The closed sum of the spaces: a tensor space or a direct sum. A parameter branched on by arm is typed with it; one that is not is typed ``FunctionSpace``.
 SpaceArms: TypeAlias = TensorSpace | DirectSumSpace
@@ -586,12 +529,6 @@ SpaceArms: TypeAlias = TensorSpace | DirectSumSpace
 def _is_flat(x: Any) -> bool:
     r"""Whether ``x`` is read in the flat chart: anything that is not a typed element (a carrier with ``blocks`` and ``with_blocks``)."""
     return not (hasattr(x, "blocks") and hasattr(x, "with_blocks"))
-
-
-# ELEGANCE-DEBT[guard] #759 legacy-leaf: the two metric fields of the leaf arm are refused on a sum, as on a tensor space; retires at N07, when the fields leave the base.
-for _field_name in ("inner_product_weights", "metric"):
-    setattr(DirectSumSpace, _field_name, _refused_legacy_metric_field(_field_name, "DirectSumSpace"))
-del _field_name
 
 
 def is_full_field(space: FunctionSpace) -> TypeGuard[DirectSumSpace]:

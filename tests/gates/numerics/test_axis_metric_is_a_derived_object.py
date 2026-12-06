@@ -128,7 +128,7 @@ def test_the_derived_object_is_bit_identical_to_the_inline_loop_on_synthetic_axe
     an extra trailing element axis (the leading-aligned convention)."""
     axes = _synthetic_axes()
     space = TensorSpace.of_axes(*(whole_on_mod_kernel(_a, Kind.MEASURE, VarianceChart.DENSITY) for _a in axes))
-    if not isinstance(space._resolved_metric, FactoredMetric):
+    if not isinstance(space._whole_metric, FactoredMetric):
         pytest.fail("the axis-built space did not DERIVE a FactoredMetric from its axes")
     rng = np.random.default_rng(seed)
     for shape in (space.shape, space.shape + (5,)):

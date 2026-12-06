@@ -145,10 +145,11 @@ def test_K2_dual_mints_do_not_grow_with_the_iteration_count(monkeypatch):
     """``solve_sn_adjoint`` on the 3-region slab at two tolerance settings (3 vs 5
     outers): the mints of ``TensorSpace._make_dual`` and
     ``DirectSumSpace._make_dual`` (one per space, the dual being memoised) are EQUAL and bounded by the number of
-    distinct primals asked for. `[M]` TODAY 5645 vs 10965, every one from
-    ``_DualOperator.domain``/``.codomain`` (probe p1); a per-arrow cache leaves both
-    unchanged (the _DualOperators are rebuilt per apply, 3383 of 3394 at
-    ``OperatorProduct.dual``; probe p3). Activation: the tight solve runs more
+    distinct primals asked for. `[M]` 8 mints at both settings (5 of ``TensorSpace``, 3 of
+    ``DirectSumSpace``, 8 distinct primals; 3 and 5 outers), read by the counting patch below on this tree
+    (a probe outside the repository running this body); the dual arrows are rebuilt per apply
+    (``_DualOperator.domain``/``.codomain``), so without the memo the count grows with the iterations
+    (5645 and 10965 mints of the retired leaf class at these settings, S6a, 2026-10-21). Activation: the tight solve runs more
     outers (asserted)."""
     from orpheus.sn.solver import solve_sn_adjoint
     from tests.gates.sn.regression import _generate_snapshots as G

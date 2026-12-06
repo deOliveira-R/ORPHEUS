@@ -173,12 +173,12 @@ def test_a_blank_block_has_one_spelling() -> None:
     with pytest.raises(TypeError):
         FactoredMetric((((2,), None),))  # type: ignore[arg-type]
     space = T.triple_space()
-    _require(space.dual()._resolved_metric == space._resolved_metric.dual(), "the metric of V.dual() is not the dual of V's metric")
+    _require(space.dual()._whole_metric == space._whole_metric.dual(), "the metric of V.dual() is not the dual of V's metric")
 
 
 def test_the_allow_list_is_keyed_on_the_module_qualified_name() -> None:
     from orpheus.numerics.space import TensorSpace
 
     namespace = {"__module__": "somewhere.else"}
-    with pytest.raises(TypeError, match="allow-list"):
+    with pytest.raises(TypeError, match="exactly two arms"):
         type("TensorSpace", (TensorSpace,), namespace)

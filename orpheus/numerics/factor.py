@@ -68,7 +68,7 @@ __all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "Var
 
 
 @unique
-class Kind(Enum):  # concept: factor | role: component | kind: set
+class Kind(Enum):  # concept: dual | role: component | kind: set
     r"""Whether a slot holds the values of a function or the weights of a measure."""
 
     FUNCTION = "function"
@@ -80,7 +80,7 @@ class Kind(Enum):  # concept: factor | role: component | kind: set
 
 
 @unique
-class VarianceChart(Enum):  # concept: factor | role: component | kind: set
+class VarianceChart(Enum):  # concept: dual | role: component | kind: set
     r"""Whether a slot is read in the density chart or the integrated chart."""
 
     DENSITY = "density"
@@ -92,7 +92,7 @@ class VarianceChart(Enum):  # concept: factor | role: component | kind: set
 
 
 @unique
-class FormlessVariance(Enum):  # concept: factor | role: component | kind: set
+class FormlessVariance(Enum):  # concept: dual | role: arm | kind: set
     r"""The variance of a factor on a formless axis: one bit.
 
     A function is a density and a measure is integrated; the chart is implied by the kind, so there is no chart change and no
@@ -118,7 +118,7 @@ class FormlessVariance(Enum):  # concept: factor | role: component | kind: set
 
 
 @dataclass(frozen=True)
-class Variance:  # concept: factor | role: component | kind: set
+class Variance:  # concept: dual | role: arm | kind: set
     r"""The variance of a factor on a formed axis: the pair ``(kind, chart)``, all four values legal (the Klein four-group torsor)."""
 
     kind: Kind

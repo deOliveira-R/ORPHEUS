@@ -3,26 +3,20 @@ r"""G04a: one tensor type; the product is concatenation of slot lists (N04, spec
 ``of_axes(a, e, s)``, ``of_axes(a, e) * of_axes(s)`` and ``of_axes(a) * of_axes(e, s)`` are ONE value of ONE type (both bracketings), over the four slot pairs of
 a slab-like triple and a dense head, on a positive triple and on a signed one (a signed diagonal form is a legal factor from N03b). The unit leg
 ``of_axes() * X == X`` is asserted when the empty product constructs (``[R]`` in the spec: what ``1`` is in ``TensorSpace``); if the empty product is refused
-the refusal must be a ``ValueError`` (L1 then states the unit as refused). A second leg parses ``orpheus/``: ``TensorProductSpace`` is defined nowhere.
+the refusal must be a ``ValueError`` (L1 then states the unit as refused). That ``TensorProductSpace`` is defined nowhere is G07a's (``test_retired_space_classes.py``).
 
-First red at the base tip ``cf924aaa``: import-only for the space legs (``TensorSpace`` is not in ``orpheus.numerics.space``); the ``ast`` leg is
-behavioural (``TensorProductSpace`` is defined once in ``numerics/space.py``). Mutation: swap the operands in ``TensorSpace.__mul__`` reddens the ``==`` leg
-(the type leg has no spellable red once the allow-list hook of G04c stands: any other subclass is refused at class creation). Exact on any host: identity
-relations and a parse.
+First red at the base tip ``cf924aaa``: import-only for the space legs (``TensorSpace`` is not in ``orpheus.numerics.space``); the ``ast`` leg is read by G07a. Mutation: swap the operands in ``TensorSpace.__mul__`` reddens the ``==`` leg
+(the type leg has no spellable red once the allow-list hook stands: any other subclass is refused at class creation, which G07b reads). Exact on any host: identity
+relations.
 """
 
 from __future__ import annotations
-
-import ast
-from pathlib import Path
 
 import pytest
 
 from tests.gates.numerics.w1 import _tensor_probe as P
 
 pytestmark = pytest.mark.foundation
-
-ROOT = Path(__file__).resolve().parents[4]
 
 
 def _require(cond: object, msg: str) -> None:
@@ -75,19 +69,3 @@ def test_unit_leg() -> None:
     _require(unit * X == X, "1 (x) X != X")
     _require(X * unit == X, "X (x) 1 != X")
     _require(unit.factors == (), "the unit has factors")
-
-
-def _defined_class_names(root: Path) -> list[str]:
-    hits: list[str] = []
-    for path in sorted((root / "orpheus").rglob("*.py")):
-        tree = ast.parse(path.read_text())
-        hits += [f"{path.relative_to(root)}:{n.lineno}" for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == "TensorProductSpace"]
-    return hits
-
-
-def test_tensor_product_space_is_defined_nowhere() -> None:
-    # positive control of the instrument: a planted definition is found by the same walk
-    planted = [n for n in ast.walk(ast.parse("class TensorProductSpace: pass")) if isinstance(n, ast.ClassDef) and n.name == "TensorProductSpace"]
-    _require(len(planted) == 1, "the census predicate does not find a planted class")
-    found = _defined_class_names(ROOT)
-    _require(not found, f"TensorProductSpace is still defined: {found}")

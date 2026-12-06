@@ -35,7 +35,6 @@ from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
-from tests.gates.numerics._declared_support import legacy_leaf
 
 pytestmark = pytest.mark.foundation
 
@@ -105,11 +104,6 @@ def test_a_multi_moment_closure_appends_the_moment_axis_with_its_mass(chart: str
     again = LinearDiscontinuous().trial_space(space, axes)
     if again != trial or hash(again) != hash(trial):
         pytest.fail(f"{chart}: two calls give unequal trial spaces")
-
-
-def test_a_multi_moment_closure_refuses_an_axes_less_space() -> None:
-    with pytest.raises(TypeError, match="no named factors"):
-        LinearDiscontinuous().trial_space(legacy_leaf("p4_bare", (4, 2, 4)), _slab_axes())
 
 
 @pytest.mark.rests_on("tests/gates/transport/spatial/test_cell_basis_head.py::test_the_ld_moment_axis_is_the_cell_basis_head")

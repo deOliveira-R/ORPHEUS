@@ -2,8 +2,8 @@ r"""G04g: the axis-built arm of ``FunctionSpace`` and the overlay are gone (N04,
 
 ``ast`` over the three source files the unit edits. In ``numerics/space.py``: class ``FunctionSpace`` has no ``axes`` field, no ``of_axes``, no ``__mul__``
 (the class ``TensorSpace`` defines its own ``of_axes`` and ``__mul__``), and none of ``_axis_entries``, ``_entry_of_axis``, ``_require_positioned_over``,
-``_overlay_forms``, ``_with_overlay``, ``_axes_metric``, ``_positioned_forms``, ``_tensor_product_factored_metric``, ``from_factors``, ``TensorProductSpace`` is defined anywhere
-in the file; ``PositionedMetric`` is defined nowhere in ``numerics/metric.py``; ``_dressed`` nowhere in ``numerics/frame_faces.py``.
+``_overlay_forms``, ``_with_overlay``, ``_axes_metric``, ``_positioned_forms``, ``_tensor_product_factored_metric``, ``from_factors`` is defined anywhere
+in the file (that ``TensorProductSpace`` is defined nowhere is G07a's); ``PositionedMetric`` is defined nowhere in ``numerics/metric.py``; ``_dressed`` nowhere in ``numerics/frame_faces.py``.
 
 First red at the base tip ``cf924aaa``: the tip defines 10 of the 14 names and the field, constructor and dunder (the opening's count was 10 for the first
 set; this gate adds ``_axes_metric``, ``_positioned_forms``, ``_tensor_product_factored_metric``, ``from_factors``, ``_dressed``). Mutations, run on a copy of the source text
@@ -31,7 +31,6 @@ RETIRED_IN_SPACE = (
     "_positioned_forms",
     "_tensor_product_factored_metric",
     "from_factors",
-    "TensorProductSpace",
 )
 
 

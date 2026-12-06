@@ -229,7 +229,7 @@ phase = "structure"
 layer = "numerics"
 wave = "W1"
 ruling = "O23"
-functions = ["orpheus.numerics.space.TensorSpace.flat", "orpheus.numerics.space.TensorSpace.integral", "orpheus.numerics.space.FunctionSpace.unit"]
+functions = ["orpheus.numerics.space.FunctionSpace.flat", "orpheus.numerics.space.FunctionSpace.integral", "orpheus.numerics.space.FunctionSpace.unit"]
 theory = ["ref:spaces-covector"]
 
 [[concept]]
@@ -254,25 +254,15 @@ wave = "W5"
 ruling = "O23"
 
 [[concept]]
-id = "dsum"
-name = "Direct sum"
-definition = "the direct sum of spaces"
-kind = "space"
-phase = "structure"
-layer = "numerics"
-wave = "W1"
-ruling = "O23"
-theory = ["ref:coupled-block-n-general-machinery"]
-
-[[concept]]
 id = "dual"
 name = "Dual"
-definition = "the dual of a factor"
-kind = "space"
+definition = "the variance of a factor: the pair (kind, chart) with the dual and Riesz involutions"
+kind = "set"
 phase = "structure"
 layer = "numerics"
 wave = "W1"
 ruling = "O23"
+sum = "orpheus/numerics/factor.py:VarianceArms"
 
 [[concept]]
 id = "ends"
@@ -831,6 +821,19 @@ ruling = "O23"
 theory = ["ref:sn-solution-carries-its-posing"]
 
 [[concept]]
+id = "space"
+name = "Space"
+definition = "the space of discrete fields: a tensor product of factors or a direct sum of spaces (the closed sum SpaceArms)"
+kind = "space"
+phase = "structure"
+layer = "numerics"
+wave = "W1"
+ruling = "O23"
+sum = "orpheus/numerics/direct_sum.py:SpaceArms"
+functions = ["orpheus.numerics.space.FunctionSpace.identity_key", "orpheus.numerics.space.TensorSpace.of_measure", "orpheus.numerics.space.TensorSpace.of_basis"]
+theory = ["eq:spaces-axis-product", "ref:spaces-identity-key", "ref:coupled-block-n-general-machinery"]
+
+[[concept]]
 id = "splitting"
 name = "Splitting"
 definition = "a splitting `A = M − N`"
@@ -884,18 +887,6 @@ layer = "numerics"
 wave = "W1"
 ruling = "O23"
 theory = ["ref:bc-half-trace"]
-
-[[concept]]
-id = "tensor"
-name = "Tensor"
-definition = "the tensor product of spaces"
-kind = "space"
-phase = "structure"
-layer = "numerics"
-wave = "W1"
-ruling = "O23"
-functions = ["orpheus.numerics.space.FunctionSpace.identity_key", "orpheus.numerics.space.TensorSpace.of_measure", "orpheus.numerics.space.TensorSpace.of_basis"]
-theory = ["eq:spaces-axis-product", "ref:spaces-identity-key"]
 
 [[concept]]
 id = "trace"

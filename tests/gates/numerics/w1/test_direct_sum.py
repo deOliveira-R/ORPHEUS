@@ -32,7 +32,6 @@ pytestmark = [
     ),
 ]
 
-RETIRED_CLASSES = frozenset({"FullFieldSpace", "CoupledSpace"})
 RETIRED_CONSTRUCTORS = frozenset({"FullFieldSpace", "CoupledSpace", "from_blocks", "from_systems"})
 RETIRED_ATTRIBUTES = frozenset({"interior_space", "trace_space", "system_slices", "zeros_factory", "dual_zeros_factory"})
 
@@ -57,29 +56,27 @@ def _c():
 # ──────────────────────────────── G05a ────────────────────────────────
 
 
-def census_one_sum(sources: list[tuple[str, str]]) -> tuple[list[str], list[str], list[str]]:
-    """``(files defining a retired class, files calling a retired constructor, files defining DirectSumSpace)`` over ``(path, source)`` pairs."""
-    defining = [p for p, s in sources if RETIRED_CLASSES & set(dp.class_defs(s))]
+def census_one_sum(sources: list[tuple[str, str]]) -> tuple[list[str], list[str]]:
+    """``(files calling a retired constructor, files defining DirectSumSpace)`` over ``(path, source)`` pairs. The absence of the retired classes is G07a's."""
     calling = [p for p, s in sources if RETIRED_CONSTRUCTORS & set(dp.called_names(s))]
     direct = [p for p, s in sources if "DirectSumSpace" in dp.class_defs(s)]
-    return defining, calling, direct
+    return calling, direct
 
 
 def test_one_direct_sum() -> None:
-    """G05a. ``ast`` over ``orpheus/`` (derivations excluded): no ``ClassDef`` named ``FullFieldSpace`` or ``CoupledSpace``, none of the four retired constructors is called (0 of the 12
-    production construction sites), and ``DirectSumSpace`` is a ``ClassDef`` (the positive control of the predicate). First red at the base tip: both classes are defined (``full_field_space.py``,
-    ``coupled_system.py``) and ``DirectSumSpace`` is not, so the positive control is red as well. Mutation: append ``class FullFieldSpace(FunctionSpace): pass`` to a copy of a module source; the
+    """G05a. ``ast`` over ``orpheus/`` (derivations excluded): none of the four retired constructors is called (0 of the 12
+    production construction sites), and ``DirectSumSpace`` is a ``ClassDef`` (the positive control of the predicate); that ``FullFieldSpace`` and ``CoupledSpace`` are defined nowhere is
+    G07a's (``test_retired_space_classes.py``). Mutation: call ``CoupledSpace.from_systems`` in a copy of a module source; the
     planted-source row below reads it. Runtime half (the production shapes) is ``test_direct_sum_on_problems.py::test_the_production_sums_have_the_declared_shape``."""
     planted = "class FullFieldSpace(FunctionSpace):\n    pass\n\ndef f():\n    return CoupledSpace.from_systems(())\n"
-    defining, calling, _ = census_one_sum([("planted.py", planted)])
-    _require(defining == ["planted.py"] and calling == ["planted.py"], f"the census predicate does not read a planted retired class and constructor: {defining}, {calling}")
-    _, _, direct = census_one_sum([("planted.py", "class DirectSumSpace:\n    pass\n")])
+    calling, _ = census_one_sum([("planted.py", planted)])
+    _require(calling == ["planted.py"], f"the census predicate does not read a planted retired constructor: {calling}")
+    _, direct = census_one_sum([("planted.py", "class DirectSumSpace:\n    pass\n")])
     _require(direct == ["planted.py"], "the positive control does not read a planted DirectSumSpace class")
     sources = dp.orpheus_sources()
     _require(len(sources) > 100, f"the census read {len(sources)} modules of orpheus/")
-    defining, calling, direct = census_one_sum(sources)
+    calling, direct = census_one_sum(sources)
     _require(direct == ["orpheus/numerics/direct_sum.py"], f"DirectSumSpace is defined in {direct}, expected only orpheus/numerics/direct_sum.py")
-    _require(not defining, f"a retired class is still defined: {defining}")
     _require(not calling, f"a retired constructor or class is still called in {len(calling)} modules: {calling[:6]}")
 
 
@@ -455,8 +452,7 @@ def test_bulk_and_trace() -> None:
 def test_inherited_verbs_are_the_sums_own() -> None:
     """G05o. On a sum whose bulk is a modal head (``ff.basis_space(ff.angular_frame(Quadrature.folded_product(2, 4), 2))``) beside a 3-point tensor summand: ``unit`` is the concatenation of the summands'
     units in label order, ``integral`` is the concatenation of the summands' integrals (it raises on ``FullFieldSpace`` today), ``has_coordinate_cone`` is False; on a sum of two nodal tensor summands it is
-    True; ``flat`` equals ``apply_metric`` on the flat chart; each leaf-arm axis verb (``axis``, ``without_axis``, ``with_axis``, ``positions_spanned_by``, ``_axis_index``, ``_axis_block``) raises the sum's own
-    ``TypeError`` naming ``summand(label)``. The cone arms over the harness composites are ``test_direct_sum_on_problems.py::test_cone_conjunction_over_the_summands``. Red on today's tree on
+    True; ``flat`` equals ``apply_metric`` on the flat chart. That the sum defines none of the six axis verbs is G07c's (``test_one_metric_home.py``). The cone arms over the harness composites are ``test_direct_sum_on_problems.py::test_cone_conjunction_over_the_summands``. Red on today's tree on
     the production class, by behaviour: ``FullFieldSpace.unit`` is ``np.ones(shape)``, which differs from the concatenation by 11.566 on this input (positive control in the row: the modal head's own
     unit is not all ones), ``integral`` raises ``AttributeError`` on 21 of 21 full fields, and ``has_coordinate_cone`` reads None on the composite where its head reads False; the gate is written on
     ``DirectSumSpace``, where it is import-only. Mutations: inherit the base's ``np.ones(shape)`` for ``unit`` (reddens by 11.566); evaluate None before False in the conjunction (the cone row of the companion file)."""
@@ -474,17 +470,6 @@ def test_inherited_verbs_are_the_sums_own() -> None:
     _require(nodal.has_coordinate_cone is True, f"has_coordinate_cone of two nodal tensor summands is {nodal.has_coordinate_cone!r}, expected True")
     density = np.random.default_rng(9).standard_normal(d.n_coordinates)
     _require(np.array_equal(np.asarray(d.flat(density).values).reshape(-1), np.asarray(d.apply_metric(density)).reshape(-1)), "flat of the sum is not apply_metric on the flat chart")
-    factor = tp.triple_factors()[0]
-    for verb, args in (
-        ("axis", ("x",)),
-        ("without_axis", ("x",)),
-        ("with_axis", (factor,)),
-        ("positions_spanned_by", (_a(),)),
-        ("_axis_index", ("x",)),
-        ("_axis_block", (0,)),
-    ):
-        with pytest.raises(TypeError, match=r"summand\(label\)"):
-            getattr(d, verb)(*args)
 
 
 # ──────────────────────────────── G05s ────────────────────────────────

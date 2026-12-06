@@ -384,7 +384,7 @@ def _sn_inverse_of_leaf() -> Posed:
             # a sum holds no metric of its own: its metric is diagonal when every summand's is (the diagonal exists)
             diagonal = end.metric_diagonal() is not None
         else:
-            m = getattr(end, "_resolved_metric", "absent")
+            m = getattr(end, "_whole_metric", "absent")
             blocks = [f for _, f in m.entries] if isinstance(m, FactoredMetric) else [m]
             diagonal = all(f is None or isinstance(f, DiagonalMetric) for f in blocks)
         if not diagonal:
@@ -560,7 +560,7 @@ def _sn_sweep_dual() -> Posed:
     of its members' duals). Until S6a this row paired through a hand-built
     ``G⁻¹`` because the composite dual was Euclidean (census: the dual metric
     moved a sample by 0.0); `[M]` 2026-10-21 the row reds when the composite
-    dual is restored to a member-less leaf dual."""
+    dual is no longer the composite of its members' duals."""
     sn, sig_t = _sn("slab_2g")
     sweep = _lc(sn, sig_t).inverse()
     x = _sn_composite(sn)

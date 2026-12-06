@@ -182,8 +182,8 @@ class TestBelowTheSpaceEachObjectParsesItsDomain:
         with pytest.raises(cs.NotInCoordinateSpace, match=LEADING):
             FactoredMetric((((2,), DiagonalMetric(np.ones(2))), ((3,), NoForm()))).apply(np.ones((2, 1)))
 
-    def test_a_legacy_diagonal_metric_is_checked_against_its_space_once(self):
-        """The legacy ``inner_product_weights`` may be broadcast-shaped: ``(1, 4, 1)`` and the leading-aligned ``(3,)``,
+    def test_a_leading_aligned_diagonal_form_is_checked_against_its_space_once(self):
+        """The weights of a diagonal form may be broadcast-shaped: ``(1, 4, 1)`` and the leading-aligned ``(3,)``,
         ``(3, 1)``, ``(1, 4)`` on a ``(3, 4, 2)`` space are legal (`[M]` each pairs ones with ones to 24.0). So the
         weights do not own a domain shape: the space parses each element, and the weights are checked against the
         space ONCE, when it is built. Before U1b, weights ``(2,)`` built and failed only at first use."""

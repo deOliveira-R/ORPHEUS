@@ -43,7 +43,7 @@ comparing hashes, and pins the eq⟹hash implication in the only direction that
 is a law.
 
 ⛔ **Deliberately absent: "≠ across subclasses with equal ``(name, shape)``".**
-MEASURED at the flip: a hand-built ``DualSpace(name="X", shape=(4,), primal=…)``
+MEASURED at the flip: a hand-built dual leaf (the class ``DualSpace``, retired at N07)
 compared EQUAL to ``FunctionSpace("X", (4,))`` (since S6a, ruling 75, a dual
 never equals a primal: ``tests/gates/numerics/test_dual_metric.py`` S4), and so
 does a ``TensorSpace`` with the same derived name.  That is a behaviour the
@@ -235,14 +235,14 @@ def test_g1_2_distinct_spaces_survive_a_set():
 # ═════════════════════════════════════════════════════════════════════════
 
 def test_g1_4_comparing_spaces_that_differ_only_in_dense_weights_does_not_raise():
-    r"""Two spaces whose only difference is the dense ``inner_product_weights``
-    array compare WITHOUT raising.
+    r"""Two spaces whose only difference is the dense weights of a factor's form
+    compare WITHOUT raising.
 
-    This is the reason the eight subclass ``__eq__`` bodies exist at all
-    (``space.py:1005-1011``): a frozen dataclass's generated ``__eq__`` would
-    compare the ndarray field and raise *"truth value of an array with more
-    than one element is ambiguous"*.  The carve rewrites the base body, so
-    this row is the PREMISE it must not break (lessons L61a / L73a: gate the
+    The one ``__eq__`` of the base compares the content key, never an array
+    field: a frozen dataclass's generated ``__eq__`` over an ndarray field would
+    raise *"truth value of an array with more
+    than one element is ambiguous"*.  This
+    row is the PREMISE the base body must not break (lessons L61a / L73a: gate the
     premise, not only the corollary).
     """
     weights_a = np.array([2.0, 3.0])

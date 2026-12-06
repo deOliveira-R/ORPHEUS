@@ -369,7 +369,7 @@ class StreamingOperator(LinearOperator["FullField"]):  # concept: streaming | ro
         The metric conjugation :math:`G^{-1}\!\cdot^{\mathsf T}\!\cdot G` of the
         physical **G-adjoint** ``L.H`` is applied AROUND this by
         :class:`~orpheus.numerics.operator.AdjointOperator`, which reads the
-        ``domain`` / ``codomain`` ``inner_product_weights`` (bulk volume on the
+        ``domain`` / ``codomain`` metrics (bulk volume on the
         cell block, the ``|Ω·n|·w`` partial-current metric on the trace block).
 
         Verified by the G-adjoint reciprocity gate

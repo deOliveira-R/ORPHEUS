@@ -126,7 +126,7 @@ def test_page_opens_with_the_generator_marker() -> None:
 
 
 def _edits():
-    """One edit per field the page shows of a concept row, each a function of the concept; ``tensor`` is a class head, so every field is spellable."""
+    """One edit per field the page shows of a concept row, each a function of the concept; ``space`` is a class head, so every field is spellable."""
     from tools.concept_table.table import TheoryLink
     return {
         "name": lambda c: dataclasses.replace(c, name=c.name + " edited"),
@@ -143,7 +143,7 @@ def _edits():
 
 @pytest.mark.parametrize("field", list(_edits()))
 def test_page_reddens_on_a_concept_field(field) -> None:
-    """Mutation (a): each field the page shows of the concept ``tensor`` (a class head, so every field is spellable), changed in a copy of the table, makes ``render`` differ from the page.
+    """Mutation (a): each field the page shows of the concept ``space`` (a class head, so every field is spellable), changed in a copy of the table, makes ``render`` differ from the page.
 
     The fields are name, definition, kind, phase, layer, wave, ruling, functions and theory. Control: the unmutated copy
     renders to the committed page (the reading is not trivially red). Precondition: the edited row differs from the
@@ -151,14 +151,14 @@ def test_page_reddens_on_a_concept_field(field) -> None:
     """
     from tools.concept_table.table import TableError
     table, _, _, _ = inputs()
-    original = next(c for c in table if c.id == "tensor")
+    original = next(c for c in table if c.id == "space")
     try:
         mutant = _edits()[field](original)
     except TableError as error:
-        raise Uninstallable(f"editing {field} of tensor is not a row: {error}") from error
+        raise Uninstallable(f"editing {field} of space is not a row: {error}") from error
     if mutant == original:
-        raise Uninstallable(f"editing {field} of tensor changed nothing")
-    changed = tuple(mutant if c.id == "tensor" else c for c in table)
+        raise Uninstallable(f"editing {field} of space changed nothing")
+    changed = tuple(mutant if c.id == "space" else c for c in table)
     assert rendered(table=tuple(table)) == committed()
     try:
         text = rendered(table=changed)
@@ -269,7 +269,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 682  # 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 681  # 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:

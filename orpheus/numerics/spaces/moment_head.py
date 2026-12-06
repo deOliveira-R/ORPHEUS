@@ -52,7 +52,10 @@ def moment_head_axis(head: FunctionSpace | None, *, owner: str | None = None) ->
     layout has no degree structure (a sampled axis, a cell head) — naming it
     and, when given, the ``owner`` that asked.
 
-    SCOPE-BOUNDARY[guard] the refusal of a direct sum at an operator end typed by its space (a head that is not a tensor space of one axis)
+    Only the refusal of a direct sum is a scope edge; a tensor space of several axes, or of an axis with no degree layout, is refused by content, and
+    typing the operator ends does not retire that refusal.
+
+    SCOPE-BOUNDARY[guard] the refusal of a direct sum at an operator end typed by its space (the arm clause: a head that is not a tensor space)
     machinery: operator ends typed by their space, so that an operator's domain says which sum it takes (W2 of the chart, operators on true ends)
     ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md; N07 R2 (2026-12-05)
     revisit: W2

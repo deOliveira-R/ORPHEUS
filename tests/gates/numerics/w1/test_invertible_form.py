@@ -135,7 +135,7 @@ def test_norm_raises_on_a_signed_diagonal_space() -> None:
     from orpheus.numerics.quadrature import Quadrature
 
     signed = _signed_measure_space(13)
-    resolved = signed._resolved_metric
+    resolved = signed._whole_metric
     rule_negative = int((np.asarray(Quadrature.lebedev(13).weights) < 0.0).sum())
     _require(rule_negative == 8, f"the rule lebedev(13) has {rule_negative} negative weights, expected 8")
     _require(resolved.signature == (66, 0, rule_negative), f"the measure space of lebedev(13) reads signature {resolved.signature}, expected (66, 0, {rule_negative})")
@@ -147,7 +147,7 @@ def test_norm_raises_on_a_signed_diagonal_space() -> None:
         pytest.fail("norm returned on a space whose metric has 8 negative weights")
     positive = _signed_measure_space(11, "positive")
     other = _signed_measure_space(13, "other")
-    _require(positive._resolved_metric.signature == (50, 0, 0), f"lebedev(11) reads signature {positive._resolved_metric.signature}")
+    _require(positive._whole_metric.signature == (50, 0, 0), f"lebedev(11) reads signature {positive._whole_metric.signature}")
     _require(np.isfinite(positive.norm(np.ones(positive.shape))), "norm on the positive lebedev(11) space is not finite")
     counting = TensorSpace.declared("counting", (5,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
     _require(counting.norm(np.ones(5)) == float(np.sqrt(5.0)), "norm on a counting space is not sqrt(5)")

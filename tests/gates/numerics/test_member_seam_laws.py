@@ -3,7 +3,7 @@ r"""#707 Step A1, the member seam's laws on the numerics spaces: a space mints i
 Two verbs landed with A1 (``.claude/plans/true_ends.md``, "Compaction point 1", sub-step A1):
 
 * ``FunctionSpace.member(c)``, the inverse of the coordinate chart ``coordinates_of``. The class follows the space
-  (ruling R5): a primal leaf mints a bare :class:`~orpheus.numerics.space.Member`, a dual leaf a
+  (ruling R5): a primal tensor space mints a bare :class:`~orpheus.numerics.space.Member`, a dual tensor space a
   :class:`~orpheus.numerics.space.Covector`.
 * ``FunctionSpace.kernel_basis()`` (through ``HilbertMetric.kernel_basis(shape)``), an orthonormal basis of
   :math:`\ker G` in the flat C-order chart, the data the #705 kernel-condition check applies an operator to.

@@ -50,28 +50,23 @@ def assert_energy_extent_conforms(
     ``None`` space and a space with no energy axis both pass. A direct sum is
     walked: each summand is checked, a nested sum recurses, and the refusal
     names the summand label path.
-
-    ELEGANCE-DEBT[guard] #759 legacy-leaf: retires at N07, when no space is a legacy leaf; the walk skips a summand that is not a tensor space (a legacy leaf holds no energy axis until N06), and G04o pins it.
     """
-    if space is None:
-        return
-    if isinstance(space, DirectSumSpace):
-        for label, summand in space.summands:
-            assert_energy_extent_conforms(summand, ng, operator=f"{operator} (summand {label!r})")
-        return
-    # ELEGANCE-DEBT[guard] #759 legacy-leaf: the door tells a tensor space from a legacy leaf and nothing else;
-    # it retires at N07, when no space is a legacy leaf (G04o pins it).
-    if not isinstance(space, TensorSpace):
-        return
-    for axis in space.axes:
-        if isinstance(axis, EnergyAxis):
-            (extent,) = axis.shape
-            if extent != int(ng):
-                raise ValueError(
-                    f"{operator}: energy extent mismatch — the space's "
-                    f"EnergyAxis has {extent} groups while the bound data "
-                    f"has ng={int(ng)}. The posing and the cross-section "
-                    f"data must state the SAME group count; condense or "
-                    f"re-pose before binding."
-                )
+    match space:
+        case None:
             return
+        case DirectSumSpace():
+            for label, summand in space.summands:
+                assert_energy_extent_conforms(summand, ng, operator=f"{operator} (summand {label!r})")
+        case TensorSpace():
+            for axis in space.axes:
+                if isinstance(axis, EnergyAxis):
+                    (extent,) = axis.shape
+                    if extent != int(ng):
+                        raise ValueError(
+                            f"{operator}: energy extent mismatch — the space's "
+                            f"EnergyAxis has {extent} groups while the bound data "
+                            f"has ng={int(ng)}. The posing and the cross-section "
+                            f"data must state the SAME group count; condense or "
+                            f"re-pose before binding."
+                        )
+                    return

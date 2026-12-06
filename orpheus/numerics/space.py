@@ -13,14 +13,15 @@ consumer hits a shape mismatch mid-iteration.
 
 The *Hilbert-adjoint* refinement (:meth:`LinearOperator.adjoint`,
 ``A.H``) further requires the domain and range to carry an inner
-product. :class:`FunctionSpace` stores the inner-product weights as
-metadata: the L² inner product
-:math:`\langle x, y \rangle_w = \sum_i w_i \, x_i \, y_i` reduces to
-the Euclidean :math:`\sum_i x_i \, y_i` when the weights are absent,
-which is the natural default for spaces that have no canonical
+product. A space stores no metric of its own: the inner product of a
+:class:`TensorSpace` is the Kronecker product of its factors' forms, in
+slot order, and that of a direct sum is the block-diagonal one. The L²
+inner product :math:`\langle x, y \rangle_w = \sum_i w_i \, x_i \, y_i`
+reduces to the Euclidean :math:`\sum_i x_i \, y_i` on a factor whose form
+is the counting form, the natural default for spaces that have no canonical
 quadrature (cell-flux, region-flux). For angular-flux and
 boundary-trace spaces the quadrature weights ARE the canonical
-inner-product weights, so the adjoint identity
+weights of the factor's form, so the adjoint identity
 :math:`\langle A x, y \rangle_W = \langle x, A^* y \rangle_V`
 becomes a non-trivial consistency check (see test
 ``tests/gates/numerics/test_operator.py::test_hilbert_adjoint_weighted_identity``).
@@ -68,11 +69,10 @@ References
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from abc import ABC, abstractmethod
 from functools import cached_property
 from dataclasses import dataclass, field
-from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Callable, Generic, NoReturn, Optional, TypeVar, cast, final
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -100,7 +100,6 @@ if TYPE_CHECKING:
 __all__ = [
     "CarrierSpec",
     "Covector",
-    "DualSpace",
     "FunctionSpace",
     "Member",
     "TensorSpace",
@@ -111,7 +110,7 @@ __all__ = [
 ]
 
 #: The space's element type (what a member of :math:`V` IS): a bare
-#: ``NDArray`` for the leaf spaces, a bulk ⊕ boundary composite field for
+#: ``NDArray`` for a tensor space, a bulk ⊕ boundary composite field for
 #: :class:`~orpheus.numerics.direct_sum.DirectSumSpace`. The
 #: PEP-696 default is ``Any`` because a bare ``FunctionSpace`` annotation
 #: (the operator layer's ``domain`` / ``codomain`` slots) genuinely holds
@@ -184,7 +183,7 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
 
     Conforms to :class:`~orpheus.numerics.functional.Functional`
     structurally (it exposes ``evaluate``); it is declared here, beside
-    :class:`DualSpace`, because :meth:`FunctionSpace.flat` mints it and the
+    :class:`FunctionSpace`, because :meth:`FunctionSpace.flat` mints it and the
     concept order runs space before functional.
     """
 
@@ -196,19 +195,17 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
         return f"Covector(shape={self.values.shape}, space={self.space.name!r})"
 
 
-#: The subclasses of :class:`FunctionSpace`: module-qualified class name to the unit that removes the arm. :class:`TensorSpace` is the arm that
-#: stays; the direct sum is the second arm that stays; the dual leaf :class:`DualSpace` is the one legacy arm and leaves with the unit named (N07). The class-creation hook
-#: of :class:`FunctionSpace` refuses every other subclass at any depth. A module-level constant, so that the names it holds are data and
-#: not reference edges of the concept table.
-FUNCTION_SPACE_ARMS: Mapping[str, str | None] = MappingProxyType({
-    "orpheus.numerics.space.TensorSpace": None,
-    "orpheus.numerics.direct_sum.DirectSumSpace": None,
-    "orpheus.numerics.space.DualSpace": "N07",
+#: The subclasses of :class:`FunctionSpace`, the closed sum of its two arms: the module-qualified names of :class:`TensorSpace` and of the direct sum
+#: (:class:`~orpheus.numerics.direct_sum.DirectSumSpace`). The class-creation hook of :class:`FunctionSpace` refuses every other subclass at any depth.
+#: A module-level constant, so that the names it holds are data and not reference edges of the concept table.
+FUNCTION_SPACE_ARMS: frozenset[str] = frozenset({
+    "orpheus.numerics.space.TensorSpace",
+    "orpheus.numerics.direct_sum.DirectSumSpace",
 })
 
 
 @dataclass(frozen=True)
-class CarrierSpec:  # concept: tensor | role: component | kind: set
+class CarrierSpec:  # concept: space | role: component | kind: set
     r"""The element classes of a space and of its dual: the pair ``(member, dual_member)``, :class:`Member` and :class:`Covector` by default.
 
     A space mints its members as ``carrier.member``; the dual of a space carries the swapped pair (:meth:`dual`), so the members of
@@ -233,94 +230,51 @@ class CarrierSpec:  # concept: tensor | role: component | kind: set
         return CarrierSpec(self.dual_member, self.member)
 
 
-@dataclass(frozen=True, eq=False)
-class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: space | welded: tensor, fmetric, factor
-    r"""The common type of the spaces of discrete fields: a :class:`TensorSpace` over factors, a direct sum of spaces, and the dual leaf :class:`DualSpace`, which leaves with N07.
+@dataclass(frozen=True, eq=False, repr=False)
+class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component | kind: space
+    r"""The common type of the spaces of discrete fields: an abstract class with exactly two arms, a :class:`TensorSpace` over factors and a
+    :class:`~orpheus.numerics.direct_sum.DirectSumSpace` of labelled spaces.
 
-    A leaf is stored by its ``name``, its ``shape`` and its metric, which is either diagonal weights (``inner_product_weights``, broadcastable
-    to the shape, leading-aligned) or a metric object (``metric``), or neither, which is the Euclidean inner product. The axis-built arm is
-    :class:`TensorSpace`: a space is the ordered product of the factors of its slots, each with its form, its variance and its subquotient, and
-    the metric is the Kronecker product of the forms in slot order. The subclasses are an allow-list
-    (:data:`FUNCTION_SPACE_ARMS`): a class that is not on it is refused when it is defined, and the class itself is refused when it is instantiated
-    (a ``TypeError``, in every build): a space is a :class:`TensorSpace` of factors or one of the listed arms.
+    The subclasses are closed (:data:`FUNCTION_SPACE_ARMS`): a class that is not one of the two arms is refused when it is defined, and both arms are
+    ``@final``, so a subclass of an arm is a static error too. A verb is declared here only where both arms answer it; a verb of one arm only
+    (the axis verbs of the factors, ``flat_on``) lives on that arm, and the type that is branched on by arm is :data:`~orpheus.numerics.direct_sum.SpaceArms`.
+    The base stores nothing: the inner product, the shape and the name of a space are derived by each arm from the factors or the summands it holds.
 
     A space encodes pure *geometry*: the degrees of freedom (``shape``), the inner product and the composition algebra (``*``, :meth:`dual`).
     Units do NOT live on the space; they are a property of the quantity, carried by the :class:`~orpheus.numerics.field.Field` role leaf
     (issues #205, #207, #208).
 
-    **Identity** is :meth:`identity_key`, the one definition from which ``==`` and ``hash`` derive: a leaf is its class, name, shape and the
-    content digests of its metric; a tensor space is its factors; a dual, a direct sum and a coupled system are their members' keys, tagged,
-    so covariance travels into a composite. Two spaces with the same ``name`` and ``shape`` need not be equal.
-
-    Parameters
-    ----------
-    name : str
-        Human-readable identifier, used by :meth:`__repr__` and by the composition guard's messages.
-    shape : tuple[int, ...]
-        Tensor shape of the elements.
-    inner_product_weights : NDArray | None, default None
-        Diagonal weights of the L² inner product :math:`\langle x, y \rangle = \sum_i w_i x_i y_i`, broadcast-compatible with ``shape``.
-    metric : HilbertMetric | None, keyword-only, default None
-        A metric object for a form no diagonal array can spell; validated by :meth:`HilbertMetric.validate_for`. One metric source only.
+    **Identity** is :meth:`identity_key`, the one definition from which ``==`` and ``hash`` derive: a tensor space is its factors; a direct sum is its
+    summands' keys, labelled and tagged, so covariance travels into a composite. Two spaces with the same ``name`` and ``shape`` need not be equal.
     """
-
-    name: str
-    shape: tuple[int, ...]
-    # Metadata, NOT identity: ``compare=False`` keeps an array out of the content of any dataclass that would read the fields (a compared
-    # array makes the generated ``__eq__`` of a subclass return an ndarray and ``hash`` raise).
-    inner_product_weights: Optional[NDArray] = field(
-        default=None, repr=False, compare=False,
-    )
-    metric: Optional[HilbertMetric] = field(
-        default=None, repr=False, compare=False, kw_only=True,
-    )
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         key = f"{cls.__module__}.{cls.__qualname__}"
         if key not in FUNCTION_SPACE_ARMS:
             raise TypeError(
-                f"{key}: arm is not on the FunctionSpace allow-list; a space is a TensorSpace over factors "
-                f"(the arms are {sorted(FUNCTION_SPACE_ARMS)})"
+                f"{key}: FunctionSpace has exactly two arms, {sorted(FUNCTION_SPACE_ARMS)}; a space is a TensorSpace over factors or a DirectSumSpace of spaces, "
+                f"and neither arm is subclassed"
             )
 
-    def __post_init__(self) -> None:
-        # ELEGANCE-DEBT[guard] #759 legacy-leaf: the base refuses direct construction and the leaf arm validates its stored metric; retires at N07,
-        # when the leaf fields leave the base and the base is abstract.
-        if type(self) is FunctionSpace:
-            raise TypeError(
-                f"FunctionSpace is the common type of the spaces and is not constructed directly: a space is a TensorSpace of factors "
-                f"(TensorSpace.of_axes), or one of the legacy arms {sorted(FUNCTION_SPACE_ARMS)}"
-            )
-        if self.metric is not None:
-            # The object knows its own admission (a DenseMetric must span the flattened leading block).
-            self.metric.validate_for(self.shape)
-        if self.inner_product_weights is not None and self.metric is not None:
-            raise ValueError(
-                f"space {self.name!r} carries BOTH dense "
-                f"inner_product_weights and a metric object — one metric "
-                f"source only (install the object OR the array, never both)"
-            )
-        if self.inner_product_weights is not None:
-            DiagonalMetric(self.inner_product_weights).validate_for(self.shape)
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        r"""The display string of the space, derived from its factors or summands. Its characters are part of the identity of the spaces built from it
+        (``kernel_projection_gauge`` turns it into an axis label), so a change of the text is a change of identity."""
 
+    @property
+    @abstractmethod
+    def shape(self) -> tuple[int, ...]:
+        r"""The shape of an element's coordinates: the concatenation of the axes' shapes on a tensor space, the flat length on a direct sum."""
+
+    @abstractmethod
     def identity_key(self) -> tuple[Any, ...]:
         r"""The content that IS this space: the one definition of its identity.
 
-        ``==`` and ``hash`` derive from it here, in the base class only (#631, finding F7 of the S6a review). A tagged tuple per kind of space:
-
-        * a leaf: ``("named", class, name, shape, weights, metric)``, the class keeping a hand-built space wearing a factory leaf's name
-          from passing for one, and the content digests of the weights and of the metric keeping two spaces of one name and shape with
-          different metrics apart;
-        * a tensor space, a dual, a direct sum and a coupled system override this with their members' keys, tagged.
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the leaf key is the identity of the one legacy leaf, the dual; retires at N07, when it is a tensor space.
+        ``==`` and ``hash`` derive from it here, in the base class only (#631, finding F7 of the S6a review). A tagged tuple per arm: a tensor space is
+        ``("tensor", factors)``; a direct sum is ``("dsum", ((label, summand key), ...))``, so covariance and the labels are identity.
         """
-        return (
-            "named", type(self), self.name, self.shape,
-            None if self.inner_product_weights is None else content_digest(np.asarray(self.inner_product_weights)),
-            None if self.metric is None else content_digest(self.metric),
-        )
 
     @cached_property
     def _identity(self) -> tuple[Any, ...]:
@@ -334,82 +288,26 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
     def __hash__(self) -> int:
         return hash(self._identity)
 
-    def __repr__(self) -> str:
-        return f"FunctionSpace({self.name!r}, shape={self.shape})"
-
-    # ------------------------------------------------------------------
-    # The leaf arm of the axis verbs: a leaf has no named factors
-    # ------------------------------------------------------------------
-
     @property
-    def has_coordinate_cone(self) -> bool | None:
+    @abstractmethod
+    def has_coordinate_cone(self) -> bool:
         r"""Whether per-component positivity is meaningful on this space.
 
-        Three-valued: ``True`` on a tensor space whose factors are all ``NODAL`` (components are point or cell values, the coordinate cone
+        ``True`` on a tensor space whose factors are all ``NODAL`` (components are point or cell values, the coordinate cone
         :math:`K = \{x \ge 0\}` is the physical positive cone); ``False`` where any factor is ``MODAL`` (components are expansion coefficients,
-        so a per-component sign test is meaningless and is refused, not answered); ``None`` on a leaf, whose structure cannot answer.
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: a leaf answers ``None``; retires at N07, when no space is a leaf.
+        so a per-component sign test is meaningless and is refused, not answered); on a direct sum the conjunction over its summands, nested sums included.
         """
-        return None
 
-    def _axis_index(self, label: str) -> int:
-        r"""Position of the unique factor labeled ``label``: the one by-label resolver, which a leaf refuses (it has no named factors).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the refusal of a space that is not a tensor space; retires at N07.
-        """
-        raise TypeError(
-            f"axis lookup {label!r}: {self!r} is a leaf space with no named factors. Compose the space with TensorSpace.of_axes."
-        )
-
+    @abstractmethod
     def axis_index_of_coordinates(self, label: str) -> NDArray:
-        r"""The index along the factor labeled ``label`` of every flat coordinate: :class:`TensorSpace` and the direct sum answer; a leaf has no named factors and refuses it.
-        Untagged like :meth:`axis`, its sibling: the leaf-arm set of G04o is pinned."""
-        raise TypeError(
-            f"axis index {label!r}: {self!r} is a leaf space with no named factors. Compose the space with TensorSpace.of_axes."
-        )
+        r"""The index along the axis labeled ``label`` of every flat coordinate: a tensor space answers from its factor, a direct sum places each summand's answer through its layout."""
 
-    def axis(self, label: str) -> Axis:
-        r"""The axis of the factor labeled ``label``: :class:`TensorSpace` answers; a leaf has no named factors and refuses it."""
-        raise TypeError(
-            f"axis lookup {label!r}: {self!r} is a leaf space with no named factors. Compose the space with TensorSpace.of_axes."
-        )
-
-    def _axis_block(self, k: int) -> DiagonalMetric | DenseMetric | DualMetric | None:
-        r"""The metric block of factor ``k``, which a leaf refuses (it has no named factors).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the refusal of a space that is not a tensor space; retires at N07.
-        """
-        raise TypeError(f"{self!r} is a leaf space with no named factors, so it has no metric block {k}.")
-
-    def without_axis(self, label: str) -> "FunctionSpace":
-        r"""The product of the OTHER factors; a leaf refuses it (it has no named factors).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the refusal of a space that is not a tensor space; retires at N07.
-        """
-        raise TypeError(f"without_axis {label!r}: {self!r} is a leaf space with no named factors.")
-
-    def with_axis(self, factor: Factor) -> "FunctionSpace":
-        r"""This product with ``factor`` appended last; a leaf refuses it (it has no named factors).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the refusal of a space that is not a tensor space; retires at N07.
-        """
-        raise TypeError(f"with_axis: {self!r} is a leaf space with no named factors.")
-
-    def positions_spanned_by(self, sub: "TensorSpace") -> tuple[int, ...]:
-        r"""The array positions of this space that the factors of ``sub`` occupy, read by factor label.
-
-        A leaf cannot say which of its positions a factor occupies, and is refused rather than guessed (the user's ruling, 2026-10-20).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the refusal of a space that is not a tensor space; retires at N07.
-        """
-        raise TypeError(
-            f"positions_spanned_by: the space {self!r} is not built from "
-            f"labelled factors, so the positions {sub!r} spans cannot be read off it. Compose the space with TensorSpace.of_axes."
-        )
+    @abstractmethod
+    def factor_labels(self) -> frozenset[str]:
+        r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
     # ------------------------------------------------------------------
-    # Inner product / norm
+    # Membership
     # ------------------------------------------------------------------
 
     def coordinates_of(self, x: Any) -> Any:
@@ -463,16 +361,18 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
             return self.coordinates_of(x)
         return leading_coordinates(x, self.shape, owner=repr(self))
 
+    # ------------------------------------------------------------------
+    # Inner product / norm
+    # ------------------------------------------------------------------
+
+    @abstractmethod
     def inner_product(self, x: Carrier, y: Carrier) -> float:
         r"""Return :math:`\langle x, y \rangle`.
 
         The **surface** is carrier-generic: a space defines the inner
-        product on its own element type. The base **realization**
-        (:meth:`_diagonal_inner_product`) is the diagonal-weight form for
-        the bare-array carrier; a space with a structured carrier
-        overrides this surface with its own realization
-        (:class:`~orpheus.numerics.direct_sum.DirectSumSpace`
-        dispatches per direct-sum block).
+        product on its own element type. A tensor space pairs the
+        coordinates of its members through the Kronecker product of its
+        factors' forms; a direct sum dispatches per block.
 
         Parameters
         ----------
@@ -486,62 +386,6 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         float
             Scalar inner product.
         """
-        return self._diagonal_inner_product(self.coordinates_of(x), self.coordinates_of(y))
-
-    def _diagonal_inner_product(self, x: Any, y: Any) -> float:
-        r"""The bare-array realization of :meth:`inner_product`.
-
-        With diagonal weights ``w`` the inner product is the weighted
-        sum :math:`\sum_i w_i \, x_i \, y_i`. Without weights it
-        reduces to the Euclidean :math:`\sum_i x_i \, y_i`. The
-        weights array is broadcast against ``x * y`` through the resolved
-        :class:`~orpheus.numerics.metric.DiagonalMetric`
-        (:func:`orpheus.numerics.metric._broadcast_leading` — the SAME
-        leading-axis convention :meth:`_diagonal_apply_metric` uses, one
-        home) — so a 1-D weight vector
-        along (say) the ordinate axis acts on the full
-        ``(n_ordinates, n_groups, *spatial)`` tensor without manual
-        reshaping. Valid only for an ``NDArray``-carried space — the
-        ``Any`` parameters are the realization/surface seam, not an
-        open contract.
-
-        Notes
-        -----
-        ⛔ **This routed through numpy's default (TRAILING) broadcast
-        until 2026-08-04, while :meth:`_diagonal_apply_metric` used the
-        LEADING convention — the same metric applied along different
-        axes by two methods of one space.** The divergence is invisible
-        whenever ``w.ndim >= x.ndim`` (the leading broadcast is then a
-        no-op), which is every case the tree exercised, so it shipped.
-        It bites the moment a space carries a leading-axis metric over
-        an element with trailing axes:
-
-        * non-square shapes — :meth:`inner_product` raised
-          ``ValueError`` while :meth:`apply_metric` worked. `[M]`
-          the degree-3 spherical-harmonic head on its PRODUCTION layout
-          ``(L+1, 2L+1, ng, *spatial)`` did exactly this.
-        * square shapes — both succeeded and **silently disagreed**
-          (`[M]` 456 vs 552 on a ``(3, 3)`` probe), which is the
-          dangerous half.
-
-        Either way :math:`\langle Ax, y\rangle = \langle x, A^\dagger
-        y\rangle` is false by construction, since ``AdjointOperator``
-        builds :math:`A^\dagger = G_V^{-1}A^{\mathsf T}G_W` from
-        :meth:`apply_metric` while the pairing that judges it came from
-        here — the ERR-067 family, one layer down. The fix is
-        bit-identical wherever the old path did not raise: it only ever
-        pads ``w`` with trailing 1s, which is a no-op when ``w`` already
-        spans every axis.
-        """
-        m = self._resolved_metric
-        if m is None:
-            return float(np.sum(x * y))
-        # Σ (G⊙x)·y through the realization — for the resolved diagonal
-        # case this is np.sum((w_b*x)*y), the SAME reduction tree as the
-        # legacy np.sum(w*x*y) (left-to-right), so the reroute is
-        # bit-identical; the matmul spelling y@(diag(w)@x) is NOT ([M] up
-        # to 1792 ULP at n=15) and is deliberately unspellable here.
-        return m.pairing(x, y)
 
     def norm(self, x: Carrier) -> float:
         r"""Return the induced :math:`L^2` norm
@@ -565,10 +409,9 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         return float(np.sqrt(square))
 
     @property
+    @abstractmethod
     def negative(self) -> int:
-        r"""The number of negative directions of the space's form: its resolved metric's, 0 on the Euclidean space; a composite sums its members'."""
-        m = self._resolved_metric
-        return 0 if m is None else m.negative
+        r"""The number of negative directions of the space's form: the whole metric's on a tensor space; a direct sum sums its summands'."""
 
     @property
     def positive(self) -> bool:
@@ -594,15 +437,12 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         )
 
     @property
+    @abstractmethod
     def unit(self) -> NDArray:
-        r"""The coordinates of the constant function :math:`1` on this space: ones on a leaf, whose coordinates are nodal by construction.
+        r"""The coordinates of the constant function :math:`1` on this space: the tensor product of the axes' units on a tensor space, the summands' units concatenated on a direct sum.
 
-        :class:`TensorSpace` overrides it with the tensor product of its axes' units. The integration co-vector
-        :math:`\langle 1, \cdot\rangle_V` is :attr:`integral`.
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the leaf unit is ones; retires at N07, when no space is a leaf.
+        The integration co-vector :math:`\langle 1, \cdot\rangle_V` is :attr:`integral`.
         """
-        return np.ones(self.shape)
 
     @property
     def integral(self) -> Covector:
@@ -620,65 +460,43 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
     # Metric application (Hilbert adjoint building blocks, Wave O / O.2b)
     # ------------------------------------------------------------------
 
+    @abstractmethod
     def metric_diagonal(self) -> NDArray | None:
         r"""The diagonal of the metric over this space's coordinates, or ``None`` if it is not diagonal.
 
         :math:`G\mathbf 1`, of :attr:`shape`: all ones on a Euclidean space,
-        the resolved metric's :meth:`~orpheus.numerics.metric.HilbertMetric.diagonal`
+        the whole metric's :meth:`~orpheus.numerics.metric.HilbertMetric.diagonal`
         otherwise. A consumer that needs node weights (a frame's measure on a
         subset of the coordinates, the kernel gauge's summands) reads them
-        here. Composite spaces override it with the concatenation of their
-        blocks' diagonals in their flat layout.
+        here. A direct sum answers with the concatenation of its blocks'
+        diagonals in its flat layout.
         """
-        metric = self._resolved_metric
-        return np.ones(self.shape) if metric is None else metric.diagonal(self.shape)
 
+    @abstractmethod
     def apply_metric(self, x: Carrier) -> Carrier:
-        r"""Apply the Hilbert metric :math:`G\odot x` (identity if Euclidean).
+        r"""Apply the Hilbert metric :math:`G\odot x` (identity on a counting form).
 
-        Carrier-generic surface; the base realization
-        (:meth:`_diagonal_apply_metric`) delegates to the space's resolved
-        :class:`~orpheus.numerics.metric.HilbertMetric` — a diagonal
-        weight broadcast against the leading axes of a bare-array ``x``,
-        or a dense matrix on its flattened leading block. This is the
+        Carrier-generic surface: a tensor space applies the Kronecker product of its factors' forms to the leading axes of a bare-array ``x``;
+        a direct sum applies a per-block metric to a structured field (the Wave-O direct-sum adjoint). This is the
         building block :class:`~orpheus.numerics.operator.AdjointOperator`
-        applies to the codomain before the transpose. Composite spaces
-        (bulk :math:`\oplus` trace) OVERRIDE this to apply a per-block metric
-        to a structured field (the Wave-O direct-sum adjoint).
+        applies to the codomain before the transpose.
         """
-        return self._diagonal_apply_metric(self.leading_coordinates_of(x))
 
-    def _diagonal_apply_metric(self, x: Any) -> Any:
-        r"""The bare-array realization of :meth:`apply_metric`."""
-        m = self._resolved_metric
-        if m is None:
-            return x
-        return m.apply(x)
-
+    @abstractmethod
     def apply_inverse_metric(self, x: Carrier) -> Carrier:
         r"""Apply the Moore–Penrose pseudo-inverse metric :math:`G^{+}\odot x`.
 
-        Carrier-generic surface (see :meth:`apply_metric`); the base
-        realization is :meth:`_diagonal_apply_inverse_metric`, delegating
-        to the resolved :class:`~orpheus.numerics.metric.HilbertMetric`.
-        For the diagonal realization this is
+        Carrier-generic surface (see :meth:`apply_metric`). For the
+        diagonal realization this is
         ``(1/G)⊙x`` where ``G ≠ 0``, and ``0`` on the metric's null space
         (``G = 0`` — e.g. the tangential partial-current trace slots where
         ``|Ω·n| = 0``). The pseudo-inverse is exact for the Hilbert adjoint:
         the null-space components carry zero ``⟨·,·⟩_G`` weight and are zero
-        in any matvec output by construction. Identity if Euclidean. Applied
+        in any matvec output by construction. Applied
         to the domain after the transpose. For a strictly-positive metric
         (e.g. the angular quadrature weights ``w_n``) this is plain ``x/G``,
         so the spherical-harmonic adjoint path stays bit-identical.
         """
-        return self._diagonal_apply_inverse_metric(self.leading_coordinates_of(x))
-
-    def _diagonal_apply_inverse_metric(self, x: Any) -> Any:
-        r"""The bare-array realization of :meth:`apply_inverse_metric`."""
-        m = self._resolved_metric
-        if m is None:
-            return x
-        return m.apply_inverse(x)
 
     @property
     def n_coordinates(self) -> int:
@@ -692,190 +510,83 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         return int(np.prod(self.shape))
 
     @property
+    @abstractmethod
     def rank(self) -> int:
         r"""The dimension of :math:`V / \ker G`, on which this space's inner
         product is non-degenerate (numerics_untangling.md ruling 74): the
         element size when the metric is non-degenerate (or Euclidean), less
         when it has a kernel (the tangential trace slots, dead moment-head
         slots, a rank-deficient Parseval head). The adjoint is posed on the
-        quotient, so its laws hold modulo the kernel."""
-        metric = self._resolved_metric
-        if metric is None:
-            return self.n_coordinates
-        return metric.rank(self.shape)
+        quotient, so its laws hold modulo the kernel. A direct sum adds its summands' ranks."""
 
+    @abstractmethod
     def kernel_basis(self) -> NDArray:
         r"""An orthonormal basis of :math:`\ker G`, the ``(n, n − rank)`` columns
         in the flat C-order chart (:meth:`HilbertMetric.kernel_basis`; none on a
-        Euclidean space). A composite space overrides it block-wise, in its flat
-        chart's block order, as it overrides :attr:`rank`."""
-        metric = self._resolved_metric
-        if metric is None:
-            return np.zeros((self.n_coordinates, 0))
-        return metric.kernel_basis(self.shape)
+        Euclidean space). A direct sum answers block-wise, in its flat
+        chart's block order, as it answers :attr:`rank`."""
 
+    @abstractmethod
     def member(self, coordinates: NDArray) -> Carrier:
         r"""The member whose coordinates are ``coordinates``: the inverse of the
         coordinate chart, so ``coordinates_of(member(c)) == c`` and
-        ``member(c).space == self`` (the same object on a leaf and its dual; a
-        composite field rebuilds an equal space per instance).
+        ``member(c).space == self``.
 
-        The class follows the space (#707 ruling R5): on a primal leaf it is a
-        bare :class:`Member`, an element of :math:`V` with no physical role;
-        :meth:`DualSpace.member` mints a :class:`Covector`, the integrated data
-        side. A space whose members are typed above this layer (a composite)
-        overrides this with its builder-wired member class.
+        The class follows the space (#707 ruling R5): on a tensor space it is
+        the class its carrier names, a :class:`Member` on a primal and a
+        :class:`Covector` on the all-slot dual, the integrated data side. A direct sum
+        mints the typed element its builder installed.
         """
-        return cast(Carrier, Member(values=self._chart_values(coordinates), space=self))
 
-    def _chart_values(self, coordinates: NDArray) -> NDArray:
-        """The coordinates as a float array of :attr:`shape` (flat or shaped)."""
-        return np.asarray(coordinates, dtype=float).reshape(self.shape)
+    # ------------------------------------------------------------------
+    # The two involutions
+    # ------------------------------------------------------------------
 
-    @property
-    def _resolved_metric(self) -> Optional[HilbertMetric]:
-        r"""The metric SOURCE of a leaf resolved to its realization, PER CALL: an explicit ``metric`` object, else the ``inner_product_weights``
-        array as a :class:`~orpheus.numerics.metric.DiagonalMetric`, else ``None`` (Euclidean: the verbs short-circuit without an object).
-
-        ELEGANCE-DEBT[guard] #759 legacy-leaf: the leaf resolution; retires at N07, when the leaf fields leave the base.
-
-        ⛔ Deliberately NOT a ``cached_property``: the mutation-battery idiom mutates a frozen space's weight FIELD in place
-        (``object.__setattr__``), and the adjoint-certification propagation probes assert the mutation reaches the metric surface at the
-        next read (`[M]` 2026-08-30, P7 exit gate).
-        """
-        if self.metric is not None:
-            return self.metric
-        if self.inner_product_weights is not None:
-            return DiagonalMetric(self.inner_product_weights)
-        return None
-
-    def dual(self) -> "FunctionSpace":
-        r"""Return the dual space :math:`V^*`, the space of covectors on this one.
+    @abstractmethod
+    def dual(self, on: Any = None) -> "FunctionSpace":
+        r"""Return the dual space :math:`V^*`, the space of covectors on this one, or with ``on=`` a set of factor labels the flip of those factors only.
 
         :math:`V^*` has this space's coordinates and the inverse Riesz form
         :math:`G^{+}` as its metric (numerics_untangling.md ruling 26, issue
         #617), and it is a distinct space: ``V.dual() != V`` (ruling 75), so
         the composition guard refuses a covector where a vector is expected.
-        A leaf's dual is a :class:`DualSpace`; a composite's is the composite
-        of its members' duals (biproduct duality, :meth:`_make_dual`).
+        A tensor space's dual flips the variance of every factor; a direct
+        sum's is the sum of its summands' duals (biproduct duality,
+        :meth:`_make_dual`).
 
         Memoised per space, since the dual is a function of the space alone:
         ``V.dual() is V.dual()``, and ``V.dual().dual() is V`` (the
-        involution :math:`V^{**} = V`, by object identity). `[M]` 2026-10-21,
-        the S6a spec: one slab adjoint solve minted 5 645 DualSpaces (10 965
-        at tight tolerances) from the dual arrows each matvec rebuilds; the
-        memo bounds the count by the distinct spaces asked for.
-
-        The return type is :class:`FunctionSpace`, not :class:`DualSpace`,
-        because ``dual`` is reflexive: applied to a :class:`DualSpace` it
-        returns the primal, which is any space, and a composite's dual is a
-        composite.
+        involution :math:`V^{**} = V`, by object identity). `[M]` the
+        K2 gate counts the mints of one slab adjoint solve at two tolerances (3 and 5
+        outer iterations): 8 in both (5 tensor spaces, 3 direct sums), one per
+        distinct primal asked for, where each matvec rebuilds the dual arrows;
+        before the memo one such solve minted 5 645 duals (10 965 at tight
+        tolerances), S6a spec 2026-10-21.
         """
-        return self._dual
 
     @cached_property
     def _dual(self) -> "FunctionSpace":
         dual = self._make_dual()
         # The involution as object identity: the dual's own dual is this
-        # space, seeded on the dual unless it already knows its dual (a
-        # DualSpace's dual is its primal, never overwritten).
-        dual.__dict__.setdefault("_dual", self)
+        # space, seeded on the dual unless it already knows its dual.
+        vars(dual).setdefault("_dual", self)
         return dual
 
+    @abstractmethod
     def _make_dual(self) -> "FunctionSpace":
         r"""Build :math:`V^*` (called once per space, by :meth:`dual`)."""
-        return DualSpace(name=f"{self.name}*", shape=self.shape, primal=self)
 
+    @abstractmethod
+    def riesz(self, on: Any = None) -> "FunctionSpace":
+        r"""The Riesz image: the chart of each factor flipped through its form, on every factor or with ``on=`` the factors with those labels (law L5, L6).
 
-
-@dataclass(frozen=True, eq=False)
-class DualSpace(FunctionSpace):  # concept: dual | role: head | kind: space
-    r"""The dual :math:`V^*` of a leaf :class:`FunctionSpace`: its covectors.
-
-    :math:`V^*` has the primal's coordinates and carries the inverse Riesz
-    form :math:`G^{+}` as its metric (numerics_untangling.md ruling 26,
-    issue #617): its metric is the primal's metric read the other way round
-    (:meth:`~orpheus.numerics.metric.HilbertMetric.dual`), never a copy of
-    :math:`G`, so the Riesz legs are posed on it and
-    :math:`\langle \phi, \chi\rangle_{V^*} = \langle \sharp\phi, \sharp\chi\rangle_V`.
-    Its content IS its primal: it copies no weights, axes or metric object,
-    and it equals another dual iff their primals are equal, and never equals
-    a primal space (ruling 75).
-
-    Built only through :meth:`FunctionSpace.dual` (memoised per space), whose
-    :meth:`of` constructor it keeps; ``V.dual().dual() is V``.
-
-    Parameters
-    ----------
-    primal : FunctionSpace
-        The primal space :math:`V` of which this is the dual.
-    """
-
-    # Required (a DualSpace WITHOUT its primal is an illegal state);
-    # kw_only sidesteps the inherited-defaults field-ordering rule.
-    primal: "FunctionSpace" = field(kw_only=True, compare=False, repr=False)
-
-    def identity_key(self) -> tuple[Any, ...]:
-        """Covariance is identity (ruling 75): a dual is tagged and keyed by
-        its primal, so it equals another dual iff their primals are equal and
-        never equals a primal space."""
-        return ("dual", self.primal.identity_key())
-
-    def __post_init__(self) -> None:
-        # Its content IS its primal: a dual carries the primal's shape and no
-        # metric source of its own (the inverse form is read through the
-        # primal), so a dual that disagrees with its primal is an illegal
-        # state.
-        if self.shape != self.primal.shape:
-            raise ValueError(
-                f"DualSpace {self.name!r}: shape {self.shape} is not its "
-                f"primal's {self.primal.shape}."
-            )
-        if self.metric is not None or self.inner_product_weights is not None:
-            raise ValueError(
-                f"DualSpace {self.name!r} carries a metric source of its own; "
-                f"a dual's metric is its primal's inverse form, read through "
-                f"the primal."
-            )
-        super().__post_init__()
-
-    @classmethod
-    def of(cls, primal: "FunctionSpace") -> "FunctionSpace":
-        r"""The dual of ``primal``: :meth:`FunctionSpace.dual`, memoised.
-
-        Idempotent: ``of(of(V)) is V``. A composite's dual is the composite
-        of its members' duals, never a :class:`DualSpace` over it.
+        Refused where a flipped slot is formless: a change of chart needs a form to pass through.
         """
-        return primal.dual()
-
-    def _make_dual(self) -> "FunctionSpace":
-        return self.primal  # V** = V
-
-    def member(self, coordinates: NDArray) -> Covector:
-        r"""The co-vector with these integrated coordinates: the data side's
-        member class (#707 ruling R5). The inverse of :meth:`coordinates_of`,
-        the raw mint of :meth:`FunctionSpace.flat`'s output."""
-        return Covector(values=self._chart_values(coordinates), space=self)
-
-    @property
-    def _resolved_metric(self) -> Optional[HilbertMetric]:
-        r"""The inverse Riesz form: the primal's resolved metric, dualised.
-
-        Read per call through the primal, so a battery that mutates the
-        primal's weight field in place reaches the dual too (the reason
-        :meth:`FunctionSpace._resolved_metric` is not cached).
-        """
-        metric = self.primal._resolved_metric
-        return None if metric is None else metric.dual()
-
-    def __repr__(self) -> str:
-        return f"DualSpace({self.name!r}, shape={self.shape})"
-
 
 
 @final
 @dataclass(frozen=True, eq=False)
-class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
+class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     r"""The tensor space of factors :math:`V = F_1 \otimes \dots \otimes F_k`: one value of one type, for every product of slots.
 
     A slot is a :class:`~orpheus.numerics.factor.Factor`: an axis (the index set, its form and its origin), a variance (a function or a
@@ -906,13 +617,6 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
         The member classes; ``None`` is the default pair ``(Member, Covector)``.
     """
 
-    # The leaf fields of the base are closed here, so that a stored shape or a metric source cannot be passed: ``name`` and ``shape`` are
-    # derived from the factors, and the two metric fields are refused on read (the properties installed after the class).
-    # ELEGANCE-DEBT[guard] #759 legacy-leaf: the four leaf fields are re-declared closed until N07 removes them from the base.
-    name: str = field(init=False)
-    shape: tuple[int, ...] = field(init=False)
-    inner_product_weights: Optional[NDArray] = field(init=False, default=None, repr=False, compare=False)
-    metric: Optional[HilbertMetric] = field(init=False, default=None, repr=False, compare=False, kw_only=True)
     factors: tuple[Factor, ...]
     carrier: Optional[CarrierSpec] = field(default=None, repr=False, compare=False, kw_only=True)
 
@@ -931,13 +635,29 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
         repeated = sorted({l for l in labels if labels.count(l) > 1})
         if repeated:
             raise ValueError(f"a tensor space has unique labels; {repeated} repeat in {labels}")
-        shape: tuple[int, ...] = ()
-        for f in factors:
-            shape = shape + f.axis.shape
-        readable = "*".join(f"{f.axis.label}{f.axis.shape}" for f in factors)
         object.__setattr__(self, "factors", factors)
-        object.__setattr__(self, "shape", shape)
-        object.__setattr__(self, "name", f"{readable}#{name_digest(factors)}")
+
+    @cached_property
+    def _shape(self) -> tuple[int, ...]:
+        shape: tuple[int, ...] = ()
+        for f in self.factors:
+            shape = shape + f.axis.shape
+        return shape
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        r"""The concatenation of the factors' axes' shapes, in slot order."""
+        return self._shape
+
+    @cached_property
+    def _name(self) -> str:
+        readable = "*".join(f"{f.axis.label}{f.axis.shape}" for f in self.factors)
+        return f"{readable}#{name_digest(self.factors)}"
+
+    @property
+    def name(self) -> str:
+        r"""The factors' labels and shapes joined by ``*``, then the content digest of the factors."""
+        return self._name
 
     def identity_key(self) -> tuple[Any, ...]:
         r"""The space is its ordered factors: ``("tensor", factors)``, so the variance, the subquotient and the slot order are identity."""
@@ -1088,12 +808,12 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
         return self.sub(*(l for l in self.labels if l != label))
 
     def __mul__(self, other: "FunctionSpace") -> "TensorSpace":
-        r"""The product :math:`V \otimes W`: the concatenation of the slot lists, associative; ``NotImplemented`` against a leaf.
+        r"""The product :math:`V \otimes W`: the concatenation of the slot lists, associative; ``NotImplemented`` against any operand that is not a tensor space.
 
         The product's carrier is the factors' when they agree and the default pair when they differ. A product whose carriers disagree is legitimate,
         a dual times a primal is a mixed tensor (4 of 1143 products measured, all in ``tests/gates/numerics/test_dual_metric.py``), so it does not
-        raise: a mixed product takes the default carrier, and mints :class:`Member`. The ``isinstance`` test against a leaf is the binary-operator
-        protocol (``NotImplemented`` for any operand that is not a tensor space), which no space removes, so it is not a leaf door.
+        raise: a mixed product takes the default carrier, and mints :class:`Member`. The ``isinstance`` test is the binary-operator
+        protocol (``NotImplemented`` for any operand that is not a tensor space), which no space removes, so it is not a door of the arm question.
         """
         if not isinstance(other, TensorSpace):
             return NotImplemented
@@ -1165,8 +885,48 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
         return self._metric_on(self._labels(labels)).apply_inverse(x)
 
     @property
-    def _resolved_metric(self) -> HilbertMetric:
+    def _whole_metric(self) -> HilbertMetric:
+        r"""The metric over every slot: the Kronecker product of the factors' forms, in slot order."""
         return self._metric_on(frozenset(self.labels))
+
+    def inner_product(self, x: Any, y: Any) -> float:
+        r"""Return :math:`\langle x, y \rangle`: the pairing of the whole metric on the coordinates of ``x`` and ``y``.
+
+        The weights act on the LEADING axes (:func:`orpheus.numerics.metric._broadcast_leading`, the convention :meth:`apply_metric` uses), so a
+        weight vector along one axis acts on the full element with trailing axes without manual reshaping. The reduction is
+        :math:`\sum (G\odot x)\, y` (:meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), left to right; the matmul spelling
+        ``y @ (diag(w) @ x)`` is deliberately unspellable here (up to 1792 ULP apart at n=15). Before 2026-08-04 the pairing took numpy's default TRAILING
+        broadcast while :meth:`apply_metric` took the leading one, so the two disagreed silently on a square shape and raised on a non-square one
+        (the degree-3 spherical-harmonic head on its production layout): the adjoint identity is false by construction when the pairing and the
+        metric legs read different axes (the ERR-067 family).
+        """
+        return self._whole_metric.pairing(self.coordinates_of(x), self.coordinates_of(y))
+
+    @property
+    def negative(self) -> int:
+        r"""The number of negative directions of the whole metric (0 on a counting form)."""
+        return self._whole_metric.negative
+
+    def metric_diagonal(self) -> NDArray | None:
+        r"""The diagonal of the whole metric over this space's coordinates, of :attr:`shape`, or ``None`` if it is not diagonal."""
+        return self._whole_metric.diagonal(self.shape)
+
+    @property
+    def rank(self) -> int:
+        r"""The dimension of :math:`V / \ker G`: the rank of the whole metric over :attr:`shape`."""
+        return self._whole_metric.rank(self.shape)
+
+    def kernel_basis(self) -> NDArray:
+        r"""An orthonormal basis of :math:`\ker G`, the ``(n, n − rank)`` columns in the flat C-order chart."""
+        return self._whole_metric.kernel_basis(self.shape)
+
+    def factor_labels(self) -> frozenset[str]:
+        r"""The labels of the slots, as a set."""
+        return frozenset(self.labels)
+
+    def _chart_values(self, coordinates: NDArray) -> NDArray:
+        """The coordinates as a float array of :attr:`shape` (flat or shaped)."""
+        return np.asarray(coordinates, dtype=float).reshape(self.shape)
 
     def apply_metric(self, x: Any) -> Any:
         r"""The metric :math:`G x`: :meth:`flat_on` over every slot (a ``NoForm`` slot is skipped by the walk)."""
@@ -1175,15 +935,6 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
     def apply_inverse_metric(self, x: Any) -> Any:
         r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`sharp_on` over every slot (a ``NoForm`` slot is skipped by the walk)."""
         return self.sharp_on(self.leading_coordinates_of(x), self.labels)
-
-    def flat(self, density: Any) -> Covector:
-        r"""The covector :math:`\flat_V w = G w`: :meth:`flat_on` over every slot, a member of the dual space."""
-        return Covector(values=np.asarray(self.flat_on(self.coordinates_of(density), self.labels)), space=self.dual())
-
-    @property
-    def integral(self) -> Covector:
-        r"""The integration covector :math:`\langle 1, \cdot\rangle_V = \flat_V 1`, minted through :meth:`flat` from the constant function."""
-        return self.flat(Member(values=self.unit, space=self))
 
     # ------------------------------------------------------------------
     # The two involutions, per slot
@@ -1257,29 +1008,6 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
     def counting(self) -> "TensorSpace":
         r"""The completion of every slot by the counting form."""
         return self.completed(on=self.labels)
-
-
-def _refused_legacy_metric_field(name: str, owner: str = "TensorSpace") -> property:
-    r"""The read of a legacy metric field on a :class:`TensorSpace` or a direct sum: an ``AttributeError`` naming what to read instead.
-
-    A tensor space and a direct sum store no metric source, so the two fields of the leaf arm (``inner_product_weights``, ``metric``) have no value on
-    them; a reader that has not been re-pointed to the factor's form fails here and does not read ``None`` as "Euclidean".
-    """
-    instead = (
-        f"{owner}.{name}: a {owner} stores no metric source; read the factor's form, space.factor(label).form, "
-        f"or the space's verbs (apply_metric, metric_diagonal, inner_product)"
-    )
-
-    def read(self: "FunctionSpace") -> NoReturn:
-        raise AttributeError(instead)
-
-    return property(read)
-
-
-# ELEGANCE-DEBT[guard] #759 legacy-leaf: the two metric fields of the leaf arm are refused on a tensor space; retires at N07, when the fields leave the base.
-for _field_name in ("inner_product_weights", "metric"):
-    setattr(TensorSpace, _field_name, _refused_legacy_metric_field(_field_name))
-del _field_name
 
 
 def _counting_factor(f: Factor) -> Factor:

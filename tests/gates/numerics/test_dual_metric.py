@@ -25,7 +25,7 @@ The laws, as the rows state them:
 * a spaceless pointwise operator acts on coordinates; a bound composite holding
   one on a dense metric has the right adjoint (Q1–Q3, #625);
 * the composition guard refuses ``R @ R.dual()`` (G1, G2);
-* the honesty gate's three DualSpace rows open (H1, H2).
+* the honesty gate's three dual-space rows open (H1, H2).
 
 ``-O``-safe: every assertion is ``_require`` (a raise) or ``np.testing``.
 """
@@ -59,7 +59,7 @@ from orpheus.numerics.operator import (
 from orpheus.numerics.quadrature import Quadrature
 from dataclasses import replace
 
-from orpheus.numerics.space import DualSpace, FunctionSpace, TensorSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import declared_mod_kernel
@@ -288,7 +288,7 @@ def test_S3_the_primal_is_the_duals_content():
     """``V*`` copies no metric source: its factors carry V's own axes, and its metric is the factored
     product of those factors' forms; ``V*.primal is V``; and the ROUTE: a metric
     change on the primal (an in-place weight write, the battery idiom
-    ``_resolved_metric`` is per-call for) moves ``V*``. First red TODAY: the
+    ``_whole_metric`` is per-call for) moves ``V*``. First red TODAY: the
     dual's copied weights (``test_dual_preserves_weights``'s pin)."""
     w = np.array([1.0, 2.0, 4.0])
     V = TensorSpace.declared("s6a_S3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(w.copy()))
@@ -340,7 +340,7 @@ def test_S5_duals_are_equal_iff_their_primals_are():
 @pytest.mark.parametrize("name", list(_leaf_spaces()))
 def test_K1_the_dual_is_memoised_per_space(name):
     """``V.dual() is V.dual()`` and ``V.dual().dual() is V`` (ruling 2026-10-21:
-    memoised per space). First red TODAY: ``V.dual()`` mints a fresh DualSpace."""
+    memoised per space). First red TODAY: ``V.dual()`` mints a fresh dual."""
     V = _leaf_spaces()[name]
     _require(V.dual() is V.dual(), f"[{name}] V.dual() is not memoised")
     _require(V.dual().dual() is V, f"[{name}] V.dual().dual() is not V")
@@ -403,7 +403,7 @@ def test_L3_lowering_adjoint_is_raising_by_reciprocity(weights):
     """``♭_V.H`` is POSED (an ``AdjointOperator``, no override) and equals ``♯_V``:
     reciprocity ``⟨♭x, f⟩_{V*} = ⟨x, ♭.H f⟩_V`` and ``‖♭.H f − ♯f‖ ≤ 8 ε‖♯f‖``
     (G⁺GG⁺ vs G⁺: three roundings); the mirror ``♯.H`` vs ``♭``. First red TODAY:
-    ``MissingAdjoint`` (DualSpace end). Mutation: a leg override ``adjoint`` returning
+    ``MissingAdjoint`` (a dual end). Mutation: a leg override ``adjoint`` returning
     the other leg (the row's AST leg)."""
     V = declared_mod_kernel("s6a_L3", (weights.size,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(weights))
     low, high = RieszLowerOperator(V), RieszRaiseOperator(V)
@@ -459,10 +459,10 @@ class _Unbound(_Rect):
 
 
 def test_P1_posed_reads_the_ends_only():
-    """A DualSpace end poses; an unbound end does not (negative leg, vv #11).
-    AST: no ``DualSpace`` name in ``posed``/``_ends_give_riesz_legs``/the legs'
-    ``__init__``/``AdjointOperator.__init__``, and no ``isinstance(…, DualSpace)``
-    anywhere in operator.py (TODAY 4: the leg refusals, the clause, the message
+    """A dual end poses; an unbound end does not (negative leg, vv #11).
+    AST: no arm name (``TensorSpace``, ``DirectSumSpace``) in an ``isinstance``
+    anywhere in operator.py, so ``posed`` and the legs read the ends only (the
+    retired class-discriminating clause was 4 sites: the leg refusals, the clause, the message
     branch; census §3). First red TODAY: ``posed(♭_V)`` is False."""
     V = TensorSpace.declared("s6a_P1V", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     W = TensorSpace.declared("s6a_P1W", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([3.0, 0.25])))
@@ -472,10 +472,10 @@ def test_P1_posed_reads_the_ends_only():
     tree = ast.parse(_OPERATOR_PY.read_text())
     hits = [n.lineno for n in ast.walk(tree)
             if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "isinstance"
-            and any(isinstance(a, ast.Name) and a.id == "DualSpace" for a in ast.walk(n))]
+            and any(isinstance(a, ast.Name) and a.id in ("TensorSpace", "DirectSumSpace") for a in ast.walk(n))]
     n_calls = sum(1 for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "isinstance")
     _require(n_calls > 0, "AST control: no isinstance call found in operator.py (broken filter)")
-    _require(hits == [], f"operator.py still discriminates on DualSpace at lines {hits}")
+    _require(hits == [], f"operator.py still discriminates on a space arm at lines {hits}")
 
 
 def test_P2_no_class_defines_is_adjoint_posed():
@@ -672,7 +672,7 @@ def test_G2_a_sum_refuses_to_join_V_and_V_star():
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# H — the honesty gate's three DualSpace rows open
+# H — the honesty gate's three dual-space rows open
 # ═══════════════════════════════════════════════════════════════════════
 
 _H_ROWS = ["riesz_lower_primal", "riesz_raise_primal", "riesz_lower_primal_dual"]
@@ -690,7 +690,7 @@ def test_H1_the_dual_space_rows_open(row):
     whether these rows open or stay refused (it predicts from ``posed``): this
     row is the one that reds if the clause survives. ``posed`` True, ``.H``
     applies, reciprocity in the operator's OWN end metrics (no override pairing),
-    1e-12. First red TODAY: ``MissingAdjoint`` (DualSpace end)."""
+    1e-12. First red TODAY: ``MissingAdjoint`` (a dual end)."""
     import tests.gates.numerics._adjointability as Hn
 
     built = Hn.NUMERICS_REGISTRY[row]()
@@ -760,28 +760,12 @@ def test_R2_the_dual_is_memoised_and_its_dual_is_the_primal():
 
 def test_R3_the_memo_survives_replace():
     """A ``replace``d dual is a fresh object whose dual is still the primal
-    (``DualSpace._make_dual`` returns the primal, it never wraps a dual); a
+    (the dual's ``_make_dual`` returns the primal, it never wraps a dual); a
     ``replace``d primal mints a dual equal to the original's. First red: a dual
-    whose ``_make_dual`` wraps it again (V** a DualSpace over V*)."""
+    whose ``_make_dual`` wraps it again (V** a wrapper over V*)."""
     V = TensorSpace.declared("s6a_R3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     Vd2 = replace(V.dual())
     _require(Vd2 is not V.dual() and Vd2 == V.dual(), "replace(V*) is not a fresh equal dual")
     _require(Vd2.dual() == V, f"replace(V*).dual() is a {type(Vd2.dual()).__name__} that is not equal to V")
     V2 = replace(V)
     _require(V2.dual() == V.dual() and V2.dual().dual() is V2, "replace(V).dual() is wrong")
-
-
-def test_R4_a_dual_space_refuses_content_of_its_own():
-    """``DualSpace.__post_init__`` (review F4): a shape unlike its primal's, or any
-    metric source of its own (weights, metric, axes), is refused; positive leg:
-    the honest construction builds. First red: the refusal removed."""
-    V = TensorSpace.declared("s6a_R4", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
-    _require(isinstance(DualSpace(name="s6a_R4*", shape=(3,), primal=V), DualSpace), "the honest construction failed")
-    with pytest.raises(ValueError, match="is not its primal"):
-        DualSpace(name="s6a_R4*", shape=(4,), primal=V)
-    with pytest.raises(ValueError, match="metric source of its own"):
-        DualSpace(name="s6a_R4*", shape=(3,), primal=V, inner_product_weights=_W_POS)
-    with pytest.raises(ValueError, match="metric source of its own"):
-        DualSpace(name="s6a_R4*", shape=(3,), primal=V, metric=DiagonalMetric(_W_POS))
-    with pytest.raises(TypeError):
-        DualSpace(name="s6a_R4*", shape=(3,), primal=V, axes=V.axes)  # type: ignore[call-arg]

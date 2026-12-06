@@ -431,8 +431,7 @@ def _energy_summand(groups: int):
 
 def test_energy_extent_of_a_sum() -> None:
     """G05j. A sum of tensor summands, one with an ``EnergyAxis`` of 2 groups, bound with data ``ng = 3``: refused with the fragment "energy extent"; with ``ng = 2`` it passes; a summand with no energy
-    axis is skipped; a nested sum recurses; the 6 System-B ray instances of the harness, whose summands are sums of ``<energy, cells>`` and ``<energy, corner>`` legs since K7, are refused at ``ng + 1`` like the other 27 composites (33 of 33 refused, 0 passed); every composite passes at the true ``ng``. The walk's
-    leaf skip is tagged ``ELEGANCE-DEBT[guard] #759 legacy-leaf`` (pinned in G04o's tagged set by the unit's commit). First red: 33 of 33 harness composites pass unchecked today, at a wrong ``ng`` too
+    axis is skipped; a nested sum recurses; the 6 System-B ray instances of the harness, whose summands are sums of ``<energy, cells>`` and ``<energy, corner>`` legs since K7, are refused at ``ng + 1`` like the other 27 composites (33 of 33 refused, 0 passed); every composite passes at the true ``ng``. The walk is a ``match`` over the two arms (a door that answers per arm, pinned in G07c's untagged set). First red: 33 of 33 harness composites pass unchecked today, at a wrong ``ng`` too
     (the guard returns on a sum), so the refusal arms are behavioural reds at the base tip (positive control: the bulk summand alone with ``ng = 3`` is refused today). Mutation: make the guard return on a
     sum again (today's behaviour)."""
     from orpheus.transport.operators._energy_conformity import assert_energy_extent_conforms as guard
@@ -552,7 +551,7 @@ def test_the_sum_acts_through_its_summands() -> None:
 
 def test_cone_conjunction_over_the_summands() -> None:
     """G05o, the arms over tensor summands (the numerics-only arms are in ``test_direct_sum.py``). A modal head answers False and a nodal tensor space True (the controls); on the 33 harness
-    composites ``has_coordinate_cone`` reads True on 33 (the SN trace, the radial legs and the diffusion trace are nodal tensor spaces); on the 6 lifted full fields (moment bulk) it is False."""
+    composites ``has_coordinate_cone`` reads True on 33 (the SN trace, the radial legs and the diffusion trace are nodal tensor spaces); on the 6 lifted full fields (moment bulk) it is False; a nested sum holding a modal head is False too (the cone recurses through a nested sum). Mutation: the sum's ``has_coordinate_cone`` skips its nested summands (the nested row reads True)."""
     head, _ = dp.modal_head_and_tail()
     nodal = dp.space_of(dp.A_ARGS)
     _require(head.has_coordinate_cone is False and nodal.has_coordinate_cone is True, "the controls of the cone arms do not read False and True")
@@ -563,6 +562,10 @@ def test_cone_conjunction_over_the_summands() -> None:
     _require(answers == {"true": 33}, f"the 33 composites answered {answers}, expected 33 True")
     lifted = [pop._lifted_full_field(fx.sn_problem(kind, ng)[0]) for kind in ("slab", "box") for ng in fx.GROUPS]
     _require(len(lifted) == 6 and all(s.has_coordinate_cone is False for s in lifted), f"the lifted full fields read {[s.has_coordinate_cone for s in lifted]}, expected False on 6 of 6")
+    from orpheus.numerics.direct_sum import DirectSumSpace as S
+
+    nested = S.of(n=S.of(h=head, t=nodal), a=nodal)
+    _require(nested.has_coordinate_cone is False, f"a nested sum holding a modal head reads {nested.has_coordinate_cone!r}, expected False (the cone recurses through a nested sum)")
 
 
 # ──────────────────────────────── G05q ────────────────────────────────

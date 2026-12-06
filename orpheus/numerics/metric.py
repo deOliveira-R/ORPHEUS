@@ -45,12 +45,11 @@ the diagonal special case it always was:
   :attr:`~orpheus.numerics.frame.FrameBase.discrete_gram`, whose
   pseudo-inverse is the realization's flagship occupant).
 
-A :class:`~orpheus.numerics.space.FunctionSpace` resolves its metric
-*source* (the ``metric`` field, the legacy ``inner_product_weights`` array,
-or nothing) into one of these realizations exactly once and delegates its
-three metric verbs — ``apply_metric`` / ``apply_inverse_metric`` /
-``inner_product`` — to it. An axis-built space DERIVES its realization from
-its axes — one :class:`FactoredMetric` with a :class:`DiagonalMetric` block
+A :class:`~orpheus.numerics.space.TensorSpace` holds no metric of its own: it
+DERIVES its realization from its factors and answers its three metric
+verbs — ``apply_metric`` / ``apply_inverse_metric`` /
+``inner_product`` — through it, and a direct sum acts block by block. The realization is
+one :class:`FactoredMetric` with a :class:`DiagonalMetric` block
 per weighted axis (CS4c step 6 item 6.2c-i; until then an inline per-axis
 loop duplicated :meth:`DiagonalMetric.apply_block`): the axes ARE the
 metric source there, and a measure is diagonal by nature — a Gram is a
@@ -462,10 +461,9 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
     weights against the leading axes (:func:`_broadcast_leading`) and
     multiplies; ``apply_inverse`` is the masked reciprocal — the
     Moore–Penrose doctrine's diagonal form, operation-for-operation the
-    arithmetic that lived in ``FunctionSpace._diagonal_apply_metric`` /
-    ``_diagonal_apply_inverse_metric`` (bit-identity is a contract here,
-    not an accident: the resolved legacy ``inner_product_weights`` path
-    routes through this class).
+    arithmetic that lived in the former base space's diagonal
+    apply verbs (bit-identity is a contract here, not an accident: the
+    weights of a diagonal form route through this class).
     """
 
     weights: NDArray

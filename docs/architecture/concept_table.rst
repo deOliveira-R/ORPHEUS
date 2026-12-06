@@ -97,19 +97,19 @@ Summary
    * - quantity
      - count
    * - classes
-     - 682
+     - 681
    * - concepts
-     - 88
+     - 87
    * - classes by role: ``head``
-     - 65
+     - 62
    * - classes by role: ``arm``
-     - 119
+     - 123
    * - classes by role: ``weld``
-     - 79
+     - 78
    * - classes by role: ``part``
      - 129
    * - classes by role: ``component``
-     - 60
+     - 59
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -121,7 +121,7 @@ Summary
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
-     - 10
+     - 9
    * - classes by kind: ``element``
      - 195
    * - classes by kind: ``morphism``
@@ -131,9 +131,9 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 65
+     - 62
    * - concepts with head status ``sum``
-     - 6
+     - 8
    * - concepts with head status ``functions``
      - 2
    * - concepts with head status ``missing``
@@ -418,8 +418,8 @@ The concepts
      - O23
      - ``Covector`` (``orpheus/numerics/space.py``)
      - head 1, interface 1
-     - - ``orpheus.numerics.space.TensorSpace.flat`` (``orpheus/numerics/space.py``)
-       - ``orpheus.numerics.space.TensorSpace.integral`` (``orpheus/numerics/space.py``)
+     - - ``orpheus.numerics.space.FunctionSpace.flat`` (``orpheus/numerics/space.py``)
+       - ``orpheus.numerics.space.FunctionSpace.integral`` (``orpheus/numerics/space.py``)
        - ``orpheus.numerics.space.FunctionSpace.unit`` (``orpheus/numerics/space.py``)
        - :ref:`spaces-covector <spaces-covector>`
    * - :ref:`declaration <concept-declaration>`
@@ -459,27 +459,16 @@ The concepts
      - ``EigenvalueSolver`` (``orpheus/numerics/eigenvalue.py``)
      - head 1, arm 2, weld 5, annex 1
      -
-   * - :ref:`dsum <concept-dsum>`
-     - Direct sum
-     - the direct sum of spaces
-     - space
-     - structure
-     - numerics
-     - W1
-     - O23
-     - ``DirectSumSpace`` (``orpheus/numerics/direct_sum.py``)
-     - head 1, component 1
-     - - :ref:`coupled-block-n-general-machinery <coupled-block-n-general-machinery>`
    * - :ref:`dual <concept-dual>`
      - Dual
-     - the dual of a factor
-     - space
+     - the variance of a factor: the pair (kind, chart) with the dual and Riesz involutions
+     - set
      - structure
      - numerics
      - W1
      - O23
-     - ``DualSpace`` (``orpheus/numerics/space.py``)
-     - head 1
+     - ``VarianceArms`` (``orpheus/numerics/factor.py``) (sum)
+     - arm 2, component 2
      -
    * - :ref:`ends <concept-ends>`
      - Operator with true ends
@@ -525,7 +514,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, weld 1, component 12
+     - head 1, arm 1, weld 1, component 8
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -1098,6 +1087,22 @@ The concepts
      - ``SolutionBase`` (``orpheus/sn/solution.py``)
      - head 1, arm 1, weld 2, interface 1, twin 10, annex 1
      - - :ref:`sn-solution-carries-its-posing <sn-solution-carries-its-posing>`
+   * - :ref:`space <concept-space>`
+     - Space
+     - the space of discrete fields: a tensor product of factors or a direct sum of spaces (the closed sum SpaceArms)
+     - space
+     - structure
+     - numerics
+     - W1
+     - O23
+     - ``SpaceArms`` (``orpheus/numerics/direct_sum.py``) (sum)
+     - arm 2, component 3
+     - - ``orpheus.numerics.space.FunctionSpace.identity_key`` (``orpheus/numerics/space.py``)
+       - ``orpheus.numerics.space.TensorSpace.of_measure`` (``orpheus/numerics/space.py``)
+       - ``orpheus.numerics.space.TensorSpace.of_basis`` (``orpheus/numerics/space.py``)
+       - :eq:`spaces-axis-product`
+       - :ref:`spaces-identity-key <spaces-identity-key>`
+       - :ref:`coupled-block-n-general-machinery <coupled-block-n-general-machinery>`
    * - :ref:`splitting <concept-splitting>`
      - Splitting
      - a splitting `A = M − N`
@@ -1143,21 +1148,6 @@ The concepts
      - ``Subquotient`` (``orpheus/numerics/factor.py``)
      - head 1
      - - :ref:`bc-half-trace <bc-half-trace>`
-   * - :ref:`tensor <concept-tensor>`
-     - Tensor
-     - the tensor product of spaces
-     - space
-     - structure
-     - numerics
-     - W1
-     - O23
-     - ``TensorSpace`` (``orpheus/numerics/space.py``)
-     - head 1, weld 1, component 1
-     - - ``orpheus.numerics.space.FunctionSpace.identity_key`` (``orpheus/numerics/space.py``)
-       - ``orpheus.numerics.space.TensorSpace.of_measure`` (``orpheus/numerics/space.py``)
-       - ``orpheus.numerics.space.TensorSpace.of_basis`` (``orpheus/numerics/space.py``)
-       - :eq:`spaces-axis-product`
-       - :ref:`spaces-identity-key <spaces-identity-key>`
    * - :ref:`trace <concept-trace>`
      - Trace space
      - the boundary trace space, a summand of the direct sum
@@ -1690,27 +1680,20 @@ driver
 
 - ``InnerSolve`` (``orpheus/sn/solver.py``) ``record``
 
-.. _concept-dsum:
-
-dsum
-~~~~
-
-.. rubric:: head
-
-- ``DirectSumSpace`` (``orpheus/numerics/direct_sum.py``) ``space``
-
-.. rubric:: component
-
-- ``SumCarrier`` (``orpheus/numerics/direct_sum.py``) ``set``
-
 .. _concept-dual:
 
 dual
 ~~~~
 
-.. rubric:: head
+.. rubric:: arm
 
-- ``DualSpace`` (``orpheus/numerics/space.py``) ``space``
+- ``FormlessVariance`` (``orpheus/numerics/factor.py``) ``set``
+- ``Variance`` (``orpheus/numerics/factor.py``) ``set``
+
+.. rubric:: component
+
+- ``Kind`` (``orpheus/numerics/factor.py``) ``set``
+- ``VarianceChart`` (``orpheus/numerics/factor.py``) ``set``
 
 .. _concept-ends:
 
@@ -1807,10 +1790,6 @@ factor
 - ``FromQuadrature`` (``orpheus/numerics/axis.py``) ``element``
 - ``Modal`` (``orpheus/numerics/axis.py``) ``element``
 - ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
-- ``FormlessVariance`` (``orpheus/numerics/factor.py``) ``set``
-- ``Kind`` (``orpheus/numerics/factor.py``) ``set``
-- ``Variance`` (``orpheus/numerics/factor.py``) ``set``
-- ``VarianceChart`` (``orpheus/numerics/factor.py``) ``set``
 
 .. _concept-fission:
 
@@ -2025,7 +2004,7 @@ hub
 - ``MCMesh`` (``orpheus/mc/solver.py``) ``element`` [welded: hub, locate]
 - ``MCParams`` (``orpheus/mc/solver.py``) ``element`` [welded: hub, strategy, locate]
 - ``MOCMesh`` (``orpheus/moc/geometry.py``) ``element`` [welded: hub, locate, realized]
-- ``SNProblem`` (``orpheus/sn/problem.py``) ``element`` [welded: hub, mesh, quadrature, scheme, closure, coord, trace, dsum, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace]
+- ``SNProblem`` (``orpheus/sn/problem.py``) ``element`` [welded: hub, mesh, quadrature, scheme, closure, coord, trace, space, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace]
 - ``THParams`` (``orpheus/thermal_hydraulics/solver.py``) ``element`` [welded: hub, strategy]
 - ``THParams`` (``orpheus/thermal_hydraulics/solver_dae.py``) ``element`` [welded: hub, strategy]
 
@@ -2931,6 +2910,22 @@ solution
 
 - ``SolutionDiff`` (``orpheus/sn/solution.py``) ``record``
 
+.. _concept-space:
+
+space
+~~~~~
+
+.. rubric:: arm
+
+- ``DirectSumSpace`` (``orpheus/numerics/direct_sum.py``) ``space``
+- ``TensorSpace`` (``orpheus/numerics/space.py``) ``space``
+
+.. rubric:: component
+
+- ``SumCarrier`` (``orpheus/numerics/direct_sum.py``) ``set``
+- ``CarrierSpec`` (``orpheus/numerics/space.py``) ``set``
+- ``FunctionSpace`` (``orpheus/numerics/space.py``) ``space``
+
 .. _concept-splitting:
 
 splitting
@@ -2995,23 +2990,6 @@ subspace
 .. rubric:: head
 
 - ``Subquotient`` (``orpheus/numerics/factor.py``) ``space``
-
-.. _concept-tensor:
-
-tensor
-~~~~~~
-
-.. rubric:: head
-
-- ``TensorSpace`` (``orpheus/numerics/space.py``) ``space``
-
-.. rubric:: weld
-
-- ``FunctionSpace`` (``orpheus/numerics/space.py``) ``space`` [welded: tensor, fmetric, factor]
-
-.. rubric:: component
-
-- ``CarrierSpec`` (``orpheus/numerics/space.py``) ``set``
 
 .. _concept-trace:
 
@@ -3186,8 +3164,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 61
      - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 90
-     - W1 3, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
+     - 89
+     - W1 2, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
    * - ``role_test``
      - 3
      - W6 3
@@ -3284,7 +3262,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, block, bsource, closure, compose, covector, dsum, dual, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, streaming, tensor, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

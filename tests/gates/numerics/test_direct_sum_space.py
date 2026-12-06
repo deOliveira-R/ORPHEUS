@@ -91,9 +91,9 @@ def test_repr_names_the_space_and_shape():
 
 @pytest.mark.foundation
 def test_composite_own_inner_product_weights_is_refused():
-    # The composite carries no own diagonal metric — the metric lives per block — and, as on a tensor space, reading the stored field is refused.
+    # The composite carries no own diagonal metric — the metric lives per block — and, as on a tensor space, the stored field does not exist: a plain AttributeError.
     space = DirectSumSpace.of_pairs(((BULK, _bulk()), (TRACE, _trace())))
-    with pytest.raises(AttributeError, match="stores no metric source"):
+    with pytest.raises(AttributeError, match="inner_product_weights"):
         space.inner_product_weights
 
 

@@ -33,7 +33,7 @@ from tools.concept_table.paths import DEBT_FILE, ROOT, SEED_FILE, TABLE_FILE
 
 pytestmark = pytest.mark.foundation
 
-EXPECTED_CONCEPTS = 88
+EXPECTED_CONCEPTS = 87
 
 
 class Uninstallable(Exception):
@@ -96,7 +96,7 @@ def _red(findings, needle: str = "") -> bool:
 
 # --- G0 ---------------------------------------------------------------------------------------------------------
 
-def test_g0_table_is_well_formed_and_has_89_rows():
+def test_g0_table_is_well_formed_and_has_87_rows():
     m, w = ct(), world()
     assert len(w.concepts) == EXPECTED_CONCEPTS
     findings = m.checks.check_table(w.concepts, _known_layers(), EXPECTED_CONCEPTS, m.checks.doc_labels(ROOT / "docs"), m.checks.function_resolver(ROOT))
@@ -106,14 +106,14 @@ def test_g0_table_is_well_formed_and_has_89_rows():
 def test_g0_mutations_redden_the_table():
     m, w = ct(), world()
     labels, resolve = m.checks.doc_labels(ROOT / "docs"), m.checks.function_resolver(ROOT)
-    tensor = next(c for c in w.concepts if c.id == "tensor")
-    eq = next((t for t in tensor.theory if t.kind == "eq"), None)
+    space = next(c for c in w.concepts if c.id == "space")
+    eq = next((t for t in space.theory if t.kind == "eq"), None)
     if eq is None:
-        raise Uninstallable("`tensor` carries no eq: theory label")
-    broken = tuple(dataclasses.replace(c, theory=tuple(m.table.TheoryLink(t.kind, t.label + "x") if t == eq else t for t in c.theory)) if c is tensor else c for c in w.concepts)
+        raise Uninstallable("`space` carries no eq: theory label")
+    broken = tuple(dataclasses.replace(c, theory=tuple(m.table.TheoryLink(t.kind, t.label + "x") if t == eq else t for t in c.theory)) if c is space else c for c in w.concepts)
     assert m.checks.check_table(broken, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "an undefined equation label"
-    dropped = tuple(c for c in w.concepts if c.id != "tensor")
-    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "87 rows"
+    dropped = tuple(c for c in w.concepts if c.id != "space")
+    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "86 rows"
     text = (ROOT / TABLE_FILE).read_text()
 
     def row_edit(cid: str, old: str, new: str) -> str:
@@ -124,9 +124,9 @@ def test_g0_mutations_redden_the_table():
             raise Uninstallable(f"the row of {cid!r} has no {old!r}")
         return text[:head] + text[head:end].replace(old, new, 1) + text[end:]
 
-    ruling_line = next(l for l in text[text.index('id = "tensor"'):].split("\n") if l.startswith("ruling = "))
+    ruling_line = next(l for l in text[text.index('id = "space"'):].split("\n") if l.startswith("ruling = "))
     with pytest.raises(m.table.TableError):
-        m.table.loads_table(row_edit("tensor", ruling_line + "\n", ""))  # the ruling is required
+        m.table.loads_table(row_edit("space", ruling_line + "\n", ""))  # the ruling is required
     with pytest.raises(m.table.TableError):
         m.table.loads_table(row_edit("memo", 'kind = "apparatus"', 'kind = "apparatus"\nphase = "structure"'))  # an apparatus has no phase
 
@@ -174,15 +174,20 @@ def test_g2_every_concept_has_one_head():
 
 def test_g2_mutations():
     m, w = ct(), world()
-    flipped = edit(w.sources, "orpheus/numerics/space.py", "TensorSpace", role="arm")
+    # After N07 `space` is headed by the closed sum SpaceArms, and `TensorSpace` is already an arm, so the old flip (a head to an arm) reads nothing; the two
+    # edits that turn the head of `space` wrong are a sum leaf that stops declaring an arm, and a class head beside the sum.
+    flipped = edit(w.sources, "orpheus/numerics/space.py", "TensorSpace", role="component")
     pop, _ = _measure(flipped)
-    assert _red(m.checks.check_heads(pop, w.concepts, flipped), "tensor"), "the head of `tensor` flipped to arm"
+    assert _red(m.checks.check_heads(pop, w.concepts, flipped), "space"), "a sum leaf of `space` that is no arm"
+    flipped = edit(w.sources, "orpheus/numerics/space.py", "FunctionSpace", role="head")
+    pop, _ = _measure(flipped)
+    assert _red(m.checks.check_heads(pop, w.concepts, flipped), "space"), "a class head beside the sum of `space`"
     promoted = edit(w.sources, "orpheus/numerics/green_operator.py", "Richardson", role="head")
     assert _red(m.checks.check_heads(_measure(promoted)[0], w.concepts, promoted), "Richardson"), "a head beside a missing concept"
     cat = {c.id: c for c in w.concepts}
     assert isinstance(cat["algorithm"].head, ct().table.MissingHead), "precondition of the control"
     heads = [c.id for c in w.concepts if isinstance(c.head, ct().table.ClassHead)]
-    assert len(heads) == 65, "control: 65 class-head concepts, one head each"
+    assert len(heads) == 62, "control: 62 class-head concepts, one head each"
 
 
 # --- G3 ---------------------------------------------------------------------------------------------------------
@@ -367,11 +372,6 @@ def test_g7_inheritance_control_moves_rolepair():
 
 # --- G07d: the concept ``dual`` is a sink in no cycle (N07 spec 7.8) -------------------------------------------------
 
-#: The change that lands the head of ``dual`` as the closed sum ``VarianceArms`` and deletes ``DualSpace``: commit 5 of 6.8, which removes both marks.
-_G07D_LANDS = "N07 commit 5 of 6.8 (DualSpace is deleted and the head of `dual` is the closed sum VarianceArms; the commit removes this mark)"
-
-
-@pytest.mark.xfail(strict=True, reason=_G07D_LANDS)
 def test_dual_is_in_no_cycle():
     """The concept ``dual`` is in no strongly connected component of the judged edges that are not phase violations.
 
@@ -386,7 +386,6 @@ def test_dual_is_in_no_cycle():
     assert not holding, f"the concept dual is in a component of {holding} concepts"
 
 
-@pytest.mark.xfail(strict=True, reason=_G07D_LANDS)
 def test_dual_has_no_edge_to_another_concept():
     """The concept ``dual`` is a sink: 0 judged class edges leave it for another concept.
 

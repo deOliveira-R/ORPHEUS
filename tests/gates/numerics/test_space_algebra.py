@@ -147,7 +147,7 @@ def test_inner_product_factorises_weighted():
     # The product carries its metric FACTORED (CS4c step 6 item 6.2a) —
     # never the outer product as a stored tensor; the VALUES it applies
     # are that outer product.
-    assert isinstance(tp._resolved_metric, FactoredMetric)
+    assert isinstance(tp._whole_metric, FactoredMetric)
     assert [f.form for f in tp.factors] == [DiagonalMetric(w_a), DiagonalMetric(w_b)]
     np.testing.assert_array_almost_equal(
         tp.apply_metric(np.ones((3, 2))), np.outer(w_a, w_b),
@@ -170,7 +170,7 @@ def test_inner_product_mixed_euclidean_and_weighted():
     w_b = np.array([1.0, 2.0])
     b = TensorSpace.declared("G", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(w_b))
     tp = a * b
-    assert isinstance(tp._resolved_metric, FactoredMetric)
+    assert isinstance(tp._whole_metric, FactoredMetric)
     assert [f.form for f in tp.factors] == [DiagonalMetric.counting((3,)), DiagonalMetric(w_b)]
     applied = tp.apply_metric(np.ones((3, 2)))
     # Each row equals w_b (since the Euclidean factor contributes 1).
