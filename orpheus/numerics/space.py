@@ -72,7 +72,7 @@ from collections.abc import Mapping
 from functools import cached_property
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Callable, Generic, NoReturn, Optional, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Callable, Generic, NoReturn, Optional, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -80,7 +80,7 @@ from numpy.typing import NDArray
 from .axis import Axis, BasisKind, Declared
 from .coproduct_layout import _index_along
 from .coordinate_space import coordinates, leading_coordinates
-from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms, VarianceChart
 from orpheus.values.content import content_digest, name_digest
 from .metric import (
     DenseMetric,
@@ -873,6 +873,7 @@ class DualSpace(FunctionSpace):  # concept: dual | role: head | kind: space
 
 
 
+@final
 @dataclass(frozen=True, eq=False)
 class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
     r"""The tensor space of factors :math:`V = F_1 \otimes \dots \otimes F_k`: one value of one type, for every product of slots.
@@ -955,14 +956,14 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
         return cls(factors=tuple(factors))
 
     @classmethod
-    def of_measure(cls, measure: "DiscreteMeasure", label: str, variance: FormlessVariance | Variance) -> "TensorSpace":
+    def of_measure(cls, measure: "DiscreteMeasure", label: str, variance: VarianceArms) -> "TensorSpace":
         r"""The discrete :math:`L^2(\mu)` space a measure samples: one factor over :meth:`Axis.of_measure
         <orpheus.numerics.axis.Axis.of_measure>`, whole, in the stated variance."""
         axis = Axis.of_measure(measure, label)
         return cls.of_axes(Factor(axis, variance, Subquotient.whole(int(np.prod(axis.shape)))))
 
     @classmethod
-    def of_basis(cls, basis: "Basis | TruncatedBasis", variance: FormlessVariance | Variance) -> "TensorSpace":
+    def of_basis(cls, basis: "Basis | TruncatedBasis", variance: VarianceArms) -> "TensorSpace":
         r"""The coefficient space a basis spans: one factor over :meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`, whole, in the
         stated variance."""
         axis = Axis.of_basis(basis)
@@ -970,7 +971,7 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
 
     @classmethod
     def declared(
-        cls, name: str, shape: tuple[int, ...], variance: FormlessVariance | Variance, *, form: DiagonalMetric | DenseMetric | NoForm | None = None,
+        cls, name: str, shape: tuple[int, ...], variance: VarianceArms, *, form: DiagonalMetric | DenseMetric | NoForm | None = None,
     ) -> "TensorSpace":
         r"""The space of a declared index set no generating object minted: one nodal factor, whole, in the stated variance.
 

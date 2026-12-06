@@ -37,7 +37,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from collections.abc import Sequence
-from typing import Any, Callable, Generic, Optional, TypeIs, TypeVar
+from typing import Any, Callable, Generic, Optional, TypeAlias, TypeIs, TypeVar, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -59,6 +59,7 @@ __all__ = [
     "INTERIOR",
     "TRACE",
     "DirectSumSpace",
+    "SpaceArms",
     "SumCarrier",
     "bulk_and_trace",
     "with_values",
@@ -114,6 +115,7 @@ def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
     return isinstance(space, DirectSumSpace)
 
 
+@final
 @dataclass(frozen=True, eq=False)
 class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role: head | kind: space
     r"""The direct sum :math:`V = \bigoplus_l V_l` of labelled summand spaces, with the block-diagonal metric.
@@ -574,6 +576,10 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
 
     def positions_spanned_by(self, sub: Any) -> Any:
         raise self._no_factors("positions_spanned_by")
+
+
+#: The closed sum of the spaces: a tensor space or a direct sum. A parameter branched on by arm is typed with it; one that is not is typed ``FunctionSpace``.
+SpaceArms: TypeAlias = TensorSpace | DirectSumSpace
 
 
 def _is_flat(x: Any) -> bool:

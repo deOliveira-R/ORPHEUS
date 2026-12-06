@@ -54,7 +54,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, unique
 
-from typing import cast
+from typing import TypeAlias, cast
 
 import numpy as np
 
@@ -64,7 +64,7 @@ from .axis import Axis, FromFrame
 from .declaration import Ann, Coord, Declaration, Spanned, contains, intersect
 from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, Face, HilbertMetric, NoForm, _masked_reciprocal
 
-__all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceChart"]
+__all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceArms", "VarianceChart"]
 
 
 @unique
@@ -137,6 +137,10 @@ class Variance:  # concept: factor | role: component | kind: set
     def riesz(self) -> "Variance":
         r"""The chart flipped, the kind kept: the change of chart a form induces."""
         return Variance(self.kind, self.chart.flip())
+
+
+#: The closed sum of the variances a factor carries: the pair ``(kind, chart)`` stated, or the formless variance a bare axis implies.
+VarianceArms: TypeAlias = Variance | FormlessVariance
 
 
 @dataclass(frozen=True, eq=False)
@@ -214,7 +218,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
     """
 
     axis: Axis
-    variance: FormlessVariance | Variance
+    variance: VarianceArms
     sk: Subquotient
     #: The density form of the density partner, computed once at construction (``None`` on a formless axis): a constructed factor has
     #: its form, so construction refuses exactly the states the build cannot make.
@@ -223,7 +227,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
     def __post_init__(self) -> None:
         if not isinstance(self.axis, Axis):
             raise TypeError(f"Factor axis must be an Axis, got {type(self.axis).__name__}")
-        if not isinstance(self.variance, (FormlessVariance, Variance)):
+        if not isinstance(self.variance, VarianceArms):
             raise TypeError(f"Factor variance must be a FormlessVariance or a Variance, got {type(self.variance).__name__}")
         if not isinstance(self.sk, Subquotient):
             raise TypeError(f"Factor sk must be a Subquotient, got {type(self.sk).__name__}")
@@ -337,7 +341,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         form outside the factor (ELEGANCE-DEBT[guard] #757: the variance type must agree with the axis's form at run time; it retires when the
         factor splits by the axis's form, so that the disagreement is unspellable).
         """
-        variance: FormlessVariance | Variance = (
+        variance: VarianceArms = (
             (FormlessVariance.FUNCTION if kind is Kind.FUNCTION else FormlessVariance.MEASURE)
             if isinstance(axis.form, NoForm)
             else Variance(kind, chart)
