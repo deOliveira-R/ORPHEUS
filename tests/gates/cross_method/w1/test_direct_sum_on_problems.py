@@ -356,7 +356,7 @@ def test_member_reads_coordinates_in_any_array() -> None:
 def test_the_two_membership_verbs_agree_on_a_typed_element() -> None:
     """E17 (R33): the base ``leading_coordinates_of`` and the action ``act_on_flat_coordinates`` admit the typed element of a sum, as ``coordinates_of`` does, and return its coordinates byte for byte.
     Before, the identity leg of the base verb read ``isinstance(x, Member)`` and a full field's typed element (a ``FullField``, not a ``Member``) fell into the shape leg and was refused as "an array of shape ()".
-    Population: the 21 full fields of the harness (12 SN, 6 ray instances, 3 diffusion), ``V.zero()`` each. First red: ``c4e9e6c9c``, ``NotInCoordinateSpace`` on 21 of 21. Mutation: restore the ``isinstance(x, Member)`` identity leg of the base verb.
+    Population: the full fields among the harness composites (the row counts them and requires at least one), ``V.zero()`` each. First red: ``c4e9e6c9c``, ``NotInCoordinateSpace``. Mutation: restore the ``isinstance(x, Member)`` identity leg of the base verb.
     Exact on any host: the verbs return the same array."""
     from orpheus.numerics.direct_sum import is_full_field
     from orpheus.numerics.space import act_on_flat_coordinates
@@ -373,6 +373,33 @@ def test_the_two_membership_verbs_agree_on_a_typed_element() -> None:
         _require(np.asarray(acted).tobytes() == expected.reshape(V.shape).tobytes(), f"{name}: act_on_flat_coordinates does not return the coordinates coordinates_of returns")
         seen += 1
     _require(seen >= 1, "the membership row ran on no full field")
+
+
+def test_a_plain_sequence_keeps_the_shape_leg_of_the_action_verbs() -> None:
+    """R34: ``leading_coordinates_of`` and ``act_on_flat_coordinates`` read a plain ``list`` or ``tuple`` as an array, by the shape leg, as at the parent ``c4e9e6c9c``: a list with a trailing payload is admitted and answers
+    what the parent's body answers, written here by hand (``np.asarray``, then the leading-shape check; the verb returns the object itself, and the action rides the payload as one folded column axis). Population: a tensor space
+    and a sum of two tensor summands, payload ``(2,)``, a list and a tuple each. First red: ``8cfceef64``, where the list went to ``coordinates_of`` and was refused for its payload. Mutation: route every non-array through
+    ``coordinates_of``. Exact on any host: byte equality of arrays."""
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.space import TensorSpace, act_on_flat_coordinates
+
+    v = Variance(Kind.FUNCTION, VarianceChart.DENSITY)
+    a, b = TensorSpace.declared("a", (3,), v), TensorSpace.declared("b", (2,), v)
+    seen = 0
+    for name, V in (("tensor", a), ("sum", DirectSumSpace.of_pairs((("x", a), ("y", b))))):
+        n = int(V.n_coordinates)
+        block = np.arange(n * 2, dtype=float).reshape(n, 2) + 0.5
+        for kind, x in (("list", block.tolist()), ("tuple", tuple(map(tuple, block.tolist())))):
+            arr = np.asarray(x)
+            _require(arr.shape[: len(V.shape)] == tuple(V.shape), f"{name}: the hand rule's leading-shape check fails on the fixture")
+            got = np.asarray(V.leading_coordinates_of(x))
+            _require(got.dtype == arr.dtype and got.tobytes() == arr.tobytes(), f"{name} {kind}: leading_coordinates_of is not the array of the sequence")
+            acted = act_on_flat_coordinates(V, V, x, lambda c: c)
+            want = arr.reshape(n, 2).reshape(tuple(V.shape) + (2,))
+            _require(np.asarray(acted).tobytes() == want.tobytes(), f"{name} {kind}: act_on_flat_coordinates is not the folded array of the sequence")
+            seen += 1
+    _require(seen == 4, f"the row ran {seen} of 4 cases")
 
 
 def test_coupled_births_take_the_hubs_labels() -> None:

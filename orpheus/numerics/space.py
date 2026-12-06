@@ -367,13 +367,14 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         action is :math:`A \otimes I_P` on :math:`V \otimes P`. A typed member
         is compared by content identity (see :meth:`coordinates_of`); a bare
         array's leading shape must equal :attr:`shape`
-        (:func:`~orpheus.numerics.coordinate_space.leading_coordinates`). Every
-        element that is not an array goes through :meth:`coordinates_of`, the
-        one home of the identity leg, which a direct sum extends to its typed
-        element: the two membership verbs cannot disagree on an element. Both
-        legs run on every run.
+        (:func:`~orpheus.numerics.coordinate_space.leading_coordinates`), and a
+        plain ``list`` or ``tuple`` is read by that shape leg as an array is.
+        Every element that is none of these goes through :meth:`coordinates_of`,
+        the one home of the identity leg, which a direct sum extends to its
+        typed element: the two membership verbs cannot disagree on an element.
+        Both legs run on every run.
         """
-        if not isinstance(x, np.ndarray):
+        if not isinstance(x, (np.ndarray, list, tuple)):
             return self.coordinates_of(x)
         return leading_coordinates(x, self.shape, owner=repr(self))
 

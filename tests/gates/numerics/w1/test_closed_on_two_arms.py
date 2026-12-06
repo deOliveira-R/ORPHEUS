@@ -12,9 +12,10 @@ the language's "Can't instantiate abstract class", is read by G04x (``test_base_
 (v) the runtime closure of ``FunctionSpace`` over every ``orpheus`` module outside ``derivations`` equals the arms (the leg of G04c kept by its name), and no test class
 subclasses a space (the census of G04c over ``tests/``, with ``DualSpace`` dropped from the names).
 
-(vi) ``ABC.register`` spells a third arm with no subclass (``isinstance(Third(), FunctionSpace)`` becomes true), so two legs close it (R33): no ``.register`` is read on a space class (call or decorator) anywhere under
-``orpheus/`` (an AST scan, with planted controls), and every class of the loaded ``orpheus`` modules that ``issubclass`` reports under ``FunctionSpace`` has it in its ``__mro__`` (the runtime half, which a registration
-made at import time reddens). Both legs are tested on a local ABC first, where a registration is harmless.
+(vi) ``ABC.register`` spells a third arm with no subclass (``isinstance(Third(), FunctionSpace)`` becomes true). Three legs read it (R33, R34): the registry of the base itself, ``abc._get_dump(FunctionSpace)[0]``, is empty
+after every ``orpheus`` module is imported (the mechanism, whatever the receiver is called and wherever the class is bound); no ``.register`` is read off a space class by name (call or decorator) in any file under ``orpheus/``
+(an AST scan, the static half, which an aliased receiver escapes); and every class bound at the top level of a loaded ``orpheus`` module that ``issubclass`` reports under ``FunctionSpace`` has it in its ``__mro__`` (which a class
+not bound at module level escapes). The registry leg is controlled on a local ABC, and by a plant that registers an aliased receiver's unbound class on the real base, which runs in a subprocess because a registration cannot be undone.
 
 Names that exist only after the unit (``SpaceArms``) are imported inside the test functions, so the file collects at the base tip.
 
@@ -28,9 +29,13 @@ reads it, the planted rows below); remove ``@final`` from ``DirectSumSpace`` in 
 
 from __future__ import annotations
 
+import abc
 import ast
 import importlib
+import os
 import pkgutil
+import subprocess
+import sys
 import typing
 from collections.abc import Iterable
 from pathlib import Path
@@ -109,6 +114,12 @@ def registrations(source: str) -> list[int]:
 def virtual_subclasses(classes: Iterable[type], base: type) -> list[type]:
     r"""The classes ``issubclass`` reports under ``base`` that do not have it in their ``__mro__``: the registered, virtual subclasses."""
     return [c for c in classes if issubclass(c, base) and base not in c.__mro__]
+
+
+def registered_classes(base: type) -> list[str]:
+    r"""The qualified names of the classes registered on the ABC ``base``, read from its registry itself."""
+    registry = abc._get_dump(base)[0]
+    return sorted(qualified(ref()) for ref in registry if ref() is not None)
 
 
 def test_the_instrument_reads_a_third_arm() -> None:
@@ -240,3 +251,39 @@ def test_every_subclass_by_issubclass_is_one_by_mro() -> None:
     _require(len(members) >= 3, f"INSTRUMENT DEAD: {len(members)} classes are subclasses of FunctionSpace (the base and its two arms at least)")
     virtual = virtual_subclasses(classes.values(), FunctionSpace)
     _require(not virtual, f"{len(virtual)} of {len(classes)} classes are registered under FunctionSpace with no subclassing: {[qualified(c) for c in virtual]}")
+
+
+def test_the_registry_of_the_base_is_empty() -> None:
+    """The registration leg that reads the mechanism: after every ``orpheus`` module is imported, the ABC registry of ``FunctionSpace`` lists no class, however the registering call was spelled."""
+    from orpheus.numerics.space import FunctionSpace
+
+    imported, failed = import_every_module()
+    _require(not failed, f"{len(failed)} of {imported} orpheus modules did not import, so the registry is read too early: {failed[:4]}")
+    found = registered_classes(FunctionSpace)
+    _require(not found, f"{len(found)} classes are registered on FunctionSpace: {found}")
+
+
+def test_the_registry_leg_reads_an_aliased_registration() -> None:
+    """The controls of the registry leg. In process, on a local ABC: an empty registry reads empty and a registered class is read. In a subprocess (a registration on the real base cannot be undone, so it never runs in this
+    process): an aliased receiver registers a class not bound at module level on ``FunctionSpace``, which the name scan and the ``__mro__`` leg both miss (the verify of the amend of commit 5, plant ``reg2``), and the leg reads it."""
+    from abc import ABC
+
+    class Base(ABC): ...
+
+    class Stranger: ...
+
+    _require(registered_classes(Base) == [], "a local ABC with no registration reads non-empty")
+    Base.register(Stranger)
+    _require(registered_classes(Base) == [qualified(Stranger)], "the registry leg does not read a registered class")
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1])\n"
+        "import orpheus.numerics.space as m\n"
+        "from tests.gates.numerics.w1.test_closed_on_two_arms import registered_classes, registrations\n"
+        "_FSP = m.FunctionSpace\n"
+        "_FSP.register(type('_Third', (), {}))\n"
+        "src = '_FSP = m.FunctionSpace\\n_FSP.register(type(\"_Third\", (), {}))'\n"
+        "print(registered_classes(m.FunctionSpace), registrations(src))\n"
+    )
+    out = subprocess.run([sys.executable, "-O", "-c", code, str(ROOT)], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT)}, cwd=ROOT)
+    _require(out.returncode == 0, f"the plant did not run: {out.stderr[-400:]}")
+    _require(out.stdout.strip() == "['__main__._Third'] []", f"the registry leg did not read the aliased plant, or the name scan read it: {out.stdout.strip()!r}")
