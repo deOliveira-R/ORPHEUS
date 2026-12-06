@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22019**
+Total tests collected: **22051**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2255, 10.2%
+   L0, 2254, 10.2%
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16623, 75.5%
+   foundation, 16656, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21866
+   explicit, 21898
    class-name, 46
    func-name, 0
    case, 33
@@ -353,7 +353,7 @@ Module × level grid
    fields/test_spatial_moment_field_space, 0, 0, 0, 0, 9, 0
    frames/test_binding_tightness, 0, 0, 0, 0, 20, 0
    frames/test_frame_mints_refuse_a_moment_space, 0, 0, 0, 0, 4, 0
-   frames/test_harmonic_frame, 0, 0, 0, 0, 30, 0
+   frames/test_harmonic_frame, 0, 0, 0, 0, 28, 0
    frames/test_moment_metric_fork_premise, 0, 0, 0, 0, 101, 0
    frames/test_moment_space_is_read_off_the_frame, 0, 0, 0, 0, 34, 0
    geometry/test_angular_chart, 0, 0, 0, 0, 8, 0
@@ -499,7 +499,7 @@ Module × level grid
    numerics/test_content_identity_observable, 0, 0, 0, 0, 26, 0
    numerics/test_content_identity_question, 0, 0, 0, 0, 52, 0
    numerics/test_convergence_evidence_reader_is_exhaustive, 0, 0, 0, 0, 21, 0
-   numerics/test_coordinate_space, 54, 0, 0, 0, 0, 0
+   numerics/test_coordinate_space, 53, 0, 0, 0, 0, 0
    numerics/test_coupled_operator, 0, 0, 0, 0, 92, 0
    numerics/test_covector, 12, 0, 0, 0, 0, 0
    numerics/test_default_iteration_budget, 0, 0, 0, 0, 34, 0
@@ -507,7 +507,7 @@ Module × level grid
    numerics/test_descent, 0, 0, 0, 0, 20, 0
    numerics/test_diagonal_operator, 17, 0, 0, 0, 3, 0
    numerics/test_direct_sum_space, 0, 0, 0, 0, 7, 3
-   numerics/test_dual_metric, 0, 0, 0, 0, 85, 0
+   numerics/test_dual_metric, 0, 0, 0, 0, 84, 0
    numerics/test_eigenvalue, 0, 33, 0, 0, 0, 0
    numerics/test_enclosure, 0, 0, 0, 0, 38, 0
    numerics/test_estimators_as_functionals, 0, 0, 0, 0, 4, 0
@@ -583,7 +583,7 @@ Module × level grid
    numerics/test_space_algebra, 0, 0, 0, 0, 18, 0
    numerics/test_space_identity_is_structural, 0, 0, 0, 0, 15, 0
    numerics/test_space_membership, 9, 0, 0, 0, 0, 0
-   numerics/test_space_of_axes, 0, 0, 0, 0, 20, 0
+   numerics/test_space_of_axes, 0, 0, 0, 0, 19, 0
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
@@ -752,7 +752,7 @@ Module × level grid
    spatial/test_no_angular_closure_twin, 0, 0, 0, 0, 1, 0
    spatial/test_scheme_reaction_rate_contract, 0, 0, 0, 0, 10, 0
    spatial/test_spatial_moment_tail_is_the_schemes_axis, 0, 0, 0, 0, 2, 0
-   spatial/test_trial_space, 0, 0, 0, 0, 10, 0
+   spatial/test_trial_space, 0, 0, 0, 0, 9, 0
    spatial/test_ubld_reads_the_interval_basis, 0, 0, 0, 0, 5, 0
    specification/test_content_identity_specification, 0, 0, 0, 0, 58, 0
    specification/test_exterior, 0, 0, 0, 0, 28, 0
@@ -768,7 +768,7 @@ Module × level grid
    test_ambient_state, 0, 0, 0, 0, 14, 0
    test_angular_mass_retirement_rows, 0, 0, 0, 0, 2, 0
    test_assembly_functor_census, 0, 0, 0, 0, 12, 0
-   test_concept_table, 0, 0, 0, 0, 43, 0
+   test_concept_table, 0, 0, 0, 0, 45, 0
    test_concept_table_machinery, 0, 0, 0, 0, 67, 0
    test_concept_table_page, 0, 0, 0, 0, 36, 0
    test_content_identity_census, 0, 0, 0, 0, 7, 0
@@ -854,13 +854,13 @@ Module × level grid
    values/test_content_identity_relocation, 0, 0, 0, 0, 14, 0
    values/test_digest_convention, 0, 0, 0, 0, 13, 0
    values/test_one_real_parser, 0, 0, 0, 0, 16, 0
-   w1/test_allow_list_is_the_pinned_set, 0, 0, 0, 0, 4, 0
    w1/test_axis_form_bytes, 0, 0, 0, 0, 2, 0
    w1/test_axis_form_derived, 0, 0, 0, 0, 6, 0
    w1/test_axis_index_of_coordinates, 0, 0, 0, 0, 0, 6
    w1/test_axis_reader_mapping, 0, 0, 0, 0, 3, 0
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
-   w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 7, 0
+   w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
+   w1/test_closed_on_two_arms, 0, 0, 0, 0, 14, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
@@ -873,8 +873,9 @@ Module × level grid
    w1/test_dense_inverse_admission, 0, 0, 0, 0, 25, 0
    w1/test_dense_inverse_bytes, 0, 0, 0, 0, 43, 0
    w1/test_dense_kernel_declared, 0, 0, 0, 0, 39, 0
-   w1/test_direct_sum, 0, 0, 0, 0, 11, 0
-   w1/test_direct_sum_on_problems, 0, 0, 0, 0, 17, 0
+   w1/test_direct_sum, 0, 0, 0, 0, 12, 0
+   w1/test_direct_sum_on_problems, 0, 0, 0, 0, 19, 0
+   w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
    w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
    w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
@@ -884,31 +885,36 @@ Module × level grid
    w1/test_factor_singular_face, 0, 0, 0, 0, 1, 0
    w1/test_family_doors, 0, 0, 0, 0, 5, 0
    w1/test_flat_in_slot_order, 0, 0, 0, 0, 3, 0
-   w1/test_flat_member_on_a_summed_space, 0, 0, 0, 0, 7, 0
+   w1/test_flat_member_on_a_summed_space, 0, 0, 0, 0, 6, 0
+   w1/test_flat_member_on_a_summed_space_live, 0, 0, 0, 0, 1, 0
    w1/test_form_equality, 0, 0, 0, 0, 5, 0
    w1/test_form_kernel_signature, 0, 0, 0, 0, 3, 0
    w1/test_frame_measure_sign, 0, 0, 0, 0, 4, 0
+   w1/test_full_field_predicate_callers, 0, 0, 0, 0, 15, 0
    w1/test_half_range_one_owner, 0, 0, 0, 0, 26, 0
    w1/test_half_range_population, 0, 0, 0, 0, 8, 0
    w1/test_half_range_selectors, 0, 0, 0, 0, 6, 0
-   w1/test_hemispheric_trace, 0, 0, 0, 0, 6, 0
+   w1/test_hemispheric_trace, 0, 0, 0, 0, 3, 0
+   w1/test_hemispheric_trace_live, 0, 0, 0, 0, 3, 0
    w1/test_invertible_form, 0, 0, 0, 0, 2, 0
-   w1/test_leaf_branches_are_pinned, 0, 0, 0, 0, 6, 0
    w1/test_method_space_restriction_cache, 0, 0, 0, 0, 4, 0
    w1/test_mixed_kind_slots, 0, 0, 0, 0, 2, 0
    w1/test_n04_review_repairs, 0, 0, 0, 0, 10, 0
    w1/test_no_axes_arm_and_no_overlay, 0, 0, 0, 0, 3, 0
    w1/test_no_cutoff_in_metric, 0, 0, 0, 0, 5, 0
    w1/test_no_cutoff_symbols, 0, 0, 0, 0, 4, 0
+   w1/test_one_metric_home, 0, 0, 0, 0, 11, 0
    w1/test_one_spelling_of_the_contraction, 0, 0, 0, 0, 2, 0
-   w1/test_one_tensor_type, 0, 0, 0, 0, 4, 0
-   w1/test_one_trace_builder, 0, 0, 0, 0, 4, 0
-   w1/test_orientation_sign, 0, 0, 0, 0, 23, 0
+   w1/test_one_tensor_type, 0, 0, 0, 0, 3, 0
+   w1/test_one_trace_builder, 0, 0, 0, 0, 1, 0
+   w1/test_orientation_sign, 0, 0, 0, 0, 14, 0
+   w1/test_orientation_sign_live, 0, 0, 0, 0, 9, 0
    w1/test_production_variance, 0, 0, 0, 0, 4, 0
    w1/test_radial_builders_keep_their_values, 0, 0, 0, 0, 6, 0
    w1/test_radial_levels_routes, 0, 0, 0, 0, 7, 0
    w1/test_re_posed_n05_gates, 0, 0, 0, 0, 3, 0
    w1/test_retired_members, 0, 0, 0, 0, 4, 0
+   w1/test_retired_space_classes, 0, 0, 0, 0, 3, 0
    w1/test_retraction_reads_the_factor, 0, 0, 0, 0, 1, 0
    w1/test_signature_guarantee, 0, 0, 0, 0, 24, 0
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
@@ -916,6 +922,7 @@ Module × level grid
    w1/test_signed_rule_reflective, 0, 0, 0, 0, 2, 0
    w1/test_snapshot_controls, 0, 0, 0, 0, 0, 4
    w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
+   w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
    w1/test_tensor_legality, 0, 0, 0, 0, 2, 0
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
