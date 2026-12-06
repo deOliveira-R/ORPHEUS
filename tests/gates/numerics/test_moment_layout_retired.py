@@ -35,7 +35,7 @@ pytestmark = [pytest.mark.foundation]
 ROOT = pathlib.Path(orpheus.__file__).resolve().parents[1]
 RETIRED = "orpheus.numerics.moment_layout"
 #: The tail rule's home (ruling 4: numerics space composition, beside
-#: ``FunctionSpace.of_axes``; named ``factor_tail`` by the user, 2026-10-25).
+#: ``TensorSpace.of_axes``; named ``factor_tail`` by the user, 2026-10-25).
 TAIL_RULE_HOME = (space, "factor_tail")
 
 

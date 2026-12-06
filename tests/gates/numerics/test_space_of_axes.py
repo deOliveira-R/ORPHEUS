@@ -469,7 +469,7 @@ class TestThreeSourceExclusivity:
 
 
 class TestAxisAccessor:
-    """S-1 (un-weld arc): ``FunctionSpace.axis(label)`` — the public
+    """S-1 (un-weld arc): ``TensorSpace.axis(label)`` — the public
     by-label factor accessor, sharing the axis marginal's resolver so the
     refusal vocabulary cannot drift (``_axis_index`` is the one home).
 
