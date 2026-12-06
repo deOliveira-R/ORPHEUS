@@ -54,7 +54,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, unique
 
-from typing import TypeAlias, cast
+from typing import TypeAlias, cast, get_args
 
 import numpy as np
 
@@ -228,7 +228,8 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         if not isinstance(self.axis, Axis):
             raise TypeError(f"Factor axis must be an Axis, got {type(self.axis).__name__}")
         if not isinstance(self.variance, VarianceArms):
-            raise TypeError(f"Factor variance must be a FormlessVariance or a Variance, got {type(self.variance).__name__}")
+            arms = " or a ".join(a.__name__ for a in get_args(VarianceArms))
+            raise TypeError(f"Factor variance must be a {arms}, got {type(self.variance).__name__}")
         if not isinstance(self.sk, Subquotient):
             raise TypeError(f"Factor sk must be a Subquotient, got {type(self.sk).__name__}")
         n = int(np.prod(self.axis.shape)) if self.axis.shape else 1

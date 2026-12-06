@@ -335,7 +335,7 @@ def test_retired_members_have_successors() -> None:
     defining class each; they cannot collide with the carrier pair's field names ``zeros`` and ``dual_zeros``); ``act_on_direct_sum_coordinates`` is not defined; no hand cut of a flat chart by a
     summand's ``n_coordinates`` (the three of ``sn/operators/loss_kernel_gauge.py``); every read of ``.dual_zeros`` or ``.zeros`` of a sum goes through ``carrier`` (by receiver text: an attribute
     ``dual_zeros`` read on any receiver but ``carrier``, ``self`` or a name ``carrier``); a runtime arm on a sum built in the gate: ``hasattr`` is False for ``interior_space``, ``trace_space``, ``systems``,
-    ``n_systems``, ``system_slices``, ``zeros`` and ``dual_zeros`` (the successors are ``summand``, ``summands``, ``labels``, ``slice_of`` and ``carrier``), and the sum has no ``axes`` or one that raises
+    ``n_systems``, ``system_slices``, ``zeros`` and ``dual_zeros`` (the successors are ``summand``, ``summands``, ``summand_labels``, ``slice_of`` and ``carrier``), and the sum has no ``axes`` or one that raises
     only ``AttributeError`` (the dual record's ``getattr(space, "axes", None)``). Positive controls: the planted-source reads, and the known reads of the tip (22, 17, 0, 7 and 4 nodes of the five names
     in 7, 7, 0, 2 and 1 files of ``orpheus/``) are the base tip's red. First red at the base tip: those reads. Mutation: re-add ``interior_space`` as a property of the sum (the runtime arm reddens)."""
     planted = "x = s.interior_space\ny = s.trace_space.n_coordinates\nz = s.summand('b').n_coordinates\nw = t.dual_zeros\n"

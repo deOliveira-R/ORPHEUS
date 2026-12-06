@@ -112,11 +112,22 @@ def test_a_third_arm_and_a_subclass_of_an_arm_are_refused(base_name: str) -> Non
         type("Stranger", (base,), {})
 
 
+#: The 18 abstract members of the base (spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``).
+ABSTRACT_MEMBERS = frozenset({
+    "name", "shape", "identity_key", "has_coordinate_cone", "axis_index_of_coordinates", "unit", "apply_metric", "apply_inverse_metric",
+    "member", "dual", "_make_dual", "inner_product", "negative", "metric_diagonal", "rank", "kernel_basis", "riesz", "factor_labels",
+})
+
+
 def test_the_base_is_abstract() -> None:
+    """The base is abstract with exactly the 18 members of 6.8, read from the class and not by constructing it (the one construction call is the refusal row of G04x)."""
+    import inspect
+
     from orpheus.numerics.space import FunctionSpace
 
-    with pytest.raises(TypeError, match="Can't instantiate abstract class"):
-        FunctionSpace()  # type: ignore[abstract]
+    _require(inspect.isabstract(FunctionSpace), "FunctionSpace is not an abstract class")
+    got = frozenset(FunctionSpace.__abstractmethods__)
+    _require(got == ABSTRACT_MEMBERS, f"abstract members differ: missing {sorted(ABSTRACT_MEMBERS - got)}, extra {sorted(got - ABSTRACT_MEMBERS)}")
 
 
 def test_both_arms_are_final() -> None:

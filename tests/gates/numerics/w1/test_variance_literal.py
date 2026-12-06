@@ -127,10 +127,22 @@ def test_a_default_on_variance_reddens_the_gate() -> None:
 
     src = inspect.getsource(F)
     _require(_gate_reading(src) is None, f"the unmutated copy reads red: {_gate_reading(src)}")
-    old = "    variance: FormlessVariance | Variance\n    sk: Subquotient"
-    _require(old in src, "the mutation target (the two Factor fields) is not in factor.py as the spec states them")
+    tree = ast.parse(src)
+    cls = next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == "Factor")
+    fields = {n.target.id: n for n in cls.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in ("variance", "sk")}
+    _require(set(fields) == {"variance", "sk"}, f"the mutation targets (the Factor fields variance and sk) are not both in factor.py: {sorted(fields)}")
     default = "Variance(Kind.MEASURE, VarianceChart.DENSITY)"  # a legal variance on the formed axis the gate builds
-    only_variance = src.replace(old, f"    variance: FormlessVariance | Variance = {default}\n    sk: Subquotient")
-    both = src.replace(old, f"    variance: FormlessVariance | Variance = {default}\n    sk: Subquotient = None  # type: ignore[assignment]")
+
+    def with_defaults(**defaults: str) -> str:
+        r"""``src`` with ``= <default>`` appended to the annotation segment of each named field, located by the syntax tree and not by its spelling."""
+        lines = src.splitlines(keepends=True)
+        for name, value in defaults.items():
+            node = fields[name]
+            i = (node.end_lineno or node.lineno) - 1
+            lines[i] = lines[i].rstrip("\n") + f" = {value}\n"
+        return "".join(lines)
+
+    only_variance = with_defaults(variance=default)
+    both = with_defaults(variance=default, sk="None  # type: ignore[assignment]")
     _require(_gate_reading(only_variance) is not None, "a default on variance alone is not read")
     _require(_gate_reading(both) is not None, "a default on variance and on sk is not read")
