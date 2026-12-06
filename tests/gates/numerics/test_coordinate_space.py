@@ -34,7 +34,6 @@ from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import leading_aligned
-from tests.gates.numerics._declared_support import legacy_leaf
 
 pytestmark = pytest.mark.l0
 
@@ -320,10 +319,6 @@ class TestThePlacementIsReadByLabel:
         cross_section_space = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(cells, Kind.MEASURE, VarianceChart.DENSITY))
         assert bulk.positions_spanned_by(cross_section_space) == (1, 2)
         assert bulk.positions_spanned_by(bulk) == (0, 1, 2)
-
-    def test_an_unlabelled_space_cannot_say_which_positions(self):
-        with pytest.raises(TypeError, match="not built from labelled"):
-            legacy_leaf("x", (2, 12)).positions_spanned_by(V)
 
     def test_a_factor_out_of_order_is_not_a_sub_product(self):
         """The coefficient's axes map, in order, onto increasing positions, so a sub-space whose labels run in

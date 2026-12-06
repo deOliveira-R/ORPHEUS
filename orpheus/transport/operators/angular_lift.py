@@ -86,7 +86,7 @@ from typing import TYPE_CHECKING, ClassVar, Generic, Self, TypeVar, cast
 
 import numpy as np
 
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, bulk_and_trace
 from orpheus.transport.fields._bases import (
     AngularField,
@@ -239,7 +239,7 @@ class AngularLift(CompositeBound, Generic[EnergyT]):  # concept: natural | role:
     # ── the subclass contract ────────────────────────────────────────
 
     @abstractmethod
-    def _bind_energy(self, scalar_space: FunctionSpace) -> EnergyT:
+    def _bind_energy(self, scalar_space: TensorSpace) -> EnergyT:
         """The datum's ENERGY binding, endomorphic on ``scalar_space``."""
 
     @abstractmethod
@@ -337,7 +337,7 @@ class AngularLift(CompositeBound, Generic[EnergyT]):  # concept: natural | role:
         return frame_faces.basis_space(self.frame)
 
     @property
-    def _scalar_interior_space(self) -> FunctionSpace:
+    def _scalar_interior_space(self) -> TensorSpace:
         r"""The emitted interior's scalar ``(ng, *spatial)`` sub-space —
         the energy binding's ends and the moment end's scalar-flux target.
 

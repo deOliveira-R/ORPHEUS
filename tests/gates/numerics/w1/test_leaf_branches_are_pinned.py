@@ -32,26 +32,18 @@ TAG_RE = re.compile(r"ELEGANCE-DEBT\[guard\] #759 legacy-leaf")
 DOOR_RE = TAG_RE
 #: The doors outside ``space.py`` that tell a tensor space from a legacy leaf and nothing else: tagged, and asserted empty by N07's successor.
 TAGGED_DOORS = frozenset({
-    ("orpheus/transport/fields/_bases.py", "BulkField._spatial_moment_tail_of"),
     ("orpheus/numerics/direct_sum.py", "DirectSumSpace._held"),
     ("orpheus/transport/operators/_energy_conformity.py", "assert_energy_extent_conforms"),
 })
-#: The doors that are not leaf debt, each with the reason it stays untagged. A tensor space is told from a direct sum (the second arm that stays at N07) or the
-#: function refuses what is not a tensor space with a ``TypeError``, so the door survives the leaves. A new door anywhere is untagged and not here, and reddens.
+#: The doors that are not leaf debt, each with the reason it stays untagged (re-pinned at commit 3 of N07 to the doors that commit leaves: the doors that took the type of their space, and
+#: the four that now refuse a sum under ``SCOPE-BOUNDARY[guard]``, are the doors of 6.8 that read here as an ``isinstance`` of a tensor space). A new door anywhere is untagged and not here, and reddens.
 UNTAGGED_DOORS = {
-    ("orpheus/numerics/axis_marginal.py", "_mint"): "an assert narrowing the type for the checker, not a guard: the by-label resolver on the line above refuses every space that is not a tensor space with a TypeError",
-    ("orpheus/numerics/spaces/moment_head.py", "moment_head_axis"): "refuses a space that is not a one-axis moment head with a TypeError naming it; a direct sum is refused here after N07",
-    ("orpheus/transport/fields/_bases.py", "BulkField.compose_spatial_moments"): "takes a tensor space and refuses anything else with a TypeError: a direct sum has no labelled factor to append a tail to",
-    ("orpheus/transport/fields/_bases.py", "BulkField.ng"): "reads the energy axis off a labelled factor and raises a TypeError where there is none, which a direct sum has not",
-    ("orpheus/transport/fields/_bases.py", "AngularField.N"): "reads the ordinate count off the leading labelled factor and raises a TypeError where there is none, which a direct sum has not",
-    ("orpheus/transport/fields/_bases.py", "MomentField.head"): "takes the head from the labelled factors of a tensor space and refuses any other field space with a TypeError",
-    ("orpheus/transport/fields/harmonic_moment_flux.py", "HarmonicMomentFlux.scalar_flux"): "an assert narrowing the type for the checker, not a guard: a moment field's space is a tensor space; it goes when the field's space is typed",
-    ("orpheus/transport/frames/harmonic_frame.py", "HarmonicFrame.for_space"): "takes an angular tensor space and refuses anything else with a TypeError: a direct sum names no quadrature",
-    ("orpheus/transport/frames/harmonic_frame.py", "HarmonicFrame.moment_space_on"): "takes an angular tensor space and refuses anything else with a TypeError: a direct sum names no cell axes",
-    ("orpheus/transport/operators/fission.py", "FissionOperator.from_solver_data"): "takes a composite whose interior is a tensor space and refuses a non-tensor interior with a TypeError: a direct sum names no quadrature",
-    ("orpheus/numerics/elementary_operators.py", "TraceRestrictionOperator._checked_space"): "the ERR-077 check reads a restricted angular axis only on a tensor-space codomain, and the parent digest only on a tensor-space domain; a direct sum, a gauge's measure space or an unbound end declares no rows and is checked by its extent alone",
+    ("orpheus/numerics/direct_sum.py", "bulk_and_trace"): "reads the bulk summand of a full field once and refuses a bulk that is not a tensor space with a TypeError (tagged ``SCOPE-BOUNDARY[guard]``, W2): the interior of a full field is a tensor space by type",
+    ("orpheus/numerics/elementary_operators.py", "TraceRestrictionOperator._check_codomain_rows"): "reads the parent digest of the domain's angular axis only when the domain is a tensor space: a direct sum has no angular parent to compare, so the answer is None (the one door of the restriction that answers per arm)",
+    ("orpheus/numerics/spaces/moment_head.py", "moment_head_axis"): "reads the one axis of a moment head off a tensor space and refuses a direct sum, and any head that is not one axis with a degree layout, with a TypeError (tagged ``SCOPE-BOUNDARY[guard]``, W2)",
     ("orpheus/numerics/trace.py", "_summands_carry"): "the content predicate of the radial and hemispheric field doors (it is called by ``is_radial_interior``, ``is_radial_boundary`` and ``is_hemispheric_trace``): False on any space that is not a direct sum whose every summand is a tensor space with the family's factor labels",
     ("orpheus/numerics/trace.py", "is_angular_trace"): "the content predicate of the angular field door: False on any space that is not a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature WITH a face axis (the bulk's angular space is not a trace summand)",
+    ("orpheus/transport/operators/multiplication_operator.py", "MultiplicationOperator.__post_init__"): "refuses a domain that is a direct sum but not the full field with a TypeError: the coefficient broadcasts over the axes of a tensor space (tagged ``SCOPE-BOUNDARY[guard]``, W2)",
 }
 PINNED = frozenset(
     {

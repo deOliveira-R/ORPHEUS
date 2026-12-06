@@ -396,7 +396,7 @@ class FunctionSpace(Generic[Carrier]):  # concept: tensor | role: weld | kind: s
         """
         raise TypeError(f"with_axis: {self!r} is a leaf space with no named factors.")
 
-    def positions_spanned_by(self, sub: "FunctionSpace") -> tuple[int, ...]:
+    def positions_spanned_by(self, sub: "TensorSpace") -> tuple[int, ...]:
         r"""The array positions of this space that the factors of ``sub`` occupy, read by factor label.
 
         A leaf cannot say which of its positions a factor occupies, and is refused rather than guessed (the user's ruling, 2026-10-20).
@@ -1099,18 +1099,13 @@ class TensorSpace(FunctionSpace):  # concept: tensor | role: head | kind: space
             return NotImplemented
         return self._again(self.factors + other.factors, self.carrier if self.carrier == other.carrier else None)
 
-    def positions_spanned_by(self, sub: "FunctionSpace") -> tuple[int, ...]:
+    def positions_spanned_by(self, sub: "TensorSpace") -> tuple[int, ...]:
         r"""The array positions of this space that the factors of ``sub`` occupy, read by label.
 
         ``sub`` is a sub-product of this space's factors, in this space's order; an operator acting on it acts on this space as
         :math:`A \otimes I` on the other positions, and these are the positions :math:`A` acts on. A factor may span several array
         positions (a 2-D spatial mesh), so the answer is in array positions, not factor indices.
         """
-        # ELEGANCE-DEBT[guard] #759 legacy-leaf: a leaf ``sub`` has no labelled factors, so a leaf is refused; it retires at N07, when no space is a leaf.
-        if not isinstance(sub, TensorSpace):
-            raise TypeError(
-                f"positions_spanned_by: the space {sub!r} is not built from labelled factors, so the positions it spans cannot be read off {self!r}."
-            )
         labels = sub.labels
         ordered = tuple(l for l in self.labels if l in labels)
         if ordered != labels:

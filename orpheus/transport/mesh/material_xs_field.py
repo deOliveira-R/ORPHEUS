@@ -96,7 +96,7 @@ if TYPE_CHECKING:
     from orpheus.numerics.basis.indicator_basis import IndicatorBasis
     from orpheus.numerics.frame import FrameBase
     from orpheus.numerics.measure import DiscreteMeasure
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import TensorSpace
 
 
 __all__ = ["MaterialXSField"]
@@ -135,7 +135,7 @@ class MaterialXSField:  # concept: xsfield | role: weld | kind: element.member |
         The material layout, ``{mid: np.where(mat_map == mid)}``, one index
         array per mesh axis. The mesh computes it once and every
         per-material field over the mesh shares that one object.
-    space : FunctionSpace
+    space : TensorSpace
         The scalar bulk space the per-cell views live on (energy ⊗ spatial);
         ``ng`` and ``spatial_shape`` are read from it.
 
@@ -168,7 +168,7 @@ class MaterialXSField:  # concept: xsfield | role: weld | kind: element.member |
     mat_map: np.ndarray
     sigma_t_cell: np.ndarray
     cells_by_material: dict[int, tuple[np.ndarray, ...]]
-    space: "FunctionSpace"
+    space: "TensorSpace"
 
     # Lazy per-cell views — populated on first access.
     _sig_t_cell: np.ndarray | None = field(default=None, init=False, repr=False)

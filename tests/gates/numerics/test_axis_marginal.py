@@ -56,7 +56,6 @@ from tests.gates.numerics._phase_space_twins import Twin, spatial_axis_1d, twin
 from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
-from tests.gates.numerics._declared_support import legacy_leaf
 
 
 pytestmark = pytest.mark.foundation
@@ -296,10 +295,12 @@ class TestAdmission:
         with pytest.raises(ValueError, match="names 0 axes"):
             AxisRetractionOperator.of(_product(), "azimuthal")
 
-    def test_non_axis_built_space_is_refused(self):
-        bare = legacy_leaf("legacy", (4, 2))
+    def test_a_direct_sum_is_refused(self):
+        from orpheus.numerics.direct_sum import DirectSumSpace
+
+        a_sum = DirectSumSpace.of_pairs((("x", _product()), ("y", _product())))
         with pytest.raises(TypeError, match="no named factors"):
-            AxisRetractionOperator.of(bare, "angular")
+            AxisRetractionOperator.of(a_sum, "angular")
 
     def test_single_axis_space_is_refused(self):
         lone = TensorSpace.of_axes(Factor.whole_on(Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_W_ANG))), Kind.MEASURE, VarianceChart.DENSITY))

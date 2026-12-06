@@ -92,7 +92,7 @@ if TYPE_CHECKING:
 
     from scipy import sparse
 
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 __all__ = [
     "BulkLift",
@@ -115,7 +115,7 @@ def _end_space(op: "BoundOperator", end: End) -> "FunctionSpace":
     return op.domain if end == "domain" else op.codomain
 
 
-def _blocks_of(space: "FunctionSpace", *, owner: str) -> tuple["FunctionSpace", "FunctionSpace"]:
+def _blocks_of(space: "FunctionSpace", *, owner: str) -> tuple["TensorSpace", "FunctionSpace"]:
     r"""The ``(interior, trace)`` block pair of a composite end — the ONE
     composite-space parse of the operator tier.
 
@@ -129,7 +129,7 @@ def _blocks_of(space: "FunctionSpace", *, owner: str) -> tuple["FunctionSpace", 
     return bulk_and_trace(space, owner=owner)
 
 
-def interior_space_of(space: "FunctionSpace", *, owner: str) -> "FunctionSpace":
+def interior_space_of(space: "FunctionSpace", *, owner: str) -> "TensorSpace":
     r"""The bulk (interior) block of a composite end (see :func:`_blocks_of`)."""
     return _blocks_of(space, owner=owner)[0]
 
@@ -324,12 +324,12 @@ class CompositeBound(BoundOperator["FullField", "FullField"]):  # concept: ends 
     instance (the elegance review's S7)."""
 
     @property
-    def _domain_interior(self) -> "FunctionSpace":
+    def _domain_interior(self) -> "TensorSpace":
         """The domain's bulk block — the operand's space."""
         return interior_space_of(self.domain, owner=type(self).__name__)
 
     @property
-    def _codomain_interior(self) -> "FunctionSpace":
+    def _codomain_interior(self) -> "TensorSpace":
         """The codomain's bulk block — the space the lift emits on."""
         return interior_space_of(self.codomain, owner=type(self).__name__)
 

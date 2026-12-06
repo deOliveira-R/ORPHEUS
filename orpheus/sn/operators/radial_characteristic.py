@@ -1062,7 +1062,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         The geometry commitment — selects the fold family (CYLINDRICAL =
         the arc family's ℓ = 0 reproducing weight; otherwise the sphere's
         Legendre kernel path).
-    angular_bulk_space : FunctionSpace
+    angular_bulk_space : TensorSpace
         The problem's axis-built angular space (``SNProblem.angular_bulk_space``);
         its angular section's mass M, the correctly rounded sum of the stored
         weights, spells the arc family's constant-reproducing fold weight 1/M.
@@ -1082,7 +1082,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
         field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         *,
         coord: "CoordSystem",
-        angular_bulk_space: "FunctionSpace",
+        angular_bulk_space: "TensorSpace",
         levels: "Iterable[int]",
         n_moments: int = 1,
     ) -> None:
@@ -1574,7 +1574,8 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         pose) is REFUSED: no System B, no bulk→ray emission coupling.
     full_field_space : DirectSumSpace
         System A's composite carrier — the domain (bulk ⊕ trace).
-    angular_bulk_space, angular_trace : FunctionSpace
+    angular_bulk_space : TensorSpace
+    angular_trace : FunctionSpace
         The transpose's output spaces (per-ordinate bulk pullback over a
         zero trace); ``angular_bulk_space`` is also forwarded to the fold
         factor, the space whose angular section's mass M spells the arc
@@ -1595,7 +1596,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         *,
         field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
         full_field_space: "DirectSumSpace",
-        angular_bulk_space: "FunctionSpace",
+        angular_bulk_space: "TensorSpace",
         angular_trace: "FunctionSpace",
         quadrature: "Quadrature",
         coord: "CoordSystem",

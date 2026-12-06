@@ -34,7 +34,7 @@ D-E Field-inheritance migration:
 
 * Drops the hand-coded dunder skeleton (Cardinal Rule 2 — the algebra
   is now inherited via :func:`dataclasses.replace`).
-* Adds the ``space: FunctionSpace`` field; the canonical space is a
+* Adds the ``space: TensorSpace`` field; the canonical space is a
   :class:`~orpheus.numerics.space.TensorSpace` of the form
   :math:`\mathrm{<angular\ head>}(L) \otimes
   \mathrm{CellGroupSpace}(ng, nx, ny)`, the head being the coefficient
@@ -109,7 +109,7 @@ from orpheus.numerics.units import SCALAR_FLUX_UNITS, Unit
 from orpheus.transport.fields._bases import MomentField
 
 if TYPE_CHECKING:
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import TensorSpace
     from orpheus.transport.fields.scalar_flux import ScalarFlux
 
 
@@ -124,7 +124,7 @@ class HarmonicMomentFlux(MomentField):  # concept: fluxsrc | role: twin | kind: 
     ----------
     values : NDArray
         Moment coefficients of shape ``(L+1, 2L+1, ng, nx, ny)``.
-    space : FunctionSpace
+    space : TensorSpace
         The function space this field lives on. Canonically a
         :class:`TensorSpace` of the form
         :math:`\mathrm{<angular\ head>}(L) \otimes
@@ -163,7 +163,7 @@ class HarmonicMomentFlux(MomentField):  # concept: fluxsrc | role: twin | kind: 
     UNITS: ClassVar[Unit] = SCALAR_FLUX_UNITS
 
     def scalar_flux(
-        self, *, space: "FunctionSpace | None" = None,
+        self, *, space: "TensorSpace | None" = None,
     ) -> "ScalarFlux":
         r"""Extract the isotropic moment as a :class:`ScalarFlux`.
 
@@ -178,7 +178,7 @@ class HarmonicMomentFlux(MomentField):  # concept: fluxsrc | role: twin | kind: 
 
         Parameters
         ----------
-        space : FunctionSpace, optional
+        space : TensorSpace, optional
             The scalar TARGET space (CS4b S4). Derived by default from the
             product's cell-group factor at EVERY width since CS4c step 6
             item 6.2c-iii: width 1 hands back the carrier's cached
@@ -194,7 +194,6 @@ class HarmonicMomentFlux(MomentField):  # concept: fluxsrc | role: twin | kind: 
         ScalarFlux
             The :math:`(\ell=0, m=0)` slice ``values[0, 0]``.
         """
-        from orpheus.numerics.space import TensorSpace
         from orpheus.transport.fields.scalar_flux import ScalarFlux
         # CS4b S4: the scalar target space IS the product's cell-group
         # factor — the carrier's cached ``bulk_space`` instance the hub
@@ -206,7 +205,6 @@ class HarmonicMomentFlux(MomentField):  # concept: fluxsrc | role: twin | kind: 
         iso = self.head_layout.isotropic_slot
         if space is not None:
             return ScalarFlux(values=self.values[iso].copy(), space=space)
-        assert isinstance(self.space, TensorSpace)  # type-narrowing
         return ScalarFlux(
             values=self.values[iso].copy(),
             space=self.space.sub(*self.space.labels[1:]),

@@ -241,7 +241,7 @@ class FissionOperator(AngularLift[IsotropicFission]):  # concept: fission | role
 
     # ── the lift's subclass contract ─────────────────────────────────
 
-    def _bind_energy(self, scalar_space: FunctionSpace) -> IsotropicFission:
+    def _bind_energy(self, scalar_space: TensorSpace) -> IsotropicFission:
         return IsotropicFission(
             self.fission, domain=scalar_space, codomain=scalar_space,
         )
@@ -266,13 +266,6 @@ class FissionOperator(AngularLift[IsotropicFission]):  # concept: fission | role
         from orpheus.transport.material_field import FissionMaterialField
 
         interior = interior_space_of(space, owner=f"{cls.__name__}.from_solver_data")
-        if not isinstance(interior, TensorSpace):
-            raise TypeError(
-                "FissionOperator.from_solver_data requires an axis-built "
-                "composite DirectSumSpace (the angular interior names the "
-                "quadrature the lift embeds over). A scalar consumer wants "
-                "the ENERGY binding — IsotropicFission.from_material_xs."
-            )
         frame = HarmonicFrame.for_space(interior, 0)
         return cls(
             FissionMaterialField.from_material_xs(mat_xs),

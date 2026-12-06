@@ -66,7 +66,6 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.metric import DenseMetric
 from orpheus.numerics.axis import Axis
-from tests.gates.numerics._declared_support import legacy_leaf
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 
 
@@ -220,14 +219,6 @@ class TestMint:
 
         assert isinstance(face.codomain, TensorSpace)
         assert face.codomain.sub(face.codomain.labels[0]) == frame_faces.basis_space(frame)
-
-    def test_mint_refuses_a_shape_only_angular_space(self) -> None:
-        from orpheus.numerics.space import FunctionSpace
-
-        m = slab_mesh()
-        shape_only = legacy_leaf("bare", (posing_quadrature(m).n_ordinates, m.ng, *m.spatial_shape))
-        with pytest.raises(TypeError, match="axis-built"):
-            _frame(m).flux_analysis_on(shape_only)
 
     def test_widened_angular_space_mints_widened_faces(self) -> None:
         """A spatial-moment-widened angular domain (the LD iterate width)
@@ -528,12 +519,6 @@ class TestHubInterning:
         via_space = HarmonicFrame.for_space(bulk, _L)
         via_quad = HarmonicFrame.from_galerkin(frame_faces.angular_frame(posing_quadrature(m), _L))
         assert via_space is via_quad
-
-    def test_for_space_refuses_a_shape_only_space(self) -> None:
-        from orpheus.numerics.space import FunctionSpace
-
-        with pytest.raises(TypeError, match="axis-built"):
-            HarmonicFrame.for_space(legacy_leaf("bare", (4, 2)), _L)
 
     def test_for_space_refuses_a_generator_less_axis(self) -> None:
         """The CS5 refusal names both parties (the axis and the asker):

@@ -282,7 +282,7 @@ class RolePair:  # concept: four | role: head | kind: morphism
 
 
 
-def spatial_moments_per_axis_of(space: FunctionSpace) -> int:
+def spatial_moments_per_axis_of(space: TensorSpace) -> int:
     r"""The per-axis spatial-moment width a SPACE carries (``1`` if none) —
     the module-level name of :meth:`BulkField.spatial_moments_per_axis_of`,
     for the operator and frame tiers that hold only a space (`[M]` 4 of its
@@ -360,6 +360,10 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
     ``ScalarFlux``, ...).
     """
 
+    # The static twin of the type of the interior of a full field (a covariant narrowing of the base ``space`` field, as ``FaceField.space`` narrows it to a direct sum): the space of a
+    # bulk field is a tensor space, which carries the axes its structural questions read.
+    space: "TensorSpace"
+
 
     # CS4b S3 (F2 re-key): the mesh-identity override RETIRED. Partner
     # identity is the base gate's space CONTENT equality
@@ -376,8 +380,8 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
 
     @staticmethod
     def compose_spatial_moments(
-        space: FunctionSpace, mesh: "MaterialMesh", spatial_moments_per_axis: int,
-    ) -> FunctionSpace:
+        space: TensorSpace, mesh: "MaterialMesh", spatial_moments_per_axis: int,
+    ) -> TensorSpace:
         r"""Append the optional within-cell spatial-moment factor to ``space``.
 
         Two arms, discriminated by the base space's composition mechanism
@@ -430,44 +434,33 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         # "append iff > 1" — single-sourced; () at n==1 → no factor, byte-id.
         if factor_tail(n_moments) == ():
             return space
-        if isinstance(space, TensorSpace):
-            # The width thread behind space_on's admission re-mint (and,
-            # until S6, the moment family's keyed factories). The public
-            # sugar tier retired at S5 — call sites read the carrier
-            # mints (angular_bulk_space / angular_trial_space); this
-            # private derivation re-mints a FIELD's own width on a
-            # carrier for comparison.
-            scheme = getattr(mesh, "scheme", None)
-            if scheme is None:
-                raise TypeError(
-                    "a within-cell moment tail needs the discretization "
-                    "scheme's cell basis (its Gram is the moment mass), and "
-                    f"this carrier ({type(mesh).__name__}) binds no scheme "
-                    "— moment-tailed fields live on a transport-method "
-                    "mesh (the scheme binds at augmentation)."
-                )
-            axis = scheme.moment_axis(mesh.axes)
-            if axis.shape != (n_moments,):
-                raise ValueError(
-                    f"spatial_moments={spatial_moments_per_axis} requests "
-                    f"{n_moments} cell moments, but {type(scheme).__name__} "
-                    f"masses {axis.shape[0]} — the moment tail is the "
-                    "scheme's basis, so only its own width is mintable."
-                )
-            return scheme.trial_space(space, mesh.axes)
-        # Every bulk space that carries a tail is axis-built — the angular
-        # and scalar mints since CS4b, the harmonic-moment product since
-        # CS4c step 6 item 6.2c-ii; the carrier's ``SNProblem.moment_space``
-        # composes its tail THROUGH this composer since item 6.2c-iii (one
-        # spelling of the tail: the scheme's axis) — so an axes-less input
-        # here is a caller error, not a case.
-        raise TypeError(
-            f"the within-cell moment tail is appended to an AXIS-BUILT "
-            f"space; {space!r} declares no axes."
-        )
+        # The width thread behind space_on's admission re-mint (and,
+        # until S6, the moment family's keyed factories). The public
+        # sugar tier retired at S5 — call sites read the carrier
+        # mints (angular_bulk_space / angular_trial_space); this
+        # private derivation re-mints a FIELD's own width on a
+        # carrier for comparison.
+        scheme = getattr(mesh, "scheme", None)
+        if scheme is None:
+            raise TypeError(
+                "a within-cell moment tail needs the discretization "
+                "scheme's cell basis (its Gram is the moment mass), and "
+                f"this carrier ({type(mesh).__name__}) binds no scheme "
+                "— moment-tailed fields live on a transport-method "
+                "mesh (the scheme binds at augmentation)."
+            )
+        axis = scheme.moment_axis(mesh.axes)
+        if axis.shape != (n_moments,):
+            raise ValueError(
+                f"spatial_moments={spatial_moments_per_axis} requests "
+                f"{n_moments} cell moments, but {type(scheme).__name__} "
+                f"masses {axis.shape[0]} — the moment tail is the "
+                "scheme's basis, so only its own width is mintable."
+            )
+        return scheme.trial_space(space, mesh.axes)
 
     @staticmethod
-    def _spatial_moment_tail_of(space: FunctionSpace) -> tuple[int, ...]:
+    def _spatial_moment_tail_of(space: TensorSpace) -> tuple[int, ...]:
         r"""The trailing spatial-moment shape suffix carried by ``space``, or ``()``.
 
         Reads the optional scheme-owned spatial-moment axis (labelled
@@ -489,11 +482,9 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         axis of an axis-built space (every tailed space is one since CS4c
         step 6 item 6.2c-iii; an axes-less space carries no tail).
         """
-        # ELEGANCE-DEBT[guard] #759 legacy-leaf: a leaf space has no axes, so its tail is ``()``; it retires at N07, when no space is a leaf.
-        if isinstance(space, TensorSpace):
-            for ax in space.axes:
-                if ax.label == SPATIAL_MOMENT_AXIS_LABEL:
-                    return ax.shape
+        for ax in space.axes:
+            if ax.label == SPATIAL_MOMENT_AXIS_LABEL:
+                return ax.shape
         return ()
 
     @property
@@ -511,7 +502,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         return type(self).spatial_moments_per_axis_of(self.space)
 
     @staticmethod
-    def spatial_moments_per_axis_of(space: FunctionSpace) -> int:
+    def spatial_moments_per_axis_of(space: TensorSpace) -> int:
         r"""The per-axis spatial-moment width a SPACE carries (``1`` if none).
 
         The static body of :attr:`spatial_moments_per_axis`, hoisted so a
@@ -552,7 +543,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
     @classmethod
     def _space_for_problem(
         cls, mesh: "MaterialMesh", *, spatial_moments: int = 1,
-    ) -> FunctionSpace:
+    ) -> TensorSpace:
         r"""The family's space mint for ``mesh`` — the per-family hook.
 
         Implemented by :class:`AngularField` / :class:`ScalarField` (the
@@ -567,7 +558,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
             "the moment family's keyed read (MomentField.space_on)."
         )
 
-    def space_on(self, mesh: "MaterialMesh") -> FunctionSpace:
+    def space_on(self, mesh: "MaterialMesh") -> TensorSpace:
         r"""The space THIS field's family (and moment width) mints on ``mesh``.
 
         The polymorphic reference of the operator admission guards
@@ -592,10 +583,9 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         S4 deleted. The moment family (axes-less TensorProduct until CS4c
         step 6 item 6.2c) overrides with its own read.
         """
-        if isinstance(self.space, TensorSpace):
-            for ax in self.space.axes:
-                if isinstance(ax, EnergyAxis):
-                    return int(ax.shape[0])
+        for ax in self.space.axes:
+            if isinstance(ax, EnergyAxis):
+                return int(ax.shape[0])
         raise TypeError(
             f"{type(self).__name__}.ng: no EnergyAxis on this space — an "
             "axes-less family must override ng with its own space read "
@@ -623,8 +613,8 @@ class AngularField(BulkField):  # concept: member | role: arm | kind: element.me
     @classmethod
     def _space_for_problem(
         cls, mesh: "MaterialMesh", *, spatial_moments: int = 1,
-    ) -> FunctionSpace:
-        r"""The leaf's :class:`FunctionSpace` for ``mesh``.
+    ) -> TensorSpace:
+        r"""The leaf's :class:`TensorSpace` for ``mesh``.
 
         Reads the carrier's cached, axis-built
         :attr:`~orpheus.sn.problem.SNProblem.angular_bulk_space`
@@ -695,12 +685,7 @@ class AngularField(BulkField):  # concept: member | role: arm | kind: element.me
         CS4b S3: sizing is space data; the axis order convention
         (angular, energy, spatial[, moment]) makes this ``axes[0]``.
         """
-        if isinstance(self.space, TensorSpace):
-            return int(self.space.axes[0].shape[0])
-        raise TypeError(
-            f"{type(self).__name__}.N: no axes on this space — every "
-            "shipped angular space is axis-built (S2)."
-        )
+        return int(self.space.axes[0].shape[0])
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
@@ -718,8 +703,8 @@ class ScalarField(BulkField):  # concept: member | role: arm | kind: element.mem
     @classmethod
     def _space_for_problem(
         cls, mesh: "MaterialMesh", *, spatial_moments: int = 1,
-    ) -> FunctionSpace:
-        r"""The leaf's :class:`FunctionSpace` for ``mesh``.
+    ) -> TensorSpace:
+        r"""The leaf's :class:`TensorSpace` for ``mesh``.
 
         Reads the carrier's cached, axis-built
         :attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.bulk_space`
@@ -749,7 +734,7 @@ class _CarriesAngularBulkSpace(Protocol):  # concept: hub | role: interface | ki
     :attr:`~orpheus.sn.problem.SNProblem.angular_bulk_space` (campaign 1 CS4b)."""
 
     @property
-    def angular_bulk_space(self) -> FunctionSpace: ...
+    def angular_bulk_space(self) -> TensorSpace: ...
 
 
 @runtime_checkable
@@ -762,7 +747,7 @@ class _CarriesMomentSpace(Protocol):  # concept: hub | role: interface | kind: e
 
     def moment_space(
         self, L: int, *, spatial_moments: int = 1,
-    ) -> FunctionSpace: ...
+    ) -> TensorSpace: ...
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
@@ -826,7 +811,7 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
     # ── Metadata read-through (the axes-less family's own ng) ────────
 
     @property
-    def head(self) -> "FunctionSpace":
+    def head(self) -> "TensorSpace":
         r"""The angular HEAD factor of this field's space — one axis whose
         layout says which index tuple is the isotropic slot, which selects a
         degree block, and how many leading axes it owns (#429, 2026-09-02:
@@ -835,12 +820,6 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
         through :attr:`head_layout`; none assumes the rectangular family."""
         from orpheus.numerics.spaces.moment_head import moment_head_axis
 
-        if not isinstance(self.space, TensorSpace):
-            raise TypeError(
-                f"{type(self).__name__}: a moment field's space is a tensor "
-                f"product <angular head> ⊗ cells; got "
-                f"{type(self.space).__name__}."
-            )
         head = self.space.sub(self.space.labels[0])
         moment_head_axis(head, owner=type(self).__name__)  # refuses a non-head, naming this field
         return head
@@ -925,7 +904,7 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
     @classmethod
     def _space_for_mesh_and_L(
         cls, mesh: "MaterialMesh", L: int, *, spatial_moments: int = 1,
-    ) -> FunctionSpace:
+    ) -> TensorSpace:
         r"""The moment family's space for ``(mesh, L, width)`` — READ off the
         carrier, which owns it (CS4c step 6 item 6.2b, 2026-09-07).
 
@@ -956,7 +935,7 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
             )
         return mesh.moment_space(L, spatial_moments=spatial_moments)
 
-    def space_on(self, mesh: "MaterialMesh") -> FunctionSpace:
+    def space_on(self, mesh: "MaterialMesh") -> TensorSpace:
         r"""The moment family's space on ``mesh`` (see BulkField.space_on) —
         the carrier's own cached object, never a re-mint."""
         return type(self)._space_for_mesh_and_L(
@@ -1053,7 +1032,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
 
     @classmethod
     @abstractmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> FunctionSpace:
+    def _face_space_of(cls, mesh: "MaterialMesh") -> DirectSumSpace:
         r"""Return ``mesh``'s cached face space for this family.
 
         The single hook the factories construct through: the spatial
@@ -1193,7 +1172,7 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
         return cls.from_face_arrays_on(cls._face_space_of(mesh), face_arrays)
 
     @classmethod
-    def from_face_arrays_on(cls, space: FunctionSpace, face_arrays: Mapping[str, NDArray]):
+    def from_face_arrays_on(cls, space: DirectSumSpace, face_arrays: Mapping[str, NDArray]):
         r"""Construct on the trace ``space`` from per-face ndarrays, packed by its face layout.
 
         The space-keyed form of :meth:`from_face_arrays`: the caller holds the trace space (built by
@@ -1204,16 +1183,8 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
         Raises
         ------
         ValueError
-            If ``space`` carries no face layout, if ``face_arrays`` keys differ from its faces, or if a per-face
-            ndarray's shape mismatches its slot.
+            If ``face_arrays`` keys differ from the faces of ``space``, or if a per-face ndarray's shape mismatches its slot.
         """
-        if not isinstance(space, DirectSumSpace):
-            raise ValueError(
-                f"{cls.__name__}.from_face_arrays_on: the trace space carries "
-                f"no CoproductLayout (a bare-constructor space, not one built "
-                f"via its factory). A trace field cannot be packed "
-                f"without a face layout."
-            )
         return cls(values=space.layout.pack(face_arrays), space=space)
 
 

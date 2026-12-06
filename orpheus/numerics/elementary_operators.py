@@ -32,7 +32,7 @@ one, so it belongs to the algebra.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, cast
+from typing import TYPE_CHECKING, Optional, TypeVar, cast
 
 import numpy as np
 
@@ -53,6 +53,9 @@ from orpheus.numerics.vector import Vector
 if TYPE_CHECKING:
     from orpheus.numerics.functional import Functional
     from orpheus.numerics.space import FunctionSpace
+
+#: A bound space keeps its own type through :func:`checked_space_extent`: the check reads the extent and returns the space it was given.
+_S = TypeVar("_S", bound="FunctionSpace")
 
 __all__ = [
     "PermutationOperator",
@@ -235,13 +238,13 @@ class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | ki
 
 
 def checked_space_extent(
-    space: Optional[FunctionSpace],
+    space: Optional[_S],
     expected: int,
     *,
     axis: int = 0,
     owner: str,
     role: str,
-) -> Optional[FunctionSpace]:
+) -> Optional[_S]:
     r"""Refuse a bound space whose extent contradicts a stored length.
 
     ⭐ **Why this exists as a shared primitive.** An operator that carries BOTH
@@ -278,7 +281,7 @@ def checked_space_extent(
     Returns
     -------
     FunctionSpace or None
-        ``space`` unchanged when consistent, so callers can assign the result.
+        ``space`` unchanged (and of its own type) when consistent, so callers can assign the result.
     """
     if space is None:
         return None
@@ -400,7 +403,8 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
     axis : int
         Axis to gather along. Trailing axes broadcast, so this composes as
         a :class:`~orpheus.numerics.operator.TensorProductOperator` factor.
-    domain, codomain : FunctionSpace, optional
+    domain : FunctionSpace, optional
+    codomain : TensorSpace, optional
         The spaces this restriction maps between — for a boundary trace,
         :math:`\gamma_\pm : \Gamma(f) \to \Gamma_\pm(f)`. Binding them is what
         makes ``.H`` the **Hilbert** adjoint :math:`G_V^{-1}\gamma^{\mathsf T}G_W`
@@ -427,7 +431,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         self, indices: np.ndarray, n_total: int, axis: int = 0,
         *,
         domain: Optional[FunctionSpace] = None,
-        codomain: Optional[FunctionSpace] = None,
+        codomain: Optional[TensorSpace] = None,
     ) -> None:
         idx = np.asarray(indices, dtype=np.intp)
         if idx.ndim != 1:
@@ -464,9 +468,11 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         self.axis = int(axis)
         self._domain = self._checked_space(domain, n_total, "domain")
         self._codomain = self._checked_space(codomain, idx.size, "codomain")
+        if self._codomain is not None:
+            self._check_codomain_rows(self._codomain)
 
     @classmethod
-    def onto(cls, view: "FunctionSpace", summand: "TensorSpace") -> "TraceRestrictionOperator":
+    def onto(cls, view: "TensorSpace", summand: "TensorSpace") -> "TraceRestrictionOperator":
         r"""The restriction of a face summand onto one of its views, its indices read from the view's own restricted angular axis.
 
         The view must EQUAL the summand restricted at those indices (the angular factor replaced by ``Axis.restricted(indices)``
@@ -497,11 +503,18 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         return cls(np.asarray(indices, dtype=np.intp), summand.shape[slot], axis=slot, domain=summand, codomain=view)
 
     def _checked_space(
-        self, space: Optional[FunctionSpace], expected: int, role: str,
-    ) -> Optional[FunctionSpace]:
-        """Refuse a space whose extent along :attr:`axis` contradicts the length.
+        self, space: Optional[_S], expected: int, role: str,
+    ) -> Optional[_S]:
+        """Refuse a space whose extent along :attr:`axis` contradicts the length."""
+        return checked_space_extent(
+            space, expected,
+            axis=self.axis, owner="TraceRestrictionOperator", role=role,
+        )
 
-        For the CODOMAIN, extent alone is not enough (**ERR-077**): the gather
+    def _check_codomain_rows(self, codomain: TensorSpace) -> None:
+        """Refuse a codomain whose angular rows are not the rows this gather reads.
+
+        Extent alone is not enough (**ERR-077**): the gather
         emits rows in :attr:`indices` order, and a codomain whose angular axis
         is a restriction (a half-trace view, cut by
         :meth:`~orpheus.numerics.axis.Axis.restricted`) declares its own kept
@@ -520,20 +533,15 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         space of a kernel gauge's gather), declares no rows and is checked by
         its extent alone.
         """
-        space = checked_space_extent(
-            space, expected,
-            axis=self.axis, owner="TraceRestrictionOperator", role=role,
-        )
-        if role == "codomain" and isinstance(space, TensorSpace) and "angular" in space.labels:
-            declared = space.axis("angular").restriction
+        if "angular" in codomain.labels:
+            declared = codomain.axis("angular").restriction
             parent = self._domain.axis("angular").content_digest if isinstance(self._domain, TensorSpace) and "angular" in self._domain.labels else None
             if declared is not None and (declared.indices != tuple(int(i) for i in self.indices) or (parent is not None and declared.parent_key != parent)):
                 raise ValueError(
-                    f"TraceRestrictionOperator: the bound codomain {space!r} keeps the angular rows {list(declared.indices)} of its parent "
+                    f"TraceRestrictionOperator: the bound codomain {codomain!r} keeps the angular rows {list(declared.indices)} of its parent "
                     f"axis, but this gather reads rows {self.indices.tolist()} of the domain's angular axis — same extent, different rows "
                     f"or the rows of another angular axis. The view's positions_of would answer a row order the gather does not emit (ERR-077)."
                 )
-        return space
 
     @property
     def domain(self) -> Optional[FunctionSpace]:
@@ -541,7 +549,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         return self._domain
 
     @property
-    def codomain(self) -> Optional[FunctionSpace]:
+    def codomain(self) -> Optional[TensorSpace]:
         r""":math:`\Gamma_\pm(f)` — the subspace restricted ONTO, when bound."""
         return self._codomain
 

@@ -86,7 +86,7 @@ from typing import TYPE_CHECKING, ClassVar, Self, cast, overload
 
 import numpy as np
 
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.spaces.moment_head import head_layout
 from orpheus.transport.frames import (
     HarmonicAnalysisOperator,
@@ -419,7 +419,7 @@ class TransferOperator(AngularLift[IsotropicTransfer]):  # concept: transfer | r
 
     # ── the lift's subclass contract ─────────────────────────────────
 
-    def _bind_energy(self, scalar_space: FunctionSpace) -> IsotropicTransfer:
+    def _bind_energy(self, scalar_space: TensorSpace) -> IsotropicTransfer:
         # The role's own P0 binding of the datum's head — the field at
         # order 0 (the datum it reads and nothing richer; y travels in the
         # kernels).

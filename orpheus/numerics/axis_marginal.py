@@ -49,7 +49,7 @@ throw-away frame's Gram entry) on 68 of 120 shipped rules.
 section's zero-mass refusal, at :meth:`AxisSectionOperator.of`):
 
 * an axes-less space, or a label naming not exactly one axis (the space's
-  by-label resolver, ``FunctionSpace._axis_index``);
+  by-label resolver, ``TensorSpace._axis_index``; a direct sum is refused first, by the guard of :func:`_mint`);
 * a typed :class:`~orpheus.numerics.axis.EnergyAxis`: the energy axis
   persists at its one-cell member, and its collapse is condensation;
 * a single-axis space: its marginal would be a bare scalar, not a space;
@@ -78,7 +78,8 @@ from orpheus.numerics.instance_cache import cached_on
 from orpheus.numerics.operator import LinearOperator
 
 if TYPE_CHECKING:
-    from orpheus.numerics.space import FunctionSpace, Member
+    from orpheus.numerics.direct_sum import SpaceArms
+    from orpheus.numerics.space import Member, TensorSpace
 
 __all__ = ["AxisPullbackOperator", "AxisRetractionOperator", "AxisSectionOperator"]
 
@@ -100,8 +101,8 @@ class _AxisMarginalBase(LinearOperator):  # concept: natural | role: head | kind
     def __init__(
         self,
         *,
-        full_space: "FunctionSpace",
-        marginal_space: "FunctionSpace",
+        full_space: "TensorSpace",
+        marginal_space: "TensorSpace",
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
     ) -> None:
@@ -183,8 +184,8 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
     def __init__(
         self,
         *,
-        full_space: "FunctionSpace",
-        marginal_space: "FunctionSpace",
+        full_space: "TensorSpace",
+        marginal_space: "TensorSpace",
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
         covector: np.ndarray,
@@ -201,7 +202,7 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         self._pullback = AxisPullbackOperator(self)
 
     @classmethod
-    def of(cls, space: "FunctionSpace", axis_label: str) -> "AxisRetractionOperator":
+    def of(cls, space: "SpaceArms", axis_label: str) -> "AxisRetractionOperator":
         r"""The retraction over ``axis_label`` of ``space``, minted once per
         (space, label) together with its section and pullback (:func:`_lift`)."""
         return _lift(space, axis_label).retraction
@@ -216,12 +217,12 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         return self._pullback
 
     @property
-    def domain(self) -> "FunctionSpace":
+    def domain(self) -> "TensorSpace":
         r"""The full space, the product carrying the integrated axis."""
         return self._full_space
 
     @property
-    def codomain(self) -> "FunctionSpace":
+    def codomain(self) -> "TensorSpace":
         r"""The marginal space: the remaining axes, measures and forms intact."""
         return self._marginal_space
 
@@ -269,8 +270,8 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
     def __init__(
         self,
         *,
-        full_space: "FunctionSpace",
-        marginal_space: "FunctionSpace",
+        full_space: "TensorSpace",
+        marginal_space: "TensorSpace",
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
         unit: np.ndarray,
@@ -284,7 +285,7 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         self._mass = mass
 
     @classmethod
-    def of(cls, space: "FunctionSpace", axis_label: str) -> "AxisSectionOperator":
+    def of(cls, space: "SpaceArms", axis_label: str) -> "AxisSectionOperator":
         r"""The section over ``axis_label`` of ``space``, minted once per
         (space, label) with the retraction (:func:`_lift`).
 
@@ -314,12 +315,12 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         return self._mass
 
     @property
-    def domain(self) -> "FunctionSpace":
+    def domain(self) -> "TensorSpace":
         r"""The marginal space the section lifts FROM."""
         return self._marginal_space
 
     @property
-    def codomain(self) -> "FunctionSpace":
+    def codomain(self) -> "TensorSpace":
         r"""The full space the section lifts INTO."""
         return self._full_space
 
@@ -385,12 +386,12 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
         self._unit = retraction._unit
 
     @property
-    def domain(self) -> "FunctionSpace":
+    def domain(self) -> "TensorSpace":
         r"""The marginal space the pullback lifts FROM."""
         return self._marginal_space
 
     @property
-    def codomain(self) -> "FunctionSpace":
+    def codomain(self) -> "TensorSpace":
         r"""The full space the pullback lifts INTO."""
         return self._full_space
 
@@ -413,7 +414,7 @@ class _AxisMarginal(NamedTuple):  # concept: natural | role: part | kind: morphi
     section: AxisSectionOperator | None
 
 
-def _lift(space: "FunctionSpace", axis_label: str) -> _AxisMarginal:
+def _lift(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
     r"""The marginal over ``axis_label``, minted once per (space, label).
 
     The one mint of the three arrows (the stage-2 discipline: what the
@@ -426,13 +427,24 @@ def _lift(space: "FunctionSpace", axis_label: str) -> _AxisMarginal:
     return cached_on(space, "_axis_marginal", axis_label, lambda: _mint(space, axis_label))
 
 
-def _mint(space: "FunctionSpace", axis_label: str) -> _AxisMarginal:
+def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
+    r"""The one mint of the three arrows over ``axis_label`` of a tensor space; a direct sum is refused here, before any axis verb is asked of it.
+
+    SCOPE-BOUNDARY[guard] the refusal of a direct sum at an operator end typed by its space
+    machinery: operator ends typed by their space, so that an operator's domain says which sum it takes (W2 of the chart, operators on true ends)
+    ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md; N07 R2 (2026-12-05)
+    revisit: W2
+    """
+    from orpheus.numerics.direct_sum import DirectSumSpace  # local: direct_sum.py builds on space.py, which builds on this module's operators
+
+    if isinstance(space, DirectSumSpace):
+        raise TypeError(
+            f"axis marginal over {axis_label!r}: {space!r} is a direct sum with no named factors of its own; "
+            f"ask a summand, summand(label), as in space.summand({space.summand_labels[0]!r}), one of {list(space.summand_labels)}"
+        )
     # Axis-built, exactly one label hit: the space's by-label resolver, the
     # one home of that refusal vocabulary.
-    from orpheus.numerics.space import TensorSpace  # local: space.py builds on this module's operators
-
     k = space._axis_index(axis_label)
-    assert isinstance(space, TensorSpace)  # narrowing only: _axis_index refused, with a TypeError, every space that is not a tensor space
     axes = space.axes
     axis = axes[k]
     if isinstance(axis, EnergyAxis):

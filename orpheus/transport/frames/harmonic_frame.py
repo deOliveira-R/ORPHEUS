@@ -97,7 +97,7 @@ from orpheus.numerics import frame_faces
 from orpheus.numerics.instance_cache import cached_on
 
 if TYPE_CHECKING:
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 
 __all__ = [
@@ -172,8 +172,8 @@ class HarmonicAnalysisOperator(
         self,
         *,
         frame: "HarmonicFrame",
-        domain: "FunctionSpace",
-        codomain: "FunctionSpace",
+        domain: "TensorSpace",
+        codomain: "TensorSpace",
         domain_carrier: type[AngularFieldT],
         codomain_carrier: type[MomentFieldT],
     ) -> None:
@@ -189,11 +189,11 @@ class HarmonicAnalysisOperator(
         self._spatial_moments = BulkField.spatial_moments_per_axis_of(domain)
 
     @property
-    def domain(self) -> "FunctionSpace":
+    def domain(self) -> "TensorSpace":
         return self._domain
 
     @property
-    def codomain(self) -> "FunctionSpace":
+    def codomain(self) -> "TensorSpace":
         return self._codomain
 
     def apply(self, field: AngularFieldT) -> MomentFieldT:
@@ -244,8 +244,8 @@ class HarmonicReconstructionOperator(
         self,
         *,
         frame: "HarmonicFrame",
-        domain: "FunctionSpace",
-        codomain: "FunctionSpace",
+        domain: "TensorSpace",
+        codomain: "TensorSpace",
         domain_carrier: type[MomentFieldT],
         codomain_carrier: type[AngularFieldT],
     ) -> None:
@@ -267,11 +267,11 @@ class HarmonicReconstructionOperator(
         return True
 
     @property
-    def domain(self) -> "FunctionSpace":
+    def domain(self) -> "TensorSpace":
         return self._domain
 
     @property
-    def codomain(self) -> "FunctionSpace":
+    def codomain(self) -> "TensorSpace":
         return self._codomain
 
     def apply(self, moment: MomentFieldT) -> AngularFieldT:
@@ -405,7 +405,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
 
     @classmethod
     def for_space(
-        cls, angular_space: "FunctionSpace", L: int,
+        cls, angular_space: "TensorSpace", L: int,
     ) -> "HarmonicFrame":
         r"""THE blessed frame chain (CS4c §14.4) — the one spelling every
         consumer uses to reach the shared angular frame from a space.
@@ -421,7 +421,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
 
         Parameters
         ----------
-        angular_space : FunctionSpace
+        angular_space : TensorSpace
             An axis-built per-ordinate space whose LEADING axis is the
             angular factor (the module's ``axes[0]`` convention, same as
             :meth:`moment_space_on`).
@@ -429,14 +429,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
             The spherical-harmonic truncation order of the wanted frame.
         """
         from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
-        from orpheus.numerics.space import TensorSpace
 
-        if not isinstance(angular_space, TensorSpace):
-            raise TypeError(
-                "HarmonicFrame.for_space: the angular field space must be "
-                "axis-built (an S2 per-ordinate space); a shape-only space "
-                "carries no origin to reach the quadrature."
-            )
         axes = angular_space.axes
         match axes[0].origin:
             case FromQuadrature(quadrature):
@@ -446,7 +439,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
 
     # ── the moment-codomain derivation (the PUBLIC single source) ─────
 
-    def moment_space_on(self, angular_space: "FunctionSpace") -> "FunctionSpace":
+    def moment_space_on(self, angular_space: "TensorSpace") -> "TensorSpace":
         r"""The moment codomain derived from an angular domain (+ this frame's ``L``) — the SINGLE SOURCE of the moment-space derivation (CS4c §14.4: public, so field mints consume it instead of re-deriving; drift between a face's codomain and a minted moment field's space is unspellable).
 
         ``basis_space * of_axes(<cell axes>)`` — the angular HEAD factor is
@@ -466,15 +459,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         L), never the reverse.
         """
         from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
-        from orpheus.numerics.space import TensorSpace
 
-        if not isinstance(angular_space, TensorSpace):
-            raise TypeError(
-                "HarmonicFrame mint: the angular field space must be "
-                "axis-built (an S2 per-ordinate space); a shape-only space "
-                "cannot name the cell axes the moment codomain is derived "
-                "from."
-            )
         axes = angular_space.axes
         # The leading axis must be the QUADRATURE's per-ordinate axis — a
         # moment space is axis-built too since CS4c step 6 item 6.2c-ii
@@ -496,7 +481,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
     # ── the mint verbs (one per face-with-a-consumer) ─────────────────
 
     def flux_analysis_on(
-        self, angular_space: "FunctionSpace",
+        self, angular_space: "TensorSpace",
     ) -> HarmonicAnalysisOperator[AngularFlux, HarmonicMomentFlux]:
         r"""Mint the FLUX analysis face :math:`M \otimes I` bound to
         ``angular_space`` (``AngularFlux → HarmonicMomentFlux``).
@@ -516,7 +501,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         )
 
     def source_reconstruction_on(
-        self, angular_space: "FunctionSpace",
+        self, angular_space: "TensorSpace",
     ) -> HarmonicReconstructionOperator[HarmonicMomentSourceSink, AngularSourceSink]:
         r"""Mint the SOURCE reconstruction face :math:`R \otimes I` landing in
         ``angular_space`` (``HarmonicMomentSourceSink → AngularSourceSink``).

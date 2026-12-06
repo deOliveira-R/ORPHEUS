@@ -48,7 +48,6 @@ from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DenseMetric
 from tests.gates.numerics._declared_support import factor_mod_kernel
-from tests.gates.numerics._declared_support import legacy_leaf
 
 pytestmark = pytest.mark.foundation
 
@@ -472,9 +471,12 @@ class TestG6Refusals:
         with pytest.raises(ValueError, match="bare scalar"):
             AxisRetractionOperator.of(V, V.axes[0].label)
 
-    def test_an_axes_less_space_refuses(self):
+    def test_a_direct_sum_refuses(self):
+        from orpheus.numerics.direct_sum import DirectSumSpace
+
+        V, _ = resolve("synthetic nodal", "angular")
         with pytest.raises(TypeError, match="no named factors"):
-            AxisRetractionOperator.of(legacy_leaf("legacy", (4, 2)), "angular")
+            AxisRetractionOperator.of(DirectSumSpace.of_pairs((("x", V), ("y", V))), "angular")
 
     def test_an_unknown_label_refuses_naming_the_axes(self):
         V, _ = resolve("synthetic nodal", "angular")

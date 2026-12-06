@@ -51,7 +51,7 @@ from orpheus.data.materials import energy_axis_of
 from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
-from orpheus.numerics.space import FunctionSpace, TensorSpace
+from orpheus.numerics.space import TensorSpace
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.kernels import FissionKernel, TransferKernel
@@ -307,7 +307,7 @@ class HomogeneousProblem:  # concept: hub | role: weld | kind: element | welded:
         return hash((type(self), self.mixture))
 
     @cached_property
-    def space(self) -> FunctionSpace:
+    def space(self) -> TensorSpace:
         r"""The pose, Energy ⊗ the quotient point — :func:`_pose_space`, the one spelling."""
         return _pose_space(self.mixture)
 

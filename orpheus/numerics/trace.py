@@ -33,7 +33,7 @@ from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure, FromQuadrature
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
-from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
@@ -299,7 +299,7 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
 
 
-def _summands_carry(space, labels: tuple[str, ...]) -> bool:
+def _summands_carry(space: SpaceArms, labels: tuple[str, ...]) -> bool:
     r"""Every summand of the direct sum ``space`` is a tensor space whose factor labels are ``labels``, in that order."""
     return isinstance(space, DirectSumSpace) and all(isinstance(s, TensorSpace) and s.labels == labels for _, s in space.summands)
 
@@ -324,7 +324,7 @@ def face_rule(summand: TensorSpace) -> "tuple[Quadrature, int]":
     return origin.quadrature, origin.face_axis
 
 
-def is_angular_trace(space) -> bool:
+def is_angular_trace(space: SpaceArms) -> bool:
     r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature WITH a face axis (a sum of bulk angular spaces is not the trace)."""
     return isinstance(space, DirectSumSpace) and all(
         isinstance(s, TensorSpace) and "angular" in s.labels and _face_origin(s) is not None for _, s in space.summands

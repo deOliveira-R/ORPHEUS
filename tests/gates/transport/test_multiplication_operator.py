@@ -93,7 +93,6 @@ from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._phase_space_cases import posing_quadrature, posing_scheme
 from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.factor import Kind, Variance, VarianceChart
-from tests.gates.numerics._declared_support import legacy_leaf
 
 
 pytestmark = pytest.mark.foundation
@@ -924,20 +923,19 @@ class TestTheCoefficientBroadcastsOverTheAxesItDoesNotSpan:
             np.asarray(C.apply(psi).interior.values),
         )
 
-    def test_a_space_without_labelled_axes_is_refused(self):
-        """A bulk space built without labelled axes cannot say which axes σ
-        spans, so the multiplier refuses it rather than guess a position (the
-        user's ruling, 2026-10-20). Positive control beside it: the same
-        values on the axis-built bulk construct."""
-        from orpheus.numerics.space import FunctionSpace
+    def test_a_direct_sum_that_is_not_the_full_field_is_refused(self):
+        """A domain that is a direct sum but not the full field (bulk, trace) has no tensor bulk whose axes σ spans, so the
+        multiplier refuses it rather than guess a position (the user's ruling, 2026-10-20). Positive control beside it: the
+        same values on the axis-built bulk construct."""
+        from orpheus.numerics.direct_sum import DirectSumSpace
 
         sn = slab_mesh()
         sigma = _positive_sigma(sn)
         cf = CrossSectionField(values=sigma, space=sn.bulk_space)
         MultiplicationOperator(coefficient=cf, domain=sn.bulk_space, codomain=sn.bulk_space)
-        unlabelled = legacy_leaf("s2_unlabelled_bulk", sn.bulk_space.shape)
-        with pytest.raises(TypeError, match="not built from labelled"):
-            MultiplicationOperator(coefficient=cf, domain=unlabelled, codomain=unlabelled)
+        not_the_full_field = DirectSumSpace.of_pairs((("x", sn.bulk_space), ("y", sn.bulk_space)))
+        with pytest.raises(TypeError, match="is a direct sum that is not the full field"):
+            MultiplicationOperator(coefficient=cf, domain=not_the_full_field, codomain=not_the_full_field)
 
 
 # ── moved here by the layer DAG Phase 2 refresh (specs_2r §5) ──

@@ -55,7 +55,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 
 if TYPE_CHECKING:
-    from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.space import TensorSpace
     from orpheus.transport.fields.scalar_source_sink import ScalarSourceSink
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
@@ -72,7 +72,7 @@ class AngularSourceSink(AngularField, flux=AngularFlux):  # concept: fluxsrc | r
     values : NDArray
         Field values of shape ``(N, ng, nx, ny)`` in the principled
         layout (Issue #196 PR-INDEX-5/7).
-    space : FunctionSpace
+    space : TensorSpace
         The function space — the carrier's cached mint
         (``mesh.angular_bulk_space``, or ``mesh.angular_trial_space``
         when the scheme's within-cell moment tail is carried; CS4b S5).
@@ -144,7 +144,7 @@ class AngularSourceSink(AngularField, flux=AngularFlux):  # concept: fluxsrc | r
         return cls.from_scalar(iso_values, cls._space_for_problem(problem))
 
     @classmethod
-    def from_scalar(cls, iso: "NDArray | ScalarSourceSink", into: "FunctionSpace") -> "AngularSourceSink":
+    def from_scalar(cls, iso: "NDArray | ScalarSourceSink", into: "TensorSpace") -> "AngularSourceSink":
         r"""The one injection of an iso scalar source into the per-ordinate
         class: the angular section of ``into`` (divide by the mass, then
         scatter across the ordinates), wrapped in this class on ``into``.

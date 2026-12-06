@@ -556,7 +556,7 @@ class DSACorrection(LinearOperator["FullField", "FullField"]):  # concept: EXT:c
         quadrature: "Quadrature",
         *,
         full_field_space: "DirectSumSpace",
-        angular_bulk_space: "FunctionSpace",
+        angular_bulk_space: "TensorSpace",
         angular_trace: "DirectSumSpace[TensorSpace]",
         scattering_order: int = 0,
     ):

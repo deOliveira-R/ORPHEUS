@@ -141,6 +141,7 @@ from orpheus.numerics.operator import (
     NotInvertible,
 )
 from orpheus.numerics.direct_sum import bulk_and_trace
+from orpheus.numerics.space import TensorSpace
 from orpheus.transport.fields._bases import FieldRole
 from orpheus.transport.full_field import FullField
 
@@ -226,6 +227,15 @@ class MultiplicationOperator(BoundOperator):  # concept: multiplier | role: weld
         except TypeError:
             self._interior = None
         bulk = self._interior if self._interior is not None else domain
+        # SCOPE-BOUNDARY[guard] the refusal of a direct sum that is not the full field at an operator end typed by its space: the coefficient broadcasts over the axes of a tensor space
+        # machinery: operator ends typed by their space, so that an operator's domain says which sum it takes (W2 of the chart, operators on true ends)
+        # ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md; N07 R2 (2026-12-05)
+        # revisit: W2, which also replaces the exception-driven selection above by a match on the end
+        if not isinstance(bulk, TensorSpace):
+            raise TypeError(
+                f"MultiplicationOperator: the domain {domain!r} is a direct sum that is not the full field (bulk, trace); "
+                f"the coefficient broadcasts over the axes of a tensor space"
+            )
         # CS4a K2, first, so the refusal speaks the binding's vocabulary
         # before the engine's placement check: the binding refuses a space whose EnergyAxis states a
         # different group count than the coefficient (guard reach + the

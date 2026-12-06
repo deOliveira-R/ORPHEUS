@@ -51,6 +51,11 @@ def moment_head_axis(head: FunctionSpace | None, *, owner: str | None = None) ->
     space that is not a moment head — no axes, several axes, or an axis whose
     layout has no degree structure (a sampled axis, a cell head) — naming it
     and, when given, the ``owner`` that asked.
+
+    SCOPE-BOUNDARY[guard] the refusal of a direct sum at an operator end typed by its space (a head that is not a tensor space of one axis)
+    machinery: operator ends typed by their space, so that an operator's domain says which sum it takes (W2 of the chart, operators on true ends)
+    ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md; N07 R2 (2026-12-05)
+    revisit: W2
     """
     from orpheus.numerics.coefficient_layout import DegreeLayout
     from orpheus.numerics.space import TensorSpace

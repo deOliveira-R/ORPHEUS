@@ -75,7 +75,7 @@ if TYPE_CHECKING:
 
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.mixture import Mixture
-    from orpheus.numerics.space import FunctionSpace, TensorSpace
+    from orpheus.numerics.space import TensorSpace
     from orpheus.numerics.tangential import HalfRange
     from orpheus.numerics.trace import FaceSpec
     from orpheus.transport.fields import AngularBoundarySourceSink
@@ -1285,7 +1285,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         return phase_spaces.angular_bulk_space(self, self.quad)
 
     @cached_property
-    def angular_trial_space(self) -> "FunctionSpace":
+    def angular_trial_space(self) -> "TensorSpace":
         r"""The angular TRIAL space — :attr:`angular_bulk_space` in the
         scheme's within-cell basis (CS4b S5).
 
@@ -1340,7 +1340,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     def moment_space(
         self, L: int, *, spatial_moments: int = 1,
-    ) -> "FunctionSpace":
+    ) -> "TensorSpace":
         r"""The harmonic-moment space this carrier induces at truncation
         order ``L`` — ONE object per ``(L, spatial_moments)`` (CS4c step 6
         item 6.2b, 2026-09-07).
@@ -1405,7 +1405,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         return space
 
     @cached_property
-    def _moment_spaces(self) -> "dict[tuple[int, int], FunctionSpace]":
+    def _moment_spaces(self) -> "dict[tuple[int, int], TensorSpace]":
         """The per-``(L, spatial_moments)`` cache behind :meth:`moment_space`."""
         return {}
 
