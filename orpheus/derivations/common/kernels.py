@@ -85,14 +85,17 @@ def chord_half_lengths(radii: np.ndarray, y_pts: np.ndarray) -> np.ndarray:
 
     Parameters
     ----------
-    radii : np.ndarray, shape (N,)
+    radii : np.ndarray
+        Shape ``(N,)``.
         Outer radii of the ``N`` concentric regions, strictly increasing.
-    y_pts : np.ndarray, shape (n_y,)
+    y_pts : np.ndarray
+        Shape ``(n_y,)``.
         Impact parameters at which the chord lengths are evaluated.
 
     Returns
     -------
-    np.ndarray, shape (N, n_y)
+    np.ndarray
+        Shape ``(N, n_y)``.
         ``chords[k, m] = ℓ_k(y_pts[m])``.
     """
     breakpoints = np.concatenate([[0.0], np.asarray(radii, dtype=float)])

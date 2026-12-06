@@ -353,6 +353,28 @@ def test_member_reads_coordinates_in_any_array() -> None:
     _require(seen == 33, f"the member row ran on {seen} composites, expected 33")
 
 
+def test_the_two_membership_verbs_agree_on_a_typed_element() -> None:
+    """E17 (R33): the base ``leading_coordinates_of`` and the action ``act_on_flat_coordinates`` admit the typed element of a sum, as ``coordinates_of`` does, and return its coordinates byte for byte.
+    Before, the identity leg of the base verb read ``isinstance(x, Member)`` and a full field's typed element (a ``FullField``, not a ``Member``) fell into the shape leg and was refused as "an array of shape ()".
+    Population: the 21 full fields of the harness (12 SN, 6 ray instances, 3 diffusion), ``V.zero()`` each. First red: ``c4e9e6c9c``, ``NotInCoordinateSpace`` on 21 of 21. Mutation: restore the ``isinstance(x, Member)`` identity leg of the base verb.
+    Exact on any host: the verbs return the same array."""
+    from orpheus.numerics.direct_sum import is_full_field
+    from orpheus.numerics.space import act_on_flat_coordinates
+
+    seen = 0
+    for name, V in composites():
+        if not is_full_field(V):
+            continue
+        z = V.zero()
+        expected = np.asarray(V.coordinates_of(z))
+        got = np.asarray(V.leading_coordinates_of(z))
+        _require(got.dtype == expected.dtype and got.tobytes() == expected.tobytes(), f"{name}: leading_coordinates_of disagrees with coordinates_of on a typed element")
+        acted = act_on_flat_coordinates(V, V, z, lambda c: c)
+        _require(np.asarray(acted).tobytes() == expected.reshape(V.shape).tobytes(), f"{name}: act_on_flat_coordinates does not return the coordinates coordinates_of returns")
+        seen += 1
+    _require(seen >= 1, "the membership row ran on no full field")
+
+
 def test_coupled_births_take_the_hubs_labels() -> None:
     """G05g, the births. On the six carrying fixtures (the sphere and the cylinder at three group counts), the three coupled states the solver mints beyond ``_returned_state`` and ``_as_coupled``
     live on the hub's sum: ``_coupled_flux_state``, ``_coupled_source_state`` and ``_typed_balance`` each return a ``CoupledField`` with ``.space == problem.system.space`` (the labels are read from

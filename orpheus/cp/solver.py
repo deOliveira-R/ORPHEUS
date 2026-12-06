@@ -304,12 +304,14 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
         Parameters
         ----------
-        sig_t_g : ndarray, shape (N,)
+        sig_t_g : ndarray
+            Shape ``(N,)``.
             Total macroscopic cross section per cell for this group.
 
         Returns
         -------
-        ndarray, shape (N, N)
+        ndarray
+            Shape ``(N, N)``.
             Infinite-lattice collision probability matrix.
         """
         match self.mesh.coord:

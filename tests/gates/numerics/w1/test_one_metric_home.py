@@ -20,7 +20,7 @@ file. The two door literals are written from 7.8's row for the state AFTER the u
 the door it concerns, never a silent re-pin. The tagged set after the unit holds ``axis_marginal._mint``, ``moment_head.moment_head_axis``,
 ``MultiplicationOperator.__post_init__``, ``direct_sum.bulk_and_trace``, ``isotropic_transfer._plain_scalar_end`` (R31, the energy family's plain-scalar end) and ``FaceField.__post_init__`` (the W3 tag of ``_bases.py``); the second ``FaceField`` door,
 ``BoundaryField.from_face_arrays_on``, is a refuser (R20) and is either tagged (in the tagged set) or retyped (in neither set): it is never untagged. The untagged set holds the
-functions that answer per arm. ``TraceRestrictionOperator._check_codomain_rows``, ``direct_sum.is_full_field`` (the one predicate of the full field, R24), ``_summands_carry``, ``is_angular_trace``, ``assert_energy_extent_conforms``, ``TensorSpace.__mul__`` and the
+functions that answer per arm. ``TraceRestrictionOperator._check_codomain_rows``, ``direct_sum.is_full_field`` (the one predicate of the full field, R24), ``trace._every_summand`` (the one fold of the summand predicates, which ``_summands_carry`` and ``is_angular_trace`` call; R33, E4), ``assert_energy_extent_conforms``, ``TensorSpace.__mul__`` and the
 sum's own helpers (``_is_sum``, ``leaf``, ``with_coordinates``).
 
 Readings at the base tip ``ac3536408`` are in the commit message of the gates commit; every leg but the planted-source controls reads red there. Exact on any host:
@@ -77,8 +77,7 @@ FACE_FIELD_SECOND_DOOR = ("orpheus/transport/fields/_bases.py", "BoundaryField.f
 UNTAGGED_DOORS = frozenset({
     ("orpheus/numerics/elementary_operators.py", "TraceRestrictionOperator._check_codomain_rows"),
     ("orpheus/numerics/direct_sum.py", "is_full_field"),
-    ("orpheus/numerics/trace.py", "_summands_carry"),
-    ("orpheus/numerics/trace.py", "is_angular_trace"),
+    ("orpheus/numerics/trace.py", "_every_summand"),
     ("orpheus/transport/operators/_energy_conformity.py", "assert_energy_extent_conforms"),
     ("orpheus/numerics/space.py", "TensorSpace.__mul__"),
     ("orpheus/numerics/direct_sum.py", "_is_sum"),

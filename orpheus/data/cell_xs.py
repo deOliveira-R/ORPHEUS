@@ -47,7 +47,8 @@ def assemble_cell_xs(
 
     Returns
     -------
-    CellXS with arrays of shape (N_cells, ng).
+    CellXS
+        Every array has shape ``(N_cells, ng)``.
     """
     flat = mat_ids.ravel()
     nc = len(flat)

@@ -461,11 +461,10 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
 
         axes = angular_space.axes
-        # The leading axis must be the QUADRATURE's per-ordinate axis — a
-        # moment space is axis-built too since CS4c step 6 item 6.2c-ii
-        # (its leading axis is a MODAL head minted by a basis or a frame),
-        # so the axes-less refusal above no longer catches it; this does,
-        # by name (hazard H-6: a guard must not silently lose its subject).
+        # The leading axis must be the QUADRATURE's per-ordinate axis: a
+        # moment space's leading axis is a MODAL head minted by a basis or a
+        # frame (CS4c step 6 item 6.2c-ii), which this check refuses by name
+        # (hazard H-6: a guard must not silently lose its subject).
         match axes[0].origin:
             case FromQuadrature():
                 pass

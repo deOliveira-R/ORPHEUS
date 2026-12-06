@@ -21,9 +21,9 @@ trace, built by the same :func:`_face_summand`.
 from __future__ import annotations
 
 import operator
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 import numpy as np
 from numpy.typing import NDArray
@@ -299,19 +299,23 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
 
 
-def _summands_carry(space: SpaceArms, labels: tuple[str, ...]) -> bool:
-    r"""Every summand of the direct sum ``space`` is a tensor space whose factor labels are ``labels``, in that order."""
+def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:
+    r"""Whether ``space`` is a direct sum whose every summand is a tensor space satisfying ``holds``: the one fold of the summand predicates.
+
+    A tensor space is not a sum and answers ``False``; a summand that is not a tensor space (a nested sum) answers ``False``, so the walk does not recurse.
+    """
     match space:
         case DirectSumSpace():
-            for _, summand in space.summands:
-                match summand:
-                    case TensorSpace() if summand.labels == labels:
-                        continue
-                    case _:
-                        return False
-            return True
+            return all(isinstance(summand, TensorSpace) and holds(summand) for _, summand in space.summands)
         case TensorSpace():
             return False
+        case _:
+            assert_never(space)
+
+
+def _summands_carry(space: SpaceArms, labels: tuple[str, ...]) -> bool:
+    r"""Every summand of the direct sum ``space`` is a tensor space whose factor labels are ``labels``, in that order."""
+    return _every_summand(space, lambda summand: summand.labels == labels)
 
 
 def _face_origin(summand: TensorSpace) -> FromQuadrature | None:
@@ -336,17 +340,7 @@ def face_rule(summand: TensorSpace) -> "tuple[Quadrature, int]":
 
 def is_angular_trace(space: SpaceArms) -> bool:
     r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature WITH a face axis (a sum of bulk angular spaces is not the trace)."""
-    match space:
-        case DirectSumSpace():
-            for _, summand in space.summands:
-                match summand:
-                    case TensorSpace() if "angular" in summand.labels and _face_origin(summand) is not None:
-                        continue
-                    case _:
-                        return False
-            return True
-        case TensorSpace():
-            return False
+    return _every_summand(space, lambda summand: "angular" in summand.labels and _face_origin(summand) is not None)
 
 
 def is_hemispheric_trace(space) -> bool:

@@ -139,9 +139,9 @@ def _plain_scalar_end(space: "FunctionSpace", *, owner: str, end: str, ng: int) 
     narrowed, so the caller reads its axes without a second arm question.
 
     SCOPE-BOUNDARY[guard]
-    machinery: operator ends typed by arm, so that an operator's ends say which space they are (the true-ends campaign, issue #707)
+    machinery: operator ends typed by their space, so that an operator's domain says which sum it takes (W2 of the chart, issue #707)
     ruling: R31 of the amendment record in .claude/plans/ontology_w1_spec.md
-    revisit: #707
+    revisit: W2 of the chart, issue #707
     """
     if is_full_field(space):
         bulk_and_trace(space, owner=owner)  # a full field whose bulk is not a tensor space is refused here, with its own message
@@ -167,15 +167,17 @@ def _plain_scalar_end(space: "FunctionSpace", *, owner: str, end: str, ng: int) 
     return space
 
 
-def _admit_plain_scalar_ends(op: "BoundOperator", ng: int) -> None:
-    r"""The energy family's construction admission: both ends are plain scalar spaces, each read by :func:`_plain_scalar_end`.
+def _admit_plain_scalar_ends(op: "BoundOperator", ng: int) -> tuple[TensorSpace, TensorSpace]:
+    r"""The energy family's admission: both ends are plain scalar spaces, each read by :func:`_plain_scalar_end`; the ``(domain, codomain)`` it admitted, as tensor spaces.
 
-    A direct-sum end is refused, a full field naming the lift and any other sum as not a tensor space; a tensor end whose leading axis is not the group axis is refused. Nothing is
-    returned: the construction only admits.
+    A direct-sum end is refused, a full field naming the lift and any other sum as not a tensor space; a tensor end whose leading axis is not the group axis is refused. The binding
+    holds the pair it returns as its ``_scalar_ends``, so the ends are parsed once, at construction, and a consumer reads them without a second parse.
     """
     owner = type(op).__name__
-    for end in ("domain", "codomain"):
-        _plain_scalar_end(getattr(op, end), owner=owner, end=end, ng=ng)
+    return (
+        _plain_scalar_end(op.domain, owner=owner, end="domain", ng=ng),
+        _plain_scalar_end(op.codomain, owner=owner, end="codomain", ng=ng),
+    )
 
 
 @dataclass(eq=False)
@@ -224,7 +226,12 @@ class IsotropicTransfer(BoundOperator):  # concept: transfer | role: head | kind
         self._assert_energy_extent_both_ends(
             self.transfer.ng, operator=type(self).__name__,
         )
-        _admit_plain_scalar_ends(self, self.transfer.ng)
+        _ = self._scalar_ends  # the admission: evaluating the cached pair parses both ends, once
+
+    @cached_property
+    def _scalar_ends(self) -> tuple[TensorSpace, TensorSpace]:
+        r"""The ``(domain, codomain)`` of the binding as the plain scalar spaces they were admitted as: a cached derivation of the write-once ends, evaluated at construction."""
+        return _admit_plain_scalar_ends(self, self.transfer.ng)
 
     @classmethod
     def from_material_xs(
@@ -434,7 +441,12 @@ class IsotropicFission(BoundOperator):  # concept: fission | role: head | kind: 
         self._assert_energy_extent_both_ends(
             self.fission.ng, operator="IsotropicFission",
         )
-        _admit_plain_scalar_ends(self, self.fission.ng)
+        _ = self._scalar_ends  # the admission: evaluating the cached pair parses both ends, once
+
+    @cached_property
+    def _scalar_ends(self) -> tuple[TensorSpace, TensorSpace]:
+        r"""The ``(domain, codomain)`` of the binding as the plain scalar spaces they were admitted as: a cached derivation of the write-once ends, evaluated at construction."""
+        return _admit_plain_scalar_ends(self, self.fission.ng)
 
     @classmethod
     def from_material_xs(
@@ -472,7 +484,7 @@ class IsotropicFission(BoundOperator):  # concept: fission | role: head | kind: 
             ReactionRateFunctional,
         )
 
-        bulk = _plain_scalar_end(self.domain, owner="IsotropicFission", end="domain", ng=self.fission.ng)
+        bulk = self._scalar_ends[0]
         nu_sig_f = self.fission.gather_nu_sig_f(tuple(bulk.shape[1:]))
         return ReactionRateFunctional(
             CrossSectionField(values=nu_sig_f, space=bulk),

@@ -81,16 +81,19 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     ----------
     coord : CoordSystem
         The coordinate system; it gives the measure and the face areas.
-    edges : array_like, shape (N+1,)
+    edges : array_like
+        Shape ``(N+1,)``.
         The cell edges, strictly increasing and finite; :math:`r_0 \ge 0` on a
         cylinder or a sphere.
-    volumes : array_like, shape (N,)
+    volumes : array_like
+        Shape ``(N,)``.
         The cell volumes (lengths on a slab, areas per unit height on a
         cylinder). Stored, not recomputed: an equal share :math:`m/n` of an
         interval is exact, and the shell between realised edges is not
         (ERR-020). Each must be the coordinate system's measure of its cell
         within :func:`_volume_ulps` ulp.
-    region_ids : array_like of int, shape (N,)
+    region_ids : array_like of int
+        Shape ``(N,)``.
         The region label of each cell, ``0 .. R-1``: the partition the mesh
         refines, which an external mesh carries as its cell labels (Gmsh's
         physical volume groups) and the :class:`~orpheus.mesh.mesher.Mesher`
@@ -424,11 +427,14 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 
     Parameters
     ----------
-    edges_x : ndarray, shape (Nx+1,)
+    edges_x : ndarray
+        Shape ``(Nx+1,)``.
         Edge positions in the first direction (x or r).
-    edges_y : ndarray, shape (Ny+1,)
+    edges_y : ndarray
+        Shape ``(Ny+1,)``.
         Edge positions in the second direction (y or z).
-    mat_map : ndarray, shape (Nx, Ny)
+    mat_map : ndarray
+        Shape ``(Nx, Ny)``.
         Integer material ID for each cell.
     face_roles : mapping of face name to FaceRole
         Keyword-only. One role (a deck or an ``int`` tag) per boundary face of

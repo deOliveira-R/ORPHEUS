@@ -118,3 +118,54 @@ def test_a_sum_that_is_not_a_full_field_is_no_end_of_an_energy_binding(class_nam
     _require(int(flat.shape[0]) == mat_xs.ng, f"the witness sum has leading extent {flat.shape[0]}, not ng={mat_xs.ng}: the row would not reach the admission it guards")
     with pytest.raises(TypeError, match="of an energy binding is a tensor space"):
         getattr(it, class_name).from_material_xs(mat_xs, space=flat)
+
+
+@pytest.mark.rests_on("tests/gates/cross_method/w1/test_full_field_predicate_callers.py::test_the_predicate_reads_the_labels_and_nothing_else")
+@pytest.mark.parametrize("owner", ["IsotropicScattering", "IsotropicN2N", "IsotropicFission"])
+@pytest.mark.parametrize("end", ["domain", "codomain"])
+def test_the_lift_refusal_reads_as_it_always_did(owner: str, end: str) -> None:
+    r"""The WHOLE message of the full-field refusal is pinned, not its substring ``BulkLift`` (qa of commit 5, F3; R33): a full field whose bulk is a tensor space, bound as an end of an energy binding, is refused with the sentence
+    below, written here from the definitions. Population: 3 owners times 2 ends. Mutation (`[M]` qa, a copy of the module): "an energy" to "one energy" in the message reddens it, where the substring pin stayed green.
+    Exact on any host: a string."""
+    from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace
+    from orpheus.transport.operators.isotropic_transfer import _plain_scalar_end
+
+    a, _, _ = spaces()
+    full = DirectSumSpace.of_pairs(((BULK, a), (TRACE, a)))
+    expected = (
+        f"{owner} binds the plain scalar space; its {end} is the composite {full!r}. The composite action of an energy binding is the lift's — build "
+        f"BulkLift({owner}(..., domain=bulk, codomain=bulk), domain=composite, codomain=composite)."
+    )
+    with pytest.raises(TypeError) as caught:
+        _plain_scalar_end(full, owner=owner, end=end, ng=2)
+    _require(str(caught.value) == expected, f"the lift refusal changed:\n  got      {caught.value}\n  expected {expected}")
+
+
+@pytest.mark.rests_on("tests/gates/cross_method/w1/test_full_field_predicate_callers.py::test_the_plain_scalar_admission_does_not_swallow_the_bulk_refusal")
+@pytest.mark.parametrize("class_name", ["IsotropicScattering", "IsotropicN2N", "IsotropicFission"])
+def test_the_energy_family_parses_its_ends_once(class_name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""E1 (R33, amending R31): an energy binding parses each end once, at its construction (the admission), and holds the parsed ends as ``_scalar_ends``, a pair of tensor spaces; the consumer reads them and does not parse the
+    domain again. A spy on the module's ``_plain_scalar_end`` counts the calls with ``end="domain"`` over one construction and two reads of ``production_rate`` (``IsotropicFission``) or of the held ends (the two transfers):
+    1 of 1 for each class. First red: ``c4e9e6c9c``, ``IsotropicFission`` reads 2 (the constructor and ``production_rate``), and the three classes have no ``_scalar_ends``. Mutation: ``production_rate`` calls ``_plain_scalar_end``
+    again. Exact on any host: a count."""
+    from orpheus.numerics.space import TensorSpace
+    from orpheus.transport.operators import isotropic_transfer as it
+    from tests.gates.transport._phase_space_cases import slab_mesh
+
+    mesh = slab_mesh()
+    seen: list[str] = []
+    real = it._plain_scalar_end
+
+    def spy(space, *, owner, end, ng):
+        seen.append(end)
+        return real(space, owner=owner, end=end, ng=ng)
+
+    monkeypatch.setattr(it, "_plain_scalar_end", spy)
+    op = getattr(it, class_name).from_material_xs(mesh.mat_xs, space=mesh.bulk_space)
+    if class_name == "IsotropicFission":
+        op.production_rate
+        op.production_rate
+    ends = op._scalar_ends
+    _require(len(ends) == 2 and all(isinstance(e, TensorSpace) for e in ends), f"_scalar_ends is not a pair of tensor spaces: {ends!r}")
+    _require(ends[0] == mesh.bulk_space and ends[1] == mesh.bulk_space, "the held ends are not the bound ends")
+    _require(seen.count("domain") == 1 and seen.count("codomain") == 1, f"the ends were parsed {seen.count('domain')} (domain) and {seen.count('codomain')} (codomain) times; once each expected ({seen})")

@@ -1,25 +1,30 @@
 r"""The one energy-conformity guard the CS4a bindings share.
 
 A bound operator's data has an energy extent (``ng``); the space it is
-bound to MAY carry an :class:`~orpheus.numerics.axis.EnergyAxis` stating
-the posing's group count. When both are present they must agree — a 2g
-coefficient bound to a 4g posing is ill-posed at construction, not at
-apply time (Pattern 4: refuse where the illegal state is FORMED).
+bound to MAY carry an :class:`~orpheus.numerics.axis.EnergyAxis`
+stating the posing's group count. When both are present they must agree
+— a 2g coefficient bound to a 4g posing is ill-posed at construction,
+not at apply time (Pattern 4: refuse where the illegal state is FORMED).
 
-**Measured reach (vv#28 — the fraction is the contract, 2026-08-20):**
-live on **4 of 13 production bindings** = 192 of 1022 shipped
-constructions (18.8 %); **inert on 830** — 578 axes-less (the SN /
-diffusion composite spaces carry ``axes=None``, so there is nothing to
-key on) and 252 space-less — the two ``isotropic_kernel`` constructions
-(``scattering.py``), which pass no ``space`` by signature. C's
-Optional retired at CS4c step 2 (2026-08-30: mandatory kw-only ends on
-the BoundOperator base, per-END admission through
-``_assert_energy_extent_both_ends``); C already contributed 0 of the
-252 (CS4a-R CEN-3 — every shipped binding passed a space). The axis-keyed strengthening for composites arrives
-with CS2, when the composite spaces gain axes. Keying on the space's
-*shape* instead was measured UNRUNNABLE: ``space.shape[0]`` is not
-``ng`` on any composite (flat ``(64,)``; interior ordinate-first), and a
-shape-keyed guard destroyed 250 of 845 battery rows when probed.
+The guard walks a direct sum: each summand is checked, a nested sum
+recurses, and each tensor summand carries its energy axis, so the
+composite spaces of the SN and diffusion hubs are keyed through their
+summands.
+
+**History of the reach (vv#28, `[M]` 2026-08-20, before the guard walked a
+direct sum; the reach is not re-measured since):** live on **4 of 13
+production bindings** = 192 of 1022 shipped constructions (18.8 %);
+**inert on 830** — 578 composite spaces that carried no axes then, so
+there was nothing to key on, and 252 space-less constructions, the two
+``isotropic_kernel`` ones (``scattering.py``), which pass no ``space`` by
+signature. The Optional ends retired at CS4c step 2 (2026-08-30:
+mandatory kw-only ends on the BoundOperator base, per-END admission
+through ``_assert_energy_extent_both_ends``); the ``None`` space had
+already contributed 0 of the 252 (CS4a-R CEN-3 — every shipped binding
+passed a space). Keying on the space's *shape* instead was measured
+UNRUNNABLE: ``space.shape[0]`` is not ``ng`` on any composite (flat
+``(64,)``; interior ordinate-first), and a shape-keyed guard destroyed
+250 of 845 battery rows when probed.
 
 The refusal's message fragment is ``"energy extent"`` — deliberately
 disjoint from the ``OperatorSum`` guards' ``"equal domains"`` /
@@ -42,18 +47,16 @@ __all__ = ["assert_energy_extent_conforms"]
 
 
 def assert_energy_extent_conforms(
-    space: "FunctionSpace | None", ng: int, *, operator: str
+    space: "FunctionSpace", ng: int, *, operator: str
 ) -> None:
     """Refuse a binding whose space states a DIFFERENT group count than its data.
 
     Fires only when there is something to key on (module docstring): a
-    ``None`` space and a space with no energy axis both pass. A direct sum is
-    walked: each summand is checked, a nested sum recurses, and the refusal
-    names the summand label path.
+    space with no energy axis passes. A direct sum is walked: each summand
+    is checked, a nested sum recurses, and the refusal names the summand
+    label path.
     """
     match space:
-        case None:
-            return
         case DirectSumSpace():
             for label, summand in space.summands:
                 assert_energy_extent_conforms(summand, ng, operator=f"{operator} (summand {label!r})")

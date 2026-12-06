@@ -240,7 +240,8 @@ class AxisMesh:  # concept: mesh | role: twin | kind: set
 
     Parameters
     ----------
-    edges : ndarray, shape (n+1,)
+    edges : ndarray
+        Shape ``(n+1,)``.
         Strictly monotonically increasing cell-face positions.
     role_low : FaceRole
         Role at the low endpoint: a deck or an ``int`` tag; required, and
@@ -311,7 +312,8 @@ class RadialAxisMesh:  # concept: mesh | role: twin | kind: set
 
     Parameters
     ----------
-    edges : ndarray, shape (n+1,)
+    edges : ndarray
+        Shape ``(n+1,)``.
         Strictly monotonically increasing radial positions. The first
         entry MAY be 0 (solid-radial mesh that touches the pole); when
         it is, the pole carries an angular-closure regularity

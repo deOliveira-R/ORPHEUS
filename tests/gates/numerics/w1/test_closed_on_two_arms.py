@@ -1,15 +1,20 @@
 r"""G07b: ``FunctionSpace`` is closed on exactly two arms, ``TensorSpace`` and ``DirectSumSpace``, both ``@final`` (N07 spec 7.8; rulings ON07-8, R3, R5).
 
-Five claims, one test function each, so the reading of each at any commit is its own:
+Six claims, one test function each, so the reading of each at any commit is its own:
 
 (i) ``FUNCTION_SPACE_ARMS`` is found BY NAME in ``orpheus.numerics.space`` (the earlier G04c found it by ``isinstance(v, Mapping)``, which its new declared type,
 ``frozenset[str]``, no longer satisfies), is a ``frozenset`` and equals the two qualified names of the members of ``typing.get_args(SpaceArms)`` (the closed sum named
 in ``orpheus.numerics.direct_sum``). The closure is a set of strings, with no unit tag.
 (ii) a direct subclass of ``FunctionSpace``, one of ``TensorSpace`` and one of ``DirectSumSpace`` each raise a ``TypeError`` containing "FunctionSpace has exactly two arms" at class creation.
-(iii) ``FunctionSpace()`` raises the language's "Can't instantiate abstract class" ``TypeError``: no hand-written "not constructed directly" test stands behind it.
+(iii) ``FunctionSpace`` is abstract (``inspect.isabstract``) and its ``__abstractmethods__`` are the 18 abstract members of 6.8, read from the class and not by constructing it (R5, R23); the refusal of a construction,
+the language's "Can't instantiate abstract class", is read by G04x (``test_base_and_legacy_fields_refuse.py``).
 (iv) ``TensorSpace.__final__`` and ``DirectSumSpace.__final__`` are ``True``: the static half (pyright reads a subclass of a final arm as an error).
 (v) the runtime closure of ``FunctionSpace`` over every ``orpheus`` module outside ``derivations`` equals the arms (the leg of G04c kept by its name), and no test class
 subclasses a space (the census of G04c over ``tests/``, with ``DualSpace`` dropped from the names).
+
+(vi) ``ABC.register`` spells a third arm with no subclass (``isinstance(Third(), FunctionSpace)`` becomes true), so two legs close it (R33): no ``.register`` is read on a space class (call or decorator) anywhere under
+``orpheus/`` (an AST scan, with planted controls), and every class of the loaded ``orpheus`` modules that ``issubclass`` reports under ``FunctionSpace`` has it in its ``__mro__`` (the runtime half, which a registration
+made at import time reddens). Both legs are tested on a local ABC first, where a registration is harmless.
 
 Names that exist only after the unit (``SpaceArms``) are imported inside the test functions, so the file collects at the base tip.
 
@@ -71,6 +76,39 @@ def doubles(source: str) -> list[str]:
         if isinstance(n, ast.ClassDef)
         and any((isinstance(b, ast.Name) and b.id in SPACE_NAMES) or (isinstance(b, ast.Attribute) and b.attr in SPACE_NAMES) for b in n.bases)
     ]
+
+
+def import_every_module() -> tuple[int, list[str]]:
+    r"""Import every ``orpheus`` module outside ``derivations``: the count imported and the failures, each named (counted and reported, never swallowed silently)."""
+    import orpheus
+
+    imported = 0
+    failed: list[str] = []
+    for m in pkgutil.walk_packages(orpheus.__path__, "orpheus."):
+        if m.name.startswith("orpheus.derivations"):
+            continue
+        imported += 1
+        try:
+            importlib.import_module(m.name)
+        except Exception as e:  # noqa: BLE001
+            failed.append(f"{m.name}: {type(e).__name__}")
+    return imported, failed
+
+
+def registrations(source: str) -> list[int]:
+    r"""The lines of a module source that read ``.register`` off a space class, by the plain name or by an attribute, as a call or as a decorator (the attribute node, so ``@FunctionSpace.register`` is read)."""
+    return [
+        n.lineno
+        for n in ast.walk(ast.parse(source))
+        if isinstance(n, ast.Attribute)
+        and n.attr == "register"
+        and ((isinstance(n.value, ast.Name) and n.value.id in SPACE_NAMES) or (isinstance(n.value, ast.Attribute) and n.value.attr in SPACE_NAMES))
+    ]
+
+
+def virtual_subclasses(classes: Iterable[type], base: type) -> list[type]:
+    r"""The classes ``issubclass`` reports under ``base`` that do not have it in their ``__mro__``: the registered, virtual subclasses."""
+    return [c for c in classes if issubclass(c, base) and base not in c.__mro__]
 
 
 def test_the_instrument_reads_a_third_arm() -> None:
@@ -140,19 +178,9 @@ def test_both_arms_are_final() -> None:
 
 @pytest.mark.rests_on("tests/gates/numerics/w1/test_closed_on_two_arms.py::test_the_instrument_reads_a_third_arm")
 def test_allow_list_equals_the_runtime_closure() -> None:
-    import orpheus
     from orpheus.numerics import space
 
-    imported = 0
-    failed: list[str] = []
-    for m in pkgutil.walk_packages(orpheus.__path__, "orpheus."):
-        if m.name.startswith("orpheus.derivations"):
-            continue
-        imported += 1
-        try:
-            importlib.import_module(m.name)
-        except Exception as e:  # noqa: BLE001  (counted and reported, never swallowed silently)
-            failed.append(f"{m.name}: {type(e).__name__}")
+    imported, failed = import_every_module()
     _require(not failed, f"{len(failed)} of {imported} orpheus modules did not import, so the closure is a lower bound: {failed[:4]}")
     found = {qualified(c) for c in closure(space.FunctionSpace) if c.__module__.startswith("orpheus")}
     declared = set(space.FUNCTION_SPACE_ARMS)
@@ -164,3 +192,51 @@ def test_no_test_double_subclasses_a_space() -> None:
     _require(len(population) > 500, f"INSTRUMENT DEAD: the census read {len(population)} test files")
     found = {str(p.relative_to(ROOT)): d for p in population if (d := doubles(p.read_text()))}
     _require(not found, f"{len(found)} of {len(population)} test files define a class that subclasses a space: {found}")
+
+
+def test_the_register_instruments_read_a_planted_registration() -> None:
+    """The positive controls of the two ``register`` legs, on a local ABC (a registration there changes no space): a planted call, decorator and attribute spelling are read, a clean source and a ``register`` on another receiver are not."""
+    from abc import ABC
+
+    class Base(ABC): ...
+
+    class Plain(Base): ...
+
+    class Stranger: ...
+
+    Base.register(Stranger)
+    _require(virtual_subclasses([Plain, Stranger, int], Base) == [Stranger], "the runtime leg does not read a registered class and only it")
+    _require(registrations("FunctionSpace.register(Third)") == [1], "the scan does not read a registration call")
+    _require(registrations("@TensorSpace.register\nclass T: ...") == [1], "the scan does not read a registration decorator")
+    _require(registrations("m.DirectSumSpace.register(T)") == [1], "the scan does not read the attribute spelling")
+    _require(registrations("Other.register(T)\nFunctionSpace.registry") == [], "the scan reads a register on another receiver or another attribute")
+
+
+def test_no_space_class_is_registered_under_orpheus() -> None:
+    """The static leg: 0 of the files under ``orpheus/`` read ``.register`` on a space class. First red at the tip: the scan, planted in a copy of ``orpheus/numerics/trace.py``, reads it (the control above); the tree has none."""
+    population = sorted((ROOT / "orpheus").rglob("*.py"))
+    _require(len(population) > 300, f"INSTRUMENT DEAD: the scan read {len(population)} files under orpheus/")
+    found = {str(p.relative_to(ROOT)): lines for p in population if (lines := registrations(p.read_text()))}
+    _require(not found, f"{len(found)} of {len(population)} files register a class on a space: {found}")
+
+
+def test_every_subclass_by_issubclass_is_one_by_mro() -> None:
+    """The runtime leg: over the classes bound at the top level of every loaded ``orpheus`` module, ``issubclass(c, FunctionSpace)`` holds only where ``FunctionSpace`` is in ``c.__mro__``, so no class is registered into the closed sum."""
+    import sys
+
+    from orpheus.numerics.space import FunctionSpace
+
+    imported, failed = import_every_module()
+    _require(not failed, f"{len(failed)} of {imported} orpheus modules did not import, so the census is a lower bound: {failed[:4]}")
+    classes = {
+        id(c): c
+        for name, m in list(sys.modules.items())
+        if name.startswith("orpheus") and m is not None
+        for c in vars(m).values()
+        if isinstance(c, type)
+    }
+    _require(len(classes) > 500, f"INSTRUMENT DEAD: the census read {len(classes)} classes")
+    members = [c for c in classes.values() if issubclass(c, FunctionSpace)]
+    _require(len(members) >= 3, f"INSTRUMENT DEAD: {len(members)} classes are subclasses of FunctionSpace (the base and its two arms at least)")
+    virtual = virtual_subclasses(classes.values(), FunctionSpace)
+    _require(not virtual, f"{len(virtual)} of {len(classes)} classes are registered under FunctionSpace with no subclassing: {[qualified(c) for c in virtual]}")

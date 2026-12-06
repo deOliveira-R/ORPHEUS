@@ -98,18 +98,23 @@ class MOCQuadrature:  # concept: quadrature | role: twin | kind: measure
         Number of azimuthal angles in [0, pi).
     n_polar : int
         Number of polar angles per half-space (1, 2, or 3).
-    phi : ndarray, shape (n_azi,)
+    phi : ndarray
+        Shape ``(n_azi,)``.
         Azimuthal angles in [0, pi) (radians) — the chart of the exact
         points, spelled in the rational form ``pi*(2k+1)/(2n)``.
-    cos_phi, sin_phi : ndarray, shape (n_azi,)
+    cos_phi, sin_phi : ndarray
+        Shape ``(n_azi,)``.
         The exact azimuthal direction components (the points on the
         half-circle; ``sin_phi > 0`` everywhere — the staggered grid
         never touches the axis).
-    omega_azi : ndarray, shape (n_azi,)
+    omega_azi : ndarray
+        Shape ``(n_azi,)``.
         Azimuthal weights, each = 1 / n_azi, summing to 1.
-    sin_polar : ndarray, shape (n_polar,)
+    sin_polar : ndarray
+        Shape ``(n_polar,)``.
         sin(theta_p) for each TY polar angle.
-    omega_polar : ndarray, shape (n_polar,)
+    omega_polar : ndarray
+        Shape ``(n_polar,)``.
         TY polar weights (sum = 0.5 for one hemisphere).
     """
 

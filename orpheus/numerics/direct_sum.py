@@ -115,7 +115,7 @@ def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
 
 
 @final
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, repr=False)
 class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role: arm | kind: space
     r"""The direct sum :math:`V = \bigoplus_l V_l` of labelled summand spaces, with the block-diagonal metric.
 
@@ -174,7 +174,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     @property
     def name(self) -> str:
-        r"""``dsum(`` the summand labels joined by `` ⊕ ``, then the content digest of the summands' names and shapes."""
+        r"""The text ``dsum(L)#D``: ``L`` is the summand labels joined by the glyph ⊕ (one space each side), and ``D`` the content digest of the summands' names and shapes."""
         return self._name
 
     # ------------------------------------------------------------------
@@ -196,9 +196,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
     def identity_key(self) -> tuple[Any, ...]:
         r"""The ordered ``(label, summand key)`` pairs, tagged: the labels and the order are identity."""
         return ("dsum", tuple((label, s.identity_key()) for label, s in self.summands))
-
-    def __repr__(self) -> str:
-        return f"DirectSumSpace({self.name!r}, shape={self.shape})"
 
     @property
     def summand_labels(self) -> tuple[str, ...]:
@@ -273,20 +270,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The factor labels held by the summands of this sum: the union over its summands (summand labels are not factor labels)."""
         return frozenset().union(*(s.factor_labels() for _, s in self.summands))
 
-    def _on(self, on: Any) -> frozenset[str]:
-        if isinstance(on, str):
-            raise TypeError(f"on= takes a collection of factor labels, not the string {on!r}")
-        labels = frozenset(on)
-        if not labels:
-            return labels
-        held = self.factor_labels()
-        unknown = sorted(labels - held)
-        if unknown:
-            raise KeyError(f"unknown factor labels {unknown}; the summands hold {sorted(held)} (summand labels are not factor labels)")
-        return labels
-
     def _flip(self, on: Any, verb: Callable[[FunctionSpace, Any], FunctionSpace]) -> "DirectSumSpace":
-        labels = self._on(on)
+        labels = self._factor_labels_in(on)
         if not labels:
             return self
         pairs = []
@@ -557,14 +542,8 @@ def bulk_and_trace(space: FunctionSpace, *, owner: str) -> tuple[TensorSpace, Fu
     revisit: W2
     """
     if not is_full_field(space):
-        labels = list(space.summand_labels) if _is_sum(space) else None
-        raise TypeError(
-            f"{owner} needs a composite DirectSumSpace labelled ({BULK!r}, {TRACE!r}) (the full field); got {space!r}"
-            + ("" if labels is None else f" with labels {labels}")
-        )
+        raise TypeError(f"{owner} needs a composite DirectSumSpace labelled ({BULK!r}, {TRACE!r}) (the full field); got {space!r}")
     bulk = space.summand(BULK)
     if not isinstance(bulk, TensorSpace):
-        raise TypeError(
-            f"{owner} needs the bulk summand of the full field to be a tensor space (the axes of the angular lift are read off it); got {bulk!r}"
-        )
+        raise TypeError(f"{owner} needs the bulk summand of the full field to be a tensor space; got {bulk!r}")
     return bulk, space.summand(TRACE)

@@ -218,12 +218,14 @@ def compute_areas_1d(coord: CoordSystem, edges: np.ndarray) -> np.ndarray:
     ----------
     coord : CoordSystem
         Coordinate system.
-    edges : ndarray, shape (N+1,)
+    edges : ndarray
+        Shape ``(N+1,)``.
         Edge positions.
 
     Returns
     -------
-    ndarray, shape (N+1,)
+    ndarray
+        Shape ``(N+1,)``.
         Face area at every edge.
     """
     match coord:
@@ -250,14 +252,17 @@ def compute_volumes_2d(
     ----------
     coord : CoordSystem
         ``CARTESIAN`` for (x, y) or ``CYLINDRICAL`` for (r, z).
-    edges_x : ndarray, shape (Nx+1,)
+    edges_x : ndarray
+        Shape ``(Nx+1,)``.
         Edge positions in x (or radial) direction.
-    edges_y : ndarray, shape (Ny+1,)
+    edges_y : ndarray
+        Shape ``(Ny+1,)``.
         Edge positions in y (or axial) direction.
 
     Returns
     -------
-    ndarray, shape (Nx, Ny)
+    ndarray
+        Shape ``(Nx, Ny)``.
         Volume of each cell.
     """
     match coord:

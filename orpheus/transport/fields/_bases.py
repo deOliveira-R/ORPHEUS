@@ -480,7 +480,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         the moment factor is present — the
         :data:`~orpheus.numerics.basis.interval_legendre_basis.SPATIAL_MOMENT_AXIS_LABEL`
         axis of an axis-built space (every tailed space is one since CS4c
-        step 6 item 6.2c-iii; an axes-less space carries no tail).
+        step 6 item 6.2c-iii).
         """
         for ax in space.axes:
             if ax.label == SPATIAL_MOMENT_AXIS_LABEL:
@@ -580,16 +580,13 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
 
         CS4b S3: the space answers every structural question (sizing is
         space data — XD-10); the mesh delegation retired with the reads
-        S4 deleted. The moment family (axes-less TensorProduct until CS4c
-        step 6 item 6.2c) overrides with its own read.
+        S4 deleted.
         """
         for ax in self.space.axes:
             if isinstance(ax, EnergyAxis):
                 return int(ax.shape[0])
         raise TypeError(
-            f"{type(self).__name__}.ng: no EnergyAxis on this space — an "
-            "axes-less family must override ng with its own space read "
-            "(MomentField does)."
+            f"{type(self).__name__}.ng: no EnergyAxis on this space."
         )
 
     # C5.2 (#225): the ``nx``/``ny`` read-throughs are RETIRED — a
@@ -808,7 +805,7 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
     #: :func:`~orpheus.numerics.space.factor_tail`.
     spatial_moments: int = 1
 
-    # ── Metadata read-through (the axes-less family's own ng) ────────
+    # ── Metadata read-through: the angular head ──────────────────────
 
     @property
     def head(self) -> "TensorSpace":
@@ -832,20 +829,6 @@ class MomentField(BulkField):  # concept: member | role: weld | kind: element.me
         from orpheus.numerics.spaces.moment_head import head_layout
 
         return head_layout(self.head, owner=type(self).__name__)
-
-    @property
-    def ng(self) -> int:
-        r"""Number of energy groups — the axis right after the angular head's.
-
-        The moment family's space is a TensorSpace (axes-less until
-        CS4c step 6 item 6.2c axis-ifies the angular factor), so the base's
-        EnergyAxis read has
-        nothing to find; the family's OWN shape contract
-        ``(<head>, ng, *spatial[, …])`` locates ``ng`` right after the
-        head's axes — index 2 for the rectangular harmonics, 1 for a flat
-        Legendre head.
-        """
-        return int(self.space.shape[len(self.head.shape)])
 
     # ── Algebra extension (over BulkField) ───────────────────────────
 

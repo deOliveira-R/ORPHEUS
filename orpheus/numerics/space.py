@@ -52,9 +52,8 @@ ordered product of its axes (:class:`~orpheus.numerics.axis.Axis`):
   quadrature's measure, which carries the invariance group.
 
 Of the compositional dunders anticipated with them, ``S * T`` (the tensor
-product, :class:`TensorSpace`, the space of factors) and ``S.dual()`` (the dual space)
-ship on :class:`TensorSpace`; the direct sum is not
-a dunder but the labelled :class:`~orpheus.numerics.direct_sum.DirectSumSpace`.
+product, :class:`TensorSpace`, the space of factors) ships on :class:`TensorSpace`; ``S.dual()`` (the dual space) is a verb of the base,
+answered by both arms; the direct sum is not a dunder but the labelled :class:`~orpheus.numerics.direct_sum.DirectSumSpace`.
 
 References
 ----------
@@ -81,7 +80,7 @@ from .axis import Axis, BasisKind, Declared
 from .coproduct_layout import _index_along
 from .coordinate_space import coordinates, leading_coordinates
 from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms, VarianceChart
-from orpheus.values.content import content_digest, name_digest
+from orpheus.values.content import name_digest
 from .metric import (
     DenseMetric,
     DiagonalMetric,
@@ -306,6 +305,20 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def factor_labels(self) -> frozenset[str]:
         r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
+    def _factor_labels_in(self, on: Any) -> frozenset[str]:
+        r"""``on`` parsed as a collection of factor labels this space holds (a ``str`` is refused: it would read as its characters): the one parse of ``on=`` of both arms' flips and slot verbs."""
+        if isinstance(on, str):
+            raise TypeError(f"on= takes a collection of factor labels, not the string {on!r}")
+        labels = frozenset(on)
+        held = self.factor_labels()
+        unknown = sorted(labels - held)
+        if unknown:
+            raise KeyError(f"unknown factor labels {unknown}; the space holds {sorted(held)} (summand labels are not factor labels)")
+        return labels
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self.name!r}, shape={self.shape})"
+
     # ------------------------------------------------------------------
     # Membership
     # ------------------------------------------------------------------
@@ -354,10 +367,13 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         action is :math:`A \otimes I_P` on :math:`V \otimes P`. A typed member
         is compared by content identity (see :meth:`coordinates_of`); a bare
         array's leading shape must equal :attr:`shape`
-        (:func:`~orpheus.numerics.coordinate_space.leading_coordinates`). Both
+        (:func:`~orpheus.numerics.coordinate_space.leading_coordinates`). Every
+        element that is not an array goes through :meth:`coordinates_of`, the
+        one home of the identity leg, which a direct sum extends to its typed
+        element: the two membership verbs cannot disagree on an element. Both
         legs run on every run.
         """
-        if isinstance(x, Member):
+        if not isinstance(x, np.ndarray):
             return self.coordinates_of(x)
         return leading_coordinates(x, self.shape, owner=repr(self))
 
@@ -585,7 +601,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
 
 
 @final
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, repr=False)
 class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     r"""The tensor space of factors :math:`V = F_1 \otimes \dots \otimes F_k`: one value of one type, for every product of slots.
 
@@ -662,9 +678,6 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def identity_key(self) -> tuple[Any, ...]:
         r"""The space is its ordered factors: ``("tensor", factors)``, so the variance, the subquotient and the slot order are identity."""
         return ("tensor", self.factors)
-
-    def __repr__(self) -> str:
-        return f"TensorSpace({self.name!r}, shape={self.shape})"
 
     # ------------------------------------------------------------------
     # Constructors
@@ -754,16 +767,6 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         form = self.factors[k].form
         return None if isinstance(form, NoForm) else cast("DiagonalMetric | DenseMetric | DualMetric", form)
 
-    def _labels(self, on: Any) -> frozenset[str]:
-        r"""``on`` parsed as a collection of labels of this space (a ``str`` is refused: it would read as its characters)."""
-        if isinstance(on, str):
-            raise TypeError(f"on= takes a collection of labels, not the string {on!r}")
-        labels = frozenset(on)
-        unknown = sorted(labels - set(self.labels))
-        if unknown:
-            raise KeyError(f"unknown labels {unknown}; the space has {list(self.labels)}")
-        return labels
-
     def _again(self, factors: tuple[Factor, ...], carrier: Optional[CarrierSpec]) -> "TensorSpace":
         return TensorSpace(factors=factors, carrier=carrier)
 
@@ -776,7 +779,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
 
         An unknown label is a ``KeyError``, a label list not in slot order (or repeating a label, or empty) a ``ValueError``.
         """
-        known = self._labels(labels)
+        known = self._factor_labels_in(labels)
         positions = [self._axis_index(l) for l in labels]
         if not labels or positions != sorted(set(positions)) or len(known) != len(labels):
             raise ValueError(f"sub: the labels {list(labels)} are not a non-empty sub-product, in slot order, of {list(self.labels)}")
@@ -877,12 +880,12 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
 
         The one body of the forward walk: ``flat``, ``apply_metric``, ``integral`` and the pairing are calls of it.
         """
-        return self._metric_on(self._labels(labels)).apply(x)
+        return self._metric_on(self._factor_labels_in(labels)).apply(x)
 
     def sharp_on(self, x: Any, labels: Any) -> Any:
         r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots in ``labels``, in slot order (the masked reciprocal on a
         diagonal form)."""
-        return self._metric_on(self._labels(labels)).apply_inverse(x)
+        return self._metric_on(self._factor_labels_in(labels)).apply_inverse(x)
 
     @property
     def _whole_metric(self) -> HilbertMetric:
@@ -960,8 +963,8 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         Refused, "riesz is not defined: ", where a slot of ``on`` is formless: a change of chart needs a form to pass through. The member class
         follows the factors, as for :meth:`dual`.
         """
-        labels = frozenset(self.labels) if on is None else self._labels(on)
-        formless = [f.axis.label for f in self.factors if f.axis.label in labels and isinstance(f.variance, FormlessVariance)]
+        labels = frozenset(self.labels) if on is None else self._factor_labels_in(on)
+        formless = [l for l in self.labels if l in labels and l not in self.formed_labels]
         if formless:
             raise ValueError(f"riesz is not defined: the slots {formless} have no form to change the chart through")
         return self._flip(on, Factor.riesz)
@@ -969,7 +972,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def _flip(self, on: Any, per_factor: Callable[[Factor], Factor]) -> "TensorSpace":
         r"""The one core of :meth:`dual` and :meth:`riesz`: ``per_factor`` on each slot of ``on``, the others unchanged, in the carrier that
         the resulting factors name (the space itself, its memoised all-slot dual, or the default pair)."""
-        labels = frozenset(self.labels) if on is None else self._labels(on)
+        labels = frozenset(self.labels) if on is None else self._factor_labels_in(on)
         factors = tuple(per_factor(f) if f.axis.label in labels else f for f in self.factors)
         if factors == self.factors:
             return self
@@ -996,7 +999,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         A replaced slot is the counting axis over the same shape, whole, and keeps its kind and chart (a formless slot takes the
         :class:`Variance` its :class:`FormlessVariance` implies); the counting form is applied by the walk, as a product with one.
         """
-        labels = self._labels(on)
+        labels = self._factor_labels_in(on)
         if not labels:
             return self
         return self._again(tuple(_counting_factor(f) if f.axis.label in labels else f for f in self.factors), self.carrier)

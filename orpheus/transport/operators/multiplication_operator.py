@@ -235,8 +235,8 @@ class MultiplicationOperator(BoundOperator):  # concept: multiplier | role: weld
             )
         # CS4a K2, first, so the refusal speaks the binding's vocabulary
         # before the engine's placement check: the binding refuses a space whose EnergyAxis states a
-        # different group count than the coefficient (guard reach + the
-        # deliberate axes-less inertness: _energy_conformity docstring).
+        # different group count than the coefficient (the guard walks a direct sum,
+        # each summand carrying its energy axis: _energy_conformity docstring).
         # ``values.shape[0]`` IS ng by CrossSectionField's own declared
         # ``(ng, *spatial)`` layout (#196) — deliberately NOT
         # ``coefficient.ng``, which is a MESH read-through (fields/_bases)
