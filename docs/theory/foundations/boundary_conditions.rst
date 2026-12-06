@@ -6496,8 +6496,8 @@ not admitted, so that the face-cell measure reaches the metric checked. The gate
 **Why the classes were replaced.** The retirement table of ``.claude/plans/ontology_w1_spec.md`` gives three structural reasons, and the history of this page a fourth. The per-face
 tier class was a subspace carried as data, with no link to the space it was cut from and an identity made of a name (the open issue #684: the
 layout of a trace omits the slot shapes, so a transposed slot is invisible to its identity). The whole-boundary class was a direct sum over faces
-with a flat weight slot and no axes. The radial classes subclassed ``FunctionSpace``, which is closed on an allow-list of arms that a leaf
-class cannot join (measured above: three subclasses). And the face classifier was spelled twice (the retired white-operator twin of
+with a flat weight slot and no axes. The radial classes subclassed ``FunctionSpace``, which was closed on an allow-list of arms that a leaf
+class could not join (measured above: three subclasses; two since N07, when the allow-list became the two arms ``TensorSpace`` and ``DirectSumSpace``). And the face classifier was spelled twice (the retired white-operator twin of
 :ref:`bc-narrowing-b34a`). The trace was three leaf classes of function spaces with no factors: a whole-boundary class
 carrying the signed projection ``omega_dot_n`` of shape ``(n_faces, N)``, the face layout and the quadrature directions as
 fields excluded from equality and hash (``compare=False``), a per-face tier class that stored a name of the form

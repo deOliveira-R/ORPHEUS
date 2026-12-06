@@ -1591,7 +1591,7 @@ them.  Trust ``git``, not this column.
        dense-slot leaf factor, and a factor's own metric object riding
        verbatim; every block Euclidean ⟹ no metric at all.
        **A product never populates** ``inner_product_weights``
-       **again.**  Retired with the dense slot: the mixed-product bridge
+       **again** (the slot itself was deleted at N07).  Retired with the dense slot: the mixed-product bridge
        (``FunctionSpace._dense_axes_weights``), the outer-product
        weights builder (``_tensor_product_inner_weights``) and the
        ``FunctionSpace._broadcast_metric`` shim, whose arithmetic has

@@ -995,21 +995,23 @@ modules themselves and are accessible via the standard
 Function spaces — trace and interior face cochains
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :class:`~orpheus.numerics.space.FunctionSpace` base class carries
-the identity of every typed field's space, and since the identity flip
-(structural ``__eq__``, CS4c step 6, 2026-09-07) that identity is **per
-class**: an axis-built space compares and hashes by its ``axes`` tuple
-and the dense forms positioned over them, an axes-less leaf by its class,
-name, shape and the content of its weights and metric object, and one of
-each is never the same space (:ref:`spaces-identity-key`). The axes-less
-key was ``(name, shape)`` until S7 (2026-10-22) added the class, and the
-weights and metric joined it on 2026-10-30 (:ref:`spaces-membership`).
-⛔ This paragraph said *"carries the (name, shape, inner_product_weights)
-identity"* until 2026-09-07 — a third spelling that was already wrong
-before the flip: ``inner_product_weights`` is declared ``compare=False``
-and has never entered ``==``.  On an axis-built space the measure DOES
-reach identity, but through the axes, which is the doctrine *metric
-differences imply space differences*. Two **face** spaces specialise it
+The :class:`~orpheus.numerics.space.FunctionSpace` base class is
+abstract, with exactly two ``@final`` arms, and the identity of every typed
+field's space is one key, the base's ``identity_key``, from which ``==`` and
+``hash`` derive (S7, 2026-10-22). A :class:`~orpheus.numerics.space.TensorSpace`
+compares and hashes by its factors, each by content (its axis, its variance and
+its subquotient), and a :class:`~orpheus.numerics.direct_sum.DirectSumSpace` by
+its labelled summands' keys, so the metric of every space is part of its
+identity through the forms of its factors, and one of each arm is never the same
+space (:ref:`spaces-identity-key`). The doctrine is *metric differences imply
+space differences*. ⛔ This paragraph said *"carries the (name, shape,
+inner_product_weights) identity"* until 2026-09-07, a third spelling that was
+already wrong before the identity flip (structural ``__eq__``, CS4c step 6, 2026-09-07):
+the retired slot ``inner_product_weights`` was declared ``compare=False`` and never
+entered ``==``. It said until N07 that an axes-less leaf compared by its class, name,
+shape and the content of its weights and metric object (its key was ``(name, shape)`` until S7
+added the class, and the weights and metric joined it on 2026-10-30,
+:ref:`spaces-membership`); the leaf class was deleted at N07. Two **face** spaces specialise it
 for the SN sweep's
 codim-1 (face) quantities:
 

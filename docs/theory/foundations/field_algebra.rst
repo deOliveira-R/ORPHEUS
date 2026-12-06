@@ -766,7 +766,7 @@ space's own structural answer, not the field's (campaign-1 CS1 step 4,
 2026-08-20). The consult reads
 :attr:`FunctionSpace.has_coordinate_cone
 <orpheus.numerics.space.FunctionSpace.has_coordinate_cone>`, which is
-three-valued, and each value has a different obligation:
+a ``bool`` on both arms of the space type, and each value has a different obligation:
 
 .. list-table::
    :header-rows: 1
@@ -776,27 +776,21 @@ three-valued, and each value has a different obligation:
      - When
      - What ``cone_violations`` does
    * - ``False``
-     - axis-built, ANY factor ``MODAL``
+     - ANY factor ``MODAL`` (on a direct sum, any summand answers ``False``)
      - **REFUSES**, with a typed error that names the space and states
        the reason. Components are expansion COEFFICIENTS; a positive
        function may have negative coefficients, so answering would
        *manufacture violations out of a basis choice*. Refusal is the
        only honest answer — the question is malformed, not merely hard.
    * - ``True``
-     - axis-built, ALL factors ``NODAL``
+     - ALL factors ``NODAL`` (on a direct sum, every summand answers ``True``)
      - **Answers**, with exactly the arithmetic described above. The
        consult gates the modal case only; it does not change the
        predicate.
-   * - ``None``
-     - legacy space (``axes is None``)
-     - **Pre-CS1 behavior, unchanged** — deliberately. The question
-       cannot be answered structurally, and collapsing ``None`` into
-       ``False`` would fire the refusal on every legacy space in the
-       tree, which is most of them.
 
-This is the element-level face of a space-layer distinction; the
-space-layer statement, and why ``None`` is a third value rather than a
-defaulted ``False``, is :ref:`spaces-nodal-modal`.
+A third answer, ``None``, belonged to the retired axes-less leaf: it left such a space on the pre-CS1
+behaviour, because collapsing ``None`` into ``False`` would have fired the refusal on every space of that kind. N07 deleted the leaf, so every space
+answers ``True`` or ``False``; the space-layer statement, and the history of the third value, is :ref:`spaces-nodal-modal`.
 
 ✅ **The refusal arm HAS a production witness, since 2026-09-08.** The
 paragraph here read, until then: *"the only axis-built space minted
@@ -812,10 +806,10 @@ generic axis carrying the basis's coefficient layout), so every moment space
 answers ``False`` and every moment field's ``cone_violations`` is
 refused. `[M]` 2026-09-08, on the 33 shipped (rule, :math:`L`) frames:
 ``has_coordinate_cone`` is ``False`` on 33 of 33 (previously ``None`` on
-33 of 33). ⚠ The ``None`` arm has NOT retired — it is still the honest
+33 of 33). ⚠ The ``None`` arm had NOT retired then — it was still the honest
 answer for every axes-less legacy space, the SN
 :attr:`~orpheus.sn.problem.SNProblem.full_field_space`
-composite among them (`[M]` 2026-09-08: ``None``).
+composite among them (`[M]` 2026-09-08: ``None``); it retired with the leaf at N07, and the composite is a direct sum, which answers the conjunction over its summands.
 ⛔ This sentence also named *"a WIDENED moment product, whose axes-less*
 ``SpatialMomentSpace`` *tail keeps the whole product axes-less until item
 6.2c-iii lands"* — true until later the same day. Item **6.2c-iii**
@@ -1195,7 +1189,7 @@ and records nothing, as before.
    interior-leaf *space* norm and the interior-leaf *flat* norm agree to
    :math:`2.29\times 10^{-16}` (0–1 ULP) on the pin fixture, because the
    ``angular_flux`` space carried ``inner_product_weights is None``
-   when this was measured (2026-08; a tensor space now has no such slot, and its factors' forms are its metric); but the interior-leaf norm and the **whole-composite** flat
+   when this was measured (2026-08; no space has such a slot since N07, and a tensor space's factors' forms are its metric); but the interior-leaf norm and the **whole-composite** flat
    norm — which additionally ravels the boundary trace block — differ by
    :math:`4.71\times 10^{-3}`. That nine-order gap is what the capture
    gate ``tests/gates/sn/solve/test_si_diagnostic_trajectory.py`` exists to

@@ -110,6 +110,23 @@ the same space" is a claim this corpus has **overturned**.
 .. admonition:: Key Facts (the space layer)
    :class: tip
 
+   - **A function space is a closed sum of two arms, and the dual is a verb
+     of each.** ``FunctionSpace`` is abstract
+     and has exactly two ``@final`` arms:
+     :class:`~orpheus.numerics.space.TensorSpace`, the tensor product of
+     labelled factors, and
+     :class:`~orpheus.numerics.direct_sum.DirectSumSpace`, the direct sum of
+     labelled summands (``summand_labels``). A class defined as a third arm
+     is refused when it is defined (``TypeError``, naming
+     ``FUNCTION_SPACE_ARMS``), and code that branches on the arm reads the
+     closed sum ``SpaceArms = TensorSpace | DirectSumSpace``
+     (``tests/gates/numerics/w1/test_closed_on_two_arms.py``). The dual is
+     ``V.dual()`` on each arm and no class: a tensor space flips the
+     variance of every factor, a direct sum is the sum of its summands'
+     duals, ``V.dual() is V.dual()``, ``V.dual().dual() is V`` and
+     ``V.dual() != V`` (:ref:`spaces-dual-space`). A factor's variance is
+     itself a closed sum, ``VarianceArms = Variance | FormlessVariance``
+     (:ref:`spaces-tensor-of-factors`).
    - **A space IS its ordered tuple of factors.** Each factor is an axis, a
      variance and a subquotient. Shape is the concatenation of the axes'
      shapes; the metric is the Kronecker product of the factors' forms,
@@ -137,25 +154,34 @@ the same space" is a claim this corpus has **overturned**.
      ``Declared`` origin with no form carries the counting form, and a
      ``form=`` or ``weights=`` keyword is a ``TypeError`` on every arm, so a form
      that disagrees with the measure that minted the axis is unspellable. An axis
-     has no "unbound" state, so the legacy two-state
-     ambiguity of ``inner_product_weights`` cannot arise on this type.
-   - **The metric is an OBJECT, and a space has exactly ONE source for
-     it.** Since campaign 1 P7 a space may carry a typed
-     :class:`~orpheus.numerics.metric.HilbertMetric` — the Hadamard
-     weight is its diagonal special case — so a form with off-diagonal
-     structure is expressible at last; resolution is
-     ``metric`` > ``inner_product_weights`` > Euclidean on a legacy leaf, a
-     tensor space has neither slot (reading either raises ``AttributeError``
-     naming ``factor(label).form``, so a reader not yet re-pointed fails
-     loudly and does not read ``None`` as Euclidean), and a construction guard
-     refuses any two sources at once on a leaf (gate
-     ``tests/gates/numerics/w1/test_base_and_legacy_fields_refuse.py``). The
-     abstract base ``FunctionSpace`` is not constructed directly: a space is a
-     ``TensorSpace`` of factors or one of the allow-listed legacy arms. ⚠ Consequently
-     ``inner_product_weights is None`` **no longer implies Euclidean** —
-     read a space's pairing through
-     :meth:`~orpheus.numerics.space.FunctionSpace.inner_product`, never
-     through the slot (:ref:`spaces-metric-object`).
+     has no "unbound" state, and no space has a weights slot whose emptiness
+     could be read as Euclidean (the metric fact below).
+   - **The metric is an OBJECT, and a space stores none of its own.** A
+     tensor space reads its pairing off the forms of its factors (the
+     Kronecker product, one entry of the typed
+     :class:`~orpheus.numerics.metric.HilbertMetric` family per slot,
+     applied one slot at a time and never materialised), and a direct sum
+     reads the block-diagonal metric of its summands, each through the
+     summand's own verb. Neither arm has a field to read:
+     ``inner_product_weights`` and ``metric`` raise ``AttributeError`` on a
+     tensor space, on a direct sum and on both of their duals, so there is
+     no empty slot to be mistaken for Euclidean (gate
+     ``tests/gates/numerics/w1/test_base_and_legacy_fields_refuse.py``).
+     Read a space's pairing through
+     :meth:`~orpheus.numerics.space.FunctionSpace.inner_product`
+     (:ref:`spaces-metric-object`).
+   - **The full-field question has one home.** Whether a space is the full
+     field, a direct sum whose summand labels are exactly
+     ``(bulk, trace)``, is answered by
+     :func:`~orpheus.numerics.direct_sum.is_full_field`, from the arm and
+     the labels alone and never by arity or by the summands' own types.
+     :func:`~orpheus.numerics.direct_sum.bulk_and_trace` is the one door that
+     reads the two summands, and it refuses, once, a full field whose bulk
+     is not a tensor space, so the interior of a full field is a
+     :class:`~orpheus.numerics.space.TensorSpace` by type; a plain scalar end
+     of an energy binding is refused by arm, not by a flag
+     (``tests/gates/numerics/w1/test_doors_answer_for_both_arms.py``).
+
    - **An axis records its ORIGIN, a closed sum, and the mint is a
      section.** :attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>` is
      one of ``FromMeasure``, ``FromQuadrature``, ``FromBasis``,
@@ -232,7 +258,8 @@ the same space" is a claim this corpus has **overturned**.
    - **NODAL vs MODAL is the coordinate-cone question.** A nodal factor
      has one (components are cell/point values); a modal factor does not
      (components are expansion coefficients). ``has_coordinate_cone`` is
-     three-valued — ``True`` / ``False`` / ``None`` for legacy spaces —
+     two-valued — ``True`` / ``False``, and on a direct sum the conjunction
+     over its summands —
      and :meth:`Field.cone_violations
      <orpheus.numerics.field.Field.cone_violations>` consults it,
      REFUSING on ``False`` rather than manufacturing violations out of a
@@ -243,10 +270,10 @@ the same space" is a claim this corpus has **overturned**.
      ``hash`` derive from it in the base class only (S7, #631). An
      axis-built space is its axes plus the content of every dense form
      positioned over them (the matrix; its inverse face is derived, not
-     compared); an axes-less leaf is its class, name, shape and the content
-     of its weights and metric object; a dual, a
-     non-axis tensor product, a full-field composite and a coupled system
-     are their members' keys, tagged. So **metric differences, atom
+     compared); a direct sum is its labelled summands' keys, so a full-field
+     composite, a coupled system and the dual of either are their members'
+     keys, tagged; and a dual tensor space is its factors with every
+     variance flipped. So **metric differences, atom
      differences and domain differences all imply space differences**,
      and an axis-built space is never equal to a hand-named one wearing
      its label. `[M]` 2026-10-22, the six collisions #631 and its review
@@ -618,29 +645,21 @@ family re-states equality. The key is a tagged tuple per kind of space:
    * - tensor space (a product of factors, of one slot or of several)
      - ``("tensor", factors)``: the ordered factors, each by content (its axis, its variance and its subquotient). A dense form's
        content is its matrix and its stated face, and the form it carries is the axis's own, so no second form is listed beside the axes.
-   * - axes-less leaf
-     - ``("named", class, name, shape, weights, metric)``, the last two
-       the content digests of the diagonal weights and of the metric
-       object (``None`` where absent). The class keeps a hand-built space
-       wearing a factory leaf's name from passing for one. The two digests
-       keep two spaces of one name and shape with different metrics apart:
-       `[M]` 2026-10-30, the U1 qa review (its finding F2), without them two
-       ``AngularFaceTraceSpace`` tiers (a class deleted since; its tiers are tensor spaces now, whose identity is the content of their
-       factors) with different weights compared
-       equal, so a member of one was admitted by the other
-       (:ref:`spaces-membership`). Until then the key was
-       ``("named", class, name, shape)``, on the premise that the
-       factory-built leaves fold their content into a digest name.
-   * - :class:`~orpheus.numerics.space.DualSpace`
-     - ``("dual", primal.identity_key())``: covariance is identity (ruling
-       75), so a dual never equals a primal.
-   * - :class:`~orpheus.numerics.space.TensorSpace`
-     - ``("tensor", factors)``: the ordered factors, each with its axis, variance and subquotient.
    * - :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
      - ``("dsum", ((label, summand key), …))``: the ordered labelled summands; the labels and their order are identity.
 
 The members of a composite are required fields: a direct sum with no summand (refused, ``ValueError``) and a tensor product
 without its factors cannot be constructed.
+
+The table has no row for a dual and none for a named space, because neither is a kind of space. A dual is a tensor space whose factors
+carry the flipped variances, or a direct sum of duals, so covariance is identity through the factors' variances and the summands' keys
+(ruling 75), and a dual never equals a primal. The retired axes-less leaf was a third row: ``("named", class, name, shape, weights, metric)``,
+the last two the content digests of its diagonal weights and its metric object, the class keeping a hand-built space from passing for
+a factory leaf. Until 2026-10-30 its key was ``("named", class, name, shape)``, and ``(name, shape)`` until S7 (2026-10-22), on the premise that the
+factory-built leaves fold their content into a digest name; the two digests joined it on 2026-10-30, after the U1 qa review (its finding
+F2) measured that two ``AngularFaceTraceSpace`` tiers (a class deleted since) with different weights compared equal and a member of one was
+admitted by the other (:ref:`spaces-membership`). The leaf and its key retired with the class at N07, and no space has a metric outside
+its factors or summands, so the identity of every space carries its metric.
 
 **The collisions the key removes.** Issue #631 measured four pairs of
 spaces that compared equal while being different spaces; the design added a
@@ -844,7 +863,7 @@ basis has both.
 
 :attr:`FunctionSpace.has_coordinate_cone
 <orpheus.numerics.space.FunctionSpace.has_coordinate_cone>` is
-**three-valued**, and the third value is the point:
+a ``bool`` on both arms, and the two answers are the point:
 
 .. list-table::
    :header-rows: 1
@@ -854,18 +873,26 @@ basis has both.
      - When
      - What consumers do
    * - ``True``
-     - axis-built, ALL factors ``NODAL``
-     - Answer. The sign test is meaningful; the arithmetic is unchanged
-       from the legacy path.
+     - ALL factors ``NODAL`` (on a direct sum, every summand answers
+       ``True``)
+     - Answer. The sign test is meaningful.
    * - ``False``
-     - axis-built, ANY factor ``MODAL``
+     - ANY factor ``MODAL`` (on a direct sum, any summand answers
+       ``False``)
      - **Refuse**, with a typed error naming the space and the reason.
        Answering would manufacture violations out of a basis choice.
-   * - ``None``
-     - ``axes is None`` — legacy, not migrated
-     - Pre-CS1 behavior, unchanged. The question cannot be answered
-       structurally, and collapsing ``None`` into ``False`` would fire
-       the refusal on every legacy space in the tree.
+
+A third answer, ``None``, belonged to the retired axes-less leaf (a space
+built from a name and a shape, which had no factors to ask). It said that
+the question could not be answered structurally, and the consumer left
+such a space on its pre-CS1 behaviour, because collapsing ``None`` into
+``False`` would have fired the refusal on every space of that kind. N07
+deleted the leaf: every space is axis-built, the property is typed
+``bool`` on both arms, and the one consumer,
+:meth:`Field.cone_violations <orpheus.numerics.field.Field.cone_violations>`,
+branches on ``False`` alone. `[M]` 2026-12-06, at the tip: ``True`` on a
+diagonal tensor space and on a full-field-shaped direct sum of two such
+spaces.
 
 ⛔ **This paragraph claimed** *"`[M]` the refusal has no production
 witness yet, deliberately. The only axis mint in* ``orpheus/`` *today is*
@@ -924,8 +951,8 @@ production moment product reads ``False`` too: `[M]` 2026-09-22
 ``SNProblem.moment_space(1)`` is a ``TensorSpace``
 with axes (``MODAL``, ``NODAL``, ``NODAL``) and cone ``False`` on a slab,
 a sphere and a 2-D Cartesian problem, where each problem's all-nodal
-``bulk_space`` reads ``True`` as the control. The ``None`` arm now holds
-only the hand-built, axes-less spaces.
+``bulk_space`` reads ``True`` as the control. The ``None`` arm then held
+only the hand-built, axes-less spaces; it retired with them at N07.
 
 .. _spaces-basis:
 
@@ -2459,60 +2486,56 @@ always was.
 
 .. _spaces-metric-three-sources:
 
-Three sources, and the order that resolves them
------------------------------------------------
+One source per arm, and the three it replaced
+---------------------------------------------
 
-A :class:`~orpheus.numerics.space.TensorSpace` has ONE source of its metric: the Kronecker product of its factors' forms, applied one slot at
-a time in slot order and never materialised (:ref:`spaces-tensor-of-factors`). The legacy named leaf, which leaves with the unit that retires
-the leaf fields (N07), keeps two sources, and **at most one of them may be occupied**. Until N04 an axis-built space was a third source, with a
-positioned overlay of forms beside its axes; the factor now carries the stated form of its axis (a dense form on a ``Declared`` axis included), so
-the overlay, and the identity key that listed it, are gone.
+Each arm of ``FunctionSpace`` has ONE source of its metric, and a space stores no metric of its own. A
+:class:`~orpheus.numerics.space.TensorSpace` reads it off its factors: the Kronecker product of their forms, applied one slot at
+a time in slot order and never materialised (:ref:`spaces-tensor-of-factors`). A
+:class:`~orpheus.numerics.direct_sum.DirectSumSpace` reads the block-diagonal metric of its summands, and each metric verb acts summand by summand
+through the summand's own verb.
 
-.. list-table:: The metric sources, in resolution order
+.. list-table:: Where the metric lives
    :header-rows: 1
    :widths: 20 34 46
 
-   * - Source
+   * - Arm
      - Realization
-     - When it is the right one
-   * - the factors (a tensor space)
-     - one :class:`~orpheus.numerics.metric.FactoredMetric` entry per slot: the factor's induced form
+     - What it carries
+   * - :class:`~orpheus.numerics.space.TensorSpace`
+     - one ``FactoredMetric`` entry per slot: the factor's induced form
        (:class:`~orpheus.numerics.metric.DiagonalMetric`, :class:`~orpheus.numerics.metric.DenseMetric`,
        :class:`~orpheus.numerics.metric.DualMetric`, or :class:`~orpheus.numerics.metric.NoForm` on a formless slot, which the walk skips), each applied
        on its own index block (CS4c step 6 item 6.2c-i, 2026-09-08, for the diagonal arm)
-     - Every space built from axes. A diagonal measure, a dense Gram (the frame's Parseval-dressed head on a dense-Gram frame,
+     - Every tensor space. A diagonal measure, a dense Gram (the frame's Parseval-dressed head on a dense-Gram frame,
        :ref:`spaces-moment-head-axis-built`; `[M]` **17 of 75** shipped (rule, :math:`L`) rows measure ``DENSE``, **2 of them at**
        :math:`L \le 2`, so this is a shipped path, not a corner) and the energy slot's absence of a form all live in the factor.
-   * - ``metric`` (a named leaf)
-     - the object itself, validated against the leaf's shape (:meth:`~orpheus.numerics.metric.HilbertMetric.validate_for`)
-     - A form no weight array can spell on a leaf with no axes; retires with the leaf fields at N07.
-   * - ``inner_product_weights``
-     - resolved to a
-       :class:`~orpheus.numerics.metric.DiagonalMetric`, whose
-       arithmetic is operation-for-operation the arms that used to live
-       inline
-     - The legacy dense weight array — every pre-P7 metric, and still
-       the ordinary case.
-   * - *(none)*
-     - the verbs short-circuit without constructing an object
-     - Euclidean, :math:`\sum_i x_i y_i`.
+   * - :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
+     - the block-diagonal metric of the summands: ``apply_metric`` and ``apply_inverse_metric`` take the typed element or the flat coordinates, and
+       ``inner_product`` and ``norm`` the typed element, each summand answering through its own verb
+     - A dense-metric summand flows through a sum with no change at the level of the sum.
 
-Resolution happens once per space, in
-``_resolved_metric``, and the three metric verbs —
-:meth:`~orpheus.numerics.space.FunctionSpace.apply_metric`,
+The three metric verbs, :meth:`~orpheus.numerics.space.FunctionSpace.apply_metric`,
 :meth:`~orpheus.numerics.space.FunctionSpace.apply_inverse_metric` and
-:meth:`~orpheus.numerics.space.FunctionSpace.inner_product` — delegate
-to whatever it returns. Composite spaces
-(:class:`~orpheus.numerics.direct_sum.DirectSumSpace`,
-:class:`~orpheus.numerics.direct_sum.DirectSumSpace`) override the
-three verbs to dispatch **per block** and therefore inherit the family
-for free: a dense-metric interior block flows through a composite with
-no composite-level change.
+:meth:`~orpheus.numerics.space.FunctionSpace.inner_product`, are declared on the base and answered by each arm from its own source; no
+verb resolves a source first and delegates to what it returns.
+
+**What it replaced.** Until N07 the page resolved three sources in order: a ``metric`` object on the legacy named leaf, the leaf's
+dense ``inner_product_weights`` array (resolved to a :class:`~orpheus.numerics.metric.DiagonalMetric` once per space, in ``_resolved_metric``, whose
+arithmetic was operation for operation the arms that used to live inline), and the Euclidean default of a leaf holding neither. The leaf was a
+space built from a name, a shape and those two optional fields, with no factors. N07 retired it for three reasons, each a measurement of the tree
+before the deletion (the specification of the unit, section 6.8, and its scripts). After N06 the only class that still built a leaf was the dual
+class, and the dual became a verb of each arm (:ref:`spaces-dual-space`), so nothing minted one. The three construction guards that kept the two
+fields from being occupied together had no constructible witness on any space. And a leaf had no factor labels, so every verb that addresses a
+factor (the flip by label, the axis verbs) had to refuse it by a branch of its own. The metric over every slot of a tensor space is now
+``TensorSpace._whole_metric``, the typed :class:`~orpheus.numerics.metric.FactoredMetric` of the factors, which is what ``_resolved_metric`` returned
+on a tensor space. Until N04 an axis-built space was a further source, with a positioned overlay of forms beside its axes; the factor now carries the
+stated form of its axis (a dense form on a ``Declared`` axis included), so the overlay, and the identity key that listed it, were gone before the leaf was.
 
 **Exclusivity was a construction guard with three pairwise arms**
 (``axes``/``weights``, ``axes``/``metric``, ``weights``/``metric``), and
 the restructuring was not cosmetic; the two arms that named ``axes`` left with N04 (a tensor space carries no weights and no metric field), and the
-last arm guards the leaf. Before P7 the check sat *behind* an
+last arm, which guarded the leaf, left with the leaf at N07, when no space had two sources to occupy at once. Before P7 the check sat *behind* an
 ``if self.axes is None: return`` early exit, so the
 ``(weights, metric)`` arm was **structurally unreachable** — a guard arm
 with no possible witness (``vv-principles`` #17's granularity trap, in
@@ -2538,8 +2561,10 @@ carried its own gate when it was added.
    module: 3 of the 10 subclasses define ``__post_init__``
    (``DualSpace``, ``DirectSumSpace``, ``AngularFaceTraceSpace``), and all
    3 call ``super().__post_init__()``. `[M]` 2026-11-29, the same walk after the six legacy trace and radial
-   space classes were deleted: the concrete subclasses of ``FunctionSpace`` are ``TensorSpace``, ``DirectSumSpace`` and ``DualSpace``
-   (3 subclasses), and all 3 define ``__post_init__``. It surfaced only because the
+   space classes were deleted: 3 subclasses of ``FunctionSpace`` (``TensorSpace``, ``DirectSumSpace`` and the dual leaf class), and all 3 define
+   ``__post_init__``. `[M]` 2026-12-06, the same walk at the N07 tip (every ``orpheus`` module outside ``derivations`` imported): 2 subclasses,
+   ``TensorSpace`` and ``DirectSumSpace``, both defining ``__post_init__``, and a third class is refused when it is defined
+   (``tests/gates/numerics/w1/test_closed_on_two_arms.py``). The family surfaced only because the
    first dressing attempt left the
    spherical-harmonic basis's continuum weights in the field *beside*
    the new metric object and nothing refused it — the two-source illegal
@@ -2550,30 +2575,20 @@ carried its own gate when it was added.
 
 .. important::
 
-   **⚠ An empty weights slot no longer means "Euclidean".**
-   ``inner_product_weights is None`` describes the *diagonal source*
-   of a legacy leaf only; a tensor space has no such slot (the read
-   raises ``AttributeError``) and carries its metric as the forms of its factors.
-   Read the space's behaviour through
-   :meth:`~orpheus.numerics.space.FunctionSpace.inner_product`, never
-   through the slot. `[M]` re-measured 2026-09-07 after item 6.2a, and
-   the production exposure is still small — worth stating so the hazard
-   is not over-read: of the **221** lines across **57** files in
-   ``orpheus/`` + ``tests/`` that name the slot, **28** carry an
-   ``is None`` / ``is not None`` spelling (prose included) and only
-   **four** are production BRANCHES — all four inside ``space.py``
-   itself: the two arms of the exclusivity guard, the resolution in
-   ``_resolved_metric``, and — fourth since 6.2a — the dense-slot-leaf
-   arm of the tensor product's factored builder, which positions a
-   hand-built factor's weights as a
-   :class:`~orpheus.numerics.metric.DiagonalMetric` on that factor's
-   block. (This paragraph read *"198 lines across 52 files … 20 are*
-   ``is None`` / ``is not None`` *branches and only three are
-   production"* until then. The fourth is a change of SPELLING, not of
-   exposure: the pre-6.2a builder funnelled both a dense-slot leaf and
-   an axis-built factor through one local ``w is not None`` test — the
-   latter via the densifier — where the arms are now separate and the
-   densifier is gone.)
+   **⚠ No space has a weights slot, so an empty one cannot be read as "Euclidean".**
+   ``inner_product_weights`` and ``metric`` raise ``AttributeError`` on both arms and on their duals
+   (``tests/gates/numerics/w1/test_base_and_legacy_fields_refuse.py``); a tensor space carries its metric as the forms of its factors and a
+   direct sum as its summands'. Read a space's behaviour through
+   :meth:`~orpheus.numerics.space.FunctionSpace.inner_product`. Until N07 the slot existed on the legacy leaf, where
+   ``inner_product_weights is None`` described only the *diagonal source* of the leaf and no longer implied Euclidean, and this page
+   recorded the production exposure so that the hazard was not over-read: `[M]` 2026-09-07, after item 6.2a, of the **221** lines across
+   **57** files in ``orpheus/`` + ``tests/`` that named the slot, **28** carried an ``is None`` / ``is not None`` spelling (prose included)
+   and only **four** were production BRANCHES, all inside ``space.py``: the two arms of the exclusivity guard, the resolution in
+   ``_resolved_metric``, and, fourth since 6.2a, the dense-slot-leaf arm of the tensor product's factored builder, which positioned a
+   hand-built factor's weights as a :class:`~orpheus.numerics.metric.DiagonalMetric` on that factor's block. (That count read *"198 lines across
+   52 files … 20 are* ``is None`` / ``is not None`` *branches and only three are production"* until then; the fourth was a change of
+   SPELLING, not of exposure: the pre-6.2a builder funnelled both a dense-slot leaf and an axis-built factor through one local ``w is not
+   None`` test, the latter via the densifier, where the arms were then separate and the densifier gone.)
 
 .. _spaces-metric-diagonal:
 
@@ -3392,7 +3407,7 @@ spells each as its own verb rather than one verb with a flag.
      worktree, 7 rows of ``tests/gates/numerics/test_coupled_operator.py``
      crashed. The cause was a test double, not production: the fixture's
      ``_ToySpace`` types its own carrier (it overrides the metric legs to act
-     on a field's ``values``), while its plain :class:`DualSpace` knew
+     on a field's ``values``), while its plain ``DualSpace`` (the dual leaf class, deleted at N07) knew
      nothing of that carrier, so the dual's metric was applied to the field
      object itself. U2b (``[LANDED 64cc3a7a]``) gave the fixture a dual that
      types its carrier too (``_ToyDualSpace``) and restored the repair; no
@@ -3521,8 +3536,8 @@ block. The composite therefore passes coordinates, and a comment in
 <orpheus.numerics.direct_sum.DirectSumSpace.inner_product>`
 records why, tagged ``ELEGANCE-DEBT[guard] #666``: the composite's inner
 product asks no membership of its arguments
-(`#666 <https://github.com/deOliveira-R/ORPHEUS/issues/666>`_). The leaf
-co-vector of :ref:`spaces-covector` does not fix it: a :class:`~orpheus.numerics.space.Covector` is a member of a leaf's
+(`#666 <https://github.com/deOliveira-R/ORPHEUS/issues/666>`_). The
+co-vector of :ref:`spaces-covector` does not fix it: a :class:`~orpheus.numerics.space.Covector` is a member of a tensor space's
 dual, while the composite's dual blocks hold role-typed fields whose role
 a dual arrow does not swap. That is #633, placed by the issue in S6c of
 ``.claude/plans/numerics_untangling.md`` (ruling 77, moments as
@@ -4186,30 +4201,36 @@ its positioned block form, bitwise), M2 (the involution), M3 (a dense dual
 computes no inverse: a spy on ``_exact_inverse`` counts zero calls) and M4 (the
 pairing keeps its one spelling, :ref:`spaces-metric-one-spelling`).
 
-**The dual of a leaf space.** :meth:`FunctionSpace.dual
-<orpheus.numerics.space.FunctionSpace.dual>` of a leaf space is a
-:class:`~orpheus.numerics.space.DualSpace` whose content IS its primal.
-It copies no axes, weights or metric object: its resolved metric is the
-primal's resolved metric's ``.dual()``, read per call through the primal.
-Its constructor refuses a shape that is not the primal's and any metric
-source of its own (``ValueError``), since such a dual would disagree with
-its primal. `[M]` 2026-10-21, the archivist's probe on the S6 worktree: on
-the dense fixture of ``test_dense_metric.py`` (the exact-binary
-:math:`G = [[2, 0.5, 0], [0.5, 1, 0.25], [0, 0.25, 4]]`) and
-:math:`x = \mathbf 1`, the primal pairs :math:`\langle x, x\rangle_V = 8.5`
-and the dual :math:`\langle x, x\rangle_{V^{*}} = 1.3`, which is
-:math:`x^{\mathsf T}G^{+}x` to the last two bits. Gates: S1 (the dual
-reads the inverse metric bitwise), S2, S2b and S2c (the dual pairing is
-the pairing of the raises, against an exact rational inverse on the dense
-fixture), S3 and R4 (the primal is the content; the refusals).
+**The dual of a space is one verb on each arm.** ``TensorSpace.dual()`` flips the variance of every factor (the kind and the chart, and the subquotient's dual), keeps the axes
+and installs the carrier pair swapped; :meth:`DirectSumSpace.dual
+<orpheus.numerics.direct_sum.DirectSumSpace.dual>` is the sum of its summands' duals under the same labels, with the carrier's two zero
+factories swapped. Neither wraps its primal, and no class stands for "the dual of V": the dual of a space is a space of the same arm, so its identity,
+its metric verbs and its member class are the arm's. Its pairing is the inverse form. `[M]` 2026-12-06, at the tip: a diagonal space with weights
+:math:`[0.5, 2, 4]` and :math:`x = \mathbf 1` pairs :math:`\langle x, x\rangle_V = 6.5` and
+:math:`\langle x, x\rangle_{V^{*}} = 2.75 = \sum_i w_i^{-1}`. Gates: S1 (the dual reads the inverse metric bitwise), S2, S2b and S2c
+(the dual pairing is the pairing of the raises, against an exact rational inverse on the dense fixture).
+
+.. dropdown:: First got wrong: the dual was a class that wrapped its primal (until N07)
+   :color: muted
+
+   The dual of a leaf space was an instance of a class, ``DualSpace``, whose content was its primal. It copied no axes, weights or metric object: its
+   resolved metric was the primal's, dualised, and read per call through the primal; its constructor refused a shape that was not the primal's
+   and any metric source of its own (``ValueError``), since such a dual would disagree with its primal. `[M]` 2026-10-21, the archivist's probe on
+   the S6 worktree: on the dense fixture of ``test_dense_metric.py`` (the exact-binary
+   :math:`G = [[2, 0.5, 0], [0.5, 1, 0.25], [0, 0.25, 4]]`) and :math:`x = \mathbf 1`, the primal paired :math:`\langle x, x\rangle_V = 8.5` and
+   the dual :math:`\langle x, x\rangle_{V^{*}} = 1.3`, which is :math:`x^{\mathsf T}G^{+}x` to the last two bits (gates S3 and R4, the primal as
+   the content and the refusals, were its own). The wrapper was retired at N07, with the leaf it was the last builder of
+   (the specification of the unit, section 6.8). `[R]` The reason it could go is that the dual is the Klein action on the factors
+   (:ref:`spaces-tensor-of-factors`) and needs no second object: a tensor space reaches its dual by flipping its slots and a direct sum by dualising its
+   summands, and at the tip each arm answers ``dual()`` without a wrapper.
 
 **V\* is not V** (ruling 75 of ``.claude/plans/numerics_untangling.md``).
-A dual space equals another dual space iff their primals are equal, and it
-never equals a primal space, in either order of the comparison:
-``V.dual() == V`` is ``False`` and ``V == V.dual()`` is ``False``, and
-``hash(V.dual())`` is ``hash(("dual", V))``. Covariance is therefore part
-of a space's identity, and the composition guard refuses a covector where
-a vector is expected: ``R @ R.dual()`` and a sum joining :math:`V` and
+A dual space never equals a primal space, in either order of the comparison:
+``V.dual() == V`` is ``False`` and ``V == V.dual()`` is ``False``, because the variance of every factor is part of the factor, a factor is part of the
+identity key of a tensor space, and a direct sum's key is its summands' keys, so covariance travels into a composite. Two duals are equal iff their
+primals are. `[M]` 2026-12-06, at the tip: ``V.dual() == V`` reads ``False`` on a tensor space and on a direct sum, ``V.dual().dual() is V`` reads
+``True`` on both, and the dual of a direct sum equals the sum of the duals of its summands. Covariance is therefore part of a space's identity, and the
+composition guard refuses a covector where a vector is expected: ``R @ R.dual()`` and a sum joining :math:`V` and
 :math:`V^{*}` raise
 :class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`
 (gates S4, S5, G1, G2).
@@ -4217,14 +4238,14 @@ a vector is expected: ``R @ R.dual()`` and a sum joining :math:`V` and
 **One dual per space.** The dual is a function of the space alone, so
 ``V.dual()`` is memoised on the space: ``V.dual() is V.dual()``, and
 ``V.dual().dual() is V`` (the involution :math:`V^{**} = V`, by object
-identity). ``DualSpace.of(V)`` is the same object as ``V.dual()``. The
+identity). The
 memo is what bounds the dual arrows' cost: an adjoint solve rebuilds its
 dual arrows on every matvec (``OperatorProduct.dual`` rebuilds a word's
 dual word each call, `#632 <https://github.com/deOliveira-R/ORPHEUS/issues/632>`_),
 and each arrow asks for its ends' duals. `[M]` 2026-10-21, the S6a
 verification spec's probe p1 (``solve_sn_adjoint`` on the 3-region 2-group
 slab, GL-8, 40 cells): without the memo one solve minted 5 645
-``DualSpace``\ s, and 10 965 at tight tolerances, every one from a dual
+dual spaces, and 10 965 at tight tolerances, every one from a dual
 arrow's ``domain`` or ``codomain``; with it, 2 (the duals of the interior
 and the trace block). The gate is ``test_dual_metric_sn.py`` K2: the mint
 count is the same at two tolerance settings that run different numbers of
@@ -4232,9 +4253,8 @@ outer iterations, and is bounded by the number of distinct primals.
 
 **The dual of a composite is the composite of the duals.** Duality is
 additive on a direct sum and multiplicative on a tensor product, so a
-composite space's dual is built from its members' duals rather than
-wrapped as a :class:`~orpheus.numerics.space.DualSpace` (which would have
-no member metrics to read, and would pair Euclidean):
+composite space's dual is built from its members' duals and never wrapped
+(a wrapper would have had no member metrics to read, and would have paired Euclidean):
 
 .. math::
 
@@ -4242,13 +4262,13 @@ no member metrics to read, and would pair Euclidean):
    \qquad
    (V \otimes W)^{*} = V^{*} \otimes W^{*} .
 
-:class:`~orpheus.numerics.direct_sum.DirectSumSpace` duals
-its interior and trace blocks;
-:class:`~orpheus.numerics.direct_sum.DirectSumSpace` duals its systems
-and swaps its two zero factories, since this space's cotangent zero is
-the zero of its dual; :class:`~orpheus.numerics.space.TensorSpace`
-duals its factors. Each override is the one hook ``_make_dual``, and the
-memo and the involution are the base's. The composite's metric verbs then
+A :class:`~orpheus.numerics.direct_sum.DirectSumSpace` duals each of its
+summands under the same label (the full field's bulk and trace, a coupled
+system's systems) and swaps its two zero factories, since this space's
+cotangent zero is the zero of its dual; a
+:class:`~orpheus.numerics.space.TensorSpace` duals its factors. Each arm
+defines the one hook ``_make_dual``, and the memo and the involution are the
+base's. The composite's metric verbs then
 dispatch to the member duals' inverse forms. `[M]` 2026-10-21, the archivist's
 probe: for :math:`V` with weights :math:`[0.5, 2, 4]`, :math:`W` with
 weights :math:`[3, 5]` and :math:`x = \mathbf 1`,
@@ -4256,18 +4276,25 @@ weights :math:`[3, 5]` and :math:`x = \mathbf 1`,
 :math:`1.4\overline{6} = \sum_{ij} w_{V,i}^{-1} w_{W,j}^{-1}`. Gates:
 ``test_dual_metric_sn.py`` C1 (a composite dual reads the member inverse
 metrics), C2 (it is the biproduct of the member duals), R2b
-(``DualSpace.of`` on the coupled carrier and its full-field member is the
+(the dual of the coupled carrier and of its full-field member is the
 composite dual).
 
-The tensor product resolves each factor's metric once, through the factor's
-own resolution (an axis-built factor's per-axis entries, a metric object,
-a dense-slot leaf's weights, a dual's inverse form). A dual factor carries
-no ``axes``, ``metric`` or weights of its own, so a builder that read
-those raw fields would see it as Euclidean: `[M]` 2026-10-21, the S6a
-elegance review's probe P3, on ``V.dual() * W`` the pairing read
-``385.0`` where :math:`G^{+}\otimes w` gives ``163.25``, before the
-builder was changed to read each factor's resolved metric (gate
+The tensor product reads each factor's form once, through the factor
+(:ref:`spaces-tensor-of-factors`), and a dual factor's form is the inverse
+form, so a product with a dual factor pairs through :math:`G^{+}` (gate
 ``test_dual_metric.py`` R1).
+
+.. dropdown:: First got wrong: the product builder read the raw fields of a dual factor (until 2026-10-21)
+   :color: muted
+
+   The builder resolved each factor's metric through the factor's own
+   resolution (an axis-built factor's per-axis entries, a metric object, a
+   dense-slot leaf's weights, a dual's inverse form), and a dual factor of the
+   retired dual class carried no ``axes``, ``metric`` or weights of its own, so a builder
+   that read those raw fields saw it as Euclidean: `[M]` 2026-10-21, the S6a
+   elegance review's probe P3, on ``V.dual() * W`` the pairing read
+   ``385.0`` where :math:`G^{+}\otimes w` gives ``163.25``, before the
+   builder was changed to read each factor's resolved metric.
 
 **The dagger–dual square commutes, as a law.** With every dual space
 carrying its inverse form, the dual arrow
@@ -4299,7 +4326,7 @@ The dual space has a typed element:
 ``V.dual()`` (unit U2b of ``.claude/plans/space_membership_covector_gauge.md``,
 ``[LANDED 64cc3a7a]``). It is the functional "pair with a density
 :math:`w`", held as the coordinates that functional has in :math:`V^{*}`.
-It is declared in ``space.py`` beside :class:`DualSpace`, not in
+It is declared in ``space.py`` beside ``TensorSpace``, not in
 ``functional.py``, because :meth:`FunctionSpace.flat
 <orpheus.numerics.space.FunctionSpace.flat>` mints it and the concept
 order of the numerics package runs space before functional. It conforms
@@ -4373,8 +4400,7 @@ coordinates are :attr:`FunctionSpace.unit
 <orpheus.numerics.space.FunctionSpace.unit>`, the tensor product of the
 axes' units :math:`u = u_1\otimes\dots\otimes u_n`
 (:attr:`~orpheus.numerics.axis.Axis.unit`, :ref:`spaces-axis-unit`): ones
-on a nodal axis, the carried unit on a modal one (an axes-less space has
-nodal coordinates, so its unit is ones). On a frame-dressed head the
+on a nodal axis, the carried unit on a modal one. On a frame-dressed head the
 constant function's coordinates are its moments
 :math:`\Phi^{\mathsf T} w`, not ones. `[M]` 2026-10-30, the archivist's
 probe: the head of the level-symmetric S\ :sub:`4` frame at :math:`L = 1`,
@@ -4384,10 +4410,11 @@ has shape :math:`(2, 3)` and unit
 :math:`4\pi`. So ``V.flat(np.ones(V.shape))`` is not the integral on a
 head, and the code spells the integral only as ``V.integral``. On an
 all-nodal cross-section space the unit is ones and ``integral`` reads
-:math:`\sum_g\sum_i \varphi_{gi} V_i`. The co-vector is defined on a leaf
-space: on a composite (bulk :math:`\oplus` trace) space ``flat`` and
-``integral`` do not work today, and the composite's own verbs ask no
-membership (`#666 <https://github.com/deOliveira-R/ORPHEUS/issues/666>`_).
+:math:`\sum_g\sum_i \varphi_{gi} V_i`. The co-vector is defined on both
+arms: on a composite (bulk :math:`\oplus` trace) space ``flat`` and
+``integral`` answer a ``Covector`` (`[M]`
+2026-12-06, at the tip, on the sum of two diagonal tensor spaces), and the
+composite's own verbs ask no membership (`#666 <https://github.com/deOliveira-R/ORPHEUS/issues/666>`_).
 A bare :class:`~orpheus.numerics.space.Member` (no
 :class:`~orpheus.numerics.field.Field` role) is an element of :math:`V`
 with no physical role; the constant function ``integral`` lowers is
@@ -4447,8 +4474,8 @@ production primitive, to six rounding units; a co-vector minted on an
 equal-shape space :math:`W` refuses a member of :math:`V`, and ``flat``
 refuses a density from :math:`W`; :math:`\sharp\flat\sigma = \sigma` and
 :math:`\sharp` refuses a member of :math:`V`; linearity in the carrier
-and in the density; the unit is ones on an all-nodal space and on an
-axes-less one; ``integral`` is ``flat(unit)`` bit for bit; on the dressed
+and in the density; the unit is ones on an all-nodal space (and, until N07, on an
+axes-less one); ``integral`` is ``flat(unit)`` bit for bit; on the dressed
 head ``integral`` agrees with the space's own pairing
 :math:`\langle u, c\rangle` (a route that builds no co-vector) and
 ``flat(ones)`` does not. `[M]` the U2b commit: the arms metric-twice
@@ -4555,16 +4582,17 @@ to a plausible-looking value, with no error and no warning):
    * - Site
      - Pre-P7 behaviour on a dense-metric operand
      - What it does now
-   * - :meth:`DualSpace.of
-       <orpheus.numerics.space.DualSpace.of>`
+   * - ``DualSpace.of`` (the retired dual constructor; the dual is now the verb
+       ``dual()``)
      - copied ``inner_product_weights`` only, so the dual of a
        dense-metric space read the **plain Euclidean** pairing.
        `[M]` on the ``test_dense_metric`` fixture the dual read
        :math:`4.5` where the primal reads :math:`23.25`
-     - reads the primal's metric object through the primal, dualised:
-       the dual carries the inverse form :math:`G^{+}`
-       (:ref:`spaces-dual-space`), so it reads
-       :math:`x^{\mathsf T}G^{+}x`, never a copy and never Euclidean
+     - the dual of a tensor space flips its factors' variances, so it
+       carries the inverse form :math:`G^{+}`
+       (:ref:`spaces-dual-space`) and reads
+       :math:`x^{\mathsf T}G^{+}x`: there is no weights array to copy and no
+       state that reads Euclidean
    * - ``TensorProductSpace.from_factors``, the product of whole spaces
        that unit N04 retired (the legacy ``*``)
      - densified the factor measures into one outer-product weight
@@ -4575,8 +4603,8 @@ to a plausible-looking value, with no error and no warning):
        :class:`~orpheus.numerics.space.TensorSpace` **whose metric is that
        arm alone**: a lazy
        :class:`~orpheus.numerics.metric.FactoredMetric` with one entry per
-       slot, Kronecker never materialized, and ``inner_product_weights``
-       never populated by a product at all.
+       slot, Kronecker never materialized, and the slot ``inner_product_weights``
+       (deleted at N07) was never populated by a product at all.
        ⛔ This cell read *"grows a dense-factor arm: a lazy*
        ``FactoredMetric``\ *, one positioned entry per factor"* until
        then. That was true of P7 and it described an arm that was
@@ -4616,8 +4644,9 @@ it is **unrepresentable** — the exclusivity guard refuses the
 two-source space at construction, `[M]` with
 ``ValueError: space 'L2[coarse_cells(spatial_R1)]' carries BOTH dense
 inner_product_weights and a metric object`` (the space name gained its
-manifold at #429 tracker 2.1; the guard is unchanged). The illegal state that
-produced a 162 % value error is now a state that cannot be built.
+manifold at #429 tracker 2.1). The guard retired with the two fields at N07, because no space has a weights
+field or a metric field to occupy twice, so the illegal state that
+produced a 162 % value error is a state that cannot be spelled.
 
 .. note::
 
@@ -4678,7 +4707,7 @@ overwrites it. Full account, including the pre-repair slab Gram's table:
 Hilbert-adjoint identity :math:`A^{\dagger} \equiv G^{-1}A^{\mathsf T}G`
 holds to :math:`1.4\times10^{-16}` for **every** invertible :math:`G` —
 Euclidean, random, :math:`(V\!\cdot\! w)^3` — because ``.H`` is *built
-from* the stored metric and a sandwich always reproduces the pairing it
+from* the space's own metric and a sandwich always reproduces the pairing it
 was assembled from (ERR-039's first shield, at this layer). A
 reciprocity gate therefore proves *loadedness* and carries **zero**
 information about *which* metric is installed. The instrument that can
@@ -4913,20 +4942,20 @@ The last metric-blind identity closed on 2026-10-30 (unit U1 of
 key was still its class, name and shape, so two such spaces of one name and
 shape with different weights compared equal, and once membership became
 the space's verb a member of one was admitted by the other (`[M]` the U1
-qa review, two ``AngularFaceTraceSpace`` tiers, a class deleted since). The key now carries the
-content digests of the leaf's weights and metric object
-(:ref:`spaces-identity-key`), so each of the six kinds of space in that
-table now carries its metric in its key.
+qa review, two ``AngularFaceTraceSpace`` tiers, a class deleted since). The key then carried the
+content digests of the leaf's weights and metric object, so each kind of space in the key table carried its metric in its key. The leaf
+retired at N07, and the metric of every space is now in its identity through the forms of its factors and its summands
+(:ref:`spaces-identity-key`).
 
-What survives untouched is the **reason** the ``metric`` field is
-declared ``compare=False``, and it is worth separating from the claim it
-was attached to: it is **structurally mandatory**, not a statement about
+What survives untouched is the **reason** the ``metric`` field of the retired leaf was declared
+``compare=False``, and it is worth separating from the claim it
+was attached to: it was **structurally mandatory**, not a statement about
 identity. An ndarray inside a dataclass-generated ``__eq__`` makes the
 comparison return an array and ``hash()`` raise, so a *subclass's*
-generated ``__eq__`` must never reach the field — exactly the reason
-``inner_product_weights`` and ``axes`` carry the same flag. The manual
-``__eq__`` reads ``axes`` regardless; ``compare=False`` governs what the
-dataclass machinery generates, not what identity IS.
+generated ``__eq__`` must never reach the field, which is why
+``inner_product_weights`` and ``axes`` carried the same flag. Neither arm holds such a field now: both are
+``eq=False`` dataclasses, ``==`` and ``hash`` are the base's and derive from ``identity_key`` alone, and the ``carrier`` of a tensor
+space is declared ``compare=False`` and is no part of its identity.
 
 ⚠ **The consequence for any GATE over these two spellings, and it
 INVERTED.** *(2026-09-02:)* a ``==`` assertion was structurally blind to
@@ -6892,12 +6921,14 @@ or in the space's by-label resolver it calls first.
        be a bare scalar, which is not a
        :class:`~orpheus.numerics.space.FunctionSpace`. Contract with the
        space's inner product instead.
-   * - a space with ``axes is None``
+   * - a direct sum
      - —
-     - **REFUSE** (``TypeError``, *"not axis-built"*, in the by-label
-       resolver ``FunctionSpace._axis_index``). An axes-less space (a
-       hand-named space, or a product with an axes-less factor) has no
-       named factors to marginalise over.
+     - **REFUSE** (``TypeError``, *"is a direct sum with no named factors of
+       its own"*; `[M]` 2026-12-06, at the tip, on a sum of two diagonal tensor
+       spaces). A sum has no ``axes`` and no named factors to marginalise over;
+       the caller asks a summand (``space.summand('bulk')``). Until N07 this row
+       was a space with ``axes is None`` (a hand-named leaf, or a product with an
+       axes-less factor), refused *"not axis-built"* in the by-label resolver.
    * - a label naming zero or several axes
      - —
      - **REFUSE** (``ValueError``, *"names 0 axes"*, in the same
@@ -7620,8 +7651,8 @@ built (``problem.system.space.summand_labels``) and never re-spell them.
 typed carrier only; ``rank`` and ``negative`` are sums, ``kernel_basis`` is block diagonal, ``metric_diagonal`` the concatenation (``None`` if any
 summand is not diagonal). Three answers changed with the one sum, and none is a value production computes: ``unit`` is the concatenation of the summands'
 units (the retired classes answered all ones, which differs from it on a summand whose unit is not ones: `[M]` 2026-11-27, on a frame-dressed angular head ``basis_space(angular_frame(Quadrature.level_symmetric(sn_order=4), 1))`` of shape ``(2, 3)`` beside a nodal summand, the sum's ``unit`` equals the concatenation and is not all ones, while on a sum of two nodal summands it is all ones), ``integral`` is the integral of that function (it raised on a full
-field), and ``has_coordinate_cone`` is the three-valued conjunction, False before None. The flip by label, ``dual(on=)`` and ``riesz(on=)``, applies to
-the summands that hold the labels; it refuses whole a sum with a legacy leaf summand, which holds no factor labels. A partial flip and ``riesz()`` return a sum with
+field), and ``has_coordinate_cone`` is the conjunction over the summands. The flip by label, ``dual(on=)`` and ``riesz(on=)``, applies to
+the summands that hold the labels, and a label no summand holds is a ``KeyError`` (`[M]` 2026-12-06, at the tip). A partial flip and ``riesz()`` return a sum with
 no carrier, as ``with_summand`` does: the swapped pair of the whole dual does not mint the elements of a half-flipped space.
 
 **What was tried and refused.** A second partition type beside the layout (the layout is the partition); the sum stored in its carriers (a twin
@@ -7656,26 +7687,33 @@ taken.
        ``"spatial"``, and the quotient point is a generic ``Declared``
        instance.
    * - Axis-built COMPOSITE and TRACE spaces
-     - **CS2.** ⚠ Re-measured 2026-08-24: the *bulk* half of this
-       fence has fallen. Campaign 1 CS4b moved the angular family onto
-       axis-built carrier mints, so `[M]` on a shipped 1-D
-       :class:`~orpheus.sn.problem.SNProblem` the scalar bulk
+     - ✅ **No fence remains (N05 to N07).** The composite and the trace are
+       direct sums of tensor spaces, so every space is a
+       :class:`~orpheus.numerics.space.TensorSpace` or a
+       :class:`~orpheus.numerics.direct_sum.DirectSumSpace` and
+       ``has_coordinate_cone`` answers a ``bool`` on both. ⛔ This row read, from
+       its re-measure of 2026-08-24, that the *bulk* half had fallen (on a
+       shipped 1-D :class:`~orpheus.sn.problem.SNProblem` the scalar bulk
        ``(energy, spatial)``, the angular bulk
        ``(angular, energy, spatial)`` and the scheme-widened
-       ``angular_trial_space`` are ALL axis-built and all report
-       ``has_coordinate_cone is True``. What is still legacy
-       (``axes is None``, ``has_coordinate_cone is None``) is the
-       **composite** :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
-       and the flat **trace** buffers — the block/direct-sum structure
-       the axis layer does not yet compose (see the
-       :math:`\oplus` row below). This is also why the axis collapse
-       pair refuses a non-axis-built space: it has no named factors to
-       marginalise over.
+       ``angular_trial_space`` were all axis-built and reported
+       ``has_coordinate_cone is True``), and that what stayed legacy
+       (``axes is None``, ``has_coordinate_cone is None``) was the composite
+       and the flat trace buffers, because the axis layer did not yet compose
+       the block structure. That was the retired axes-less leaf, which had no
+       named factors to marginalise over, and it was also why the axis collapse
+       pair refused a space of that kind.
+
    * - :math:`\oplus` composition (direct sums of spaces)
-     - **CS2's opener.** The axis layer composes with :math:`\otimes`
-       only; block/composite structure still rides
-       :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
-       and the coupled-block machinery.
+     - ✅ **Landed as an arm, not as a dunder.** The direct sum is the
+       labelled arm :class:`~orpheus.numerics.direct_sum.DirectSumSpace`: a sum
+       of labelled summand spaces under the block-diagonal metric, of which the
+       full field, the coupled system, the angular trace and the radial sums are
+       instances. ⛔ This row read *"CS2's opener. The axis layer composes with*
+       :math:`\otimes` *only; block/composite structure still rides*
+       ``DirectSumSpace`` *and the coupled-block machinery"* until the sum became
+       one of the two arms of ``FunctionSpace`` at N07.
+
    * - The rank-:math:`d` measure-to-axis pairing
      - **CS2.** A :class:`~orpheus.numerics.measure.DiscreteMeasure` is
        a flat atom list, so :meth:`Axis.of_measure
@@ -7731,7 +7769,7 @@ taken.
      - ✅ **LANDED 2026-09-07 — the identity flip, CS4c step 6**
        (structural ``__eq__``), and made one key at S7
        (:ref:`spaces-identity-key`): an axis-built space is its axes and
-       their dense overlay; an axes-less leaf is its class, name and
+       their dense overlay; an axes-less leaf (retired at N07) was its class, name and
        shape, which for the digest-named leaf classes IS content
        identity; a composite is its members' keys; one of each is never
        the same space.
@@ -7888,6 +7926,28 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-06
+     - **The function space is a closed sum of two arms, the dual is a verb, and the legacy leaf is deleted
+       (N07 of wave 1 of the ontology chart).**
+       ``FunctionSpace`` is abstract with exactly two ``@final`` arms,
+       :class:`~orpheus.numerics.space.TensorSpace` and
+       :class:`~orpheus.numerics.direct_sum.DirectSumSpace`; a third class is refused when it is defined
+       (``FUNCTION_SPACE_ARMS`` now holds two names), and the closed sums that code branches on are
+       ``SpaceArms = TensorSpace | DirectSumSpace`` and ``VarianceArms = Variance | FormlessVariance``.
+       Deleted: ``DualSpace``, the last class that built a legacy leaf (a space made from a name, a shape and two
+       optional stored fields, with no factors); the stored fields ``name``, ``shape``, ``inner_product_weights`` and
+       ``metric`` (the name and the shape are derived by each arm); ``_resolved_metric`` (the metric over every
+       slot of a tensor space is ``TensorSpace._whole_metric``); the leaf's three construction guards, which had no
+       constructible witness on any space; ``_no_factors``, ``_refused_legacy_metric_field`` and ``_held``
+       (the abstract verb ``factor_labels`` answers the question on both arms); and the tag ``#759``. The dual is the
+       verb ``V.dual()`` of each arm (:ref:`spaces-dual-space`). The interior of a full field is a tensor space by type,
+       read once in ``bulk_and_trace`` after the one predicate ``is_full_field``, and a plain scalar end of an energy
+       binding is refused by arm. ``has_coordinate_cone`` lost its ``None`` answer with the leaf. Why: after N06 the dual
+       class was the only builder of a leaf, and the dual needs no object of its own once each arm flips its own slots
+       (:ref:`spaces-metric-three-sources`, :ref:`spaces-dual-space`). The prose that described the leaf and the
+       dual class was rewritten at the tip; the censuses of its names are the commit's body.
+     - #759
+     - ``refactor/ontology-w1-n07`` (in development: trust ``git`` for merge status)
    * - 2026-11-20
      - **The cross-class source dunder and BulkField.CONTAINS retired; the
        angular mass single-sourced on the section.** The dunder was the
@@ -8178,8 +8238,7 @@ status.
        three-arm exclusivity guard — of whose arms the
        ``(weights, metric)`` one had been structurally unreachable — and
        the three propagation sites that used to copy a weight array are
-       taught: :meth:`DualSpace.of
-       <orpheus.numerics.space.DualSpace.of>` threads the object,
+       taught: ``DualSpace.of`` (the retired dual constructor) threads the object,
        ``TensorProductSpace.from_factors`` (retired at N04 into ``TensorSpace.__mul__``) grew a dense-factor arm, and
        ``FrameBase.gram`` (retired at item 6.2c-ii in favour of the
        :meth:`gram_inverse <orpheus.numerics.frame_faces.CrossGramInverse.of>` arrow)

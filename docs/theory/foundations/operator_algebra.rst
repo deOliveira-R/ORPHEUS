@@ -8437,7 +8437,7 @@ its support's manifold, so two equal labels would make two coefficient
 spaces compare equal) and a support index outside :math:`V`.  :math:`V`
 is addressed through its C-order flat chart, because a support is flat
 indices: a one-dimensional space is its own chart, a composite space
-qualifies through its flat layout, and a multi-axis leaf space (the
+qualifies through its flat layout, and a multi-axis tensor space (the
 infinite medium's pose, shaped :math:`(n_g, 1)`) is ravelled in and
 reshaped out (since the space-membership unit U0, 2026-10-31; until then a
 multi-axis space was refused).  Which columns span the kernel is the
@@ -10707,7 +10707,7 @@ bulk phase-space block :math:`V_{\rm cell}\,w_n` and a partial-current
 trace block :math:`|\Omega\cdot\hat n|\,w_n`. It is **intrinsic to the
 streaming leaf** — :math:`L` carries its ``domain`` / ``codomain``
 :class:`~orpheus.numerics.direct_sum.DirectSumSpace` with
-the per-block ``inner_product_weights``, and the ``.H`` adjoint reads
+the per-block metric (the forms of the bulk factors and of the trace summands' factors), and the ``.H`` adjoint reads
 them via the unchanged
 :class:`~orpheus.numerics.operator.AdjointOperator` wrapper. It is
 **NOT a posing-layer concern**: posing *arranges* leaves; the leaves
@@ -11326,10 +11326,10 @@ the cheapest tell.
        <orpheus.numerics.metric.HilbertMetric.dual>`, the face swap
        :class:`~orpheus.numerics.metric.DualMetric` (bit-identical,
        cached, an involution by ``is``; a ``FactoredMetric`` duals its
-       blocks). ``DualSpace`` carries :math:`G^{+}` through its primal,
-       copies nothing, refuses a mismatched shape or a metric source of
-       its own, and never equals its primal, so the composition guard
-       refuses ``R @ R.dual()``. ``V.dual()`` is memoised per space (one
+       blocks). ``DualSpace`` (a class deleted at N07; the dual is the verb ``V.dual()`` of each arm now) carried :math:`G^{+}` through its primal,
+       copied nothing, refused a mismatched shape or a metric source of
+       its own, and never equalled its primal, so the composition guard
+       refused ``R @ R.dual()``, as it still does. ``V.dual()`` is memoised per space (one
        slab adjoint solve minted 5 645 duals before, 2 after); a
        full-field, coupled or tensor-product space's dual is the composite
        of its members' duals, and the product builder resolves each

@@ -117,7 +117,7 @@ where the Riesz legs :math:`\flat` and :math:`\sharp` are defined).
      differ only in the spatial measure (cell volume vs. oriented face).
    - **The carrier is** :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
      — a direct sum that dispatches the metric **per block** to its
-     leaf spaces (a pure composition, no new metric arithmetic).
+     summand spaces (a pure composition, no new metric arithmetic).
    - **The metric-blind adjoint is unrepresentable — the metric lives
      on the shared space, NOT any leaf's domain.** Since P4.5 W-D, ``C``
      / ``S`` / ``F`` carry the SAME composite ``full_field_space`` as
@@ -349,8 +349,8 @@ The carrier — :class:`DirectSumSpace`, a per-block metric dispatcher
 The metric :eq:`g-adjoint-block-metric` is carried by a new function
 space :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
 (``orpheus/numerics/direct_sum.py``). It holds the two
-spaces — a bulk :class:`~orpheus.numerics.space.FunctionSpace` whose
-``inner_product_weights`` is :math:`G_{\rm bulk}`, and the angular trace, itself a direct sum over faces of tensor
+spaces — a bulk :class:`~orpheus.numerics.space.TensorSpace` whose
+factors' forms give :math:`G_{\rm bulk}`, and the angular trace, itself a direct sum over faces of tensor
 spaces (:ref:`bc-trace-direct-sum`), whose metric is :math:`G_{\rm trace}` — and **overrides**
 the three metric primitives to dispatch **per block**:
 
@@ -816,7 +816,8 @@ second route of the code.
 .. dropdown:: First got wrong — the dual space carried the primal's metric (until 2026-10-21)
    :color: muted
 
-   Until package S6a of the numerics untangling a ``DualSpace`` threaded
+   Until package S6a of the numerics untangling a ``DualSpace`` (the
+   dual's wrapper class, deleted at N07; the dual is the verb ``V.dual()`` of each arm now) threaded
    its primal's metric :math:`G` (the "L²-Riesz identification"), where
    the dual side needs :math:`G^{+}`. A lowering leg on :math:`V^{*}`
    would then have applied :math:`G` twice (the **G² trap**: `[M]`
@@ -1161,7 +1162,7 @@ Gotchas
    :doc:`/theory/verification/error_catalog`.
 
    The split itself first read posing off the ENDS only, so
-   every dual arrow, whose ends are ``DualSpace`` ends, read unposed. Its
+   every dual arrow, whose ends were then ``DualSpace`` ends, read unposed. Its
    ``.H`` opened anyway, through the dagger–dual commutation
    :math:`(A^{\mathsf T})^{*} = (A^{*})^{\mathsf T}`: `[M]` 2026-10-18,
    qa's census, 52 of 308 rows were dual arrows whose ``.H`` opened while
@@ -1293,7 +1294,8 @@ The defining ground is the dense-probe oracle
 **structurally independent** of the production path: it assembles the
 operator's dense matrix by probing :math:`op.\text{apply}` on unit
 vectors, builds the diagonal metric :math:`G` **explicitly** from
-:math:`V`, :math:`w_n`, and ``trace.inner_product_weights`` (it never
+:math:`V`, :math:`w_n`, and the hand-built table of the signed direction
+cosines of the quadrature through each traced face (it never
 calls :meth:`DirectSumSpace.apply_metric
 <orpheus.numerics.direct_sum.DirectSumSpace>`), and
 compares ``op.H.apply(φ)`` against the explicit fold :math:`G^{+}\bigl(
@@ -1375,7 +1377,7 @@ These results are pinned by two foundation-tagged test files:
 * ``tests/gates/numerics/test_direct_sum_space.py`` — pins the
   :class:`DirectSumSpace` structure (flat direct-sum ``shape``,
   inequality on a different total dimension, dict-key usability, the
-  composite's own ``inner_product_weights`` staying ``None``), and its
+  composite's own ``inner_product_weights`` raising ``AttributeError``, as no space has the slot), and its
   identity: ``test_identity_is_the_members_content`` asserts that
   composites over equal blocks are equal and that composites whose blocks
   differ only in metric are not (:ref:`spaces-identity-key`). Until the

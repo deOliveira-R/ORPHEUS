@@ -721,8 +721,8 @@ inherited.
 symmetric positive semi-definite by construction (a Gram), but nothing
 makes it diagonal unless the basis is orthogonal *on that measure*.
 When it is not, the Parseval metric is a genuine **matrix** — which the
-legacy ``inner_product_weights`` (an elementwise diagonal) cannot
-express, and which since campaign 1 P7 the space carries as a
+``inner_product_weights`` array of the retired weights slot (an elementwise
+diagonal) could not express, and which since campaign 1 P7 the head's factor carries as a
 :class:`~orpheus.numerics.metric.DenseMetric` object instead. See the
 dense arm below.
 
@@ -4417,7 +4417,7 @@ built as ``HarmonicFrame.from_galerkin(frame_faces.angular_frame(q, L))``:
    * - ``frame.basis.space == from_L(L)``
      - 33 / 33
      - ``(name, shape)``-equal
-   * - ``inner_product_weights`` ``array_equal`` to ``from_L(L)``'s
+   * - ``inner_product_weights`` (the slot retired at N07) ``array_equal`` to ``from_L(L)``'s
      - 33 / 33
      - metric-identical — so nothing downstream can move
    * - ``frame.basis.space is from_L(L)``
@@ -4528,8 +4528,8 @@ the matrix difference:
      - :math:`1.082\times10^{-1}` … :math:`1.5839` —
        ``gauss_legendre`` (2, 8, 16) and ``folded_product`` (2,4) at
        :math:`L = 2`, where ``basis_space`` installs the matrix
-       pseudo-inverse (:ref:`frame-parseval-dense-arm`) and
-       a tensor space has no ``inner_product_weights`` slot (reading it raises ``AttributeError``) and the head's metric is its factor's dense form
+       pseudo-inverse (:ref:`frame-parseval-dense-arm`) as the dense form of
+       the head's factor (no space has an ``inner_product_weights`` slot: reading it raises ``AttributeError``)
 
 ⭐ **Read the third column by IDENTITY, not by size.** Every row on which
 the fork is observable is a ``gauss_legendre`` rule or a σ\ :sub:`y`-folded
@@ -4690,8 +4690,8 @@ vector lands (:ref:`frame-parseval-metric`) — while
 the basis's **continuum** space. `[M]` 2026-09-02, on a two-group slab
 carrier at :math:`L = 0, 1, 2`: ``face.codomain == field.space`` is
 ``True`` at every order and the two heads' metrics differ at every order
-(at :math:`L = 2` the face's head has no ``inner_product_weights`` at
-all — the ``DENSE`` arm's matrix metric — while the field's carries
+(at :math:`L = 2` the face's head had no ``inner_product_weights`` array at
+all, the slot being deleted since N07 — the ``DENSE`` arm's metric is a matrix form — while the field's carries
 :math:`4\pi/(2\ell+1)`). Nothing in the tree can tell them apart, because
 identity is ``(name, shape)`` (:ref:`spaces-metric-not-on-the-axis`). The
 asymmetry is **unchanged** by tracker 2.5: before it the field's head was

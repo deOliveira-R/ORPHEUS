@@ -463,8 +463,8 @@ lives in exactly ONE place in the codebase.
   :meth:`FrameAnalysis.of(frame).apply_transpose
   <orpheus.numerics.basis.SphericalHarmonicBasis.analyze_transpose>`.
   The :math:`w_n` factor is the quadrature weight carried on the
-  analysis face's domain (the frame's ``measure_space``)
-  ``inner_product_weights``.
+  analysis face's domain (the frame's ``measure_space``),
+  as the form of its angular factor.
 
 .. math::
    :label: moment-projection-transpose-T
@@ -673,7 +673,7 @@ measure of the basis's one coefficient axis. It equals
    *not* the metric a frame's coefficient codomain carries. The frame
    REPLACES it: :func:`basis_space <orpheus.numerics.frame_faces.basis_space>` dresses the space
    with the inverse of the **discrete** Gram measured on that frame's
-   own measure — a diagonal ``inner_product_weights`` array when that
+   own measure — a diagonal form on the head's factor (the weights ``1/diag(G)``) when that
    Gram measures ``DIAGONAL``, and since campaign 1 P7 (2026-08-30) the
    matrix pseudo-inverse :math:`G^{+}` as a
    :class:`~orpheus.numerics.metric.DenseMetric` when it does not. On a
