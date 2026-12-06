@@ -828,7 +828,7 @@ def face_omega_dot_n(sn: "SNProblem") -> np.ndarray:
     from orpheus.geometry.faces import face_normal
 
     rows = []
-    for key in sn.angular_trace.labels:
+    for key in sn.angular_trace.summand_labels:
         axis_index, sign = face_normal(key)
         rows.append(sign * np.asarray(sn.quad.mean_axis_cosine(axis_index), dtype=float))
     return np.stack(rows)
@@ -868,7 +868,7 @@ def g_inner(a: "TimedFullField", b: "TimedFullField", sn: "SNProblem", *,
     """
     bulk = float(np.sum(g_bulk_measure(sn) * a.interior.values * b.interior.values))
     trace = 0.0
-    for f_idx, face in enumerate(sn.angular_trace.labels):
+    for f_idx, face in enumerate(sn.angular_trace.summand_labels):
         af = a.boundary.face_view(face)
         bf = b.boundary.face_view(face)
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=with_cosine)
@@ -910,7 +910,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
     ).ravel().astype(float)
 
     bfield = AngularBoundaryFlux.zeros(sn.angular_trace)
-    for f_idx, face in enumerate(sn.angular_trace.labels):
+    for f_idx, face in enumerate(sn.angular_trace.summand_labels):
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=True)
         view = bfield.face_view(face)
         view[:] = np.broadcast_to(

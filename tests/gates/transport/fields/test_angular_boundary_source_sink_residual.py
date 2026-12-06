@@ -108,7 +108,7 @@ class _Doors:
         from orpheus.numerics.tangential import half_range
 
         self.trace = trace
-        self.halves = {key: half_range(quadrature, face_normal(key)[0], sign=face_normal(key)[1]) for key in trace.labels}
+        self.halves = {key: half_range(quadrature, face_normal(key)[0], sign=face_normal(key)[1]) for key in trace.summand_labels}
 
     def restriction(self, key: str, tier: str):
         from orpheus.numerics.elementary_operators import TraceRestrictionOperator

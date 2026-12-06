@@ -56,14 +56,14 @@ def test_the_builders_reproduce_the_stored_bytes_and_label_each_leg(kind: str, n
     literal = tuple(f"level{level}{mark}" for level in levels for mark in ("-", "+"))
     if expected != literal:
         pytest.fail(f"{name}: leg_label is not the literal 'level<k>-'/'level<k>+' spelling: {expected} against {literal}")
-    if tuple(interior.labels) != literal or tuple(boundary.labels) != literal:
-        pytest.fail(f"{name}: the summand labels {tuple(interior.labels)}, {tuple(boundary.labels)} are not the literal labels {literal} in the walk's order")
-    for label in interior.labels:
+    if tuple(interior.summand_labels) != literal or tuple(boundary.summand_labels) != literal:
+        pytest.fail(f"{name}: the summand labels {tuple(interior.summand_labels)}, {tuple(boundary.summand_labels)} are not the literal labels {literal} in the walk's order")
+    for label in interior.summand_labels:
         if interior.summand(label).factor("energy") != energy or boundary.summand(label).factor("energy") != energy:
             pytest.fail(f"{name}: a summand's energy factor is not the problem's bulk energy factor")
-    for label in interior.labels:
+    for label in interior.summand_labels:
         if tuple(interior.summand(label).labels) != ("energy", "cells"):
             pytest.fail(f"{name}: an interior summand is not <energy, cells>")
-    for label in boundary.labels:
+    for label in boundary.summand_labels:
         if tuple(boundary.summand(label).labels) != ("energy", "corner") or boundary.summand(label).shape != (ng,):
             pytest.fail(f"{name}: a boundary summand is not <energy, corner ()> of shape ({ng},)")

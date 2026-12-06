@@ -194,7 +194,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         return f"DirectSumSpace({self.name!r}, shape={self.shape})"
 
     @property
-    def labels(self) -> tuple[str, ...]:
+    def summand_labels(self) -> tuple[str, ...]:
         r"""The summand labels, in order."""
         return tuple(label for label, _ in self.summands)
 
@@ -207,7 +207,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         try:
             return self._by_label[label]
         except KeyError:
-            raise KeyError(f"{label!r} is not a summand label; the labels are {list(self.labels)}") from None
+            raise KeyError(f"{label!r} is not a summand label; the labels are {list(self.summand_labels)}") from None
 
     def label_holding(self, space: FunctionSpace) -> str:
         r"""The label of the one summand whose space equals ``space``: the label a field living on ``space`` carries when it is lifted onto this sum as a one-system
@@ -216,7 +216,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         labels = [label for label, s in self.summands if s == space]
         if len(labels) != 1:
             raise ValueError(
-                f"DirectSumSpace.label_holding: {space!r} is the space of {len(labels)} summands of {self!r} (the labels are {list(self.labels)}), "
+                f"DirectSumSpace.label_holding: {space!r} is the space of {len(labels)} summands of {self!r} (the labels are {list(self.summand_labels)}), "
                 f"not of exactly one — pose q on the operator's ends."
             )
         return labels[0]
@@ -344,7 +344,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         blocks = tuple(x.blocks)
         if len(blocks) != len(self.summands):
             raise ValueError(
-                f"DirectSumSpace.{verb}: the element carries {len(blocks)} blocks but the sum has {len(self.summands)} summands {list(self.labels)} — "
+                f"DirectSumSpace.{verb}: the element carries {len(blocks)} blocks but the sum has {len(self.summands)} summands {list(self.summand_labels)} — "
                 f"the field/space pairing is inconsistent."
             )
         self.admit_labels(x.labels, f"DirectSumSpace.{verb}")
@@ -353,9 +353,9 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
     def admit_labels(self, labels: Sequence[str], owner: str) -> None:
         r"""The one comparison of an element's labels with the sum's: the elements of a sum are admitted by label, never by position. A refusal is a ``ValueError`` naming ``owner``,
         the two label tuples and the rule; the typed verbs of the sum and the two doors of the coupled operators (``CoupledOperator`` and ``SystemRestrictionOperator``) all call it."""
-        if tuple(labels) != self.labels:
+        if tuple(labels) != self.summand_labels:
             raise ValueError(
-                f"{owner}: the element is labelled {list(labels)} but the sum's summands are {list(self.labels)}; "
+                f"{owner}: the element is labelled {list(labels)} but the sum's summands are {list(self.summand_labels)}; "
                 f"the blocks are admitted by label, never by position."
             )
 
@@ -526,7 +526,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
         flat = np.asarray(coordinates)
         if flat.size != self.n_coordinates:
             raise ValueError(
-                f"DirectSumSpace.with_coordinates: flat.size = {flat.size} but the sum has {self.n_coordinates} coordinates ({list(self.labels)} of sizes {self.layout.sizes})"
+                f"DirectSumSpace.with_coordinates: flat.size = {flat.size} but the sum has {self.n_coordinates} coordinates ({list(self.summand_labels)} of sizes {self.layout.sizes})"
             )
         parts = self.layout.unpack(flat)
         blocks = []
@@ -555,7 +555,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
 
         ELEGANCE-DEBT[guard] #759 legacy-leaf: retires at N07, when the axis verbs leave the base for the tensor space and this refusal is the absence of the verb.
         """
-        return TypeError(f"{verb}: {self!r} is a direct sum with no named factors of its own; ask a summand, summand(label), as in space.summand({self.labels[0]!r}), one of {list(self.labels)}")
+        return TypeError(f"{verb}: {self!r} is a direct sum with no named factors of its own; ask a summand, summand(label), as in space.summand({self.summand_labels[0]!r}), one of {list(self.summand_labels)}")
 
     def _axis_index(self, label: str) -> int:
         raise self._no_factors(f"axis lookup {label!r}")
@@ -597,9 +597,9 @@ def bulk_and_trace(space: Any, *, owner: str) -> tuple[FunctionSpace, FunctionSp
     ruling: [ON05-3] and [ON05-19] of the amendment record in .claude/plans/ontology_w1_spec.md
     revisit: W2
     """
-    if isinstance(space, DirectSumSpace) and space.labels == (BULK, TRACE):
+    if isinstance(space, DirectSumSpace) and space.summand_labels == (BULK, TRACE):
         return space.summand(BULK), space.summand(TRACE)
-    labels = list(space.labels) if isinstance(space, DirectSumSpace) else None
+    labels = list(space.summand_labels) if isinstance(space, DirectSumSpace) else None
     raise TypeError(
         f"{owner} needs a composite DirectSumSpace labelled ({BULK!r}, {TRACE!r}) (the full field); got {space!r}"
         + ("" if labels is None else f" with labels {labels}")

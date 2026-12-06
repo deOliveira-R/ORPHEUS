@@ -57,7 +57,7 @@ __all__ = [
 
 
 def _trace_space(space: "FunctionSpace", owner: str) -> "FunctionSpace":
-    trace = space.summand("trace") if isinstance(space, DirectSumSpace) and "trace" in space.labels else None
+    trace = space.summand("trace") if isinstance(space, DirectSumSpace) and "trace" in space.summand_labels else None
     if trace is None:
         raise TypeError(
             f"{owner}: {space!r} carries no trace block — the composite "

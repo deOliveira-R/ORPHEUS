@@ -7614,7 +7614,7 @@ carrier's fields.
 restriction onto a summand and its extension by zero each compare the element's ``labels`` with the sum's before reading a block, and the arithmetic of two coupled fields
 compares the two operands' labels (a ``ValueError`` naming both tuples), so a coupled field labelled ``(B, A)`` over the blocks
 ``(a, b)`` is refused where a positional read would answer on the wrong metric. The coupled states the solver mints take their labels from the sum the hub
-built (``problem.system.space.labels``) and never re-spell them.
+built (``problem.system.space.summand_labels``) and never re-spell them.
 
 **The verbs.** ``apply_metric`` and ``apply_inverse_metric`` act summand by summand through each summand's own verb; ``inner_product`` and ``norm`` take the
 typed carrier only; ``rank`` and ``negative`` are sums, ``kernel_basis`` is block diagonal, ``metric_diagonal`` the concatenation (``None`` if any

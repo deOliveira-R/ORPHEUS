@@ -111,7 +111,7 @@ _CASES = list(_spaces())
 
 def _is_coupled(V: Any) -> bool:
     """Whether ``V`` is a coupled sum: a sum whose labels are neither the full field's nor the ray instance's (a hand rule on the production labels)."""
-    return V.labels not in (('bulk', 'trace'), ('interior', 'boundary'))
+    return V.summand_labels not in (('bulk', 'trace'), ('interior', 'boundary'))
 
 
 def _check_composite(case: str, V: Any, x: Any, classes: tuple) -> None:
@@ -122,7 +122,7 @@ def _check_composite(case: str, V: Any, x: Any, classes: tuple) -> None:
             f"[{case}] member classes {(type(x).__name__, type(x.interior).__name__, type(x.boundary).__name__)}, "
             f"the builder names {(outer.__name__, interior_cls.__name__, boundary_cls.__name__)}"
         )
-    if x.interior.space is not V.summand(V.labels[0]) or x.boundary.space is not V.summand(V.labels[1]):
+    if x.interior.space is not V.summand(V.summand_labels[0]) or x.boundary.space is not V.summand(V.summand_labels[1]):
         pytest.fail(f"[{case}] the member's block spaces are not the composite's blocks")
     if not x.space == V:
         pytest.fail(f"[{case}] the member's derived space differs from V by content")
@@ -143,11 +143,11 @@ def _check_member(case: str, V: Any, x: Any, classes: tuple) -> None:
 def _build_composite(V: Any, classes: tuple, rng: np.random.Generator) -> tuple[Any, np.ndarray]:
     """``x`` from its classes' constructors on V's blocks, and its hand coordinates (interior then trace)."""
     outer, interior_cls, boundary_cls = classes
-    bulk = rng.standard_normal(V.summand(V.labels[0]).shape)
-    trace = rng.standard_normal(V.summand(V.labels[1]).shape)
+    bulk = rng.standard_normal(V.summand(V.summand_labels[0]).shape)
+    trace = rng.standard_normal(V.summand(V.summand_labels[1]).shape)
     x = outer(
-        interior=interior_cls(values=bulk, space=V.summand(V.labels[0])),
-        boundary=boundary_cls(values=trace, space=V.summand(V.labels[1])),
+        interior=interior_cls(values=bulk, space=V.summand(V.summand_labels[0])),
+        boundary=boundary_cls(values=trace, space=V.summand(V.summand_labels[1])),
     )
     return x, np.concatenate([bulk.ravel(), trace.ravel()])
 
@@ -155,7 +155,7 @@ def _build_composite(V: Any, classes: tuple, rng: np.random.Generator) -> tuple[
 def _build(V: Any, classes: tuple, rng: np.random.Generator) -> tuple[Any, np.ndarray]:
     if _is_coupled(V):
         built = [_build_composite(s, c, rng) for s, c in zip((s for _, s in V.summands), classes)]
-        return CoupledField(systems=tuple(b[0] for b in built), labels=V.labels), np.concatenate([b[1] for b in built])
+        return CoupledField(systems=tuple(b[0] for b in built), labels=V.summand_labels), np.concatenate([b[1] for b in built])
     return _build_composite(V, classes, rng)
 
 

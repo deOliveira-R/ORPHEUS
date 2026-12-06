@@ -81,8 +81,8 @@ class TestScalarTrace:
         """1-D slab: 2 faces × 2 components × ng DOFs; unit-area metric."""
         ts = scalar_trace_space(_slab_mesh())
         np.testing.assert_array_equal(ts.shape, (2 * 2 * 2,))
-        if ts.labels != ("xmin", "xmax"):
-            pytest.fail(f"slab faces should be (xmin, xmax); got {ts.labels}")
+        if ts.summand_labels != ("xmin", "xmax"):
+            pytest.fail(f"slab faces should be (xmin, xmax); got {ts.summand_labels}")
         assert ts.layout is not None
         if ts.layout.blocks["xmax"].shape != (2, 2):
             pytest.fail(f"slot shape should be (2, ng); got {ts.layout.blocks['xmax'].shape}")
@@ -99,8 +99,8 @@ class TestScalarTrace:
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         mm = MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
         ts = scalar_trace_space(mm)
-        if ts.labels != ("xmax",):
-            pytest.fail(f"sphere trace must have only xmax; got {ts.labels}")
+        if ts.summand_labels != ("xmax",):
+            pytest.fail(f"sphere trace must have only xmax; got {ts.summand_labels}")
         # Same-source claim: the metric IS mesh.areas[-1] broadcast.
         np.testing.assert_array_equal(
             np.asarray(ts.metric_diagonal()),

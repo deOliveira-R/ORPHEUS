@@ -116,10 +116,10 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
         ValueError
             If ``face`` is not in the trace's face inventory.
         """
-        if face not in trace.labels:
+        if face not in trace.summand_labels:
             raise ValueError(
                 f"DiffusionMethodSpace.for_face: face {face!r} is not a "
                 f"boundary face of the mesh's hemispheric trace; "
-                f"available: {trace.labels}."
+                f"available: {trace.summand_labels}."
             )
         return cls(face=face, trace=trace)

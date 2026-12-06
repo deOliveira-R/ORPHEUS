@@ -7627,9 +7627,9 @@ descriptions of one boundary drift apart.
    problem = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: mixture}, boundary_conditions=conditions)
    trace = problem.angular_trace
    method = problem.method_space
-   print(type(trace).__name__, trace.labels)
+   print(type(trace).__name__, trace.summand_labels)
    print(trace.summand("xmin").labels, trace.summand("xmin").shape)
-   for face in trace.labels:
+   for face in trace.summand_labels:
        half = method.half_range(face)
        print(face, "inflow", list(half.inflow.indices), "outflow", list(half.outflow.indices), "tangential", list(half.tangential.indices))
    print(method.outflow("xmin").shape, "->", method.inflow("xmin").shape, method.outflow("xmin") == method.inflow("xmin"))

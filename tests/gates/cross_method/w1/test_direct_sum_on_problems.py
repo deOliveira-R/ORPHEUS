@@ -94,17 +94,17 @@ def test_the_production_sums_have_the_declared_shape() -> None:
 
     for name, problem in sn_fixtures():
         field = problem.full_field_space
-        _require(type(field) is m.DirectSumSpace and field.labels == (m.BULK, m.TRACE), f"{name}: the full field is {type(field).__name__} with labels {getattr(field, 'labels', None)}")
+        _require(type(field) is m.DirectSumSpace and field.summand_labels == (m.BULK, m.TRACE), f"{name}: the full field is {type(field).__name__} with labels {getattr(field, 'summand_labels', None)}")
         coupled = problem.system.space
-        _require(type(coupled) is m.DirectSumSpace and coupled.summand(coupled.labels[0]) == field, f"{name}: the coupled space does not nest the full field as its first summand")
+        _require(type(coupled) is m.DirectSumSpace and coupled.summand(coupled.summand_labels[0]) == field, f"{name}: the coupled space does not nest the full field as its first summand")
         ray = problem.radial_characteristic_field_space
         if ray is not None:
-            _require(type(ray) is m.DirectSumSpace and ray.labels == ("interior", "boundary"), f"{name}: the ray instance has labels {getattr(ray, 'labels', None)}")
-            _require(len(coupled.labels) == 2 and coupled.summand(coupled.labels[1]) == ray, f"{name}: the coupled space does not nest the ray instance as its second summand")
+            _require(type(ray) is m.DirectSumSpace and ray.summand_labels == ("interior", "boundary"), f"{name}: the ray instance has labels {getattr(ray, 'summand_labels', None)}")
+            _require(len(coupled.summand_labels) == 2 and coupled.summand(coupled.summand_labels[1]) == ray, f"{name}: the coupled space does not nest the ray instance as its second summand")
         else:
-            _require(len(coupled.labels) == 1, f"{name}: the coupled space has {len(coupled.labels)} summands without a ray instance")
+            _require(len(coupled.summand_labels) == 1, f"{name}: the coupled space has {len(coupled.summand_labels)} summands without a ray instance")
     for name, mesh in diffusion_fixtures():
-        _require(mesh.full_field_space.labels == (m.BULK, m.TRACE), f"{name}: the diffusion full field has labels {mesh.full_field_space.labels}")
+        _require(mesh.full_field_space.summand_labels == (m.BULK, m.TRACE), f"{name}: the diffusion full field has labels {mesh.full_field_space.summand_labels}")
 
 
 # ──────────────────────────────── G05c ────────────────────────────────
@@ -137,7 +137,7 @@ def test_flip_addressed_to_a_label() -> None:
     for name, space in composites():
         seen += 1
         whole = space.dual()
-        for label in space.labels:
+        for label in space.summand_labels:
             _require(whole.summand(label) == space.summand(label).dual(), f"{name}: the dual's summand {label!r} is not the dual of the summand")
         if _holds_a_legacy_leaf(space):
             leaf_holding += 1
@@ -180,7 +180,7 @@ def _holds_a_legacy_leaf(space) -> bool:
 
 
 def _parts(space, rng: np.random.Generator, payload: tuple[int, ...]) -> dict[str, np.ndarray]:
-    return {label: rng.standard_normal(space.summand(label).shape + payload) for label in space.labels}
+    return {label: rng.standard_normal(space.summand(label).shape + payload) for label in space.summand_labels}
 
 
 def test_pack_unpack_and_slices() -> None:
@@ -194,7 +194,7 @@ def test_pack_unpack_and_slices() -> None:
     d = S.of(a=a, b=b, c=c)
     cover = np.zeros(d.n_coordinates, dtype=int)
     previous_stop = 0
-    for label in d.labels:
+    for label in d.summand_labels:
         sl = d.slice_of(label)
         _require(sl.start == previous_stop, f"slice_of({label!r}) starts at {sl.start}, the previous slice stopped at {previous_stop}")
         cover[sl] += 1
@@ -214,7 +214,7 @@ def test_pack_unpack_and_slices() -> None:
         v = snap._probe_vector(int(space.n_coordinates))
         parts = space.unpack(v)
         out = {}
-        for label in space.labels:
+        for label in space.summand_labels:
             summand = space.summand(label)
             out[label] = snap._apply(summand, "apply_metric", np.asarray(parts[label]).reshape(-1)).reshape(summand.shape)
         got = space.pack(out)
@@ -302,16 +302,16 @@ def test_carrier_space_equals_builder_space() -> None:
         _require(field_space.carrier.zeros().space == field_space, f"{name}: the full field's zero does not live on the full field space")
         _require(V.carrier.zeros().space == V, f"{name}: the coupled zero does not live on the coupled space")
         member = V.member(snap._probe_vector(int(V.n_coordinates)))
-        _require(member.space == V and member.labels == V.labels, f"{name}: V.member(c) has labels {member.labels}, expected {V.labels}")
+        _require(member.space == V and member.labels == V.summand_labels, f"{name}: V.member(c) has labels {member.labels}, expected {V.summand_labels}")
         z = V.carrier.zeros()
-        _require(z.labels == V.labels and z.with_blocks(z.blocks).labels == V.labels and z.with_blocks(z.blocks).space == V, f"{name}: zeros or with_blocks lost the labels")
+        _require(z.labels == V.summand_labels and z.with_blocks(z.blocks).labels == V.summand_labels and z.with_blocks(z.blocks).space == V, f"{name}: zeros or with_blocks lost the labels")
         ray = None if ray_space is None else ray_space.carrier.zeros()
         _require(ray is None or ray.space == ray_space, f"{name}: the ray field's zero does not live on the ray instance")
         state = _returned_state(problem, field_space.carrier.zeros(), ray)
         _require(state.space == V and _as_coupled(problem, state).space == V, f"{name}: _returned_state or _as_coupled returns a state on another space than the hub's")
-        if len(V.labels) == 1:
+        if len(V.summand_labels) == 1:
             _require(_as_coupled(problem, field_space.carrier.zeros()).space == V, f"{name}: _as_coupled of a bare composite is not on the one-summand coupled space")
-        for label in V.labels:
+        for label in V.summand_labels:
             restriction = SystemRestrictionOperator(V, label=label)
             restricted = restriction.apply(z)
             _require(restricted.space == restriction.codomain and restricted.labels == (label,), f"{name}: the restriction onto {label!r} returns a field on another space or with labels {restricted.labels}")
@@ -326,7 +326,7 @@ def test_a_bare_lift_on_a_carrying_hub_is_posed_on_its_own_summand_and_refused_b
     """G05g, the lift (ruling X1 of the second post-verify pass). On the six carrying fixtures (the sphere and the cylinder at three group counts), a bare composite lifted onto the hub's sum
     by ``_as_coupled`` and by ``_returned_state`` without a ray is the field it is: one system under ONE label, the label of the one summand whose space equals the field's (``label_holding``), so its
     ``.space`` is a one-summand sum that is not the hub's; ``problem.source_posing`` over the bare field and ``SourcePosing.of_pencil`` over ``_as_coupled`` each refuse it with a ``ValueError`` that
-    names the operator's ends (the base tip's refusal, ``numerics/posing.py``), under ``-O``. Mutation: read ``V.labels`` whole at the lift (``labels=problem.system.space.labels`` in ``_as_coupled``): the
+    names the operator's ends (the base tip's refusal, ``numerics/posing.py``), under ``-O``. Mutation: read ``V.summand_labels`` whole at the lift (``labels=problem.system.space.summand_labels`` in ``_as_coupled``): the
     field has 1 system and 2 labels, its ``.space`` is not a one-summand sum, and the refusal is a ``zip`` error, so this row reddens. Exact on any host: spaces and refusals."""
     from orpheus.numerics.posing import SourcePosing
     from orpheus.sn.solver import _as_coupled, _returned_state
@@ -334,7 +334,7 @@ def test_a_bare_lift_on_a_carrying_hub_is_posed_on_its_own_summand_and_refused_b
     seen = 0
     for name, problem in sn_fixtures():
         V = problem.system.space
-        if len(V.labels) != 2:
+        if len(V.summand_labels) != 2:
             continue
         bare = problem.full_field_space.carrier.zeros()
         for kind, lifted in (("_as_coupled", _as_coupled(problem, bare)), ("_returned_state", _returned_state(problem, bare, None))):
@@ -352,7 +352,7 @@ def test_a_foreign_field_is_refused_by_name_under_minus_o() -> None:
     """G05g, the lookup (ruling Y2 of the third post-verify pass). A field of another problem (the slab at 3 groups) lifted and posed on three hubs that do not hold its space (the slab, the box and the sphere at 2 groups)
     is refused at ``SNProblem.source_posing`` with a ``ValueError`` that names the operator's ends, 3 of 3; the refusal is the lookup's (``DirectSumSpace.label_holding``, at the lift), which comes before ``SourcePosing``'s own,
     the one the base tip gave. The lookup itself refuses, by name and with the same fragment, a space that no summand has (zero matches) and a space that two summands have (two matches), under ``-O``. Mutation: read the labels
-    whole (``labels=problem.system.space.labels``) at the lift of ``source_posing`` in ``orpheus/sn/problem.py``: the refusal is a ``zip`` error on the sphere hub, and this row reddens. Exact on any host: spaces and refusals."""
+    whole (``labels=problem.system.space.summand_labels``) at the lift of ``source_posing`` in ``orpheus/sn/problem.py``: the refusal is a ``zip`` error on the sphere hub, and this row reddens. Exact on any host: spaces and refusals."""
     foreign = fx.sn_problem("slab", 3)[0].full_field_space.zero()
     seen = 0
     for kind in ("slab", "box", "sphere"):
@@ -364,9 +364,9 @@ def test_a_foreign_field_is_refused_by_name_under_minus_o() -> None:
     V = fx.sn_problem("slab", 2)[0].system.space
     with pytest.raises(ValueError, match="pose q on the operator's ends"):
         V.label_holding(foreign.space)
-    twin = dp.direct_sum().of(x=V.summand(V.labels[0]), y=V.summand(V.labels[0]))
+    twin = dp.direct_sum().of(x=V.summand(V.summand_labels[0]), y=V.summand(V.summand_labels[0]))
     with pytest.raises(ValueError, match="pose q on the operator's ends"):
-        twin.label_holding(V.summand(V.labels[0]))
+        twin.label_holding(V.summand(V.summand_labels[0]))
 
 
 def test_member_reads_coordinates_in_any_array() -> None:
@@ -400,7 +400,7 @@ def test_coupled_births_take_the_hubs_labels() -> None:
     seen = 0
     for name, problem in sn_fixtures():
         V = problem.system.space
-        if len(V.labels) != 2:
+        if len(V.summand_labels) != 2:
             continue
         z, d = V.zero(), V.dual_zero()
         _require(_coupled_flux_state(z.systems[0], problem).space == V, f"{name}: _coupled_flux_state is born on another space than the hub's")
@@ -413,7 +413,7 @@ def test_coupled_births_take_the_hubs_labels() -> None:
             refusals = {
                 "apply_metric": lambda: V.apply_metric(bad),
                 "inner_product": lambda: V.inner_product(bad, bad),
-                "restriction": lambda: SystemRestrictionOperator(V, label=V.labels[0]).apply(bad),
+                "restriction": lambda: SystemRestrictionOperator(V, label=V.summand_labels[0]).apply(bad),
                 "loss.apply": lambda: problem.system.loss.apply(bad),
             }
             for verb, call in refusals.items():
@@ -421,7 +421,7 @@ def test_coupled_births_take_the_hubs_labels() -> None:
                     call()
                 except ValueError:
                     continue
-                pytest.fail(f"{name}: {verb} accepted the {kind} element labelled {list(bad.labels)} on the sum {list(V.labels)}")
+                pytest.fail(f"{name}: {verb} accepted the {kind} element labelled {list(bad.labels)} on the sum {list(V.summand_labels)}")
         seen += 1
     _require(seen == 6, f"the birth rows ran on {seen} carrying fixtures, expected 6")
 
@@ -438,19 +438,19 @@ def test_biproduct_laws_on_the_coupled_space() -> None:
     for name, problem in sn_fixtures():
         V = problem.system.space
         x = V.member(snap._probe_vector(int(V.n_coordinates)))
-        operators = [SystemRestrictionOperator(V, label=label) for label in V.labels]
+        operators = [SystemRestrictionOperator(V, label=label) for label in V.summand_labels]
         total = np.zeros(int(V.n_coordinates))
         for i, R in enumerate(operators):
             r = R.apply(x)
             extended = R.apply_transpose(r)
             total = total + np.ascontiguousarray(extended.to_flat()).reshape(-1)
-            _require(R.apply(extended).to_flat().tobytes() == r.to_flat().tobytes(), f"{name}: pi_l iota_l is not the identity on summand {V.labels[i]!r}")
+            _require(R.apply(extended).to_flat().tobytes() == r.to_flat().tobytes(), f"{name}: pi_l iota_l is not the identity on summand {V.summand_labels[i]!r}")
             for j, other in enumerate(operators):
                 if j != i:
-                    _require(not np.any(other.apply(extended).to_flat()), f"{name}: pi_m iota_l is not zero for l={V.labels[i]!r}, m={V.labels[j]!r}")
+                    _require(not np.any(other.apply(extended).to_flat()), f"{name}: pi_m iota_l is not zero for l={V.summand_labels[i]!r}, m={V.summand_labels[j]!r}")
         _require(total.tobytes() == np.ascontiguousarray(x.to_flat()).reshape(-1).tobytes(), f"{name}: the sum of iota_l pi_l is not the identity")
         seen += 1
-        two += len(V.labels) == 2
+        two += len(V.summand_labels) == 2
     _require((seen, two) == (12, 6), f"the operator form ran on {seen} coupled spaces, {two} with two summands, expected 12 and 6")
 
 
@@ -676,10 +676,10 @@ def test_labels_are_class_constants_and_required() -> None:
     tensor_bulk = ray = 0
     for name, space in composites():
         if name.endswith("full_field_space"):
-            _require(space.labels == (m.BULK, m.TRACE) == ("bulk", "trace"), f"{name}: labels {space.labels}")
+            _require(space.summand_labels == (m.BULK, m.TRACE) == ("bulk", "trace"), f"{name}: labels {space.summand_labels}")
             tensor_bulk += 1
         elif name.endswith("radial_field_space"):
-            _require(space.labels == ("interior", "boundary"), f"{name}: labels {space.labels}")
+            _require(space.summand_labels == ("interior", "boundary"), f"{name}: labels {space.summand_labels}")
             with pytest.raises(TypeError, match="composite DirectSumSpace"):
                 m.bulk_and_trace(space, owner="G05r")
             ray += 1

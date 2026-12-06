@@ -485,8 +485,8 @@ class TestCoupledSpace:
             pytest.fail(f"derived name {cs.name!r}")
         if cs.shape != (5,):
             pytest.fail(f"flat direct-sum shape {cs.shape}")
-        if len(cs.labels) != 2:
-            pytest.fail(f"summand labels {cs.labels}")
+        if len(cs.summand_labels) != 2:
+            pytest.fail(f"summand labels {cs.summand_labels}")
 
     def test_from_systems_rejects_empty(self) -> None:
         with pytest.raises(ValueError, match="at least one member space"):
@@ -504,7 +504,7 @@ class TestCoupledSpace:
     def test_system_slices_are_the_local_to_global_offsets(self) -> None:
         # The scoped LocalToGlobalMap: the slice table IS the to_flat layout.
         cs = _coupled_space()
-        slices = tuple(cs.slice_of(label) for label in cs.labels)
+        slices = tuple(cs.slice_of(label) for label in cs.summand_labels)
         if slices != (slice(0, 3), slice(3, 5)):
             pytest.fail(f"offset table {slices}")
         x = _x(12)
@@ -627,7 +627,7 @@ class TestAssembleProbe:
         op = _operator(b)
         cs = _coupled_space()
         assembled = dense(op)
-        rows = cols = tuple(cs.slice_of(label) for label in cs.labels)
+        rows = cols = tuple(cs.slice_of(label) for label in cs.summand_labels)
         np.testing.assert_allclose(assembled[rows[0], cols[1]], b["AB"].matrix)
         np.testing.assert_allclose(assembled[rows[1], cols[0]], b["BA"].matrix)
 
@@ -639,7 +639,7 @@ class TestAssembleProbe:
         )
         assembled = dense(op)
         np.testing.assert_array_equal(
-            assembled[cs.slice_of(cs.labels[0]), cs.slice_of(cs.labels[1])],
+            assembled[cs.slice_of(cs.summand_labels[0]), cs.slice_of(cs.summand_labels[1])],
             np.zeros((3, 2)),
         )
 
@@ -1408,7 +1408,7 @@ class TestSystemRestriction:
         """apply_transpose on a space with no dual factory: the space's own
         loud refusal names the seam (no silent primal fallback)."""
         bare = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))))
-        r = SystemRestrictionOperator(bare, label=bare.labels[0])
+        r = SystemRestrictionOperator(bare, label=bare.summand_labels[0])
         y = CoupledField(systems=(_GammaField(values=np.zeros(3)),), labels=labels_for(1))
         with pytest.raises(RuntimeError, match="DUAL zero-element factory"):
             r.apply_transpose(y)
@@ -1418,7 +1418,7 @@ class TestSystemRestriction:
         otherwise than the restricted summand is a ``ValueError`` from the admission. Reds when the admission is removed: the read by label behind it then refuses
         with a ``KeyError``, which is not the error this row expects, so the row pins WHICH door refuses."""
         _, r = _restriction_pair()
-        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), labels=r.codomain.labels)
+        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), labels=r.codomain.summand_labels)
         assert r.apply_transpose(y).labels == ("s0", "s1")  # the positive control: the codomain's label is admitted
         wrong = CoupledField(systems=y.systems, labels=("nonsense",))
         with pytest.raises(ValueError, match="admitted by label, never by position"):

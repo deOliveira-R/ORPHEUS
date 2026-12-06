@@ -623,7 +623,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
     # ── The block matvec (apply) and its Euclidean transpose ───────────
 
     def _check_iterate(self, x: object, *, space: DirectSumSpace, side: str) -> "CoupledField":
-        arity = len(space.labels)
+        arity = len(space.summand_labels)
         if not isinstance(x, CoupledField):
             raise TypeError(
                 f"CoupledOperator.{side}: the block matvec is the only "
@@ -656,7 +656,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
             ]
             # Non-empty by the all-None-row construction guard.
             outs.append(reduce(lambda a, b: a + b, contributions))
-        return CoupledField(systems=tuple(outs), labels=self._codomain.labels)
+        return CoupledField(systems=tuple(outs), labels=self._codomain.summand_labels)
 
     def apply_transpose(self, y: "CoupledField", /) -> "CoupledField":
         r"""The Euclidean transposed grid :math:`(A^{\mathsf T})_{ji} = (A_{ij})^{\mathsf T}`.
@@ -687,7 +687,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
                 contributions.append(block.apply_transpose(y.systems[i]))
             # Non-empty by the all-None-column construction guard.
             outs.append(reduce(lambda a, b: a + b, contributions))
-        return CoupledField(systems=tuple(outs), labels=self._domain.labels)
+        return CoupledField(systems=tuple(outs), labels=self._domain.summand_labels)
 
     @property
     def is_adjointable(self) -> bool:
@@ -941,7 +941,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
             else:
                 forward_verb = getattr(diagonal, "solve")
                 solved[i] = forward_verb(acc)
-        return CoupledField(systems=tuple(solved), labels=(self._codomain if transpose else self._domain).labels)
+        return CoupledField(systems=tuple(solved), labels=(self._codomain if transpose else self._domain).summand_labels)
 
     def inverse(
         self,
@@ -1188,7 +1188,7 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
 
     def __init__(self, space: DirectSumSpace, *, label: str) -> None:
         member = space.summand(label)
-        index = space.labels.index(label)
+        index = space.summand_labels.index(label)
         self._space = space
         self._label = label
         self._index = index
@@ -1232,7 +1232,7 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
                 f"SystemRestrictionOperator.apply expects a CoupledField; "
                 f"got {type(x).__name__}."
             )
-        n = len(self._space.labels)
+        n = len(self._space.summand_labels)
         if len(x.systems) != n:
             raise ValueError(
                 f"SystemRestrictionOperator.apply: iterate couples "
@@ -1273,7 +1273,7 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         minted = self._space.dual_zero()
         systems = list(minted.systems)
         systems[self._index] = y.system(self._label)
-        return CoupledField(systems=tuple(systems), labels=self._space.labels)
+        return CoupledField(systems=tuple(systems), labels=self._space.summand_labels)
 
     @property
     def is_adjointable(self) -> bool:

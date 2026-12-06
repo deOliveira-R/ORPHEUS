@@ -161,8 +161,8 @@ def test_the_trace_is_one_value_whatever_the_order_the_faces_are_listed_in(case:
     q = mesh.quad if q is None else q
     faces, trace = g.build_trace(mesh, q)
     reordered = trace_space(tuple(reversed(tuple(trace_faces(mesh)))), q, g.energy_factor(mesh))
-    if len(faces) > 1 and tuple(reordered.labels) != tuple(trace.labels):
-        pytest.fail(f"{case}: the reversed order lists the summands {reordered.labels}, not {trace.labels}")
+    if len(faces) > 1 and tuple(reordered.summand_labels) != tuple(trace.summand_labels):
+        pytest.fail(f"{case}: the reversed order lists the summands {reordered.summand_labels}, not {trace.summand_labels}")
     if reordered != trace:
         pytest.fail(f"{case}: two orders of one set of faces are two traces")
 

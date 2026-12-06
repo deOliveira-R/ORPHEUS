@@ -71,7 +71,7 @@ def test_the_space_derives_its_quadrature_and_its_keys_from_the_trace_it_was_giv
     trace = _trace(quad, ("xmin", "xmax", "ymin", "ymax"))
     space = method_space_over(quad, trace)
     assert space.trace is trace and space.quadrature is quad
-    assert space.trace.labels == ("xmin", "xmax", "ymin", "ymax")
+    assert space.trace.summand_labels == ("xmin", "xmax", "ymin", "ymax")
     np.testing.assert_array_equal(space.half_range("xmin").inflow.array(), np.flatnonzero(quad.mu_x > 0.0))
     np.testing.assert_array_equal(space.half_range("ymax").inflow.array(), np.flatnonzero(quad.mu_y < 0.0))
     np.testing.assert_array_equal(np.asarray(space.kept("xmin", "inflow").indices), np.flatnonzero(quad.mu_x > 0.0))

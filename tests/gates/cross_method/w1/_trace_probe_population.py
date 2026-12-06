@@ -94,7 +94,7 @@ class _Reader:
         self.trace = method_space.trace
 
     def faces(self) -> tuple[str, ...]:
-        return self.method.trace.labels
+        return self.method.trace.summand_labels
 
     def summand(self, face: str):
         return self.method.full(face)

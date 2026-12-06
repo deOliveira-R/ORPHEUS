@@ -709,7 +709,7 @@ def _returned_state(
         )
     if ray is None:
         return CoupledField(systems=(member,), labels=(problem.system.space.label_holding(member.space),))
-    return CoupledField(systems=(member, ray), labels=problem.system.space.labels)
+    return CoupledField(systems=(member, ray), labels=problem.system.space.summand_labels)
 
 
 def _as_coupled(problem: "SNProblem", field: "FullField | TimedFullField | CoupledField") -> "CoupledField":
@@ -1075,7 +1075,7 @@ def _coupled_flux_state(
     """
     return CoupledField(
         systems=(psi_a, RadialCharacteristicField.flux_zeros(problem.radial_characteristic_field_space)),
-        labels=problem.system.space.labels,
+        labels=problem.system.space.summand_labels,
     )
 
 
@@ -1097,7 +1097,7 @@ def _coupled_source_state(
             f"{context}: a carrying mesh's coupled rhs requires the q½ fold "
             f"(got None) — the joint solve consumes System B's true source."
         )
-    return CoupledField(systems=(q_a, q_half), labels=problem.system.space.labels)
+    return CoupledField(systems=(q_a, q_half), labels=problem.system.space.summand_labels)
 
 
 class InnerSolve(NamedTuple):  # concept: driver | role: annex | kind: record

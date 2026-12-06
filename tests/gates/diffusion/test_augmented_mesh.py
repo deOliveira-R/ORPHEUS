@@ -101,7 +101,7 @@ class TestRealizedBoundaryConditions:
         the structural invariant that made the P4 boundary operator's
         coverage validation unrepresentable-state ceremony."""
         dm = _diffusion_mesh(WallCondition.vacuum(), MirrorDeck())
-        assert set(dm.bc) == set(dm.scalar_trace.labels)
+        assert set(dm.bc) == set(dm.scalar_trace.summand_labels)
 
     def test_sphere_pole_is_not_a_bc_face(self):
         """Curvilinear: the r=0 pole is a regularity condition, not a
@@ -111,7 +111,7 @@ class TestRealizedBoundaryConditions:
         ).partition(CellsByCount.uniform_width(3)).mesh
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         dm = DiffusionMesh(sphere, _MATS, boundary_conditions={0: WallCondition.specular(1.0)})
-        assert dm.scalar_trace.labels == ("xmax",)
+        assert dm.scalar_trace.summand_labels == ("xmax",)
         assert set(dm.bc) == {"xmax"}
 
 

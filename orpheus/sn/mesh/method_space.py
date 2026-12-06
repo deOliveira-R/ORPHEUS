@@ -11,7 +11,7 @@ unit (a chain of the response network) into a
 
 Everything else a realizer reads is a function of the trace and is derived from it, so there is no argument that could disagree with it:
 
-* the face keys are :attr:`trace.labels <orpheus.numerics.direct_sum.DirectSumSpace.labels>`;
+* the face keys are :attr:`trace.summand_labels <orpheus.numerics.direct_sum.DirectSumSpace.summand_labels>`;
 * :attr:`quadrature` is the one rule the summands' angular axes are minted from (:func:`~orpheus.numerics.trace.face_rule`);
 * the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of a face is the partition of that rule's ordinates by the sign of
   :math:`\sigma_f\,\mu_{a_f}`, where the axis :math:`a_f` is the face axis of the summand's own angular origin and :math:`\sigma_f` is the
@@ -133,7 +133,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     def _restrictions(self) -> "dict[tuple[str, str], TraceRestrictionOperator]":
         r"""The restriction of every face's summand onto its two half-traces, keyed ``(tier, key)``: built once, on the first read."""
         out: dict[tuple[str, str], TraceRestrictionOperator] = {}
-        for key in self.trace.labels:
+        for key in self.trace.summand_labels:
             summand = self.trace.summand(key)
             out[("outflow", key)] = TraceRestrictionOperator.onto(self.outflow(key), summand)
             out[("inflow", key)] = TraceRestrictionOperator.onto(self.inflow(key), summand)
@@ -182,4 +182,4 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         try:
             return self._half_ranges[key]
         except KeyError:
-            raise KeyError(f"Unknown face {key!r}: the traced faces are {list(self.trace.labels)}") from None
+            raise KeyError(f"Unknown face {key!r}: the traced faces are {list(self.trace.summand_labels)}") from None

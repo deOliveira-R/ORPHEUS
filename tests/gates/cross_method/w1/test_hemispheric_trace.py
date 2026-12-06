@@ -111,7 +111,7 @@ def test_the_net_current_of_a_scalar_boundary_flux_is_bit_equal_to_the_differenc
         space = mesh.scalar_trace
         for _ in range(5):
             field = ScalarBoundaryFlux(values=rng.standard_normal(space.shape), space=space)
-            for key in space.labels:
+            for key in space.summand_labels:
                 hand = field.face_view(key)[0] - field.face_view(key)[1]  # the literal points of the angular axis: outflow 0, inflow 1
                 got = field.net_current(key)
                 if got.shape != hand.shape or not np.array_equal(got, hand):

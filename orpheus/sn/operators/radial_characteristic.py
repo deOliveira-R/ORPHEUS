@@ -720,7 +720,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
     def __repr__(self) -> str:
         return (
             f"RadialCharacteristicOperator(levels={self.levels}, "
-            f"legs={len(self._field_space.summand(INTERIOR).labels)})"
+            f"legs={len(self._field_space.summand(INTERIOR).summand_labels)})"
         )
 
 

@@ -129,7 +129,7 @@ class TestA1PresenceR12a:
         # flat size (the successor of the retired unified space total, 4e).
         expected = 1 * 2 * (sn.ng * 4 + sn.ng)
         np.testing.assert_array_equal(space.shape, (expected,))
-        assert sn.radial_characteristic_interior_space.labels == (leg_label(0, -1), leg_label(0, +1))
+        assert sn.radial_characteristic_interior_space.summand_labels == (leg_label(0, -1), leg_label(0, +1))
 
     def test_sphere_constructs_system_b(self):
         """The presence FACT, re-homed (B.2d): a carrying mesh's System B

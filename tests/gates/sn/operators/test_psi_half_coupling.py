@@ -3075,10 +3075,10 @@ class TestCoupledBuilder:
         if grid.domain is not space or grid.codomain is not space:
             pytest.fail("the grid is not typed against the co-produced space "
                         "object (P1 alignment broken).")
-        if space.summand(space.labels[0]) is not sn.full_field_space:
+        if space.summand(space.summand_labels[0]) is not sn.full_field_space:
             pytest.fail("System A's member space is not THE mesh's cached "
                         "full_field_space object.")
-        if space.summand(space.labels[1]) is not sn.radial_characteristic_field_space:
+        if space.summand(space.summand_labels[1]) is not sn.radial_characteristic_field_space:
             pytest.fail("System B's member space is not THE mesh's cached "
                         "composite member-space object.")
         # Per-block declared spaces, asserted directly (F2).
@@ -3140,8 +3140,8 @@ class TestCoupledBuilder:
             if not (op1.n_rows == op1.n_cols == 1):
                 pytest.fail(f"non-carrying {label} built "
                             f"{op1.n_rows}×{op1.n_cols}, expected 1×1.")
-            if len(space1.labels) != 1 or (
-                    space1.summand(space1.labels[0]) is not mesh.full_field_space):
+            if len(space1.summand_labels) != 1 or (
+                    space1.summand(space1.summand_labels[0]) is not mesh.full_field_space):
                 pytest.fail(f"{label}: the 1×1 space is not (full_field_space,).")
         # The four System-B ctor refusals (match= each guard's OWN message —
         # a downstream crash must not false-green these).
@@ -3267,7 +3267,7 @@ class TestCoupledBuilder:
         grid, space = wg_system.loss, wg_system.space
         coupled = _random_pair(sn, np.random.default_rng(24))
         flat = coupled.to_flat()
-        slices = tuple(space.slice_of(label) for label in space.labels)
+        slices = tuple(space.slice_of(label) for label in space.summand_labels)
         if len(slices) != 2:
             pytest.fail(f"expected 2 system slices, got {len(slices)}.")
         if slices[-1].stop != flat.size:
@@ -3297,9 +3297,9 @@ class TestCoupledBuilder:
         # Tooth: drop System B's slice → the coverage pin reds.
         with monkeypatch.context() as m:
             first = slices[0]
-            m.setattr(type(space), "labels",
+            m.setattr(type(space), "summand_labels",
                       property(lambda self: self.summands[0][:1]))
-            broken = tuple(space.slice_of(label) for label in space.labels)
+            broken = tuple(space.slice_of(label) for label in space.summand_labels)
             if broken[-1].stop == flat.size:
                 pytest.fail("the dropped-slice tooth is mis-wired — coverage "
                             "still holds with System B dropped.")
@@ -3460,7 +3460,7 @@ class TestWithinGroupSystem:
                         "(C3b: the cache seam retired into the hub's cached system)")
         if not isinstance(B_g, SNBoundaryOperator):
             pytest.fail(f"seedless boundary gain is {type(B_g).__name__}")
-        if len(s_system.space.labels) != 1 or s_system.loss.n_rows != 1:
+        if len(s_system.space.summand_labels) != 1 or s_system.loss.n_rows != 1:
             pytest.fail("seedless record is not the 1-system grid (P2)")
 
     # ── G-d1.1 — the W1 Mode-11 sentinel (+ the dead-slot rider) ─────────

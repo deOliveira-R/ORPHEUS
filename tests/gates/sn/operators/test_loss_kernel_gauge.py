@@ -577,7 +577,7 @@ def _uniform_source_fixture(cells, ng=2):
         block[:, g, ...] = per_group[g]
     exact[:n_bulk] = block.ravel()
     trace = mesh.angular_trace
-    for label in trace.labels:
+    for label in trace.summand_labels:
         face = np.zeros(trace.summand(label).shape)
         for g in range(ng):
             face[:, g, ...] = per_group[g]

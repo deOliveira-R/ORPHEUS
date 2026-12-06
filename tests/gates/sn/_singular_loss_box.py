@@ -266,7 +266,7 @@ def tangential_dof_count(problem) -> int:
     omega_dot_n = face_omega_dot_n(problem)
     trace = problem.angular_trace
     total = 0
-    for index, face in enumerate(trace.labels):
+    for index, face in enumerate(trace.summand_labels):
         per_ordinate = int(np.prod(trace.summand(face).shape[1:]))
         total += int(np.sum(omega_dot_n[index] == 0.0)) * per_ordinate
     return total
@@ -299,7 +299,7 @@ def uniform_source_fixture(cells, ng: int = 2):
         block[:, group, ...] = per_group[group]
     exact[:n_bulk] = block.ravel()
     trace = problem.angular_trace
-    for label in trace.labels:
+    for label in trace.summand_labels:
         face = np.zeros(trace.summand(label).shape)
         for group in range(ng):
             face[:, group, ...] = per_group[group]

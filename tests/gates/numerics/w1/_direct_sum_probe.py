@@ -84,7 +84,7 @@ def toy_element(space: Any, seed: int) -> ToyCarrier:
             blocks.append(toy_element(s, int(rng.integers(1 << 30))))
         else:
             blocks.append(member_of(s, rng.standard_normal(s.shape)))
-    return ToyCarrier(tuple(blocks), tuple(space.labels))
+    return ToyCarrier(tuple(blocks), tuple(space.summand_labels))
 
 
 def flat_of(x: Any) -> np.ndarray:

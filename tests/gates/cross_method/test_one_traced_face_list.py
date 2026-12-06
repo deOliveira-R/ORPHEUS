@@ -83,7 +83,7 @@ def test_both_traces_read_the_list_trace_faces_returns(monkeypatch: pytest.Monke
     quadrature = Quadrature.gauss_legendre(4)
 
     def labels():
-        return list(phase_spaces.angular_trace_space(mm, quadrature, DiamondDifference()).labels), list(phase_spaces.scalar_trace_space(mm).labels)
+        return list(phase_spaces.angular_trace_space(mm, quadrature, DiamondDifference()).summand_labels), list(phase_spaces.scalar_trace_space(mm).summand_labels)
 
     if labels() != (["xmin", "xmax"], ["xmin", "xmax"]):
         pytest.fail(f"control: the full list reads {labels()}")

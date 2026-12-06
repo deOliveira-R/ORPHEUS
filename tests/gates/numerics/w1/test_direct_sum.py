@@ -178,15 +178,15 @@ def test_offsets_once() -> None:
 
 
 def test_dual_summandwise() -> None:
-    """G05f, the space half. ``D.dual().labels == D.labels``; ``D.dual().summand(l) == D.summand(l).dual()``; ``D.dual().dual() == D`` and ``is D`` (memoised). The carrier half (the dual's pair is the
+    """G05f, the space half. ``D.dual().summand_labels == D.summand_labels``; ``D.dual().summand(l) == D.summand(l).dual()``; ``D.dual().dual() == D`` and ``is D`` (memoised). The carrier half (the dual's pair is the
     swapped pair: ``D.dual().carrier.zeros is D.carrier.dual_zeros``) reads the production sums and is in ``test_direct_sum_on_problems.py::test_carrier_pair_is_swapped_by_the_dual``. MB4
     (``tests/gates/cross_method/test_member_seam_builders.py``) stays a strict xfail (W1-P6). First red: import-only. Mutations: return the dual's summands in reversed order (the label arm reddens);
     do not memoise the dual (the ``is`` arm reddens)."""
     S = dp.direct_sum()
     d = S.of(x=_a(), y=_b())
     dual = d.dual()
-    _require(dual.labels == d.labels, f"the dual's labels {dual.labels} differ from {d.labels}")
-    for label in d.labels:
+    _require(dual.summand_labels == d.summand_labels, f"the dual's labels {dual.summand_labels} differ from {d.summand_labels}")
+    for label in d.summand_labels:
         _require(dual.summand(label) == d.summand(label).dual(), f"the dual's summand {label!r} is not the dual of the summand")
     _require(dual.dual() == d and dual.dual() is d, "the dual of the dual is not the sum itself (memoised)")
 
@@ -365,7 +365,7 @@ def test_retired_members_have_successors() -> None:
     d = dp.direct_sum().of(x=_a(), y=_b())
     for name in ("interior_space", "trace_space", "systems", "n_systems", "system_slices", "zeros", "dual_zeros"):
         _require(not hasattr(d, name), f"a direct sum still has the retired member {name!r}")
-    for name in ("summand", "summands", "labels", "slice_of", "carrier"):
+    for name in ("summand", "summands", "summand_labels", "slice_of", "carrier"):
         _require(hasattr(d, name), f"a direct sum has no member {name!r}")
     try:
         axes = d.axes

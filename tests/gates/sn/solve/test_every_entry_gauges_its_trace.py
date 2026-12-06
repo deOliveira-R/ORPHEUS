@@ -143,7 +143,7 @@ def _currents(solution, problem) -> dict[tuple[str, str], float]:
     cosines = {0: np.asarray(problem.quad.mu_x, dtype=float),
                1: np.asarray(problem.quad.mu_y, dtype=float)}
     out: dict[tuple[str, str], float] = {}
-    for face in problem.angular_trace.labels:
+    for face in problem.angular_trace.summand_labels:
         axis, _ = face_normal(face)
         block = trace_face_block(problem.angular_trace, trace, face)
         per_ordinate = block.reshape(block.shape[0], -1).sum(1)
@@ -397,7 +397,7 @@ def test_every_MIRROR_EVEN_functional_is_blind_to_the_gauge():
     assert np.linalg.norm(kernel_member) > 1e-6, "degenerate: nothing in ker A"
     other_member = gauged + kernel_member
 
-    for face_index, face in enumerate(problem.angular_trace.labels):
+    for face_index, face in enumerate(problem.angular_trace.summand_labels):
         normal = np.abs(face_omega_dot_n(problem)[face_index])
         block_before = trace_face_block(problem.angular_trace, other_member, face)
         block_after = trace_face_block(problem.angular_trace, gauged, face)

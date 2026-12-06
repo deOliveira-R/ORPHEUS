@@ -227,8 +227,8 @@ class TestMeshPresence:
         if i is None or b is None or c is None:
             pytest.fail("sphere must carry the ψ½ spaces (R12a)")
         legs = tuple(leg_label(0, sign) for sign in (-1, +1))
-        if not (i.labels == b.labels == legs):
-            pytest.fail(f"leg mismatch: {i.labels} / {b.labels}")
+        if not (i.summand_labels == b.summand_labels == legs):
+            pytest.fail(f"leg mismatch: {i.summand_labels} / {b.summand_labels}")
         # The split shapes sum to the composite space's flat size (4e — the
         # composite is the successor of the retired unified space).
         np.testing.assert_array_equal(
@@ -247,8 +247,8 @@ class TestMeshPresence:
             pytest.fail("folded cylinder must carry the ψ½ spaces (R12a)")
         n_levels = len(sn.quad.level_indices)
         legs = tuple(leg_label(p, sign) for p in range(n_levels) for sign in (-1, +1))
-        if i.labels != legs or b.labels != legs:
-            pytest.fail(f"leg mismatch: {i.labels} / {b.labels}")
+        if i.summand_labels != legs or b.summand_labels != legs:
+            pytest.fail(f"leg mismatch: {i.summand_labels} / {b.summand_labels}")
         np.testing.assert_array_equal(
             (i.shape[0] + b.shape[0],), c.shape,
         )

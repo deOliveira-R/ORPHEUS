@@ -384,7 +384,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
                np.asarray(problem.quad.mu_y, dtype=float))
     omega_dot_n = face_omega_dot_n(problem)
     worst_tangential = 0.0
-    for index, name in enumerate(problem.angular_trace.labels):
+    for index, name in enumerate(problem.angular_trace.summand_labels):
         axis, _sign = face_normal(name)
         per_ordinate = trace_face_block(
             problem.angular_trace, mode[n_bulk:], name).reshape(

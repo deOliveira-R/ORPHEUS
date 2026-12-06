@@ -294,9 +294,9 @@ def require_legs_of_levels(space: DirectSumSpace, levels, owner: str) -> None:
     """
     if __debug__:
         legs = {leg_label(level, sign) for level in levels for sign in _SIGNS}
-        if legs != set(space.labels):
+        if legs != set(space.summand_labels):
             raise ValueError(
-                f"{owner}: the levels {tuple(levels)} address the legs {sorted(legs)}, but the radial sum holds the legs {sorted(space.labels)}"
+                f"{owner}: the levels {tuple(levels)} address the legs {sorted(legs)}, but the radial sum holds the legs {sorted(space.summand_labels)}"
             )
 
 

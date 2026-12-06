@@ -167,7 +167,7 @@ def test_the_shape_of_the_trace_is_the_sum_of_the_sizes_of_its_summands() -> Non
     quad = Quadrature.lebedev(11)
     trace = _trace(quad, ("xmin", "xmax", "ymin", "ymax"), cells=3, ng=2)
     assert trace.shape == (4 * quad.n_ordinates * 2 * 3,)
-    assert trace.labels == ("xmin", "xmax", "ymin", "ymax")
+    assert trace.summand_labels == ("xmin", "xmax", "ymin", "ymax")
 
 
 @pytest.mark.foundation
@@ -287,7 +287,7 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
 def _held_half_ranges(quad) -> dict:
     r"""``{face key: HalfRange}`` as ``SNMethodSpace.half_range`` reads them: a fresh holder (the derivation is cached per holder) over the trace of the two x faces."""
     holder = method_space.SNMethodSpace(_trace(quad, ("xmin", "xmax")))
-    return {key: holder.half_range(key) for key in holder.trace.labels}
+    return {key: holder.half_range(key) for key in holder.trace.summand_labels}
 
 
 @pytest.mark.foundation

@@ -659,7 +659,7 @@ class TestTheFaceActionIsCOMPOSED:
         sn = _sn(*_CASES[case_id])
         method = sn.method_space
         rng = np.random.default_rng(11)
-        for face, law in ((f, sn.bc[f]) for f in sn.angular_trace.labels):
+        for face, law in ((f, sn.bc[f]) for f in sn.angular_trace.summand_labels):
             gamma_out = method.restriction(face, "outflow")
             gamma_in = method.restriction(face, "inflow")
             composed = law @ gamma_out

@@ -114,10 +114,10 @@ def test_C2_the_composite_dual_is_the_biproduct_of_member_duals(name):
     for s, sd in zip((s for _, s in V.summands), (s for _, s in Vd.summands), strict=True):
         _require(sd == s.dual(), f"member dual mismatch on {s.name}")
         if isinstance(s, DirectSumSpace):
-            si, st = s.summand(s.labels[0]), s.summand(s.labels[1])
+            si, st = s.summand(s.summand_labels[0]), s.summand(s.summand_labels[1])
             if not isinstance(sd, DirectSumSpace):
                 pytest.fail(f"the full-field dual is a {type(sd).__name__}")
-            _require(sd.summand(sd.labels[0]) == si.dual() and sd.summand(sd.labels[1]) == st.dual(),
+            _require(sd.summand(sd.summand_labels[0]) == si.dual() and sd.summand(sd.summand_labels[1]) == st.dual(),
                      "the full-field dual is not interior* ⊕ trace*")
     _require(Vd.dual() is V, "V*.dual() is not V")
     _require(Vd.carrier.zeros is V.carrier.dual_zeros and Vd.carrier.dual_zeros is V.carrier.zeros,
@@ -187,7 +187,7 @@ def test_R2b_dual_space_of_a_composite_is_its_composite_dual():
     _, M, _ = _sn_problem("slab3")
     V = _coupled_domain(M)
     _require(DualSpace.of(V) is V.dual() and type(V.dual()) is DirectSumSpace, "of(coupled) is not its dual")
-    member = V.summand(V.labels[0])
+    member = V.summand(V.summand_labels[0])
     _require(isinstance(member, DirectSumSpace) and DualSpace.of(member) is member.dual()
              and type(member.dual()) is DirectSumSpace, "of(full field) is not its dual")
 

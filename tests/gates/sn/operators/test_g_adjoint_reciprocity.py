@@ -1123,7 +1123,7 @@ def _tangential_kernel_mask(sn: SNProblem) -> np.ndarray:
     trace_space = sn.angular_trace
     omega_dot_n = face_omega_dot_n(sn)
     trace = np.zeros(int(trace_space.n_coordinates), dtype=bool)
-    for row, face in enumerate(trace_space.labels):
+    for row, face in enumerate(trace_space.summand_labels):
         on_face = np.zeros(trace_space.summand(face).shape, dtype=bool)
         on_face[omega_dot_n[row] == 0.0] = True
         trace[trace_space.slice_of(face)] = on_face.ravel()

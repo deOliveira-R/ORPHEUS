@@ -182,7 +182,7 @@ def test_the_gauss_seidel_inverse_is_exact_on_the_DRIVER_RHS_subspace():
     omega_dot_n = face_omega_dot_n(problem)
     trace = problem.angular_trace
     outflow = np.zeros(n_dof, dtype=bool)
-    for index, face in enumerate(trace.labels):
+    for index, face in enumerate(trace.summand_labels):
         shape = trace.summand(face).shape
         per_ordinate = int(np.prod(shape[1:]))
         for ordinate in range(shape[0]):

@@ -31,7 +31,7 @@ def test_two_equal_holders_stay_equal_after_one_builds_its_cache() -> None:
     twin, fresh = _two_holders()
     if twin != fresh or hash(twin) != hash(fresh):
         pytest.fail("two holders of equal content are not equal before any restriction is read")
-    key = twin.trace.labels[0]
+    key = twin.trace.summand_labels[0]
     twin.restriction(key, "inflow")
     if twin != fresh or hash(twin) != hash(fresh):
         pytest.fail("a holder that has built its restriction cache no longer equals a holder that has not")
@@ -39,7 +39,7 @@ def test_two_equal_holders_stay_equal_after_one_builds_its_cache() -> None:
 
 def test_the_cached_restriction_is_built_once_and_is_the_onto_of_the_door_view() -> None:
     twin, _ = _two_holders()
-    for key in twin.trace.labels:
+    for key in twin.trace.summand_labels:
         for tier, door in (("outflow", twin.outflow), ("inflow", twin.inflow)):
             first, second = twin.restriction(key, tier), twin.restriction(key, tier)
             if first is not second:
@@ -57,7 +57,7 @@ def test_an_unknown_face_is_the_holders_key_error() -> None:
 def test_the_holders_record_of_a_cut_is_the_record_the_view_stores() -> None:
     """``SNMethodSpace.kept(key, tier)`` is equal by content to the restriction the door view's angular axis stores (ruling W29), on every face and tier."""
     twin, _ = _two_holders()
-    for key in twin.trace.labels:
+    for key in twin.trace.summand_labels:
         for tier, door in (("outflow", twin.outflow), ("inflow", twin.inflow)):
             if twin.kept(key, tier) != door(key).axis("angular").restriction:
                 pytest.fail(f"{key} {tier}: the holder's record of the cut differs from the view's")

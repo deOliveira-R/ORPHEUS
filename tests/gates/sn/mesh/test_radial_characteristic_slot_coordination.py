@@ -151,7 +151,7 @@ def test_carrying_levels_match_the_family_prediction(name, coord, quad,
 )
 def test_gate_source_is_the_space_key_source(name, coord, quad, expected_fn):
     """THE INVARIANT: the gate ``p_idx in seed_levels`` and the key validator
-    ``leg_label(p_idx, sign) in space.labels`` read the SAME ``radial_characteristic_levels``.
+    ``leg_label(p_idx, sign) in space.summand_labels`` read the SAME ``radial_characteristic_levels``.
 
     ``seed_levels = frozenset(mesh.radial_characteristic_levels)`` and
     ``space = mesh.radial_characteristic_interior_space`` built from
@@ -174,9 +174,9 @@ def test_gate_source_is_the_space_key_source(name, coord, quad, expected_fn):
     _require(space is not None, f"{name}: carrying mesh but space is None")
     # Same source ⟹ gate ⊆ key-set: every admitted p_idx is a valid slot key.
     keys = frozenset(leg_label(p, sign) for p in seed_levels for sign in (-1, +1))
-    _require(keys == frozenset(space.labels),
+    _require(keys == frozenset(space.summand_labels),
              f"{name}: gate source {sorted(seed_levels)} addresses legs {sorted(keys)} != the sum's legs "
-             f"{sorted(space.labels)} — a p_idx could pass the gate yet "
+             f"{sorted(space.summand_labels)} — a p_idx could pass the gate yet "
              f"miss its leg, or vice-versa.")
 
 
@@ -191,9 +191,9 @@ def test_sphere_p_idx_is_the_correct_slot_key_and_level_is_None():
     """
     sn = _mesh_1d(CoordSystem.SPHERICAL, Quadrature.gauss_legendre(4))
     space = sn.radial_characteristic_interior_space
-    _require(space is not None and space.labels == (leg_label(0, -1), leg_label(0, +1)),
+    _require(space is not None and space.summand_labels == (leg_label(0, -1), leg_label(0, +1)),
              f"sphere space legs expected {(leg_label(0, -1), leg_label(0, +1))}, got "
-             f"{None if space is None else space.labels}")
+             f"{None if space is None else space.summand_labels}")
     assert space is not None  # narrow for the type-checker
 
     # The sweep's sphere branch is levels=[None]: enumerate([None]) →
@@ -222,8 +222,8 @@ def test_slot_coordination_writes_the_processed_levels_seed():
     assert space is not None  # narrow for the type-checker
 
     # Sphere: one M-M level (all N ordinates), one space slot keyed 0.
-    _require(space.labels == (leg_label(0, -1), leg_label(0, +1)),
-             f"sphere expected the two legs of level 0, got {space.labels}")
+    _require(space.summand_labels == (leg_label(0, -1), leg_label(0, +1)),
+             f"sphere expected the two legs of level 0, got {space.summand_labels}")
 
     # Write a distinct marker through slot key p_idx=0 and read it back — the
     # -1 (inward) and +1 (outward) cells views are disjoint memory regions.
@@ -256,8 +256,8 @@ def test_folded_cylinder_multilevel_slots_are_disjoint_and_level_keyed(
              f"folded({n_mu},{n_phi}) cylinder must carry — space is None")
     assert space is not None  # narrow for the type-checker
     levels = tuple(range(n_mu))
-    _require(space.labels == tuple(leg_label(p, sign) for p in levels for sign in (-1, +1)),
-             f"folded({n_mu},{n_phi}) legs {space.labels} != the legs of levels {levels}")
+    _require(space.summand_labels == tuple(leg_label(p, sign) for p in levels for sign in (-1, +1)),
+             f"folded({n_mu},{n_phi}) legs {space.summand_labels} != the legs of levels {levels}")
 
     buf = np.zeros(space.shape)
     for p in levels:
