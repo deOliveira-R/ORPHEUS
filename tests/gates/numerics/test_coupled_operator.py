@@ -323,7 +323,7 @@ def _x(seed: int) -> CoupledField:
         systems=(
             _AlphaField(values=rng.random(3) + 0.5),
             _BetaField(values=rng.random(2) + 0.5),
-        ), labels=labels_for(2),)
+        ), summand_labels=labels_for(2),)
 
 
 def _probe_dense(op: CoupledOperator, template: CoupledField) -> np.ndarray:
@@ -346,20 +346,20 @@ def _probe_dense(op: CoupledOperator, template: CoupledField) -> np.ndarray:
 class TestCoupledFieldIntrinsic:
     def test_systems_must_be_a_nonempty_tuple(self) -> None:
         with pytest.raises(ValueError, match="at least one system"):
-            CoupledField(systems=(), labels=labels_for(0))
+            CoupledField(systems=(), summand_labels=labels_for(0))
         with pytest.raises(TypeError, match="must be a tuple"):
-            CoupledField(systems=[_x(1).systems[0]], labels=labels_for([_x(1).systems[0]]))  # type: ignore[arg-type]
+            CoupledField(systems=[_x(1).systems[0]], summand_labels=labels_for([_x(1).systems[0]]))  # type: ignore[arg-type]
 
     def test_member_contract_guard_names_the_offender(self) -> None:
         good = _x(2).systems[0]
         with pytest.raises(TypeError, match="system 1"):
-            CoupledField(systems=(good, object()), labels=labels_for(2))  # type: ignore[arg-type]
+            CoupledField(systems=(good, object()), summand_labels=labels_for(2))  # type: ignore[arg-type]
 
     def test_arithmetic_requires_a_same_class_arity_matched_partner(self) -> None:
         x = _x(3)
         with pytest.raises(TypeError, match="same-class partner"):
             _ = x + 42  # type: ignore[operator]
-        one = CoupledField(systems=(x.systems[0],), labels=labels_for(1))
+        one = CoupledField(systems=(x.systems[0],), summand_labels=labels_for(1))
         with pytest.raises(ValueError, match="matching system arity"):
             _ = x + one
 
@@ -367,9 +367,9 @@ class TestCoupledFieldIntrinsic:
         """Z1: two coupled fields of the same arity and DIFFERENT labels do not add or subtract (``ValueError`` naming both label tuples), and the accessor
         ``system(label)`` reads a member by its label (``KeyError`` listing the labels). Reds when ``_check_partner`` compares the arity only."""
         x = _x(3)
-        reversed_labels = CoupledField(systems=x.systems, labels=tuple(reversed(x.labels)))
+        reversed_labels = CoupledField(systems=x.systems, summand_labels=tuple(reversed(x.summand_labels)))
         for op in (lambda a, b: a + b, lambda a, b: a - b):
-            assert op(x, _x(4)).labels == x.labels  # the positive control: the same labels pair
+            assert op(x, _x(4)).summand_labels == x.summand_labels  # the positive control: the same labels pair
             with pytest.raises(ValueError, match=r"matching labels; got \['s0', 's1'\] vs \['s1', 's0'\]"):
                 op(x, reversed_labels)
         assert x.system("s1") is x.systems[1]
@@ -413,7 +413,7 @@ class TestCoupledFieldIntrinsic:
         # container but must raise from the MEMBER algebra (the machinery
         # adds no cross-member tolerance — role/type law lives on members).
         x = _x(6)
-        swapped = CoupledField(systems=(x.systems[1], x.systems[0]), labels=labels_for(2))
+        swapped = CoupledField(systems=(x.systems[1], x.systems[0]), summand_labels=labels_for(2))
         with pytest.raises(TypeError, match="foreign member"):
             _ = x + swapped
 
@@ -555,7 +555,7 @@ class TestCoupledSpace:
 
     def test_metric_arity_mismatch_raises(self) -> None:
         cs = _coupled_space()
-        one = CoupledField(systems=(_x(17).systems[0],), labels=labels_for(1))
+        one = CoupledField(systems=(_x(17).systems[0],), summand_labels=labels_for(1))
         with pytest.raises(ValueError, match="pairing is inconsistent"):
             cs.apply_metric(one)
 
@@ -595,7 +595,7 @@ class TestBlockMatvec:
         cs1 = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A,))))
         op = CoupledOperator([[b["AA"]]], domain=cs1, codomain=cs1)
         xa = _x(22).systems[0]
-        out = op.apply(CoupledField(systems=(xa,), labels=labels_for(1)))
+        out = op.apply(CoupledField(systems=(xa,), summand_labels=labels_for(1)))
         np.testing.assert_array_equal(
             out.systems[0].values, b["AA"].matrix @ xa.values,
         )
@@ -604,7 +604,7 @@ class TestBlockMatvec:
         op = _operator()
         with pytest.raises(TypeError, match="expected a CoupledField"):
             op.apply(np.ones(5))  # type: ignore[arg-type]
-        one = CoupledField(systems=(_x(23).systems[0],), labels=labels_for(1))
+        one = CoupledField(systems=(_x(23).systems[0],), summand_labels=labels_for(1))
         with pytest.raises(ValueError, match="carries 1 systems"):
             op.apply(one)
 
@@ -672,7 +672,7 @@ class TestAssembleProbe:
             systems=(
                 _GammaField(values=rng.random(2)),
                 _DeltaField(values=rng.random(2)),
-            ), labels=labels_for(2),)
+            ), summand_labels=labels_for(2),)
         return op, template, cs
 
     def test_offset_swap_tooth_reds_the_probe_gate(self, monkeypatch) -> None:
@@ -952,7 +952,7 @@ def _zeros_field() -> CoupledField:
         systems=(
             _AlphaField(values=np.zeros(3)),
             _BetaField(values=np.zeros(2)),
-        ), labels=labels_for(2),)
+        ), summand_labels=labels_for(2),)
 
 
 def _solvable_space(*, zeros: bool = True) -> DirectSumSpace:
@@ -987,7 +987,7 @@ def _rhs(seed: int) -> CoupledField:
         systems=(
             _AlphaField(values=rng.random(3) + 0.5),
             _BetaField(values=rng.random(2) + 0.5),
-        ), labels=labels_for(2),)
+        ), summand_labels=labels_for(2),)
 
 
 class TestBlockSolve:
@@ -1085,7 +1085,7 @@ class TestBlockSolve:
                             )
                     diagonal = self.blocks[i][i]
                     solved[i] = diagonal.solve(acc)
-                return CoupledField(systems=tuple(solved), labels=labels_for(tuple(solved)))
+                return CoupledField(systems=tuple(solved), summand_labels=labels_for(tuple(solved)))
 
             return _body
 
@@ -1297,7 +1297,7 @@ class TestCoupledSpaceZeros:
 
     def test_zeros_arity_is_checked(self) -> None:
         lopsided = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=SumCarrier(zeros=lambda: CoupledField(
-                systems=(_AlphaField(values=np.zeros(3)),), labels=labels_for(1),)))
+                systems=(_AlphaField(values=np.zeros(3)),), summand_labels=labels_for(1),)))
         with pytest.raises(ValueError, match="pairing is inconsistent"):
             lopsided.member(np.zeros(5))
 
@@ -1321,11 +1321,11 @@ def _restriction_space() -> DirectSumSpace:
             systems=(
                 _AlphaField(values=np.zeros(3)),
                 _BetaField(values=np.zeros(2)),
-            ), labels=labels_for(2),), dual_zeros=lambda: CoupledField(
+            ), summand_labels=labels_for(2),), dual_zeros=lambda: CoupledField(
             systems=(
                 _GammaField(values=np.zeros(3)),
                 _DeltaField(values=np.zeros(2)),
-            ), labels=labels_for(2),)))
+            ), summand_labels=labels_for(2),)))
 
 
 def _restriction_pair():
@@ -1344,7 +1344,7 @@ class TestSystemRestriction:
             systems=(
                 _AlphaField(values=np.array([1.0, 2.0, 3.0])),
                 _BetaField(values=np.array([4.0, 5.0])),
-            ), labels=labels_for(2),)
+            ), summand_labels=labels_for(2),)
         out = r.apply(x)
         assert len(out.systems) == 1
         assert isinstance(out.systems[0], _AlphaField)
@@ -1353,7 +1353,7 @@ class TestSystemRestriction:
     def test_retraction_after_extension_is_identity(self) -> None:
         """r ∘ ι = id on the member (the split-pair law), class preserved."""
         _, r = _restriction_pair()
-        y = CoupledField(systems=(_GammaField(values=np.array([7.0, -1.0, 2.5])),), labels=labels_for(1))
+        y = CoupledField(systems=(_GammaField(values=np.array([7.0, -1.0, 2.5])),), summand_labels=labels_for(1))
         back = r.apply(r.apply_transpose(y))
         assert isinstance(back.systems[0], _GammaField)
         np.testing.assert_array_equal(back.systems[0].values, y.systems[0].values)
@@ -1364,7 +1364,7 @@ class TestSystemRestriction:
         class is load-bearing ([M] 2026-08-22: the primal mint reddened
         the daggered fission chain's cross-class gate)."""
         _, r = _restriction_pair()
-        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), labels=labels_for(1))
+        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), summand_labels=labels_for(1))
         ext = r.apply_transpose(y)
         assert len(ext.systems) == 2
         assert isinstance(ext.systems[0], _GammaField)  # the input, placed
@@ -1380,8 +1380,8 @@ class TestSystemRestriction:
             systems=(
                 _AlphaField(values=rng.standard_normal(3)),
                 _BetaField(values=rng.standard_normal(2)),
-            ), labels=labels_for(2),)
-        y = CoupledField(systems=(_GammaField(values=rng.standard_normal(3)),), labels=labels_for(1))
+            ), summand_labels=labels_for(2),)
+        y = CoupledField(systems=(_GammaField(values=rng.standard_normal(3)),), summand_labels=labels_for(1))
         lhs = float(np.dot(r.apply(x).systems[0].values, y.systems[0].values))
         ext = r.apply_transpose(y)
         rhs = float(
@@ -1394,7 +1394,7 @@ class TestSystemRestriction:
         """P = ι ∘ r is idempotent at the values level (P² x = P x)."""
         rng = np.random.default_rng(20260823)
         _, r = _restriction_pair()
-        y = CoupledField(systems=(_GammaField(values=rng.standard_normal(3)),), labels=labels_for(1))
+        y = CoupledField(systems=(_GammaField(values=rng.standard_normal(3)),), summand_labels=labels_for(1))
         # Run the projector on the DUAL side, where both verbs compose:
         # P = ι ∘ r on the extended field.
         p1 = r.apply_transpose(r.apply(r.apply_transpose(y)))
@@ -1409,7 +1409,7 @@ class TestSystemRestriction:
         loud refusal names the seam (no silent primal fallback)."""
         bare = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))))
         r = SystemRestrictionOperator(bare, label=bare.summand_labels[0])
-        y = CoupledField(systems=(_GammaField(values=np.zeros(3)),), labels=labels_for(1))
+        y = CoupledField(systems=(_GammaField(values=np.zeros(3)),), summand_labels=labels_for(1))
         with pytest.raises(RuntimeError, match="DUAL zero-element factory"):
             r.apply_transpose(y)
 
@@ -1418,9 +1418,9 @@ class TestSystemRestriction:
         otherwise than the restricted summand is a ``ValueError`` from the admission. Reds when the admission is removed: the read by label behind it then refuses
         with a ``KeyError``, which is not the error this row expects, so the row pins WHICH door refuses."""
         _, r = _restriction_pair()
-        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), labels=r.codomain.summand_labels)
-        assert r.apply_transpose(y).labels == ("s0", "s1")  # the positive control: the codomain's label is admitted
-        wrong = CoupledField(systems=y.systems, labels=("nonsense",))
+        y = CoupledField(systems=(_GammaField(values=np.ones(3)),), summand_labels=r.codomain.summand_labels)
+        assert r.apply_transpose(y).summand_labels == ("s0", "s1")  # the positive control: the codomain's label is admitted
+        wrong = CoupledField(systems=y.systems, summand_labels=("nonsense",))
         with pytest.raises(ValueError, match="admitted by label, never by position"):
             r.apply_transpose(wrong)
 
@@ -1485,11 +1485,11 @@ def _law_space(fixture: str) -> DirectSumSpace:
             systems=(
                 _AlphaField(values=np.zeros(wa.size)),
                 _BetaField(values=np.zeros(wb.size)),
-            ), labels=labels_for(2),), dual_zeros=lambda: CoupledField(
+            ), summand_labels=labels_for(2),), dual_zeros=lambda: CoupledField(
             systems=(
                 _GammaField(values=np.zeros(wa.size)),
                 _DeltaField(values=np.zeros(wb.size)),
-            ), labels=labels_for(2),)))
+            ), summand_labels=labels_for(2),)))
 
 
 def _sizes(fixture: str) -> tuple[int, int]:
@@ -1500,7 +1500,7 @@ def _sizes(fixture: str) -> tuple[int, int]:
 def _member(fixture: str, i: int, rng: np.random.Generator) -> CoupledField:
     """A random cotangent-role field of member ``i`` (a 1-member coupling, labelled ``s<i>`` as the restriction's codomain is)."""
     return CoupledField(
-        systems=(_DUAL_CLS[i](values=rng.standard_normal(_sizes(fixture)[i])),), labels=(f"s{i}",),)
+        systems=(_DUAL_CLS[i](values=rng.standard_normal(_sizes(fixture)[i])),), summand_labels=(f"s{i}",),)
 
 
 def _whole(fixture: str, rng: np.random.Generator) -> CoupledField:
@@ -1510,7 +1510,7 @@ def _whole(fixture: str, rng: np.random.Generator) -> CoupledField:
         systems=(
             _GammaField(values=rng.standard_normal(na)),
             _DeltaField(values=rng.standard_normal(nb)),
-        ), labels=labels_for(2),)
+        ), summand_labels=labels_for(2),)
 
 
 def _projector(r: SystemRestrictionOperator, x: CoupledField) -> np.ndarray:
@@ -1732,7 +1732,7 @@ class TestSystemRestrictionLaws:
                     replace(v.systems[0], values=np.where(
                         weights != 0.0, v.systems[0].values, 0.0,
                     )),
-                ), labels=(f"s{system}",),)
+                ), summand_labels=(f"s{system}",),)
             expected = r.apply_transpose(projected).to_flat()
             got = adjoint.apply(v).to_flat()
             np.testing.assert_allclose(

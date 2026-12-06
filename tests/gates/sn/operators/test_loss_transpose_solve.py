@@ -275,7 +275,7 @@ def test_g1_round_trip_bulk(geom):
             sn, rng.random(sn.radial_characteristic_field_space.shape[0]),
         )
         back = grid.solve_transpose(
-            grid.apply_transpose(CoupledField(systems=(x, cot_in), labels=hub_labels(2))),
+            grid.apply_transpose(CoupledField(systems=(x, cot_in), summand_labels=hub_labels(2))),
         ).systems[0]
     else:
         x = _fresh(sn)
@@ -296,7 +296,7 @@ def test_g1_round_trip_bulk(geom):
         b.interior.values[:] = rng.random(b.interior.values.shape)
         z_cot = RadialCharacteristicField.source_zeros(sn.radial_characteristic_field_space)
         fwd = grid.apply_transpose(
-            grid.solve_transpose(CoupledField(systems=(b, z_cot), labels=hub_labels(2))),
+            grid.solve_transpose(CoupledField(systems=(b, z_cot), summand_labels=hub_labels(2))),
         ).systems[0]
     else:
         b = _fresh(sn)                        # bulk-only source-subspace b
@@ -340,7 +340,7 @@ def test_g2_dense_transpose_oracle(geom):
             from tests.gates.sn._test_helpers import joint_m_grid
 
             grid, _space = joint_m_grid(sn, A)
-            out = grid.solve_transpose(CoupledField(systems=(b, cot_in), labels=hub_labels(2)))
+            out = grid.solve_transpose(CoupledField(systems=(b, cot_in), summand_labels=hub_labels(2)))
             got = _read_augmented(out.systems[0], sn, g, out.systems[1])
         else:
             got = _read_augmented(A.solve_transpose(b), sn, g)

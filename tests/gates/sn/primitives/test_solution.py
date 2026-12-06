@@ -111,7 +111,7 @@ def _state(problem: SNProblem, fill: float = 1.0) -> CoupledField:
     member = TimedFullField.zeros(interior=AngularFlux, boundary=AngularBoundaryFlux, space=problem.full_field_space)
     member.interior.values[:] = fill
     member.boundary.values[:] = fill
-    return CoupledField(systems=(member,), labels=hub_labels(1))
+    return CoupledField(systems=(member,), summand_labels=hub_labels(1))
 
 
 def _member(state: CoupledField) -> TimedFullField:

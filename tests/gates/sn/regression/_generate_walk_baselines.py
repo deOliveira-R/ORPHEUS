@@ -167,9 +167,9 @@ def run_case(case: WalkMatvecCase) -> dict[str, np.ndarray]:
         from tests.gates.sn._test_helpers import joint_m_grid
 
         grid, _space = joint_m_grid(sn, lc)
-        fwd = grid.apply(CoupledField(systems=(psi, psi_seed), labels=hub_labels(2))).systems[0]
+        fwd = grid.apply(CoupledField(systems=(psi, psi_seed), summand_labels=hub_labels(2))).systems[0]
         adj = grid.apply_transpose(
-            CoupledField(systems=(phi, phi_seed), labels=hub_labels(2)),
+            CoupledField(systems=(phi, phi_seed), summand_labels=hub_labels(2)),
         ).systems[0]
     return {
         "fwd_bulk": np.asarray(fwd.interior.values, dtype=np.float64),

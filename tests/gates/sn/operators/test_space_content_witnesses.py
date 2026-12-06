@@ -159,7 +159,7 @@ class TestO8SolutionRayMember:
         from orpheus.numerics.outcome import ExitReport, SourceOutcome
         from orpheus.numerics.posing import SourcePosing
         from orpheus.sn.splitting import Splitting, resolve_schedule
-        foreign_state = CoupledField(systems=(psi, member), labels=hub_labels(2))  # type: ignore[arg-type]
+        foreign_state = CoupledField(systems=(psi, member), summand_labels=hub_labels(2))  # type: ignore[arg-type]
         with pytest.raises(ValueError, match="state-on-domain"):
             Solution(
                 problem=sn,

@@ -487,7 +487,7 @@ class TestSolve:
         state = grid.solve(CoupledField(systems=(
             q,
             radial_characteristic_source_from_angular(q_values, sn),
-        ), labels=hub_labels(2)))
+        ), summand_labels=hub_labels(2)))
         psi = state.systems[0]
         assert isinstance(psi, TimedFullField)
         assert psi.interior.values.shape == q.interior.values.shape
@@ -1060,7 +1060,7 @@ class TestStreamingCollisionSolveBridgeRegression:
         def _joint_solve(rhs_a, q_seed, guess):
             if not carrying:
                 return LC.solve(rhs_a, initial_guess=guess), None
-            state = grid.solve(CoupledField(systems=(rhs_a, q_seed), labels=hub_labels(2)))
+            state = grid.solve(CoupledField(systems=(rhs_a, q_seed), summand_labels=hub_labels(2)))
             return state.systems[0], state.systems[1]
 
         psi_typed: TimedFullField | None = None

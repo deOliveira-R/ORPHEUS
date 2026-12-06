@@ -620,7 +620,7 @@ class TestRecordThePureTransportPosingIsTheLOSS:
         )
         lifted_source = (
             source if isinstance(source, CoupledField)
-            else CoupledField(systems=(source,), labels=hub_labels(1))
+            else CoupledField(systems=(source,), summand_labels=hub_labels(1))
         )
         template = problem.system.space.carrier.zeros()
         state = CoupledField.from_flat(

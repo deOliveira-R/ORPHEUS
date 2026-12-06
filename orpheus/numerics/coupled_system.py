@@ -266,7 +266,7 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
         non-ray-carrying mesh has no System B, so its "coupled" state is the
         1-system vector, and a System-B slot simply does not exist to be
         filled wrongly).
-    labels : tuple[str, ...]
+    summand_labels : tuple[str, ...]
         The summand labels of the coupled sum this field is an element of, one per
         member, REQUIRED (no default: a default label is a positional guess). The
         builder's constants name them; ``x.space == V`` holds because the space is
@@ -277,7 +277,7 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
     """
 
     systems: tuple[SystemField, ...]
-    labels: tuple[str, ...]
+    summand_labels: tuple[str, ...]
 
     def __post_init__(self) -> None:
         if not isinstance(self.systems, tuple):
@@ -291,9 +291,9 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
                 "coupled field carries no state."
             )
         if __debug__:
-            if not isinstance(self.labels, tuple) or len(self.labels) != len(self.systems) or len(set(self.labels)) != len(self.labels):
+            if not isinstance(self.summand_labels, tuple) or len(self.summand_labels) != len(self.systems) or len(set(self.summand_labels)) != len(self.summand_labels):
                 raise ValueError(
-                    f"CoupledField: labels must be a tuple with one distinct label per system; got {self.labels!r} "
+                    f"CoupledField: summand_labels must be a tuple with one distinct label per system; got {self.summand_labels!r} "
                     f"for {len(self.systems)} systems."
                 )
         for i, member in enumerate(self.systems):
@@ -318,9 +318,9 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
     def system(self, label: str) -> SystemField:
         r"""The member labelled ``label``; a ``KeyError`` listing the labels otherwise, as :meth:`DirectSumSpace.summand` refuses."""
         try:
-            return self.systems[self.labels.index(label)]
+            return self.systems[self.summand_labels.index(label)]
         except ValueError:
-            raise KeyError(f"{label!r} is not a member label; the labels are {list(self.labels)}") from None
+            raise KeyError(f"{label!r} is not a member label; the labels are {list(self.summand_labels)}") from None
 
     def with_blocks(self, blocks: "Sequence[SystemField]") -> "CoupledField":
         r"""The same concrete class rebuilt with ``blocks`` as its members, the labels kept."""
@@ -345,7 +345,7 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
         "source lives on the operator's codomain" law was INERT on every SN
         source, all of which are lifted to the one-system coupled state.
         """
-        return DirectSumSpace.of_pairs(tuple(zip(self.labels, (member.space for member in self.systems), strict=True)))
+        return DirectSumSpace.of_pairs(tuple(zip(self.summand_labels, (member.space for member in self.systems), strict=True)))
 
     @property
     def principal_bulk_leaf(self) -> "Any | None":
@@ -381,9 +381,9 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
                 f"CoupledField arithmetic requires matching system arity; got "
                 f"{self.n_systems} vs {other.n_systems} systems."
             )
-        if other.labels != self.labels:
+        if other.summand_labels != self.summand_labels:
             raise ValueError(
-                f"CoupledField arithmetic requires matching labels; got {list(self.labels)} vs {list(other.labels)}: "
+                f"CoupledField arithmetic requires matching labels; got {list(self.summand_labels)} vs {list(other.summand_labels)}: "
                 f"the blocks are paired by label, never by position."
             )
         return other
@@ -462,9 +462,9 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
                 f"match template total size "
                 f"{' + '.join(str(s) for s in sizes)} = {total}"
             )
-        layout = CoproductLayout(tuple((label, (size,)) for label, size in zip(template.labels, sizes)))
+        layout = CoproductLayout(tuple((label, (size,)) for label, size in zip(template.summand_labels, sizes)))
         pieces = layout.unpack(flat)
-        members = [_member_from_flat(member, pieces[label]) for member, label in zip(template.systems, template.labels)]
+        members = [_member_from_flat(member, pieces[label]) for member, label in zip(template.systems, template.summand_labels)]
         return replace(template, systems=tuple(members))
 
     def __repr__(self) -> str:
@@ -635,7 +635,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
                 f"CoupledOperator.{side}: the coupled field carries "
                 f"{x.n_systems} systems but this grid expects {arity}."
             )
-        space.admit_labels(x.labels, f"CoupledOperator.{side}")
+        space.admit_labels(x.summand_labels, f"CoupledOperator.{side}")
         return x
 
     def apply(self, x: "CoupledField", /) -> "CoupledField":
@@ -656,7 +656,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
             ]
             # Non-empty by the all-None-row construction guard.
             outs.append(reduce(lambda a, b: a + b, contributions))
-        return CoupledField(systems=tuple(outs), labels=self._codomain.summand_labels)
+        return CoupledField(systems=tuple(outs), summand_labels=self._codomain.summand_labels)
 
     def apply_transpose(self, y: "CoupledField", /) -> "CoupledField":
         r"""The Euclidean transposed grid :math:`(A^{\mathsf T})_{ji} = (A_{ij})^{\mathsf T}`.
@@ -687,7 +687,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
                 contributions.append(block.apply_transpose(y.systems[i]))
             # Non-empty by the all-None-column construction guard.
             outs.append(reduce(lambda a, b: a + b, contributions))
-        return CoupledField(systems=tuple(outs), labels=self._domain.summand_labels)
+        return CoupledField(systems=tuple(outs), summand_labels=self._domain.summand_labels)
 
     @property
     def is_adjointable(self) -> bool:
@@ -941,7 +941,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
             else:
                 forward_verb = getattr(diagonal, "solve")
                 solved[i] = forward_verb(acc)
-        return CoupledField(systems=tuple(solved), labels=(self._codomain if transpose else self._domain).summand_labels)
+        return CoupledField(systems=tuple(solved), summand_labels=(self._codomain if transpose else self._domain).summand_labels)
 
     def inverse(
         self,
@@ -1197,13 +1197,13 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         if space.has_zero:
 
             def _mint_primal() -> "CoupledField":
-                return CoupledField(systems=(space.zero().system(label),), labels=(label,))
+                return CoupledField(systems=(space.zero().system(label),), summand_labels=(label,))
 
             derived_zeros = _mint_primal
         if space.has_dual_zero:
 
             def _mint_dual() -> "CoupledField":
-                return CoupledField(systems=(space.dual_zero().system(label),), labels=(label,))
+                return CoupledField(systems=(space.dual_zero().system(label),), summand_labels=(label,))
 
             derived_dual = _mint_dual
         self._codomain = DirectSumSpace.of_pairs(
@@ -1238,8 +1238,8 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
                 f"SystemRestrictionOperator.apply: iterate couples "
                 f"{len(x.systems)} systems but the domain couples {n}."
             )
-        self._space.admit_labels(x.labels, f"SystemRestrictionOperator.apply (the system {self._label!r})")
-        return CoupledField(systems=(x.system(self._label),), labels=(self._label,))
+        self._space.admit_labels(x.summand_labels, f"SystemRestrictionOperator.apply (the system {self._label!r})")
+        return CoupledField(systems=(x.system(self._label),), summand_labels=(self._label,))
 
     def apply_transpose(self, y: "CoupledField", /) -> "CoupledField":
         r"""``\iota_i y`` — the extension-by-zero: member ``i`` carries the
@@ -1269,11 +1269,11 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
                 f"couples {len(y.systems)} systems but the codomain is the "
                 f"1-member coupling."
             )
-        self._codomain.admit_labels(y.labels, f"SystemRestrictionOperator.apply_transpose (the system {self._label!r})")
+        self._codomain.admit_labels(y.summand_labels, f"SystemRestrictionOperator.apply_transpose (the system {self._label!r})")
         minted = self._space.dual_zero()
         systems = list(minted.systems)
         systems[self._index] = y.system(self._label)
-        return CoupledField(systems=tuple(systems), labels=self._space.summand_labels)
+        return CoupledField(systems=tuple(systems), summand_labels=self._space.summand_labels)
 
     @property
     def is_adjointable(self) -> bool:

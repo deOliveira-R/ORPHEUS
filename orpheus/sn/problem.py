@@ -1144,7 +1144,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
         # The question lives on the pencil's ends — the coupled space; a bare
         # (seedless) full-field source is the ONE-system coupled state, labelled by the hub summand it lives on.
-        lifted = source if isinstance(source, CoupledField) else CoupledField(systems=(source,), labels=(self.system.space.label_holding(source.space),))
+        lifted = source if isinstance(source, CoupledField) else CoupledField(systems=(source,), summand_labels=(self.system.space.label_holding(source.space),))
         return SourcePosing.of_pencil(self.pencil, 1.0, lifted)
 
     @cached_property

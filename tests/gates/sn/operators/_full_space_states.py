@@ -189,7 +189,7 @@ def random_state(problem: SNProblem, lc, seed: int):
     template = CoupledField(systems=(
         zero_source_composite(problem),
         RadialCharacteristicField.source_zeros(problem.radial_characteristic_field_space),
-    ), labels=hub_labels(2))
+    ), summand_labels=hub_labels(2))
     flat = np.asarray(template.to_flat())
     rng = np.random.default_rng(seed + 1)
     return CoupledField.from_flat(rng.normal(size=flat.shape), template)

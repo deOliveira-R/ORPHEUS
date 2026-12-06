@@ -356,7 +356,7 @@ def _sn_coupled_substitution(case: str) -> Callable[[], Posed]:
         sn, sig_t = _sn(case)
         space = DirectSumSpace.of_pairs(((hub_labels(1)[0], sn.full_field_space),))
         grid = CoupledOperator([[_lc(sn, sig_t)]], domain=space, codomain=space)
-        x = CoupledField(systems=(_source_like(sn, sig_t, 5),), labels=hub_labels(1))
+        x = CoupledField(systems=(_source_like(sn, sig_t, 5),), summand_labels=hub_labels(1))
         return Posed(grid.inverse(), x)
 
     return build

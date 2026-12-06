@@ -122,7 +122,7 @@ def _vol_weighted_per_ordinate_residual(case, nc: int) -> float:
 
         grid, _space = joint_m_grid(problem, LC)
         lc_out = grid.apply(
-            CoupledField(systems=(psi_ref, seed_leg), labels=hub_labels(2)),
+            CoupledField(systems=(psi_ref, seed_leg), summand_labels=hub_labels(2)),
         ).systems[0]
 
     rv = (

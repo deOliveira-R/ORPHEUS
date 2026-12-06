@@ -253,13 +253,13 @@ def _template(sn):
 def _coupled_template(sn):
     """A zero coupled pair ``[ψ_A 2-block, ψ_B]`` to seed JOINT dense probes."""
     return CoupledField(systems=(
-        _template(sn), RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space)), labels=hub_labels(2))
+        _template(sn), RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space)), summand_labels=hub_labels(2))
 
 
 def _pair(sn, psi_a, ray_values):
     """The coupled pair from a System-A composite + System-B ray values in the
     composite ``to_flat`` (interior ⊕ boundary) order (4e native)."""
-    return CoupledField(systems=(psi_a, _ray_composite(sn, ray_values)), labels=hub_labels(2))
+    return CoupledField(systems=(psi_a, _ray_composite(sn, ray_values)), summand_labels=hub_labels(2))
 
 
 def _joint_M(sn, LC):
@@ -3039,7 +3039,7 @@ def _m_minus_n_reference(sn, mat_xs, coupled):
     return CoupledField(systems=(
         y_m.systems[0] - y_n.systems[0],
         y_m.systems[1] - y_n.systems[1],
-    ), labels=hub_labels(2))
+    ), summand_labels=hub_labels(2))
 
 
 class TestCoupledBuilder:

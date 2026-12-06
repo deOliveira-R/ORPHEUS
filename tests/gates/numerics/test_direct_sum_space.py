@@ -127,7 +127,7 @@ class _Leaf:
 
 @dataclasses.dataclass(frozen=True)
 class _Composite:
-    """A minimal carrier double: two frozen leaves and the ``blocks``, ``labels`` and ``with_blocks`` accesses the sum's legs read and rebuild through."""
+    """A minimal carrier double: two frozen leaves and the ``blocks``, ``summand_labels`` and ``with_blocks`` accesses the sum's legs read and rebuild through."""
 
     interior: _Leaf
     boundary: _Leaf
@@ -137,7 +137,7 @@ class _Composite:
         return (self.interior, self.boundary)
 
     @property
-    def labels(self):
+    def summand_labels(self):
         return (BULK, TRACE)
 
     def with_blocks(self, blocks):

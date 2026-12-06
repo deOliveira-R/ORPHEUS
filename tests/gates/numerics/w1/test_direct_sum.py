@@ -261,7 +261,7 @@ def test_a_carrier_without_labels_is_refused_by_every_typed_verb() -> None:
     """Ruling V1 (the build's verify stage, F3). A typed element reaches the sum's verbs through ``_blocks_of``, which reads ``x.labels`` directly: an object with ``blocks`` and ``with_blocks`` and NO ``labels`` is not
     a carrier of a sum, and each typed verb (``apply_metric``, ``apply_inverse_metric``, ``inner_product`` on either operand, ``with_coordinates``, ``member``, ``coordinates_of``) refuses it by name; the same
     blocks labelled in the sum's order are accepted (the positive control), and labelled in the swapped order are refused by label (the old swapped-block defect of the verify probe, which a ``getattr``
-    default let through). Mutation: restore ``labels = getattr(x, "labels", None)`` with the ``is not None`` guard in ``_blocks_of`` (the label-less rows and the hasattr arm redden)."""
+    default let through). Mutation: restore ``summand_labels = getattr(x, "summand_labels", None)`` with the ``is not None`` guard in ``_blocks_of`` (the label-less rows and the hasattr arm redden)."""
     S = dp.direct_sum()
     from dataclasses import dataclass
     from typing import Any
@@ -291,9 +291,9 @@ def test_a_carrier_without_labels_is_refused_by_every_typed_verb() -> None:
     for name, call in verbs.items():
         call(good)  # the positive control: the labelled carrier is accepted by the same verb
     for name, call in refusals.items():
-        with pytest.raises(AttributeError, match="labels"):
+        with pytest.raises(AttributeError, match="summand_labels"):
             call(bare)
-    with pytest.raises(AttributeError, match="labels"):
+    with pytest.raises(AttributeError, match="summand_labels"):
         d.member(flat)
     swapped = dp.ToyCarrier((good.blocks[1], good.blocks[0]), ("b", "a"))
     for name, call in refusals.items():

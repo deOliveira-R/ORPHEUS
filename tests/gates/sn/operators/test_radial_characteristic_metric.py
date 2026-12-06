@@ -168,7 +168,7 @@ def _composite(sn, *, bulk: bool, trace: bool, seed: bool, rng):
         system_b = RadialCharacteristicField.from_flat(
             rng.standard_normal(n_sd), system_b,
         )
-    return CoupledField(systems=(psi_a, system_b), labels=hub_labels(2))
+    return CoupledField(systems=(psi_a, system_b), summand_labels=hub_labels(2))
 
 
 def _template(sn):

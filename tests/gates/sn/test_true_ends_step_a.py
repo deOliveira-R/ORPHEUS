@@ -406,7 +406,7 @@ def test_sa8b_rayleigh_pairs_the_full_space() -> None:
     current = np.asarray(problem.full_field_space.summand("trace").metric_diagonal(), float).ravel()  # |Ω·n| w_n, A_f = 1
     num = np.sum(w * m * a[f"{name}/FissionOperator/bulk"]) + np.sum(current * a[f"{name}/FissionOperator/trace"])
     den = np.sum(w * m * _loss(a, name, "bulk")) + np.sum(current * _loss(a, name, "trace"))
-    got = problem.eigen_posing.rayleigh(CoupledField(systems=(psi,), labels=hub_labels(1)), w=1.0)
+    got = problem.eigen_posing.rayleigh(CoupledField(systems=(psi,), summand_labels=hub_labels(1)), w=1.0)
     assert abs(got - num / den) <= 1e-12 * abs(num / den), (got, num / den)
 
 
@@ -457,7 +457,7 @@ def test_ldf_the_ld_eigen_question_is_posable() -> None:
 
     problem = _problem("slab_ld_p1")
     try:
-        k = problem.eigen_posing.rayleigh(CoupledField(systems=(_psi("slab_ld_p1"),), labels=hub_labels(1)), w=1.0)
+        k = problem.eigen_posing.rayleigh(CoupledField(systems=(_psi("slab_ld_p1"),), summand_labels=hub_labels(1)), w=1.0)
     except ValueError as exc:
         pytest.fail(f"the LD eigen question raises: {exc}")
     assert np.isfinite(k)

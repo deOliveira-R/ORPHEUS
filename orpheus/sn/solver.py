@@ -311,7 +311,7 @@ def _typed_balance(
         )
         return CoupledField(
             systems=(_system_a_residual(lhs_a, q_a), r_b),
-            labels=psi.labels,
+            summand_labels=psi.summand_labels,
         )
     if not isinstance(q_ext, FullField):
         raise TypeError(
@@ -708,15 +708,15 @@ def _returned_state(
             _history=(), history_depth=2,
         )
     if ray is None:
-        return CoupledField(systems=(member,), labels=(problem.system.space.label_holding(member.space),))
-    return CoupledField(systems=(member, ray), labels=problem.system.space.summand_labels)
+        return CoupledField(systems=(member,), summand_labels=(problem.system.space.label_holding(member.space),))
+    return CoupledField(systems=(member, ray), summand_labels=problem.system.space.summand_labels)
 
 
 def _as_coupled(problem: "SNProblem", field: "FullField | TimedFullField | CoupledField") -> "CoupledField":
     r"""A source or state on the hub's coupled carrier: a bare (seedless) composite
     is the ONE-system coupled field; a coupled one is itself.  The same lift the
     hub's ``source_posing`` applies — a posing lives on the pencil's ends."""
-    return field if isinstance(field, CoupledField) else CoupledField(systems=(field,), labels=(problem.system.space.label_holding(field.space),))
+    return field if isinstance(field, CoupledField) else CoupledField(systems=(field,), summand_labels=(problem.system.space.label_holding(field.space),))
 
 
 #: Either flavour of the System-A composite — both carry a ``.boundary``.
@@ -1075,7 +1075,7 @@ def _coupled_flux_state(
     """
     return CoupledField(
         systems=(psi_a, RadialCharacteristicField.flux_zeros(problem.radial_characteristic_field_space)),
-        labels=problem.system.space.summand_labels,
+        summand_labels=problem.system.space.summand_labels,
     )
 
 
@@ -1097,7 +1097,7 @@ def _coupled_source_state(
             f"{context}: a carrying mesh's coupled rhs requires the q½ fold "
             f"(got None) — the joint solve consumes System B's true source."
         )
-    return CoupledField(systems=(q_a, q_half), labels=problem.system.space.summand_labels)
+    return CoupledField(systems=(q_a, q_half), summand_labels=problem.system.space.summand_labels)
 
 
 class InnerSolve(NamedTuple):  # concept: driver | role: annex | kind: record

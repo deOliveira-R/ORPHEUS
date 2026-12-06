@@ -302,9 +302,9 @@ def test_carrier_space_equals_builder_space() -> None:
         _require(field_space.carrier.zeros().space == field_space, f"{name}: the full field's zero does not live on the full field space")
         _require(V.carrier.zeros().space == V, f"{name}: the coupled zero does not live on the coupled space")
         member = V.member(snap._probe_vector(int(V.n_coordinates)))
-        _require(member.space == V and member.labels == V.summand_labels, f"{name}: V.member(c) has labels {member.labels}, expected {V.summand_labels}")
+        _require(member.space == V and member.summand_labels == V.summand_labels, f"{name}: V.member(c) has labels {member.summand_labels}, expected {V.summand_labels}")
         z = V.carrier.zeros()
-        _require(z.labels == V.summand_labels and z.with_blocks(z.blocks).labels == V.summand_labels and z.with_blocks(z.blocks).space == V, f"{name}: zeros or with_blocks lost the labels")
+        _require(z.summand_labels == V.summand_labels and z.with_blocks(z.blocks).summand_labels == V.summand_labels and z.with_blocks(z.blocks).space == V, f"{name}: zeros or with_blocks lost the labels")
         ray = None if ray_space is None else ray_space.carrier.zeros()
         _require(ray is None or ray.space == ray_space, f"{name}: the ray field's zero does not live on the ray instance")
         state = _returned_state(problem, field_space.carrier.zeros(), ray)
@@ -314,7 +314,7 @@ def test_carrier_space_equals_builder_space() -> None:
         for label in V.summand_labels:
             restriction = SystemRestrictionOperator(V, label=label)
             restricted = restriction.apply(z)
-            _require(restricted.space == restriction.codomain and restricted.labels == (label,), f"{name}: the restriction onto {label!r} returns a field on another space or with labels {restricted.labels}")
+            _require(restricted.space == restriction.codomain and restricted.summand_labels == (label,), f"{name}: the restriction onto {label!r} returns a field on another space or with labels {restricted.summand_labels}")
         checks += 1
     for name, mesh in diffusion_fixtures():
         _require(mesh.full_field_space.carrier.zeros().space == mesh.full_field_space, f"{name}: the diffusion full field's zero does not live on its space")
@@ -338,8 +338,8 @@ def test_a_bare_lift_on_a_carrying_hub_is_posed_on_its_own_summand_and_refused_b
             continue
         bare = problem.full_field_space.carrier.zeros()
         for kind, lifted in (("_as_coupled", _as_coupled(problem, bare)), ("_returned_state", _returned_state(problem, bare, None))):
-            _require(len(lifted.systems) == 1 and len(lifted.labels) == 1, f"{name}: {kind} of a bare field has {len(lifted.systems)} systems and {len(lifted.labels)} labels, expected 1 and 1")
-            _require(lifted.labels == (V.label_holding(bare.space),), f"{name}: {kind} labels the bare field {list(lifted.labels)}, not by the summand it lives on")
+            _require(len(lifted.systems) == 1 and len(lifted.summand_labels) == 1, f"{name}: {kind} of a bare field has {len(lifted.systems)} systems and {len(lifted.summand_labels)} labels, expected 1 and 1")
+            _require(lifted.summand_labels == (V.label_holding(bare.space),), f"{name}: {kind} labels the bare field {list(lifted.summand_labels)}, not by the summand it lives on")
             _require(lifted.space != V, f"{name}: {kind} of a bare field is on the hub's own sum")
         for kind, posing in (("source_posing", lambda: problem.source_posing(bare)), ("of_pencil", lambda: SourcePosing.of_pencil(problem.pencil, 1.0, _as_coupled(problem, bare)))):
             with pytest.raises(ValueError, match="pose q on the operator's ends"):
@@ -407,8 +407,8 @@ def test_coupled_births_take_the_hubs_labels() -> None:
         _require(_coupled_source_state(d.systems[0], d.systems[1], problem, context=name).space == V, f"{name}: _coupled_source_state is born on another space than the hub's")
         _require(_typed_balance(problem.system.loss, z, d).space == V, f"{name}: _typed_balance returns a residual on another space than the hub's")
         # Two wrong elements: the blocks and labels both reordered, and the blocks in order under swapped labels (a positional read accepts the second).
-        reordered = CoupledField(systems=(z.systems[1], z.systems[0]), labels=(z.labels[1], z.labels[0]))
-        mislabelled = CoupledField(systems=z.systems, labels=(z.labels[1], z.labels[0]))
+        reordered = CoupledField(systems=(z.systems[1], z.systems[0]), summand_labels=(z.summand_labels[1], z.summand_labels[0]))
+        mislabelled = CoupledField(systems=z.systems, summand_labels=(z.summand_labels[1], z.summand_labels[0]))
         for kind, bad in (("reordered", reordered), ("mislabelled", mislabelled)):
             refusals = {
                 "apply_metric": lambda: V.apply_metric(bad),
@@ -421,7 +421,7 @@ def test_coupled_births_take_the_hubs_labels() -> None:
                     call()
                 except ValueError:
                     continue
-                pytest.fail(f"{name}: {verb} accepted the {kind} element labelled {list(bad.labels)} on the sum {list(V.summand_labels)}")
+                pytest.fail(f"{name}: {verb} accepted the {kind} element labelled {list(bad.summand_labels)} on the sum {list(V.summand_labels)}")
         seen += 1
     _require(seen == 6, f"the birth rows ran on {seen} carrying fixtures, expected 6")
 
@@ -666,7 +666,7 @@ def class_labels_constants(source: str, cls_name: str) -> list[ast.expr]:
 def test_labels_are_class_constants_and_required() -> None:
     """G05r (ON05-2, ON05-20, ON05-21). On the 21 full fields of the harness the sum's labels are ``("bulk", "trace")`` for the 15 tensor-bulk instances and ``("interior", "boundary")`` for the 6 ray
     instances; the label pair is a class-level constant of each concrete ``Composite`` class (``FullField``, ``TimedFullField``: ``bulk`` and ``trace``; ``RadialCharacteristicField``: ``interior`` and
-    ``boundary``), spelled from the builder's constants imported (names, never string literals), and no ``Composite`` class has a ``labels`` field; ``CoupledField(systems=...)`` without labels raises
+    ``boundary``), spelled from the builder's constants imported (names, never string literals), and no ``Composite`` class has a ``summand_labels`` field; ``CoupledField(systems=...)`` without labels raises
     ``TypeError`` and no ``CoupledField`` field has a default label; ``bulk_and_trace`` of a ray instance raises. First red at the base tip: the 17 production ``CoupledField(`` constructors pass no
     label and the class accepts them (behavioural). Mutations: give ``CoupledField`` a default label tuple; set ``RadialCharacteristicField``'s constant to ``bulk`` and ``trace`` (the instance and
     the refusal arms redden)."""
@@ -696,11 +696,11 @@ def test_labels_are_class_constants_and_required() -> None:
     from orpheus.transport.timed_full_field import TimedFullField
 
     for cls in (FullField, TimedFullField, RadialCharacteristicField):
-        _require("labels" not in {f.name for f in dataclasses.fields(cls)}, f"{cls.__name__} has a labels field")
+        _require("summand_labels" not in {f.name for f in dataclasses.fields(cls)}, f"{cls.__name__} has a summand_labels field")
     constants = {cls.__name__: [getattr(cls, k) for k in dir(cls) if "labels" in k.lower() and isinstance(getattr(cls, k), tuple)] for cls in (FullField, TimedFullField, RadialCharacteristicField)}
     _require(constants == {"FullField": [("bulk", "trace")], "TimedFullField": [("bulk", "trace")], "RadialCharacteristicField": [("interior", "boundary")]}, f"the class constants are {constants}")
-    labels_field = {f.name: f for f in dataclasses.fields(CoupledField)}.get("labels")
-    _require(labels_field is not None and labels_field.default is dataclasses.MISSING and labels_field.default_factory is dataclasses.MISSING, "CoupledField.labels is missing or has a default")
+    labels_field = {f.name: f for f in dataclasses.fields(CoupledField)}.get("summand_labels")
+    _require(labels_field is not None and labels_field.default is dataclasses.MISSING and labels_field.default_factory is dataclasses.MISSING, "CoupledField.summand_labels is missing or has a default")
     z = fx.sn_problem("slab", 1)[0].full_field_space.carrier.zeros()
     with pytest.raises(TypeError):
         CoupledField(systems=(z,))  # type: ignore[call-arg]

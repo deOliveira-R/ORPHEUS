@@ -58,15 +58,15 @@ def positive_space() -> Any:
 class ToyCarrier:
     """A typed element of a sum built in a gate: the tuple of its summand elements in label order (a ``Member`` per tensor summand, a ``ToyCarrier`` per nested sum).
 
-    It implements the carriers' structural protocol of ON05-1 and ruling V1 and nothing else: ``blocks``, ``labels`` (the summand labels the element is
+    It implements the carriers' structural protocol of ON05-1 and ruling V1 and nothing else: ``blocks``, ``summand_labels`` (the summand labels the element is
     admitted by) and ``with_blocks``. It names no space (the sum asks no membership of its operand, issue #666).
     """
 
     blocks: tuple[Any, ...]
-    labels: tuple[str, ...]
+    summand_labels: tuple[str, ...]
 
     def with_blocks(self, blocks: tuple[Any, ...]) -> "ToyCarrier":
-        return ToyCarrier(tuple(blocks), self.labels)
+        return ToyCarrier(tuple(blocks), self.summand_labels)
 
 
 def member_of(space: Any, values: np.ndarray) -> Any:

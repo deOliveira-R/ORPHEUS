@@ -259,7 +259,7 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
         member labelled :data:`~orpheus.sn.coupled_system.SYSTEM_B_LABEL`; ``None`` exactly when
         the state carries no such label.  Presence is the state's own LABELS: no wiring guard is
         needed to keep it honest."""
-        if SYSTEM_B_LABEL not in self.state.labels:
+        if SYSTEM_B_LABEL not in self.state.summand_labels:
             return None
         return cast("RadialCharacteristicField", self.state.system(SYSTEM_B_LABEL))
 

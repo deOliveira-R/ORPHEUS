@@ -116,7 +116,7 @@ def _boundary_only(q: Any) -> Any:
     if not isinstance(q, CoupledField):
         return a_b
     system_b: tuple[Any, ...] = tuple(q.systems[1:])
-    return CoupledField(systems=(a_b, *(member * 0.0 for member in system_b)), labels=hub_labels(2))
+    return CoupledField(systems=(a_b, *(member * 0.0 for member in system_b)), summand_labels=hub_labels(2))
 
 
 def _flat(x: Any) -> np.ndarray:

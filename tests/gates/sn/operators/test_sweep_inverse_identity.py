@@ -203,7 +203,7 @@ class TestSweepInverseIdentity:
                 )
             rhs = CoupledField(systems=(
                 rhs_a, RadialCharacteristicField.source_zeros(problem.radial_characteristic_field_space),
-            ), labels=hub_labels(2))
+            ), summand_labels=hub_labels(2))
         else:
             rhs_a = FullField(
                 interior=AngularFlux.zeros(problem.angular_bulk_space), boundary=boundary,

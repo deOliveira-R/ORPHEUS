@@ -575,7 +575,7 @@ def _LC_matvec(
 
     grid, _space = joint_m_grid(problem, LC)
     joint = grid.apply(
-        CoupledField(systems=(psi, radial_characteristic_flux), labels=hub_labels(2)),
+        CoupledField(systems=(psi, radial_characteristic_flux), summand_labels=hub_labels(2)),
     )
     return joint.systems[0]
 
@@ -733,7 +733,7 @@ def sweep_once(source, sig_t, problem, boundary_flux):
             np.asarray(source.values), problem,
         )
         grid, _space = joint_m_grid(problem, LC)
-        psi_a = grid.solve(CoupledField(systems=(rhs, q_half), labels=hub_labels(2))).systems[0]
+        psi_a = grid.solve(CoupledField(systems=(rhs, q_half), summand_labels=hub_labels(2))).systems[0]
     else:
         psi_a = LC.solve(rhs)
     boundary_flux.values[...] = psi_a.boundary.values

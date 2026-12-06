@@ -10,7 +10,7 @@ is the one place the offsets are computed (law L13). The injection :math:`\iota_
 sums over the same labelled summands in two orders (the offsets differ). A nested sum is not equal to its flattening.
 
 **The typed element.** A sum reads and rebuilds its typed element through three accesses of the carrier class and nothing else: ``blocks``, the tuple
-of the summand elements in label order, ``labels``, the summand labels the element is admitted by (an object without them is not a carrier of a sum), and
+of the summand elements in label order, ``summand_labels``, the summand labels the element is admitted by (an object without them is not a carrier of a sum), and
 ``with_blocks(blocks)``, the same concrete class rebuilt with those blocks. The form of a block is decided in one place
 (``DirectSumSpace._block_forms``): a composite block (one that has ``blocks`` and ``with_blocks``) is handed to its summand's typed verb, which
 returns the block's own class; a flat block is a member whose values the summand's chart-level verb acts on and which :func:`with_values`
@@ -333,15 +333,15 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
 
     def _blocks_of(self, x: Any, verb: str) -> tuple[Any, ...]:
         r"""The blocks of a typed element: the one door through which every typed verb reaches them. A refusal names what ``verb`` takes; the blocks are
-        admitted by arity and by label, and an object without labels is not a carrier of a sum.
+        admitted by arity and by label, and an object without summand labels is not a carrier of a sum.
 
         ELEGANCE-DEBT[guard] #666: the summand of each block is not compared with the block's own space, so the verbs hand the summands' verbs bare
         coordinates. A composite on a DUAL space still labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so a typed
         block would be refused there. Retires when a composite member is compared with this space by content and the summand verbs take typed blocks.
         """
-        if not (hasattr(x, "blocks") and hasattr(x, "with_blocks") and hasattr(x, "labels")):
+        if not (hasattr(x, "blocks") and hasattr(x, "with_blocks") and hasattr(x, "summand_labels")):
             raise AttributeError(
-                f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and labels); got {type(x).__name__}"
+                f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and summand_labels); got {type(x).__name__}"
             )
         blocks = tuple(x.blocks)
         if len(blocks) != len(self.summands):
@@ -349,7 +349,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: dsum | role:
                 f"DirectSumSpace.{verb}: the element carries {len(blocks)} blocks but the sum has {len(self.summands)} summands {list(self.summand_labels)} — "
                 f"the field/space pairing is inconsistent."
             )
-        self.admit_labels(x.labels, f"DirectSumSpace.{verb}")
+        self.admit_labels(x.summand_labels, f"DirectSumSpace.{verb}")
         return blocks
 
     def admit_labels(self, labels: Sequence[str], owner: str) -> None:

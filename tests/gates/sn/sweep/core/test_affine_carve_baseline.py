@@ -345,7 +345,7 @@ class TestAffineCarveMatvecBaseline:
 
             grid, _space = joint_m_grid(problem, StreamingCollisionOperator(L, C))
             out = grid.apply(
-                CoupledField(systems=(psi, seed), labels=hub_labels(2)),
+                CoupledField(systems=(psi, seed), summand_labels=hub_labels(2)),
             ).systems[0]
 
         captured = _capture_or_assert(

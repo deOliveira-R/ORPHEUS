@@ -474,7 +474,7 @@ def _coupled_bulk_b(sn, seed: int):
 
     b = _rand_bulk(sn, seed)
     return CoupledField(
-        systems=(b, RadialCharacteristicField.source_zeros(sn.radial_characteristic_field_space)), labels=hub_labels(2),)
+        systems=(b, RadialCharacteristicField.source_zeros(sn.radial_characteristic_field_space)), summand_labels=hub_labels(2),)
 
 
 def _coupled_full_psi(sn, seed: int):
@@ -484,7 +484,7 @@ def _coupled_full_psi(sn, seed: int):
     )
 
     psi = _rand_full(sn, seed)
-    return CoupledField(systems=(psi, RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space)), labels=hub_labels(2))
+    return CoupledField(systems=(psi, RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space)), summand_labels=hub_labels(2))
 
 
 def test_carrying_block_and_coupled_adjointability_coexist():
@@ -637,7 +637,7 @@ def _coupled_rand_pair(sn, seed: int):
         rng.standard_normal(ns),
         RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space),
     )
-    return CoupledField(systems=(_rand_full(sn, seed + 1000), member), labels=hub_labels(2))
+    return CoupledField(systems=(_rand_full(sn, seed + 1000), member), summand_labels=hub_labels(2))
 
 
 def test_a2a_grid_forward_h_reciprocity(monkeypatch):

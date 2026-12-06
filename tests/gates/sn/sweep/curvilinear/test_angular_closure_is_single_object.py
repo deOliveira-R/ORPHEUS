@@ -90,7 +90,7 @@ def _run_one_matvec(problem: SNProblem) -> None:
         from tests.gates.sn._test_helpers import joint_m_grid
 
         grid, _space = joint_m_grid(problem, StreamingCollisionOperator(L, C))
-        grid.apply(CoupledField(systems=(psi, seed), labels=hub_labels(2)))
+        grid.apply(CoupledField(systems=(psi, seed), summand_labels=hub_labels(2)))
 
 
 def test_every_per_cell_consumer_reaches_the_mesh_closure(monkeypatch):

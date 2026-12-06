@@ -138,7 +138,7 @@ def _joint_solve(A, sn, b, q_half, *, initial_guess=None):
     from tests.gates.sn._test_helpers import joint_m_grid
 
     grid, _space = joint_m_grid(sn, A)
-    state = grid.solve(CoupledField(systems=(b, q_half), labels=hub_labels(2)))
+    state = grid.solve(CoupledField(systems=(b, q_half), summand_labels=hub_labels(2)))
     return state.systems[0], state.systems[1]
 
 
@@ -152,7 +152,7 @@ def _joint_apply(A, sn, psi, flux):
     from tests.gates.sn._test_helpers import joint_m_grid
 
     grid, _space = joint_m_grid(sn, A)
-    out = grid.apply(CoupledField(systems=(psi, flux), labels=hub_labels(2)))
+    out = grid.apply(CoupledField(systems=(psi, flux), summand_labels=hub_labels(2)))
     return out.systems[0], out.systems[1]
 
 
@@ -395,7 +395,7 @@ def test_mode12_g_reciprocity_catches_a_seed_row_flip():
             rng.standard_normal(n_seed),
             RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space),
         )
-        return CoupledField(systems=(psi_a, seed), labels=hub_labels(2))
+        return CoupledField(systems=(psi_a, seed), summand_labels=hub_labels(2))
 
     psi, phi = _random_pair(), _random_pair()
 

@@ -331,7 +331,7 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
     # ── The typed element's three accesses + block-map hooks (Pattern 2) ──
 
     @property
-    def labels(self) -> tuple[str, str]:
+    def summand_labels(self) -> tuple[str, str]:
         r"""The summand labels of the sum this composite is an element of, in block order: the class constant ``LABELS``."""
         return self.LABELS
 

@@ -462,7 +462,7 @@ def _wrong_carrier(kind: str, problem: SNProblem) -> object:
     """
     if kind == "alien":
         return _AlienCarrier()
-    return CoupledField(systems=(_random_composite(problem, seed=_SEED_X),), labels=hub_labels(1))
+    return CoupledField(systems=(_random_composite(problem, seed=_SEED_X),), summand_labels=hub_labels(1))
 
 
 # ═════════════════════════════════════════════════════════════════════════

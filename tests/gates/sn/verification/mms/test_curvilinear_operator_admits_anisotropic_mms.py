@@ -127,7 +127,7 @@ def _lc_apply_on_psi_ref(case, nc: int):
 
         grid, _space = joint_m_grid(problem, StreamingCollisionOperator(L, C))
         lc_psi = grid.apply(
-            CoupledField(systems=(psi_ref, seed_leg), labels=hub_labels(2)),
+            CoupledField(systems=(psi_ref, seed_leg), summand_labels=hub_labels(2)),
         ).systems[0].interior.values                        # (N, ng, nx)
 
     # ── Hand CONTINUOUS reference: [(L+C)ψ]_n(r) per ordinate, /W ──

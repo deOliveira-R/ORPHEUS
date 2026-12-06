@@ -155,7 +155,7 @@ def _build_composite(V: Any, classes: tuple, rng: np.random.Generator) -> tuple[
 def _build(V: Any, classes: tuple, rng: np.random.Generator) -> tuple[Any, np.ndarray]:
     if _is_coupled(V):
         built = [_build_composite(s, c, rng) for s, c in zip((s for _, s in V.summands), classes)]
-        return CoupledField(systems=tuple(b[0] for b in built), labels=V.summand_labels), np.concatenate([b[1] for b in built])
+        return CoupledField(systems=tuple(b[0] for b in built), summand_labels=V.summand_labels), np.concatenate([b[1] for b in built])
     return _build_composite(V, classes, rng)
 
 

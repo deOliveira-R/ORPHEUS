@@ -384,7 +384,7 @@ class TestLawTheHubsFissionIsWhatBothFacesRead:
         state = _random_composite(hub, 11)[0]
         from orpheus.numerics.coupled_system import CoupledField
 
-        x = CoupledField(systems=(state, _template.systems[1]), labels=hub_labels(2))
+        x = CoupledField(systems=(state, _template.systems[1]), summand_labels=hub_labels(2))
         np.testing.assert_array_equal(
             adjoint_F.apply(x).to_flat(), record.production.apply(x).to_flat(),
         )

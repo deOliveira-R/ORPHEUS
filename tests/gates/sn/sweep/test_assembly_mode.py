@@ -614,7 +614,7 @@ def _probe_augmented_matrix_one_group(problem: SNProblem, g: int) -> np.ndarray:
         from tests.gates.sn._test_helpers import joint_m_grid
 
         grid, _space = joint_m_grid(problem, A)
-        out = grid.apply(CoupledField(systems=(st, seed_leaf), labels=hub_labels(2)))
+        out = grid.apply(CoupledField(systems=(st, seed_leaf), summand_labels=hub_labels(2)))
         return _read(out.systems[0], out.systems[1])
 
     def _zero_seed():

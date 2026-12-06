@@ -203,7 +203,7 @@ def _build_composite(
     # own native split composite member (no unified bridge).
     from orpheus.numerics.coupled_system import CoupledField
 
-    return CoupledField(systems=(psi_a, radial_characteristic), labels=hub_labels(2))
+    return CoupledField(systems=(psi_a, radial_characteristic), summand_labels=hub_labels(2))
 
 
 def _random_bulk(problem: SNProblem, rng: np.random.Generator) -> np.ndarray:

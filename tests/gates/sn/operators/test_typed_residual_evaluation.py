@@ -501,7 +501,7 @@ class TestSplitRayResidualMint:
         assert sol.radial_characteristic is not None  # narrowing (G-d2.5 pins)
         psi_pair = CoupledField(systems=(
             sol.angular_flux, sol.radial_characteristic,
-        ), labels=hub_labels(2))
+        ), summand_labels=hub_labels(2))
         r = evaluate_residual(system, psi_pair, q_pair)
         if not isinstance(r, CoupledField):
             pytest.fail(f"coupled residual is {type(r).__name__}")
@@ -561,7 +561,7 @@ class TestSplitRayResidualMint:
         bad_q = CoupledField(systems=(
             q_pair.systems[0],
             RadialCharacteristicField.flux_zeros(sn.radial_characteristic_field_space),   # FLUX pair — wrong role
-        ), labels=hub_labels(2))
+        ), summand_labels=hub_labels(2))
         with pytest.raises(TypeError):
             evaluate_residual(system, psi_pair, bad_q)
 
@@ -637,6 +637,6 @@ class TestSolutionRayMember:
             pytest.fail("a carrying Solution's state must carry System B as its second member")
         with pytest.raises(TypeError):
             _replace(sol_c, radial_characteristic=None)  # not a field — a reader of the state
-        one_system = CoupledField(systems=(sol_c.state.systems[0],), labels=hub_labels(1))
+        one_system = CoupledField(systems=(sol_c.state.systems[0],), summand_labels=hub_labels(1))
         with pytest.raises(ValueError, match="state-on-domain"):
             _replace(sol_c, outcome=_replace(sol_c.outcome, state=one_system))

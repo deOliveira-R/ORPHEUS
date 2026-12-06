@@ -336,8 +336,8 @@ def _splitting_image(
         accumulated = image if accumulated is None else accumulated + image
     assert accumulated is not None
     return (
-        CoupledField(systems=(splitting.implicit.apply(interior),), labels=hub_labels(1)).to_flat()
-        - CoupledField(systems=(accumulated,), labels=hub_labels(1)).to_flat()
+        CoupledField(systems=(splitting.implicit.apply(interior),), summand_labels=hub_labels(1)).to_flat()
+        - CoupledField(systems=(accumulated,), summand_labels=hub_labels(1)).to_flat()
     )
 
 
