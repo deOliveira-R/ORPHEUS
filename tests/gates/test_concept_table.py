@@ -365,6 +365,44 @@ def test_g7_inheritance_control_moves_rolepair():
     assert m.checks.check_inheritance_cycles(tuple(edges), pop) == frozenset({frozenset({"fluxsrc", "member"})})
 
 
+# --- G07d: the concept ``dual`` is a sink in no cycle (N07 spec 7.8) -------------------------------------------------
+
+#: The change that lands the head of ``dual`` as the closed sum ``VarianceArms`` and deletes ``DualSpace``: commit 5 of 6.8, which removes both marks.
+_G07D_LANDS = "N07 commit 5 of 6.8 (DualSpace is deleted and the head of `dual` is the closed sum VarianceArms; the commit removes this mark)"
+
+
+@pytest.mark.xfail(strict=True, reason=_G07D_LANDS)
+def test_dual_is_in_no_cycle():
+    """The concept ``dual`` is in no strongly connected component of the judged edges that are not phase violations.
+
+    Computed from the tool's graph (``check_cycles``), independent of the debt file, so it does not repeat
+    ``test_g7_cycles_equal_the_pinned_cycles``: a builder who re-pins the measured cycles after an edge that joins ``dual`` to a cycle
+    leaves that equality green and reddens this function. The control is the same call: the tree has components, so the predicate reads a graph.
+    """
+    m, w = ct(), world()
+    cycles = m.checks.check_cycles(tuple(w.edges), w.pop, w.concepts)
+    assert cycles, "positive control: the tree has reference cycles, so the predicate reads a graph"
+    holding = sorted(len(c.concepts) for c in cycles if "dual" in c.concepts)
+    assert not holding, f"the concept dual is in a component of {holding} concepts"
+
+
+@pytest.mark.xfail(strict=True, reason=_G07D_LANDS)
+def test_dual_has_no_edge_to_another_concept():
+    """The concept ``dual`` is a sink: 0 judged class edges leave it for another concept.
+
+    The variance is the Klein four-group torsor on ``Kind x VarianceChart`` and depends on nothing, so a later legitimate edge from
+    ``Variance`` that closes no cycle leaves the first function green and reddens this one, which is the reading wanted: the first function
+    reads the cycles and this one reads the edges, and a deliberate edge changes this one with a ruling. The control: the same filter finds the
+    judged edges that leave the concept ``factor``.
+    """
+    m, w = ct(), world()
+    judged = m.checks._judged(tuple(w.edges), w.pop)
+    control = [e for e, a, _ in judged if a == "factor"]
+    assert control, "positive control: the filter finds the judged edges that leave a concept that has some (factor)"
+    leaving = sorted(f"{e.src.qualname} -> {e.dst.qualname} [{e.kind}] ({b})" for e, a, b in judged if a == "dual")
+    assert not leaving, f"{len(leaving)} judged class edges leave the concept dual: {leaving}"
+
+
 # --- debt equality, the wave rule, the unweld rule ----------------------------------------------------------------
 
 def test_debt_twin_and_weld_lists_equal_the_declared_roles():
