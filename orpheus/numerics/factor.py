@@ -356,6 +356,31 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
             return unit
         return np.asarray(form.apply(unit))
 
+    def unit_in_slot_chart(self) -> NDArray:
+        r"""The coordinates of the constant function :math:`1` in this slot's chart: what the section and the pullback of the axis marginal embed.
+
+        The axis writes its :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in its :attr:`~orpheus.numerics.axis.Axis.unit_chart`. Where
+        that is the slot's chart, :math:`u` is the answer. A formless slot has one chart for both (no form separates them): :math:`u`. A slot in
+        the INTEGRATED chart over a unit in the DENSITY chart needs the masses of the constant, :math:`G_D\,u`, with :math:`G_D` the DENSITY-chart
+        form of the slot, the form of :meth:`riesz` (the slot's own form on the integrated end is the inverse face, which carries masses to
+        densities and so is not the map wanted); no inverse is taken. A slot in the DENSITY chart over a unit in the INTEGRATED chart (a frame
+        head re-charted by ``riesz``) would need :math:`G_I^{+}u`, a representative of a coset where the head's form is singular, and is refused.
+        """
+        unit = self.axis.unit
+        if isinstance(self.form, NoForm) or self.chart is self.axis.unit_chart:
+            return unit
+        if self.chart is VarianceChart.INTEGRATED:
+            return np.asarray(self.riesz().form.apply(unit))  # type: ignore[union-attr]
+        # SCOPE-BOUNDARY[guard]
+        # machinery: the representative of the density-chart unit on a head whose form is singular (the unit there is a coset)
+        # ruling: issue #774, the orchestrator's ruling D5 of 2026-12-07 (the declared edge of the section and the pullback)
+        # revisit: when a consumer needs a section or pullback on a density-charted frame head (0 mints today)
+        raise ValueError(
+            f"factor: the unit of axis {self.axis.label!r} is written in the integrated chart and the slot is in the density chart, so the "
+            f"constant function's density coordinates are a coset where the form is singular; the section and the pullback over it are not built "
+            f"(the retraction is)"
+        )
+
     @property
     def kind(self) -> Kind:
         r"""The slot's :class:`Kind`, read off the variance of either type."""

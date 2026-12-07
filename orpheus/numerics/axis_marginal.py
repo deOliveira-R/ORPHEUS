@@ -80,6 +80,7 @@ from orpheus.numerics.operator import LinearOperator
 
 if TYPE_CHECKING:
     from orpheus.numerics.direct_sum import SpaceArms
+    from orpheus.numerics.factor import Factor
     from orpheus.numerics.space import Member, TensorSpace
 
 __all__ = ["AxisPullbackOperator", "AxisRetractionOperator", "AxisSectionOperator"]
@@ -190,14 +191,15 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
         covector: np.ndarray,
-        unit: np.ndarray,
+        factor: "Factor",
     ) -> None:
         super().__init__(
             full_space=full_space, marginal_space=marginal_space,
             axis_shape=axis_shape, dims=dims,
         )
         self._covector = covector
-        self._unit = unit
+        self._factor = factor
+        self._slot_unit: np.ndarray | None = None
         # The adjoint is minted with the retraction from the same induced
         # data; the pair refer to each other, so ``R.H.H is R``.
         self._pullback = AxisPullbackOperator(self)
@@ -207,6 +209,14 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         r"""The retraction over ``axis_label`` of ``space``, minted once per
         (space, label) together with its section and pullback (:func:`_lift`)."""
         return _lift(space, axis_label).retraction
+
+    @property
+    def _unit(self) -> np.ndarray:
+        r"""The constant function's coordinates in the slot's chart, flat, read from the factor when the section or the pullback first needs them
+        (:meth:`~orpheus.numerics.factor.Factor.unit_in_slot_chart`, which refuses where it is not built; the retraction never reads it)."""
+        if self._slot_unit is None:
+            self._slot_unit = self._factor.unit_in_slot_chart().ravel()
+        return self._slot_unit
 
     @property
     def covector(self) -> np.ndarray:
@@ -275,15 +285,18 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         marginal_space: "TensorSpace",
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
-        unit: np.ndarray,
-        mass: float,
+        retraction: AxisRetractionOperator,
     ) -> None:
         super().__init__(
             full_space=full_space, marginal_space=marginal_space,
             axis_shape=axis_shape, dims=dims,
         )
-        self._unit = unit
-        self._mass = mass
+        self._retraction = retraction
+        self._mass: float | None = None
+
+    @property
+    def _unit(self) -> np.ndarray:
+        return self._retraction._unit
 
     @classmethod
     def of(cls, space: "SpaceArms", axis_label: str) -> "AxisSectionOperator":
@@ -297,7 +310,7 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
             zero): the section divides by it, so none exists.
         """
         section = _lift(space, axis_label).section
-        if section is None:
+        if section.mass == 0.0:
             raise ValueError(
                 f"AxisSectionOperator.of: axis {axis_label!r} of {space!r} has "
                 f"zero total weight (a signed measure whose mass <m, u> is 0) "
@@ -313,6 +326,15 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         :math:`4\pi` on a sphere-rule head, not the sum of a modal head's
         weights (those are its metric, :math:`4\pi/(2\ell+1)` on a continuum
         harmonic head)."""
+        if self._mass is None:
+            covector, unit = self._retraction.covector, self._unit
+            mass = math.fsum(covector * unit)
+            # The mass is ZERO when it is round-off of its own terms' scale (a signed
+            # measure or a modal head whose span is orthogonal to the constants): a
+            # section dividing by a 1e-33 mass would amplify by 1e17, not refuse
+            # (`[M]` S7 qa F1, the gauge's pre-declaration units).
+            scale = math.fsum(np.abs(covector * unit))
+            self._mass = 0.0 if abs(mass) <= 64.0 * np.finfo(float).eps * scale else mass
         return self._mass
 
     @property
@@ -330,12 +352,12 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         # Divide THEN scatter: on a nodal axis (u = 1) these are the shipped
         # isotropic-source kernel's float operations, so the equivalence
         # gate pins np.array_equal.
-        return self._scatter(coordinates / self._mass, self._unit)
+        return self._scatter(coordinates / self.mass, self._unit)
 
     def apply_transpose(self, x: "np.ndarray | Member") -> np.ndarray:
         r"""The pairing with :math:`u` over the mass, the Euclidean transpose."""
         coordinates = self._full_space.leading_coordinates_of(x)
-        return self._contract(coordinates, self._unit) / self._mass
+        return self._contract(coordinates, self._unit) / self.mass
 
 
 class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm | kind: morphism.operator
@@ -384,7 +406,10 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
             dims=retraction._dims,
         )
         self._retraction = retraction
-        self._unit = retraction._unit
+
+    @property
+    def _unit(self) -> np.ndarray:
+        return self._retraction._unit
 
     @property
     def domain(self) -> "TensorSpace":
@@ -409,10 +434,10 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
 
 
 class _AxisMarginal(NamedTuple):  # concept: natural | role: part | kind: morphism
-    """One axis's marginal arrows (``section`` is ``None`` iff the mass is 0)."""
+    """One axis's marginal arrows (the section's mass is read when it is asked, and ``of`` refuses a zero mass)."""
 
     retraction: AxisRetractionOperator
-    section: AxisSectionOperator | None
+    section: AxisSectionOperator
 
 
 def _lift(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
@@ -485,28 +510,19 @@ def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
     marginal_space = space.without_axis(axis_label)
 
     # m, the covector of integration over the slot: the coordinates of 1 in the chart opposite to the slot's
-    # (Factor.integration_covector derives it).
-    unit = axis.unit
-    covector = space.factors[k].integration_covector()
-    flat_unit = unit.ravel()
-    flat_covector = covector.ravel()
-    mass = math.fsum(flat_covector * flat_unit)
-    # The mass is ZERO when it is round-off of its own terms' scale (a signed
-    # measure or a modal head whose span is orthogonal to the constants): a
-    # section dividing by a 1e-33 mass would amplify by 1e17, not refuse
-    # (`[M]` S7 qa F1, the gauge's pre-declaration units).
-    scale = math.fsum(np.abs(flat_covector * flat_unit))
-    if abs(mass) <= 64.0 * np.finfo(float).eps * scale:
-        mass = 0.0
+    # (Factor.integration_covector derives it). The constant function's coordinates in the slot's chart, which the section and the
+    # pullback embed, are read from the factor when they are first needed (Factor.unit_in_slot_chart): the retraction never needs them.
+    factor = space.factors[k]
+    flat_covector = factor.integration_covector().ravel()
 
     retraction = AxisRetractionOperator(
         full_space=space, marginal_space=marginal_space,
         axis_shape=axis.shape, dims=dims,
-        covector=flat_covector, unit=flat_unit,
+        covector=flat_covector, factor=factor,
     )
-    section = None if mass == 0.0 else AxisSectionOperator(
+    section = AxisSectionOperator(
         full_space=space, marginal_space=marginal_space,
         axis_shape=axis.shape, dims=dims,
-        unit=flat_unit, mass=mass,
+        retraction=retraction,
     )
     return _AxisMarginal(retraction, section)

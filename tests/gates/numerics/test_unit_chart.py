@@ -313,7 +313,7 @@ def test_the_zero_unit_integrates_every_field_to_zero():
 
 def test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot():
     r"""The constant function 1 in the slot's INTEGRATED chart is the masses V: the section's mass is sum V = 3.8, the pullback embeds V, the section V/3.8."""
-    from orpheus.numerics.axis_marginal import AxisPullbackOperator, AxisSectionOperator
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
     from orpheus.numerics.factor import Kind, VarianceChart
 
     space = _nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED)
@@ -321,7 +321,7 @@ def test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot():
     phi = np.array([1.0, 2.0, 3.0])
     np.testing.assert_allclose(section.mass, 3.8, rtol=1e-14)
     np.testing.assert_allclose(np.asarray(section.apply(phi))[0], V / 3.8 * 1.0, rtol=1e-14)
-    np.testing.assert_allclose(np.asarray(AxisPullbackOperator.of(space, "spatial").apply(phi))[1], V * 2.0, rtol=1e-14)
+    np.testing.assert_allclose(np.asarray(AxisRetractionOperator.of(space, "spatial").H.apply(phi))[1], V * 2.0, rtol=1e-14)
     np.testing.assert_allclose(_retract(space, "spatial", np.asarray(section.apply(phi))), phi, rtol=1e-14)  # R o E = id
 
 
@@ -330,3 +330,19 @@ def test_section_mass_on_the_density_slot_is_unchanged():
     from orpheus.numerics.factor import Kind, VarianceChart
 
     np.testing.assert_allclose(AxisSectionOperator.of(_nodal_space(Kind.MEASURE, VarianceChart.DENSITY), "spatial").mass, 3.8, rtol=1e-14)
+
+
+def test_the_edge_refuses_the_section_and_the_pullback_and_not_the_retraction():
+    r"""A frame head re-charted to DENSITY: the retraction builds and integrates; the pullback's apply, the section's apply and mass, and ``of`` refuse."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator, _lift
+    from orpheus.numerics.quadrature import Quadrature
+
+    _, head, label, w, _, moments, psi = _frame_head(Quadrature.gauss_legendre(n_ordinates=8), 3)
+    space = _with_energy(head.riesz())
+    x = np.multiply.outer(np.asarray(head.flat_on(moments, (label,))), np.ones(3))
+    np.testing.assert_allclose(_retract(space, label, x), float((w * psi).sum()) * np.ones(3), rtol=1e-12)
+    pullback = AxisRetractionOperator.of(space, label).H
+    section = _lift(space, label).section
+    for call in (lambda: pullback.apply(np.ones(3)), lambda: section.apply(np.ones(3)), lambda: section.mass, lambda: AxisSectionOperator.of(space, label)):
+        with pytest.raises(ValueError, match="written in the integrated chart and the slot is in the density chart"):
+            call()
