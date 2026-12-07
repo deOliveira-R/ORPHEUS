@@ -271,7 +271,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return frozenset().union(*(s.factor_labels() for _, s in self.summands))
 
     def _flip(self, on: Any, verb: Callable[[FunctionSpace, Any], FunctionSpace]) -> "DirectSumSpace":
-        labels = self._factor_labels_in(on)
+        labels = self.factor_labels_in(on)
         if not labels:
             return self
         pairs = []

@@ -16,26 +16,18 @@ Reading at the base tip ``3d61767f7``: all three red, ``ModuleNotFoundError: No 
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
 import orpheus.numerics.frame_faces as ff
 from orpheus.numerics.quadrature import Quadrature
+from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1._pair_probe import D, F, I, M, cell, diag_axis, energy_axis, tensor
 
 pytestmark = pytest.mark.foundation
 
 
-def pair_class() -> Any:
-    """The class under test: the one name the proof-of-teeth battery re-points (R24); its import is read at call time, so the file collects on a tree without the module."""
-    from orpheus.numerics.trial_test import TrialTest
-
-    return TrialTest
-
-
 def test_moment_and_ordinate_layouts() -> None:
-    pair = pair_class()
+    pair = pp.pair_class()
     frame = ff.angular_frame(Quadrature.lebedev(11), 2)
     ordinate_trial = ff.measure_space(frame)
     ordinate = pair(ordinate_trial, ordinate_trial.dual().riesz(), frozenset({"angular"}))
@@ -44,7 +36,9 @@ def test_moment_and_ordinate_layouts() -> None:
     assert cell(moment.residual_space, "harmonic") == (M, I), "moment layout: the residual's harmonic cell"
     assert cell(moment.functional_space, "harmonic") == (F, D), "moment layout: the functional's harmonic cell"
     assert ordinate.residual_space == ordinate.trial, "consistency: the ordinate residual is the trial"
-    assert moment.residual_space == ff.test_space(frame), "consistency: the moment residual is the test basis's coefficient space"
+    assert moment.residual_space == ff.test_space(frame), "the dual is an involution: the residual is the dual of the dual of the test basis's space (a check of V** = V, not of the pair)"
+    noded = pair(ff.basis_space(frame), ff.test_space(frame).dual(), frozenset({"harmonic"}))
+    assert noded.residual_space != ff.test_space(frame) and cell(noded.residual_space, "harmonic") == (M, D), "the relation to test_space holds only where no label is node-tested"
     assert ordinate.residual_space.labels != moment.residual_space.labels, "the layouts differ on the slot's label"
     assert cell(ordinate.residual_space, "angular") != cell(moment.residual_space, "harmonic"), "the layouts differ on the slot's chart"
 
@@ -52,7 +46,7 @@ def test_moment_and_ordinate_layouts() -> None:
 def test_zero_d_residual_is_the_trial() -> None:
     energy = energy_axis(3)
     trial, test = tensor(M, (energy,)), tensor(F, (energy,))
-    pair = pair_class()(trial, test, frozenset())
+    pair = pp.pair_class()(trial, test, frozenset())
     assert cell(pair.residual_space, "energy") == (M, I), "the energy-only residual's cell"
     assert pair.residual_space == trial, "consistency: the energy-only residual is the trial"
 
@@ -61,7 +55,7 @@ def test_index_sets_differ_on_a_label() -> None:
     five = diag_axis("x", (0.5, 1.0, 1.5, 2.0, 2.5))
     three = diag_axis("x", (0.7, 1.4, 2.1))
     trial, test = tensor(M, (five,)), tensor(F, (three,))
-    pair = pair_class()(trial, test, frozenset())
+    pair = pp.pair_class()(trial, test, frozenset())
     assert tuple(pair.residual_space.shape) == (3,), "the residual lives on the test's index set"
     assert tuple(pair.functional_space.shape) == (5,), "the functional lives on the trial's index set"
     assert pair.residual_space != trial, "consistency: the residual is not the trial when the index sets differ"

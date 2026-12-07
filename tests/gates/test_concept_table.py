@@ -113,7 +113,7 @@ def test_g0_mutations_redden_the_table():
     broken = tuple(dataclasses.replace(c, theory=tuple(m.table.TheoryLink(t.kind, t.label + "x") if t == eq else t for t in c.theory)) if c is space else c for c in w.concepts)
     assert m.checks.check_table(broken, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "an undefined equation label"
     dropped = tuple(c for c in w.concepts if c.id != "space")
-    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "87 rows"
+    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), f"{EXPECTED_CONCEPTS - 1} rows"
     text = (ROOT / TABLE_FILE).read_text()
 
     def row_edit(cid: str, old: str, new: str) -> str:

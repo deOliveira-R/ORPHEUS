@@ -23,6 +23,14 @@ M, F = Kind.MEASURE, Kind.FUNCTION
 D, I = VarianceChart.DENSITY, VarianceChart.INTEGRATED
 
 
+def pair_class() -> Any:
+    """The class under test, imported at call time (so the files collect without the module). Every gate file reads it as ``_pair_probe.pair_class()``,
+    the one name the proof-of-teeth battery re-points (R24)."""
+    from orpheus.numerics.trial_test import TrialTest
+
+    return TrialTest
+
+
 def cell(space: Any, label: str) -> tuple[Kind, VarianceChart]:
     """The ``(kind, chart)`` of one slot, read from the space's factor."""
     factor = space.factor(label)
@@ -41,15 +49,21 @@ def whole(axis: Axis) -> Subquotient:
     return Subquotient.whole(int(np.prod(axis.shape)))
 
 
+def variance_for(axis: Axis, kind: Kind, chart: VarianceChart = D) -> Variance | FormlessVariance:
+    """The variance of a slot of ``kind``: a formless slot (energy) has the chart its kind implies, every other slot ``chart``. The one kind map of the gates."""
+    if axis.label == "energy":
+        return FormlessVariance.MEASURE if kind is M else FormlessVariance.FUNCTION
+    return Variance(kind, chart)
+
+
 def tensor(kind: Kind, axes: tuple[Axis, ...], chart: VarianceChart = D) -> TensorSpace:
     """The tensor space of ``axes`` in ``kind``: each factor whole, energy formless, every other slot in ``chart``."""
-    factors = []
-    for axis in axes:
-        if axis.label == "energy":
-            factors.append(Factor(axis, FormlessVariance.MEASURE if kind is M else FormlessVariance.FUNCTION, whole(axis)))
-        else:
-            factors.append(Factor(axis, Variance(kind, chart), whole(axis)))
-    return TensorSpace.of_axes(*factors)
+    return TensorSpace.of_axes(*[Factor(axis, variance_for(axis, kind, chart), whole(axis)) for axis in axes])
+
+
+def with_kinds(space: TensorSpace, kinds: dict[str, Kind]) -> TensorSpace:
+    """``space`` with the kind of each factor named in ``kinds`` set (density chart), the axis and the subquotient kept."""
+    return TensorSpace.of_axes(*[Factor(f.axis, variance_for(f.axis, kinds[f.axis.label]), f.sk) if f.axis.label in kinds else f for f in space.factors])
 
 
 ANGULAR = diag_axis("angular", (0.7, 1.3, 0.45, 2.1))

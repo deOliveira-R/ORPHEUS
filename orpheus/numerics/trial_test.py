@@ -1,21 +1,22 @@
 r"""The trial/test pair: a trial space, a test space and the factor labels tested at their nodes (concept ``pair``).
 
-A :class:`TrialTest` is the mathematical object ``(trial, test, node_tested)``. It derives two spaces (law L11), each in one call on the whole space,
-since ``dual`` and ``riesz(on=)`` exist on both arms and ``riesz(on=)`` on a sum applies where the label exists:
+A ``TrialTest`` is the mathematical object ``(trial, test, node_tested)``. The residual :math:`A u - q` is the functional :math:`v \mapsto \langle v, A u - q\rangle` on the test
+space, so it lives in the dual of the test; on a node-tested label that pairing runs through the label's form (both factors in one chart, the form leg), so the dual is carried back
+through ``riesz`` on those labels. The output functional is the same argument on the trial. Law L11 is therefore two derivations, each ONE call on the whole space, since ``dual`` and
+``riesz(on=)`` exist on both arms and ``riesz(on=)`` on a sum applies where the label exists:
 
-* ``residual_space = test.dual().riesz(on=node_tested)``, the space where :math:`A u - q` lives;
-* ``functional_space = trial.dual().riesz(on=node_tested)``, the space where an output functional lives.
+* ``residual_space = test.dual().riesz(on=node_tested)``;
+* ``functional_space = trial.dual().riesz(on=node_tested)``.
 
-A label in ``node_tested`` is a label whose pairing of the test with its data runs through the label's form (both in one chart, the form leg);
-on every other label the pairing runs through the canonical leg (opposite charts). L11 is a flip and not a setter: a test written in the
-integrated chart on a node-tested label is the same pair in the other chart. One ``node_tested`` serves the pair and its adjoint (the adjoint
-pair swaps trial and test, and the two derived spaces swap with them).
+Every label not in ``node_tested`` is tested by integrals and its pairing runs through the canonical leg (opposite charts). A test written in the integrated chart on a node-tested label
+represents the same pairing in the other chart: the two pairs are two values (``==`` refuses them), related by ``riesz(on=node_tested)`` on the test and the residual together. One
+``node_tested`` serves the pair and its adjoint (the adjoint pair swaps trial and test, and the two derived spaces swap with them).
 
-The pair holds four invariants, each a ``raise`` alive under ``-O`` (they are the type's laws, not a constructor's misuse check): trial and test are
-the same sum of the same labels (the same arm at each node and the same summand labels at each sum, at any depth); at each leaf pair the factor labels
-agree (the index sets under a label may differ); at each leaf and label the kinds are opposite; and ``node_tested`` names only labels of the pair.
-A node-tested label on a formless slot is ``riesz``'s refusal and a whole subquotient on a singular form is ``Factor``'s; the pair adds no check in
-front of either.
+``node_tested`` is parsed by the space algebra's one parse of a label collection (``FunctionSpace.factor_labels_in``): any collection of labels builds the ``frozenset`` pair, a ``str`` and a
+label the pair does not hold are refused. The pair holds three invariants, each a ``raise`` alive under ``-O`` (they are the type's laws, not a constructor's misuse check): trial and test
+are the same sum of the same labels (the same arm at each node and the same summand labels at each sum, at any depth); at each leaf pair the factor labels agree (the index sets under a
+label may differ); at each leaf and label the kinds are opposite. A node-tested label on a formless slot is ``riesz``'s refusal and a whole subquotient on a singular form is ``Factor``'s;
+the pair adds no check in front of either.
 """
 
 from __future__ import annotations
@@ -26,14 +27,13 @@ from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 
-def _walk(trial: FunctionSpace, test: FunctionSpace) -> frozenset[str]:
-    r"""The factor labels of the pair, after checking that trial and test are the same tree, carry the same labels at each leaf and have opposite
-    kinds at each leaf and label; a nested sum is walked through its summands, which are read by label.
+def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
+    r"""Check that trial and test are the same tree, carry the same labels at each leaf and have opposite kinds at each leaf and label; a nested sum is walked through its summands, which are read by label.
 
     SCOPE-BOUNDARY[guard]
     machinery: a verb on spaces that returns the tree of labels and kinds (a variance skeleton), from which a pair is built with its test's kinds derived, so that a mismatched pair is unspellable
     ruling: R11 and R23 as recorded in the amendment record of .claude/plans/ontology_w1_spec.md
-    revisit: when W2's typed operator ends or a second consumer needs the skeleton
+    revisit: when W2's typed operator ends or a second consumer needs the skeleton; the default arm retires when the summand type narrows to the two arms
     """
     match trial:
         case TensorSpace():
@@ -44,14 +44,11 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> frozenset[str]:
             for label in trial.labels:
                 if trial.factor(label).kind == test.factor(label).kind:
                     raise ValueError(f"trial and test kinds must be opposite on {label!r}")
-            return frozenset(trial.labels)
         case DirectSumSpace():
             if not isinstance(test, DirectSumSpace) or trial.summand_labels != test.summand_labels:
                 raise ValueError("trial and test are not the same sum of the same labels")
-            labels: frozenset[str] = frozenset()
             for name, summand in trial.summands:
-                labels |= _walk(summand, test.summand(name))
-            return labels
+                _walk(summand, test.summand(name))
         case _:
             raise TypeError(f"{type(trial).__name__} is neither arm of FunctionSpace")
 
@@ -71,8 +68,7 @@ class TrialTest:  # concept: pair | role: head | kind: element
     functional_space: FunctionSpace = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        labels = _walk(self.trial, self.test)
-        if not self.node_tested <= labels:
-            raise ValueError(f"node_tested names no label of the pair: {sorted(self.node_tested - labels)}")
+        _walk(self.trial, self.test)
+        object.__setattr__(self, "node_tested", self.trial.factor_labels_in(self.node_tested))
         object.__setattr__(self, "residual_space", self.test.dual().riesz(on=self.node_tested))
         object.__setattr__(self, "functional_space", self.trial.dual().riesz(on=self.node_tested))

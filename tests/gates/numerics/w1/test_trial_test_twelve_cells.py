@@ -14,20 +14,12 @@ integers and equalities of spaces; nothing is compared as a float.
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
+from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1._pair_probe import D, F, I, M, cell, fn3, trial3
 
 pytestmark = pytest.mark.foundation
-
-
-def pair_class() -> Any:
-    """The class under test: the one name the proof-of-teeth battery re-points (R24); its import is read at call time, so the file collects on a tree without the module."""
-    from orpheus.numerics.trial_test import TrialTest
-
-    return TrialTest
 
 
 #: 7.13, written from the definitions: ``dual`` flips kind and chart of a slot, ``riesz`` on a node-tested slot flips the chart back; ``energy`` is formless
@@ -41,7 +33,7 @@ TABLE = {
 
 
 def _pair():
-    return pair_class()(trial3(), fn3(), frozenset({"angular"}))
+    return pp.pair_class()(trial3(), fn3(), frozenset({"angular"}))
 
 
 def test_twelve_cells() -> None:

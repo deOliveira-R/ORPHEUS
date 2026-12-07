@@ -1,9 +1,12 @@
-r"""G08d: the four invariants of the pair, each with a row that reddens when its check is removed, and the equality contract (N08 spec 7.9; rulings R10, R20, R24).
+r"""G08d: the three invariants of the pair and the spaces' parse of ``node_tested``, each with rows that redden when the check is removed, and the equality contract (N08 spec 7.9; rulings R10, R20, R24, R33, R36).
 
-``test_each_invariant_reddens_when_removed`` has nine rows, one per defect, each a pair with exactly that defect (a ``ValueError`` matching the fragment) and, as control, the same pair with the defect removed
-(it constructs): (1) four rows of ``trial and test are not the same sum of the same labels``: a tensor trial with a sum test; a sum trial with a tensor test; two sums with other summand labels; a nested sum
-against a tensor at one summand; (2) two rows of ``trial and test leaves carry different labels``, on a flat pair and inside a nested sum; (3) two rows of ``trial and test kinds must be opposite``, on a flat pair
-and on one summand of a nested sum; (4) ``node_tested names no label of the pair``.
+``test_each_invariant_reddens_when_removed`` has one row per defect, each a pair with exactly that defect (an exception matching the fragment) and, as control, the same pair with the defect removed (it constructs):
+(1) four rows of ``trial and test are not the same sum of the same labels``: a tensor trial with a sum test; a sum trial with a tensor test; two sums with other summand labels; a nested sum against a tensor at one
+summand; (2) three rows of ``trial and test leaves carry different labels``: a flat pair, inside a nested sum, and test labels renamed at an equal count; (3) five rows of ``trial and test kinds must be opposite``: a flat
+pair, one summand of a nested sum, the defect on the FIRST of two summands, and kinds equal on the FIRST label only and on the LAST label only; (4) the parse of ``node_tested``: a label of no space is the spaces' own
+``KeyError`` (``unknown factor labels``; the pair has no raise of its own, R33).
+``test_node_tested_is_parsed_by_the_spaces`` (R33): a ``set``, a ``list`` and a ``tuple`` of the labels build pairs equal to the ``frozenset`` one and hashable; a ``str`` is refused, also where the string is a label of one
+letter. ``test_a_sum_of_different_label_sets_constructs`` (R36): the shape the diffusion bulk and trace have (summands holding different labels) with ``node_tested`` a label of the first summand only.
 ``test_a_node_label_on_a_formless_slot_is_riesz_s_refusal``: the pair adds no door in front of ``riesz``. ``test_equality_reads_the_three_data`` (R20): pairs built from equal data are ``==`` and hash equal; pairs
 differing in ``node_tested`` alone are ``!=``.
 
@@ -19,23 +22,19 @@ import pytest
 
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.space import TensorSpace
-from tests.gates.numerics.w1._pair_probe import fn3, nested, trial3, two
+from tests.gates.numerics.w1 import _pair_probe as pp
+from tests.gates.numerics.w1._pair_probe import D, F, M, I, cell, fn3, nested, trial3, two
 
 pytestmark = pytest.mark.foundation
-
-
-def pair_class() -> Any:
-    """The class under test: the one name the proof-of-teeth battery re-points (R24); its import is read at call time, so the file collects on a tree without the module."""
-    from orpheus.numerics.trial_test import TrialTest
-
-    return TrialTest
 
 
 ONE = "trial and test are not the same sum of the same labels"
 TWO = "trial and test leaves carry different labels"
 THREE = "trial and test kinds must be opposite"
-FOUR = "node_tested names no label of the pair"
+UNKNOWN = "unknown factor labels ['ghost']"
 NONE: frozenset[str] = frozenset()
+
+Build = Callable[[], tuple[Any, Any, frozenset[str]]]
 
 
 def _short(space: TensorSpace) -> TensorSpace:
@@ -43,38 +42,70 @@ def _short(space: TensorSpace) -> TensorSpace:
     return TensorSpace.of_axes(*space.factors[:2])
 
 
-def _rows() -> dict[str, tuple[str, Callable[[], tuple[Any, Any, frozenset[str]]], Callable[[], tuple[Any, Any, frozenset[str]]]]]:
+def _renamed(kind: Any) -> TensorSpace:
+    """The 3-label space of ``kind`` whose angular label is ``harmonic``: the same number of labels, one of them another name."""
+    return pp.tensor(kind, (pp.diag_axis("harmonic", (0.7, 1.3, 0.45, 2.1)), pp.ENERGY, pp.SPATIAL))
+
+
+def _rows() -> dict[str, tuple[type[Exception], str, Build, Build]]:
     trial, test = trial3(), fn3()
     return {
-        "1 tensor trial, sum test": (ONE, lambda: (trial, two(test), NONE), lambda: (trial, test, NONE)),
-        "1 sum trial, tensor test": (ONE, lambda: (two(trial), test, NONE), lambda: (two(trial), two(test), NONE)),
-        "1 other summand labels": (ONE, lambda: (two(trial), DirectSumSpace.of_pairs((("a", test), ("c", test))), NONE), lambda: (two(trial), two(test), NONE)),
-        "1 nested sum against a tensor at a summand": (ONE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", test),)), NONE), lambda: (nested(trial), nested(test), NONE)),
-        "2 leaf labels differ": (TWO, lambda: (trial, _short(test), NONE), lambda: (trial, test, NONE)),
-        "2 leaf labels differ in a nested sum": (TWO, lambda: (nested(trial), nested(_short(test)), NONE), lambda: (nested(trial), nested(test), NONE)),
-        "3 kinds equal": (THREE, lambda: (trial, trial, NONE), lambda: (trial, test, NONE)),
-        "3 kinds equal on one summand of a nested sum": (THREE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", DirectSumSpace.of_pairs((("a", test), ("b", trial)))),)), NONE),
+        "1 tensor trial, sum test": (ValueError, ONE, lambda: (trial, two(test), NONE), lambda: (trial, test, NONE)),
+        "1 sum trial, tensor test": (ValueError, ONE, lambda: (two(trial), test, NONE), lambda: (two(trial), two(test), NONE)),
+        "1 other summand labels": (ValueError, ONE, lambda: (two(trial), DirectSumSpace.of_pairs((("a", test), ("c", test))), NONE), lambda: (two(trial), two(test), NONE)),
+        "1 nested sum against a tensor at a summand": (ValueError, ONE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", test),)), NONE), lambda: (nested(trial), nested(test), NONE)),
+        "2 leaf labels differ": (ValueError, TWO, lambda: (trial, _short(test), NONE), lambda: (trial, test, NONE)),
+        "2 leaf labels differ in a nested sum": (ValueError, TWO, lambda: (nested(trial), nested(_short(test)), NONE), lambda: (nested(trial), nested(test), NONE)),
+        "2 test labels renamed at an equal count": (ValueError, TWO, lambda: (trial, _renamed(F), NONE), lambda: (trial, test, NONE)),
+        "3 kinds equal": (ValueError, THREE, lambda: (trial, trial, NONE), lambda: (trial, test, NONE)),
+        "3 kinds equal on one summand of a nested sum": (ValueError, THREE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", DirectSumSpace.of_pairs((("a", test), ("b", trial)))),)), NONE),
                                                          lambda: (nested(trial), nested(test), NONE)),
-        "4 a label of no space": (FOUR, lambda: (trial, test, frozenset({"ghost"})), lambda: (trial, test, frozenset({"angular"}))),
+        "3 kinds equal on the first of two summands": (ValueError, THREE, lambda: (two(trial), DirectSumSpace.of_pairs((("a", trial), ("b", test))), NONE), lambda: (two(trial), two(test), NONE)),
+        "3 kinds equal on the first label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"angular": M}), NONE), lambda: (trial, test, NONE)),
+        "3 kinds equal on the last label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"spatial": M}), NONE), lambda: (trial, test, NONE)),
+        "4 a label of no space is the spaces' parse": (KeyError, UNKNOWN, lambda: (trial, test, frozenset({"ghost"})), lambda: (trial, test, frozenset({"angular"}))),
     }
 
 
 @pytest.mark.parametrize("row", list(_rows()))
 def test_each_invariant_reddens_when_removed(row: str) -> None:
-    fragment, defect, control = _rows()[row]
-    pair = pair_class()
-    with pytest.raises(ValueError, match=re.escape(fragment)):
+    exception, fragment, defect, control = _rows()[row]
+    pair = pp.pair_class()
+    with pytest.raises(exception, match=re.escape(fragment)):
         pair(*defect())
     assert pair(*control()).residual_space is not None, "control: the pair with the defect removed constructs"
 
 
+def test_node_tested_is_parsed_by_the_spaces() -> None:
+    pair = pp.pair_class()
+    labels = ("angular", "spatial")
+    want = pair(trial3(), fn3(), frozenset(labels))
+    for spelling in (set(labels), list(labels), tuple(labels)):
+        got = pair(trial3(), fn3(), spelling)
+        assert got == want and hash(got) == hash(want) and got.node_tested == frozenset(labels), f"a {type(spelling).__name__} of the labels does not build the frozenset's pair"
+    one = pp.diag_axis("x", (0.5, 1.0))
+    for text, trial, test in (("angular", trial3(), fn3()), ("x", pp.tensor(M, (one,)), pp.tensor(F, (one,)))):
+        with pytest.raises(TypeError, match=re.escape("not the string")):
+            pair(trial, test, text)
+
+
+def test_a_sum_of_different_label_sets_constructs() -> None:
+    """The diffusion bulk and trace hold different labels; ``node_tested`` names a label of the first summand only."""
+    with_angular, without = pp.tensor(M, pp.AXES3), pp.tensor(M, (pp.ENERGY, pp.SPATIAL))
+    trial = DirectSumSpace.of_pairs((("t", with_angular), ("b", without)))
+    test = DirectSumSpace.of_pairs((("t", pp.tensor(F, pp.AXES3)), ("b", pp.tensor(F, (pp.ENERGY, pp.SPATIAL)))))
+    pair = pp.pair_class()(trial, test, frozenset({"angular"}))
+    assert cell(pair.residual_space.summand("t"), "angular") == (M, D), "the node-tested label is flipped back where the summand holds it"
+    assert cell(pair.residual_space.summand("b"), "spatial") == (M, I), "the summand without the label is derived with no node-tested label"
+
+
 def test_a_node_label_on_a_formless_slot_is_riesz_s_refusal() -> None:
     with pytest.raises(ValueError, match=re.escape("riesz is not defined: ")):
-        pair_class()(trial3(), fn3(), frozenset({"energy"}))
+        pp.pair_class()(trial3(), fn3(), frozenset({"energy"}))
 
 
 def test_equality_reads_the_three_data() -> None:
-    pair = pair_class()
+    pair = pp.pair_class()
     one, again = pair(trial3(), fn3(), frozenset({"angular"})), pair(trial3(), fn3(), frozenset({"angular"}))
     assert one == again and hash(one) == hash(again), "pairs built from equal data are equal and hash equal"
     assert one != pair(trial3(), fn3(), NONE), "pairs differing in node_tested alone are unequal"

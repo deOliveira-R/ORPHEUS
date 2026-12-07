@@ -12,25 +12,17 @@ and the positions are compared with ``np.allclose`` at default tolerance on valu
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 import pytest
 
-from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import FaceSpec, trace_space
-from tests.gates.numerics.w1._pair_probe import D, M, cell, energy_axis
+from tests.gates.numerics.w1 import _pair_probe as pp
+from tests.gates.numerics.w1._pair_probe import D, F, M, cell, energy_axis
 
 pytestmark = pytest.mark.foundation
-
-
-def pair_class() -> Any:
-    """The class under test: the one name the proof-of-teeth battery re-points (R24); its import is read at call time, so the file collects on a tree without the module."""
-    from orpheus.numerics.trial_test import TrialTest
-
-    return TrialTest
 
 
 POSITIONS = np.array([[0.0, 1 / 6], [0.0, 1 / 2], [0.0, 5 / 6]])
@@ -44,10 +36,7 @@ def _summand() -> TensorSpace:
 
 def _test_of(summand: TensorSpace) -> TensorSpace:
     """The same factors with the kinds flipped and the same subquotient."""
-    return TensorSpace.of_axes(*[
-        Factor(f.axis, FormlessVariance.FUNCTION, f.sk) if isinstance(f.variance, FormlessVariance) else Factor(f.axis, Variance(Kind.FUNCTION, VarianceChart.DENSITY), f.sk)
-        for f in summand.factors
-    ])
+    return pp.with_kinds(summand, {label: F for label in summand.labels})
 
 
 def test_the_face_the_gate_builds_on() -> None:
@@ -61,7 +50,7 @@ def test_the_face_the_gate_builds_on() -> None:
 
 def test_trace_summand_residual_derives() -> None:
     summand = _summand()
-    pair = pair_class()(summand, _test_of(summand), frozenset({"angular"}))
+    pair = pp.pair_class()(summand, _test_of(summand), frozenset({"angular"}))
     assert cell(pair.residual_space, "angular") == (M, D), "the residual's angular cell"
     assert pair.residual_space.factor("angular").dim == 8, "the residual's angular dimension"
     assert pair.residual_space.factor("angular") == summand.factor("angular"), "consistency: the residual's angular factor is the trial's, with equal kernel"

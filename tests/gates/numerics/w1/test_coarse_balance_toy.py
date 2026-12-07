@@ -29,16 +29,10 @@ import pytest
 
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.factor import Kind
+from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1._pair_probe import D, F, I, M, cell, diag_axis, energy_axis, tensor
 
 pytestmark = pytest.mark.foundation
-
-
-def pair_class() -> Any:
-    """The class under test: the one name the proof-of-teeth battery re-points (R24); its import is read at call time, so the file collects on a tree without the module."""
-    from orpheus.numerics.trial_test import TrialTest
-
-    return TrialTest
 
 
 AX = ("angular", "energy", "spatial")
@@ -74,7 +68,7 @@ CASES = (NONUNI, UNI)
 
 def pair_cells(case: Case) -> dict[str, dict[str, tuple[Kind, Any]]]:
     """The cells of the pair's four spaces, read from the pair the class under test derives."""
-    pair = pair_class()(case.trial, case.test, frozenset({"angular"}))
+    pair = pp.pair_class()(case.trial, case.test, frozenset({"angular"}))
     spaces = {"flux": pair.trial, "source": pair.residual_space, "importance": pair.test, "response": pair.functional_space}
     return {role: {label: cell(spaces[role], label) for label in AX} for role in ROLES}
 
@@ -145,7 +139,8 @@ def mass(case: Case, f: dict, g: dict) -> float:
 
 
 def balance(case: Case, seed: int, cells: dict, rules: dict) -> float:
-    """The energy balance equation on the merged fields; the source's energy cell and its rule select the merged source."""
+    """The energy balance equation of the merge, on a flux and a source this function draws and solves for itself (it reads none of the merged fields of the legs):
+    the only channels from the pair are the source's energy cell and the rule that cell selects for the merged source."""
     kind_q, chart_q = cells["source"]["energy"]
     chart = {"SUM": "sum", "MEANSUM": "mean"}.get(rules.get((kind_q, chart_q))) if kind_q is M else "sum"
     roles = "right" if kind_q is M else "swapped"
@@ -200,6 +195,14 @@ def test_kinds_of_the_four_roles() -> None:
         cells = pair_cells(case)
         wrong = {(role, label): cells[role][label][0] for role in ROLES for label in AX if cells[role][label][0] is not KINDS[role]}
         assert not wrong, f"{case.name}: slots whose kind is not their role's: {wrong}"
+
+
+def test_the_helper_refuses_a_cell_with_no_rule() -> None:
+    """A role whose slot is a function cell with no pairing partner has no L14 rule: the helper names it (a ValueError, never a KeyError)."""
+    cells = pair_cells(NONUNI)
+    cells["source"] = {**cells["source"], "angular": (F, D)}
+    with pytest.raises(ValueError, match=r"no L14 rule: role 'source' has the FUNCTION cell"):
+        merge(fields(NONUNI, 0), NONUNI, cells)
 
 
 def test_pairing_importance_source() -> None:
