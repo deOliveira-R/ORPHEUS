@@ -393,8 +393,8 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
                 cause = "a signed measure (or a modal head orthogonal to the constants) whose terms cancel"
             else:
                 cause = (
-                    "a signed measure whose terms cancel, or the constant absent from the slot's S, or the constant inside its K "
-                    "(its class in S/K is then zero)"
+                    "a signed measure whose terms cancel, or the integration covector vanishing on the slot's embedded constant "
+                    "(the measured instance is the constant lying inside K, whose class in S/K is then zero)"
                 )
             raise ValueError(
                 f"axis_marginal: the section over axis {factor.axis.label!r} of {self._full_space!r} has "

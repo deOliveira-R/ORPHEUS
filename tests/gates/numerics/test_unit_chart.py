@@ -898,7 +898,7 @@ def test_a_slot_whose_quotient_removes_the_constant_has_no_section(frame_kind, s
     AxisRetractionOperator.of(space, label)  # the retraction is legal
     section = _lift(space, label).section
     for call in (lambda: section.mass, lambda: AxisSectionOperator.of(space, label)):
-        with pytest.raises(ValueError, match="zero total weight"):
+        with pytest.raises(ValueError, match=r"zero total weight.*integration covector vanishing on the slot's embedded constant.*lying inside K"):
             call()
 
 
@@ -934,3 +934,23 @@ def test_a_small_but_genuine_mass_is_built():
     space = TensorSpace.of_axes(_energy_factor(), slot)
     section = AxisSectionOperator.of(space, "small")
     np.testing.assert_allclose(section.mass, 1e-9, rtol=1e-12)
+
+
+def test_the_zero_floor_is_in_the_axis_scale_not_its_square():
+    r"""Witness for the floor's scale: weights ``(0.1, 0.2, -0.3) * 1e-20`` sum to 0 in the reals, and as doubles their correctly rounded sum is ``-1.88e-37`` (round-off of the
+    terms). The axis's scale is ``sum |w| = 6e-21``, so the floor ``64 eps * 6e-21`` is ``8.5e-35`` and the mass ``1.9e-37`` is below it: refused. A floor of the squared scale
+    would be ``64 eps * (6e-21)^2 = 5.1e-55``, below the round-off, and the section would be built and divide by ``1.9e-37``. (The unscaled row above cannot see this: its squared scale
+    ``0.36`` still gives a floor ``5e-15`` over its round-off ``2.8e-17``.) No row pins the factor ``64`` or halves of it: the floor is a bound on the round-off of a sum of a few
+    terms, and a mass within a factor 2 of it is, by the same bound, indistinguishable from round-off, so no natural witness separates ``32 eps`` from ``64 eps``."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.numerics.axis import Axis, VarianceChart
+    from orpheus.numerics.axis_marginal import AxisSectionOperator
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.space import TensorSpace
+
+    weights = np.array([0.1, 0.2, -0.3]) * 1e-20
+    axis = Axis.of_measure(DiscreteMeasure(nodes=np.arange(3, dtype=float)[:, None], weights=weights, support=RealSpace(1)), "tiny")
+    space = TensorSpace.of_axes(_energy_factor(), Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(3)))
+    with pytest.raises(ValueError, match="zero total weight"):
+        AxisSectionOperator.of(space, "tiny")
