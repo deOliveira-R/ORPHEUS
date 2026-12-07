@@ -41,7 +41,7 @@ def test_twelve_cells() -> None:
     pair = _pair()
     wrong = {(role, label): (cell(getattr(pair, role), label), want)
              for role, row in TABLE.items() for label, want in row.items() if cell(getattr(pair, role), label) != want}
-    assert not wrong, f"cells that differ from 7.13 ({len(wrong)} of 12): {wrong}"
+    assert not wrong, f"cells that differ from the hand table of this file ({len(wrong)} of 12): {wrong}"
     kinds = {"trial": M, "residual_space": M, "test": F, "functional_space": F}
     for role, kind in kinds.items():
         assert {cell(getattr(pair, role), label)[0] for label in ("angular", "energy", "spatial")} == {kind}, f"{role} is not uniformly {kind}"
