@@ -191,6 +191,6 @@ def test_every_reader_reads_the_sections_mass_object(n, key, reader, monkeypatch
     before = read(lift, mesh, space)
     assert np.abs(before).max() > 0.0
     with monkeypatch.context() as m:
-        m.setattr(section, "_mass", 2.0 * section.mass)  # a plain assignment inside the context is not tracked
+        m.setattr(section, "mass", 2.0 * section.mass)  # the cached mass: an instance value shadows the descriptor (a plain assignment inside the context is not tracked)
         after = read(lift, mesh, space)
     np.testing.assert_array_equal(after, before / 2.0)

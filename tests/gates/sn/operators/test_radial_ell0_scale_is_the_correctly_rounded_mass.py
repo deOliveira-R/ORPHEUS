@@ -101,7 +101,7 @@ def test_the_scale_reads_the_sections_mass_object(rule, monkeypatch):
     before = _operator(sn)._ell0_scale
     assert before is not None and before > 0.0
     with monkeypatch.context() as m:
-        m.setattr(section, "_mass", 2.0 * section.mass)  # a plain assignment inside the context is not tracked
+        m.setattr(section, "mass", 2.0 * section.mass)  # the cached mass: an instance value shadows the descriptor (a plain assignment inside the context is not tracked)
         after = _operator(sn)._ell0_scale
     assert after == before / 2.0
 
