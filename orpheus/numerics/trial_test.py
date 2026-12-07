@@ -2,7 +2,7 @@ r"""The trial/test pair: a trial space, a test space and the factor labels teste
 
 A :class:`~orpheus.numerics.trial_test.TrialTest` is the mathematical object ``(trial, test, node_tested)``. The residual :math:`A u - q` is the functional :math:`v \mapsto \langle v, A u - q\rangle` on the test
 space, so it lives in the dual of the test; on a node-tested label that pairing runs through the label's form (both factors in one chart, the form leg), so the dual is carried back
-through ``riesz`` on those labels. The output functional is the same argument on the trial. Law L11 is therefore two derivations, each ONE call on the whole space, since ``dual`` and
+through ``riesz`` on those labels. The output functional is the same argument on the trial. The derivation law (:eq:`spaces-trial-test-derived`) is therefore two derivations, each ONE call on the whole space, since ``dual`` and
 ``riesz(on=)`` exist on both arms and ``riesz(on=)`` on a sum applies where the label exists:
 
 * ``residual_space = test.dual().riesz(on=node_tested)``;
@@ -58,7 +58,7 @@ class TrialTest:  # concept: pair | role: head | kind: element
     r"""The pair of a trial space and a test space with the factor labels tested at their nodes; every other label is tested by integrals.
 
     ``node_tested`` is a ``frozenset`` of labels: ``__post_init__`` parses what it is given through :meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in` (any collection of labels is normalised to the ``frozenset``; a ``str`` and a label the trial does not hold are refused).
-    ``residual_space`` and ``functional_space`` are derived at construction from the three data (law L11), so a pair that cannot derive them cannot be
+    ``residual_space`` and ``functional_space`` are derived at construction from the three data (:eq:`spaces-trial-test-derived`), so a pair that cannot derive them cannot be
     built; they take part in comparison as the dataclass default does, which changes no answer since they are functions of the data.
     """
 

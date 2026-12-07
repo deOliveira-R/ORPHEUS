@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22101**
+Total tests collected: **22102**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16706, 75.6%
+   foundation, 16707, 75.6%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21948
+   explicit, 21949
    class-name, 46
    func-name, 0
    case, 33
@@ -938,7 +938,7 @@ Module × level grid
    w1/test_trace_retraction, 0, 0, 0, 0, 3, 0
    w1/test_trace_selectors, 0, 0, 0, 0, 21, 0
    w1/test_trace_tiers, 0, 0, 0, 0, 50, 0
-   w1/test_trial_test_invariants, 0, 0, 0, 0, 21, 0
+   w1/test_trial_test_invariants, 0, 0, 0, 0, 22, 0
    w1/test_trial_test_trace_summand, 0, 0, 0, 0, 2, 0
    w1/test_trial_test_twelve_cells, 0, 0, 0, 0, 2, 0
    w1/test_trial_test_witnesses, 0, 0, 0, 0, 3, 0
@@ -1073,9 +1073,9 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``keff-cycle``, 17
    ``roulette-conservation``, 17
    ``roulette-prob``, 17
-   ``spaces-trial-test-invariants``, 17
    ``coupled-block-system-restriction-laws``, 16
    ``discrete-measure-integrate``, 16
+   ``spaces-trial-test-invariants``, 16
    ``transport-cartesian-2d``, 16
    ``geometry-measure-on-lines``, 15
    ``second-diff-general``, 15

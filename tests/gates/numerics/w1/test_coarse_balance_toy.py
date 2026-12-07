@@ -6,7 +6,8 @@ The four fields (flux = the trial, source = the pair's ``residual_space``, impor
 of the pair's four spaces, never by the field's name: ``(MEASURE, INTEGRATED)`` sums; ``(MEASURE, DENSITY)`` is the form-weighted average; a function is the average weighted by its pairing partner (importance's is source,
 response's is flux), through the form leg when both are in the density chart (2 of the 12 slots) and through the canonical leg otherwise. The merge is a helper of this file: production has no partition-merge operator
 (its pieces: ``frame_faces.project`` reproduces the function rule, the overlap table's ``@T`` the sum rule). Where the helper meets a cell L14 has no rule for (a function cell with no pairing partner) it raises ``ValueError``
-naming the cell, never a ``KeyError``, so a mutated pair reddens the kinds row rather than crash a leg.
+naming the cell, never a ``KeyError``. A mutation of the pair that changes a role's kind (the residual or functional derived from the wrong space) reaches that ``ValueError`` in every leg, so the four legs redden by the helper's
+refusal and not by a leg's assertion; the legs' own assertions are exercised by the edits of the rule map below.
 
 The truth is computed from the fine fields and hand rules, never from the pair: the two pairings ``<importance, source>`` and ``<response, flux>`` carry the angular form (``w_A``) and no other (the test and the functional are in the
 density chart on ``angular`` only, against a partner in the density chart); the trial mass ``<trial, 1>`` carries ``w_A`` and the volumes ``V`` (both density charts of the trial).
@@ -192,6 +193,7 @@ KINDS = {"flux": M, "source": M, "importance": F, "response": F}
 
 @pytest.mark.verifies("spaces-trial-test-derived")
 def test_kinds_of_the_four_roles() -> None:
+    """Reads the kind of each slot of the four spaces: it sees the ``dual`` half of the derivation and not ``riesz`` (``riesz`` keeps the kind), so it reddens under 0 of the 2 mutations that only drop or empty ``riesz``."""
     for case in CASES:
         cells = pair_cells(case)
         wrong = {(role, label): cells[role][label][0] for role in ROLES for label in AX if cells[role][label][0] is not KINDS[role]}
@@ -223,6 +225,7 @@ def test_trial_mass() -> None:
 
 @pytest.mark.verifies("spaces-trial-test-coarse-balance")
 def test_energy_balance_equation() -> None:
+    """The energy balance equation of the merge: the third relation of ``spaces-trial-test-coarse-balance`` (the coarse operator collapsed with the flux weights balances the merged source)."""
     _leg_holds("balance")
 
 

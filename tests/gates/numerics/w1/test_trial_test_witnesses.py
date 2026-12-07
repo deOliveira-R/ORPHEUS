@@ -46,6 +46,7 @@ def test_moment_and_ordinate_layouts() -> None:
 
 @pytest.mark.verifies("spaces-trial-test-derived")
 def test_zero_d_residual_is_the_trial() -> None:
+    """An energy-only pair, whose slot is formless: the row sees the ``dual`` half of the derivation and not ``riesz`` (reddens under 0 of the 2 mutations that only drop or empty ``riesz``)."""
     energy = energy_axis(3)
     trial, test = tensor(M, (energy,)), tensor(F, (energy,))
     pair = pp.pair_class()(trial, test, frozenset())
@@ -55,6 +56,7 @@ def test_zero_d_residual_is_the_trial() -> None:
 
 @pytest.mark.verifies("spaces-trial-test-derived")
 def test_index_sets_differ_on_a_label() -> None:
+    """Trial and test of different size on one label: the row sees the ``dual`` half of the derivation and not ``riesz`` (reddens under 0 of the 2 mutations that only drop or empty ``riesz``)."""
     five = diag_axis("x", (0.5, 1.0, 1.5, 2.0, 2.5))
     three = diag_axis("x", (0.7, 1.4, 2.1))
     trial, test = tensor(M, (five,)), tensor(F, (three,))

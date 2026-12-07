@@ -61,7 +61,7 @@ The four spaces of a problem (``transport.four_spaces``)
 :class:`~orpheus.numerics.trial_test.TrialTest` under transport's names: the flux in the trial
 space, the source in the residual space, the importance in the test space and the response in the functional space. It
 holds the pair and nothing else, each name being a read-only property of one member of the pair. It reads spaces and is
-not the role pair of the field classes above (``FieldRole`` and ``RolePair``, which map a field class to its partner on one
+not the role pair of the field classes below (``FieldRole`` and ``RolePair``, which map a field class to its partner on one
 carrier). The derivation of the four spaces, the meaning of a node-tested label and the worked table of cells are at
 :ref:`spaces-trial-test`.
 

@@ -4,10 +4,12 @@ r"""G08d: the three invariants of the pair and the spaces' parse of ``node_teste
 (1) five rows of ``trial and test are not the same sum of the same labels``: a tensor trial with a sum test; a sum trial with a tensor test; two sums with other summand labels; a nested sum against a tensor at one
 summand; the test's summands in another order (R39: order is part of the tree); (2) five rows of ``trial and test leaves carry different labels``: a flat pair, inside a nested sum, test labels renamed at an equal count, a test
 that holds a label the trial lacks, and the test's slots permuted (R39); (3) six rows of ``trial and test kinds must be opposite``: a flat pair, one summand of a nested sum, the defect on the FIRST of two summands, kinds equal on
-the FIRST label only and on the LAST label only, and equal kinds in different charts on one label; (4) the parse of ``node_tested``: a label of no space is the spaces' own
-``KeyError`` (``unknown factor labels``; the pair has no raise of its own, R33).
+the FIRST label only and on the LAST label only, and equal kinds in different charts on one label. That is 16 rows, and the invariants' marker is on them alone.
+``test_an_unknown_label_is_the_spaces_refusal``: a label of no space is the space algebra's own ``KeyError`` (``unknown factor labels``). The pair has no raise of its own for it, and the row is a witness of the
+refusal and not of the pair's call of the parse: the same refusal is raised whether the pair's constructor reaches it through the parse or ``riesz`` does, so no mutation of the pair's own code reddens it.
 ``test_node_tested_is_parsed_by_the_spaces`` (R33): a ``set``, a ``list`` and a ``tuple`` of the labels build pairs equal to the ``frozenset`` one and hashable; a ``str`` is refused, also where the string is a label of one
-letter. ``test_a_sum_of_different_label_sets_constructs`` (R36): the shape the diffusion bulk and trace have (summands holding different labels) with ``node_tested`` a label of the first summand only.
+letter. ``test_a_list_of_labels_is_stored_as_a_frozenset``: what the pair's own call of the parse adds is the normalisation of the stored value, so a pair built from a ``list`` stores a ``frozenset`` (by type) and equals the
+pair built from the ``frozenset``; removing the pair's call of the parse reddens it. ``test_a_sum_of_different_label_sets_constructs`` (R36): the shape the diffusion bulk and trace have (summands holding different labels) with ``node_tested`` a label of the first summand only.
 ``test_a_node_label_on_a_formless_slot_is_riesz_s_refusal``: the pair adds no door in front of ``riesz``. ``test_equality_reads_the_three_data`` (R20): pairs built from equal data are ``==`` and hash equal; pairs
 differing in ``node_tested`` alone are ``!=``.
 
@@ -68,8 +70,7 @@ def _rows() -> dict[str, tuple[type[Exception], str, Build, Build]]:
         "3 kinds equal on the first label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"angular": M}), NONE), lambda: (trial, test, NONE)),
         "3 kinds equal on the last label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"spatial": M}), NONE), lambda: (trial, test, NONE)),
         "3 equal kinds in different charts on one label": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"angular": M}, I), NONE), lambda: (trial, test, NONE)),
-        "4 a label of no space is the spaces' parse": (KeyError, UNKNOWN, lambda: (trial, test, frozenset({"ghost"})), lambda: (trial, test, frozenset({"angular"}))),
-    }
+        }
 
 
 @pytest.mark.verifies("spaces-trial-test-invariants")
@@ -80,6 +81,21 @@ def test_each_invariant_reddens_when_removed(row: str) -> None:
     with pytest.raises(exception, match=re.escape(fragment)):
         pair(*defect())
     assert pair(*control()).residual_space is not None, "control: the pair with the defect removed constructs"
+
+
+def test_an_unknown_label_is_the_spaces_refusal() -> None:
+    """A witness of the space algebra's refusal, reached from the pair's constructor (the parse reaches it first; with the parse removed ``riesz`` raises the same error)."""
+    with pytest.raises(KeyError, match=re.escape(UNKNOWN)):
+        pp.pair_class()(trial3(), fn3(), frozenset({"ghost"}))
+
+
+def test_a_list_of_labels_is_stored_as_a_frozenset() -> None:
+    """The pair's own call of the parse normalises the stored value: a ``list`` of labels is stored as a ``frozenset`` and the pair equals the one built from the ``frozenset``."""
+    pair = pp.pair_class()
+    labels = ["angular", "spatial"]
+    got, want = pair(trial3(), fn3(), labels), pair(trial3(), fn3(), frozenset(labels))
+    assert type(got.node_tested) is frozenset, "the stored node_tested is a frozenset, not the list it was given"
+    assert got.node_tested == frozenset(labels) and got == want, "the pair built from the list equals the pair built from the frozenset"
 
 
 def test_node_tested_is_parsed_by_the_spaces() -> None:
