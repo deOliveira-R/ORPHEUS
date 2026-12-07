@@ -13,9 +13,9 @@ from typing import Any
 
 import numpy as np
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind, Declared, VarianceChart
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 from orpheus.numerics.space import TensorSpace
 
