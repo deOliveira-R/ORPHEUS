@@ -266,12 +266,19 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
 
     @property
     def form(self) -> Entry:
-        r"""The form of the slot: :class:`NoForm` on a formless axis; else the density form of the density partner, and on the
-        integrated end its inverse face (the dense form with its ``face`` flipped, the dual metric of a diagonal form)."""
-        density = self._induced
-        if density is None:
+        r"""The form of the slot: :class:`NoForm` on a formless axis; else the form of the slot's own chart (:meth:`_form_in`)."""
+        if self._induced is None:
             return self.axis.form  # a NoForm
-        if self.variance.chart is VarianceChart.DENSITY:
+        return self._form_in(self.chart)
+
+    def _form_in(self, chart: VarianceChart) -> DiagonalMetric | DenseMetric | DualMetric:
+        r"""The form of the density partner read in ``chart``: the density form where ``chart`` is DENSITY, and on the integrated end its inverse face (the
+        dense form with its ``face`` flipped, the dual metric of a diagonal form). It maps the coordinates of an element in ``chart`` to those in the other chart.
+
+        The factor holds the density form (``_induced``) whatever its own chart is, so both faces are read here, never rebuilt through a partner factor.
+        """
+        density = self._formed("form")
+        if chart is VarianceChart.DENSITY:
             if isinstance(density, DiagonalMetric) and isinstance(self.axis.origin, FromFrame):
                 # ELEGANCE-DEBT[guard] #756 the density end of a diagonal frame head (the dual of the head) is the dual metric of the masked
                 # reciprocal, the arithmetic the head's dual has always used; retires when N10 gives the diagonal head one spelling.
@@ -283,7 +290,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
             # ELEGANCE-DEBT[guard] #756 the diagonal frame head's integrated form is the masked reciprocal of its Gram's diagonal,
             # the arithmetic the head has always used; retires when N10 gives the diagonal integrated end one spelling.
             return DiagonalMetric(_masked_reciprocal(_flat_weights(density).reshape(self.axis.shape)))
-        return cast(Entry, density.dual())  # a diagonal form's dual is its dual metric
+        return cast(DualMetric, density.dual())  # a diagonal form's dual is its dual metric
 
     def _density_form(self, sk: Subquotient, axis_form: DiagonalMetric | DenseMetric) -> DiagonalMetric | DenseMetric:
         r"""The Schur complement of ``axis_form`` on ``sk`` (a stationary value, not a minimum), stored on the axis's full index set."""
@@ -338,48 +345,25 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         )
         return cls(axis, variance, Subquotient.whole(int(np.prod(axis.shape))))
 
-    def integration_covector(self) -> NDArray:
-        r"""The covector of integration over this slot: the coordinates :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of
-        coordinates :math:`x` in the slot's chart.
+    def unit_in(self, chart: VarianceChart) -> NDArray:
+        r"""The coordinates of the constant function :math:`1` in ``chart``.
 
-        The pairing of a function with a measure is chart-blind, and the form :math:`G` of the slot carries one chart to the other (a density
-        :math:`f` to the masses :math:`G f`). An element's integral is its coordinates paired with the constant function :math:`1`
-        written in the OPPOSITE chart: in the density chart :math:`\int f\,dV = \langle f, G\,\mathbf 1_D\rangle = \langle f, \mathbf 1_I\rangle`, in
-        the integrated chart the coordinates are the masses and :math:`\int = \langle \mu, \mathbf 1_D\rangle`. The axis writes its
-        :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in ONE chart, :attr:`~orpheus.numerics.axis.Axis.unit_chart`. Where the slot's chart is
-        that chart, the opposite chart's coordinates of 1 are :math:`G\,u` (the form applied; the unit itself on a formless slot, whose
-        form is the identity). Where it is the other chart, :math:`u` already is them. The kind of the slot enters neither the form nor the value.
+        The axis writes its :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in ONE chart, :attr:`~orpheus.numerics.axis.Axis.unit_chart`. In that chart the
+        answer is :math:`u`. In the other chart it is the form of the unit's chart applied to :math:`u` (the form carries the coordinates of an element in its
+        chart to the other chart): :math:`G\,u` for a unit in the DENSITY chart (the masses of the constant), :math:`G^{-1}u` for a unit in the INTEGRATED chart
+        (a frame head: the inverse face of its Gram, the masked reciprocal where the Gram is singular, as every native frame head has always
+        used it). A formless slot has no form to carry anything: :math:`u`, in either chart. The kind of the slot enters neither the form nor the value.
+
+        The two readers of the slot ask the same question in two charts. The covector of integration over the slot,
+        :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of coordinates :math:`x` in the slot's chart, is the constant written in the OPPOSITE
+        chart (the pairing of a function with a measure is chart-blind: in the density chart :math:`\int f\,dV = \langle f, G\,\mathbf 1_D\rangle =
+        \langle f, \mathbf 1_I\rangle`; in the integrated chart the coordinates are the masses and :math:`\int = \langle \mu, \mathbf 1_D\rangle`), so
+        ``unit_in(chart.flip())``; what the section and the pullback of the axis marginal embed is the constant in the slot's own chart, ``unit_in(chart)``.
         """
         unit = self.axis.unit
-        form = self.form
-        if self.chart is not self.axis.unit_chart or isinstance(form, NoForm):
+        if self._induced is None or chart is self.axis.unit_chart:
             return unit
-        return np.asarray(form.apply(unit))
-
-    def unit_in_slot_chart(self) -> NDArray:
-        r"""The coordinates of the constant function :math:`1` in this slot's chart: what the section and the pullback of the axis marginal embed.
-
-        The axis writes its :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in its :attr:`~orpheus.numerics.axis.Axis.unit_chart`. Where
-        that is the slot's chart, :math:`u` is the answer. A formless slot has one chart for both (no form separates them): :math:`u`. A slot in
-        the INTEGRATED chart over a unit in the DENSITY chart needs the masses of the constant, :math:`G_D\,u`, with :math:`G_D` the DENSITY-chart
-        form of the slot, the form of :meth:`riesz` (the slot's own form on the integrated end is the inverse face, which carries masses to
-        densities and so is not the map wanted); no inverse is taken. A slot in the DENSITY chart over a unit in the INTEGRATED chart (a frame
-        head re-charted by ``riesz``) would need :math:`G_I^{+}u`, a representative of a coset where the head's form is singular, and is refused.
-        """
-        unit = self.axis.unit
-        if isinstance(self.form, NoForm) or self.chart is self.axis.unit_chart:
-            return unit
-        if self.chart is VarianceChart.INTEGRATED:
-            return np.asarray(self.riesz().form.apply(unit))  # type: ignore[union-attr]
-        # SCOPE-BOUNDARY[guard]
-        # machinery: the representative of the density-chart unit on a head whose form is singular (the unit there is a coset)
-        # ruling: issue #774, the orchestrator's ruling D5 of 2026-12-07 (the declared edge of the section and the pullback)
-        # revisit: when a consumer needs a section or pullback on a density-charted frame head (0 mints today)
-        raise ValueError(
-            f"factor: the unit of axis {self.axis.label!r} is written in the integrated chart and the slot is in the density chart, so the "
-            f"constant function's density coordinates are a coset where the form is singular; the section and the pullback over it are not built "
-            f"(the retraction is)"
-        )
+        return np.asarray(self._form_in(self.axis.unit_chart).apply(unit))
 
     @property
     def kind(self) -> Kind:

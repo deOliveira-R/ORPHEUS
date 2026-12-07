@@ -73,8 +73,8 @@ The slots, precisely
   :math:`\Phi^{\mathsf T} w`, on a head a frame has dressed (its
   coordinates are covariant moments), :math:`e_0` on the LD scheme's
   spatial-moment axis. The marginal over the axis integrates against the
-  covector of integration of the slot (:meth:`Factor.integration_covector
-  <orpheus.numerics.factor.Factor.integration_covector>`, :mod:`orpheus.numerics.axis_marginal`).
+  covector of integration of the slot, the constant function's coordinates in the chart opposite to the slot's (:meth:`Factor.unit_in
+  <orpheus.numerics.factor.Factor.unit_in>`, :mod:`orpheus.numerics.axis_marginal`).
 * :attr:`Axis.unit_chart` — the chart the unit is written in, stated by the origin: INTEGRATED on a :class:`FromFrame` head (its unit is
   the moments of :math:`1`), DENSITY on every other origin (point values, or the coefficients of :math:`1`).
 

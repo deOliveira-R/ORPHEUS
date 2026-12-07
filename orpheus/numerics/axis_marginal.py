@@ -7,7 +7,7 @@ sits only on a measure-less axis's own block). Marginalising over the axis
 :math:`k` is integration along it, which is the pairing with the constant
 function :math:`1` on that factor.
 
-**The unit and its covector** (ruling 36 of the numerics-untangling plan).
+**The unit, its covector and its embedding** (ruling 36 of the numerics-untangling plan).
 The axis owns its unit :math:`u`, the coordinates of the constant function
 :math:`1` in the axis's own representation
 (:attr:`~orpheus.numerics.axis.Axis.unit`; minted with the axis, ruling 37):
@@ -15,29 +15,31 @@ all ones on a nodal axis, :math:`e_0` on a continuum harmonic or Legendre
 head, the moments :math:`\Phi^{\mathsf T} w` on a head a frame has dressed,
 :math:`e_0` on the LD scheme's spatial-moment axis. The covector of
 integration is the coordinates of :math:`1` in the chart opposite to the slot's
-(:meth:`~orpheus.numerics.factor.Factor.integration_covector`, where the law is derived): in a slot of the unit's own chart
+(:meth:`~orpheus.numerics.factor.Factor.unit_in` of that chart, where the law is derived): in a slot of the unit's own chart
 (:attr:`~orpheus.numerics.axis.Axis.unit_chart`) it is :math:`m = G_k\,u`, the slot's form applied to the unit (the weights, a
 positioned form, or the identity of the counting measure), and then :math:`\langle m, c\rangle = \langle u, c\rangle_{G_k}` is
 the integral of the function :math:`c` represents, against whatever measure
-the axis carries, and :math:`\langle m, u\rangle` is that measure's MASS
-(:math:`\Sigma w`, :math:`4\pi`, the reference cell's volume 1); in a slot of the other chart it is :math:`u` itself.
+the axis carries; in a slot of the other chart it is :math:`u` itself. What the pullback and the section EMBED is the coordinates of :math:`1` in the
+slot's own chart, :math:`u_s` (:math:`u_s = u` in a slot of the unit's chart, :math:`G_D\,u` in an INTEGRATED slot over a DENSITY unit, :math:`G_I^{-1}u`
+in a DENSITY slot over an INTEGRATED unit), and :math:`\langle m, u_s\rangle` is the measure's MASS (:math:`\Sigma w`, :math:`4\pi`, the reference
+cell's volume 1).
 
 **The three arrows**, minted together, once per (space, axis label):
 
 * the retraction :math:`R = m^{\mathsf T} \otimes \mathrm{id}_{\rm rest}`
   (:class:`AxisRetractionOperator`), fibre integration, the pushforward
   :math:`\pi_*`;
-* the pullback :math:`\pi^* = u \otimes \mathrm{id}_{\rm rest}`
+* the pullback :math:`\pi^* = u_s \otimes \mathrm{id}_{\rm rest}`
   (:class:`AxisPullbackOperator`), the Hilbert adjoint :math:`R^\dagger`
   exactly, because under the product metric
   :math:`\langle R\psi, \phi\rangle_{\rm rest}
-  = \langle \psi, u \otimes \phi\rangle_G`: no metric sandwich, and
-  :math:`G` is never inverted;
-* the section :math:`E = (u / \langle m, u\rangle) \otimes
+  = \langle \psi, u_s \otimes \phi\rangle_G` (a slot in the unit's chart, where :math:`u_s = u`): no metric sandwich, and
+  :math:`G` is never inverted in the adjoint's own law;
+* the section :math:`E = (u_s / \langle m, u_s\rangle) \otimes
   \mathrm{id}_{\rm rest}` (:class:`AxisSectionOperator`), the Moore–Penrose
-  right inverse :math:`R^\dagger (R R^\dagger)^{-1}`, so :math:`R \circ E =
-  \mathrm{id}`. It does not exist when the mass is zero (a signed measure
-  summing to zero).
+  right inverse :math:`R^\dagger (R R^\dagger)^{-1}` in a slot of the unit's chart, and in every chart the operator with :math:`R \circ E =
+  \mathrm{id}`. A zero mass (a signed measure summing to zero) is refused where the mass is read, so the
+  section is never applied through a division by it.
 
 The nodal case is the pair the tree shipped before the unit existed:
 :math:`u = 1`, :math:`m = w`, :math:`\langle m, u\rangle = \Sigma w`. The
@@ -46,15 +48,17 @@ section wherever its divisor is: that divisor is now the correctly rounded
 mass, ``math.fsum`` (ruling 38), which differs from the retired spelling (the
 throw-away frame's Gram entry) on 68 of 120 shipped rules.
 
-**What is refused, and why** (at the one mint, :func:`_mint`, except the
-section's zero-mass refusal, at :meth:`AxisSectionOperator.of`):
+**What is refused, and why** (at the one mint, :func:`_mint`, except the two refusals that read a value only the section and the pullback need,
+the zero mass, at :attr:`AxisSectionOperator.mass`, and the representative on a singular form, at the first read of the embedded constant):
 
 * a direct sum, refused first by the guard of :func:`_mint` (it has no named factors of its own: ask a summand), or a label naming not exactly one axis (the tensor space's
   by-label resolver, ``TensorSpace._axis_index``);
 * a typed :class:`~orpheus.numerics.axis.EnergyAxis`: the energy axis
   persists at its one-cell member, and its collapse is condensation;
 * a single-axis space: its marginal would be a bare scalar, not a space;
-* the section over an axis of zero mass.
+* the section over an axis of zero mass;
+* the section and the pullback over a DENSITY slot of a head written in the INTEGRATED chart whose form is singular: the density coordinates of the
+  constant are then a coset of the form's kernel, and the choice of its representative is not made (the retraction over it is legal).
 
 Before ruling 36 a MODAL axis was refused ("the modal average is the
 coefficient at the average slot") and so was a positioned form on the
@@ -69,13 +73,15 @@ ruling 34's form); the space itself carries no lift verb.
 from __future__ import annotations
 
 import math
+from functools import cached_property
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
-from orpheus.numerics.axis import EnergyAxis, FromBasis
+from orpheus.numerics.axis import EnergyAxis, FromBasis, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout
 from orpheus.numerics.instance_cache import cached_on
+from orpheus.numerics.metric import NoForm
 from orpheus.numerics.operator import LinearOperator
 
 if TYPE_CHECKING:
@@ -91,7 +97,7 @@ class _AxisMarginalBase(LinearOperator):  # concept: natural | role: head | kind
 
     The bound product spaces, the ndarray dims the axis occupies, the axis's
     shape, and one flat vector over the axis (the covector :math:`m` on the
-    retraction, the unit :math:`u` on the pullback and the section). Nothing
+    retraction, the constant :math:`u_s` in the slot's chart on the pullback and the section). Nothing
     else: no axis, no frame, no generator.
 
     An axis may span several ndarray dims (the 2-D spatial axis is one
@@ -190,16 +196,13 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         marginal_space: "TensorSpace",
         axis_shape: tuple[int, ...],
         dims: tuple[int, ...],
-        covector: np.ndarray,
         factor: "Factor",
     ) -> None:
         super().__init__(
             full_space=full_space, marginal_space=marginal_space,
             axis_shape=axis_shape, dims=dims,
         )
-        self._covector = covector
         self._factor = factor
-        self._slot_unit: np.ndarray | None = None
         # The adjoint is minted with the retraction from the same induced
         # data; the pair refer to each other, so ``R.H.H is R``.
         self._pullback = AxisPullbackOperator(self)
@@ -210,18 +213,33 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         (space, label) together with its section and pullback (:func:`_lift`)."""
         return _lift(space, axis_label).retraction
 
-    @property
+    @cached_property
     def _unit(self) -> np.ndarray:
-        r"""The constant function's coordinates in the slot's chart, flat, read from the factor when the section or the pullback first needs them
-        (:meth:`~orpheus.numerics.factor.Factor.unit_in_slot_chart`, which refuses where it is not built; the retraction never reads it)."""
-        if self._slot_unit is None:
-            self._slot_unit = self._factor.unit_in_slot_chart().ravel()
-        return self._slot_unit
+        r"""The constant function's coordinates in the slot's own chart, flat, read from the factor when the section or the pullback first needs
+        them (:meth:`~orpheus.numerics.factor.Factor.unit_in`; the retraction never reads it).
 
-    @property
+        In a DENSITY slot over a unit written in the INTEGRATED chart they are :math:`G^{-1}u`, built where the form is of full rank (the inverse of
+        the unit's own map :math:`u = G\,u_D`) and refused where it is singular.
+        """
+        factor = self._factor
+        if factor.chart is VarianceChart.DENSITY and factor.axis.unit_chart is VarianceChart.INTEGRATED and not isinstance(factor.axis.form, NoForm):
+            if factor.axis.form.kernel.dim > 0:
+                # SCOPE-BOUNDARY[guard]
+                # machinery: the choice of the representative of the density-chart constant modulo the kernel of a singular form (the masked reciprocal is one)
+                # ruling: issue #774, the comment titled "Design record: D5 and its amendments" (the declared edge of the section and the pullback)
+                # revisit: the user's ruling on the representative, or the first consumer of a section or pullback on such a slot
+                raise ValueError(
+                    f"factor: the unit of axis {factor.axis.label!r} is written in the integrated chart and the slot is in the density chart, and the "
+                    f"form is singular (kernel of dimension {factor.axis.form.kernel.dim}), so the constant function's density coordinates are a "
+                    f"coset of the kernel and no representative is chosen; the section and the pullback over it are not built (the retraction is)"
+                )
+        return factor.unit_in(factor.chart).ravel()
+
+    @cached_property
     def covector(self) -> np.ndarray:
-        r"""The covector of integration of the slot (:math:`m = G_k u` in a slot of the unit's chart), flat over the axis."""
-        return self._covector
+        r"""The covector of integration of the slot, flat over the axis: the constant function's coordinates in the chart opposite to the slot's
+        (:math:`m = G_k u` in a slot of the unit's chart)."""
+        return self._factor.unit_in(self._factor.chart.flip()).ravel()
 
     def adjoint(self) -> "AxisPullbackOperator":
         r"""The Hilbert adjoint :math:`R^\dagger = \pi^*`, the pullback."""
@@ -238,12 +256,12 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         return self._marginal_space
 
     def apply(self, x: "np.ndarray | Member") -> np.ndarray:
-        return self._contract(self._full_space.leading_coordinates_of(x), self._covector)
+        return self._contract(self._full_space.leading_coordinates_of(x), self.covector)
 
     def apply_transpose(self, x: "np.ndarray | Member") -> np.ndarray:
         r"""The scatter :math:`m \otimes \phi`, the Euclidean transpose."""
         return self._scatter(
-            self._marginal_space.leading_coordinates_of(x), self._covector,
+            self._marginal_space.leading_coordinates_of(x), self.covector,
         )
 
 
@@ -274,8 +292,8 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
     adjoint of :class:`AxisRetractionOperator`: that is the pullback, which
     does not divide.
 
-    Does not exist on an axis of zero mass: :meth:`of` refuses there, while
-    the retraction over the same axis stays legal.
+    An axis of zero mass has no section: the read of :attr:`mass` refuses (so neither :meth:`apply` nor :meth:`of` divides by it), while the
+    retraction over the same axis stays legal.
     """
 
     def __init__(
@@ -292,7 +310,6 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
             axis_shape=axis_shape, dims=dims,
         )
         self._retraction = retraction
-        self._mass: float | None = None
 
     @property
     def _unit(self) -> np.ndarray:
@@ -307,35 +324,45 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         ------
         ValueError
             If the axis's measure has zero mass (a signed measure summing to
-            zero): the section divides by it, so none exists.
+            zero): the section divides by it, so none exists (the refusal is
+            :attr:`mass`'s, read here).
+        ValueError
+            If the slot is a DENSITY slot of a head written in the INTEGRATED
+            chart whose form is singular: the constant's density coordinates
+            are then a coset and no representative is chosen (the edge is
+            :attr:`AxisRetractionOperator._unit`'s, read through the mass).
         """
         section = _lift(space, axis_label).section
-        if section.mass == 0.0:
+        section.mass  # the read refuses a zero mass and an unbuilt embedded constant: the one place that does
+        return section
+
+    @cached_property
+    def mass(self) -> float:
+        r"""The mass :math:`\langle m, u_s\rangle` of the axis's measure, summed
+        correctly rounded (``math.fsum``): :math:`\Sigma w` on a nodal axis,
+        :math:`4\pi` on a sphere-rule head, not the sum of a modal head's
+        weights (those are its metric, :math:`4\pi/(2\ell+1)` on a continuum
+        harmonic head).
+
+        Raises
+        ------
+        ValueError
+            If the mass is ZERO: round-off of its own terms' scale (a signed measure or a modal head whose span is orthogonal to the constants).
+            A section dividing by a 1e-33 mass would amplify by 1e17, not refuse (`[M]` S7 qa F1, the gauge's pre-declaration units), so the refusal is
+            here, where the mass is read, and no path divides by it.
+        """
+        covector, unit = self._retraction.covector, self._unit
+        mass = math.fsum(covector * unit)
+        scale = math.fsum(np.abs(covector * unit))
+        if abs(mass) <= 64.0 * np.finfo(float).eps * scale:
+            factor = self._retraction._factor
             raise ValueError(
-                f"AxisSectionOperator.of: axis {axis_label!r} of {space!r} has "
+                f"AxisSectionOperator: axis {factor.axis.label!r} of {self._full_space!r} has "
                 f"zero total weight (a signed measure whose mass <m, u> is 0) "
                 f"— the section divides by the mass, so none exists. The "
                 f"retraction over this axis is still legal."
             )
-        return section
-
-    @property
-    def mass(self) -> float:
-        r"""The mass :math:`\langle m, u\rangle` of the axis's measure, summed
-        correctly rounded (``math.fsum``): :math:`\Sigma w` on a nodal axis,
-        :math:`4\pi` on a sphere-rule head, not the sum of a modal head's
-        weights (those are its metric, :math:`4\pi/(2\ell+1)` on a continuum
-        harmonic head)."""
-        if self._mass is None:
-            covector, unit = self._retraction.covector, self._unit
-            mass = math.fsum(covector * unit)
-            # The mass is ZERO when it is round-off of its own terms' scale (a signed
-            # measure or a modal head whose span is orthogonal to the constants): a
-            # section dividing by a 1e-33 mass would amplify by 1e17, not refuse
-            # (`[M]` S7 qa F1, the gauge's pre-declaration units).
-            scale = math.fsum(np.abs(covector * unit))
-            self._mass = 0.0 if abs(mass) <= 64.0 * np.finfo(float).eps * scale else mass
-        return self._mass
+        return mass
 
     @property
     def domain(self) -> "TensorSpace":
@@ -434,7 +461,7 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
 
 
 class _AxisMarginal(NamedTuple):  # concept: natural | role: part | kind: morphism
-    """One axis's marginal arrows (the section's mass is read when it is asked, and ``of`` refuses a zero mass)."""
+    """One axis's marginal arrows (the section's mass is read when it is asked, and the read refuses a zero mass)."""
 
     retraction: AxisRetractionOperator
     section: AxisSectionOperator
@@ -509,16 +536,12 @@ def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
     # metric is exactly G_k ⊗ (the marginal's metric).
     marginal_space = space.without_axis(axis_label)
 
-    # m, the covector of integration over the slot: the coordinates of 1 in the chart opposite to the slot's
-    # (Factor.integration_covector derives it). The constant function's coordinates in the slot's chart, which the section and the
-    # pullback embed, are read from the factor when they are first needed (Factor.unit_in_slot_chart): the retraction never needs them.
-    factor = space.factors[k]
-    flat_covector = factor.integration_covector().ravel()
-
+    # The retraction holds the factor and reads from it, when first needed, the covector of integration (the constant function's coordinates
+    # in the chart opposite to the slot's) and, for the section and the pullback, the constant in the slot's own chart (Factor.unit_in).
     retraction = AxisRetractionOperator(
         full_space=space, marginal_space=marginal_space,
         axis_shape=axis.shape, dims=dims,
-        covector=flat_covector, factor=factor,
+        factor=space.factors[k],
     )
     section = AxisSectionOperator(
         full_space=space, marginal_space=marginal_space,
