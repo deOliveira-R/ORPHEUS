@@ -6244,11 +6244,13 @@ G_D^{-1}u_I`. The section :math:`E = (u_s/M)\otimes\mathrm{id}` divides by the
 Every slot whose :math:`S` contains the constant and whose :math:`K` meets
 neither the constant nor the support of :math:`m` reads the same number, the
 measure's total mass: :math:`\Sigma w` on a nodal axis, :math:`4\pi` on a
-sphere rule, 3.8 on the four cells above. A slot whose :math:`K` contains the
-constant, or whose :math:`S` lacks it, has mass zero and no section
-(:ref:`spaces-axis-unit-chart-zero-mass`); a slot whose :math:`K` meets the
-support of :math:`m` without containing the constant reads another number and
-is a known defect (same section).
+sphere rule, 3.8 on the four cells above. A slot whose embedded constant has
+no mass (its :math:`K` contains the constant, or a head orthogonal to the
+constants whose :math:`S` lacks the constant's mode) has mass zero and no
+section; a slot whose :math:`S` lacks the constant on a head that is not
+orthogonal to the constants reads another number, and a slot whose :math:`K`
+meets the support of :math:`m` without containing the constant also does
+(:ref:`spaces-axis-unit-chart-zero-mass`).
 :math:`R\circ E = (m^{\mathsf T}u_s/M)\otimes\mathrm{id} = \mathrm{id}` for
 **any** :math:`u_s` of non-zero mass, and the reciprocity
 :math:`\langle R\psi,\phi\rangle = \langle\psi,\pi^{*}\phi\rangle` holds for
@@ -6269,8 +6271,8 @@ measure, the mass against :math:`\int 1\,\mathrm d\mu`) can tell them apart.
    u)_i|` over the full axis) is the refusal "zero total weight", raised where
    the mass is read, and the section's ``apply`` and ``of`` read the mass before
    they divide, so a mass under that floor is never a divisor. The floor is a
-   numerical threshold and is not an exact test that the constant's class in
-   :math:`S/K` is zero (:ref:`spaces-axis-unit-chart-zero-mass`). The
+   numerical threshold and is not an exact decision that the mass is zero
+   (:ref:`spaces-axis-unit-chart-zero-mass`). The
    retraction over such an axis is built and legal.
 
 **Worked examples.** Three heads, by hand; the first two are the code block
@@ -6493,11 +6495,19 @@ integral. The guard's key is the part that is not in doubt: it is
 :math:`\ker G\cap S\ne 0`, exact for the slots it refuses (10 of 10 refused slots
 of 70 probed over 6 heads have a form singular on :math:`S`, `[M]` 2026-12-07),
 and the key refuses no slot that the key before it built (0 of 70 changed from
-built to refused; 10 changed from refused to built). Whether any such slot reaches a section or a
-pullback in production is not measured by a tracked instrument (the space's
-dual of a frame head is a DENSITY slot over an INTEGRATED unit, but no
-production caller marginalises over it: the issue's spy found 0 mints of that
-cell over six gate directories), which is why the choice is a ruling.
+built to refused; 10 changed from refused to built). No production caller marginalises over the DENSITY slot of an INTEGRATED unit
+directly (the issue's spy found 0 mints of that cell over six gate
+directories), but the trial and test pair (:ref:`spaces-trial-test`) mints it
+by construction. `[M]` 2026-12-07 (a probe over the 32 production moment
+spaces of the SN problems, ``TrialTest(S, S.dual(), node_tested)`` for every
+subset of the axes, the section and the pullback probed over the head slot of
+each derived space): ``S.dual()`` reaches the guard on 12 of the 32 spaces (the
+12 whose head form is singular); of the 128 valid pairs (the other 128 of the
+256 constructions are refused by the pair's own invariants), the 48 on those 12
+spaces have exactly one derived space on which the section and the pullback over
+the head slot are refused (the functional space in 24, when the head is not
+node-tested, and the residual space in 24, when it is), and the 80 pairs on the
+other 20 spaces have none. No tracked gate row pins this reach. That reach is why the choice is a ruling.
 
 .. dropdown:: First got wrong: six readings of the unit's chart that did not hold
 
@@ -6550,11 +6560,11 @@ cell over six gate directories), which is why the choice is a ruling.
       * - the axis's form has a kernel
         - ``lebedev(order=7)`` at degree 3 on the 16 live coordinates
           (``S`` avoids the kernel)
-        - the arm adds that row to the red ones (6 failed)
+        - the arm reddens that row (41-row file at the tip: 8 failed; at its 37 rows before the zero-floor rows, 6 failed)
       * - the axis's kernel and the slot's ``K`` both nonzero
         - a quotient by a named live coordinate, on a slot whose ``S`` avoids the kernel
-        - 2 of 2 rows of that kind red (5 failed, the other 3 red on the
-          refusal's message only)
+        - 2 of 2 rows of that kind red (41-row file: 7 failed, the other 5 red on the
+          refusal's message only: 3 edge rows and 2 zero-floor rows; 5 failed at 37 rows)
       * - :math:`\ker G\cap S\ne 0` (the shipped key)
         - none: 0 of 70 slots changed from built to refused
         - 41 of 41 rows pass
@@ -6583,23 +6593,47 @@ since (41 rows), the same mutation reddens the same 24 and no other (24 failed, 
 
 .. _spaces-axis-unit-chart-zero-mass:
 
-The zero mass, and the slot whose constant is absent
-----------------------------------------------------
+The zero mass, and the constant of a sub-slot
+---------------------------------------------
 
-The section divides by the mass :math:`M = \langle m, u_s\rangle`, so a slot
-has a section only where :math:`M\ne0`. Mathematically the section over a slot
-exists exactly when the constant is a **nonzero element of** :math:`S/K`. The
-mass is zero, and the section is refused, in three cases:
+The section over a slot is :math:`E = (u_s/M)\otimes\mathrm{id}` with
+:math:`M = \langle m, u_s\rangle`, and :math:`R\circ E = \mathrm{id}` for
+**any** embedded constant :math:`u_s` of non-zero mass. So the section over a
+slot exists exactly when the mass :math:`M` of the slot's covector :math:`m`
+against the slot's embedded constant :math:`u_s` is non-zero, and the code
+refuses it exactly when that mass is zero. The mass is zero in three
+mathematical cases:
 
 - a signed measure (or a modal head whose span is orthogonal to the constants)
   whose terms cancel;
-- the constant absent from the slot: :math:`S` misses its mode;
-- the constant inside :math:`K`: its class in :math:`S/K` is the zero element.
-  The zero space :math:`K = S` is the extreme of this case, and holds no
-  constant at all.
+- the constant inside :math:`K`: the embedded constant of the slot is then the
+  zero element of :math:`S/K`, and the zero space :math:`K = S` is the extreme
+  of this case;
+- a head whose integrated unit is a multiple of :math:`e_0` (an orthogonal head:
+  Gauss-Legendre, or Lebedev at a resolved degree) whose slot lacks the
+  constant's mode: :math:`m` vanishes on :math:`S`.
+
+The last case is not a general criterion. The constant being absent from
+:math:`S` does not make the mass zero where the head is not orthogonal. `[M]`
+2026-12-07 (``python -O`` probe from outside the tree, ``orpheus.__file__``
+printed first): equispaced 8 nodes on :math:`(-1, 1)`, Legendre degree 3,
+integrated unit :math:`u_I = (2, 0, -0.2222, 0)`, density slot :math:`S = \{2\}`
+(the :math:`P_2` mode alone), :math:`K = 0`. The constant is not in the slot,
+the mass is 0.1935, the section builds, and :math:`R E \phi = \phi` exactly for
+a field :math:`\phi = (1, 2, 3)`; :math:`S = \{1, 2, 3\}` reads the same. The
+two criteria, "the constant is a non-zero element of :math:`S/K`" and "the mass
+is non-zero", coincide only where :math:`u_I` is a multiple of :math:`e_0`.
+
+*What the code does, and what is open.* On a dense head the embedded constant
+of a sub-slot or a quotient is the axis's unit written in the slot's chart
+through the slot's induced form (:meth:`Factor.unit_in
+<orpheus.numerics.factor.Factor.unit_in>`): it is the image of the axis's
+constant in the slot, not a selection of the constant inside :math:`S/K`. What
+the unit of a sub-slot or a quotient of a dense head should mean is open
+(item 2 of issue #776 and its comment).
 
 *The floor.* The code computes :math:`M` as a correctly rounded sum, so in the
-last two cases it is not zero but round-off: :math:`u_s` of order
+the last two cases it is not zero but round-off: :math:`u_s` of order
 :math:`10^{-16}` times the covector. The read of the mass compares it with
 :math:`64\,\varepsilon` times the **scale of the whole axis**,
 :math:`\sum_i |u_i (G u)_i|` (``Factor.constant_scale``: the size of the terms of
@@ -6639,23 +6673,34 @@ the floor taken from them shrinks with the round-off and never fires.
 Divided through, the embedded constant's largest entry over the mass is
 :math:`1.2\times10^{15}`, :math:`2.7\times10^{16}` and :math:`4.3\times10^{15}`
 on the three rows, which is the amplification a section applied through
-that division would give. The refusal names its cause ("a signed measure whose
-terms cancel, or the constant absent from the slot's ``S``, or the constant
-inside its ``K``", or "the zero space" when :math:`K = S`) and the retraction
-over the same axis stays legal. A control: nodal weights
+that division would give. The refusal names its cause ("zero space" when
+:math:`K = S`, else a list of three that includes the constant being absent
+from the slot's ``S``, which holds on an orthogonal head and not in general,
+as above) and the retraction over the same axis stays legal. A control: nodal weights
 :math:`(1, 1, 1, 10^{-9})` with :math:`K = \{0, 1, 2\}` give the mass
 :math:`10^{-9}`, nine orders below the axis's scale 3, and the section is
 built: the surviving weight is one exact number, not a cancellation.
 
-*What is not built.* The floor is a numerical threshold, not an exact decision
-that the constant's class in :math:`S/K` is zero; that decision needs a
-subspace-membership test on the :math:`S` and :math:`K` declarations. A
-genuine mass below :math:`64\,\varepsilon` of the axis's scale is refused, and
-a round-off mass above it is built; neither case is measured to occur.
+*What is not built, and the limit of a floating floor.* The floor is a
+numerical threshold, not an exact decision that the mass is zero; an exact
+decision needs a subspace-membership test on the :math:`S` and :math:`K`
+declarations. The floor is :math:`64\,\varepsilon = 1.42\times10^{-14}` of the
+axis's scale. `[M]` 2026-12-07 (nodal weights :math:`(1, 1, 1, r)`, the slot
+:math:`S = \{3\}`, axis scale :math:`3 + r`): masses with
+:math:`r = 10^{-9}, 10^{-12}, 10^{-13}` and :math:`5\times10^{-14}` build (the
+last at a ratio :math:`1.7\times10^{-14}` to the scale); :math:`r = 3\times10^{-14}`
+(ratio :math:`10^{-14}`) and every smaller one, down to :math:`10^{-300}`, are
+refused. Before the floor took the axis's scale, :math:`r = 10^{-14}`,
+:math:`10^{-16}` and :math:`10^{-300}` built (the tree before that change,
+probed the same way). A genuine mass below the floor is therefore refused, and
+a round-off mass above it would be built; the second is not measured to occur.
+The weights are exact numbers, so the refusal is a property of the threshold
+and not of the arithmetic: no finite floor separates a tiny genuine mass from
+round-off.
 
 *A known defect, not repaired here.* A quotient by a named coordinate whose
 :math:`K` meets the support of the covector without containing the constant
-has a mass that is not the measure's: on equispaced 8 nodes at degree 3
+has a mass that is not the measure's (the same family as the sub-slot above): on equispaced 8 nodes at degree 3
 (covector :math:`u_I = (2, 0, -0.2222, 0)`), ``K`` = {0} reads the mass
 0.2143, where ``K`` = {3} and ``K`` = {1} read 2.0000 (`[M]` 2026-12-07). The
 covector does not vanish on :math:`K` (:math:`u_I[0] = 2`), so the integral is
@@ -6930,8 +6975,9 @@ relative.
    leaves that arm unminted, and :meth:`AxisSectionOperator.of
    <orpheus.numerics.axis_marginal.AxisSectionOperator.of>` refuses at
    access with a ``ValueError`` naming the cause (*"zero total weight"*);
-   the same refusal covers a slot whose constant is absent from :math:`S` or
-   inside :math:`K` (:ref:`spaces-axis-unit-chart-zero-mass`).
+   the same refusal covers a slot whose constant is inside :math:`K`, and an
+   orthogonal head's slot that lacks the constant's mode
+   (:ref:`spaces-axis-unit-chart-zero-mass`).
    Signed diagonal forms are deliberately legal on
    :class:`~orpheus.numerics.axis.Axis` (a :math:`\sigma`-folded
    quadrature can carry them, and three shipped Lebedev rules do), so
@@ -7575,7 +7621,7 @@ or in the space's by-label resolver it calls first.
      - **REFUSE** (``ValueError``, *"names 0 axes"*, in the same
        resolver), naming the space's axis inventory.
    * - the **section** over an axis, or a slot, of zero mass (the constant
-       absent from the slot or inside its ``K`` included)
+       inside its ``K`` included)
      - —
      - **REFUSE** at :meth:`AxisSectionOperator.of
        <orpheus.numerics.axis_marginal.AxisSectionOperator.of>`
@@ -9138,7 +9184,7 @@ status.
        ``orpheus.numerics.axis`` with no alias. One refusal remains, a declared scope edge: a DENSITY slot of a frame
        head whose form is singular on the slot's space, where the constant is a coset (the ruling on its
        representative is open). The mass's zero floor takes the scale of the whole axis, so a
-       slot whose constant is absent or quotiented out is refused (:ref:`spaces-axis-unit-chart-zero-mass`).
+       slot whose constant is quotiented out is refused (:ref:`spaces-axis-unit-chart-zero-mass`).
        See :ref:`spaces-axis-unit-chart` and ERR-128 of
        :ref:`theory-verification-error-catalog`.
      - #774

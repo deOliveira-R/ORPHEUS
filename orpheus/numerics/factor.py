@@ -376,7 +376,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         r"""The scale of the constant's pairing with its measure over the FULL axis: :math:`\sum_i |u_i\,(G u)_i|`, correctly rounded, :math:`u` the axis's unit and
         :math:`G` the axis's own form carrying it to the other chart (the unit alone on a formless axis). It does not depend on the slot's ``(S, K)`` or its chart:
         it is the size of the terms of the mass of the whole axis (:math:`\Sigma|w|` on a nodal axis, :math:`4\pi` on a sphere-rule frame head), against which a mass
-        of the slot is compared to zero, since the slot's own terms shrink with the constant when it is absent from the slot or inside ``K``."""
+        of the slot is compared to zero, since the slot's own terms shrink with the embedded constant when it is round-off (inside ``K``, or absent from ``S`` on a head orthogonal to the constants)."""
         unit = self.axis.unit
         form = self.axis.form
         other = unit if isinstance(form, NoForm) else np.asarray(self._face_of(form, self.axis.unit_chart).apply(unit))

@@ -40,7 +40,7 @@ cell's volume 1).
 * the section :math:`E = (u_s / \langle m, u_s\rangle) \otimes
   \mathrm{id}_{\rm rest}` (:class:`AxisSectionOperator`), the Moore–Penrose
   right inverse :math:`R^\dagger (R R^\dagger)^{-1}` and the operator with :math:`R \circ E =
-  \mathrm{id}` in every chart. A zero mass (a signed measure summing to zero, the constant absent from the slot or inside its ``K``) is refused where the mass is read, so the
+  \mathrm{id}` in every chart. A zero mass (a signed measure summing to zero, or a slot whose embedded constant has no mass: the constant inside its ``K``, or absent from ``S`` on a head orthogonal to the constants) is refused where the mass is read, so the
   section is never applied through a division by it.
 
 The nodal case is the pair the tree shipped before the unit existed:
@@ -344,7 +344,7 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         Raises
         ------
         ValueError
-            If the slot's mass is zero (a signed measure summing to zero, the constant absent from the slot or inside its ``K``, or the zero
+            If the slot's mass is zero (a signed measure summing to zero, the constant inside its ``K``, the constant absent from ``S`` on a head orthogonal to the constants, or the zero
             space; read against the axis's scale): the section divides by it, so none exists (the refusal is
             :attr:`mass`'s, read here).
         ValueError
@@ -370,8 +370,10 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         Raises
         ------
         ValueError
-            If the mass is ZERO, which it is mathematically in three cases: a signed measure (or a modal head whose span is orthogonal to the constants) whose terms cancel,
-            the constant absent from the slot's ``S``, and the constant inside ``K`` (its class in ``S/K`` is then the zero element), the zero space ``K = S`` being the last of these.
+            If the mass is ZERO, which it is mathematically in three cases: a signed measure (or a modal head whose span is orthogonal to the constants) whose terms cancel;
+            the constant inside ``K`` (the embedded constant is then the zero element of ``S/K``), the zero space ``K = S`` being the extreme of this; and a head whose integrated unit is a multiple of ``e_0``
+            (an orthogonal head) whose slot lacks the constant's mode. The last is not a general criterion: the section exists exactly when the mass is nonzero, and on a dense head a slot that lacks the constant can have one
+            (equispaced 8 nodes, degree 3, ``S`` = the P2 mode alone: mass 0.1935).
             "Zero" is read against the scale of the AXIS (:meth:`~orpheus.numerics.factor.Factor.constant_scale`, the terms of the mass of the whole axis), not of the slot's own terms:
             the slot's terms shrink with the constant, so a floor taken from them shrinks with the round-off and never fires. A mass below ``64 eps`` times that scale is round-off.
             The section divides by the mass, so the refusal is here, where the mass is read, and the section's ``apply`` and ``of`` read it before they divide: the 1e-31 of a
