@@ -62,6 +62,8 @@ TIERS: tuple[tuple[str, ...], ...] = (
     ("space",),
     # the direct sum of spaces: summands are spaces, the layout is the partition (N05)
     ("direct_sum",),
+    # the trial/test pair derives the residual and the functional space of two spaces and walks the sums (N08)
+    ("trial_test",),
     ("field",),
     ("functional",),
     # the algebra, with the adjoint, the dual and the Riesz operators (rulings 25, 26)

@@ -631,6 +631,16 @@ wave = "W1"
 ruling = "O23"
 
 [[concept]]
+id = "pair"
+name = "Trial-test pair"
+definition = "the pair of a trial space and a test space with the labels tested at their nodes"
+kind = "element"
+phase = "structure"
+layer = "numerics"
+wave = "W1"
+ruling = "O23"
+
+[[concept]]
 id = "parameter"
 name = "Parameter"
 definition = "a coordinate of the problem family's parameter space (a cell coefficient, an interval width)"

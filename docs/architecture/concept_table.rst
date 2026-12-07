@@ -97,11 +97,11 @@ Summary
    * - quantity
      - count
    * - classes
-     - 681
+     - 682
    * - concepts
-     - 87
+     - 88
    * - classes by role: ``head``
-     - 62
+     - 63
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 195
+     - 196
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -131,7 +131,7 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 62
+     - 63
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
@@ -872,6 +872,17 @@ The concepts
        arms: ``EigenOutcome`` (``orpheus/numerics/outcome.py``), ``SourceOutcome`` (``orpheus/numerics/outcome.py``)
      - arm 2, annex 5
      - - :ref:`the-solution-outcome <the-solution-outcome>`
+   * - :ref:`pair <concept-pair>`
+     - Trial-test pair
+     - the pair of a trial space and a test space with the labels tested at their nodes
+     - element
+     - structure
+     - numerics
+     - W1
+     - O23
+     - ``TrialTest`` (``orpheus/numerics/trial_test.py``)
+     - head 1
+     -
    * - :ref:`pairing <concept-pairing>`
      - Pairing
      - the pairing of a space with its dual
@@ -2492,6 +2503,15 @@ outcome
 - ``NotApplicable`` (``orpheus/numerics/evidence.py``) ``record``
 - ``NotYet`` (``orpheus/numerics/evidence.py``) ``record``
 - ``ExitReport`` (``orpheus/numerics/outcome.py``) ``record``
+
+.. _concept-pair:
+
+pair
+~~~~
+
+.. rubric:: head
+
+- ``TrialTest`` (``orpheus/numerics/trial_test.py``) ``element``
 
 .. _concept-pairing:
 

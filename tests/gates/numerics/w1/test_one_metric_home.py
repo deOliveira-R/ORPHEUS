@@ -68,6 +68,7 @@ TAGGED_DOORS = frozenset({
     ("orpheus/numerics/spaces/moment_head.py", "moment_head_axis"),
     ("orpheus/transport/operators/multiplication_operator.py", "MultiplicationOperator.__post_init__"),
     ("orpheus/numerics/direct_sum.py", "bulk_and_trace"),
+    ("orpheus/numerics/trial_test.py", "_walk"),
     ("orpheus/transport/fields/_bases.py", "FaceField.__post_init__"),
     ("orpheus/transport/operators/isotropic_transfer.py", "_plain_scalar_end"),
 })

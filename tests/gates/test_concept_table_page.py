@@ -269,7 +269,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 681  # 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 682  # 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:

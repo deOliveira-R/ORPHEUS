@@ -33,7 +33,7 @@ from tools.concept_table.paths import DEBT_FILE, ROOT, SEED_FILE, TABLE_FILE
 
 pytestmark = pytest.mark.foundation
 
-EXPECTED_CONCEPTS = 87
+EXPECTED_CONCEPTS = 88
 
 
 class Uninstallable(Exception):
@@ -96,7 +96,7 @@ def _red(findings, needle: str = "") -> bool:
 
 # --- G0 ---------------------------------------------------------------------------------------------------------
 
-def test_g0_table_is_well_formed_and_has_87_rows():
+def test_g0_table_is_well_formed_and_has_88_rows():
     m, w = ct(), world()
     assert len(w.concepts) == EXPECTED_CONCEPTS
     findings = m.checks.check_table(w.concepts, _known_layers(), EXPECTED_CONCEPTS, m.checks.doc_labels(ROOT / "docs"), m.checks.function_resolver(ROOT))
@@ -113,7 +113,7 @@ def test_g0_mutations_redden_the_table():
     broken = tuple(dataclasses.replace(c, theory=tuple(m.table.TheoryLink(t.kind, t.label + "x") if t == eq else t for t in c.theory)) if c is space else c for c in w.concepts)
     assert m.checks.check_table(broken, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "an undefined equation label"
     dropped = tuple(c for c in w.concepts if c.id != "space")
-    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "86 rows"
+    assert m.checks.check_table(dropped, _known_layers(), EXPECTED_CONCEPTS, labels, resolve), "87 rows"
     text = (ROOT / TABLE_FILE).read_text()
 
     def row_edit(cid: str, old: str, new: str) -> str:
@@ -187,7 +187,7 @@ def test_g2_mutations():
     cat = {c.id: c for c in w.concepts}
     assert isinstance(cat["algorithm"].head, ct().table.MissingHead), "precondition of the control"
     heads = [c.id for c in w.concepts if isinstance(c.head, ct().table.ClassHead)]
-    assert len(heads) == 62, "control: 62 class-head concepts, one head each"
+    assert len(heads) == 63, "control: 63 class-head concepts, one head each"
 
 
 # --- G3 ---------------------------------------------------------------------------------------------------------

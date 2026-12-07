@@ -417,6 +417,9 @@ def test_space(frame: FrameBase) -> TensorSpace:
     Petrov–Galerkin frame handed its own trial basis as its test. A distinct
     test basis reads its own coefficient space,
     :meth:`TensorSpace.of_basis(frame.test) <orpheus.numerics.space.TensorSpace.of_basis>`.
+
+    On a moment layout this space is the ``residual_space`` of the ``TrialTest`` of ``orpheus.numerics.trial_test`` whose trial is :func:`basis_space` and
+    whose test is ``test_space(frame).dual()``; the name is the test *basis's* coefficient space, which the pair's derived spaces do not name.
     """
     return cached_on(frame, _SLOT, "test_space",
         lambda: basis_space(frame) if frame.test is frame.basis else _test_space(frame),
