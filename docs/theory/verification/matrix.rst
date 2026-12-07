@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22051**
+Total tests collected: **22053**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16656, 75.5%
+   foundation, 16658, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21898
+   explicit, 21900
    class-name, 46
    func-name, 0
    case, 33
@@ -860,7 +860,7 @@ Module × level grid
    w1/test_axis_reader_mapping, 0, 0, 0, 0, 3, 0
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
-   w1/test_closed_on_two_arms, 0, 0, 0, 0, 14, 0
+   w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
