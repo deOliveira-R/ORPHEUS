@@ -1,0 +1,298 @@
+r"""Issue #774: the unit of an axis states the chart it is written in, and the covector of integration reads it.
+
+``Axis.unit`` is the coordinates of the constant function 1 in ONE chart that depends on the axis's origin: the INTEGRATED chart
+on a frame head (the moments :math:`\Phi^{\mathsf T} w\,1`), the DENSITY chart on every other origin (point values, or the
+coefficients of 1). In a slot of chart :math:`c` the covector of integration is the coordinates of 1 in the chart OPPOSITE to
+:math:`c`: the slot's form applied to the unit where the slot's chart is the unit's own chart, the unit itself where it is not.
+This file states the law by hand computations (sums with explicit weights) and calls production for the value.
+
+Rows: (1) per origin arm, the unit is the coordinates of 1 in the chart ``Axis.unit_chart`` names, and the five arms are the
+census; (2) the reproducer of #774 on a nodal axis with a non-identity diagonal form and its sibling on a frame head re-charted
+to DENSITY; (3) the same law on a ``FromBasis`` Legendre head and on a spherical-harmonic head on its kernel quotient; (4)
+``FunctionSpace.integral`` with one slot off the unit's chart, on a tensor space and on a direct sum; (5) a deficient head
+(Gauss-Legendre 4 points, degree 5) and the zero unit.
+
+Exact on any host: every row compares a computation with a hand sum, and stores no bytes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import get_args
+
+import numpy as np
+import pytest
+
+V = np.array([0.4, 1.1, 0.7, 1.6])
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def _energy_factor():
+    from orpheus.data.energy_grid import EnergyGrid
+    from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
+
+    return Factor(EnergyGrid(np.array([4.0, 3.0, 2.0, 1.0])).as_axis(), FormlessVariance.MEASURE, Subquotient.whole(3))
+
+
+def _nodal_axis():
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.numerics.axis import Axis
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    return Axis.of_measure(DiscreteMeasure(nodes=np.arange(4, dtype=float)[:, None], weights=V, support=RealSpace(1)), "spatial")
+
+
+def _nodal_space(kind, chart):
+    from orpheus.numerics.factor import Factor, Subquotient, Variance
+    from orpheus.numerics.space import TensorSpace
+
+    return TensorSpace.of_axes(_energy_factor(), Factor(_nodal_axis(), Variance(kind, chart), Subquotient.whole(4)))
+
+
+def _frame_head(quadrature, degree):
+    r"""``(frame, head space, label, weights, matrix Phi, moments of a random psi, psi)``; Phi by synthesis of the unit coefficient vectors."""
+    from orpheus.numerics import frame_faces
+
+    frame = frame_faces.angular_frame(quadrature, degree)
+    head = frame_faces.basis_space(frame)
+    label = head.labels[0]
+    shape = head.axis(label).shape
+    n = int(np.prod(shape))
+    w = np.asarray(frame.measure.weights)
+    phi = np.stack([np.asarray(frame.basis.synthesize(np.eye(n)[k].reshape(shape), frame.table)).ravel() for k in range(n)], axis=1)
+    psi = np.random.default_rng(5).uniform(0.1, 1.0, w.shape)
+    moments = (phi.T @ (w * psi)).reshape(shape)
+    return frame, head, label, w, phi, moments, psi
+
+
+def _with_energy(head):
+    from orpheus.numerics.space import TensorSpace
+
+    return head * TensorSpace.of_axes(_energy_factor())
+
+
+def _retract(space, label, x):
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator
+
+    return np.asarray(AxisRetractionOperator.of(space, label).apply(x))
+
+
+def _integral_of(space, x):
+    return float(np.sum(np.asarray(space.integral.values) * np.asarray(x)))
+
+
+# ---------------------------------------------------------------- row 1: the unit's chart, per origin arm
+
+
+def test_the_origin_arms_are_the_five():
+    from orpheus.numerics.axis import Declared, FromBasis, FromFrame, FromMeasure, FromQuadrature, Origin
+
+    _require(set(get_args(Origin)) == {FromMeasure, FromQuadrature, FromBasis, FromFrame, Declared},
+             f"a sixth origin arm must state its unit_chart: {get_args(Origin)}")
+
+
+def test_nodal_arms_write_the_unit_in_the_density_chart():
+    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.metric import DiagonalMetric
+    from orpheus.numerics.quadrature import Quadrature
+
+    axes = (
+        _nodal_axis(),
+        Axis.of_quadrature(Quadrature.gauss_legendre(n_ordinates=8)),
+        Axis("cells", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(V))),
+    )
+    for axis in axes:
+        assert axis.unit_chart is VarianceChart.DENSITY, type(axis.origin).__name__
+        np.testing.assert_array_equal(axis.unit, np.ones(axis.shape))  # the values of the constant function 1
+
+
+def test_frame_head_writes_the_unit_in_the_integrated_chart():
+    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+
+    for quadrature, degree in ((Quadrature.gauss_legendre(n_ordinates=8), 3), (Quadrature.folded_product(4, 4), 2), (Quadrature.lebedev(order=7), 3)):
+        _, head, label, w, phi, _, _ = _frame_head(quadrature, degree)
+        axis = head.axis(label)
+        assert axis.unit_chart is VarianceChart.INTEGRATED
+        np.testing.assert_allclose(np.asarray(axis.unit).ravel(), phi.T @ w, rtol=1e-12, atol=1e-13)  # the moments of 1: sum_n w_n Phi_nj
+
+
+def test_basis_head_writes_the_unit_in_the_density_chart():
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.axis import Axis
+    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+
+    for quadrature, degree in ((Quadrature.gauss_legendre(n_ordinates=8), 3), (Quadrature.lebedev(order=7), 3)):
+        frame = frame_faces.angular_frame(quadrature, degree)
+        axis = Axis.of_basis(frame.basis)
+        assert axis.unit_chart is VarianceChart.DENSITY
+        one = np.asarray(frame.basis.synthesize(np.asarray(axis.unit), frame.table))  # the function with these coefficients is 1
+        np.testing.assert_allclose(one, np.ones_like(one), atol=1e-12)
+
+
+# ---------------------------------------------------------------- row 2: the reproducer of #774
+
+
+def test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses():
+    from orpheus.numerics.factor import Kind, VarianceChart
+
+    f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
+    for kind in (Kind.MEASURE, Kind.FUNCTION):
+        got = _retract(_nodal_space(kind, VarianceChart.INTEGRATED), "spatial", f * V)  # coordinates are the cell integrals
+        np.testing.assert_allclose(got, (f * V).sum(axis=1), rtol=1e-14)
+        control = _retract(_nodal_space(kind, VarianceChart.DENSITY), "spatial", f)
+        np.testing.assert_allclose(control, (f * V).sum(axis=1), rtol=1e-14)
+
+
+def test_the_retraction_is_chart_invariant_on_a_nodal_axis():
+    from orpheus.numerics.factor import Kind, VarianceChart
+
+    f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
+    dens = _nodal_space(Kind.MEASURE, VarianceChart.DENSITY)
+    a = _retract(dens.riesz(on=("spatial",)), "spatial", np.asarray(dens.flat_on(f, ("spatial",))))
+    np.testing.assert_allclose(a, _retract(dens, "spatial", f), rtol=1e-14)
+
+
+def test_frame_head_recharted_to_density_integrates():
+    from orpheus.numerics.quadrature import Quadrature
+
+    for quadrature, degree in ((Quadrature.gauss_legendre(n_ordinates=8), 3), (Quadrature.folded_product(4, 4), 2), (Quadrature.lebedev(order=7), 3)):
+        _, head, label, w, _, moments, psi = _frame_head(quadrature, degree)
+        truth = float((w * psi).sum())
+        coefficients = np.asarray(head.flat_on(moments, (label,)))
+        native = _retract(_with_energy(head), label, np.multiply.outer(moments, np.ones(3)))
+        recharted = _retract(_with_energy(head.riesz()), label, np.multiply.outer(coefficients, np.ones(3)))
+        np.testing.assert_allclose(native, truth * np.ones(3), rtol=1e-12)
+        np.testing.assert_allclose(recharted, truth * np.ones(3), rtol=1e-12)
+
+
+# ---------------------------------------------------------------- row 3: FromBasis heads
+
+
+def test_legendre_head_in_the_integrated_slot():
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.axis import Axis
+    from orpheus.numerics.factor import Factor, Kind, VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.space import TensorSpace
+
+    frame = frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=8), 3)
+    axis = Axis.of_basis(frame.basis)
+    shape = axis.shape
+    weights = np.asarray(axis.form.weights)  # type: ignore[union-attr]
+    c = np.random.default_rng(2).standard_normal(shape)
+    truth = float(c.ravel()[0] * weights.ravel()[0])  # int P_j dmu = delta_j0 * |domain| = delta_j0 * G_00
+    for chart in (VarianceChart.DENSITY, VarianceChart.INTEGRATED):
+        space = TensorSpace.of_axes(Factor.whole_on(axis, Kind.MEASURE, chart), _energy_factor())
+        x = c if chart is VarianceChart.DENSITY else c * weights
+        got = _retract(space, axis.label, np.multiply.outer(x, np.ones(3)))
+        np.testing.assert_allclose(got, truth * np.ones(3), rtol=1e-12, atol=1e-13)
+
+
+def test_spherical_harmonic_head_on_its_kernel_quotient():
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.axis import Axis
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.space import TensorSpace
+
+    frame = frame_faces.angular_frame(Quadrature.lebedev(order=7), 3)
+    axis = Axis.of_basis(frame.basis)
+    n = int(np.prod(axis.shape))
+    form = axis.form
+    c = np.random.default_rng(21).standard_normal(axis.shape) * (np.asarray(frame.basis.coefficient_weights) != 0)
+    psi = np.asarray(frame.basis.synthesize(c, frame.table))
+    truth = float((np.asarray(frame.measure.weights) * psi).sum())
+    sk = Subquotient(form.kernel.ann(), Coord(n, ()))  # type: ignore[union-attr]
+    for chart in (VarianceChart.DENSITY, VarianceChart.INTEGRATED):
+        factor = Factor(axis, Variance(Kind.MEASURE, chart), sk.dual() if chart is VarianceChart.DENSITY else sk)
+        x = c if chart is VarianceChart.DENSITY else np.asarray(form.apply(c))
+        got = _retract(TensorSpace.of_axes(factor) * TensorSpace.of_axes(_energy_factor()), axis.label, np.multiply.outer(x, np.ones(3)))
+        np.testing.assert_allclose(got, truth * np.ones(3), rtol=1e-11, atol=1e-12)
+
+
+# ---------------------------------------------------------------- row 4: FunctionSpace.integral
+
+
+def test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart():
+    from orpheus.numerics.factor import Kind, VarianceChart
+
+    f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
+    integrated = _nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED)
+    density = _nodal_space(Kind.MEASURE, VarianceChart.DENSITY)
+    np.testing.assert_allclose(np.asarray(integrated.integral.values), np.ones((3, 4)), rtol=1e-14)  # coordinates are masses: the covector is 1
+    np.testing.assert_allclose(np.asarray(density.integral.values), np.outer(np.ones(3), V), rtol=1e-14)  # the masses
+    np.testing.assert_allclose(_integral_of(integrated, f * V), float((f * V).sum()), rtol=1e-14)
+    np.testing.assert_allclose(_integral_of(density, f), float((f * V).sum()), rtol=1e-14)
+
+
+def test_integral_of_a_recharted_frame_head_times_cells():
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.space import TensorSpace
+
+    _, head, label, w, _, moments, psi = _frame_head(Quadrature.gauss_legendre(n_ordinates=8), 3)
+    f = np.random.default_rng(4).uniform(0.2, 2.0, 4)
+    cells = TensorSpace.of_axes(Factor(_nodal_axis(), Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(4)))
+    truth = float((w * psi).sum()) * float((f * V).sum())
+    coefficients = np.asarray(head.flat_on(moments, (label,)))
+    np.testing.assert_allclose(_integral_of(head * cells, np.multiply.outer(moments, f)), truth, rtol=1e-12)
+    np.testing.assert_allclose(_integral_of(head.riesz() * cells, np.multiply.outer(coefficients, f)), truth, rtol=1e-12)
+
+
+def test_integral_of_a_direct_sum_is_the_concatenation_of_the_summands():
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.quadrature import Quadrature
+
+    f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
+    _, head, label, w, _, moments, psi = _frame_head(Quadrature.gauss_legendre(n_ordinates=8), 3)
+    coefficients = np.asarray(head.flat_on(moments, (label,)))
+    a = _nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED)
+    b = _with_energy(head.riesz())
+    xb = np.multiply.outer(coefficients, np.ones(3))
+    total = DirectSumSpace.of(a=a, b=b)
+    x = np.concatenate([(f * V).ravel(), xb.ravel()])
+    truth = float((f * V).sum()) + 3.0 * float((w * psi).sum())
+    got = float(np.sum(np.asarray(total.integral.values).ravel() * x))
+    np.testing.assert_allclose(got, truth, rtol=1e-12)
+
+
+# ---------------------------------------------------------------- row 5: a deficient head and the zero unit
+
+
+def test_deficient_head_integrates_in_either_chart():
+    from orpheus.numerics.quadrature import Quadrature
+
+    _, head, label, w, _, moments, psi = _frame_head(Quadrature.gauss_legendre(n_ordinates=4), 5)  # 6 modes on 4 points: rank 4
+    truth = float((w * psi).sum())
+    coefficients = np.asarray(head.flat_on(moments, (label,)))
+    np.testing.assert_allclose(_retract(_with_energy(head), label, np.multiply.outer(moments, np.ones(3))), truth * np.ones(3), rtol=1e-12)
+    np.testing.assert_allclose(_retract(_with_energy(head.riesz()), label, np.multiply.outer(coefficients, np.ones(3))), truth * np.ones(3), rtol=1e-12)
+    np.testing.assert_allclose(_integral_of(_with_energy(head.riesz()), np.multiply.outer(coefficients, np.ones(3))), 3.0 * truth, rtol=1e-12)
+
+
+def test_the_zero_unit_integrates_every_field_to_zero():
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.basis.orthonormal_span_basis import OrthonormalSpanBasis
+    from orpheus.numerics.frame import GalerkinFrame
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    v1 = np.array([1.0, -1.0, 0, 0, 0, 0])
+    v2 = np.array([0, 0, 1.0, -1.0, 0, 0])
+    w1 = np.ones(6)
+    basis = replace(OrthonormalSpanBasis.of_generators(np.column_stack([v1, v2]), w1, label="unit_chart_kernel"), unit=np.zeros(2))
+    frame = GalerkinFrame(basis, DiscreteMeasure(nodes=np.arange(6, dtype=float), weights=w1, support=basis.domain))
+    head = frame_faces.basis_space(frame)
+    label = head.labels[0]
+    x = np.random.default_rng(9).standard_normal((2, 3))
+    for space in (_with_energy(head), _with_energy(head.riesz())):
+        np.testing.assert_array_equal(_retract(space, label, x), np.zeros(3))
+        _require(_integral_of(space, x) == 0.0, "the zero unit integrates a field to a nonzero value")
