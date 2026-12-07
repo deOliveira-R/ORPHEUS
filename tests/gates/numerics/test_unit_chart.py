@@ -821,3 +821,78 @@ def test_a_named_coordinate_quotient_on_a_singular_head_is_built_like_the_full_r
     np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / four_pi, rtol=1e-12, atol=1e-12)
     synthesised = _synthesis_matrix(frame, axis) @ np.asarray(retraction._unit)
     np.testing.assert_allclose(synthesised, np.ones_like(synthesised), atol=1e-12)
+
+
+# ---------------------------------------------------------------- row 16: the zero floor takes the axis's scale, not the slot's
+
+
+def _density_slot_space(frame_kind, selector):
+    r"""A DENSITY slot of a frame head with the declared ``(S, K)``; returns ``(space, label)``. ``frame_kind`` names the head, ``selector`` the slot."""
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.space import TensorSpace
+
+    from orpheus.numerics import frame_faces
+
+    if frame_kind == "lebedev7":
+        frame = frame_faces.angular_frame(Quadrature.lebedev(order=7), 3)
+    else:
+        frame = frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=8), 3)
+    head = frame_faces.basis_space(frame)
+    label = head.labels[0]
+    axis = head.axis(label)
+    n = int(np.prod(axis.shape))
+    kernel = set(axis.form.kernel.indices) if frame_kind == "lebedev7" else set()  # type: ignore[union-attr]
+    live = tuple(i for i in range(n) if i not in kernel)
+    S, K = {"leb_live_K0": (live, (0,)), "gl8_K0": (tuple(range(n)), (0,)), "leb_zero_space": (live, live)}[selector]
+    slot = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient(Coord(n, S), Coord(n, K)))
+    return TensorSpace.of_axes(slot, _energy_factor()), label
+
+
+@pytest.mark.parametrize("frame_kind, selector", [("lebedev7", "leb_live_K0"), ("gl8", "gl8_K0")], ids=["lebedev7 L3 S=live K={0}", "GL8 L3 S=whole K={0}"])
+def test_a_slot_whose_quotient_removes_the_constant_has_no_section(frame_kind, selector):
+    r"""The constant function's class in ``S/K`` is ZERO when its coordinate ``e_0`` (the mode of 1, index 0 on both heads) lies in ``K``: the representative that is zero on
+    ``K`` is the zero vector, so ``<m, u_s> = 0`` exactly, as a mathematical statement. The code's value is ``u_s`` of order ``1e-16`` times the covector's ``4 pi`` (Lebedev, ``1.6e-31``)
+    or ``2`` (GL8, ``1.8e-33``): round-off of the axis's scale, ``4 pi`` and ``2``. The section would divide by it (``|E phi|`` of ``1e15..1e16``), so the read of the mass refuses,
+    as it refuses a signed measure's zero, and the retraction over the same axis stays legal."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator, _lift
+
+    space, label = _density_slot_space(frame_kind, selector)
+    AxisRetractionOperator.of(space, label)  # the retraction is legal
+    section = _lift(space, label).section
+    for call in (lambda: section.mass, lambda: AxisSectionOperator.of(space, label)):
+        with pytest.raises(ValueError, match="zero total weight"):
+            call()
+
+
+def test_the_zero_space_refuses_with_its_own_cause():
+    r"""``K`` = all of ``S`` (Lebedev 7 L3, S = K = the 16 live coordinates): the quotient ``S/K`` is the zero space, which holds no constant, so its mass is exactly 0 and the message
+    says what the cause is: the zero space."""
+    from orpheus.numerics.axis_marginal import AxisSectionOperator
+
+    space, label = _density_slot_space("lebedev7", "leb_zero_space")
+    with pytest.raises(ValueError, match=r"zero total weight.*zero space"):
+        AxisSectionOperator.of(space, label)
+
+
+def test_a_small_but_genuine_mass_is_built():
+    r"""Control: a nodal axis with weights ``(1, 1, 1, 1e-9)`` quotiented by the first three coordinates (``K = {0, 1, 2}``). The covector is the induced form applied to the
+    unit, ``(0, 0, 0, 1e-9)``, the embedded constant is ``(1, 1, 1, 1)``, and the mass is ``1e-9`` exactly: nine orders below the axis's scale ``3 + 1e-9``, and genuine because the weight
+    on the surviving coordinate is a single exact nonzero number, not a cancellation. The floor (``64 eps`` times the axis's scale, ``4e-14``) is below it, so the section is built and
+    divides by ``1e-9``."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.numerics.axis import Axis, VarianceChart
+    from orpheus.numerics.axis_marginal import AxisSectionOperator
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.space import TensorSpace
+
+    weights = np.array([1.0, 1.0, 1.0, 1e-9])
+    axis = Axis.of_measure(DiscreteMeasure(nodes=np.arange(4, dtype=float)[:, None], weights=weights, support=RealSpace(1)), "small")
+    slot = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient(Coord(4, (0, 1, 2, 3)), Coord(4, (0, 1, 2))))
+    space = TensorSpace.of_axes(_energy_factor(), slot)
+    section = AxisSectionOperator.of(space, "small")
+    np.testing.assert_allclose(section.mass, 1e-9, rtol=1e-12)
