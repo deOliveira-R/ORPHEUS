@@ -36,6 +36,7 @@ def _pair():
     return pp.pair_class()(trial3(), fn3(), frozenset({"angular"}))
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_twelve_cells() -> None:
     pair = _pair()
     wrong = {(role, label): (cell(getattr(pair, role), label), want)
@@ -46,6 +47,7 @@ def test_twelve_cells() -> None:
         assert {cell(getattr(pair, role), label)[0] for label in ("angular", "energy", "spatial")} == {kind}, f"{role} is not uniformly {kind}"
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_round_trip() -> None:
     """A consistency check: two derivations of one upstream agree."""
     pair = _pair()

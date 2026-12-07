@@ -48,6 +48,7 @@ def test_the_face_the_gate_builds_on() -> None:
     assert angular.dim == 8 and angular.axis.shape[0] == 16, "the angular factor has dimension 8 of 16"
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_trace_summand_residual_derives() -> None:
     summand = _summand()
     pair = pp.pair_class()(summand, _test_of(summand), frozenset({"angular"}))

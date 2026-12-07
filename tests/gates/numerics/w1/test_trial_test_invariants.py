@@ -72,6 +72,7 @@ def _rows() -> dict[str, tuple[type[Exception], str, Build, Build]]:
     }
 
 
+@pytest.mark.verifies("spaces-trial-test-invariants")
 @pytest.mark.parametrize("row", list(_rows()))
 def test_each_invariant_reddens_when_removed(row: str) -> None:
     exception, fragment, defect, control = _rows()[row]
@@ -94,6 +95,7 @@ def test_node_tested_is_parsed_by_the_spaces() -> None:
             pair(trial, test, text)
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_a_sum_of_different_label_sets_constructs() -> None:
     """The diffusion bulk and trace hold different labels; ``node_tested`` names a label of the first summand only."""
     with_angular, without = pp.tensor(M, pp.AXES3), pp.tensor(M, (pp.ENERGY, pp.SPATIAL))

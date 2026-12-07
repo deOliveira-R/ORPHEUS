@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22053**
+Total tests collected: **22101**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16658, 75.5%
+   foundation, 16706, 75.6%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21900
+   explicit, 21948
    class-name, 46
    func-name, 0
    case, 33
@@ -778,7 +778,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 582, 0
+   test_layer_imports, 0, 0, 0, 0, 584, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -861,6 +861,7 @@ Module × level grid
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
+   w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
@@ -889,6 +890,7 @@ Module × level grid
    w1/test_flat_member_on_a_summed_space_live, 0, 0, 0, 0, 1, 0
    w1/test_form_equality, 0, 0, 0, 0, 5, 0
    w1/test_form_kernel_signature, 0, 0, 0, 0, 3, 0
+   w1/test_four_spaces, 0, 0, 0, 0, 6, 0
    w1/test_frame_measure_sign, 0, 0, 0, 0, 4, 0
    w1/test_full_field_predicate_callers, 0, 0, 0, 0, 15, 0
    w1/test_half_range_one_owner, 0, 0, 0, 0, 26, 0
@@ -936,6 +938,10 @@ Module × level grid
    w1/test_trace_retraction, 0, 0, 0, 0, 3, 0
    w1/test_trace_selectors, 0, 0, 0, 0, 21, 0
    w1/test_trace_tiers, 0, 0, 0, 0, 50, 0
+   w1/test_trial_test_invariants, 0, 0, 0, 0, 21, 0
+   w1/test_trial_test_trace_summand, 0, 0, 0, 0, 2, 0
+   w1/test_trial_test_twelve_cells, 0, 0, 0, 0, 2, 0
+   w1/test_trial_test_witnesses, 0, 0, 0, 0, 3, 0
    w1/test_variance_literal, 0, 0, 0, 0, 3, 0
    w1/test_view_index_map, 0, 0, 0, 0, 4, 0
 
@@ -1067,6 +1073,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``keff-cycle``, 17
    ``roulette-conservation``, 17
    ``roulette-prob``, 17
+   ``spaces-trial-test-invariants``, 17
    ``coupled-block-system-restriction-laws``, 16
    ``discrete-measure-integrate``, 16
    ``transport-cartesian-2d``, 16
@@ -1119,6 +1126,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``hilbert-adjoint-equals-metric-times-S0``, 8
    ``peierls-rank-n-stability``, 8
    ``sn-adjoint-eigenproblem``, 8
+   ``spaces-trial-test-derived``, 8
    ``bare-slab-buckling``, 7
    ``bare-slab-critical-equation``, 7
    ``bare-slab-diffusion-equation``, 7
@@ -1197,6 +1205,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-hetero-psi``, 4
    ``sn-mms-hetero-qext``, 4
    ``sn-mms-nonvacuum-qext``, 4
+   ``spaces-trial-test-coarse-balance``, 4
    ``word-normal-form``, 4
    ``characteristic-door-pairing``, 3
    ``characteristic-door-reciprocity``, 3

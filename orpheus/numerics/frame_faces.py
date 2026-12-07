@@ -418,7 +418,7 @@ def test_space(frame: FrameBase) -> TensorSpace:
     test basis reads its own coefficient space,
     :meth:`TensorSpace.of_basis(frame.test) <orpheus.numerics.space.TensorSpace.of_basis>`.
 
-    A moment-layout pair takes as its test the dual of this space, so this space is the pair's ``residual_space`` where no label is node-tested (the dual is an
+    A moment-layout :class:`~orpheus.numerics.trial_test.TrialTest` takes as its test the dual of this space, so this space is the pair's ``residual_space`` where no label is node-tested (the dual is an
     involution: ``V** = V``); the name is the test *basis's* coefficient space, which the pair's derived spaces do not name.
     """
     return cached_on(frame, _SLOT, "test_space",

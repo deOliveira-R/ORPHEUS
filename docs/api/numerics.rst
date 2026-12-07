@@ -820,6 +820,19 @@ near-kernel witness reaches SN's sweep. The laws are
    :members:
    :show-inheritance:
 
+.. automodule:: orpheus.numerics.trial_test
+   :members:
+   :show-inheritance:
+
+The trial/test pair of :mod:`orpheus.numerics.trial_test` parses its set of node-tested labels through the one parse of a label collection of the space algebra, so the abstract
+base of the two arms and that verb are rendered here, class docstring and the one method, so that the reference resolves. The pair's theory is
+:ref:`spaces-trial-test`.
+
+.. autoclass:: orpheus.numerics.space.FunctionSpace
+   :no-members:
+
+.. automethod:: orpheus.numerics.space.FunctionSpace.factor_labels_in
+
 .. automodule:: orpheus.numerics.coproduct_layout
    :members:
    :show-inheritance:

@@ -26,6 +26,7 @@ from tests.gates.numerics.w1._pair_probe import D, F, I, M, cell, diag_axis, ene
 pytestmark = pytest.mark.foundation
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_moment_and_ordinate_layouts() -> None:
     pair = pp.pair_class()
     frame = ff.angular_frame(Quadrature.lebedev(11), 2)
@@ -43,6 +44,7 @@ def test_moment_and_ordinate_layouts() -> None:
     assert cell(ordinate.residual_space, "angular") != cell(moment.residual_space, "harmonic"), "the layouts differ on the slot's chart"
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_zero_d_residual_is_the_trial() -> None:
     energy = energy_axis(3)
     trial, test = tensor(M, (energy,)), tensor(F, (energy,))
@@ -51,6 +53,7 @@ def test_zero_d_residual_is_the_trial() -> None:
     assert pair.residual_space == trial, "consistency: the energy-only residual is the trial"
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_index_sets_differ_on_a_label() -> None:
     five = diag_axis("x", (0.5, 1.0, 1.5, 2.0, 2.5))
     three = diag_axis("x", (0.7, 1.4, 2.1))

@@ -54,6 +54,21 @@ mint-equals-constructor gates are not the rule's pin, is
 .. automodule:: orpheus.transport.phase_spaces
    :members:
 
+The four spaces of a problem (``transport.four_spaces``)
+--------------------------------------------------------
+
+:class:`~orpheus.transport.four_spaces.FourSpaces` reads the four spaces of a
+:class:`~orpheus.numerics.trial_test.TrialTest` under transport's names: the flux in the trial
+space, the source in the residual space, the importance in the test space and the response in the functional space. It
+holds the pair and nothing else, each name being a read-only property of one member of the pair. It reads spaces and is
+not the role pair of the field classes above (``FieldRole`` and ``RolePair``, which map a field class to its partner on one
+carrier). The derivation of the four spaces, the meaning of a node-tested label and the worked table of cells are at
+:ref:`spaces-trial-test`.
+
+.. automodule:: orpheus.transport.four_spaces
+   :members:
+   :show-inheritance:
+
 The exterior conditions (``transport.boundary_conditions``)
 -----------------------------------------------------------
 

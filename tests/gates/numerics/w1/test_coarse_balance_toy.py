@@ -190,6 +190,7 @@ def _leg_holds(leg: str) -> None:
 KINDS = {"flux": M, "source": M, "importance": F, "response": F}
 
 
+@pytest.mark.verifies("spaces-trial-test-derived")
 def test_kinds_of_the_four_roles() -> None:
     for case in CASES:
         cells = pair_cells(case)
@@ -205,18 +206,22 @@ def test_the_helper_refuses_a_cell_with_no_rule() -> None:
         merge(fields(NONUNI, 0), NONUNI, cells)
 
 
+@pytest.mark.verifies("spaces-trial-test-coarse-balance")
 def test_pairing_importance_source() -> None:
     _leg_holds("pair_a")
 
 
+@pytest.mark.verifies("spaces-trial-test-coarse-balance")
 def test_pairing_response_flux() -> None:
     _leg_holds("pair_b")
 
 
+@pytest.mark.verifies("spaces-trial-test-coarse-balance")
 def test_trial_mass() -> None:
     _leg_holds("mass")
 
 
+@pytest.mark.verifies("spaces-trial-test-coarse-balance")
 def test_energy_balance_equation() -> None:
     _leg_holds("balance")
 

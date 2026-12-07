@@ -7661,6 +7661,518 @@ sum (it deletes the typed chart production uses); the typed element read by the 
 summands' (the element class of a full field is not a function of its summand spaces); one four-field carrier pair shared with the tensor space (a tensor
 space cannot hold a factory and a sum cannot hold a member class).
 
+.. _spaces-trial-test:
+
+The trial/test pair and the four spaces of a problem
+====================================================
+
+A discretised problem :math:`A u = q` has two spaces that the rest of this page does not tell apart. The **trial space** :math:`V` is where the unknown :math:`u` lives. The
+**test space** :math:`W` is the space of functions the residual :math:`A u - q` is tested against. Which functions test the residual is a decision of the method (a Galerkin
+method tests with the trial's own basis, a collocation method with evaluations at nodes), and it decides in which space the residual, the source :math:`q` and an output
+functional live. :class:`~orpheus.numerics.trial_test.TrialTest` is the object that carries the decision: the triple :math:`(V, W, N)` of the trial space, the test space and the
+set :math:`N` of factor labels tested at their nodes. The four spaces a transport problem talks about (flux, source, importance, response) are read from that triple, by
+:class:`~orpheus.transport.four_spaces.FourSpaces`.
+
+**In brief.**
+
+* The pair holds three data, ``trial``, ``test`` and ``node_tested``, and derives two spaces at construction, ``residual_space`` and ``functional_space``
+  (:eq:`spaces-trial-test-derived`): the residual lives in the dual of the test space and the output functional in the dual of the trial space, each with the chart
+  changed back on the node-tested labels.
+* Each derivation is one call on the whole space, ``test.dual().riesz(on=node_tested)`` and ``trial.dual().riesz(on=node_tested)``. It works on a direct sum because ``dual``
+  and ``riesz(on=)`` exist on both arms, and ``riesz(on=)`` on a sum acts on the summands that hold the label.
+* A node-tested label is a label whose pairing runs through the label's form (both factors in one chart); every other label is tested by integrals and pairs canonically
+  (the two factors in opposite charts). The set is a datum of the pair and no per-label enumeration of testing kinds exists.
+* The pair refuses three defects at construction (:eq:`spaces-trial-test-invariants`), each a ``raise`` that survives ``python -O``, and parses ``node_tested`` through the
+  space algebra's one parse of a label collection.
+* ``FourSpaces`` (in ``transport``) holds the pair and nothing else; its four names are read-only properties of the pair's four spaces.
+* No hub reads either class at the tip (:ref:`spaces-trial-test-limits`).
+* The coarse-balance law (:eq:`spaces-trial-test-coarse-balance`) is witnessed on a toy built as a ``TrialTest``; production has no operator that merges an axis by its variance.
+
+
+.. _spaces-trial-test-object:
+
+What the pair holds and what it derives
+---------------------------------------
+
+``TrialTest`` is a frozen dataclass with three data and two derived fields.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 24 54
+
+   * - Field
+     - Type
+     - Meaning
+   * - ``trial``
+     - ``SpaceArms``
+     - The space :math:`V` of the unknown. ``SpaceArms`` is the closed sum of the two arms of a function space, :class:`~orpheus.numerics.space.TensorSpace` and
+       :class:`~orpheus.numerics.direct_sum.DirectSumSpace`.
+   * - ``test``
+     - ``SpaceArms``
+     - The space :math:`W` of the test functions, the same tree as the trial with the kinds flipped (:ref:`spaces-trial-test-checks`). Its index sets under a label may differ
+       from the trial's.
+   * - ``node_tested``
+     - ``frozenset[str]``
+     - The factor labels tested at their nodes; every other label is tested by integrals. Any collection of labels is accepted and normalised (:ref:`the parse <spaces-trial-test-parse>`).
+   * - ``residual_space``
+     - ``SpaceArms``
+     - Derived, ``init=False`` and ``repr=False``: where the residual :math:`A u - q` and the source :math:`q` live.
+   * - ``functional_space``
+     - ``SpaceArms``
+     - Derived, ``init=False`` and ``repr=False``: where an output functional (a response, a reaction rate) lives.
+
+The two derived fields are assigned in ``__post_init__`` from the three data, so a pair that cannot derive them cannot be built, and they take part in comparison and hash as the
+dataclass default has it. That changes no answer, because they are functions of the data: two pairs built from equal data are equal and hash equal, and two pairs that differ in
+``node_tested`` alone are unequal. The class is a plain frozen dataclass and not a content-identity value, since nothing digests a pair.
+
+**The variance of a slot, recalled.** Each slot of a space carries a variance, a pair ``(kind, chart)`` (:ref:`spaces-factor`). The kind is ``FUNCTION`` (the slot holds values) or
+``MEASURE`` (the slot holds weights). The chart is ``DENSITY`` (the coordinate is the value per unit of the axis's form, read at a node) or ``INTEGRATED`` (the coordinate is the
+amount the node carries, the density times its form weight). ``dual`` flips the kind and the chart of a slot, and ``riesz`` flips the chart alone, the change of chart the
+slot's form induces (:ref:`spaces-dual-space`, :ref:`spaces-riesz-legs`). A slot on a formless axis (an energy axis) carries one bit, a function being a density and a measure
+being integrated, so it has a ``dual`` and no ``riesz``.
+
+**The two ways a measure and a function pair.** On one slot, a measure and a function in *opposite* charts pair by the plain coordinate sum, :math:`\sum_i x_i y_i`: this is the
+**canonical leg**, which needs no form. A measure and a function in the *same* chart pair through the slot's form :math:`w` (a quadrature's weights, a cell's volume): for two
+densities :math:`\sum_i w_i x_i y_i`: this is the **form leg**. The pair's vocabulary is these two legs; the object that would carry them as a value (a dual pairing of two
+spaces) is not defined at the tip, and the pair uses the legs only to say what a node-tested label means.
+
+
+.. _spaces-trial-test-law:
+
+The derivation: one call each, and why one call suffices
+--------------------------------------------------------
+
+The residual :math:`r = A u - q` is tested by :math:`v \in W` as :math:`v \mapsto \langle v, r\rangle`. That is linear in :math:`v`, so the residual is a functional on :math:`W`:
+it lives in the dual :math:`W^{*}`. The dual space of a function space flips the variance of every slot (:ref:`spaces-dual-space`), so each slot of :math:`W^{*}` is the
+opposite kind and the opposite chart of the same slot of :math:`W`. What remains is to decide, slot by slot, in which chart the residual is read.
+
+**A label tested by integrals.** The test function on this slot is a function in the density chart (its value :math:`v_i` at node :math:`i`) and the residual's coordinates are the
+integrals :math:`r_i` of the residual over the node's cell. They pair canonically, :math:`\sum_i v_i r_i`. The dual's chart is already the one that pairs this way, so the dual
+is the answer and nothing more is done.
+
+**A node-tested label.** The test is an evaluation at the node (collocation): the equation is asked to hold at each node, and the residual's coordinate on the slot is its
+density value :math:`\rho_i` there. The pairing of a test function with a density runs through the slot's form, :math:`\sum_i w_i v_i \rho_i`, which is the canonical sum
+:math:`\sum_i v_i r_i` of the integrated coordinates :math:`r_i = w_i \rho_i`. So on this slot the residual is read in the density chart: the dual's integrated chart is carried
+back through the form, :math:`\rho = G^{+} r`, which is ``riesz`` on that label. `[M]` 2026-12-07 (``archivist_probe2.py``): with :math:`w = (0.7, 1.3, 0.45, 2.1)` (the angular
+form of the gates' three-label pair), :math:`v = (1, 2, 3, 4)` and :math:`\rho = (1, 1, 1, 1)`, the canonical sum of :math:`v` against :math:`r = w \rho` is :math:`13.05` and
+the form-leg sum :math:`\sum_i w_i v_i \rho_i` is :math:`13.05`.
+
+The same argument on the trial gives the space of an output functional: a response :math:`u \mapsto \langle c, u\rangle` is a functional on :math:`V`, in :math:`V^{*}`, read in
+the chart that pairs with the trial's on each slot.
+
+.. math::
+   :label: spaces-trial-test-derived
+
+   \mathcal{R} \;=\; \sharp_{N}\bigl(W^{*}\bigr), \qquad \mathcal{F} \;=\; \sharp_{N}\bigl(V^{*}\bigr),
+
+where :math:`\sharp_N` is ``riesz(on=N)``, the chart flip through the form on the slots labelled in :math:`N` and the identity on every other slot; :math:`\mathcal R` is
+``residual_space`` and :math:`\mathcal F` is ``functional_space``. Both are one call on the whole space: ``test.dual().riesz(on=node_tested)`` and
+``trial.dual().riesz(on=node_tested)``. The law is a flip and not a setter: it changes the chart of the slots in :math:`N` relative to the dual and never assigns a chart, so a
+trial that is already integrated on a node-tested label gives a functional that is not integrated there (:ref:`spaces-trial-test-meaning`).
+
+.. implements:: spaces-trial-test-derived
+   :by: orpheus.numerics.trial_test.TrialTest
+
+   **Implemented by** ``TrialTest.__post_init__``, which writes the two derivations; ``dual`` and ``riesz`` of each arm of the function space compute the flips it calls
+   (:ref:`spaces-dual-space`).
+
+**Why one call derives a whole direct sum.** ``dual`` is the sum of the summands' duals under the same labels, and ``riesz(on=N)`` acts on the summands that hold a label of
+:math:`N` and leaves the others unchanged (a label that no summand holds is a ``KeyError``, which the pair's parse of ``node_tested`` has already excluded, because it reads the
+labels the trial holds across all summands). So a pair over a full field (bulk and trace summands, the bulk without an angular label) is derived by the same two
+lines as a pair over one tensor space. A per-leaf recursion that rebuilds the derived sum was written first and was refused as a second spelling of the same value: `[M]`
+2026-12-06, relayed from the unit's drafting measurement (``d_2_g08a_proto.py``, not re-run in this pass), it equalled the one call in 4 of 4 comparisons on two production-built
+sums (the full-field spaces of an S\ :sub:`N` problem, 5 leaves, and of a diffusion mesh, 3 leaves). The derived space of a sum carries no carrier: a Riesz image is neither the
+dual nor the primal, so no installed pair of zero factories mints its elements (:ref:`spaces-direct-sum`).
+
+**The adjoint pair.** The adjoint of a problem swaps its trial and test spaces. One ``node_tested`` serves both: the adjoint pair's residual space is this pair's functional
+space and its functional space is this pair's residual space, because the derivation is symmetric in the two spaces. `[M]` 2026-12-07 (``archivist_probe3.py``): for the
+three-label pair of the gates with :math:`N = \{\text{angular}\}`, ``TrialTest(test, trial, N)`` has ``residual_space == functional_space`` of ``TrialTest(trial, test, N)``
+and ``functional_space == residual_space``, both True.
+
+
+.. _spaces-trial-test-meaning:
+
+What a node-tested label means
+------------------------------
+
+On a node-tested label the pairing of the test with its data runs through the label's form (the form leg, both factors in one chart). On every other label it runs through the
+canonical leg (opposite charts). The set :math:`N` does not say which chart a slot of the residual has in absolute terms; it says which leg pairs, and the derivation
+(:eq:`spaces-trial-test-derived`) reads the chart off the trial or the test and flips it only where the leg is the form leg.
+
+**The worked case: collocation in angle, Galerkin in space.** The discrete-ordinates equation is enforced at each ordinate (collocation in angle) and integrated over each cell
+(a Galerkin test in space). The pair is :math:`N = \{\text{angular}\}`: the angular slot of the residual is the pointwise residual at the ordinates (density chart), the spatial
+slot is the cell integral (integrated chart), and the energy slot, which has no form, is the group amount (integrated). The table of the next section computes exactly this.
+
+**Why the set is not an absolute chart.** The tempting rule is "a label tested by integrals is read in the integrated chart, a node-tested one in the density chart". It is
+refuted by the moment layout of an angular frame. The trial there is the basis's coefficient space, minted by ``basis_space`` in ``(MEASURE, INTEGRATED)`` on its label
+``harmonic``; the test is ``test_space(frame).dual()``; ``node_tested`` is empty, so the label is tested by integrals. The derivation gives the residual ``(MEASURE, INTEGRATED)``
+and the functional ``(FUNCTION, DENSITY)``. The rule above would give the functional ``(FUNCTION, INTEGRATED)``: the trial is already integrated, and the functional is its dual
+(the flip of both coordinates), which is a density. `[M]` 2026-12-07 (``archivist_probe.py``): residual ``(MEASURE, INTEGRATED)``, test ``(FUNCTION, DENSITY)``, functional
+``(FUNCTION, DENSITY)`` on the label ``harmonic``, for the pair ``TrialTest(basis_space(frame), test_space(frame).dual(), frozenset())`` with
+``frame = angular_frame(Quadrature.lebedev(11), 2)``.
+
+**A test written in the other chart is another pair.** On a node-tested label a test written in the integrated chart and the same test in the density chart are two values
+related by ``riesz``, and the pair does not identify them. `[M]` 2026-12-07 (``archivist_probe3.py``): with ``p1 = TrialTest(trial, test, N)`` and
+``p2 = TrialTest(trial, test.riesz(on=N), N)`` on the gates' three-label pair, ``p1 == p2`` is False, ``p2.test == p1.test.riesz(on=N)`` and
+``p2.residual_space == p1.residual_space.riesz(on=N)`` are True, and the two functional spaces are equal. On that label the pairing runs through the form in each of the two pairs, and
+``riesz(on=N)`` on the test and the residual together carries one to the other.
+
+**What is read after construction.** Nothing reads ``node_tested`` once the two spaces are derived, so it is a datum of the pair and not a flag another verb consults; a pair is
+frozen, and a different set is a different pair.
+
+
+.. _spaces-trial-test-checks:
+
+The three invariants, the parse, and what the pair does not check
+-----------------------------------------------------------------
+
+The pair raises ``ValueError`` at construction in three cases. They are the laws of the type, not a constructor's misuse check, so each is a ``raise`` that is alive under
+``python -O``.
+
+.. math::
+   :label: spaces-trial-test-invariants
+
+   \operatorname{tree}(V) = \operatorname{tree}(W), \qquad
+   \operatorname{labels}_\ell(V) = \operatorname{labels}_\ell(W) \ \text{(as sequences)}, \qquad
+   \operatorname{kind}_{\ell,j}(V) \ne \operatorname{kind}_{\ell,j}(W),
+
+for every node :math:`\ell` of the tree and every label :math:`j` of the leaf there, with :math:`\operatorname{tree}(V)` the nesting of arms with the summand labels in order. In
+words:
+
+1. **The same tree** (``trial and test are not the same sum of the same labels``): the same arm at each node, and at each direct sum the same summand labels in the same
+   order, at any depth. The coordinates of an element of a direct sum are its summands' coordinates in summand order, so two sums with other summand labels, or the same labels
+   in another order, put different blocks at the same place. The defect is witnessed in both orientations (a tensor trial against a sum test, and the reverse) and at a nested sum, which production builds.
+2. **The same label sequence at each leaf** (``trial and test leaves carry different labels or a different slot order``): the labels of a tensor leaf agree as tuples, slot
+   order included. The index sets under a label may differ, so a trial and a test of different sizes on one label construct (the residual then lives on the test's index set
+   and the functional on the trial's). Order is part of "the same tree" on both arms: the coordinates of an element of a tensor space are an array whose axis ``k`` is the
+   ``k``-th slot, so two spaces that list the same labels in different orders have arrays whose axis ``k`` is a different axis, and a contraction axis by axis would pair
+   mismatched labels. One notion of sameness, a label sequence with the legs in slot order and the summands in summand order, serves both arms, and the pair uses that notion and no
+   looser one of its own. An order-free walk was refused for that reason (:ref:`spaces-trial-test-refused`).
+3. **Opposite kinds at each leaf and label** (``trial and test kinds must be opposite``): a measure in one space, a function in the other. The charts are free: two slots of
+   opposite kind in different charts, or in the same chart, both construct, because a node-tested label is exactly the case where the two are read in one chart.
+
+.. implements:: spaces-trial-test-invariants
+   :by: orpheus.numerics.trial_test._walk
+
+   **Implemented by** the one walk over the two arms, ``_walk``, which matches each node as a tensor leaf or a direct sum, recurses into the summands by label (so a nested sum
+   is walked) and raises at the first defect.
+
+.. _spaces-trial-test-parse:
+
+**The parse of the label set.** ``node_tested`` is normalised through the space algebra's one parse of a label collection,
+:meth:`FunctionSpace.factor_labels_in <orpheus.numerics.space.FunctionSpace.factor_labels_in>`, applied on the trial. A ``set``, a ``list`` or a ``tuple`` of labels builds a pair
+equal to the one built from the ``frozenset``; a ``str`` is refused with a ``TypeError`` (a string reads as its characters, so a one-letter label would otherwise pass), and a
+label the trial does not hold is a ``KeyError`` (``unknown factor labels [...]``). The parse is not an invariant of the pair and the pair has no ``raise`` of its own for it.
+
+**What the pair adds nothing in front of.** A node-tested label on a formless slot is ``riesz``'s refusal (``riesz is not defined: the slots ['energy'] have no form to change the
+chart through``), and a whole subquotient on a singular form is the factor's (``needs the quotient by its kernel``); the pair does not check either first. `[M]` 2026-12-07
+(``archivist_probe.py`` over the gates' pair): ``TrialTest(trial, test, frozenset({"energy"}))`` raises ``ValueError`` with the ``riesz`` fragment.
+
+**The walk is a declared scope boundary.** ``_walk`` refuses, so it carries ``SCOPE-BOUNDARY[guard]`` (:ref:`spaces-trial-test-limits`). Its default arm, a ``TypeError`` naming
+the class, is the typed edge of the door: a summand's static type is ``FunctionSpace``, wider than the closure the function-space class enforces when a third subclass is
+defined, so the arm cannot be reached while that closure holds, and no row witnesses it.
+
+**Evidence that each invariant is gated.** `[M]` 2026-12-07 (``archivist_mut.py removals``, ``python -O``, text edits of a copy of ``trial_test.py`` loaded under another name,
+the gates' class getter re-pointed, 40 collected rows of the five trial/test gate files; the unedited copy reddens 0 rows): removing the tensor-arm sameness check reddens 1
+row; the sum-arm check, 4 rows; the leaf-label check, 5 rows; the opposite-kind check, 6 rows; removing the parse (replacing it by ``frozenset(...)``) reddens 1 row, the
+``str`` refusal. The rows are the ones of ``test_each_invariant_reddens_when_removed`` (5, 5 and 6 rows for the three invariants) and
+``test_node_tested_is_parsed_by_the_spaces``.
+
+
+.. _spaces-trial-test-table:
+
+The worked example: the twelve cells
+------------------------------------
+
+The gates' three-label pair has an angular axis of 4 ordinates with the diagonal form :math:`\operatorname{diag}(0.7, 1.3, 0.45, 2.1)`, a formless energy axis of 3 groups and a
+spatial axis of 3 cells with the form :math:`\operatorname{diag}(1.1, 0.35, 2.7)`; every factor is whole. The trial is a measure in the density chart on the two formed slots
+and a measure on the formless slot, the test is the same slot by slot with the kinds flipped, and ``node_tested`` is the angular label. The four spaces of the pair, computed by
+the code (`[M]` 2026-12-07, ``archivist_probe.py``; the gate ``test_twelve_cells`` asserts each cell against a hand-written literal), are:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 26 14 14 14 14
+
+   * - Space
+     - Derived as
+     - ``angular``
+     - ``energy``
+     - ``spatial``
+     - Transport's name
+   * - ``trial``
+     - the datum
+     - ``(MEASURE, DENSITY)``
+     - ``(MEASURE, INTEGRATED)``
+     - ``(MEASURE, DENSITY)``
+     - flux
+   * - ``residual_space``
+     - ``test.dual().riesz(on=node_tested)``
+     - ``(MEASURE, DENSITY)``
+     - ``(MEASURE, INTEGRATED)``
+     - ``(MEASURE, INTEGRATED)``
+     - source
+   * - ``test``
+     - the datum
+     - ``(FUNCTION, DENSITY)``
+     - ``(FUNCTION, DENSITY)``
+     - ``(FUNCTION, DENSITY)``
+     - importance
+   * - ``functional_space``
+     - ``trial.dual().riesz(on=node_tested)``
+     - ``(FUNCTION, DENSITY)``
+     - ``(FUNCTION, DENSITY)``
+     - ``(FUNCTION, INTEGRATED)``
+     - response
+
+**Hand derivation of the residual row.** The test is ``(FUNCTION, DENSITY)`` on each of the three slots.
+
+* ``angular``: ``dual`` flips kind and chart, giving ``(MEASURE, INTEGRATED)``. The label is node-tested, so ``riesz`` flips the chart back, giving ``(MEASURE, DENSITY)``: the
+  residual's coordinates are its pointwise values at the ordinates, and ``riesz`` is the raise :math:`\rho = G^{+} r` of the integrated coordinates with
+  :math:`G = \operatorname{diag}(0.7, 1.3, 0.45, 2.1)`.
+* ``energy``: the slot is formless, so its ``(FUNCTION, DENSITY)`` is the bit ``FUNCTION``; ``dual`` gives ``MEASURE``, which reads ``(MEASURE, INTEGRATED)``. The label is not
+  node-tested (it could not be: it has no form to change a chart through), so nothing more is done.
+* ``spatial``: ``dual`` gives ``(MEASURE, INTEGRATED)``. The label is tested by integrals, so ``riesz`` does not act: the residual's spatial coordinates are cell integrals.
+
+The functional row is the same computation on the trial: ``(MEASURE, DENSITY)`` dualises to ``(FUNCTION, INTEGRATED)`` on ``angular`` and ``spatial``, and ``riesz`` on
+``angular`` flips the first back to ``(FUNCTION, DENSITY)``; the energy bit ``MEASURE`` dualises to ``FUNCTION``, which reads ``(FUNCTION, DENSITY)``. On every label the kind of
+each space is uniform across the four: the trial and the residual are measures, the test and the functional are functions.
+
+**The same pair under three node-tested sets.** The set moves exactly the slots it names. `[M]` 2026-12-07 (``archivist_probe.py``), the residual and the functional by slot
+(angular, energy, spatial):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 41 41
+
+   * - ``node_tested``
+     - ``residual_space``
+     - ``functional_space``
+   * - the empty set
+     - ``(M, I)``, ``(M, I)``, ``(M, I)``
+     - ``(F, I)``, ``(F, D)``, ``(F, I)``
+   * - ``{angular}``
+     - ``(M, D)``, ``(M, I)``, ``(M, I)``
+     - ``(F, D)``, ``(F, D)``, ``(F, I)``
+   * - ``{angular, spatial}``
+     - ``(M, D)``, ``(M, I)``, ``(M, D)``
+     - ``(F, D)``, ``(F, D)``, ``(F, D)``
+
+Here ``M``, ``F`` are ``MEASURE``, ``FUNCTION`` and ``D``, ``I`` are ``DENSITY``, ``INTEGRATED``. Two readings follow. For this trial, the residual equals the trial only when every formed label is
+node-tested; on the production zero-dimensional pose (an energy axis times a spatial axis) `[M]` 2026-12-07 (``archivist_probe2.py``), ``residual_space == trial`` is
+False for the empty set and True for ``{spatial}``, so a homogeneous problem posed as a pair declares ``spatial`` node-tested to have its source live in its flux's space. And
+on an ordinate layout (the measure space of an angular frame, ``test = trial.dual().riesz()``, ``node_tested = {angular}``) the residual's ``angular`` cell is
+``(MEASURE, DENSITY)`` and equals the trial.
+
+**Which pairs the tree builds.** `[M]` 2026-12-07, counted from the source of the rows of ``test_trial_test_twelve_cells.py`` and ``test_trial_test_witnesses.py``: the two files
+construct 7 pairs, 3 from the production frame builders (``measure_space``, ``basis_space`` and ``test_space`` of an angular frame: the ordinate layout, the moment layout and
+the moment layout with ``harmonic`` node-tested, all in ``test_moment_and_ordinate_layouts``) and 4 from hand-built spaces (the three-label pair twice, an energy-only pair, and
+a pair whose trial and test differ in index set). The trace gate builds one more from a summand of the production trace builder (``trace_space``), whose angular factor is a
+tangential quotient of dimension 8 of 16, with the test written by flipping the kinds of the same factors. No gate builds a pair from the full-field space of an
+S\ :sub:`N` problem, a diffusion mesh or a homogeneous problem: those three problems declare no pair at the tip.
+
+
+.. _spaces-trial-test-four:
+
+FourSpaces: transport's names for the four members
+--------------------------------------------------
+
+The pair is mathematics (it names no neutron) and lives in ``numerics``; transport reads its four spaces under four names. :class:`~orpheus.transport.four_spaces.FourSpaces` is
+that reading and is a class of ``transport``: a frozen dataclass whose one field is the pair, with four read-only properties.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 30 48
+
+   * - Name
+     - Member of the pair
+     - What lives there
+   * - ``flux``
+     - ``trial``
+     - the unknown, the angular flux (or any trial field)
+   * - ``source``
+     - ``residual_space``
+     - the source :math:`q` and the residual :math:`A u - q`
+   * - ``importance``
+     - ``test``
+     - the adjoint flux, the weight a detector's response is read with
+   * - ``response``
+     - ``functional_space``
+     - an output functional: a reaction rate, a detector response
+
+Each property returns the member itself (``four.flux is pair.trial`` and the three others, gated), and the class stores nothing twice: its only dataclass field is ``pair``, and
+each name is a plain ``property`` (a ``cached_property`` would store a second reference in the instance; the gate reads the class dictionary for the type of each). The
+verbs that pair two of the four (the importance with the source, the response with the flux) are not defined at the tip: they are posed on the dual pairing of two spaces,
+which no module defines yet (:ref:`spaces-trial-test-limits`). ``FourSpaces`` heads the concept ``four`` of the concept table, and ``TrialTest`` heads the concept ``pair``
+(:doc:`/architecture/concept_table`).
+
+
+.. _spaces-trial-test-merge:
+
+The coarse-balance law and its witness
+--------------------------------------
+
+Coarsening an axis (condensing energy groups, merging cells or ordinates) replaces each slot of each of the four spaces by its image under a partition :math:`T` of the axis's
+index set. The law is one sentence: **a merge preserves the pairing of each role with its partner.** The pairs are importance with source, response with flux, and the mass
+of the flux (the flux paired with the constant). Writing the fine fields :math:`\psi, r, v` and their coarse images :math:`\Psi, R, V`, the law is
+
+.. math::
+   :label: spaces-trial-test-coarse-balance
+
+   \langle V, R\rangle_{\rm coarse} \;=\; \langle v, r\rangle_{\rm fine}, \qquad
+   \langle \mathbf 1, \Psi\rangle_{\rm coarse} \;=\; \langle \mathbf 1, \psi\rangle_{\rm fine},
+
+and it has three corollaries, one per ``(kind, chart)`` of the slot being merged. Let :math:`J` run over the groups of the partition, :math:`w_i` be the fine form weights and
+:math:`W_J = \sum_{i \in J} w_i` the merged weights.
+
+1. **A measure in the integrated chart is summed:** :math:`R_J = \sum_{i \in J} r_i`. A function in the density chart pairs with it canonically, and the coarse pairing
+   :math:`\sum_J V_J R_J` equals :math:`\sum_i v_i r_i` exactly when :math:`V_J` is the average of :math:`v_i` weighted by :math:`r_i` (corollary 3).
+2. **A measure in the density chart is the form-weighted average:** :math:`\Psi_J = \sum_{i \in J} w_i \psi_i / W_J`, the sum of its integrated image divided by the merged form.
+   The mass :math:`\sum_J W_J \Psi_J = \sum_i w_i \psi_i` is then preserved.
+3. **A function is the average weighted by its pairing partner:** the merged function is the merged pairing divided by the merged partner,
+   :math:`V_J = \sum_{i \in J} v_i r_i / R_J`. Which leg of the pairing that is, is read from the function's own cell and its partner's chart: when both are in the density
+   chart (the test or the functional on a node-tested slot) the form leg applies, :math:`V_J = \sum_{i \in J} w_i v_i \rho_i / (W_J P_J)` with :math:`P_J` the merged density
+   partner, and otherwise the canonical leg. So the rule of a function is selected by its own cell and its partner's chart, not by its own cell alone. The partner of the
+   importance is the source and the partner of the response is the flux.
+
+A mean over a count is a rule and not a chart: ``VarianceChart`` has two members, so a rule that averages with unit weights has no chart of its own.
+
+**The witness.** ``test_coarse_balance_toy.py`` builds a toy as a ``TrialTest`` with three axes (``angular``, 4 ordinates of unequal weights, node-tested, merged 4 to 2;
+``energy``, formless, 3 groups merged to 2; ``spatial``, 4 cells of volumes :math:`0.4, 1.1, 0.7, 1.6`, merged 4 to 2) and a uniform control (equal weights, 4 groups, unit
+volumes). The four fields are merged slot by slot by a rule read from the ``(kind, chart)`` of that slot of the pair's four spaces, never from the field's name. The truth (the
+two pairings and the mass) is computed from the fine fields and hand rules; the legs are the two pairings, the mass, and the energy balance equation of the merge. A leg holds
+when it reads below :math:`10^{-13}` and is broken when it reads above :math:`10^{-2}`, over seeds 0 to 19 and both merges. `[M]` 2026-12-07 (``archivist_probe2.py``): the
+correct rule reads at most :math:`1.48 \times 10^{-15}` over the 160 readings (2 merges, 20 seeds, 4 legs), the largest on the balance leg.
+
+**What the toy is, and is not.** The merge is a helper of the gate file. Production has the pieces of the law (``frame_faces.project`` reproduces the function rule, and the
+overlap table's ``@T`` is the sum rule) and no operator that merges a field's axis by its variance, so the toy tests the law and no production merge: condensation of a
+material field is not gated by it. Its teeth are of two kinds. The rows that red on a production pair are mutations of the pair's derivation (``archivist_mut.py``, below), which change the
+cells the merge reads; the mass and balance legs have no mutation of production that only they see, so their teeth are edits of the gate's own rule map (function-summed,
+mean rule, sum the density slot, form leg dropped, roles swapped, roles swapped with charts kept), each asserted by ``test_rule_map_edits_redden_their_legs`` to redden exactly
+its legs above :math:`10^{-2}` and leave the others below :math:`10^{-13}`. Those are positive controls of the legs, not mutations of production.
+
+
+.. _spaces-trial-test-evidence:
+
+Numerical evidence: which rows a mutation of the derivation reddens
+-------------------------------------------------------------------
+
+`[M]` 2026-12-07 (``archivist_mut.py``, ``python -O``, text edits of a copy of ``trial_test.py`` loaded under another module name, the class getter of the gates re-pointed; 40
+collected rows over ``test_trial_test_twelve_cells.py``, ``test_trial_test_witnesses.py``, ``test_trial_test_trace_summand.py``, ``test_trial_test_invariants.py`` and
+``test_coarse_balance_toy.py``; the unedited copy reddens 0 rows). The eight rows that verify :eq:`spaces-trial-test-derived` are ``test_twelve_cells``, ``test_round_trip``, ``test_moment_and_ordinate_layouts``, ``test_zero_d_residual_is_the_trial``,
+``test_index_sets_differ_on_a_label``, ``test_trace_summand_residual_derives``, ``test_kinds_of_the_four_roles`` and ``test_a_sum_of_different_label_sets_constructs``; the four legs
+of the coarse-balance law are ``test_pairing_importance_source``, ``test_pairing_response_flux``, ``test_trial_mass`` and ``test_energy_balance_equation``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 18 18 24
+
+   * - Mutation of the derivation
+     - Rows red, of 40
+     - Of the 8 rows of the derivation law
+     - Coarse-balance legs red, of 4
+   * - ``node_tested`` emptied (both spaces)
+     - 12
+     - 5
+     - 2
+   * - ``riesz`` dropped (both spaces)
+     - 12
+     - 5
+     - 2
+   * - residual derived from ``trial.dual()``
+     - 18
+     - 8
+     - 4
+   * - ``dual`` dropped on the residual
+     - 17
+     - 7
+     - 4
+   * - functional derived from ``test.dual()``
+     - 10
+     - 5
+     - 1
+   * - node set ``{spatial}`` in place of the given one
+     - 15
+     - 7
+     - 2
+
+The rows that remain green under a mutation are the ones the mutation cannot move: for instance the functional mutation leaves the residual-only trace row green, and
+the two ``riesz`` mutations leave the kinds row green, since ``riesz`` keeps the kind.
+
+
+.. _spaces-trial-test-refused:
+
+What was tried and refused
+--------------------------
+
+Each refusal has a structural reason and a counterexample; none is refused for its size.
+
+* **A per-label enumeration of testing kinds.** The pair first carried a map from each label to a ``Testing`` value (tested at the node, or by integrals). A formless label
+  admits one value (``riesz`` refuses to node-test it), so on it the entry could only be refused, and on a formed label an enumeration of two values is membership in a set. The
+  datum is the set of node-tested labels, and an entry exists only where there is something to choose.
+* **A law that sets the chart.** "Read a node-tested label in the density chart and any other in the integrated chart", as an assignment instead of a flip, is refuted by the
+  moment layout (:ref:`spaces-trial-test-meaning`): the trial's ``harmonic`` slot is ``(MEASURE, INTEGRATED)`` and tested by integrals, and the functional it determines is
+  ``(FUNCTION, DENSITY)``, which no absolute rule "integrated off the nodes" reproduces. A setter would also need a per-leaf rebuild of every derived sum, which the one call
+  does not.
+* **Deriving the test from the trial.** A test could be the trial with its kinds flipped, with no second datum. It cannot, because the index sets under a label are free: the
+  gates' witness has 5 trial points and 3 test points on one label, and the residual then has shape ``(3,)`` and the functional shape ``(5,)`` (`[M]` 2026-12-07, gate
+  ``test_index_sets_differ_on_a_label``, which reddens under 3 of the 6 mutations above). The unit's design record names the characteristics method's pair as the production instance
+  of this shape (`[R]`: not constructed by any code at the tip). What does follow the trial is the kinds, which the third invariant checks; the machinery that would return the
+  tree of labels and kinds of a space (a variance skeleton), so that a pair is built with the test's kinds derived and a mismatched pair cannot be spelled, is the named
+  machinery of the walk's scope boundary.
+* **A per-leaf recursion for the derived sum.** Refused as a second spelling of the one call, with equal values (:ref:`spaces-trial-test-law`).
+* **An order-free walk.** Comparing the labels of a leaf as sets would admit a pair whose trial and test list the same labels in different slot orders, and a contraction of
+  their coordinate arrays axis by axis would pair mismatched labels; it would also set one notion of "the same tree" for the summands (a sequence) beside another for the
+  slots (a set). The pair compares label sequences on both arms. `[M]` 2026-12-07 (the builder's battery, ``amend2/mut.jsonl`` of the unit's scratch, 46 rows, relayed and not re-run
+  in this pass): comparing slot labels as sets reddens the permuted-slots row, and comparing summand labels as sets reddens the reordered-summands row.
+* **Where transport reads the four spaces.** Three placements were weighed. (A, built) a class of ``transport`` that holds the pair and reads its four members under transport's
+  names. (B, refused) the same class declared an annex of the concept table with the existing role class as the head of ``four``: the declaration is chosen to keep the concept
+  table's tool quiet and says nothing true about the code. (C, refused) no class, with production reading ``problem.trial_test.residual_space``: production would spell
+  transport's four spaces in the pair's structural names, and the pair's domain reading would live nowhere.
+
+**First got wrong.**
+
+.. dropdown:: The per-label enumeration and the stored derivation
+   :color: muted
+
+   The first design stored a ``testing`` map keyed by label and carried a per-summand path for the key; a count over the pairs of the S\ :sub:`N`, diffusion and zero-dimensional problems found every label
+   tested alike across the summands that hold it (`[M]` 2026-12-06, relayed from the unit's drafting, 21 of 21 rows), which made the path a second spelling of the label key. The
+   second design kept the map as an enumeration of two values; its formless entries could only be refused, which exposed that the information was a set. The derived spaces were
+   first stored with ``compare=False``; they take the dataclass default now, since a flag with no observable consequence was not worth writing.
+
+
+.. _spaces-trial-test-limits:
+
+Limits at the tip, and gotchas
+------------------------------
+
+**Limits.**
+
+* No hub reads the pair. `[M]` 2026-12-07 (``git grep -n 'FourSpaces\|TrialTest' -- orpheus``): the references outside the two defining modules are none; the concept table
+  page names both classes. The S\ :sub:`N`, diffusion and homogeneous hubs do not declare a pair, and ``FourSpaces`` has no consumer.
+* ``FourSpaces`` has no pairing verbs (no ``importance_source`` and no ``response_flux`` exist under ``orpheus/``).
+* One set of labels serves the whole sum: a pair cannot test one label by nodes in one summand and by integrals in another. The three pairs production will pose (S\ :sub:`N`,
+  diffusion, zero-dimensional) do not need it: `[M]` 2026-12-06, relayed from the unit's drafting (``d_9_facade_control.py``), 21 of 21 (pair, label) rows agree across the summands
+  that hold the label.
+* ``_walk`` carries ``SCOPE-BOUNDARY[guard]``: the machinery it stands for is the verb on spaces that returns the variance skeleton, and it is revisited when the typed
+  operator of the algebra's next wave ends or a second consumer needs the skeleton; its default arm retires when the summand type narrows to the two arms.
+* The coarse-balance law has no production merge to verify it against (the toy's helper is the independent rule); the partition-merge operator and the group condensation are
+  machinery production should own.
+
+**Gotchas.**
+
+* A ``str`` for ``node_tested`` is refused with a ``TypeError``, also when it is a label of one letter.
+* A node-tested label on a formless slot is ``riesz``'s refusal and the pair adds none; an energy label can never be node-tested.
+* The residual equals ``test_space(frame)`` only where no label is node-tested (and only on a moment layout, where the test is ``test_space(frame).dual()``): the name
+  ``test_space`` is the test basis's coefficient space, and equality with the pair's residual is the identity :math:`V^{**} = V` of the dual. On the moment layout of the
+  derivation above with ``harmonic`` node-tested, the residual is ``(MEASURE, DENSITY)`` and differs from ``test_space(frame)``.
+* The label set is read once. A pair is frozen, so a different ``node_tested`` is a different pair, unequal to the first.
+* The derived space of a sum carries no carrier, whatever the sum's carrier was (:ref:`spaces-direct-sum`).
+
+**Where it is verified.** ``tests/gates/numerics/w1/test_trial_test_twelve_cells.py`` (the twelve cells and the round trip), ``test_trial_test_witnesses.py`` (the ordinate
+and moment layouts, the zero-dimensional pair, index sets), ``test_trial_test_trace_summand.py`` (a trace summand), ``test_trial_test_invariants.py`` (the three invariants, the
+parse, equality), ``test_coarse_balance_toy.py`` (the coarse-balance law on a toy) and ``tests/gates/transport/w1/test_four_spaces.py`` (``FourSpaces``).
+
+
 .. _spaces-fences:
 
 What is NOT built (the standing seams)
@@ -7901,6 +8413,11 @@ taken.
        array's shape is parsed on every run since U1b, but a bare array
        cannot answer which space it belongs to, and the full-field
        composite hands its blocks coordinates instead of members (#666).
+   * - The consumers of the trial/test pair
+     - **Not built at the tip.** The hubs (the S\ :sub:`N` problem, the diffusion mesh, the homogeneous problem) declare no pair, so
+       :class:`~orpheus.transport.four_spaces.FourSpaces` has no consumer; the dual pairing of two spaces is not defined, and with it the verbs that pair the
+       importance with the source and the response with the flux; and no operator merges an axis of a field by its variance, so the coarse-balance law is
+       witnessed on a toy only. What stands in today is the pair built by hand in its gates (:ref:`spaces-trial-test-limits`).
 
 
 .. _spaces-development-history:
@@ -7926,6 +8443,17 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-07
+     - **The trial/test pair, its derivation law and the four spaces of a transport problem (N08 of wave 1 of the ontology chart).**
+       :class:`~orpheus.numerics.trial_test.TrialTest` holds ``(trial, test, node_tested)`` and derives
+       ``residual_space = test.dual().riesz(on=node_tested)`` and ``functional_space = trial.dual().riesz(on=node_tested)``, each one call on the whole space
+       (:ref:`spaces-trial-test-law`); its walk refuses three defects, the label set goes through the space algebra's one parse, and slot order is part of the
+       tree (:ref:`spaces-trial-test-checks`). :class:`~orpheus.transport.four_spaces.FourSpaces` reads the four members as flux, source, importance and response.
+       Why: the residual and the output functional live in the duals of the test and the trial spaces, with the chart carried back through the form on the node-tested
+       labels; a per-label enumeration of testing kinds carried the same information with entries that could only be refused, so the datum is a set
+       (:ref:`spaces-trial-test-refused`). The coarse-balance law is witnessed on a toy built as a pair (:ref:`spaces-trial-test-merge`).
+     - —
+     - ``refactor/ontology-w1-n08`` (in development: trust ``git`` for merge status)
    * - 2026-12-06
      - **The function space is a closed sum of two arms, the dual is a verb, and the legacy leaf is deleted
        (N07 of wave 1 of the ontology chart).**
