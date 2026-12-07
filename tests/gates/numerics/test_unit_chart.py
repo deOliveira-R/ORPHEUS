@@ -306,3 +306,27 @@ def test_the_zero_unit_integrates_every_field_to_zero():
     for space in (_with_energy(head), _with_energy(head.riesz())):
         np.testing.assert_array_equal(_retract(space, label, x), np.zeros(3))
         _require(_integral_of(space, x) == 0.0, "the zero unit integrates a field to a nonzero value")
+
+
+# ---------------------------------------------------------------- row 6 (D5): the section and the pullback in the slot's chart
+
+
+def test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot():
+    r"""The constant function 1 in the slot's INTEGRATED chart is the masses V: the section's mass is sum V = 3.8, the pullback embeds V, the section V/3.8."""
+    from orpheus.numerics.axis_marginal import AxisPullbackOperator, AxisSectionOperator
+    from orpheus.numerics.factor import Kind, VarianceChart
+
+    space = _nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED)
+    section = AxisSectionOperator.of(space, "spatial")
+    phi = np.array([1.0, 2.0, 3.0])
+    np.testing.assert_allclose(section.mass, 3.8, rtol=1e-14)
+    np.testing.assert_allclose(np.asarray(section.apply(phi))[0], V / 3.8 * 1.0, rtol=1e-14)
+    np.testing.assert_allclose(np.asarray(AxisPullbackOperator.of(space, "spatial").apply(phi))[1], V * 2.0, rtol=1e-14)
+    np.testing.assert_allclose(_retract(space, "spatial", np.asarray(section.apply(phi))), phi, rtol=1e-14)  # R o E = id
+
+
+def test_section_mass_on_the_density_slot_is_unchanged():
+    from orpheus.numerics.axis_marginal import AxisSectionOperator
+    from orpheus.numerics.factor import Kind, VarianceChart
+
+    np.testing.assert_allclose(AxisSectionOperator.of(_nodal_space(Kind.MEASURE, VarianceChart.DENSITY), "spatial").mass, 3.8, rtol=1e-14)
