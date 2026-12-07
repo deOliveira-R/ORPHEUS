@@ -683,8 +683,9 @@ def _synthesis_matrix(frame, axis):
 
 def test_the_density_chart_constant_synthesises_to_one_at_the_nodes():
     r"""The discriminating row of the law ``G u_D = u_I``: that law holds by linear algebra on every head a frame builds (``u_I = Phi^T w`` lies in the range of
-    ``G = Phi^T W Phi``, so ``G G^+ u_I = u_I``), whether or not the constant is in the span, and so tells a wrong constant from a right one nowhere. What does is
-    the value of the function the coordinates synthesise: ``Phi u_D = 1`` at every node. Read on the full-rank, the dense, and the three singular heads
+    ``G = Phi^T W Phi``, so ``G G^+ u_I = u_I``), whether or not the constant is in the span, so the law holds for the correct value on every head a frame builds and cannot tell a head that spans 1 from one that
+    does not (it does redden a bare ``u``, ``G u`` or ``diag^-1`` on a dense head, and it is not added: where the head spans the constant this row implies it, and both flag the
+    same wrong candidates on the six heads probed). What sees every case is the value of the function the coordinates synthesise: ``Phi u_D = 1`` at every node. Read on the full-rank, the dense, and the three singular heads
     (the kernel-orthogonal representative synthesises to 1 as every representative does). Control, by hand: a head whose span is the single generator
     ``f = (1, ..., 6)`` under the weights ``w = (1, 2, 1, 3, 0.5, 1.5)`` lacks the constant, and its ``u_D`` synthesises to the projection of 1 on
     ``f``: ``c f`` with ``c = sum w f / sum w f^2 = 31.5 / 132.5``, which is not 1."""

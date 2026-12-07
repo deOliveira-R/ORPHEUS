@@ -21,8 +21,8 @@ positioned form, or the identity of the counting measure), and then :math:`\lang
 the integral of the function :math:`c` represents, against whatever measure
 the axis carries; in a slot of the other chart it is :math:`u` itself. What the pullback and the section EMBED is the coordinates of :math:`1` in the
 slot's own chart, :math:`u_s` (:math:`u_s = u` in a slot of the unit's chart, :math:`G_D\,u` in an INTEGRATED slot over a DENSITY unit, :math:`G_D^{-1}u`
-in a DENSITY slot over an INTEGRATED unit, :math:`G_D` the density-chart form: the inverse face of a frame head's Gram, the masked reciprocal on a diagonal head and
-the Moore–Penrose inverse on a dense one) (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`), and :math:`\langle m, u_s\rangle` is the measure's MASS (:math:`\Sigma w`, :math:`4\pi`, the reference
+in a DENSITY slot over an INTEGRATED unit; :math:`G_D` is the density-chart form, and :math:`G_D^{-1}` is its inverse face: the inverse face of a frame head's Gram, the
+masked reciprocal on a diagonal head and the Moore–Penrose inverse on a dense one) (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`), and :math:`\langle m, u_s\rangle` is the measure's MASS (:math:`\Sigma w`, :math:`4\pi`, the reference
 cell's volume 1).
 
 **The three arrows**, minted together, once per (space, axis label):
@@ -84,6 +84,7 @@ import numpy as np
 
 from orpheus.numerics.axis import EnergyAxis, FromBasis, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout
+from orpheus.numerics.declaration import intersect
 from orpheus.numerics.instance_cache import cached_on
 from orpheus.numerics.metric import NoForm
 from orpheus.numerics.operator import LinearOperator
@@ -226,27 +227,29 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
     @cached_property
     def _unit(self) -> np.ndarray:
         r"""The constant function's coordinates in the slot's own chart, flat, read from the factor when the section or the pullback first needs
-        them (:meth:`~orpheus.numerics.factor.Factor.unit_in`; the retraction never reads it).
+        them (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`, which forwards to :meth:`~orpheus.numerics.factor.Factor.unit_in`; the retraction never reads it).
 
         In a DENSITY slot over a unit written in the INTEGRATED chart they are :math:`G_D^{-1}u` (:math:`G_D` the density-chart form, the frame head's Gram),
         the inverse of the unit's own map :math:`u = G_D\,u_D`: unique where the slot's subquotient has no kernel, built there. Where the slot is a quotient
-        by a kernel of a singular form the value is a coset, and the representative is not ruled: the first read refuses. The array is read-only.
+        by a kernel of a singular form (a direction of the form's kernel lies in the slot's space) the value is a coset, and the representative is not ruled: the first read
+        refuses. A slot whose space meets the form's kernel in 0 has an invertible form on it and is built, a quotient by a named coordinate included. The array is read-only.
 
         Raises
         ------
         ValueError
-            In a DENSITY slot over an INTEGRATED unit, where the axis's form is singular and the slot quotients by a nonzero kernel.
+            In a DENSITY slot over an INTEGRATED unit, where a direction of the axis's form kernel lies in the slot's space (the slot quotients by it).
         """
         factor = self._factor
         if factor.chart is VarianceChart.DENSITY and factor.axis.unit_chart is VarianceChart.INTEGRATED and not isinstance(factor.axis.form, NoForm):
-            if factor.axis.form.kernel.dim > 0 and factor.sk.K.dim > 0:
+            kernel_in_slot = intersect(factor.sk.S, factor.axis.form.kernel)  # the form's own kernel directions that lie in the slot's S (constructibility puts them in K)
+            if kernel_in_slot.dim > 0:
                 # SCOPE-BOUNDARY[guard]
                 # machinery: the ruling on the representative of the density-chart constant modulo the kernel of a singular form (the code returns the minimum-norm one)
                 # ruling: issue #774, the comment titled "Design record: D5 and its amendments" (the declared edge of the section and the pullback)
                 # revisit: the user's ruling on the representative, or the first consumer of a section or pullback on such a slot
                 raise ValueError(
                     f"axis_marginal: the unit of axis {factor.axis.label!r} is written in the integrated chart and the slot is in the density chart, and the "
-                    f"form is singular (kernel of dimension {factor.axis.form.kernel.dim}) with the slot quotiented by a kernel of dimension {factor.sk.K.dim}, so the "
+                    f"form is singular with {kernel_in_slot.dim} direction(s) of its kernel in the slot's space (the slot quotients by them), so the "
                     f"constant function's density coordinates are a coset and its representative is not ruled; the section and the pullback refuse at their first "
                     f"read of the embedded constant (the retraction is built)"
                 )
@@ -298,7 +301,8 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
 
     **The divisor is the mass** :math:`\langle m, u_s\rangle` of the axis's
     measure, summed correctly rounded (``math.fsum``, ruling 38): a named
-    quantity with a platform-free value, where the retired spelling (the
+    quantity, platform-free where the summands are exact reads (a nodal slot), and the correctly rounded sum of the summands as computed where they come through
+    :math:`G^{-1}` (a re-charted frame head: about 2 ulp off :math:`\Sigma w` on ``lebedev7``), where the retired spelling (the
     1×1 Gram entry of a throw-away indicator frame) was the least accurate
     of the candidates (`[M]` up to 39 ULP off the correctly rounded sum, on
     ``lebedev29``).
@@ -560,7 +564,7 @@ def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
     marginal_space = space.without_axis(axis_label)
 
     # The retraction holds the factor and reads from it, when first needed, the covector of integration (the constant function's coordinates
-    # in the chart opposite to the slot's) and, for the section and the pullback, the constant in the slot's own chart (Factor.unit_in).
+    # in the chart opposite to the slot's) and, for the section and the pullback, the constant in the slot's own chart (Factor.embedded_constant, Factor.integration_covector).
     retraction = AxisRetractionOperator(
         full_space=space, marginal_space=marginal_space,
         axis_shape=axis.shape, dims=dims,
