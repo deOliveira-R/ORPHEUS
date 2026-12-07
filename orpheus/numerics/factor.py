@@ -51,6 +51,7 @@ neither. The Krein arm of the form, which would give a signed space a norm, is n
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum, unique
 
@@ -277,7 +278,10 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
 
         The factor holds the density form (``_induced``) whatever its own chart is, so both faces are read here, never rebuilt through a partner factor.
         """
-        density = self._formed("form")
+        return self._face_of(self._formed("form"), chart)
+
+    def _face_of(self, density: DiagonalMetric | DenseMetric, chart: VarianceChart) -> DiagonalMetric | DenseMetric | DualMetric:
+        r"""The face in ``chart`` of the density form ``density`` of this factor's axis (the induced form for a slot, the axis's own form for the whole axis)."""
         if chart is VarianceChart.DENSITY:
             if isinstance(density, DiagonalMetric) and isinstance(self.axis.origin, FromFrame):
                 # ELEGANCE-DEBT[guard] #756 the density end of a diagonal frame head (the dual of the head) is the dual metric of the masked
@@ -367,6 +371,16 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         if self._induced is None or chart is self.axis.unit_chart:
             return unit
         return np.asarray(self._form_in(self.axis.unit_chart).apply(unit))
+
+    def constant_scale(self) -> float:
+        r"""The scale of the constant's pairing with its measure over the FULL axis: :math:`\sum_i |u_i\,(G u)_i|`, correctly rounded, :math:`u` the axis's unit and
+        :math:`G` the axis's own form carrying it to the other chart (the unit alone on a formless axis). It does not depend on the slot's ``(S, K)`` or its chart:
+        it is the size of the terms of the mass of the whole axis (:math:`\Sigma|w|` on a nodal axis, :math:`4\pi` on a sphere-rule frame head), against which a mass
+        of the slot is compared to zero, since the slot's own terms shrink with the constant when it is absent from the slot or inside ``K``."""
+        unit = self.axis.unit
+        form = self.axis.form
+        other = unit if isinstance(form, NoForm) else np.asarray(self._face_of(form, self.axis.unit_chart).apply(unit))
+        return math.fsum(np.abs(unit * other).ravel())
 
     def integration_covector(self) -> NDArray:
         r"""The covector of integration over this slot: the coordinates :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of coordinates :math:`x`

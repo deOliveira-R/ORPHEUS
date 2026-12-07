@@ -40,7 +40,7 @@ cell's volume 1).
 * the section :math:`E = (u_s / \langle m, u_s\rangle) \otimes
   \mathrm{id}_{\rm rest}` (:class:`AxisSectionOperator`), the Moore–Penrose
   right inverse :math:`R^\dagger (R R^\dagger)^{-1}` and the operator with :math:`R \circ E =
-  \mathrm{id}` in every chart. A zero mass (a signed measure summing to zero) is refused where the mass is read, so the
+  \mathrm{id}` in every chart. A zero mass (a signed measure summing to zero, the constant absent from the slot or inside its ``K``) is refused where the mass is read, so the
   section is never applied through a division by it.
 
 The nodal case is the pair the tree shipped before the unit existed:
@@ -344,8 +344,8 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         Raises
         ------
         ValueError
-            If the axis's measure has zero mass (a signed measure summing to
-            zero): the section divides by it, so none exists (the refusal is
+            If the slot's mass is zero (a signed measure summing to zero, the constant absent from the slot or inside its ``K``, or the zero
+            space; read against the axis's scale): the section divides by it, so none exists (the refusal is
             :attr:`mass`'s, read here).
         ValueError
             If the slot is a DENSITY slot of a head written in the INTEGRATED
@@ -370,22 +370,33 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
         Raises
         ------
         ValueError
-            If the mass is ZERO: round-off of its own terms' scale (a signed measure or a modal head whose span is orthogonal to the constants).
-            A section dividing by a mass of 1e-33 would amplify by 1e17 instead of refusing, so the refusal is here, where the mass is read, and no path
-            divides by it.
+            If the mass is ZERO, which it is mathematically in three cases: a signed measure (or a modal head whose span is orthogonal to the constants) whose terms cancel,
+            the constant absent from the slot's ``S``, and the constant inside ``K`` (its class in ``S/K`` is then the zero element), the zero space ``K = S`` being the last of these.
+            "Zero" is read against the scale of the AXIS (:meth:`~orpheus.numerics.factor.Factor.constant_scale`, the terms of the mass of the whole axis), not of the slot's own terms:
+            the slot's terms shrink with the constant, so a floor taken from them shrinks with the round-off and never fires. A mass below ``64 eps`` times that scale is round-off.
+            The section divides by the mass, so the refusal is here, where the mass is read, and the section's ``apply`` and ``of`` read it before they divide: the 1e-31 of a
+            quotiented-away constant is never a divisor.
         ValueError
             The refusal of the embedded constant, as :meth:`AxisSectionOperator.of` lists it (the mass pairs the covector with that constant).
 
         The value is cached on the instance; a test double may assign ``mass`` on an instance, which shadows the descriptor (the floor is the read's).
         """
+        factor = self._retraction._factor
         covector, unit = self._retraction.covector, self._unit
         mass = math.fsum(covector * unit)
-        scale = math.fsum(np.abs(covector * unit))
-        if abs(mass) <= 64.0 * np.finfo(float).eps * scale:
-            factor = self._retraction._factor
+        if abs(mass) <= 64.0 * np.finfo(float).eps * factor.constant_scale():
+            if factor.sk.dim == 0:
+                cause = "the slot's quotient S/K is the zero space (K is all of S), which holds no constant"
+            elif factor.sk.is_whole:
+                cause = "a signed measure (or a modal head orthogonal to the constants) whose terms cancel"
+            else:
+                cause = (
+                    "a signed measure whose terms cancel, or the constant absent from the slot's S, or the constant inside its K "
+                    "(its class in S/K is then zero)"
+                )
             raise ValueError(
                 f"axis_marginal: the section over axis {factor.axis.label!r} of {self._full_space!r} has "
-                f"zero total weight (a signed measure whose mass <m, u_s> is 0) "
+                f"zero total weight (the mass <m, u_s> is 0 against the axis's scale {factor.constant_scale():.3g}; cause: {cause}) "
                 f"— the section divides by the mass, so none exists. The "
                 f"retraction over this axis is still legal."
             )
