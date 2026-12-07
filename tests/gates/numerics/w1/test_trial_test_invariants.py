@@ -1,9 +1,10 @@
 r"""G08d: the three invariants of the pair and the spaces' parse of ``node_tested``, each with rows that redden when the check is removed, and the equality contract (N08 spec 7.9; rulings R10, R20, R24, R33, R36).
 
 ``test_each_invariant_reddens_when_removed`` has one row per defect, each a pair with exactly that defect (an exception matching the fragment) and, as control, the same pair with the defect removed (it constructs):
-(1) four rows of ``trial and test are not the same sum of the same labels``: a tensor trial with a sum test; a sum trial with a tensor test; two sums with other summand labels; a nested sum against a tensor at one
-summand; (2) three rows of ``trial and test leaves carry different labels``: a flat pair, inside a nested sum, and test labels renamed at an equal count; (3) five rows of ``trial and test kinds must be opposite``: a flat
-pair, one summand of a nested sum, the defect on the FIRST of two summands, and kinds equal on the FIRST label only and on the LAST label only; (4) the parse of ``node_tested``: a label of no space is the spaces' own
+(1) five rows of ``trial and test are not the same sum of the same labels``: a tensor trial with a sum test; a sum trial with a tensor test; two sums with other summand labels; a nested sum against a tensor at one
+summand; the test's summands in another order (R39: order is part of the tree); (2) five rows of ``trial and test leaves carry different labels``: a flat pair, inside a nested sum, test labels renamed at an equal count, a test
+that holds a label the trial lacks, and the test's slots permuted (R39); (3) six rows of ``trial and test kinds must be opposite``: a flat pair, one summand of a nested sum, the defect on the FIRST of two summands, kinds equal on
+the FIRST label only and on the LAST label only, and equal kinds in different charts on one label; (4) the parse of ``node_tested``: a label of no space is the spaces' own
 ``KeyError`` (``unknown factor labels``; the pair has no raise of its own, R33).
 ``test_node_tested_is_parsed_by_the_spaces`` (R33): a ``set``, a ``list`` and a ``tuple`` of the labels build pairs equal to the ``frozenset`` one and hashable; a ``str`` is refused, also where the string is a label of one
 letter. ``test_a_sum_of_different_label_sets_constructs`` (R36): the shape the diffusion bulk and trace have (summands holding different labels) with ``node_tested`` a label of the first summand only.
@@ -54,15 +55,19 @@ def _rows() -> dict[str, tuple[type[Exception], str, Build, Build]]:
         "1 sum trial, tensor test": (ValueError, ONE, lambda: (two(trial), test, NONE), lambda: (two(trial), two(test), NONE)),
         "1 other summand labels": (ValueError, ONE, lambda: (two(trial), DirectSumSpace.of_pairs((("a", test), ("c", test))), NONE), lambda: (two(trial), two(test), NONE)),
         "1 nested sum against a tensor at a summand": (ValueError, ONE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", test),)), NONE), lambda: (nested(trial), nested(test), NONE)),
+        "1 the test's summands in another order": (ValueError, ONE, lambda: (two(trial), DirectSumSpace.of_pairs((("b", test), ("a", test))), NONE), lambda: (two(trial), two(test), NONE)),
         "2 leaf labels differ": (ValueError, TWO, lambda: (trial, _short(test), NONE), lambda: (trial, test, NONE)),
         "2 leaf labels differ in a nested sum": (ValueError, TWO, lambda: (nested(trial), nested(_short(test)), NONE), lambda: (nested(trial), nested(test), NONE)),
         "2 test labels renamed at an equal count": (ValueError, TWO, lambda: (trial, _renamed(F), NONE), lambda: (trial, test, NONE)),
+        "2 the test's slots permuted": (ValueError, TWO, lambda: (trial, TensorSpace.of_axes(*reversed(test.factors)), NONE), lambda: (trial, test, NONE)),
+        "2 a test holding a label the trial lacks": (ValueError, TWO, lambda: (_short(trial), test, NONE), lambda: (_short(trial), _short(test), NONE)),
         "3 kinds equal": (ValueError, THREE, lambda: (trial, trial, NONE), lambda: (trial, test, NONE)),
         "3 kinds equal on one summand of a nested sum": (ValueError, THREE, lambda: (nested(trial), DirectSumSpace.of_pairs((("p", DirectSumSpace.of_pairs((("a", test), ("b", trial)))),)), NONE),
                                                          lambda: (nested(trial), nested(test), NONE)),
         "3 kinds equal on the first of two summands": (ValueError, THREE, lambda: (two(trial), DirectSumSpace.of_pairs((("a", trial), ("b", test))), NONE), lambda: (two(trial), two(test), NONE)),
         "3 kinds equal on the first label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"angular": M}), NONE), lambda: (trial, test, NONE)),
         "3 kinds equal on the last label only": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"spatial": M}), NONE), lambda: (trial, test, NONE)),
+        "3 equal kinds in different charts on one label": (ValueError, THREE, lambda: (trial, pp.with_kinds(test, {"angular": M}, I), NONE), lambda: (trial, test, NONE)),
         "4 a label of no space is the spaces' parse": (KeyError, UNKNOWN, lambda: (trial, test, frozenset({"ghost"})), lambda: (trial, test, frozenset({"angular"}))),
     }
 

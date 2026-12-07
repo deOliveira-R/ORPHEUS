@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from orpheus.numerics.direct_sum import SpaceArms
-from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.trial_test import TrialTest
 
 
@@ -25,7 +24,7 @@ class FourSpaces:  # concept: four | role: head | kind: element
         return self.pair.trial
 
     @property
-    def source(self) -> FunctionSpace:
+    def source(self) -> SpaceArms:
         return self.pair.residual_space
 
     @property
@@ -33,5 +32,5 @@ class FourSpaces:  # concept: four | role: head | kind: element
         return self.pair.test
 
     @property
-    def response(self) -> FunctionSpace:
+    def response(self) -> SpaceArms:
         return self.pair.functional_space

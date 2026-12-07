@@ -1,6 +1,6 @@
 r"""Spaces the N08 gates share (spec 7.9). Not a test module: every function RETURNS data and none asserts.
 
-``python -O`` strips a bare ``assert`` of a helper, so the collected test files assert. The class under test is read by each gate file's own ``pair_class``, at call time, so that on a tree without ``orpheus.numerics.trial_test`` a gate row fails in its body
+``python -O`` strips a bare ``assert`` of a helper, so the collected test files assert. The class under test is read at call time through ``pair_class()`` of this module (every gate file calls it as ``_pair_probe.pair_class()``), so that on a tree without ``orpheus.numerics.trial_test`` a gate row fails in its body
 and the file collects (a gate file of a layered directory names no project module by string).
 
 The 3-label pair of 7.9: ``A`` an angular axis of 4 ordinates with the form ``Diag(0.7, 1.3, 0.45, 2.1)``, ``E`` an energy axis of 3 groups with no form,
@@ -61,9 +61,9 @@ def tensor(kind: Kind, axes: tuple[Axis, ...], chart: VarianceChart = D) -> Tens
     return TensorSpace.of_axes(*[Factor(axis, variance_for(axis, kind, chart), whole(axis)) for axis in axes])
 
 
-def with_kinds(space: TensorSpace, kinds: dict[str, Kind]) -> TensorSpace:
-    """``space`` with the kind of each factor named in ``kinds`` set (density chart), the axis and the subquotient kept."""
-    return TensorSpace.of_axes(*[Factor(f.axis, variance_for(f.axis, kinds[f.axis.label]), f.sk) if f.axis.label in kinds else f for f in space.factors])
+def with_kinds(space: TensorSpace, kinds: dict[str, Kind], chart: VarianceChart = D) -> TensorSpace:
+    """``space`` with the kind of each factor named in ``kinds`` set (in ``chart``, density by default), the axis and the subquotient kept."""
+    return TensorSpace.of_axes(*[Factor(f.axis, variance_for(f.axis, kinds[f.axis.label], chart), f.sk) if f.axis.label in kinds else f for f in space.factors])
 
 
 ANGULAR = diag_axis("angular", (0.7, 1.3, 0.45, 2.1))

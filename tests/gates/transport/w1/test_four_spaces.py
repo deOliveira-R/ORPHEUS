@@ -1,7 +1,7 @@
-r"""G08f: ``FourSpaces`` reads the pair's four members under transport's names and stores nothing twice (N08 spec 6.9, "Alternative A", ruled by the user, 2026-12-06).
+r"""G08f: ``FourSpaces`` reads the pair's four members under transport's names and stores nothing twice (N08 spec 6.9, the commit ``FourSpaces``, head of ``four``, ruled by the user, 2026-12-06).
 
-Four rows, one per name, each an identity: ``flux is pair.trial``, ``source is pair.residual_space``, ``importance is pair.test``, ``response is pair.functional_space``; and one row that the class holds the pair
-and no other datum (its only dataclass field is ``pair``) and refuses assignment. The names are transport's reading of the pair's structural members (R13); the verbs ``importance_source`` and
+Six rows. Four, one per name, each an identity: ``flux is pair.trial``, ``source is pair.residual_space``, ``importance is pair.test``, ``response is pair.functional_space``; one row that the class holds the pair
+and no other datum (its only dataclass field is ``pair``) and refuses assignment; and one row that each name is a plain ``property`` in the class ``__dict__`` (a ``cached_property`` would store a second reference). The names are transport's reading of the pair's structural members (R13); the verbs ``importance_source`` and
 ``response_flux`` are unit N09's and do not exist here.
 
 Reading at the base of this commit: every row red, ``ModuleNotFoundError: No module named 'orpheus.transport.four_spaces'``. Exact on any host: identities and field names.
@@ -56,4 +56,10 @@ def test_the_class_holds_the_pair_and_nothing_else() -> None:
     assert [f.name for f in dataclasses.fields(cls)] == ["pair"], "the class stores the pair only: the four names are read, never stored"
     four = cls(_pair())
     with pytest.raises(dataclasses.FrozenInstanceError):
-        four.pair = _pair()  # type: ignore[misc]
+        four.pair = _pair()
+
+
+def test_each_name_is_a_plain_property() -> None:
+    members = vars(four_spaces_class())
+    for name in ("flux", "source", "importance", "response"):
+        assert type(members[name]) is property, f"{name} is read on every access: a cached_property would store a second reference in the instance"

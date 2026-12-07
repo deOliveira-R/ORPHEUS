@@ -12,10 +12,10 @@ Every label not in ``node_tested`` is tested by integrals and its pairing runs t
 represents the same pairing in the other chart: the two pairs are two values (``==`` refuses them), related by ``riesz(on=node_tested)`` on the test and the residual together. One
 ``node_tested`` serves the pair and its adjoint (the adjoint pair swaps trial and test, and the two derived spaces swap with them).
 
-``node_tested`` is parsed by the space algebra's one parse of a label collection (``FunctionSpace.factor_labels_in``): any collection of labels builds the ``frozenset`` pair, a ``str`` and a
-label the pair does not hold are refused. The pair holds three invariants, each a ``raise`` alive under ``-O`` (they are the type's laws, not a constructor's misuse check): trial and test
-are the same sum of the same labels (the same arm at each node and the same summand labels at each sum, at any depth); at each leaf pair the factor labels agree (the index sets under a
-label may differ); at each leaf and label the kinds are opposite. A node-tested label on a formless slot is ``riesz``'s refusal and a whole subquotient on a singular form is ``Factor``'s;
+``node_tested`` is a ``frozenset`` of labels. ``__post_init__`` parses it through the space algebra's one parse of a label collection (``FunctionSpace.factor_labels_in``), which normalises the collection it is given to the ``frozenset`` and refuses a ``str`` and a
+label the pair does not hold. The pair holds three invariants, each a ``raise`` alive under ``-O`` (they are the type's laws, not a constructor's misuse check): trial and test
+are the same tree (the same arm at each node and the same summand labels in the same order at each sum, at any depth: the sameness of spec 3.7, one label sequence, legs in slot order and summands in
+summand order, and no looser notion of the pair's own); at each leaf pair the label sequences agree, slot order included (the index sets under a label may differ); at each leaf and label the kinds are opposite. A node-tested label on a formless slot is ``riesz``'s refusal and a whole subquotient on a singular form is ``Factor``'s;
 the pair adds no check in front of either.
 """
 
@@ -28,7 +28,7 @@ from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 
 def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
-    r"""Check that trial and test are the same tree, carry the same labels at each leaf and have opposite kinds at each leaf and label; a nested sum is walked through its summands, which are read by label.
+    r"""Check that trial and test are the same tree (the same arm at each node, the same summand labels in the same order at each sum, the same label sequence at each tensor leaf) and have opposite kinds at each leaf and label; return nothing, raise on the first defect; a nested sum is walked through its summands, which are read by label.
 
     SCOPE-BOUNDARY[guard]
     machinery: a verb on spaces that returns the tree of labels and kinds (a variance skeleton), from which a pair is built with its test's kinds derived, so that a mismatched pair is unspellable
@@ -39,8 +39,8 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
         case TensorSpace():
             if not isinstance(test, TensorSpace):
                 raise ValueError("trial and test are not the same sum of the same labels")
-            if set(trial.labels) != set(test.labels):
-                raise ValueError("trial and test leaves carry different labels")
+            if trial.labels != test.labels:
+                raise ValueError("trial and test leaves carry different labels or a different slot order")
             for label in trial.labels:
                 if trial.factor(label).kind == test.factor(label).kind:
                     raise ValueError(f"trial and test kinds must be opposite on {label!r}")
@@ -57,6 +57,7 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
 class TrialTest:  # concept: pair | role: head | kind: element
     r"""The pair of a trial space and a test space with the factor labels tested at their nodes; every other label is tested by integrals.
 
+    ``node_tested`` is a ``frozenset`` of labels: ``__post_init__`` parses what it is given through ``FunctionSpace.factor_labels_in`` (any collection of labels is normalised to the ``frozenset``; a ``str`` and a label the trial does not hold are refused).
     ``residual_space`` and ``functional_space`` are derived at construction from the three data (law L11), so a pair that cannot derive them cannot be
     built; they take part in comparison as the dataclass default does, which changes no answer since they are functions of the data.
     """
@@ -64,8 +65,8 @@ class TrialTest:  # concept: pair | role: head | kind: element
     trial: SpaceArms
     test: SpaceArms
     node_tested: frozenset[str]
-    residual_space: FunctionSpace = field(init=False, repr=False)
-    functional_space: FunctionSpace = field(init=False, repr=False)
+    residual_space: SpaceArms = field(init=False, repr=False)
+    functional_space: SpaceArms = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         _walk(self.trial, self.test)

@@ -306,9 +306,9 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
     def factor_labels_in(self, on: Any) -> frozenset[str]:
-        r"""``on`` parsed as a collection of factor labels this space holds (a ``str`` is refused: it would read as its characters): the one parse of ``on=`` of both arms' flips and slot verbs, and of a pair's ``node_tested``."""
+        r"""``on`` parsed as a collection of factor labels this space holds, returned as a ``frozenset``; a ``str`` is refused (it would read as its characters) and so is a label the space does not hold."""
         if isinstance(on, str):
-            raise TypeError(f"on= takes a collection of factor labels, not the string {on!r}")
+            raise TypeError(f"factor labels are given as a collection, not the string {on!r}")
         labels = frozenset(on)
         held = self.factor_labels()
         unknown = sorted(labels - held)

@@ -6,7 +6,7 @@ every slot). ``test_round_trip`` is a CONSISTENCY check of two production deriva
 and the same for the functional); the row a mutation of the derivation must redden is the cell row, because a mutation that moves both sides inside one call
 leaves the round trip true (R24).
 
-The class under test is read from the module ``pair_class`` at call time; the proof-of-teeth battery re-points the name to a text-edited copy.
+The class under test is read through ``_pair_probe.pair_class()`` at call time; the proof-of-teeth battery re-points the name to a text-edited copy.
 
 Reading at the base tip ``3d61767f7``: both rows red, ``ModuleNotFoundError: No module named 'orpheus.numerics.trial_test'``. Exact on any host: enum members,
 integers and equalities of spaces; nothing is compared as a float.
