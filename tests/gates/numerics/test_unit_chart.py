@@ -568,3 +568,176 @@ def test_no_one_reads_the_chart_enum_from_its_old_home():
     _require(not old, f"VarianceChart is read from orpheus.numerics.factor at {old}")
     home = _variance_chart_readers_of("orpheus.numerics.axis", ("axis",))
     _require(len(home) >= 100, f"the walk finds only {len(home)} imports from orpheus.numerics.axis: it cannot see the old home either")
+
+
+# ---------------------------------------------------------------- row 11: the guard is keyed on the slot
+
+
+def _lebedev_head():
+    from orpheus.numerics.quadrature import Quadrature
+
+    return _frame_head(Quadrature.lebedev(order=7), 3)
+
+
+def test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant():
+    r"""The Lebedev rule of order 7 at degree 3 has a singular Gram (12 of 28 modes are in its kernel), but the slot ``S = the 16 live coordinates``,
+    ``K = 0`` is an ordinary space: its form is invertible, so the constant function has ONE coordinate vector in it and nothing is refused.
+
+    Hand derivation. The constant function is the mode ``(0, 0)`` with coefficient 1, so ``u_D = e_0`` (index 0 is live). The rule integrates the
+    sphere, ``sum w = 4 pi``, and the covector of a DENSITY slot is the unit ``u_I = Phi^T w``, with ``<u_I, e_0> = sum_n w_n Phi_{n0} = sum w = 4 pi``:
+    the mass is ``4 pi``, the pullback embeds ``e_0 (x) phi`` and the section ``e_0 / (4 pi) (x) phi``.
+    """
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.space import TensorSpace
+
+    _, head, label, _, _, _, _ = _lebedev_head()
+    axis = head.axis(label)
+    n = int(np.prod(axis.shape))
+    dead = set(axis.form.kernel.indices)  # type: ignore[union-attr]
+    live = tuple(i for i in range(n) if i not in dead)
+    _require(len(live) == 16 and 0 in live, f"the fixture must hold 16 live coordinates including the constant's: {live}")
+    factor = Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient(Coord(n, live), Coord(n, ())))
+    space = TensorSpace.of_axes(factor, _energy_factor())
+    four_pi = 4.0 * np.pi
+    e0 = np.zeros(axis.shape)
+    e0[0, 0] = 1.0
+    phi = np.array([1.0, 2.0, 3.0])
+    section = AxisSectionOperator.of(space, label)
+    np.testing.assert_allclose(section.mass, four_pi, rtol=1e-12)
+    np.testing.assert_allclose(np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi)), np.multiply.outer(e0, phi), rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / four_pi, rtol=1e-12, atol=1e-12)
+
+
+def test_a_quotient_by_a_named_coordinate_on_a_full_rank_head_is_not_refused():
+    r"""Scope pin: the narrowing keeps what passes today. The head of Gauss-Legendre 8 at degree 3 has a full-rank Gram; its DENSITY slot quotiented by the
+    coordinate 3 (``K = {3}``, ``S`` everything) is answered with the representative that is zero on ``K``. Hand: the constant is ``e_0``, the covector
+    ``u_I = (2, 0, 0, 0)``, the mass ``<u_I, e_0> = 2``."""
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.space import TensorSpace
+
+    _, head, label, _, _, _, _ = _gl_head(8, 3)
+    factor = Factor(head.axis(label), Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient(Coord(4, (0, 1, 2, 3)), Coord(4, (3,))))
+    space = TensorSpace.of_axes(factor, _energy_factor())
+    phi = np.array([1.0, 2.0, 3.0])
+    e0 = np.array([1.0, 0.0, 0.0, 0.0])
+    section = AxisSectionOperator.of(space, label)
+    np.testing.assert_allclose(section.mass, 2.0, rtol=1e-13)
+    np.testing.assert_allclose(np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi)), np.multiply.outer(e0, phi), rtol=1e-13, atol=1e-13)
+
+
+# ---------------------------------------------------------------- row 12: a dense full-rank head in the density chart
+
+
+def _equispaced_legendre_frame(degree, n=8):
+    r"""The equal-weight rule on ``n`` equispaced nodes of ``(-1, 1)``, declared on the orbit space it lives on: the one full-rank head whose Gram is DENSE
+    (``n = 8``, degree 3: off-diagonal 0.222). Built as ``tests/gates/numerics/test_frame.py::_equispaced_legendre_frame``."""
+    from orpheus.geometry.manifold import SPHERE
+    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.quadrature import Quadrature
+
+    mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
+    weights = np.full(mu.size, 2.0 / mu.size)
+    return frame_faces.angular_frame(Quadrature(measure=DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x")))), degree)
+
+
+def test_a_dense_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one():
+    r"""The equispaced-8 Legendre head at degree 3, whose Gram ``G = Phi^T W Phi`` is dense: the constant function in the DENSITY chart is ``e_0``.
+
+    Hand derivation. Mode 0 is ``P_0 = 1``, so ``G e_0 = Phi^T W (Phi e_0) = Phi^T W 1 = Phi^T w = u_I``: whatever the off-diagonal entries of ``G``,
+    ``u_D = G^{-1} u_I = e_0``. The covector of the DENSITY slot is ``u_I`` and ``<u_I, e_0> = u_I[0] = sum_n w_n = 8 * (2 / 8) = 2``. The pullback
+    embeds ``e_0 (x) phi`` and the section ``e_0 / 2 (x) phi``. The head's inverse face is a ``DenseMetric.flipped()`` (not the diagonal masked reciprocal).
+    """
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+    from orpheus.numerics.metric import DenseMetric
+
+    head = frame_faces.basis_space(_equispaced_legendre_frame(3))
+    label = head.labels[0]
+    _require(isinstance(head.factors[0]._induced, DenseMetric), "the fixture's form must be dense")  # type: ignore[attr-defined]
+    space = _with_energy(head.riesz())
+    e0 = np.array([1.0, 0.0, 0.0, 0.0])
+    phi = np.array([1.0, 2.0, 3.0])
+    section = AxisSectionOperator.of(space, label)
+    np.testing.assert_allclose(section.mass, 2.0, rtol=1e-13)
+    np.testing.assert_allclose(np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi)), np.multiply.outer(e0, phi), rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / 2.0, rtol=1e-12, atol=1e-12)
+
+
+# ---------------------------------------------------------------- row 13: the embedded constant is the constant function
+
+
+def _synthesis_matrix(frame, axis):
+    n = int(np.prod(axis.shape))
+    return np.stack([np.asarray(frame.basis.synthesize(np.eye(n)[k].reshape(axis.shape), frame.table)).ravel() for k in range(n)], axis=1)
+
+
+def test_the_density_chart_constant_synthesises_to_one_at_the_nodes():
+    r"""The discriminating row of the law ``G u_D = u_I``: that law holds by linear algebra on every head a frame builds (``u_I = Phi^T w`` lies in the range of
+    ``G = Phi^T W Phi``, so ``G G^+ u_I = u_I``), whether or not the constant is in the span, and so tells a wrong constant from a right one nowhere. What does is
+    the value of the function the coordinates synthesise: ``Phi u_D = 1`` at every node. Read on the full-rank, the dense, and the three singular heads
+    (the kernel-orthogonal representative synthesises to 1 as every representative does). Control, by hand: a head whose span is the single generator
+    ``f = (1, ..., 6)`` under the weights ``w = (1, 2, 1, 3, 0.5, 1.5)`` lacks the constant, and its ``u_D`` synthesises to the projection of 1 on
+    ``f``: ``c f`` with ``c = sum w f / sum w f^2 = 31.5 / 132.5``, which is not 1."""
+    from orpheus.numerics import frame_faces
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.basis.orthonormal_span_basis import OrthonormalSpanBasis
+    from orpheus.numerics.frame import GalerkinFrame
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.quadrature import Quadrature
+
+    frames = {
+        "GL8 L3": frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=8), 3),
+        "equispaced8 L3 (dense)": _equispaced_legendre_frame(3),
+        "GL4 L5 (singular)": frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=4), 5),
+        "folded(4,4) L2 (singular)": frame_faces.angular_frame(Quadrature.folded_product(4, 4), 2),
+        "lebedev7 L3 (singular)": frame_faces.angular_frame(Quadrature.lebedev(order=7), 3),
+    }
+    for name, frame in frames.items():
+        head = frame_faces.basis_space(frame)
+        axis = head.axis(head.labels[0])
+        density_factor = head.riesz().factors[0]
+        u_d = np.asarray(density_factor.unit_in(VarianceChart.DENSITY)).ravel()
+        synthesised = _synthesis_matrix(frame, axis) @ u_d
+        np.testing.assert_allclose(synthesised, np.ones_like(synthesised), atol=1e-12, err_msg=name)
+    f = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+    w = np.array([1.0, 2.0, 1.0, 3.0, 0.5, 1.5])
+    basis = OrthonormalSpanBasis.of_generators(f[:, None], w, label="unit_chart_no_constant")
+    frame = GalerkinFrame(basis, DiscreteMeasure(nodes=np.arange(6, dtype=float), weights=w, support=basis.domain))
+    head = frame_faces.basis_space(frame)
+    axis = head.axis(head.labels[0])
+    u_d = np.asarray(head.riesz().factors[0].unit_in(VarianceChart.DENSITY)).ravel()
+    synthesised = _synthesis_matrix(frame, axis) @ u_d
+    np.testing.assert_allclose(synthesised, (31.5 / 132.5) * f, rtol=1e-12)
+    _require(not np.allclose(synthesised, 1.0, atol=1e-3), "the control head lacks the constant: its constant must not synthesise to 1")
+
+
+# ---------------------------------------------------------------- row 14: the cached arrays are read-only
+
+
+def test_the_cached_covector_and_embedded_constant_are_read_only():
+    r"""``covector`` and ``_unit`` are cached on the retraction that the space's memo shares among all its holders: a write into either would change every
+    later ``apply``. They refuse a write, on a nodal DENSITY slot, a nodal INTEGRATED slot and a frame head in either chart."""
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator
+    from orpheus.numerics.factor import Kind
+
+    _, head, label, _, _, _, _ = _gl_head(8, 3)
+    cases = [
+        (_nodal_space(Kind.MEASURE, VarianceChart.DENSITY), "spatial"),
+        (_nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED), "spatial"),
+        (_with_energy(head), label),
+        (_with_energy(head.riesz()), label),
+    ]
+    for space, name in cases:
+        retraction = AxisRetractionOperator.of(space, name)
+        for array in (retraction.covector, retraction._unit):
+            with pytest.raises(ValueError, match="read-only"):
+                array[0] = 99.0
