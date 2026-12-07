@@ -27,6 +27,7 @@ def _require(cond: object, msg: str) -> None:
 
 def test_declared_requires_a_variance() -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
     with pytest.raises(TypeError):
@@ -35,7 +36,7 @@ def test_declared_requires_a_variance() -> None:
         TensorSpace.of_measure(None, "x")  # type: ignore[call-arg]
     with pytest.raises(TypeError):
         TensorSpace.of_basis(None)  # type: ignore[call-arg]
-    built = TensorSpace.declared("x", (3,), F.Variance(F.Kind.FUNCTION, F.VarianceChart.DENSITY))
+    built = TensorSpace.declared("x", (3,), F.Variance(F.Kind.FUNCTION, VarianceChart.DENSITY))
     _require(built.shape == (3,), f"declared(name, shape, variance) reads shape {built.shape}")
     _require(np.array_equal(built.apply_metric(np.array([1.0, 2.0, 3.0])), np.array([1.0, 2.0, 3.0])), "a declared space with no form is not counting")
 

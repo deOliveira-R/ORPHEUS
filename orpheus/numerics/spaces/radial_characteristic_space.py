@@ -175,7 +175,8 @@ from numpy.typing import NDArray
 
 from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.space import TensorSpace
 

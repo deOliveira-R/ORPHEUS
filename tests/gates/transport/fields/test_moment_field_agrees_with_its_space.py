@@ -36,7 +36,8 @@ from orpheus.transport.fields._bases import MomentField
 from orpheus.transport.fields.harmonic_moment_flux import HarmonicMomentFlux
 from tests.gates import _refusal_gates as rg
 from tests.gates.transport._phase_space_cases import moment_space, posing_quadrature, slab_mesh
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation

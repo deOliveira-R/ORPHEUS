@@ -77,7 +77,8 @@ _SEED_SCRIPT = textwrap.dedent(
     from orpheus.mesh import Mesh2D
     from orpheus.numerics.axis import EnergyAxis
     from orpheus.values.content import content_digest
-    from orpheus.numerics.factor import Factor, Kind, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
     from orpheus.derivations.continuous.characteristic import PanelBasis

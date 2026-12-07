@@ -38,6 +38,7 @@ def _states(n: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
 @pytest.mark.parametrize("w3, w4", [((1.0, 2.0, 3.0), (1.0, 2.0, 3.0, 0.0)), ((1.0, -2.0, 3.0), (1.0, 2.0, -3.0, 0.0))], ids=["positive", "signed"])
 def test_slotwise_constructibility_is_the_set_rule(w3: tuple[float, ...], w4: tuple[float, ...]) -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     ax3, ax4 = P.diag_axis(w3, "x"), P.diag_axis(w4, "y")
     ker3, ker4 = set(), {3}
@@ -52,8 +53,8 @@ def test_slotwise_constructibility_is_the_set_rule(w3: tuple[float, ...], w4: tu
         product_nondegenerate = (set(S1) == set(K1)) or (set(S2) == set(K2)) or rule
         built = True
         try:
-            f1 = F.Factor(ax3, F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY), FP.sk_of(3, S1, K1))
-            f2 = F.Factor(ax4, F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY), FP.sk_of(4, S2, K2))
+            f1 = F.Factor(ax3, F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY), FP.sk_of(3, S1, K1))
+            f2 = F.Factor(ax4, F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY), FP.sk_of(4, S2, K2))
             TS.of_axes(f1, f2).riesz(on={"x", "y"})
         except ValueError:
             built = False

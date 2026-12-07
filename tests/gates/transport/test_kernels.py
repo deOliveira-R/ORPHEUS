@@ -59,7 +59,8 @@ from orpheus.transport.operators.multiplication_operator import (
     MultiplicationOperator,
 )
 from tests.gates.transport._materials import anisotropic_mixture
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation

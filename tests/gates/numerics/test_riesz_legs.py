@@ -66,7 +66,8 @@ from orpheus.numerics.operator import (
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.trace import FaceSpec, trace_space
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import declared_mod_kernel

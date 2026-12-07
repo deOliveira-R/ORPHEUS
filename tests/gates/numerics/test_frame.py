@@ -62,7 +62,8 @@ from tests._harness.predicates import (
     assert_inverse_adjoint_contract,
 )
 from orpheus.numerics import frame_faces
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

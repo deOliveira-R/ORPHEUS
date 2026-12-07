@@ -60,7 +60,8 @@ from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis as SpaceFactorAxis
 from orpheus.numerics.axis import BasisKind, Declared
 from orpheus.numerics.metric import DiagonalMetric
-from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.mesh import (
     RadialAxisMesh,

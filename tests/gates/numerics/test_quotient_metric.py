@@ -34,7 +34,8 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from tests.gates._dense import declared_kernel
 from tests.gates.numerics._space_oracles import project_live
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from tests.gates.numerics._declared_support import declared_mod_kernel, factor_mod_kernel
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord

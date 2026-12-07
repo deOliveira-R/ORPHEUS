@@ -6,7 +6,7 @@ Six claims, one test function each, so the reading of each at any commit is its 
 ``frozenset[str]``, no longer satisfies), is a ``frozenset`` and equals the two qualified names of the members of ``typing.get_args(SpaceArms)`` (the closed sum named
 in ``orpheus.numerics.direct_sum``). The closure is a set of strings, with no unit tag.
 (ii) a direct subclass of ``FunctionSpace``, one of ``TensorSpace`` and one of ``DirectSumSpace`` each raise a ``TypeError`` containing "FunctionSpace has exactly two arms" at class creation.
-(iii) ``FunctionSpace`` is abstract (``inspect.isabstract``) and its ``__abstractmethods__`` are the 18 abstract members of 6.8, read from the class and not by constructing it (R5, R23); the refusal of a construction,
+(iii) ``FunctionSpace`` is abstract (``inspect.isabstract``) and its ``__abstractmethods__`` are the 19 abstract members (the 18 of 6.8 and ``integral``, which #774 made each arm's), read from the class and not by constructing it (R5, R23); the refusal of a construction,
 the language's "Can't instantiate abstract class", is read by G04x (``test_base_and_legacy_fields_refuse.py``).
 (iv) ``TensorSpace.__final__`` and ``DirectSumSpace.__final__`` are ``True``: the static half (pyright reads a subclass of a final arm as an error).
 (v) the runtime closure of ``FunctionSpace`` over every ``orpheus`` module outside ``derivations`` equals the arms (the leg of G04c kept by its name), and no test class
@@ -167,15 +167,15 @@ def test_a_third_arm_and_a_subclass_of_an_arm_are_refused(base_name: str) -> Non
         type("Stranger", (base,), {})
 
 
-#: The 18 abstract members of the base (spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``).
+#: The 19 abstract members of the base (spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``; and ``integral``, which #774 made each arm's: the product, respectively the concatenation, of the covectors of integration).
 ABSTRACT_MEMBERS = frozenset({
     "name", "shape", "identity_key", "has_coordinate_cone", "axis_index_of_coordinates", "unit", "apply_metric", "apply_inverse_metric",
-    "member", "dual", "_make_dual", "inner_product", "negative", "metric_diagonal", "rank", "kernel_basis", "riesz", "factor_labels",
+    "member", "dual", "_make_dual", "inner_product", "negative", "metric_diagonal", "rank", "kernel_basis", "riesz", "factor_labels", "integral",
 })
 
 
 def test_the_base_is_abstract() -> None:
-    """The base is abstract with exactly the 18 members of 6.8, read from the class and not by constructing it (the one construction call is the refusal row of G04x)."""
+    """The base is abstract with exactly the 19 members (6.8's 18 and ``integral``), read from the class and not by constructing it (the one construction call is the refusal row of G04x)."""
     import inspect
 
     from orpheus.numerics.space import FunctionSpace

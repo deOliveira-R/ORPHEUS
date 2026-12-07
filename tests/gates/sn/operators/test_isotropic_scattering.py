@@ -31,7 +31,8 @@ from orpheus.transport.operators.isotropic_transfer import (
     IsotropicN2N,
 )
 from tests.gates.transport._transfer_oracles import dense_per_material
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation

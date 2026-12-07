@@ -53,7 +53,8 @@ from tests.gates.transport._materials import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._phase_space_cases import posing_quadrature, posing_scheme
 from tests.gates.transport._phase_space_cases import slab_mesh
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 

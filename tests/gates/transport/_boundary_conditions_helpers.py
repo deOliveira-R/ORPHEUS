@@ -33,7 +33,8 @@ from tests.gates._content_identity_helpers import require
 
 import orpheus as _orpheus
 import orpheus.transport.boundary_conditions as bc
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 #: The tree being tested, read from the imported ``orpheus`` (not from this file's path, which a symlinked or

@@ -42,7 +42,8 @@ from orpheus.numerics.coefficient_layout import HarmonicLayout
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.spaces import head_layout
 from orpheus.numerics import frame_faces
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.axis import Axis

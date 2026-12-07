@@ -24,7 +24,8 @@ from orpheus.numerics.space import (
     FunctionSpace,
     TensorSpace,
 )
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
 
 

@@ -92,7 +92,8 @@ from typing import TYPE_CHECKING, Any, ClassVar, Protocol, runtime_checkable
 import numpy as np
 
 from orpheus.numerics.basis.interval_legendre_basis import spatial_moment_basis
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import factor_tail
 from orpheus.numerics.registry import RegistryMixin
 

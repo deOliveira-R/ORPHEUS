@@ -48,7 +48,8 @@ from orpheus.numerics.operator import AdjointOperator
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from tests.gates.numerics._phase_space_twins import spatial_axis_1d, twin
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.declaration import Coord

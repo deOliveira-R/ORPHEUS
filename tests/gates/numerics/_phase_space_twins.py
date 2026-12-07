@@ -24,7 +24,8 @@ from orpheus.numerics.basis.interval_legendre_basis import spatial_moment_basis
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

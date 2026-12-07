@@ -39,7 +39,8 @@ def _require(cond: object, msg: str) -> None:
 def names_read() -> dict[str, tuple[str, str]]:
     r"""``{fixture: (name, name of its dual)}`` of the four spaces of the docstring, built fresh."""
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
     variance = Variance(Kind.FUNCTION, VarianceChart.DENSITY)

@@ -51,7 +51,8 @@ def _diag(w):
 
 
 def _density():
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
 
     return Variance(Kind.FUNCTION, VarianceChart.DENSITY)
 

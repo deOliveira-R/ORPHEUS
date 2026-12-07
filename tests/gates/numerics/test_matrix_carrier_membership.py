@@ -45,7 +45,8 @@ from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, Kern
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 

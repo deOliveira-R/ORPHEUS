@@ -55,7 +55,8 @@ from orpheus.numerics.frame import FrameBase, GalerkinFrame
 from orpheus.numerics.instance_cache import cached_on
 from orpheus.geometry.manifold import Manifold, Quotient, Sphere
 from orpheus.numerics.declaration import Coord
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 from orpheus.numerics.operator import LinearOperator, NotInvertible
 from orpheus.numerics.projection import AnalysisOperator, ReconstructionOperator

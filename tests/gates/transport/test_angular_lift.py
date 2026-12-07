@@ -63,7 +63,8 @@ from orpheus.transport.operators.scattering import ScatteringOperator
 from orpheus.transport.fields import AngularSourceSink
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from tests.gates.transport._phase_space_cases import posing_quadrature, posing_scheme
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 

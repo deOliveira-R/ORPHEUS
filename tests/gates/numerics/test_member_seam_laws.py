@@ -44,7 +44,8 @@ from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, FactoredM
 from orpheus.numerics.space import Covector, FunctionSpace, Member
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates.numerics._axis_marginal_lift_support import zero_weight_nodal
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from tests.gates.numerics._declared_support import declared_mod_kernel, factor_mod_kernel
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis

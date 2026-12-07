@@ -32,7 +32,8 @@ import numpy as np
 from orpheus.geometry.faces import face_normal
 from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 

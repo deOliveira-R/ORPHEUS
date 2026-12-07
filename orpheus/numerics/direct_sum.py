@@ -45,6 +45,7 @@ from scipy import linalg as scipy_linalg
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.space import (
+    Covector,
     FunctionSpace,
     Member,
     TensorSpace,
@@ -418,6 +419,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
     def unit(self) -> NDArray:
         r"""The coordinates of the constant function 1: the summands' units concatenated in label order."""
         return np.concatenate([np.asarray(s.unit).reshape(-1) for _, s in self.summands])
+
+    @property
+    def integral(self) -> Covector:
+        r"""The summands' integration co-vectors concatenated in label order, minted as a :class:`Covector` of the dual sum."""
+        return Covector(values=np.concatenate([np.asarray(s.integral.values).reshape(-1) for _, s in self.summands]), space=self.dual())
 
     @property
     def has_coordinate_cone(self) -> bool:

@@ -16,7 +16,8 @@ from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.near_kernel import DENSE_LIMIT, NearKernel
 
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import declared_mod_kernel

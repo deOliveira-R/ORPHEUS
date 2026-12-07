@@ -38,7 +38,8 @@ from orpheus.mesh import Mesh2D
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.operators.isotropic_transfer import IsotropicFission
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Declared
 

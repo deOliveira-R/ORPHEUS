@@ -5749,7 +5749,8 @@ axis label.
        AxisRetractionOperator,
        AxisSectionOperator,
    )
-   from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+   from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
+   from orpheus.numerics.axis import VarianceChart
    from orpheus.numerics.metric import DiagonalMetric, NoForm
    from orpheus.numerics.space import TensorSpace
 

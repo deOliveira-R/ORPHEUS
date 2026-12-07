@@ -26,6 +26,7 @@ def _require(cond: object, msg: str) -> None:
 
 def test_singular_face_slot() -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.quadrature.directional import Quadrature
@@ -36,7 +37,7 @@ def test_singular_face_slot() -> None:
     tang = tuple(int(i) for i in np.flatnonzero(w == 0.0))
     live = [i for i in range(n) if i not in tang]
     _require(len(tang) == 4, f"the tangential set has {len(tang)} ordinates, expected 4 of product(2, 4)")
-    v = F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY)
+    v = F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY)
     try:
         F.Factor(ax, v, F.Subquotient.whole(n))
     except ValueError as e:

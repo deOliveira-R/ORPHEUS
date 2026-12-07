@@ -77,7 +77,8 @@ from orpheus.transport.material_field import TransferMaterialField
 from orpheus.transport.operators.transfer import LegendreMomentTransfer
 from tests.gates.transport._materials import material_xs_from_raw
 from orpheus.numerics import frame_faces
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

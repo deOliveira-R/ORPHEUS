@@ -27,8 +27,9 @@ def pairs(n: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
 def variances() -> list[Any]:
     """The four values of ``Variance``: the Klein four-group of (kind, chart)."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
-    return [F.Variance(k, c) for k in F.Kind for c in F.VarianceChart]
+    return [F.Variance(k, c) for k in F.Kind for c in VarianceChart]
 
 
 def diag_axis(weights: list[float] | np.ndarray, label: str = "a") -> Any:
@@ -69,12 +70,14 @@ def dense_coord_axis() -> tuple[Any, Any, np.ndarray]:
 def density(axis: Any, sk: Any) -> Any:
     """The density factor ``(MEASURE, DENSITY)`` of ``sk`` on ``axis``."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
-    return F.Factor(axis, F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY), sk)
+    return F.Factor(axis, F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY), sk)
 
 
 def sk_of(n: int, S: tuple[int, ...], K: tuple[int, ...]) -> Any:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.declaration import Coord
 
     return F.Subquotient(Coord(n, S), Coord(n, K))

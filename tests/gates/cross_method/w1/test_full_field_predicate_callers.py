@@ -106,7 +106,8 @@ def test_a_sum_that_is_not_a_full_field_is_no_end_of_an_energy_binding(class_nam
 
     Its leading extent is ``ng``, so the leading-axis check alone admits it (it did before ``_plain_scalar_end``); the sum is refused by arm, as not a tensor space."""
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
     from orpheus.transport.operators import isotropic_transfer as it
     from tests.gates.transport._phase_space_cases import slab_mesh

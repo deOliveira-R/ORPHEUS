@@ -35,7 +35,8 @@ from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
 from orpheus.numerics.elementary_operators import DiagonalOperator
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
 from orpheus.numerics.space import TensorSpace, factor_tail

@@ -45,7 +45,8 @@ def _cells(space) -> dict[str, object]:
 
 
 def test_the_flux_spaces_carry_the_declared_variance() -> None:
-    from orpheus.numerics.factor import FormlessVariance, Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import FormlessVariance, Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
 
     measure_density = Variance(Kind.MEASURE, VarianceChart.DENSITY)
     for kind in ("slab", "sphere"):
@@ -58,7 +59,8 @@ def test_the_flux_spaces_carry_the_declared_variance() -> None:
 
 
 def test_sd35b_function_role_is_derived() -> None:
-    from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
     mesh, _solver, _ = fx.diffusion_problem(2)

@@ -61,7 +61,8 @@ from orpheus.numerics.axis import Declared, BasisKind
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._phase_space_cases import posing_quadrature
 from tests.gates.transport._phase_space_cases import slab_mesh
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.metric import DenseMetric

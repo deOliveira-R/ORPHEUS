@@ -12,6 +12,8 @@ to DENSITY; (3) the same law on a ``FromBasis`` Legendre head and on a spherical
 ``FunctionSpace.integral`` with one slot off the unit's chart, on a tensor space and on a direct sum; (5) a deficient head
 (Gauss-Legendre 4 points, degree 5) and the zero unit.
 
+Imports: ``numerics`` plus ``orpheus.geometry.manifold.RealSpace`` (a discrete measure needs its support), as the sibling gates of this directory do.
+
 Exact on any host: every row compares a computation with a hand sum, and stores no bytes.
 """
 
@@ -32,10 +34,10 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _energy_factor():
-    from orpheus.data.energy_grid import EnergyGrid
+    from orpheus.numerics.axis import EnergyAxis
     from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
 
-    return Factor(EnergyGrid(np.array([4.0, 3.0, 2.0, 1.0])).as_axis(), FormlessVariance.MEASURE, Subquotient.whole(3))
+    return Factor(EnergyAxis.synthetic(3), FormlessVariance.MEASURE, Subquotient.whole(3))
 
 
 def _nodal_axis():
@@ -97,7 +99,7 @@ def test_the_origin_arms_are_the_five():
 
 def test_nodal_arms_write_the_unit_in_the_density_chart():
     from orpheus.numerics.axis import Axis, BasisKind, Declared
-    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.metric import DiagonalMetric
     from orpheus.numerics.quadrature import Quadrature
 
@@ -112,7 +114,7 @@ def test_nodal_arms_write_the_unit_in_the_density_chart():
 
 
 def test_frame_head_writes_the_unit_in_the_integrated_chart():
-    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
 
     for quadrature, degree in ((Quadrature.gauss_legendre(n_ordinates=8), 3), (Quadrature.folded_product(4, 4), 2), (Quadrature.lebedev(order=7), 3)):
@@ -125,7 +127,7 @@ def test_frame_head_writes_the_unit_in_the_integrated_chart():
 def test_basis_head_writes_the_unit_in_the_density_chart():
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis import Axis
-    from orpheus.numerics.factor import VarianceChart
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
 
     for quadrature, degree in ((Quadrature.gauss_legendre(n_ordinates=8), 3), (Quadrature.lebedev(order=7), 3)):
@@ -140,7 +142,8 @@ def test_basis_head_writes_the_unit_in_the_density_chart():
 
 
 def test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses():
-    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.factor import Kind
+    from orpheus.numerics.axis import VarianceChart
 
     f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
     for kind in (Kind.MEASURE, Kind.FUNCTION):
@@ -151,7 +154,8 @@ def test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses():
 
 
 def test_the_retraction_is_chart_invariant_on_a_nodal_axis():
-    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.factor import Kind
+    from orpheus.numerics.axis import VarianceChart
 
     f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
     dens = _nodal_space(Kind.MEASURE, VarianceChart.DENSITY)
@@ -178,16 +182,18 @@ def test_frame_head_recharted_to_density_integrates():
 def test_legendre_head_in_the_integrated_slot():
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis import Axis
-    from orpheus.numerics.factor import Factor, Kind, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
 
     frame = frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=8), 3)
     axis = Axis.of_basis(frame.basis)
-    shape = axis.shape
-    weights = np.asarray(axis.form.weights)  # type: ignore[union-attr]
-    c = np.random.default_rng(2).standard_normal(shape)
-    truth = float(c.ravel()[0] * weights.ravel()[0])  # int P_j dmu = delta_j0 * |domain| = delta_j0 * G_00
+    j = np.arange(4)
+    weights = 4.0 * np.pi / (2 * j + 1)  # the Gram of the Legendre head on the sphere: |P_j|^2 = 4 pi / (2j + 1)
+    np.testing.assert_allclose(np.asarray(axis.form.weights), weights, rtol=1e-13)  # type: ignore[union-attr]
+    c = np.random.default_rng(2).standard_normal(axis.shape)
+    truth = float(c[0] * 4.0 * np.pi)  # int P_j dmu = delta_j0 * |sphere|
     for chart in (VarianceChart.DENSITY, VarianceChart.INTEGRATED):
         space = TensorSpace.of_axes(Factor.whole_on(axis, Kind.MEASURE, chart), _energy_factor())
         x = c if chart is VarianceChart.DENSITY else c * weights
@@ -199,7 +205,8 @@ def test_spherical_harmonic_head_on_its_kernel_quotient():
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
 
@@ -222,7 +229,8 @@ def test_spherical_harmonic_head_on_its_kernel_quotient():
 
 
 def test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart():
-    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.factor import Kind
+    from orpheus.numerics.axis import VarianceChart
 
     f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))
     integrated = _nodal_space(Kind.MEASURE, VarianceChart.INTEGRATED)
@@ -234,7 +242,8 @@ def test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart():
 
 
 def test_integral_of_a_recharted_frame_head_times_cells():
-    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
 
@@ -249,7 +258,8 @@ def test_integral_of_a_recharted_frame_head_times_cells():
 
 def test_integral_of_a_direct_sum_is_the_concatenation_of_the_summands():
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.factor import Kind
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
 
     f = np.random.default_rng(3).uniform(0.2, 2.0, (3, 4))

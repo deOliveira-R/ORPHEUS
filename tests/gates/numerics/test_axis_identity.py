@@ -28,7 +28,8 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

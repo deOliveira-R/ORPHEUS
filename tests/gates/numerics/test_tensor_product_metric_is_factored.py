@@ -72,7 +72,8 @@ from tests.gates.numerics._phase_space_twins import (
 )
 from orpheus.numerics import frame_faces
 from orpheus.numerics.axis import FromFrame
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 
 pytestmark = pytest.mark.foundation
 

@@ -35,7 +35,8 @@ import pytest
 import orpheus.numerics.spaces.radial_characteristic_space as sds_mod
 from orpheus.numerics.axis import EnergyAxis
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label, radial_boundary_space, radial_interior_space
 
 pytestmark = [pytest.mark.foundation]

@@ -14,12 +14,13 @@ The axis owns its unit :math:`u`, the coordinates of the constant function
 all ones on a nodal axis, :math:`e_0` on a continuum harmonic or Legendre
 head, the moments :math:`\Phi^{\mathsf T} w` on a head a frame has dressed,
 :math:`e_0` on the LD scheme's spatial-moment axis. The covector of
-integration is :math:`m = G_k\,u`, the axis's metric block applied to the
-unit (the weights, a positioned form, or the identity of the counting
-measure). Then :math:`\langle m, c\rangle = \langle u, c\rangle_{G_k}` is
+integration is the coordinates of :math:`1` in the chart opposite to the slot's
+(:meth:`~orpheus.numerics.factor.Factor.integration_covector`, where the law is derived): in a slot of the unit's own chart
+(:attr:`~orpheus.numerics.axis.Axis.unit_chart`) it is :math:`m = G_k\,u`, the slot's form applied to the unit (the weights, a
+positioned form, or the identity of the counting measure), and then :math:`\langle m, c\rangle = \langle u, c\rangle_{G_k}` is
 the integral of the function :math:`c` represents, against whatever measure
 the axis carries, and :math:`\langle m, u\rangle` is that measure's MASS
-(:math:`\Sigma w`, :math:`4\pi`, the reference cell's volume 1).
+(:math:`\Sigma w`, :math:`4\pi`, the reference cell's volume 1); in a slot of the other chart it is :math:`u` itself.
 
 **The three arrows**, minted together, once per (space, axis label):
 
@@ -209,7 +210,7 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
 
     @property
     def covector(self) -> np.ndarray:
-        r"""The covector of integration :math:`m = G_k u`, flat over the axis."""
+        r"""The covector of integration of the slot (:math:`m = G_k u` in a slot of the unit's chart), flat over the axis."""
         return self._covector
 
     def adjoint(self) -> "AxisPullbackOperator":
@@ -344,7 +345,7 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
     The Hilbert adjoint of :class:`AxisRetractionOperator`.
 
     **Why it is the adjoint.** For :math:`R\psi = \sum_n m_n \psi_n` with
-    :math:`m = G_k u`, on a full space whose metric is the product
+    :math:`m = G_k u` (a slot in the unit's chart), on a full space whose metric is the product
     :math:`G = G_k \otimes G_{\rm rest}`,
 
     .. math::
@@ -483,11 +484,10 @@ def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
     # metric is exactly G_k ⊗ (the marginal's metric).
     marginal_space = space.without_axis(axis_label)
 
-    # m = G_k u, with G_k the space's own metric block for the axis (None is
-    # the counting measure).
+    # m, the covector of integration over the slot: the coordinates of 1 in the chart opposite to the slot's
+    # (Factor.integration_covector derives it).
     unit = axis.unit
-    block = space._axis_block(k)
-    covector = unit if block is None else np.asarray(block.apply(unit))
+    covector = space.factors[k].integration_covector()
     flat_unit = unit.ravel()
     flat_covector = covector.ravel()
     mass = math.fsum(flat_covector * flat_unit)

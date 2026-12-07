@@ -41,7 +41,8 @@ from orpheus.numerics.iteration import NATIVE
 from orpheus.sn.solver import _angular_representation
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics import frame_faces
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 

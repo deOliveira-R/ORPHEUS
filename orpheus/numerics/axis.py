@@ -73,8 +73,10 @@ The slots, precisely
   :math:`\Phi^{\mathsf T} w`, on a head a frame has dressed (its
   coordinates are covariant moments), :math:`e_0` on the LD scheme's
   spatial-moment axis. The marginal over the axis integrates against the
-  covector :math:`m = G_k\,u` (the axis's metric block applied to the
-  unit; :mod:`orpheus.numerics.axis_marginal`).
+  covector of integration of the slot (:meth:`Factor.integration_covector
+  <orpheus.numerics.factor.Factor.integration_covector>`, :mod:`orpheus.numerics.axis_marginal`).
+* :attr:`Axis.unit_chart` — the chart the unit is written in, stated by the origin: INTEGRATED on a :class:`FromFrame` head (its unit is
+  the moments of :math:`1`), DENSITY on every other origin (point values, or the coefficients of :math:`1`).
 
 Canonical storage — one spelling per measure
 =============================================
@@ -161,8 +163,21 @@ __all__ = [
     "Modal",
     "Origin",
     "Restriction",
+    "VarianceChart",
 ]
 
+
+
+@unique
+class VarianceChart(Enum):  # concept: dual | role: component | kind: set
+    r"""Whether a slot is read in the density chart or the integrated chart."""
+
+    DENSITY = "density"
+    INTEGRATED = "integrated"
+
+    def flip(self) -> "VarianceChart":
+        r"""The other chart."""
+        return VarianceChart.INTEGRATED if self is VarianceChart.DENSITY else VarianceChart.DENSITY
 
 
 @unique
@@ -206,6 +221,10 @@ class Modal(ContentIdentity):  # concept: factor | role: component | kind: eleme
     which is what each of its functions integrates to. A family whose span
     contains :math:`1` mints its unit nonzero by construction (:math:`e_0`,
     or the frame's moments of 1).
+
+    A unit is written in the DENSITY chart (the coefficients of :math:`1`, the values of :math:`1` at the nodes) on every origin but a
+    frame head, whose unit is the moments of :math:`1` in the INTEGRATED chart (:attr:`Axis.unit_chart`). A :class:`Declared` origin that
+    carries a ``Modal`` unit states it in the DENSITY chart: the declared convention is the coefficients of :math:`1`.
     """
 
     unit: NDArray
@@ -287,6 +306,11 @@ class Declared:  # concept: factor | role: component | kind: element
         return self.declared
 
     @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart this origin writes the axis's unit in: the point values, or the coefficients, of the constant function :math:`1`."""
+        return VarianceChart.DENSITY
+
+    @property
     def support(self) -> None:
         return None
 
@@ -326,6 +350,11 @@ class FromMeasure:  # concept: factor | role: component | kind: element
     @property
     def kind(self) -> AxisKind:
         return BasisKind.NODAL
+
+    @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart this origin writes the axis's unit in: the point values, or the coefficients, of the constant function :math:`1`."""
+        return VarianceChart.DENSITY
 
     @property
     def support(self) -> Manifold:
@@ -372,6 +401,11 @@ class FromQuadrature:  # concept: factor | role: component | kind: element
         return BasisKind.NODAL
 
     @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart this origin writes the axis's unit in: the point values, or the coefficients, of the constant function :math:`1`."""
+        return VarianceChart.DENSITY
+
+    @property
     def support(self) -> Manifold:
         return self.quadrature.measure.support
 
@@ -416,6 +450,11 @@ class FromBasis:  # concept: factor | role: component | kind: element
                     f"{type(layout).__name__}, which is not a coefficient "
                     f"layout (orpheus.numerics.coefficient_layout)"
                 )
+
+    @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart this origin writes the axis's unit in: the point values, or the coefficients, of the constant function :math:`1`."""
+        return VarianceChart.DENSITY
 
     @property
     def support(self) -> Manifold:
@@ -475,6 +514,12 @@ class FromFrame:  # concept: factor | role: component | kind: element
                 return Modal(modes.unit)
             case _:
                 return Modal(np.asarray(f.basis.analyze(np.ones(f.measure.n_points), f.table, f.measure.weights)))
+
+    @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart this origin writes the axis's unit in: the moments :math:`\Phi^{\mathsf T} w\,1` of the constant function, the
+        INTEGRATED chart."""
+        return VarianceChart.INTEGRATED
 
     @property
     def support(self) -> Manifold:
@@ -665,6 +710,11 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         read from the kind: ones on a ``NODAL`` axis, the carried unit on a
         :class:`Modal` one."""
         return self.kind.unit_over(self.shape)
+
+    @property
+    def unit_chart(self) -> VarianceChart:
+        r"""The chart :attr:`unit` is written in, which the origin states: INTEGRATED on a frame head, DENSITY on every other origin."""
+        return self.origin.unit_chart
 
     @classmethod
     def of_measure(cls, measure: DiscreteMeasure, label: str) -> Axis:

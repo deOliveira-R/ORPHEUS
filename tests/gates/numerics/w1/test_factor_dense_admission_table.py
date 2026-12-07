@@ -31,6 +31,7 @@ def _refusal(read) -> str:
 
 def test_the_declared_kernel_decides_the_dense_table() -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.axis import Axis, BasisKind, Declared
     from orpheus.numerics.declaration import Ann, Coord, Spanned
     from orpheus.numerics.metric import DenseMetric, Face
@@ -39,7 +40,7 @@ def test_the_declared_kernel_decides_the_dense_table() -> None:
     rng = np.random.default_rng(5)
     b = rng.standard_normal((n, n))
     full = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric(b @ b.T + np.eye(n), kernel=Coord(n, ()), face=Face.METRIC)))
-    density = F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY)
+    density = F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY)
     whole = Coord(n, tuple(range(n)))
     msg = _refusal(lambda: F.Factor(full, density, F.Subquotient(whole, Spanned(n, ("x",), 1))))
     _require("not the form's declared kernel" in msg, f"whole/Spanned on a full-rank dense axis read without the refusal: {msg!r}")

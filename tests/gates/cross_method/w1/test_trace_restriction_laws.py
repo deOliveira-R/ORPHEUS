@@ -215,7 +215,8 @@ def test_the_hilbert_adjoint_applies_the_metric_of_a_foreign_codomain(rule_name:
     check's refusal) moves ``.H`` away from the transpose by a relative amount above 0.1 (O(1), against the 2 ulp). Mutation: ``adjoint`` returning ``self.dual()``, which ignores the metric,
     leaves the negative leg at 0."""
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
     from tests.gates.numerics._declared_support import leading_aligned
 

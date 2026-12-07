@@ -79,12 +79,12 @@ from numpy.typing import NDArray
 from .axis import Axis, BasisKind, Declared
 from .coproduct_layout import _index_along
 from .coordinate_space import coordinates, leading_coordinates
-from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms, VarianceChart
+from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms
+from .axis import VarianceChart
 from orpheus.values.content import name_digest
 from .metric import (
     DenseMetric,
     DiagonalMetric,
-    DualMetric,
     FactoredMetric,
     HilbertMetric,
     NoForm,
@@ -458,20 +458,20 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def unit(self) -> NDArray:
         r"""The coordinates of the constant function :math:`1` on this space: the tensor product of the axes' units on a tensor space, the summands' units concatenated on a direct sum.
 
-        The integration co-vector :math:`\langle 1, \cdot\rangle_V` is :attr:`integral`.
+        Each axis writes its unit in the chart its origin states (:attr:`~orpheus.numerics.axis.Axis.unit_chart`), which is the chart of the slot
+        only where the slot is in that chart; the integration co-vector is :attr:`integral`, which reads the slots' charts.
         """
 
     @property
+    @abstractmethod
     def integral(self) -> Covector:
-        r"""The integration co-vector :math:`\int \cdot\,dV = \langle 1, \cdot\rangle_V = \flat_V 1`.
+        r"""The integration co-vector :math:`\int \cdot\,dV`: the covector :math:`m` whose value on the coordinates :math:`x` of a member is its integral.
 
-        Minted through :meth:`flat` from the constant function as a typed
-        member of this space (its coordinates are :attr:`unit`), so the
-        metric is read once, at the mint, and the number one is never
-        spelled ``np.ones``: on a frame-dressed head the constant function's
-        coordinates are its moments, and ``flat(ones)`` is not the integral.
+        On a tensor space it is the tensor product of the factors' covectors of integration
+        (:meth:`~orpheus.numerics.factor.Factor.integration_covector`, where the law is stated and derived), on a direct sum the concatenation of
+        the summands'. It is minted as a :class:`Covector` of the dual space. It is not :math:`\flat_V` of :attr:`unit`: the unit is written in the
+        charts of the axes' origins, not of the slots.
         """
-        return self.flat(Member(values=self.unit, space=self))
 
     # ------------------------------------------------------------------
     # Metric application (Hilbert adjoint building blocks, Wave O / O.2b)
@@ -764,10 +764,6 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The axis of the factor labeled ``label``: ``space.axis("energy").shape[0]`` is the group count."""
         return self.factor(label).axis
 
-    def _axis_block(self, k: int) -> DiagonalMetric | DenseMetric | DualMetric | None:
-        form = self.factors[k].form
-        return None if isinstance(form, NoForm) else cast("DiagonalMetric | DenseMetric | DualMetric", form)
-
     def _again(self, factors: tuple[Factor, ...], carrier: Optional[CarrierSpec]) -> "TensorSpace":
         return TensorSpace(factors=factors, carrier=carrier)
 
@@ -857,6 +853,14 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         for ax in self.axes:
             unit = np.multiply.outer(unit, np.asarray(ax.unit))
         return unit.reshape(self.shape)
+
+    @property
+    def integral(self) -> Covector:
+        r"""The tensor product of the factors' covectors of integration, in slot order, minted as a :class:`Covector` of the dual space."""
+        values = np.ones(())
+        for factor in self.factors:
+            values = np.multiply.outer(values, factor.integration_covector())
+        return Covector(values=values.reshape(self.shape), space=self.dual())
 
     # ------------------------------------------------------------------
     # The metric: the Kronecker product of the forms, in slot order

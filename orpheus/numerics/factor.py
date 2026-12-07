@@ -57,14 +57,15 @@ from enum import Enum, unique
 from typing import TypeAlias, cast, get_args
 
 import numpy as np
+from numpy.typing import NDArray
 
 from orpheus.values.content import ContentIdentity
 
-from .axis import Axis, FromFrame
+from .axis import Axis, FromFrame, VarianceChart
 from .declaration import Ann, Coord, Declaration, Spanned, contains, intersect
 from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, Face, HilbertMetric, NoForm, _masked_reciprocal
 
-__all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceArms", "VarianceChart"]
+__all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceArms"]
 
 
 @unique
@@ -77,18 +78,6 @@ class Kind(Enum):  # concept: dual | role: component | kind: set
     def flip(self) -> "Kind":
         r"""The other kind."""
         return Kind.MEASURE if self is Kind.FUNCTION else Kind.FUNCTION
-
-
-@unique
-class VarianceChart(Enum):  # concept: dual | role: component | kind: set
-    r"""Whether a slot is read in the density chart or the integrated chart."""
-
-    DENSITY = "density"
-    INTEGRATED = "integrated"
-
-    def flip(self) -> "VarianceChart":
-        r"""The other chart."""
-        return VarianceChart.INTEGRATED if self is VarianceChart.DENSITY else VarianceChart.DENSITY
 
 
 @unique
@@ -348,6 +337,24 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
             else Variance(kind, chart)
         )
         return cls(axis, variance, Subquotient.whole(int(np.prod(axis.shape))))
+
+    def integration_covector(self) -> NDArray:
+        r"""The covector of integration over this slot: the coordinates :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of
+        coordinates :math:`x` in the slot's chart.
+
+        The pairing of a function with a measure is chart-blind, and the form :math:`G` of the slot carries one chart to the other (a density
+        :math:`f` to the masses :math:`G f`). An element's integral is its coordinates paired with the constant function :math:`1`
+        written in the OPPOSITE chart: in the density chart :math:`\int f\,dV = \langle f, G\,\mathbf 1_D\rangle = \langle f, \mathbf 1_I\rangle`, in
+        the integrated chart the coordinates are the masses and :math:`\int = \langle \mu, \mathbf 1_D\rangle`. The axis writes its
+        :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in ONE chart, :attr:`~orpheus.numerics.axis.Axis.unit_chart`. Where the slot's chart is
+        that chart, the opposite chart's coordinates of 1 are :math:`G\,u` (the form applied; the unit itself on a formless slot, whose
+        form is the identity). Where it is the other chart, :math:`u` already is them. The kind of the slot enters neither the form nor the value.
+        """
+        unit = self.axis.unit
+        form = self.form
+        if self.chart is not self.axis.unit_chart or isinstance(form, NoForm):
+            return unit
+        return np.asarray(form.apply(unit))
 
     @property
     def kind(self) -> Kind:

@@ -25,7 +25,8 @@ from orpheus.homogeneous.solver import HomogeneousProblem
 from orpheus.numerics.axis import Axis, Declared
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.fields.scalar_flux import ScalarFlux
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 

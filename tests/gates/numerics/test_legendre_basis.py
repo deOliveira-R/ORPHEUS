@@ -59,7 +59,8 @@ from orpheus.numerics.frame import GalerkinFrame
 from orpheus.geometry.manifold import SPHERE
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.geometry.symmetry import SubgroupOfO3
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

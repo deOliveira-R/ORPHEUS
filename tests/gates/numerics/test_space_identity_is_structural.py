@@ -64,7 +64,8 @@ import pytest
 from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis, FromMeasure
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
 from orpheus.numerics.space import FunctionSpace, TensorSpace
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
 
 pytestmark = pytest.mark.foundation

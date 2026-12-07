@@ -49,7 +49,8 @@ from orpheus.numerics.quadrature import (
 )
 from orpheus.numerics.quadrature.registry import GEOMETRY_ANGULAR_SYMMETRY
 from orpheus.geometry.symmetry import SubgroupOfO3
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 _AXES = ("x", "y", "z")

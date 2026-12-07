@@ -77,7 +77,8 @@ from tests.gates.values.test_content_identity_relocation import (
     _no_synthetic_class_outlives_its_test,  # noqa: F401  (autouse: the synthetic pair's classes die with its test)
     _subclasses,
 )
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 

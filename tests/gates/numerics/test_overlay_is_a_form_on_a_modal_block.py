@@ -14,7 +14,8 @@ import pytest
 from orpheus.numerics import frame_faces
 from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis, Modal
 from orpheus.numerics.declaration import Coord
-from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DenseMetric, Face
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace

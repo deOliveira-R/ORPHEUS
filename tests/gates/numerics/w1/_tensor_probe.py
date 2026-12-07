@@ -43,14 +43,16 @@ def formless_axis(n: int, label: str) -> Any:
 def density_factor(axis: Any, *, sk: Any = None) -> Any:
     """The ``(MEASURE, DENSITY)`` factor of ``axis`` (whole unless ``sk`` is given)."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     n = int(axis.shape[0])
-    return F.Factor(axis, F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY), F.Subquotient.whole(n) if sk is None else sk)
+    return F.Factor(axis, F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY), F.Subquotient.whole(n) if sk is None else sk)
 
 
 def formless_factor(axis: Any, variance: Any = None) -> Any:
     """The factor of a formless axis; ``FormlessVariance.MEASURE`` unless ``variance`` is given."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     return F.Factor(axis, F.FormlessVariance.MEASURE if variance is None else variance, F.Subquotient.whole(int(axis.shape[0])))
 
@@ -71,6 +73,7 @@ def triple_space(angular_w: tuple[float, ...] = ANGULAR_W) -> Any:
 def signed_pair_space() -> Any:
     """Two formed slots whose forms are signed: ``Diag(SIGNED_A)`` and ``Diag(SIGNED_B)`` (a zero weight, so the second takes the quotient by its kernel)."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.declaration import Coord
 
     a = density_factor(diag_axis(SIGNED_A, "a"))

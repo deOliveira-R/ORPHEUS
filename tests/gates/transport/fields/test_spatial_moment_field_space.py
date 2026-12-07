@@ -45,7 +45,8 @@ from orpheus.numerics.axis import Modal
 
 from tests.gates.transport._materials import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 

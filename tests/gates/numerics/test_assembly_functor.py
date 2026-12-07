@@ -63,7 +63,8 @@ from tests.gates.numerics._assembly_functor import (
     leaf,
     registry,
 )
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = [pytest.mark.foundation]

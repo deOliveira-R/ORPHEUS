@@ -71,7 +71,8 @@ from orpheus.numerics.coefficient_layout import HarmonicLayout, LegendreLayout
 from orpheus.numerics.spaces.moment_head import head_layout, moment_head_axis
 from orpheus.numerics import frame_faces
 from orpheus.numerics.axis import Modal
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.factor import Variance
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.declaration import Coord

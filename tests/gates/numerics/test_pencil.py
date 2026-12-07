@@ -31,7 +31,8 @@ from orpheus.numerics.axis import EnergyAxis
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.pencil import OperatorPencil
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation

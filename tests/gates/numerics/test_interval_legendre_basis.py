@@ -38,7 +38,8 @@ import sympy as sp
 from orpheus.geometry.manifold import Interval, Product
 from orpheus.numerics.basis import IntervalLegendreBasis, TensorProductBasis, spatial_moment_basis
 from orpheus.numerics.coefficient_layout import PolynomialLayout, TensorLayout
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 

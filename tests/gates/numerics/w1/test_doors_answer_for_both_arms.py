@@ -68,7 +68,8 @@ def face_trace() -> Any:
 def harmonic_head(order: int) -> Any:
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
-    from orpheus.numerics.factor import Kind, VarianceChart
+    from orpheus.numerics.factor import Kind
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
     from tests.gates.numerics._declared_support import whole_on_mod_kernel
 

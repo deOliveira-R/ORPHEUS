@@ -30,7 +30,8 @@ def _require(cond: object, msg: str) -> None:
 def arm_instances() -> dict[str, object]:
     r"""One instance per allow-listed arm, keyed by the arm's module-qualified name."""
     from orpheus.numerics.axis import EnergyAxis
-    from orpheus.numerics.factor import Factor, Kind, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
 

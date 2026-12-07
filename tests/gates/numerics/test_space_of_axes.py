@@ -31,7 +31,8 @@ import pytest
 from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.axis import Modal
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 
@@ -174,7 +175,8 @@ def test_of_axes_name_is_deterministic_across_processes() -> None:
 
     snippet = (
         "from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis\n"
-        "from orpheus.numerics.factor import Factor, Kind, VarianceChart\n"
+        "from orpheus.numerics.factor import Factor, Kind\n"
+        "from orpheus.numerics.axis import VarianceChart\n"
         "from orpheus.numerics.space import TensorSpace\n"
         "s = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), "
         "Factor.whole_on(Axis('spatial', (1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))\n"

@@ -478,7 +478,8 @@ def test_the_base_flat_is_the_metric_action_on_a_dense_form() -> None:
     cannot see it). Exact on any host to a relative 1e-12 (a matrix-vector product in two spellings)."""
     from orpheus.numerics.axis import Axis, BasisKind, Declared
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.metric import DenseMetric, Face
     from orpheus.numerics.space import TensorSpace
 

@@ -42,7 +42,8 @@ from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics import frame_faces
 from orpheus.numerics.axis import Declared, FromBasis, FromFrame, Modal
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.axis import Axis

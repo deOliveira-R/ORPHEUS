@@ -40,7 +40,8 @@ from orpheus.numerics.quadrature import LevelStructure, Quadrature
 from orpheus.numerics import frame_faces
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
 from tests.gates.geometry._lattice_fixtures import _g22b_AXES, _g22b_mirror
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel

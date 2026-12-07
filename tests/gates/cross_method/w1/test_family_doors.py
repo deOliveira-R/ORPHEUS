@@ -34,7 +34,8 @@ from orpheus.geometry import StructuredGeometry
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.axis import EnergyAxis
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
@@ -175,7 +176,8 @@ def _family_spaces() -> dict[str, object]:
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.axis import EnergyAxis
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
     from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space

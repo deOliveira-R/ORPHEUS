@@ -42,7 +42,8 @@ def test_the_kernel_is_the_exact_zero_set_on_every_two_dimensional_rule_and_the_
 
 def test_a_whole_subquotient_on_a_singular_face_form_is_refused_at_construction() -> None:
     from orpheus.numerics.axis import Axis
-    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
 
     q = g.rule("product(4,4)")
     axis = Axis.of_quadrature(q, "angular", face_axis=0)

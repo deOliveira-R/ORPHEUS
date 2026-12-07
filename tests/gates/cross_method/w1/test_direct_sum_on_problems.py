@@ -381,7 +381,8 @@ def test_a_plain_sequence_keeps_the_shape_leg_of_the_action_verbs() -> None:
     and a sum of two tensor summands, payload ``(2,)``, a list and a tuple each. First red: ``8cfceef64``, where the list went to ``coordinates_of`` and was refused for its payload. Mutation: route every non-array through
     ``coordinates_of``. Exact on any host: byte equality of arrays."""
     from orpheus.numerics.direct_sum import DirectSumSpace
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace, act_on_flat_coordinates
 
     v = Variance(Kind.FUNCTION, VarianceChart.DENSITY)

@@ -42,7 +42,8 @@ import pytest
 from orpheus.numerics.field import Field
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.axis import Declared, Modal
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 

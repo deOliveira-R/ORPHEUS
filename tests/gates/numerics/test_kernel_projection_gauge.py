@@ -30,7 +30,8 @@ from orpheus.numerics.kernel_projection_gauge import (
 )
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.metric import DiagonalMetric, Face, NoForm
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics._declared_support import declared_mod_kernel
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE

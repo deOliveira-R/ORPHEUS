@@ -12,7 +12,8 @@ from typing import Any
 import numpy as np
 
 from orpheus.numerics.axis import Axis, BasisKind, Declared
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord

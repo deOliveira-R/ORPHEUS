@@ -38,7 +38,8 @@ def _indicator(test_weight: np.ndarray | None):
 
 
 def test_sd35a_test_space_is_basis_space() -> None:
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.frame_faces import angular_frame, basis_space, test_space
     from orpheus.numerics.quadrature.directional import Quadrature
 

@@ -60,7 +60,8 @@ import numpy as np
 import pytest
 
 from tests.gates.sn.architecture import _realized_boundary_helpers as H
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import face_form_weights
 

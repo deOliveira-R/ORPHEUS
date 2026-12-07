@@ -39,7 +39,8 @@ import numpy as np
 import pytest
 
 from tests.gates.numerics.w1 import _factor_probe as P
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation
@@ -68,6 +69,7 @@ def _dense_axis(matrix: list[list[float]]) -> Any:
 def _readings(matrix: list[list[float]]) -> dict[str, Any]:
     """Construct the 324 states of one dense form and read each constructed one. RETURNS counts and the worst margin; asserts nothing."""
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     axis = _dense_axis(matrix)
     everything = set(range(4))
@@ -75,7 +77,7 @@ def _readings(matrix: list[list[float]]) -> dict[str, Any]:
     for S, K in P.pairs(4):
         sk = P.sk_of(4, S, K)
         for v in P.variances():
-            pS, pK = (set(S), set(K)) if v.chart is F.VarianceChart.DENSITY else (everything - set(K), everything - set(S))
+            pS, pK = (set(S), set(K)) if v.chart is VarianceChart.DENSITY else (everything - set(K), everything - set(S))
             live = sorted(pS - pK)
             # the hand verdict: the kernel index may lie in the partner's S only inside its K, and a dense form has no zero-dimensional state
             hand = (_KERNEL_INDEX not in pS or _KERNEL_INDEX in pK) and bool(live)
@@ -87,7 +89,7 @@ def _readings(matrix: list[list[float]]) -> dict[str, Any]:
                 continue
             out["hand_agree"] += hand
             out["constructed"] += 1
-            density = f.riesz() if v.chart is F.VarianceChart.INTEGRATED else f
+            density = f.riesz() if v.chart is VarianceChart.INTEGRATED else f
             block = np.column_stack([np.asarray(density.form.apply(e)) for e in np.eye(4)])[np.ix_(live, live)]
             eig = np.linalg.eigvalsh((block + block.T) / 2.0)
             out["singular"] += bool(np.abs(eig).min() == 0.0)
@@ -118,7 +120,8 @@ def test_psd_dense_forms_have_no_singular_state() -> None:
 def _signed_measure_space(order: int, label: str | None = None) -> Any:
     """The frame's measure space over ``lebedev(order)``; ``label`` re-labels its one slot (a product needs distinct labels)."""
     from orpheus.numerics import frame_faces as ff
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
 

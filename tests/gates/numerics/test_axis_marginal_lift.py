@@ -44,7 +44,8 @@ from tests.gates.numerics._axis_marginal_lift_support import (
     sphere_rule,
 )
 from orpheus.numerics.metric import DiagonalMetric, NoForm
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DenseMetric
 from tests.gates.numerics._declared_support import factor_mod_kernel

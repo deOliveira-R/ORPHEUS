@@ -48,7 +48,7 @@ LEAF_TAG = "#" + "759"
 TAG_RE = re.compile(r"SCOPE-BOUNDARY\[guard\]")
 ARM_NAMES = frozenset({"TensorSpace", "DirectSumSpace", "SpaceArms"})
 SUM_PREDICATES = frozenset({"_is_sum"})
-AXIS_VERBS = ("_axis_index", "axis", "_axis_block", "without_axis", "with_axis", "positions_spanned_by")
+AXIS_VERBS = ("_axis_index", "axis", "without_axis", "with_axis", "positions_spanned_by")
 FIELDS = ("name", "shape", "metric", "inner_product_weights")
 MESSAGES = (
     "is not its primal",

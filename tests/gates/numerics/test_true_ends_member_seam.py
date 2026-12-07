@@ -19,7 +19,8 @@ from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.operator import LinearOperator, MissingAdjoint
 from orpheus.numerics.space import Covector, FunctionSpace
 from tests.gates._true_ends import H_REFUSAL_FRAGMENT
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 

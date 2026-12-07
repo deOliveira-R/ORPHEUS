@@ -1703,8 +1703,8 @@ dual
 
 .. rubric:: component
 
+- ``VarianceChart`` (``orpheus/numerics/axis.py``) ``set``
 - ``Kind`` (``orpheus/numerics/factor.py``) ``set``
-- ``VarianceChart`` (``orpheus/numerics/factor.py``) ``set``
 
 .. _concept-ends:
 

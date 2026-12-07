@@ -84,7 +84,8 @@ def test_a_diagonal_frame_head_factor_reads_the_space_metric_bytes() -> None:
     (``.tobytes()`` of two reads of one arithmetic, no decomposition). Mutation: the factor's branch replaced by ``density.dual()`` reddens
     the type leg on the first frame (a ``DualMetric``)."""
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.frame_faces import basis_space
     from orpheus.numerics.metric import DiagonalMetric
 
@@ -109,7 +110,8 @@ def test_a_declared_dense_axis_is_a_factor_on_a_dense_form() -> None:
     Exact on any host up to the last bit of a 3-term sum, compared within the relative tolerance of one hand product."""
     from orpheus.numerics.axis import Axis, BasisKind, Declared
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.metric import DenseMetric, Face
     from orpheus.numerics.space import TensorSpace
 

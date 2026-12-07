@@ -56,7 +56,8 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import EnergyAxis
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.spaces.radial_characteristic_space import radial_interior_space
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_trace_space

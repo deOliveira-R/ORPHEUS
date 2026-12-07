@@ -26,7 +26,8 @@ from orpheus.numerics.operator import RieszRaiseOperator
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import Covector, FunctionSpace
 from orpheus.numerics.units import SCALAR_FLUX_UNITS
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 

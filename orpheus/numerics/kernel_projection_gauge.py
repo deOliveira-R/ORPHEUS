@@ -63,7 +63,8 @@ from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.operator import LinearOperator, ZeroMorphism
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import FunctionSpace, TensorSpace, act_on_flat_coordinates
 
 __all__ = ["KernelProjectionGauge", "KernelSummand", "SUMMAND_ORTHOGONALITY_TOL", "diagonal_metric"]

@@ -96,7 +96,8 @@ def flat_of(x: Any) -> np.ndarray:
 def modal_head_and_tail() -> tuple[Any, Any]:
     """``(head, tail)``: a modal angular head (``frame_faces.basis_space`` of the folded product (2, 4) frame at order 2) and a 3-point function-density tensor tail."""
     from orpheus.numerics import frame_faces as ff
-    from orpheus.numerics.factor import Kind, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
 

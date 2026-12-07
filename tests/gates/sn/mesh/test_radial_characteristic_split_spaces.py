@@ -35,7 +35,8 @@ from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.axis import EnergyAxis
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label, radial_boundary_space, radial_interior_space
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, radial_leg_view, reflective_role

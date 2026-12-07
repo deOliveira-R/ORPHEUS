@@ -26,7 +26,8 @@ from orpheus.numerics.operator import (
     OperatorProduct,
     OperatorSum,
 )
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 
 pytestmark = pytest.mark.foundation
 

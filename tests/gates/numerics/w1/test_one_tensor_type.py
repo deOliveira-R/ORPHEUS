@@ -50,9 +50,10 @@ def test_four_slot_pairs_and_a_dense_head() -> None:
     a, e, s = P.triple_factors()
     axis, kernel, _g = FP.dense_axis(4, 3, True)
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.declaration import Coord
 
-    head = F.Factor(axis, F.Variance(F.Kind.MEASURE, F.VarianceChart.INTEGRATED), F.Subquotient(kernel.ann(), Coord(4, ())))
+    head = F.Factor(axis, F.Variance(F.Kind.MEASURE, VarianceChart.INTEGRATED), F.Subquotient(kernel.ann(), Coord(4, ())))
     for x, y in ((a, e), (a, s), (e, s), (head, s)):
         _require(TS.of_axes(x) * TS.of_axes(y) == TS.of_axes(x, y), f"{x.axis.label} * {y.axis.label}: the product is not of_axes of the concatenation")
         _require(TS.of_axes(x) * TS.of_axes(y) != TS.of_axes(y, x), f"{x.axis.label} * {y.axis.label} equals its swap: a slot order is not part of identity")

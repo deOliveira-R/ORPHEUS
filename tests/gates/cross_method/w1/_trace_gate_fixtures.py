@@ -115,7 +115,8 @@ def hand_face_area_cart2d_like(mesh, key: str) -> np.ndarray:
 
 def view_of(summand, half_indices):
     """The summand with its angular axis restricted at ``half_indices``, built by hand from ``Axis.restricted`` (as ``p25`` does)."""
-    from orpheus.numerics.factor import Kind, Factor, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Kind, Factor, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
     idx = tuple(int(i) for i in half_indices)
@@ -129,7 +130,8 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
     from orpheus.geometry.manifold import RealSpace
     from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.space import TensorSpace
 

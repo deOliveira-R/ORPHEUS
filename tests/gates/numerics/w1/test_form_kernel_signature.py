@@ -39,6 +39,7 @@ def _require(cond: object, msg: str) -> None:
 
 def test_form_kernel_and_signature() -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
     from orpheus.numerics.declaration import Coord, Spanned
     from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
@@ -53,7 +54,7 @@ def test_form_kernel_and_signature() -> None:
     dense = DenseMetric(g, kernel=Spanned(3, ("k", 1), 1), face=Face.METRIC)
     _require(dense.signature == (2, 1, 0), f"a dense form with a Spanned kernel of dimension 1 reads signature {dense.signature}")
     ax = P.diag_axis([1.0, -1.0, 2.0])
-    v = F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY)
+    v = F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY)
     # (S, K, the signature and the positive flag by hand: n_+ and n_- count the signs of the weights on S minus K, and n_0 is 0 on the quotient)
     rows = (
         ((0, 1, 2), (), (2, 0, 1), False),
@@ -113,10 +114,12 @@ def _hand_rule(weights: tuple[float, ...], sk: Any, variance: Any, F: Any) -> tu
     set). The state constructs iff no zero-weight index lies in the partner's ``S`` outside its ``K`` (``S ∩ ker G ⊆ K``, the kernel of a
     diagonal form being its exact zero set); the induced weights are the weights on ``S minus K`` and zero elsewhere.
     """
+    from orpheus.numerics.axis import VarianceChart
+
     n = len(weights)
     everything = set(range(n))
     S, K = set(sk.S.indices), set(sk.K.indices)
-    pS, pK = (S, K) if variance.chart is F.VarianceChart.DENSITY else (everything - K, everything - S)
+    pS, pK = (S, K) if variance.chart is VarianceChart.DENSITY else (everything - K, everything - S)
     if any(weights[i] == 0.0 and i not in pK for i in pS):
         return False, None, None, None
     live = sorted(pS - pK)
@@ -135,6 +138,7 @@ def _population(weights: tuple[float, ...]) -> dict[str, int]:
     are involutions (L3).
     """
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     axis = P.diag_axis(list(weights))
     out = dict.fromkeys(("states", "constructed", "refused", "hand", "verdict", "form", "signature", "quotient", "positive", "dual_dual", "riesz_riesz", "flips", "commute"), 0)
@@ -154,7 +158,7 @@ def _population(weights: tuple[float, ...]) -> dict[str, int]:
             out["verdict"] += want
             if not want or induced is None:
                 continue
-            hand_form = induced if v.chart is F.VarianceChart.DENSITY else np.array([1.0 / x if x != 0.0 else 0.0 for x in induced])
+            hand_form = induced if v.chart is VarianceChart.DENSITY else np.array([1.0 / x if x != 0.0 else 0.0 for x in induced])
             out["form"] += bool(np.array_equal(np.asarray(f.form.apply(np.ones(len(weights)))), hand_form))
             out["signature"] += getattr(f, "signature", None) == want_sig
             got = getattr(f, "signature", None)

@@ -60,7 +60,8 @@ from orpheus.numerics.quadrature import Quadrature
 from dataclasses import replace
 
 from orpheus.numerics.space import FunctionSpace, TensorSpace
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import declared_mod_kernel
 

@@ -43,12 +43,13 @@ def _spaces() -> dict[str, object]:
 
 def _quotients() -> dict[str, object]:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.declaration import Coord
 
     TS = P.tensor_space()
     coord = P.density_factor(P.diag_axis((1.0, 2.0, 3.0), "c"), sk=F.Subquotient(Coord(3, (0, 1, 2)), Coord(3, (2,))))
     axis, kernel, _g = FP.dense_axis(4, 3, True)
-    spanned = F.Factor(axis, F.Variance(F.Kind.MEASURE, F.VarianceChart.DENSITY), F.Subquotient(Coord(4, (0, 1, 2, 3)), kernel))
+    spanned = F.Factor(axis, F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY), F.Subquotient(Coord(4, (0, 1, 2, 3)), kernel))
     formed = TS.of_axes(P.density_factor(P.diag_axis(P.ANGULAR_W, "angular")), P.density_factor(P.diag_axis(P.SPATIAL_W, "spatial")))
     return {"whole": formed, "coord 2 of 3": TS.of_axes(coord), "spanned": TS.of_axes(spanned)}
 
@@ -103,10 +104,11 @@ def test_laws_l2_l4_l5() -> None:
 
 def test_variance_is_in_the_identity() -> None:
     from orpheus.numerics import factor as F
+    from orpheus.numerics.axis import VarianceChart
 
     TS = P.tensor_space()
     a, e, s = P.triple_factors()
-    other = F.Factor(a.axis, F.Variance(F.Kind.MEASURE, F.VarianceChart.INTEGRATED), a.sk)
+    other = F.Factor(a.axis, F.Variance(F.Kind.MEASURE, VarianceChart.INTEGRATED), a.sk)
     X, Y = TS.of_axes(a, e, s), TS.of_axes(other, e, s)
     _require(X != Y, "two spaces over equal axes with different angular variance are equal")
     _require(hash(X) != hash(Y), "two spaces whose variances differ in one slot hash equal")

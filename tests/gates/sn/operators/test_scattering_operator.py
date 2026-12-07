@@ -50,7 +50,8 @@ from tests.gates.sn.operators._composite_operand import (
 from dataclasses import replace
 from orpheus.numerics import frame_faces
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.numerics.factor import Factor, Kind, VarianceChart
+from orpheus.numerics.factor import Factor, Kind
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation  # software-invariant tier

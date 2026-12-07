@@ -14,7 +14,8 @@ import pytest
 
 from orpheus.numerics.axis import Axis, BasisKind, Declared, Restriction
 from orpheus.numerics.declaration import Coord
-from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates._content_identity_helpers import (
     Entry,

@@ -30,7 +30,8 @@ from orpheus.numerics.functional import InnerProductFunctional
 from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, FactoredMetric, NoForm
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace, Member
-from orpheus.numerics.factor import Factor, Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import leading_aligned

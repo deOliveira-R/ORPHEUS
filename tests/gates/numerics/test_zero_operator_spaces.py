@@ -46,7 +46,8 @@ import pytest
 from orpheus.numerics.operator import ZeroMorphism, ZeroOperator
 from orpheus.numerics.operator import PointwiseOperator
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.factor import Kind, Variance, VarianceChart
+from orpheus.numerics.factor import Kind, Variance
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.foundation
