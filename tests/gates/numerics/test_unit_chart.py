@@ -485,9 +485,11 @@ def test_a_formless_slot_integrates_by_counting(kind_name):
     from orpheus.numerics.axis import Axis, BasisKind, Declared, VarianceChart
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
     from orpheus.numerics.factor import Factor, Kind
+    from orpheus.numerics.metric import NoForm
     from orpheus.numerics.space import TensorSpace
 
-    axis = Axis("cells", (4,), origin=Declared(BasisKind.NODAL))
+    axis = Axis("cells", (4,), origin=Declared(BasisKind.NODAL, NoForm()))  # a bare ``Declared(NODAL)`` carries the identity form: formless needs ``NoForm()``
+    _require(isinstance(axis.form, NoForm), "the fixture axis must be formless")
     space = TensorSpace.of_axes(Factor.whole_on(axis, Kind[kind_name], VarianceChart.DENSITY), _energy_factor())
     x = np.random.default_rng(8).uniform(0.2, 2.0, (4, 3))
     phi = np.array([1.0, 2.0, 3.0])
