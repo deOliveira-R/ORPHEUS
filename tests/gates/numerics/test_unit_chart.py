@@ -14,7 +14,9 @@ to DENSITY; (3) the same law on a ``FromBasis`` Legendre head and on a spherical
 and the edge on a singular head, where a frame head re-charted to DENSITY refuses the section and the pullback and not the retraction; (7) a full-rank
 frame head in the DENSITY chart, against hand literals; (8) the section and the pullback on the slot types a nodal density slot does not exercise (a
 Legendre head, a spherical-harmonic head on its kernel quotient, a nodal function slot, a formless slot); (9) a zero mass is refused where the mass is
-read; (10) no reader takes the chart enum from ``orpheus.numerics.factor``.
+read; (10) no reader takes the chart enum from ``orpheus.numerics.factor``; (11) the guard on the section and the pullback is keyed on the slot: a slot of a
+singular head without a kernel has a unique constant; (12) a dense full-rank head; (13) the embedded constant synthesises to 1 at the nodes; (14) the cached
+covector and embedded constant are read-only.
 
 Imports: ``numerics`` plus ``orpheus.geometry.manifold.RealSpace`` (a discrete measure needs its support), as the sibling gates of this directory do.
 
@@ -312,7 +314,7 @@ def test_the_zero_unit_integrates_every_field_to_zero():
         _require(_integral_of(space, x) == 0.0, "the zero unit integrates a field to a nonzero value")
 
 
-# ---------------------------------------------------------------- row 6 (D5): the section and the pullback in the slot's chart
+# ---------------------------------------------------------------- row 6: the section and the pullback in the slot's chart
 
 
 def test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot():
@@ -358,7 +360,7 @@ def test_the_edge_on_a_singular_head_refuses_the_section_and_the_pullback_and_no
             call()
 
 
-# ---------------------------------------------------------------- row 7 (A2-4): a full-rank head in the density chart
+# ---------------------------------------------------------------- row 7: a full-rank head in the density chart
 
 
 def _gl_head(n_ordinates, degree):
@@ -395,7 +397,7 @@ def test_a_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one(n_
     np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / 2.0, rtol=1e-13, atol=1e-13)
 
 
-# ---------------------------------------------------------------- row 8 (A2-5): the section and the pullback on every slot type
+# ---------------------------------------------------------------- row 8: the section and the pullback on every slot type
 
 
 @pytest.mark.parametrize("kind_name", ["MEASURE", "FUNCTION"])
@@ -500,7 +502,7 @@ def test_a_formless_slot_integrates_by_counting(kind_name):
     np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(np.ones(4), phi) / 4.0, rtol=1e-14)
 
 
-# ---------------------------------------------------------------- row 9 (A2-6): the zero mass is refused where it is read
+# ---------------------------------------------------------------- row 9: the zero mass is refused where it is read
 
 
 def test_a_zero_mass_is_refused_where_the_mass_is_read():
@@ -527,7 +529,7 @@ def test_a_zero_mass_is_refused_where_the_mass_is_read():
             call()
 
 
-# ---------------------------------------------------------------- row 10 (A2-7): the enum's old home
+# ---------------------------------------------------------------- row 10: the enum's old home
 
 
 def _variance_chart_readers_of(module: str, relative: tuple[str, ...]) -> list[str]:

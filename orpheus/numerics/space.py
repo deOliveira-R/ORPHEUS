@@ -468,7 +468,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         r"""The integration co-vector :math:`\int \cdot\,dV`: the covector :math:`m` whose value on the coordinates :math:`x` of a member is its integral.
 
         On a tensor space it is the tensor product of the factors' covectors of integration
-        (each the constant function's coordinates in the chart opposite to the slot's, :meth:`~orpheus.numerics.factor.Factor.unit_in`, where the law is
+        (:meth:`~orpheus.numerics.factor.Factor.integration_covector`, the constant function's coordinates in the chart opposite to the slot's, where the law is
         stated and derived), on a direct sum the concatenation of the summands'. It is minted as a :class:`Covector` of the dual space. It is
         :math:`\flat_V` of :attr:`unit` where every slot is in the chart of its axis's unit, and not in general: the unit is written in the charts of
         the axes' origins, not of the slots.
@@ -860,7 +860,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The tensor product of the factors' covectors of integration, in slot order, minted as a :class:`Covector` of the dual space."""
         values = np.ones(())
         for factor in self.factors:
-            values = np.multiply.outer(values, factor.unit_in(factor.chart.flip()))
+            values = np.multiply.outer(values, factor.integration_covector())
         return Covector(values=values.reshape(self.shape), space=self.dual())
 
     # ------------------------------------------------------------------

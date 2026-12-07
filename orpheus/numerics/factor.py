@@ -350,20 +350,32 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
 
         The axis writes its :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in ONE chart, :attr:`~orpheus.numerics.axis.Axis.unit_chart`. In that chart the
         answer is :math:`u`. In the other chart it is the form of the unit's chart applied to :math:`u` (the form carries the coordinates of an element in its
-        chart to the other chart): :math:`G\,u` for a unit in the DENSITY chart (the masses of the constant), :math:`G^{-1}u` for a unit in the INTEGRATED chart
-        (a frame head: the inverse face of its Gram, the masked reciprocal where the Gram is singular, as every native frame head has always
-        used it). A formless slot has no form to carry anything: :math:`u`, in either chart. The kind of the slot enters neither the form nor the value.
+        chart to the other chart): :math:`G\,u` for a unit in the DENSITY chart (the masses of the constant), :math:`G_D^{-1}u` for a unit in the INTEGRATED chart
+        (a frame head, :math:`G_D` its Gram: the inverse face of the Gram, which is the masked reciprocal on a diagonal head and the Moore-Penrose inverse
+        (:meth:`~orpheus.numerics.metric.DenseMetric.flipped`) on a dense one, with the kernel components zero, as every native frame head has always used it;
+        where the Gram is singular this is one representative of a coset of its kernel, the minimum-norm one). A formless slot has no form to carry anything:
+        :math:`u`, in either chart. The kind of the slot enters neither the form nor the value.
 
         The two readers of the slot ask the same question in two charts. The covector of integration over the slot,
         :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of coordinates :math:`x` in the slot's chart, is the constant written in the OPPOSITE
         chart (the pairing of a function with a measure is chart-blind: in the density chart :math:`\int f\,dV = \langle f, G\,\mathbf 1_D\rangle =
         \langle f, \mathbf 1_I\rangle`; in the integrated chart the coordinates are the masses and :math:`\int = \langle \mu, \mathbf 1_D\rangle`), so
-        ``unit_in(chart.flip())``; what the section and the pullback of the axis marginal embed is the constant in the slot's own chart, ``unit_in(chart)``.
+        ``unit_in(chart.flip())`` (:meth:`integration_covector`); what the section and the pullback of the axis marginal embed is the constant in the slot's own chart,
+        ``unit_in(chart)`` (:meth:`embedded_constant`).
         """
         unit = self.axis.unit
         if self._induced is None or chart is self.axis.unit_chart:
             return unit
         return np.asarray(self._form_in(self.axis.unit_chart).apply(unit))
+
+    def integration_covector(self) -> NDArray:
+        r"""The covector of integration over this slot: the coordinates :math:`m` with :math:`\int x = \langle m, x\rangle` for an element of coordinates :math:`x`
+        in the slot's chart. It is the constant function written in the chart OPPOSITE to the slot's, ``unit_in(chart.flip())``."""
+        return self.unit_in(self.chart.flip())
+
+    def embedded_constant(self) -> NDArray:
+        r"""The coordinates of the constant function :math:`1` in the slot's own chart, ``unit_in(chart)``: what the pullback and the section of the axis marginal embed."""
+        return self.unit_in(self.chart)
 
     @property
     def kind(self) -> Kind:
