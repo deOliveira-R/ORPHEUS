@@ -12316,3 +12316,51 @@ older entries classify against.
    rational that sits on the midpoint of two adjacent floats, where there is no guess to refuse (failure modes 4 and 6, hybrid).
 
    **Caught by:** ``tests/gates/numerics/test_generating_measure.py::test_an_exact_value_on_a_rounding_tie_is_rounded_half_even``, ``tests/gates/numerics/test_generating_measure.py::test_every_family_rounds_its_exact_tie_half_even``
+
+.. error-entry:: ERR-128
+   :title: An axis writes its unit in one chart and the code read it as if every axis wrote it in the density chart, so the covector of integration, the section's mass, the pullback's constant and the space's integral were wrong on every slot off the unit's chart, and every relation among the three arrows held anyway
+
+   **Status:** ✅ **FIXED 2026-12-07**, on the branch ``fix/axis-unit-chart`` (unmerged when this was written: trust ``git`` for merge status). Found by the investigation of the retraction in unit N08 of wave 1 of the ontology chart, 2026-12-06, filed as #774. Full account: :ref:`spaces-axis-unit-chart`.
+
+   **Module:** ``numerics`` (``Factor.unit_in``, ``Factor.integration_covector`` and ``Factor.embedded_constant`` in :mod:`orpheus.numerics.factor`; the covector of :class:`~orpheus.numerics.axis_marginal.AxisRetractionOperator`, the mass of :class:`~orpheus.numerics.axis_marginal.AxisSectionOperator`, and ``integral`` of :class:`~orpheus.numerics.space.TensorSpace` and :class:`~orpheus.numerics.direct_sum.DirectSumSpace`).
+
+   **Failure mode:** #6 Convention drift (the definition site and the usage site disagree), hidden by Mode 12 (:ref:`verification-test-design-modes`): a coordinate vector, the axis's unit, carries a chart (the density chart, the coordinates of a function, or the integrated chart, the coordinates of a measure) that is stated nowhere, and the covector read it in the chart of the slot.
+
+   **The defect.** The mint of the marginal built the covector of integration as :math:`m = G_k u`, with :math:`u` the axis's unit and :math:`G_k` the slot's form, and the section and the pullback embedded the bare :math:`u`. That is the integral where the slot is in the chart the unit is written in. A nodal axis writes the unit in the density chart (the values of the constant) and a frame head writes it in the integrated chart (the moments of the constant), and a slot can be in either chart, so two cells were wrong: a nodal axis read in the integrated chart (the coordinates are masses), where the retraction returned ``sum(psi / V)`` for the plain sum of the masses; and a frame head re-charted to density, where the integral came out twice the value on Gauss-Legendre and :math:`4\pi` times it on two sphere rules (:ref:`spaces-axis-unit-chart` works both). The same bare unit made the section's mass wrong in an integrated slot over a density unit (the mass :math:`\sum 1/V_i` against 3.8 on four cells) and the pullback's constant wrong in a density slot over an integrated unit. ``FunctionSpace.integral``, which formed the flat of the unit, was wrong on the same cells.
+
+   **How it hid.** Two things.
+
+   - *The relations the retraction, section and pullback must satisfy hold for any pair.* :math:`R\circ E = \mathrm{id}`, the reciprocity :math:`\langle R\psi,\phi\rangle = \langle\psi,\pi^{*}\phi\rangle` and the identity of ``R.H`` with the metric sandwich hold for every pair :math:`(G_s, u_s)` of a slot's form and a non-zero constant, so they held to :math:`8\times10^{-16}` on all 8 fixtures *including the defective cells* (`[M]` 2026-12-06, issue #774): the gate measured a functional whose invariance group contains the error (Mode 12). A mutated covector reddened all three, so the gates were not blind to a changed covector; they were blind to the covector being the wrong one of a consistent family.
+   - *No fixture put a formed slot off its unit's chart.* Of 3032 mints over the numerics, transport, sn, diffusion, homogeneous and cross-method gates, 2691 were the control cell (a measure slot in the density chart), 304 an integrated slot with the identity form (where the covector equals the unit), 18 native frame heads, and 0 an integrated slot with a non-identity form, a function slot, or a frame head in the density chart (`[M]` 2026-12-06, the spy recorded in issue #774). No production value was wrong at the base; the cell becomes reachable when production declares the four spaces of the trial and test pairing, which is why the defect was caught at its source and not by a wrong number.
+
+   **Two obvious fixes, both wrong.**
+
+   1. *Re-chart the unit by the slot's chart for every axis.* Assuming the unit is always in the density chart fixes the nodal integrated cell and breaks every native frame head (error 1.0 to 11.6, `[M]` 2026-12-06, issue #774): the unit's chart is a property of its origin.
+   2. *Refuse an off-native slot at the mint.* It refuses the 304 mints of the trace's integrated slot with the identity form, where the covector is correct.
+
+   **A second site of the same defect, found while the repair was built.** The first form of the repair corrected the covector only. Building it showed that the section's mass and the pullback's constant read the same bare unit and are the same defect, so they are fixed with it: each needs the constant in the slot's own chart, where the covector needs it in the opposite chart.
+
+   **Fix.** Each origin arm of the axis answers ``unit_chart`` (derived from the origin, never stored, so no content digest moved); ``Factor.unit_in(chart)`` returns the constant's coordinates in a requested chart (the unit itself in its own chart, the form of that chart applied to it in the other), and the covector of integration and the embedded constant are its two named reads. The section and the pullback embed the constant in the slot's own chart; the mass is the correctly rounded pairing of the two, and a zero mass is refused where it is read. One refusal remains, a declared scope boundary: a density slot of a frame head whose form is singular on the slot's space, where the constant is a coset and its representative is not ruled. The law with its derivation is :ref:`spaces-axis-unit-chart`.
+
+   **Catching tests.** `[M]` 2026-12-07, ``python -O -m pytest -p no:cacheprovider --color=no -m "not slow" tests/gates/numerics`` with an in-process ``-p`` plugin that re-introduces the defect (``Factor.integration_covector`` returns the slot's form applied to the bare unit, the unit itself on a formless slot; ``Factor.embedded_constant`` returns the bare unit, whatever the chart): the control run reads 0 red; the mutated run reads 24 failed, 5 690 passed, 5 xfailed, with the 24 in ``test_unit_chart.py`` (of its 37 rows) and none elsewhere. The 24 rows belong to 18 test functions that redden on every row of their parametrization, which are the catchers below; a 19th function, ``test_a_nodal_function_slot_has_the_mass_of_the_measure``, reddens on its integrated row only (its density row is a control, where the charts agree) and carries no function-level marker.
+
+   - ``tests/gates/numerics/test_unit_chart.py::test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_the_retraction_is_chart_invariant_on_a_nodal_axis``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_frame_head_recharted_to_density_integrates``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_legendre_head_in_the_integrated_slot``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_spherical_harmonic_head_on_its_kernel_quotient``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_integral_of_a_recharted_frame_head_times_cells``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_integral_of_a_direct_sum_is_the_concatenation_of_the_summands``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_deficient_head_integrates_in_either_chart``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_the_edge_on_a_singular_head_refuses_the_section_and_the_pullback_and_not_the_retraction``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_legendre_head_in_the_integrated_slot_has_the_mass_of_the_sphere``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_spherical_harmonic_head_on_its_kernel_quotient_has_the_mass_of_the_sphere``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_quotient_by_a_named_coordinate_on_a_full_rank_head_is_not_refused``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_dense_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one``;
+   - ``tests/gates/numerics/test_unit_chart.py::test_a_named_coordinate_quotient_on_a_singular_head_is_built_like_the_full_rank_pins``.
+
+   **Lesson.** A coordinate vector has a chart, and a reader that applies a form to it is asserting which chart it is in. Where the same vector is written in a chart per producer, state the chart where the vector is defined and derive every reader from the pair (the vector's chart, the reader's chart); and a gate over a family of relations that hold for every member (the right-inverse law, the adjoint law, a norm) must be paired with one value computed from outside the family, the integral of a field against the measure.

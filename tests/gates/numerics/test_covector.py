@@ -115,7 +115,7 @@ class TestTheIntegrationCovectorReadsTheUnit:
         np.testing.assert_allclose(V.integral.evaluate(_phi()), sum(PHI[g, i] * _DV[i] for g in range(2) for i in range(3)), rtol=6 * _EPS)
 
     def test_the_integral_is_the_flat_of_the_constant_function(self):
-        """``V.integral`` is minted through ``flat`` from the unit, a member of V*: the same coordinates bit for bit."""
+        """On this all-nodal space every slot is in its unit's chart, so ``V.integral`` (the tensor product of the factors' covectors of integration) is ``flat`` of the unit, a member of V*: the same coordinates bit for bit."""
         assert V.integral.space == V.dual()
         np.testing.assert_array_equal(V.integral.values, V.flat(V.unit).values)
 
@@ -124,7 +124,7 @@ class TestTheIntegrationCovectorReadsTheUnit:
 
     def test_on_a_frame_dressed_head_the_unit_is_NOT_ones(self):
         """On a dressed head the constant function's coordinates are its moments Φᵀw (ruling 37), so ``integral`` (the
-        flat of the unit) integrates and ``flat(ones)`` does not. Oracle: the space's own pairing ⟨u, c⟩, a different route (it does not
+        covector of integration, which is the flat of the unit where every slot is in its unit's chart, as here) integrates and ``flat(ones)`` does not. Oracle: the space's own pairing ⟨u, c⟩, a different route (it does not
         build a co-vector)."""
         head = frame_faces.basis_space(frame_faces.angular_frame(Quadrature.level_symmetric(sn_order=4), 1))
         u = head.unit

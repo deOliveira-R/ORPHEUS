@@ -884,7 +884,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def flat_on(self, x: Any, labels: Any) -> Any:
         r"""The product of the forms of the slots in ``labels`` applied to ``x``, one slot at a time in slot order (2.4); a ``NoForm`` slot is skipped.
 
-        The one body of the forward walk: ``flat``, ``apply_metric``, ``integral`` and the pairing are calls of it.
+        The one body of the forward walk: ``flat``, ``apply_metric`` and the pairing are calls of it (``integral`` is the tensor product of the factors' covectors of integration, not a call of it).
         """
         return self._metric_on(self.factor_labels_in(labels)).apply(x)
 

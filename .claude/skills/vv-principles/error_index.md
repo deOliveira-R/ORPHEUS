@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**127 entries · 370 catching tests · 3 uncaught · 5 dormant.**
+**128 entries · 388 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -20,8 +20,8 @@ prefix.
 
 ## Adding an entry
 
-Append a `.. error-entry:: ERR-128` block to `docs/theory/verification/error_catalog.rst` (next free id),
-then tag its regression test `@pytest.mark.catches("ERR-128")`.
+Append a `.. error-entry:: ERR-129` block to `docs/theory/verification/error_catalog.rst` (next free id),
+then tag its regression test `@pytest.mark.catches("ERR-129")`.
 A marker naming an id with no entry warns and resolves to nothing; a
 `-W` build refuses it.
 
@@ -177,3 +177,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-125 | 5 |  | A no-edit select of the cone store listed 229 numerics tests where 149 were owed: 70 readers of… |
 | ERR-126 | 1 |  | A zero-length traced-memo entry file escaped the lookup as an EOFError instead of reading Corru… |
 | ERR-127 | 2 |  | A rounding certificate correct for approximate values refused an exact value on a float64 tie,… |
+| ERR-128 | 18 |  | An axis writes its unit in one chart and the code read it as if every axis wrote it in the dens… |

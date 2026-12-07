@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22102**
+Total tests collected: **22139**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16707, 75.6%
-   unmarked, 74, 0.3%
+   foundation, 16707, 75.5%
+   unmarked, 111, 0.5%
 
 Tagging source
 --------------
@@ -38,7 +38,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 74
+   unmarked, 111
 
 Module × level grid
 -------------------
@@ -595,6 +595,7 @@ Module × level grid
    numerics/test_theory_page_examples_run, 0, 0, 0, 0, 2, 0
    numerics/test_trace_restriction_operator, 0, 0, 0, 0, 16, 0
    numerics/test_true_ends_member_seam, 0, 0, 0, 0, 5, 0
+   numerics/test_unit_chart, 0, 0, 0, 0, 0, 37
    numerics/test_vector_protocol, 0, 0, 0, 0, 6, 0
    numerics/test_weighted_indicator_basis, 0, 0, 0, 0, 8, 0
    numerics/test_zero_operator_spaces, 0, 0, 0, 0, 10, 0
@@ -1127,6 +1128,8 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-rank-n-stability``, 8
    ``sn-adjoint-eigenproblem``, 8
    ``spaces-trial-test-derived``, 8
+   ``spaces-unit-chart-covector``, 8
+   ``spaces-unit-chart-mass``, 8
    ``bare-slab-buckling``, 7
    ``bare-slab-critical-equation``, 7
    ``bare-slab-diffusion-equation``, 7
@@ -1166,6 +1169,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-greens-cylinder-mr-quadrature-convergence``, 6
    ``singular-eigenfunction-eq54``, 6
    ``sn-space-angle-separability``, 6
+   ``spaces-unit-chart-conversion``, 6
    ``characteristic-one-group-bound``, 5
    ``combination-scalar-laws``, 5
    ``cp-outer-integral-antiderivative``, 5
@@ -2027,7 +2031,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**74 tests** have no V&V level marker.
+**111 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2039,6 +2043,7 @@ taxonomy.
    :header: File, Unmarked tests
    :widths: 60, 10
 
+   ``tests/gates/numerics/test_unit_chart.py``, 37
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8

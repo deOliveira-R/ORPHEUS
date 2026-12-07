@@ -3100,8 +3100,9 @@ partition with its type-system table is set out in
    axis. `[M]` they do NOT conform to the
    :class:`~orpheus.transport.operators.integral_kernel_operator.IntegralKernelOperator`
    Protocol (no ``kernel`` member) — deliberately, because the
-   "kernel" they would expose is the axis's covector of integration
-   :math:`m = G_k u`, built from the unit and the metric block the bound
+   "kernel" they would expose is the axis's covector of integration,
+   the unit read in the chart opposite to the slot's (:math:`m = G_k u` in a
+   slot of the unit's own chart), built from the unit and the form the bound
    spaces already carry, and no consumer wants a second copy of it. They
    are plain :class:`~orpheus.numerics.operator.LinearOperator`\ s born
    bound, built downstream of the SPACE (``AxisRetractionOperator.of(space,

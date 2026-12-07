@@ -579,9 +579,9 @@ one); the dense loss supplies only the values.  ``[M]`` 2026-10-31
   J/2` with :math:`\phi = 1` and :math:`J = 0`;
 * its left co-vector is 1 on every bulk cell and, per face, 0 on the
   outgoing :math:`J^+` slot and 0.8 on the incoming :math:`J^-` slot.  It
-  is NOT the integral of the class (the flat co-vector of the unit),
+  is NOT the integral of the class (its integration co-vector),
   whose trace part would vanish: ``[M]`` (the U0 specification, fact F1)
-  :math:`\cos(w, \flat\mathbf 1) = 0.937`, and a source on the trace paired
+  :math:`\cos(w, \flat\mathbf 1) = 0.937` (:math:`\flat\mathbf 1`, the integral as it was spelled then), and a source on the trace paired
   through the integral is wrong by 0.26.  Like S\ :sub:`N`'s, the left
   kernel is a property of the loss's row normalisation, which is why it is
   read off the assembled operator rather than written down;
@@ -1090,8 +1090,8 @@ family, and drives
   numerator is the production
   :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
   evaluated on the field ``psi.interior``, and the denominator is the bulk
-  space's integration co-vector ``bulk.integral`` (:math:`\flat 1`, the
-  counting energy measure times the cell volumes), minted once in the
+  space's integration co-vector ``bulk.integral`` (the counting energy
+  measure times the cell volumes), minted once in the
   solver's constructor and paired with ``(A psi).interior`` at every
   outer. The pairing replaced a hand-spelled volume sum,
   ``DiffusionSolver._volume_integral``, in the space-membership unit U2c

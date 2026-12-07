@@ -3104,9 +3104,10 @@ one-group condensation is
 which carries no cross section: it is the pose's own **integration
 co-vector**,
 :attr:`FunctionSpace.integral <orpheus.numerics.space.FunctionSpace.integral>`
-(:math:`\flat_V 1`, minted from the constant function, whose coordinates
-are :attr:`FunctionSpace.unit <orpheus.numerics.space.FunctionSpace.unit>`
-and are ones on this nodal pose), paired with the gauged typed flux:
+(the tensor product of its factors' covectors of integration, which is
+:math:`\flat_V 1` of the constant function, whose coordinates are
+:attr:`FunctionSpace.unit <orpheus.numerics.space.FunctionSpace.unit>` and
+are ones on this nodal pose, every slot being in its unit's chart), paired with the gauged typed flux:
 ``space.integral.evaluate(phi_gauged)``. It is not dressed as an
 :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
 with a unit cross section. On the pose it equals the space's own pairing

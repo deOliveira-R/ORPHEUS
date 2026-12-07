@@ -208,9 +208,11 @@ consumers landed May 2026):
   (``V.flat(w)`` holds :math:`G w`), whose ``evaluate(x)`` is the
   metric-free pairing :math:`\sum_i c_i x_i` with a member :math:`x` of
   :math:`V`. :attr:`TensorSpace.integral
-  <orpheus.numerics.space.TensorSpace.integral>` is
-  :math:`\flat_V 1`, minted from :attr:`FunctionSpace.unit
-  <orpheus.numerics.space.FunctionSpace.unit>`. Both
+  <orpheus.numerics.space.TensorSpace.integral>` is the covector of
+  integration, the tensor product of its factors' covectors (the constant
+  function in the chart opposite to each slot's), which is :math:`\flat_V 1`
+  of :attr:`FunctionSpace.unit <orpheus.numerics.space.FunctionSpace.unit>`
+  where every slot is in its unit's chart. Both
   :class:`~orpheus.numerics.space.Covector` and
   :class:`~orpheus.numerics.field.Field` subclass
   :class:`~orpheus.numerics.space.Member`, the typed pair (coordinates,
@@ -589,10 +591,12 @@ formed axis, :class:`~orpheus.numerics.factor.FormlessVariance` on a formless on
 
 The axis marginal — :mod:`orpheus.numerics.axis_marginal`, the three
 arrows of fibre integration over one axis of a product space: the
-retraction :math:`R = (G_k u)^{\mathsf T}\otimes\mathrm{id}`, its section
+retraction :math:`R = m^{\mathsf T}\otimes\mathrm{id}`, its section
 and its Hilbert adjoint, the pullback, built from the axis's unit
 (:attr:`Axis.unit <orpheus.numerics.axis.Axis.unit>`, the coordinates of
-the constant function 1) and the axis's metric block. The theory, with the
+the constant function 1 in the chart :attr:`Axis.unit_chart
+<orpheus.numerics.axis.Axis.unit_chart>` names) read in the slot's chart
+(:math:`m = G_k u` in a slot of the unit's own chart). The theory, with the
 unit on every kind of axis, the modal marginal as an integral, the
 derivation of the adjoint, the correctly rounded mass and the admission
 table, is :ref:`spaces-collapse-pair` and :ref:`spaces-axis-unit`.

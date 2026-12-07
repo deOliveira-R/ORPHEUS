@@ -147,6 +147,8 @@ def test_basis_head_writes_the_unit_in_the_density_chart():
 # ---------------------------------------------------------------- row 2: the reproducer of #774
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
 def test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses():
     from orpheus.numerics.factor import Kind
     from orpheus.numerics.axis import VarianceChart
@@ -159,6 +161,8 @@ def test_nodal_axis_integrated_slot_reads_the_coordinates_as_masses():
         np.testing.assert_allclose(control, (f * V).sum(axis=1), rtol=1e-14)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_the_retraction_is_chart_invariant_on_a_nodal_axis():
     from orpheus.numerics.factor import Kind
     from orpheus.numerics.axis import VarianceChart
@@ -169,6 +173,8 @@ def test_the_retraction_is_chart_invariant_on_a_nodal_axis():
     np.testing.assert_allclose(a, _retract(dens, "spatial", f), rtol=1e-14)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_frame_head_recharted_to_density_integrates():
     from orpheus.numerics.quadrature import Quadrature
 
@@ -185,6 +191,8 @@ def test_frame_head_recharted_to_density_integrates():
 # ---------------------------------------------------------------- row 3: FromBasis heads
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_legendre_head_in_the_integrated_slot():
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis import Axis
@@ -207,6 +215,8 @@ def test_legendre_head_in_the_integrated_slot():
         np.testing.assert_allclose(got, truth * np.ones(3), rtol=1e-12, atol=1e-13)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_spherical_harmonic_head_on_its_kernel_quotient():
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis import Axis
@@ -234,6 +244,8 @@ def test_spherical_harmonic_head_on_its_kernel_quotient():
 # ---------------------------------------------------------------- row 4: FunctionSpace.integral
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart():
     from orpheus.numerics.factor import Kind
     from orpheus.numerics.axis import VarianceChart
@@ -247,6 +259,8 @@ def test_integral_of_a_tensor_space_with_a_slot_off_the_unit_chart():
     np.testing.assert_allclose(_integral_of(density, f), float((f * V).sum()), rtol=1e-14)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_integral_of_a_recharted_frame_head_times_cells():
     from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
     from orpheus.numerics.axis import VarianceChart
@@ -262,6 +276,8 @@ def test_integral_of_a_recharted_frame_head_times_cells():
     np.testing.assert_allclose(_integral_of(head.riesz() * cells, np.multiply.outer(coefficients, f)), truth, rtol=1e-12)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_integral_of_a_direct_sum_is_the_concatenation_of_the_summands():
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.factor import Kind
@@ -284,6 +300,8 @@ def test_integral_of_a_direct_sum_is_the_concatenation_of_the_summands():
 # ---------------------------------------------------------------- row 5: a deficient head and the zero unit
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-covector")
 def test_deficient_head_integrates_in_either_chart():
     from orpheus.numerics.quadrature import Quadrature
 
@@ -317,6 +335,9 @@ def test_the_zero_unit_integrates_every_field_to_zero():
 # ---------------------------------------------------------------- row 6: the section and the pullback in the slot's chart
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 def test_section_mass_and_pullback_constant_on_a_nodal_integrated_slot():
     r"""The constant function 1 in the slot's INTEGRATED chart is the masses V: the section's mass is sum V = 3.8, the pullback embeds V, the section V/3.8."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
@@ -340,6 +361,7 @@ def test_section_mass_on_the_density_slot_is_unchanged():
     np.testing.assert_allclose(AxisSectionOperator.of(_nodal_space(Kind.MEASURE, VarianceChart.DENSITY), "spatial").mass, 3.8, rtol=1e-14)
 
 
+@pytest.mark.catches("ERR-128")
 @pytest.mark.parametrize("fixture", ["GL4 L5", "folded(4,4) L2", "lebedev7 L3"])
 def test_the_edge_on_a_singular_head_refuses_the_section_and_the_pullback_and_not_the_retraction(fixture):
     r"""A frame head of a SINGULAR Gram (the Gram's rank is 4 of 6, 5 of 15, 16 of 28 modes) re-charted to DENSITY: the retraction builds and integrates;
@@ -369,6 +391,9 @@ def _gl_head(n_ordinates, degree):
     return _frame_head(Quadrature.gauss_legendre(n_ordinates=n_ordinates), degree)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.parametrize(("n_ordinates", "degree"), [(8, 3), (4, 1)])
 def test_a_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one(n_ordinates, degree):
     r"""A frame head of full rank re-charted to DENSITY: the constant function 1 in the slot's chart is the coefficient vector ``e_0``.
@@ -400,6 +425,8 @@ def test_a_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one(n_
 # ---------------------------------------------------------------- row 8: the section and the pullback on every slot type
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.parametrize("kind_name", ["MEASURE", "FUNCTION"])
 def test_a_legendre_head_in_the_integrated_slot_has_the_mass_of_the_sphere(kind_name):
     r"""The Legendre head of ``FromBasis`` in the INTEGRATED chart (the coordinates are the masses ``G c``).
@@ -427,6 +454,8 @@ def test_a_legendre_head_in_the_integrated_slot_has_the_mass_of_the_sphere(kind_
     np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(masses / four_pi, phi), rtol=1e-13, atol=1e-13)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 def test_a_spherical_harmonic_head_on_its_kernel_quotient_has_the_mass_of_the_sphere():
     r"""The spherical-harmonic head of the Lebedev rule of order 7 (degree 3) on its kernel quotient, in the INTEGRATED chart.
 
@@ -581,6 +610,9 @@ def _lebedev_head():
     return _frame_head(Quadrature.lebedev(order=7), 3)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 def test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant():
     r"""The Lebedev rule of order 7 at degree 3 has a singular Gram (12 of 28 modes are in its kernel), but the slot ``S = the 16 live coordinates``,
     ``K = 0`` is an ordinary space: its form is invertible, so the constant function has ONE coordinate vector in it and nothing is refused.
@@ -613,6 +645,7 @@ def test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant()
     np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / four_pi, rtol=1e-12, atol=1e-12)
 
 
+@pytest.mark.catches("ERR-128")
 def test_a_quotient_by_a_named_coordinate_on_a_full_rank_head_is_not_refused():
     r"""Scope pin: the narrowing keeps what passes today. The head of Gauss-Legendre 8 at degree 3 has a full-rank Gram; its DENSITY slot quotiented by the
     coordinate 3 (``K = {3}``, ``S`` everything) is answered with the representative that is zero on ``K``. Hand: the constant is ``e_0``, the covector
@@ -650,6 +683,9 @@ def _equispaced_legendre_frame(degree, n=8):
     return frame_faces.angular_frame(Quadrature(measure=DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x")))), degree)
 
 
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.verifies("spaces-unit-chart-mass")
 def test_a_dense_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one():
     r"""The equispaced-8 Legendre head at degree 3, whose Gram ``G = Phi^T W Phi`` is dense: the constant function in the DENSITY chart is ``e_0``.
 
@@ -749,6 +785,7 @@ def test_the_cached_covector_and_embedded_constant_are_read_only():
 # ---------------------------------------------------------------- row 15: the guard's key is the form's kernel in the slot
 
 
+@pytest.mark.catches("ERR-128")
 @pytest.mark.parametrize("quotient", [(3,), (1, 5)], ids=["K={live[3]}", "K={live[1],live[5]}"])
 def test_a_named_coordinate_quotient_on_a_singular_head_is_built_like_the_full_rank_pins(quotient):
     r"""Lebedev 7 at degree 3: the Gram is singular (12 of 28 modes in its kernel), but the slot ``S`` = the 16 live coordinates meets that kernel in 0, so

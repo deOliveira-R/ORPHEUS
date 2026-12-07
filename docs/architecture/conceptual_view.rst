@@ -256,11 +256,13 @@ Four typed families move a field between a space and a subspace, a
 boundary or a member, each a split pair :math:`(r, e)` with
 :math:`r \circ e = \mathrm{id}`. Along an axis, the **retraction**
 :math:`R = \pi_{*} = m^{\mathsf T}\otimes\mathrm{id}` is integration
-along the axis, the pairing with the covector :math:`m = G_k u` built from
-the axis's unit and metric block (angular integration on the angular axis,
+along the axis, the pairing with the covector :math:`m`, the axis's unit read
+in the chart opposite to the slot's (:math:`m = G_k u` in a slot of the
+unit's own chart; angular integration on the angular axis,
 the volume integral on the spatial one, the integral of the represented
 function on a modal head; :eq:`spaces-axis-marginal-integral`), and the
-**section** :math:`E = (u/\langle m,u\rangle)\otimes\mathrm{id}` is the
+**section** :math:`E = (u_s/\langle m,u_s\rangle)\otimes\mathrm{id}` (:math:`u_s` the
+constant in the slot's own chart) is the
 mass-normalised constant field (:ref:`spaces-collapse-pair-naming`;
 "embedding" is not an operator name in this corpus, by that ruling);
 :class:`~orpheus.numerics.axis_marginal.AxisRetractionOperator`,

@@ -214,13 +214,16 @@ the same space" is a claim this corpus has **overturned**.
      :meth:`AxisRetractionOperator.of(space, label)
      <orpheus.numerics.axis_marginal.AxisRetractionOperator.of>` is fibre
      integration :math:`R = m^{\mathsf T}\otimes\mathrm{id}`, with the
-     covector :math:`m = G_k u` (:math:`u` the coordinates of the constant
-     function :math:`1` on the axis, :attr:`Axis.unit
-     <orpheus.numerics.axis.Axis.unit>`), so a ``MODAL`` head marginalises
+     covector :math:`m`, the coordinates of the constant function :math:`1`
+     in the chart opposite to the slot's (:math:`m = G_k u` where the slot
+     is in the chart the axis's unit :attr:`Axis.unit
+     <orpheus.numerics.axis.Axis.unit>` is written in,
+     :ref:`spaces-axis-unit-chart`), so a ``MODAL`` head marginalises
      to the integral of the function it represents;
      :meth:`AxisSectionOperator.of(space, label)
      <orpheus.numerics.axis_marginal.AxisSectionOperator.of>` is its right
-     inverse :math:`E = (u/\langle m,u\rangle)\otimes\mathrm{id}` with
+     inverse :math:`E = (u_s/\langle m,u_s\rangle)\otimes\mathrm{id}`
+     (:math:`u_s` the constant in the slot's own chart) with
      :math:`R\circ E = \mathrm{id}`, and ``R.H`` is the pullback
      :math:`\pi^{*} = u\otimes\mathrm{id}`. The adjoint and the section
      differ by exactly the axis's mass (:math:`R^\dagger = \langle
@@ -365,7 +368,9 @@ read off the origin at construction (``form``, ``kind``, ``support``, ``nodes``,
        :math:`e_0` on the LD spatial-moment axis (itself a continuum head
        since 2026-10-25, :ref:`spaces-cell-basis`), and a declared zero on
        the loss-kernel gauge's modes (rulings 86 and 87). The marginal over
-       the axis integrates against :math:`m = G_k u` (:ref:`spaces-axis-unit`).
+       the axis integrates against the covector :math:`m`, the constant in the
+       chart opposite to the slot's (:math:`m = G_k u` in a slot of the unit's
+       own chart; :ref:`spaces-axis-unit`, :ref:`spaces-axis-unit-chart`).
    * - ``support``
      - a :class:`~orpheus.geometry.manifold.Manifold`, or ``None``; read
        from the origin
@@ -421,7 +426,8 @@ formless slot (an energy slot), whose form is ``NoForm``, because a change of ch
 **The Kronecker metric and its slot order.** The metric of the space is the Kronecker product of its factors' forms,
 :math:`G = G_1 \otimes \dots \otimes G_k`, and it is applied one slot at a time in slot order, by ``flat_on(x, labels)``
 (and its inverse faces, ``sharp_on``): the one body that spells the walk, of which ``apply_metric``,
-``apply_inverse_metric``, ``flat``, ``integral`` and the pairing are calls. The order is observable. Two applications of
+``apply_inverse_metric``, ``flat`` and the pairing are calls (``integral`` is the tensor product of the factors'
+covectors of integration, not a call of it: :ref:`spaces-axis-unit-chart`). The order is observable. Two applications of
 diagonal factors in the two orders differ in the last bit on almost every draw (on the fixtures of the gate of the slot
 order, 200 seeded draws, the reversed walk differs from the slot-order walk on 200 draws of the positive triple and on 196 of the
 signed pair), so the stored bytes of the harness fix the order of the walk.
@@ -4391,19 +4397,24 @@ frame face) is not a measure space; a reaction-rate co-vector on it is
 the pullback of the nodal one along the reconstruction, never a second
 flat (the plan's ruling; no consumer of that pullback exists yet).
 
-**The integral is** :math:`\flat 1`, **and the number one is the
-space's unit.** :attr:`FunctionSpace.integral
-<orpheus.numerics.space.FunctionSpace.integral>` is the co-vector
-:math:`\langle 1, \cdot\rangle_V = \flat_V 1`, minted through ``flat``
-from the constant function as a typed member of :math:`V`. Its
-coordinates are :attr:`FunctionSpace.unit
-<orpheus.numerics.space.FunctionSpace.unit>`, the tensor product of the
-axes' units :math:`u = u_1\otimes\dots\otimes u_n`
-(:attr:`~orpheus.numerics.axis.Axis.unit`, :ref:`spaces-axis-unit`): ones
-on a nodal axis, the carried unit on a modal one. On a frame-dressed head the
-constant function's coordinates are its moments
-:math:`\Phi^{\mathsf T} w`, not ones. `[M]` 2026-10-30, the archivist's
-probe: the head of the level-symmetric S\ :sub:`4` frame at :math:`L = 1`,
+**The integral is the covector of integration, and it is** :math:`\flat 1`
+**only where every slot is in the chart of its axis's unit.**
+:attr:`FunctionSpace.integral <orpheus.numerics.space.FunctionSpace.integral>`
+is the co-vector :math:`\langle 1, \cdot\rangle_V`, an abstract member that each
+arm builds from its factors: the tensor product, in slot order, of the
+factors' covectors of integration on a tensor space, and their concatenation
+on a direct sum (:ref:`spaces-axis-unit-chart`, which derives the covector of
+one slot: the constant function's coordinates in the chart opposite to the
+slot's). :attr:`FunctionSpace.unit <orpheus.numerics.space.FunctionSpace.unit>`,
+the tensor product of the axes' units :math:`u = u_1\otimes\dots\otimes u_n`
+(:attr:`~orpheus.numerics.axis.Axis.unit`, :ref:`spaces-axis-unit`), is
+written in the charts of the axes' origins and not of the slots, so
+:math:`\flat_V u` is the integral exactly where each slot is in its unit's
+chart: ones on a nodal axis in the density chart, the carried unit on a modal
+one. On a frame-dressed head the constant function's coordinates are its
+moments :math:`\Phi^{\mathsf T} w`, not ones. `[M]` 2026-10-30, the
+archivist's probe: the head of the level-symmetric S\ :sub:`4` frame at
+:math:`L = 1`,
 ``frame_faces.basis_space(frame_faces.angular_frame(Quadrature.level_symmetric(sn_order=4), 1))``,
 has shape :math:`(2, 3)` and unit
 :math:`[[12.57, 0, 0], [0, 1.1\times10^{-16}, 0]]`, the first entry
@@ -4475,7 +4486,8 @@ equal-shape space :math:`W` refuses a member of :math:`V`, and ``flat``
 refuses a density from :math:`W`; :math:`\sharp\flat\sigma = \sigma` and
 :math:`\sharp` refuses a member of :math:`V`; linearity in the carrier
 and in the density; the unit is ones on an all-nodal space (and, until N07, on an
-axes-less one); ``integral`` is ``flat(unit)`` bit for bit; on the dressed
+axes-less one); on an all-nodal space (every slot in its unit's chart)
+``integral`` is ``flat(unit)`` bit for bit; on the dressed
 head ``integral`` agrees with the space's own pairing
 :math:`\langle u, c\rangle` (a route that builds no co-vector) and
 ``flat(ones)`` does not. `[M]` the U2b commit: the arms metric-twice
@@ -5803,8 +5815,9 @@ slot of the axis), the function they represent on the axis's domain
 :math:`D_k` as :math:`f_c`, the measure the axis carries as
 :math:`\mu_k`, and the axis's metric block as :math:`G_k`, so that
 :math:`c^{\mathsf T} G_k c' = \langle c, c'\rangle_{G_k} = \int_{D_k} f_c\,
-f_{c'}\,\mathrm d\mu_k`. The unit is defined by :math:`f_u = 1`. Then for
-every :math:`c`,
+f_{c'}\,\mathrm d\mu_k`. The unit is defined by :math:`f_u = 1`. Then, for a
+slot in the chart the unit is written in (the other chart reads the unit in
+the opposite chart, :ref:`spaces-axis-unit-chart`), for every :math:`c`,
 
 .. math::
    :label: spaces-axis-marginal-integral
@@ -5821,13 +5834,15 @@ every :math:`c`,
 .. implements:: spaces-axis-marginal-integral
    :by: py:method:orpheus.numerics.axis_marginal.AxisRetractionOperator.apply
 
-   **Implemented by** 2 sites. The retraction's ``apply`` is the pairing
-   :math:`\langle m, c\rangle` along the axis; the mint forms the covector
-   :math:`m = G_k u` from the axis's metric block,
-   ``TensorSpace._axis_block(k)``, the same entry the space's metric walk
-   composes (the form of slot :math:`k`'s factor: the axis's diagonal or dense
-   form, or ``None`` on a ``NoForm`` slot, the counting measure), so the
-   covector and the space's metric cannot disagree.
+   **Implemented by** 2 sites, for a slot in the chart the unit is written in
+   (the law for the other chart is :eq:`spaces-unit-chart-covector`). The
+   retraction's ``apply`` is the pairing :math:`\langle m, c\rangle` along the
+   axis; the mint reads the covector :math:`m = G_k u` off the slot's factor
+   (:meth:`Factor.integration_covector
+   <orpheus.numerics.factor.Factor.integration_covector>`: the factor's form
+   applied to the unit in the slot's own chart, or the unit itself on a
+   formless slot, the counting measure), so the covector and the space's
+   metric, which walk the same form, cannot disagree.
 
 .. implements:: spaces-axis-marginal-integral
    :by: py:function:orpheus.numerics.axis_marginal._mint
@@ -5844,7 +5859,9 @@ existed, an axis of ``MODAL`` kind was refused at the mint, because
 contracting its coefficients with its weights is not an integral of the
 function they represent (:ref:`spaces-collapse-pair-refuted`). With the
 unit, the contraction is :math:`m^{\mathsf T} c` with :math:`m = G_k u`,
-and that is the integral on every axis whose unit is right. The
+and that is the integral on every slot in the chart its unit is written in
+(a slot in the other chart reads the unit in the opposite chart,
+:ref:`spaces-axis-unit-chart`). The
 verifiable content is the integration family of
 ``tests/gates/numerics/test_axis_marginal_lift.py`` (G2,
 :ref:`spaces-collapse-pair-gates`): on the coefficient heads, the
@@ -5866,7 +5883,7 @@ unit is one of them (:ref:`spaces-collapse-pair-frame`).
      - Coordinates
      - :math:`G_k`
      - :math:`u`
-     - :math:`m = G_k u`
+     - :math:`m = G_k u` (slot in the unit's chart)
      - mass :math:`\langle m, u\rangle`
    * - nodal, with a measure :math:`w` (an angular rule, cell volumes)
      - point values :math:`f(x_n)`
@@ -6039,10 +6056,485 @@ and the mirror-even harmonics carry degree 0, an indicator partition
 covers its support, an overlap basis is a partition of unity).
 
 
+.. _spaces-axis-unit-chart:
+
+The chart the unit is written in
+--------------------------------
+
+Every axis writes its unit, the constant function :math:`1`, in **one** chart,
+and a slot over the axis is read in **one** chart, which need not be the same.
+The covector of integration over the slot, the constant the section divides
+by and the constant the pullback broadcasts all depend on the unit **in the
+slot's chart**, so each of them is derived from the pair (the unit's chart,
+the slot's chart) and never from the bare array alone. This section states
+that law, derives it, works it on three heads by hand, states what the code
+returns where the form is singular, and records what was tried and failed.
+:ref:`spaces-axis-unit` above is the law for a slot in the unit's own chart,
+which is the half of the table where :math:`m = G_k u` is the whole answer.
+
+**The two charts.** A slot is read in one of two charts of the same vector
+space (:class:`~orpheus.numerics.axis.VarianceChart`).
+
+- In the **density chart** (``DENSITY``) the coordinates :math:`c` are those
+  of a *function*: point values, or the coefficients of an expansion
+  :math:`f_c = \sum_i c_i\phi_i`. A nodal axis of cell volumes
+  :math:`V = (V_1,\dots,V_n)` has :math:`f(x_i)` as its density coordinates.
+- In the **integrated chart** (``INTEGRATED``) the coordinates :math:`x` are
+  those of a *measure* :math:`f\,\mathrm d\mu`: the masses
+  :math:`V_i f(x_i)` on the nodal axis, the moments
+  :math:`\varphi_i = \sum_n w_n\phi_i(\Omega_n)\psi_n` on a frame head.
+
+The form of the axis in the density chart, :math:`G_D`, is the map from a
+function's coordinates to the coordinates of the measure it defines:
+:math:`x = G_D\,c`. It is the diagonal :math:`\operatorname{diag}(V)` on the
+cells, and the Gram :math:`B = \Phi^{\mathsf T} W \Phi` on a frame head (
+:math:`\Phi_{ni} = \phi_i(\Omega_n)` the frame's table, :math:`W =
+\operatorname{diag}(w)`). The slot's form in the other chart is its inverse
+face, :math:`G_D^{-1}` (the reciprocal on a diagonal head where :math:`V_i
+\ne 0`, the Moore-Penrose inverse on a dense or singular one, which is
+``DenseMetric.flipped()``); it is the form the integrated slot carries, and
+on a frame head it is the :math:`B^{+}` of :ref:`spaces-axis-unit`.
+
+**Which chart the unit is in.** The axis's origin answers it
+(:attr:`Axis.unit_chart <orpheus.numerics.axis.Axis.unit_chart>`, derived from
+the origin and never stored, so no content digest depends on it):
+
+.. list-table:: The chart of the unit, per origin arm
+   :header-rows: 1
+   :widths: 24 26 50
+
+   * - Origin
+     - ``unit_chart``
+     - What the unit is
+   * - ``FromFrame`` (a head a frame has dressed)
+     - ``INTEGRATED``
+     - the moments of :math:`1`, :math:`u = \Phi^{\mathsf T} w = B\,e_0`
+   * - ``FromMeasure``, ``FromQuadrature``
+     - ``DENSITY``
+     - the point values of :math:`1`, all ones
+   * - ``FromBasis``
+     - ``DENSITY``
+     - the coefficients of :math:`1` in the basis, :math:`e_0`
+   * - ``Declared``
+     - ``DENSITY``
+     - the declared convention of ``Modal``: coefficients, or point values on
+       a nodal axis
+
+A sixth origin arm reddens the census row of the gate (below), so the table
+cannot silently lose an arm.
+
+**Law 1: the unit in the other chart.** Write :math:`u_D` and :math:`u_I` for
+the coordinates of :math:`1` in the two charts. Because :math:`G_D` carries a
+function's coordinates to its measure's, and :math:`1` is both,
+
+.. math::
+   :label: spaces-unit-chart-conversion
+
+   u_I \;=\; G_D\,u_D ,
+   \qquad
+   u_D \;=\; G_D^{+}\,u_I ,
+
+the second relation read through the inverse face. On a nodal axis
+:math:`u_D = \mathbf 1` is the unit and :math:`u_I = V` (the cell volumes:
+the mass the constant puts on each cell). On a frame head :math:`u_I =
+\Phi^{\mathsf T} w` is the unit and :math:`u_D = e_0`, because column 0 of
+:math:`\Phi` is :math:`\mathbf 1` and so :math:`G_D e_0 = \Phi^{\mathsf T} W
+\Phi e_0 = \Phi^{\mathsf T} w = u_I`. A formless slot (the counting measure,
+no form) has no map between the charts: its unit is the same vector in both.
+
+.. implements:: spaces-unit-chart-conversion
+   :by: py:method:orpheus.numerics.factor.Factor.unit_in
+
+   **Implemented by** 2 sites. :meth:`Factor.unit_in
+   <orpheus.numerics.factor.Factor.unit_in>` returns the axis's unit in the
+   chart that owns it, and the form of that chart applied to it in the other
+   (:math:`G_D u_D`, or :math:`G_D^{+}u_I`); :meth:`Factor.embedded_constant
+   <orpheus.numerics.factor.Factor.embedded_constant>` is its read at the
+   slot's own chart.
+
+.. implements:: spaces-unit-chart-conversion
+   :by: py:method:orpheus.numerics.factor.Factor.embedded_constant
+
+**Law 2: the covector of integration is the unit in the opposite chart.**
+The pairing of a function with a measure does not depend on how either is
+written, and that is the whole derivation. For a slot in the density chart,
+a function of coordinates :math:`c` and :math:`G_D` symmetric,
+
+.. math::
+   :label: spaces-unit-chart-covector
+
+   \int f_c\,\mathrm d\mu
+   \;=\; \int 1\cdot f_c\,\mathrm d\mu
+   \;=\; u_D^{\mathsf T} G_D\, c
+   \;=\; (G_D u_D)^{\mathsf T} c
+   \;=\; u_I^{\mathsf T} c ,
+   \qquad
+   \int x \;=\; u_D^{\mathsf T}\, x \quad\text{(an INTEGRATED slot, } x = G_D c\text{)} .
+
+The first form is :math:`\langle u_D, c\rangle_{G_D}`, the inner product the
+axis's measure induces, as in :eq:`spaces-axis-marginal-integral`. The second
+follows by :math:`x = G_D c`: :math:`u_D^{\mathsf T}x = u_D^{\mathsf T}G_D c`,
+the same number. So the covector :math:`m` with :math:`\int = \langle m,
+\cdot\rangle` is the constant written in the chart **opposite** to the
+slot's:
+
+- a DENSITY slot: :math:`m = u_I` (the integrated unit; :math:`m = G_D u_D`,
+  which is the old law when the unit is in the density chart);
+- an INTEGRATED slot: :math:`m = u_D` (the density unit).
+
+In the code this is ``unit_in(chart.flip())``, spelled once as
+:meth:`Factor.integration_covector
+<orpheus.numerics.factor.Factor.integration_covector>`. It is the old law
+:math:`m = G_k u` only where the unit's chart is the slot's chart and
+:math:`G_k` is that chart's form, which is the whole of the nodal and
+continuum rows of :ref:`spaces-axis-unit` and the native frame head (unit in
+the integrated chart, slot in the integrated chart, :math:`G_k = B^{+}`,
+:math:`m = B^{+}B e_0 = e_0` where :math:`e_0 \perp \ker B`). It is wrong where
+the charts differ: the old law applied the slot's form to a unit written in
+the other chart.
+
+.. implements:: spaces-unit-chart-covector
+   :by: py:method:orpheus.numerics.factor.Factor.integration_covector
+
+   **Implemented by** 4 sites, one definition read three times. The retraction
+   caches the covector as :attr:`AxisRetractionOperator.covector
+   <orpheus.numerics.axis_marginal.AxisRetractionOperator.covector>`;
+   ``TensorSpace.integral``
+   is the tensor product of the factors' covectors, and
+   :attr:`DirectSumSpace.integral
+   <orpheus.numerics.direct_sum.DirectSumSpace.integral>` is their
+   concatenation.
+
+.. implements:: spaces-unit-chart-covector
+   :by: py:method:orpheus.numerics.axis_marginal.AxisRetractionOperator.covector
+
+.. implements:: spaces-unit-chart-covector
+   :by: py:method:orpheus.numerics.space.TensorSpace.integral
+
+.. implements:: spaces-unit-chart-covector
+   :by: py:method:orpheus.numerics.direct_sum.DirectSumSpace.integral
+
+**Law 3: what the section and the pullback embed, and the mass.** The
+pullback :math:`\pi^{*} = u_s\otimes\mathrm{id}` must be the Hilbert adjoint
+of the retraction :math:`R = m^{\mathsf T}\otimes\mathrm{id}` for the slot's
+own metric :math:`G_s` (the slot's form in its own chart), and that requires
+:math:`G_s\,u_s = m`. The vector that satisfies it is the constant in the
+slot's own chart, :math:`u_s = \texttt{unit\_in(chart)}`
+(:meth:`Factor.embedded_constant
+<orpheus.numerics.factor.Factor.embedded_constant>`): a DENSITY slot has
+:math:`G_s = G_D`, :math:`u_s = u_D`, :math:`m = u_I = G_D u_D`; an INTEGRATED
+slot has :math:`G_s = G_D^{-1}`, :math:`u_s = u_I`, :math:`m = u_D =
+G_D^{-1}u_I`. The section :math:`E = (u_s/M)\otimes\mathrm{id}` divides by the
+**mass** :math:`M = \langle m, u_s\rangle`, and the mass is chart-blind:
+
+.. math::
+   :label: spaces-unit-chart-mass
+
+   M \;=\; \langle m, u_s\rangle
+   \;=\; u_D^{\mathsf T} G_D\, u_D
+   \;=\; \langle u_I, u_D\rangle
+   \;=\; \int 1\,\mathrm d\mu .
+
+Every slot reads the same number, the measure's total mass: :math:`\Sigma w`
+on a nodal axis, :math:`4\pi` on a sphere rule, 3.8 on the four cells above.
+:math:`R\circ E = (m^{\mathsf T}u_s/M)\otimes\mathrm{id} = \mathrm{id}` for
+**any** :math:`u_s` of non-zero mass, and the reciprocity
+:math:`\langle R\psi,\phi\rangle = \langle\psi,\pi^{*}\phi\rangle` holds for
+any pair :math:`(G_s, u_s)` once :math:`m = G_s u_s` is formed from them. That
+is why the retraction, section and pullback gates of
+:ref:`spaces-collapse-pair-gates` never saw this defect: each relation is
+satisfied by the wrong unit as well as by the right one, and only a value
+computed independently of the pair (the integral of a field against the
+measure, the mass against :math:`\int 1\,\mathrm d\mu`) can tell them apart.
+
+.. implements:: spaces-unit-chart-mass
+   :by: py:method:orpheus.numerics.axis_marginal.AxisSectionOperator.mass
+
+   **Implemented by** 1 site. The mass is the correctly rounded
+   (``math.fsum``) pairing of the cached covector with the embedded constant,
+   cached on the section; a mass that is round-off of its own terms' scale
+   (at most :math:`64\,\varepsilon\sum|m_iu_i|`) is the refusal "zero total
+   weight", raised where the mass is read, so no path divides by it. The
+   retraction over such an axis is built and legal.
+
+**Worked examples.** Three heads, by hand; the first two are the code block
+below, run.
+
+*Four cells of volumes* :math:`V = (0.4, 1.1, 0.7, 1.6)`. The unit is in the
+density chart, :math:`u_D = \mathbf 1`, so :math:`u_I = V` and the mass is
+:math:`M = \Sigma V = 3.8`. In a DENSITY slot: :math:`m = V`, :math:`u_s =
+\mathbf 1`. In an INTEGRATED slot (the coordinates are the cell masses):
+:math:`m = \mathbf 1`, :math:`u_s = V`, and the covector pairing is the plain
+sum of the masses. The old law applied the slot's form, :math:`V^{-1}`, to
+:math:`\mathbf 1` there, so the retraction returned :math:`\sum\psi_i/V_i`
+instead of :math:`\sum\psi_i`; `[M]` 2026-12-06, the ratio to the plain sum on
+three rows was 1.158, 0.867 and 1.197 (issue #774), and the old mass is
+:math:`\sum 1/V_i\cdot 1 \ne 3.8`.
+
+*A frame head, Gauss-Legendre with 4 ordinates, degree 1* (modes
+:math:`P_0, P_1`). With :math:`\sum w = 2` and :math:`\sum w\mu^2 = 2/3` the
+Gram is :math:`B = \operatorname{diag}(2, 2/3)`, the unit :math:`u_I =
+\Phi^{\mathsf T}w = (2, 0)` and :math:`u_D = e_0 = (1, 0)`, since :math:`B
+e_0 = (2, 0)`. Native INTEGRATED slot (the moments): :math:`m = u_D = (1,
+0)`, :math:`u_s = u_I = (2, 0)`, :math:`M = 2`. Re-charted to DENSITY
+(``head.riesz()``, the coefficients): :math:`m = u_I = (2, 0)`, :math:`u_s =
+u_D = (1, 0)`, :math:`M = 2`. The integral of a field :math:`\psi` at the four
+nodes is :math:`\sum w\psi = 1.08693` for :math:`\psi = (0.3, 0.9, 0.5, 0.2)`
+in both charts (the moments :math:`\Phi^{\mathsf T}W\psi` in the first, the
+coefficients :math:`B^{-1}\Phi^{\mathsf T}W\psi` in the second); the old
+law gave 2.17386, twice it, on the re-charted head: its covector was the
+density form applied to the integrated unit, :math:`B\,u_I = (4, 0)`, where
+the law is :math:`u_I = (2, 0)`.
+
+*A dense head.* Equal weights :math:`2/8` on eight equispaced nodes of
+:math:`(-1, 1)`, degree 3: the Gram is dense (off-diagonal entry 0.222),
+yet :math:`G e_0 = \Phi^{\mathsf T} W\,\Phi e_0 = \Phi^{\mathsf T} w = u_I`
+whatever the off-diagonal entries, so :math:`u_D = G^{-1}u_I = e_0` and
+:math:`M = u_I[0] = \sum w = 2`. The two wrong candidates are the bare unit,
+whose mass is :math:`\langle u_I, u_I\rangle = 4`, and the form applied to it,
+whose mass is :math:`u_I^{\mathsf T}Gu_I = 8`.
+
+.. code-block:: python
+
+   import numpy as np
+
+   from orpheus.geometry.manifold import RealSpace
+   from orpheus.numerics import frame_faces
+   from orpheus.numerics.axis import Axis, EnergyAxis, VarianceChart
+   from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+   from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
+   from orpheus.numerics.measure import DiscreteMeasure
+   from orpheus.numerics.quadrature import Quadrature
+   from orpheus.numerics.space import TensorSpace
+
+   D, I = VarianceChart.DENSITY, VarianceChart.INTEGRATED
+   energy = Factor(EnergyAxis.synthetic(3), FormlessVariance.MEASURE, Subquotient.whole(3))
+
+   # A nodal axis of four cells of volumes V: its unit (the values of 1) is written in the DENSITY chart.
+   V = np.array([0.4, 1.1, 0.7, 1.6])
+   cells = Axis.of_measure(DiscreteMeasure(nodes=np.arange(4.0)[:, None], weights=V, support=RealSpace(1)), "spatial")
+   assert cells.unit_chart is D
+   for chart, covector, constant in ((D, V, np.ones(4)), (I, np.ones(4), V)):
+       slot = Factor(cells, Variance(Kind.MEASURE, chart), Subquotient.whole(4))
+       mass = AxisSectionOperator.of(TensorSpace.of_axes(energy, slot), "spatial").mass
+       np.testing.assert_allclose(slot.integration_covector(), covector)
+       np.testing.assert_allclose(slot.embedded_constant(), constant)
+       np.testing.assert_allclose(mass, V.sum())  # 3.8 in both charts
+
+   # A frame head, Gauss-Legendre with 4 ordinates and degree 1 (modes P_0, P_1): its unit is written in the INTEGRATED chart.
+   frame = frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=4), 1)
+   head = frame_faces.basis_space(frame)
+   label = head.labels[0]
+   assert head.axis(label).unit_chart is I
+   for space, covector, constant in ((head, [1.0, 0.0], [2.0, 0.0]), (head.riesz(), [2.0, 0.0], [1.0, 0.0])):
+       slot = space.factors[0]
+       np.testing.assert_allclose(slot.integration_covector().ravel(), covector, atol=1e-14)
+       np.testing.assert_allclose(slot.embedded_constant().ravel(), constant, atol=1e-14)
+       np.testing.assert_allclose(AxisSectionOperator.of(space * TensorSpace.of_axes(energy), label).mass, 2.0)
+
+   # The integral of a field at the four nodes, by hand, against the retraction over the head in either chart.
+   mu, w = np.asarray(frame.measure.nodes).ravel(), np.asarray(frame.measure.weights)
+   psi = np.array([0.3, 0.9, 0.5, 0.2])
+   moments = np.stack([np.ones_like(mu), mu]) @ (w * psi)  # Phi^T W psi, with P_0 = 1 and P_1 = mu
+   for space, x in ((head, moments), (head.riesz(), np.asarray(head.flat_on(moments, (label,))))):
+       got = AxisRetractionOperator.of(space * TensorSpace.of_axes(energy), label).apply(np.multiply.outer(x, np.ones(3)))
+       np.testing.assert_allclose(got, np.full(3, w @ psi))  # 1.08693 in both charts
+
+The block asserts every number of the first two examples, the integral
+1.08693 included. Under the old law
+(the covector the slot's form applied to the bare unit, the embedded constant
+the bare unit, whatever the chart) its first assertion fails: `[M]` 2026-12-07,
+the block run with ``Factor.integration_covector`` and
+``Factor.embedded_constant`` replaced in process by those two spellings
+reads ``Mismatched elements: 4 / 4`` (100 %) at the first ``assert_allclose``;
+the integral of the re-charted head alone reads 2.17386 under it, and 1.08693 on the
+native head (unchanged).
+The same claims are rows of ``tests/gates/numerics/test_unit_chart.py``, each
+with its hand derivation in the row's docstring (the cells, GL8 at degree 3
+and GL4 at degree 1, the equispaced dense head, the Legendre and
+spherical-harmonic heads at mass :math:`4\pi`, a nodal function slot at 3.8,
+a formless slot by counting).
+
+**What reaches the section and the pullback, and the one refusal.** In an
+INTEGRATED slot over a DENSITY unit the embedded constant is
+:math:`G_D u_D`, the form applied once and no inverse taken. In a DENSITY
+slot over an INTEGRATED unit (a frame head re-charted to density) it is
+:math:`G_D^{+}u_I`, and the inverse is unique where the Gram has full rank:
+:math:`G_D e_0 = u_I` fixes :math:`e_0`, which is the constant's coefficient
+vector (the page's second example). The ONLY case the code refuses is the
+last one with a singular Gram, described next.
+
+**The singular case, exactly as built.** On a frame whose rule does not
+resolve every mode (``gauss_legendre(n_ordinates=4)`` at degree 5 has 6 modes
+and a Gram of rank 4; ``folded_product(4, 4)`` at degree 2 has 15 modes, rank
+5; ``lebedev(order=7)`` at degree 3 has 28, rank 16) the Gram :math:`G_D` has
+a kernel. :math:`u_I = \Phi^{\mathsf T}w` lies in :math:`\operatorname{range}
+G_D` (:math:`\operatorname{range}G_D = \operatorname{range}\Phi^{\mathsf T}
+\supseteq \operatorname{range}\Phi^{\mathsf T}W` for positive weights), so
+:math:`G_D u_D = u_I` is solvable, and its solutions are one **coset**
+:math:`u_D + \ker G_D`. The constant function is an element of the quotient
+by the kernel, and "its coordinates" in the density chart are the coset, not
+a vector. Four facts, each measured by the second code block below:
+
+- every element of the coset has the same mass :math:`\langle u_I, c\rangle`
+  (:math:`k^{\mathsf T}u_I = k^{\mathsf T}G_D u_D = 0` for a kernel
+  :math:`k`, since :math:`G_D` is symmetric), and the same integral;
+- every element synthesises to the same function at the nodes (a kernel
+  vector has :math:`\Phi k = 0` at every node of positive weight, so
+  :math:`\Phi(c + k) = \Phi c`);
+- the **coordinates** are not the same: a representative moves by the kernel
+  element added to it (all the figures of this list are the code block's, below);
+- the value the code returns, :math:`G_D^{+}u_I`, is the representative
+  orthogonal to :math:`\ker G_D` (the minimum-norm one), and it is the same
+  vector ``head.flat_on(unit)``, ``sharp_on`` and the native covector
+  already return for the same head, so the section and the pullback would be
+  consistent with the rest of the head if they took it. On the three heads
+  above it equals :math:`e_0` to :math:`2\times10^{-16}` (3 of 3, all with
+  positive weights), and is byte-equal to ``head.flat_on(unit)`` there (3 of 3); that is
+  a property of those three (their :math:`e_0` is orthogonal to the kernel), not a
+  proved general statement.
+
+.. code-block:: python
+
+   import numpy as np
+
+   from orpheus.numerics import frame_faces
+   from orpheus.numerics.axis import VarianceChart
+   from orpheus.numerics.quadrature import Quadrature
+
+   frame = frame_faces.angular_frame(Quadrature.gauss_legendre(n_ordinates=4), 5)  # 6 modes, Gram of rank 4
+   head = frame_faces.basis_space(frame)
+   axis = head.axis(head.labels[0])
+   n = int(np.prod(axis.shape))
+   phi = np.stack([np.asarray(frame.basis.synthesize(np.eye(n)[k].reshape(axis.shape), frame.table)).ravel() for k in range(n)], axis=1)  # modes at the nodes
+   w = np.asarray(frame.measure.weights)
+   gram, u_integrated = phi.T @ (w[:, None] * phi), phi.T @ w
+   u_density = np.asarray(head.riesz().factors[0].unit_in(VarianceChart.DENSITY)).ravel()  # the value the code returns
+
+   eigenvalues, eigenvectors = np.linalg.eigh(gram)
+   kernel = eigenvectors[:, np.abs(eigenvalues) < 1e-10 * eigenvalues.max()]
+   assert kernel.shape[1] == 2
+   shifted = u_density + kernel @ np.array([0.7, -0.4])  # another element of the same coset
+
+   for name, c in (("code's value", u_density), ("shifted", shifted)):
+       print(f"{name:13s} G c = u_I: {np.abs(gram @ c - u_integrated).max():.0e}   mass <u_I, c>: {u_integrated @ c:.15f}   max|Phi c - 1| at the nodes: {np.abs(phi @ c - 1).max():.0e}")
+   print("coordinates moved by", round(float(np.abs(shifted - u_density).max()), 3), "; kernel component of the code's value:", f"{np.abs(kernel.T @ u_density).max():.0e}")
+   assert np.abs(kernel.T @ u_density).max() < 1e-14 and np.abs(u_density - np.eye(n)[0]).max() < 1e-14
+
+`[M]` 2026-12-07 (this block, run): both rows solve :math:`G c = u_I` to
+below :math:`10^{-16}`, both have the mass 2.000000000000000, the function
+:math:`\Phi c` is 1 at the nodes to 0 and :math:`2\times10^{-16}`, and the
+coordinates move by 0.717. With the first line replaced by
+``Quadrature.folded_product(4, 4), 2`` (kernel dimension 10, shift
+``np.linspace(0.7, -0.4, 10)``) and by ``Quadrature.lebedev(order=7), 3`` (kernel
+dimension 12, shift ``np.linspace(0.7, -0.4, 12)``) the coordinates move by 0.69
+and 0.696, the mass stays 12.566370614359172 and 12.566370614359174
+(:math:`4\pi`) in both rows, the function stays 1 to :math:`2\times10^{-16}`
+and :math:`7\times10^{-16}` (shifted) and the code's value stays orthogonal to the kernel to
+:math:`3\times10^{-19}` and :math:`7\times10^{-32}`.
+
+The refusal (``AxisRetractionOperator._unit``, tagged ``SCOPE-BOUNDARY[guard]``):
+the section's mass, the section's apply and ``of``, and the pullback's apply,
+raise ``ValueError`` when the slot is in the density chart, the axis's unit is
+in the integrated chart, and the form's kernel **meets the slot's space** :math:`S`
+(``intersect(S, ker G).dim > 0``: the slot is a quotient by a kernel direction).
+The retraction is built and integrates in every case. The key is the form
+restricted to :math:`S`: a slot that avoids the kernel (``lebedev(order=7)`` at degree
+3 on the 16 live coordinates, or a quotient by a named coordinate on a full-rank
+head) has an invertible form on it, hence one constant, and is built (mass
+:math:`4\pi`). Gate rows: the refusal on 3 of 3 singular fixtures, and the
+unique constant on the live slot and on the named-coordinate quotients.
+
+**Open ruling: retire the guard, or name a gauge.** The code's value is a
+choice of representative, and two honest ways to remove the refusal exist; the
+choice is the maintainer's and is not made here.
+
+1. *Retire the guard*: take the minimum-norm representative everywhere. It is
+   already the one every other reader of the head returns, the coset's mass,
+   function and integral do not move, and :math:`R\circ E = \mathrm{id}`
+   holds for any representative (the measurement above). The guard's key was
+   re-chosen three times during the repair (the axis's kernel, the slot's
+   ``K``, then :math:`\ker G\cap S`), each time to stop refusing a slot whose
+   constant was well defined: a refusal with no natural key.
+2. *Name the gauge on* ``Subquotient``: the representative of the constant is
+   a property of the quotient (the coset's gauge-fixing), declared where the
+   slot is built, and the guard becomes the absence of a declared gauge.
+
+What the choice changes is the **coordinates** of the section's and the
+pullback's constant on such a slot, never the function, the mass or the
+integral. Whether any such slot reaches a section or a pullback is not
+measured by a tracked instrument (the space's dual of a frame head is a
+DENSITY slot over an INTEGRATED unit, but no production caller marginalises
+over it: the issue's spy found 0 mints of that cell over six gate
+directories), which is why it is a ruling and not a defect.
+
+**What was tried and failed.**
+
+- *Re-chart the unit by the slot's chart for every axis* (assume the unit is
+  always in the density chart, and convert): refuted for the question "which
+  chart is the unit in", and the fact it establishes is that the unit's chart
+  is per origin: it fixes the nodal INTEGRATED cell and breaks every native
+  frame head (error 1.0 to 11.6, `[M]` 2026-12-06, issue #774).
+- *Refuse an off-native slot at the mint*: refuses the 304 mints of the
+  trace's ``net_current`` (an INTEGRATED slot with the identity form, where the
+  covector already equals the unit) unless an identity form is carved out.
+- *The embedded constant of an INTEGRATED slot as the slot's own form applied
+  to the unit* (the form of a nodal INTEGRATED slot is :math:`V^{-1}`): the mass
+  :math:`\sum 1/V_i`, not 3.8; the gate row reddens it. The right form is the
+  density-chart one, :math:`G_D u_D`.
+- *The covector in the off-chart branch as the partner's form applied to the
+  unit*: reddens every law row of the gate (11 of the 17 rows it had when this
+  was measured); the unit is already in the opposite chart, and a second
+  application of a form is the old defect again.
+- *The first placement of the guard*: reasoned as "the only reader whose
+  output bytes show the representative". [REFUTED 2026-12-07] The covector is
+  minted on ``space.dual()``, whose slot has the kernel in ``K``, so the same
+  representative already appears unguarded in the bytes of the covector and of
+  ``integral``; only the retraction's ``apply`` hides it. The placement stands
+  for another reason: a refusal inside ``Factor.unit_in`` would also refuse the
+  covector and ``integral``, which build and are correct on those slots.
+- *A law row* :math:`G_D\cdot\texttt{unit\_in}(c) = \texttt{unit\_in}(c.\text{flip})`:
+  proposed because it "can never read false". [REFUTED 2026-12-07] a bare unit,
+  :math:`G u` and the diagonal reciprocal on a dense head each redden it, so it
+  does discriminate. The row is still not added: where the head spans the
+  constant, the synthesis row implies the law, and both flag the same wrong
+  candidates (6 of 6 heads probed). The row that sees every case is "the
+  embedded constant synthesises to 1 at the nodes", with a head whose span
+  lacks the constant as the control that reads otherwise.
+
+**Numerical evidence.** The defect re-introduced in process (the covector the
+slot's form applied to the bare unit, the embedded constant the bare unit,
+whatever the chart) reddens 24 of the 37 rows of
+``tests/gates/numerics/test_unit_chart.py`` and 0 of the 5 682 other tests of
+``tests/gates/numerics`` (`[M]` 2026-12-07, ``python -O -m pytest
+-p no:cacheprovider --color=no -m "not slow" tests/gates/numerics`` with an in-process
+plugin that replaces the two ``Factor`` reads: 24 failed, 5 690 passed, 5 xfailed;
+the unmutated run of the file reads 0 failed; the mutated reads ran 462 times). The 13 rows
+that stay green are the ones that do not read either mutated method: the origin census, the
+three per-arm unit rows, the zero unit, the density slot's mass, the two formless rows, the
+zero-mass refusal, the enum's home, the synthesis row (it reads ``unit_in`` itself), the
+read-only row, and the DENSITY row of the nodal function slot (its charts agree, so the old
+law is right there). Before the fix no gate witnessed the law: the retraction, the section
+and the pullback were each satisfied by any pair :math:`(G_s, u_s)`. No production value was
+wrong at the base: of 3032 mints over the numerics, transport, sn, diffusion, homogeneous and
+cross-method gates, 0 were in a cell where the charts differ with a non-identity form
+(`[M]` 2026-12-06, the spy recorded in issue #774).
+
+
 .. _spaces-collapse-pair-two-arrows:
 
 Three arrows, and the mass between them
 ---------------------------------------
+
+.. note::
+
+   In this section :math:`u` and :math:`m = G_k u` are written for a slot in
+   the chart its axis's unit is written in (the nodal and continuum rows of
+   :ref:`spaces-axis-unit` and the native frame head). In general :math:`m` is
+   the covector of the slot and :math:`u` the constant in the slot's own
+   chart, :math:`u_s` of :ref:`spaces-axis-unit-chart`; every formula below
+   holds with those two substitutions, because each uses only
+   :math:`m = G_s u_s` for the slot's own form :math:`G_s`.
 
 Write :math:`V = V_k \otimes V'` for the product whose first factor is
 the axis being collapsed, with the product metric
@@ -6065,7 +6557,7 @@ axis: the scalar flux :math:`\phi = \sum_n w_n \psi_n` on the angular
 axis, the volume integral on a spatial one.
 
 .. (vv-status rationale) Structural/representational identity: it STATES
-   what ``AxisRetractionOperator.apply`` computes (the covector m = G_k u
+   what ``AxisRetractionOperator.apply`` computes (the covector m, the constant in the chart opposite to the slot's,
    contracted over the axis's ndarray dims). Not a solver claim: no
    flux, no eigenvalue, no discretization error. The verifiable content
    is the nodal battery ``tests/gates/numerics/test_axis_marginal.py``
@@ -6521,7 +7013,7 @@ that can exist, not only for the one ``R.H`` returns.
      - Law, with its measured rounding
    * - :math:`R = \pi_*`
      - :class:`~orpheus.numerics.axis_marginal.AxisRetractionOperator`
-     - the pairing with :math:`m = G_k u` over the axis
+     - the pairing with :math:`m` (:math:`= G_k u` in the unit's chart) over the axis
      - :math:`R\,R^{\dagger} = \langle m, u\rangle\,\mathrm{id}`
    * - :math:`E`
      - :class:`~orpheus.numerics.axis_marginal.AxisSectionOperator`
@@ -8481,6 +8973,25 @@ status.
        (:ref:`spaces-trial-test-refused`). The coarse-balance law is witnessed on a toy built as a pair (:ref:`spaces-trial-test-merge`).
      - —
      - ``refactor/ontology-w1-n08`` (in development: trust ``git`` for merge status)
+   * - 2026-12-07
+     - **The unit states the chart it is written in, and the covector, the section and the pullback are read from it
+       (#774).** Every origin arm answers
+       :attr:`Axis.unit_chart <orpheus.numerics.axis.Axis.unit_chart>` (``FromFrame``: ``INTEGRATED``; the other four:
+       ``DENSITY``); :meth:`Factor.unit_in <orpheus.numerics.factor.Factor.unit_in>` returns the constant function's
+       coordinates in a requested chart, with the two named reads
+       :meth:`~orpheus.numerics.factor.Factor.integration_covector` (the chart opposite to the slot's) and
+       :meth:`~orpheus.numerics.factor.Factor.embedded_constant` (the slot's own). The retraction's covector, the
+       section's mass and divisor, the pullback's constant and the space's ``integral`` read them, so a slot off its
+       unit's chart (a nodal axis in the integrated chart, a frame head re-charted to density) integrates correctly: the
+       covector had been the slot's form applied to the bare unit whatever the chart (the retraction returned
+       ``sum(psi / V)`` for the plain sum on cells, and twice the integral on a Gauss-Legendre head re-charted to density). ``FunctionSpace.integral`` became abstract (19 abstract members; each arm
+       builds it), the private ``_axis_block`` retired, and ``VarianceChart`` moved from ``orpheus.numerics.factor`` to
+       ``orpheus.numerics.axis`` with no alias. One refusal remains, a declared scope edge: a DENSITY slot of a frame
+       head whose form is singular on the slot's space, where the constant is a coset (the ruling on its
+       representative is open). See :ref:`spaces-axis-unit-chart` and ERR-128 of
+       :ref:`theory-verification-error-catalog`.
+     - #774
+     - ``fix/axis-unit-chart`` (in development: trust ``git`` for merge status)
    * - 2026-12-06
      - **The function space is a closed sum of two arms, the dual is a verb, and the legacy leaf is deleted
        (N07 of wave 1 of the ontology chart).**
