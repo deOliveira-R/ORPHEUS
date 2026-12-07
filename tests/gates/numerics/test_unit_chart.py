@@ -743,3 +743,43 @@ def test_the_cached_covector_and_embedded_constant_are_read_only():
         for array in (retraction.covector, retraction._unit):
             with pytest.raises(ValueError, match="read-only"):
                 array[0] = 99.0
+
+
+# ---------------------------------------------------------------- row 15: the guard's key is the form's kernel in the slot
+
+
+@pytest.mark.parametrize("quotient", [(3,), (1, 5)], ids=["K={live[3]}", "K={live[1],live[5]}"])
+def test_a_named_coordinate_quotient_on_a_singular_head_is_built_like_the_full_rank_pins(quotient):
+    r"""Lebedev 7 at degree 3: the Gram is singular (12 of 28 modes in its kernel), but the slot ``S`` = the 16 live coordinates meets that kernel in 0, so
+    the form restricted to ``S`` is invertible. Quotienting it by one or two named LIVE coordinates (``K = {live[3]}``, ``K = {live[1], live[5]}``) is the object
+    the full-rank named-coordinate pins build, and it is built here: no direction of the form's kernel lies in the slot.
+
+    Hand derivation. The live coordinates are sorted and ``live[0] = 0`` is the constant's mode, so ``K`` does not contain it and the representative that is zero on ``K``
+    keeps ``u_D = e_0``. The covector of the DENSITY slot is ``u_I = Phi^T w``, ``<u_I, e_0> = sum w = 4 pi`` (the rule integrates the sphere), so the mass is ``4 pi``,
+    the pullback embeds ``e_0 (x) phi``, the section ``e_0 / (4 pi) (x) phi``, and ``Phi u_D = 1`` at every node (the function of ``e_0`` is the constant).
+    """
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+    from orpheus.numerics.declaration import Coord
+    from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
+    from orpheus.numerics.space import TensorSpace
+
+    frame, head, label, _, _, _, _ = _lebedev_head()
+    axis = head.axis(label)
+    n = int(np.prod(axis.shape))
+    dead = set(axis.form.kernel.indices)  # type: ignore[union-attr]
+    live = tuple(i for i in range(n) if i not in dead)
+    _require(live[0] == 0 and len(live) == 16, f"the fixture's live coordinates must be 16 and start at the constant's mode: {live}")
+    named = Coord(n, tuple(sorted(live[j] for j in quotient)))
+    space = TensorSpace.of_axes(Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient(Coord(n, live), named)), _energy_factor())
+    four_pi = 4.0 * np.pi
+    e0 = np.zeros(axis.shape)
+    e0[0, 0] = 1.0
+    phi = np.array([1.0, 2.0, 3.0])
+    section = AxisSectionOperator.of(space, label)
+    retraction = AxisRetractionOperator.of(space, label)
+    np.testing.assert_allclose(section.mass, four_pi, rtol=1e-12)
+    np.testing.assert_allclose(np.asarray(retraction.H.apply(phi)), np.multiply.outer(e0, phi), rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(np.asarray(section.apply(phi)), np.multiply.outer(e0, phi) / four_pi, rtol=1e-12, atol=1e-12)
+    synthesised = _synthesis_matrix(frame, axis) @ np.asarray(retraction._unit)
+    np.testing.assert_allclose(synthesised, np.ones_like(synthesised), atol=1e-12)
