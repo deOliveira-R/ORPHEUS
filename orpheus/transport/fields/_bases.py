@@ -159,7 +159,7 @@ class FieldRole(Enum):  # concept: four | role: component | kind: set
     SOURCE_SINK = "source_sink"
 
 
-class RolePair:  # concept: four | role: head | kind: morphism
+class RolePair:  # concept: four | role: component | kind: morphism
     r"""Mixin: a role leaf that knows its partner across the flux ↔
     source/sink pair.
 

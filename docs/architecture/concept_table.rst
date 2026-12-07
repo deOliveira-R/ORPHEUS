@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 682
+     - 683
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 129
    * - classes by role: ``component``
-     - 59
+     - 60
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 196
+     - 197
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -562,8 +562,8 @@ The concepts
      - transport
      - W1
      - O29
-     - ``RolePair`` (``orpheus/transport/fields/_bases.py``)
-     - head 1, component 1
+     - ``FourSpaces`` (``orpheus/transport/four_spaces.py``)
+     - head 1, component 2
      -
    * - :ref:`frame <concept-frame>`
      - Frame
@@ -1876,11 +1876,12 @@ four
 
 .. rubric:: head
 
-- ``RolePair`` (``orpheus/transport/fields/_bases.py``) ``morphism``
+- ``FourSpaces`` (``orpheus/transport/four_spaces.py``) ``element``
 
 .. rubric:: component
 
 - ``FieldRole`` (``orpheus/transport/fields/_bases.py``) ``set``
+- ``RolePair`` (``orpheus/transport/fields/_bases.py``) ``morphism``
 
 .. _concept-frame:
 
@@ -3187,8 +3188,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 89
      - W1 2, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
    * - ``role_test``
-     - 3
-     - W6 3
+     - 5
+     - W1 2, W6 3
    * - ``misplaced``
      - 14
      - W2 2, W3 5, W4 2, W5 3, W7 2
@@ -3199,8 +3200,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 3
      - W1 1, W2 2, W3 1, W4 2, W5 2, W6 2, W7 1, W8a 2
    * - ``kind_law``
-     - 6
-     - W1 1, W2 3, W5 2
+     - 5
+     - W2 3, W5 2
    * - ``operator_off_algebra``
      - 10
      - W2 10
@@ -3212,6 +3213,8 @@ role_test
 ~~~~~~~~~
 
 - ``orpheus/geometry/transformation.py::Permutation [component_no_core_reader]``
+- ``orpheus/transport/fields/_bases.py::FieldRole [component_no_core_reader]``
+- ``orpheus/transport/fields/_bases.py::RolePair [component_no_core_reader]``
 - ``orpheus/mesh/mesher.py::Mesher [part_no_core_reader]``
 - ``orpheus/mesh/partition.py::CellsByCount [part_no_core_reader]``
 
@@ -3282,7 +3285,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 
@@ -3294,7 +3297,6 @@ kind_law
 - ``orpheus/numerics/observable.py::PointValue [head_arm_kind]``
 - ``orpheus/sn/loss_representation/sweep_graph.py::_CellSolveAngular [head_arm_kind]``
 - ``orpheus/sn/loss_representation/sweep_graph.py::_CellSolveMoment [head_arm_kind]``
-- ``orpheus/transport/fields/_bases.py::RolePair [head_arm_kind]``
 
 operator_off_algebra
 ~~~~~~~~~~~~~~~~~~~~

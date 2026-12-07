@@ -458,6 +458,14 @@ test = "component_no_core_reader"
 class = "orpheus/geometry/transformation.py::Permutation"
 
 [[role_test]]
+test = "component_no_core_reader"
+class = "orpheus/transport/fields/_bases.py::FieldRole"
+
+[[role_test]]
+test = "component_no_core_reader"
+class = "orpheus/transport/fields/_bases.py::RolePair"
+
+[[role_test]]
 test = "part_no_core_reader"
 class = "orpheus/mesh/mesher.py::Mesher"
 
@@ -718,7 +726,7 @@ dst = "orpheus/sn/solver.py::SNSolver"
 kind = "typing"
 
 [[cycle]]
-concepts = ["adjoint", "block", "bsource", "closure", "compose", "covector", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "space", "streaming", "transfer", "transpose", "walllaw", "xsfield"]
+concepts = ["adjoint", "block", "bsource", "closure", "compose", "covector", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pair", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "space", "streaming", "transfer", "transpose", "walllaw", "xsfield"]
 
 [[cycle]]
 concepts = ["group", "manifold", "measure", "orbit", "quadrature", "refmeasure"]
@@ -741,10 +749,6 @@ class = "orpheus/sn/loss_representation/sweep_graph.py::_CellSolveAngular"
 [[kind_law]]
 law = "head_arm_kind"
 class = "orpheus/sn/loss_representation/sweep_graph.py::_CellSolveMoment"
-
-[[kind_law]]
-law = "head_arm_kind"
-class = "orpheus/transport/fields/_bases.py::RolePair"
 
 [[kind_law]]
 law = "apparatus_row"
