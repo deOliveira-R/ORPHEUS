@@ -8,7 +8,8 @@ The gate spec is ``scratch/numerics_untangling/packages/S1_gate_spec.md``
 
 The lift over axis k of V = V_k (x) V_rest, with G = G_k (x) G_rest:
 u = the coordinates of the constant function 1 in the axis's representation,
-m = G_k u (the covector of integration), R = m^T (x) id, pi* = R^H = u (x) id,
+m = G_k u (the covector of integration where the slot is in the chart the unit is written in;
+the general law is the page's spaces-unit-chart-covector), R = m^T (x) id, pi* = R^H = u (x) id,
 E = (u / <m,u>) (x) id.
 
 Families (one class each): G1 the unit is the constant; G2 integration; G3

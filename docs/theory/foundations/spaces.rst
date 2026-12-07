@@ -6043,10 +6043,12 @@ integrate is unrepresentable. A ZERO unit is legal (ruling 86, amending
 ruling 41's "nonzero"): it is the honest unit of a factor whose span is
 orthogonal to the constants, the marginal over it integrates every field
 to 0, and its section does not exist, because the mass
-:math:`\langle m, u\rangle` is 0. The mint treats a mass as zero when it
-is round-off of its own terms' scale (at most :math:`64\,\varepsilon`
-times :math:`\sum |m_i u_i|`), so a section never divides by a round-off
-mass (the private mint ``axis_marginal._mint``). The one
+:math:`\langle m, u\rangle` is 0. The section treats a mass as zero when it
+is round-off of the AXIS's scale (at most :math:`64\,\varepsilon` times
+:math:`\sum_i |u_i (G u)_i|` over the full axis,
+:ref:`spaces-axis-unit-chart-zero-mass`), so a section never divides by a
+round-off mass; the refusal is raised where the mass is read, in
+``AxisSectionOperator.mass``. The one
 refusal the marginal itself makes on the origin is the raw partition head,
 which is measure-free (ruling 88, :ref:`spaces-collapse-pair-frame`). A planned refusal for a basis
 that cannot represent the constant was dropped: `[M]` (the S1
@@ -6090,9 +6092,13 @@ function's coordinates to the coordinates of the measure it defines:
 cells, and the Gram :math:`B = \Phi^{\mathsf T} W \Phi` on a frame head (
 :math:`\Phi_{ni} = \phi_i(\Omega_n)` the frame's table, :math:`W =
 \operatorname{diag}(w)`). The slot's form in the other chart is its inverse
-face, :math:`G_D^{-1}` (the reciprocal on a diagonal head where :math:`V_i
-\ne 0`, the Moore-Penrose inverse on a dense or singular one, which is
-``DenseMetric.flipped()``); it is the form the integrated slot carries, and
+face, :math:`G_D^{-1}`. Its spelling depends on the head: on a diagonal head the
+reciprocal of the diagonal (the masked reciprocal, which is zero where the
+entry is zero, hence the Moore-Penrose inverse of a diagonal matrix, on a
+frame head with zero weights such as ``lebedev(order=7)`` at degree 3) and on a
+dense head the Moore-Penrose inverse, ``DenseMetric.flipped()``, singular or
+not. The masked reciprocal of a diagonal head is not ``flipped()``. The inverse face is
+the form the integrated slot carries, and
 on a frame head it is the :math:`B^{+}` of :ref:`spaces-axis-unit`.
 
 **Which chart the unit is in.** The axis's origin answers it
@@ -6235,8 +6241,14 @@ G_D^{-1}u_I`. The section :math:`E = (u_s/M)\otimes\mathrm{id}` divides by the
    \;=\; \langle u_I, u_D\rangle
    \;=\; \int 1\,\mathrm d\mu .
 
-Every slot reads the same number, the measure's total mass: :math:`\Sigma w`
-on a nodal axis, :math:`4\pi` on a sphere rule, 3.8 on the four cells above.
+Every slot whose :math:`S` contains the constant and whose :math:`K` meets
+neither the constant nor the support of :math:`m` reads the same number, the
+measure's total mass: :math:`\Sigma w` on a nodal axis, :math:`4\pi` on a
+sphere rule, 3.8 on the four cells above. A slot whose :math:`K` contains the
+constant, or whose :math:`S` lacks it, has mass zero and no section
+(:ref:`spaces-axis-unit-chart-zero-mass`); a slot whose :math:`K` meets the
+support of :math:`m` without containing the constant reads another number and
+is a known defect (same section).
 :math:`R\circ E = (m^{\mathsf T}u_s/M)\otimes\mathrm{id} = \mathrm{id}` for
 **any** :math:`u_s` of non-zero mass, and the reciprocity
 :math:`\langle R\psi,\phi\rangle = \langle\psi,\pi^{*}\phi\rangle` holds for
@@ -6252,9 +6264,13 @@ measure, the mass against :math:`\int 1\,\mathrm d\mu`) can tell them apart.
 
    **Implemented by** 1 site. The mass is the correctly rounded
    (``math.fsum``) pairing of the cached covector with the embedded constant,
-   cached on the section; a mass that is round-off of its own terms' scale
-   (at most :math:`64\,\varepsilon\sum|m_iu_i|`) is the refusal "zero total
-   weight", raised where the mass is read, so no path divides by it. The
+   cached on the section; a mass below :math:`64\,\varepsilon` times the
+   scale of the whole axis (``Factor.constant_scale``, :math:`\sum_i |u_i (G
+   u)_i|` over the full axis) is the refusal "zero total weight", raised where
+   the mass is read, and the section's ``apply`` and ``of`` read the mass before
+   they divide, so a mass under that floor is never a divisor. The floor is a
+   numerical threshold and is not an exact test that the constant's class in
+   :math:`S/K` is zero (:ref:`spaces-axis-unit-chart-zero-mass`). The
    retraction over such an axis is built and legal.
 
 **Worked examples.** Three heads, by hand; the first two are the code block
@@ -6290,9 +6306,13 @@ the law is :math:`u_I = (2, 0)`.
 :math:`(-1, 1)`, degree 3: the Gram is dense (off-diagonal entry 0.222),
 yet :math:`G e_0 = \Phi^{\mathsf T} W\,\Phi e_0 = \Phi^{\mathsf T} w = u_I`
 whatever the off-diagonal entries, so :math:`u_D = G^{-1}u_I = e_0` and
-:math:`M = u_I[0] = \sum w = 2`. The two wrong candidates are the bare unit,
-whose mass is :math:`\langle u_I, u_I\rangle = 4`, and the form applied to it,
-whose mass is :math:`u_I^{\mathsf T}Gu_I = 8`.
+:math:`M = u_I[0] = \sum w = 2`. The integrated unit is :math:`u_I = (2, 0, -0.2222, 0)` (modes 0 to 3), not
+:math:`(2, 0, 0, 0)`, since the equispaced rule integrates :math:`P_2` to :math:`-0.2222` where the exact integral is 0. The two wrong
+candidates are the bare unit, whose mass is :math:`\langle u_I, u_I\rangle =
+4.049`, and the form applied to it, whose mass is :math:`u_I^{\mathsf
+T}Gu_I = 8.210` (`[M]` 2026-12-07, the head of the block below with equispaced nodes). On
+the Gauss-Legendre rule with 8 ordinates at the same degree, whose Gram is
+diagonal, :math:`u_I = (2, 0, 0, 0)` and the same two masses are 4 and 8.
 
 .. code-block:: python
 
@@ -6361,8 +6381,9 @@ INTEGRATED slot over a DENSITY unit the embedded constant is
 slot over an INTEGRATED unit (a frame head re-charted to density) it is
 :math:`G_D^{+}u_I`, and the inverse is unique where the Gram has full rank:
 :math:`G_D e_0 = u_I` fixes :math:`e_0`, which is the constant's coefficient
-vector (the page's second example). The ONLY case the code refuses is the
-last one with a singular Gram, described next.
+vector (the page's second example). The only refusal of the embedded constant is the
+last case with a singular Gram, described next; the mass refuses a different
+condition, a zero mass (:ref:`spaces-axis-unit-chart-zero-mass`).
 
 **The singular case, exactly as built.** On a frame whose rule does not
 resolve every mode (``gauss_legendre(n_ordinates=4)`` at degree 5 has 6 modes
@@ -6446,66 +6467,102 @@ head) has an invertible form on it, hence one constant, and is built (mass
 unique constant on the live slot and on the named-coordinate quotients.
 
 **Open ruling: retire the guard, or name a gauge.** The code's value is a
-choice of representative, and two honest ways to remove the refusal exist; the
-choice is the maintainer's and is not made here.
+choice of representative, and two ways to remove the refusal exist. Neither
+is chosen here; each has a cost, and the costs are `[R]` (reasoned, not
+measured).
 
 1. *Retire the guard*: take the minimum-norm representative everywhere. It is
-   already the one every other reader of the head returns, the coset's mass,
-   function and integral do not move, and :math:`R\circ E = \mathrm{id}`
-   holds for any representative (the measurement above). The guard's key was
-   re-chosen three times during the repair (the axis's kernel, the slot's
-   ``K``, then :math:`\ker G\cap S`), each time to stop refusing a slot whose
-   constant was well defined: a refusal with no natural key.
+   already the one every other reader of the head returns (``flat_on``,
+   ``sharp_on`` and the native covector), the coset's mass, function and
+   integral do not move, and :math:`R\circ E = \mathrm{id}` holds for any
+   representative (the measurement above). The cost: the representative is
+   then a silent default of the code and not a property of the space, so two
+   readers that disagree on the gauge would both be right, and nothing in the
+   space says which one the section's constant is in.
 2. *Name the gauge on* ``Subquotient``: the representative of the constant is
    a property of the quotient (the coset's gauge-fixing), declared where the
-   slot is built, and the guard becomes the absence of a declared gauge.
+   slot is built, and the guard becomes the absence of a declared gauge. The
+   cost: a new declared field on a value that has a content identity, a
+   declaration at every slot built on a singular head, and, if the default
+   declaration is the minimum-norm one, option 1 again with a longer spelling.
+   Its gain is that the quotient states what it quotients by.
 
 What the choice changes is the **coordinates** of the section's and the
 pullback's constant on such a slot, never the function, the mass or the
-integral. Whether any such slot reaches a section or a pullback is not
-measured by a tracked instrument (the space's dual of a frame head is a
-DENSITY slot over an INTEGRATED unit, but no production caller marginalises
-over it: the issue's spy found 0 mints of that cell over six gate
-directories), which is why it is a ruling and not a defect.
+integral. The guard's key is the part that is not in doubt: it is
+:math:`\ker G\cap S\ne 0`, exact for the slots it refuses (10 of 10 refused slots
+of 70 probed over 6 heads have a form singular on :math:`S`, `[M]` 2026-12-07),
+and the key refuses no slot that the key before it built (0 of 70 changed from
+built to refused; 10 changed from refused to built). Whether any such slot reaches a section or a
+pullback in production is not measured by a tracked instrument (the space's
+dual of a frame head is a DENSITY slot over an INTEGRATED unit, but no
+production caller marginalises over it: the issue's spy found 0 mints of that
+cell over six gate directories), which is why the choice is a ruling.
 
-**What was tried and failed.**
+.. dropdown:: First got wrong: six readings of the unit's chart that did not hold
 
-- *Re-chart the unit by the slot's chart for every axis* (assume the unit is
-  always in the density chart, and convert): refuted for the question "which
-  chart is the unit in", and the fact it establishes is that the unit's chart
-  is per origin: it fixes the nodal INTEGRATED cell and breaks every native
-  frame head (error 1.0 to 11.6, `[M]` 2026-12-06, issue #774).
-- *Refuse an off-native slot at the mint*: refuses the 304 mints of the
-  trace's ``net_current`` (an INTEGRATED slot with the identity form, where the
-  covector already equals the unit) unless an identity form is carved out.
-- *The embedded constant of an INTEGRATED slot as the slot's own form applied
-  to the unit* (the form of a nodal INTEGRATED slot is :math:`V^{-1}`): the mass
-  :math:`\sum 1/V_i`, not 3.8; the gate row reddens it. The right form is the
-  density-chart one, :math:`G_D u_D`.
-- *The covector in the off-chart branch as the partner's form applied to the
-  unit*: reddens every law row of the gate (11 of the 17 rows it had when this
-  was measured); the unit is already in the opposite chart, and a second
-  application of a form is the old defect again.
-- *The first placement of the guard*: reasoned as "the only reader whose
-  output bytes show the representative". [REFUTED 2026-12-07] The covector is
-  minted on ``space.dual()``, whose slot has the kernel in ``K``, so the same
-  representative already appears unguarded in the bytes of the covector and of
-  ``integral``; only the retraction's ``apply`` hides it. The placement stands
-  for another reason: a refusal inside ``Factor.unit_in`` would also refuse the
-  covector and ``integral``, which build and are correct on those slots.
-- *A law row* :math:`G_D\cdot\texttt{unit\_in}(c) = \texttt{unit\_in}(c.\text{flip})`:
-  proposed because it "can never read false". [REFUTED 2026-12-07] a bare unit,
-  :math:`G u` and the diagonal reciprocal on a dense head each redden it, so it
-  does discriminate. The row is still not added: where the head spans the
-  constant, the synthesis row implies the law, and both flag the same wrong
-  candidates (6 of 6 heads probed). The row that sees every case is "the
-  embedded constant synthesises to 1 at the nodes", with a head whose span
-  lacks the constant as the control that reads otherwise.
+   - *Re-chart the unit by the slot's chart for every axis* (assume the unit is
+     always in the density chart, and convert): refuted for the question
+     "which chart is the unit in", and the fact it establishes is that the
+     unit's chart is per origin: it fixes the nodal INTEGRATED cell and breaks
+     every native frame head (error 1.0 to 11.6, `[M]` 2026-12-06, issue #774).
+   - *Refuse an off-native slot at the mint*: refuses the 304 mints of the
+     trace's ``net_current`` (an INTEGRATED slot with the identity form, where
+     the covector already equals the unit) unless an identity form is carved
+     out.
+   - *The embedded constant of an INTEGRATED slot as the slot's own form
+     applied to the unit* (the form of a nodal INTEGRATED slot is
+     :math:`V^{-1}`): the mass :math:`\sum 1/V_i`, not 3.8; the gate row
+     reddens it. The right form is the density-chart one, :math:`G_D u_D`.
+   - *The covector in the off-chart branch as the partner's form applied to
+     the unit*: reddens every law row of the gate (11 of the 17 rows it had
+     when this was measured); the unit is already in the opposite chart, and
+     a second application of a form is the old defect again.
+   - *The first placement of the guard*, reasoned as "the only reader whose
+     output bytes show the representative". `[REFUTED 2026-12-07]` The
+     covector is minted on ``space.dual()``, whose slot has the kernel in
+     ``K``, so the same representative already appears unguarded in the bytes
+     of the covector and of ``integral``; only the retraction's ``apply``
+     hides it. The placement stands for another reason: a refusal inside
+     ``Factor.unit_in`` would also refuse the covector and ``integral``, which
+     build and are correct on those slots.
+   - *A law row* :math:`G_D\cdot\texttt{unit\_in}(c) =
+     \texttt{unit\_in}(c.\text{flip})`, proposed because it "can never read
+     false". `[REFUTED 2026-12-07]` a bare unit, :math:`G u` and the diagonal
+     reciprocal on a dense head each redden it, so it does discriminate. The
+     row is still not added: where the head spans the constant, the synthesis
+     row implies the law, and both flag the same wrong candidates (6 of 6
+     heads probed). The row that sees every case is "the embedded constant
+     synthesises to 1 at the nodes", with a head whose span lacks the constant
+     as the control that reads otherwise.
+
+   **The guard's key, corrected three times.** Each key refused a slot whose
+   constant is well defined, and a gate row reddens the key before it. `[M]`
+   2026-12-07, in-process arms over ``test_unit_chart.py``:
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 30 40 30
+
+      * - Key
+        - Slot it wrongly refused
+        - Reading
+      * - the axis's form has a kernel
+        - ``lebedev(order=7)`` at degree 3 on the 16 live coordinates
+          (``S`` avoids the kernel)
+        - the arm adds that row to the red ones (6 failed)
+      * - the axis's kernel and the slot's ``K`` both nonzero
+        - a quotient by a named live coordinate, on a slot whose ``S`` avoids the kernel
+        - 2 of 2 rows of that kind red (5 failed, the other 3 red on the
+          refusal's message only)
+      * - :math:`\ker G\cap S\ne 0` (the shipped key)
+        - none: 0 of 70 slots changed from built to refused
+        - 41 of 41 rows pass
 
 **Numerical evidence.** The defect re-introduced in process (the covector the
 slot's form applied to the bare unit, the embedded constant the bare unit,
-whatever the chart) reddens 24 of the 37 rows of
-``tests/gates/numerics/test_unit_chart.py`` and 0 of the 5 682 other tests of
+whatever the chart) reddens 24 of the 37 rows the file had at the commit that
+carried the repair and its first gates, and 0 of the 5 682 other tests of
 ``tests/gates/numerics`` (`[M]` 2026-12-07, ``python -O -m pytest
 -p no:cacheprovider --color=no -m "not slow" tests/gates/numerics`` with an in-process
 plugin that replaces the two ``Factor`` reads: 24 failed, 5 690 passed, 5 xfailed;
@@ -6518,7 +6575,94 @@ law is right there). Before the fix no gate witnessed the law: the retraction, t
 and the pullback were each satisfied by any pair :math:`(G_s, u_s)`. No production value was
 wrong at the base: of 3032 mints over the numerics, transport, sn, diffusion, homogeneous and
 cross-method gates, 0 were in a cell where the charts differ with a non-identity form
-(`[M]` 2026-12-06, the spy recorded in issue #774).
+(`[M]` 2026-12-06, the spy recorded in issue #774). With the four rows the file has gained
+since (41 rows), the same mutation reddens the same 24 and no other (24 failed, 17 passed,
+`[M]` 2026-12-07, the file alone): the rows of the zero floor
+(:ref:`spaces-axis-unit-chart-zero-mass`) do not read either mutated method.
+
+
+.. _spaces-axis-unit-chart-zero-mass:
+
+The zero mass, and the slot whose constant is absent
+----------------------------------------------------
+
+The section divides by the mass :math:`M = \langle m, u_s\rangle`, so a slot
+has a section only where :math:`M\ne0`. Mathematically the section over a slot
+exists exactly when the constant is a **nonzero element of** :math:`S/K`. The
+mass is zero, and the section is refused, in three cases:
+
+- a signed measure (or a modal head whose span is orthogonal to the constants)
+  whose terms cancel;
+- the constant absent from the slot: :math:`S` misses its mode;
+- the constant inside :math:`K`: its class in :math:`S/K` is the zero element.
+  The zero space :math:`K = S` is the extreme of this case, and holds no
+  constant at all.
+
+*The floor.* The code computes :math:`M` as a correctly rounded sum, so in the
+last two cases it is not zero but round-off: :math:`u_s` of order
+:math:`10^{-16}` times the covector. The read of the mass compares it with
+:math:`64\,\varepsilon` times the **scale of the whole axis**,
+:math:`\sum_i |u_i (G u)_i|` (``Factor.constant_scale``: the size of the terms of
+the mass of the full axis, :math:`4\pi` on a sphere-rule frame head, 2 on a
+Gauss-Legendre one, :math:`\sum|w|` on a nodal axis; it does not depend on the
+slot's :math:`(S, K)` or its chart). The slot's own terms
+:math:`|m_i u_i|` are not the scale, because they shrink with the constant:
+the floor taken from them shrinks with the round-off and never fires.
+`[M]` 2026-12-07, three slots read at the tip (probe from outside the tree,
+``orpheus.__file__`` printed first):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 14 20 16 16
+
+   * - Slot (density chart)
+     - Mass read
+     - Floor from the slot's own terms
+     - Floor from the axis (scale)
+     - Tip
+   * - Lebedev 7, degree 3, ``S`` = the 16 live, ``K`` = {0}
+     - 1.6e-31
+     - 2.3e-45 (silent)
+     - 1.8e-13 (12.566)
+     - refused
+   * - Gauss-Legendre 8, degree 3, ``S`` = whole, ``K`` = {0}
+     - 1.8e-33
+     - 2.6e-47 (silent)
+     - 2.8e-14 (2.000)
+     - refused
+   * - Lebedev 7, degree 3, ``S`` = live[1:6], ``K`` = 0
+     - 2.0e-32
+     - 2.9e-46 (silent)
+     - 1.8e-13 (12.566)
+     - refused
+
+Divided through, the embedded constant's largest entry over the mass is
+:math:`1.2\times10^{15}`, :math:`2.7\times10^{16}` and :math:`4.3\times10^{15}`
+on the three rows, which is the amplification a section applied through
+that division would give. The refusal names its cause ("a signed measure whose
+terms cancel, or the constant absent from the slot's ``S``, or the constant
+inside its ``K``", or "the zero space" when :math:`K = S`) and the retraction
+over the same axis stays legal. A control: nodal weights
+:math:`(1, 1, 1, 10^{-9})` with :math:`K = \{0, 1, 2\}` give the mass
+:math:`10^{-9}`, nine orders below the axis's scale 3, and the section is
+built: the surviving weight is one exact number, not a cancellation.
+
+*What is not built.* The floor is a numerical threshold, not an exact decision
+that the constant's class in :math:`S/K` is zero; that decision needs a
+subspace-membership test on the :math:`S` and :math:`K` declarations. A
+genuine mass below :math:`64\,\varepsilon` of the axis's scale is refused, and
+a round-off mass above it is built; neither case is measured to occur.
+
+*A known defect, not repaired here.* A quotient by a named coordinate whose
+:math:`K` meets the support of the covector without containing the constant
+has a mass that is not the measure's: on equispaced 8 nodes at degree 3
+(covector :math:`u_I = (2, 0, -0.2222, 0)`), ``K`` = {0} reads the mass
+0.2143, where ``K`` = {3} and ``K`` = {1} read 2.0000 (`[M]` 2026-12-07). The
+covector does not vanish on :math:`K` (:math:`u_I[0] = 2`), so the integral is
+not a well-defined functional on :math:`S/K`, and such a slot constructs and
+returns a number. The two pins that pass do so because :math:`u_I` is zero on
+modes 1 and 3. Whether such a quotient should construct is a ruling; it is
+the subject of the follow-up issue to #774.
 
 
 .. _spaces-collapse-pair-two-arrows:
@@ -6785,7 +6929,9 @@ relative.
    :math:`R^{\dagger}(RR^{\dagger})^{-1}` exists. The mint therefore
    leaves that arm unminted, and :meth:`AxisSectionOperator.of
    <orpheus.numerics.axis_marginal.AxisSectionOperator.of>` refuses at
-   access with a ``ValueError`` naming the cause (*"zero total weight"*).
+   access with a ``ValueError`` naming the cause (*"zero total weight"*);
+   the same refusal covers a slot whose constant is absent from :math:`S` or
+   inside :math:`K` (:ref:`spaces-axis-unit-chart-zero-mass`).
    Signed diagonal forms are deliberately legal on
    :class:`~orpheus.numerics.axis.Axis` (a :math:`\sigma`-folded
    quadrature can carry them, and three shipped Lebedev rules do), so
@@ -7395,7 +7541,9 @@ or in the space's by-label resolver it calls first.
        measure-less axis)
      - —
      - **ADMIT.** The form is :math:`G_k`, and the covector is
-       :math:`m = G_k u`.
+       :math:`m = G_k u` (where the slot is in the chart the unit is written
+       in, as on a measure-less axis; the general law is
+       :eq:`spaces-unit-chart-covector`).
    * - a typed :class:`~orpheus.numerics.axis.EnergyAxis`
      - 2
      - **REFUSE** (``TypeError``, *"condensation"*), with a pointer.
@@ -7426,7 +7574,8 @@ or in the space's by-label resolver it calls first.
      - —
      - **REFUSE** (``ValueError``, *"names 0 axes"*, in the same
        resolver), naming the space's axis inventory.
-   * - the **section** over an axis of zero mass
+   * - the **section** over an axis, or a slot, of zero mass (the constant
+       absent from the slot or inside its ``K`` included)
      - —
      - **REFUSE** at :meth:`AxisSectionOperator.of
        <orpheus.numerics.axis_marginal.AxisSectionOperator.of>`
@@ -8988,7 +9137,9 @@ status.
        builds it), the private ``_axis_block`` retired, and ``VarianceChart`` moved from ``orpheus.numerics.factor`` to
        ``orpheus.numerics.axis`` with no alias. One refusal remains, a declared scope edge: a DENSITY slot of a frame
        head whose form is singular on the slot's space, where the constant is a coset (the ruling on its
-       representative is open). See :ref:`spaces-axis-unit-chart` and ERR-128 of
+       representative is open). The mass's zero floor takes the scale of the whole axis, so a
+       slot whose constant is absent or quotiented out is refused (:ref:`spaces-axis-unit-chart-zero-mass`).
+       See :ref:`spaces-axis-unit-chart` and ERR-128 of
        :ref:`theory-verification-error-catalog`.
      - #774
      - ``fix/axis-unit-chart`` (in development: trust ``git`` for merge status)
