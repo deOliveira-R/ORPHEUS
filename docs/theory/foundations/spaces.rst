@@ -6466,7 +6466,7 @@ head) has an invertible form on it, hence one constant, and is built (mass
 :math:`4\pi`). Gate rows: the refusal on 3 of 3 singular fixtures, and the
 unique constant on the live slot and on the named-coordinate quotients.
 
-**Open ruling: retire the guard, or name a gauge.** The code's value is a
+**Open ruling (item 1 of issue #776): retire the guard, or name a gauge.** The code's value is a
 choice of representative, and two ways to remove the refusal exist. Neither
 is chosen here; each has a cost, and the costs are `[R]` (reasoned, not
 measured).
@@ -6662,7 +6662,7 @@ covector does not vanish on :math:`K` (:math:`u_I[0] = 2`), so the integral is
 not a well-defined functional on :math:`S/K`, and such a slot constructs and
 returns a number. The two pins that pass do so because :math:`u_I` is zero on
 modes 1 and 3. Whether such a quotient should construct is a ruling; it is
-the subject of the follow-up issue to #774.
+item 2 of issue #776.
 
 
 .. _spaces-collapse-pair-two-arrows:
