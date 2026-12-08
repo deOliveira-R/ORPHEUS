@@ -187,7 +187,7 @@ def _tag_lines(src: str) -> list[str]:
 def test_row22_every_token_carries_issue_751() -> None:
     """The ledger gate (``test_elegance_debt_is_tagged.py``) reads every ``ELEGANCE-DEBT[<word>]`` token for its issue and its retiring change; this row pins WHICH issue: #751 tracks exactly these estimator sums."""
     lines = _tag_lines(_read("orpheus/numerics/posing.py")) + _tag_lines(_read("orpheus/numerics/iteration.py"))
-    assert len(lines) >= 4 and all("#751" in ln for ln in lines), f"{len(lines)} token lines, without #751: {[ln.strip()[:60] for ln in lines if '#751' not in ln]}"
+    assert len(lines) == 6 and all("#751" in ln for ln in lines), f"{len(lines)} token lines, without #751: {[ln.strip()[:60] for ln in lines if '#751' not in ln]}"
 
 
 def test_row22_the_neighbouring_docstrings_tell_the_truth() -> None:
@@ -256,8 +256,9 @@ def test_row25_hp3_adds_the_hand_emission() -> None:
 
 @pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_four() -> None:
-    """Reading at the amendment: on the 2-group library mixture the reading equals ``np.dot(weights, flux)`` bytewise (10 of 10 draws); at 4 groups 9 of 10 draws are bytewise and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16),
-    so the assertion there is the ``4 * eps`` tolerance."""
+    """The population is NAMED: of the four library mixtures A to D, mixture A solves at 2 and at 4 groups and mixtures B, C and D refuse with ``ScaleGauge`` at both (read at the verification), so each group count is
+    10 weight draws on mixture A alone (seed 8, weights uniform on [0.1, 2)); the row asserts which mixtures answer and which refuse, and a mixture that moves between the two reddens it. Reading at the amendment: the reading equals
+    ``np.dot(weights, flux)`` bytewise on 10 of 10 draws at 2 groups; at 4 groups 9 of 10 are bytewise and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16), so the assertion there is the ``4 * eps`` tolerance."""
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import solve_homogeneous_infinite
     from orpheus.numerics.mesh_free_function import Symbolic, values_without_position
@@ -266,12 +267,17 @@ def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_f
     g = np.random.default_rng(8)
     exact = {"2g": [0, 0], "4g": [0, 0]}
     worst = {"2g": 0.0, "4g": 0.0}
+    answered: dict[str, list[str]] = {"2g": [], "4g": []}
+    refused: dict[str, list[str]] = {"2g": [], "4g": []}
     for key in ("2g", "4g"):
         for mat in "ABCD":
             try:
                 res = solve_homogeneous_infinite(get_mixture(mat, key))
-            except ValueError:
+            except ValueError as err:
+                assert str(err).startswith("ScaleGauge"), f"mixture {mat} at {key} refused with something other than ScaleGauge: {err}"
+                refused[key].append(mat)
                 continue
+            answered[key].append(mat)
             ng = res.flux.shape[0]
             for _ in range(10):
                 w = FluxIntegral(Symbolic.of(*[float(a) for a in g.uniform(0.1, 2.0, ng)]))
@@ -281,6 +287,6 @@ def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_f
                 exact[key][0] += old == new
                 exact[key][1] += 1
                 worst[key] = max(worst[key], abs(old - new) / abs(old))
-    assert exact["2g"][1] > 0 and exact["4g"][1] > 0, f"populations: {exact}"
-    assert exact["2g"][0] == exact["2g"][1], f"2 groups: {exact['2g'][0]} of {exact['2g'][1]} bytewise"
+    assert answered == {"2g": ["A"], "4g": ["A"]} and refused == {"2g": ["B", "C", "D"], "4g": ["B", "C", "D"]}, f"answered {answered}, refused {refused}"
+    assert exact["2g"] == [10, 10], f"2 groups: {exact['2g'][0]} of {exact['2g'][1]} bytewise"
     assert worst["4g"] <= 4 * EPS, f"4 groups: worst relative {worst['4g']:.3e} against {4 * EPS:.3e}"

@@ -42,7 +42,7 @@ from tests.gates import _refusal_gates as rg
 pytestmark = pytest.mark.foundation
 
 #: EVERY ``ELEGANCE-DEBT[<word>]`` token, whatever the bracket word (``guard``, ``pairing-chart``, ...): a word no ledger read would be a debt the ledger cannot see (N09, qa 3).
-_TOKEN = re.compile(r"ELEGANCE-DEBT\[[a-z][a-z-]*\]")
+_TOKEN = re.compile(r"ELEGANCE-DEBT\[[^\]\n]+\]")
 _ISSUE = re.compile(r"#\d+")
 #: A sentence that NAMES a change: "retires when …", "until …", "when …".
 _RETIRING_CHANGE = re.compile(r"\b(retires?|retired|until|when)\b", re.IGNORECASE)
@@ -116,6 +116,13 @@ def test_the_predicate_flags_a_tag_without_an_issue_number():
     other_word = "    # ELEGANCE-DEBT[pairing-chart] a coordinate sum, not a pairing; retires when the functional is typed.\n"
     if not _violations_in(other_word, label="control"):
         pytest.fail("the predicate did not flag a token with a bracket word other than guard and no issue number")
+    for odd in ("pairing2", "Pairing-Chart", "pairing_chart"):
+        planted = f"    # ELEGANCE-DEBT[{odd}] a coordinate sum, not a pairing; retires when the functional is typed.\n"
+        if not _violations_in(planted, label="control"):
+            pytest.fail(f"the predicate did not flag a token whose bracket word {odd!r} holds a digit, an uppercase letter or an underscore, with no issue number")
+        bplanted = "SCOPE-BOUNDARY[" + odd + "] "
+        if not _boundary_violations_in(bplanted, label="control"):
+            pytest.fail(f"the predicate did not flag a boundary whose bracket word {odd!r} holds a digit, an uppercase letter or an underscore")
     other_word_ok = "    # ELEGANCE-DEBT[pairing-chart] #751 a coordinate sum; retires when the functional is typed.\n"
     if _violations_in(other_word_ok, label="control"):
         pytest.fail("the predicate flagged a well-formed token with a bracket word other than guard")
@@ -146,7 +153,7 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 #: machinery that would derive the refused property, the ruling that defers
 #: it, and what would overturn that ruling.
 #: EVERY ``SCOPE-BOUNDARY[<word>]`` token, whatever the bracket word (``guard``, ``face-adapter``, ``cell-moment``).
-_BOUNDARY = re.compile(r"SCOPE-BOUNDARY\[[a-z][a-z-]*\]")
+_BOUNDARY = re.compile(r"SCOPE-BOUNDARY\[[^\]\n]+\]")
 _BOUNDARY_FIELDS = ("machinery:", "ruling:", "revisit:")
 
 

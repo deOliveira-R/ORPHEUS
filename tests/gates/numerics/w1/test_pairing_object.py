@@ -1,7 +1,7 @@
 r"""G09b (rows 1, 2, 3, 5, 13, 14 and 15 of 7.10): the object ``DualPairing(left, on)``: its partner is derived, its ``on`` is parsed by the space algebra, its verbs are one body, and it holds no arm door (N09 spec 3.7).
 
 Row 1: two dataclass fields (``left``, ``on``), ``right`` a ``cached_property`` whose one statement is ``return self.left.riesz(on=self.on).dual()``, and the partner equals the hand-derived spaces of N08's pair.
-Row 1b: ``right.member`` mints a ``Covector`` on a tensor space (the derivation order is visible in the member class). Row 2 (the Klein law that makes the derivation one spelling): ``riesz(on).dual() == dual().riesz(on)`` on 64 ``(space, on)`` cases of 18 spaces; its tooth is a mutation of ``Factor`` outside this file (the battery's A3); the two controls here are that the population reaches a subquotient that a flip changes (so such a mutation can bite) and that the partner depends on the label set. It holds at the base tip by design: it is a property of ``Factor``. Row 3: a label with no form is refused by ``riesz`` itself with ``riesz``'s own message (the pairing adds none).
+Row 1b: the member class of ``right`` over the Klein population follows the carrier (16 Covector against Member, 4 and 4 with ``on`` empty, 40 sum cases refused). Row 2 (the Klein law that makes the derivation one spelling): ``riesz(on).dual() == dual().riesz(on)`` on 64 ``(space, on)`` cases of 18 spaces; its tooth is a mutation of ``Factor`` outside this file (the battery's A3); the two controls here are that the population reaches a subquotient that a flip changes (so such a mutation can bite) and that the partner depends on the label set. It holds at the base tip by design: it is a property of ``Factor``. Row 3: a label with no form is refused by ``riesz`` itself with ``riesz``'s own message (the pairing adds none).
 Row 5: ``on`` is parsed by ``factor_labels_in`` (a ``list`` becomes the ``frozenset``, a ``str`` is a ``TypeError``, an unknown label a ``KeyError``), equality and hash on ``(left, on)``. Row 13: ``__call__`` is
 ``return self.covector(x).evaluate(y)`` and ``Covector.evaluate`` names no ``DualPairing``. Row 14: ``covector`` values (bytewise ``flat_on``), space (``right.dual()``), and the delegation by ``ast``. Row 15: no arm door in the
 module (the one-metric-home gate's own predicate, run on the module text).
@@ -15,10 +15,12 @@ import ast
 import dataclasses
 import functools
 import inspect
+from typing import Any
 
 import numpy as np
 import pytest
 
+from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.space import Covector
 from orpheus.numerics.trial_test import TrialTest
 from tests.gates.numerics.w1 import _pair_probe as pp
@@ -92,10 +94,32 @@ def test_row2_control_the_partner_depends_on_the_label_set() -> None:
 
 
 @pytest.mark.verifies("spaces-pairing-derived")
-def test_row1b_right_mints_a_covector_on_a_tensor_space() -> None:
-    """The member class of ``right`` follows the derivation order (``CarrierSpec``, W3): ``riesz(on).dual()`` mints a ``Covector`` and ``dual().riesz(on)`` a plain ``Member``. A mutation of the derivation order reddens it."""
-    p = pr.pairing_class()(fn3(), ANG)
-    assert type(p.right.member(np.zeros(p.right.shape))) is Covector
+def test_row1b_the_member_class_of_right_follows_the_carrier_over_the_population() -> None:
+    """The class of ``member`` is decided by the carrier of the space (``CarrierSpec``, W3), not stated by the derivation order. Over the Klein population (64 cases, 40 of them on sums), as read at the verification:
+    on a tensor space with ``on`` non-empty (16 cases) ``right.member`` is a ``Covector`` and ``dual().riesz(on).member`` a plain ``Member``; with ``on`` empty (8 cases) the two spellings are one space and mint a
+    ``Covector`` on 4 and a ``Member`` on 4; ``right.dual().member`` is a ``Member`` on 20 of the 24 tensor cases and a ``Covector`` on the 4 empty-``on`` ones; a direct sum refuses either mint on all 40. A mutation
+    of the derivation order (mutant Q4) moves the 16."""
+    import collections
+
+    def cls(sp: Any) -> str:
+        try:
+            return type(sp.member(np.zeros(sp.shape))).__name__
+        except RuntimeError:
+            return "refused"
+
+    c: collections.Counter[tuple[str, bool, str, str, str]] = collections.Counter()
+    for s in pr.klein_population():
+        arm = "sum" if isinstance(s, DirectSumSpace) else "tensor"
+        for on in pr.subsets(pr.formed_of(s)):
+            r = s.riesz(on=on).dual()
+            c[(arm, bool(on), cls(r), cls(s.dual().riesz(on=on)), cls(r.dual()))] += 1
+    assert dict(c) == {
+        ("sum", False, "refused", "refused", "refused"): 10,
+        ("sum", True, "refused", "refused", "refused"): 30,
+        ("tensor", False, "Covector", "Covector", "Member"): 4,
+        ("tensor", False, "Member", "Member", "Covector"): 4,
+        ("tensor", True, "Covector", "Member", "Member"): 16,
+    }, dict(c)
 
 
 @pytest.mark.verifies("spaces-pairing-derived")
