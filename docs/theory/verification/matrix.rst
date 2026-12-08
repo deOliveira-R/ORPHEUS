@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22143**
+Total tests collected: **22144**
 
 V&V level distribution
 ----------------------
@@ -23,7 +23,7 @@ V&V level distribution
    L2, 85, 0.4%
    L3, 0, 0.0%
    foundation, 16710, 75.5%
-   unmarked, 74, 0.3%
+   unmarked, 75, 0.3%
 
 Tagging source
 --------------
@@ -38,7 +38,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 74
+   unmarked, 75
 
 Module × level grid
 -------------------
@@ -595,7 +595,7 @@ Module × level grid
    numerics/test_theory_page_examples_run, 0, 0, 0, 0, 2, 0
    numerics/test_trace_restriction_operator, 0, 0, 0, 0, 16, 0
    numerics/test_true_ends_member_seam, 0, 0, 0, 0, 5, 0
-   numerics/test_unit_chart, 38, 0, 0, 0, 3, 0
+   numerics/test_unit_chart, 38, 0, 0, 0, 3, 1
    numerics/test_vector_protocol, 0, 0, 0, 0, 6, 0
    numerics/test_weighted_indicator_basis, 0, 0, 0, 0, 8, 0
    numerics/test_zero_operator_spaces, 0, 0, 0, 0, 10, 0
@@ -2031,7 +2031,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**74 tests** have no V&V level marker.
+**75 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2058,5 +2058,6 @@ taxonomy.
    ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 1
    ``tests/gates/derivations/test_characteristic_reference.py``, 1
    ``tests/gates/numerics/test_registry_rule_list.py``, 1
+   ``tests/gates/numerics/test_unit_chart.py``, 1
    ``tests/gates/sn/angular/test_redistribution.py``, 1
 
