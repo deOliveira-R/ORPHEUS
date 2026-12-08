@@ -250,10 +250,12 @@ def test_row25_hp3_adds_the_hand_emission() -> None:
 
 
 @pytest.mark.verifies("spaces-pairing-sites-contraction")
-def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_four() -> None:
+def test_row26_hp10_reads_np_dot_within_four_eps_on_two_and_four_groups() -> None:
     """The population is NAMED: of the four library mixtures A to D, mixture A solves at 2 and at 4 groups and mixtures B, C and D refuse with ``ScaleGauge`` at both (read at the verification), so each group count is
     10 weight draws on mixture A alone (seed 8, weights uniform on [0.1, 2)); the row asserts which mixtures answer and which refuse, and a mixture that moves between the two reddens it. Reading at the amendment: the reading equals
-    ``np.dot(weights, flux)`` bytewise on 10 of 10 draws at 2 groups; at 4 groups 9 of 10 are bytewise and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16), so the assertion there is the ``4 * eps`` tolerance."""
+    ``np.dot(weights, flux)`` bytewise on 10 of 10 draws at 2 groups on the macOS host and on 9 of 10 on the Linux runner of CI (run 48100905893, 2026-12-08: the order of a two-term sum against ``np.dot`` is the platform's, not a
+    contract); at 4 groups 9 of 10 are bytewise on macOS and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16). So the assertion at both group counts is the ``4 * eps`` tolerance, and the bytewise counts are
+    readings, not pins."""
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import solve_homogeneous_infinite
     from orpheus.numerics.mesh_free_function import Symbolic, values_without_position
@@ -283,5 +285,6 @@ def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_f
                 exact[key][1] += 1
                 worst[key] = max(worst[key], abs(old - new) / abs(old))
     assert answered == {"2g": ["A"], "4g": ["A"]} and refused == {"2g": ["B", "C", "D"], "4g": ["B", "C", "D"]}, f"answered {answered}, refused {refused}"
-    assert exact["2g"] == [10, 10], f"2 groups: {exact['2g'][0]} of {exact['2g'][1]} bytewise"
+    assert exact["2g"][1] == 10 and exact["4g"][1] == 10, f"draws: {exact}"
+    assert worst["2g"] <= 4 * EPS, f"2 groups: worst relative {worst['2g']:.3e} against {4 * EPS:.3e}"
     assert worst["4g"] <= 4 * EPS, f"4 groups: worst relative {worst['4g']:.3e} against {4 * EPS:.3e}"
