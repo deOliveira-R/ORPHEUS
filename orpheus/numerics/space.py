@@ -170,22 +170,26 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
        c(x) = \sum_i c_i\, x_i , \qquad c = G\,w ,
        \qquad\text{so}\qquad c(x) = \langle w, x\rangle_V .
 
-    The metric is read once, at the mint (:meth:`FunctionSpace.flat`), and
+    The metric is read once, at the mint (``FunctionSpace.flat``), and
     never again: :meth:`evaluate` contracts coordinates. Its ``space`` is
     :math:`V^{*}` (``V.dual()``), so ``evaluate`` asks the dual's primal
     whether ``x`` is a member, and a member of an equal-shape space with
     another metric is refused.
 
-    The specialised constructor is :meth:`FunctionSpace.flat`; the raw one,
+    The specialised constructor is ``FunctionSpace.flat``; the raw one,
     ``Covector(values=…, space=V.dual())``, is the mint of an operation that computes the
     coordinates itself (``TensorSpace.integral``, the sum's ``integral``,
     :meth:`~orpheus.numerics.pairing.DualPairing.covector`), because the space's own
     ``member`` mints a plain ``Member`` there and refuses on a direct sum (no carrier:
     ``CarrierSpec``, W3), and it must be handed the coordinates the mint would compute.
 
+    :meth:`evaluate` is the one body of the canonical contraction (metric-free: the form was applied at the mint). It is reached by every covector's
+    evaluation, by :class:`~orpheus.numerics.pairing.DualPairing` (whose value is ``covector(x).evaluate(y)``) and by the four production reaction-rate
+    sites; ``HilbertMetric.pairing`` is the metric's inner product of two members of one space, a different contraction.
+
     Conforms to :class:`~orpheus.numerics.functional.Functional`
     structurally (it exposes ``evaluate``); it is declared here, beside
-    :class:`FunctionSpace`, because :meth:`FunctionSpace.flat` mints it and the
+    :class:`FunctionSpace`, because ``FunctionSpace.flat`` mints it and the
     concept order runs space before functional.
     """
 

@@ -837,6 +837,21 @@ base of the two arms and that verb are rendered here, class docstring and the on
 
 .. automethod:: orpheus.numerics.space.FunctionSpace.factor_labels_in
 
+.. automethod:: orpheus.numerics.space.FunctionSpace.flat_on
+
+.. autofunction:: orpheus.numerics.space.require_coordinates
+
+.. autoclass:: orpheus.numerics.space.Covector
+   :members: evaluate
+
+The dual pairing of a space with its derived partner, :class:`~orpheus.numerics.pairing.DualPairing`, is the value of :math:`(\mathrm{left} \otimes \mathrm{right})^{*}` that the form leg and
+the canonical leg of the trial/test pair contract. It holds ``(left, on)``, derives its partner and evaluates ``covector(x).evaluate(y)``; its theory is :ref:`spaces-pairing`. The abstract
+``flat_on`` of the base and the verb that refuses a typed element are rendered above, beside the one parse of a label collection.
+
+.. automodule:: orpheus.numerics.pairing
+   :members:
+   :show-inheritance:
+
 .. automodule:: orpheus.numerics.coproduct_layout
    :members:
    :show-inheritance:

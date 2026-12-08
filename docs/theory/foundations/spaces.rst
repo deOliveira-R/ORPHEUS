@@ -2808,13 +2808,14 @@ quoting it: the absolute figure is an order larger only because
 
 .. _spaces-metric-one-spelling:
 
-The pairing has ONE spelling, and that is a bit-identity contract
-------------------------------------------------------------------
+The metric's inner product has ONE spelling, and that is a bit-identity contract
+--------------------------------------------------------------------------------
 
 :meth:`HilbertMetric.pairing
 <orpheus.numerics.metric.HilbertMetric.pairing>` is
 ``float(np.sum(self.apply(x) * y))`` — :math:`\sum (Gx)\odot y` — for
-**every** realization, inherited rather than overridden. Two reasons,
+**every** realization, inherited rather than overridden: the inner product of two members of one space. (The contraction of a covector with a member, whose form was
+applied at the covector's mint, is another body, ``Covector.evaluate``, which :ref:`spaces-pairing` pairs with the form leg; the two are different morphisms.) Two reasons,
 both load-bearing:
 
 **Bit-identity with the legacy path.** The pre-P7 diagonal spelling was
@@ -4205,7 +4206,7 @@ product metric stays a positioned product whose entries are the blocks'
 ``tests/gates/numerics/test_dual_metric.py`` M1, M1b (the face swap and
 its positioned block form, bitwise), M2 (the involution), M3 (a dense dual
 computes no inverse: a spy on ``_exact_inverse`` counts zero calls) and M4 (the
-pairing keeps its one spelling, :ref:`spaces-metric-one-spelling`).
+inner product keeps its one spelling, :ref:`spaces-metric-one-spelling`).
 
 **The dual of a space is one verb on each arm.** ``TensorSpace.dual()`` flips the variance of every factor (the kind and the chart, and the subquotient's dual), keeps the axes
 and installs the carrier pair swapped; :meth:`DirectSumSpace.dual
@@ -8584,8 +8585,8 @@ being integrated, so it has a ``dual`` and no ``riesz``.
 
 **The two ways a measure and a function pair.** On one slot, a measure and a function in *opposite* charts pair by the plain coordinate sum, :math:`\sum_i x_i y_i`: this is the
 **canonical leg**, which needs no form. A measure and a function in the *same* chart pair through the slot's form :math:`w` (a quadrature's weights, a cell's volume): for two
-densities :math:`\sum_i w_i x_i y_i`: this is the **form leg**. The pair's vocabulary is these two legs; the object that would carry them as a value (a dual pairing of two
-spaces) is not defined at the tip, and the pair uses the legs only to say what a node-tested label means.
+densities :math:`\sum_i w_i x_i y_i`: this is the **form leg**. The pair's vocabulary is these two legs; the object that carries them as a value is
+:class:`~orpheus.numerics.pairing.DualPairing` (:ref:`spaces-pairing`), and the pair uses the legs to say what a node-tested label means.
 
 
 .. _spaces-trial-test-law:
@@ -8865,8 +8866,8 @@ that reading and is a class of ``transport``: a frozen dataclass whose one field
 
 Each property returns the member itself (``four.flux is pair.trial`` and the three others, gated), and the class stores nothing twice: its only dataclass field is ``pair``, and
 each name is a plain ``property`` (a ``cached_property`` would store a second reference in the instance; the gate reads the class dictionary for the type of each). The
-verbs that pair two of the four (the importance with the source, the response with the flux) are not defined at the tip: they are posed on the dual pairing of two spaces,
-which no module defines yet (:ref:`spaces-trial-test-limits`). ``FourSpaces`` heads the concept ``four`` of the concept table, and ``TrialTest`` heads the concept ``pair``
+two verbs that pair two of the four are the only production constructions of :class:`~orpheus.numerics.pairing.DualPairing`: ``importance_source()`` is ``DualPairing(importance, node_tested)`` and
+``response_flux()`` is ``DualPairing(response, node_tested)``, and the derived partners are the source and the flux (:ref:`spaces-pairing-sites`). ``FourSpaces`` heads the concept ``four`` of the concept table, and ``TrialTest`` heads the concept ``pair``
 (:doc:`/architecture/concept_table`).
 
 
@@ -9023,7 +9024,7 @@ Limits at the tip, and gotchas
 * No hub reads the pair. `[M]` 2026-12-07 (``git grep -nE 'FourSpaces|TrialTest' -- orpheus``): outside the two defining modules the only reference is the ``:class:`` role in the
   docstring of ``frame_faces.test_space``, and the one import of either name is ``four_spaces.py``'s import of ``TrialTest``; the concept table page names both classes. The
   S\ :sub:`N`, diffusion and homogeneous hubs do not declare a pair, and ``FourSpaces`` has no consumer.
-* ``FourSpaces`` has no pairing verbs (no ``importance_source`` and no ``response_flux`` exist under ``orpheus/``).
+* The two pairing verbs of ``FourSpaces`` (``importance_source`` and ``response_flux``) have no production caller (:ref:`spaces-pairing-sites`).
 * One set of labels serves the whole sum: a pair cannot test one label by nodes in one summand and by integrals in another. `[M]` 2026-12-07, over the full-field space of an
   S\ :sub:`N` problem (four configurations: ``level_symmetric(4)`` and ``product(4, 4)``, each with diamond difference and with linear discontinuous, built by
   ``angular_full_field_space`` of ``tests/gates/transport/_phase_space_cases.py``), of a diffusion mesh and of a homogeneous problem, the trial's ``(kind, chart)`` of a label is the
@@ -9048,6 +9049,417 @@ Limits at the tip, and gotchas
 **Where it is verified.** ``tests/gates/numerics/w1/test_trial_test_twelve_cells.py`` (the twelve cells and the round trip), ``test_trial_test_witnesses.py`` (the ordinate
 and moment layouts, the zero-dimensional pair, index sets), ``test_trial_test_trace_summand.py`` (a trace summand), ``test_trial_test_invariants.py`` (the three invariants, the
 parse, equality), ``test_coarse_balance_toy.py`` (the coarse-balance law on a toy) and ``tests/gates/transport/w1/test_four_spaces.py`` (``FourSpaces``).
+
+
+.. _spaces-pairing:
+
+The dual pairing of a space with its derived partner
+====================================================
+
+Two spaces pair when one is the other's partner under a choice, label by label, of the leg that contracts them. Before this section a pair of spaces had no value of its own:
+:ref:`spaces-trial-test` derives four spaces and names two legs (the form leg and the canonical leg), and the contraction itself was spelled wherever a rate was read.
+:class:`~orpheus.numerics.pairing.DualPairing` (concept ``pairing`` of the concept table, :doc:`/architecture/concept_table`) is that value: the pairing of a space ``left`` with the
+space its own form leg derives from it, over a set ``on`` of factor labels. It is mathematics and names no neutron, so it lives in ``numerics``, after ``space`` in the order of the
+concepts.
+
+**In brief.**
+
+* ``DualPairing(left, on)`` holds two fields. The partner is **derived**, ``right = left.riesz(on=on).dual()``, and is not a field (:eq:`spaces-pairing-derived`).
+* The value is ``covector(x).evaluate(y)``, with ``covector(x) = left.flat_on(x, on)`` held as a covector of ``right.dual()`` (:eq:`spaces-pairing-value`). A label in ``on`` pairs
+  through the form of its factor, a label outside ``on`` by the plain coordinate sum, and an integrated factor named in ``on`` pairs through the inverse of the form.
+* A pair that does not pair cannot be written: there is no second space to disagree with the first, so there are no invariants to check and no order of checks.
+* The four production reaction-rate contractions are ``covector.evaluate(member)``. ``DualPairing`` is constructed in production in exactly two places, the verbs of
+  :class:`~orpheus.transport.four_spaces.FourSpaces` (:ref:`spaces-pairing-sites`).
+* The unit adds ``flat_on`` to the direct sum, so the pairing has no arm test; both arms take coordinates, never a typed element.
+* What is not enforced is stated, not implied (:ref:`spaces-pairing-refused`).
+
+
+.. _spaces-pairing-object:
+
+What the pairing holds, and why the partner is derived
+------------------------------------------------------
+
+``DualPairing`` is a frozen dataclass of two fields.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 26 56
+
+   * - Member
+     - Type
+     - Meaning
+   * - ``left``
+     - ``FunctionSpace``
+     - The space of the first operand. Either arm.
+   * - ``on``
+     - ``frozenset[str]``
+     - The factor labels paired through the form. Any collection is accepted and normalised by the space algebra's one parse of a label collection
+       (:meth:`FunctionSpace.factor_labels_in <orpheus.numerics.space.FunctionSpace.factor_labels_in>`): a ``str`` is a ``TypeError``, a label the space does not hold a ``KeyError``.
+       The set may be empty.
+   * - ``right``
+     - ``FunctionSpace``
+     - Derived (a ``cached_property`` evaluated once in ``__post_init__``): the partner. It is not a field.
+   * - ``covector(x)``
+     - ``Covector``
+     - The covector of ``right.dual()`` whose values are ``left.flat_on(x, on)`` (``x`` read to coordinates first).
+   * - ``p(x, y)``
+     - ``float``
+     - ``covector(x).evaluate(y)``: one statement.
+
+.. math::
+   :label: spaces-pairing-derived
+
+   R \;=\; \bigl(\mathrm{riesz}_{N}\,L\bigr)^{*} \;=\; \mathrm{riesz}_{N}\bigl(L^{*}\bigr),
+
+with :math:`L` the space ``left``, :math:`N` the set ``on`` and :math:`\mathrm{riesz}_N` the chart flip through the form on the slots labelled in :math:`N` (the notation of
+:eq:`spaces-trial-test-derived`). The second equality is the Klein law of the four variance maps (``riesz(on).dual() == dual().riesz(on)``, :ref:`spaces-factor`): ``dual`` flips the
+kind and the chart of a slot and ``riesz`` the chart alone, so the two compositions flip the same things in the other order.
+
+.. implements:: spaces-pairing-derived
+   :by: orpheus.numerics.pairing.DualPairing.right
+
+   **Implemented by** ``DualPairing.right``, which writes the first spelling; the second is the one ``TrialTest.__post_init__`` writes for its residual space.
+
+**Why the partner is derived.** A pairing of two spaces given as two stored fields admits pairs that do not pair: a second space whose slots are not the flip of the first's, whose
+trees differ, whose kinds agree. Each such defect needs an invariant, a message and a place in an order of checks, and an invariant is a guard that a derivation makes unnecessary. With
+the partner a function of ``(left, on)`` the defect cannot be spelled: `[M]` 2026-12-07, on the 32 production moment spaces, ``Spanned``, ``Ann`` and dense heads, singular heads, the flux sum
+and its four spaces, each with its dual (328 cases), the two spellings of the partner construct and agree on 328 of 328, with 0 refusals, and 0 of 128 valid pairs are unconstructible
+under the derived form. The set ``on`` is also what every consumer already holds: ``on = pair.node_tested`` gives the importance's partner (the source)
+and the response's partner (the flux) on 13 of 13 pairs, and on a direct sum the one set applies to every leaf where the label exists (uniform over the leaves on 6 of 6 and 16 of 16
+pairs), which is the rule ``riesz(on=)`` and ``dual(on=)`` already have (law L6 of the specification).
+
+**The relation to** ``TrialTest.residual_space``. The pair of :ref:`spaces-trial-test` derives its residual space as ``test.dual().riesz(on=node_tested)`` and the pairing derives its partner
+as ``left.riesz(on=on).dual()``: one derivation in two word orders, equal by the Klein law. Hence ``DualPairing(test, N).right == TrialTest(trial, test, N).residual_space`` and
+``DualPairing(trial, N).right == functional_space``. The law is witnessed by row 2 of the unit's gates (``test_pairing_object.py``, 64 cases of the population, and its control that the
+partner depends on the label set) and by rows 16 and 17 (``importance_source().right == source``, on the real flux sum and on two ``FourSpaces``). The two derivations are not merged, because
+the member class follows the word order: ``right.member`` on a tensor space mints a ``Covector`` on the pairing's spelling and a plain ``Member`` on the other (row 1b gates it), and the
+carrier that would make the member class a function of the space is W3's (``CarrierSpec``, `#707 <https://github.com/deOliveira-R/ORPHEUS/issues/707>`_). The same reason is why
+``covector`` mints its element with the raw ``Covector(values=, space=)`` constructor: no door of the space mints it yet.
+
+**What the value is, in words.** The first operand lives in ``left``. Its covector is ``left.flat_on(x, on)``: the forms of the slots in ``on`` applied to ``x`` in slot order (the one body
+of the forward walk of the form, which ``flat``, ``apply_metric`` and the pairing call). The second operand lives in ``right``; ``right.dual()`` is where the covector lives, and
+``evaluate`` asks the dual's primal (``right``) whether ``y`` is a member, so a member of another space of the same shape is refused (:ref:`spaces-pairing-refused`).
+
+
+.. _spaces-pairing-law:
+
+The law on each kind of factor
+------------------------------
+
+.. math::
+   :label: spaces-pairing-value
+
+   \langle x, y\rangle_{L,N} \;=\; \bigl(T_N\,x\bigr)\cdot y \;=\; \sum_{i} \bigl(T_N\,x\bigr)_i\, y_i, \qquad
+   T_N \;=\; \bigotimes_{\ell} T_\ell, \qquad
+   T_\ell \;=\; \begin{cases} G_\ell & \ell \in N \text{ and the slot is in the density chart},\\[2pt]
+   G_\ell^{+} & \ell \in N \text{ and the slot is in the integrated chart},\\[2pt] \mathbf 1 & \ell \notin N,\end{cases}
+
+the tensor product taken in slot order, :math:`G_\ell` the form of the slot, :math:`G_\ell^{+}` its inverse face (the inverse of a nonsingular form, the masked reciprocal of a diagonal
+one, the pseudo-inverse of a singular dense head) and :math:`x` and :math:`y` the coordinates of the two operands. The derivation of the three cases is one sentence each.
+
+**A formed factor in** ``on``. ``left`` has the slot in some kind and chart; ``right`` has it with the kind flipped and the chart kept (``riesz`` flips the chart, ``dual`` flips kind and chart). The two operands are in
+one chart, so they pair through the form, :math:`\sum_i w_i x_i y_i` on a diagonal form of weights :math:`w` for densities (the form leg of :ref:`spaces-trial-test-object`).
+
+**An integrated factor in** ``on``. The same two operands in the integrated chart pair through the inverse of the form, :math:`\sum_i x_i y_i / w_i`: an integrated coordinate is the density times
+its form weight, so the amount pairs with the amount through the reciprocal weight. ``flat_on`` computes this face, so the pairing reads it with no second body. A factor
+whose form is singular reads the pseudo-inverse and the value does not move with the representative of the subquotient (`[M]` 2026-12-07: 0 of 1600 representative changes of either
+operand on ``Diag(1, 2, 3, 4)`` over ``V/Coord{3}``, both kinds and both charts). The inverse-form leg is part of the law at the tip: the first design refused it
+(:ref:`spaces-pairing-refused`).
+
+**A factor outside** ``on``. ``right`` has the slot in the opposite chart, so the two coordinates pair by the plain sum with no form, :math:`\sum_i x_i y_i`. This is the canonical leg, and it is
+the only leg a formless slot (an energy axis) has: a formless label named in ``on`` is refused by ``riesz`` with its own message (row 3), and the pairing adds none.
+
+**The integral law.** With :math:`e` a space, :math:`L = \mathrm{riesz}_N(e^{*})` and :math:`N` the set for which the partner is :math:`e`,
+
+.. math::
+   :label: spaces-pairing-integral-law
+
+   \mathrm{covector}_N\bigl(\mathbf 1_L\bigr) \;=\; \int_e ,
+
+the covector of the unit function of :math:`L` is the integration covector of :math:`e` (``e.integral``), bytewise. It is the statement that integrating is pairing with the constant one, in the
+chart each slot is written in, and it holds on formed spaces as well as on a formless energy axis. `[M]` 2026-12-07: 7 of 7 spaces (the energy spaces of 2, 4 and 421 groups, the
+three-label ``trial3`` and ``fn3``, the angular and the spatial slots alone, row 9); the form-dropped mutant and the sharp-for-flat mutant redden it on the formed fixtures.
+
+.. implements:: spaces-pairing-value
+   :by: orpheus.numerics.pairing.DualPairing.covector
+
+   **Implemented by** ``DualPairing.covector`` and ``DualPairing.__call__``; the body of the form's walk is ``TensorSpace.flat_on`` and ``DirectSumSpace.flat_on``, and the contraction is
+   ``Covector.evaluate``, the one body of the canonical contraction.
+
+.. implements:: spaces-pairing-value
+   :by: orpheus.numerics.space.TensorSpace.flat_on
+
+.. implements:: spaces-pairing-value
+   :by: orpheus.numerics.direct_sum.DirectSumSpace.flat_on
+
+.. implements:: spaces-pairing-value
+   :by: orpheus.numerics.space.Covector.evaluate
+
+.. implements:: spaces-pairing-integral-law
+   :by: orpheus.numerics.pairing.DualPairing.covector
+
+**The direct sum's arm.** :class:`~orpheus.numerics.direct_sum.DirectSumSpace` has ``flat_on`` since this unit: it applies each summand's ``flat_on`` to the summand's block with the labels of
+``on`` intersected with the summand's own factor labels (a summand does not hold every label: a trace summand has no spatial slot, a bulk summand has no face label), over the existing
+walk of the sum (``_on_flat``, which ``apply_metric`` also uses). So the pairing treats a sum as the one packed sum of its leaves' pairings and has no arm test (row 15 gates that the module holds
+no ``isinstance`` door; the ``FunctionSpace`` base declares ``flat_on`` abstract, and the count of abstract members is 20). Rows 11 and 12 pin the packing: the value on a sum is one packed
+summation over the whole flat chart, and a per-summand Python sum would differ in bytes; a one-summand sum pairs as its leaf.
+
+**Both arms take coordinates.** ``flat_on`` acts on arrays: a typed element is refused by ``require_coordinates`` (:func:`orpheus.numerics.space.require_coordinates`) with the message
+``flat_on takes coordinates (an array), not a typed Member``, and a caller reads the coordinates through the space (``coordinates_of``, ``leading_coordinates_of``) first, as
+``DualPairing.covector`` does. The contract is one refusal on both arms (row 10, one test per arm): without it the tensor arm would reach an array coercion and fail with a shape
+message, while the sum arm would read a typed element's blocks.
+
+**Hand oracles.** The law is verified against values built from the weights typed by hand (``W`` on a density slot, ``1/W`` on an integrated one, 1 outside ``on``), with no space method in the
+oracle. `[M]` 2026-12-07 (qa read, ``review/qa_p1_oracle.py``, ``python -O``): a three-slot space ``angular(4) ⊗ energy(3, formless) ⊗ spatial(3)`` with the energy slot in the middle and the formed spatial slot last, 32
+kind and chart assignments × 4 sets ``on`` × 50 draws: the value is off the hand sum by more than 1e-14 relative on 0 of 6400 draws, worst 4.2e-16; the partner's kind and chart
+is wrong on 0 of 384 slot readings. A sum of a bulk summand with a trace summand holding fewer labels, with integrated trace leaves: 0 of 300 off the hand oracle over ``on`` in
+``{angular}``, ``{spatial}``, ``{angular, spatial}``, and the partner equals the sum of the leaf partners on 3 of 3. Dense and singular frame heads, against :math:`G = \Phi^{\mathsf T}\operatorname{diag}(w)\Phi`
+built from the rule and its pseudo-inverse (GL4 at degree 3 and 5, a folded (4, 4) rule at degree 2 and a Lebedev rule of 7 points at degree 3, each as the head, its ``riesz`` and its ``dual``): worst relative 1.4e-15 over 100 draws each,
+12 of 12 configurations, and the unit's own row 25 gates the same Gram oracle at 1e-13 relative to the absolute sum.
+
+
+.. _spaces-pairing-sites:
+
+The sites: four contractions, two verbs, two tagged sums
+--------------------------------------------------------
+
+**The four contractions are** ``covector.evaluate(member)``. The unit's ruling (the user, 2026-12-07) is that a contraction is spelled by its covector, whose ``evaluate`` is the one body, and
+that ``DualPairing`` is the pairing with a form leg, which is ``flat_on`` followed by that body. At the four sites ``on`` is empty, so the pairing is bytewise ``covector.evaluate(member)``
+(`[M]` 200 of 200 draws, the elegance read of the unit); a ``DualPairing`` there would be a wrapper round the same call.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 36 38
+
+   * - Site
+     - Contracts
+     - Spelling
+   * - ``SNSolver.compute_production_rate`` (HP3 of the gates)
+     - the (n,2n) group rates with the integral over energy, added to the fission production
+     - ``energy.integral.evaluate(energy.member(n2n_rate))``, ``energy = problem.bulk_space.sub("energy")``
+   * - ``SNSolver.compute_keff`` (HP4)
+     - the (n,2n) emission with the integral over energy, in the net-removal denominator
+     - ``energy.integral.evaluate(energy.member(emission_n2n))``
+   * - ``Solution.read`` of a ``FluxIntegral`` (HP6)
+     - the cell integrals of the weight (a covector of the bulk space) with the scalar flux
+     - ``phi.dual().member(integrals).evaluate(self.scalar_flux)``, ``phi = problem.bulk_space``
+   * - ``HomogeneousResult.read`` of a ``FluxIntegral`` (HP10)
+     - the group weights with the group flux
+     - ``energy.dual().member(weights).evaluate(energy.member(self.flux))``, ``energy = _pose_space(mixture).sub("energy")``
+
+**Which operand is typed.** Only one: at ``Solution.read`` the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``, and ``evaluate`` asks whether it is a member of the covector's primal, so
+a flux of another space of the same shape is refused (row 21, behavioural leg). The other three operands are born bare: an ``np.zeros(ng)`` filled in place at the two ``SNSolver`` sites and a
+slice of the outcome's state at ``HomogeneousResult.read``. At those three sites the operand is wrapped by the space of the very expression that types the covector, so ``evaluate``'s membership
+leg compares a space with itself and the only live check is the shape. They are typed at their birth by W1 unit N11 (this section does not claim it): `[M]` 2026-12-07: a mutation that puts a
+bare array at ``HomogeneousResult.read`` (S7) reddens nothing, by the unit's ruling, and the qa read's mutants of the space at HP6 (Q9) and at HP3 and HP4 (Q10) each read 64 passed over the four site files at
+``5417df8c6``. HP6 has a witness since (row 21's behavioural leg refuses the other space); no row reaches Q10 at the tip `[R]` (not re-run after the amendment). The space of ``HomogeneousResult.read`` is re-posed (``_pose_space(self.mixture)``, the function the problem itself poses with: equal to the posed space on 32 of 32 hits, `[M]` d report 5); it is a
+declared edge until the operator ends are typed (W2), because the result holds no problem and the typed path from the result to the posed space (through the pencil's domain) does not
+typecheck (2 pyright errors, `[M]` e 5).
+
+**The two verbs.** ``FourSpaces.importance_source()`` is ``DualPairing(importance, node_tested)`` and ``FourSpaces.response_flux()`` is ``DualPairing(response, node_tested)``; their derived
+partners are the source and the flux. They are the only two production constructions of ``DualPairing`` (row 21 pins it by an ``ast`` count of calls whose last name component is the
+class), and they are total on every pair ``TrialTest`` admits, including a pair whose test or trial is integrated on a node-tested label (row 18, both sides). They have no production consumer:
+``FourSpaces`` itself has none (:ref:`spaces-trial-test-limits`).
+
+**Two sums that are not pairings, tagged.** ``posing._pair`` (the explicit-weight coordinate sum, HP1) and ``KEigenvalue.compute_production_rate`` and ``KEigenvalue.compute_keff`` of
+``numerics/iteration.py`` (HP2) sum a flux against an explicit weight or an operator's image with no typed covector. They carry ``ELEGANCE-DEBT[pairing-chart]`` with the issue
+`#751 <https://github.com/deOliveira-R/ORPHEUS/issues/751>`_ (W5) and the retiring change (the estimator's functional becomes a typed covector paired with the flux member). Their docstrings, and
+those of ``SpectralMap`` and the module docstring of ``posing``, call them coordinate sums and no longer pairings. Row 22 pins the tags (one per site, each token line carrying ``#751``), and the
+ledger gate reads every ``ELEGANCE-DEBT[<word>]`` and ``SCOPE-BOUNDARY[<word>]``, not only ``guard`` (with a planted control for a word without an issue).
+
+**The fifth site.** ``SNSolver._boundary_leakage_rate`` contracts the face flux with the face's sign and area; it belongs to W1 unit N10, whose trace spaces make that contraction a pairing
+with a form leg on the angular and the face-spatial slots.
+
+.. math::
+   :label: spaces-pairing-sites-contraction
+
+   r \;=\; c(x) \;=\; \sum_i c_i\, x_i , \qquad c \in V^{*}\ \text{minted at the site},\ x \in V ,
+
+the reading of each of the four sites, :math:`c` the integration covector or the weight's cell integrals and :math:`x` the rate or the flux. It is :math:`\langle x, y\rangle_{L,\varnothing}` with
+:math:`L = V^{*}`: the pairing with the empty set is the canonical contraction.
+
+.. implements:: spaces-pairing-sites-contraction
+   :by: orpheus.numerics.space.Covector.evaluate
+
+
+.. _spaces-pairing-refused:
+
+What is refused, what is not enforced, and what was withdrawn
+-------------------------------------------------------------
+
+**Refused, and by what.**
+
+* A label ``on`` that the space does not hold: ``KeyError`` from the one parse of a label collection; a ``str`` for ``on``: ``TypeError``.
+* A formless label in ``on``: ``riesz``'s own refusal (``the slots ['energy'] have no form to change the chart through``), raised when the pairing derives its partner at construction.
+  A guard of the pairing's own would change the message, and row 3 pins ``riesz``'s (the mutant M9 that adds one reddens exactly row 3).
+* A typed element handed to ``flat_on``: ``TypeError`` from ``require_coordinates`` (rows 10).
+* A second operand that is not a member of ``right``: ``ValueError`` from ``Covector.evaluate`` (``is not a member of``). At ``Solution.read`` a flux of the riesz space of the same shape is refused
+  (row 21).
+* An operand of the flat coordinate length on a multi-slot tensor: ``NotInCoordinateSpace``; no silent broadcast along the leading axis (`[M]` qa probe).
+* The gates run under the canonical ``python -O`` invocation, so each refusal above is asserted with its guard compiled as a ``raise``.
+
+**Not enforced, stated.**
+
+* The operand of three of the four sites is typed only by shape (above); N11 owns the typing.
+* The construction pin of row 21 counts calls whose last name component is ``DualPairing``: a construction under an alias (``from ... import DualPairing as P``) passes it. The type admits an empty ``on``
+  by design, so the pin is the only enforcement of the ruling that production builds no pairing at the four sites.
+* The member class of ``right.member`` follows the derivation order (above); no consumer of the unit reads it, and W3 closes it.
+* The summation order of ``Solution.read`` is not pinned: row 23 states the contract as 4 ε of ``np.tensordot``, because the BLAS order of the old spelling was never a contract. A reversed
+  summation (mutant S5) reddens row 21 only, and row 23 stays green by design.
+* The contraction body is not unique in the tree: ``DirectSumSpace.inner_product``'s flat arm and ``HilbertMetric.pairing`` spell the metric's inner product, which is a contraction of two
+  members of one space and a different morphism; the flat arm is tagged ``ELEGANCE-DEBT[guard]`` `#760 <https://github.com/deOliveira-R/ORPHEUS/issues/760>`_.
+* The Step A helper (``tests/gates/_true_ends.py::pairing_of``) builds ``DualPairing(importance, {angular})`` whose derived partner is the source space the true ends will give the operator, not today's
+  codomain (the fission operator is ``V → V`` today); its five strict xfails stay xfailed.
+
+**What was tried and withdrawn.**
+
+.. dropdown:: First got wrong: a pairing of two stored spaces, a leg enum, and a refusal of two integrated factors
+   :color: muted
+
+   The first design of the unit held a pairing of two stored spaces with a leg enum. Its structural defect was the one the section opens with: a pair that does not pair
+   was writable, so five invariants, their five messages and an order of checks (a gate pinned the order: 16 of 256 two-slot pairs refuse differently under the two orders, `[M]` the unit's
+   draft report) had to stand guard. Deriving the partner from ``(left, on)`` removed all of them together. Each withdrawn piece, with the reason:
+
+   * **A leg enum** (``Leg``, ON09-5, R5): the legs are the set ``on``, and an enum that encodes a set is what the trial/test pair's per-label enumeration was (:ref:`spaces-trial-test-refused`).
+   * **The order of the checks** (ON09-7, R7): with one derivation there is no order.
+   * **Four leaf verbs on the arms and a re-pointing of the trial/test walk** (R3, R9, R10, R11, the law number L18): the pairing walks no leaves (the sum's ``flat_on`` rides the existing walk), so it shares no
+     concept with ``TrialTest``'s walk, whose tag, pin and message fragments the unit does not touch.
+   * **Reading HP10's space through the pencil** (R1): ``outcome.posing.pencil.lhs.domain`` does not typecheck (``domain`` is optional and the base class has no ``sub``: 2 pyright errors),
+     and the typed path does not exist until the operator ends are typed.
+   * A ``swap()`` of the two operands (R8): 0 consumers.
+   * **A refusal of two integrated factors** (R14, withdrawn by the user's ruling ON09-U2, 2026-12-07). A label in ``on`` whose factor in ``left`` is in the integrated chart was refused with the fragment
+     ``pairing of two integrated factors``, under a ``SCOPE-BOUNDARY[guard]`` tag, with a verb ``integrated_labels()`` to read the labels, because chart ruling R15 of the true-ends plan (the user, 2026-11-12) said an
+     integrated pair reads no form. The refusal was lifted because the machinery it waited for already existed: ``flat_on`` on that slot computes the inverse form, which equals the
+     hand value to 4e-15 on 2 of 2 cells. The consequence it would have had, that the two ``FourSpaces`` verbs raise on a pair with an integrated test on a node-tested label, is the case row 18
+     gates as constructing and evaluating. The ruling amends the true-ends plan's R15 and the specification's S12 and L9.
+   * **A guard on the singular slot** (the guard of `#774 <https://github.com/deOliveira-R/ORPHEUS/issues/774>`_, ON09-U3): retired as its own change (`#776 <https://github.com/deOliveira-R/ORPHEUS/issues/776>`_, :ref:`spaces-axis-unit-chart`),
+     outside this unit; the pairing reads the minimum-norm representative.
+   * Spelling the four sites as ``DualPairing`` with an empty ``on`` (the first split of the specification, and W1-P4's count): superseded by ON09-U1, whose consequence is 0 constructions at the four sites.
+     The chart cell that said ``DualPairing`` is the only spelling of a contraction is amended to the reading of :ref:`spaces-pairing-sites`.
+
+
+.. _spaces-pairing-evidence:
+
+The evidence
+------------
+
+Every number is read at ``c579a2b87`` or the commit before it, with the instrument named.
+
+**Value, against independent oracles.** The hand oracles, the frame heads and the sum with a trace summand are in :ref:`spaces-pairing-law`. Both ``FourSpaces`` verbs on the real ``slab_dd_p1`` pair, against the
+quadrature's own ``weights`` (bulk) and ``weights·|μ|`` (trace faces) typed from ``problem.quad`` and not from the space: worst relative 2.6e-15 (``importance_source``) and 5.4e-15 (``response_flux``) over 50 draws
+(qa probe 4). The 421-group kernel (row 8): 200 of 200 draws of ``p(x, y)`` equal ``float(np.sum(x * y))`` bytewise, with the control that the reversed summation differs on some draw, so the row can tell a summation
+order.
+
+**The four sites against the code they replaced.** Instrument: a plugin that wraps each site function and runs the method of the base commit ``e03c2a741`` on the same arguments at every call, over the 68 test
+files of the unit's census plus ``test_pairing_sites.py`` in one run under ``-m "not slow"`` (``build/bit_spy.py``, ``build/bits_c4.jsonl``; 1078 passed, 3 skipped, 102 xfailed, 2 failed in 25 min 49 s; the 2 failures are artefacts of the
+plugin, each passes alone). Bytes against the base:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 28 50
+
+   * - Site
+     - Bytewise equal to the base
+     - Reading
+   * - HP3 ``compute_production_rate``
+     - 3559 of 3559
+     - a theorem as well as a sample: ``integral.values`` are exactly ones, ``ones * x == x`` exactly and the sum is the same ``np.sum``
+   * - HP4 ``compute_keff``
+     - 4714 of 4714
+     - the same reason
+   * - HP6 ``Solution.read``
+     - 46 of 65; within 4 ε on 65 of 65
+     - maximum relative difference 1.792e-16; ``4 * eps`` is 8.9e-16. The old spelling was ``np.tensordot``, a BLAS reduction whose order is unspecified and host-dependent, so 4 ε (a depth-times-ulp drift) is the contract (row 23: 18 of 18 weights)
+   * - HP10 ``HomogeneousResult.read``
+     - 76 of 77
+     - maximum relative difference 2.007e-16; the extra hits are row 26's own 4-group draws
+
+HP10 by group count (the qa read's item 6): ``np.dot(w, f)`` and ``float(np.sum(w * f))`` differ on 0 of 500 uniform draws at ``n = 2`` and on 198 to 287 of 500 at each ``n`` in {7, 33, 70, 172, 421}, worst 6.1e-16. Row 26 reads 10 of 10 draws bytewise at 2 groups and 9 of 10 at 4 groups, worst 2.0e-16 (the qa read's own draws at 4 groups: 17 of 20, 2.1e-16), so the assertion at 4 groups is
+``4 * eps``. HP6 on a second fixture (a slab, 4 groups, 49 cells, 24 weights, qa): 16 of 24 bytewise, worst 2.5e-16, within row 23's 4 ε. No consumer amplifies a last bit: ``test_solution_read.py``
+reads at ``rel=1e-15`` and a ratio divides two readings. The 4 ε legs of rows 23 and 26 off the macOS host are read first by CI (`[R]`).
+
+**The mutation table.** Instrument: ``build/mutate.py``, each mutant a text edit of a ``git archive`` copy of the tree outside the repository (``orpheus.__file__`` asserted inside the copy before each run; each
+edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the last run), control 107 passed and restored control 107 passed; the qa read re-ran the builder's battery and reproduced the rows (control 56 passed), and added
+14 mutants of its own (control 109 passed). Rows by file: row 10 ``test_sum_flat_on``; rows 1, 1b, 2, 3, 5, 13, 14, 15 ``test_pairing_object``; rows 4, 6, 7, 8, 9, 11, 12, 24, 25 ``test_pairing_values``; row 16
+``test_pairing_on_the_real_flux``; rows 17, 18, 19 ``test_pairing_four_spaces``; rows 21, 22, 23, 25, 26 ``test_pairing_sites``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Mutant
+     - Rows red
+   * - M1 partner without ``riesz``
+     - 1, 3, 4, 9, 14, 16, 17, 19, 24
+   * - M2 axis form
+     - 4, 7, 18, 25
+   * - M3 form on the right operand
+     - 4, 6, 11, 13, 16, 18
+   * - M5 per-summand sum
+     - 4, 11, 13, 16
+   * - M6 reversed summation
+     - 4, 6, 8, 11, 13, 16, 18
+   * - M7 every label but energy
+     - 6, 11, 14, 16, 18
+   * - M8 covector scaled by 2
+     - 4, 6, 8, 9, 11, 14, 16, 18, 24, 25
+   * - M9 an own formless check
+     - 3
+   * - M10 ``right`` a field
+     - 1
+   * - M11 ``on`` not parsed
+     - 5
+   * - M12 ``__call__`` two statements
+     - 13
+   * - M13 an arm test
+     - 15
+   * - M15 ``right`` ignores ``on``
+     - 1, 3, 5, 6, 9, 11, 12, 14, 16, 17, 18, 19, 24
+   * - M16 covector in the wrong space
+     - 9, 14, 16, 24
+   * - M17 ``sharp_on`` for ``flat_on``
+     - 4, 6, 9, 11, 12, 14, 16, 18, 24, 25
+   * - V1 sum ``flat_on`` without the intersection; V2 one label per leaf; V3 every label
+     - 10, 11; 10; 10, 11, 12, 16
+   * - A3 variance-dependent subquotient flip on a quotient
+     - 2
+   * - F1 to F3 the verbs with the empty set, the response on the importance, the importance reading the response
+     - 17, 18
+   * - F4, F5 the helper with the empty set, with ``riesz`` on angular only
+     - 19
+   * - S1 to S3 tag removed at HP2 or HP1, old docstring kept
+     - 22 each
+   * - S4 HP6 scaled by 1 + 2e-15
+     - 23
+   * - S5 HP6 reversed summation, S6 ``DualPairing`` built at HP6, S8 hand sum at HP3, S9 and S12 the flux re-minted at HP6
+     - 21 (S12 also the HP6 rows of ``test_solution_read.py``)
+   * - S7 a bare array at HP10
+     - none (by ruling, below)
+   * - S10 HP3 hand sum, S11 HP10
+     - 25 of ``test_pairing_sites.py`` and row 21; 26
+   * - E1, E2 typed element to the tensor arm, to the sum arm
+     - 10
+   * - Q4 ``right = dual().riesz(on)`` (the other word order)
+     - 1b
+
+Every row of the unit is red under at least one mutant. Three mutants redden nothing, each for a stated reason:
+
+* A1 and A2 (``dual`` or ``riesz`` keeps the subquotient) are equivalent mutants. ``Variance.dual`` flips kind and chart and ``Variance.riesz`` the chart, and both send ``S/K`` to ``(Ann K)/(Ann S)``. The law of
+  row 2 compares the two orders of the same two maps, and a mutation that changes a map symmetrically (one flip lost from both orders) leaves the two compositions equal. Only an asymmetric, variance-dependent
+  flip breaks the law, and that is A3. The two are one mutation, not two defects.
+* S7 (a bare array at ``HomogeneousResult.read``) reddens nothing, by the unit's ruling. The typing of that operand is N11's and no row claims it.
+* **S5 reddens row 21 and not row 23**, as above: a tolerance cannot tell a summation order, and the order was never a contract.
+
+**What a reviewer's mutant found, and the row it earned.** Before the review, mutating HP6's space to a same-shape wrong one reddened none of 64 rows (the flux was stripped and re-minted at the site); HP3's value had no witness
+at all (dropping the (n,2n) term reddened no row over ``tests/gates/sn/eigenvalue/`` either, because the production rate is the renormalisation anchor and every k-valued gate is blind to a scale). Both
+are rows now (row 21's behavioural leg; row 25 of ``test_pairing_sites.py``, which reads the n,2n term against the hand emission ``2 Σ_c V_c (S01 φ_0c + S10 φ_1c)`` and which S10 reddens). The inverse-form leg on a dense or a frame head,
+which no row reached before, is row 25 of ``test_pairing_values.py``.
+
+**Gates that hold at the base by design.** Row 2 (the Klein law holds before the unit), row 23 (production was ``np.tensordot``) and the two instrument self-tests of rows 21 and 22 (a planted construction, a
+planted tag): at the base commit of the gates, 50 tests failed and 6 passed (``c0_red.log``).
+
+**Where it is verified.** ``tests/gates/numerics/w1/test_sum_flat_on.py``, ``test_pairing_object.py``, ``test_pairing_values.py``; ``tests/gates/cross_method/w1/test_pairing_on_the_real_flux.py``,
+``test_pairing_four_spaces.py``, ``test_pairing_sites.py``. The concept table has the class under ``pairing`` (:doc:`/architecture/concept_table`).
 
 
 .. _spaces-fences:
@@ -9292,8 +9704,7 @@ taken.
        composite hands its blocks coordinates instead of members (#666).
    * - The consumers of the trial/test pair
      - **Not built at the tip.** The hubs (the S\ :sub:`N` problem, the diffusion mesh, the homogeneous problem) declare no pair, so
-       :class:`~orpheus.transport.four_spaces.FourSpaces` has no consumer; the dual pairing of two spaces is not defined, and with it the verbs that pair the
-       importance with the source and the response with the flux; and no operator merges an axis of a field by its variance, so the coarse-balance law is
+       :class:`~orpheus.transport.four_spaces.FourSpaces` has no consumer, and neither have its two pairing verbs (:ref:`spaces-pairing-sites`); and no operator merges an axis of a field by its variance, so the coarse-balance law is
        witnessed on a toy only. What stands in today is the pair built by hand in its gates (:ref:`spaces-trial-test-limits`).
 
 
@@ -9320,6 +9731,15 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-08
+     - **The dual pairing of a space with its derived partner, and the four reaction-rate contractions as ``covector.evaluate(member)`` (N09 of wave 1 of the ontology chart).**
+       :class:`~orpheus.numerics.pairing.DualPairing` is ``(left, on)`` with the partner derived, ``left.riesz(on=on).dual()``, and the value ``covector(x).evaluate(y)``
+       (:ref:`spaces-pairing-object`); ``DirectSumSpace.flat_on`` and one operand contract (coordinates) on both arms; the two ``FourSpaces`` verbs are its only production constructions
+       (:ref:`spaces-pairing-sites`). Why: a pair of stored spaces needs five invariants and an order of checks that a derivation makes unnecessary; the user ruled on 2026-12-07 that a
+       contraction is spelled by its covector (the chart's "only spelling" cell is amended), that an integrated factor in ``on`` pairs through the inverse of the form (the refusal of the first
+       draft is lifted), and that the singular-slot guard is retired (:ref:`spaces-pairing-refused`).
+     - —
+     - ``refactor/ontology-w1-n09`` (in development: trust ``git`` for merge status)
    * - 2026-12-08
      - **The singular-slot guard is retired: the section and the pullback over a density slot whose form is singular on the slot take the minimum-norm representative (#776 item 1).**
        The refusal that #774 shipped on that slot (the section's mass, apply and ``of``, and the pullback's apply)

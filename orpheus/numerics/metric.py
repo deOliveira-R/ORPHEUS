@@ -421,7 +421,12 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         block answers through this one law."""
 
     def pairing(self, x: NDArray, y: NDArray) -> float:
-        r"""Return :math:`\langle x, y\rangle = \sum (Gx) \odot y` — the one spelling."""
+        r"""Return :math:`\langle x, y\rangle_G = \sum (Gx) \odot y`: the metric's inner product, spelled once for every realization.
+
+        It is reached through :meth:`~orpheus.numerics.space.FunctionSpace.inner_product` (a tensor space) and is what the metric family means by a pairing of two
+        members of ONE space. The contraction of a covector with a member, whose metric was applied at the covector's mint, is the other body,
+        :meth:`~orpheus.numerics.space.Covector.evaluate`; it is the one the four production reaction-rate sites and :class:`~orpheus.numerics.pairing.DualPairing` reach.
+        The sum's flat arm of ``inner_product`` spells this sum again (the flat-member debt of issue #760)."""
         return float(np.sum(self.apply(x) * y))
 
     def diagonal(self, shape: tuple[int, ...]) -> NDArray | None:
