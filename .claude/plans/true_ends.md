@@ -49,7 +49,7 @@ Census: `scratch/true_ends/census/report.md` (`[M]` 2026-11-10, 11 920 passed, 2
   - Its involution is exact by algebra wherever the angular weights are nonzero. The kernel condition re-enters only on zero-weight ordinates.
   - `[REFUTED 2026-11-12]` design v2's "the transport adjoint is plain `.dual()`, and #705's check leaves every flux → source operator": it holds on the spatial factor only. The full dual (w_n stored in sources) would make it metric-free but needs ÷w_n in the sweep, which R8 rejected.
 
-- **R11, the transport pairing is a first-class object that owns the adjoint** (2026-11-12). `DualPairing(V, V\*)` is G_A ⊗ canonical.
+- **R11, the transport pairing is a first-class object that owns the adjoint** (2026-11-12) [AMENDED by N09's opening, ON09-U2 and R12: deferred, no `.adjoint` is built, SA-6 stays xfail]. `DualPairing(left, on)` with the partner derived (N09 R12) is G_A ⊗ canonical.
   - `pairing(ψ†, q)` evaluates it, and `pairing.adjoint(A)` is the A† with ⟨ψ†, Aψ⟩ = ⟨A†ψ†, ψ⟩.
   - `.dual()` stays the metric-free arrow, and `.H` refuses on V → V\*.
   - The gauge, the Rayleigh estimator and the gate oracle call it.
@@ -200,7 +200,7 @@ Reviews: `scratch/true_ends/review/variance_xda.md` (cross-domain-attacker) and 
   - S is local in space but flips there, and it integrates over angle but does not flip there.
   - Every term of one balance shares one codomain, so the data side is the METHOD's balance axes, declared once. For SN that is {space}.
 - **[REFUTED 2026-11-12] An argument-free `V.pairing` or `V.data_side()`.** One V pairs with both the bulk V\* and the trace.
-- **The home: a free, frozen `DualPairing(state, data)`, built by the binder.**
+- **The home: a free, frozen `DualPairing(left, on)` with the partner derived (N09 R12), built by the binder.**
   - Its legs are derived per factor from the types:
     - (X, X\*): a plain contraction;
     - (X, X): the leg G_X;
@@ -332,7 +332,7 @@ qa (`scratch/true_ends/stepA/a1_qa.md`) and the elegance-enforcer (`scratch/true
 
 The orchestrator's draft rulings R14–R16 (in the transcript, 2026-11-12) are PROPOSALS only and must not be read as ruled:
 - R14: variance on the axis;
-- R15: per-factor pairing legs, refusing (a\*, a\*);
+- R15: per-factor pairing legs, admitting (a\*, a\*) through the inverse form;
 - R16: TYPE is a member kind in A3.
 
 **Next, after the consult and the rulings:**
@@ -387,7 +387,7 @@ Everything below is a PROPOSAL; none of it is ruled.
 
 **Rulings on the consult (the user, 2026-11-12):**
 - **R14, four spaces.** flux A⊗E\*⊗X, source A⊗E\*⊗X\*, importance A⊗E⊗X, response A⊗E⊗X\*, with the pairings ⟨importance, source⟩ and ⟨response, flux⟩. It amends R3's "ψ† ∈ V". The user: "we made a sophisticated space machinery, so we should use it properly." The user also asked whether every operator between these spaces has been mapped; an operator-map census was dispatched (`consult/operator_map.md`).
-- **R15, `DualPairing` refuses a pairing of two integrated (X\*, X\*) factors.** A residual norm on V\* goes through V\*'s own inner product.
+- **R15 (lifted by the user, 2026-12-07, ON09-U2): `DualPairing` admits a pairing of two integrated (X\*, X\*) factors and pairs them through the inverse of the form.** The inverse-form leg is the one `flat_on` already computes on an integrated slot; no refusal, no guard, no tag.
 - **R16, measure or function is a per-slot kind; an average's weight is derived from the pairing partner.** It lands in A3, and condensation stops choosing per channel by hand.
 - **Q1, the variance home: NOT ruled.** The user asked what `DualSpace` is for now; answered in the session.
 
@@ -441,7 +441,7 @@ Everything below is a PROPOSAL; none of it is ruled.
 
 **Ruled:**
 - R14, four spaces;
-- R15, `DualPairing` refuses (X\*, X\*);
+- R15 (lifted, ON09-U2): `DualPairing` admits (X\*, X\*) through the inverse form;
 - R16, a per-slot measure/function kind, with an average's weight taken from its pairing partner;
 - R17, importance and response member classes in A3.
 
