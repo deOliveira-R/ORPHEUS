@@ -13,7 +13,7 @@ measure``, no ``canonical convention``, and ``COORDINATE sum`` in HP2's), and so
 lines. Row 23: HP6, ``Solution.read`` of a flux integral on the ``_aba`` fixture, is within ``rtol = 4 * eps`` of today's ``np.tensordot`` on 18 weights (the two sides are different reductions, ``tensordot`` through BLAS against the
 covector's ``float(np.sum(...))``: a tolerance and not the bytes; on a host other than the macOS Accelerate one the 4-eps bound is read for the first time by CI). Row 25: HP3 has a value witness: on the n2n fixture of the keff gate,
 ``compute_production_rate(phi)`` minus its value with the n2n term removed equals the hand emission ``2 * sum_c V_c (S01 phi_0c + S10 phi_1c)`` (the production rate is the renormalisation anchor, so every k-valued gate is blind to it by scale
-invariance). Row 26: HP10 reads ``np.dot(weights, flux)`` bytewise on the 2-group mixtures and within ``4 * eps`` at 4 groups (reading at the amendment: 17 of 20 bytewise at 4 groups, worst 2.1e-16).
+invariance). Row 26: HP10 reads ``np.dot(weights, flux)`` bytewise on the 2-group mixtures and within ``4 * eps`` at 4 groups (reading of this row's own draws, seed 8, one mixture per library with 10 weights each: 10 of 10 bytewise at 2 groups, 9 of 10 at 4 groups, worst 2.0e-16; the reviewer's draws read 17 of 20 and 2.1e-16).
 
 Reading at the base tip ``e03c2a741``: row 21 red, ``(True, False)`` at each site (0 evaluate calls) and 0 of 2 constructions; row 22 red, 0 and 0 tags with the old phrases; row 23 holds (production IS today's ``tensordot``).
 Exact on any host except rows 23 and 26's tolerance legs off the macOS host (not run in CI before this unit).
@@ -247,8 +247,8 @@ def test_row25_hp3_adds_the_hand_emission() -> None:
 
 
 def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_four() -> None:
-    """Reading at the amendment: on the 2-group library mixtures the reading equals ``np.dot(weights, flux)`` bytewise; at 4 groups 17 of 20 draws are bytewise and the worst is 2.1e-16 relative, so the assertion there is the
-    ``4 * eps`` tolerance."""
+    """Reading at the amendment: on the 2-group library mixture the reading equals ``np.dot(weights, flux)`` bytewise (10 of 10 draws); at 4 groups 9 of 10 draws are bytewise and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16),
+    so the assertion there is the ``4 * eps`` tolerance."""
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import solve_homogeneous_infinite
     from orpheus.numerics.mesh_free_function import Symbolic, values_without_position
