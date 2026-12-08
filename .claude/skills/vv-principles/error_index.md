@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**128 entries · 388 catching tests · 3 uncaught · 5 dormant.**
+**128 entries · 393 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -177,4 +177,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-125 | 5 |  | A no-edit select of the cone store listed 229 numerics tests where 149 were owed: 70 readers of… |
 | ERR-126 | 1 |  | A zero-length traced-memo entry file escaped the lookup as an EOFError instead of reading Corru… |
 | ERR-127 | 2 |  | A rounding certificate correct for approximate values refused an exact value on a float64 tie,… |
-| ERR-128 | 18 |  | An axis writes its unit in one chart and the code read it as if every axis wrote it in the dens… |
+| ERR-128 | 23 |  | An axis writes its unit in one chart and the code read it as if every axis wrote it in the dens… |
