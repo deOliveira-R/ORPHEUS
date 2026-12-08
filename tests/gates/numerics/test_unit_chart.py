@@ -955,3 +955,117 @@ def test_the_zero_floor_is_in_the_axis_scale_not_its_square():
     space = TensorSpace.of_axes(_energy_factor(), Factor(axis, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(3)))
     with pytest.raises(ValueError, match="zero total weight"):
         AxisSectionOperator.of(space, "tiny")
+
+
+# ---------------------------------------------------------------- row 17: the section and the pullback over a singular head are built (#776 item 1)
+
+_SINGULAR_HEADS = ["GL4 L5", "folded(4,4) L2", "lebedev7 L3"]
+_SINGULAR_VIEWS = ["riesz", "dual"]  # the two ways a head's density-chart slot is minted; both quotient by the kernel of the form
+
+
+def _singular_head(fixture):
+    r"""``(head, label, w, phi, psi)`` of a singular frame head (the Gram's rank is 4 of 6, 5 of 15, 16 of 28 modes)."""
+    from orpheus.numerics.quadrature import Quadrature
+
+    quadrature, degree = {"GL4 L5": (Quadrature.gauss_legendre(n_ordinates=4), 5), "folded(4,4) L2": (Quadrature.folded_product(4, 4), 2), "lebedev7 L3": (Quadrature.lebedev(order=7), 3)}[fixture]
+    _, head, label, w, phi, _, psi = _frame_head(quadrature, degree)
+    return head, label, w, phi, psi
+
+
+def _density_view(head, view):
+    return _with_energy(head.riesz() if view == "riesz" else head.dual())
+
+
+def _gram_kernel(phi, w):
+    r"""An orthonormal basis (columns) of the kernel of the Gram ``Phi^T W Phi``, from its eigendecomposition: structurally independent of the production form's own kernel declaration."""
+    gram = phi.T @ (w[:, None] * phi)
+    values, vectors = np.linalg.eigh(gram)
+    return vectors[:, values < 1e-12 * values.max()]
+
+
+def _seeded_marginal(head, view, label, constant):
+    r"""The marginal of a fresh space whose retraction holds ``constant`` as its embedded constant (the cached value seeded before the first read, so the guard is not what a row reads)."""
+    from orpheus.numerics.axis_marginal import _lift
+
+    space = _density_view(head, view)
+    marginal = _lift(space, label)
+    marginal.retraction.__dict__["_unit"] = constant
+    return marginal
+
+
+@pytest.mark.l0
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.verifies("spaces-unit-chart-mass")
+@pytest.mark.parametrize("view", _SINGULAR_VIEWS)
+@pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
+def test_the_section_and_the_pullback_over_a_singular_head_are_built(fixture, view):
+    r"""A DENSITY slot of a singular frame head, which quotients by the kernel of the Gram (``riesz`` of the head and ``dual`` of it): the section and the pullback are built, with
+    the one representative the slot's Riesz map returns (``unit_in`` is not ruled to refuse).
+
+    Hand derivation. The mass is ``<m, u_s> = u_D^T G u_D = u_I^T G^+ u_I`` whatever the representative, and ``u_I = Phi^T w`` on a head whose first mode is the constant: the rule's total
+    weight ``sum w`` (``<u_I, G^+ u_I> = sum w``, the constant function being in the head's span). ``R E phi = phi`` and ``E`` writes ``u_s phi / mass``, ``R^dagger`` writes ``u_s phi``."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+
+    head, label, w, _, _ = _singular_head(fixture)
+    space = _density_view(head, view)
+    section = AxisSectionOperator.of(space, label)
+    retraction = AxisRetractionOperator.of(space, label)
+    np.testing.assert_allclose(section.mass, float(np.sum(w)), rtol=1e-12)
+    unit = np.asarray(retraction._unit)
+    shape = head.axis(label).shape
+    phi_e = np.array([1.0, 2.0, 3.0])
+    np.testing.assert_allclose(np.asarray(retraction.H.apply(phi_e)), np.multiply.outer(unit.reshape(shape), phi_e), rtol=0, atol=0)
+    np.testing.assert_allclose(np.asarray(section.apply(phi_e)), np.multiply.outer(unit.reshape(shape), phi_e) / section.mass, rtol=1e-15, atol=0)
+    np.testing.assert_allclose(_retract(space, label, np.asarray(section.apply(phi_e))), phi_e, rtol=1e-13)  # R o E = id to round-off
+
+
+@pytest.mark.l0
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.parametrize("view", _SINGULAR_VIEWS)
+@pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
+def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(fixture, view):
+    r"""The embedded constant of a singular head's density slot is the representative orthogonal to the form's kernel: its inner product with each kernel direction (the kernel of the Gram
+    ``Phi^T W Phi``, from its eigendecomposition) is round-off, and it is byte-equal to what the head's own Riesz map returns for the integrated unit (``head.flat_on(unit, (label,))``, the
+    minimum-norm image ``G^+ u_I`` that the integration covector, ``integral`` and the retraction's transpose already ship unguarded). It synthesises to 1 at the nodes."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator
+
+    head, label, w, phi, _ = _singular_head(fixture)
+    space = _density_view(head, view)
+    axis = head.axis(label)
+    unit = np.asarray(AxisRetractionOperator.of(space, label)._unit)  # the first read of the embedded constant
+    kernel = _gram_kernel(phi, w)
+    _require(kernel.shape[1] > 0, f"{fixture}: the head must have a kernel")
+    np.testing.assert_allclose(kernel.T @ unit, 0.0, atol=1e-12)
+    riesz_image = np.asarray(head.flat_on(np.asarray(axis.unit).reshape(axis.shape), (label,))).ravel()
+    _require(unit.tobytes() == riesz_image.tobytes(), f"{fixture}: the embedded constant is not byte-equal to the Riesz image of the unit")
+    np.testing.assert_allclose(phi @ unit, np.ones(phi.shape[0]), atol=1e-12)
+
+
+@pytest.mark.l0
+@pytest.mark.catches("ERR-128")
+@pytest.mark.verifies("spaces-unit-chart-mass")
+@pytest.mark.parametrize("view", _SINGULAR_VIEWS)
+@pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
+def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixture, view):
+    r"""The coset is a coset: ``u_s + a k`` for ``k`` in the kernel (``a = 0.37``, ``k`` a unit kernel vector of the Gram) is another representative of the constant. The mass ``<m, u_s>`` is the
+    pairing with the covector ``m = G u_D``, which annihilates the kernel, so it does not move a byte; the function ``Phi u_s`` at the nodes does not move beyond round-off (``<= 4e-15``,
+    measured 7e-16 at most); and the coordinates the section and the pullback WRITE do move (by ``a``), which is why a representative is a choice and the code's is the orthogonal one."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
+
+    head, label, w, phi, _ = _singular_head(fixture)
+    space = _density_view(head, view)
+    section = AxisSectionOperator.of(space, label)  # built at the code's representative
+    unit = np.asarray(section._unit)
+    shift = 0.37 * _gram_kernel(phi, w)[:, 0]
+    shifted = np.ascontiguousarray(unit + shift)
+    marginal = _seeded_marginal(head, view, label, shifted)
+    _require(marginal.section.mass.hex() == section.mass.hex(), f"{fixture}/{view}: the mass moved under a kernel shift: {section.mass!r} against {marginal.section.mass!r}")
+    np.testing.assert_allclose(phi @ shifted, phi @ unit, rtol=0, atol=4e-15)
+    phi_e = np.array([1.0, 2.0, 3.0])
+    moved = np.abs(np.asarray(marginal.section.apply(phi_e)) - np.asarray(section.apply(phi_e))).max()
+    _require(moved > 0.1, f"{fixture}/{view}: the shifted representative must move the section's coordinates (moved {moved:.3g})")
+    moved_pullback = np.abs(np.asarray(marginal.retraction.H.apply(phi_e)) - np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi_e))).max()
+    _require(moved_pullback > 0.1, f"{fixture}/{view}: the shifted representative must move the pullback's coordinates (moved {moved_pullback:.3g})")
+

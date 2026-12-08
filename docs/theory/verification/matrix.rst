@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22144**
+Total tests collected: **22163**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2293, 10.4%
+   L0, 2312, 10.4%
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16710, 75.5%
+   foundation, 16710, 75.4%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 21991
+   explicit, 22010
    class-name, 46
    func-name, 0
    case, 33
@@ -595,7 +595,7 @@ Module × level grid
    numerics/test_theory_page_examples_run, 0, 0, 0, 0, 2, 0
    numerics/test_trace_restriction_operator, 0, 0, 0, 0, 16, 0
    numerics/test_true_ends_member_seam, 0, 0, 0, 0, 5, 0
-   numerics/test_unit_chart, 39, 0, 0, 0, 3, 0
+   numerics/test_unit_chart, 57, 0, 0, 0, 3, 0
    numerics/test_vector_protocol, 0, 0, 0, 0, 6, 0
    numerics/test_weighted_indicator_basis, 0, 0, 0, 0, 8, 0
    numerics/test_zero_operator_spaces, 0, 0, 0, 0, 10, 0
@@ -923,6 +923,7 @@ Module × level grid
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
    w1/test_signed_rule_keff_values, 0, 0, 0, 0, 4, 0
    w1/test_signed_rule_reflective, 0, 0, 0, 0, 2, 0
+   w1/test_singular_head_pair_reach, 1, 0, 0, 0, 0, 0
    w1/test_snapshot_controls, 0, 0, 0, 0, 0, 4
    w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
    w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
@@ -1044,6 +1045,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``region-areas-pin-cell``, 27
    ``loss-rep-resolution-a``, 25
    ``peierls-white-bc-slab``, 25
+   ``spaces-unit-chart-mass``, 25
    ``dc-slab``, 24
    ``peierls-greens-mr-regionwise-source``, 24
    ``peierls-specular-bc-defn``, 24
@@ -1060,6 +1062,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-sphere-Pss-homogeneous``, 22
    ``n2n-source``, 21
    ``singular-eigenfunction-eq46``, 21
+   ``spaces-unit-chart-conversion``, 21
    ``dd-null-counting-law``, 20
    ``en-kernel-derivative``, 20
    ``kin-kernel-derivative``, 20
@@ -1097,7 +1100,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``reciprocity-lower-triangle``, 12
    ``sn-homogenization-adjoint-weighted``, 12
    ``sn-leakage-functional``, 12
-   ``spaces-unit-chart-mass``, 12
    ``ws-pitch``, 12
    ``characteristic-projection``, 11
    ``loss-rep-scanmarch``, 11
@@ -1120,7 +1122,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``pole-mm-recurrence``, 9
    ``reference-kernel-fundamental-contract``, 9
    ``sn-physical-kernel``, 9
-   ``spaces-unit-chart-conversion``, 9
    ``tau-m``, 9
    ``tau-p``, 9
    ``cp-inner-integral-antiderivative``, 8
