@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from tests.gates.numerics.w1 import _pair_probe as pp
-from tests.gates.numerics.w1._pairing_probe import ANG, hand_angular, hand_flat, hetero_sum, sum_of
+from tests.gates.numerics.w1._pairing_probe import ANG, hand_angular, leafwise_flat_on, hetero_sum, sum_of
 
 pytestmark = pytest.mark.foundation
 
@@ -47,7 +47,7 @@ def test_row10_the_sum_is_leaf_by_leaf(case: str) -> None:
         "sum empty": (si, frozenset()),
     }[case]
     rng = _rng()
-    bad = [i for i in range(DRAWS) if np.asarray(sp.flat_on(x := rng.normal(size=sp.shape), labels)).tobytes() != hand_flat(sp, x, labels).reshape(sp.shape).tobytes()]
+    bad = [i for i in range(DRAWS) if np.asarray(sp.flat_on(x := rng.normal(size=sp.shape), labels)).tobytes() != leafwise_flat_on(sp, x, labels).reshape(sp.shape).tobytes()]
     assert not bad, f"{case}: flat_on differs from the leaf-by-leaf walk on {len(bad)} of {DRAWS} draws"
 
 
@@ -56,3 +56,29 @@ def test_row10_every_label_is_apply_metric() -> None:
     rng = _rng()
     bad = [i for i in range(DRAWS) if np.asarray(sp.flat_on(x := rng.normal(size=sp.shape), frozenset(sp.factor_labels()))).tobytes() != np.asarray(sp.apply_metric(x)).tobytes()]
     assert not bad, f"flat_on over every label differs from apply_metric on {len(bad)} of {DRAWS} draws"
+
+
+class _TypedElement:
+    """A duck of a typed element of a direct sum: it carries ``blocks`` and ``with_blocks`` (the protocol ``_is_flat`` reads)."""
+
+    blocks = ()
+
+    def with_blocks(self, blocks: object) -> "_TypedElement":
+        return self
+
+
+def test_row10_the_tensor_arm_refuses_a_typed_element_by_name() -> None:
+    """One contract for ``flat_on`` on both arms (amendment 1, E4): it takes COORDINATES, and a typed element is refused with a message that says so (the tensor arm used to refuse it by an accident of an array coercion, with
+    a message about a shape)."""
+    sp = pp.fn3()
+    member = sp.member(np.zeros(sp.shape))
+    with pytest.raises(TypeError, match="flat_on takes coordinates"):
+        sp.flat_on(member, ANG)
+    assert np.asarray(sp.flat_on(np.zeros(sp.shape), ANG)).shape == sp.shape
+
+
+def test_row10_the_sum_arm_refuses_a_typed_element_by_name() -> None:
+    sp = sum_of(pp.fn3())
+    with pytest.raises(TypeError, match="flat_on takes coordinates"):
+        sp.flat_on(_TypedElement(), ANG)
+    assert np.asarray(sp.flat_on(np.zeros(sp.shape), ANG)).shape == sp.shape

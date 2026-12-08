@@ -177,8 +177,11 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
     another metric is refused.
 
     The specialised constructor is :meth:`FunctionSpace.flat`; the raw one,
-    ``Covector(values=…, space=V.dual())``, is for a dependency-free test
-    and must be handed the coordinates the mint would compute.
+    ``Covector(values=…, space=V.dual())``, is the mint of an operation that computes the
+    coordinates itself (``TensorSpace.integral``, the sum's ``integral``,
+    :meth:`~orpheus.numerics.pairing.DualPairing.covector`), because the space's own
+    ``member`` mints a plain ``Member`` there and refuses on a direct sum (no carrier:
+    ``CarrierSpec``, W3), and it must be handed the coordinates the mint would compute.
 
     Conforms to :class:`~orpheus.numerics.functional.Functional`
     structurally (it exposes ``evaluate``); it is declared here, beside
@@ -192,6 +195,12 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
 
     def __repr__(self) -> str:
         return f"Covector(shape={self.values.shape}, space={self.space.name!r})"
+
+
+def require_coordinates(x: Any, verb: str) -> None:
+    r"""Refuse a typed element handed to a verb that takes coordinates: ``flat_on`` acts on arrays, and a member's coordinates are read through ``coordinates_of`` / ``leading_coordinates_of`` first."""
+    if isinstance(x, Member) or (hasattr(x, "blocks") and hasattr(x, "with_blocks")):
+        raise TypeError(f"{verb} takes coordinates (an array), not a typed {type(x).__name__}: read its coordinates through the space (coordinates_of) first")
 
 
 #: The subclasses of :class:`FunctionSpace`, the closed sum of its two arms: the module-qualified names of :class:`TensorSpace` and of the direct sum
@@ -890,7 +899,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The product of the forms of the slots in ``labels`` applied to ``x``, one slot at a time in slot order (2.4); a ``NoForm`` slot is skipped.
 
         The one body of the forward walk: ``flat``, ``apply_metric`` and the pairing are calls of it (``integral`` is the tensor product of the factors' covectors of integration, not a call of it).
+        ``x`` is COORDINATES (an array of the stored shape, or flat), on both arms: a typed element is refused (:func:`require_coordinates`), and its caller reads the coordinates through the space's membership verbs first.
         """
+        require_coordinates(x, "flat_on")
         return self._metric_on(self.factor_labels_in(labels)).apply(x)
 
     def sharp_on(self, x: Any, labels: Any) -> Any:

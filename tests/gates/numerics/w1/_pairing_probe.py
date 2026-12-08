@@ -59,11 +59,11 @@ def mixed_sums() -> tuple[DirectSumSpace, DirectSumSpace]:
     )
 
 
-def quotient_spaces() -> list[TensorSpace]:
-    """``Diag(1,2,3,4)`` with the subquotient ``V / Coord{3}``, as a function and as a measure."""
+def quotient_spaces(chart: Any = D) -> list[TensorSpace]:
+    """``Diag(1,2,3,4)`` with the subquotient ``V / Coord{3}``, as a function and as a measure, in ``chart`` (density by default)."""
     axis = pp.diag_axis("a", (1.0, 2.0, 3.0, 4.0))
     sk = Subquotient(Coord(4, (0, 1, 2, 3)), Coord(4, (3,)))
-    return [TensorSpace.of_axes(Factor(axis, Variance(k, D), sk)) for k in (F, M)]
+    return [TensorSpace.of_axes(Factor(axis, Variance(k, chart), sk)) for k in (F, M)]
 
 
 def leaves(space: Any) -> Iterator[Any]:
@@ -90,19 +90,20 @@ def formed_of(space: Any) -> frozenset[str]:
     return frozenset().union(*(leaf.formed_labels for leaf in leaves(space)))
 
 
-def hand_leaf_flat(leaf: Any, x: Any, labels: frozenset[str]) -> np.ndarray:
+def leafwise_leaf_flat_on(leaf: Any, x: Any, labels: frozenset[str]) -> np.ndarray:
     """``leaf.flat_on(x, labels & its labels)`` of one tensor leaf (the whole-leaf identity where it holds none)."""
     held = labels & leaf.factor_labels()
     part = np.asarray(x).reshape(leaf.shape)
     return np.asarray(leaf.flat_on(part, held)).reshape(-1) if held else part.reshape(-1)
 
 
-def hand_flat(space: Any, flat: Any, labels: frozenset[str]) -> np.ndarray:
-    """Leaf-by-leaf packed ``flat_on``, written from the leaves (the sum's own ``flat_on`` is not read)."""
+def leafwise_flat_on(space: Any, flat: Any, labels: frozenset[str]) -> np.ndarray:
+    """Leaf-by-leaf packed ``flat_on``, written from the leaves (the sum's own ``flat_on`` is not read). It is a RE-COMPOSITION: the leaf arithmetic is the production ``TensorSpace.flat_on``'s and the packing is
+    the production layout's, so a gate that compares with it pins the label routing and the packed order and not the leaf arithmetic; the independent oracles are the hand weights (``hand_angular``, ``W``)."""
     if isinstance(space, DirectSumSpace):
         parts = space.unpack(flat)
-        return space.pack({n: hand_flat(s, parts[n], labels).reshape(s.shape) for n, s in space.summands})
-    return hand_leaf_flat(space, flat, labels)
+        return space.pack({n: leafwise_flat_on(s, parts[n], labels).reshape(s.shape) for n, s in space.summands})
+    return leafwise_leaf_flat_on(space, flat, labels)
 
 
 def hand_angular(space: Any, x: Any) -> np.ndarray:

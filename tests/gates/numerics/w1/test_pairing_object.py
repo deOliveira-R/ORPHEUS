@@ -1,8 +1,7 @@
 r"""G09b (rows 1, 2, 3, 5, 13, 14 and 15 of 7.10): the object ``DualPairing(left, on)``: its partner is derived, its ``on`` is parsed by the space algebra, its verbs are one body, and it holds no arm door (N09 spec 3.7).
 
 Row 1: two dataclass fields (``left``, ``on``), ``right`` a ``cached_property`` whose one statement is ``return self.left.riesz(on=self.on).dual()``, and the partner equals the hand-derived spaces of N08's pair.
-Row 2 (the Klein law that makes the derivation one spelling): ``riesz(on).dual() == dual().riesz(on)`` on 64 ``(space, on)`` cases of 18 spaces; its control is that the partner of ``S`` against the spelling at ``S2 != S`` disagrees
-(the law is not vacuous). It holds at the base tip by design: it is a property of ``Factor``. Row 3: a label with no form is refused by ``riesz`` itself with ``riesz``'s own message (the pairing adds none).
+Row 1b: ``right.member`` mints a ``Covector`` on a tensor space (the derivation order is visible in the member class). Row 2 (the Klein law that makes the derivation one spelling): ``riesz(on).dual() == dual().riesz(on)`` on 64 ``(space, on)`` cases of 18 spaces; its tooth is a mutation of ``Factor`` outside this file (the battery's A3); the two controls here are that the population reaches a subquotient that a flip changes (so such a mutation can bite) and that the partner depends on the label set. It holds at the base tip by design: it is a property of ``Factor``. Row 3: a label with no form is refused by ``riesz`` itself with ``riesz``'s own message (the pairing adds none).
 Row 5: ``on`` is parsed by ``factor_labels_in`` (a ``list`` becomes the ``frozenset``, a ``str`` is a ``TypeError``, an unknown label a ``KeyError``), equality and hash on ``(left, on)``. Row 13: ``__call__`` is
 ``return self.covector(x).evaluate(y)`` and ``Covector.evaluate`` names no ``DualPairing``. Row 14: ``covector`` values (bytewise ``flat_on``), space (``right.dual()``), and the delegation by ``ast``. Row 15: no arm door in the
 module (the one-metric-home gate's own predicate, run on the module text).
@@ -69,7 +68,15 @@ def test_row2_riesz_dual_equals_dual_riesz_on_the_population() -> None:
     assert not bad, f"the two spellings of the partner disagree on {len(bad)} of {len(cases)} cases"
 
 
-def test_row2_control_the_law_is_not_vacuous() -> None:
+def test_row2_control_the_law_reaches_a_subquotient_flip() -> None:
+    """The law's tooth is a mutation of ``Factor.riesz`` or ``dual`` (the battery's A3), which lives outside this file; this control is what lets such a mutation bite: the population holds quotient spaces whose
+    subquotient is NOT its own dual under the flip, on both kinds, so a variance-dependent subquotient flip changes one side of the law and not the other."""
+    quotients = [s for s in pr.klein_population() if any(f.sk != f.sk.dual() for leaf in pr.leaves(s) for f in leaf.factors)]
+    kinds = {f.kind for s in quotients for leaf in pr.leaves(s) for f in leaf.factors if f.sk != f.sk.dual()}
+    assert len(quotients) >= 4 and len(kinds) == 2, f"{len(quotients)} spaces with a self-non-dual subquotient, kinds {sorted(k.name for k in kinds)}"
+
+
+def test_row2_control_the_partner_depends_on_the_label_set() -> None:
     n = dis = 0
     for s in pr.klein_population():
         subs = pr.subsets(pr.formed_of(s))
@@ -79,6 +86,12 @@ def test_row2_control_the_law_is_not_vacuous() -> None:
                     n += 1
                     dis += s.riesz(on=a).dual() != s.dual().riesz(on=b)
     assert n > 0 and dis > 0, f"the partner never depends on the label set: {dis} of {n}"
+
+
+def test_row1b_right_mints_a_covector_on_a_tensor_space() -> None:
+    """The member class of ``right`` follows the derivation order (``CarrierSpec``, W3): ``riesz(on).dual()`` mints a ``Covector`` and ``dual().riesz(on)`` a plain ``Member``. A mutation of the derivation order reddens it."""
+    p = pr.pairing_class()(fn3(), ANG)
+    assert type(p.right.member(np.zeros(p.right.shape))) is Covector
 
 
 def test_row3_a_formless_label_is_refused_by_riesz_with_its_own_message() -> None:

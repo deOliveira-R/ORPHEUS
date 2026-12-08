@@ -55,7 +55,7 @@ def test_row16_the_value_and_flat_on_on_the_real_sum() -> None:
     bad = flat_bad = 0
     for _ in range(60):
         x, y = g.normal(size=imp.shape), g.normal(size=fs.source.shape)
-        hand = pr.hand_flat(imp, x, ANG).reshape(imp.shape)
+        hand = pr.leafwise_flat_on(imp, x, ANG).reshape(imp.shape)
         bad += p(x, y) != float(np.sum(hand * y))
         flat_bad += np.asarray(imp.flat_on(x, ANG)).tobytes() != hand.tobytes()
     assert bad == 0, f"{bad} of 60 values differ from the packed sum of the leaf walk"

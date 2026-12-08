@@ -60,6 +60,9 @@ class TrialTest:  # concept: pair | role: head | kind: element
     ``node_tested`` is a ``frozenset`` of labels: ``__post_init__`` parses what it is given through :meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in` (any collection of labels is normalised to the ``frozenset``; a ``str`` and a label the trial does not hold are refused).
     ``residual_space`` and ``functional_space`` are derived at construction from the three data (:eq:`spaces-trial-test-derived`), so a pair that cannot derive them cannot be
     built; they take part in comparison as the dataclass default does, which changes no answer since they are functions of the data.
+
+    ``residual_space`` is the partner of the pairing of the test with the data (``DualPairing(test, node_tested).right``, :class:`~orpheus.numerics.pairing.DualPairing`) in the other word order:
+    ``test.dual().riesz(on=node_tested)`` against ``test.riesz(on=node_tested).dual()``, equal by the Klein law (row 2 of the N09 gates, and rows 16 and 17 for the production pair); neither module reads the other.
     """
 
     trial: SpaceArms
