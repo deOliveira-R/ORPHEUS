@@ -9274,7 +9274,7 @@ a flux of another space of the same shape is refused (row 21, behavioural leg). 
 slice of the outcome's state at ``HomogeneousResult.read``. At those three sites the operand is wrapped by the space of the very expression that types the covector, so ``evaluate``'s membership
 leg compares a space with itself and the only live check is the shape. They are typed at their birth by W1 unit N11 (this section does not claim it): `[M]` 2026-12-07: a mutation that puts a
 bare array at ``HomogeneousResult.read`` (S7) reddens nothing, by the unit's ruling, and the qa read's mutants of the space at HP6 (Q9) and at HP3 and HP4 (Q10) each read 64 tests passed over the four site files at
-``5417df8c6``. HP6 has a witness since (row 21's behavioural leg refuses the other space); Q10 at ``c01729fcc`` reads 70 passed over the same four files, with Q12 (HP4's (n,2n) emission dropped) as the positive
+``cef53fa87``. HP6 has a witness since (row 21's behavioural leg refuses the other space); Q10 at ``8b48e493b`` reads 70 passed over the same four files, with Q12 (HP4's (n,2n) emission dropped) as the positive
 control on those files (`[M]` 2026-12-08, the claim verification). The space of ``HomogeneousResult.read`` is re-posed (``_pose_space(self.mixture)``, the function the problem itself poses with: equal to the posed space on 32 of 32 hits, `[M]` d report 5); it is a
 declared edge until the operator ends are typed (W2), because the result holds no problem and the typed path from the result to the posed space (through the pencil's domain) does not
 typecheck (2 pyright errors, `[M]` e 5).
@@ -9373,8 +9373,8 @@ What is refused, what is not enforced, and what was withdrawn
 The evidence
 ------------
 
-Each number carries its instrument and the tree it was read at: the bit-identity and mutation readings at ``c579a2b87`` or the commit before it; the qa read's at ``5417df8c6``; the readings of the
-prototype (the unit's d and e reports, at ``92999da8c``); the red base of the gates at ``44086d2a6``; the claim verification's at ``c01729fcc``.
+Each number carries its instrument and the tree it was read at: the bit-identity and mutation readings at ``80c5c0e42`` or the commit before it; the qa read's at ``cef53fa87``; the readings of the
+prototype (the unit's d and e reports, at ``92999da8c``); the red base of the gates at ``466650f21``; the claim verification's at ``8b48e493b``.
 
 **Value, against independent oracles.** The hand oracles, the frame heads and the sum with a trace summand are in :ref:`spaces-pairing-law`. Both ``FourSpaces`` verbs on the real ``slab_dd_p1`` pair, against the
 quadrature's own ``weights`` (bulk) and ``weights·|μ|`` (trace faces) typed from ``problem.quad`` and not from the space: worst relative 2.6e-15 (``importance_source``) and 5.4e-15 (``response_flux``) over 50 draws
@@ -9408,7 +9408,7 @@ plugin, each passes alone). Bytes against the base:
 HP10 by group count (the qa read's item 6): ``np.dot(w, f)`` and ``float(np.sum(w * f))`` differ on 0 of 500 uniform draws at ``n = 2`` and on 198 to 287 of 500 at each ``n`` in {7, 33, 70, 172, 421}, worst 6.1e-16. Row 26's population is mixture A alone (B, C and D refuse with ``ScaleGauge`` at both group counts, asserted by message), 10 draws per group count: it reads 10 of 10 draws bytewise at 2 groups and 9 of 10 at 4 groups, worst 2.0e-16 (the qa read's own draws at 4 groups: 17 of 20, 2.1e-16), so the assertion at 4 groups is
 ``4 * eps``. HP6 on a second fixture (a slab, 4 groups, 49 cells, 24 weights, qa): 16 of 24 bytewise, worst 2.5e-16, within row 23's 4 ε. No consumer amplifies a last bit: ``test_solution_read.py``
 reads at ``rel=1e-15`` and a ratio divides two readings. The 4 ε legs of rows 23 and 26 off the macOS host are read first by CI (`[R]`). HP4's value has no witness among the rows of this unit's files: its (n,2n) emission, dropped (Q12), reddens
-``test_keff_estimator_gate.py::TestReportedKeffIsThePosedEigenvalue::test_reflective_n2n_convention`` (`[M]` 2026-12-08, the claim verification), a gate of the eigenvalue suite outside the unit.
+``test_keff_estimator_gate.py::TestReportedKeffIsThePosedEigenvalue::test_reflective_n2n_convention`` (`[M]` 2026-12-08, the claim verification), a gate of the eigenvalue suite outside the unit, which carries the marker of :eq:`spaces-pairing-sites-contraction` for that reason.
 
 **The mutation table.** Instrument: ``build/mutate.py``, each mutant a text edit of a ``git archive`` copy of the tree outside the repository (``orpheus.__file__`` asserted inside the copy before each run; each
 edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the last run), control 107 passed and restored control 107 passed; the qa read re-ran the builder's battery and reproduced the rows (control 56 passed), and added
@@ -9474,7 +9474,7 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
    * - S11 HP10 flux doubled
      - 26
    * - Q9 HP6 on a same-shape wrong space (qa read, before the typed leg); Q10 HP3 and HP4 on the dual's energy
-     - none of the four site files' tests (Q10 also none at ``c01729fcc``)
+     - none of the four site files' tests (Q10 also none at ``8b48e493b``)
    * - N2a to N2c a planted bracket word without an issue (a digit, uppercase, an underscore); N4 one tag line removed
      - 22 (each also the ledger gate for N2a to N2c)
    * - N5 HP10's mixture A made to refuse
