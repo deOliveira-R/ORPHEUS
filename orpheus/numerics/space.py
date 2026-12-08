@@ -179,9 +179,12 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
     The specialised constructor is ``FunctionSpace.flat``; the raw one,
     ``Covector(values=…, space=V.dual())``, is the mint of an operation that computes the
     coordinates itself (``TensorSpace.integral``, the sum's ``integral``,
-    :meth:`~orpheus.numerics.pairing.DualPairing.covector`), because the space's own
-    ``member`` mints a plain ``Member`` there and refuses on a direct sum (no carrier:
-    ``CarrierSpec``, W3), and it must be handed the coordinates the mint would compute.
+    :meth:`~orpheus.numerics.pairing.DualPairing.covector`). It is one mint for every case because the
+    space's own ``member`` is not: its class follows the carrier of the space (``CarrierSpec``, W3,
+    #707). Read over the Klein population and the four real slab spaces with each one's dual (44 duals),
+    ``integral.space.member`` mints a ``Covector`` on 8 of 16 tensor cases and a plain ``Member`` on 8, and
+    on a direct sum refuses on 27 of 28 and mints a ``FullField`` on 1. The raw constructor must be handed the
+    coordinates the mint would compute; it retires when the carrier follows the space.
 
     :meth:`evaluate` is the one body of the canonical contraction (metric-free: the form was applied at the mint). It is reached by every covector's
     evaluation, by :class:`~orpheus.numerics.pairing.DualPairing` (whose value is ``covector(x).evaluate(y)``) and by the four production reaction-rate
@@ -201,9 +204,15 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
         return f"Covector(shape={self.values.shape}, space={self.space.name!r})"
 
 
+def is_composite_element(x: Any) -> bool:
+    r"""Whether ``x`` is a typed element of a direct sum: a carrier with ``blocks`` and ``with_blocks``. The ONE definition, here because ``space`` is the lowest module that
+    :func:`require_coordinates` and ``direct_sum`` (which already imports ``space``) can both reach: no new import edge, and ``space`` cannot name ``direct_sum``."""
+    return hasattr(x, "blocks") and hasattr(x, "with_blocks")
+
+
 def require_coordinates(x: Any, verb: str) -> None:
     r"""Refuse a typed element handed to a verb that takes coordinates: ``flat_on`` acts on arrays, and a member's coordinates are read through ``coordinates_of`` / ``leading_coordinates_of`` first."""
-    if isinstance(x, Member) or (hasattr(x, "blocks") and hasattr(x, "with_blocks")):
+    if isinstance(x, Member) or is_composite_element(x):
         raise TypeError(f"{verb} takes coordinates (an array), not a typed {type(x).__name__}: read its coordinates through the space (coordinates_of) first")
 
 

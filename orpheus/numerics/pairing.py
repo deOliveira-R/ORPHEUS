@@ -33,14 +33,17 @@ class DualPairing:  # concept: pairing | role: head | kind: element
 
         The same derivation as :class:`~orpheus.numerics.trial_test.TrialTest`'s ``residual_space`` (``test.dual().riesz(on=node_tested)``) in the other word order: the two spaces are equal by the
         Klein law (``riesz(on).dual() == dual().riesz(on)``), witnessed by row 2 of the N09 gates (``test_pairing_object.py``) and by rows 16 and 17 (``importance_source().right == source``).
-        They are not merged: the member class follows the word order (``CarrierSpec``, W3). An element of THIS spelling is minted a ``Covector`` by ``right.member`` on a tensor space, and the other
-        spelling mints a plain ``Member`` (row 1b gates it); a direct sum has no carrier and refuses either mint."""
+        They are not merged: the class of ``member`` is decided by the CARRIER of the space (``CarrierSpec``, W3), and the two spellings are one space with one carrier, reached by two words.
+        Over the Klein population (64 ``(space, on)`` cases, read at the verification): on a tensor space with a non-empty ``on`` (16 cases) ``right.member`` mints a ``Covector`` and
+        ``left.dual().riesz(on).member`` a plain ``Member``; with ``on`` empty (8 cases) the two are the same space and mint a ``Covector`` on 4 and a ``Member`` on 4; a direct sum refuses either mint on
+        all 40. Row 1b gates the first case and the empty-``on`` ones."""
         return self.left.riesz(on=self.on).dual()
 
     def covector(self, x: Any) -> Covector:
         r"""The covector of ``right.dual()`` whose values are ``left.flat_on(x, on)``."""
-        # The raw constructor, because no door of the space mints this element: ``right.dual().member(values)`` returns a plain ``Member`` with no ``evaluate`` on a tensor space and refuses on a
-        # direct sum (no carrier). What is missing is the carrier that follows the space (``CarrierSpec``, #707, W3); this line retires when ``right.dual().member`` mints the ``Covector``.
+        # The raw constructor, one mint for every arm: over the Klein population ``right.dual().member(values)`` is a plain ``Member`` (no ``evaluate``) on 20 of the 24 tensor cases, a ``Covector`` on
+        # the 4 with ``on`` empty, and refused on all 40 sum cases. The class follows the carrier of the space, and the carrier that follows the space (``CarrierSpec``, #707, W3) is the retiring
+        # change: this line retires when ``right.dual().member`` mints the ``Covector`` on every case.
         return Covector(values=np.asarray(self.left.flat_on(self.left.coordinates_of(x), self.on)), space=self.right.dual())
 
     def __call__(self, x: Any, y: Any) -> float:

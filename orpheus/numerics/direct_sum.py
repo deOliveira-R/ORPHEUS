@@ -49,6 +49,7 @@ from orpheus.numerics.space import (
     FunctionSpace,
     Member,
     TensorSpace,
+    is_composite_element,
     require_coordinates,
 )
 from orpheus.values.content import name_digest
@@ -321,7 +322,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         coordinates. A composite on a DUAL space still labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so a typed
         block would be refused there. Retires when a composite member is compared with this space by content and the summand verbs take typed blocks.
         """
-        if not (hasattr(x, "blocks") and hasattr(x, "with_blocks") and hasattr(x, "summand_labels")):
+        if not (is_composite_element(x) and hasattr(x, "summand_labels")):
             raise AttributeError(
                 f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and summand_labels); got {type(x).__name__}"
             )
@@ -388,8 +389,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}` of two typed elements (the blocks through
         :meth:`_block_forms`), or of two elements in the flat chart.
 
-        The flat arm is ONE weighted sum over the whole flat chart, :math:`\sum (G x) \odot y` (the one spelling of
-        :meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), and not the sum of the summands' pairings: the two differ at round-off,
+        The flat arm is ONE weighted sum over the whole flat chart, :math:`\sum (G x) \odot y` (the spelling of the
+        bare-array inner product, :meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), and not the sum of the summands' pairings: the two differ at round-off,
         and the flat arm is the order a flat member's leaf space used, which the recorded inner products hold.
 
         ELEGANCE-DEBT[guard] #760 flat-member: the flat arm serves a flat face field on a summed space; it retires at N10, when a face field is a
@@ -528,7 +529,7 @@ SpaceArms: TypeAlias = TensorSpace | DirectSumSpace
 
 def _is_flat(x: Any) -> bool:
     r"""Whether ``x`` is read in the flat chart: anything that is not a typed element (a carrier with ``blocks`` and ``with_blocks``)."""
-    return not (hasattr(x, "blocks") and hasattr(x, "with_blocks"))
+    return not is_composite_element(x)
 
 
 def is_full_field(space: FunctionSpace) -> TypeGuard[DirectSumSpace]:

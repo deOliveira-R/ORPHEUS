@@ -93,11 +93,13 @@ has carried the same doctrine since the trace-metric work (zero-weight
 tangential ordinates map to zero); the dense realization extends it
 unchanged.
 
-The pairing has ONE spelling: :math:`\sum (Gx) \odot y`
-=======================================================
+The bare-array inner product has ONE spelling: :math:`\sum (Gx) \odot y`
+========================================================================
 
 :meth:`HilbertMetric.pairing` is ``float(np.sum(self.apply(x) * y))`` for
-every realization — the single home of the pairing arithmetic. Two reasons,
+every realization — the single home of the bare-array inner product that
+:meth:`~orpheus.numerics.space.FunctionSpace.inner_product` reaches (the contraction of a covector with a member is
+:meth:`~orpheus.numerics.space.Covector.evaluate`; unifying the two is unit N11's re-pose of ``inner_product``). Two reasons,
 both load-bearing:
 
 * **Bit-identity.** The legacy diagonal spelling ``np.sum(w * x * y)``
@@ -318,8 +320,8 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
       :class:`~orpheus.numerics.space.FunctionSpace` runs at construction
       when this object is installed as its metric source.
     * :meth:`pairing` — :math:`\langle x, y\rangle = \sum (Gx) \odot y`,
-      **final in spirit**: realizations inherit it so the pairing
-      arithmetic has exactly one spelling (see the module docstring's
+      **final in spirit**: realizations inherit it so the bare-array
+      inner product has exactly one spelling (see the module docstring's
       bit-identity note).
     * :meth:`dual` — the metric of the dual space :math:`V^*`, the inverse
       Riesz form :math:`G^{+}` (:class:`DualMetric`, numerics_untangling.md

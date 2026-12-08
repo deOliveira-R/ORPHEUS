@@ -20,7 +20,7 @@ physical σ = 1, the Laplace/noise family as a path over one pencil.  Which cell
 the generating data occupies is the PROBLEM's; which functional of the resolvent
 is computed within a cell is the STRATEGY's.
 
-ONE balance functional :math:`\beta(\psi, \lambda) = \langle 1, \mathcal{A}(\lambda)\psi - q\rangle`
+ONE balance functional :math:`\beta(\psi, \lambda) = \sum_i (\mathcal{A}(\lambda)\psi - q)_i`
 underlies both kinds — the eigen kind SOLVES :math:`\beta = 0` for λ (a Rayleigh
 quotient with the constant weight), the source kind EVALUATES it.  The reduction is
 the explicit weight's COORDINATE sum, not a pairing
