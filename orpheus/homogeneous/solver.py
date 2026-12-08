@@ -148,7 +148,9 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
                 return Measured(self.k_inf)
             case FluxIntegral(weight=weight):
                 weights = np.array([float(w) for w in values_without_position(weight, self.flux.shape[0])])
+                # the re-posed space is the declared edge until the operator ends are typed (W2): the result holds no problem to read the posed space from
                 energy = _pose_space(self.mixture).sub("energy")
+                # the operand is born bare (a slice of the outcome's state); typed at its birth by W1 unit N11
                 return Measured(energy.dual().member(weights).evaluate(energy.member(self.flux)))
             case Ratio() as ratio:
                 return ratio.quotient(self.read)

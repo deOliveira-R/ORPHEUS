@@ -174,11 +174,13 @@ def test_r7b2_9_2_the_reading_reads_the_flux(monkeypatch: pytest.MonkeyPatch) ->
     honest, k = sol.read(obs).value, sol.read(Eigenvalue()).value
     original = type(sol).scalar_flux
 
-    class _Scaled:
-        def __init__(self, inner):
-            self.values = np.asarray(inner.values) * (1.0 + 1e-11)
+    from orpheus.transport.fields.scalar_flux import ScalarFlux
 
-    monkeypatch.setattr(type(sol), "scalar_flux", property(lambda self: _Scaled(original.__get__(self))))
+    def _scaled(inner):
+        """The same typed flux on the same space, its values scaled (the read hands the stored member to ``evaluate``, which refuses a bare stand-in)."""
+        return ScalarFlux(values=np.asarray(inner.values) * (1.0 + 1e-11), space=inner.space)
+
+    monkeypatch.setattr(type(sol), "scalar_flux", property(lambda self: _scaled(original.__get__(self))))
     moved = sol.read(obs).value
     assert abs(moved / honest - 1.0 - 1e-11) <= 1e-13, (honest, moved)
     assert sol.read(Eigenvalue()).value == k

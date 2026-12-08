@@ -1591,6 +1591,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             n2n_rate, flux_distribution, self.volume,
         )
         energy = self.problem.bulk_space.sub("energy")
+        # the operand is born bare (an np.zeros filled in place); typed at its birth by W1 unit N11
         return float(fission + energy.integral.evaluate(energy.member(n2n_rate)))
 
     def compute_keff(self, flux_distribution: np.ndarray) -> float:
@@ -1649,6 +1650,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         )
         leakage = self._boundary_leakage_rate(production)
         energy = self.problem.bulk_space.sub("energy")
+        # the operand is born bare (an np.zeros filled in place); typed at its birth by W1 unit N11
         return production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))
 
     def _boundary_leakage_rate(self, fission_production: float) -> float:

@@ -476,17 +476,17 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
                     raise ValueError("Solution.read: an eigenvalue is read off an eigen answer, and this is a source answer")
                 return Measured(self.outcome.keff)
             case FluxIntegral(weight=weight):
-                flux = np.asarray(self.scalar_flux.values)
-                if weight.n_groups != flux.shape[0]:
+                n_groups = self.scalar_flux.values.shape[0]
+                if weight.n_groups != n_groups:
                     raise ValueError(
-                        f"Solution.read: the weight has {weight.n_groups} groups; the answer has {flux.shape[0]}"
+                        f"Solution.read: the weight has {weight.n_groups} groups; the answer has {n_groups}"
                     )
                 mesh = self.problem.mesh
                 if mesh is None:
                     raise ValueError("Solution.read: the problem holds no mesh, so a flux integral has no cells to read")
                 integrals = mesh.cell_integrals(weight)
                 phi = self.problem.bulk_space
-                return Measured(phi.dual().member(integrals).evaluate(phi.member(flux)))
+                return Measured(phi.dual().member(integrals).evaluate(self.scalar_flux))
             case Ratio() as ratio:
                 return ratio.quotient(self.read)
             case PointValue():

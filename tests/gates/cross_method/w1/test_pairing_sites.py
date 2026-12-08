@@ -1,16 +1,22 @@
-r"""G09f (rows 21, 22 and 23 of 7.10): the four production sites, the two tagged estimator sums, and HP6's value (N09 spec 6.10, ON09-U1).
+r"""G09f (rows 21 to 23, 25 and 26 of 7.10, amendment 1): the four production sites, the tagged estimator sums, HP6's value, HP3's n2n term and HP10's reading (N09 spec 6.10, ON09-U1).
 
-Row 21: each of the four sites is ``covector.evaluate(member)`` and none constructs a ``DualPairing``. By qualname: ``SNSolver.compute_production_rate`` (HP3) and ``SNSolver.compute_keff`` (HP4) hold exactly one
-``.integral.evaluate`` call, ``Solution.read`` (HP6) and ``HomogeneousResult.read`` (HP10) exactly one other ``.evaluate`` call, 0 ``DualPairing`` calls, and the argument of the one call is a call of ``.member`` (a typed operand).
-A separate count asserts that ``DualPairing`` is constructed in ``orpheus/`` outside ``pairing.py`` exactly twice, both in ``transport/four_spaces.py``: ON09-U1 rules that ``DualPairing`` is constructed in production only where a form leg
-exists, because the type admits an empty ``on``, which is the spelling ON09-U1 rejects at the sites and which only this count enforces. Four mutations of a copy of the source (each anchor asserted to occur once) redden one site each.
-Row 22: HP1 (``posing._pair``) and HP2 (``KEigenvalue.compute_production_rate``) each carry one ``ELEGANCE-DEBT[pairing-chart]`` tag (W5) and their docstrings say the truth (no ``when the operator's action absorbs the
-measure``, no ``canonical convention``, and ``COORDINATE sum`` in HP2's), asserted on ``" ".join(doc.split())`` because the phrases wrap across source lines. Row 23: HP6, ``Solution.read`` of a flux integral on the ``_aba``
-fixture, is within ``rtol = 4 * eps`` of today's ``np.tensordot`` on 18 weights (the two sides are different reductions, ``tensordot`` through BLAS against the covector's ``float(np.sum(...))``: a tolerance and not the bytes; on
-a host other than the macOS Accelerate one the 4-eps bound is read for the first time by CI).
+Row 21: each of the four sites is ``covector.evaluate(...)`` and none constructs a ``DualPairing``. By qualname: ``SNSolver.compute_production_rate`` (HP3) and ``SNSolver.compute_keff`` (HP4) hold exactly one
+``.integral.evaluate`` call, ``Solution.read`` (HP6) and ``HomogeneousResult.read`` (HP10) exactly one other ``.evaluate`` call, and 0 ``DualPairing`` calls. THE OPERAND'S TYPING IS NOT ASSERTED at HP3, HP4 and HP10: there the
+operand is born a bare array in the solver (an ``np.zeros`` filled in place; a slice of the outcome's state) and is minted a member at the site from the same space as the covector, so the check ``evaluate`` makes is the shape and
+nothing more; typing it where it is born is unit N11's (production typing). At HP6 the operand IS born typed (``self.scalar_flux`` is a ``ScalarFlux`` of the bulk space), and the site hands it to ``evaluate`` unchanged: the argument of the
+one call is the attribute ``self.scalar_flux`` (by ``ast``), and a behavioural row (``test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape``) hands ``read`` a flux of another space of the same shape and requires the refusal
+(the re-mint ``phi.member(np.asarray(self.scalar_flux.values))`` would accept it). A separate count asserts that ``DualPairing`` is constructed in ``orpheus/`` outside ``pairing.py`` exactly twice, both in ``transport/four_spaces.py``
+(a construction is a call whose name, or whose attribute, or whose ``import ... as`` alias, is ``DualPairing``): ON09-U1 rules that ``DualPairing`` is constructed in production only where a form leg exists, because the type admits an empty ``on``,
+which is the spelling ON09-U1 rejects at the sites and which only this count enforces. Mutations of a copy of the source (each anchor asserted to occur once) redden one site each.
+Row 22: HP1 (``posing._pair``) and HP2 (``KEigenvalue.compute_production_rate``) each carry one ``ELEGANCE-DEBT[pairing-chart]`` tag with the issue ``#751`` and their docstrings say the truth (no ``when the operator's action absorbs the
+measure``, no ``canonical convention``, and ``COORDINATE sum`` in HP2's), and so do the neighbouring docstrings (``compute_keff``, the posing module's, ``SpectralMap``'s), asserted on ``" ".join(doc.split())`` because the phrases wrap across source
+lines. Row 23: HP6, ``Solution.read`` of a flux integral on the ``_aba`` fixture, is within ``rtol = 4 * eps`` of today's ``np.tensordot`` on 18 weights (the two sides are different reductions, ``tensordot`` through BLAS against the
+covector's ``float(np.sum(...))``: a tolerance and not the bytes; on a host other than the macOS Accelerate one the 4-eps bound is read for the first time by CI). Row 25: HP3 has a value witness: on the n2n fixture of the keff gate,
+``compute_production_rate(phi)`` minus its value with the n2n term removed equals the hand emission ``2 * sum_c V_c (S01 phi_0c + S10 phi_1c)`` (the production rate is the renormalisation anchor, so every k-valued gate is blind to it by scale
+invariance). Row 26: HP10 reads ``np.dot(weights, flux)`` bytewise on the 2-group mixtures and within ``4 * eps`` at 4 groups (reading at the amendment: 17 of 20 bytewise at 4 groups, worst 2.1e-16).
 
-Reading at the base tip ``e03c2a741``: row 21 red, ``(True, False, False)`` at each site (0 evaluate calls, untyped) and 0 of 2 constructions; row 22 red, 0 and 0 tags with the old phrases; row 23 holds (production IS today's ``tensordot``).
-Exact on any host except row 23's reading off the macOS host (not run in CI before this unit).
+Reading at the base tip ``e03c2a741``: row 21 red, ``(True, False)`` at each site (0 evaluate calls) and 0 of 2 constructions; row 22 red, 0 and 0 tags with the old phrases; row 23 holds (production IS today's ``tensordot``).
+Exact on any host except rows 23 and 26's tolerance legs off the macOS host (not run in CI before this unit).
 """
 
 from __future__ import annotations
@@ -51,16 +57,21 @@ def _function(src: str, qual: str) -> ast.AST:
     return node
 
 
-def site_row(read: Reader) -> dict[str, tuple[bool, bool, bool]]:
-    """Per site: (no DualPairing call, exactly one evaluate call of the site's kind, its argument a call of ``.member``)."""
+def site_row(read: Reader) -> dict[str, tuple[bool, bool]]:
+    """Per site: (no DualPairing call, exactly one evaluate call of the site's kind). The operand's typing is not asserted here (see the module docstring)."""
     out = {}
     for site, rel, qual, tail in SITES:
         calls = [c for c in ast.walk(_function(read(rel), qual)) if isinstance(c, ast.Call)]
         names = [ast.unparse(c.func) for c in calls]
         ev = [c for c in calls if ast.unparse(c.func).endswith(tail) and (tail != ".evaluate" or not ast.unparse(c.func).endswith(".integral.evaluate"))]
-        typed = len(ev) == 1 and len(ev[0].args) == 1 and isinstance(ev[0].args[0], ast.Call) and ast.unparse(ev[0].args[0].func).endswith(".member")
-        out[site] = (not any(n.split(".")[-1] == "DualPairing" for n in names), len(ev) == 1, typed)
+        out[site] = (not any(n.split(".")[-1] == "DualPairing" for n in names), len(ev) == 1)
     return out
+
+
+def hp6_argument(read: Reader) -> str:
+    """The unparsed argument of the one ``.evaluate`` call of ``Solution.read``."""
+    calls = [c for c in ast.walk(_function(read("orpheus/sn/solution.py"), "Solution.read")) if isinstance(c, ast.Call) and ast.unparse(c.func).endswith(".evaluate")]
+    return ast.unparse(calls[0].args[0]) if len(calls) == 1 and len(calls[0].args) == 1 else f"{len(calls)} calls"
 
 
 def constructions(read_root: Callable[[], dict[str, str]]) -> list[str]:
@@ -69,7 +80,9 @@ def constructions(read_root: Callable[[], dict[str, str]]) -> list[str]:
     for rel, src in read_root().items():
         if rel.endswith("numerics/pairing.py"):
             continue
-        hits += [rel for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] == "DualPairing"]
+        tree = ast.parse(src)
+        names = {"DualPairing"} | {a.asname for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names if a.name.split(".")[-1] == "DualPairing" and a.asname}
+        hits += [rel for n in ast.walk(tree) if isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] in names]
     return hits
 
 
@@ -77,9 +90,29 @@ def _orpheus_sources() -> dict[str, str]:
     return {str(p.relative_to(real.ROOT)): p.read_text() for p in (real.ROOT / "orpheus").rglob("*.py")}
 
 
-def test_row21_the_four_sites_are_evaluate_of_a_typed_member() -> None:
+def test_row21_the_four_sites_are_one_evaluate_and_build_no_pairing() -> None:
     row = site_row(_read)
-    assert row == {s: (True, True, True) for s, *_ in SITES}, f"(no DualPairing, one evaluate, typed) per site: {row}"
+    assert row == {s: (True, True) for s, *_ in SITES}, f"(no DualPairing, one evaluate) per site: {row}"
+
+
+def test_row21_hp6_evaluates_the_typed_flux_it_holds() -> None:
+    assert hp6_argument(_read) == "self.scalar_flux", "HP6 hands evaluate the stored typed flux, not a re-minted member"
+
+
+def test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape() -> None:
+    import copy
+
+    from orpheus.transport.fields.scalar_flux import ScalarFlux
+    from tests.gates.sn import test_solution_read as T
+
+    sol, _ = T._aba()
+    phi = sol.problem.bulk_space
+    alien = phi.riesz(on=phi.formed_labels)
+    assert alien != phi and alien.shape == phi.shape, "the control space must differ from the bulk space and share its shape"
+    bad = copy.copy(sol)
+    bad.__dict__["scalar_flux"] = ScalarFlux(values=np.asarray(sol.scalar_flux.values), space=alien)
+    with pytest.raises(ValueError, match="is not a member of"):
+        bad.read(T._group_total(0))
 
 
 def test_row21_dual_pairing_is_constructed_in_production_only_in_the_two_four_spaces_verbs() -> None:
@@ -93,13 +126,15 @@ def test_row21_dual_pairing_is_constructed_in_production_only_in_the_two_four_sp
 def test_row21_the_scan_finds_a_planted_construction() -> None:
     planted = {**_orpheus_sources(), "orpheus/x.py": "def f(s):\n    return DualPairing(s, frozenset())\n"}
     assert constructions(lambda: planted).count("orpheus/x.py") == 1
+    aliased = {**_orpheus_sources(), "orpheus/z.py": "from orpheus.numerics.pairing import DualPairing as P\n\ndef f(s):\n    return P(s, frozenset())\n"}
+    assert constructions(lambda: aliased).count("orpheus/z.py") == 1, "a construction through an import alias is a construction"
     spelled = {**_orpheus_sources(), "orpheus/y.py": "def f(s):\n    return pairing.DualPairing(s, frozenset())\n"}
     assert constructions(lambda: spelled).count("orpheus/y.py") == 1, "a construction through the module attribute is a construction"
 
 
 MUTATIONS = {
-    "construct a DualPairing at HP6": ("HP6", "orpheus/sn/solution.py", "phi.dual().member(integrals).evaluate(phi.member(flux))", "DualPairing(phi.dual(), frozenset())(phi.dual().member(integrals), phi.member(flux))"),
-    "bare array operand at HP10": ("HP10", "orpheus/homogeneous/solver.py", "energy.member(self.flux)", "self.flux"),
+    "construct a DualPairing at HP6": ("HP6", "orpheus/sn/solution.py", "phi.dual().member(integrals).evaluate(self.scalar_flux)", "DualPairing(phi.dual(), frozenset())(phi.dual().member(integrals), self.scalar_flux)"),
+    # no mutation of the operand at HP3, HP4 or HP10: their typing is born at the solver and is N11's (module docstring), so no row asserts it and no mutant reddens one.
     "hand sum back at HP3": ("HP3", "orpheus/sn/solver.py", "energy.integral.evaluate(energy.member(n2n_rate))", "n2n_rate.sum()"),
     "a second evaluate at HP4": ("HP4", "orpheus/sn/solver.py", "energy.integral.evaluate(energy.member(emission_n2n))", "energy.integral.evaluate(energy.member(emission_n2n)) + energy.integral.evaluate(energy.member(emission_n2n))"),
 }
@@ -115,6 +150,15 @@ def test_row21_each_mutation_reddens_its_site_only(name: str) -> None:
     assert red == [site], f"{name}: sites read red {red}, expected {[site]}"
 
 
+def test_row21_the_re_mint_at_hp6_reddens_the_argument_row() -> None:
+    rel = "orpheus/sn/solution.py"
+    src = _read(rel)
+    old = "evaluate(self.scalar_flux)"
+    assert src.count(old) == 1, f"the anchor occurs {src.count(old)} times"
+    mutated = src.replace(old, "evaluate(phi.member(np.asarray(self.scalar_flux.values)))", 1)
+    assert hp6_argument(lambda r: mutated if r == rel else _read(r)) != "self.scalar_flux"
+
+
 def _node_tags(src: str, qual: str) -> int:
     node = _function(src, qual)
     lo, hi = node.lineno - 3, node.end_lineno  # type: ignore[attr-defined]
@@ -128,6 +172,24 @@ def _doc(src: str, qual: str) -> str:
 def test_row22_hp1_and_hp2_each_carry_one_tag() -> None:
     assert _node_tags(_read("orpheus/numerics/posing.py"), "_pair") == 1, "HP1 (posing._pair) carries one pairing-chart tag"
     assert _node_tags(_read("orpheus/numerics/iteration.py"), "KEigenvalue.compute_production_rate") == 1, "HP2 carries one pairing-chart tag"
+
+
+def _tag_lines(src: str) -> list[str]:
+    return [ln for ln in src.splitlines() if "ELEGANCE-DEBT[pairing-chart]" in ln]
+
+
+def test_row22_every_token_carries_issue_751() -> None:
+    """The ledger gate (``test_elegance_debt_is_tagged.py``) reads every ``ELEGANCE-DEBT[<word>]`` token for its issue and its retiring change; this row pins WHICH issue: #751 tracks exactly these estimator sums."""
+    lines = _tag_lines(_read("orpheus/numerics/posing.py")) + _tag_lines(_read("orpheus/numerics/iteration.py"))
+    assert len(lines) >= 4 and all("#751" in ln for ln in lines), f"{len(lines)} token lines, without #751: {[ln.strip()[:60] for ln in lines if '#751' not in ln]}"
+
+
+def test_row22_the_neighbouring_docstrings_tell_the_truth() -> None:
+    keff = _doc(_read("orpheus/numerics/iteration.py"), "KEigenvalue.compute_keff")
+    assert "term-for-term" not in keff and "absorbed into the operators' action" not in keff, "compute_keff's docstring still says the retired claim"
+    posing = " ".join(_read("orpheus/numerics/posing.py").split())
+    assert "The pairing is the explicit weight's" not in posing, "the posing module docstring still names the coordinate sum a pairing"
+    assert "the two pairings :math:`a = \\langle w" not in posing and "two pairings :math:`a" not in posing, "SpectralMap's docstring still names the two sums pairings"
 
 
 def test_row22_the_docstrings_tell_the_truth() -> None:
@@ -162,3 +224,54 @@ def test_row23_hp6_is_within_four_eps_of_tensordot() -> None:
             bad.append(rel)
     assert len(weights) == 18, f"the fixture has {len(weights)} weights, expected 18"
     assert not bad, f"{len(bad)} of 18 weights differ from tensordot by more than 4 eps: worst {worst:.3e}"
+
+
+def test_row25_hp3_adds_the_hand_emission() -> None:
+    """``compute_production_rate(phi) - (the same with the n2n term removed)`` is the hand emission ``2 * sum_c V_c (S[0,1] phi_0c + S[1,0] phi_1c)``, the kernel being ``S = [[0, 0.03], [0.01, 0]]`` indexed (from, to) of the
+    keff gate's fixture. Dropping the term, doubling it, or swapping (from, to) moves the difference by far more than the tolerance."""
+    from orpheus.transport.material_field import TransferMaterialField
+    from tests.gates.sn.eigenvalue import test_keff_estimator_gate as K
+
+    solver, _, phi = K._solve({0: K._mixture_with_n2n()}, K._mesh([(0, 8.0, 40)], K._REFLECTIVE, K.CoordSystem.CARTESIAN))
+    full = solver.compute_production_rate(phi)
+    keep = TransferMaterialField.add_to_group_rate
+    try:
+        TransferMaterialField.add_to_group_rate = lambda self, rate, flux, volume: None  # type: ignore[method-assign]
+        without = solver.compute_production_rate(phi)
+    finally:
+        TransferMaterialField.add_to_group_rate = keep  # type: ignore[method-assign]
+    vol = np.asarray(solver.volume, float)
+    flux = np.asarray(phi, float).reshape(2, -1)
+    hand = 2.0 * float(np.sum(vol * (0.03 * flux[0] + 0.01 * flux[1])))
+    assert hand > 0.0 and abs((full - without) - hand) <= 1e-12 * hand, f"the n2n term of HP3 is {full - without!r}; the hand emission is {hand!r}"
+
+
+def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_four() -> None:
+    """Reading at the amendment: on the 2-group library mixtures the reading equals ``np.dot(weights, flux)`` bytewise; at 4 groups 17 of 20 draws are bytewise and the worst is 2.1e-16 relative, so the assertion there is the
+    ``4 * eps`` tolerance."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.homogeneous.solver import solve_homogeneous_infinite
+    from orpheus.numerics.mesh_free_function import Symbolic, values_without_position
+    from orpheus.numerics.observable import FluxIntegral
+
+    g = np.random.default_rng(8)
+    exact = {"2g": [0, 0], "4g": [0, 0]}
+    worst = {"2g": 0.0, "4g": 0.0}
+    for key in ("2g", "4g"):
+        for mat in "ABCD":
+            try:
+                res = solve_homogeneous_infinite(get_mixture(mat, key))
+            except ValueError:
+                continue
+            ng = res.flux.shape[0]
+            for _ in range(10):
+                w = FluxIntegral(Symbolic.of(*[float(a) for a in g.uniform(0.1, 2.0, ng)]))
+                ws = np.array([float(x) for x in values_without_position(w.weight, ng)])
+                old = float(np.dot(ws, res.flux))
+                new = res.read(w).value
+                exact[key][0] += old == new
+                exact[key][1] += 1
+                worst[key] = max(worst[key], abs(old - new) / abs(old))
+    assert exact["2g"][1] > 0 and exact["4g"][1] > 0, f"populations: {exact}"
+    assert exact["2g"][0] == exact["2g"][1], f"2 groups: {exact['2g'][0]} of {exact['2g'][1]} bytewise"
+    assert worst["4g"] <= 4 * EPS, f"4 groups: worst relative {worst['4g']:.3e} against {4 * EPS:.3e}"
