@@ -6377,15 +6377,18 @@ and GL4 at degree 1, the equispaced dense head, the Legendre and
 spherical-harmonic heads at mass :math:`4\pi`, a nodal function slot at 3.8,
 a formless slot by counting).
 
-**What reaches the section and the pullback, and the one refusal.** In an
+**What reaches the section and the pullback.** In an
 INTEGRATED slot over a DENSITY unit the embedded constant is
 :math:`G_D u_D`, the form applied once and no inverse taken. In a DENSITY
 slot over an INTEGRATED unit (a frame head re-charted to density) it is
-:math:`G_D^{+}u_I`, and the inverse is unique where the Gram has full rank:
+:math:`G_D^{+}u_I`, the image of the integrated unit under the inverse face of
+the density form. Where the Gram has full rank the inverse is unique:
 :math:`G_D e_0 = u_I` fixes :math:`e_0`, which is the constant's coefficient
-vector (the page's second example). The only refusal of the embedded constant is the
-last case with a singular Gram, described next; the mass refuses a different
-condition, a zero mass (:ref:`spaces-axis-unit-chart-zero-mass`).
+vector (the page's second example). Where the Gram is singular the solutions
+are a coset, and the code takes one representative of it (below); the section
+and the pullback are built in every case, and the embedded constant is never
+refused. The mass refuses a different condition, a zero mass
+(:ref:`spaces-axis-unit-chart-zero-mass`).
 
 **The singular case, exactly as built.** On a frame whose rule does not
 resolve every mode (``gauss_legendre(n_ordinates=4)`` at degree 5 has 6 modes
@@ -6409,13 +6412,12 @@ a vector. Four facts, each measured by the second code block below:
   element added to it (all the figures of this list are the code block's, below);
 - the value the code returns, :math:`G_D^{+}u_I`, is the representative
   orthogonal to :math:`\ker G_D` (the minimum-norm one), and it is the same
-  vector ``head.flat_on(unit)``, ``sharp_on`` and the native covector
-  already return for the same head, so the section and the pullback would be
-  consistent with the rest of the head if they took it. On the three heads
-  above it equals :math:`e_0` to :math:`2\times10^{-16}` (3 of 3, all with
-  positive weights), and is byte-equal to ``head.flat_on(unit)`` there (3 of 3); that is
-  a property of those three (their :math:`e_0` is orthogonal to the kernel), not a
-  proved general statement.
+  vector that ``head.flat_on(unit)`` returns for the same head, so the section
+  and the pullback take the representative the rest of the head already
+  reads (the subsection after the code block). On the three heads above it
+  equals :math:`e_0` to :math:`2\times10^{-16}` (3 of 3, all with positive
+  weights), and is byte-equal to ``head.flat_on(unit)`` (6 of 6 over the
+  three heads under ``riesz`` and under ``dual``).
 
 .. code-block:: python
 
@@ -6444,7 +6446,7 @@ a vector. Four facts, each measured by the second code block below:
    print("coordinates moved by", round(float(np.abs(shifted - u_density).max()), 3), "; kernel component of the code's value:", f"{np.abs(kernel.T @ u_density).max():.0e}")
    assert np.abs(kernel.T @ u_density).max() < 1e-14 and np.abs(u_density - np.eye(n)[0]).max() < 1e-14
 
-`[M]` 2026-12-07 (this block, run): both rows solve :math:`G c = u_I` to
+`[M]` 2026-12-08 (this block, run at the tip of the retirement): both rows solve :math:`G c = u_I` to
 below :math:`10^{-16}`, both have the mass 2.000000000000000, the function
 :math:`\Phi c` is 1 at the nodes to 0 and :math:`2\times10^{-16}`, and the
 coordinates move by 0.717. With the first line replaced by
@@ -6456,59 +6458,141 @@ and 0.696, the mass stays 12.566370614359172 and 12.566370614359174
 and :math:`7\times10^{-16}` (shifted) and the code's value stays orthogonal to the kernel to
 :math:`3\times10^{-19}` and :math:`7\times10^{-32}`.
 
-The refusal (``AxisRetractionOperator._unit``, tagged ``SCOPE-BOUNDARY[guard]``):
-the section's mass, the section's apply and ``of``, and the pullback's apply,
-raise ``ValueError`` when the slot is in the density chart, the axis's unit is
-in the integrated chart, and the form's kernel **meets the slot's space** :math:`S`
-(``intersect(S, ker G).dim > 0``: the slot is a quotient by a kernel direction).
-The retraction is built and integrates in every case. The key is the form
-restricted to :math:`S`: a slot that avoids the kernel (``lebedev(order=7)`` at degree
-3 on the 16 live coordinates, or a quotient by a named coordinate on a full-rank
-head) has an invertible form on it, hence one constant, and is built (mass
-:math:`4\pi`). Gate rows: the refusal on 3 of 3 singular fixtures, and the
-unique constant on the live slot and on the named-coordinate quotients.
+**The representative the code takes.** The value ``AxisRetractionOperator._unit`` holds,
+the constant's coordinates that the section's mass and apply and the pullback's apply read (the retraction
+never reads it), is :math:`u_s = G_D^{+}u_I`: the element of the coset :math:`u_D + \ker G_D` that is
+orthogonal to :math:`\ker G_D` in the **Euclidean product of the basis coefficients**, the minimum-norm
+element, computed through the inverse face of the density form (the Moore-Penrose inverse at the declared
+rank on a dense head, the masked reciprocal on a diagonal one). The section and the pullback are built over
+every slot, whether the kernel meets the slot's space or not; where it does not (``lebedev(order=7)`` at
+degree 3 on the 16 live coordinates, or a quotient by a named coordinate on a full-rank head) the form is
+invertible on the slot, the constant is one vector, and its mass is :math:`4\pi`. The Euclidean product is
+not an object of the space and cannot be: the form is singular exactly on its kernel, so every vector is
+:math:`G_D`-orthogonal to the kernel and no product the space carries picks an element of the coset. The
+representative therefore depends on how the modes are normalised, and the paragraphs below say where that
+matters (on no head the tree ships) and what it does and does not move.
 
-**Open ruling (item 1 of issue #776): retire the guard, or name a gauge.** The code's value is a
-choice of representative, and two ways to remove the refusal exist. Neither
-is chosen here; each has a cost, and the costs are `[R]` (reasoned, not
-measured).
+**On every shipped head it is the constant's own coefficient vector.** The first mode of each head of the
+gate and of the production moment spaces is the constant function, with the value 1 at every node, so
+:math:`\Phi e_0 = \mathbf 1` and :math:`G_D e_0 = \Phi^{\mathsf T}W\Phi e_0 = \Phi^{\mathsf T}w = u_I` for
+every such head whatever its rule. Hence :math:`u_s = G_D^{+}G_D e_0 = e_0 - P_{\ker}e_0`: the constant's
+coefficient vector with its component in the kernel removed (:math:`P_{\ker}` the Euclidean orthogonal
+projector onto :math:`\ker G_D`). Where the rule integrates every mode other than the constant against 1 to
+zero, :math:`u_I = (\sum_i w_i)\,e_0`, so :math:`e_0\in\operatorname{range}G_D\perp\ker G_D`, the projection
+removes nothing and :math:`u_s = e_0`: no choice is involved and the normalisation of the modes does not
+enter. `[M]` 2026-12-08 (a probe from outside the tree, ``python -O``, the worktree's ``orpheus`` printed
+first, the kernel from an ``eigh`` of :math:`\Phi^{\mathsf T}W\Phi` with the relative cutoff
+:math:`10^{-10}`; the same four fixtures as the edge below):
 
-1. *Retire the guard*: take the minimum-norm representative everywhere. It is
-   already the one every other reader of the head returns (``flat_on``,
-   ``sharp_on`` and the native covector), the coset's mass, function and
-   integral do not move, and :math:`R\circ E = \mathrm{id}` holds for any
-   representative (the measurement above). The cost: the representative is
-   then a silent default of the code and not a property of the space, so two
-   readers that disagree on the gauge would both be right, and nothing in the
-   space says which one the section's constant is in.
-2. *Name the gauge on* ``Subquotient``: the representative of the constant is
-   a property of the quotient (the coset's gauge-fixing), declared where the
-   slot is built, and the guard becomes the absence of a declared gauge. The
-   cost: a new declared field on a value that has a content identity, a
-   declaration at every slot built on a singular head, and, if the default
-   declaration is the minimum-norm one, option 1 again with a longer spelling.
-   Its gain is that the quotient states what it quotients by.
+.. list-table::
+   :header-rows: 1
+   :widths: 30 10 15 15 15 15
 
-What the choice changes is the **coordinates** of the section's and the
-pullback's constant on such a slot, never the function, the mass or the
-integral. The guard's key is the part that is not in doubt: it is
-:math:`\ker G\cap S\ne 0`, exact for the slots it refuses (10 of 10 refused slots
-of 70 probed over 6 heads have a form singular on :math:`S`, `[M]` 2026-12-07),
-and the key refuses no slot that the key before it built (0 of 70 changed from
-built to refused; 10 changed from refused to built). No production caller marginalises over the DENSITY slot of an INTEGRATED unit
-directly (the issue's spy found 0 mints of that cell over six gate
-directories), but the trial and test pair (:ref:`spaces-trial-test`) mints it
-by construction. `[M]` 2026-12-07 (a probe over the 32 production moment
-spaces of the SN problems, ``TrialTest(S, S.dual(), node_tested)`` for every
-subset of the axes, the section and the pullback probed over the head slot of
-each derived space): ``S.dual()`` reaches the guard on 12 of the 32 spaces (the
-12 whose head form is singular); of the 128 valid pairs (the other 128 of the
-256 constructions are refused by the pair's own invariants), the 48 on those 12
-spaces have exactly one derived space on which the section and the pullback over
-the head slot are refused (the functional space in 24, when the head is not
-node-tested, and the residual space in 24, when it is), and the 80 pairs on the
-other 20 spaces have none. No tracked gate row pins this reach. That reach is why the choice is a ruling.
+   * - Head
+     - :math:`\dim\ker G_D`
+     - :math:`\lVert P_{\ker}e_0\rVert_2`
+     - :math:`\lVert u_s - e_0\rVert_\infty`
+     - :math:`\lVert u_s - (e_0 - P_{\ker}e_0)\rVert_\infty`
+     - :math:`\lVert u_I - u_{I,0}e_0\rVert_2/\lVert u_I\rVert_2`
+   * - ``gauss_legendre(n_ordinates=4)``, degree 5
+     - 2
+     - 4.2e-17
+     - 1.4e-16
+     - 1.4e-16
+     - 3.4e-17
+   * - ``folded_product(4, 4)``, degree 2
+     - 10
+     - 2.9e-17
+     - 5.4e-17
+     - 5.1e-17
+     - 6.5e-17
+   * - ``lebedev(order=7)``, degree 3
+     - 12
+     - 0
+     - 2.0e-16
+     - 2.0e-16
+     - 3.9e-17
+   * - ``gauss_legendre(n_ordinates=2)``, degree 5 (the edge, below)
+     - 4
+     - 0.362
+     - 0.338
+     - 2.2e-16
+     - 0.362
 
+The identity :math:`u_s = e_0 - P_{\ker}e_0` holds to round-off on all four rows (last-but-one column), and
+:math:`u_s = e_0` on the three heads whose :math:`u_I` is parallel to :math:`e_0`. On the production side the
+12 production moment spaces with a singular head form (the box and the cylinder at L1 to L3, each built by
+``SNProblem.moment_space`` and by ``HarmonicFrame.moment_space_on``) carry 48 valid pairs
+``TrialTest(S, S.dual(), node_tested)`` (the energy slot is formless, so ``node_tested`` ranges over the
+subsets of the other labels), hence 96 derived spaces: 48 with the head slot in the density chart and a
+non-empty ``K``, 48 in the integrated chart with none (`[M]` 2026-12-08, counted over the pair gate's fixture).
+On the 48 density-chart slots the component of :math:`u_s` off :math:`e_0` is at most :math:`1.2\times10^{-16}`
+of :math:`\lVert u_s\rVert` (48 of 48, ``python -O`` probe), and the pair gate asserts
+:math:`u_s = e_0` to :math:`10^{-15}` on each of them.
+
+**A kernel shift moves the mass and the function not at all, and the coordinates by the shift.** Let
+:math:`k\in\ker G_D`. The mass is the pairing of the slot's covector with the representative, and the
+covector of a density slot over an integrated unit is :math:`u_I`, which annihilates the kernel
+(:math:`k^{\mathsf T}u_I = k^{\mathsf T}G_D u_D = 0`), so :math:`\langle u_I, u_s + k\rangle = \langle u_I, u_s\rangle`.
+The function the pullback of the constant writes, :math:`\Phi u_s`, is the same at :math:`u_s + k` since
+:math:`\Phi k = 0` at every node of positive weight. :math:`R\circ E = \mathrm{id}` holds for any
+representative of non-zero mass. What moves is the pair the section and the pullback WRITE: the pullback's
+coordinates by :math:`k` scattered over the other axes, the section's by the same over the mass. A reader of
+those coordinates on such a slot therefore reads a gauge, and two codes that took different representatives
+would both be right. `[M]` 2026-12-08 over the 66 slots that the guard refused at the base (60 production:
+on each of the 12 spaces, ``S.dual()`` and the derived space whose head slot is in the density chart for each of the
+4 valid pairs, so :math:`12\times5`; 6 gate: the three heads under ``riesz`` and ``dual``; instrument: ``python -O`` probe, the
+kernel of each slot from an ``eigh`` and its dimension equal to the declared kernel's on 66 of 66):
+
+- the representative is orthogonal to the kernel to :math:`4.0\times10^{-17}`, synthesises to 1 at the nodes to
+  :math:`2.2\times10^{-16}`, has the mass :math:`\sum_i w_i` to :math:`1.4\times10^{-16}` relative (``math.fsum`` of the
+  rule's weights), and :math:`R\,E\,\phi = \phi` to :math:`1.4\times10^{-16}` relative;
+- 7 280 shifts (every kernel column and a random rotation of the kernel basis, at amplitudes
+  :math:`10^{-3}, 0.37, 1, 10, 10^{3}`): :math:`R\,E\,\phi = \phi` still to :math:`5.5\times10^{-16}`, the
+  function at the nodes moves by at most :math:`1.9\times10^{-15}` per unit of amplitude, the mass by at most
+  :math:`3.2\times10^{-14}` relative, and the section's coordinates by at least :math:`3.3\times10^{-5}`;
+- the mass is invariant to round-off, not to the byte at every amplitude: at the gate's amplitude 0.37, 0 of 1 248
+  shifts on the 6 gate slots (every column and 200 random unit kernel directions per slot) and 0 of 680 on the
+  production slots flip a byte of it; at amplitude 1, 20 of 680 on the production slots do, and at
+  :math:`10^{3}`, 270 of 680; 1 080 of the 7 280 shifts move a byte of the mass.
+
+**Who reads the coordinates.** `[M]` 2026-12-08, an AST census of ``orpheus/`` (409 files): 8 modules import
+``orpheus.numerics.axis_marginal``, and 5 sites build a section or a pullback (the section in
+``sn/acceleration/dsa.py``, ``sn/operators/radial_characteristic.py``,
+``transport/fields/angular_source_sink.py`` and ``transport/operators/angular_lift.py``, the pullback in
+``sn/solver.py``), each passing the literal label ``"angular"``. A frame head carries another label, ``harmonic`` or
+``legendre`` (66 of 66 slots of the measurement above), and the 32 production moment spaces (4 problem kinds, L0 to
+L3, both builders) carry no ``"angular"`` label at all (0 of 32; the control is that each of the 32 has exactly one frame head, labelled ``legendre`` on 16 and
+``harmonic`` on 16). The three sites that pass the problem's ``angular_bulk_space`` (``dsa.py``,
+``radial_characteristic.py``, ``solver.py``) address an axis that is ``FromQuadrature``, a nodal axis, on 4 of 4
+problem kinds (slab, box, sphere, cylinder); the other two take their space as an argument. So no production
+section or pullback site addresses a head slot whose representative is a choice: 0 of 5. The reach that is not production is the trial and test pair
+(:ref:`spaces-trial-test`): ``S.dual()`` has a singular head form on the 12 spaces above, and each of the 96
+derived spaces of the 48 valid pairs builds its section (mass the rule's total weight, ``math.fsum`` of the
+frame's weights, to :math:`10^{-12}` relative), :math:`R\,E\,\phi = \phi`, and
+:math:`R\,R^{\dagger}\phi = \text{mass}\cdot\phi`. The gate rows of this subsection are, in
+``tests/gates/numerics/test_unit_chart.py``,
+``test_the_section_and_the_pullback_over_a_singular_head_are_built``,
+``test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image``,
+``test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function`` and
+``test_on_a_head_whose_rule_integrates_every_mode_the_representative_is_the_constants_own_coefficients``
+(each over the three heads under ``riesz`` and ``dual``), and the pair row of
+``tests/gates/cross_method/w1/test_singular_head_pair_reach.py``.
+
+**The edge: a head built past its rule's exactness.** The identity :math:`G_D e_0 = u_I` does not need the
+rule to be exact, but :math:`e_0\perp\ker G_D` does. ``gauss_legendre(n_ordinates=2)`` at degree 5 has 6 modes
+and a Gram of rank 2, and its two points do not integrate :math:`P_4` against 1 to zero, so :math:`u_I` is not
+parallel to :math:`e_0` (the off-:math:`e_0` fraction is 0.362) and :math:`u_s = e_0 - P_{\ker}e_0` differs from
+:math:`e_0` by 0.338 in the max norm (the table above). A rescaling of the modes (a diagonal rescale
+``linspace(0.5, 3, n)`` of the basis, the same function space) moves the representative by 0.346 (2-norm) on that head,
+0.386 on ``gauss_legendre(n_ordinates=2)`` at degree 6 and 0.335 on ``gauss_legendre(n_ordinates=3)`` at degree
+8, all of it in the kernel (`[M]` 2026-12-08, ``python -O`` probe), against at most :math:`1.6\times10^{-16}` on
+the three shipped heads. On such a head the section writes a polynomial that is 1 at
+the nodes and not 1 on the continuum, legal because it is in the coset, and its coordinates are an accident of
+how the modes are normalised. The edge is not gated: no head the tree ships is one, there is no production
+reader of coordinates on such a slot (above), and the row that fixes :math:`u_s = e_0` on the shipped heads is
+its tripwire, reddening on the first head that is not. What a reader of coordinates on such a slot needs is a
+declared gauge, which the quotient of the slot does not carry (issue #776 holds the question).
 .. dropdown:: First got wrong: six readings of the unit's chart that did not hold
 
    - *Re-chart the unit by the slot's chart for every axis* (assume the unit is
@@ -6533,9 +6617,10 @@ other 20 spaces have none. No tracked gate row pins this reach. That reach is wh
      covector is minted on ``space.dual()``, whose slot has the kernel in
      ``K``, so the same representative already appears unguarded in the bytes
      of the covector and of ``integral``; only the retraction's ``apply``
-     hides it. The placement stands for another reason: a refusal inside
-     ``Factor.unit_in`` would also refuse the covector and ``integral``, which
-     build and are correct on those slots.
+     hides it. The guard stayed in ``_unit`` for another reason: a refusal
+     inside ``Factor.unit_in`` would also have refused the covector and
+     ``integral``, which build and are correct on those slots. (The guard was
+     retired later; see the next box.)
    - *A law row* :math:`G_D\cdot\texttt{unit\_in}(c) =
      \texttt{unit\_in}(c.\text{flip})`, proposed because it "can never read
      false". `[REFUTED 2026-12-07]` a bare unit, :math:`G u` and the diagonal
@@ -6545,6 +6630,23 @@ other 20 spaces have none. No tracked gate row pins this reach. That reach is wh
      heads probed). The row that sees every case is "the embedded constant
      synthesises to 1 at the nodes", with a head whose span lacks the constant
      as the control that reads otherwise.
+
+.. dropdown:: First got wrong: a guard on the singular slot, retired by #776 item 1
+
+   **The guard.** The repair of #774 shipped a refusal in ``AxisRetractionOperator._unit``, tagged
+   ``SCOPE-BOUNDARY[guard]``: the section's mass, the section's apply and ``of``, and the pullback's apply raised
+   ``ValueError`` ("the unit of axis ... is written in the integrated chart and the slot is in the density chart ...
+   singular") when the slot was in the density chart, the axis's unit in the integrated chart, and the form's kernel
+   met the slot's space (``intersect(S, ker G).dim > 0``: the slot was a quotient by a kernel direction). The
+   retraction was built and integrated in every case. The reason was that the representative of the coset was not
+   ruled, and a refusal made the choice visible. Its reach, `[M]` 2026-12-07 (a probe over the 32 production moment
+   spaces of the SN problems, ``TrialTest(S, S.dual(), node_tested)`` for every subset of the axes, the section and
+   the pullback probed over the head slot of each derived space): ``S.dual()`` reached it on 12 of the 32 spaces (the
+   12 whose head form is singular); of the 128 valid pairs (the other 128 of the 256 constructions are refused by the
+   pair's own invariants), the 48 on those 12 spaces had exactly one derived space on which the section and the
+   pullback over the head slot were refused (the functional space in 24, when the head is not node-tested, and the
+   residual space in 24, when it is), and the 80 pairs on the other 20 spaces had none. The issue's spy over six gate
+   directories found 0 mints of the cell by a production caller.
 
    **The guard's key, corrected three times.** Each key refused a slot whose
    constant is well defined, and a gate row reddens the key before it. `[M]`
@@ -6560,14 +6662,38 @@ other 20 spaces have none. No tracked gate row pins this reach. That reach is wh
       * - the axis's form has a kernel
         - ``lebedev(order=7)`` at degree 3 on the 16 live coordinates
           (``S`` avoids the kernel)
-        - the arm reddens that row (42-row file at the tip: 8 failed; at its 37 rows before the zero-floor rows, 6 failed)
+        - the arm reddens that row (42-row file, 2026-12-07: 8 failed; at its 37 rows before the zero-floor rows, 6 failed)
       * - the axis's kernel and the slot's ``K`` both nonzero
         - a quotient by a named live coordinate, on a slot whose ``S`` avoids the kernel
         - 2 of 2 rows of that kind red (42-row file: 7 failed, the other 5 red on the
           refusal's message only: 3 edge rows and 2 zero-floor rows; 5 failed at 37 rows)
-      * - :math:`\ker G\cap S\ne 0` (the shipped key)
+      * - :math:`\ker G\cap S\ne 0` (the key the guard shipped with)
         - none: 0 of 70 slots changed from built to refused
         - 42 of 42 rows pass
+
+   **The ruling and the alternative not taken.** Issue #776 (item 1) offered two ways to remove the refusal; the
+   costs were `[R]`. (a) *Retire the guard and take the minimum-norm representative everywhere*: it is the one the
+   head's own Riesz map and the covector of the dual's slot already return, the coset's mass, function and integral
+   do not move, and :math:`R\circ E = \mathrm{id}` holds for any representative; the cost is that the representative is
+   then a default of the code and not a property of the space, so two readers that disagree on the gauge are both
+   right. (b) *Name the gauge on* ``Subquotient``: the representative of the constant would be a property of the
+   quotient, declared where the slot is built, and the guard would become the absence of a declared gauge; the cost
+   is a new declared field on a value that has a content identity, a declaration at every slot built on a singular
+   head, and, if the default declaration is the minimum-norm one, (a) again with a longer spelling; its gain is that
+   the quotient states what it quotients by. The user ruled (a) on 2026-12-07 (the ruling's own wording is
+   in the session record of #776, not here), and (b) was not built. The elegance review of the change (2026-12-08)
+   gave the reasons for deferring it, measured above: 0 of 5 production readers read coordinates on such a slot, and on
+   every shipped head the representative is the constant's own coefficient vector, so there is no gauge to name; the
+   row that fixes :math:`u_s = e_0` is the tripwire for the first head where one would be needed.
+
+   **The retirement.** The guard, its tag, its ``Raises`` entries (``_unit``, ``AxisSectionOperator.of``,
+   ``AxisSectionOperator.mass``) and the three imports only it used were deleted. `[M]` 2026-12-08, base
+   ``_mint`` against the retired one, compared on the bytes of ``_unit``, ``covector``, ``mass``, the section's
+   ``apply`` and the pullback's ``apply`` (and on the exceptions) over 640 slots (every non-energy label of the 32
+   production spaces, of their duals and of the derived spaces of 128 valid pairs): 580 of 580 slots that the guard
+   did not refuse are equal, and the other 60 are the 60 refusals the base raised (a planted 1-ULP change of
+   ``_unit`` reads unequal, so the comparison sees a moved byte). The two bodies of ``_unit`` are equal as ASTs once
+   the guard's ``If`` is removed.
 
 **Numerical evidence.** The defect re-introduced in process (the covector the
 slot's form applied to the bare unit, the embedded constant the bare unit,
@@ -6585,10 +6711,45 @@ law is right there). Before the fix no gate witnessed the law: the retraction, t
 and the pullback were each satisfied by any pair :math:`(G_s, u_s)`. No production value was
 wrong at the base: of 3032 mints over the numerics, transport, sn, diffusion, homogeneous and
 cross-method gates, 0 were in a cell where the charts differ with a non-identity form
-(`[M]` 2026-12-06, the spy recorded in issue #774). With the five rows the file has gained
-since (42 rows), the same mutation reddens the same 24 and no other (24 failed, 18 passed,
-`[M]` 2026-12-07, the file alone): the rows of the zero floor
+(`[M]` 2026-12-06, the spy recorded in issue #774). With the five rows the file had gained
+by 2026-12-07 (42 rows), the same mutation reddened the same 24 and no other (24 failed, 18 passed,
+`[M]` 2026-12-07, the file alone; the reading at 66 rows is the next paragraph): the rows of the zero floor
 (:ref:`spaces-axis-unit-chart-zero-mass`) do not read either mutated method.
+
+**Numerical evidence of the representative's gates.** `[M]` 2026-12-08, in-process pytest plugins (nothing on disk
+changes), ``python -O -m pytest -p no:cacheprovider --color=no`` over ``tests/gates/numerics/test_unit_chart.py``
+(66 rows) and the pair row of ``tests/gates/cross_method/w1/test_singular_head_pair_reach.py`` (1 row), 67 in all;
+the unmutated run reads 67 passed. Rows reddened, of 67:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 46 10 44
+
+   * - Mutation
+     - Red
+     - Rows
+   * - the retired guard put back (the base's ``_unit`` loaded under another module name)
+     - 28
+     - built 6, orthogonal 6, :math:`e_0` 6, kernel shift 6, re-charted 3, pair 1
+   * - the representative shifted by 0.37 times a unit kernel vector
+     - 13
+     - orthogonal 6, :math:`e_0` 6, pair 1; the kernel-shift row stays green (6 of 6), by design
+   * - the representative doubled
+     - 28
+     - the same 28 rows as the guard put back
+   * - the integration covector shifted by 0.37 times a kernel vector (it no longer annihilates the kernel)
+     - 4
+     - kernel shift 4 of 6
+   * - the pullback scatters the covector and not the constant
+     - 29
+     - built 6, kernel shift 6, re-charted 3, pair 1 and 13 rows of the older laws
+   * - the defect of ERR-128 as catalogued
+     - 49
+     - 48 of the 66 rows and the pair row (the rows are listed in the entry)
+
+The shift of the representative is the discriminating arm of the gauge claims: it reddens the two rows that read
+the representative's value (orthogonality to the kernel, the constant's own coefficients) and none of the rows that
+read the gauge-free mass, so the mass is invariant by the law and not by a vacuous leg.
 
 
 .. _spaces-axis-unit-chart-zero-mass:
@@ -9159,6 +9320,19 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-08
+     - **The singular-slot guard is retired: the section and the pullback over a density slot whose form is singular on the slot take the minimum-norm representative (#776 item 1).**
+       The refusal that #774 shipped on that slot (the section's mass, apply and ``of``, and the pullback's apply)
+       is deleted with its ``SCOPE-BOUNDARY[guard]`` tag; the embedded constant is :math:`G_D^{+}u_I`, the member of
+       the coset orthogonal to the form's kernel in the Euclidean product of the basis coefficients, which is the
+       constant's own coefficient vector on every head the tree ships. Why: the mass and the synthesized function do not
+       move under a kernel shift and the coordinates, a gauge, are read by 0 of 5 production sites; the user ruled the
+       retirement on 2026-12-07 and the alternative, a gauge named on ``Subquotient``, was not built. The history of
+       the guard, its three keys and the ruling are the box "First got wrong: a guard on the singular slot" of
+       :ref:`spaces-axis-unit-chart`; the law is that section, and ERR-128 of :ref:`theory-verification-error-catalog`
+       carries the gates.
+     - #776
+     - ``fix/776-retire-singular-slot-guard`` (in development: trust ``git`` for merge status)
    * - 2026-12-07
      - **The trial/test pair, its derivation law and the four spaces of a transport problem (N08 of wave 1 of the ontology chart).**
        :class:`~orpheus.numerics.trial_test.TrialTest` holds ``(trial, test, node_tested)`` and derives
@@ -9183,9 +9357,9 @@ status.
        covector had been the slot's form applied to the bare unit whatever the chart (the retraction returned
        ``sum(psi / V)`` for the plain sum on cells, and twice the integral on a Gauss-Legendre head re-charted to density). ``FunctionSpace.integral`` became abstract (19 abstract members; each arm
        builds it), the private ``_axis_block`` retired, and ``VarianceChart`` moved from ``orpheus.numerics.factor`` to
-       ``orpheus.numerics.axis`` with no alias. One refusal remains, a declared scope edge: a DENSITY slot of a frame
-       head whose form is singular on the slot's space, where the constant is a coset (the ruling on its
-       representative is open). The mass's zero floor takes the scale of the whole axis, so a
+       ``orpheus.numerics.axis`` with no alias. The row shipped one refusal, a declared scope edge: a DENSITY slot of a
+       frame head whose form is singular on the slot's space, where the constant is a coset (retired by #776 item 1,
+       the 2026-12-08 row). The mass's zero floor takes the scale of the whole axis, so a
        slot whose constant is quotiented out is refused (:ref:`spaces-axis-unit-chart-zero-mass`).
        See :ref:`spaces-axis-unit-chart` and ERR-128 of
        :ref:`theory-verification-error-catalog`.
