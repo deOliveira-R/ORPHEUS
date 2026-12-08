@@ -32,6 +32,7 @@ def _w(shape: tuple[int, ...]) -> np.ndarray:
 
 
 @pytest.mark.parametrize("kind", [M, F], ids=["measure", "function"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row4_an_integrated_factor_pairs_through_the_inverse_form(kind: object) -> None:
     cls = pr.pairing_class()
     left = pp.tensor(kind, (pp.ANGULAR,), I)  # type: ignore[arg-type]
@@ -53,6 +54,7 @@ def test_row4_an_integrated_factor_pairs_through_the_inverse_form(kind: object) 
 
 
 @pytest.mark.parametrize("which", [0, 1], ids=["integrated-then-density", "density-then-integrated"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row4_a_sum_pairs_each_leaf_through_its_own_chart(which: int) -> None:
     cls, s = pr.pairing_class(), pr.mixed_sums()[which]
     p = cls(s, ANG)
@@ -68,6 +70,7 @@ def test_row4_a_sum_pairs_each_leaf_through_its_own_chart(which: int) -> None:
 
 
 @pytest.mark.parametrize("which", ["importance", "response"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row6_the_form_leg_is_on_the_left_operand(which: str) -> None:
     cls = pr.pairing_class()
     left = fn3() if which == "importance" else trial3().dual().riesz(on=ANG)
@@ -78,6 +81,7 @@ def test_row6_the_form_leg_is_on_the_left_operand(which: str) -> None:
 
 @pytest.mark.parametrize("chart", [D, I], ids=["density", "integrated"])
 @pytest.mark.parametrize("which", [0, 1], ids=["function", "measure"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row7_the_value_does_not_move_with_the_representative(which: int, chart: object) -> None:
     cls, left = pr.pairing_class(), pr.quotient_spaces(chart)[which]
     p, g = cls(left, frozenset({"a"})), np.random.default_rng(11)
@@ -91,6 +95,7 @@ def test_row7_the_value_does_not_move_with_the_representative(which: int, chart:
     assert moved == 0, f"the value moved on {moved} of 1000 representative changes (500 draws per kind and chart, 2000 in all)"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row8_the_421_group_kernel_bytes() -> None:
     cls = pr.pairing_class()
     e = pp.tensor(M, (pp.energy_axis(421),))
@@ -112,6 +117,7 @@ def _integral_cases() -> list[tuple[object, frozenset[str]]]:
 
 
 @pytest.mark.parametrize("index", range(7))
+@pytest.mark.verifies("spaces-pairing-integral-law")
 def test_row9_the_integral_law(index: int) -> None:
     e, on = _integral_cases()[index]
     left = e.dual().riesz(on=on)  # type: ignore[attr-defined]
@@ -122,6 +128,7 @@ def test_row9_the_integral_law(index: int) -> None:
     assert c.space == e.integral.space  # type: ignore[attr-defined]
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row11_the_value_on_a_sum_is_one_packed_sum() -> None:
     cls = pr.pairing_class()
     for left, on, count in ((pr.sum_of(fn3()), ANG, 100), (pr.hetero_sum(), frozenset({"spatial"}), 100)):
@@ -130,6 +137,7 @@ def test_row11_the_value_on_a_sum_is_one_packed_sum() -> None:
         assert not bad, f"{len(bad)} of {count} draws differ from the packed sum of the leaf products"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row11_a_per_summand_sum_would_differ() -> None:
     left = pr.sum_of(fn3())
     p, g = pr.pairing_class()(left, ANG), np.random.default_rng(17)
@@ -146,6 +154,7 @@ def test_row11_a_per_summand_sum_would_differ() -> None:
     assert per_leaf < 500, "control: the per-summand sum equals the packed sum on every draw, so the row cannot tell them"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row12_a_one_summand_sum_pairs_as_its_leaf() -> None:
     cls, imp = pr.pairing_class(), fn3()
     one = DirectSumSpace.of_pairs((("only", imp),))
@@ -154,6 +163,7 @@ def test_row12_a_one_summand_sum_pairs_as_its_leaf() -> None:
     assert not bad, f"{len(bad)} of 100 draws differ between the sum and its leaf"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row24_flat_and_covector_agree_in_values_and_differ_in_space() -> None:
     v = trial3()
     x = np.random.default_rng(2).normal(size=v.shape)
@@ -183,6 +193,7 @@ def _dense_space(kind: object, chart: object) -> object:
 
 @pytest.mark.parametrize("chart", [D, I], ids=["density", "integrated"])
 @pytest.mark.parametrize("kind", [M, F], ids=["measure", "function"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row25_a_dense_form_axis_pairs_through_the_gram_and_its_inverse(kind: object, chart: object) -> None:
     """The density chart reads ``x^T G y``, the integrated one ``x^T G^{-1} y`` (the inverse form of ``DenseMetric.flipped``), with ``G`` typed here."""
     G = _dense_gram()
@@ -202,6 +213,7 @@ FRAME_HEADS = [("GL4 L3", "gauss_legendre", 3), ("GL4 L5", "gauss_legendre", 5),
 
 @pytest.mark.parametrize("view", ["head", "riesz", "dual"])
 @pytest.mark.parametrize("name,rule,degree", FRAME_HEADS, ids=[h[0] for h in FRAME_HEADS])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row25_a_frame_head_pairs_through_the_gram_of_the_rule(name: str, rule: str, degree: int, view: str) -> None:
     """The Gram ``G = Phi^T diag(w) Phi`` is built from the rule's weights and the synthesis matrix, not from the space's form. A density chart reads ``x^T G y``; an integrated one (operands the moments of two
     angular functions, so in the range of ``G``) reads ``x^T G^+ y``. Singular Grams (L5 on four ordinates, the folded and Lebedev rules) are among the configurations. The relative tolerance is ``1e-13`` of the sum of absolute

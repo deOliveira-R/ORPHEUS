@@ -1012,6 +1012,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``scalar-flux-integral``, 48
    ``pn-scatter``, 47
    ``azimuthal-angles``, 44
+   ``spaces-pairing-value``, 44
    ``sn-curvilinear-homogeneous-kinf-recovery``, 38
    ``cp-kernel-differential-identities``, 36
    ``cp-keff-update``, 34
@@ -1112,6 +1113,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``loss-rep-scanmarch-apply``, 11
    ``loss-rep-scanmarch-solve``, 11
    ``sn-homogenization-bilinear``, 11
+   ``spaces-pairing-sites-contraction``, 11
    ``characteristic-fixed-source``, 10
    ``fredholm-posing-alternative``, 10
    ``geometry-cylinder-axial-factor``, 10
@@ -1128,6 +1130,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``pole-mm-recurrence``, 9
    ``reference-kernel-fundamental-contract``, 9
    ``sn-physical-kernel``, 9
+   ``spaces-pairing-derived``, 9
    ``tau-m``, 9
    ``tau-p``, 9
    ``cp-inner-integral-antiderivative``, 8
@@ -1136,6 +1139,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``hilbert-adjoint-equals-metric-times-S0``, 8
    ``peierls-rank-n-stability``, 8
    ``sn-adjoint-eigenproblem``, 8
+   ``spaces-pairing-integral-law``, 8
    ``spaces-trial-test-derived``, 8
    ``spaces-unit-chart-covector``, 8
    ``bare-slab-buckling``, 7

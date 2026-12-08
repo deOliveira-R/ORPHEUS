@@ -36,6 +36,7 @@ def _n08_four() -> FourSpaces:
 
 
 @pytest.mark.parametrize("which", ["n08", "slab"])
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row17_the_two_verbs_are_the_pairings_of_the_two_spaces(which: str) -> None:
     fs = _n08_four() if which == "n08" else real.four()
     a, b = fs.importance_source(), fs.response_flux()
@@ -53,6 +54,7 @@ def _integrated_pair(side: str) -> TrialTest:
 
 
 @pytest.mark.parametrize("side", ["test", "trial"])
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row18_an_integrated_factor_on_the_node_tested_label_constructs_and_evaluates(side: str) -> None:
     fs = FourSpaces(_integrated_pair(side))
     g, bad, n = np.random.default_rng(11), 0, 0

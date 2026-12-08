@@ -90,15 +90,18 @@ def _orpheus_sources() -> dict[str, str]:
     return {str(p.relative_to(real.ROOT)): p.read_text() for p in (real.ROOT / "orpheus").rglob("*.py")}
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_the_four_sites_are_one_evaluate_and_build_no_pairing() -> None:
     row = site_row(_read)
     assert row == {s: (True, True) for s, *_ in SITES}, f"(no DualPairing, one evaluate) per site: {row}"
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_hp6_evaluates_the_typed_flux_it_holds() -> None:
     assert hp6_argument(_read) == "self.scalar_flux", "HP6 hands evaluate the stored typed flux, not a re-minted member"
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape() -> None:
     import copy
 
@@ -115,6 +118,7 @@ def test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape() -> None:
         bad.read(T._group_total(0))
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_dual_pairing_is_constructed_in_production_only_in_the_two_four_spaces_verbs() -> None:
     hits = constructions(_orpheus_sources)
     assert hits == ["orpheus/transport/four_spaces.py"] * 2, (
@@ -141,6 +145,7 @@ MUTATIONS = {
 
 
 @pytest.mark.parametrize("name", list(MUTATIONS))
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_each_mutation_reddens_its_site_only(name: str) -> None:
     site, rel, old, new = MUTATIONS[name]
     src = _read(rel)
@@ -150,6 +155,7 @@ def test_row21_each_mutation_reddens_its_site_only(name: str) -> None:
     assert red == [site], f"{name}: sites read red {red}, expected {[site]}"
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_the_re_mint_at_hp6_reddens_the_argument_row() -> None:
     rel = "orpheus/sn/solution.py"
     src = _read(rel)
@@ -208,6 +214,7 @@ def test_row22_the_tag_predicate_finds_a_planted_tag() -> None:
 EPS = float(np.finfo(float).eps)
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row23_hp6_is_within_four_eps_of_tensordot() -> None:
     from tests.gates.sn import test_solution_read as T
 
@@ -226,6 +233,7 @@ def test_row23_hp6_is_within_four_eps_of_tensordot() -> None:
     assert not bad, f"{len(bad)} of 18 weights differ from tensordot by more than 4 eps: worst {worst:.3e}"
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row25_hp3_adds_the_hand_emission() -> None:
     """``compute_production_rate(phi) - (the same with the n2n term removed)`` is the hand emission ``2 * sum_c V_c (S[0,1] phi_0c + S[1,0] phi_1c)``, the kernel being ``S = [[0, 0.03], [0.01, 0]]`` indexed (from, to) of the
     keff gate's fixture. Dropping the term, doubling it, or swapping (from, to) moves the difference by far more than the tolerance."""
@@ -246,6 +254,7 @@ def test_row25_hp3_adds_the_hand_emission() -> None:
     assert hand > 0.0 and abs((full - without) - hand) <= 1e-12 * hand, f"the n2n term of HP3 is {full - without!r}; the hand emission is {hand!r}"
 
 
+@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row26_hp10_reads_np_dot_bytewise_on_two_groups_and_within_four_eps_on_four() -> None:
     """Reading at the amendment: on the 2-group library mixture the reading equals ``np.dot(weights, flux)`` bytewise (10 of 10 draws); at 4 groups 9 of 10 draws are bytewise and the worst is 2.0e-16 relative (the reviewer's draws: 17 of 20, 2.1e-16),
     so the assertion there is the ``4 * eps`` tolerance."""

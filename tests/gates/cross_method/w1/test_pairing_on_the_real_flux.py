@@ -32,12 +32,14 @@ def test_row16_the_klein_law_on_the_real_sum() -> None:
     assert len(cases) == 32 and not bad, f"{len(bad)} of {len(cases)} cases disagree"
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row16_the_partners_are_the_flux_and_the_source() -> None:
     cls, fs = pr.pairing_class(), real.four()
     assert cls(fs.importance, ANG).right == fs.source
     assert cls(fs.response, ANG).right == fs.flux
 
 
+@pytest.mark.verifies("spaces-pairing-integral-law")
 def test_row16_the_integral_law_on_the_bulk_summand() -> None:
     bulk = real.flux_space().summand("bulk")
     on = frozenset(bulk.formed_labels)
@@ -48,6 +50,7 @@ def test_row16_the_integral_law_on_the_bulk_summand() -> None:
     assert c.values.tobytes() == np.asarray(bulk.integral.values).tobytes() and c.space == bulk.integral.space
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row16_the_value_and_flat_on_on_the_real_sum() -> None:
     fs = real.four()
     imp = fs.importance

@@ -46,6 +46,7 @@ def _method(source: str, cls: str, name: str) -> ast.FunctionDef:
     return next(n for n in _class_node(source, cls).body if isinstance(n, ast.FunctionDef) and n.name == name)
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row1_right_is_derived_not_a_field() -> None:
     cls = pr.pairing_class()
     assert [f.name for f in dataclasses.fields(cls)] == ["left", "on"], "the pairing stores two fields and nothing else"
@@ -53,6 +54,7 @@ def test_row1_right_is_derived_not_a_field() -> None:
     assert _body(_method(pr.pairing_module_source(), "DualPairing", "right")) == ["return self.left.riesz(on=self.on).dual()"], "right is one statement"
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row1_the_partner_of_the_pair_is_the_derived_space() -> None:
     pair, cls = _pair(), pr.pairing_class()
     assert cls(pair.test, ANG).right == pair.residual_space
@@ -60,6 +62,7 @@ def test_row1_the_partner_of_the_pair_is_the_derived_space() -> None:
     assert cls(pair.trial, frozenset()).right == pair.trial.dual(), "an empty on is the canonical pairing with the plain dual"
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row2_riesz_dual_equals_dual_riesz_on_the_population() -> None:
     pop = pr.klein_population()
     cases = [(s, on) for s in pop for on in pr.subsets(pr.formed_of(s))]
@@ -88,12 +91,14 @@ def test_row2_control_the_partner_depends_on_the_label_set() -> None:
     assert n > 0 and dis > 0, f"the partner never depends on the label set: {dis} of {n}"
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row1b_right_mints_a_covector_on_a_tensor_space() -> None:
     """The member class of ``right`` follows the derivation order (``CarrierSpec``, W3): ``riesz(on).dual()`` mints a ``Covector`` and ``dual().riesz(on)`` a plain ``Member``. A mutation of the derivation order reddens it."""
     p = pr.pairing_class()(fn3(), ANG)
     assert type(p.right.member(np.zeros(p.right.shape))) is Covector
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row3_a_formless_label_is_refused_by_riesz_with_its_own_message() -> None:
     cls = pr.pairing_class()
     with pytest.raises(ValueError) as want:
@@ -107,6 +112,7 @@ def test_row3_a_formless_label_is_refused_by_riesz_with_its_own_message() -> Non
     assert cls(trial3(), ANG).on == ANG
 
 
+@pytest.mark.verifies("spaces-pairing-derived")
 def test_row5_on_is_parsed_by_the_space_algebra() -> None:
     cls, imp = pr.pairing_class(), fn3()
     p, q = cls(imp, ["angular"]), cls(imp, ANG)
@@ -119,6 +125,7 @@ def test_row5_on_is_parsed_by_the_space_algebra() -> None:
         cls(imp, {"ghost"})
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row13_call_is_one_body() -> None:
     src = pr.pairing_module_source()
     assert _body(_method(src, "DualPairing", "__call__")) == ["return self.covector(x).evaluate(y)"]
@@ -126,6 +133,7 @@ def test_row13_call_is_one_body() -> None:
     assert "DualPairing" not in evaluate, "Covector.evaluate names no pairing: with both sentences the two verbs would recurse"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row14_covector_values_space_and_delegation() -> None:
     cls, imp = pr.pairing_class(), fn3()
     pair = _pair()

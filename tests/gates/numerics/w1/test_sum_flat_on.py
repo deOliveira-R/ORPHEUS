@@ -25,6 +25,7 @@ def _rng() -> np.random.Generator:
     return np.random.default_rng(7)
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row10_the_angular_weights_typed_by_hand_leaf_by_leaf() -> None:
     sp = sum_of(pp.fn3())
     rng = _rng()
@@ -36,6 +37,7 @@ def test_row10_the_angular_weights_typed_by_hand_leaf_by_leaf() -> None:
     "case",
     ["sum angular", "sum angular spatial", "hetero spatial", "hetero angular", "nested angular", "sum empty"],
 )
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row10_the_sum_is_leaf_by_leaf(case: str) -> None:
     si, hb, ne = sum_of(pp.fn3()), hetero_sum(), pp.nested(pp.two(pp.fn3()))
     sp, labels = {
@@ -51,6 +53,7 @@ def test_row10_the_sum_is_leaf_by_leaf(case: str) -> None:
     assert not bad, f"{case}: flat_on differs from the leaf-by-leaf walk on {len(bad)} of {DRAWS} draws"
 
 
+@pytest.mark.verifies("spaces-pairing-value")
 def test_row10_every_label_is_apply_metric() -> None:
     sp = sum_of(pp.fn3())
     rng = _rng()
