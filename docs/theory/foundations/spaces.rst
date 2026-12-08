@@ -9484,15 +9484,17 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
    * - Q4 ``right = dual().riesz(on)`` (the other word order, which the equation declares equal)
      - 1 and 1b (the two pins of the spelling and of the member class; it keeps the equation true)
 
-Every row of the unit is red under at least one mutant. Three mutants of the table redden no row of the six N09 files:
+Every row of the unit is red under at least one mutant. One mutant of the table reddens no row of the six N09 files (S7), and two did until the unit's last row was added (A1 and A2):
 
 * A1 and A2 (``Factor.dual``, respectively ``Factor.riesz``, keeps the subquotient) are NOT equivalent mutants and not one mutation: they change behaviour. `[M]` 2026-12-08 (the claim verification, an in-process probe on
   the 8 quotient cases of ``_pairing_probe.quotient_spaces``, both kinds, both charts, ``on`` in {empty, one label}): A1 changes ``DualPairing(...).right`` on 8 of 8, A2 on 4 of 8, and the unpatched control on 0 of 8.
-  The 6 N09 files read 85 passed under each, so none of the 8 rows marked ``spaces-pairing-derived`` sees a wrong partner subquotient: row 2 compares the two word orders of the SAME mutated maps and stays equal,
-  and rows 1, 16 and 17 compare ``right`` with a space computed by the same ``dual`` and ``riesz`` (a shared upstream). Other files kill them: over the 56 files of ``tests/gates/numerics/w1`` (control 454 passed,
+  At that reading the 6 N09 files read 85 passed under each, and none of the 8 rows then marked ``spaces-pairing-derived`` saw a wrong partner subquotient: row 2 compares the two word orders of the SAME mutated maps and stays equal,
+  and rows 1, 16 and 17 compare ``right`` with a space computed by the same ``dual`` and ``riesz`` (a shared upstream). Other files killed them: over the 56 files of ``tests/gates/numerics/w1`` (control 454 passed,
   2 xfailed) A1 reddens ``test_form_kernel_signature.py::test_the_signed_diagonal_population_constructs_exactly_where_the_hand_rule_says`` and ``test_trial_test_trace_summand.py::test_trace_summand_residual_derives``; A2 reddens
   those two and ``test_factor_induced_form.py::test_subquotient_normal_form_and_induced_form`` and ``test_factor_klein.py::test_the_dense_arm``. The partner's subquotient per leg (the same ``S/K`` on a label in ``on``,
-  ``(Ann K)/(Ann S)`` outside it) is not asserted by a row of this unit.
+  ``(Ann K)/(Ann S)`` outside it) was not asserted by a row of this unit. Row 2b of ``test_pairing_object.py`` asserts it since, against the ``(S, K)`` of the partner written by hand from the rule on the same 8 cases,
+  and is the ninth row marked ``spaces-pairing-derived``: A1 reddens it on 8 of 8 cases and A2 on 4 of 8 (`[M]` 2026-12-08, the build's third amendment, each mutant on a copy of the tree outside the repository; the restored
+  control reads 12 passed).
 * S7 (a bare array at ``HomogeneousResult.read``) reddens nothing, by the unit's ruling. The typing of that operand is N11's and no row claims it.
 
 S5 is not among them: it reddens row 21 and not row 23, as above (a tolerance cannot tell a summation order, and the order was never a contract).
