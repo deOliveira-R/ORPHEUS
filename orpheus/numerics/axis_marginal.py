@@ -230,7 +230,7 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         the integration covector, ``integral`` and the retraction's transpose already ship. The mass does not depend on the choice (the covector annihilates the kernel); the coordinates the
         section and the pullback write do. On a head whose rule integrates every mode against 1 (:math:`u \parallel e_0`, every head the tree ships) the value is the constant function's own
         coefficient vector :math:`e_0` and no choice is involved; on a head built past its rule's exactness it depends on the normalisation of the modes (Gauss-Legendre 2 points at degree 5:
-        :math:`\lVert u_s - e_0\rVert_\infty = 0.34`, a rescaling of the modes moves it by 0.33 to 0.39, all of it in the kernel). The array is read-only.
+        :math:`\lVert u_s - e_0\rVert_\infty = 0.34`, a rescaling of the modes moves it by 0.35 there and by 0.33 to 0.39 over the three such heads measured, all of it in the kernel). The array is read-only.
         """
         return _frozen(self._factor.embedded_constant().ravel())
 

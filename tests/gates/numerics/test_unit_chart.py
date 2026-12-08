@@ -1044,6 +1044,7 @@ def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(f
 
 
 @pytest.mark.l0
+@pytest.mark.catches("ERR-128")
 @pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.parametrize("view", _SINGULAR_VIEWS)
 @pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
@@ -1080,12 +1081,13 @@ def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixt
 
 
 @pytest.mark.l0
+@pytest.mark.catches("ERR-128")
 @pytest.mark.verifies("spaces-unit-chart-conversion")
 @pytest.mark.parametrize("view", _SINGULAR_VIEWS)
 @pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
 def test_on_a_head_whose_rule_integrates_every_mode_the_representative_is_the_constants_own_coefficients(fixture, view):
     r"""Hand. The first mode of each head is the constant function, and its rule integrates every other mode against 1 to zero, so the integrated unit is ``u_I = Phi^T w = (sum w) e_0``,
-    ``G e_0 = Phi^T W (Phi e_0) = Phi^T w = u_I``, and ``e_0`` is orthogonal to the kernel (the kernel of ``G`` is orthogonal to ``u_I``'s range): the representative is ``e_0``, the coefficients
+    ``G e_0 = Phi^T W (Phi e_0) = Phi^T w = u_I``, and ``e_0`` is orthogonal to the kernel (``G`` is symmetric, so its kernel is orthogonal to its range, and ``u_I = G e_0`` lies in the range; the Moore-Penrose image of ``u_I`` is then the one preimage in the range): the representative is ``e_0``, the coefficients
     of the constant function in the basis, with no choice involved (built here as ``e0``, the file's idiom, not read from production). On a head past its rule's exactness (Gauss-Legendre
     2 points at degree 5: ``|u_s - e_0|_inf = 0.34``) the value depends on the normalisation of the modes; no head of this gate is one, and this row is the tripwire that reddens on the first
     that is."""
