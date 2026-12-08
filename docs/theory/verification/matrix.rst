@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22169**
+Total tests collected: **22225**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2318, 10.5%
-   L1, 2982, 13.5%
+   L0, 2318, 10.4%
+   L1, 2982, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16710, 75.4%
+   foundation, 16766, 75.4%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22016
+   explicit, 22072
    class-name, 46
    func-name, 0
    case, 33
@@ -912,6 +912,11 @@ Module × level grid
    w1/test_one_trace_builder, 0, 0, 0, 0, 1, 0
    w1/test_orientation_sign, 0, 0, 0, 0, 14, 0
    w1/test_orientation_sign_live, 0, 0, 0, 0, 9, 0
+   w1/test_pairing_four_spaces, 0, 0, 0, 0, 5, 0
+   w1/test_pairing_object, 0, 0, 0, 0, 9, 0
+   w1/test_pairing_on_the_real_flux, 0, 0, 0, 0, 4, 0
+   w1/test_pairing_sites, 0, 0, 0, 0, 11, 0
+   w1/test_pairing_values, 0, 0, 0, 0, 19, 0
    w1/test_production_variance, 0, 0, 0, 0, 4, 0
    w1/test_radial_builders_keep_their_values, 0, 0, 0, 0, 6, 0
    w1/test_radial_levels_routes, 0, 0, 0, 0, 7, 0
@@ -927,6 +932,7 @@ Module × level grid
    w1/test_snapshot_controls, 0, 0, 0, 0, 0, 4
    w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
    w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
+   w1/test_sum_flat_on, 0, 0, 0, 0, 8, 0
    w1/test_tensor_legality, 0, 0, 0, 0, 2, 0
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0

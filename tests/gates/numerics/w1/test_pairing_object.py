@@ -1,0 +1,136 @@
+r"""G09b (rows 1, 2, 3, 5, 13, 14 and 15 of 7.10): the object ``DualPairing(left, on)``: its partner is derived, its ``on`` is parsed by the space algebra, its verbs are one body, and it holds no arm door (N09 spec 3.7).
+
+Row 1: two dataclass fields (``left``, ``on``), ``right`` a ``cached_property`` whose one statement is ``return self.left.riesz(on=self.on).dual()``, and the partner equals the hand-derived spaces of N08's pair.
+Row 2 (the Klein law that makes the derivation one spelling): ``riesz(on).dual() == dual().riesz(on)`` on 64 ``(space, on)`` cases of 18 spaces; its control is that the partner of ``S`` against the spelling at ``S2 != S`` disagrees
+(the law is not vacuous). It holds at the base tip by design: it is a property of ``Factor``. Row 3: a label with no form is refused by ``riesz`` itself with ``riesz``'s own message (the pairing adds none).
+Row 5: ``on`` is parsed by ``factor_labels_in`` (a ``list`` becomes the ``frozenset``, a ``str`` is a ``TypeError``, an unknown label a ``KeyError``), equality and hash on ``(left, on)``. Row 13: ``__call__`` is
+``return self.covector(x).evaluate(y)`` and ``Covector.evaluate`` names no ``DualPairing``. Row 14: ``covector`` values (bytewise ``flat_on``), space (``right.dual()``), and the delegation by ``ast``. Row 15: no arm door in the
+module (the one-metric-home gate's own predicate, run on the module text).
+
+Reading at the base tip ``e03c2a741``: rows 1, 3, 5, 13, 14, 15 red with ``ModuleNotFoundError: No module named 'orpheus.numerics.pairing'``; row 2 holds. Exact on any host: raises, equalities of spaces, bytes of computations.
+"""
+
+from __future__ import annotations
+
+import ast
+import dataclasses
+import functools
+import inspect
+
+import numpy as np
+import pytest
+
+from orpheus.numerics.space import Covector
+from orpheus.numerics.trial_test import TrialTest
+from tests.gates.numerics.w1 import _pair_probe as pp
+from tests.gates.numerics.w1 import _pairing_probe as pr
+from tests.gates.numerics.w1._pairing_probe import ANG, fn3, trial3
+from tests.gates.numerics.w1.test_one_metric_home import doors
+
+pytestmark = pytest.mark.foundation
+
+
+def _pair() -> TrialTest:
+    return TrialTest(trial3(), fn3(), ANG)
+
+
+def _class_node(source: str, name: str) -> ast.ClassDef:
+    return next(n for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == name)
+
+
+def _body(node: ast.AST) -> list[str]:
+    """The statements of a function without its docstring, unparsed."""
+    return [ast.unparse(s) for s in node.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]  # type: ignore[attr-defined]
+
+
+def _method(source: str, cls: str, name: str) -> ast.FunctionDef:
+    return next(n for n in _class_node(source, cls).body if isinstance(n, ast.FunctionDef) and n.name == name)
+
+
+def test_row1_right_is_derived_not_a_field() -> None:
+    cls = pr.pairing_class()
+    assert [f.name for f in dataclasses.fields(cls)] == ["left", "on"], "the pairing stores two fields and nothing else"
+    assert isinstance(cls.__dict__["right"], functools.cached_property), "right is a cached_property, not a field"
+    assert _body(_method(pr.pairing_module_source(), "DualPairing", "right")) == ["return self.left.riesz(on=self.on).dual()"], "right is one statement"
+
+
+def test_row1_the_partner_of_the_pair_is_the_derived_space() -> None:
+    pair, cls = _pair(), pr.pairing_class()
+    assert cls(pair.test, ANG).right == pair.residual_space
+    assert cls(pair.functional_space, ANG).right == pair.trial
+    assert cls(pair.trial, frozenset()).right == pair.trial.dual(), "an empty on is the canonical pairing with the plain dual"
+
+
+def test_row2_riesz_dual_equals_dual_riesz_on_the_population() -> None:
+    pop = pr.klein_population()
+    cases = [(s, on) for s in pop for on in pr.subsets(pr.formed_of(s))]
+    bad = [on for s, on in cases if s.riesz(on=on).dual() != s.dual().riesz(on=on)]
+    assert len(pop) == 18 and len(cases) >= 64, f"the population shrank: {len(pop)} spaces, {len(cases)} cases"
+    assert not bad, f"the two spellings of the partner disagree on {len(bad)} of {len(cases)} cases"
+
+
+def test_row2_control_the_law_is_not_vacuous() -> None:
+    n = dis = 0
+    for s in pr.klein_population():
+        subs = pr.subsets(pr.formed_of(s))
+        for a in subs:
+            for b in subs:
+                if a != b:
+                    n += 1
+                    dis += s.riesz(on=a).dual() != s.dual().riesz(on=b)
+    assert n > 0 and dis > 0, f"the partner never depends on the label set: {dis} of {n}"
+
+
+def test_row3_a_formless_label_is_refused_by_riesz_with_its_own_message() -> None:
+    cls = pr.pairing_class()
+    with pytest.raises(ValueError) as want:
+        trial3().riesz(on={"energy"})
+    with pytest.raises(ValueError) as got:
+        cls(trial3(), frozenset({"energy"}))
+    assert str(got.value) == str(want.value), "the pairing adds no check and no message for a label with no form"
+    assert "riesz is not defined" in str(got.value)
+    with pytest.raises(ValueError, match="riesz is not defined"):
+        cls(fn3(), frozenset({"energy"}))
+    assert cls(trial3(), ANG).on == ANG
+
+
+def test_row5_on_is_parsed_by_the_space_algebra() -> None:
+    cls, imp = pr.pairing_class(), fn3()
+    p, q = cls(imp, ["angular"]), cls(imp, ANG)
+    assert p == q and hash(p) == hash(q), "equal and hash equal on (left, on)"
+    assert p.on == ANG and isinstance(p.on, frozenset)
+    assert cls(imp, ANG) != cls(imp, frozenset({"spatial"})), "pairings differing in on alone are unequal"
+    with pytest.raises(TypeError, match="not the string"):
+        cls(imp, "angular")
+    with pytest.raises(KeyError, match="unknown factor labels"):
+        cls(imp, {"ghost"})
+
+
+def test_row13_call_is_one_body() -> None:
+    src = pr.pairing_module_source()
+    assert _body(_method(src, "DualPairing", "__call__")) == ["return self.covector(x).evaluate(y)"]
+    evaluate = inspect.getsource(Covector.evaluate)
+    assert "DualPairing" not in evaluate, "Covector.evaluate names no pairing: with both sentences the two verbs would recurse"
+
+
+def test_row14_covector_values_space_and_delegation() -> None:
+    cls, imp = pr.pairing_class(), fn3()
+    pair = _pair()
+    p = cls(imp, ANG)
+    x = np.random.default_rng(1).normal(size=imp.shape)
+    c = p.covector(x)
+    assert isinstance(c, Covector)
+    assert c.values.tobytes() == np.asarray(imp.flat_on(x, ANG)).tobytes()
+    assert c.space == pair.residual_space.dual()
+    ps, sp = cls(pr.sum_of(imp), ANG), pr.sum_of(imp)
+    xs = np.random.default_rng(2).normal(size=sp.shape)
+    cs = ps.covector(xs)
+    assert cs.values.tobytes() == np.asarray(sp.flat_on(xs, ANG)).tobytes() and cs.space == ps.right.dual()
+    calls = {n.func.attr for n in ast.walk(_method(pr.pairing_module_source(), "DualPairing", "covector")) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+    assert "flat_on" in calls, "covector applies the form through flat_on"
+    assert not calls & {"apply", "apply_inverse", "_walk", "apply_block", "sharp_on"}, f"covector reaches another verb: {sorted(calls)}"
+
+
+def test_row15_the_module_holds_no_arm_door() -> None:
+    found = doors(pr.pairing_module_source(), "orpheus/numerics/pairing.py")
+    assert found == {}, f"pairing.py names an arm: {sorted(found)}"
