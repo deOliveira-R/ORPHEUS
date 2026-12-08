@@ -186,7 +186,7 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
     on a direct sum refuses on 27 of 28 and mints a ``FullField`` on 1. The raw constructor must be handed the
     coordinates the mint would compute; it retires when the carrier follows the space.
 
-    :meth:`evaluate` is the one body of the canonical contraction (metric-free: the form was applied at the mint). It is reached by every covector's
+    :meth:`evaluate` is the one body of the canonical contraction that the production sites and the pairing reach (metric-free: the form was applied at the mint; the coordinate sums tagged #751 and ``InnerProductFunctional.evaluate`` spell the sum elsewhere). It is reached by every covector's
     evaluation, by :class:`~orpheus.numerics.pairing.DualPairing` (whose value is ``covector(x).evaluate(y)``) and by the four production reaction-rate
     sites; ``HilbertMetric.pairing`` is the metric's inner product of two members of one space, a different contraction.
 

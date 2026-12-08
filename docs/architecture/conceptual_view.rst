@@ -346,7 +346,8 @@ A space resolves its metric into one object
 :class:`~orpheus.numerics.metric.HilbertMetric`, factored per weighted
 axis or dense on a Gram head), with the Moore–Penrose inverse on the
 kernel that the tangential trace slots occupy, and one spelling of the
-pairing. The **Riesz legs** are first-class arrows: ♭ lowers,
+inner product (the contraction of a covector with a member is the covector's own ``evaluate``, and :class:`~orpheus.numerics.pairing.DualPairing` is the pairing with a form leg,
+:ref:`spaces-pairing`). The **Riesz legs** are first-class arrows: ♭ lowers,
 :math:`V \to V^{*}`, applying :math:`G`
 (:class:`~orpheus.numerics.operator.RieszLowerOperator`); ♯ raises,
 :math:`V^{*} \to V`, applying :math:`G^{+}`
