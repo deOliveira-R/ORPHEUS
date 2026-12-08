@@ -6560,14 +6560,14 @@ other 20 spaces have none. No tracked gate row pins this reach. That reach is wh
       * - the axis's form has a kernel
         - ``lebedev(order=7)`` at degree 3 on the 16 live coordinates
           (``S`` avoids the kernel)
-        - the arm reddens that row (41-row file at the tip: 8 failed; at its 37 rows before the zero-floor rows, 6 failed)
+        - the arm reddens that row (42-row file at the tip: 8 failed; at its 37 rows before the zero-floor rows, 6 failed)
       * - the axis's kernel and the slot's ``K`` both nonzero
         - a quotient by a named live coordinate, on a slot whose ``S`` avoids the kernel
-        - 2 of 2 rows of that kind red (41-row file: 7 failed, the other 5 red on the
+        - 2 of 2 rows of that kind red (42-row file: 7 failed, the other 5 red on the
           refusal's message only: 3 edge rows and 2 zero-floor rows; 5 failed at 37 rows)
       * - :math:`\ker G\cap S\ne 0` (the shipped key)
         - none: 0 of 70 slots changed from built to refused
-        - 41 of 41 rows pass
+        - 42 of 42 rows pass
 
 **Numerical evidence.** The defect re-introduced in process (the covector the
 slot's form applied to the bare unit, the embedded constant the bare unit,
@@ -6585,8 +6585,8 @@ law is right there). Before the fix no gate witnessed the law: the retraction, t
 and the pullback were each satisfied by any pair :math:`(G_s, u_s)`. No production value was
 wrong at the base: of 3032 mints over the numerics, transport, sn, diffusion, homogeneous and
 cross-method gates, 0 were in a cell where the charts differ with a non-identity form
-(`[M]` 2026-12-06, the spy recorded in issue #774). With the four rows the file has gained
-since (41 rows), the same mutation reddens the same 24 and no other (24 failed, 17 passed,
+(`[M]` 2026-12-06, the spy recorded in issue #774). With the five rows the file has gained
+since (42 rows), the same mutation reddens the same 24 and no other (24 failed, 18 passed,
 `[M]` 2026-12-07, the file alone): the rows of the zero floor
 (:ref:`spaces-axis-unit-chart-zero-mass`) do not read either mutated method.
 
@@ -6619,7 +6619,8 @@ The last case is not a general criterion. The constant being absent from
 printed first): equispaced 8 nodes on :math:`(-1, 1)`, Legendre degree 3,
 integrated unit :math:`u_I = (2, 0, -0.2222, 0)`, density slot :math:`S = \{2\}`
 (the :math:`P_2` mode alone), :math:`K = 0`. The constant is not in the slot,
-the mass is 0.1935, the section builds, and :math:`R E \phi = \phi` exactly for
+the mass is 0.1935, the section builds, and :math:`R E \phi = \phi` to round-off
+(the largest difference is :math:`4.4\times10^{-16}`) for
 a field :math:`\phi = (1, 2, 3)`; :math:`S = \{1, 2, 3\}` reads the same. The
 two criteria, "the constant is a non-zero element of :math:`S/K`" and "the mass
 is non-zero", coincide only where :math:`u_I` is a multiple of :math:`e_0`.
@@ -6633,7 +6634,7 @@ the unit of a sub-slot or a quotient of a dense head should mean is open
 (item 2 of issue #776 and its comment).
 
 *The floor.* The code computes :math:`M` as a correctly rounded sum, so in the
-the last two cases it is not zero but round-off: :math:`u_s` of order
+last two cases it is not zero but round-off: :math:`u_s` of order
 :math:`10^{-16}` times the covector. The read of the mass compares it with
 :math:`64\,\varepsilon` times the **scale of the whole axis**,
 :math:`\sum_i |u_i (G u)_i|` (``Factor.constant_scale``: the size of the terms of
@@ -6674,9 +6675,10 @@ Divided through, the embedded constant's largest entry over the mass is
 :math:`1.2\times10^{15}`, :math:`2.7\times10^{16}` and :math:`4.3\times10^{15}`
 on the three rows, which is the amplification a section applied through
 that division would give. The refusal names its cause ("zero space" when
-:math:`K = S`, else a list of three that includes the constant being absent
-from the slot's ``S``, which holds on an orthogonal head and not in general,
-as above) and the retraction over the same axis stays legal. A control: nodal weights
+:math:`K = S`; on any other proper slot the two ways the mass can vanish: a
+signed measure whose terms cancel, or the integration covector vanishing on
+the slot's embedded constant, with the constant lying inside :math:`K` as its
+example) and the retraction over the same axis stays legal. A control: nodal weights
 :math:`(1, 1, 1, 10^{-9})` with :math:`K = \{0, 1, 2\}` give the mass
 :math:`10^{-9}`, nine orders below the axis's scale 3, and the section is
 built: the surviving weight is one exact number, not a cancellation.
