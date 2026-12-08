@@ -235,6 +235,12 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
             found = found.summand(label)
         return found
 
+    def flat_on(self, x: Any, labels: Any) -> Any:
+        r"""The forms of the slots named in ``labels`` applied to ``x``, summand by summand where the summand holds the label (the labels a summand does not hold are not applied
+        there): the one walk of :meth:`_on_flat`, which :meth:`apply_metric` and :meth:`apply_inverse_metric` use."""
+        held = self.factor_labels_in(labels)
+        return self._on_flat(x, lambda s, v: s.flat_on(v, held & s.factor_labels()))
+
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept; the carrier is not carried over, since its
         factories mint elements of the old summand)."""

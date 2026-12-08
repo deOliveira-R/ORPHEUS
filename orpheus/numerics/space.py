@@ -302,6 +302,11 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         r"""The index along the axis labeled ``label`` of every flat coordinate: a tensor space answers from its factor, a direct sum places each summand's answer through its layout."""
 
     @abstractmethod
+    def flat_on(self, x: Any, labels: Any) -> Any:
+        r"""The forms of the slots named in ``labels`` applied to ``x``, one slot at a time in slot order (a ``NoForm`` slot is skipped): a tensor space applies them, a
+        direct sum applies each summand's forms where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
+
+    @abstractmethod
     def factor_labels(self) -> frozenset[str]:
         r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
