@@ -6,7 +6,7 @@ preloaded `coding-elegance` skill and the recurring shapes are the definition's
 
 ## 1. Lessons
 
-- [lessons.md](lessons.md) — the hot digest, L-003..L-058: review-process corrections no carrier holds. Read every dispatch.
+- [lessons.md](lessons.md) — the hot digest, L-003..L-061: review-process corrections no carrier holds. Read every dispatch.
 - [lessons_archive.md](lessons_archive.md) — the cold archive: war stories behind L-001..L-019. Open only at a `→ archive` pointer.
 
 ## 2. Active state
