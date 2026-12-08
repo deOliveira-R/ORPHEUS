@@ -1590,7 +1590,8 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         self.problem.system.factors.n2n.isotropic_energy.transfer.add_to_group_rate(
             n2n_rate, flux_distribution, self.volume,
         )
-        return float(fission + n2n_rate.sum())
+        energy = self.problem.bulk_space.sub("energy")
+        return float(fission + energy.integral.evaluate(energy.member(n2n_rate)))
 
     def compute_keff(self, flux_distribution: np.ndarray) -> float:
         r"""k of the POSED eigenproblem: fission production over net removal.
@@ -1647,7 +1648,8 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             emission_n2n, flux_distribution, self.volume,
         )
         leakage = self._boundary_leakage_rate(production)
-        return production / (absorption + leakage - emission_n2n.sum())
+        energy = self.problem.bulk_space.sub("energy")
+        return production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))
 
     def _boundary_leakage_rate(self, fission_production: float) -> float:
         r"""Net neutron outflow rate through the boundary faces that lose particles [1/s].

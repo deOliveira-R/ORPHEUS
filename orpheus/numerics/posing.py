@@ -46,13 +46,13 @@ V = TypeVar("V", bound=Vector)  # the operator algebra's own carrier bound
 
 
 def _pair(w: Any, y: Any) -> float:
-    """The explicit-weight pairing ⟨w, y⟩ over flattened arrays (``w = 1`` → the plain sum;
-    a scalar or lower-rank ``w`` broadcasts to ``y``'s shape)."""
+    """The explicit-weight coordinate sum :math:`\\sum_i w_i y_i` over flattened arrays (``w = 1`` → the plain sum;
+    a scalar or lower-rank ``w`` broadcasts to ``y``'s shape): a pairing only where ``w`` is a typed covector."""
     y_arr = _flat(y)
     w_arr = np.broadcast_to(np.asarray(w, dtype=float).ravel() if np.ndim(w) else np.asarray(w, dtype=float), y_arr.shape)
     # ``np.sum`` (pairwise) rather than a BLAS dot: with ``w = 1`` this IS the
     # coordinate sum the method-tier estimators take (bit-identical to them).
-    return float(np.sum(w_arr * y_arr))
+    return float(np.sum(w_arr * y_arr))  # ELEGANCE-DEBT[pairing-chart] W5 (the k-estimator spellings 3 to 1): a coordinate sum, not a pairing
 
 
 def _flat(y: Any) -> np.ndarray:

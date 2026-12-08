@@ -485,7 +485,8 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
                 if mesh is None:
                     raise ValueError("Solution.read: the problem holds no mesh, so a flux integral has no cells to read")
                 integrals = mesh.cell_integrals(weight)
-                return Measured(float(np.tensordot(integrals, flux, axes=integrals.ndim)))
+                phi = self.problem.bulk_space
+                return Measured(phi.dual().member(integrals).evaluate(phi.member(flux)))
             case Ratio() as ratio:
                 return ratio.quotient(self.read)
             case PointValue():

@@ -148,7 +148,8 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
                 return Measured(self.k_inf)
             case FluxIntegral(weight=weight):
                 weights = np.array([float(w) for w in values_without_position(weight, self.flux.shape[0])])
-                return Measured(float(np.dot(weights, self.flux)))
+                energy = _pose_space(self.mixture).sub("energy")
+                return Measured(energy.dual().member(weights).evaluate(energy.member(self.flux)))
             case Ratio() as ratio:
                 return ratio.quotient(self.read)
             case PointValue():

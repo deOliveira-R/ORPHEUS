@@ -59,7 +59,7 @@ def site_row(read: Reader) -> dict[str, tuple[bool, bool, bool]]:
         names = [ast.unparse(c.func) for c in calls]
         ev = [c for c in calls if ast.unparse(c.func).endswith(tail) and (tail != ".evaluate" or not ast.unparse(c.func).endswith(".integral.evaluate"))]
         typed = len(ev) == 1 and len(ev[0].args) == 1 and isinstance(ev[0].args[0], ast.Call) and ast.unparse(ev[0].args[0].func).endswith(".member")
-        out[site] = (names.count("DualPairing") == 0, len(ev) == 1, typed)
+        out[site] = (not any(n.split(".")[-1] == "DualPairing" for n in names), len(ev) == 1, typed)
     return out
 
 
@@ -69,7 +69,7 @@ def constructions(read_root: Callable[[], dict[str, str]]) -> list[str]:
     for rel, src in read_root().items():
         if rel.endswith("numerics/pairing.py"):
             continue
-        hits += [rel for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and ast.unparse(n.func) == "DualPairing"]
+        hits += [rel for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] == "DualPairing"]
     return hits
 
 
@@ -93,6 +93,8 @@ def test_row21_dual_pairing_is_constructed_in_production_only_in_the_two_four_sp
 def test_row21_the_scan_finds_a_planted_construction() -> None:
     planted = {**_orpheus_sources(), "orpheus/x.py": "def f(s):\n    return DualPairing(s, frozenset())\n"}
     assert constructions(lambda: planted).count("orpheus/x.py") == 1
+    spelled = {**_orpheus_sources(), "orpheus/y.py": "def f(s):\n    return pairing.DualPairing(s, frozenset())\n"}
+    assert constructions(lambda: spelled).count("orpheus/y.py") == 1, "a construction through the module attribute is a construction"
 
 
 MUTATIONS = {

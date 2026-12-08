@@ -1572,14 +1572,15 @@ class KEigenvalue(Generic[V]):  # concept: driver | role: weld | kind: morphism 
         (a subcritical iterate would otherwise decay to denormalised FP and the
         keff ratio become 0/0 — ERR-052).  Production is scale-invariant in
         ``keff`` so the converged eigenvalue is unchanged; the converged ``ψ``
-        carries the canonical convention :math:`\int \nu\Sigma_f\,\phi\,dV = 1`,
-        which makes rescaling to absolute flux at a target power a single
-        multiplication by :math:`P_{\text{target}} / \kappa`.
+        carries the gauge that the coordinate sum of :math:`F\psi` is 1 (see below: that sum is not :math:`\int \nu\Sigma_f\,\phi\,dV`), which makes
+        rescaling to a target value of that sum a single multiplication by
+        :math:`P_{\text{target}} / \kappa`.
 
-        The ``F`` operator already carries any volume weights its domain
-        advertises; the unweighted sum over array entries is the discrete
-        :math:`\int \nu\Sigma_f\,\phi\,dV` when the operator's action
-        absorbs the measure (as ORPHEUS's typed operators do).  Hardwired
+        The reduction is the COORDINATE sum of the entries of :math:`F\psi`, not
+        the discrete :math:`\int \nu\Sigma_f\,\phi\,dV`: the bulk block of
+        :math:`F\psi` is a density in the cell and in the angle, and the sum multiplies
+        neither a cell volume nor an angular weight. The sum is therefore not a
+        pairing (``ELEGANCE-DEBT[pairing-chart]`` W5, the estimator's functional).  Hardwired
         since #259 P1 / R8 — this operator-level adapter's estimator is
         not injectable (arithmetic identical to the retired default).
 
@@ -1587,6 +1588,7 @@ class KEigenvalue(Generic[V]):  # concept: driver | role: weld | kind: morphism 
         the same protocol the inner drivers use (:func:`_ravel`); a bare
         ndarray reduces identically to the pre-A4 ``np.sum``.
         """
+        # ELEGANCE-DEBT[pairing-chart] W5 (the k-estimator spellings 3 to 1): a coordinate sum, not a pairing
         return float(_ravel(self.posing.pencil.rhs.apply(flux_distribution)).sum())
 
     def compute_keff(self, flux_distribution: V) -> float:
