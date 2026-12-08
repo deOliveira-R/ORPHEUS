@@ -50,19 +50,15 @@ section wherever its divisor is: that divisor is now the correctly rounded
 mass, ``math.fsum`` (ruling 38), which differs from the retired spelling (the
 throw-away frame's Gram entry) on 68 of 120 shipped rules.
 
-**What is refused, and why** (at the one mint, :func:`_mint`, except the two refusals that read a value only the section and the pullback need,
-the zero mass, at :attr:`AxisSectionOperator.mass`, and the representative on a singular form, at the first read of the embedded constant):
+**What is refused, and why** (at the one mint, :func:`_mint`, except the refusal that reads a value only the section needs,
+the zero mass, at :attr:`AxisSectionOperator.mass`):
 
 * a direct sum, refused first by the guard of :func:`_mint` (it has no named factors of its own: ask a summand), or a label naming not exactly one axis (the tensor space's
   by-label resolver, ``TensorSpace._axis_index``);
 * a typed :class:`~orpheus.numerics.axis.EnergyAxis`: the energy axis
   persists at its one-cell member, and its collapse is condensation;
 * a single-axis space: its marginal would be a bare scalar, not a space;
-* the section over an axis of zero mass;
-* the section and the pullback over a DENSITY slot of a head written in the INTEGRATED chart whose form is singular and whose slot quotients by a kernel:
-  the density coordinates of the constant are then a coset of the kernel, and its representative is not ruled (the code returns one, the minimum-norm
-  representative the slot's own Riesz map returns for every member). They refuse at the first read of the embedded constant; the retraction over the
-  slot is built and legal.
+* the section over an axis of zero mass.
 
 Before ruling 36 a MODAL axis was refused ("the modal average is the
 coefficient at the average slot") and so was a positioned form on the
@@ -82,11 +78,9 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
-from orpheus.numerics.axis import EnergyAxis, FromBasis, VarianceChart
+from orpheus.numerics.axis import EnergyAxis, FromBasis
 from orpheus.numerics.coefficient_layout import CellLayout
-from orpheus.numerics.declaration import intersect
 from orpheus.numerics.instance_cache import cached_on
-from orpheus.numerics.metric import NoForm
 from orpheus.numerics.operator import LinearOperator
 
 if TYPE_CHECKING:
@@ -230,30 +224,12 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         them (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`, which forwards to :meth:`~orpheus.numerics.factor.Factor.unit_in`; the retraction never reads it).
 
         In a DENSITY slot over a unit written in the INTEGRATED chart they are :math:`G_D^{-1}u` (:math:`G_D` the density-chart form, the frame head's Gram),
-        the inverse of the unit's own map :math:`u = G_D\,u_D`: unique where the slot's subquotient has no kernel, built there. Where the slot is a quotient
-        by a kernel of a singular form (a direction of the form's kernel lies in the slot's space) the value is a coset, and the representative is not ruled: the first read
-        refuses. A slot whose space meets the form's kernel in 0 has an invertible form on it and is built, a quotient by a named coordinate included. The array is read-only.
-
-        Raises
-        ------
-        ValueError
-            In a DENSITY slot over an INTEGRATED unit, where a direction of the axis's form kernel lies in the slot's space (the slot quotients by it).
+        the inverse of the unit's own map :math:`u = G_D\,u_D`. Where the slot quotients by a kernel of a singular form (a direction of the form's kernel lies in the slot's space) the value is
+        a coset of the kernel and the code's representative is the one orthogonal to it, the minimum-norm one: byte-equal to what the head's own Riesz map returns for the unit, and the
+        one the integration covector, ``integral`` and the retraction's transpose already ship. The mass does not depend on the choice (the covector annihilates the kernel); the coordinates the
+        section and the pullback write do. The array is read-only.
         """
-        factor = self._factor
-        if factor.chart is VarianceChart.DENSITY and factor.axis.unit_chart is VarianceChart.INTEGRATED and not isinstance(factor.axis.form, NoForm):
-            kernel_in_slot = intersect(factor.sk.S, factor.axis.form.kernel)  # the form's own kernel directions that lie in the slot's S (constructibility puts them in K)
-            if kernel_in_slot.dim > 0:
-                # SCOPE-BOUNDARY[guard]
-                # machinery: the ruling on the representative of the density-chart constant modulo the kernel of a singular form (the code returns the minimum-norm one)
-                # ruling: issue #774, the comment titled "Design record: D5 and its amendments" (the declared edge of the section and the pullback)
-                # revisit: the user's ruling on the representative, or the first consumer of a section or pullback on such a slot
-                raise ValueError(
-                    f"axis_marginal: the unit of axis {factor.axis.label!r} is written in the integrated chart and the slot is in the density chart, and the "
-                    f"form is singular with {kernel_in_slot.dim} direction(s) of its kernel in the slot's space (the slot quotients by them), so the "
-                    f"constant function's density coordinates are a coset and its representative is not ruled; the section and the pullback refuse at their first "
-                    f"read of the embedded constant (the retraction is built)"
-                )
-        return _frozen(factor.embedded_constant().ravel())
+        return _frozen(self._factor.embedded_constant().ravel())
 
     @cached_property
     def covector(self) -> np.ndarray:
@@ -347,16 +323,9 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
             If the slot's mass is zero (a signed measure summing to zero, the constant inside its ``K``, the constant absent from ``S`` on a head orthogonal to the constants, or the zero
             space; read against the axis's scale): the section divides by it, so none exists (the refusal is
             :attr:`mass`'s, read here).
-        ValueError
-            If the slot is a DENSITY slot of a head written in the INTEGRATED
-            chart whose form is singular and which quotients by a kernel: the
-            constant's density coordinates are then a coset and its
-            representative is not ruled (the refusal is that of
-            :attr:`AxisRetractionOperator._unit`, read through the mass; the
-            pullback's ``apply`` reads the same constant and refuses alike).
         """
         section = _lift(space, axis_label).section
-        section.mass  # the first read of the mass: it refuses a zero mass and an unruled embedded constant
+        section.mass  # the first read of the mass: it refuses a zero mass
         return section
 
     @cached_property

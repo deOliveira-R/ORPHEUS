@@ -11,12 +11,13 @@ census; (2) the reproducer of #774 on a nodal axis with a non-identity diagonal 
 to DENSITY; (3) the same law on a ``FromBasis`` Legendre head and on a spherical-harmonic head on its kernel quotient; (4)
 ``FunctionSpace.integral`` with one slot off the unit's chart, on a tensor space and on a direct sum; (5) a deficient head
 (Gauss-Legendre 4 points, degree 5) and the zero unit; (6) the section's mass and the pullback's constant in the SLOT's chart on a nodal INTEGRATED slot,
-and the edge on a singular head, where a frame head re-charted to DENSITY refuses the section and the pullback and not the retraction; (7) a full-rank
+and a singular head, where a frame head re-charted to DENSITY builds the section and the pullback with the representative orthogonal to the kernel as it builds the retraction; (7) a full-rank
 frame head in the DENSITY chart, against hand literals; (8) the section and the pullback on the slot types a nodal density slot does not exercise (a
 Legendre head, a spherical-harmonic head on its kernel quotient, a nodal function slot, a formless slot); (9) a zero mass is refused where the mass is
-read; (10) no reader takes the chart enum from ``orpheus.numerics.factor``; (11) the guard on the section and the pullback is keyed on the slot: a slot of a
-singular head without a kernel has a unique constant; (12) a dense full-rank head; (13) the embedded constant synthesises to 1 at the nodes; (14) the cached
-covector and embedded constant are read-only.
+read; (10) no reader takes the chart enum from ``orpheus.numerics.factor``; (11) a slot of a
+singular head without a kernel has a unique constant, and a quotient by named coordinates is built; (12) a dense full-rank head; (13) the embedded constant synthesises to 1 at the nodes; (14) the cached
+covector and embedded constant are read-only; (17) the section and the pullback over a singular head are built (#776, the retired refusal of #774): the representative is the one orthogonal to the kernel
+and the head's own Riesz image, a kernel shift moves no mass byte and no function at the nodes, and moves the coordinates.
 
 Imports: ``numerics`` plus ``orpheus.geometry.manifold.RealSpace`` (a discrete measure needs its support), as the sibling gates of this directory do.
 
@@ -380,23 +381,22 @@ def test_section_mass_on_the_density_slot_is_unchanged():
 @pytest.mark.l0
 @pytest.mark.catches("ERR-128")
 @pytest.mark.parametrize("fixture", ["GL4 L5", "folded(4,4) L2", "lebedev7 L3"])
-def test_the_edge_on_a_singular_head_refuses_the_section_and_the_pullback_and_not_the_retraction(fixture):
-    r"""A frame head of a SINGULAR Gram (the Gram's rank is 4 of 6, 5 of 15, 16 of 28 modes) re-charted to DENSITY: the retraction builds and integrates;
-    the pullback's apply, the section's apply and mass, and ``of`` refuse, naming the singular form (the density coordinates of the constant are a coset, and no
-    representative is chosen)."""
+def test_a_singular_head_re_charted_to_density_integrates_and_builds_its_section_and_its_pullback(fixture):
+    r"""A frame head of a SINGULAR Gram (the Gram's rank is 4 of 6, 5 of 15, 16 of 28 modes) re-charted to DENSITY: the retraction integrates, and the pullback and the section are built
+    (the refusal of #774 is retired: the representative is the one orthogonal to the kernel, gated in row 17). Hand: the pullback embeds the constant, whose synthesis is 1 at the nodes, so
+    the retraction of the pullback of ``phi`` is ``phi`` times the mass ``sum w`` (the rule's total weight)."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator, _lift
-    from orpheus.numerics.quadrature import Quadrature
 
-    quadrature, degree = {"GL4 L5": (Quadrature.gauss_legendre(n_ordinates=4), 5), "folded(4,4) L2": (Quadrature.folded_product(4, 4), 2), "lebedev7 L3": (Quadrature.lebedev(order=7), 3)}[fixture]
-    _, head, label, w, _, moments, psi = _frame_head(quadrature, degree)
+    head, label, w, phi_matrix, psi = _singular_head(fixture)
+    moments = (phi_matrix.T @ (w * psi)).reshape(head.axis(label).shape)
     space = _with_energy(head.riesz())
     x = np.multiply.outer(np.asarray(head.flat_on(moments, (label,))), np.ones(3))
     np.testing.assert_allclose(_retract(space, label, x), float((w * psi).sum()) * np.ones(3), rtol=1e-12)
     pullback = AxisRetractionOperator.of(space, label).H
-    section = _lift(space, label).section
-    for call in (lambda: pullback.apply(np.ones(3)), lambda: section.apply(np.ones(3)), lambda: section.mass, lambda: AxisSectionOperator.of(space, label)):
-        with pytest.raises(ValueError, match="written in the integrated chart and the slot is in the density chart.*singular"):
-            call()
+    section = AxisSectionOperator.of(space, label)
+    _require(section is _lift(space, label).section, "the section is the memoised one")
+    np.testing.assert_allclose(_retract(space, label, np.asarray(pullback.apply(np.ones(3)))), float(w.sum()) * np.ones(3), rtol=1e-12)
+    np.testing.assert_allclose(section.mass, float(w.sum()), rtol=1e-12)
 
 
 # ---------------------------------------------------------------- row 7: a full-rank head in the density chart
@@ -640,7 +640,7 @@ def _lebedev_head():
 @pytest.mark.verifies("spaces-unit-chart-mass")
 def test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant():
     r"""The Lebedev rule of order 7 at degree 3 has a singular Gram (12 of 28 modes are in its kernel), but the slot ``S = the 16 live coordinates``,
-    ``K = 0`` is an ordinary space: its form is invertible, so the constant function has ONE coordinate vector in it and nothing is refused.
+    ``K = 0`` is an ordinary space: its form is invertible, so the constant function has ONE coordinate vector in it.
 
     Hand derivation. The constant function is the mode ``(0, 0)`` with coefficient 1, so ``u_D = e_0`` (index 0 is live). The rule integrates the
     sphere, ``sum w = 4 pi``, and the covector of a DENSITY slot is the unit ``u_I = Phi^T w``, with ``<u_I, e_0> = sum_n w_n Phi_{n0} = sum w = 4 pi``:
@@ -674,8 +674,8 @@ def test_a_slot_without_a_kernel_on_a_singular_head_embeds_the_unique_constant()
 @pytest.mark.verifies("spaces-unit-chart-conversion")
 @pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.catches("ERR-128")
-def test_a_quotient_by_a_named_coordinate_on_a_full_rank_head_is_not_refused():
-    r"""Scope pin: the narrowing keeps what passes today. The head of Gauss-Legendre 8 at degree 3 has a full-rank Gram; its DENSITY slot quotiented by the
+def test_a_quotient_by_a_named_coordinate_on_a_full_rank_head_is_built():
+    r"""Value pin: a slot the refusal of #774 never reached keeps its value. The head of Gauss-Legendre 8 at degree 3 has a full-rank Gram; its DENSITY slot quotiented by the
     coordinate 3 (``K = {3}``, ``S`` everything) is answered with the representative that is zero on ``K``. Hand: the constant is ``e_0``, the covector
     ``u_I = (2, 0, 0, 0)``, the mass ``<u_I, e_0> = 2``."""
     from orpheus.numerics.axis import VarianceChart
@@ -813,7 +813,7 @@ def test_the_cached_covector_and_embedded_constant_are_read_only():
                 array[0] = 99.0
 
 
-# ---------------------------------------------------------------- row 15: the guard's key is the form's kernel in the slot
+# ---------------------------------------------------------------- row 15: a slot whose space meets the form's kernel in 0 on a singular head
 
 
 @pytest.mark.l0
@@ -824,7 +824,7 @@ def test_the_cached_covector_and_embedded_constant_are_read_only():
 def test_a_named_coordinate_quotient_on_a_singular_head_is_built_like_the_full_rank_pins(quotient):
     r"""Lebedev 7 at degree 3: the Gram is singular (12 of 28 modes in its kernel), but the slot ``S`` = the 16 live coordinates meets that kernel in 0, so
     the form restricted to ``S`` is invertible. Quotienting it by one or two named LIVE coordinates (``K = {live[3]}``, ``K = {live[1], live[5]}``) is the object
-    the full-rank named-coordinate pins build, and it is built here: no direction of the form's kernel lies in the slot.
+    the full-rank named-coordinate pins build: no direction of the form's kernel lies in the slot, so the constant has one representative.
 
     Hand derivation. The live coordinates are sorted and ``live[0] = 0`` is the constant's mode, so ``K`` does not contain it and the representative that is zero on ``K``
     keeps ``u_D = e_0``. The covector of the DENSITY slot is ``u_I = Phi^T w``, ``<u_I, e_0> = sum w = 4 pi`` (the rule integrates the sphere), so the mass is ``4 pi``,
@@ -1001,7 +1001,7 @@ def _seeded_marginal(head, view, label, constant):
 @pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
 def test_the_section_and_the_pullback_over_a_singular_head_are_built(fixture, view):
     r"""A DENSITY slot of a singular frame head, which quotients by the kernel of the Gram (``riesz`` of the head and ``dual`` of it): the section and the pullback are built, with
-    the one representative the slot's Riesz map returns (``unit_in`` is not ruled to refuse).
+    the one representative the slot's Riesz map returns.
 
     Hand derivation. The mass is ``<m, u_s> = u_D^T G u_D = u_I^T G^+ u_I`` whatever the representative, and ``u_I = Phi^T w`` on a head whose first mode is the constant: the rule's total
     weight ``sum w`` (``<u_I, G^+ u_I> = sum w``, the constant function being in the head's span). ``R E phi = phi`` and ``E`` writes ``u_s phi / mass``, ``R^dagger`` writes ``u_s phi``."""
@@ -1051,7 +1051,7 @@ def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(f
 def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixture, view):
     r"""The coset is a coset: ``u_s + a k`` for ``k`` in the kernel (``a = 0.37``, ``k`` a unit kernel vector of the Gram) is another representative of the constant. The mass ``<m, u_s>`` is the
     pairing with the covector ``m = G u_D``, which annihilates the kernel, so it does not move a byte; the function ``Phi u_s`` at the nodes does not move beyond round-off (``<= 4e-15``,
-    measured 7e-16 at most); and the coordinates the section and the pullback WRITE do move (by ``a``), which is why a representative is a choice and the code's is the orthogonal one."""
+    measured 5.6e-16 at most over every kernel direction of the three heads); and the coordinates the section and the pullback WRITE do move (by ``a k`` scattered, over the mass for the section), which is why a representative is a choice and the code's is the orthogonal one."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
 
     head, label, w, phi, _ = _singular_head(fixture)
@@ -1064,8 +1064,10 @@ def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixt
     _require(marginal.section.mass.hex() == section.mass.hex(), f"{fixture}/{view}: the mass moved under a kernel shift: {section.mass!r} against {marginal.section.mass!r}")
     np.testing.assert_allclose(phi @ shifted, phi @ unit, rtol=0, atol=4e-15)
     phi_e = np.array([1.0, 2.0, 3.0])
-    moved = np.abs(np.asarray(marginal.section.apply(phi_e)) - np.asarray(section.apply(phi_e))).max()
-    _require(moved > 0.1, f"{fixture}/{view}: the shifted representative must move the section's coordinates (moved {moved:.3g})")
-    moved_pullback = np.abs(np.asarray(marginal.retraction.H.apply(phi_e)) - np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi_e))).max()
-    _require(moved_pullback > 0.1, f"{fixture}/{view}: the shifted representative must move the pullback's coordinates (moved {moved_pullback:.3g})")
+    expected = np.multiply.outer(shift.reshape(head.axis(label).shape), phi_e)  # the coordinates move by exactly the shift, scattered
+    _require(np.abs(expected).max() > 0.1, f"{fixture}/{view}: the shift must be a visible vector")
+    section_moved = np.asarray(marginal.section.apply(phi_e)) - np.asarray(section.apply(phi_e))
+    pullback_moved = np.asarray(marginal.retraction.H.apply(phi_e)) - np.asarray(AxisRetractionOperator.of(space, label).H.apply(phi_e))
+    np.testing.assert_allclose(pullback_moved, expected, rtol=0, atol=1e-14)
+    np.testing.assert_allclose(section_moved * section.mass, expected, rtol=0, atol=1e-14)
 
