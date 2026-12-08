@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22255**
+Total tests collected: **22256**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16796, 75.5%
+   foundation, 16797, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22102
+   explicit, 22103
    class-name, 46
    func-name, 0
    case, 33
@@ -913,7 +913,7 @@ Module × level grid
    w1/test_orientation_sign, 0, 0, 0, 0, 14, 0
    w1/test_orientation_sign_live, 0, 0, 0, 0, 9, 0
    w1/test_pairing_four_spaces, 0, 0, 0, 0, 5, 0
-   w1/test_pairing_object, 0, 0, 0, 0, 11, 0
+   w1/test_pairing_object, 0, 0, 0, 0, 12, 0
    w1/test_pairing_on_the_real_flux, 0, 0, 0, 0, 4, 0
    w1/test_pairing_sites, 0, 0, 0, 0, 17, 0
    w1/test_pairing_values, 0, 0, 0, 0, 38, 0
@@ -1120,6 +1120,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``kll-1974-sphere-flux``, 10
    ``singular-eigenfunction-eq42``, 10
    ``sn-direct-seed-r12a-predicate``, 10
+   ``spaces-pairing-derived``, 10
    ``dd-recurrence``, 9
    ``dd-solve``, 9
    ``energy-condensation-scattering-collapse``, 9
@@ -1129,7 +1130,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``pole-mm-recurrence``, 9
    ``reference-kernel-fundamental-contract``, 9
    ``sn-physical-kernel``, 9
-   ``spaces-pairing-derived``, 9
    ``tau-m``, 9
    ``tau-p``, 9
    ``cp-inner-integral-antiderivative``, 8

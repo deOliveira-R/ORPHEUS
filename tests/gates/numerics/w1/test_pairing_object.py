@@ -20,11 +20,14 @@ from typing import Any
 import numpy as np
 import pytest
 
+from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.factor import Subquotient
 from orpheus.numerics.space import Covector
 from orpheus.numerics.trial_test import TrialTest
 from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1 import _pairing_probe as pr
+from tests.gates.numerics.w1._pair_probe import D, I
 from tests.gates.numerics.w1._pairing_probe import ANG, fn3, trial3
 from tests.gates.numerics.w1.test_one_metric_home import doors
 
@@ -91,6 +94,27 @@ def test_row2_control_the_partner_depends_on_the_label_set() -> None:
                     n += 1
                     dis += s.riesz(on=a).dual() != s.dual().riesz(on=b)
     assert n > 0 and dis > 0, f"the partner never depends on the label set: {dis} of {n}"
+
+
+@pytest.mark.verifies("spaces-pairing-derived")
+def test_row2b_the_partners_subquotient_is_the_hand_annihilator_rule() -> None:
+    """The partner ``riesz(on).dual()`` of a quotient factor ``V/Coord{3}`` (``S = R^4``, ``K = Coord{3}`` on ``R^4``) has its subquotient written here from the rule and not computed by ``riesz`` or ``dual``: ``riesz`` and
+    ``dual`` each replace ``(S, K)`` by ``(K^perp, S^perp)``, so a label in ``on`` (one ``riesz``, one ``dual``) returns ``(S, K)`` and a label not in ``on`` (one ``dual``) gives ``(K^perp, S^perp) = (Coord{0,1,2}, 0)``.
+    Population: the four quotient spaces (function and measure, density and integrated) with ``on`` the label and empty, 8 cases; mutants A1 (``Factor.dual`` keeps the subquotient) and A2 (``Factor.riesz`` keeps it) are the
+    teeth (A1 moves 8 of 8, A2 4 of 8). The control: the population holds a factor whose subquotient the flip changes (the hand dual differs from the factor's own)."""
+    own = Subquotient(Coord(4, (0, 1, 2, 3)), Coord(4, (3,)))
+    flipped = Subquotient(Coord(4, (0, 1, 2)), Coord(4, ()))
+    assert own != flipped, "control: the flip changes this subquotient"
+    cases = [(sp, on) for chart in (D, I) for sp in pr.quotient_spaces(chart) for on in (frozenset({"a"}), frozenset())]
+    assert len(cases) == 8
+    bad = []
+    for sp, on in cases:
+        assert sp.factors[0].sk == own, "the population's factor carries the declared subquotient"
+        want = own if on else flipped
+        got = pr.pairing_class()(sp, on).right.factors[0].sk
+        if got != want:
+            bad.append((sorted(on), got))
+    assert not bad, f"the partner's subquotient differs from the hand rule on {len(bad)} of {len(cases)} cases: {bad[:2]}"
 
 
 @pytest.mark.verifies("spaces-pairing-derived")

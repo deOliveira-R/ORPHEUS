@@ -839,6 +839,8 @@ base of the two arms and that verb are rendered here, class docstring and the on
 
 .. automethod:: orpheus.numerics.space.FunctionSpace.flat_on
 
+.. automethod:: orpheus.numerics.space.FunctionSpace.inner_product
+
 .. autofunction:: orpheus.numerics.space.require_coordinates
 
 .. autoclass:: orpheus.numerics.space.Covector
