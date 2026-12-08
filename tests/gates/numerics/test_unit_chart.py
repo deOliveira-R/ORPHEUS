@@ -936,6 +936,7 @@ def test_a_small_but_genuine_mass_is_built():
     np.testing.assert_allclose(section.mass, 1e-9, rtol=1e-12)
 
 
+@pytest.mark.l0
 def test_the_zero_floor_is_in_the_axis_scale_not_its_square():
     r"""Witness for the floor's scale: weights ``(0.1, 0.2, -0.3) * 1e-20`` sum to 0 in the reals, and as doubles their correctly rounded sum is ``-1.88e-37`` (round-off of the
     terms). The axis's scale is ``sum |w| = 6e-21``, so the floor ``64 eps * 6e-21`` is ``8.5e-35`` and the mass ``1.9e-37`` is below it: refused. A floor of the squared scale
