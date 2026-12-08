@@ -625,7 +625,7 @@ def test_no_one_reads_the_chart_enum_from_its_old_home():
     _require(len(home) >= 100, f"the walk finds only {len(home)} imports from orpheus.numerics.axis: it cannot see the old home either")
 
 
-# ---------------------------------------------------------------- row 11: the guard is keyed on the slot
+# ---------------------------------------------------------------- row 11: a slot of a singular head without a kernel has a unique constant
 
 
 def _lebedev_head():
@@ -984,7 +984,7 @@ def _gram_kernel(phi, w):
 
 
 def _seeded_marginal(head, view, label, constant):
-    r"""The marginal of a fresh space whose retraction holds ``constant`` as its embedded constant (the cached value seeded before the first read, so the guard is not what a row reads)."""
+    r"""The marginal of a fresh space whose retraction holds ``constant`` as its embedded constant (the cached value seeded before the first read, so the shifted constant, not the code's, is what the row reads)."""
     from orpheus.numerics.axis_marginal import _lift
 
     space = _density_view(head, view)
@@ -1028,7 +1028,7 @@ def test_the_section_and_the_pullback_over_a_singular_head_are_built(fixture, vi
 def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(fixture, view):
     r"""The embedded constant of a singular head's density slot is the representative orthogonal to the form's kernel: its inner product with each kernel direction (the kernel of the Gram
     ``Phi^T W Phi``, from its eigendecomposition) is round-off, and it is byte-equal to what the head's own Riesz map returns for the integrated unit (``head.flat_on(unit, (label,))``, the
-    minimum-norm image ``G^+ u_I`` that the integration covector, ``integral`` and the retraction's transpose already ship unguarded). It synthesises to 1 at the nodes."""
+    minimum-norm image ``G^+ u_I`` that the integration covector, ``integral`` and the retraction's transpose already ship; byte-equal on these six slots, measured: the production slots are gated by orthogonality and the function alone). It synthesises to 1 at the nodes."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
     head, label, w, phi, _ = _singular_head(fixture)
@@ -1036,7 +1036,7 @@ def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(f
     axis = head.axis(label)
     unit = np.asarray(AxisRetractionOperator.of(space, label)._unit)  # the first read of the embedded constant
     kernel = _gram_kernel(phi, w)
-    _require(kernel.shape[1] > 0, f"{fixture}: the head must have a kernel")
+    _require(kernel.shape[1] == axis.form.kernel.dim > 0, f"{fixture}: the oracle kernel ({kernel.shape[1]}) must be the declared one ({axis.form.kernel.dim})")
     np.testing.assert_allclose(kernel.T @ unit, 0.0, atol=1e-12)
     riesz_image = np.asarray(head.flat_on(np.asarray(axis.unit).reshape(axis.shape), (label,))).ravel()
     _require(unit.tobytes() == riesz_image.tobytes(), f"{fixture}: the embedded constant is not byte-equal to the Riesz image of the unit")
@@ -1044,14 +1044,15 @@ def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(f
 
 
 @pytest.mark.l0
-@pytest.mark.catches("ERR-128")
 @pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.parametrize("view", _SINGULAR_VIEWS)
 @pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
 def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixture, view):
     r"""The coset is a coset: ``u_s + a k`` for ``k`` in the kernel (``a = 0.37``, ``k`` a unit kernel vector of the Gram) is another representative of the constant. The mass ``<m, u_s>`` is the
-    pairing with the covector ``m = G u_D``, which annihilates the kernel, so it does not move a byte; the function ``Phi u_s`` at the nodes does not move beyond round-off (``<= 4e-15``,
-    measured 5.6e-16 at most over every kernel direction of the three heads); and the coordinates the section and the pullback WRITE do move (by ``a k`` scattered, over the mass for the section), which is why a representative is a choice and the code's is the orthogonal one."""
+    pairing with the covector ``m = G u_D``, which annihilates the kernel, so at this amplitude it does not move a byte (the law is invariance to round-off: larger shifts flip a last bit); the
+    function the pullback of the constant writes, ``Phi u_s``, is 1 at every node at the production representative and the same function (``<= 4e-15``, measured 5.6e-16 at most over every kernel
+    direction of the three heads) at the shifted one; and the coordinates the section and the pullback WRITE do move (by ``a k`` scattered, over the mass for the section), which is why a
+    representative is a choice and the code's is the orthogonal one."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
 
     head, label, w, phi, _ = _singular_head(fixture)
@@ -1062,7 +1063,12 @@ def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixt
     shifted = np.ascontiguousarray(unit + shift)
     marginal = _seeded_marginal(head, view, label, shifted)
     _require(marginal.section.mass.hex() == section.mass.hex(), f"{fixture}/{view}: the mass moved under a kernel shift: {section.mass!r} against {marginal.section.mass!r}")
-    np.testing.assert_allclose(phi @ shifted, phi @ unit, rtol=0, atol=4e-15)
+    ones = np.ones(3)
+    n = int(np.prod(head.axis(label).shape))
+    function = phi @ np.asarray(AxisRetractionOperator.of(space, label).H.apply(ones)).reshape(n, 3)  # the function the production pullback of 1 writes, at the nodes
+    function_shifted = phi @ np.asarray(marginal.retraction.H.apply(ones)).reshape(n, 3)
+    np.testing.assert_allclose(function, np.ones_like(function), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(function_shifted, function, rtol=0, atol=4e-15)
     phi_e = np.array([1.0, 2.0, 3.0])
     expected = np.multiply.outer(shift.reshape(head.axis(label).shape), phi_e)  # the coordinates move by exactly the shift, scattered
     _require(np.abs(expected).max() > 0.1, f"{fixture}/{view}: the shift must be a visible vector")
@@ -1071,3 +1077,22 @@ def test_a_kernel_shift_of_the_representative_moves_no_mass_and_no_function(fixt
     np.testing.assert_allclose(pullback_moved, expected, rtol=0, atol=1e-14)
     np.testing.assert_allclose(section_moved * section.mass, expected, rtol=0, atol=1e-14)
 
+
+
+@pytest.mark.l0
+@pytest.mark.verifies("spaces-unit-chart-conversion")
+@pytest.mark.parametrize("view", _SINGULAR_VIEWS)
+@pytest.mark.parametrize("fixture", _SINGULAR_HEADS)
+def test_on_a_head_whose_rule_integrates_every_mode_the_representative_is_the_constants_own_coefficients(fixture, view):
+    r"""Hand. The first mode of each head is the constant function, and its rule integrates every other mode against 1 to zero, so the integrated unit is ``u_I = Phi^T w = (sum w) e_0``,
+    ``G e_0 = Phi^T W (Phi e_0) = Phi^T w = u_I``, and ``e_0`` is orthogonal to the kernel (the kernel of ``G`` is orthogonal to ``u_I``'s range): the representative is ``e_0``, the coefficients
+    of the constant function in the basis, with no choice involved (built here as ``e0``, the file's idiom, not read from production). On a head past its rule's exactness (Gauss-Legendre
+    2 points at degree 5: ``|u_s - e_0|_inf = 0.34``) the value depends on the normalisation of the modes; no head of this gate is one, and this row is the tripwire that reddens on the first
+    that is."""
+    from orpheus.numerics.axis_marginal import AxisRetractionOperator
+
+    head, label, _, _, _ = _singular_head(fixture)
+    unit = np.asarray(AxisRetractionOperator.of(_density_view(head, view), label)._unit)
+    e0 = np.zeros(int(np.prod(head.axis(label).shape)))
+    e0[0] = 1.0
+    np.testing.assert_allclose(unit, e0, rtol=0, atol=1e-15)

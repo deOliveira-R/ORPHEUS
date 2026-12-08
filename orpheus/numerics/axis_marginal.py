@@ -225,9 +225,12 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
 
         In a DENSITY slot over a unit written in the INTEGRATED chart they are :math:`G_D^{-1}u` (:math:`G_D` the density-chart form, the frame head's Gram),
         the inverse of the unit's own map :math:`u = G_D\,u_D`. Where the slot quotients by a kernel of a singular form (a direction of the form's kernel lies in the slot's space) the value is
-        a coset of the kernel and the code's representative is the one orthogonal to it, the minimum-norm one: byte-equal to what the head's own Riesz map returns for the unit, and the
-        one the integration covector, ``integral`` and the retraction's transpose already ship. The mass does not depend on the choice (the covector annihilates the kernel); the coordinates the
-        section and the pullback write do. The array is read-only.
+        a coset of the kernel, and the code's representative is the one orthogonal to it in the EUCLIDEAN product of the basis coefficients (the form is singular exactly on the kernel, so no
+        product of the space can pick one): the Moore-Penrose image :math:`G_D^{+}u` of the form's inverse face, the one the head's own Riesz map returns (byte-equal on the gate heads), and the one
+        the integration covector, ``integral`` and the retraction's transpose already ship. The mass does not depend on the choice (the covector annihilates the kernel); the coordinates the
+        section and the pullback write do. On a head whose rule integrates every mode against 1 (:math:`u \parallel e_0`, every head the tree ships) the value is the constant function's own
+        coefficient vector :math:`e_0` and no choice is involved; on a head built past its rule's exactness it depends on the normalisation of the modes (Gauss-Legendre 2 points at degree 5:
+        :math:`\lVert u_s - e_0\rVert_\infty = 0.34`, a rescaling of the modes moves it by 0.33 to 0.39, all of it in the kernel). The array is read-only.
         """
         return _frozen(self._factor.embedded_constant().ravel())
 
@@ -347,8 +350,6 @@ class AxisSectionOperator(_AxisMarginalBase):  # concept: natural | role: arm | 
             the slot's terms shrink with the constant, so a floor taken from them shrinks with the round-off and never fires. A mass below ``64 eps`` times that scale is round-off.
             The section divides by the mass, so the refusal is here, where the mass is read, and the section's ``apply`` and ``of`` read it before they divide: the 1e-31 of a
             quotiented-away constant is never a divisor.
-        ValueError
-            The refusal of the embedded constant, as :meth:`AxisSectionOperator.of` lists it (the mass pairs the covector with that constant).
 
         The value is cached on the instance; a test double may assign ``mass`` on an instance, which shadows the descriptor (the floor is the read's).
         """

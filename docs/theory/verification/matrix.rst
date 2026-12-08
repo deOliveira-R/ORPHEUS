@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22163**
+Total tests collected: **22169**
 
 V&V level distribution
 ----------------------
@@ -18,7 +18,7 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2312, 10.4%
+   L0, 2318, 10.5%
    L1, 2982, 13.5%
    L2, 85, 0.4%
    L3, 0, 0.0%
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22010
+   explicit, 22016
    class-name, 46
    func-name, 0
    case, 33
@@ -595,7 +595,7 @@ Module × level grid
    numerics/test_theory_page_examples_run, 0, 0, 0, 0, 2, 0
    numerics/test_trace_restriction_operator, 0, 0, 0, 0, 16, 0
    numerics/test_true_ends_member_seam, 0, 0, 0, 0, 5, 0
-   numerics/test_unit_chart, 57, 0, 0, 0, 3, 0
+   numerics/test_unit_chart, 63, 0, 0, 0, 3, 0
    numerics/test_vector_protocol, 0, 0, 0, 0, 6, 0
    numerics/test_weighted_indicator_basis, 0, 0, 0, 0, 8, 0
    numerics/test_zero_operator_spaces, 0, 0, 0, 0, 10, 0
@@ -1043,6 +1043,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``pitch-recovery``, 27
    ``ray-circle``, 27
    ``region-areas-pin-cell``, 27
+   ``spaces-unit-chart-conversion``, 27
    ``loss-rep-resolution-a``, 25
    ``peierls-white-bc-slab``, 25
    ``spaces-unit-chart-mass``, 25
@@ -1062,7 +1063,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-sphere-Pss-homogeneous``, 22
    ``n2n-source``, 21
    ``singular-eigenfunction-eq46``, 21
-   ``spaces-unit-chart-conversion``, 21
    ``dd-null-counting-law``, 20
    ``en-kernel-derivative``, 20
    ``kin-kernel-derivative``, 20
