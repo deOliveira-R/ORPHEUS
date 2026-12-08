@@ -1,4 +1,4 @@
-r"""Every ``ELEGANCE-DEBT[guard]`` token in ``orpheus/`` carries its issue and its
+r"""Every ``ELEGANCE-DEBT[<word>]`` token in ``orpheus/`` (``guard`` and every other bracket word, N09) carries its issue and its
 retiring change — the debt ledger the ``coding-standards`` rule promises.
 
 **The rule** (``.claude/rules/coding-standards.md``, "A guard is elegance debt
@@ -41,7 +41,8 @@ from tests.gates import _refusal_gates as rg
 
 pytestmark = pytest.mark.foundation
 
-_TOKEN = re.compile(r"ELEGANCE-DEBT\[guard\]")
+#: EVERY ``ELEGANCE-DEBT[<word>]`` token, whatever the bracket word (``guard``, ``pairing-chart``, ...): a word no ledger read would be a debt the ledger cannot see (N09, qa 3).
+_TOKEN = re.compile(r"ELEGANCE-DEBT\[[a-z][a-z-]*\]")
 _ISSUE = re.compile(r"#\d+")
 #: A sentence that NAMES a change: "retires when …", "until …", "when …".
 _RETIRING_CHANGE = re.compile(r"\b(retires?|retired|until|when)\b", re.IGNORECASE)
@@ -112,6 +113,12 @@ def test_the_predicate_flags_a_tag_without_an_issue_number():
     missing_change = "    ELEGANCE-DEBT[guard] #999 — a protection for now.\n"
     if not _violations_in(missing_change, label="control"):
         pytest.fail("the predicate did not flag a token that names no retiring change")
+    other_word = "    # ELEGANCE-DEBT[pairing-chart] a coordinate sum, not a pairing; retires when the functional is typed.\n"
+    if not _violations_in(other_word, label="control"):
+        pytest.fail("the predicate did not flag a token with a bracket word other than guard and no issue number")
+    other_word_ok = "    # ELEGANCE-DEBT[pairing-chart] #751 a coordinate sum; retires when the functional is typed.\n"
+    if _violations_in(other_word_ok, label="control"):
+        pytest.fail("the predicate flagged a well-formed token with a bracket word other than guard")
 
 
 def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
@@ -138,7 +145,8 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 #: ``[R]`` user 2026-09-22). It carries three fields within three lines: the
 #: machinery that would derive the refused property, the ruling that defers
 #: it, and what would overturn that ruling.
-_BOUNDARY = re.compile(r"SCOPE-BOUNDARY\[guard\]")
+#: EVERY ``SCOPE-BOUNDARY[<word>]`` token, whatever the bracket word (``guard``, ``face-adapter``, ``cell-moment``).
+_BOUNDARY = re.compile(r"SCOPE-BOUNDARY\[[a-z][a-z-]*\]")
 _BOUNDARY_FIELDS = ("machinery:", "ruling:", "revisit:")
 
 
@@ -182,6 +190,9 @@ def test_the_boundary_predicate_flags_a_tag_missing_a_field():
         bad = good.replace(field, "")
         if not _boundary_violations_in(bad, label="control"):
             pytest.fail(f"the predicate did not flag a boundary missing {field!r}")
+    other = good.replace("SCOPE-BOUNDARY[guard]", "SCOPE-BOUNDARY[face-adapter]")
+    if _boundary_violations_in(other, label="control") or not _boundary_violations_in(other.replace("revisit:", ""), label="control"):
+        pytest.fail("the predicate does not read a boundary token whose bracket word is not guard")
 
 
 def test_every_scope_boundary_names_its_machinery_ruling_and_revisit_condition():

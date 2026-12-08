@@ -22,10 +22,11 @@ is computed within a cell is the STRATEGY's.
 
 ONE balance functional :math:`\beta(\psi, \lambda) = \langle 1, \mathcal{A}(\lambda)\psi - q\rangle`
 underlies both kinds — the eigen kind SOLVES :math:`\beta = 0` for λ (a Rayleigh
-quotient with the constant weight), the source kind EVALUATES it.  The pairing is
-the explicit weight's: these numerics primitives take ``w``; a method's
-volume-weighted member (SN's ``compute_keff``) is that quotient with the space's
-measure as the weight — a REFERENCE-class agreement (``[M]`` the gap is the
+quotient with the constant weight), the source kind EVALUATES it.  The reduction is
+the explicit weight's COORDINATE sum, not a pairing
+(``ELEGANCE-DEBT[pairing-chart]`` #751 (W5), retires when the estimator's functional is a typed covector): these
+numerics primitives take ``w``; a method's volume-weighted member (SN's ``compute_keff``)
+is that quotient with the space's measure as the weight — a REFERENCE-class agreement (``[M]`` the gap is the
 convergence residual, 7e-10 → 7e-14 with the outer count), not one body.
 """
 from __future__ import annotations
@@ -52,7 +53,7 @@ def _pair(w: Any, y: Any) -> float:
     w_arr = np.broadcast_to(np.asarray(w, dtype=float).ravel() if np.ndim(w) else np.asarray(w, dtype=float), y_arr.shape)
     # ``np.sum`` (pairwise) rather than a BLAS dot: with ``w = 1`` this IS the
     # coordinate sum the method-tier estimators take (bit-identical to them).
-    return float(np.sum(w_arr * y_arr))  # ELEGANCE-DEBT[pairing-chart] W5 (the k-estimator spellings 3 to 1): a coordinate sum, not a pairing
+    return float(np.sum(w_arr * y_arr))  # ELEGANCE-DEBT[pairing-chart] #751 (W5): a coordinate sum, not a pairing. Retires when the estimator's functional is a typed covector paired with the flux member (the k-estimator spellings 3 to 1).
 
 
 def _flat(y: Any) -> np.ndarray:
@@ -111,8 +112,8 @@ def _pencil_annihilation(pencil: OperatorPencil[Any], kernel: PredictedKernel) -
 class SpectralMap:  # concept: posing | role: part | kind: morphism
     r"""The bijection between the pencil's eigenvalue μ and the physical eigenvalue λ.
 
-    ``of_quotient(a, m)`` states λ as ONE division of the two pairings
-    :math:`a = \langle w, A\psi\rangle`, :math:`m = \langle w, M\psi\rangle`
+    ``of_quotient(a, m)`` states λ as ONE division of the two reductions
+    :math:`a = \sum_i w_i (A\psi)_i`, :math:`m = \sum_i w_i (M\psi)_i` (coordinate sums, ``ELEGANCE-DEBT[pairing-chart]`` #751 (W5): retires when the functional is a typed covector)
     — ``forward(a / m)`` is the same number mathematically and NOT numerically
     (``[M]`` ``1/(41/6)`` vs ``6/41`` differ in the last digit): the Rayleigh
     estimator must be the method-tier ratio bit-for-bit.

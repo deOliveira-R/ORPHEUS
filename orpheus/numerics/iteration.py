@@ -1580,7 +1580,7 @@ class KEigenvalue(Generic[V]):  # concept: driver | role: weld | kind: morphism 
         the discrete :math:`\int \nu\Sigma_f\,\phi\,dV`: the bulk block of
         :math:`F\psi` is a density in the cell and in the angle, and the sum multiplies
         neither a cell volume nor an angular weight. The sum is therefore not a
-        pairing (``ELEGANCE-DEBT[pairing-chart]`` W5, the estimator's functional).  Hardwired
+        pairing (``ELEGANCE-DEBT[pairing-chart]`` #751 (W5), retires when the estimator's functional is a typed covector).  Hardwired
         since #259 P1 / R8 — this operator-level adapter's estimator is
         not injectable (arithmetic identical to the retired default).
 
@@ -1588,7 +1588,7 @@ class KEigenvalue(Generic[V]):  # concept: driver | role: weld | kind: morphism 
         the same protocol the inner drivers use (:func:`_ravel`); a bare
         ndarray reduces identically to the pre-A4 ``np.sum``.
         """
-        # ELEGANCE-DEBT[pairing-chart] W5 (the k-estimator spellings 3 to 1): a coordinate sum, not a pairing
+        # ELEGANCE-DEBT[pairing-chart] #751 (W5): a coordinate sum, not a pairing. Retires when the estimator's functional is a typed covector paired with the flux member (the k-estimator spellings 3 to 1).
         return float(_ravel(self.posing.pencil.rhs.apply(flux_distribution)).sum())
 
     def compute_keff(self, flux_distribution: V) -> float:
@@ -1601,12 +1601,14 @@ class KEigenvalue(Generic[V]):  # concept: driver | role: weld | kind: morphism 
         — the operator-level spelling of the unified k discipline
         (fission production over net removal): when ``A`` carries
         streaming + collision, :math:`\sum(A\psi) - \sum(S\psi)` is
-        absorption + leakage − scattering-family gains, term-for-term
-        the method-layer functional
+        absorption + leakage − scattering-family gains in the COORDINATES
+        of the operators' outputs: the sums are coordinate sums, not the
+        volume-weighted integrals of the method-layer functional
         (:meth:`orpheus.sn.solver.SNSolver.compute_keff` / diffusion's
-        loss action) with the volume measure absorbed into the
-        operators' action.  This spelling is leakage-inclusive through
-        ``A`` — it never had the #291 omission.
+        loss action), which pair typed covectors with the flux
+        (``ELEGANCE-DEBT[pairing-chart]`` #751 (W5), retires when the
+        estimator's functional is a typed covector).  This spelling is
+        leakage-inclusive through ``A`` — it never had the #291 omission.
 
         Contract: requires an HONEST ``A.apply`` — an adapter whose
         ``apply`` is a stub yields a non-eigenvalue here.  The retired
