@@ -3,7 +3,8 @@ the test-layer gate).
 
 The pairing is ``DualPairing(left, on)`` (N09, R12): the pairing of ``left`` with the partner it derives, ``right = left.riesz(on=on).dual()``.
 The Step A gates obtain it from the operator's end ``state_space`` by ``DualPairing(state_space.dual().riesz(on={angular, spatial}), {angular})``, spelled
-once in :func:`pairing_of` and nowhere else (R16): the derived partner of that pairing is the operator's source space.
+in :func:`pairing_of` (R16: one argument, because the helper has no pair to reach ``FourSpaces`` through; ``tests/gates/cross_method/w1/_pairing_real.py`` spells the same importance for the production verbs).
+The derived partner of that pairing is the source space the true ends will give the operator (#707); it is NOT the operator's codomain today (the operator is V to V, so its codomain equals its domain).
 ``.adjoint`` is not built (the partial Riesz operator of W2 gives the pairing's adjoint by ``.H``), so the three SA-6 calls of ``pairing.adjoint(A)`` still raise
 ``AttributeError``; SA-7 and SA-8 are refused on membership (``ValueError: ... is not a member of DirectSumSpace``). ``.dual()`` stays the metric-free arrow and ``.H`` refuses on V -> V*.
 """
