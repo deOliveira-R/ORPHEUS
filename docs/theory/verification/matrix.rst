@@ -1193,6 +1193,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-direct-seed-augmented-composite``, 5
    ``sn-dsa-sweep-inverse-identity``, 5
    ``sn-mms-nonvacuum-psi``, 5
+   ``spaces-pairing-sites-contraction``, 5
    ``streaming-equilibrium``, 5
    ``xs-interp``, 5
    ``bc-single-delivery``, 4
@@ -1219,7 +1220,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-hetero-psi``, 4
    ``sn-mms-hetero-qext``, 4
    ``sn-mms-nonvacuum-qext``, 4
-   ``spaces-pairing-sites-contraction``, 4
    ``spaces-trial-test-coarse-balance``, 4
    ``word-normal-form``, 4
    ``characteristic-door-pairing``, 3

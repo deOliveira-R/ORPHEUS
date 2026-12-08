@@ -262,6 +262,7 @@ class TestReportedKeffIsThePosedEigenvalue:
         )
 
     @pytest.mark.catches("ERR-065")
+    @pytest.mark.verifies("spaces-pairing-sites-contraction")
     def test_reflective_n2n_convention(self):
         """[R7] Σ₂≠0, zero leakage — the (n,2n) placement is load-bearing.
 

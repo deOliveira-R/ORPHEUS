@@ -623,7 +623,7 @@ theory = ["ref:the-solution-outcome"]
 [[concept]]
 id = "pairing"
 name = "Pairing"
-definition = "the pairing of a space with its dual"
+definition = "the pairing of a space with its derived partner, the dual of its Riesz image on the paired labels"
 kind = "element"
 phase = "structure"
 layer = "numerics"

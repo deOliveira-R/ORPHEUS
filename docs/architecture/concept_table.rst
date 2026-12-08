@@ -885,7 +885,7 @@ The concepts
      -
    * - :ref:`pairing <concept-pairing>`
      - Pairing
-     - the pairing of a space with its dual
+     - the pairing of a space with its derived partner, the dual of its Riesz image on the paired labels
      - element
      - structure
      - numerics
