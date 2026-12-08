@@ -269,7 +269,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 683  # 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 684  # 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:
@@ -325,7 +325,7 @@ def test_page_label_and_pointer_to_the_debt_heading() -> None:
 
 
 def test_classes_and_functions_carry_no_sphinx_role() -> None:
-    """Classes and ``functions`` entries are literal names with file paths; no Python-domain role appears (222 of 683 classes resolve, an unresolved role is a silent dead link).
+    """Classes and ``functions`` entries are literal names with file paths; no Python-domain role appears (222 of 684 classes resolve, an unresolved role is a silent dead link).
 
     Reddens: any ``:class:``, ``:func:``, ``:meth:``, ``:mod:`` ... role on the page.
     """

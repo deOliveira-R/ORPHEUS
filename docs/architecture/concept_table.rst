@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 683
+     - 684
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -105,7 +105,7 @@ Summary
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
-     - 78
+     - 79
    * - classes by role: ``part``
      - 129
    * - classes by role: ``component``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 197
+     - 198
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -891,8 +891,8 @@ The concepts
      - numerics
      - W1
      - O23
-     - ``InnerProductFunctional`` (``orpheus/numerics/functional.py``)
-     - head 1
+     - ``DualPairing`` (``orpheus/numerics/pairing.py``)
+     - head 1, weld 1
      -
    * - :ref:`parameter <concept-parameter>`
      - Parameter
@@ -2520,6 +2520,10 @@ pairing
 ~~~~~~~
 
 .. rubric:: head
+
+- ``DualPairing`` (``orpheus/numerics/pairing.py``) ``element``
+
+.. rubric:: weld
 
 - ``InnerProductFunctional`` (``orpheus/numerics/functional.py``) ``element.covector`` [welded: pairing, natural, multiplier]
 

@@ -156,5 +156,5 @@ def test_row24_flat_and_covector_agree_in_values_and_differ_in_space() -> None:
     c = pr.pairing_class()(v, frozenset(v.formed_labels)).covector(x)
     assert np.asarray(f.values).tobytes() == np.asarray(c.values).tobytes()
     assert f.space == v.dual()
-    assert c.space == v.riesz(on=set(v.formed_labels)).dual() or c.space == v.riesz(on=set(v.formed_labels))
+    assert c.space == v.riesz(on=set(v.formed_labels)), "the covector lives in left.riesz(on), the space of right.dual()"
     assert f.space != c.space

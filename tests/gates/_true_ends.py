@@ -1,14 +1,11 @@
 r"""#707 true ends: the one adapter the Step A gates reach the transport pairing through (a root helper, not judged by
 the test-layer gate).
 
-The user's ruling (2026-11-12): the pairing is a first-class object that OWNS the adjoint.
-``DualPairing(V, V*)`` is the transport pairing (the angular metric ⊗ the canonical spatial contraction);
-``pairing(ψ, q)`` evaluates it; ``pairing.adjoint(A)`` returns the ``A†`` with ``⟨ψ†, Aψ⟩ = ⟨A†ψ†, ψ⟩``. ``.dual()``
-stays the metric-free arrow and ``.H`` refuses on V → V*.
-
-WHERE the pairing is obtained from (a space verb such as ``V.pairing``, or a problem attribute) is not ruled. That one
-spelling lives in :func:`pairing_of` and nowhere else, so the carve chooses it by editing this function only. Until
-the carve, every call raises, and every gate that reaches the pairing is red for that reason.
+The pairing is ``DualPairing(left, on)`` (N09, R12): the pairing of ``left`` with the partner it derives, ``right = left.riesz(on=on).dual()``.
+The Step A gates obtain it from the operator's end ``state_space`` by ``DualPairing(state_space.dual().riesz(on={angular, spatial}), {angular})``, spelled
+once in :func:`pairing_of` and nowhere else (R16): the derived partner of that pairing is the operator's source space.
+``.adjoint`` is not built (the partial Riesz operator of W2 gives the pairing's adjoint by ``.H``), so the three SA-6 calls of ``pairing.adjoint(A)`` still raise
+``AttributeError``; SA-7 and SA-8 are refused on membership (``ValueError: ... is not a member of DirectSumSpace``). ``.dual()`` stays the metric-free arrow and ``.H`` refuses on V -> V*.
 """
 
 from __future__ import annotations
@@ -19,8 +16,8 @@ from typing import Any
 H_REFUSAL_FRAGMENT = "DualPairing"
 
 
-def pairing_of(state_space: Any, data_space: Any) -> Any:
-    """The transport pairing between a state space V and its data side V* (the carve chooses the spelling)."""
-    from orpheus.numerics.pairing import DualPairing  # type: ignore[import-not-found]  # the carve's module
+def pairing_of(state_space: Any) -> Any:
+    """The transport pairing of a state space ``V`` with the data side its form leg derives: ``DualPairing(V* riesz-ed on angular and spatial, {angular})`` (R16, one argument)."""
+    from orpheus.numerics.pairing import DualPairing
 
-    return DualPairing(state_space, data_space)
+    return DualPairing(state_space.dual().riesz(on={"angular", "spatial"}), frozenset({"angular"}))

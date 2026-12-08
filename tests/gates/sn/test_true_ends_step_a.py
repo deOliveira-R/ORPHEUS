@@ -245,7 +245,7 @@ def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
 
 
 @pytest.mark.rests_on("tests/gates/sn/test_true_ends_step_a.py::test_sa6r_hilbert_adjoint_today_record", "tests/gates/sn/test_true_ends_step_a.py::test_sa5_hilbert_adjoint_refuses_across_sides")
-@pytest.mark.xfail(strict=True, reason="#707 Step A: DualPairing (which owns the transport adjoint) is not built")
+@pytest.mark.xfail(strict=True, reason="#707 Step A: DualPairing has no adjoint (none is written; W2's partial Riesz operator gives it by .H), so pairing.adjoint raises AttributeError")
 @pytest.mark.parametrize("atom", ("StreamingCollisionOperator", "ScatteringOperator", "FissionOperator"))
 def test_sa6_pairing_adjoint_is_angular_legs_only(atom: str) -> None:
     """SA-6 (strict xfail until ``DualPairing`` lands). ``pairing.adjoint(A) = P⁻¹ Aᵀ P`` with ``P`` the pairing weights (``w_n`` on the bulk:
@@ -256,7 +256,7 @@ def test_sa6_pairing_adjoint_is_angular_legs_only(atom: str) -> None:
     """
     name = "slab_dd_p1"
     op = _atom(name, atom)
-    pairing = pairing_of(op.domain, op.codomain)
+    pairing = pairing_of(op.domain)
     adj = pairing.adjoint(op)
     A = _dense(op, name)
     P = _pairing_weights(name)
@@ -323,7 +323,7 @@ def test_sa7_the_pairing_evaluates_the_gauge() -> None:
     ``⟨ψ*, F 1⟩`` (to 1e-13 relative). First red today: no ``DualPairing``."""
     problem = _problem("slab_dd_p1")
     F = _atom("slab_dd_p1", "FissionOperator")
-    pairing = pairing_of(F.domain, F.codomain)
+    pairing = pairing_of(F.domain)
     sol = _adjoint_eigen()
     psi_star = cc.state_from(problem, np.asarray(sol.angular_flux.interior.values, float),
                              np.asarray(sol.angular_flux.boundary.values, float))
@@ -375,7 +375,7 @@ def test_sa8_rayleigh_bulk_part_is_the_pairing() -> None:
     m = cc.sn_bulk_measure(problem, shape)
     w = np.asarray(problem.quad.weights, float).reshape((-1,) + (1,) * (len(shape) - 1))
     lc = _atom(name, "StreamingCollisionOperator")
-    pairing = pairing_of(lc.domain, lc.codomain)
+    pairing = pairing_of(lc.domain)
     unit = cc.state_from(problem, np.ones(shape), np.zeros(psi.boundary.values.shape))
     loss = lc - _atom(name, "ScatteringOperator") - _atom(name, "N2NOperator") - _atom(name, "SNBoundaryOperator")
     for label, op, density in (("F", _atom(name, "FissionOperator"), a[f"{name}/FissionOperator/bulk"]),

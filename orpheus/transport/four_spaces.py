@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from orpheus.numerics.direct_sum import SpaceArms
+from orpheus.numerics.pairing import DualPairing
 from orpheus.numerics.trial_test import TrialTest
 
 
@@ -38,3 +39,11 @@ class FourSpaces:  # concept: four | role: head | kind: element
     def response(self) -> SpaceArms:
         r"""The space of an output functional: the pair's ``functional_space``."""
         return self.pair.functional_space
+
+    def importance_source(self) -> DualPairing:
+        r"""The pairing of the importance with the source: ``DualPairing(importance, node_tested)``, whose derived partner is the source."""
+        return DualPairing(self.importance, self.pair.node_tested)
+
+    def response_flux(self) -> DualPairing:
+        r"""The pairing of the response with the flux: ``DualPairing(response, node_tested)``, whose derived partner is the flux."""
+        return DualPairing(self.response, self.pair.node_tested)

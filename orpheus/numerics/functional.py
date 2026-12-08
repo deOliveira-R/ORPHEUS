@@ -183,7 +183,7 @@ class Functional(Protocol[V_contra, R_co]):  # concept: covector | role: interfa
 
 
 @dataclass(frozen=True, eq=False)
-class InnerProductFunctional:  # concept: pairing | role: head | kind: element.covector | welded: pairing, natural, multiplier
+class InnerProductFunctional:  # concept: pairing | role: weld | kind: element.covector | welded: pairing, natural, multiplier
     r"""The generic co-vector :math:`\langle w, \cdot\rangle` — the canonical §5.6 Functional.
 
     Contracts a carrier against a fixed **weight** :math:`w` over one axis:
