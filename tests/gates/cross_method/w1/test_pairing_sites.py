@@ -90,13 +90,11 @@ def _orpheus_sources() -> dict[str, str]:
     return {str(p.relative_to(real.ROOT)): p.read_text() for p in (real.ROOT / "orpheus").rglob("*.py")}
 
 
-@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_the_four_sites_are_one_evaluate_and_build_no_pairing() -> None:
     row = site_row(_read)
     assert row == {s: (True, True) for s, *_ in SITES}, f"(no DualPairing, one evaluate) per site: {row}"
 
 
-@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_hp6_evaluates_the_typed_flux_it_holds() -> None:
     assert hp6_argument(_read) == "self.scalar_flux", "HP6 hands evaluate the stored typed flux, not a re-minted member"
 
@@ -118,7 +116,6 @@ def test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape() -> None:
         bad.read(T._group_total(0))
 
 
-@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_dual_pairing_is_constructed_in_production_only_in_the_two_four_spaces_verbs() -> None:
     hits = constructions(_orpheus_sources)
     assert hits == ["orpheus/transport/four_spaces.py"] * 2, (
@@ -145,7 +142,6 @@ MUTATIONS = {
 
 
 @pytest.mark.parametrize("name", list(MUTATIONS))
-@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_each_mutation_reddens_its_site_only(name: str) -> None:
     site, rel, old, new = MUTATIONS[name]
     src = _read(rel)
@@ -155,7 +151,6 @@ def test_row21_each_mutation_reddens_its_site_only(name: str) -> None:
     assert red == [site], f"{name}: sites read red {red}, expected {[site]}"
 
 
-@pytest.mark.verifies("spaces-pairing-sites-contraction")
 def test_row21_the_re_mint_at_hp6_reddens_the_argument_row() -> None:
     rel = "orpheus/sn/solution.py"
     src = _read(rel)

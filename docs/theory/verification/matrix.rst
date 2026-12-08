@@ -1113,7 +1113,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``loss-rep-scanmarch-apply``, 11
    ``loss-rep-scanmarch-solve``, 11
    ``sn-homogenization-bilinear``, 11
-   ``spaces-pairing-sites-contraction``, 11
    ``characteristic-fixed-source``, 10
    ``fredholm-posing-alternative``, 10
    ``geometry-cylinder-axial-factor``, 10
@@ -1220,6 +1219,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-hetero-psi``, 4
    ``sn-mms-hetero-qext``, 4
    ``sn-mms-nonvacuum-qext``, 4
+   ``spaces-pairing-sites-contraction``, 4
    ``spaces-trial-test-coarse-balance``, 4
    ``word-normal-form``, 4
    ``characteristic-door-pairing``, 3
