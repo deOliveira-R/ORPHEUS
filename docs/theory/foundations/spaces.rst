@@ -9137,7 +9137,7 @@ and its four spaces, each with its dual (328 cases, the prototype reading of the
 under the derived form; and on ``trial3`` against its dual, with ``N`` each subset of the formed labels, ``DualPairing(test, N).right == TrialTest(trial, test, N).residual_space`` and
 ``DualPairing(trial, N).right == functional_space`` on 8 of 8 (`[M]` 2026-12-08, the claim verification). The set ``on`` is also what every consumer already holds: ``on = pair.node_tested`` gives the importance's partner (the source)
 and the response's partner (the flux) on 13 of 13 pairs, and on a direct sum the one set applies to every leaf where the label exists (uniform over the leaves on 6 of 6 and 16 of 16
-pairs; the 6 of 6 is a weak reading, since every leaf of those pairs carries the same labels), which is the rule ``riesz(on=)`` and ``dual(on=)`` already have (law L6 of the specification).
+pairs; the 6 of 6 is a weak reading, since every leaf of those pairs carries the same labels), which is the rule ``riesz(on=)`` and ``dual(on=)`` already have (law L6 of the unit's specification, wave W1 of the ontology chart).
 
 **The relation to** ``TrialTest.residual_space``. The pair of :ref:`spaces-trial-test` derives its residual space as ``test.dual().riesz(on=node_tested)`` and the pairing derives its partner
 as ``left.riesz(on=on).dual()``: one derivation in two word orders, equal by the Klein law. Hence ``DualPairing(test, N).right == TrialTest(trial, test, N).residual_space`` and
@@ -9185,7 +9185,7 @@ operand on ``Diag(1, 2, 3, 4)`` over ``V/Coord{3}``, both kinds and both charts)
 **A factor outside** ``on``. ``right`` has the slot in the opposite chart, so the two coordinates pair by the plain sum with no form, :math:`\sum_i x_i y_i`. This is the canonical leg, and it is
 the only leg a formless slot (an energy axis) has: a formless label named in ``on`` is refused by ``riesz`` with its own message (row 3), and the pairing adds none.
 
-**The integral law.** Let :math:`e` be a space, :math:`N` the set of formed labels on which :math:`e` is in the density chart, and :math:`L = \mathrm{riesz}_N(e^{*})` the function-density space of :math:`e`
+**The integral law.** Let :math:`e` be a space, :math:`N` the set of formed labels on which :math:`e` is in the density chart, and :math:`L = \mathrm{riesz}_N(e^{*})`
 (on every formed slot :math:`L` is in the density chart). Then
 
 .. math::
@@ -9200,7 +9200,7 @@ chart each slot is written in, and it holds on formed spaces as well as on a for
 angular slot as measure in the integrated chart) with every subset :math:`N` of the formed labels, 16 cases: the partner equals :math:`e` on 16 of 16 and the covector equals ``e.integral`` bytewise on 6 of 16,
 the 6 being those whose :math:`N` is the density-chart set above (the law as first written, with :math:`N` any set whose partner is :math:`e`, would have claimed 16). Row 9 builds exactly those cases:
 ``on = e.formed_labels`` on seven fixtures (the energy spaces of 2, 4 and 421 groups, ``trial3``, ``fn3``, the angular and the spatial slot alone), all in the density chart on the formed slots. The mutants that
-scale the covector (M8) or put it in the wrong space (M16) redden row 9 on all 7 fixtures; the mutants that drop the partner derivation or the form leg (M1, M15, M17) redden it on the 4 formed fixtures.
+scale the covector (M8) or put it in the wrong space (M16) redden row 9 on all 7 fixtures; the mutants that drop the partner derivation or the form leg redden it on the formed fixtures only: M1 and M17 on 4 of 4, M15 on 2 of 4 (`[M]` 2026-12-08, the claim verification's second pass).
 
 .. implements:: spaces-pairing-value
    :by: orpheus.numerics.pairing.DualPairing.covector

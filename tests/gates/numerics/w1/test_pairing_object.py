@@ -122,7 +122,7 @@ def test_row1b_the_member_class_of_right_follows_the_carrier_over_the_population
     """The class of ``member`` is decided by the carrier of the space (``CarrierSpec``, W3), not stated by the derivation order. Over the Klein population (64 cases, 40 of them on sums), as read at the verification:
     on a tensor space with ``on`` non-empty (16 cases) ``right.member`` is a ``Covector`` and ``dual().riesz(on).member`` a plain ``Member``; with ``on`` empty (8 cases) the two spellings are one space and mint a
     ``Covector`` on 4 and a ``Member`` on 4; ``right.dual().member`` is a ``Member`` on 20 of the 24 tensor cases and a ``Covector`` on the 4 empty-``on`` ones; a direct sum refuses either mint on all 40. A mutation
-    of the derivation order (mutant Q4) moves the 16."""
+    of the derivation order (mutant Q4) moves the 16: the partner is read from the pairing's own ``right``, so the row reddens under it."""
     import collections
 
     def cls(sp: Any) -> str:
@@ -135,7 +135,7 @@ def test_row1b_the_member_class_of_right_follows_the_carrier_over_the_population
     for s in pr.klein_population():
         arm = "sum" if isinstance(s, DirectSumSpace) else "tensor"
         for on in pr.subsets(pr.formed_of(s)):
-            r = s.riesz(on=on).dual()
+            r = pr.pairing_class()(s, on).right
             c[(arm, bool(on), cls(r), cls(s.dual().riesz(on=on)), cls(r.dual()))] += 1
     assert dict(c) == {
         ("sum", False, "refused", "refused", "refused"): 10,
