@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22266**
+Total tests collected: **22270**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16807, 75.5%
+   foundation, 16811, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22113
+   explicit, 22117
    class-name, 46
    func-name, 0
    case, 33
@@ -876,7 +876,7 @@ Module × level grid
    w1/test_dense_inverse_bytes, 0, 0, 0, 0, 43, 0
    w1/test_dense_kernel_declared, 0, 0, 0, 0, 39, 0
    w1/test_diagonal_end_one_spelling, 0, 0, 0, 0, 5, 0
-   w1/test_diagonal_end_oracle, 0, 0, 0, 0, 6, 0
+   w1/test_diagonal_end_oracle, 0, 0, 0, 0, 7, 0
    w1/test_direct_sum, 0, 0, 0, 0, 12, 0
    w1/test_direct_sum_on_problems, 0, 0, 0, 0, 19, 0
    w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
@@ -926,6 +926,7 @@ Module × level grid
    w1/test_retired_members, 0, 0, 0, 0, 4, 0
    w1/test_retired_space_classes, 0, 0, 0, 0, 3, 0
    w1/test_retraction_reads_the_factor, 0, 0, 0, 0, 1, 0
+   w1/test_riesz_leg_is_the_spaces_verb, 0, 0, 0, 0, 3, 0
    w1/test_signature_guarantee, 0, 0, 0, 0, 24, 0
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
    w1/test_signed_rule_keff_values, 0, 0, 0, 0, 4, 0
