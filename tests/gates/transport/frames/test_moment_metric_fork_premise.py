@@ -81,7 +81,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
-from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests.gates.numerics._declared_support import head_end_violations, whole_on_mod_kernel
 
 pytestmark = pytest.mark.foundation
 
@@ -186,8 +186,10 @@ def test_the_two_moment_heads_are_UNEQUAL_and_the_dressed_one_is_the_frames(labe
     if (label, L) in _DENSE_ROWS:
         assert frame.discrete_gram_structure is GramStructure.DENSE
         assert _head_measure(dressed) is None and isinstance(dressed.factors[0].form, DenseMetric)
+        assert not head_end_violations(dressed, diagonal=False), head_end_violations(dressed, diagonal=False)
     else:
         assert frame.discrete_gram_structure is GramStructure.DIAGONAL
+        assert not head_end_violations(dressed, diagonal=True), head_end_violations(dressed, diagonal=True)
         dres = _head_measure(dressed)
         assert dres is not None
         assert not np.array_equal(np.asarray(cont), np.asarray(dres))

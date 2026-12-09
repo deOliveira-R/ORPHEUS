@@ -14,7 +14,7 @@ import numpy as np
 from orpheus.numerics.axis import Axis, BasisKind, Declared
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
-from orpheus.numerics.metric import DiagonalMetric, NoForm
+from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, NoForm
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 
@@ -49,3 +49,24 @@ def leading_aligned(weights: Any, shape: tuple[int, ...]) -> DiagonalMetric:
     w = np.asarray(weights, dtype=float)
     return DiagonalMetric(np.broadcast_to(w.reshape(w.shape + (1,) * (len(shape) - w.ndim)), tuple(int(d) for d in shape)))
 
+
+def head_end_violations(head: TensorSpace, *, diagonal: bool) -> list[str]:
+    """The ways the two ends of a single-factor head are off the one end pair (N10a, #756); empty when it holds. Returns, never asserts (``python -O``).
+
+    On the diagonal verdict the DENSITY end is a ``DiagonalMetric`` and the INTEGRATED end a ``DualMetric`` of a ``DiagonalMetric``; on the dense verdict both ends are
+    a ``DenseMetric``. The ends are read as ``{factor.chart: factor.form, factor.riesz().chart: factor.riesz().form}``, so a head of either chart is read alike.
+    """
+    factor = head.factors[0]
+    ends = {factor.chart: factor.form, factor.riesz().chart: factor.riesz().form}
+    density, integrated = ends[VarianceChart.DENSITY], ends[VarianceChart.INTEGRATED]
+    out: list[str] = []
+    if diagonal:
+        if not isinstance(density, DiagonalMetric):
+            out.append(f"the density end is {type(density).__name__}, expected DiagonalMetric")
+        if not (isinstance(integrated, DualMetric) and isinstance(integrated.primal, DiagonalMetric)):
+            out.append(f"the integrated end is {type(integrated).__name__}, expected a DualMetric of a DiagonalMetric")
+    else:
+        for name, end in (("density", density), ("integrated", integrated)):
+            if not isinstance(end, DenseMetric):
+                out.append(f"the {name} end is {type(end).__name__}, expected DenseMetric")
+    return out

@@ -76,7 +76,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.factor import Variance
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.declaration import Coord
-from tests.gates.numerics._declared_support import declared_mod_kernel
+from tests.gates.numerics._declared_support import declared_mod_kernel, head_end_violations
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 
 pytestmark = pytest.mark.foundation
@@ -453,7 +453,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
     Both heads are covered: the **continuum** head (``TensorSpace.of_basis(frame.basis, variance)``,
     the basis its generator) and the frame's **dressed** head
     (``basis_space(frame)``, the frame its generator) — each axis-built, each
-    equal, within 4 ulps (a product by ``1/w`` against the division by ``w``, #756), to its own retired dense-slot twin on the metric verbs; on
+    byte-equal, on the metric verbs, to a declared partner of its own variance and axis form (N10a, #756: both take the one arithmetic of a diagonal factor), and each reads the one end pair; on
     a DENSE-Gram row the dressed head carries no axis measure and its dense
     form is POSITIONED on the space's own metric object (hazard H-1, ruling
     R-6.2c-2), so the twin comparison is made on the continuum head only there.
@@ -475,11 +475,12 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
         if isinstance(head.axes[0].form, DenseMetric):
             assert frame.discrete_gram_structure is GramStructure.DENSE and head is frame_faces.basis_space(frame)
             assert isinstance(head.factors[0].form, DenseMetric)
+            assert not head_end_violations(head, diagonal=False), head_end_violations(head, diagonal=False)
             continue
-        twin = _dense_slot_twin(head)
+        assert not head_end_violations(head, diagonal=True), head_end_violations(head, diagonal=True)
+        # The partner: a declared space of the head's OWN variance and axis form, so it takes the arithmetic of every diagonal factor and the comparison is BYTES.
+        f = head.factors[0]
+        partner = declared_mod_kernel(head.name, head.shape, Variance(f.variance.kind, f.chart), form=head.axes[0].form)
         x = rng.standard_normal(head.shape + (2, 3))
-        # Not a byte comparison: the twin is the name-built partner with RECIPROCAL weights (its diagonal is the head's metric applied to the unit,
-        # ``1/w``), so it multiplies by ``1/w`` where the head's integrated end divides by ``w`` (#756): one product against one division, a few ulps.
-        np.testing.assert_allclose(
-            np.asarray(head.apply_metric(x)), np.asarray(twin.apply_metric(x)), rtol=4 * np.finfo(float).eps, atol=0.0,
-        )
+        for verb in ("apply_metric", "apply_inverse_metric"):
+            assert np.asarray(getattr(head, verb)(x)).tobytes() == np.asarray(getattr(partner, verb)(x)).tobytes(), f"{verb} of the head differs from its same-form partner"
