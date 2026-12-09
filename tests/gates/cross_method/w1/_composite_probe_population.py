@@ -227,19 +227,10 @@ def record_keys_are_admissible(keys) -> list[Key]:
 def write_record(directory) -> dict[Key, np.ndarray]:
     """Take the record: ``composite_probes.npz`` (keys ``fixture::quantity``), ``MANIFEST.txt`` and ``STAMP.txt`` under ``directory``.
 
-    Taken on the unchanged base by the commit that added the record; re-taken at N10a (14 arrays), and at N10b and N10c for their keys. Run as a module:
+    Taken on the unchanged base by the commit that added the record, and re-taken at N10a (14 arrays); a later unit that moves a key re-takes it. Run as a module:
     ``python -O -m tests.gates.cross_method.w1._composite_probe_population DIRECTORY``.
     """
-    from pathlib import Path
-
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    arrays = capture_composite_probes()
-    np.savez(directory / "composite_probes.npz", **{f"{f}::{n}": a for (f, n), a in arrays.items()})
-    lines = [f"{f}\t{n}\t{tuple(a.shape)}\t{a.dtype}\t{snap.sha1(a)}" for (f, n), a in sorted(arrays.items())]
-    (directory / "MANIFEST.txt").write_text("\n".join(lines) + "\n")
-    (directory / "STAMP.txt").write_text("\t".join(snap.host_stamp()) + "\n")
-    return arrays
+    return snap.write_npz_record(directory, "composite_probes", capture_composite_probes(), compressed=False)
 
 
 if __name__ == "__main__":

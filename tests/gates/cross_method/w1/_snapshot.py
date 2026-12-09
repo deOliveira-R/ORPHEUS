@@ -296,6 +296,21 @@ def difference_report(a: Mapping[Key, np.ndarray], b: Mapping[Key, np.ndarray], 
     return rows
 
 
+def write_npz_record(directory, stem: str, arrays: dict[Key, np.ndarray], *, compressed: bool) -> dict[Key, np.ndarray]:
+    """Write the record of ``arrays``: ``<stem>.npz`` (keys ``fixture::quantity``), ``MANIFEST.txt`` and ``STAMP.txt`` under ``directory``.
+
+    The one body of the probe records' writers (the dual and the composite probes); ``compressed`` keeps the container each record was taken in, so a re-take changes no array and no byte of the container format.
+    """
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    save = np.savez_compressed if compressed else np.savez
+    save(directory / f"{stem}.npz", **{f"{f}::{n}": a for (f, n), a in arrays.items()})
+    lines = [f"{f}\t{n}\t{tuple(a.shape)}\t{a.dtype}\t{sha1(a)}" for (f, n), a in sorted(arrays.items())]
+    (directory / "MANIFEST.txt").write_text("\n".join(lines) + "\n")
+    (directory / "STAMP.txt").write_text("\t".join(host_stamp()) + "\n")
+    return arrays
+
+
 def write_snapshots(directory: Path) -> dict[Key, np.ndarray]:
     """Capture on this host and write the 16 ``.npz`` files, ``MANIFEST.txt`` and ``BUILDERS.txt`` into ``directory``."""
     directory = Path(directory)

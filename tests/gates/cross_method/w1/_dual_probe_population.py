@@ -46,16 +46,7 @@ def capture_dual_probes() -> dict[Key, np.ndarray]:
 
 def write_dual_record(directory) -> dict[Key, np.ndarray]:
     """Take the record: ``dual_probes.npz`` (keys ``fixture::quantity``), ``MANIFEST.txt`` and ``STAMP.txt`` under ``directory``."""
-    from pathlib import Path
-
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    arrays = capture_dual_probes()
-    np.savez(directory / "dual_probes.npz", **{f"{f}::{n}": a for (f, n), a in arrays.items()})
-    lines = [f"{f}\t{n}\t{tuple(a.shape)}\t{a.dtype}\t{snap.sha1(a)}" for (f, n), a in sorted(arrays.items())]
-    (directory / "MANIFEST.txt").write_text("\n".join(lines) + "\n")
-    (directory / "STAMP.txt").write_text("\t".join(snap.host_stamp()) + "\n")
-    return arrays
+    return snap.write_npz_record(directory, "dual_probes", capture_dual_probes(), compressed=True)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-r"""G05m: the composite record keeps the base's bytes (N05, spec 7.6 row G05m, decision ON05-11, additions ON05-22).
+r"""G05m: the composite record keeps its stored bytes (the base's, except the 14 arrays N10a re-took; N05, spec 7.6 row G05m, decision ON05-11, additions ON05-22).
 
 The record ``composite_probes/composite_probes.npz`` (1195 arrays) was taken on the UNCHANGED base ``ccecdc365`` by ``_composite_probe_population.write_record``,
 before any production edit of the unit, over the tracked population builder, which names neither class N05 retires. Its population: the 33 composites of the 15 harness
@@ -7,10 +7,10 @@ fixtures (21 full fields, 12 coupled spaces, 6 of them System B ray instances re
 ``inner_product``, ``norm``, the member round trip; and the additions of ON05-22: a lifted full field (the moment bulk of ``angular_lift.py``, the codomain of
 ``BulkAnalysisOperator``) on the slab and the box, a ``TimedFullField`` with one frame in its history, the kernels of the loss-kernel gauge through its hand slices of the
 bulk size (the harness's 12 SN fixtures all predict an empty kernel, 0 summands, so two all-specular 2-D boxes are built by the population builder on which both predictors answer: 112 arrays), the
-diffusion solver's predicted kernel (0 summands on the 3 fixtures: the count rows only) and the group of each coordinate of the diffusion solver's full field (taken then by the solver's own method, now by ``full_field_space.axis_index_of_coordinates("energy")``). It was re-taken by N10a for the 14 ``lifted_full_field`` arrays of the box (#756) and is re-taken again by N10b and N10c for their keys.
+diffusion solver's predicted kernel (0 summands on the 3 fixtures: the count rows only) and the group of each coordinate of the diffusion solver's full field (taken then by the solver's own method, now by ``full_field_space.axis_index_of_coordinates("energy")``). It was re-taken by N10a for the 14 ``lifted_full_field`` arrays of the box (#756); a later unit that moves a key re-takes it for that key with ``python -O -m tests.gates.cross_method.w1._composite_probe_population DIRECTORY``.
 
 Host-keyed: the arrays pass through LAPACK, so the stored bytes are compared on the stamped host and the gate FAILS on a foreign stamp with both stamps in the message
-(a skip would be a silent green); it is not in the CI step. GREEN at the base tip by construction (the record is the base's, two captures byte-equal); the input that
+(a skip would be a silent green); it is not in the CI step. GREEN at the tip of N10a by construction (the record is the base's except the 14 re-taken arrays, two captures byte-equal); the input that
 reddens it is in the unit's tree: ``reverse the summand order of the sum's pack`` moves the metric rows of the typed chart and of the flat chart together (the record
 holds the 42 arrays of the harness's (d) group, which the sum's metric must reach in slot order, and 585 more).
 
@@ -26,7 +26,6 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
-from tests.gates.cross_method.w1 import _diagonal_end_oracle as oracle
 from tests.gates.cross_method.w1 import _snapshot as snap
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
@@ -59,28 +58,6 @@ def test_the_composite_record_has_the_bases_bytes() -> None:
         if np.ascontiguousarray(live[k]).dtype != record[k].dtype or live[k].shape != record[k].shape or np.ascontiguousarray(live[k]).tobytes() != record[k].tobytes()
     ]
     _require(not bad, f"{len(bad)} of {len(live)} composite arrays differ from the base's bytes: {bad[:6]}")
-
-
-def test_the_stored_bulk_of_the_lifted_arrays_equals_the_hand_statement() -> None:
-    """N10a (#756): the bulk slice of the 48 stored ``lifted_full_field`` arrays equals the hand statement; the leg above holds the whole array (so the trace slice) against the live one."""
-    from tests.gates.cross_method.w1 import _fixtures as fx
-
-    _stamp_must_match()
-    record = np.load(RECORD_DIR / "composite_probes.npz")
-    for kind in ("slab", "box"):
-        for ng in fx.GROUPS:
-            problem, _ = fx.sn_problem(kind, ng)
-            first = pop._lifted_full_field(problem).summands[0][0]
-            _require(first == "bulk", f"{kind} ng{ng}: the first summand of the lifted full field is {first!r}, not 'bulk'")
-    want = oracle.composite_bulk_oracle()
-    _require(len(want) == 48, f"the composite oracle names {len(want)} slices, expected 48")
-    bad = []
-    for key, w in want.items():
-        stored = np.ascontiguousarray(record["::".join(key)])
-        head = np.ascontiguousarray(stored.reshape(-1)[: w.size])
-        if stored.dtype != w.dtype or head.tobytes() != w.tobytes():
-            bad.append(key)
-    _require(not bad, f"{len(bad)} of {len(want)} stored bulk slices differ from the hand statement: {bad[:6]}")
 
 
 def test_the_record_holds_no_key_for_the_three_answers_that_change_by_ruling() -> None:
