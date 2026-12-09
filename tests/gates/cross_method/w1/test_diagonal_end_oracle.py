@@ -88,9 +88,15 @@ def test_a_dead_slot_reads_the_one_spelling() -> None:
 def test_the_integrated_end_of_a_diagonal_metric_has_one_body() -> None:
     from orpheus.numerics.metric import DiagonalMetric
 
-    w = np.array([[2.0, 0.0, 0.5], [0.0, 3.0, 4.0]])
-    probe = np.where(w == 0.0, -1.0, 1.0) * (1.0 + np.arange(w.size).reshape(w.shape) / 10.0)
+    # Weights on which ``x / w`` and ``x * (1 / w)`` DISAGREE (3, 7, 10 and 0.1 have inexact reciprocals; 2, 0.5 and 4 do not), and a seeded normal probe.
+    w = np.array([[3.0, 0.0, 7.0], [0.0, 10.0, 0.1]])
+    probe = np.random.default_rng(5).standard_normal(w.shape)
+    probe = np.where(w == 0.0, -np.abs(probe), probe)
     _require(int((w == 0.0).sum()) == 2 and bool(np.all(probe[w == 0.0] < 0)), "the one-body leg is vacuous: it needs dead slots with a negative probe entry")
+    for x in (probe, np.stack([probe, -probe], axis=-1)):
+        wb = np.broadcast_to(w.reshape(w.shape + (1,) * (x.ndim - w.ndim)), x.shape)
+        division, product = x / np.where(wb != 0.0, wb, 1.0), x * (1.0 / np.where(wb != 0.0, wb, 1.0))
+        _require(bool(np.any((division != product) & (wb != 0.0))), "the one-body leg is vacuous: x / w and x * (1 / w) agree on every live entry of its probe")
     metric = DiagonalMetric(w)
     reads = {"flat": probe, "payload": np.stack([probe, -probe], axis=-1)}
     bad = []
