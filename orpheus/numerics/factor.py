@@ -62,9 +62,9 @@ from numpy.typing import NDArray
 
 from orpheus.values.content import ContentIdentity
 
-from .axis import Axis, FromFrame, VarianceChart
+from .axis import Axis, VarianceChart
 from .declaration import Ann, Coord, Declaration, Spanned, contains, intersect
-from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, Face, HilbertMetric, NoForm, _masked_reciprocal
+from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, Face, HilbertMetric, NoForm
 
 __all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceArms"]
 
@@ -283,17 +283,9 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
     def _face_of(self, density: DiagonalMetric | DenseMetric, chart: VarianceChart) -> DiagonalMetric | DenseMetric | DualMetric:
         r"""The face in ``chart`` of the density form ``density`` of this factor's axis (the induced form for a slot, the axis's own form for the whole axis)."""
         if chart is VarianceChart.DENSITY:
-            if isinstance(density, DiagonalMetric) and isinstance(self.axis.origin, FromFrame):
-                # ELEGANCE-DEBT[guard] #756 the density end of a diagonal frame head (the dual of the head) is the dual metric of the masked
-                # reciprocal, the arithmetic the head's dual has always used; retires when N10 gives the diagonal head one spelling.
-                return DualMetric(DiagonalMetric(_masked_reciprocal(_flat_weights(density).reshape(self.axis.shape))))
             return density
         if isinstance(density, DenseMetric):
             return density.flipped()
-        if isinstance(self.axis.origin, FromFrame):
-            # ELEGANCE-DEBT[guard] #756 the diagonal frame head's integrated form is the masked reciprocal of its Gram's diagonal,
-            # the arithmetic the head has always used; retires when N10 gives the diagonal integrated end one spelling.
-            return DiagonalMetric(_masked_reciprocal(_flat_weights(density).reshape(self.axis.shape)))
         return cast(DualMetric, density.dual())  # a diagonal form's dual is its dual metric
 
     def _density_form(self, sk: Subquotient, axis_form: DiagonalMetric | DenseMetric) -> DiagonalMetric | DenseMetric:

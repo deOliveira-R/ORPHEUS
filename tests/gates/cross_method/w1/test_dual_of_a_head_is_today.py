@@ -1,14 +1,13 @@
 r"""G04p: the three byte verbs on the dual of every axis-built harness space keep today's bytes (N04, spec 7.5, decision ``[ON04-1]``).
 
 The record ``dual_probes/dual_probes.npz`` (147 arrays: ``apply_metric`` and ``apply_inverse_metric`` of the harness's seeded vector and ``metric_diagonal`` where it exists, on ``.dual()`` of
-the 51 axis-built spaces the harness reaches, 18 of the arrays on the 6 diagonal-head moment spaces) was taken on the UNCHANGED base ``cf924aaa`` (the tip plus N03b) by the capture script of
-the unit's opening over the tracked population builder ``_dual_probe_population.py``, before any production edit; it is re-taken by no one before N10. This gate rebuilds the population on the
+the 51 axis-built spaces the harness reaches, 18 of the arrays on the 6 diagonal-head moment spaces) was taken on the unchanged base ``cf924aaa`` (the tip plus N03b) by the capture script of
+the unit's opening over the tracked population builder ``_dual_probe_population.py``, before any production edit, and re-taken once by N10a (#756: 18 of 147 arrays, 223 of 648 entries, max relative 3.77e-16) by ``write_dual_record``; its second test holds the 18 to the hand statement. This gate rebuilds the population on the
 tree under test and compares bytes (dtype, shape and ``.tobytes()``), key set first. The record sits beside ``snapshots/`` and ``axis_forms/`` (the precedent of ON03-12), so the harness' key-set
 and directory-budget assertions and the 336 manifest are untouched.
 
 Host-keyed: the arrays pass through LAPACK, so the gate compares stored bytes on the stamped host and FAILS on a foreign stamp with both stamps in the message (a skip would be a silent green);
-it is not in the CI step. GREEN at the base tip by construction (the record is the base's). The input that reddens it is in the unit's own tree: ``[M]`` 18 of 147 arrays differ under the
-N03 ``Factor.form`` alone, and dropping the density-end ``DualMetric`` branch of the head factor's form reddens 18 of 147 (with the branch 0 of 147). Mutation: that branch dropped.
+it is not in the CI step. GREEN at the base tip by construction (the record is the base's). The input that reddens it: the branch N10a deleted, put back (``Factor._face_of`` with the two ``FromFrame`` branches), reddens 18 of 147.
 """
 
 from __future__ import annotations

@@ -453,7 +453,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
     Both heads are covered: the **continuum** head (``TensorSpace.of_basis(frame.basis, variance)``,
     the basis its generator) and the frame's **dressed** head
     (``basis_space(frame)``, the frame its generator) — each axis-built, each
-    bit-identical to its own retired dense-slot twin on the metric verbs; on
+    equal, within 4 ulps (a product by ``1/w`` against the division by ``w``, #756), to its own retired dense-slot twin on the metric verbs; on
     a DENSE-Gram row the dressed head carries no axis measure and its dense
     form is POSITIONED on the space's own metric object (hazard H-1, ruling
     R-6.2c-2), so the twin comparison is made on the continuum head only there.
@@ -469,7 +469,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
         assert head_layout(head) in (HarmonicLayout(L), LegendreLayout(L)), (
             "every shipped rule binds one of the two head families"
         )
-        assert len(head.factors) == 1 and isinstance(head.factors[0].form, (DenseMetric, DiagonalMetric)), "a head is one factor with a form"
+        assert len(head.factors) == 1 and isinstance(head.axes[0].form, (DenseMetric, DiagonalMetric)), "a head is one factor with a form"
         assert getattr(head.axes[0].origin, arm) is generator
         assert head_layout(head).L == L
         if isinstance(head.axes[0].form, DenseMetric):
@@ -478,6 +478,8 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
             continue
         twin = _dense_slot_twin(head)
         x = rng.standard_normal(head.shape + (2, 3))
-        np.testing.assert_array_equal(
-            np.asarray(head.apply_metric(x)), np.asarray(twin.apply_metric(x)),
+        # Not a byte comparison: the twin is the name-built partner with RECIPROCAL weights (its diagonal is the head's metric applied to the unit,
+        # ``1/w``), so it multiplies by ``1/w`` where the head's integrated end divides by ``w`` (#756): one product against one division, a few ulps.
+        np.testing.assert_allclose(
+            np.asarray(head.apply_metric(x)), np.asarray(twin.apply_metric(x)), rtol=4 * np.finfo(float).eps, atol=0.0,
         )

@@ -866,9 +866,9 @@ def test_the_slab_frame_is_DIAGONAL_after_the_err080_repair():
     with pytest.raises(IndexError):
         _ = gram[2, 3]
 
-    # the DIAGONAL dressing is the plain reciprocal, and no DenseMetric is
-    # installed (the arm the old body asserted): the head's factor carries a diagonal form
-    assert isinstance(frame_faces.basis_space(frame).factors[0].form, DiagonalMetric)
+    # the DIAGONAL head's axis carries a diagonal form (the Gram's diagonal) and no DenseMetric is
+    # installed (the arm the old body asserted); its metric is the plain reciprocal, the integrated end `x / w`
+    assert isinstance(frame_faces.basis_space(frame).axes[0].form, DiagonalMetric)
     weights = _dressed_measure(frame)
     assert weights is not None
     np.testing.assert_allclose(weights, 1.0 / diag, rtol=1e-12)

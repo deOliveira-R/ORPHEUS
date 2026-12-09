@@ -228,8 +228,8 @@ sn_slab_ng1	d.bulk_space.apply_inverse_metric	(6,)	float64	eae3b7a928e1ed39ba5e1
 sn_slab_ng1	d.bulk_space.apply_metric	(6,)	float64	65d4817ee8136c485edc0661ce467fe841d2c512
 sn_slab_ng1	d.full_field_space.apply_inverse_metric	(32,)	float64	25472335ab7fd655946cbd474b2c7450d1854232
 sn_slab_ng1	d.full_field_space.apply_metric	(32,)	float64	154271b60dc8b13edbd779721ef428ba862de362
-sn_slab_ng1	d.moment_space(2).apply_inverse_metric	(18,)	float64	26907c93b0e0c9b2690292f39617e8117522777e
-sn_slab_ng1	d.moment_space(2).apply_metric	(18,)	float64	8e5971b3d586f8d6e20a62e584c8ead06af09aa5
+sn_slab_ng1	d.moment_space(2).apply_inverse_metric	(18,)	float64	c932a8f3553e3a9bd0beb6f3eb9992d19200bac7
+sn_slab_ng1	d.moment_space(2).apply_metric	(18,)	float64	c418e5607f93aa7a85e4bbe0fe7c7009bee1d5d5
 sn_slab_ng2	a.A	(64, 64)	float64	dcbcbf25f78b1e5457589a90fad471f030ac42c5
 sn_slab_ng2	a.B	(64, 64)	float64	e2ad056864c4b08e663c17507d5bc3cb41e46bca
 sn_slab_ng2	a.F	(64, 64)	float64	ba9a5318fa66f68042be881e6dbceb13c599c3a5
@@ -243,8 +243,8 @@ sn_slab_ng2	d.bulk_space.apply_inverse_metric	(12,)	float64	2c588bc9a6c126a4d487
 sn_slab_ng2	d.bulk_space.apply_metric	(12,)	float64	d4a94a95a4bab4e2297071dbcc63a93278b9e0a3
 sn_slab_ng2	d.full_field_space.apply_inverse_metric	(64,)	float64	0d2ffad8d7a0c135db384d83a86f4c13907d0612
 sn_slab_ng2	d.full_field_space.apply_metric	(64,)	float64	1d422801311c5d8aae4b8ee3654318a04532356f
-sn_slab_ng2	d.moment_space(2).apply_inverse_metric	(36,)	float64	294695807f2313b056ba8c5ebd542a0cfa97beb4
-sn_slab_ng2	d.moment_space(2).apply_metric	(36,)	float64	d6513da9f1d899121b1da2255d27d8a9e7be4f6f
+sn_slab_ng2	d.moment_space(2).apply_inverse_metric	(36,)	float64	5c7a7a741aeef6d78c909bd84c257bce8f8f122f
+sn_slab_ng2	d.moment_space(2).apply_metric	(36,)	float64	614c0d4dd34342464b0948eec3d9239f5d80fcf6
 sn_slab_ng3	a.A	(96, 96)	float64	f9f2ce85fd7c26ff72eb3ba77044b42b84e2ede6
 sn_slab_ng3	a.B	(96, 96)	float64	8dc361d9b7e779e84bb9ec87f26eb29a370f3919
 sn_slab_ng3	a.F	(96, 96)	float64	ac25c2d6c829abc9ea297045cf48d97bee628782
@@ -258,8 +258,8 @@ sn_slab_ng3	d.bulk_space.apply_inverse_metric	(18,)	float64	5a162510f8c8f057fcdb
 sn_slab_ng3	d.bulk_space.apply_metric	(18,)	float64	3c2ba65328f745a47af477618698c42ab5cdb297
 sn_slab_ng3	d.full_field_space.apply_inverse_metric	(96,)	float64	ebd978e918f6e6fdf6182f6a4c4cb81398f94987
 sn_slab_ng3	d.full_field_space.apply_metric	(96,)	float64	9b14d0af8d8772da04680174d10a910693660f68
-sn_slab_ng3	d.moment_space(2).apply_inverse_metric	(54,)	float64	c5b0a0da835d16581b606ca9a5cb50ba124eea12
-sn_slab_ng3	d.moment_space(2).apply_metric	(54,)	float64	2ac4f300d9dd3d32241a78e9f279634b8a66bf05
+sn_slab_ng3	d.moment_space(2).apply_inverse_metric	(54,)	float64	0b4193fa3ae47bc78ef14ce237e9299c967b5e01
+sn_slab_ng3	d.moment_space(2).apply_metric	(54,)	float64	90e2f471346934f9f5d3348471ac9d8479d17008
 sn_sphere_ng1	a.A	(42, 42)	float64	e9f318b09cefdd46ac830f12a64f472749e67458
 sn_sphere_ng1	a.B	(28, 28)	float64	2d61a44ebb161a126ab08bd3fd0fc8d074ca32e1
 sn_sphere_ng1	a.F	(42, 42)	float64	b1014fa443557e796e886df895a32e931d5fd232
@@ -277,8 +277,8 @@ sn_sphere_ng1	d.bulk_space.apply_inverse_metric	(6,)	float64	714c99c8b6f150a91f3
 sn_sphere_ng1	d.bulk_space.apply_metric	(6,)	float64	428d6dc2ed122ba846b9a875d0db09dd8a9d72e7
 sn_sphere_ng1	d.full_field_space.apply_inverse_metric	(28,)	float64	96b25348d51cbd19986cb2d7b7a8c88ce81cfc96
 sn_sphere_ng1	d.full_field_space.apply_metric	(28,)	float64	6dd11f32240fdd98899410d1730835ed1fff2793
-sn_sphere_ng1	d.moment_space(2).apply_inverse_metric	(18,)	float64	056683f68a6b8e74c84fffa39f71d90c290291b4
-sn_sphere_ng1	d.moment_space(2).apply_metric	(18,)	float64	15e12f3f27a6ae9103cfc183c39e8c69ab8745a8
+sn_sphere_ng1	d.moment_space(2).apply_inverse_metric	(18,)	float64	31bd38eb1a908034bf4369ac990c260df6829664
+sn_sphere_ng1	d.moment_space(2).apply_metric	(18,)	float64	4f29a9051ccec1b9b124aebbfb7d8d9b3ba46e11
 sn_sphere_ng1	d.radial_characteristic_boundary_space.apply_inverse_metric	(2,)	float64	dbe61ceeff27f16b25d4c3e1384b87011c813107
 sn_sphere_ng1	d.radial_characteristic_boundary_space.apply_metric	(2,)	float64	7f994163c5161e5f7b75d026e5f8af74aa99afc4
 sn_sphere_ng1	d.radial_characteristic_field_space.apply_inverse_metric	(14,)	float64	fe8c128db99c50622a94addcd9863da9bc80ac26
@@ -302,8 +302,8 @@ sn_sphere_ng2	d.bulk_space.apply_inverse_metric	(12,)	float64	06b632719b665a371a
 sn_sphere_ng2	d.bulk_space.apply_metric	(12,)	float64	7ad43022a821f84389fb4ed1b9cf6fb4e9b11336
 sn_sphere_ng2	d.full_field_space.apply_inverse_metric	(56,)	float64	67e746e012fb06e61aa05a8aa7477a97ea0a145a
 sn_sphere_ng2	d.full_field_space.apply_metric	(56,)	float64	f79982c728a845480b806db3c7269f80a13f8926
-sn_sphere_ng2	d.moment_space(2).apply_inverse_metric	(36,)	float64	630c481ba00c91b160c007bb8dba79c8662baa82
-sn_sphere_ng2	d.moment_space(2).apply_metric	(36,)	float64	8e1ab80e46ad5d256939a15f3406825cc3b21a80
+sn_sphere_ng2	d.moment_space(2).apply_inverse_metric	(36,)	float64	2343efd251b446b483b5bd54af54ee30a9d58ba6
+sn_sphere_ng2	d.moment_space(2).apply_metric	(36,)	float64	180e5e47fdab62f64cc7db5dda1f1f16b5dd4679
 sn_sphere_ng2	d.radial_characteristic_boundary_space.apply_inverse_metric	(4,)	float64	c20680139447140282d0d33884c1c7bd0e916867
 sn_sphere_ng2	d.radial_characteristic_boundary_space.apply_metric	(4,)	float64	dbf41054e99a8be125bf974cb3a0c6a3a826c8fd
 sn_sphere_ng2	d.radial_characteristic_field_space.apply_inverse_metric	(28,)	float64	a714b0fb01ddfea3b6028ec54bf081c996827362
@@ -327,8 +327,8 @@ sn_sphere_ng3	d.bulk_space.apply_inverse_metric	(18,)	float64	22323b5a85d7948f5c
 sn_sphere_ng3	d.bulk_space.apply_metric	(18,)	float64	98cbfb3bd1839fd21d30f49fe5141a431893be35
 sn_sphere_ng3	d.full_field_space.apply_inverse_metric	(84,)	float64	502f60dab8e2dbb960b3458e56cf8a7c9afc9f70
 sn_sphere_ng3	d.full_field_space.apply_metric	(84,)	float64	49ba150d6bf1349cabfe5720671e7d6da0084705
-sn_sphere_ng3	d.moment_space(2).apply_inverse_metric	(54,)	float64	f7393b73029a1df0057c8fd654fc1850457b0be8
-sn_sphere_ng3	d.moment_space(2).apply_metric	(54,)	float64	e7c41cf0bce96297943e8790cdb156958a5c3939
+sn_sphere_ng3	d.moment_space(2).apply_inverse_metric	(54,)	float64	19aac22a01d55b39fea3fc1ccd183d11b2db495f
+sn_sphere_ng3	d.moment_space(2).apply_metric	(54,)	float64	337c3f96fa7bb8a74b9de99d02f74d67d42a8d7a
 sn_sphere_ng3	d.radial_characteristic_boundary_space.apply_inverse_metric	(6,)	float64	f2f22448308e80c0b24ed6e1a7d198c8f03f42ac
 sn_sphere_ng3	d.radial_characteristic_boundary_space.apply_metric	(6,)	float64	b6e0fed8b0f2f72a4571527590a5e825f7d0104e
 sn_sphere_ng3	d.radial_characteristic_field_space.apply_inverse_metric	(42,)	float64	dbf5a2ada83d8debd56cd35bff4e2005d57a1c45

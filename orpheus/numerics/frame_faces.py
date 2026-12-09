@@ -395,9 +395,10 @@ def basis_space(frame: FrameBase) -> TensorSpace:
 def _parseval_dressed(frame: FrameBase) -> TensorSpace:
     r"""The trial coefficient space as one factor: the basis's axis whose origin is the frame, in the integrated chart.
 
-    The axis's form is the frame's Gram (the diagonal of the Gram on the DIAGONAL verdict, the symmetrised Gram on the DENSE verdict). The
-    factor is ``(MEASURE, INTEGRATED)`` on the subquotient whole over the form's kernel, so its form is the inverse face of the Gram: the dense
-    form with its face flipped on the DENSE verdict, the masked reciprocal of the diagonal on the DIAGONAL verdict (see :attr:`Factor.form`).
+    The axis's form is the frame's Gram (the diagonal of the Gram on the DIAGONAL verdict, the symmetrised Gram on the DENSE verdict).
+    The factor is ``(MEASURE, INTEGRATED)`` on the subquotient whole over the form's kernel, so its form is the inverse face of the Gram: the dense
+    form with its face flipped on the DENSE verdict, the dual metric of the diagonal on the DIAGONAL verdict, which applies as ``x / w`` and is
+    exactly zero where the weight is (see :attr:`Factor.form`).
     """
     axis = replace(Axis.of_basis(frame.basis), origin=FromFrame(frame))
     form = axis.form

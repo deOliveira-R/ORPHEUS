@@ -227,7 +227,8 @@ def record_keys_are_admissible(keys) -> list[Key]:
 def write_record(directory) -> dict[Key, np.ndarray]:
     """Take the record: ``composite_probes.npz`` (keys ``fixture::quantity``), ``MANIFEST.txt`` and ``STAMP.txt`` under ``directory``.
 
-    Run once, on the unchanged base, by the commit that adds the record; no later unit re-takes it.
+    Taken on the unchanged base by the commit that added the record; re-taken at N10a (14 arrays), and at N10b and N10c for their keys. Run as a module:
+    ``python -O -m tests.gates.cross_method.w1._composite_probe_population DIRECTORY``.
     """
     from pathlib import Path
 

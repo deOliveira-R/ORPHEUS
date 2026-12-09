@@ -179,7 +179,7 @@ def test_the_two_moment_heads_are_UNEQUAL_and_the_dressed_one_is_the_frames(labe
     assert continuum.axes is not None and dressed.axes is not None
     assert continuum.axes[0].origin.basis is frame.basis
     assert dressed.axes[0].origin.frame is frame
-    assert all(len(head.factors) == 1 and isinstance(head.factors[0].form, (DenseMetric, DiagonalMetric)) for head in (continuum, dressed)), "a head is one factor with a form"
+    assert all(len(head.factors) == 1 and isinstance(head.axes[0].form, (DenseMetric, DiagonalMetric)) for head in (continuum, dressed)), "a head is one factor with a form"
 
     cont = _head_measure(continuum)
     assert cont is not None

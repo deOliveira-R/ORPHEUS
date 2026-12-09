@@ -243,18 +243,6 @@ def _require_positive(form: Any, verb: str) -> None:
         )
 
 
-def _masked_reciprocal(weights: NDArray) -> NDArray:
-    r"""The reciprocal of the positive weights and exactly zero elsewhere: the diagonal integrated end of a frame head.
-
-    ELEGANCE-DEBT[guard] #756 the two spellings of the diagonal frame head's form in ``Factor.form`` (the masked reciprocal on the
-    integrated end, the dual metric of it on the density end) take this arithmetic from one place; they retire when N10 gives the
-    diagonal integrated end one spelling. A diagonal-verdict Gram has no negative diagonal entry (``discrete_gram_structure`` routes one to the dense arm), so the
-    ``> 0.0`` here never meets a negative weight.
-    """
-    live = weights > 0.0
-    return np.where(live, 1.0 / np.where(live, weights, 1.0), 0.0)
-
-
 def _require_square(matrix: NDArray) -> None:
     r"""Refuse a matrix that is not square and 2-D: the one shape check of both construction doors of :class:`DenseMetric`."""
     shape = np.shape(matrix)
@@ -987,6 +975,6 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
         return f"DualMetric({self.primal!r})"
 
 
-#: What a block of a :class:`FactoredMetric` holds: a form, or the dual of a form (the density end of a diagonal frame head, a block read
-#: by the other face; ELEGANCE-DEBT[guard] #756 retires when N10 gives the diagonal head one spelling, after which an entry is a :data:`Form`).
+#: What a block of a :class:`FactoredMetric` holds: a form, or the dual of a form. The dual metric is the integrated end of EVERY diagonal
+#: factor (the origin of its axis does not decide), so this arm is not transitional: 771 of the 2604 factors of the harness population carry it.
 Entry = Form | DualMetric
