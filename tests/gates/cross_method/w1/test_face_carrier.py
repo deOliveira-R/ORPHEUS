@@ -345,7 +345,7 @@ def test_a_bare_array_goes_through_the_one_body() -> None:
 
 def test_a_block_of_one_face_is_refused_at_another_faces_covector() -> None:
     """B11. Over the 25 fixtures' angular traces, for every ordered pair ``(a, b)`` of distinct faces with equal shapes, the covector of the face ``b`` refuses the block of the face ``a`` (``ValueError``): 130 of 130 ordered pairs;
-    controls: the covector accepts its own face's block (74 of 74). At the sum's own door there is NO refusal: ``with_blocks`` with two equal-shape faces' blocks exchanged is accepted (ON10-5 F), asserted as the declared edge."""
+    controls: the covector accepts its own face's block (74 of 74, every face of the 25 traces). At the sum's own door there is NO refusal: ``with_blocks`` with two equal-shape faces' blocks exchanged is accepted (ON10-5 F), asserted as the declared edge."""
     from orpheus.numerics.space import Covector
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 
@@ -353,14 +353,12 @@ def test_a_block_of_one_face_is_refused_at_another_faces_covector() -> None:
     for name, trace in fp.angular_traces():
         field = AngularBoundaryFlux(values=fp.packed_probe(int(trace.n_coordinates)), space=trace)
         done_exchange = False
-        has_pair = any(a != b and tuple(sa.shape) == tuple(sb.shape) for a, sa in trace.summands for b, sb in trace.summands)
         for a, sa in trace.summands:
             for b, sb in trace.summands:
                 cov = Covector(values=np.ones(sb.shape), space=sb.dual())
                 if a == b:
-                    if has_pair:
-                        own += 1
-                        accepted_own += isinstance(cov.evaluate(field.block(b)), float)
+                    own += 1
+                    accepted_own += isinstance(cov.evaluate(field.block(b)), float)
                     continue
                 if tuple(sa.shape) != tuple(sb.shape):
                     continue

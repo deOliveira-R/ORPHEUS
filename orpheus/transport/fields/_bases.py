@@ -91,7 +91,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Hashable
-from dataclasses import dataclass, fields as dataclass_fields
+from dataclasses import dataclass, fields as dataclass_fields, replace
 from enum import Enum
 from typing import TYPE_CHECKING, Generic, Mapping, Self, TypeVar, Protocol, cast, runtime_checkable
 
@@ -102,7 +102,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.field import Field
 from orpheus.numerics.axis import EnergyAxis, FromBasis
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, TensorProductBasis, spatial_moment_basis
-from orpheus.numerics.space import FunctionSpace, TensorSpace, factor_tail
+from orpheus.numerics.space import FunctionSpace, Member, TensorSpace, factor_tail
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from orpheus.numerics.trace import is_angular_trace, is_hemispheric_trace, is_radial_boundary, is_radial_interior
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
@@ -1089,6 +1089,27 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
                 f"available: {list(self.layout.blocks)!r}"
             )
         return self.layout.blocks[key].slice_view(self.values)
+
+    # ── The element of its sum: the carrier protocol of DirectSumSpace ─────────────────────────────
+
+    @property
+    def summand_labels(self) -> tuple[str, ...]:
+        r"""The labels of the sum this field is an element of, in block order (the face keys, or the leg labels of a radial sum): the label set the sum admits an element by."""
+        return self.space.summand_labels
+
+    def block(self, key: str) -> Member:
+        r"""The element of one face summand, minted by the summand's own ``member`` (a :class:`Member` on a primal face, a :class:`Covector` on a dual one) from :meth:`face_view`, a view of the packed buffer, so that ``space`` is the face summand."""
+        return self.space.summand(key).member(self.face_view(key))
+
+    @property
+    def blocks(self) -> tuple[Member, ...]:
+        r"""The summand elements in label order."""
+        return tuple(self.block(label) for label in self.space.summand_labels)
+
+    def with_blocks(self, blocks: tuple[Member, ...]) -> Self:
+        r"""This field's class, its space kept, rebuilt from recombined blocks: each block's ``values`` packed through the layout. One block per summand (``ValueError`` otherwise)."""
+        parts = {label: np.asarray(block.values) for label, block in zip(self.space.summand_labels, blocks, strict=True)}
+        return replace(self, values=self.layout.pack(parts))
 
 
 # ═══════════════════════════════════════════════════════════════════════

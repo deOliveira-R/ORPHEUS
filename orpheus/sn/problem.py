@@ -964,8 +964,10 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         if args is None:
             return None
         from orpheus.numerics.spaces.radial_characteristic_space import radial_interior_space
+        from orpheus.transport.fields.radial_characteristic_interior_flux import RadialCharacteristicInteriorFlux
+        from orpheus.transport.phase_spaces import with_face_carrier
 
-        return radial_interior_space(*args)
+        return with_face_carrier(radial_interior_space(*args), RadialCharacteristicInteriorFlux)
 
     @cached_property
     def radial_characteristic_boundary_space(
@@ -985,8 +987,10 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         if args is None:
             return None
         from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space
+        from orpheus.transport.fields.radial_characteristic_boundary_flux import RadialCharacteristicBoundaryFlux
+        from orpheus.transport.phase_spaces import with_face_carrier
 
-        return radial_boundary_space(*args)
+        return with_face_carrier(radial_boundary_space(*args), RadialCharacteristicBoundaryFlux)
 
     @cached_property
     def reflective_axes(self) -> tuple[int, ...]:

@@ -34,7 +34,7 @@ from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
-from orpheus.numerics.space import TensorSpace
+from orpheus.numerics.space import CarrierSpec, TensorSpace
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
-__all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_faces"]
+__all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_faces", "with_face_carrier"]
 
 
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:
@@ -103,6 +103,14 @@ def angular_bulk_space(mesh: MaterialMesh, quadrature: Quadrature) -> TensorSpac
     )
 
 
+def with_face_carrier(space: "DirectSumSpace[TensorSpace]", flux_class: type) -> "DirectSumSpace[TensorSpace]":
+    r"""``space`` with the face family's carrier installed: the sum mints the ``flux_class`` field from its packed coordinates, and its dual a plain :class:`~orpheus.numerics.space.Covector`.
+
+    The numerics builders of the face sums name no transport class, so the layer that owns the leaves installs the carrier (the member seam). The role classes (the source/sink and the residual share the
+    flux's space) are the W3 edge of :class:`~orpheus.numerics.space.CarrierSpec`."""
+    return space.with_carrier(CarrierSpec(member=flux_class))
+
+
 def angular_trace_over_faces(
     faces: "tuple[FaceSpec, ...]", mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
 ) -> "DirectSumSpace[TensorSpace]":
@@ -112,7 +120,11 @@ def angular_trace_over_faces(
     The one call of ``trace_space`` in the package. A holder of the faces (:attr:`SNProblem.faces <orpheus.sn.problem.SNProblem.faces>`) builds its trace from
     them, so the faces the problem lists are the faces the trace was built from by construction and not by the determinism of :func:`trace_faces`.
     """
-    return trace_space(faces, quadrature, mesh.bulk_space.factor("energy"), face_moments=scheme.cell_basis(mesh.ndim))
+    from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
+
+    return with_face_carrier(
+        trace_space(faces, quadrature, mesh.bulk_space.factor("energy"), face_moments=scheme.cell_basis(mesh.ndim)), AngularBoundaryFlux,
+    )
 
 
 def angular_trace_space(
@@ -138,4 +150,6 @@ def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[TensorSpace]":
     diffusion stencil that consumes this trace refuses a mesh of two or more axes where it is built
     (:class:`~orpheus.diffusion.augmented_mesh.DiffusionMesh`).
     """
-    return hemispheric_trace(trace_faces(mesh), mesh.bulk_space.factor("energy"))
+    from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
+
+    return with_face_carrier(hemispheric_trace(trace_faces(mesh), mesh.bulk_space.factor("energy")), ScalarBoundaryFlux)
