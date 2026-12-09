@@ -1,13 +1,19 @@
 """The hand statement of the diagonal frame head's two ends (N10a, #756): the one oracle of the re-takes, written once.
 
 Not a test module: every function RETURNS data and none asserts (``python -O`` strips an ``assert`` outside a collected module). It shares no
-code with ``Factor``, ``DiagonalMetric`` or ``DualMetric``; it shares only its INPUTS with production: the head's weights are the diagonal of the
-frame's own Gram (``frame.discrete_gram``), the spatial weights are the spatial axis's own form. What it states is the arithmetic of the two ends of
+code with ``Factor``, ``DiagonalMetric`` or ``DualMetric``, and it does not spell the arithmetic the way production does: each end is stated in exact rational
+arithmetic (``fractions.Fraction`` of the two floats, the result rounded once to a double), a different derivation of the correctly rounded quotient and product
+that production computes by dividing and multiplying floats. It shares only its INPUTS with production: the head's weights are the diagonal of the
+frame's own Gram (``frame.discrete_gram``), the spatial weights are the spatial axis's own form, the probe vectors are the harness's, and the order of the legs
+is the walk order of ``FactoredMetric``. What it states is the arithmetic of the two ends of
 a diagonal factor: the INTEGRATED end is ``x / w``, written exactly 0.0 where ``w == 0``; the DENSITY end is ``w * x``. A space applies its legs
 HEAD FIRST, then the spatial leg; the dual space swaps the two ends of every leg, so its metric is the primal's inverse and conversely.
 """
 
 from __future__ import annotations
+
+import math
+from fractions import Fraction
 
 import numpy as np
 
@@ -21,15 +27,45 @@ Key = tuple[str, str]
 DIAGONAL_HEAD_KINDS: tuple[str, ...] = ("slab", "sphere")
 
 
+def _signed_zero(x: float, w: float) -> float:
+    """The IEEE sign of the zero of a product or quotient of ``x`` and ``w``: negative when exactly one of the two carries a negative sign bit."""
+    return math.copysign(0.0, math.copysign(1.0, x) * math.copysign(1.0, w))
+
+
+def _exact(x: np.ndarray, w: np.ndarray, rule) -> np.ndarray:
+    xs, ws = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(w, dtype=float))
+    out = np.empty(xs.shape, dtype=float)
+    flat = out.reshape(-1)
+    for i, (xi, wi) in enumerate(zip(xs.reshape(-1).tolist(), ws.reshape(-1).tolist())):
+        flat[i] = rule(xi, wi)
+    return out
+
+
+def _quotient(xi: float, wi: float) -> float:
+    if wi == 0.0:
+        return 0.0
+    q = Fraction(xi) / Fraction(wi)
+    return float(q) if q != 0 else _signed_zero(xi, wi)
+
+
+def _product(xi: float, wi: float) -> float:
+    p = Fraction(wi) * Fraction(xi)
+    return float(p) if p != 0 else _signed_zero(xi, wi)
+
+
 def integrated_end(x: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """``x / w`` where ``w != 0`` and the literal ``0.0`` where ``w == 0``: the pseudo-inverse of a diagonal form."""
-    live = w != 0.0
-    return np.where(live, x / np.where(live, w, 1.0), 0.0)
+    """``x / w`` where ``w != 0`` and the literal ``+0.0`` where ``w == 0``: the pseudo-inverse of a diagonal form.
+
+    Stated in exact rational arithmetic: the quotient of ``Fraction(x)`` by ``Fraction(w)`` rounded ONCE to the nearest double, which is the correctly
+    rounded IEEE quotient derived another way than by dividing floats. A zero quotient takes the sign of the IEEE rule (negative when exactly one operand
+    carries a negative sign bit). Finite inputs only (``Fraction`` refuses an infinity or a NaN).
+    """
+    return _exact(x, w, _quotient)
 
 
 def density_end(x: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """``w * x``: the form itself, with no mask (a zero weight gives a zero whose sign is the product's)."""
-    return w * x
+    """``w * x``: the form itself, with no mask; the exact rational product rounded once, a zero product taking the IEEE sign of its operands."""
+    return _exact(x, w, _product)
 
 
 def primal_metric(x: np.ndarray, head: np.ndarray, spatial: np.ndarray) -> np.ndarray:
