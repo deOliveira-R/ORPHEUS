@@ -63,7 +63,7 @@ from numpy.typing import NDArray
 
 from orpheus.numerics.evidence import Evidence, Measured
 from orpheus.numerics.basis.orthonormal_span_basis import SPAN_RANK_RTOL
-from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand, diagonal_metric, sharp_columns
+from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand, diagonal_metric
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.space import FunctionSpace
 
@@ -325,7 +325,8 @@ def _sharp_on_support(space: FunctionSpace, summand: KernelSummand) -> NDArray:
     r"""The generators of ``summand`` raised by the space's Riesz leg: embedded in the flat chart, applied through its inverse metric, read back on the support."""
     full = np.zeros((diagonal_metric(space).size, summand.generators.shape[1]))
     full[summand.support] = summand.generators
-    return sharp_columns(space, full)[summand.support]
+    raised = np.asarray(space.apply_inverse_metric(full.reshape(space.shape + (full.shape[1],))), dtype=float).reshape(full.shape)
+    return raised[summand.support]
 
 
 def _reweighted(summand: KernelSummand, factor: NDArray, leg: str) -> KernelSummand:

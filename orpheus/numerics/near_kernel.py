@@ -72,7 +72,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.numerics.assembled_operator import dense as assembled_dense
-from orpheus.numerics.kernel_projection_gauge import diagonal_metric, sharp_columns
+from orpheus.numerics.kernel_projection_gauge import diagonal_metric
 from orpheus.numerics.operator import invertible
 
 if TYPE_CHECKING:
@@ -241,7 +241,7 @@ def _flat(x: object) -> NDArray:
 
 def _raise(left: NDArray, space: "FunctionSpace") -> NDArray:
     r"""The Riesz representatives :math:`G^{+}y` of left null vectors (zero on :math:`\ker G`), by the space's own inverse-metric verb."""
-    return sharp_columns(space, left)
+    return np.asarray(space.apply_inverse_metric(left.reshape(space.shape + (left.shape[1],))), dtype=float).reshape(left.shape)
 
 
 def _modulo_ker_g(basis: NDArray, weights: NDArray) -> NDArray:

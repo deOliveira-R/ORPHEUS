@@ -184,18 +184,6 @@ def _flat_chart(space: FunctionSpace) -> FunctionSpace:
     )
 
 
-def sharp_columns(space: FunctionSpace, columns: NDArray) -> NDArray:
-    r"""The Riesz representatives :math:`G^{+}y` of the columns of ``columns`` (flat chart, zero on :math:`\ker G`), by the space's own inverse-metric verb.
-
-    One verb for the pseudo-inverse of the metric: each column, reshaped to the space's shape (the C-order flat chart), is applied through :meth:`FunctionSpace.apply_inverse_metric`,
-    not re-inverted by hand from :func:`diagonal_metric` (a reciprocal of the diagonal times ``y`` is a second spelling that disagrees in the last bit).
-    """
-    out = np.empty(columns.shape, dtype=float)
-    for j in range(columns.shape[1]):
-        out[:, j] = np.asarray(space.apply_inverse_metric(np.ascontiguousarray(columns[:, j]).reshape(space.shape))).reshape(-1)
-    return out
-
-
 class KernelProjectionGauge(LinearOperator):  # concept: nullspace | role: weld | kind: morphism.operator | welded: nullspace, gauge
     r"""The :math:`G`-orthogonal projector :math:`\Pi` onto a kernel given by spanning summands.
 
