@@ -483,20 +483,29 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
         return int(np.count_nonzero(np.asarray(self.weights) < 0.0))
 
     def apply(self, x: NDArray) -> NDArray:
-        return _broadcast_leading(self.weights, np.ndim(x)) * x
+        return self._apply_leading(x, inverse=False)
+
+    def _apply_leading(self, x: NDArray, *, inverse: bool) -> NDArray:
+        r"""Apply to ``x`` with the weights leading-aligned: the one block of :meth:`apply_block` that starts at rank 0 and spans the weights' own rank.
+
+        The weight alignment is spelled once, in :meth:`apply_block`; the whole-element verbs :meth:`apply` and :meth:`apply_inverse` are that block at ``start=0``.
+        """
+        shape = np.shape(x)
+        rank = np.ndim(self.weights)
+        return self.apply_block(x, start=0, block_shape=tuple(shape[:rank]), inverse=inverse)
 
     def diagonal(self, shape: tuple[int, ...]) -> NDArray:
         r"""The weights extended to ``shape``: :math:`G\mathbf 1`."""
         return self.apply(np.ones(shape))
 
     def apply_inverse(self, x: NDArray) -> NDArray:
-        return self._integrated_end(x, _broadcast_leading(self.weights, np.ndim(x)))
+        return self._apply_leading(x, inverse=True)
 
     @staticmethod
-    def _integrated_end(x: NDArray, wb: NDArray) -> NDArray:
-        r"""THE arithmetic of the integrated end of a diagonal form, ``x / w`` and exactly ``0.0`` where ``w == 0``; ``wb`` is the weights broadcast against ``x``.
+    def _pseudo_inverse(x: NDArray, wb: NDArray) -> NDArray:
+        r"""THE arithmetic of the Moore-Penrose pseudo-inverse of a diagonal form, ``x / w`` and exactly ``0.0`` where ``w == 0``; ``wb`` is the weights broadcast against ``x``.
 
-        The one body: :meth:`apply_inverse` and the ``inverse`` arm of :meth:`apply_block` both call it, so no second spelling of the division exists.
+        The one body: the ``inverse`` arm of :meth:`apply_block` calls it, and :meth:`apply_inverse` is that arm at ``start=0``, so no second spelling of the division exists.
         """
         nonzero = wb != 0.0
         return np.where(nonzero, x / np.where(nonzero, wb, 1.0), 0.0)
@@ -560,7 +569,7 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
             (1,) * start + block_shape + (1,) * (out.ndim - start - rank)
         )
         if inverse:
-            return self._integrated_end(out, wb)
+            return self._pseudo_inverse(out, wb)
         return out * wb
 
 

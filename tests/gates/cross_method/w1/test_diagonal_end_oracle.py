@@ -7,7 +7,7 @@ The hand statement is ``_diagonal_end_oracle`` (written once; the three record g
 A2d: on ``level_symmetric(4)`` L = 2 (6 dead slots of 15) and ``folded_product(2, 4)`` L = 1 (3 of 6), with the control ``gauss_legendre(8)`` L = 2 (0 of 3), the probe ``x`` (negative at every dead
 slot) and ``-x`` through the primal and dual ``apply_metric`` and ``apply_inverse_metric`` equal the hand statement in bytes and in the sign bit at the dead slots. A2h: over the harness walk (spaces and
 duals, deduplicated by object identity) every factor whose axis form is a ``DiagonalMetric`` has a ``DiagonalMetric`` on DENSITY and a ``DualMetric`` on INTEGRATED; the 258 it reads are the
-non-vacuity control. A2e: the integrated end of a ``DiagonalMetric`` has one body: ``apply_inverse`` and the ``inverse`` arm of ``apply_block`` (the arithmetic production applies through) both equal the hand statement in bytes, on weights with dead slots and a negative probe there, so a mutation of either moves a reading. A3: the 12 arrays of ``snapshot_oracle`` live. A4: the 18 arrays of ``dual_oracle`` live. A5: the bulk slice of the 48 ``lifted_full_field`` arrays of ``composite_bulk_oracle`` live.
+non-vacuity control. A2e: the pseudo-inverse of a ``DiagonalMetric`` has one body: ``apply_inverse`` and the ``inverse`` arm of ``apply_block`` both equal the hand statement in bytes, on weights where ``x / w`` and ``x * (1 / w)`` differ and with dead slots carrying a negative probe entry, so a mutation of either moves a reading (the leg computes that the two spellings differ). A3: the 12 arrays of ``snapshot_oracle`` live. A4: the 18 arrays of ``dual_oracle`` live. A5: the bulk slice of the 48 ``lifted_full_field`` arrays of ``composite_bulk_oracle`` live.
 
 First red at ``1f6d87214``: A2d 16 of 24 byte reads and 8 of 24 sign-of-zero reads; A2h 12 of 258 factors; A3 12 of 12 arrays (163 of 432 entries); A4 18 of 18 (223 of 648); A5 14 of 48 slices (52 entries;
 the 24 slab slices are controls, weight 2 cannot move). Mutations, in process: the base ``Factor._face_of`` put back reddens A2d 16 of 24 (sign 8 of 24), A2h 12 of 258, A3 12, A4 18, A5 14; the integrated
@@ -85,7 +85,7 @@ def test_a_dead_slot_reads_the_one_spelling() -> None:
     )
 
 
-def test_the_integrated_end_of_a_diagonal_metric_has_one_body() -> None:
+def test_the_pseudo_inverse_of_a_diagonal_metric_has_one_body() -> None:
     from orpheus.numerics.metric import DiagonalMetric
 
     # Weights on which ``x / w`` and ``x * (1 / w)`` DISAGREE (3, 7, 10 and 0.1 have inexact reciprocals; 2, 0.5 and 4 do not), and a seeded normal probe.
