@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests.gates.cross_method.w1 import _diagonal_end_oracle as oracle
 from tests.gates.cross_method.w1 import _dual_probe_population as pop
 from tests.gates.cross_method.w1 import _snapshot as snap
 
@@ -45,3 +46,19 @@ def test_the_dual_of_every_axis_built_space_has_the_bases_bytes() -> None:
         if np.ascontiguousarray(live[k]).dtype != record[k].dtype or live[k].shape != record[k].shape or np.ascontiguousarray(live[k]).tobytes() != record[k].tobytes()
     ]
     _require(not bad, f"{len(bad)} of {len(live)} dual arrays differ from the base's bytes: {bad[:6]}")
+
+
+def test_the_stored_moved_dual_arrays_equal_the_hand_statement() -> None:
+    """N10a (#756): the 18 stored dual arrays of the diagonal-head moment spaces equal the hand statement, the ends swapped. Host-keyed, like the leg above."""
+    stamp = tuple((RECORD_DIR / "STAMP.txt").read_text().splitlines()[0].split("\t"))
+    live_stamp = snap.host_stamp()
+    _require(stamp == live_stamp, f"the dual record cannot be read on this host: it was taken on {stamp} and this host is {live_stamp}")
+    record = np.load(RECORD_DIR / "dual_probes.npz")
+    want = oracle.dual_oracle()
+    _require(len(want) == 18, f"the dual oracle names {len(want)} arrays, expected 18")
+    bad = [
+        k
+        for k, w in want.items()
+        if record["::".join(k)].dtype != w.dtype or record["::".join(k)].shape != w.shape or record["::".join(k)].tobytes() != w.tobytes()
+    ]
+    _require(not bad, f"{len(bad)} of {len(want)} stored dual arrays differ from the hand statement: {bad[:6]}")

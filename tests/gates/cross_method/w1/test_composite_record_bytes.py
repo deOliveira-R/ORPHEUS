@@ -26,6 +26,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
+from tests.gates.cross_method.w1 import _diagonal_end_oracle as oracle
 from tests.gates.cross_method.w1 import _snapshot as snap
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
@@ -58,6 +59,28 @@ def test_the_composite_record_has_the_bases_bytes() -> None:
         if np.ascontiguousarray(live[k]).dtype != record[k].dtype or live[k].shape != record[k].shape or np.ascontiguousarray(live[k]).tobytes() != record[k].tobytes()
     ]
     _require(not bad, f"{len(bad)} of {len(live)} composite arrays differ from the base's bytes: {bad[:6]}")
+
+
+def test_the_stored_bulk_of_the_lifted_arrays_equals_the_hand_statement() -> None:
+    """N10a (#756): the bulk slice of the 48 stored ``lifted_full_field`` arrays equals the hand statement; the leg above holds the whole array (so the trace slice) against the live one."""
+    from tests.gates.cross_method.w1 import _fixtures as fx
+
+    _stamp_must_match()
+    record = np.load(RECORD_DIR / "composite_probes.npz")
+    for kind in ("slab", "box"):
+        for ng in fx.GROUPS:
+            problem, _ = fx.sn_problem(kind, ng)
+            first = pop._lifted_full_field(problem).summands[0][0]
+            _require(first == "bulk", f"{kind} ng{ng}: the first summand of the lifted full field is {first!r}, not 'bulk'")
+    want = oracle.composite_bulk_oracle()
+    _require(len(want) == 48, f"the composite oracle names {len(want)} slices, expected 48")
+    bad = []
+    for key, w in want.items():
+        stored = np.ascontiguousarray(record["::".join(key)])
+        head = np.ascontiguousarray(stored.reshape(-1)[: w.size])
+        if stored.dtype != w.dtype or head.tobytes() != w.tobytes():
+            bad.append(key)
+    _require(not bad, f"{len(bad)} of {len(want)} stored bulk slices differ from the hand statement: {bad[:6]}")
 
 
 def test_the_record_holds_no_key_for_the_three_answers_that_change_by_ruling() -> None:

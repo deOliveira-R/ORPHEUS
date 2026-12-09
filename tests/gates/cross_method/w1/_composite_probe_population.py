@@ -239,3 +239,12 @@ def write_record(directory) -> dict[Key, np.ndarray]:
     (directory / "MANIFEST.txt").write_text("\n".join(lines) + "\n")
     (directory / "STAMP.txt").write_text("\t".join(snap.host_stamp()) + "\n")
     return arrays
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: python -m tests.gates.cross_method.w1._composite_probe_population OUTDIR")
+    written = write_record(sys.argv[1])
+    print(f"wrote {len(written)} arrays to {sys.argv[1]}; stamp {snap.host_stamp()}")

@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from tests.gates.cross_method.w1 import _diagonal_end_oracle as oracle
 from tests.gates.cross_method.w1 import _snapshot as snap
 
 MANIFEST = snap.SNAPSHOT_DIR / "MANIFEST.txt"
@@ -48,3 +50,19 @@ def check_every_snapshot_equal(manifest: Path = MANIFEST) -> None:
 
 def test_every_snapshot_equal():
     check_every_snapshot_equal()
+
+
+def test_the_stored_moved_arrays_equal_the_hand_statement() -> None:
+    """N10a (#756): the 12 stored arrays of the diagonal-head moment spaces equal the hand statement of the two ends, so a re-take cannot record the old bytes as correct. Host-keyed, like the leg above."""
+    stamp, _lines = snap.read_manifest(MANIFEST)
+    live_stamp = snap.host_stamp()
+    _require(stamp == live_stamp, f"the stored record cannot be read on this host: the manifest was taken on {stamp} and this host is {live_stamp}")
+    want = oracle.snapshot_oracle()
+    stored = snap.load_snapshots(MANIFEST.parent)
+    _require(len(want) == 12, f"the snapshot oracle names {len(want)} arrays, expected 12")
+    bad = [
+        k
+        for k, w in want.items()
+        if np.ascontiguousarray(stored[k]).dtype != w.dtype or np.ascontiguousarray(stored[k]).shape != w.shape or np.ascontiguousarray(stored[k]).tobytes() != w.tobytes()
+    ]
+    _require(not bad, f"{len(bad)} of {len(want)} stored arrays differ from the hand statement: {bad[:6]}")

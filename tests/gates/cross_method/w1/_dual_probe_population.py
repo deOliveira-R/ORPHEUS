@@ -42,3 +42,26 @@ def capture_dual_probes() -> dict[Key, np.ndarray]:
         for name, getter, _groups in snap.DIFFUSION_ROWS:
             take(snap.diffusion_fixture_name(ng), name, getter(mesh))
     return arrays
+
+
+def write_dual_record(directory) -> dict[Key, np.ndarray]:
+    """Take the record: ``dual_probes.npz`` (keys ``fixture::quantity``), ``MANIFEST.txt`` and ``STAMP.txt`` under ``directory``."""
+    from pathlib import Path
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    arrays = capture_dual_probes()
+    np.savez(directory / "dual_probes.npz", **{f"{f}::{n}": a for (f, n), a in arrays.items()})
+    lines = [f"{f}\t{n}\t{tuple(a.shape)}\t{a.dtype}\t{snap.sha1(a)}" for (f, n), a in sorted(arrays.items())]
+    (directory / "MANIFEST.txt").write_text("\n".join(lines) + "\n")
+    (directory / "STAMP.txt").write_text("\t".join(snap.host_stamp()) + "\n")
+    return arrays
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: python -m tests.gates.cross_method.w1._dual_probe_population OUTDIR")
+    written = write_dual_record(sys.argv[1])
+    print(f"wrote {len(written)} arrays to {sys.argv[1]}; stamp {snap.host_stamp()}")
