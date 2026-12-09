@@ -866,7 +866,7 @@ axes :math:`(n_x, n_y)`.
      - 1/(cm²·s·sr)
      - ``(N_inflow, ng)`` per face
      - :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`
-       face views, keyed by face name (``face_view("xmin")`` …) —
+       face views, keyed by face name (``face_view("xmin")`` …), and the same faces as typed blocks of the field's sum (``block("xmin")``, ``blocks``: the face summand's own element over a view of the packed buffer) —
        the pre-#197 ``psi_bc`` dict (the boundary arg of the since-retired
        ``transport_sweep``) is retired
 

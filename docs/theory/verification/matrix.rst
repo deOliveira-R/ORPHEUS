@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22290**
+Total tests collected: **22277**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 2982, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16831, 75.5%
+   foundation, 16818, 75.5%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22137
+   explicit, 22124
    class-name, 46
    func-name, 0
    case, 33
@@ -861,18 +861,18 @@ Module × level grid
    w1/test_axis_reader_mapping, 0, 0, 0, 0, 2, 0
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
+   w1/test_carrier_protocol, 0, 0, 0, 0, 4, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
-   w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
+   w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
-   w1/test_content_identity_metric, 0, 0, 0, 0, 21, 0
+   w1/test_content_identity_metric, 0, 0, 0, 0, 16, 0
    w1/test_content_identity_trace, 0, 0, 0, 0, 9, 0
    w1/test_coproduct_layout, 0, 0, 0, 0, 1, 0
    w1/test_declaration_normal_form, 0, 0, 0, 0, 21, 0
    w1/test_declared_requires_a_variance, 0, 0, 0, 0, 2, 0
-   w1/test_dense_form_one_action_body, 0, 0, 0, 0, 6, 0
-   w1/test_dense_form_stated_face, 0, 0, 0, 0, 3, 0
+   w1/test_dense_form_stated_face, 0, 0, 0, 0, 2, 0
    w1/test_dense_inverse_admission, 0, 0, 0, 0, 25, 0
    w1/test_dense_inverse_bytes, 0, 0, 0, 0, 43, 0
    w1/test_dense_kernel_declared, 0, 0, 0, 0, 39, 0
@@ -883,6 +883,7 @@ Module × level grid
    w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
    w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
    w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
+   w1/test_face_carrier, 0, 0, 0, 0, 9, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
    w1/test_factor_energy_law, 0, 0, 0, 0, 1, 0
    w1/test_factor_induced_form, 0, 0, 0, 0, 5, 0
@@ -890,8 +891,6 @@ Module × level grid
    w1/test_factor_singular_face, 0, 0, 0, 0, 1, 0
    w1/test_family_doors, 0, 0, 0, 0, 5, 0
    w1/test_flat_in_slot_order, 0, 0, 0, 0, 3, 0
-   w1/test_flat_member_on_a_summed_space, 0, 0, 0, 0, 6, 0
-   w1/test_flat_member_on_a_summed_space_live, 0, 0, 0, 0, 1, 0
    w1/test_form_equality, 0, 0, 0, 0, 5, 0
    w1/test_form_kernel_signature, 0, 0, 0, 0, 3, 0
    w1/test_four_spaces, 0, 0, 0, 0, 6, 0
@@ -927,7 +926,7 @@ Module × level grid
    w1/test_retired_members, 0, 0, 0, 0, 4, 0
    w1/test_retired_space_classes, 0, 0, 0, 0, 3, 0
    w1/test_retraction_reads_the_factor, 0, 0, 0, 0, 1, 0
-   w1/test_riesz_leg_is_the_spaces_verb, 0, 0, 0, 0, 11, 0
+   w1/test_riesz_leg_is_the_spaces_verb, 0, 0, 0, 0, 3, 0
    w1/test_signature_guarantee, 0, 0, 0, 0, 24, 0
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
    w1/test_signed_rule_keff_values, 0, 0, 0, 0, 4, 0
@@ -1224,6 +1223,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-hetero-psi``, 4
    ``sn-mms-hetero-qext``, 4
    ``sn-mms-nonvacuum-qext``, 4
+   ``spaces-direct-sum-carrier``, 4
    ``spaces-trial-test-coarse-balance``, 4
    ``word-normal-form``, 4
    ``characteristic-door-pairing``, 3
@@ -1377,6 +1377,8 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-p1-cylinder-hand-ref``, 1
    ``sn-p1-sphere-hand-ref``, 1
    ``spaces-diagonal-ends-dead``, 1
+   ``spaces-direct-sum-pairing``, 1
+   ``spaces-direct-sum-pairing-bound``, 1
    ``spaces-riesz-lower-raise``, 1
    ``splitting``, 1
    ``splitting-weight-conservation``, 1

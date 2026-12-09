@@ -424,7 +424,7 @@ plain dense arrays indexed by the batch, never per-face objects):
    substrate.
 
 This mirrored :class:`AngularBoundaryFlux`, which still uses
-``flat-buffer + CoproductLayout + face_view``. The interior space was the
+``flat-buffer + CoproductLayout + face_view``; its blocks (``block`` and ``blocks``, the carrier protocol of the sum it is an element of) are views of that buffer typed by the summand, never per-face objects that own storage. The interior space was the
 retired ``InteriorFaceSpace`` — the **layout-on-space** (A.5) sibling
 of the angular trace space of that date (a class deleted since) minus the
 signed-projection directional selectors (the interior cochain has no

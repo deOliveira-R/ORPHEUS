@@ -43,6 +43,12 @@ them.  Trust ``git``, not this column.
      - Issue
      - Where
    * - 2026-12-09
+     - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The pair of zero factories of a sum is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
+       concrete ``FaceField`` leaf is a carrier of its face sum (``summand_labels``, ``block``, ``blocks``, ``with_blocks``), the sum's pairing is the loop over its summands (32 of 105 stored ``inner_product`` and ``norm`` keys of the composite record move; no physical answer moves),
+       and the flat arm of the sum's ``inner_product`` with its debt tags is deleted. The full account is the development-history row of :ref:`spaces-direct-sum`.
+     - #760
+     - ``refactor/ontology-w1-n10b`` (in development: trust ``git`` for merge status); the commit ``docs(theory): the carrier of a sum (Closes #760)``
+   * - 2026-12-09
      - **The diagonal form's two ends have one spelling.** The metric bytes of the moment spaces of the slab and the sphere move in the last bit (12 of 336 harness arrays, at most 3.77e-16 relative): the
        diagonal moment head applies its integrated end as ``x / w`` where it applied ``(1/w) x``. No physical answer moves: keff and every flux array are byte-identical on 27 of 27 solves (4 geometries, 1 to 3 groups,
        scattering order 0 and 1, and 3 diffusion fixtures), of which 6 (the box) reach the changed head form. The full account is the development-history row of :ref:`spaces-tensor-of-factors`.

@@ -8512,17 +8512,36 @@ two sums over the same labelled summands in two orders (the offsets differ), and
 of the identity.
 
 **The typed chart.** An element of a sum has two charts, the flat coordinates and the typed carrier. The carrier classes of the layer above
-(``FullField``, ``TimedFullField``, ``RadialCharacteristicField``, ``CoupledField``) implement three accesses, ``blocks`` (the summand elements in
-label order), ``labels`` (the summand labels the element is admitted by) and ``with_blocks`` (the same concrete class rebuilt, labels kept), and the sum reads and rebuilds its typed element through those three and
-nothing else: a block whose summand is a sum is handed to that summand's verb; any other block is a ``Member`` whose values the summand's verb acts on,
-rebuilt in one place. ``with_blocks`` on a ``TimedFullField`` keeps its history depth and returns an empty history (a metric application is algebra,
+(``FullField``, ``TimedFullField``, ``RadialCharacteristicField``, ``CoupledField``, and every concrete leaf of the ``FaceField`` family) implement three accesses, ``blocks`` (the summand elements in
+label order), ``summand_labels`` (the summand labels the element is admitted by) and ``with_blocks`` (the same concrete class rebuilt, labels kept), and the sum reads and rebuilds its typed element through those three and
+nothing else. The form of a block is decided by its SUMMAND, in one place (``_block_forms``): a block whose summand is a sum is a carrier and is handed to that summand's verb; a block whose summand is a tensor space is a ``Member`` whose values the summand's verb acts on,
+rebuilt in one place. So a sum has ONE element form. A face field is the element of its face sum: ``summand_labels`` is the space's, ``block(key)`` is the element the face summand's own ``member`` mints from ``face_view(key)`` (a ``Member`` on a primal face, a ``Covector`` on a dual one),
+a view of the one packed buffer that the field keeps, ``blocks`` is the tuple of those in label order, and ``with_blocks`` packs the blocks' values back through the layout. A block of a face field is a plain ``Member`` view and no per-face class is minted, for the reason the wavefront cochain gives for the same buffer
+(:ref:`wavefront-cochain`, "Field + views, NOT per-face objects": the vectorisation, the indifference to the storage granularity and the consistency of the biproduct bind this realization too). ``with_blocks`` on a ``TimedFullField`` keeps its history depth and returns an empty history (a metric application is algebra,
 not a state step). The two charts agree byte for byte. The labels are a class constant of each carrier class (``bulk`` and ``trace``; ``interior`` and
 ``boundary`` for the ray instance) and a required tuple of ``CoupledField``, declared once by the builder (``numerics/direct_sum.py`` and
 ``sn/coupled_system.py``): a default label would be a positional guess. The declared boundary is that a leaf summand cannot yet mint its own typed
-member, so the helper that rebuilds a leaf block, and the pair of zero factories of the carrier (:class:`~orpheus.numerics.direct_sum.SumCarrier`, swapped
-by ``dual``), wait for members typed by their space (issue #707). The carrier of a sum is always a ``SumCarrier`` (the default installs no factory), and the one
-refusal of a sum that mints no zero is its door: ``has_zero`` and ``has_dual_zero`` ask, ``zero()`` and ``dual_zero()`` mint or refuse, and no consumer reads the
-carrier's fields.
+member, so the helper that rebuilds a leaf block, and the mints of the carrier (:class:`~orpheus.numerics.space.CarrierSpec`, swapped
+by ``dual``), wait for members typed by their space (issue #707).
+
+**The carrier of a sum is the tensor arm's.** The carrier of a space is the section of its coordinate chart: what mints the element of the space from ``(values, space)``, for the space and for its dual.
+:class:`~orpheus.numerics.space.CarrierSpec` is that object on both arms, and its mints are any callable ``(values=, space=)``: a ``Member`` subclass (a face field, a ``Covector``) or a composite's
+builder (:func:`~orpheus.numerics.direct_sum.composite_mint`). A tensor space holds Member classes only; a sum holds any mint, and the default is ``NO_MINT`` (no mint installed), which refuses where a tensor space
+mints the default ``Member``, because a plain ``Member`` has no blocks and the sum's verbs would cut it as coordinates and not reach its blocks. The one refusal of a sum that mints nothing is its door:
+``has_zero`` and ``has_dual_zero`` ask, ``zero()``, ``dual_zero()`` and ``member()`` mint or refuse, and no consumer reads the carrier's fields. The face family's carrier is ``CarrierSpec(member=flux_class)``
+with the default ``Covector`` as the dual's mint (the values of a dual element are the packed coordinates, as the sum's own ``integral`` already mints); the role classes of the other two roles of a face (the
+source/sink and the residual share the flux's space) stay with W3, so ``member(coordinates_of(x))`` of a source/sink mints the flux class, and the form that keeps the class of every role is
+``with_coordinates(x, coordinates_of(x))``.
+
+The round trip is read, because a field's equality is identity, as three equalities: for :math:`x` of the carrier's own class on a space that keeps the carrier,
+
+.. math::
+   :label: spaces-direct-sum-carrier
+
+   c(\mathrm{member}(c(x))) = c(x), \qquad \mathrm{member}(c(x)).\mathrm{space} = V, \qquad \mathrm{type}(\mathrm{member}(c(x))) = \mathrm{carrier.member},
+
+with :math:`c` the coordinates of the chart (:meth:`~orpheus.numerics.direct_sum.DirectSumSpace.coordinates_of`) and the first equality in bytes. The class is the flux on a primal sum and a ``Covector`` on a dual one. It holds on the spaces that keep the carrier
+and refuses (``RuntimeError``) on every other image.
 
 **Admission by label.** A typed element is admitted by its labels, never by the position of its blocks: a verb of the sum, the coupled operator's block matvec, the
 restriction onto a summand and its extension by zero each compare the element's ``summand_labels`` with the sum's before reading a block, and the arithmetic of two coupled fields
@@ -8530,19 +8549,47 @@ compares the two operands' labels (a ``ValueError`` naming both tuples), so a co
 ``(a, b)`` is refused where a positional read would answer on the wrong metric. The coupled states the solver mints take their labels from the sum the hub
 built (``problem.system.space.summand_labels``) and never re-spell them.
 
-**The verbs.** ``apply_metric`` and ``apply_inverse_metric`` act summand by summand through each summand's own verb; ``inner_product`` and ``norm`` take the
-typed carrier only; ``rank`` and ``negative`` are sums, ``kernel_basis`` is block diagonal, ``metric_diagonal`` the concatenation (``None`` if any
+**The verbs.** ``apply_metric`` and ``apply_inverse_metric`` act summand by summand through each summand's own verb, and so do ``inner_product`` and ``norm``, each taking the typed carrier or the coordinates
+(the re-pose of the sum's pairing, with a covector, is the next unit's); ``rank`` and ``negative`` are sums, ``kernel_basis`` is block diagonal, ``metric_diagonal`` the concatenation (``None`` if any
 summand is not diagonal). Three answers changed with the one sum, and none is a value production computes: ``unit`` is the concatenation of the summands'
 units (the retired classes answered all ones, which differs from it on a summand whose unit is not ones: `[M]` 2026-11-27, on a frame-dressed angular head ``basis_space(angular_frame(Quadrature.level_symmetric(sn_order=4), 1))`` of shape ``(2, 3)`` beside a nodal summand, the sum's ``unit`` equals the concatenation and is not all ones, while on a sum of two nodal summands it is all ones), ``integral`` is the integral of that function (it raised on a full
 field), and ``has_coordinate_cone`` is the conjunction over the summands. The flip by label, ``dual(on=)`` and ``riesz(on=)``, applies to
-the summands that hold the labels, and a label no summand holds is a ``KeyError`` (`[M]` 2026-12-06, at the tip). A partial flip and ``riesz()`` return a sum with
-no carrier, as ``with_summand`` does: the swapped pair of the whole dual does not mint the elements of a half-flipped space.
+the summands that hold the labels, and a label no summand holds is a ``KeyError`` (`[M]` 2026-12-06, at the tip). A derived sum keeps the carrier through
+:meth:`~orpheus.numerics.space.FunctionSpace._settled`, the one rule both arms end their derivations in: a derivation that lands on the sum returns it, one that lands on the all-slot dual returns the memoised dual (carrying
+the swapped pair), and every other image, a partial flip, a Riesz image, a ``with_summand`` that lands elsewhere, is a sum with no carrier, because the swapped pair of the whole dual does not mint the elements of a half-flipped space.
+`[M]` 2026-12-09, on the 40 face sums of the installed trace and radial and scalar builders (the angular trace of 25 problems, the 12 radial sums of the sphere and the cylinder at 1, 2 and 3 groups, the 3 diffusion scalar traces) and 6 images of each
+(the dual, the Riesz image on the formed labels and on the first formed label, the partial dual on the first formed label, ``with_summand`` of the first summand by its dual, and the Riesz image of the dual): 88 of 280 spaces keep the carrier
+(the 40 sums, their 40 duals, and 8 ``with_summand`` landings, those of the sums with one summand), and the other 192 refuse ``zero()`` and ``member()``; ``dual(on=all) is dual()`` on 40 of 40.
+
+**The pairing of a sum is the loop over its summands.** ``inner_product`` and ``norm`` take the typed element or the coordinates, each argument cut once into the summands' operands, and
+
+.. math::
+   :label: spaces-direct-sum-pairing
+
+   \langle x, y \rangle_V \;=\; \sum_l \langle x_l, y_l \rangle_{G_l},
+
+with the terms added left to right in label order, in IEEE doubles; each term is the summand's own ``inner_product``. The order is the code's: the builtin ``sum`` of floats is compensated since CPython 3.12, so it
+is defined by the interpreter's version, and ``math.fsum`` is order independent, so neither is the code's order. The packed chart (one ``np.sum`` over the whole coordinate vector, the retired arm that
+served a flat face field) is not the pairing either: its association depends on the nesting of the sum and it bypasses each summand's own ``inner_product``.
+The independent statement the loop is held to is the packed hand sum :math:`h = \sum_i (G c_x)_i (c_y)_i` over the packed coordinates, within the bound of the cause: two orders of adding the same :math:`n` floating-point
+terms differ by at most :math:`2\gamma_{n-1} \sum_i |t_i|` with :math:`\gamma_k = k\varepsilon/(1-k\varepsilon)`, which is :math:`2 n \varepsilon \sum_i |t_i|` to first order, so a pairing :math:`p` of two coordinate vectors satisfies
+
+.. math::
+   :label: spaces-direct-sum-pairing-bound
+
+   |p - h| \;\le\; 2\, n\, \varepsilon \sum_i |t_i|, \qquad t_i = (G c_x)_i (c_y)_i,\quad n = \dim V.
+
+`[M]` 2026-12-09, on the 33 composites of the harness and the timed full fields (156 pairings of the typed and the bare door, primal and dual): the bound holds on 156 of 156 (the largest ratio of the difference to the bound is 0.021, the largest difference 1.07 :math:`\varepsilon` of :math:`\sum_i |t_i|`), and the loop differs from the packed hand sum in bytes on 96 of 156, so the statement tells the two associations apart.
+The re-take of the composite record moved 32 of its 105 stored ``inner_product`` and ``norm`` keys (13 ``primal.inner_product``, 15 ``dual.inner_product``, 3 ``timed.inner_product`` and 1 ``primal.norm``), by at most 2.2e-15 relative, and no other of its 1195 arrays.
+The bound cannot see a defect below :math:`2 n \varepsilon \sum_i |t_i|`, which the rows that read the record's other keys bytewise hold; it does see a dropped summand (the smallest top-level summand carries at least :math:`10^{-2}` of the pairing on every composite) and a metric applied through the wrong verb.
 
 **What was tried and refused.** A second partition type beside the layout (the layout is the partition); the sum stored in its carriers (a twin
 datum: the carrier derives its space from its blocks and labels); the label stored on the carrier with a class default (a positional guess); a flat-only
 sum (it deletes the typed chart production uses); the typed element read by the space (it welds the space to the member classes); a zero derived from the
 summands' (the element class of a full field is not a function of its summand spaces); one four-field carrier pair shared with the tensor space (a tensor
-space cannot hold a factory and a sum cannot hold a member class).
+space cannot hold a factory and a sum cannot hold a member class; reversed at the face-carrier unit: the carrier is the section of the coordinate chart on both arms, one object, and a mint is any callable); two doors on the sum, a second
+element-class field beside the pair of mints (both are the section of the chart, so six functions of the sum would read both); a per-face block class (one realization and no morphism, so a property and not a type); the sum's pairing as the packed chart, the builtin ``sum``, ``math.fsum``,
+and a hand per-summand loop as the oracle (it spells the production body again).
 
 .. _spaces-trial-test:
 
@@ -8667,12 +8714,13 @@ full-field spaces of an S\ :sub:`N` problem (5 leaves) and of a diffusion mesh (
 ``tests/gates/cross_method/w1/_fixtures.py``, with the test written by flipping every kind, the recursion equals the one call for the residual and for the functional under the
 empty ``node_tested`` and ``{angular}``: 8 of 8 comparisons (2 sums, 2 sets, 2 spaces).
 
-**The carrier of a derived sum.** A sum may carry a carrier, the pair of zero factories that mints its elements (:ref:`spaces-direct-sum`). ``dual`` of a sum swaps the two factories
-(the trial's ``zeros`` becomes the dual's ``dual_zeros``), and ``riesz`` drops the carrier where it acts on a held label, because a Riesz image is neither the dual nor the primal
-space and no installed pair of factories mints its elements. So a derived space keeps a carrier only where no label of ``node_tested`` is held: with an empty set the derived space
-is the dual itself, and with ``test = trial.dual()`` the residual is the trial object, carrier included; with a held node-tested label the derived sum carries the empty carrier.
-`[M]` 2026-12-07, the same two sums: with the empty set the functional space carries ``SumCarrier(zeros=None, dual_zeros=<the trial's factory>)`` and the residual of a test built
-with no carrier carries none; with ``{angular}`` both derived spaces carry ``SumCarrier(zeros=None, dual_zeros=None)``; with ``test = trial.dual()`` and the empty set
+**The carrier of a derived sum.** A sum may carry a carrier, the pair of mints of its elements (:ref:`spaces-direct-sum`, :eq:`spaces-direct-sum-carrier`). ``dual`` of a sum swaps the two mints
+(the trial's member mint becomes the dual's dual-member mint), and ``riesz`` drops the carrier where it acts on a held label, because a Riesz image is neither the dual nor the primal
+space and no installed pair of mints makes its elements. So a derived space keeps a carrier only where no label of ``node_tested`` is held: with an empty set the derived space
+is the dual itself, and with ``test = trial.dual()`` the residual is the trial object, carrier included; with a held node-tested label the derived sum carries no mint. The carrier follows this rule through
+``FunctionSpace._settled``, the one settle both arms end their derivations in (a derivation that equals the space or its all-slot dual returns that memoised object, with its carrier).
+`[M]` 2026-12-07, the same two sums (read then with the former pair of zero factories, whose members are the two mints now): with the empty set the functional space carries ``CarrierSpec(None, <the trial's mint>)`` and the residual of a test built
+with no carrier carries none; with ``{angular}`` both derived spaces carry ``CarrierSpec(None, None)``; with ``test = trial.dual()`` and the empty set
 ``residual_space is trial`` is True on both.
 
 **The adjoint pair.** The adjoint of a problem swaps its trial and test spaces. One ``node_tested`` serves both: the adjoint pair's residual space is this pair's functional
@@ -9253,7 +9301,7 @@ scale the covector (M8) or put it in the wrong space (M16) redden row 9 on all 7
 
 **The direct sum's arm.** :class:`~orpheus.numerics.direct_sum.DirectSumSpace` has ``flat_on`` since this unit: it applies each summand's ``flat_on`` to the summand's block with the labels of
 ``on`` intersected with the summand's own factor labels (a summand does not hold every label: a trace summand has no spatial slot, a bulk summand has no face label), over the existing
-walk of the sum (``_on_flat``, which ``apply_metric`` also uses). So the pairing treats a sum as the one packed sum of its leaves' pairings and has no arm test (row 15 gates that the module holds
+walk of the sum (``_on_summands``, which ``apply_metric`` also uses). So the pairing treats a sum as the one packed sum of its leaves' pairings and has no arm test (row 15 gates that the module holds
 no ``isinstance`` door; the ``FunctionSpace`` base declares ``flat_on`` abstract, and the count of abstract members is 20). Rows 11 and 12 pin the packing: the value on a sum is one packed
 summation over the whole flat chart, and a per-summand Python sum would differ in bytes; a one-summand sum pairs as its leaf.
 
@@ -9364,8 +9412,8 @@ What is refused, what is not enforced, and what was withdrawn
   summation (mutant S5) reddens row 21 only, and row 23 stays green by design.
 * The contraction body is not unique in the tree. ``Covector.evaluate`` is the one that the four sites and ``DualPairing`` reach; the coordinate contractions spelled elsewhere are
   ``InnerProductFunctional.evaluate`` (``(w * x).sum(axis, keepdims=True)``, the weld the concept table lists under ``pairing``), the two tagged sums of ``posing._pair`` and ``KEigenvalue`` (above), and
-  the metric's inner product, ``HilbertMetric.pairing`` and the flat arm of ``DirectSumSpace.inner_product``, which contracts two members of one space and is a different morphism; the flat arm is tagged
-  ``ELEGANCE-DEBT[guard]`` `#760 <https://github.com/deOliveira-R/ORPHEUS/issues/760>`_.
+  the metric's inner product, ``HilbertMetric.pairing`` and ``DirectSumSpace.inner_product`` (the loop of ``HilbertMetric.pairing`` over the summands, :eq:`spaces-direct-sum-pairing`), which contracts two members of one space and is a
+  different morphism from ``Covector.evaluate``.
 * The Step A helper (``tests/gates/_true_ends.py::pairing_of``) builds ``DualPairing(importance, {angular})`` whose derived partner is the source space the true ends will give the operator, not today's
   codomain (the fission operator is ``V → V`` today); its five strict xfails stay xfailed.
 
@@ -9812,6 +9860,16 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-09
+     - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum (N10b of wave 1 of the ontology chart).**
+       ``SumCarrier`` (a pair of zero-argument factories) is deleted into :class:`~orpheus.numerics.space.CarrierSpec`, whose mints are any callable ``(values=, space=)``, so a ``Member`` subclass and a composite's builder
+       are one door (:eq:`spaces-direct-sum-carrier`); ``FunctionSpace._settled`` is the one settle rule both arms end a derivation in (the carrier is kept on the space and its all-slot dual, 88 of 280 spaces of the installed face sums, and dropped on the
+       other 192). Each concrete leaf of the ``FaceField`` family answers ``summand_labels``, ``block``, ``blocks`` and ``with_blocks`` over the one packed buffer, so a sum has one element form and the flat arm of
+       ``DirectSumSpace.inner_product`` and its two debt tags are deleted. The sum's pairing is the loop over its summands in label order (:eq:`spaces-direct-sum-pairing`): 32 of the 105 stored ``inner_product`` and ``norm`` keys of the composite record move
+       (13 ``primal.inner_product``, 15 ``dual.inner_product``, 3 ``timed.inner_product``, 1 ``primal.norm``; at most 2.2323549e-15 relative), no other of its 1195 arrays, and each is held to the packed hand statement within the bound of two associations
+       (:eq:`spaces-direct-sum-pairing-bound`). keff, the leakage at every call and the flux and trace are byte-identical on 8 of 8 albedo problems.
+     - #760
+     - ``refactor/ontology-w1-n10b`` (in development: trust ``git`` for merge status); the commit ``docs(theory): the carrier of a sum (Closes #760)``
    * - 2026-12-09
      - **The diagonal form's two ends have one spelling, whatever the origin of its axis (N10a of wave 1 of the ontology chart).**
        The diagonal frame head alone applied its integrated end as ``(1/w) x`` with ``1/w`` masked at ``w > 0``; it now takes the spelling of every diagonal factor: its density end

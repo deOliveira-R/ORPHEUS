@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 685
+     - 683
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -107,9 +107,9 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 130
+     - 129
    * - classes by role: ``component``
-     - 60
+     - 59
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,13 +117,13 @@ Summary
    * - classes by role: ``annex``
      - 137
    * - classes by kind: ``set``
-     - 83
+     - 82
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 199
+     - 198
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -551,7 +551,7 @@ The concepts
      - W1
      - O23
      - ``HilbertMetric`` (``orpheus/numerics/metric.py``)
-     - head 1, arm 4, part 1, component 2
+     - head 1, arm 4, component 2
      - - :ref:`spaces-metric-object <spaces-metric-object>`
        - :ref:`spaces-metric-propagation <spaces-metric-propagation>`
    * - :ref:`four <concept-four>`
@@ -1107,7 +1107,7 @@ The concepts
      - W1
      - O23
      - ``SpaceArms`` (``orpheus/numerics/direct_sum.py``) (sum)
-     - arm 2, component 3
+     - arm 2, component 2
      - - ``orpheus.numerics.space.FunctionSpace.identity_key`` (``orpheus/numerics/space.py``)
        - ``orpheus.numerics.space.TensorSpace.of_measure`` (``orpheus/numerics/space.py``)
        - ``orpheus.numerics.space.TensorSpace.of_basis`` (``orpheus/numerics/space.py``)
@@ -1863,10 +1863,6 @@ fmetric
 - ``DiagonalMetric`` (``orpheus/numerics/metric.py``) ``morphism``
 - ``DualMetric`` (``orpheus/numerics/metric.py``) ``morphism``
 - ``FactoredMetric`` (``orpheus/numerics/metric.py``) ``morphism``
-
-.. rubric:: part
-
-- ``_DenseForm`` (``orpheus/numerics/metric.py``) ``element``
 
 .. rubric:: component
 
@@ -2951,7 +2947,6 @@ space
 
 .. rubric:: component
 
-- ``SumCarrier`` (``orpheus/numerics/direct_sum.py``) ``set``
 - ``CarrierSpec`` (``orpheus/numerics/space.py``) ``set``
 - ``FunctionSpace`` (``orpheus/numerics/space.py``) ``space``
 

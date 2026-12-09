@@ -357,11 +357,10 @@ the three metric primitives to dispatch **per block**:
 .. code-block:: python
 
    def apply_metric(self, x):            # G ⊙ x
-       leg = lambda s, v: s.apply_metric(v)
-       return self._on_flat(x, leg) if _is_flat(x) else self._on_blocks(x, "apply_metric", leg)
+       return self._on_summands(x, "apply_metric", lambda s, v: s.apply_metric(v))
 
-The same leg serves both charts: the flat coordinates are cut by the layout
-(``_on_flat``), the typed element by its own blocks (``_on_blocks``). On the typed chart
+The same leg serves both charts, from one cut of the argument (``_cut``, which reads the argument's kind once): the flat coordinates are cut by the layout, the typed element by its own blocks, and the
+summands' answers are rebuilt as the argument's own kind (``_on_summands``). On the typed chart
 each override splits the composite field into its blocks (``blocks``, in label order),
 routes each to its summand's metric method, and rebuilds the composite
 (``with_blocks``). This is a **pure Pattern-2 composition**: the
@@ -375,7 +374,7 @@ bulk}\rangle_{G_{\rm bulk}} + \langle a_{\rm trace}, b_{\rm
 trace}\rangle_{G_{\rm trace}}` — the defining property of a direct-sum
 Hilbert space.
 
-The space is **duck-typed** on the typed element's three accesses, ``blocks``, ``labels`` and
+The space is **duck-typed** on the typed element's three accesses, ``blocks``, ``summand_labels`` and
 ``with_blocks`` (a leaf block is rebuilt by ``with_values``, a
 :func:`dataclasses.replace`), so that the
 ``numerics`` layer never imports the ``transport`` layer — an

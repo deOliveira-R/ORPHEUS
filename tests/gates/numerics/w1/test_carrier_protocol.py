@@ -64,6 +64,7 @@ def _installed(S: Any, primal: Any, dual: Any) -> Any:
     return S.with_carrier(CarrierSpec(member=primal, dual_member=dual))
 
 
+@pytest.mark.verifies("spaces-direct-sum-carrier")
 def test_the_carrier_follows_the_space() -> None:
     """B3, numerics half. ``with_carrier(CarrierSpec(member=A, dual_member=B))`` mints ``A`` from ``zero()`` and ``member`` and what ``B`` mints from ``dual().zero()`` and ``dual_zero()``, each with ``.space`` the space that minted;
     ``dual().dual() is S``; equality and the hash ignore the carrier. The labels for the verifies markers (``spaces-direct-sum-carrier``) land with the docs commit."""
@@ -105,6 +106,7 @@ def _images(S: Any) -> dict[str, Any]:
     }
 
 
+@pytest.mark.verifies("spaces-direct-sum-carrier")
 def test_the_carrier_is_kept_on_the_space_and_its_dual_and_dropped_elsewhere() -> None:
     """B4, numerics half. The predicate is asserted PER IMAGE: a derived space mints exactly where it equals the sum or its all-slot dual, ``with_summand`` landing on the dual is the memoised dual, and on every other image ``zero()`` and
     ``member()`` raise ``RuntimeError`` naming the missing mint. Each image kind has a floor (one keeper or one refuser at least); the totals are a census in the failure message. ``dual(on=all) is dual()`` and ``riesz(on=frozenset()) is S``

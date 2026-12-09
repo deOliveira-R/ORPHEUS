@@ -67,7 +67,7 @@ def _field(leaf: type, space: Any) -> Any:
 def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
     """B1. Each concrete leaf of the family (enumerated at run time) answers the carrier protocol on every space of its family, primal and dual: ``summand_labels`` are the space's, ``blocks`` are one per summand in label order and each block has the class
     the SUMMAND's own ``member`` mints (a ``Member`` on a primal face, a ``Covector`` on a dual one) on the summand as its space, the field is a composite element, ``with_blocks(blocks)`` is a new object of the same class on the same space with equal bytes, and
-    a tuple one block short raises ``ValueError``. Non-vacuity: at least 11 leaves, the 8 listed and the 3 residual among them, every one mapped to a family."""
+    a tuple one block short and a tuple one block long each raise ``ValueError``. Non-vacuity: at least 11 leaves, the 8 listed and the 3 residual among them, every one mapped to a family."""
     from orpheus.numerics.space import is_composite_element
 
     found = fp.leaves()
@@ -93,6 +93,8 @@ def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
         _require(again is not field and type(again) is type(field) and again.space == space and fp.same_bytes(again.values, field.values), f"{where}: with_blocks(blocks) is not the same field rebuilt")
         with pytest.raises(ValueError):
             field.with_blocks(blocks[:-1])
+        with pytest.raises(ValueError):
+            field.with_blocks(blocks + blocks[:1])
 
 
 def test_a_block_is_the_view_of_its_summand() -> None:
@@ -125,6 +127,7 @@ def _kept(S: Any, image: Any) -> bool:
     return bool(image == S or image == S.dual())
 
 
+@pytest.mark.verifies("spaces-direct-sum-carrier")
 def test_the_carrier_follows_the_space() -> None:
     """B3, production half. Over the 40 face sums and their 40 all-slot duals the carrier is installed: ``has_zero`` and ``has_dual_zero`` hold; on a primal ``zero()`` is the flux class on the space; on a dual ``zero()`` is a ``Covector`` on the space
     whose values are the zeros; for ``y`` of the carrier's own kind ``space.member(space.coordinates_of(y))`` has the coordinates, the space and the carrier's class (80 of 80). For the other roles on a primal space (the source/sink, the residual)
@@ -180,6 +183,7 @@ def _derived(S: Any) -> dict[str, Any]:
     }
 
 
+@pytest.mark.verifies("spaces-direct-sum-carrier")
 def test_the_carrier_is_kept_on_the_face_sums_images_the_law_says() -> None:
     """B4, production half. Over the 280 spaces (the sum and its 6 images, for each of the 40 sums) ``has_zero`` holds exactly where the image equals the sum or its all-slot dual, a ``with_summand`` landing on the dual is the memoised dual, and every other
     image refuses ``zero()`` and ``member()`` with ``RuntimeError``; the census (88 of 280 keep it, 192 refuse) is reported in a failure message and is not the assertion. ``S.dual(on=all) is S.dual()`` on the 40 sums, and the tensor control over every face summand."""
@@ -311,6 +315,8 @@ def _pairs_for_pairing() -> list[tuple[str, Any, Any, Any, Any, Any]]:
     return out
 
 
+@pytest.mark.verifies("spaces-direct-sum-pairing")
+@pytest.mark.verifies("spaces-direct-sum-pairing-bound")
 def test_the_pairing_is_the_packed_hand_statement_within_the_cause() -> None:
     """B8. Over the 33 composites and the timed full fields, for the typed pairing and the bare-coordinates pairing, primal, dual and ``norm``: ``abs(live - hand) <= 2 n eps sum|terms|`` with ``hand`` the packed ``np.sum`` of
     ``apply_metric(cx) * cy`` (R10: independent of the pairing's body, a per-summand hand loop would copy it). Non-vacuity: the hand sum differs in bytes from the live pairing on at least one pair, so the instrument can tell the two associations apart."""

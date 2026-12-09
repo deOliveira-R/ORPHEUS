@@ -11097,6 +11097,12 @@ the cheapest tell.
      - Issue
      - Where
    * - 2026-12-09
+     - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The pair of zero factories of a sum is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
+       concrete ``FaceField`` leaf is a carrier of its face sum (``summand_labels``, ``block``, ``blocks``, ``with_blocks``), the sum's pairing is the loop over its summands (32 of 105 stored ``inner_product`` and ``norm`` keys of the composite record move; no physical answer moves),
+       and the flat arm of the sum's ``inner_product`` with its debt tags is deleted. The full account is the development-history row of :ref:`spaces-direct-sum`.
+     - #760
+     - ``refactor/ontology-w1-n10b`` (in development: trust ``git`` for merge status); the commit ``docs(theory): the carrier of a sum (Closes #760)``
+   * - 2026-12-09
      - **The diagonal form's two ends have one spelling.** The diagonal frame head's integrated end is the dual metric of its Gram's diagonal, ``x / w`` (zero where ``w`` is), as for every
        other diagonal factor; the reciprocal product ``(1/w) x`` (``_masked_reciprocal``) is deleted. The metric bytes of the moment heads of the slab and the sphere move in the last bit; no physical answer moves. The full
        account is the development-history row of :ref:`spaces-tensor-of-factors`.
