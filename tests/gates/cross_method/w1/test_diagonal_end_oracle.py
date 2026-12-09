@@ -114,6 +114,60 @@ def test_the_pseudo_inverse_of_a_diagonal_metric_has_one_body() -> None:
     _require(not bad, f"{len(bad)} of 5 reads of the integrated end differ from the hand statement: {bad}")
 
 
+def _leading(w: np.ndarray, ndim: int) -> np.ndarray:
+    """The hand statement of the whole-element alignment: the weights padded with trailing singleton axes up to the element's rank, and left as they are when they have more axes (numpy then broadcasts from the trailing side)."""
+    return w.reshape(w.shape + (1,) * (ndim - w.ndim)) if w.ndim < ndim else w
+
+
+def test_apply_and_apply_inverse_admit_the_inputs_they_admitted_at_the_base() -> None:
+    from orpheus.numerics.metric import DiagonalMetric
+
+    w1 = np.array([3.0, 0.0, 7.0])
+    w2 = np.array([[3.0, 0.0, 7.0], [10.0, 0.1, 2.0]])
+    cases = {
+        "a scalar element": (w1, np.float64(2.0)),
+        "an element of lower rank than the weights": (w2, np.arange(3.0)),
+        "a size-1 leading axis": (w1, np.ones((1, 4))),
+        "an element of the weights' shape": (w1, np.arange(3.0) + 1.0),
+        "a payload axis": (w2, np.ones((2, 3, 5))),
+        "weights with a size-1 axis": (np.array([[3.0], [7.0]]), np.ones((2, 4))),
+        "a list": (w1, [1.0, 2.0, 3.0]),
+        "an integer array": (w1, np.array([1, 2, 3])),
+        "a masked array": (w1, np.ma.array([1.0, 2.0, 3.0])),
+        "a float32 array": (w1, np.array([1.0, 2.0, 3.0], dtype=np.float32)),
+    }
+    rng = np.random.default_rng(3)
+    finite = np.array([0.0, -0.0, 1.0, -1.0])
+    for name, w in {
+        "zeros": np.array([[2.0, 0.0, 0.5], [0.0, 3.0, 4.0]]),
+        "negative zeros": np.array([[-0.0, 3.0, 7.0], [0.0, -0.0, 1e-3]]),
+        "negative weights": np.array([[-3.0, 0.0, 5.0], [-7.0, 11.0, -0.1]]),
+        "random": rng.uniform(0.1, 10, (2, 3)),
+    }.items():
+        x = rng.standard_normal(w.shape)
+        x.flat[:4] = finite
+        cases[f"{name}: flat"] = (w, x)
+        cases[f"{name}: payload"] = (w, np.stack([x, -x, 2 * x], axis=-1))
+        cases[f"{name}: fortran"] = (w, np.asfortranarray(x))
+        cases[f"{name}: strided"] = (w, np.repeat(x, 2, axis=1)[:, ::2])
+        cases[f"{name}: integer"] = (w, np.arange(w.size).reshape(w.shape))
+    _require(len(cases) == 30, f"the population has {len(cases)} inputs, expected 30")
+    bad = []
+    for name, (w, x) in cases.items():
+        metric = DiagonalMetric(w)
+        xs = np.asarray(x, dtype=float)
+        wb = _leading(w + 0.0, xs.ndim)  # a diagonal form holds -0.0 as +0.0: the two zeros are one weight
+        for verb, want in (("apply", oracle.density_end(xs, wb)), ("apply_inverse", oracle.integrated_end(xs, wb))):
+            try:
+                got = np.asarray(getattr(metric, verb)(x))
+            except Exception as error:  # a narrowed domain is the finding, whatever the exception
+                bad.append(f"{name}: {verb} raises {type(error).__name__}")
+                continue
+            if not _same(got, want):
+                bad.append(f"{name}: {verb} differs from the hand statement")
+    _require(not bad, f"{len(bad)} of {2 * len(cases)} reads differ from the hand statement of what the base admitted: {bad[:6]}")
+
+
 def _walk_diagonal_factors() -> tuple[int, list[str]]:
     from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.metric import DiagonalMetric, DualMetric
