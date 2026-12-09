@@ -490,7 +490,14 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
         return self.apply(np.ones(shape))
 
     def apply_inverse(self, x: NDArray) -> NDArray:
-        wb = _broadcast_leading(self.weights, np.ndim(x))
+        return self._integrated_end(x, _broadcast_leading(self.weights, np.ndim(x)))
+
+    @staticmethod
+    def _integrated_end(x: NDArray, wb: NDArray) -> NDArray:
+        r"""THE arithmetic of the integrated end of a diagonal form, ``x / w`` and exactly ``0.0`` where ``w == 0``; ``wb`` is the weights broadcast against ``x``.
+
+        The one body: :meth:`apply_inverse` and the ``inverse`` arm of :meth:`apply_block` both call it, so no second spelling of the division exists.
+        """
         nonzero = wb != 0.0
         return np.where(nonzero, x / np.where(nonzero, wb, 1.0), 0.0)
 
@@ -553,8 +560,7 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
             (1,) * start + block_shape + (1,) * (out.ndim - start - rank)
         )
         if inverse:
-            nonzero = wb != 0.0
-            return np.where(nonzero, out / np.where(nonzero, wb, 1.0), 0.0)
+            return self._integrated_end(out, wb)
         return out * wb
 
 

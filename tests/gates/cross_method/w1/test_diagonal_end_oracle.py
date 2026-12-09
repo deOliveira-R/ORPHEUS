@@ -7,7 +7,7 @@ The hand statement is ``_diagonal_end_oracle`` (written once; the three record g
 A2d: on ``level_symmetric(4)`` L = 2 (6 dead slots of 15) and ``folded_product(2, 4)`` L = 1 (3 of 6), with the control ``gauss_legendre(8)`` L = 2 (0 of 3), the probe ``x`` (negative at every dead
 slot) and ``-x`` through the primal and dual ``apply_metric`` and ``apply_inverse_metric`` equal the hand statement in bytes and in the sign bit at the dead slots. A2h: over the harness walk (spaces and
 duals, deduplicated by object identity) every factor whose axis form is a ``DiagonalMetric`` has a ``DiagonalMetric`` on DENSITY and a ``DualMetric`` on INTEGRATED; the 258 it reads are the
-non-vacuity control. A3: the 12 arrays of ``snapshot_oracle`` live. A4: the 18 arrays of ``dual_oracle`` live. A5: the bulk slice of the 48 ``lifted_full_field`` arrays of ``composite_bulk_oracle`` live.
+non-vacuity control. A2e: the integrated end of a ``DiagonalMetric`` has one body: ``apply_inverse`` and the ``inverse`` arm of ``apply_block`` (the arithmetic production applies through) both equal the hand statement in bytes, on weights with dead slots and a negative probe there, so a mutation of either moves a reading. A3: the 12 arrays of ``snapshot_oracle`` live. A4: the 18 arrays of ``dual_oracle`` live. A5: the bulk slice of the 48 ``lifted_full_field`` arrays of ``composite_bulk_oracle`` live.
 
 First red at ``1f6d87214``: A2d 16 of 24 byte reads and 8 of 24 sign-of-zero reads; A2h 12 of 258 factors; A3 12 of 12 arrays (163 of 432 entries); A4 18 of 18 (223 of 648); A5 14 of 48 slices (52 entries;
 the 24 slab slices are controls, weight 2 cannot move). Mutations, in process: the base ``Factor._face_of`` put back reddens A2d 16 of 24 (sign 8 of 24), A2h 12 of 258, A3 12, A4 18, A5 14; the integrated
@@ -82,6 +82,29 @@ def test_a_dead_slot_reads_the_one_spelling() -> None:
         bad_bytes == 0 and bad_signs == 0,
         f"{bad_bytes} of {byte_reads} byte reads and {bad_signs} of {sign_reads} sign-of-zero reads differ from the hand statement (the integrated end writes +0.0 at a dead slot, the density end 0 * x)",
     )
+
+
+def test_the_integrated_end_of_a_diagonal_metric_has_one_body() -> None:
+    from orpheus.numerics.metric import DiagonalMetric
+
+    w = np.array([[2.0, 0.0, 0.5], [0.0, 3.0, 4.0]])
+    probe = np.where(w == 0.0, -1.0, 1.0) * (1.0 + np.arange(w.size).reshape(w.shape) / 10.0)
+    _require(int((w == 0.0).sum()) == 2 and bool(np.all(probe[w == 0.0] < 0)), "the one-body leg is vacuous: it needs dead slots with a negative probe entry")
+    metric = DiagonalMetric(w)
+    reads = {"flat": probe, "payload": np.stack([probe, -probe], axis=-1)}
+    bad = []
+    for chart, x in reads.items():
+        wb = w.reshape(w.shape + (1,) * (x.ndim - w.ndim))
+        want = oracle.integrated_end(x, np.broadcast_to(wb, x.shape))
+        if not _same(metric.apply_inverse(x), want):
+            bad.append(f"apply_inverse.{chart}")
+        if not _same(metric.apply_block(x, start=0, block_shape=w.shape, inverse=True), want):
+            bad.append(f"apply_block.inverse.{chart}")
+    lead = np.stack([probe, 2.0 * probe])
+    want = oracle.integrated_end(lead, np.broadcast_to(w, lead.shape))
+    if not _same(metric.apply_block(lead, start=1, block_shape=w.shape, inverse=True), want):
+        bad.append("apply_block.inverse.start1")
+    _require(not bad, f"{len(bad)} of 5 reads of the integrated end differ from the hand statement: {bad}")
 
 
 def _walk_diagonal_factors() -> tuple[int, list[str]]:
