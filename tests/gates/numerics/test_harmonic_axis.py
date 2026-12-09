@@ -149,7 +149,7 @@ def test_the_frame_dressed_head_axis_carries_the_parseval_measure_and_the_frame(
     assert isinstance(ax.form, DiagonalMetric) and isinstance(cont.form, DiagonalMetric)
     diag = np.diagonal(frame.discrete_gram).reshape(ax.shape)
     live = diag > 0.0
-    # the dressed head's form is the frame's Gram (its diagonal); the head's metric is the masked reciprocal, read off the space
+    # the dressed head's form is the frame's Gram (its diagonal); the head's metric is the pseudo-inverse (``x / w``), read off the space
     np.testing.assert_array_equal(ax.form.weights, diag)
     metric = np.asarray(dressed.apply_metric(np.ones(dressed.shape)))
     np.testing.assert_allclose(metric[live], 1.0 / diag[live], rtol=1e-15)

@@ -942,7 +942,7 @@ def test_indicator_frame_parseval_metric_is_the_inverse_region_mass():
     # axis-built since S7 (the indicator head, ruling 81): the measure is the head axis's
     np.testing.assert_allclose(
         frame_faces.basis_space(frame).axes[0].form.weights, [2.0, 3.0, 0.0],
-    )  # the head's form is the Gram (its diagonal); the head's metric is the masked reciprocal, read below
+    )  # the head's form is the Gram (its diagonal); the head's metric is the pseudo-inverse (``x / w``), read below
     np.testing.assert_allclose(
         _dressed_measure(frame), [0.5, 1.0 / 3.0, 0.0],
     )
@@ -1055,7 +1055,7 @@ def test_dense_frames_are_dressed_with_the_pseudo_inverse_gram(make_frame):
 
 def _dressed_measure(frame) -> np.ndarray:
     """The dressed head's DIAGONAL metric where the axis doctrine puts it: the metric the space applies to the unit of its single
-    head axis (the head's form is its Gram; the metric is the masked reciprocal)."""
+    head axis (the head's form is its Gram; the metric is the pseudo-inverse)."""
     space = frame_faces.basis_space(frame)
     assert len(space.axes) == 1, "a coefficient space is single-axis"
     return np.asarray(space.apply_metric(np.ones(space.shape)))

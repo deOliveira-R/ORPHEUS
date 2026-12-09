@@ -126,7 +126,7 @@ def _capture_production_factor_tuples(problem, L: int) -> "list[tuple[FunctionSp
 
 def _metric_weights(ax) -> np.ndarray:
     """The diagonal metric block an axis supplies: its form's weights, except on a frame head, whose form is the Gram and whose
-    metric is the Moore-Penrose inverse of it (the masked reciprocal of the diagonal Gram)."""
+    metric is the Moore-Penrose inverse of it (the pseudo-inverse of the diagonal Gram)."""
     w = np.asarray(ax.form.weights, dtype=float)
     if isinstance(ax.origin, FromFrame):
         live = w > 0.0

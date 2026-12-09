@@ -43,5 +43,5 @@ def test_the_dual_of_every_axis_built_space_has_the_bases_bytes() -> None:
         for k in sorted(live)
         if np.ascontiguousarray(live[k]).dtype != record[k].dtype or live[k].shape != record[k].shape or np.ascontiguousarray(live[k]).tobytes() != record[k].tobytes()
     ]
-    _require(not bad, f"{len(bad)} of {len(live)} dual arrays differ from the base's bytes: {bad[:6]}")
+    _require(not bad, f"{len(bad)} of {len(live)} dual arrays differ from the stored record: {bad[:6]}")
 

@@ -1,7 +1,7 @@
 r"""G04u: on a Galerkin frame ``test_space(frame)`` IS ``basis_space(frame)``, and a distinct test basis with no form is formless (N04, spec 7.5; SD-35(a)).
 
 On a Galerkin frame (the angular spherical-harmonic frame of ``lebedev(11)`` at L = 2, and a hand-built indicator frame) ``test_space(frame) is basis_space(frame)``, its head factor is
-``Variance(MEASURE, INTEGRATED)`` and its ``apply_metric`` of a seeded vector equals the hand rule: the integrated head form's action is the masked reciprocal of the frame Gram on a diagonal Gram and the
+``Variance(MEASURE, INTEGRATED)`` and its ``apply_metric`` of a seeded vector equals the hand rule: the integrated head form's action is the pseudo-inverse of the frame Gram on a diagonal Gram and the
 stated-face solve on a dense one, and equals the tip's bytes (G00a's stored ``frames.npz`` is the byte pin). On a Petrov-Galerkin indicator frame whose test basis carries no form, the test space's factor is
 ``FormlessVariance.MEASURE``.
 

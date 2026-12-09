@@ -720,7 +720,7 @@ def test_a_dense_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_
 
     Hand derivation. Mode 0 is ``P_0 = 1``, so ``G e_0 = Phi^T W (Phi e_0) = Phi^T W 1 = Phi^T w = u_I``: whatever the off-diagonal entries of ``G``,
     ``u_D = G^{-1} u_I = e_0``. The covector of the DENSITY slot is ``u_I`` and ``<u_I, e_0> = u_I[0] = sum_n w_n = 8 * (2 / 8) = 2``. The pullback
-    embeds ``e_0 (x) phi`` and the section ``e_0 / 2 (x) phi``. The head's inverse face is a ``DenseMetric.flipped()`` (not the diagonal masked reciprocal).
+    embeds ``e_0 (x) phi`` and the section ``e_0 / 2 (x) phi``. The head's inverse face is a ``DenseMetric.flipped()`` (not the diagonal pseudo-inverse).
     """
     from orpheus.numerics import frame_faces
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator

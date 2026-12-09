@@ -1,6 +1,6 @@
 r"""G10b: the diagonal head's two ends equal the hand statement of 7.11-a (N10a, #756; spec rows A2d, A2h, A3, A4, A5).
 
-The hand statement is ``_diagonal_end_oracle`` (written once; the three record gates read it too): the INTEGRATED end is ``x / w`` written exactly ``0.0`` where ``w == 0``, the DENSITY end is
+The hand statement is ``_diagonal_end_oracle`` (written once, read by this file's rows): the INTEGRATED end is ``x / w`` written exactly ``0.0`` where ``w == 0``, the DENSITY end is
 ``w * x``, a space applies its legs head first, and the dual swaps the ends of every leg. Every comparison is dtype, shape and ``.tobytes()``: ``0.0 == -0.0``, so ``==`` and
 ``assert_array_equal`` cannot see the sign of a dead slot's zero.
 
@@ -111,7 +111,7 @@ def test_the_pseudo_inverse_of_a_diagonal_metric_has_one_body() -> None:
     want = oracle.integrated_end(lead, np.broadcast_to(w, lead.shape))
     if not _same(metric.apply_block(lead, start=1, block_shape=w.shape, inverse=True), want):
         bad.append("apply_block.inverse.start1")
-    _require(not bad, f"{len(bad)} of 5 reads of the integrated end differ from the hand statement: {bad}")
+    _require(not bad, f"{len(bad)} of 5 reads of the pseudo-inverse differ from the hand statement: {bad}")
 
 
 def _leading(w: np.ndarray, ndim: int) -> np.ndarray:

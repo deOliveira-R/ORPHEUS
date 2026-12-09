@@ -9196,7 +9196,7 @@ The law on each kind of factor
    T_\ell \;=\; \begin{cases} G_\ell & \ell \in N \text{ and the slot is in the density chart},\\[2pt]
    G_\ell^{+} & \ell \in N \text{ and the slot is in the integrated chart},\\[2pt] \mathbb I & \ell \notin N,\end{cases}
 
-the tensor product taken in slot order (the bracket :math:`\langle x, y\rangle_{L,N}` is defined by this equation; it is not the inner product :math:`\langle x, y\rangle_V` of the metric of one space), :math:`\mathbb I` the identity on a slot, :math:`G_\ell` the form of the slot, :math:`G_\ell^{+}` its inverse face (the inverse of a nonsingular form, the masked reciprocal of a diagonal
+the tensor product taken in slot order (the bracket :math:`\langle x, y\rangle_{L,N}` is defined by this equation; it is not the inner product :math:`\langle x, y\rangle_V` of the metric of one space), :math:`\mathbb I` the identity on a slot, :math:`G_\ell` the form of the slot, :math:`G_\ell^{+}` its inverse face (the inverse of a nonsingular form, the pseudo-inverse of a diagonal
 one, the pseudo-inverse of a singular dense head) and :math:`x` and :math:`y` the coordinates of the two operands. The derivation of the three cases is one sentence each.
 
 **A formed factor in** ``on``. ``left`` has the slot in some kind and chart; ``right`` has it with the kind flipped and the chart kept (``riesz`` flips the chart, ``dual`` flips kind and chart). The two operands are in

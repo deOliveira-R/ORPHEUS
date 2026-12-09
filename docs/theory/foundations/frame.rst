@@ -5252,7 +5252,7 @@ The projection normalisation is an ARROW, not a metric-twin space
 cross Gram :math:`G_{kj} = \langle\chi_k, \phi_j\rangle_W = (MR)_{kj}`.
 The frame computes :math:`G` with a single ``analysis ∘ reconstruction``
 probe of the all-ones coefficient vector — the **row sum** of :math:`MR`
-— and inverts it as a masked reciprocal
+— and inverts it by the diagonal pseudo-inverse (``x / w``, exactly ``0.0`` where ``w == 0``)
 (:ref:`frame-least-squares-discipline` states the two structural
 conditions under which that probe IS the normalisation).
 

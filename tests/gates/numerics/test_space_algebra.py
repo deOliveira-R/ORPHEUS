@@ -236,7 +236,7 @@ def test_dual_idempotent():
 def test_the_dual_carries_the_inverse_weights():
     """The dual carries the inverse Riesz form G⁻¹ (S6a, ruling 26, #617),
     read through its primal: it copies no weights of its own, and its metric
-    divides by w, bit for bit the primal's masked reciprocal. Until S6a this
+    divides by w, bit for bit the primal's pseudo-inverse. Until S6a this
     row pinned the opposite (``dual.inner_product_weights == w``, the dual
     carrying G).
 

@@ -166,7 +166,7 @@ def test_the_head_metric_is_bit_identical_on_the_axis_route(label: str) -> None:
 
     The head's metric is the walk of its one factor's form (``DiagonalMetric.apply_block``), which reshapes the axis's weights to the
     head's own leading block and multiplies: the SAME single elementwise product a numpy broadcast of the stated weights performs
-    (the oracle here, written from the definition :math:`4\\pi/(2l+1)`, with the masked reciprocal on the inverse leg), so
+    (the oracle here, written from the definition :math:`4\\pi/(2l+1)`, with the division on the inverse leg), so
     there is no re-association and ``array_equal`` is the honest assertion
     (``vv-principles`` §bit-identity criterion 3: zero reductions reordered).
 
@@ -187,7 +187,7 @@ def test_the_head_metric_is_bit_identical_on_the_axis_route(label: str) -> None:
     )
     np.testing.assert_array_equal(
         np.asarray(axis_head.apply_inverse_metric(x)), _hand_apply(w, x, inverse=True),
-        err_msg="the pseudo-inverse must agree bit-for-bit with the hand masked reciprocal (dead slots -> 0)",
+        err_msg="the pseudo-inverse must agree bit-for-bit with the hand division (dead slots -> 0)",
     )
     # The (2, 4) tail is a payload: the pairing over it is posed on the explicit tensor product, and is pinned
     # against the hand metric contracted by hand (comparing two tensor products with each
@@ -456,7 +456,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
     byte-equal, on the metric verbs, to a declared partner of its own variance and axis form (N10a, #756: both take the one arithmetic of a diagonal factor), and each reads the one end pair; on
     a DENSE-Gram row the dressed head carries no axis measure and its dense
     form is POSITIONED on the space's own metric object (hazard H-1, ruling
-    R-6.2c-2), so the twin comparison is made on the continuum head only there.
+    R-6.2c-2), so the same-form partner comparison is made on the continuum head only there.
     """
     from orpheus.numerics.frame import GramStructure
 

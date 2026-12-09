@@ -71,7 +71,7 @@ def _rng(seed):
 
 def _metric_weights(ax):
     """The diagonal metric block an axis supplies: its form's weights, except on a frame head, whose form is the Gram and whose
-    metric is the Moore-Penrose inverse of it (the Parseval metric: the masked reciprocal of the diagonal Gram)."""
+    metric is the Moore-Penrose inverse of it (the Parseval metric: the pseudo-inverse of the diagonal Gram)."""
     w = np.asarray(ax.form.weights, float)
     if isinstance(ax.origin, FromFrame):
         live = w > 0.0
