@@ -11096,6 +11096,12 @@ the cheapest tell.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-09
+     - **The diagonal form's two ends have one spelling.** The diagonal frame head's integrated end is the dual metric of its Gram's diagonal, ``x / w`` (zero where ``w`` is), as for every
+       other diagonal factor; the masked reciprocal ``(1/w) x`` is deleted. The metric bytes of the moment heads of the slab and the sphere move in the last bit; no physical answer moves. The full
+       account is the development-history row of :ref:`spaces-tensor-of-factors`.
+     - #756
+     - ``refactor/ontology-w1-n10a`` (in development: trust ``git`` for merge status)
    * - 2026-11-29
      - **The boundary trace of this section is a direct sum over faces of tensor spaces.** The class this section named as the one
        unified trace space, its per-face tier class and the scalar twin are deleted; the trace is the sum

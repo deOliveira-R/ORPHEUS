@@ -436,11 +436,39 @@ with one. ``euclidean()`` and ``counting()`` are the two calls of one completion
 the forms of the slots in ``labels`` by the counting form.
 
 **The form of a head.** A frame's moment head is a factor on an axis whose origin is the frame: ``(MEASURE, INTEGRATED)``
-over the subquotient whole modulo the kernel of the Gram. Its form on the integrated end is the inverse face of the Gram,
-the dense form with its face flipped on the dense verdict and the masked reciprocal of the diagonal on the diagonal verdict.
-The dual of a diagonal head reads the form of its density end, and that end is spelled by the dual metric of the masked
-reciprocal, which keeps the bytes the dual of that head has always had. These are the two spellings of the diagonal head's
-form (``ELEGANCE-DEBT[guard] #756``); they retire when the diagonal integrated end has one spelling.
+over the subquotient whole modulo the kernel of the Gram. Its form on the integrated end is the inverse face of the Gram: on the
+dense verdict the dense form with its face flipped, on the diagonal verdict the dual metric of the Gram's diagonal. The diagonal
+verdict has no spelling of its own. Every diagonal factor, whatever the origin of its axis (a frame, a quadrature, a measure, a
+declared form), carries its diagonal form on the density end and the dual metric of that form on the integrated end, and the dual of
+a diagonal head reads the two ends the other way round (equation :eq:`spaces-diagonal-ends`).
+
+.. math::
+   :label: spaces-diagonal-ends
+
+   \bigl(G_{\mathrm{den}}\,x\bigr)_i = w_i\,x_i ,
+   \qquad
+   \bigl(G_{\mathrm{int}}\,x\bigr)_i = \begin{cases} x_i / w_i , & w_i \neq 0 ,\\ 0 , & w_i = 0 ,\end{cases}
+
+A dead slot (:math:`w_i = 0`, a kernel direction of the Gram) is where the two ends differ in kind (equation :eq:`spaces-diagonal-ends-dead`):
+the integrated end writes the literal ``+0.0``, the pseudo-inverse of a zero weight, and the density end is the plain product
+:math:`0 \cdot x_i`, whose zero takes the sign of :math:`x_i`; the values agree with every other spelling and the sign of the zero is a byte
+pattern that no physical answer reads.
+
+.. math::
+   :label: spaces-diagonal-ends-dead
+
+   w_i = 0 \;\Longrightarrow\; \bigl(G_{\mathrm{int}}\,x\bigr)_i = +0 ,\qquad \bigl(G_{\mathrm{den}}\,x\bigr)_i = 0\cdot x_i = \pm 0 \;(\text{the sign of } x_i).
+
+Why one spelling: until N10a (#756) the diagonal head alone applied its integrated end as :math:`(1/w)\,x`, with :math:`1/w` masked at
+:math:`w > 0`, and its density end as the dual metric of that reciprocal; every other diagonal factor applied :math:`x / w`. The two differ
+in the last bit (4378 of 20,000 random positive entries) and a single form should have a single arithmetic. The mask :math:`w > 0` protected
+nothing the head can reach: a negative weight never reaches a diagonal head (a frame with a negative Gram diagonal takes the dense verdict
+and ``basis_space`` refuses it, 12 of 12 cases of the gate ``test_a_negative_gram_diagonal_takes_the_dense_verdict_and_is_refused_by_the_kernel_door``),
+and a zero weight gives zero under both spellings. What was tried and refused: keeping the head's :math:`(1/w)\,x` and moving every other
+diagonal factor onto it (it re-inverts, so the dual would no longer be "the same arithmetic, read the other way", :ref:`spaces-dual-space`),
+and shrinking ``Entry`` to ``Form`` (the dual metric is the integrated end of 771 of 2604 factors). Gotcha: ``0.0 == -0.0``, so an ``==`` or
+``assert_array_equal`` cannot see the sign of a dead slot's zero; the gates compare bytes. Evidence: keff hex-identical on 16 of 16 solves;
+12 of 336 harness arrays, 18 of 147 dual arrays and 14 of 1195 composite arrays move by at most 3.77e-16 relative, each held to a hand statement.
 
 **The carrier boundary.** The class of a member follows from its space (issue #707): a member of :math:`V` is a
 :class:`~orpheus.numerics.space.Member` and a member of :math:`V^*` is a :class:`~orpheus.numerics.space.Covector`, the data
@@ -2875,8 +2903,8 @@ distinct. A verb is *invertible-needing* when it passes through the chart change
 needs :math:`G` nonsingular on the quotient. ``flat`` is not one: its body applies the metric, :math:`w \mapsto G w`, which is a product and
 needs no inverse (it mints the co-vector through ``apply_metric``). A verb is *positivity-needing* when it takes a square root or
 orthonormalises: :meth:`~orpheus.numerics.space.FunctionSpace.norm`, the dense kernel basis, the frame's door, the kernel projection gauge's
-displacement and the weighted orthonormalisation (5 verbs). The remaining verbs only move arrays, with the two exceptions of the table below,
-which read a sign only incidentally: ``_masked_reciprocal`` (``weights > 0``) and the debug sign test of ``_exact_inverse``. :meth:`~orpheus.numerics.space.FunctionSpace.norm` raises ``ValueError`` on a space whose
+displacement and the weighted orthonormalisation (5 verbs). The remaining verbs only move arrays, with the one exception of the table below,
+which reads a sign only incidentally: the debug sign test of ``_exact_inverse``. :meth:`~orpheus.numerics.space.FunctionSpace.norm` raises ``ValueError`` on a space whose
 resolved metric reads a negative direction, naming the Krein arm, which is not built (issue #706). The reading is exact on a diagonal form, on
 its dual and on its tensor products, and it is declared as 0 on a dense form, whose positivity rests on the formal path, so the sentence "in
 every build" holds for a form that reads a negative direction and not for a raw indefinite dense form under ``python -O`` (the next paragraphs).
@@ -2884,7 +2912,7 @@ every build" holds for a form that reads a negative direction and not for a raw 
 *Which verbs ask for what.* The verbs of ``FunctionSpace``, of the metric arms, of the factor and of the frame layer were read by body and run on
 ``diag(1, -1, 2)`` and on the dense indefinite ``[[1, 2, 0], [2, 1, 0], [0, 0, 3]]`` at the opening of N03b (the D0 audit of 2026-11-25; read
 from the bodies and not re-run at this commit): 14 of 32 only move arrays, 10 of 32 need an invertible form, 5 of 32 need a positive one,
-2 of 32 are positive only incidentally and 1 of 32 was a ruling and not an arithmetic need.
+2 of 32 are positive only incidentally and 1 of 32 was a ruling and not an arithmetic need; N10a (#756) retired one of the two incidental verbs, ``_masked_reciprocal``, so 1 of the 31 live verbs reads a sign incidentally.
 
 .. list-table::
    :header-rows: 1
@@ -2909,9 +2937,9 @@ from the bodies and not re-run at this commit): 14 of 32 only move arrays, 10 of
        Gram's kept directions itself, with its own message; the dense kernel basis and the displacement do not
        refuse (below)
    * - positivity incidental
-     - ``_masked_reciprocal`` (``weights > 0``), the ``_exact_inverse`` debug sign test
-     - the first silently zeroes a negative weight (reached only through a diagonal-verdict frame head, which carries none); the second is a
-       debug-build misuse check
+     - the ``_exact_inverse`` debug sign test
+     - a debug-build misuse check. (The retired ``_masked_reciprocal`` zeroed a negative weight on the diagonal frame head; after N10a a negative weight on a diagonal integrated end
+       is divided, ``x / w``, and the frame heads never carry one: a negative Gram diagonal takes the dense verdict.)
    * - by ruling
      - the negative-weight refusal at the factor (retired by this unit)
      - no arithmetic needed it: the diagonal induced form and its reciprocal are the same arithmetic for either sign
@@ -9781,6 +9809,15 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-09
+     - **The diagonal form's two ends have one spelling, whatever the origin of its axis (N10a of wave 1 of the ontology chart).**
+       The diagonal frame head alone applied its integrated end as ``(1/w) x`` with ``1/w`` masked at ``w > 0``; it now takes the spelling of every diagonal factor: its density end
+       is ``w * x`` and its integrated end is the dual metric of the form, ``x / w``, written exactly ``0.0`` where ``w == 0`` (:ref:`spaces-tensor-of-factors`, equations
+       ``spaces-diagonal-ends`` and ``spaces-diagonal-ends-dead``). ``_masked_reciprocal`` and its four debt tags are deleted; ``Entry`` keeps its dual-metric arm (771 of 2604 factors carry it).
+       Why: one form, one arithmetic. The mask protected nothing a diagonal head can reach (a negative Gram diagonal takes the dense verdict). The last bit of 12 of 336 harness arrays, 18 of 147 dual
+       arrays and 14 of 1195 composite arrays moves (at most 3.77e-16 relative), each held to a hand statement; keff is hex-identical on 16 of 16 solves; the sign of a zero at a dead slot flips.
+     - #756
+     - ``refactor/ontology-w1-n10a`` (in development: trust ``git`` for merge status)
    * - 2026-12-08
      - **The dual pairing of a space with its derived partner, and the four reaction-rate contractions as ``covector.evaluate(member)`` (N09 of wave 1 of the ontology chart).**
        :class:`~orpheus.numerics.pairing.DualPairing` is ``(left, on)`` with the partner derived, ``left.riesz(on=on).dual()``, and the value ``covector(x).evaluate(y)``

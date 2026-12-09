@@ -42,6 +42,12 @@ them.  Trust ``git``, not this column.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-09
+     - **The diagonal form's two ends have one spelling.** The metric bytes of the moment spaces of the slab and the sphere move in the last bit (12 of 336 harness arrays, at most 3.77e-16 relative): the
+       diagonal moment head applies its integrated end as ``x / w`` where it applied ``(1/w) x``. No physical answer moves: keff is hex-identical on 16 of 16 solves (4 geometries, 1 and 2 groups,
+       scattering order 0 and 1). The full account is the development-history row of :ref:`spaces-tensor-of-factors`.
+     - #756
+     - ``refactor/ontology-w1-n10a`` (in development: trust ``git`` for merge status)
    * - 2026-11-29
      - **The boundary trace and the radial starting-direction spaces are direct sums over faces (or legs) of tensor spaces.** The
        angular trace, the scalar trace and the two radial characteristic spaces were four leaf classes of function spaces; they are

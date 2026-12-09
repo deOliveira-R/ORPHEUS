@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22256**
+Total tests collected: **22269**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 2982, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16797, 75.5%
-   unmarked, 74, 0.3%
+   foundation, 16809, 75.5%
+   unmarked, 75, 0.3%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22103
+   explicit, 22115
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 74
+   unmarked, 75
 
 Module × level grid
 -------------------
@@ -858,12 +858,12 @@ Module × level grid
    w1/test_axis_form_bytes, 0, 0, 0, 0, 2, 0
    w1/test_axis_form_derived, 0, 0, 0, 0, 6, 0
    w1/test_axis_index_of_coordinates, 0, 0, 0, 0, 0, 6
-   w1/test_axis_reader_mapping, 0, 0, 0, 0, 3, 0
+   w1/test_axis_reader_mapping, 0, 0, 0, 0, 2, 0
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
-   w1/test_composite_record_bytes, 0, 0, 0, 0, 4, 0
+   w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_metric, 0, 0, 0, 0, 16, 0
@@ -875,10 +875,12 @@ Module × level grid
    w1/test_dense_inverse_admission, 0, 0, 0, 0, 25, 0
    w1/test_dense_inverse_bytes, 0, 0, 0, 0, 43, 0
    w1/test_dense_kernel_declared, 0, 0, 0, 0, 39, 0
+   w1/test_diagonal_end_one_spelling, 0, 0, 0, 0, 5, 0
+   w1/test_diagonal_end_oracle, 0, 0, 0, 0, 6, 0
    w1/test_direct_sum, 0, 0, 0, 0, 12, 0
    w1/test_direct_sum_on_problems, 0, 0, 0, 0, 19, 0
    w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
-   w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
+   w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 2, 0
    w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
    w1/test_factor_energy_law, 0, 0, 0, 0, 1, 0
@@ -930,7 +932,7 @@ Module × level grid
    w1/test_signed_rule_reflective, 0, 0, 0, 0, 2, 0
    w1/test_singular_head_pair_reach, 1, 0, 0, 0, 0, 0
    w1/test_snapshot_controls, 0, 0, 0, 0, 0, 4
-   w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
+   w1/test_snapshot_harness, 0, 0, 0, 0, 0, 2
    w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
    w1/test_sum_flat_on, 0, 0, 0, 0, 10, 0
    w1/test_tensor_legality, 0, 0, 0, 0, 2, 0
@@ -1250,6 +1252,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-kernel-mirror-blindness``, 3
    ``sn-mms-nonvacuum-qext-mg``, 3
    ``sn-space-angle-cross-term``, 3
+   ``spaces-diagonal-ends``, 3
    ``combination-dual-distributes``, 2
    ``cp-second-difference-operator``, 2
    ``diffusion-mms``, 2
@@ -1371,6 +1374,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-spherical-aniso-spatial-convergence``, 1
    ``sn-p1-cylinder-hand-ref``, 1
    ``sn-p1-sphere-hand-ref``, 1
+   ``spaces-diagonal-ends-dead``, 1
    ``spaces-riesz-lower-raise``, 1
    ``splitting``, 1
    ``splitting-weight-conservation``, 1
@@ -2042,7 +2046,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**74 tests** have no V&V level marker.
+**75 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2064,9 +2068,9 @@ taxonomy.
    ``tests/gates/geometry/test_kernel_corroboration.py``, 4
    ``tests/gates/numerics/test_iteration_record.py``, 4
    ``tests/gates/numerics/test_direct_sum_space.py``, 3
+   ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 2
    ``tests/gates/geometry/test_symmetry.py``, 2
    ``tests/gates/sn/sweep/core/test_cache.py``, 2
-   ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 1
    ``tests/gates/derivations/test_characteristic_reference.py``, 1
    ``tests/gates/numerics/test_registry_rule_list.py``, 1
    ``tests/gates/sn/angular/test_redistribution.py``, 1

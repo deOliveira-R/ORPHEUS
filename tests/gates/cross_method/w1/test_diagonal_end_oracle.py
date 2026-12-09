@@ -46,6 +46,7 @@ def _flat(a) -> np.ndarray:
     return np.ascontiguousarray(np.asarray(a)).reshape(-1)
 
 
+@pytest.mark.verifies("spaces-diagonal-ends-dead")
 def test_a_dead_slot_reads_the_one_spelling() -> None:
     from orpheus.numerics.frame_faces import angular_frame, basis_space
     from orpheus.numerics.quadrature.directional import Quadrature
@@ -149,6 +150,7 @@ def test_every_diagonal_factor_of_the_harness_has_one_end_pair() -> None:
     _require(not bad, f"{len(bad)} of {count} diagonal-axis factors are off the one end pair: {bad[:6]}")
 
 
+@pytest.mark.verifies("spaces-diagonal-ends")
 def test_snapshot_arrays_equal_the_hand_statement() -> None:
     want = oracle.snapshot_oracle()
     _require(len(want) == 12, f"the snapshot oracle names {len(want)} arrays, expected 12")
@@ -166,6 +168,7 @@ def test_snapshot_arrays_equal_the_hand_statement() -> None:
     _require(not bad, f"{len(bad)} of {len(want)} snapshot arrays differ from the hand statement: {bad[:6]}")
 
 
+@pytest.mark.verifies("spaces-diagonal-ends")
 def test_dual_arrays_equal_the_hand_statement() -> None:
     want = oracle.dual_oracle()
     _require(len(want) == 18, f"the dual oracle names {len(want)} arrays, expected 18")
@@ -176,6 +179,7 @@ def test_dual_arrays_equal_the_hand_statement() -> None:
     _require(not bad, f"{len(bad)} of {len(want)} dual arrays differ from the hand statement (the ends swapped): {bad[:6]}")
 
 
+@pytest.mark.verifies("spaces-diagonal-ends")
 def test_composite_bulk_equals_the_hand_statement() -> None:
     want = oracle.composite_bulk_oracle()
     _require(len(want) == 48, f"the composite oracle names {len(want)} slices, expected 48")
