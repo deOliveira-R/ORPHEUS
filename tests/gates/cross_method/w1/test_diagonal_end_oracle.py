@@ -248,7 +248,8 @@ def test_composite_bulk_equals_the_hand_statement() -> None:
         for ng in fx.GROUPS:
             problem, _ = fx.sn_problem(kind, ng)
             space = cp._lifted_full_field(problem)
-            _require(space.summands[0][0] == "bulk", f"{kind} ng{ng}: the first summand of the lifted full field is {space.summands[0][0]!r}, not 'bulk'")
+            first = getattr(space, "summands")[0][0]
+            _require(first == "bulk", f"{kind} ng{ng}: the first summand of the lifted full field is {first!r}, not 'bulk'")
             fixture = f"{snap.sn_fixture_name(kind, ng)}.lifted_full_field"
             for quantity, array in cp.arrays_of(space, typed=False).items():
                 live[(fixture, quantity)] = array
