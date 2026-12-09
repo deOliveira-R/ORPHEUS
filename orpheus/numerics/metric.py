@@ -433,7 +433,7 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         It is reached through :meth:`~orpheus.numerics.space.FunctionSpace.inner_product` (a tensor space) and is what the metric family means by a pairing of two
         members of ONE space. The contraction of a covector with a member, whose metric was applied at the covector's mint, is the other body,
         :meth:`~orpheus.numerics.space.Covector.evaluate`; it is the one the four production reaction-rate sites and :class:`~orpheus.numerics.pairing.DualPairing` reach.
-        The sum's flat arm of ``inner_product`` spells this sum again (the flat-member debt of issue #760)."""
+        The direct sum's ``inner_product`` is the loop of this pairing over its summands, in label order."""
         return float(np.sum(self.apply(x) * y))
 
     def diagonal(self, shape: tuple[int, ...]) -> NDArray | None:

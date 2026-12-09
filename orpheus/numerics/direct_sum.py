@@ -11,11 +11,10 @@ sums over the same labelled summands in two orders (the offsets differ). A neste
 
 **The typed element.** A sum reads and rebuilds its typed element through three accesses of the carrier class and nothing else: ``blocks``, the tuple
 of the summand elements in label order, ``summand_labels``, the summand labels the element is admitted by (an object without them is not a carrier of a sum), and
-``with_blocks(blocks)``, the same concrete class rebuilt with those blocks. The form of a block is decided in one place
-(``DirectSumSpace._block_forms``): a composite block (one that has ``blocks`` and ``with_blocks``) is handed to its summand's typed verb, which
-returns the block's own class; a flat block is a member whose values the summand's chart-level verb acts on and which :func:`with_values`
-rebuilds. A flat block may sit on a summand that is itself a sum: a face field is a flat member of the angular trace or of a radial sum until
-a face field is the carrier of its sum.
+``with_blocks(blocks)``, the same concrete class rebuilt with those blocks. A sum has ONE element form: a face field is the carrier of its sum (a block of it a view of its packed buffer), a full field is
+the carrier of its bulk and trace. The form of a block is decided by its SUMMAND (``DirectSumSpace._block_forms``): a summand that is a tensor space holds a leaf member whose values the summand's
+chart-level verb acts on and which :func:`with_values` rebuilds, and a summand that is itself a sum holds a carrier, which goes to the summand's typed verbs. The argument's own kind, a typed element
+or coordinates, is read once per call (``DirectSumSpace._cut``).
 
 **The carrier.** A sum cannot mint its own typed element (the element class above ``numerics`` is not a function of the summand spaces), so the
 layer that builds the sum installs the mints of its elements in its :class:`~orpheus.numerics.space.CarrierSpec`, the tensor arm's own object: a mint is any callable
@@ -23,9 +22,9 @@ layer that builds the sum installs the mints of its elements in its :class:`~orp
 sum keeps the carrier where it equals the sum or its all-slot dual and drops it elsewhere, by the one settle rule the base owns (:meth:`~orpheus.numerics.space.FunctionSpace._settled`). A sum built with no mint
 (:data:`NO_MINT`) refuses ``zero()`` and ``member()``.
 
-**The metric** is block diagonal and every metric verb acts summand by summand through the summand's own verb: ``apply_metric`` and
+**The metric** is block diagonal and every metric verb acts summand by summand through the summand's own verb, from one cut of its argument: ``apply_metric`` and
 ``apply_inverse_metric`` take the typed carrier (returned as the same class) and the flat coordinates with a trailing payload kept
-(:math:`G \otimes I_P`); ``inner_product`` and ``norm`` take the typed carrier only. A sum has no ``axes``.
+(:math:`G \otimes I_P`); ``inner_product`` and ``norm`` take either, and pair as the loop over the summands in label order of each summand's own pairing. A sum has no ``axes``.
 
 What was tried and refused (the amendment record of N05): a second partition type beside the layout (the layout is the partition: a second type
 would hold the same index sets twice); the sum stored in its carriers (a twin datum: the carrier derives its space from its blocks and its
@@ -241,11 +240,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def flat_on(self, x: Any, labels: Any) -> Any:
         r"""The forms of the slots named in ``labels`` applied to ``x``, summand by summand where the summand holds the label (the labels a summand does not hold are not applied
-        there): the one walk of :meth:`_on_flat`, which :meth:`apply_metric` and :meth:`apply_inverse_metric` use.
+        there): the one walk of :meth:`_on_summands`, which :meth:`apply_metric` and :meth:`apply_inverse_metric` use.
         ``x`` is coordinates, as on the tensor arm: a typed element is refused (:func:`~orpheus.numerics.space.require_coordinates`)."""
         require_coordinates(x, "flat_on")
         held = self.factor_labels_in(labels)
-        return self._on_flat(x, lambda s, v: s.flat_on(v, held & s.factor_labels()))
+        return self._on_summands(x, "flat_on", lambda s, v: s.flat_on(v, held & s.factor_labels()))
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
@@ -310,23 +309,24 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def _blocks_of(self, x: Any, verb: str) -> tuple[Any, ...]:
         r"""The blocks of a typed element: the one door through which every typed verb reaches them. A refusal names what ``verb`` takes; the blocks are
-        admitted by arity and by label, and an object without summand labels is not a carrier of a sum.
+        admitted by arity and by label, and an object without blocks or summand labels is not a carrier of a sum. The question "is this a typed element" is not asked here: the verbs ask it once, in :meth:`_cut`.
 
         ELEGANCE-DEBT[guard] #666: the summand of each block is not compared with the block's own space, so the verbs hand the summands' verbs bare
         coordinates. A composite on a DUAL space still labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so a typed
         block would be refused there. Retires when a composite member is compared with this space by content and the summand verbs take typed blocks.
         """
-        if not (is_composite_element(x) and hasattr(x, "summand_labels")):
+        try:
+            blocks, labels = tuple(x.blocks), tuple(x.summand_labels)
+        except AttributeError:
             raise AttributeError(
                 f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and summand_labels); got {type(x).__name__}"
-            )
-        blocks = tuple(x.blocks)
+            ) from None
         if len(blocks) != len(self.summands):
             raise ValueError(
                 f"DirectSumSpace.{verb}: the element carries {len(blocks)} blocks but the sum has {len(self.summands)} summands {list(self.summand_labels)} — "
                 f"the field/space pairing is inconsistent."
             )
-        self.admit_labels(x.summand_labels, f"DirectSumSpace.{verb}")
+        self.admit_labels(labels, f"DirectSumSpace.{verb}")
         return blocks
 
     def admit_labels(self, labels: Sequence[str], owner: str) -> None:
@@ -339,63 +339,53 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
             )
 
     def _block_forms(self, x: Any, verb: str) -> tuple[tuple[str, FunctionSpace, Any, bool], ...]:
-        r"""``(label, summand, block, flat)`` for each block of the typed element ``x``: the ONE place the form of a block is decided, for
-        :meth:`_on_blocks`, :meth:`inner_product` and :meth:`with_coordinates`.
+        r"""``(label, summand, block, flat)`` for each block of the typed element ``x``: the ONE place the form of a block is decided, and it is decided by the SUMMAND: a summand that is a tensor space
+        holds a leaf member (its ``values`` are the summand's flat chart, acted on through the summand's chart-level verbs and rebuilt through :func:`with_values`), a summand that is itself a sum
+        holds a carrier (it goes to the summand's typed verbs). ``flat`` is True for the first case. No admission by the block's space is made here (the #666 tag of :meth:`_blocks_of`)."""
+        return tuple((label, s, block, not _is_sum(s)) for (label, s), block in zip(self.summands, self._blocks_of(x, verb)))
 
-        A block is FLAT when it carries no composite protocol (no ``blocks`` and no ``with_blocks``, :func:`_is_flat`): a member whose
-        ``values`` are the summand's flat chart, acted on through the summand's chart-level verbs and rebuilt through :func:`with_values`,
-        whatever the summand is (a tensor space, or a sum whose elements are flat face fields). Any other block is a composite and goes to
-        the summand's typed verbs. No admission by the block's space is made here (the #666 tag of :meth:`_blocks_of`).
+    def _cut(self, x: Any, verb: str) -> tuple[tuple[tuple[str, FunctionSpace, Any], ...], Callable[[Sequence[Any]], Any]]:
+        r"""``(parts, rebuild)``: the argument cut ONCE into the summands' operands, and the rebuild that puts the summands' answers back as the argument's own kind. The kind of the argument is read here and nowhere else
+        on the verbs' path. ``parts`` is ``((label, summand, operand), ...)`` in label order: a typed element's operands are its blocks' values (a leaf block) or the block itself (a sum's carrier); coordinates are cut
+        by the layout, a trailing payload kept (:math:`G \otimes I_P`)."""
+        if is_composite_element(x):
+            forms = self._block_forms(x, verb)
+            parts = tuple((label, s, block.values if flat else block) for label, s, block, flat in forms)
 
-        ELEGANCE-DEBT[guard] #760 flat-member: a face field is a flat member of a summed space (the angular trace, the radial sums), so a sum
-        holds two element forms and this body tells them apart; it retires at N10, when a face field is a carrier of its sum (one element form).
-        """
-        return tuple((label, s, block, _is_flat(block)) for (label, s), block in zip(self.summands, self._blocks_of(x, verb)))
+            def rebuild(outs: Sequence[Any]) -> Any:
+                return x.with_blocks(tuple(with_values(block, np.asarray(out)) if flat else out for (_, _, block, flat), out in zip(forms, outs, strict=True)))
 
-    def _on_blocks(self, x: Any, verb: str, leg: Callable[[FunctionSpace, Any], Any]) -> Any:
-        r"""A block-diagonal action on the typed element, returned as the element's own class: each block goes to its summand's ``leg``, a flat
-        block through its values (:meth:`_block_forms`)."""
-        out = []
-        for _, s, block, flat in self._block_forms(x, verb):
-            out.append(with_values(block, np.asarray(leg(s, block.values))) if flat else leg(s, block))
-        return x.with_blocks(tuple(out))
+        else:
+            coordinates = np.asarray(self.leading_coordinates_of(x))
+            payload = tuple(coordinates.shape[1:])
+            pieces = self.layout.unpack(coordinates)
+            parts = tuple((label, s, np.asarray(pieces[label]).reshape(tuple(s.shape) + payload)) for label, s in self.summands)
 
-    def _on_flat(self, x: Any, leg: Callable[[FunctionSpace, Any], Any]) -> NDArray:
-        r"""A block-diagonal action on the flat coordinates, with a trailing payload kept (:math:`G \otimes I_P`)."""
-        coordinates = np.asarray(self.leading_coordinates_of(x))
-        payload = tuple(coordinates.shape[1:])
-        parts = self.layout.unpack(coordinates)
-        return self.layout.pack({
-            label: np.asarray(leg(s, parts[label])).reshape(tuple(s.shape) + payload) for label, s in self.summands
-        })
+            def rebuild(outs: Sequence[Any]) -> Any:
+                return self.layout.pack({label: np.asarray(out) for (label, _, _), out in zip(parts, outs, strict=True)})
+
+        return parts, rebuild
+
+    def _on_summands(self, x: Any, verb: str, leg: Callable[[FunctionSpace, Any], Any]) -> Any:
+        r"""A block-diagonal action: the summands' ``leg`` over the cut of ``x``, in label order, rebuilt as ``x``'s own kind (the typed element's class, or the packed coordinates)."""
+        parts, rebuild = self._cut(x, verb)
+        return rebuild([leg(s, operand) for _, s, operand in parts])
 
     def apply_metric(self, x: Any) -> Any:
         r"""Apply the block-diagonal Hilbert metric :math:`G\odot x`, summand by summand, to the typed element (returned as its own class) or to the flat coordinates."""
-        leg = lambda s, v: s.apply_metric(v)  # noqa: E731
-        return self._on_flat(x, leg) if _is_flat(x) else self._on_blocks(x, "apply_metric", leg)
+        return self._on_summands(x, "apply_metric", lambda s, v: s.apply_metric(v))
 
     def apply_inverse_metric(self, x: Any) -> Any:
         r"""Apply the block-diagonal pseudo-inverse metric :math:`G^{+}\odot x`, summand by summand, in either chart."""
-        leg = lambda s, v: s.apply_inverse_metric(v)  # noqa: E731
-        return self._on_flat(x, leg) if _is_flat(x) else self._on_blocks(x, "apply_inverse_metric", leg)
+        return self._on_summands(x, "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v))
 
     def inner_product(self, x: Any, y: Any) -> float:
-        r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}` of two typed elements (the blocks through
-        :meth:`_block_forms`), or of two elements in the flat chart.
-
-        The flat arm is ONE weighted sum over the whole flat chart, :math:`\sum (G x) \odot y` (the spelling of the
-        bare-array inner product, :meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), and not the sum of the summands' pairings: the two differ at round-off,
-        and the flat arm is the order a flat member's leaf space used, which the recorded inner products hold.
-
-        ELEGANCE-DEBT[guard] #760 flat-member: the flat arm serves a flat face field on a summed space; it retires at N10, when a face field is a
-        carrier of its sum and its pairing is the summands' (a value change N10 owns).
-        """
-        if _is_flat(x):
-            cx, cy = np.asarray(self.coordinates_of(x)), np.asarray(self.coordinates_of(y))
-            return float(np.sum(np.asarray(self.apply_metric(cx)) * cy))
+        r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}`: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles, of two typed
+        elements or of two elements in the flat chart (each argument cut once). The order is the code's, not the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's (the packed chart's
+        pairwise sum); each summand's pairing is its own ``inner_product``."""
         total = 0.0
-        for (_, s, bx, flat), by in zip(self._block_forms(x, "inner_product"), self._blocks_of(y, "inner_product")):
-            total += s.inner_product(bx.values, by.values) if flat else s.inner_product(bx, by)
+        for (_, s, ox), (_, _, oy) in zip(self._cut(x, "inner_product")[0], self._cut(y, "inner_product")[0], strict=True):
+            total += s.inner_product(ox, oy)
         return float(total)
 
     def metric_diagonal(self) -> Optional[NDArray]:
@@ -496,8 +486,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
     def with_coordinates(self, x: Any, coordinates: NDArray) -> Any:
         r"""The typed element ``x``, its class and everything it carries kept, rebuilt with these flat coordinates.
 
-        Each block is rebuilt from its part of the coordinates: a composite block by its summand's own :meth:`with_coordinates`, a flat block
-        through :func:`with_values` (the form decided once, :meth:`_block_forms`). This is the one place a flat chart is cut into the blocks of an element whose members carry spaces (law L13): the cut is the layout's, and ``Composite._from_flat`` is written over it. ``CoupledField.from_flat`` is the one other cut: it
+        Each block is rebuilt from its part of the coordinates: a block of a sum summand by that summand's own :meth:`with_coordinates`, a leaf block
+        through :func:`with_values` (the form decided once, by the summand, :meth:`_block_forms`). This is the one place a flat chart is cut into the blocks of an element whose members carry spaces (law L13): the cut is the layout's, and ``Composite._from_flat`` is written over it. ``CoupledField.from_flat`` is the one other cut: it
         cuts by its members' own flat sizes and delegates each piece to the member's ``from_flat``, because a member of the ravellable protocol need not carry a space.
         """
         flat = np.asarray(coordinates)
@@ -508,8 +498,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         parts = self.layout.unpack(flat)
         blocks = []
         for label, s, block, flat_block in self._block_forms(x, "with_coordinates"):
-            # A composite block is rebuilt by its summand's typed verb, which only a sum has; any other block keeps its class and takes the part.
-            blocks.append(s.with_coordinates(block, parts[label]) if not flat_block and _is_sum(s) else with_values(block, parts[label]))
+            # A block of a sum summand is rebuilt by that summand's typed verb; a leaf block keeps its class and takes the part.
+            blocks.append(with_values(block, parts[label]) if flat_block else cast("DirectSumSpace", s).with_coordinates(block, parts[label]))
         return x.with_blocks(tuple(blocks))
 
     def coordinates_of(self, x: Any) -> Any:
@@ -526,11 +516,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
 #: The closed sum of the spaces: a tensor space or a direct sum. A parameter branched on by arm is typed with it; one that is not is typed ``FunctionSpace``.
 SpaceArms: TypeAlias = TensorSpace | DirectSumSpace
-
-
-def _is_flat(x: Any) -> bool:
-    r"""Whether ``x`` is read in the flat chart: anything that is not a typed element (a carrier with ``blocks`` and ``with_blocks``)."""
-    return not is_composite_element(x)
 
 
 def is_full_field(space: FunctionSpace) -> TypeGuard[DirectSumSpace]:

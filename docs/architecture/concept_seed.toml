@@ -415,7 +415,7 @@ fingerprint = "blake2b:725ea045dfae6e88464431dcbd7f312612b20de7a5948495107f0c4ca
 
 [[seed]]
 class = "orpheus/sn/problem.py::SNProblem"
-fingerprint = "blake2b:04f32db450bed4813dc56fb4d0621d3e46e8f2ef0800dc7b39faf598a36641dd"
+fingerprint = "blake2b:5d6cf8c488c12bfb56420a41d255cacb995e26f38ab2eea642a4525d3967b92c"
 
 [[seed]]
 class = "orpheus/sn/solution.py::Solution"
@@ -535,7 +535,7 @@ fingerprint = "blake2b:abcbf58e90851b7c43ddf684a4c49ae3451cdc759254367f2c95c813b
 
 [[seed]]
 class = "orpheus/transport/full_field.py::Composite"
-fingerprint = "blake2b:1de2419cb499b3b20f12ee38ff34dc14bac9dd103124dd1b971cdd86db322abd"
+fingerprint = "blake2b:116ee9f30ecf005a7ccd74afe74a7a4e33076798a6f3ab88c2228b5c231d91e1"
 
 [[seed]]
 class = "orpheus/transport/material_field.py::MaterialField"

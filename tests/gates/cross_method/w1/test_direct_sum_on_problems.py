@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
+from tests.gates.cross_method.w1 import _face_carrier_population as fp
 from tests.gates.cross_method.w1 import _fixtures as fx
 from tests.gates.cross_method.w1 import _snapshot as snap
 from tests.gates.numerics.w1 import _direct_sum_probe as dp
@@ -515,7 +516,7 @@ def _class_names(blocks) -> list[str]:
 def test_the_two_charts_agree() -> None:
     """G05l. ``apply_metric`` and ``apply_inverse_metric`` of the sum on the typed carrier and on the flat coordinates (with and without a trailing payload) agree: ``to_flat(apply_metric(x)) ==
     apply_metric(to_flat(x))`` byte for byte on the 33 harness composites (the coupled spaces are the production nested shape); the payload chart equals the flat chart column by column within a relative
-    1e-13 of the largest entry; the typed result is the carrier's own class, keeps the blocks' classes and ``.space``; ``inner_product`` and ``norm`` of the flat chart are the one weighted sum over the flat chart and its square root (the flat arm of W28, tagged #760; before K7 a flat array raised ``AttributeError`` on 33 of 33); the sum reads and rebuilds its typed element through the carrier's ``blocks`` and ``with_blocks`` and, for a block whose summand is not a sum, through ONE helper
+    1e-13 of the largest entry; the typed result is the carrier's own class, keeps the blocks' classes and ``.space``; ``inner_product`` and ``norm`` of the flat chart are the loop of the summands' pairings, and agree with the packed hand statement (the one weighted sum over the flat chart, spelled here from the metric leg) within ``2 n eps sum|terms|``, the bound of two associations of the same terms (R10: a hand per-summand loop would copy the production body; before K7 a flat array raised ``AttributeError`` on 33 of 33); the sum reads and rebuilds its typed element through the carrier's ``blocks`` and ``with_blocks`` and, for a block whose summand is not a sum, through ONE helper
     that calls ``dataclasses.replace(block, values=...)`` (ON05-16): the ``ast`` arms are ``test_the_sum_acts_through_its_summands``. Today's classes accept both charts (33 of 33), so a regression row: its
     first red is the mutation; the calls to ``blocks`` are red at the base tip. Mutations: return the typed result as the base class; apply the metric to the flat chart in summand order reversed."""
     for name, space in composites():
@@ -534,10 +535,11 @@ def test_the_two_charts_agree() -> None:
                 column = np.asarray(getattr(space, verb)(np.ascontiguousarray(payload[:, k]))).reshape(-1)
                 scale = max(float(np.max(np.abs(column))), 1e-300)
                 _require(float(np.max(np.abs(both[:, k] - column))) <= PAYLOAD_RTOL * scale, f"{name}.{verb}: payload column {k} differs from the flat chart beyond {PAYLOAD_RTOL:g}")
-        # the flat arm of ``inner_product`` (W28, tagged #760): one weighted sum over the whole flat chart, which this row spells by hand from the metric leg
-        hand = float(np.sum(np.asarray(space.apply_metric(v)) * v))
-        _require(space.inner_product(v, v) == hand, f"{name}: the flat inner product is not the one weighted sum over the flat chart")
-        _require(space.norm(v) == float(np.sqrt(hand)), f"{name}: the flat norm is not the square root of the flat inner product")
+        # the pairing of the flat chart: the loop over the summands, held against the one weighted sum over the whole flat chart, which this row spells by hand from the metric leg (R10, within the bound of the cause)
+        hand, _, bound = fp.hand_pairing(space, v, v)
+        live = space.inner_product(v, v)
+        _require(abs(live - hand) <= bound, f"{name}: the flat inner product {live!r} is not the weighted sum over the flat chart {hand!r} within {bound:.3e}")
+        _require(fp.norm_within_the_cause(space, space.norm(v), v), f"{name}: the flat norm is not the square root of the flat inner product within the bound of the cause")
 
 
 def dp_payload(n: int) -> np.ndarray:

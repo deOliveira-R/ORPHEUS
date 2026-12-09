@@ -71,7 +71,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from functools import cached_property
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, Self, TypeAlias, TypeVar, cast, final
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeAlias, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -628,13 +628,14 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def _make_dual(self) -> "FunctionSpace":
         r"""Build :math:`V^*` (called once per space, by :meth:`dual`)."""
 
-    def _settled(self, candidate: Self) -> Self:
+    def _settled[C: FunctionSpace](self, candidate: C) -> C:
         r"""The space a derivation returns: ``self`` when ``candidate`` equals this space, the memoised all-slot dual when it equals that, ``candidate`` (built without a carrier) otherwise.
 
-        The ONE place that says which derived spaces keep a carrier (the declared edge of :class:`CarrierSpec`, W3): both arms end their derivations here."""
+        The ONE place that says which derived spaces keep a carrier (the declared edge of :class:`CarrierSpec`, W3): both arms end their derivations here. ``self`` and its dual are
+        of the candidate's arm whenever they equal it (the casts say so: equality is within an arm)."""
         if candidate == self:
-            return self
-        flipped = cast(Self, self._dual)
+            return cast(C, self)
+        flipped = cast(C, self._dual)
         return flipped if candidate == flipped else candidate
 
     @abstractmethod
