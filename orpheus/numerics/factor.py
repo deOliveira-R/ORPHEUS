@@ -285,6 +285,8 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         if chart is VarianceChart.DENSITY:
             return density
         if isinstance(density, DenseMetric):
+            # ELEGANCE-DEBT[guard] #780 the dense arm returns ``flipped()`` where the diagonal arm reads ``density.dual()``; retires when the dual of a
+            # ``DenseMetric`` is seeded to its flipped face, so that both arms read ``density.dual()``.
             return density.flipped()
         return cast(DualMetric, density.dual())  # a diagonal form's dual is its dual metric
 
@@ -347,7 +349,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         The axis writes its :attr:`~orpheus.numerics.axis.Axis.unit` :math:`u` in ONE chart, :attr:`~orpheus.numerics.axis.Axis.unit_chart`. In that chart the
         answer is :math:`u`. In the other chart it is the form of the unit's chart applied to :math:`u` (the form carries the coordinates of an element in its
         chart to the other chart): :math:`G\,u` for a unit in the DENSITY chart (the masses of the constant), :math:`G_D^{-1}u` for a unit in the INTEGRATED chart
-        (a frame head, :math:`G_D` its Gram: the inverse face of the Gram, which is the masked reciprocal on a diagonal head and the Moore-Penrose inverse
+        (a frame head, :math:`G_D` its Gram: the inverse face of the Gram, which is the pseudo-inverse on a diagonal head and the Moore-Penrose inverse
         (:meth:`~orpheus.numerics.metric.DenseMetric.flipped`) on a dense one, with the kernel components zero, as every native frame head has always used it;
         where the Gram is singular this is one representative of a coset of its kernel, the minimum-norm one). A formless slot has no form to carry anything:
         :math:`u`, in either chart. The kind of the slot enters neither the form nor the value.

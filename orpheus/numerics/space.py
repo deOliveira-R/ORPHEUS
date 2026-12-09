@@ -918,7 +918,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return self._metric_on(self.factor_labels_in(labels)).apply(x)
 
     def sharp_on(self, x: Any, labels: Any) -> Any:
-        r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots in ``labels``, in slot order (the masked reciprocal on a
+        r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots in ``labels``, in slot order (the pseudo-inverse on a
         diagonal form)."""
         return self._metric_on(self.factor_labels_in(labels)).apply_inverse(x)
 

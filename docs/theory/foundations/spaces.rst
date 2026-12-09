@@ -467,7 +467,7 @@ and ``basis_space`` refuses it, 12 of 12 cases of the gate ``test_a_negative_gra
 and a zero weight gives zero under both spellings. What was tried and refused: keeping the head's :math:`(1/w)\,x` and moving every other
 diagonal factor onto it (it re-inverts, so the dual would no longer be "the same arithmetic, read the other way", :ref:`spaces-dual-space`),
 and shrinking ``Entry`` to ``Form`` (the dual metric is the integrated end of 771 of 2604 factors). Gotcha: ``0.0 == -0.0``, so an ``==`` or
-``assert_array_equal`` cannot see the sign of a dead slot's zero; the gates compare bytes. Evidence: keff hex-identical on 16 of 16 solves;
+``assert_array_equal`` cannot see the sign of a dead slot's zero; the gates compare bytes. Evidence: keff hex-identical and every flux array byte-identical on 27 of 27 solves of the harness (4 geometries, 1 to 3 groups, scattering order 0 and 1, and 3 diffusion fixtures), of which 6 (the box) reach the changed head form, so the other 21 say nothing about it;
 12 of 336 harness arrays, 18 of 147 dual arrays and 14 of 1195 composite arrays move by at most 3.77e-16 relative, each held to a hand statement.
 
 **The carrier boundary.** The class of a member follows from its space (issue #707): a member of :math:`V` is a
@@ -2655,7 +2655,7 @@ it:
      - :math:`G\mathbf 1` iff every block is Euclidean or diagonal, else
        ``None``
    * - :class:`~orpheus.numerics.metric.DualMetric`
-     - :math:`G^{+}\mathbf 1`, the primal's masked reciprocal (zero where
+     - :math:`G^{+}\mathbf 1`, the primal's pseudo-inverse (zero where
        the primal weight is zero, :ref:`spaces-metric-moore-penrose`), iff
        the primal is diagonal, else ``None``
    * - :class:`~orpheus.numerics.metric.DenseMetric`
@@ -4218,12 +4218,12 @@ this as two objects, one per side of the metric/space split.
 two faces swapped: its ``apply`` is the primal's ``apply_inverse`` and its
 ``apply_inverse`` the primal's ``apply``. Every realization already stores
 both faces (a :class:`~orpheus.numerics.metric.DiagonalMetric` its weights
-and their masked reciprocal, a :class:`~orpheus.numerics.metric.DenseMetric`
+and their pseudo-inverse, a :class:`~orpheus.numerics.metric.DenseMetric`
 :math:`G` and its stored exact inverse), so the dual
 computes no new inverse and its arithmetic is the primal's, bit for bit.
 That is why the dual is one wrapper over every realization rather than a
 ``DiagonalMetric(1/w)``: the reciprocal re-inverted differs from the
-masked reciprocal in the last bit, and :math:`1/(1/w) \ne w` in floating
+pseudo-inverse in the last bit, and :math:`1/(1/w) \ne w` in floating
 point. The dual is cached per metric object and is an involution by object
 identity, ``m.dual().dual() is m``, because :math:`(G^{+})^{+} = G` for a
 symmetric positive semi-definite form. A
@@ -6122,11 +6122,11 @@ cells, and the Gram :math:`B = \Phi^{\mathsf T} W \Phi` on a frame head (
 :math:`\Phi_{ni} = \phi_i(\Omega_n)` the frame's table, :math:`W =
 \operatorname{diag}(w)`). The slot's form in the other chart is its inverse
 face, :math:`G_D^{-1}`. Its spelling depends on the head: on a diagonal head the
-reciprocal of the diagonal (the masked reciprocal, which is zero where the
+reciprocal of the diagonal (the pseudo-inverse of the diagonal, which is zero where the
 entry is zero, hence the Moore-Penrose inverse of a diagonal matrix, on a
 frame head with zero weights such as ``lebedev(order=7)`` at degree 3) and on a
 dense head the Moore-Penrose inverse, ``DenseMetric.flipped()``, singular or
-not. The masked reciprocal of a diagonal head is not ``flipped()``. The inverse face is
+not. The pseudo-inverse of a diagonal head is not ``flipped()``. The inverse face is
 the form the integrated slot carries, and
 on a frame head it is the :math:`B^{+}` of :ref:`spaces-axis-unit`.
 
@@ -6492,7 +6492,7 @@ the constant's coordinates that the section's mass and apply and the pullback's 
 never reads it), is :math:`u_s = G_D^{+}u_I`: the element of the coset :math:`u_D + \ker G_D` that is
 orthogonal to :math:`\ker G_D` in the **Euclidean product of the basis coefficients**, the minimum-norm
 element, computed through the inverse face of the density form (the Moore-Penrose inverse at the declared
-rank on a dense head, the masked reciprocal on a diagonal one). The section and the pullback are built over
+rank on a dense head, the pseudo-inverse of the diagonal on a diagonal one). The section and the pullback are built over
 every slot, whether the kernel meets the slot's space or not; where it does not (``lebedev(order=7)`` at
 degree 3 on the 16 live coordinates, or a quotient by a named coordinate on a full-rank head) the form is
 invertible on the slot, the constant is one vector, and its mass is :math:`4\pi`. The Euclidean product is
@@ -9815,7 +9815,7 @@ status.
        is ``w * x`` and its integrated end is the dual metric of the form, ``x / w``, written exactly ``0.0`` where ``w == 0`` (:ref:`spaces-tensor-of-factors`, equations
        ``spaces-diagonal-ends`` and ``spaces-diagonal-ends-dead``). ``_masked_reciprocal`` and its four debt tags are deleted; ``Entry`` keeps its dual-metric arm (771 of 2604 factors carry it).
        Why: one form, one arithmetic. The mask protected nothing a diagonal head can reach (a negative Gram diagonal takes the dense verdict). The last bit of 12 of 336 harness arrays, 18 of 147 dual
-       arrays and 14 of 1195 composite arrays moves (at most 3.77e-16 relative), each held to a hand statement; keff is hex-identical on 16 of 16 solves; the sign of a zero at a dead slot flips.
+       arrays and 14 of 1195 composite arrays moves (at most 3.77e-16 relative), each held to a hand statement; keff and every flux array are byte-identical on 27 of 27 solves, 6 of which (the box) reach the changed head form; the sign of a zero at a dead slot flips.
      - #756
      - ``refactor/ontology-w1-n10a`` (in development: trust ``git`` for merge status)
    * - 2026-12-08

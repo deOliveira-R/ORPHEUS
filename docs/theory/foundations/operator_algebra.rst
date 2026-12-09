@@ -8585,7 +8585,7 @@ pair by pair.
   (:ref:`spaces-metric-object`), and it refuses ``None`` with a
   ``ValueError`` (a ``SCOPE-BOUNDARY`` guard: the machinery it waits for
   is a summand frame over a dense-metric measure).  A dual space, whose
-  metric is the masked reciprocal of a diagonal primal, is diagonal and
+  metric is the pseudo-inverse of a diagonal primal, is diagonal and
   is admitted.
 * **Overlapping supports are admitted iff the summands are mutually**
   :math:`G`-**orthogonal.**  ``direct_sum`` finds every pair that shares
@@ -11098,7 +11098,7 @@ the cheapest tell.
      - Where
    * - 2026-12-09
      - **The diagonal form's two ends have one spelling.** The diagonal frame head's integrated end is the dual metric of its Gram's diagonal, ``x / w`` (zero where ``w`` is), as for every
-       other diagonal factor; the masked reciprocal ``(1/w) x`` is deleted. The metric bytes of the moment heads of the slab and the sphere move in the last bit; no physical answer moves. The full
+       other diagonal factor; the reciprocal product ``(1/w) x`` (``_masked_reciprocal``) is deleted. The metric bytes of the moment heads of the slab and the sphere move in the last bit; no physical answer moves. The full
        account is the development-history row of :ref:`spaces-tensor-of-factors`.
      - #756
      - ``refactor/ontology-w1-n10a`` (in development: trust ``git`` for merge status)

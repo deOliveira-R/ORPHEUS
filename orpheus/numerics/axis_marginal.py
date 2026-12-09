@@ -22,7 +22,7 @@ the integral of the function :math:`c` represents, against whatever measure
 the axis carries; in a slot of the other chart it is :math:`u` itself. What the pullback and the section EMBED is the coordinates of :math:`1` in the
 slot's own chart, :math:`u_s` (:math:`u_s = u` in a slot of the unit's chart, :math:`G_D\,u` in an INTEGRATED slot over a DENSITY unit, :math:`G_D^{-1}u`
 in a DENSITY slot over an INTEGRATED unit; :math:`G_D` is the density-chart form, and :math:`G_D^{-1}` is its inverse face: the inverse face of a frame head's Gram, the
-masked reciprocal on a diagonal head and the Moore–Penrose inverse on a dense one) (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`), and :math:`\langle m, u_s\rangle` is the measure's MASS (:math:`\Sigma w`, :math:`4\pi`, the reference
+pseudo-inverse on a diagonal head and the Moore–Penrose inverse on a dense one) (:meth:`~orpheus.numerics.factor.Factor.embedded_constant`), and :math:`\langle m, u_s\rangle` is the measure's MASS (:math:`\Sigma w`, :math:`4\pi`, the reference
 cell's volume 1).
 
 **The three arrows**, minted together, once per (space, axis label):

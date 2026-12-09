@@ -206,7 +206,7 @@ class CrossGramInverse(LinearOperator):  # concept: faces | role: twin | kind: m
         \phi_j\rangle_W = (M R)_{kj}` of the analysis :math:`M` and reconstruction
         :math:`R`. This constructor takes a **single** ``analysis ∘ reconstruction``
         probe of the all-ones coefficient vector — the **row sum** of :math:`M R` —
-        and returns its masked reciprocal as a typed operator between the two
+        and returns its pseudo-inverse as a typed operator between the two
         faces' coefficient ends (the Moore–Penrose pseudo-inverse zeroes empty /
         zero-weight regions for free), so :func:`project` is ``G⁻¹ ∘ M``. What
         ``conjugate(frame, CrossGramInverse.of(frame))`` then IS depends on the trial (the

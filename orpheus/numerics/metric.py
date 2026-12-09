@@ -454,7 +454,7 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
 
     The special case every pre-P7 metric was. ``apply`` broadcasts the
     weights against the leading axes (:func:`_broadcast_leading`) and
-    multiplies; ``apply_inverse`` is the masked reciprocal — the
+    multiplies; ``apply_inverse`` is the pseudo-inverse — the
     Moore–Penrose doctrine's diagonal form, operation-for-operation the
     arithmetic that lived in the former base space's diagonal
     apply verbs (bit-identity is a contract here, not an accident: the
@@ -916,14 +916,14 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
     :math:`\langle \phi, \chi\rangle_{V^*} = \langle G^{+}\phi, \chi\rangle`
     (numerics_untangling.md ruling 26, issue #617). Every realization
     already stores both faces of its form (a diagonal metric its weights and
-    their masked reciprocal; a dense one :math:`G` and :math:`G^{+}`; a
+    their pseudo-inverse; a dense one :math:`G` and :math:`G^{+}`; a
     factored one each block's two faces), so the dual is the same object
     read the other way round: :meth:`apply` is the primal's
     :meth:`~HilbertMetric.apply_inverse`, :meth:`apply_inverse` the primal's
     :meth:`~HilbertMetric.apply`, and :meth:`apply_block` the primal's
     block with the face flipped. One definition for every realization, and
     the arithmetic is bit-for-bit the primal's: a dual never re-inverts
-    (``DiagonalMetric(1/w)`` would differ from the masked reciprocal in the
+    (``DiagonalMetric(1/w)`` would differ from the pseudo-inverse in the
     last bit, and :math:`1/(1/w) \ne w`).
 
     Built by :meth:`HilbertMetric.dual`, never directly; its own
@@ -953,7 +953,7 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
         return self.primal.apply_inverse(x)
 
     def diagonal(self, shape: tuple[int, ...]) -> NDArray | None:
-        r"""Diagonal iff the primal is: then :math:`G^{+}\mathbf 1`, the primal's masked reciprocal."""
+        r"""Diagonal iff the primal is: then :math:`G^{+}\mathbf 1`, the primal's pseudo-inverse."""
         if self.primal.diagonal(shape) is None:
             return None
         return self.apply(np.ones(shape))
@@ -991,5 +991,5 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
 
 
 #: What a block of a :class:`FactoredMetric` holds: a form, or the dual of a form. The dual metric is the integrated end of EVERY diagonal
-#: factor (the origin of its axis does not decide), so this arm is not transitional: 771 of the 2604 factors of the harness population carry it.
+#: factor (the origin of its axis does not decide), so this arm is not transitional.
 Entry = Form | DualMetric
