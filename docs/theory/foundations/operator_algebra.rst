@@ -11097,7 +11097,7 @@ the cheapest tell.
      - Issue
      - Where
    * - 2026-12-09
-     - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The pair of zero factories of a sum is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
+     - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The carrier of a sum, formerly a pair of zero factories, is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
        concrete ``FaceField`` leaf is a carrier of its face sum (``summand_labels``, ``block``, ``blocks``, ``with_blocks``), the sum's pairing is the loop over its summands (32 of 105 stored ``inner_product`` and ``norm`` keys of the composite record move; no physical answer moves),
        and the flat arm of the sum's ``inner_product`` with its debt tags is deleted. The full account is the development-history row of :ref:`spaces-direct-sum`.
      - #760
