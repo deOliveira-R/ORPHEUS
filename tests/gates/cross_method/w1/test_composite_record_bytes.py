@@ -92,3 +92,40 @@ def test_the_record_shares_42_arrays_with_the_harness() -> None:
                 shared += 1
                 equal += harness.get((fixture, f"d.{harness_space}.{verb}")) == snap.sha1(record[key])
     _require(shared == 42 and equal == 42, f"the record shares {shared} arrays with the harness and {equal} are byte-equal; expected 42 of 42")
+
+
+def test_the_retaken_pairing_keys_equal_the_packed_hand_statement() -> None:
+    """B10 (N10b, #760). After the stamp check: every stored ``inner_product`` and ``norm`` key of the record satisfies ``abs(stored - hand) <= 2 n eps sum|terms|`` against the packed hand statement
+    ``np.sum(apply_metric(cx) * cy)`` of the same pair, rebuilt as ``arrays_of`` builds it (``x = member(probe)``, ``y = member(default_rng(7).standard_normal(n))``; the timed pair as ``_timed_pair``). The leg above keeps every stored array
+    bytewise equal to the live one, so at the commit stored == live (bytes) and stored ~ hand (the cause's tolerance): the re-taken keys are held by a statement that is not the pairing's own loop. Host-keyed (the stored record), so not in the CI step."""
+    from tests.gates.cross_method.w1 import _face_carrier_population as fp
+    from tests.gates.cross_method.w1 import _fixtures as fx
+    from tests.gates.cross_method.w1 import test_direct_sum_on_problems as dsp
+
+    _stamp_must_match()
+    record = np.load(RECORD_DIR / "composite_probes.npz")
+    read = 0
+    for name, space in dsp.composites():
+        n = int(space.n_coordinates)
+        x = space.member(snap._probe_vector(n))
+        y = space.member(np.random.default_rng(pop._SECOND_SEED).standard_normal(n))
+        cx, cy = np.asarray(x.to_flat()), np.asarray(y.to_flat())
+        for tag, sp in (("primal", space), ("dual", space.dual())):
+            stored = float(record[f"{name}::{tag}.inner_product"][0])
+            _require(fp.within_the_cause(sp, stored, cx, cy), f"{name}::{tag}.inner_product: the stored {stored!r} is outside the bound of the cause of the packed hand statement")
+            read += 1
+        key = f"{name}::primal.norm"
+        if key in record.files:
+            _require(fp.norm_within_the_cause(space, float(record[key][0]), cx), f"{key}: the stored norm is outside the bound of the cause")
+            read += 1
+    for kind in fx.SN_KINDS:
+        for ng in fx.GROUPS:
+            key = f"{snap.sn_fixture_name(kind, ng)}.timed_full_field::timed.inner_product"
+            if key not in record.files:
+                continue
+            problem, _ = fx.sn_problem(kind, ng)
+            space, timed = pop._timed_pair(problem)
+            cx = np.asarray(timed.to_flat())
+            _require(fp.within_the_cause(space, float(record[key][0]), cx, cx), f"{key}: the stored value is outside the bound of the cause")
+            read += 1
+    _require(read == 105, f"{read} stored inner_product and norm keys were read, expected 105")

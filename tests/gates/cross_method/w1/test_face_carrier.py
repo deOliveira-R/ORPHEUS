@@ -1,0 +1,381 @@
+r"""N10b, the face-carrier gates (rows B1, B2, B3 (production half), B7, B8, B9, B11 and B5's production leg of the specification; issue #760): a face field is the element of its sum, and the sum has one body per verb.
+
+The numerics half (B3 and B4 on toy sums, B5, B6) is ``tests/gates/numerics/w1/test_carrier_protocol.py``; the re-take of the composite record is held by the row B10 of ``test_composite_record_bytes.py``. Every name that exists only
+after the unit is read inside the row's body, so collection succeeds at the base and each row fails with its own line.
+
+Populations. (P1) the leaves of the ``FaceField`` family, enumerated at run time by a walk of ``__subclasses__`` after every module of ``orpheus.transport`` and ``orpheus.sn`` is imported (11 at least: the 8 flux and source/sink
+classes and the 3 residual classes), on the spaces of their family. (P2) the 40 face sums (the angular trace of 25 fixtures, the 12 radial sums of the harness sphere and cylinder at 1, 2 and 3 groups, the 3 diffusion scalar traces)
+and their 40 all-slot duals. (P3) the 33 composites of ``test_direct_sum_on_problems``. (P4) the 25 fixtures of the angular traces.
+
+First red at the base (counts are floors, R12): B1, B2 and B3 red on every (leaf, space) pair and on 80 of 80 spaces (no face field carries ``summand_labels``, ``blocks``, ``with_blocks`` or ``block``; ``has_zero`` is False on the 40 sums and
+their 40 duals); B7 red (the leaf-on-sum cell reads 306 of 576 decisions); B9 red (16 of 33 composites differ in bytes between the bare door, the packed ``np.sum``, and the typed pairing, the loop); B11 red (``block`` is absent:
+``AttributeError`` on 130 of 130 ordered pairs); B8 is green at the base by design (the base's flat arm IS the packed sum: the independent statement the loop is held to, with its teeth in the mutations).
+
+Mutations (in process, restored in a ``finally``; none on disk): B1, ``with_blocks`` returning a plain ``Member``, labels reordered, ``zip`` without ``strict``, ``block`` hard-coded to ``Member``; B2, ``block`` returning a copy; B3, one install removed,
+``_make_dual`` not swapping, ``dual_member`` the source/sink class; B7, a leaf block put on a sum summand by ``object.__setattr__``, the carrier removed from the family; B8, the loop dropping its last summand, a metric through ``apply_inverse_metric``,
+an operand accumulated twice; B9, the bare arm restored; B11, ``Covector.evaluate`` contracting ``x.values`` unchecked.
+
+Tolerance and host: every row is exact (bytes, identity, counts) or compares the pairing with the packed hand statement within ``2 n eps sum|terms|``, the bound of any two associations of the same ``n`` terms (rigorous on every host).
+"""
+
+from __future__ import annotations
+
+import collections
+from typing import Any
+
+import numpy as np
+import pytest
+
+from tests.gates.cross_method.w1 import _composite_probe_population as pop
+from tests.gates.cross_method.w1 import _face_carrier_population as fp
+from tests.gates.cross_method.w1 import _snapshot as snap
+from tests.gates.cross_method.w1 import test_direct_sum_on_problems as dsp
+
+pytestmark = pytest.mark.foundation
+
+N_LEAVES_AT_LEAST = 11
+
+
+def _require(cond: object, msg: str) -> None:
+    if not cond:
+        pytest.fail(msg)
+
+
+def _family_of(leaf: type) -> str:
+    for family, members in fp.FAMILY_LEAVES.items():
+        if leaf.__name__ in [name for _, name in members]:
+            return family
+    return ""
+
+
+def _pairs() -> list[tuple[str, type, Any, bool]]:
+    """``(space name, leaf, space, is_dual)`` over every leaf on the primal spaces of its family and on their all-slot duals."""
+    sums = fp.face_sums()
+    out = []
+    for leaf in fp.leaves():
+        for name, family, space in sums:
+            if family == _family_of(leaf):
+                out.append((name, leaf, space, False))
+                out.append((name, leaf, space.dual(), True))
+    return out
+
+
+def _field(leaf: type, space: Any) -> Any:
+    return leaf(values=fp.packed_probe(int(space.n_coordinates)), space=space)
+
+
+def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
+    """B1. Each concrete leaf of the family (enumerated at run time) answers the carrier protocol on every space of its family, primal and dual: ``summand_labels`` are the space's, ``blocks`` are one per summand in label order and each block has the class
+    the SUMMAND's own ``member`` mints (a ``Member`` on a primal face, a ``Covector`` on a dual one) on the summand as its space, the field is a composite element, ``with_blocks(blocks)`` is a new object of the same class on the same space with equal bytes, and
+    a tuple one block short raises ``ValueError``. Non-vacuity: at least 11 leaves, the 8 listed and the 3 residual among them, every one mapped to a family."""
+    from orpheus.numerics.space import is_composite_element
+
+    found = fp.leaves()
+    names = {c.__name__ for c in found}
+    _require(len(found) >= N_LEAVES_AT_LEAST, f"the walk found {len(found)} leaves, expected at least {N_LEAVES_AT_LEAST}: {sorted(names)}")
+    _require(fp.LISTED_EIGHT | fp.RESIDUAL_THREE <= names, f"leaves missing from the walk: {sorted((fp.LISTED_EIGHT | fp.RESIDUAL_THREE) - names)}")
+    unmapped = sorted(c.__name__ for c in found if not _family_of(c))
+    _require(not unmapped, f"leaves of no family in the population helper: {unmapped}")
+    pairs = _pairs()
+    _require(len(pairs) >= 2 * 80, f"the population holds {len(pairs)} (leaf, space) pairs")
+    for name, leaf, space, dual in pairs:
+        field = _field(leaf, space)
+        where = f"{leaf.__name__} on {name}{' (dual)' if dual else ''}"
+        _require(tuple(field.summand_labels) == tuple(space.summand_labels), f"{where}: summand_labels differ from the space's")
+        blocks = tuple(field.blocks)
+        _require(len(blocks) == len(space.summands), f"{where}: {len(blocks)} blocks for {len(space.summands)} summands")
+        for (label, summand), block in zip(space.summands, blocks):
+            expected = type(summand.member(field.face_view(label)))
+            _require(type(block) is expected, f"{where}: block {label!r} is {type(block).__name__}, the summand mints {expected.__name__}")
+            _require(block.space == summand, f"{where}: block {label!r} is not on the face summand")
+        _require(is_composite_element(field), f"{where}: not a composite element")
+        again = field.with_blocks(blocks)
+        _require(again is not field and type(again) is type(field) and again.space == space and fp.same_bytes(again.values, field.values), f"{where}: with_blocks(blocks) is not the same field rebuilt")
+        with pytest.raises(ValueError):
+            field.with_blocks(blocks[:-1])
+
+
+def test_a_block_is_the_view_of_its_summand() -> None:
+    """B2. On a primal space, every block shares memory with the field (the summand's ``member`` returns the view without a copy); writing through a block changes the field and leaves the other blocks' bytes; ``block(key).values`` equals ``face_view(key)``;
+    an unknown key raises ``KeyError`` naming the faces; the keys of ``block`` are exactly ``summand_labels``."""
+    for name, leaf, space, dual in _pairs():
+        if dual:
+            continue
+        field = _field(leaf, space)
+        where = f"{leaf.__name__} on {name}"
+        labels = tuple(space.summand_labels)
+        for label in labels:
+            block = field.block(label)
+            _require(np.shares_memory(block.values, field.values), f"{where}: block {label!r} does not share memory with the field")
+            _require(fp.same_bytes(block.values, field.face_view(label)), f"{where}: block {label!r} differs from face_view")
+        copy = _field(leaf, space)
+        first = labels[0]
+        others = {l: np.array(copy.face_view(l)) for l in labels[1:]}
+        before = np.array(copy.face_view(first))
+        block = copy.block(first)
+        block.values[...] = before + 1.0
+        _require(np.array_equal(np.asarray(copy.face_view(first)), before + 1.0), f"{where}: writing through block {first!r} did not reach the field")
+        _require(all(fp.same_bytes(copy.face_view(l), v) for l, v in others.items()), f"{where}: writing through block {first!r} moved another face")
+        with pytest.raises(KeyError) as raised:
+            field.block("no-such-face")
+        _require(all(l in str(raised.value) for l in labels), f"{where}: the KeyError does not name the faces {labels}")
+
+
+def _kept(S: Any, image: Any) -> bool:
+    return bool(image == S or image == S.dual())
+
+
+def test_the_carrier_follows_the_space() -> None:
+    """B3, production half. Over the 40 face sums and their 40 all-slot duals the carrier is installed: ``has_zero`` and ``has_dual_zero`` hold; on a primal ``zero()`` is the flux class on the space; on a dual ``zero()`` is a ``Covector`` on the space
+    whose values are the zeros; for ``y`` of the carrier's own kind ``space.member(space.coordinates_of(y))`` has the coordinates, the space and the carrier's class (80 of 80). For the other roles on a primal space (the source/sink, the residual)
+    coordinates and space round-trip and the minted class is the FLUX, the W3 role edge asserted as such; ``with_coordinates(y, coordinates_of(y))`` keeps the class and the bytes for every role."""
+    from orpheus.numerics.space import Covector
+
+    sums = fp.face_sums()
+    _require(len(sums) == 40, f"the population holds {len(sums)} face sums, expected 40")
+    for name, family, S in sums:
+        flux = fp.flux_class(family)
+        D = S.dual()
+        n = int(S.n_coordinates)
+        v = fp.packed_probe(n)
+        for space, dual in ((S, False), (D, True)):
+            where = f"{name}{' (dual)' if dual else ''}"
+            _require(space.has_zero and space.has_dual_zero, f"{where}: the carrier is not installed")
+            z = space.zero()
+            expected = Covector if dual else flux
+            _require(type(z) is expected and z.space == space, f"{where}: zero() is {type(z).__name__}, expected {expected.__name__}")
+            if dual:
+                _require(fp.same_bytes(z.values, np.zeros(n)), f"{where}: the dual zero is not the zeros")
+            y = Covector(values=v, space=space) if dual else flux(values=v, space=space)
+            back = space.member(space.coordinates_of(y))
+            _require(fp.same_bytes(space.coordinates_of(y), v) and fp.same_bytes(np.asarray(space.coordinates_of(back)), v), f"{where}: the coordinates do not round-trip")
+            _require(back.space == space and type(back) is expected, f"{where}: the round trip minted {type(back).__name__} on the wrong space")
+        for role in fp.family_classes(family):
+            y = role(values=v, space=S)
+            back = S.member(S.coordinates_of(y))
+            _require(back.space == S and fp.same_bytes(S.coordinates_of(back), v), f"{name}: {role.__name__} did not round-trip its coordinates and space")
+            _require(type(back) is flux, f"{name}: member(coordinates_of({role.__name__})) minted {type(back).__name__}: the W3 role edge is the flux class")
+            kept = S.with_coordinates(y, S.coordinates_of(y))
+            _require(type(kept) is role and fp.same_bytes(kept.values, y.values), f"{name}: with_coordinates did not keep {role.__name__} and its bytes")
+
+
+def _derived(S: Any) -> dict[str, Any]:
+    label0, s0 = S.summands[0]
+    first = frozenset({sorted(s0.formed_labels)[0]})
+    formed = frozenset(s0.formed_labels)
+
+    def safe(f: Any) -> Any:
+        try:
+            return f()
+        except ValueError:
+            return None
+
+    return {
+        "dual": S.dual(),
+        "riesz_formed": safe(lambda: S.riesz(on=formed)),
+        "riesz_on1": safe(lambda: S.riesz(on=first)),
+        "dual_on1": safe(lambda: S.dual(on=first)),
+        "with_summand": safe(lambda: S.with_summand(label0, s0.dual())),
+        "dual_riesz_formed": safe(lambda: S.dual().riesz(on=formed)),
+    }
+
+
+def test_the_carrier_is_kept_on_the_face_sums_images_the_law_says() -> None:
+    """B4, production half. Over the 280 spaces (the sum and its 6 images, for each of the 40 sums) ``has_zero`` holds exactly where the image equals the sum or its all-slot dual, a ``with_summand`` landing on the dual is the memoised dual, and every other
+    image refuses ``zero()`` and ``member()`` with ``RuntimeError``; the census (88 of 280 keep it, 192 refuse) is reported in a failure message and is not the assertion. ``S.dual(on=all) is S.dual()`` on the 40 sums, and the tensor control over every face summand."""
+    keeps = refuses = 0
+    kinds: collections.Counter[str] = collections.Counter()
+    for name, family, S in fp.face_sums():
+        _require(S.dual(on=S.factor_labels()) is S.dual(), f"{name}: dual(on=all) is not the memoised dual")
+        for label, summand in S.summands:
+            _require(summand.dual(on=summand.factor_labels()) is summand.dual() and summand.riesz(on=frozenset()) is summand, f"{name}.{label}: the tensor settle is not the identity on all/none")
+        for kind, image in _derived(S).items():
+            if image is None:
+                continue
+            kept = _kept(S, image)
+            _require(image.has_zero == kept, f"{name} {kind}: has_zero is {image.has_zero}, the image keeps the carrier: {kept}")
+            if kept:
+                keeps += 1
+                kinds[kind] += 1
+                if image == S.dual():
+                    _require(image is S.dual(), f"{name} {kind}: an image equal to the dual is not the memoised dual")
+                _require(image.zero().space == image, f"{name} {kind}: zero() is not on the image")
+            else:
+                refuses += 1
+                with pytest.raises(RuntimeError, match="zero-element factory"):
+                    image.zero()
+                with pytest.raises(RuntimeError, match="zero-element factory"):
+                    image.member(np.zeros(image.n_coordinates))
+    census = f"{keeps} keep it, {refuses} refuse ({sorted(kinds.items())}), the base 40 and the dual 40 not counted"
+    _require(keeps > 0 and refuses > 0 and kinds["dual"] == 40 and kinds["with_summand"] >= 1, f"the cells of the law are empty: {census}")
+
+
+def test_the_sum_mints_through_one_call() -> None:
+    """B5, production leg. A full field mints through its ``composite_mint`` and a face sum through its class, both by ONE call ``carrier.member(values=, space=)``: a recording spec wrapped around each installed mint reads the same keyword names."""
+    from orpheus.numerics.space import CarrierSpec
+    from orpheus.transport.full_field import FullField
+    from tests.gates.cross_method.w1 import _fixtures as fx
+
+    problem, _ = fx.sn_problem("slab", 1)
+    seen: list[tuple[str, ...]] = []
+
+    def recording(mint: Any) -> Any:
+        def call(**kw: Any) -> Any:
+            seen.append(tuple(sorted(kw)))
+            return mint(**kw)
+        return call
+
+    for space in (problem.full_field_space, problem.angular_trace):
+        K = space.with_carrier(CarrierSpec(member=recording(space.carrier.member), dual_member=space.carrier.dual_member))
+        x = K.zero()
+        _require(x.space == K, f"{type(x).__name__} was not minted on the minting space")
+        K.member(np.zeros(K.n_coordinates))
+    _require(seen == [("space", "values")] * 4, f"the sums did not mint through the one keyword call: {seen}")
+    _require(isinstance(problem.full_field_space.zero(), FullField), "the full field's mint did not return a FullField")
+
+
+def _decisions() -> collections.Counter[tuple[str, str]]:
+    from orpheus.numerics import direct_sum as ds
+
+    cells: collections.Counter[tuple[str, str]] = collections.Counter()
+    original = ds.DirectSumSpace._blocks_of
+
+    def spy(self: Any, x: Any, verb: str) -> Any:
+        out = original(self, x, verb)
+        for (_, s), b in zip(self.summands, out):
+            composite = hasattr(b, "blocks") and hasattr(b, "with_blocks")
+            cells[("composite" if composite else "leaf", "sum" if isinstance(s, ds.DirectSumSpace) else "tensor")] += 1
+        return out
+
+    ds.DirectSumSpace._blocks_of = spy  # restored in the finally
+    try:
+        for _, space in dsp.composites():
+            v = snap._probe_vector(int(space.n_coordinates))
+            x = space.member(v)
+            space.apply_metric(x)
+            space.apply_inverse_metric(x)
+            space.inner_product(x, x)
+            space.with_coordinates(x, v)
+    finally:
+        ds.DirectSumSpace._blocks_of = original
+    return cells
+
+
+def test_no_leaf_block_sits_on_a_sum_summand() -> None:
+    """B7. (a) A spy on ``_blocks_of`` (not on ``_block_forms``: its flag is derived from the summand after the unit) classifies each (block, summand) by the BLOCK's own protocol: the cell leaf-on-sum and the cell composite-on-tensor read 0, the
+    controls leaf-on-tensor and composite-on-sum read nonzero. (b) The state the unit retires is closed at construction: a plain ``Member`` put in a slot whose summand is a sum is refused (``TypeError``) on 45 of 45 such slots of the 33 composites."""
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import Member
+
+    cells = _decisions()
+    _require(cells[("leaf", "tensor")] > 0 and cells[("composite", "sum")] > 0, f"the controls read {dict(cells)}")
+    _require(cells[("leaf", "sum")] == 0, f"{cells[('leaf', 'sum')]} leaf blocks sit on a sum summand ({dict(cells)})")
+    _require(cells[("composite", "tensor")] == 0, f"{cells[('composite', 'tensor')]} composite blocks sit on a tensor summand ({dict(cells)})")
+    slots = 0
+    for name, space in dsp.composites():
+        x = space.member(np.linspace(0.1, 1.0, int(space.n_coordinates)))
+        for i, (label, s) in enumerate(space.summands):
+            if not isinstance(s, DirectSumSpace):
+                continue
+            blocks = list(x.blocks)
+            blocks[i] = Member(values=np.asarray(s.coordinates_of(blocks[i])).copy(), space=s)
+            slots += 1
+            with pytest.raises(TypeError):
+                x.with_blocks(tuple(blocks))
+    _require(slots == 45, f"the population holds {slots} sum-summand slots, expected 45")
+
+
+def _timed_fields() -> list[tuple[str, Any, Any]]:
+    from tests.gates.cross_method.w1 import _fixtures as fx
+
+    out = []
+    for kind in fx.SN_KINDS:
+        for ng in fx.GROUPS:
+            problem, _ = fx.sn_problem(kind, ng)
+            space, timed = pop._timed_pair(problem)
+            out.append((f"{snap.sn_fixture_name(kind, ng)}.timed", space, timed))
+    return out
+
+
+def _pairs_for_pairing() -> list[tuple[str, Any, Any, Any, Any, Any]]:
+    """``(name, space, x, y, cx, cy)``: the 33 composites with the record's two members, and the timed full fields paired with themselves."""
+    out = []
+    for name, space in dsp.composites():
+        n = int(space.n_coordinates)
+        x = space.member(snap._probe_vector(n))
+        y = space.member(np.random.default_rng(pop._SECOND_SEED).standard_normal(n))
+        out.append((name, space, x, y, np.asarray(x.to_flat()), np.asarray(y.to_flat())))
+    for name, space, timed in _timed_fields():
+        cx = np.asarray(timed.to_flat())
+        out.append((name, space, timed, timed, cx, cx))
+    return out
+
+
+def test_the_pairing_is_the_packed_hand_statement_within_the_cause() -> None:
+    """B8. Over the 33 composites and the timed full fields, for the typed pairing and the bare-coordinates pairing, primal, dual and ``norm``: ``abs(live - hand) <= 2 n eps sum|terms|`` with ``hand`` the packed ``np.sum`` of
+    ``apply_metric(cx) * cy`` (R10: independent of the pairing's body, a per-summand hand loop would copy it). Non-vacuity: the hand sum differs in bytes from the live pairing on at least one pair, so the instrument can tell the two associations apart."""
+    differ = checked = 0
+    for name, space, x, y, cx, cy in _pairs_for_pairing():
+        for tag, sp in (("primal", space), ("dual", space.dual())):
+            if tag == "dual" and name.endswith(".timed"):
+                continue
+            for how, a, b in (("typed", x, y), ("bare", cx, cy)):
+                live = sp.inner_product(a, b)
+                _require(fp.within_the_cause(sp, live, cx, cy), f"{name} {tag} {how}: |live - hand| exceeds the bound of the cause ({live!r} against {fp.hand_pairing(sp, cx, cy)[0]!r})")
+                checked += 1
+                differ += float(live).hex() != fp.hand_pairing(sp, cx, cy)[0].hex()
+        if x is y or name.endswith(".timed"):
+            continue
+        for how, a, c in (("typed", x, cx), ("bare", cx, cx)):
+            _require(fp.norm_within_the_cause(space, space.norm(a), c), f"{name} norm {how}: outside the bound of the cause")
+    _require(checked >= 2 * 2 * 33, f"only {checked} pairings were read")
+    _require(differ >= 1, "the hand statement equals the live pairing in bytes on every pair: the instrument cannot tell two associations apart")
+
+
+def test_a_bare_array_goes_through_the_one_body() -> None:
+    """B9. On the 33 composites the bare-array ``inner_product`` and ``norm`` equal the typed pairing of the members of the same coordinates in bytes (the bare door has no second arm), and ``apply_metric`` of the bare array equals the
+    typed ``apply_metric(member(v)).to_flat()`` in bytes."""
+    for name, space in dsp.composites():
+        v = snap._probe_vector(int(space.n_coordinates))
+        x = space.member(v)
+        _require(fp.same_bytes(np.array([space.inner_product(v, v)]), np.array([space.inner_product(x, x)])), f"{name}: the bare inner_product differs from the typed one in bytes")
+        _require(fp.same_bytes(np.array([space.norm(v)]), np.array([space.norm(x)])), f"{name}: the bare norm differs from the typed one in bytes")
+        _require(fp.same_bytes(np.asarray(space.apply_metric(v)), np.asarray(space.apply_metric(x).to_flat())), f"{name}: the bare apply_metric differs from the typed one in bytes")
+
+
+def test_a_block_of_one_face_is_refused_at_another_faces_covector() -> None:
+    """B11. Over the 25 fixtures' angular traces, for every ordered pair ``(a, b)`` of distinct faces with equal shapes, the covector of the face ``b`` refuses the block of the face ``a`` (``ValueError``): 130 of 130 ordered pairs;
+    controls: the covector accepts its own face's block (74 of 74). At the sum's own door there is NO refusal: ``with_blocks`` with two equal-shape faces' blocks exchanged is accepted (ON10-5 F), asserted as the declared edge."""
+    from orpheus.numerics.space import Covector
+    from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
+
+    refused = pairs = accepted_own = own = exchanged = 0
+    for name, trace in fp.angular_traces():
+        field = AngularBoundaryFlux(values=fp.packed_probe(int(trace.n_coordinates)), space=trace)
+        done_exchange = False
+        has_pair = any(a != b and tuple(sa.shape) == tuple(sb.shape) for a, sa in trace.summands for b, sb in trace.summands)
+        for a, sa in trace.summands:
+            for b, sb in trace.summands:
+                cov = Covector(values=np.ones(sb.shape), space=sb.dual())
+                if a == b:
+                    if has_pair:
+                        own += 1
+                        accepted_own += isinstance(cov.evaluate(field.block(b)), float)
+                    continue
+                if tuple(sa.shape) != tuple(sb.shape):
+                    continue
+                pairs += 1
+                with pytest.raises(ValueError, match="is not a member of"):
+                    cov.evaluate(field.block(a))
+                refused += 1
+                if not done_exchange:
+                    labels = list(trace.summand_labels)
+                    swapped = list(field.blocks)
+                    swapped[labels.index(a)], swapped[labels.index(b)] = swapped[labels.index(b)], swapped[labels.index(a)]
+                    moved = field.with_blocks(tuple(swapped))
+                    _require(fp.same_bytes(moved.face_view(a), field.face_view(b)) and fp.same_bytes(moved.face_view(b), field.face_view(a)), f"{name}: the exchanged blocks were not packed positionally")
+                    exchanged += 1
+                    done_exchange = True
+    _require(pairs == 130 and refused == 130, f"{refused} of {pairs} ordered equal-shape pairs refused, expected 130 of 130")
+    _require(own == 74 and accepted_own == 74, f"{accepted_own} of {own} own-face blocks accepted, expected 74 of 74")
+    _require(exchanged >= 1, "no exchange of blocks was read")
