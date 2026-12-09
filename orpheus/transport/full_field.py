@@ -142,7 +142,8 @@ from typing import TYPE_CHECKING, Callable, ClassVar, Generic, Self, Sequence, T
 import numpy as np
 
 from orpheus.numerics.field import Field
-from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, SumCarrier
+from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace
+from orpheus.numerics.space import CarrierSpec
 from orpheus.transport.fields._bases import (
     BulkField,
     BoundaryField,
@@ -310,7 +311,7 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
         """
         return DirectSumSpace.of_pairs(
             tuple(zip(self.LABELS, (self.interior.space, self.boundary.space))),
-            carrier=SumCarrier(zeros=lambda: self._from_flat(np.zeros(self.to_flat().size))),
+            carrier=CarrierSpec(member=lambda *, values, space: self._from_flat(values), dual_member=None),
         )
 
     @property

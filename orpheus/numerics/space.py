@@ -71,7 +71,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from functools import cached_property
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar, cast, final
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, Self, TypeAlias, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -101,6 +101,7 @@ __all__ = [
     "Covector",
     "FunctionSpace",
     "Member",
+    "Mint",
     "TensorSpace",
     "act_on_flat_coordinates",
     "admit_matrix",
@@ -225,29 +226,35 @@ FUNCTION_SPACE_ARMS: frozenset[str] = frozenset({
 })
 
 
+#: A mint: the call that makes the element of a space from its packed coordinates, ``mint(values=<packed coordinates>, space=<the space that mints>)``. A :class:`Member` subclass is one (``cls(values=, space=)``); so is a composite's builder.
+Mint: TypeAlias = Callable[..., Any]
+
+
 @dataclass(frozen=True)
 class CarrierSpec:  # concept: space | role: component | kind: set
-    r"""The element classes of a space and of its dual: the pair ``(member, dual_member)``, :class:`Member` and :class:`Covector` by default.
+    r"""The mints of a space and of its dual: the pair ``(member, dual_member)``, :class:`Member` and :class:`Covector` by default.
 
-    A space mints its members as ``carrier.member``; the dual of a space carries the swapped pair (:meth:`dual`), so the members of
-    ``V.dual()`` are covectors, the data side, and those of ``V.dual().dual()`` are members again.
+    A space mints its elements as ``carrier.member(values=..., space=space)``; the dual of a space carries the swapped pair (:meth:`dual`), so the elements of
+    ``V.dual()`` are covectors, the data side, and those of ``V.dual().dual()`` are members again. A mint is any callable taking ``values=`` and ``space=``: a :class:`Member`
+    subclass (a face field, a covector) or the builder of a composite. ``None`` is "no mint installed" (a sum whose builder installed none, :data:`~orpheus.numerics.direct_sum.NO_MINT`);
+    a tensor space holds Member classes only.
 
     SCOPE-BOUNDARY[guard]
     machinery: members that follow their space by type, so that the member class is a function of the space's content (W3)
     ruling: issue #707 (second comment, 2026-11-11, confirmed 2026-11-12) and section 6.5 of .claude/plans/ontology_w1_spec.md
-    revisit: W3, the known defect: two equal spaces carrying different carriers are equal and mint different member classes, and the space's own verbs reach it by two producers: partial duals composed to the all-slot dual carry the default pair, so V.dual(on=[a]).dual(on=[b, c]) mints Member where V.dual() mints Covector; and the dual of such a space is equal to V and mints Covector where V mints Member (witnesses: the two strict xfails in tests/gates/numerics/w1/test_n04_review_repairs.py); and a product of two spaces whose carriers disagree (a dual times a primal, a mixed tensor) takes the default pair, a legitimate case that does not raise (witness: the row of that file that pins it)
+    revisit: W3, the known defect: two equal spaces carrying different carriers are equal and mint different member classes, and the space's own verbs reach it by two producers: partial duals composed to the all-slot dual carry the default pair, so V.dual(on=[a]).dual(on=[b, c]) mints Member where V.dual() mints Covector; and the dual of such a space is equal to V and mints Covector where V mints Member (witnesses: the two strict xfails in tests/gates/numerics/w1/test_n04_review_repairs.py); and a product of two spaces whose carriers disagree (a dual times a primal, a mixed tensor) takes the default pair, a legitimate case that does not raise (witness: the row of that file that pins it); and the direct sum holds the same object under the same law through FunctionSpace._settled: kept on the space and on its all-slot dual, absent on every Riesz and partial-dual image (88 of 280 spaces of the installed face sums keep it, the other 192 refuse), a sum with no mint installed (NO_MINT) refuses where a tensor space mints the default Member (a plain Member has no blocks), and the face family's two roles share one space, so the flux class is minted for every role (the role classes are #633, #666 and W3)
     """
 
-    member: type[Member] = Member
-    dual_member: type[Member] = Covector
+    member: Optional[Mint] = Member
+    dual_member: Optional[Mint] = Covector
 
     def __post_init__(self) -> None:
-        for name, cls in (("member", self.member), ("dual_member", self.dual_member)):
-            if not (isinstance(cls, type) and issubclass(cls, Member)):
-                raise TypeError(f"CarrierSpec {name} must be a Member class, got {cls!r}")
+        for name, mint in (("member", self.member), ("dual_member", self.dual_member)):
+            if mint is not None and not callable(mint):
+                raise TypeError(f"CarrierSpec {name} must be a mint (a callable taking values= and space=) or None, got {mint!r}")
 
     def dual(self) -> "CarrierSpec":
-        r"""The pair of the dual space: the two classes swapped."""
+        r"""The pair of the dual space: the two mints swapped."""
         return CarrierSpec(self.dual_member, self.member)
 
 
@@ -621,6 +628,15 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def _make_dual(self) -> "FunctionSpace":
         r"""Build :math:`V^*` (called once per space, by :meth:`dual`)."""
 
+    def _settled(self, candidate: Self) -> Self:
+        r"""The space a derivation returns: ``self`` when ``candidate`` equals this space, the memoised all-slot dual when it equals that, ``candidate`` (built without a carrier) otherwise.
+
+        The ONE place that says which derived spaces keep a carrier (the declared edge of :class:`CarrierSpec`, W3): both arms end their derivations here."""
+        if candidate == self:
+            return self
+        flipped = cast(Self, self._dual)
+        return flipped if candidate == flipped else candidate
+
     @abstractmethod
     def riesz(self, on: Any = None) -> "FunctionSpace":
         r"""The Riesz image: the chart of each factor flipped through its form, on every factor or with ``on=`` the factors with those labels (law L5, L6).
@@ -676,6 +692,10 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
                 )
         if self.carrier is not None and not isinstance(self.carrier, CarrierSpec):
             raise TypeError(f"carrier must be a CarrierSpec or None, got {type(self.carrier).__name__}")
+        if self.carrier is not None:
+            for name, cls in (("member", self.carrier.member), ("dual_member", self.carrier.dual_member)):
+                if not (isinstance(cls, type) and issubclass(cls, Member)):
+                    raise TypeError(f"CarrierSpec {name} must be a Member class, got {cls!r}")
         labels = [f.axis.label for f in factors]
         repeated = sorted({l for l in labels if labels.count(l) > 1})
         if repeated:
@@ -1009,10 +1029,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         the resulting factors name (the space itself, its memoised all-slot dual, or the default pair)."""
         labels = frozenset(self.labels) if on is None else self.factor_labels_in(on)
         factors = tuple(per_factor(f) if f.axis.label in labels else f for f in self.factors)
-        if factors == self.factors:
-            return self
-        flipped = cast("TensorSpace", self._dual)
-        return flipped if factors == flipped.factors else self._again(factors, None)
+        return self._settled(self._again(factors, None))
 
     def _make_dual(self) -> "TensorSpace":
         carrier = (self.carrier if self.carrier is not None else CarrierSpec()).dual()
@@ -1022,7 +1039,8 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The member whose coordinates are ``coordinates``, of the class its carrier names (a :class:`Member` on a primal, a
         :class:`Covector` on the all-slot dual)."""
         carrier = self.carrier if self.carrier is not None else CarrierSpec()
-        return carrier.member(values=self._chart_values(coordinates), space=self)
+        # the arm's constraint (``__post_init__``): a held carrier names Member classes, never None
+        return cast(Mint, carrier.member)(values=self._chart_values(coordinates), space=self)
 
     # ------------------------------------------------------------------
     # The completions

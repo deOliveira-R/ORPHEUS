@@ -152,8 +152,8 @@ from orpheus.numerics.operator import (
     transpose_invertible,
 )
 from orpheus.numerics.coproduct_layout import CoproductLayout
-from orpheus.numerics.direct_sum import DirectSumSpace, SumCarrier
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.direct_sum import DirectSumSpace, composite_mint
+from orpheus.numerics.space import CarrierSpec, FunctionSpace
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -1192,22 +1192,26 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         self._space = space
         self._label = label
         self._index = index
-        derived_zeros: "Callable[[], CoupledField] | None" = None
-        derived_dual: "Callable[[], CoupledField] | None" = None
+        derived_zeros: "Callable[[DirectSumSpace], CoupledField] | None" = None
+        derived_dual: "Callable[[DirectSumSpace], CoupledField] | None" = None
         if space.has_zero:
 
-            def _mint_primal() -> "CoupledField":
+            def _zero_primal(sp: DirectSumSpace) -> "CoupledField":
                 return CoupledField(systems=(space.zero().system(label),), summand_labels=(label,))
 
-            derived_zeros = _mint_primal
+            derived_zeros = _zero_primal
         if space.has_dual_zero:
 
-            def _mint_dual() -> "CoupledField":
+            def _zero_dual(sp: DirectSumSpace) -> "CoupledField":
                 return CoupledField(systems=(space.dual_zero().system(label),), summand_labels=(label,))
 
-            derived_dual = _mint_dual
+            derived_dual = _zero_dual
         self._codomain = DirectSumSpace.of_pairs(
-            ((label, member),), carrier=SumCarrier(zeros=derived_zeros, dual_zeros=derived_dual),
+            ((label, member),),
+            carrier=CarrierSpec(
+                member=None if derived_zeros is None else composite_mint(derived_zeros),
+                dual_member=None if derived_dual is None else composite_mint(derived_dual),
+            ),
         )
 
     @property

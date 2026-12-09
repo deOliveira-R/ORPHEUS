@@ -119,8 +119,8 @@ def test_C2_the_composite_dual_is_the_biproduct_of_member_duals(name):
             _require(sd.summand(sd.summand_labels[0]) == si.dual() and sd.summand(sd.summand_labels[1]) == st.dual(),
                      "the full-field dual is not interior* ⊕ trace*")
     _require(Vd.dual() is V, "V*.dual() is not V")
-    _require(Vd.carrier.zeros is V.carrier.dual_zeros and Vd.carrier.dual_zeros is V.carrier.zeros,
-             "the zero factories did not swap")
+    _require(Vd.carrier == V.carrier.dual(),
+             "the mints did not swap")
     _require(Vd != V and V != Vd, "V* == V on a composite")
 
 

@@ -622,7 +622,7 @@ class TestRecordThePureTransportPosingIsTheLOSS:
             source if isinstance(source, CoupledField)
             else CoupledField(systems=(source,), summand_labels=hub_labels(1))
         )
-        template = problem.system.space.carrier.zeros()
+        template = problem.system.space.zero()
         state = CoupledField.from_flat(
             np.ones(template.to_flat().size), template,
         )

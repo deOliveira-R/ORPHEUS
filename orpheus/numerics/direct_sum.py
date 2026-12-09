@@ -15,10 +15,13 @@ of the summand elements in label order, ``summand_labels``, the summand labels t
 (``DirectSumSpace._block_forms``): a composite block (one that has ``blocks`` and ``with_blocks``) is handed to its summand's typed verb, which
 returns the block's own class; a flat block is a member whose values the summand's chart-level verb acts on and which :func:`with_values`
 rebuilds. A flat block may sit on a summand that is itself a sum: a face field is a flat member of the angular trace or of a radial sum until
-N10 gives a sum one element form (#760).
+a face field is the carrier of its sum.
 
 **The carrier.** A sum cannot mint its own typed element (the element class above ``numerics`` is not a function of the summand spaces), so the
-layer that builds the sum installs the zero factories in its :class:`SumCarrier`; the dual of a sum carries the swapped pair.
+layer that builds the sum installs the mints of its elements in its :class:`~orpheus.numerics.space.CarrierSpec`, the tensor arm's own object: a mint is any callable
+``(values=, space=)``, a :class:`~orpheus.numerics.space.Member` subclass (a face field) or a composite's builder (:func:`composite_mint`). The dual of a sum carries the swapped pair, and a derived
+sum keeps the carrier where it equals the sum or its all-slot dual and drops it elsewhere, by the one settle rule the base owns (:meth:`~orpheus.numerics.space.FunctionSpace._settled`). A sum built with no mint
+(:data:`NO_MINT`) refuses ``zero()`` and ``member()``.
 
 **The metric** is block diagonal and every metric verb acts summand by summand through the summand's own verb: ``apply_metric`` and
 ``apply_inverse_metric`` take the typed carrier (returned as the same class) and the flat coordinates with a trailing payload kept
@@ -28,8 +31,8 @@ What was tried and refused (the amendment record of N05): a second partition typ
 would hold the same index sets twice); the sum stored in its carriers (a twin datum: the carrier derives its space from its blocks and its
 labels); the label stored on the carrier with a class default (a default label is a positional guess); a flat-only sum (it deletes the typed chart
 production uses); the typed element read by the space (it welds the space to member classes, which are W3's); a derived zero (the element class of
-a full field is not a function of its summand spaces); one four-field carrier pair shared with the tensor space (a tensor space cannot hold a
-factory and a sum cannot hold a member class).
+a full field is not a function of its summand spaces). (The fifth item of that record, a carrier pair shared with the tensor space, is reversed: the carrier is the section of the coordinate chart on both arms, one
+object.)
 """
 
 from __future__ import annotations
@@ -45,9 +48,11 @@ from scipy import linalg as scipy_linalg
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.space import (
+    CarrierSpec,
     Covector,
     FunctionSpace,
     Member,
+    Mint,
     TensorSpace,
     is_composite_element,
     require_coordinates,
@@ -60,9 +65,10 @@ __all__ = [
     "INTERIOR",
     "TRACE",
     "DirectSumSpace",
+    "NO_MINT",
     "SpaceArms",
-    "SumCarrier",
     "bulk_and_trace",
+    "composite_mint",
     "is_full_field",
     "with_values",
 ]
@@ -80,25 +86,17 @@ BOUNDARY = "boundary"
 SummandT = TypeVar("SummandT", bound=FunctionSpace, default=FunctionSpace, covariant=True)
 
 
-@dataclass(frozen=True)
-class SumCarrier:  # concept: space | role: component | kind: set
-    r"""The pair of zero factories of a sum: ``zeros`` mints the zero element of the sum and ``dual_zeros`` the zero element of its dual.
+#: No mint installed: the carrier of a sum whose builder installed none. The sum refuses ``zero()`` and ``member()`` (a plain ``Member`` has no ``blocks``, so the sum would cut it as coordinates and not reach its blocks).
+NO_MINT = CarrierSpec(member=None, dual_member=None)
 
-    A pair that was never installed stays ``None`` and its use raises. :meth:`dual` swaps the two, so the dual of a sum carries the swapped
-    pair. The carrier is no part of a sum's identity (``compare=False`` on the sum); it is the member seam of the layer that builds the sum.
 
-    SCOPE-BOUNDARY[guard]
-    machinery: member classes that follow their space by type, so that the element class of a sum is a function of its space's content (W3)
-    ruling: issue #707 (second comment, 2026-11-11), [ON04-2] and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
-    revisit: W3, the known defect: two equal sums carrying different pairs are equal and mint different element classes (the dual of a full field has no zero factory)
-    """
+def composite_mint(zeros_on: Callable[["DirectSumSpace"], Any]) -> Mint:
+    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` built on the minting space, with ``values`` as its packed coordinates."""
 
-    zeros: Optional[Callable[[], Any]] = None
-    dual_zeros: Optional[Callable[[], Any]] = None
+    def mint(*, values: Any, space: "DirectSumSpace") -> Any:
+        return space.with_coordinates(zeros_on(space), values)
 
-    def dual(self) -> "SumCarrier":
-        r"""The pair of the dual space: the two factories swapped."""
-        return SumCarrier(zeros=self.dual_zeros, dual_zeros=self.zeros)
+    return mint
 
 
 def with_values(block: Any, values: NDArray) -> Any:
@@ -128,8 +126,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         The ordered ``(label, space)`` pairs. At least one; the labels are non-empty strings, pairwise distinct. A summand that is itself a sum
         nests. The summands are typed by the type parameter ``SummandT`` (:class:`~orpheus.numerics.space.FunctionSpace` by default); no runtime check refuses another object (a misuse is the
         caller's, and the formal path is :meth:`of_pairs`).
-    carrier : SumCarrier, keyword-only, default ``SumCarrier()``
-        The zero factories (``compare=False``, no part of the identity). The default installs none, and the doors :meth:`zero` and :meth:`dual_zero`
+    carrier : CarrierSpec, keyword-only, default :data:`NO_MINT`
+        The mints of the sum's elements and of its dual's (``compare=False``, no part of the identity). The default installs none, and the doors :meth:`zero` and :meth:`dual_zero`
         are the one refusal of a sum that carries none; a consumer asks :attr:`has_zero` and calls the door, and never reads the carrier's fields.
 
     Attributes
@@ -140,7 +138,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     summands: tuple[tuple[str, SummandT], ...]
     layout: CoproductLayout[str] = field(init=False, repr=False, compare=False)
-    carrier: SumCarrier = field(default_factory=SumCarrier, repr=False, compare=False, kw_only=True)
+    carrier: CarrierSpec = field(default=NO_MINT, repr=False, compare=False, kw_only=True)
 
     def __post_init__(self) -> None:
         pairs = tuple(self.summands)
@@ -155,8 +153,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         repeated = sorted({l for l in labels if labels.count(l) > 1})
         if repeated:
             raise ValueError(f"the labels of a direct sum are pairwise distinct; {repeated} repeat in {labels}")
-        if not isinstance(self.carrier, SumCarrier):
-            raise TypeError(f"carrier must be a SumCarrier, got {type(self.carrier).__name__}")
+        if not isinstance(self.carrier, CarrierSpec):
+            raise TypeError(f"carrier must be a CarrierSpec, got {type(self.carrier).__name__}")
         layout = CoproductLayout(tuple((label, tuple(s.shape)) for label, s in pairs))
         if layout.sizes != tuple(int(s.n_coordinates) for _, s in pairs):
             raise ValueError(
@@ -191,10 +189,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     @classmethod
     def of_pairs[S: FunctionSpace](
-        cls, pairs: "tuple[tuple[str, S], ...]", *, carrier: Optional[SumCarrier] = None,
+        cls, pairs: "tuple[tuple[str, S], ...]", *, carrier: Optional[CarrierSpec] = None,
     ) -> "DirectSumSpace[S]":
         r"""The sum of ``(label, space)`` pairs, in order. The carrier is keyword-only on this door alone, so no summand label can collide with it."""
-        return DirectSumSpace(summands=tuple(pairs), carrier=SumCarrier() if carrier is None else carrier)
+        return DirectSumSpace(summands=tuple(pairs), carrier=NO_MINT if carrier is None else carrier)
+
+    def with_carrier(self, carrier: CarrierSpec) -> "DirectSumSpace[SummandT]":
+        r"""This sum with the carrier ``carrier`` installed: the same summands, so the same identity (the carrier is no part of it)."""
+        return DirectSumSpace(summands=self.summands, carrier=carrier)
 
     def identity_key(self) -> tuple[Any, ...]:
         r"""The ordered ``(label, summand key)`` pairs, tagged: the labels and the order are identity."""
@@ -246,10 +248,10 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return self._on_flat(x, lambda s, v: s.flat_on(v, held & s.factor_labels()))
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
-        r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept; the carrier is not carried over, since its
-        factories mint elements of the old summand)."""
+        r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
+        when the result equals one of them (the carrier kept); otherwise a sum with no carrier, since the mints of this one make elements of the old summand."""
         self.summand(label)
-        return DirectSumSpace.of_pairs(tuple((l, space if l == label else s) for l, s in self.summands))
+        return self._settled(DirectSumSpace.of_pairs(tuple((l, space if l == label else s) for l, s in self.summands)))
 
     def slice_of(self, label: str) -> slice:
         r"""The slice of the flat chart that holds summand ``label``."""
@@ -283,19 +285,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def _flip(self, on: Any, verb: Callable[[FunctionSpace, Any], FunctionSpace]) -> "DirectSumSpace":
         labels = self.factor_labels_in(on)
-        if not labels:
-            return self
-        pairs = []
-        for label, s in self.summands:
-            mine = labels & s.factor_labels()
-            pairs.append((label, verb(s, mine) if mine else s))
-        return DirectSumSpace.of_pairs(tuple(pairs))
+        pairs = tuple((label, verb(s, mine) if (mine := labels & s.factor_labels()) else s) for label, s in self.summands)
+        return self._settled(DirectSumSpace.of_pairs(pairs))
 
     def dual(self, on: Any = None) -> "DirectSumSpace":
         r"""The dual: summand-wise, memoised (``V.dual().dual() is V``); with ``on=`` a set of factor labels, the flip of the factors with those labels
         in the summands that hold them (law L6). An unknown label is a ``KeyError``.
-        The partial flip (``on=``), like :meth:`riesz`, returns a sum with no carrier: the swapped carrier pair of the whole dual does not mint the
-        elements of a half-flipped space, as :meth:`with_summand` also drops it."""
+        The carrier follows the settle rule of :meth:`~orpheus.numerics.space.FunctionSpace._settled`: a flip that lands on the dual of every factor returns the memoised dual (with its swapped
+        carrier), one that lands on this space returns it, and any other partial flip returns a sum with no carrier (the swapped pair of the whole dual does not mint the elements of a half-flipped space)."""
         if on is None:
             return cast("DirectSumSpace", self._dual)
         return self._flip(on, lambda s, mine: s.dual(on=mine))
@@ -304,11 +301,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The Riesz image: summand-wise (the chart flipped through each form), or with ``on=`` the factors with those labels (law L6).
 
         Refused where a flipped slot is formless (the summand's own refusal), whole: nothing half applied is returned.
-        The result carries no carrier (a Riesz image is neither the dual nor the primal space, so no installed pair mints its elements).
-        """
-        if on is None:
-            return DirectSumSpace.of_pairs(tuple((label, s.riesz()) for label, s in self.summands))
-        return self._flip(on, lambda s, mine: s.riesz(on=mine))
+        The result is settled like every derived sum: it carries a carrier only where it equals this sum or its dual (a Riesz image of a formed sum equals neither, so none is installed)."""
+        return self._flip(self.factor_labels() if on is None else on, lambda s, mine: s.riesz(on=mine))
 
     # ------------------------------------------------------------------
     # The typed element and the two charts
@@ -446,51 +440,58 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     @property
     def has_zero(self) -> bool:
-        r"""Whether the layer that built this sum installed its zero-element factory."""
-        return self.carrier.zeros is not None
+        r"""Whether the layer that built this sum installed the mint of its elements."""
+        return self.carrier.member is not None
 
     @property
     def has_dual_zero(self) -> bool:
-        r"""Whether the layer that built this sum installed the zero-element factory of its dual."""
-        return self.carrier.dual_zeros is not None
+        r"""Whether the layer that built this sum installed the mint of its dual's elements."""
+        return self.carrier.dual_member is not None
 
-    def zero(self) -> Any:
-        r"""The zero typed element of the sum, minted by the factory its builder installed; the one refusal of a sum that carries none.
-
-        SCOPE-BOUNDARY[guard]
-        machinery: member classes that follow their space by type, so that the element class of a sum is a function of its space's content (W3)
-        ruling: issue #707 (second comment, 2026-11-11) and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
-        revisit: W3, when the zero element is derived from the summands and no factory is installed
-        """
-        if self.carrier.zeros is None:
+    def _minted(self, mint: Optional[Mint], values: NDArray) -> Any:
+        r"""The element the installed ``mint`` makes of the packed ``values`` on this sum; the one refusal of a sum that carries none."""
+        if mint is None:
             raise RuntimeError(
-                f"{self!r} carries no zero-element factory: the layer that builds the sum installs its SumCarrier "
-                f"(the member seam, #705; the typed elements live above the numerics layer). A sum whose elements are flat face fields "
-                f"(the angular trace, the radial sums) mints none until N10 (#760)."
-            )
-        return self.carrier.zeros()
-
-    def dual_zero(self) -> Any:
-        r"""The zero typed element of the dual of the sum (the cotangent-side zero), minted by the factory its builder installed; refused where none is.
-
-        SCOPE-BOUNDARY[guard]
-        machinery: member classes that follow their space by type, so that the element class of a sum is a function of its space's content (W3)
-        ruling: issue #707 (second comment, 2026-11-11) and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
-        revisit: W3, when the zero element of the dual is derived from the summands and no factory is installed
-        """
-        if self.carrier.dual_zeros is None:
-            raise RuntimeError(
-                f"{self!r} carries no DUAL zero-element factory: the layer that builds the sum installs its SumCarrier "
+                f"{self!r} carries no zero-element factory: the layer that builds the sum installs its CarrierSpec "
                 f"(the member seam, #705; the typed elements live above the numerics layer)."
             )
-        return self.carrier.dual_zeros()
+        if values.size != self.n_coordinates:
+            raise ValueError(
+                f"DirectSumSpace.with_coordinates: flat.size = {values.size} but the sum has {self.n_coordinates} coordinates ({list(self.summand_labels)} of sizes {self.layout.sizes})"
+            )
+        return mint(values=values, space=self)
+
+    def zero(self) -> Any:
+        r"""The zero typed element of the sum, minted by the mint its builder installed; the one refusal of a sum that carries none.
+
+        SCOPE-BOUNDARY[guard]
+        machinery: member classes that follow their space by type, so that the element class of a sum is a function of its space's content (W3)
+        ruling: issue #707 (second comment, 2026-11-11) and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
+        revisit: W3, when the zero element is derived from the summands and no mint is installed
+        """
+        return self._minted(self.carrier.member, np.zeros(self.n_coordinates))
+
+    def dual_zero(self) -> Any:
+        r"""The zero typed element of the dual of the sum (the cotangent-side zero), minted by the dual mint its builder installed; refused where none is.
+
+        SCOPE-BOUNDARY[guard]
+        machinery: member classes that follow their space by type, so that the element class of a sum is a function of its space's content (W3)
+        ruling: issue #707 (second comment, 2026-11-11) and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
+        revisit: W3, when the zero element of the dual is derived from the summands and no mint is installed
+        """
+        if self.carrier.dual_member is None:
+            raise RuntimeError(
+                f"{self!r} carries no DUAL zero-element factory: the layer that builds the sum installs its CarrierSpec "
+                f"(the member seam, #705; the typed elements live above the numerics layer)."
+            )
+        return self.dual().zero()
 
     def member(self, coordinates: NDArray) -> Any:
-        r"""The typed element with these flat coordinates, on the zero element's class: the inverse of :meth:`coordinates_of`.
+        r"""The typed element with these flat coordinates, minted by the installed mint: the inverse of :meth:`coordinates_of`.
 
         The chart's inverse reads its argument as real coordinates in the flat chart's order, whatever array holds them (the same reading every other
         space's ``member`` makes); :meth:`with_coordinates`, which rebuilds a given element, takes the flat vector as it is."""
-        return self.with_coordinates(self.zero(), np.asarray(coordinates, dtype=float).ravel())
+        return self._minted(self.carrier.member, np.asarray(coordinates, dtype=float).ravel())
 
     def with_coordinates(self, x: Any, coordinates: NDArray) -> Any:
         r"""The typed element ``x``, its class and everything it carries kept, rebuilt with these flat coordinates.

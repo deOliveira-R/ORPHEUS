@@ -176,7 +176,7 @@ def test_offsets_once() -> None:
 
 def test_dual_summandwise() -> None:
     """G05f, the space half. ``D.dual().summand_labels == D.summand_labels``; ``D.dual().summand(l) == D.summand(l).dual()``; ``D.dual().dual() == D`` and ``is D`` (memoised). The carrier half (the dual's pair is the
-    swapped pair: ``D.dual().carrier.zeros is D.carrier.dual_zeros``) reads the production sums and is in ``test_direct_sum_on_problems.py::test_carrier_pair_is_swapped_by_the_dual``. MB4
+    swapped pair: ``D.dual().carrier == D.carrier.dual()``) reads the production sums and is in ``test_direct_sum_on_problems.py::test_carrier_pair_is_swapped_by_the_dual``. MB4
     (``tests/gates/cross_method/test_member_seam_builders.py``) stays a strict xfail (W1-P6). First red: import-only. Mutations: return the dual's summands in reversed order (the label arm reddens);
     do not memoise the dual (the ``is`` arm reddens)."""
     S = dp.direct_sum()
@@ -263,7 +263,8 @@ def test_a_carrier_without_labels_is_refused_by_every_typed_verb() -> None:
     from dataclasses import dataclass
     from typing import Any
 
-    from orpheus.numerics.direct_sum import SumCarrier
+    from orpheus.numerics.direct_sum import composite_mint
+    from orpheus.numerics.space import CarrierSpec
 
     @dataclass(frozen=True)
     class Bare:
@@ -273,7 +274,7 @@ def test_a_carrier_without_labels_is_refused_by_every_typed_verb() -> None:
             return Bare(tuple(blocks))
 
     a, b = _a(), _b()
-    d = S.of_pairs((("a", a), ("b", b)), carrier=SumCarrier(zeros=lambda: Bare(tuple(dp.member_of(s, np.zeros(s.shape)) for _, s in d.summands))))
+    d = S.of_pairs((("a", a), ("b", b)), carrier=CarrierSpec(member=composite_mint(lambda sp: Bare(tuple(dp.member_of(s, np.zeros(s.shape)) for _, s in sp.summands))), dual_member=None))
     good = dp.toy_element(d, 1)
     bare = Bare(good.blocks)
     flat = np.ones(d.n_coordinates)

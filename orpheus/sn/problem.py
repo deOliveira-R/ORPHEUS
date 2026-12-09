@@ -1212,15 +1212,17 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         boundary = self.radial_characteristic_boundary_space
         if interior is None or boundary is None:
             return None
-        from orpheus.numerics.direct_sum import BOUNDARY, INTERIOR, DirectSumSpace, SumCarrier
+        from orpheus.numerics.direct_sum import BOUNDARY, INTERIOR, DirectSumSpace, composite_mint
+        from orpheus.numerics.space import CarrierSpec
 
         from orpheus.transport.radial_characteristic_field import RadialCharacteristicField
 
         return DirectSumSpace.of_pairs(
             ((INTERIOR, interior), (BOUNDARY, boundary)),
-            carrier=SumCarrier(zeros=lambda: RadialCharacteristicField.flux_zeros(
-                self.radial_characteristic_field_space,
-            )),
+            carrier=CarrierSpec(
+                member=composite_mint(lambda space: RadialCharacteristicField.flux_zeros(self.radial_characteristic_field_space)),
+                dual_member=None,
+            ),
         )
 
     @cached_property
@@ -1442,7 +1444,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         honest two-system sum). Cached: the composite is immutable for a
         given mesh + quadrature.
         """
-        from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, SumCarrier
+        from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, composite_mint
+        from orpheus.numerics.space import CarrierSpec
 
         # The interior IS the carrier's trial space (CS4b S5 — one mint,
         # ``is``-shared with :attr:`angular_trial_space` at every scheme
@@ -1459,7 +1462,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
         return DirectSumSpace.of_pairs(
             ((BULK, self.angular_trial_space), (TRACE, self.angular_trace)),
-            carrier=SumCarrier(zeros=lambda: _zero_full_field(self)),
+            carrier=CarrierSpec(member=composite_mint(lambda space: _zero_full_field(self)), dual_member=None),
         )
 
     @property

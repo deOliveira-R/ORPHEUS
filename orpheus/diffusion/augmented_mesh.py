@@ -375,7 +375,8 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
 
         Cached: immutable for a given mesh.
         """
-        from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, SumCarrier
+        from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, composite_mint
+        from orpheus.numerics.space import CarrierSpec
 
         from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
         from orpheus.transport.fields.scalar_flux import ScalarFlux
@@ -383,7 +384,8 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
 
         return DirectSumSpace.of_pairs(
             ((BULK, self.bulk_space), (TRACE, self.scalar_trace)),
-            carrier=SumCarrier(zeros=lambda: FullField.zeros(
-                interior=ScalarFlux, boundary=ScalarBoundaryFlux, space=self.full_field_space,
-            )),
+            carrier=CarrierSpec(
+                member=composite_mint(lambda space: FullField.zeros(interior=ScalarFlux, boundary=ScalarBoundaryFlux, space=space)),
+                dual_member=None,
+            ),
         )

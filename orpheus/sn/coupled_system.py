@@ -181,7 +181,8 @@ from orpheus.numerics.coupled_system import (
     CoupledOperator,
     SystemRestrictionOperator,
 )
-from orpheus.numerics.direct_sum import DirectSumSpace, SumCarrier
+from orpheus.numerics.direct_sum import DirectSumSpace, composite_mint
+from orpheus.numerics.space import CarrierSpec
 from orpheus.numerics.operator import LinearOperator, MissingAdjoint, adjointable
 from orpheus.sn.operators.boundary import (
     RadialCharacteristicBoundaryOperator,
@@ -458,7 +459,7 @@ def _zero_full_field_dual(problem: "SNProblem") -> "FullField":
     ``AngularBoundarySourceSink`` trace): under #276 A4 duality typing a
     flux member's cotangent is source-classed, so this is what an
     extension-by-zero transpose extends WITH.  Consumed by
-    :attr:`SumCarrier.dual_zeros` — the cotangent twin of the
+    the dual mint of the sum's :class:`~orpheus.numerics.space.CarrierSpec` — the cotangent twin of the
     :func:`_zero_full_field` seam.
     """
     from orpheus.transport.fields.angular_boundary_source_sink import (
@@ -603,13 +604,13 @@ def build_within_group_system(
         # the seedless Strategy labels zero-touch (DP-seedless).
         space = DirectSumSpace.of_pairs(
             ((SYSTEM_A_LABEL, full_field_space),),
-            carrier=SumCarrier(
-                zeros=lambda: CoupledField(
-                    systems=(_zero_full_field(problem),), summand_labels=space.summand_labels,
-                ),
-                dual_zeros=lambda: CoupledField(
-                    systems=(_zero_full_field_dual(problem),), summand_labels=space.summand_labels,
-                ),
+            carrier=CarrierSpec(
+                member=composite_mint(lambda sp: CoupledField(
+                    systems=(_zero_full_field(problem),), summand_labels=sp.summand_labels,
+                )),
+                dual_member=composite_mint(lambda sp: CoupledField(
+                    systems=(_zero_full_field_dual(problem),), summand_labels=sp.summand_labels,
+                )),
             ),
         )
         return WithinGroupSystem(
@@ -666,21 +667,21 @@ def build_within_group_system(
     A_BB = march - B_b
     space = DirectSumSpace.of_pairs(
         ((SYSTEM_A_LABEL, full_field_space), (SYSTEM_B_LABEL, member_space)),
-        carrier=SumCarrier(
-            zeros=lambda: CoupledField(
+        carrier=CarrierSpec(
+            member=composite_mint(lambda sp: CoupledField(
                 systems=(
                     _zero_full_field(problem),
                     RadialCharacteristicField.flux_zeros(problem.radial_characteristic_field_space),
                 ),
-                summand_labels=space.summand_labels,
-            ),
-            dual_zeros=lambda: CoupledField(
+                summand_labels=sp.summand_labels,
+            )),
+            dual_member=composite_mint(lambda sp: CoupledField(
                 systems=(
                     _zero_full_field_dual(problem),
                     RadialCharacteristicField.source_zeros(problem.radial_characteristic_field_space),
                 ),
-                summand_labels=space.summand_labels,
-            ),
+                summand_labels=sp.summand_labels,
+            )),
         ),
     )
     # The LOSS grid: (A,B) POSITIVE / (B,A) NEGATED — the sign asymmetry

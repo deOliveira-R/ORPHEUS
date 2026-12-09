@@ -166,7 +166,7 @@ def _eigen(problem: SNProblem, state: CoupledField | None = None, *, lam: float 
 
 def _source(problem: SNProblem, state: CoupledField | None = None) -> SourceOutcome:
     return SourceOutcome(
-        posing=SourcePosing.of_pencil(problem.pencil, 0.0, problem.system.space.carrier.zeros()),
+        posing=SourcePosing.of_pencil(problem.pencil, 0.0, problem.system.space.zero()),
         state=_state(problem) if state is None else state,
     )
 
@@ -256,7 +256,7 @@ class TestSolutionKind:
     def test_an_eigen_outcome_refuses_a_source_question_at_the_sn_tier(self) -> None:
         m = _slab_mesh()
         with pytest.raises(TypeError, match="must be an EigenPosing"):
-            EigenOutcome(posing=SourcePosing(m.pencil.lhs, m.system.space.carrier.zeros()), state=_state(m), lam=1.0, trajectory=(1.0,), gauge=ScaleGauge(lambda s: 1.0, 1.0))  # type: ignore[arg-type]
+            EigenOutcome(posing=SourcePosing(m.pencil.lhs, m.system.space.zero()), state=_state(m), lam=1.0, trajectory=(1.0,), gauge=ScaleGauge(lambda s: 1.0, 1.0))  # type: ignore[arg-type]
 
 
 # ════════════════════════════════════════════════════════════════════

@@ -79,7 +79,8 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import declared_mod_kernel
-from orpheus.numerics.direct_sum import DirectSumSpace, SumCarrier
+from orpheus.numerics.direct_sum import DirectSumSpace, composite_mint
+from orpheus.numerics.space import CarrierSpec
 from tests.gates._coupled_labels import labels_for
 
 pytestmark = pytest.mark.foundation
@@ -957,7 +958,7 @@ def _zeros_field() -> CoupledField:
 
 
 def _solvable_space(*, zeros: bool = True) -> DirectSumSpace:
-    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=SumCarrier(zeros=_zeros_field if zeros else None))
+    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=CarrierSpec(member=composite_mint(lambda sp: _zeros_field()) if zeros else None, dual_member=None))
 
 
 _PATTERNS: dict = {
@@ -1277,7 +1278,7 @@ class TestBlockSolve:
 
 
 class TestCoupledSpaceZeros:
-    """The zero-element seam (``carrier.zeros`` of the sum) — the
+    """The zero-element seam (the mint of the sum's carrier, ``zero()``) — the
     typed-carrier materialization's template source."""
 
     def test_unwired_zeros_raises_the_seam_message(self) -> None:
@@ -1286,7 +1287,7 @@ class TestCoupledSpaceZeros:
 
     def test_wired_zeros_mints_fresh_owned_buffers(self) -> None:
         space = _solvable_space()
-        first, second = space.carrier.zeros(), space.carrier.zeros()
+        first, second = space.zero(), space.zero()
         if first is second:
             pytest.fail("zeros() must mint a FRESH field per call")
         np.asarray(first.systems[0].values)[...] = 7.0
@@ -1297,8 +1298,8 @@ class TestCoupledSpaceZeros:
         )
 
     def test_zeros_arity_is_checked(self) -> None:
-        lopsided = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=SumCarrier(zeros=lambda: CoupledField(
-                systems=(_AlphaField(values=np.zeros(3)),), summand_labels=labels_for(1),)))
+        lopsided = DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=CarrierSpec(member=composite_mint(lambda sp: CoupledField(
+                systems=(_AlphaField(values=np.zeros(3)),), summand_labels=labels_for(1),)), dual_member=None))
         with pytest.raises(ValueError, match="pairing is inconsistent"):
             lopsided.member(np.zeros(5))
 
@@ -1318,15 +1319,15 @@ class TestCoupledSpaceZeros:
 
 
 def _restriction_space() -> DirectSumSpace:
-    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=SumCarrier(zeros=lambda: CoupledField(
+    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((_SP_A, _SP_B))), carrier=CarrierSpec(member=composite_mint(lambda sp: CoupledField(
             systems=(
                 _AlphaField(values=np.zeros(3)),
                 _BetaField(values=np.zeros(2)),
-            ), summand_labels=labels_for(2),), dual_zeros=lambda: CoupledField(
+            ), summand_labels=labels_for(2),)), dual_member=composite_mint(lambda sp: CoupledField(
             systems=(
                 _GammaField(values=np.zeros(3)),
                 _DeltaField(values=np.zeros(2)),
-            ), summand_labels=labels_for(2),)))
+            ), summand_labels=labels_for(2),))))
 
 
 def _restriction_pair():
@@ -1482,15 +1483,15 @@ def _law_space(fixture: str) -> DirectSumSpace:
     wa, wb = (np.array(w) for w in _LAW_WEIGHTS[fixture])
     member_a = _toy_space("alpha", (wa.size,), wa)
     member_b = _toy_space("beta", (wb.size,), wb)
-    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((member_a, member_b))), carrier=SumCarrier(zeros=lambda: CoupledField(
+    return DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((member_a, member_b))), carrier=CarrierSpec(member=composite_mint(lambda sp: CoupledField(
             systems=(
                 _AlphaField(values=np.zeros(wa.size)),
                 _BetaField(values=np.zeros(wb.size)),
-            ), summand_labels=labels_for(2),), dual_zeros=lambda: CoupledField(
+            ), summand_labels=labels_for(2),)), dual_member=composite_mint(lambda sp: CoupledField(
             systems=(
                 _GammaField(values=np.zeros(wa.size)),
                 _DeltaField(values=np.zeros(wb.size)),
-            ), summand_labels=labels_for(2),)))
+            ), summand_labels=labels_for(2),))))
 
 
 def _sizes(fixture: str) -> tuple[int, int]:

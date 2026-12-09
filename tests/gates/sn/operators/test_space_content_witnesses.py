@@ -164,7 +164,7 @@ class TestO8SolutionRayMember:
             Solution(
                 problem=sn,
                 outcome=SourceOutcome(
-                    SourcePosing.of_pencil(sn.pencil, 0.0, sn.system.space.carrier.zeros()),
+                    SourcePosing.of_pencil(sn.pencil, 0.0, sn.system.space.zero()),
                     foreign_state,
                 ),
                 strategy=Splitting.from_schedule(sn.system, resolve_schedule(sn, "jacobi")),

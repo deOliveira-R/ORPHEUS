@@ -152,15 +152,15 @@ def capture_problems() -> tuple[dict[Key, np.ndarray], list[tuple[str, str]]]:
             problem, text = fx.sn_problem(kind, ng)
             system = problem.system
             produced = _dense({
-                "A": (system.loss, system.space.carrier.zeros()),
-                "F": (system.production, system.space.carrier.zeros()),
+                "A": (system.loss, system.space.zero()),
+                "F": (system.production, system.space.zero()),
                 # B lives on the full-field space, not on the coupled space of the sphere and the cylinder.
-                "B": (system.factors.boundary, problem.full_field_space.carrier.zeros()),
+                "B": (system.factors.boundary, problem.full_field_space.zero()),
             })
             produced.update(_space_arrays(problem, SN_ROWS))
             arrays.update({(name, key): value for key, value in produced.items()})
-            builders.append((name, text + " | densified by FlattenedOperator(problem.system.loss | production, system.space.carrier.zeros()) "
-                                          "and FlattenedOperator(problem.system.factors.boundary, problem.full_field_space.carrier.zeros())"))
+            builders.append((name, text + " | densified by FlattenedOperator(problem.system.loss | production, system.space.zero()) "
+                                          "and FlattenedOperator(problem.system.factors.boundary, problem.full_field_space.zero())"))
     for ng in fx.GROUPS:
         name = diffusion_fixture_name(ng)
         mesh, solver, text = fx.diffusion_problem(ng)
