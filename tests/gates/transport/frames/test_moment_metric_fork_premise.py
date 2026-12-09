@@ -185,8 +185,8 @@ def test_the_two_moment_heads_are_UNEQUAL_and_the_dressed_one_is_the_frames(labe
     assert cont is not None
     if (label, L) in _DENSE_ROWS:
         assert frame.discrete_gram_structure is GramStructure.DENSE
+        assert not head_end_violations(dressed, diagonal=False), head_end_violations(dressed, diagonal=False)  # the end-pair class pin owns the dense classes; the two lines below are the measure and the form read
         assert _head_measure(dressed) is None and isinstance(dressed.factors[0].form, DenseMetric)
-        assert not head_end_violations(dressed, diagonal=False), head_end_violations(dressed, diagonal=False)
     else:
         assert frame.discrete_gram_structure is GramStructure.DIAGONAL
         assert not head_end_violations(dressed, diagonal=True), head_end_violations(dressed, diagonal=True)

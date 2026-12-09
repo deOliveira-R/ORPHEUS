@@ -475,7 +475,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
         if isinstance(head.axes[0].form, DenseMetric):
             assert frame.discrete_gram_structure is GramStructure.DENSE and head is frame_faces.basis_space(frame)
             assert isinstance(head.factors[0].form, DenseMetric)
-            assert not head_end_violations(head, diagonal=False), head_end_violations(head, diagonal=False)
+            # No shipped rule here has a DENSE dressed head (0 of 15 reach this branch); the dense end pair is pinned in test_moment_metric_fork_premise.py, on its _DENSE_ROWS.
             continue
         assert not head_end_violations(head, diagonal=True), head_end_violations(head, diagonal=True)
         # The partner: a declared space of the head's OWN variance and axis form, so it takes the arithmetic of every diagonal factor and the comparison is BYTES.
