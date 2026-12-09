@@ -101,7 +101,7 @@ def test_C1_a_composite_dual_reads_the_member_inverse_metrics(name):
 def test_C2_the_composite_dual_is_the_biproduct_of_member_duals(name):
     """``DirectSumSpace.dual()`` is a ``DirectSumSpace`` whose systems are the member
     duals (each a ``DirectSumSpace`` over the interior and trace duals);
-    ``V*.dual() is V`` through the memo; the zero factories swap
+    ``V*.dual() is V`` through the memo; the two mints swap
     (the cotangent zeros are V*'s zeros; accepted 2026-10-21); ``V* ≠ V``."""
     from orpheus.numerics.direct_sum import DirectSumSpace
 

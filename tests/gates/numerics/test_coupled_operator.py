@@ -1361,7 +1361,7 @@ class TestSystemRestriction:
         np.testing.assert_array_equal(back.systems[0].values, y.systems[0].values)
 
     def test_extension_fills_DUAL_zeros(self) -> None:
-        """ι extends with the COTANGENT-side mint (dual_zeros), never the
+        """ι extends with the COTANGENT-side mint (``carrier.dual_member``), never the
         primal one — the transpose is the cotangent map (#276 A4), and the
         class is load-bearing ([M] 2026-08-22: the primal mint reddened
         the daggered fission chain's cross-class gate)."""

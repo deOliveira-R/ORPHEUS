@@ -11,8 +11,8 @@ sums over the same labelled summands in two orders (the offsets differ). A neste
 
 **The typed element.** A sum reads and rebuilds its typed element through three accesses of the carrier class and nothing else: ``blocks``, the tuple
 of the summand elements in label order, ``summand_labels``, the summand labels the element is admitted by (an object without them is not a carrier of a sum), and
-``with_blocks(blocks)``, the same concrete class rebuilt with those blocks. A sum has ONE element form: a face field is the carrier of its sum (a block of it a view of its packed buffer), a full field is
-the carrier of its bulk and trace. The form of a block is decided by its SUMMAND (``DirectSumSpace._block_forms``): a summand that is a tensor space holds a leaf member whose values the summand's
+``with_blocks(blocks)``, the same concrete class rebuilt with those blocks. The primal sum has ONE element form per carrier: a face field is the carrier of its sum (a block of it a view of its packed buffer), a full field is
+the carrier of its bulk and trace; the dual sum has one element form too, a ``Covector`` of the flat chart (the blocked covector that would make the dual a sum of covectors, and the role classes of a source or a residual, are #633, #666 and W3). The form of a block is decided by its SUMMAND (``DirectSumSpace._block_forms``): a summand that is a tensor space holds a leaf member whose values the summand's
 chart-level verb acts on and which :func:`with_values` rebuilds, and a summand that is itself a sum holds a carrier, which goes to the summand's typed verbs. The argument's own kind, a typed element
 or coordinates, is read once per call (``DirectSumSpace._cut``).
 
@@ -53,7 +53,9 @@ from orpheus.numerics.space import (
     Member,
     Mint,
     TensorSpace,
+    declares,
     is_composite_element,
+    mint_element,
     require_coordinates,
 )
 from orpheus.values.content import name_digest
@@ -90,7 +92,8 @@ NO_MINT = CarrierSpec(member=None, dual_member=None)
 
 
 def composite_mint(zeros_on: Callable[["DirectSumSpace"], Any]) -> Mint:
-    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` built on the minting space, with ``values`` as its packed coordinates."""
+    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``; a ``zeros_on`` that ignores it (most of the
+    installers build on the space they close over) mints on that space, and the coupled system's dual mint is one (its zero lives on the primal, #633): the element's own space is what the mint returns, and the sum does not compare it with the minting space."""
 
     def mint(*, values: Any, space: "DirectSumSpace") -> Any:
         return space.with_coordinates(zeros_on(space), values)
@@ -244,7 +247,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         ``x`` is coordinates, as on the tensor arm: a typed element is refused (:func:`~orpheus.numerics.space.require_coordinates`)."""
         require_coordinates(x, "flat_on")
         held = self.factor_labels_in(labels)
-        return self._on_summands(x, "flat_on", lambda s, v: s.flat_on(v, held & s.factor_labels()))
+        parts, rebuild = self._cut_coordinates(x)
+        return rebuild([s.flat_on(v, held & s.factor_labels()) for _, s, v in parts])
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
@@ -315,12 +319,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         coordinates. A composite on a DUAL space still labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so a typed
         block would be refused there. Retires when a composite member is compared with this space by content and the summand verbs take typed blocks.
         """
-        try:
-            blocks, labels = tuple(x.blocks), tuple(x.summand_labels)
-        except AttributeError:
+        if not declares(x, "summand_labels") or not declares(x, "blocks"):
             raise AttributeError(
                 f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and summand_labels); got {type(x).__name__}"
-            ) from None
+            )
+        blocks, labels = tuple(x.blocks), tuple(x.summand_labels)
         if len(blocks) != len(self.summands):
             raise ValueError(
                 f"DirectSumSpace.{verb}: the element carries {len(blocks)} blocks but the sum has {len(self.summands)} summands {list(self.summand_labels)} — "
@@ -345,8 +348,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return tuple((label, s, block, not _is_sum(s)) for (label, s), block in zip(self.summands, self._blocks_of(x, verb)))
 
     def _cut(self, x: Any, verb: str) -> tuple[tuple[tuple[str, FunctionSpace, Any], ...], Callable[[Sequence[Any]], Any]]:
-        r"""``(parts, rebuild)``: the argument cut ONCE into the summands' operands, and the rebuild that puts the summands' answers back as the argument's own kind. The kind of the argument is read here and nowhere else
-        on the verbs' path. ``parts`` is ``((label, summand, operand), ...)`` in label order: a typed element's operands are its blocks' values (a leaf block) or the block itself (a sum's carrier); coordinates are cut
+        r"""``(parts, rebuild)``: the argument cut ONCE into the summands' operands, and the rebuild that puts the summands' answers back as the argument's own kind. The kind of the argument is asked here, once per argument (``flat_on`` asks it in its own refusal of a typed
+        element and cuts the coordinates directly; the coordinate chart's membership verbs read their own ``isinstance`` legs). ``parts`` is ``((label, summand, operand), ...)`` in label order: a typed element's operands are its blocks' values (a leaf block) or the block itself (a sum's carrier); coordinates are cut
         by the layout, a trailing payload kept (:math:`G \otimes I_P`)."""
         if is_composite_element(x):
             forms = self._block_forms(x, verb)
@@ -355,14 +358,20 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
             def rebuild(outs: Sequence[Any]) -> Any:
                 return x.with_blocks(tuple(with_values(block, np.asarray(out)) if flat else out for (_, _, block, flat), out in zip(forms, outs, strict=True)))
 
-        else:
-            coordinates = np.asarray(self.leading_coordinates_of(x))
-            payload = tuple(coordinates.shape[1:])
-            pieces = self.layout.unpack(coordinates)
-            parts = tuple((label, s, np.asarray(pieces[label]).reshape(tuple(s.shape) + payload)) for label, s in self.summands)
+            return parts, rebuild
+        return self._cut_coordinates(x)
 
-            def rebuild(outs: Sequence[Any]) -> Any:
-                return self.layout.pack({label: np.asarray(out) for (label, _, _), out in zip(parts, outs, strict=True)})
+    def _cut_coordinates(self, x: Any) -> tuple[tuple[tuple[str, FunctionSpace, Any], ...], Callable[[Sequence[Any]], Any]]:
+        r"""The coordinate half of :meth:`_cut`: the argument (an array, or a ``Covector`` of the flat chart) cut by the layout, a trailing payload kept, and the rebuild that packs the summands' answers
+        (as a ``Covector`` when a ``Covector`` came in: the kind that goes in is the kind that comes out)."""
+        coordinates = np.asarray(self.leading_coordinates_of(x))
+        payload = tuple(coordinates.shape[1:])
+        pieces = self.layout.unpack(coordinates)
+        parts = tuple((label, s, np.asarray(pieces[label]).reshape(tuple(s.shape) + payload)) for label, s in self.summands)
+
+        def rebuild(outs: Sequence[Any]) -> Any:
+            packed = self.layout.pack({label: np.asarray(out) for (label, _, _), out in zip(parts, outs, strict=True)})
+            return with_values(x, packed) if isinstance(x, Covector) else packed
 
         return parts, rebuild
 
@@ -438,18 +447,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""Whether the layer that built this sum installed the mint of its dual's elements."""
         return self.carrier.dual_member is not None
 
-    def _minted(self, mint: Optional[Mint], values: NDArray) -> Any:
-        r"""The element the installed ``mint`` makes of the packed ``values`` on this sum; the one refusal of a sum that carries none."""
-        if mint is None:
-            raise RuntimeError(
-                f"{self!r} carries no zero-element factory: the layer that builds the sum installs its CarrierSpec "
-                f"(the member seam, #705; the typed elements live above the numerics layer)."
-            )
-        if values.size != self.n_coordinates:
+    def _minted(self, mint: Optional[Mint], values: NDArray, on: Optional["DirectSumSpace"] = None, what: str = "zero-element factory") -> Any:
+        r"""The element the installed ``mint`` makes of the packed ``values`` on ``on`` (this sum by default); the one refusal of a sum that carries none (:func:`~orpheus.numerics.space.mint_element`)."""
+        space = self if on is None else on
+        if mint is not None and values.size != space.n_coordinates:
             raise ValueError(
-                f"DirectSumSpace.with_coordinates: flat.size = {values.size} but the sum has {self.n_coordinates} coordinates ({list(self.summand_labels)} of sizes {self.layout.sizes})"
+                f"DirectSumSpace.member: values.size = {values.size} but the sum has {space.n_coordinates} coordinates ({list(space.summand_labels)} of sizes {space.layout.sizes})"
             )
-        return mint(values=values, space=self)
+        return mint_element(mint, values, space, what)
 
     def zero(self) -> Any:
         r"""The zero typed element of the sum, minted by the mint its builder installed; the one refusal of a sum that carries none.
@@ -469,12 +474,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         ruling: issue #707 (second comment, 2026-11-11) and [ON05-4] of the amendment record in .claude/plans/ontology_w1_spec.md
         revisit: W3, when the zero element of the dual is derived from the summands and no mint is installed
         """
-        if self.carrier.dual_member is None:
-            raise RuntimeError(
-                f"{self!r} carries no DUAL zero-element factory: the layer that builds the sum installs its CarrierSpec "
-                f"(the member seam, #705; the typed elements live above the numerics layer)."
-            )
-        return self.dual().zero()
+        return self._minted(self.carrier.dual_member, np.zeros(self.n_coordinates), self.dual(), "DUAL zero-element factory")
 
     def member(self, coordinates: NDArray) -> Any:
         r"""The typed element with these flat coordinates, minted by the installed mint: the inverse of :meth:`coordinates_of`.

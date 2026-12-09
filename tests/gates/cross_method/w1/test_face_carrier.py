@@ -99,13 +99,14 @@ def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
 
 def test_a_block_is_the_view_of_its_summand() -> None:
     """B2. On a primal space, every block shares memory with the field (the summand's ``member`` returns the view without a copy); writing through a block changes the field and leaves the other blocks' bytes; ``block(key).values`` equals ``face_view(key)``;
-    an unknown key raises ``KeyError`` naming the faces; the keys of ``block`` are exactly ``summand_labels``."""
+    an unknown key raises ``KeyError`` naming the faces; the keys of ``block`` are exactly ``summand_labels``, and ``blocks`` is the tuple of ``block(label)`` in label order (the specification's B2 mutation, blocks built from labels shifted by one, reddens here and in B1)."""
     for name, leaf, space, dual in _pairs():
         if dual:
             continue
         field = _field(leaf, space)
         where = f"{leaf.__name__} on {name}"
         labels = tuple(space.summand_labels)
+        _require(tuple(b.space for b in field.blocks) == tuple(space.summand(l) for l in labels), f"{where}: ``blocks`` is not the tuple of the faces' elements in label order")
         for label in labels:
             block = field.block(label)
             _require(np.shares_memory(block.values, field.values), f"{where}: block {label!r} does not share memory with the field")
@@ -256,17 +257,14 @@ def _decisions() -> collections.Counter[tuple[str, str]]:
         for _, space in dsp.composites():
             v = snap._probe_vector(int(space.n_coordinates))
             x = space.member(v)
-            space.apply_metric(x)
-            space.apply_inverse_metric(x)
-            space.inner_product(x, x)
-            space.with_coordinates(x, v)
+            space.inner_product(x, x)  # the pairing reads every block and rebuilds none, so a mutated block form reaches the assertion below and is not refused by a rebuild first
     finally:
         ds.DirectSumSpace._blocks_of = original
     return cells
 
 
 def test_no_leaf_block_sits_on_a_sum_summand() -> None:
-    """B7. (a) A spy on ``_blocks_of`` (not on ``_block_forms``: its flag is derived from the summand after the unit) classifies each (block, summand) by the BLOCK's own protocol: the cell leaf-on-sum and the cell composite-on-tensor read 0, the
+    """B7. (a) (a census of the decisions of the pairing, which reaches its assertion under a mutation of ``_blocks_of`` that hands a leaf to a sum summand; the closure that a leaf cannot be built there is (b)) A spy on ``_blocks_of`` (not on ``_block_forms``: its flag is derived from the summand after the unit) classifies each (block, summand) by the BLOCK's own protocol: the cell leaf-on-sum and the cell composite-on-tensor read 0, the
     controls leaf-on-tensor and composite-on-sum read nonzero. (b) The state the unit retires is closed at construction: a plain ``Member`` put in a slot whose summand is a sum is refused (``TypeError``) on 45 of 45 such slots of the 33 composites."""
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import Member
@@ -383,3 +381,53 @@ def test_a_block_of_one_face_is_refused_at_another_faces_covector() -> None:
     _require(pairs == 130 and refused == 130, f"{refused} of {pairs} ordered equal-shape pairs refused, expected 130 of 130")
     _require(own == 74 and accepted_own == 74, f"{accepted_own} of {own} own-face blocks accepted, expected 74 of 74")
     _require(exchanged >= 1, "no exchange of blocks was read")
+
+
+def test_a_covector_in_is_a_covector_out() -> None:
+    """B13 (the amendment of EL 2). On the DUAL of each of the 40 face sums, whose zero is a ``Covector`` of the flat chart, ``apply_metric`` and ``apply_inverse_metric`` of a ``Covector`` return a ``Covector`` on the same space with the bytes the bare
+    array would have (never a bare array when a typed element came in), and ``inner_product`` and ``norm`` of it are floats equal to the bare door's. The primal sum's ``apply_metric`` of a face field returns the same class (the kind in is the kind out)."""
+    from orpheus.numerics.space import Covector
+
+    n = 0
+    for name, family, space in fp.face_sums():
+        dual = space.dual()
+        z = dual.member(fp.packed_probe(int(dual.n_coordinates)))
+        _require(type(z) is Covector, f"{name}: the dual's member is {type(z).__name__}")
+        for verb in ("apply_metric", "apply_inverse_metric"):
+            out = getattr(dual, verb)(z)
+            _require(type(out) is Covector and out.space == dual, f"{name}.{verb}: a Covector in came back as {type(out).__name__}")
+            _require(fp.same_bytes(out.values, getattr(dual, verb)(np.asarray(z.values))), f"{name}.{verb}: the Covector's bytes differ from the bare array's")
+        _require(dual.inner_product(z, z) == dual.inner_product(np.asarray(z.values), np.asarray(z.values)), f"{name}: inner_product of a Covector differs from the bare door's")
+        flux = space.member(fp.packed_probe(int(space.n_coordinates)))
+        _require(type(space.apply_metric(flux)) is type(flux), f"{name}: apply_metric of a flux is not the flux's class")
+        n += 1
+    _require(n == 40, f"the population holds {n} face sums")
+
+
+def test_the_kind_question_does_not_mint_the_blocks() -> None:
+    """B14 (the amendment of EL 3). The kind question of a sum is answered from what the element's type declares, without evaluating ``blocks`` (a property that builds every face block), and each verb call reads the blocks of its argument once: a
+    typed ``inner_product`` of two face fields evaluates ``blocks`` exactly once per argument (the count is taken by a counting subclass of each leaf), and ``is_composite_element`` of a face field evaluates it 0 times, on the 40 face sums."""
+    from orpheus.numerics.space import is_composite_element
+
+    n = 0
+    for name, family, space in fp.face_sums():
+        leaf = fp.flux_class(family)
+        reads = {"n": 0}
+
+        class Counting(leaf):  # type: ignore[misc, valid-type]
+            @property
+            def blocks(self) -> Any:
+                reads["n"] += 1
+                return super().blocks
+
+        x = Counting(values=fp.packed_probe(int(space.n_coordinates)), space=space)
+        reads["n"] = 0
+        _require(is_composite_element(x), f"{name}: the counting field is not a composite element")
+        _require(reads["n"] == 0, f"{name}: the kind question evaluated blocks {reads['n']} times")
+        space.inner_product(x, x)
+        _require(reads["n"] == 2, f"{name}: a typed pairing evaluated blocks {reads['n']} times, expected once per argument")
+        reads["n"] = 0
+        space.apply_metric(x)
+        _require(reads["n"] == 1, f"{name}: apply_metric evaluated blocks {reads['n']} times, expected once")
+        n += 1
+    _require(n == 40, f"the population holds {n} face sums")

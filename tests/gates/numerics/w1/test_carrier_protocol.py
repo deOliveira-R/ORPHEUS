@@ -148,7 +148,7 @@ def test_the_carrier_is_kept_on_the_space_and_its_dual_and_dropped_elsewhere() -
 
 def test_the_carrier_is_one_object_on_both_arms() -> None:
     """B5. ``DirectSumSpace.carrier`` is a ``CarrierSpec`` and the ONLY carrier field; ``SumCarrier`` is neither defined nor exported; ``CarrierSpec`` admits a callable or ``None`` and refuses the rest; ``CarrierSpec(None, None)`` is
-    swapped by ``dual()``; a tensor space holding a carrier whose member is ``None`` or not a ``Member`` class refuses ("must be a Member class"); a sum with no mint refuses ``zero()`` and ``dual_zero()`` by the two fragments the
+    swapped by ``dual()``; a tensor space holding a carrier whose member is ``None`` refuses ``member()`` by the one refusal both arms share (``mint_element``: "member mint"), and a tensor space accepts any callable mint (no guard reads it as a class); a sum with no mint refuses ``zero()`` and ``dual_zero()`` by the two fragments the
     coupled-operator gates pin; and the sum mints through ONE call, ``carrier.member(values=, space=)``, read by a spy that records the keyword names."""
     from orpheus.numerics import direct_sum as m
     from orpheus.numerics.space import CarrierSpec, Covector, Member, TensorSpace
@@ -168,9 +168,9 @@ def test_the_carrier_is_one_object_on_both_arms() -> None:
     for a, b in ((plain, Member), (Member, plain), (plain, None)):
         _require(CarrierSpec(a, b).dual() == CarrierSpec(b, a), f"dual() of CarrierSpec({a!r}, {b!r}) is not the swapped pair")
     A = dp.space_of(dp.A_ARGS)
-    for bad in (CarrierSpec(member=None), CarrierSpec(member=plain)):
-        with pytest.raises(TypeError, match="must be a Member class"):
-            TensorSpace(factors=A.factors, carrier=bad)
+    with pytest.raises(RuntimeError, match="member mint"):
+        TensorSpace(factors=A.factors, carrier=CarrierSpec(member=None)).member(np.zeros(A.n_coordinates))
+    _require(type(TensorSpace(factors=A.factors, carrier=CarrierSpec(member=plain)).member(np.zeros(A.n_coordinates))) is Member, "a tensor space does not mint through any callable mint")
     _require(TensorSpace(factors=A.factors, carrier=CarrierSpec()).member(np.zeros(A.n_coordinates)).space.shape == A.shape, "the tensor arm lost its default pair")
     S = m.DirectSumSpace.of_pairs((("a", A),))
     _require(S.carrier == m.NO_MINT, "a sum built with no carrier does not hold NO_MINT")
@@ -272,7 +272,7 @@ def _tree_files(*subdirs: str) -> list[Path]:
 
 def test_the_sum_asks_the_argument_kind_once_and_no_block_form() -> None:
     """B6. By ``ast`` over the text of ``direct_sum.py``: the table of questions equals the pinned table; no function ``_is_flat``, ``_on_flat``, ``_on_blocks`` or ``_assemble`` and no class ``SumCarrier`` is defined; no ``ast.Name`` or
-    ``ast.Attribute`` named ``_is_flat`` stands anywhere under ``orpheus/`` or ``tests/``; no tag token or issue token remains under ``orpheus/``; and a RUN-TIME read: a spy counts the calls of ``is_composite_element`` per verb call on a typed
+    ``ast.Attribute`` named ``_is_flat`` stands anywhere under ``orpheus/`` or ``tests/``; no tag token or issue token remains under ``orpheus/``; and a RUN-TIME read: a spy on BOTH bindings of ``is_composite_element`` (the sum's and ``require_coordinates``'s, which ``flat_on`` asks) counts its calls per verb call on a typed
     element and on a bare array, exactly 1 per argument. Positive controls: a planted source with every defect reads ``(1, 1, 1, 1)`` by the four scans and a clean one ``(0, 0, 0, 0)``."""
     planted = _scan_counts(_PLANTED)
     _require(planted == (1, 1, 1, 1), f"the planted source reads {planted}, expected one of each defect")
@@ -295,10 +295,15 @@ def test_the_sum_asks_the_argument_kind_once_and_no_block_form() -> None:
     typed, other = dp.toy_element(S, 1), dp.toy_element(S, 2)
     bare = np.linspace(0.1, 1.0, S.n_coordinates)
     seen = {"n": 0}
+    from orpheus.numerics import space as space_module
+
     original = m.is_composite_element
+    original_space = space_module.is_composite_element
+
+    watched: list[Any] = []
 
     def counting(x: Any) -> bool:
-        seen["n"] += 1
+        seen["n"] += any(x is w for w in watched)  # an argument of the verb under test; the summands' own asks of their operands are not the sum's
         return original(x)
 
     def count(call: Any) -> int:
@@ -306,7 +311,9 @@ def test_the_sum_asks_the_argument_kind_once_and_no_block_form() -> None:
         call()
         return seen["n"]
 
-    m.is_composite_element = counting  # restored in the finally below; nothing on disk
+    watched.extend([typed, other, bare])
+    m.is_composite_element = counting  # both bindings of the one definition (the sum's and ``require_coordinates``'s), restored in the finally below; nothing on disk
+    space_module.is_composite_element = counting
     try:
         verbs = {
             "apply_metric": lambda x: S.apply_metric(x),
@@ -324,3 +331,47 @@ def test_the_sum_asks_the_argument_kind_once_and_no_block_form() -> None:
         _require(count(lambda: S.norm(typed)) == 2, "norm(typed) did not ask the kind once per argument")
     finally:
         m.is_composite_element = original
+        space_module.is_composite_element = original_space
+
+
+def test_the_pairing_is_added_in_label_order() -> None:
+    """B8b (the amendment of QA 1, the order pin where CI runs). On a sum of three one-coordinate Euclidean summands whose terms are ``1.0``, ``1e16`` and ``-1e16`` the label-order loop and the reverse-order loop differ in bytes (read here, so the row is not
+    vacuous: ``0.0`` against ``1.0``); the hand loop is written here in label order and ``inner_product`` of the production sum equals it in bytes. Reddens under a
+    reversed summand loop."""
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.space import coordinate_space_of
+
+    S = DirectSumSpace.of_pairs(tuple((label, coordinate_space_of((1,))) for label in ("a", "b", "c")))
+    x = np.ones(3)
+    y = np.array([1.0, 1e16, -1e16])
+    terms = [float(t) for t in x * y]
+    forward = 0.0
+    for t in terms:
+        forward += t
+    backward = 0.0
+    for t in reversed(terms):
+        backward += t
+    _require(forward.hex() != backward.hex(), f"the fixture does not tell the two orders apart: {forward!r} against {backward!r}")
+    live = S.inner_product(x, y)
+    _require(live.hex() == forward.hex(), f"inner_product is {live!r}, the label-order loop reads {forward!r} (the reverse order reads {backward!r})")
+
+
+def test_a_fault_inside_blocks_propagates_as_itself() -> None:
+    """The kind is asked of the type (``blocks`` is declared), and the blocks are then read outside any ``try``: an ``AttributeError`` raised INSIDE the ``blocks`` property reaches the caller as itself, on the four verbs, and is not renamed into the refusal of an
+    object that is not a carrier ("takes the typed element of the sum"). An object that declares no ``blocks`` still gets that refusal."""
+    S = dp.direct_sum().of_pairs((("a", dp.space_of(dp.A_ARGS)), ("b", dp.space_of(dp.B_ARGS))))
+
+    class Faulty:
+        summand_labels = tuple(S.summand_labels)
+
+        @property
+        def blocks(self) -> Any:
+            raise AttributeError("inner fault of blocks")
+
+        def with_blocks(self, blocks: Any) -> Any:
+            return self
+
+    x = Faulty()
+    for call in (lambda: S.apply_metric(x), lambda: S.apply_inverse_metric(x), lambda: S.inner_product(x, x), lambda: S.norm(x)):
+        with pytest.raises(AttributeError, match="inner fault of blocks"):
+            call()

@@ -336,7 +336,7 @@ class CoupledField:  # concept: member | role: weld | kind: element.member | wel
         composite space (``Composite.space``, CS4b S4 — the F4 ruling), so
         the coupled space is determined by theirs and compares by content
         against the one the instance builder minted (structural identity,
-        campaign 1 step 6).  Carries no zero factory: that is builder-side
+        campaign 1 step 6).  Carries no mint: that is builder-side
         metadata (``compare=False``), not part of what the field IS.
 
         Until step 3 of the consumers campaign (2026-09-17) this member did
@@ -987,7 +987,7 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
         ``apply(from_flat(δ_j, domain.zero()))`` raveled — the same
         C-order column convention as the base. Requires the domain space's
         zero element (``zero()`` of the sum, which refuses when the instance
-        builder wired no zero factory); an explicit ``basis_shape`` must match the coupled flat
+        builder installed no mint); an explicit ``basis_shape`` must match the coupled flat
         dimension, and ``max_dimension`` gates as usual.
         """
         n = self._domain.n_coordinates

@@ -330,9 +330,8 @@ def size_cuts(source: str) -> list[int]:
 
 def test_retired_members_have_successors() -> None:
     """G05i. ``ast`` over ``orpheus/`` (derivations excluded): no attribute read named ``interior_space``, ``trace_space``, ``system_slices``, ``zeros_factory`` or ``dual_zeros_factory`` (the five names with one
-    defining class each; they cannot collide with the carrier pair's field names ``zeros`` and ``dual_zeros``); ``act_on_direct_sum_coordinates`` is not defined; no hand cut of a flat chart by a
-    summand's ``n_coordinates`` (the three of ``sn/operators/loss_kernel_gauge.py``); every read of ``.dual_zeros`` or ``.zeros`` of a sum goes through ``carrier`` (by receiver text: an attribute
-    ``dual_zeros`` read on any receiver but ``carrier``, ``self`` or a name ``carrier``); a runtime arm on a sum built in the gate: ``hasattr`` is False for ``interior_space``, ``trace_space``, ``systems``,
+    defining class each; the names of the retired zero factories ``zeros`` and ``dual_zeros`` are read below); ``act_on_direct_sum_coordinates`` is not defined; no hand cut of a flat chart by a
+    summand's ``n_coordinates`` (the three of ``sn/operators/loss_kernel_gauge.py``); no attribute read named ``dual_zeros`` on any receiver (the retired field of the former carrier pair; its planted control reads 1, and ``.zeros`` is not scanned: ``np.zeros`` is one); a runtime arm on a sum built in the gate: ``hasattr`` is False for ``interior_space``, ``trace_space``, ``systems``,
     ``n_systems``, ``system_slices``, ``zeros`` and ``dual_zeros`` (the successors are ``summand``, ``summands``, ``summand_labels``, ``slice_of`` and ``carrier``), and the sum has no ``axes`` or one that raises
     only ``AttributeError`` (the dual record's ``getattr(space, "axes", None)``). Positive controls: the planted-source reads, and the known reads of the tip (22, 17, 0, 7 and 4 nodes of the five names
     in 7, 7, 0, 2 and 1 files of ``orpheus/``) are the base tip's red. First red at the base tip: those reads. Mutation: re-add ``interior_space`` as a property of the sum (the runtime arm reddens)."""
@@ -351,15 +350,9 @@ def test_retired_members_have_successors() -> None:
     _require(size_cuts("def f(psi, flat):\n    n = psi.interior.values.shape\n    return flat[:3]\n") == [], "the size-cut predicate reads a constant slice as a cut")
     size_hits = {p: v for p, s in sources if (v := size_cuts(s))}
     _require(not size_hits, f"{sum(len(v) for v in size_hits.values())} flat-chart cuts bounded by a block's .values.size: {size_hits}")
-    stray = []
-    for p, s in sources:
-        for n in ast.walk(ast.parse(s)):
-            if isinstance(n, ast.Attribute) and n.attr == "dual_zeros":
-                r = n.value
-                ok = (isinstance(r, ast.Attribute) and r.attr == "carrier") or (isinstance(r, ast.Name) and r.id in {"self", "carrier"})
-                if not ok:
-                    stray.append((p, n.lineno))
-    _require(not stray, f"reads of .dual_zeros whose receiver is not a carrier: {stray[:6]}")
+    _require(len(dp.attribute_reads(planted, frozenset({"dual_zeros"}))) == 1, "the dual_zeros predicate does not read the planted read")
+    stray = {p: lines for p, s in sources if (lines := dp.attribute_reads(s, frozenset({"dual_zeros"})))}
+    _require(not stray, f"reads of the retired .dual_zeros: {sorted(stray)[:6]}")
     d = dp.direct_sum().of(x=_a(), y=_b())
     for name in ("interior_space", "trace_space", "systems", "n_systems", "system_slices", "zeros", "dual_zeros"):
         _require(not hasattr(d, name), f"a direct sum still has the retired member {name!r}")

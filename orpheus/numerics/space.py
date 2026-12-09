@@ -102,6 +102,8 @@ __all__ = [
     "FunctionSpace",
     "Member",
     "Mint",
+    "declares",
+    "mint_element",
     "TensorSpace",
     "act_on_flat_coordinates",
     "admit_matrix",
@@ -207,8 +209,15 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
 
 def is_composite_element(x: Any) -> bool:
     r"""Whether ``x`` is a typed element of a direct sum: a carrier with ``blocks`` and ``with_blocks``. The ONE definition, here because ``space`` is the lowest module that
-    :func:`require_coordinates` and ``direct_sum`` (which already imports ``space``) can both reach: no new import edge, and ``space`` cannot name ``direct_sum``."""
-    return hasattr(x, "blocks") and hasattr(x, "with_blocks")
+    :func:`require_coordinates` and ``direct_sum`` (which already imports ``space``) can both reach: no new import edge, and ``space`` cannot name ``direct_sum``.
+    The question is answered from what the object's type and instance declare, not by evaluating ``blocks`` (a property that builds the blocks)."""
+    return declares(x, "blocks") and declares(x, "with_blocks")
+
+
+def declares(x: Any, name: str) -> bool:
+    r"""Whether ``x`` declares ``name`` (a class attribute or property, or an instance field), WITHOUT evaluating it: ``hasattr`` runs a property's getter, and the ``blocks`` of a face field mints every
+    block, so the kind question of a sum would pay for the blocks it then reads again."""
+    return hasattr(type(x), name) or name in getattr(x, "__dict__", ())
 
 
 def require_coordinates(x: Any, verb: str) -> None:
@@ -226,8 +235,18 @@ FUNCTION_SPACE_ARMS: frozenset[str] = frozenset({
 })
 
 
-#: A mint: the call that makes the element of a space from its packed coordinates, ``mint(values=<packed coordinates>, space=<the space that mints>)``. A :class:`Member` subclass is one (``cls(values=, space=)``); so is a composite's builder.
+#: A mint: the call that makes the element of a space from its packed coordinates, ``mint(values=<packed coordinates>, space=<the space that mints>)``: the space is passed, and a mint that builds on a space of its own (the coupled system's dual mint, #633) ignores it. A :class:`Member` subclass is one (``cls(values=, space=)``); so is a composite's builder.
 Mint: TypeAlias = Callable[..., Any]
+
+
+def mint_element(mint: Optional[Mint], values: Any, space: Any, what: str = "zero-element factory") -> Any:
+    r"""The element ``mint`` makes of ``values`` on ``space``, ``mint(values=values, space=space)``: the one call both arms make, and the one refusal of a space that carries no mint of the kind ``what``."""
+    if mint is None:
+        raise RuntimeError(
+            f"{space!r} carries no {what}: the layer that builds the space installs its CarrierSpec "
+            f"(the member seam, #705; the typed elements live above the numerics layer)."
+        )
+    return mint(values=values, space=space)
 
 
 @dataclass(frozen=True)
@@ -236,8 +255,8 @@ class CarrierSpec:  # concept: space | role: component | kind: set
 
     A space mints its elements as ``carrier.member(values=..., space=space)``; the dual of a space carries the swapped pair (:meth:`dual`), so the elements of
     ``V.dual()`` are covectors, the data side, and those of ``V.dual().dual()`` are members again. A mint is any callable taking ``values=`` and ``space=``: a :class:`Member`
-    subclass (a face field, a covector) or the builder of a composite. ``None`` is "no mint installed" (a sum whose builder installed none, :data:`~orpheus.numerics.direct_sum.NO_MINT`);
-    a tensor space holds Member classes only.
+    subclass (a face field, a covector) or the builder of a composite. ``None`` is "no mint installed" (a space whose builder installed none, :data:`~orpheus.numerics.direct_sum.NO_MINT`):
+    it refuses ``member()`` and the zero doors (:func:`mint_element`).
 
     SCOPE-BOUNDARY[guard]
     machinery: members that follow their space by type, so that the member class is a function of the space's content (W3)
@@ -256,6 +275,10 @@ class CarrierSpec:  # concept: space | role: component | kind: set
     def dual(self) -> "CarrierSpec":
         r"""The pair of the dual space: the two mints swapped."""
         return CarrierSpec(self.dual_member, self.member)
+
+
+#: The default pair of a tensor space that holds no carrier: ``(Member, Covector)``, one shared value (a carrier is frozen).
+_DEFAULT_CARRIER = CarrierSpec()
 
 
 @dataclass(frozen=True, eq=False, repr=False)
@@ -693,10 +716,6 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
                 )
         if self.carrier is not None and not isinstance(self.carrier, CarrierSpec):
             raise TypeError(f"carrier must be a CarrierSpec or None, got {type(self.carrier).__name__}")
-        if self.carrier is not None:
-            for name, cls in (("member", self.carrier.member), ("dual_member", self.carrier.dual_member)):
-                if not (isinstance(cls, type) and issubclass(cls, Member)):
-                    raise TypeError(f"CarrierSpec {name} must be a Member class, got {cls!r}")
         labels = [f.axis.label for f in factors]
         repeated = sorted({l for l in labels if labels.count(l) > 1})
         if repeated:
@@ -1033,15 +1052,14 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return self._settled(self._again(factors, None))
 
     def _make_dual(self) -> "TensorSpace":
-        carrier = (self.carrier if self.carrier is not None else CarrierSpec()).dual()
+        carrier = (self.carrier if self.carrier is not None else _DEFAULT_CARRIER).dual()
         return self._again(tuple(f.dual() for f in self.factors), carrier)
 
     def member(self, coordinates: NDArray) -> Any:
         r"""The member whose coordinates are ``coordinates``, of the class its carrier names (a :class:`Member` on a primal, a
         :class:`Covector` on the all-slot dual)."""
-        carrier = self.carrier if self.carrier is not None else CarrierSpec()
-        # the arm's constraint (``__post_init__``): a held carrier names Member classes, never None
-        return cast(Mint, carrier.member)(values=self._chart_values(coordinates), space=self)
+        carrier = self.carrier if self.carrier is not None else _DEFAULT_CARRIER
+        return mint_element(carrier.member, self._chart_values(coordinates), self, "member mint")
 
     # ------------------------------------------------------------------
     # The completions
