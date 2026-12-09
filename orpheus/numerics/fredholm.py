@@ -63,7 +63,7 @@ from numpy.typing import NDArray
 
 from orpheus.numerics.evidence import Evidence, Measured
 from orpheus.numerics.basis.orthonormal_span_basis import SPAN_RANK_RTOL
-from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand, diagonal_metric
+from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand, diagonal_metric, sharp_columns
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.space import FunctionSpace
 
@@ -316,10 +316,16 @@ class PredictedKernel:  # concept: nullspace | role: head | kind: space
         through the Riesz legs, read from the metric's diagonal on each support.
         """
         weights = diagonal_metric(self.space)
-        inverse = np.divide(1.0, weights, out=np.zeros_like(weights), where=weights != 0.0)  # the Riesz leg's pseudo-inverse (a signed weight is inverted, not zeroed)
-        sharp = tuple(_reweighted(s, inverse[s.support], "sharp") for s in self.left)
+        sharp = tuple(KernelSummand(s.support, _sharp_on_support(self.space, s), f"{s.label}_sharp") for s in self.left)  # the Riesz leg, by the space's own verb
         flat = tuple(_reweighted(s, weights[s.support], "flat") for s in self.right)
         return PredictedKernel(self.space, sharp, flat, f"the adjoint of: {self.because}")
+
+
+def _sharp_on_support(space: FunctionSpace, summand: KernelSummand) -> NDArray:
+    r"""The generators of ``summand`` raised by the space's Riesz leg: embedded in the flat chart, applied through its inverse metric, read back on the support."""
+    full = np.zeros((diagonal_metric(space).size, summand.generators.shape[1]))
+    full[summand.support] = summand.generators
+    return sharp_columns(space, full)[summand.support]
 
 
 def _reweighted(summand: KernelSummand, factor: NDArray, leg: str) -> KernelSummand:

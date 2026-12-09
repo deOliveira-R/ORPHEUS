@@ -72,7 +72,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.numerics.assembled_operator import dense as assembled_dense
-from orpheus.numerics.kernel_projection_gauge import diagonal_metric
+from orpheus.numerics.kernel_projection_gauge import diagonal_metric, sharp_columns
 from orpheus.numerics.operator import invertible
 
 if TYPE_CHECKING:
@@ -155,7 +155,7 @@ class NearKernel:  # concept: nullspace | role: annex | kind: record
         null = s <= RANK_RTOL * sigma_max
         k = int(np.count_nonzero(null))
         right = _modulo_ker_g(Vt[n - k:].T, weights)
-        left = _left_coordinates(U[:, n - k:], weights)
+        left = _left_coordinates(U[:, n - k:], weights, space)
         if k == 0 or k == n:
             gap = None
         else:
@@ -205,7 +205,7 @@ class NearKernel:  # concept: nullspace | role: annex | kind: record
         left_raw, _, _ = _eigenvalue_one_space(dual, n)
         sigma_max = _largest_singular_value(loss, loss_transpose, n)
         right = _modulo_ker_g(right_raw, weights)
-        left = _left_coordinates(left_raw, weights)
+        left = _left_coordinates(left_raw, weights, space)
         residual = _residual(loss, right, sigma_max)
         return cls(space, right, left, sigma_max, None, None, gap, residual, "block")
 
@@ -239,10 +239,9 @@ def _flat(x: object) -> NDArray:
     return np.asarray(x, dtype=float).reshape(-1)
 
 
-def _raise(left: NDArray, weights: NDArray) -> NDArray:
-    r"""The Riesz representatives :math:`G^{+}y` of left null vectors (zero on :math:`\ker G`)."""
-    inverse = np.divide(1.0, weights, out=np.zeros_like(weights), where=weights != 0.0)
-    return inverse[:, None] * left
+def _raise(left: NDArray, space: "FunctionSpace") -> NDArray:
+    r"""The Riesz representatives :math:`G^{+}y` of left null vectors (zero on :math:`\ker G`), by the space's own inverse-metric verb."""
+    return sharp_columns(space, left)
 
 
 def _modulo_ker_g(basis: NDArray, weights: NDArray) -> NDArray:
@@ -260,10 +259,10 @@ def _modulo_ker_g(basis: NDArray, weights: NDArray) -> NDArray:
     return np.linalg.qr(basis @ vt[keep].T)[0] if np.any(keep) else basis[:, :0]
 
 
-def _left_coordinates(left: NDArray, weights: NDArray) -> NDArray:
+def _left_coordinates(left: NDArray, weights: NDArray, space: "FunctionSpace") -> NDArray:
     r"""The Riesz representatives :math:`G^{+}y` of the left null vectors modulo :math:`\ker G`, orthonormal."""
     kept = _modulo_ker_g(left, weights)
-    return np.linalg.qr(_raise(kept, weights))[0] if kept.shape[1] else kept
+    return np.linalg.qr(_raise(kept, space))[0] if kept.shape[1] else kept
 
 
 def _residual(action, basis: NDArray, sigma_max: float) -> float:
