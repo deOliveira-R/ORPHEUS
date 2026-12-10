@@ -328,10 +328,15 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
       ruling 26), built once per metric object.
     """
 
-    #: The declared kernel of the form on the flattened index set: ``DiagonalMetric`` reads it from the exact zero weights,
-    #: ``DenseMetric.kernel`` reads its stated pair's and ``DualMetric`` takes its primal's. A :class:`FactoredMetric` declares none.
-    #: An annotation and not an abstract property, because ``DiagonalMetric`` and ``DenseMetric`` implement it as properties of their fields.
-    kernel: Declaration
+    @property
+    @abstractmethod
+    def kernel(self) -> Declaration:
+        r"""The declared kernel of the form on the flattened index set.
+
+        :class:`DiagonalMetric` reads it from the exact zero weights (a :class:`~orpheus.numerics.declaration.Coord`),
+        :class:`DenseMetric` reads its stated pair's, and :class:`DualMetric` takes its primal's. A :class:`FactoredMetric` declares none
+        and its read raises ``AttributeError``.
+        """
 
     @property
     def negative(self) -> int:
@@ -485,7 +490,7 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
         return cls(np.ones((shape,) if isinstance(shape, int) else tuple(shape)))
 
     @property
-    def kernel(self) -> Coord:  # pyright: ignore[reportIncompatibleVariableOverride]
+    def kernel(self) -> Coord:
         r"""The exact zero set of the weights, a ``Coord`` on the flattened index set; read from the weights themselves, no cutoff."""
         flat = np.asarray(self.weights).ravel()
         return Coord(flat.size, tuple(int(i) for i in np.flatnonzero(flat == 0.0)))
@@ -662,7 +667,7 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
 
     def content_parts(self) -> tuple[tuple[str, Any], ...]:
         r"""``(stated, kernel, face)``: the stated matrix, its declared kernel and the face it is stated as. The inverse is derived."""
-        return (("stated", self.stated), ("kernel", self.kernel), ("face", self.face))
+        return (*self.form.content_parts(), ("face", self.face))
 
     @property
     def stated(self) -> NDArray:
@@ -670,7 +675,7 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         return self.form.stated
 
     @property
-    def kernel(self) -> Declaration:  # pyright: ignore[reportIncompatibleVariableOverride]
+    def kernel(self) -> Declaration:
         r"""The declared kernel of the stated matrix."""
         return self.form.kernel
 
@@ -839,7 +844,7 @@ class FactoredMetric(HilbertMetric):  # concept: fmetric | role: arm | kind: mor
                     )
 
     @property
-    def kernel(self) -> Declaration:  # pyright: ignore[reportIncompatibleVariableOverride]
+    def kernel(self) -> Declaration:
         r"""A tensor product declares no kernel on the flattened index set: the kernel of a Kronecker product is a coordinate
         subspace only when every block's is, so the question has no one answer here and the read raises ``AttributeError``."""
         raise AttributeError("a FactoredMetric declares no kernel: read the kernel of its blocks")
@@ -991,7 +996,7 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
         return (("primal", self.primal),)
 
     @property
-    def kernel(self) -> Declaration:  # pyright: ignore[reportIncompatibleVariableOverride]
+    def kernel(self) -> Declaration:
         return self.primal.kernel  # G⁺ and G share their kernel
 
     @property
