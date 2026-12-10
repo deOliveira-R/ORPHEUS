@@ -461,6 +461,10 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
             Scalar inner product.
         """
 
+    def _self_pairing(self, x: Carrier) -> float:
+        r"""The pairing :math:`\langle x, x \rangle` of an element with itself, which :meth:`norm` takes the square root of: the space's own :meth:`inner_product` of the element twice, unless a space admits its argument once and pairs it with itself (the direct sum)."""
+        return self.inner_product(x, x)
+
     def norm(self, x: Carrier) -> float:
         r"""Return the induced :math:`L^2` norm
         :math:`\sqrt{\langle x, x \rangle}`.
@@ -475,7 +479,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         same message.
         """
         _require_positive(self, "FunctionSpace.norm")
-        square = self.inner_product(x, x)
+        square = self._self_pairing(x)
         if square < 0.0:
             raise ValueError(
                 f"FunctionSpace.norm needs a positive form: <x, x> = {square} is negative, and the Krein arm of the form is not built (issue #706)"

@@ -328,7 +328,7 @@ def test_the_sum_asks_the_argument_kind_once_and_no_block_form() -> None:
             _require(all(v == 1 for v in reads.values()), f"{name}: is_composite_element was called {reads} times (1 per argument expected)")
         _require(count(lambda: S.inner_product(typed, other)) == 2, "inner_product(typed, typed) did not ask the kind once per argument")
         _require(count(lambda: S.inner_product(bare, bare)) == 2, "inner_product(bare, bare) did not ask the kind once per argument")
-        _require(count(lambda: S.norm(typed)) == 2, "norm(typed) did not ask the kind once per argument")
+        _require(count(lambda: S.norm(typed)) == 1, "norm(typed) did not ask the kind once (the sum cuts the argument once)")
     finally:
         m.is_composite_element = original
         space_module.is_composite_element = original_space

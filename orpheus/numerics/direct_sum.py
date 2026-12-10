@@ -354,11 +354,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def _cut(self, x: Any, verb: str) -> _Cut:
         r"""The DOOR of every public verb: the argument admitted ONCE and cut into the summands' operands, ``(parts, rebuild)``; the body works on the cut and never asks the space again.
-        This is the one place the kind of the argument is asked (:func:`~orpheus.numerics.space.is_composite_element`, once per argument; ``flat_on`` refuses a typed element in its own door and cuts the coordinates).
-        A typed element that is a ``Member`` (a face field) is admitted by the space's membership door, :meth:`coordinates_of`, whose identity leg refuses an element of another space; a composite that is not a
-        ``Member`` is admitted by arity and label alone (the #666 debt of :meth:`_blocks_of`); coordinates (an array, a ``Covector``, a plain ``Member``) are admitted by
-        :meth:`leading_coordinates_of`, and the admitted coordinates are what the cut reads. ``parts`` is ``((label, summand, operand, typed), ...)`` in label order, ``rebuild`` puts the summands' answers back
-        as the argument's own kind."""
+        The kind of the argument is asked here, once per argument, by :func:`~orpheus.numerics.space.is_composite_element` (the one caller of it in the sum; ``flat_on`` refuses a typed element in its own door
+        and cuts the coordinates). A typed element is then admitted by what it is: a ``Member`` (a face field) by the space's membership door, :meth:`coordinates_of`, whose identity leg refuses an element of
+        another space (the ``isinstance`` here reads the class the kind question has already answered, and asks nothing of the element); a composite that is not a ``Member`` by arity and label alone (the #666
+        debt of :meth:`_blocks_of`). Coordinates (an array, a ``Covector``, a plain ``Member``) are admitted by :meth:`leading_coordinates_of`, and the admitted coordinates are what the cut reads.
+        ``parts`` is ``((label, summand, operand, typed), ...)`` in label order, ``rebuild`` puts the summands' answers back as the argument's own kind."""
         if is_composite_element(x):
             if isinstance(x, Member):
                 self.coordinates_of(x)
@@ -389,11 +389,22 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
         return parts, rebuild
 
+    def _not_a_member(self, x: Any, where: str) -> ValueError:
+        r"""The one refusal of an element that is not a member of this sum: ``where`` says what the element is on (its space) or what it is a block of."""
+        return ValueError(f"{type(x).__name__} {where} is not a member of {self!r}.")
+
+    def _block_cut(self, label: str, summand: FunctionSpace, block: Any, verb: str) -> _Cut:
+        r"""The cut of the block that this sum hands to its summand ``label``, which is a sum: the block must be a carrier (it declares ``blocks`` and ``summand_labels``), else it is refused as a non-member of that
+        summand, whole and named; a carrier is cut by the summand's typed half, :meth:`_cut_composite`, with no admission by space (the #666 debt of :meth:`_blocks_of`)."""
+        if not (declares(block, "blocks") and declares(block, "summand_labels")):
+            raise cast("DirectSumSpace", summand)._not_a_member(block, f"(the block of summand {label!r} of {self!r}, for {verb}: no carrier of blocks)")
+        return cast("DirectSumSpace", summand)._cut_composite(block, verb)
+
     def _act(self, cut: _Cut, verb: str, leg: Callable[[FunctionSpace, Any], Any]) -> Any:
         r"""A block-diagonal action on a cut that the door made: the summands' ``leg`` over its parts, in label order, rebuilt as the argument's own kind. A summand that is a sum and holds a typed block is
         acted on by its own body, never by its door."""
         parts, rebuild = cut
-        return rebuild([cast("DirectSumSpace", s)._act(s._cut_composite(operand, verb), verb, leg) if typed else leg(s, operand) for _, s, operand, typed in parts])
+        return rebuild([cast("DirectSumSpace", s)._act(self._block_cut(label, s, operand, verb), verb, leg) if typed else leg(s, operand) for label, s, operand, typed in parts])
 
     def apply_metric(self, x: Any) -> Any:
         r"""Apply the block-diagonal Hilbert metric :math:`G\odot x`, summand by summand, to the typed element (returned as its own class) or to the flat coordinates."""
@@ -409,11 +420,16 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         pairwise sum); each summand's pairing is its own ``inner_product``."""
         return self._pairing(self._cut(x, "inner_product"), self._cut(y, "inner_product"), "inner_product")
 
+    def _self_pairing(self, x: Any) -> float:
+        r"""The pairing :math:`\langle x, x\rangle` that :meth:`norm` takes the square root of: the argument admitted and cut ONCE, and the cut paired with itself by the body of :meth:`inner_product`."""
+        cut = self._cut(x, "norm")
+        return self._pairing(cut, cut, "norm")
+
     def _pairing(self, cx: _Cut, cy: _Cut, verb: str) -> float:
         r"""The body of :meth:`inner_product`, on the cuts the door made (a summand that is a sum is paired by its own body)."""
         total = 0.0
-        for (_, s, ox, tx), (_, _, oy, ty) in zip(cx[0], cy[0], strict=True):
-            total += cast("DirectSumSpace", s)._pairing(s._cut_composite(ox, verb), s._cut_composite(oy, verb), verb) if tx or ty else s.inner_product(ox, oy)
+        for (label, s, ox, tx), (_, _, oy, ty) in zip(cx[0], cy[0], strict=True):
+            total += cast("DirectSumSpace", s)._pairing(self._block_cut(label, s, ox, verb), self._block_cut(label, s, oy, verb), verb) if tx or ty else s.inner_product(ox, oy)
         return float(total)
 
     def metric_diagonal(self) -> Optional[NDArray]:
@@ -529,7 +545,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         self._blocks_of(x, "coordinates_of")
         space = x.space
         if space != self:
-            raise ValueError(f"{type(x).__name__} on {space!r} is not a member of {self!r}.")
+            raise self._not_a_member(x, f"on {space!r}")
         return np.asarray(x.to_flat(), dtype=float)
 
 

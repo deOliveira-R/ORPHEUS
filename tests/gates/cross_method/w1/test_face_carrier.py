@@ -517,7 +517,7 @@ def test_the_public_verbs_take_no_bypass_and_a_nested_face_field_is_as_at_the_ba
 
 def test_each_argument_is_admitted_once_at_the_door() -> None:
     """B16 (the amendment of the verify of Amendment 3). The space's membership door, ``coordinates_of``, runs ONCE per argument of ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` (once for each of its two
-    arguments) and ``norm`` (twice: the argument is the pairing's two), for a face field, a ``Covector`` and a plain ``Member``, on the 40 face sums (the ``Covector`` on the dual). First red: at the commit that admitted at the door and
+    arguments) and ``norm`` (once: the sum cuts the argument once and pairs the cut with itself), for a face field, a ``Covector`` and a plain ``Member``, on the 40 face sums (the ``Covector`` on the dual). First red: at the commit that admitted at the door and
     again in the body, a ``Covector`` or a plain ``Member`` read 2 per ``apply_metric`` and 4 per ``inner_product``."""
     from orpheus.numerics import direct_sum as ds
     from orpheus.numerics.space import Member
@@ -541,7 +541,7 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
                 ("plain member", space, Member(values=fp.packed_probe(int(space.n_coordinates)), space=space)),
             )
             for kind, on, x in probes:
-                for verb, arity in (("apply_metric", 1), ("apply_inverse_metric", 1), ("inner_product", 2), ("norm", 2)):
+                for verb, arity in (("apply_metric", 1), ("apply_inverse_metric", 1), ("inner_product", 2), ("norm", 1)):
                     count = 0
                     args = (x,) * (2 if verb == "inner_product" else 1)
                     getattr(on, verb)(*args)
@@ -550,3 +550,39 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
     finally:
         ds.DirectSumSpace.coordinates_of = original
     _require(cases == 480, f"the population holds {cases} cases, expected 480")
+
+
+def test_a_block_that_is_no_carrier_is_refused_by_the_space() -> None:
+    """B17 (the amendment of the verify of Amendment 4). A full field handed a trace block that is no carrier of blocks (a plain ``Member`` on the trace, a ``Member`` on its dual, a ``Covector`` on its dual) is refused by the four
+    verbs with the space's own ``ValueError`` naming the summand (``is not a member of``), never an ``AttributeError`` that escapes; a face field in the same place is admitted (the control). First red at 9743e826a:
+    ``AttributeError`` escapes."""
+    import dataclasses
+
+    from orpheus.numerics.space import Covector, Member
+    from tests.gates.cross_method.w1 import _fixtures as fx
+
+    @dataclasses.dataclass(frozen=True)
+    class Double:
+        blocks: tuple
+        summand_labels: tuple
+        space: Any
+
+        def with_blocks(self, blocks: Any) -> "Double":
+            return dataclasses.replace(self, blocks=tuple(blocks))
+
+    problem, _ = fx.sn_problem("box", 1)
+    trace, full = problem.angular_trace, problem.full_field_space
+    index = [k for k, (_, s) in enumerate(full.summands) if s == trace][0]
+    good = list(full.member(fp.packed_probe(int(full.n_coordinates))).blocks)
+    values = fp.packed_probe(int(trace.n_coordinates))
+    kinds = {"plain": Member(values=values, space=trace), "dual member": Member(values=values, space=trace.dual()), "covector": Covector(values=values, space=trace.dual())}
+    for tag, block in kinds.items():
+        blocks = list(good)
+        blocks[index] = block
+        element = Double(tuple(blocks), tuple(full.summand_labels), full)
+        for verb, call in _verbs_of(full, element).items():
+            with pytest.raises(ValueError, match=r"the block of summand 'trace'.*is not a member of"):
+                call()
+    control = list(good)
+    for verb, call in _verbs_of(full, Double(tuple(control), tuple(full.summand_labels), full)).items():
+        call()
