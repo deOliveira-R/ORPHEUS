@@ -207,8 +207,6 @@ def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
     with pytest.raises(NotImplementedError):
         method_space_over(q, ld).net_current(face)  # the keyed door of the leakage refuses it
     with pytest.raises(NotImplementedError):
-        method_space_over(q, ld).current_covector(face)  # and the keyed door of the gauge
-    with pytest.raises(NotImplementedError):
         _balance_weights(gauge_rows._mesh((3, 4), [(gauge_rows._R, gauge_rows._R)] * 2, scheme=LinearDiscontinuous()))
 
     def scope(path: str, qualname: str):
@@ -222,8 +220,8 @@ def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
     node = scope("orpheus/numerics/trace.py", "cell_average_net_current")
     refusal, current = _calls(node, "require_cell_average_face"), _calls(node, "net_current")
     assert len(refusal) == 1 and len(current) == 1 and refusal[0].lineno < current[0].lineno, ([c.lineno for c in refusal], [c.lineno for c in current])
-    covector = scope("orpheus/numerics/trace.py", "face_current_covector")
-    assert len(_calls(covector, "cell_average_net_current")) == 1 and not _calls(covector, "require_cell_average_face")
+    covector = scope("orpheus/numerics/trace.py", "oriented_current_covector")
+    assert not _calls(covector, "cell_average_net_current") and not _calls(covector, "require_cell_average_face")  # a function of the operator: nothing to refuse
     sites = [p for p in (_REPO / "orpheus").rglob("*.py") if any(_calls(ast.parse(p.read_text()), "require_cell_average_face"))]
     assert sorted(p.name for p in sites) == ["trace.py"], sites
 
@@ -271,11 +269,11 @@ def _faces_of(problem):
 
 @pytest.mark.parametrize("name", _POPULATION)
 def test_the_three_spellings_of_the_oriented_current_are_one_body(name: str) -> None:
-    r"""C12: per face, (a) the leakage's value ``F = integral.evaluate(N x)``, (b) the covector read ``Σ J_f · x`` with ``J_f = face_current_covector``, (c) minus the gauge's trace half of ``_balance_weights``.
+    r"""C12: per face, (a) the leakage's value ``F = integral.evaluate(N x)``, (b) the covector read ``Σ J_f · x`` with ``J_f = oriented_current_covector(N)``, (c) minus the gauge's trace half of ``_balance_weights``.
     (b) and (c) are bytes (the gauge half IS the covector read); (a) equals (b) to ``2 γ_{n+2} Σ|terms|`` on random operands (the two reduce in different orders). A mutation of ``net_current``'s sign moves the three together
     and keeps THIS row green by design (one body); C3 and C11 redden it.
     """
-    from orpheus.numerics.trace import face_current_covector, net_current
+    from orpheus.numerics.trace import net_current, oriented_current_covector
     from orpheus.sn.operators.loss_kernel_gauge import _balance_weights
 
     problem = population.population()[name]
@@ -284,12 +282,12 @@ def test_the_three_spellings_of_the_oriented_current_are_one_body(name: str) -> 
     balance = np.asarray(_balance_weights(problem))[n_bulk:]
     trace = problem.angular_trace
     for face, summand, half in _faces_of(problem):
-        covector = np.asarray(face_current_covector(face, summand, half).values)
+        current = net_current(summand, half)
+        covector = np.asarray(oriented_current_covector(current).values)
         slot = trace.layout.blocks[face]
         if balance[slot.region].tobytes() != (-covector).reshape(-1).tobytes():
             pytest.fail(f"{name} {face}: the gauge's trace half is not minus the covector read, byte for byte")
         operand = rng.standard_normal(summand.shape)
-        current = net_current(summand, half)
         value = current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(operand))))
         terms = covector * operand
         bound = 2 * (terms.size + 2) * _EPS * float(np.sum(np.abs(terms)))

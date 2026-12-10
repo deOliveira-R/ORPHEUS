@@ -1,9 +1,13 @@
-r"""N10c amendment, rows D1 to D3: the pair (summand, half-range) of a face is made in one place, ``SNMethodSpace`` (R30, R31, R32).
+r"""N10c amendment, rows D1 to D4: the pair (summand, half-range) of a face is made in one place, the keyed door ``SNMethodSpace.net_current`` (R30, R31, R32).
 
-D1 (``ast`` census over ``orpheus/``): the functions of ``numerics/trace.py`` that take a half-range (``net_current``, ``outflow``, ``inflow``, ``cell_average_net_current``, ``face_current_covector``) are called
-with a half-range argument only inside ``sn/mesh/method_space.py``; the constant ``HEMISPHERIC_HALF_RANGE`` (the scalar trace's two-point range, no face) is not a face's half-range and is not counted. The census has a planted positive control.
-D2: the doors are keyed by the face alone, they are the numerics functions read on the face's own pair (bytes), and no public door of ``orpheus/sn`` takes a half-range.
+D1 (``ast`` census over ``orpheus/``): the functions of ``numerics/trace.py`` that take a half-range (``net_current``, ``outflow``, ``inflow``, ``cell_average_net_current``) are called with a half-range argument only
+inside ``sn/mesh/method_space.py``. A call is resolved through the module's import table: ``from orpheus.numerics.trace import f [as g]``, ``import orpheus.numerics.trace [as t]`` and
+``from orpheus.numerics import trace [as t]`` with attribute access, and a local rebinding ``h = f``. The constant ``HEMISPHERIC_HALF_RANGE`` (the scalar trace's two-point range, no face) is not a face's half-range and is not counted.
+Planted controls: the bare call, the module-qualified call, the renamed import, the rebinding, each caught; a method of another object (``period.inflow``) and an unrelated import are not.
+D2: the door is keyed by the face alone, it is the numerics function read on the face's own pair (bytes), and no public door of ``orpheus/sn`` takes a half-range.
 D3 (``ast``): ``require_cell_average_face`` is called at one site of ``orpheus/`` (R31).
+D4: the covector is a function of the operator alone (``oriented_current_covector(N)``): a ``Covector`` on the dual of the operator's domain, equal in value to the leakage's evaluation, refusing another face's member.
+D5: the refusal of a face with a face-moment tail is witnessed by a fragment of its message on the door (the leakage's one call, row C6) and on the covector path (the gauge's balance weights).
 
 Tests that call the numerics functions directly with a hand pair (``tests/``) are a different population and are left alone: they build a pair on purpose.
 """
@@ -22,21 +26,57 @@ from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.cross_method.w1 import _trace_area_population as population
 
 _REPO = Path(__file__).resolve().parents[4]
-_FUNCTIONS = frozenset({"net_current", "outflow", "inflow", "cell_average_net_current", "face_current_covector"})
+_FUNCTIONS = frozenset({"net_current", "outflow", "inflow", "cell_average_net_current"})
 _HOME = "orpheus/sn/mesh/method_space.py"
 _DEFINING = "orpheus/numerics/trace.py"
+_TRACE_MODULE = "orpheus.numerics.trace"
+
+
+def _resolver(tree: ast.AST):
+    """``node -> canonical function name or None`` for the calls of ``tree`` that reach one of the functions, through its import table and its local rebindings."""
+    names: dict[str, str] = {}  # local name -> function
+    modules: set[str] = set()  # dotted spellings of the trace module
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == _TRACE_MODULE:
+            names.update({a.asname or a.name: a.name for a in node.names if a.name in _FUNCTIONS})
+        elif isinstance(node, ast.ImportFrom) and node.module == "orpheus.numerics":
+            modules.update(a.asname or a.name for a in node.names if a.name == "trace")
+        elif isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name == _TRACE_MODULE:
+                    modules.add(a.asname or _TRACE_MODULE)
+
+    def name_of(expr: ast.AST) -> str | None:
+        if isinstance(expr, ast.Name):
+            return names.get(expr.id)
+        if isinstance(expr, ast.Attribute) and expr.attr in _FUNCTIONS and ast.unparse(expr.value) in modules:
+            return expr.attr
+        return None
+
+    changed = True
+    while changed:  # a rebinding ``h = f`` (to a fixed point: ``g = h``)
+        changed = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                found = name_of(node.value)
+                if found and names.get(node.targets[0].id) != found:
+                    names[node.targets[0].id] = found
+                    changed = True
+    return lambda call: name_of(call.func)
 
 
 def _half_argument_calls(text: str) -> list[int]:
-    """The line of every call of one of the functions with a face's half-range argument: a second positional (third for the two that lead with the face key) or a ``half``/``half_range`` keyword, not the constant."""
+    """The line of every call of one of the functions with a face's half-range argument: a second positional (third for ``cell_average_net_current``) or a ``half``/``half_range`` keyword, not the constant."""
+    tree = ast.parse(text)
+    resolve = _resolver(tree)
     out = []
-    for node in ast.walk(ast.parse(text)):
+    for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
-        name = node.func.id if isinstance(node.func, ast.Name) else None  # the functions are imported by name; a method of another object (``period.inflow``) is not one of them
-        if name not in _FUNCTIONS:
+        name = resolve(node)
+        if name is None:
             continue
-        lead = 2 if name in {"cell_average_net_current", "face_current_covector"} else 1
+        lead = 2 if name == "cell_average_net_current" else 1
         args = list(node.args[lead:]) + [kw.value for kw in node.keywords if kw.arg in {"half", "half_range"}]
         if any(ast.unparse(arg) != "HEMISPHERIC_HALF_RANGE" for arg in args):
             out.append(node.lineno)
@@ -55,27 +95,45 @@ def _census() -> dict[str, list[int]]:
     return sites
 
 
-def test_the_census_finds_a_planted_pair() -> None:
-    """Positive control: a call with a face's half-range is found, the scalar trace's constant is not."""
-    assert _half_argument_calls("net_current(summand, method.half_range(face))\n") == [1]
-    assert _half_argument_calls("face_current_covector(face, summand, half)\n") == [1]
-    assert _half_argument_calls("net_current(summand, HEMISPHERIC_HALF_RANGE)\n") == []
-    assert _half_argument_calls("outflow(summand, half=h)\n") == [1]
-    assert _half_argument_calls("period.inflow(depth, outflow, arriving)\n") == []
+_PLANTS = {
+    "bare": "from orpheus.numerics.trace import net_current\nnet_current(summand, method.half_range(face))\n",
+    "module-qualified": "import orpheus.numerics.trace as _tr\n_tr.net_current(summand, method.half_range(face))\n",
+    "module from-import": "from orpheus.numerics import trace\ntrace.outflow(summand, half=h)\n",
+    "dotted module": "import orpheus.numerics.trace\norpheus.numerics.trace.inflow(summand, h)\n",
+    "renamed import": "from orpheus.numerics.trace import net_current as _nc\n_nc(summand, h)\n",
+    "rebinding": "from orpheus.numerics.trace import cell_average_net_current\nf = cell_average_net_current\ng = f\ng(face, summand, h)\n",
+}
+_NOT_PLANTS = {
+    "the scalar trace's constant": "from orpheus.numerics.trace import net_current, HEMISPHERIC_HALF_RANGE\nnet_current(summand, HEMISPHERIC_HALF_RANGE)\n",
+    "a method of another object": "from orpheus.numerics.trace import inflow\nperiod.inflow(depth, outflow, arriving)\n",
+    "an unrelated import": "from other.module import net_current\nnet_current(summand, h)\n",
+}
+
+
+@pytest.mark.parametrize("shape", list(_PLANTS))
+def test_the_census_catches_each_planted_spelling(shape: str) -> None:
+    """Positive controls: every spelling of a call with a face's half-range is found."""
+    assert _half_argument_calls(_PLANTS[shape]) != [], shape
+
+
+@pytest.mark.parametrize("shape", list(_NOT_PLANTS))
+def test_the_census_does_not_count_what_is_not_a_pair(shape: str) -> None:
+    """Negative controls: the constant, a method of another object and an unrelated import are not counted."""
+    assert _half_argument_calls(_NOT_PLANTS[shape]) == [], shape
 
 
 def test_a_face_pair_is_made_only_by_the_method_space() -> None:
     """D1: k of N sites of ``orpheus/`` carry a face's half-range to a trace function, and all of them are in ``method_space.py``."""
     sites = _census()
     total = sum(len(v) for v in sites.values())
-    assert set(sites) == {_HOME}, f"{total} site(s), {sum(len(v) for k, v in sites.items() if k != _HOME)} outside {_HOME}: {sites}"
-    assert total >= 4, f"census vacuous: {total} sites"
+    assert set(sites) == {_HOME}, f"{sum(len(v) for k, v in sites.items() if k != _HOME)} of {total} site(s) outside {_HOME}: {sites}"
+    assert total >= 3, f"census vacuous: {total} sites"
 
 
-def test_the_doors_are_keyed_by_the_face_alone_and_are_the_face_s_own_pair() -> None:
-    """D2: ``net_current(key)`` and ``current_covector(key)`` take the key only, and read the numerics functions on the face's own summand and half-range (bytes: one body)."""
-    for name in ("net_current", "current_covector"):
-        assert list(inspect.signature(getattr(SNMethodSpace, name)).parameters) == ["self", "key"], name
+def test_the_door_is_keyed_by_the_face_alone_and_is_the_face_s_own_pair() -> None:
+    """D2: ``net_current(key)`` takes the key only, reads the numerics function on the face's own summand and half-range (bytes: one body), and answers an unknown face with ``KeyError``; ``SNMethodSpace`` has no second door for the covector."""
+    assert list(inspect.signature(SNMethodSpace.net_current).parameters) == ["self", "key"]
+    assert not hasattr(SNMethodSpace, "current_covector")
     rng = np.random.default_rng(0)
     checked = 0
     for label, build in population._builders().items():
@@ -88,8 +146,7 @@ def test_the_doors_are_keyed_by_the_face_alone_and_are_the_face_s_own_pair() -> 
             x = rng.standard_normal(summand.shape)
             own = trace_module.net_current(summand, method.half_range(face)).apply(x)
             assert np.asarray(method.net_current(face).apply(x)).tobytes() == np.asarray(own).tobytes(), (label, face)
-            covector = trace_module.face_current_covector(face, summand, method.half_range(face))
-            assert np.asarray(getattr(method.current_covector(face), "values", method.current_covector(face))).tobytes() == np.asarray(getattr(covector, "values", covector)).tobytes(), (label, face)
+            assert method.net_current(face).domain == summand, (label, face)
             checked += 1
         with pytest.raises(KeyError):
             method.net_current("nowhere")
@@ -106,10 +163,12 @@ def test_the_refusal_is_called_at_one_site() -> None:
     assert len(sites) == 1, sites
 
 
-def test_the_covector_is_typed_and_refuses_another_face_s_block() -> None:
-    """D4 (R32): ``current_covector(face)`` is a ``Covector`` on the face's own dual space, equal in value to the leakage's evaluation, and it refuses an equal-shape member of another face."""
+def test_the_covector_is_a_function_of_the_operator_alone() -> None:
+    """D4 (R32): ``oriented_current_covector(N)`` takes the operator alone, is a ``Covector`` on the dual of ``N``'s domain, equals the leakage's evaluation to ``64 eps`` of the sum of absolute terms, and refuses an equal-shape member of another face."""
     from orpheus.numerics.space import Covector
+    from orpheus.numerics.trace import oriented_current_covector
 
+    assert list(inspect.signature(oriented_current_covector).parameters) == ["current"]
     rng = np.random.default_rng(1)
     agreed = refused = 0
     for label, build in population._builders().items():
@@ -118,17 +177,37 @@ def test_the_covector_is_typed_and_refuses_another_face_s_block() -> None:
         faces = [f for f in trace.summand_labels if "moments" not in trace.summand(f).labels]
         for a in faces:
             s = trace.summand(a)
-            covector = method.current_covector(a)
+            current = method.net_current(a)
+            covector = oriented_current_covector(current)
             assert isinstance(covector, Covector) and covector.space == s.dual(), (label, a)
             x = rng.standard_normal(s.shape)
-            current = method.net_current(a)
             leakage = current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(x))))
             scale = float(np.abs(np.asarray(covector.values)).ravel() @ np.abs(x).ravel())  # the sum of the absolute terms
             assert abs(covector.evaluate(s.member(x)) - leakage) <= 64 * np.finfo(float).eps * scale, (label, a)
             agreed += 1
             for b in faces:
                 if b != a and trace.summand(b).shape == s.shape:
-                    with pytest.raises(Exception):
-                        covector.evaluate(trace.summand(b).member(rng.standard_normal(s.shape)))
+                    other = trace.summand(b).member(rng.standard_normal(s.shape))  # built outside the block: only the evaluation may refuse
+                    with pytest.raises(ValueError):
+                        covector.evaluate(other)
                     refused += 1
     assert agreed >= 40 and refused >= 100, (agreed, refused)
+
+
+_FRAGMENT = "transverse face-moment tail"
+
+
+def test_the_face_moment_refusal_has_a_witness_on_both_paths() -> None:
+    """D5: on a face with a moments tail the door (the leakage's one call, pinned by row C6) and the gauge's balance weights (the covector path) both raise ``NotImplementedError`` carrying the fragment ``transverse face-moment tail``."""
+    from orpheus.sn.operators.loss_kernel_gauge import _balance_weights
+    from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
+    from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+    from tests.gates.sn._test_helpers import method_space_over
+    from tests.gates.sn.operators import test_loss_kernel_gauge as gauge_rows
+
+    mesh, q = g.cart2d(), g.rule("level_symmetric(4)")
+    faces, ld = g.build_trace(mesh, q, "LD")
+    with pytest.raises(NotImplementedError, match=_FRAGMENT):
+        method_space_over(q, ld).net_current(faces[0].key)
+    with pytest.raises(NotImplementedError, match=_FRAGMENT):
+        _balance_weights(gauge_rows._mesh((3, 4), [(gauge_rows._R, gauge_rows._R)] * 2, scheme=LinearDiscontinuous()))

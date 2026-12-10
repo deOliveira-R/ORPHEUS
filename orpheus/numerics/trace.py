@@ -44,6 +44,7 @@ from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity
 
 if TYPE_CHECKING:
+    from orpheus.numerics.operator import LinearOperator
     from orpheus.numerics.quadrature import Quadrature
 
 __all__ = [
@@ -52,7 +53,7 @@ __all__ = [
     "TraceRole",
     "cell_average_net_current",
     "current",
-    "face_current_covector",
+    "oriented_current_covector",
     "full",
     "hemispheric_trace",
     "face_form_weights",
@@ -299,6 +300,9 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     The retraction contracts the angular slot against the face form :math:`|c|\,w`, so the covector is :math:`\sigma\,|c|\,w`
     (:math:`\sigma` is :meth:`~orpheus.numerics.tangential.HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
     summand and its codomain is :func:`current` of it.
+
+    The pairing of ``summand`` with ``half_range`` is the caller's: nothing here refuses a half-range that is another face's. In ``orpheus/`` the one caller is the keyed door of the SN
+    method space, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current` (the census gate ``test_trace_door.py`` is the enforcement).
     """
     slot = summand.labels.index("angular")
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
@@ -331,26 +335,20 @@ def require_cell_average_face(face: str, summand: TensorSpace) -> None:
 def cell_average_net_current(face: str, summand: TensorSpace, half_range: HalfRange):
     r"""The oriented current of a cell-average face: the refusal of :func:`require_cell_average_face`, then :func:`net_current`.
 
-    The one function that gives the current of a face whose coordinates are cell averages; :func:`face_current_covector` reads it, and so does every integral of the current over the face.
+    The one function that gives the current of a face whose coordinates are cell averages; the pairing of ``summand`` with ``half_range`` is the caller's (see :func:`net_current`).
     """
     require_cell_average_face(face, summand)
     return net_current(summand, half_range)
 
 
-def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> Covector:
-    r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the integral of the oriented current of the face is :math:`J_f \cdot x` for a face field :math:`x`.
+def oriented_current_covector(current: LinearOperator) -> Covector:
+    r""":math:`J = N^{\mathsf T}` applied to the integral of :math:`N`'s codomain, for an oriented-current operator :math:`N` (:func:`net_current`): the integral of the current is :math:`J \cdot x` for a field :math:`x` of the domain.
 
-    The composition of :func:`net_current` and the integral of its codomain (whose spatial form is :math:`\mathrm{Diag}(A_f)`), read as a covector on the summand's coordinates:
-    the one place the oriented current is turned into a covector.
-
-    Raises
-    ------
-    NotImplementedError
-        If the face carries a transverse face-moment tail (:func:`require_cell_average_face`).
+    A function of the operator alone: the covector lives on the dual of the operator's domain, and the codomain's integral carries the face form :math:`\mathrm{Diag}(A_f)`, so no face, summand or
+    half-range is read here and none can disagree with the operator.
     """
-    current = cell_average_net_current(face, summand, half_range)
-    # the dual arrow refuses the integral of its own codomain (#783): the covector is minted on the summand's dual space directly
-    return Covector(values=np.asarray(current.apply_transpose(np.asarray(current.codomain.integral.values))), space=summand.dual())
+    # the dual arrow refuses the integral of its own codomain (#783): the covector is minted on the domain's dual space directly
+    return Covector(values=np.asarray(current.apply_transpose(np.asarray(current.codomain.integral.values))), space=current.domain.dual())
 
 
 def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:

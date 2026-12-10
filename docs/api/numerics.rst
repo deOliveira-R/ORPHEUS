@@ -946,7 +946,7 @@ The three classes that the trace's pages cross-reference are rendered here, clas
 
 .. autofunction:: orpheus.numerics.trace.cell_average_net_current
 
-.. autofunction:: orpheus.numerics.trace.face_current_covector
+.. autofunction:: orpheus.numerics.trace.oriented_current_covector
 
 .. autofunction:: orpheus.numerics.trace.face_form_weights
 

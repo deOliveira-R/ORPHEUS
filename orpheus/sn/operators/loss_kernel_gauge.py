@@ -223,6 +223,7 @@ from orpheus.numerics.fredholm import PredictedKernel
 from orpheus.numerics.kernel_projection_gauge import KernelSummand, diagonal_metric
 from orpheus.numerics.evidence import Evidence, measured_value
 from orpheus.numerics.tangential import half_range
+from orpheus.numerics.trace import oriented_current_covector
 from orpheus.transport.spatial.scheme import FaceModeDamping
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -867,7 +868,7 @@ def _balance_weights(problem: "SNProblem") -> NDArray:
     method = problem.method_space
     weights = np.zeros(trace.n_coordinates)
     for face, slot in trace.layout.blocks.items():
-        covector = method.current_covector(face)  # the oriented current as a covector: (Omega.n_f) w_n A_f
+        covector = oriented_current_covector(method.net_current(face))  # the oriented current as a covector: (Omega.n_f) w_n A_f
         weights[slot.region] = -np.asarray(covector.values).reshape(-1)
     return np.concatenate([np.ravel(bulk), weights])
 

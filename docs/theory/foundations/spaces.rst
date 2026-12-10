@@ -9607,7 +9607,7 @@ leakage and the gauge read it, which statements witness it, what moved when the 
    - The metric diagonal of a slot of the SN angular trace is :math:`(|\Omega_n\cdot\hat n_f|\,w_n)\,A_{f,c}`: the trace inner product is the surface integral the volume measure induces on the boundary.
    - The leakage of a face is :math:`\int_f N_f\psi`, the integral of the codomain of the net-current function :math:`N_f`; the area is read once, from the form, and no physical answer moved (keff, the scalar flux and the 109 leakage calls of 8 problems are byte-equal to the base).
    - The gauge's trace weights are minus the covector :math:`J_f` of the same function. The leakage and the covector are one operator read as a function and as a covector, in two summation orders that agree to 1.5e-15; they are not one body.
-   - The pair (summand, half-range) of a face is made in one place, the keyed doors ``SNMethodSpace.net_current(key)`` and ``SNMethodSpace.current_covector(key)``.
+   - The pair (summand, half-range) of a face is made in one place, the keyed door ``SNMethodSpace.net_current(key)``.
    - What moved is the gauged members of a singular loss (a closed box with reflective walls), by a gauge-dependent representative: the move lies in the kernel of the loss and no posed functional changes (:ref:`spaces-trace-area-movement`).
 
 .. _spaces-trace-area-form:
@@ -9628,7 +9628,7 @@ On a face :math:`f` with outward normal :math:`\hat n_f` the angular leg is the 
 The counting form is the surface integral only where every :math:`A_{f,c}=1`, which is the slab and two faces of one 3-D gauge row: 10 of the 74 angular summands of the 25 SN problems of the unit. `[M]`
 2026-12-10, the unit's census of the 25 SN problems (untracked measurement record): :math:`A_f\ne 1` on 64 of the 74 angular summands, and the scalar trace carried the area on 14 of 14 summands. The metric diagonal of a slot is the one product
 :math:`(|c_n|\,w_n)\,A_{f,c}`. The gate ``tests/gates/cross_method/w1/test_trace_area.py`` reads it bytewise against a hand area built from the raw edges and the coordinate system, never from
-``FaceSpec.measure``. `[M]` at the unit tip, a probe run outside the repository: the covector :math:`J_f` of ``SNMethodSpace.current_covector`` equals the hand product
+``FaceSpec.measure``. `[M]` at the unit tip, a probe run outside the repository: the covector :math:`J_f` of ``oriented_current_covector`` on the door's operator equals the hand product
 :math:`\sigma_f(n)\,|c_n|w_n\,A_{f,c}` (``HalfRange.sign()`` times ``face_form_weights`` times ``FaceSpec.measure``) byte for byte on 74 of 74 cell-average faces of the 25 problems; the control, faces whose area is not 1,
 is 64 of 74.
 
@@ -9731,7 +9731,7 @@ the counting sum over energy and cells, 0.14673155548445274 on the slab fixture,
 (:ref:`spaces-trace-area-door`), which takes the summand from the problem and never off the operand, and admits the operand through ``current.domain.coordinates_of(trace.block(face))``: a block of another face is refused with a ``ValueError``
 where the hand spelling accepted it and returned a wrong leakage (row C6, 65 of 65 equal-shape pairs of the population; the arm that strips the operand to its values reddens all 56 swap rows).
 
-The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.face_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, returned as a :class:`~orpheus.numerics.space.Covector` on the
+The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.oriented_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, returned as a :class:`~orpheus.numerics.space.Covector` on the
 summand's dual, so the trace half of the balance weights of the loss-kernel gauge is :math:`-J_f` with :math:`J_f=(\Omega\cdot\hat n_f)\,w\,A_f`.
 
 **One operator, read as a function and as a covector.** The leakage is :math:`\int_f\circ N_f` applied to the face flux, in that order: the angular contraction first, the face integral second. The covector is :math:`N_f^{\mathsf T}` applied to the
@@ -9747,8 +9747,8 @@ The keyed door: where the pair is made
 
 A half-range is a partition of the ordinates and names no face, so a summand can be paired with the half-range of another face and nothing in the numerics functions refuses it. The pair (summand, half-range) of a face is therefore made in
 one place, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, by two keyed doors that take the face key and nothing else: :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`, the operator
-:math:`N_f` of :func:`~orpheus.numerics.trace.cell_average_net_current` on the face's own summand and its own half-range, and :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current_covector`, the covector
-:math:`J_f` of :func:`~orpheus.numerics.trace.face_current_covector`. The leakage reads the first, the gauge's balance weights read the second, and neither spells a half-range.
+:math:`N_f` of :func:`~orpheus.numerics.trace.cell_average_net_current` on the face's own summand and its own half-range, and :func:`~orpheus.numerics.trace.oriented_current_covector` read on the door's operator, the covector
+:math:`J_f` of :func:`~orpheus.numerics.trace.oriented_current_covector`. The leakage reads the first, the gauge's balance weights read the second, and neither spells a half-range.
 
 The unit first retired the door on the strength of "no production caller", after rewiring both consumers to build the pair by hand. `[M]` the elegance review's probe (untracked), at the unit tip of that date (``0fea1c208``): handing the summand
 of a face the half-range of another face, over the 25 problems, 218 of 218 such pairs were accepted and 218 of 218 gave a wrong covector (the outward sign of the other face). The ruling (R30) restored the keyed door, and the retirement of ``SNMethodSpace.net_current``
@@ -9916,7 +9916,7 @@ What remains
 
 - #685 (*One home for a boundary face's surface measure (face_measure), and the 2-D scalar trace it unblocks*) is closed in part. The SN trace is no longer counting, and the leakage reads the form. The boundary slots of the diffusion ``LeakageOperator`` read the integral of the scalar trace's form (6 of 6 fixtures byte-equal). What remains, tagged ``ELEGANCE-DEBT[face-area] #685`` where ``self._areas`` is set: the interior faces, which have no typed face space, and the side test ``label.endpoint == "min"``. The interior-face areas of the sweep (15 sites) are untraced faces with no ``FaceSpec``.
 - #782 (*The trace coordinate of the G-adjoint member lies outside the positive cone on the outgoing slots; the cone predicate and the #636 proof step read it*).
-- #783 (*numerics: a dual arrow refuses the covector of its own codomain*): ``face_current_covector`` mints the ``Covector`` on the summand's dual directly because ``N.dual().apply(integral)`` is refused on every face.
+- #783 (*numerics: a dual arrow refuses the covector of its own codomain*): ``oriented_current_covector`` mints the ``Covector`` on the summand's dual directly because ``N.dual().apply(integral)`` is refused on every face.
 - #779 (*SN iteration: the stopping tests read unweighted Euclidean norms of packed coordinates*), the adjoint stopping path.
 - #680 (*the angular trace metric is* :math:`|\Omega\cdot n|\,w_n` *with no face area*) is answered by this unit and is closed by its merge.
 - The cell-moment scope boundary: a trace with a face-moment tail is refused (:ref:`spaces-trace-area-boundary`), and the typed cell-moment factor of W3 retires the refusal. #778 (*SN LD: every multiplying solve raises in the fission gather*) means no solve reaches it today.
