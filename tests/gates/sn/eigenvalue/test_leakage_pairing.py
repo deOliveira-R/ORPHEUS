@@ -106,6 +106,11 @@ def test_the_leakage_is_the_hand_signed_sum_times_the_area_once(name: str) -> No
 
     Tolerance: ``2 (n + 2) eps Σ|terms|`` (the contraction and the reduction in two orders of summation; ``n`` the term count read live), plus the rounding of the scale bridge.
     Mutations (in process): the counting form and ``A_f**2`` move the leakage by an order one on every non-slab problem; the leakage-local sign negation refuses the solve.
+
+    Why there is no bytewise leg: the leakage (the integral of the oriented current, the retraction then the codomain's covector) and the base's hand expression (``sum(current * FaceSpec.measure)``) are the same
+    arithmetic in two library calls (a covector evaluation and ``np.sum`` of a product, each reducing in the order its routine chooses), so their bytes agree on the macOS arm64 Accelerate host (109 of 109 calls of the 8 problems,
+    read by the unit's ``physcmp`` script, which is not a gate) and are not guaranteed on another BLAS. Byte equality is asserted only between routes that are one body on one array, so the row holds the tolerance
+    leg, whose cause is the summation order, and the equality to the base is a recorded reading and a host-keyed one.
     """
     calls = _leaking_calls(name)
     if not calls:

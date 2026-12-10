@@ -390,7 +390,10 @@ def test_S15e_the_2d_adjoint_member_is_annihilated_by_the_left_covectors(label, 
     (iii) :math:`w(x) = 0` for every left co-vector w of A (the minimum-G-norm member of the adjoint coset), within ``10 tau cond``.
 
     The two rows replace the earlier pair (``(3,4)`` uniform and graded, random detector): their activation was the counting form's (the graded one carried a DD part of 2.3e-2 of the 5.0e-2). Arms
-    (battery, in process): ``gauge_off`` reds both rows at (ii) and (iii); ``forward_projector`` reds (i) and (iii).
+    (battery, in process, ``python -O``): ``gauge_off`` reds both rows at (ii) (the exit report is ``NotApplicable``; (iii) is not reached, so its tooth under this arm is unobserved); ``forward_projector`` (the posing's kernel
+    replaced by its adjoint) reds both rows at (i) (the residual reads 1.3e-1 and 6.4e-2 against ``10 tau``; (iii) is not reached); ``reflect`` (the gauge returns ``x_g + (x_g - x)``, the iterate moved to the other side of the
+    projection) passes (i) and (ii), because the removed component lies in the kernel and the displacement is doubled, and reds (iii) alone: ``|w x|`` reads 1.0e-2 against a bound of 2.5e-9. Clause (iii) has a tooth that (i) and (ii) do not
+    share, and it is ``reflect``.
     """
     axes = _box_axes(cells, stretch)
     problem = T._mesh(cells, [(T._R, T._R)] * 2, c=1.0, ng=1, quad=_LS2, stretch=stretch)
@@ -423,8 +426,9 @@ def test_S15f_the_pre_gauge_iterate_has_no_component_on_the_dense_left_kernel_sh
     solve has G-displacement ``disp_onto_sharp_L`` onto the sharp of the dense LEFT kernel, ``G^-1 L`` with ``L`` from the dense loss and ``G`` production's full-field metric of the tree under test, within
     (iii)'s bound ``10 tau cond``. It is S15d's companion in one fixed form: the pre-gauge iterate ``y = G x`` is form-free, so under the counting form the adjoint member carries a component ``A_f``
     times the face flux along the sawtooth and the displacement reads 2.19e-2 (graded) and 8.85e-2 (graded2) against 1e-15 here. The exit report's own displacement is BLIND to the counting form (the gauge and
-    its covector are mutated together: it reads 4.5e-16 under it), which is why this row reads the iterate against the independent dense kernel instead. A variant with the HAND metric in place of production's is
-    N3b of the unit's text and is not asserted.
+    its covector are mutated together: it reads 4.5e-16 under it), which is why this row reads the iterate against the independent dense kernel instead. The same displacement is read a second time with the HAND metric
+    (``g_bulk_measure`` then ``(|c| w) * g_face_area`` per face, built from no production space) in place of production's ``G``: it is green unmutated (9.4e-15 and 4.9e-15 at stretch 1.5 and 2.0, the bound 1.3e-9 and 2.3e-9)
+    and red under the counting form (1.6e-2 and 5.3e-2) and under ``A_f**2`` (2.0e-2 and 5.3e-2), so the row does not depend on production's metric to say which form is right.
     """
     cells = (3, 4)
     problem = T._mesh(cells, [(T._R, T._R)] * 2, c=0.9, ng=1, quad=_LS2, stretch=stretch)
@@ -435,6 +439,11 @@ def test_S15f_the_pre_gauge_iterate_has_no_component_on_the_dense_left_kernel_sh
     _, x_pre = _adjoint_with_pre_gauge_iterate(0.9, cells, stretch, detector[None], monkeypatch)
     displacement = _g_projection(x_pre, _sharp(L, g), g)
     assert displacement <= 10 * _INNER_TOL * cond_regular, (displacement, 10 * _INNER_TOL * cond_regular)
+    from tests.gates.cross_method.w1.test_composite_record_hand_oracle import _hand
+
+    g_hand = _hand(problem, with_area=True)
+    hand = _g_projection(x_pre, _sharp(L, g_hand), g_hand)
+    assert hand <= 10 * _INNER_TOL * cond_regular, (hand, 10 * _INNER_TOL * cond_regular)
 
 
 #: S15g rows: (id, stretch, quadrature): the planted DD witness, no solve beyond the converged member.
