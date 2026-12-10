@@ -22,7 +22,7 @@ This module pins the two load-bearing structural facts the carve must preserve:
    to every value gate.
 2. **The metric descends PER LEAF, never on the ABC** (ERR-067). :class:`FaceField`
    unifies *structure* only; the Hilbert metric lives on each leaf's space (pole
-   ``V_cell``; trace ``|Ω·n̂|·w``). Unifying a single metric onto the shared ABC
+   ``V_cell``; trace ``|Ω·n̂|·w·A_f``). Unifying a single metric onto the shared ABC
    would re-introduce the ghost-metric class of bug.
 
 All assertions are ``np.testing.assert_*`` (function calls — they fire under the
@@ -190,7 +190,7 @@ class TestMetricIsPerLeaf:
 
         ERR-067 tripwire: the pole's state metric is SPD ``V_cell`` (never the
         retired ghost ``0``), and the two codim-1 leaves carry STRUCTURALLY
-        DISTINCT metrics (pole ``V_cell`` vs trace ``|Ω·n̂|·w``). A refactor that
+        DISTINCT metrics (pole ``V_cell`` vs trace ``|Ω·n̂|·w·A_f``). A refactor that
         pulled a single uniform metric onto the shared :class:`FaceField` ABC
         would collapse them to equal — this reddens.
         """

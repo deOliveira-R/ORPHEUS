@@ -40,7 +40,7 @@ ordered product of its axes (:class:`~orpheus.numerics.axis.Axis`):
   sum (:func:`~orpheus.numerics.trace.trace_space`), one tensor-space
   summand per face; inflow / outflow are half-range views of the summand
   (its angular axis restricted to the ordinates the face's half-range keeps; the
-  summand stores the face form :math:`|\Omega\cdot\hat n|\,w`, and the sign of
+  summand stores the face form :math:`|\Omega\cdot\hat n|\,w` on its angular axis and the face-cell area :math:`A_f` on its spatial axis, and the sign of
   :math:`\Omega\cdot\hat n` lives only in the half-range), not directional tags.
 * ``RegionSpace`` — a coarser stage of the same filtration, reached by
   the axis marginal (:mod:`orpheus.numerics.axis_marginal`: retraction

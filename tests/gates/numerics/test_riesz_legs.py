@@ -319,7 +319,7 @@ def test_adjoint_transpose_is_the_leg_theorem():
 # ── Trace-space rows: the raising leg on the SN boundary-trace metric ─────
 #
 # The inverse metric G^+ : V* -> V of a space is the raising leg (the arrow's two ends are G-H4's, above). Here its laws on the
-# face summand of the angular trace, whose metric G = |Omega . n| w_n is EXACTLY zero on tangential ordinates, so the pseudo-inverse masking
+# face summand of the angular trace, whose metric G = |Omega . n| w_n A_f is EXACTLY zero on tangential ordinates, so the pseudo-inverse masking
 # is the normal case. The summand is built in numerics by ``trace_space`` from a hand face (no mesh, no hub).
 
 

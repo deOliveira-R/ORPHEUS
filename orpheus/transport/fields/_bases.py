@@ -35,7 +35,7 @@ provides the *locus + family* axes as ABCs; the *role* leaves
      │       └─ HarmonicMomentFlux   role leaf  (flux-only for now)
      └─ FaceField[K] (ABC)        codim-1 (faces/edges): flat single-buffer + CoproductLayout[K]
          │                        slice-views + layout guards + space_on via _face_space_of. STRUCTURE only — the metric descends PER LEAF
-         │                        (spatial |Ω·n̂|·w; pole V_cell), never on this ABC (ERR-067).
+         │                        (spatial |Ω·n̂|·w·A_f; pole V_cell), never on this ABC (ERR-067).
          ├─ BoundaryField (ABC, FaceField[str])   SPATIAL faces (keyed by name) + from_face_arrays;
          │   │                    the FullField boundary-slot discriminator (the pole is NOT one)
          │   ├─ AngularBoundaryField (ABC)   an SNProblem-carried angular trace, a direct sum (mesh.angular_trace)
@@ -979,7 +979,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     **STRUCTURE only — no metric on this ABC.** Exactly as :class:`BulkField`
     carries no metric (each bulk leaf's ``V·w`` lives on its own space), a
     face field's Hilbert metric descends **per leaf**, on the leaf's face
-    space: the spatial trace carries the partial-current ``|Ω·n̂|·w`` metric
+    space: the spatial trace carries the partial-current ``|Ω·n̂|·w·A_f`` metric
     (the direct sum :func:`~orpheus.numerics.trace.trace_space`),
     the ψ½ pole the SPD radial cell-volume STATE metric :math:`V_{\rm cell}`
     (the split ψ½ spaces in :mod:`orpheus.numerics.spaces.radial_characteristic_space`).
@@ -1123,7 +1123,7 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
 
     The boundary of the SPATIAL domain: codim-1 faces keyed by name
     (``"xmin"`` / ``"xmax"`` / ...), under the partial-current
-    ``|Ω·n̂|·w`` metric. The flat-buffer discipline (storage, slice views,
+    ``|Ω·n̂|·w·A_f`` metric. The flat-buffer discipline (storage, slice views,
     mesh/layout guards, the :meth:`~FaceField.space_on` hook) is
     inherited from :class:`FaceField`; this
     intermediate (a) adds the spatial-only :meth:`from_face_arrays` per-face

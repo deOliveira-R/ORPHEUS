@@ -802,7 +802,7 @@ def test_hilbert_adjoint_reciprocity(leaf, geometry):
     is a **regression floor**. Its whole value is in its teeth, which are the
     two mutation gates below — and in the config, which is load-bearing:
     the bulk metric is :math:`V_{\rm cell} w_n` and the trace metric
-    :math:`|\Omega\cdot\hat n| w_n`, so a *constant* metric would cancel from
+    :math:`|\Omega\cdot\hat n| w_n A_f`, so a *constant* metric would cancel from
     both sides and reduce this identity to a bare Euclidean-transpose check
     — blind to precisely the bug it exists to catch
     (``vv-principles`` Mode 12; ERR-067 is the catalogued instance of a

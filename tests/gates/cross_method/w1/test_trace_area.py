@@ -4,8 +4,8 @@ The trace inner product of a face is a surface integral: its face-spatial factor
 carry is a HAND statement from the raw edges and the coordinate system (``g_face_area``), never ``FaceSpec.measure`` and never the space under test. C2 is the witness that the two agree.
 
 Rows: C1 the form is ``(|c| w) * A_f`` bytewise on every summand of the 25 SN problems; C2 ``FaceSpec.measure`` is the analytic area per kind; C5 the leakage reads the face measure; C6 the leakage admits only
-its own face (typed, the summand read from the problem); C7 the face-moment refusal is one function with two consumers; C9 the balance weights are the oriented trace form; C12 the three spellings of the oriented
-current are one body; C13 the loss conserves through the trace form (no solve, no gauge, no reciprocity); C14 the operator-level reversal identity (no solve, no inverse).
+its own face (typed, the summand read from the problem); C7 the face-moment refusal is one function with one call site; C9 the balance weights are the oriented trace form; C12 the three spellings of the oriented
+current are one operator (two summation orders of it, agreeing to rounding); C13 the loss conserves through the trace form (no solve, no gauge, no reciprocity); C14 the operator-level reversal identity (no solve, no inverse).
 
 Host-independence: bytes are asserted only where one rounding of a product of two doubles is read (C1, C2's per-kind leg, C13's second leg) or between two views of one body (C12 (b) against (c)); every other row is a
 tolerance row with its derivation beside it. Mutations are in process (``orpheus.numerics.trace._face_summand``), never an edit of a tracked file.
@@ -272,7 +272,7 @@ def _faces_of(problem):
 def test_the_three_spellings_of_the_oriented_current_are_one_body(name: str) -> None:
     r"""C12: per face, (a) the leakage's value ``F = integral.evaluate(N x)``, (b) the covector read ``Σ J_f · x`` with ``J_f = oriented_current_covector(N)``, (c) minus the gauge's trace half of ``_balance_weights``.
     (b) and (c) are bytes (the gauge half IS the covector read); (a) equals (b) to ``2 γ_{n+2} Σ|terms|`` on random operands (the two reduce in different orders). A mutation of ``net_current``'s sign moves the three together
-    and keeps THIS row green by design (one body); C3 and C11 redden it.
+    and keeps THIS row green by design (one operator); C3 and C11 redden it.
     """
     from orpheus.numerics.trace import net_current, oriented_current_covector
     from orpheus.sn.operators.loss_kernel_gauge import _balance_weights

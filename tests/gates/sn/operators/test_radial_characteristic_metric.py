@@ -497,7 +497,7 @@ def test_shipped_metric_block_values():
 
 def test_trace_and_pole_faces_both_hold_reciprocity():
     r"""Under the SHIPPED metric, activating the bulk, the SPATIAL-trace face
-    (``|Ω·n|·w``), OR the ANGULAR-pole/seed face (``V_cell``) all leave G-adjoint
+    (``|Ω·n|·w·A_f``), OR the ANGULAR-pole/seed face (``V_cell``) all leave G-adjoint
     reciprocity intact — the seed face is now a valid SPD metric, not a degeneracy.
 
     INVERTED from the pre-fix diagnostic (which asserted activating the pole/seed

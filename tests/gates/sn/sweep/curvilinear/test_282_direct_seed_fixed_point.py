@@ -376,7 +376,7 @@ def test_mode12_g_reciprocity_catches_a_seed_row_flip():
     space = _coupled_space(sn)
     # Step 5: the joint operator is the honest triangular M grid on the
     # coupled pair — its .H is the member-wise G-adjoint over System A's
-    # (V·w ⊕ |Ω·n|·w) and System B's (V_cell ⊕ corner-gauge) metrics, so
+    # (V·w ⊕ |Ω·n|·w·A_f) and System B's (V_cell ⊕ corner-gauge) metrics, so
     # the seed rows carry metric weight OUTSIDE the functional's
     # invariance group.
     from tests.gates.sn._test_helpers import joint_m_grid

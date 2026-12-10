@@ -75,7 +75,7 @@ _SEED = 20260804
 #: The trace metric on each half. ⭐ ``_METRIC_PLUS`` is ALSO the contraction
 #: weight, and that coupling is physics, not convenience: the Lambertian
 #: contracts the outflow against :math:`|\Omega\cdot\hat n|\,w`, which IS the
-#: partial-current metric the trace space installs. The structural-symmetry
+#: angular factor of the partial-current metric the trace space installs. The structural-symmetry
 #: gate below holds *because* of this identification and would fail without
 #: it — see its docstring.
 _METRIC_PLUS = np.random.default_rng(_SEED).uniform(0.2, 1.0, N_OUT)
@@ -332,7 +332,7 @@ def test_R_and_its_adjoint_share_one_form_with_the_halves_exchanged():
 
     ⭐ **The symmetry is NOT generic — it holds because the contraction weight
     IS the domain metric**, which is physics: the Lambertian contracts against
-    :math:`|\Omega\cdot\hat n|\,w`, the partial-current metric. Algebraically
+    :math:`|\Omega\cdot\hat n|\,w`, the angular factor of the partial-current metric. Algebraically
     :math:`R^*[i,j] = (g_+[i]/\|g_+\|_1)\,g_-[j]/g_+[i]`, and the
     :math:`g_+[i]` cancels **only** under that identification; with an
     independent contraction weight the rows are merely proportional, not equal.

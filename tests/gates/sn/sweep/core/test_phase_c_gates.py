@@ -433,7 +433,7 @@ def test_apply_apply_transpose_reciprocity_under_sweep_frame(geom):
     landing against a dense-probe transpose oracle,
     ``diag_p42_adjoint_oracle.py``, which was not preserved in git.
 
-    This gate is metric-AGNOSTIC by design: the ``|Ω·n|·w`` partial-current
+    This gate is metric-AGNOSTIC by design: the ``|Ω·n|·w·A_f`` partial-current
     metric is non-discriminating for ``(L+C)`` with a SPECULAR reflective BC
     (which is self-adjoint even under the Euclidean trace inner product); the
     metric's load-bearing role is pinned by the white-BC self-adjointness gate

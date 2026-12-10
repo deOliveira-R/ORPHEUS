@@ -221,7 +221,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
     report, so the :class:`~orpheus.numerics.operator.OperatorSum` composition
     guard accepts ``(L + C - S - F - B)`` (Wave O / O.2b R5). ``B`` acts on the
     composite as the ``A_ss`` block (zero bulk; non-zero only on the trace
-    block, where the cosine-weighted ``|Ω·n|·w`` partial-current metric lives).
+    block, where the cosine-weighted ``|Ω·n|·w·A_f`` partial-current metric lives).
     That block metric is what makes the Hilbert adjoint ``B.H`` the physically
     correct partial-current adjoint — the one channel by which the white-BC
     adjoint becomes available.
@@ -236,7 +236,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
     ⭐ **Every realized face type advertises one** (the zero map, the scaled ordinate permutation,
     the factored Lambertian and their sum), so the intersection is currently vacuous. It was not
     until **G6.3 step 3** (2026-08-04): the Lambertian was the lone holdout, because its Euclidean
-    and ``|Ω·n|·w``-weighted transposes differ, so it withheld the ambiguous one. Factoring its
+    and ``|Ω·n|·w·A_f``-weighted transposes differ, so it withheld the ambiguous one. Factoring its
     realization into a contraction and a broadcast removed the ambiguity (each link has ONE honest
     transpose) rather than choosing between the two readings. The intersection rule STAYS: it is
     the structure that keeps a future non-adjointable face type from silently granting the

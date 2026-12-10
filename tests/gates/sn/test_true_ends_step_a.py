@@ -214,7 +214,7 @@ def _dense(op, name: str, *, transpose: bool = False) -> np.ndarray:
 
 def _pairing_weights(name: str) -> np.ndarray:
     """The V* × V pairing on (bulk ⊕ trace): ``w_n`` on the bulk (angular metric ⊗ canonical spatial), and on the trace
-    today's trace metric ``|Ω·n| w_n`` (the trace keeps its chart in Step A; Step B re-poses it)."""
+    today's trace metric ``|Ω·n| w_n A_f`` (the trace keeps its chart in Step A; Step B re-poses it)."""
     problem = _problem(name)
     psi = cc.state(problem, np.random.default_rng(0))
     shape = psi.interior.values.shape
@@ -227,7 +227,7 @@ def _pairing_weights(name: str) -> np.ndarray:
 def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
     """SA-6r RECORD, GREEN today and designed to redden at the carve (``.H`` refuses, SA-5). Runs SA-6's apparatus
     (``_dense``, the live-slot mask) against today's ``.H = G⁻¹AᵀG`` with the FULL Hilbert weights (bulk
-    ``w_n V``, trace ``|Ω·n| w_n``), so the strict-xfail row's machinery has executed before its verb exists."""
+    ``w_n V``, trace ``|Ω·n| w_n A_f``), so the strict-xfail row's machinery has executed before its verb exists."""
     name = "slab_dd_p1"
     op = _atom(name, atom)
     A = _dense(op, name)

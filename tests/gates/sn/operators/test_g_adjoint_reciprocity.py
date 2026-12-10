@@ -264,7 +264,7 @@ def _make_cart2d(ng: int = 2, sigma: float = 0.5):
     r"""2-D Cartesian DD, reflective nonsquare (#310 C4 — the multi-D row).
 
     The G-metric reciprocity on cart2d is NOT slab-degenerate (the L19
-    correction): the trace weight ``|Ω·n|·w_n`` varies per ordinate AND per
+    correction): the trace weight ``|Ω·n|·w_n·A_f`` varies per ordinate AND per
     face normal, so a Euclidean-trace ``.H`` reds here at O(1) exactly as
     on the curvilinear rows.  σ_t per-group-varying (anti-#3).
     """
@@ -295,7 +295,7 @@ def _cart2d_product44_problem(
     ``product(4, 4)`` puts half of its 16 ordinates on each face's tangent
     plane with a cosine that is EXACTLY ``0.0`` (every ordinate has
     :math:`\mu_x = 0` or :math:`\mu_y = 0`), so the trace metric
-    :math:`|\Omega\cdot\hat n|\,w_n` is SINGULAR: 224 of the 832 composite
+    :math:`|\Omega\cdot\hat n|\,w_n\,A_f` is SINGULAR: 224 of the 832 composite
     degrees of freedom carry zero weight at ``ng = 2``. Posed through
     :class:`~orpheus.sn.problem.SNProblem`, as production poses.
     """
@@ -360,10 +360,10 @@ def _make_ld_2d(ng: int = 2, sigma: float = 0.5):
       spelling vs the production moment axis's weights (the cell basis's
       Gram), pinned equal by the metric cross-check row);
     * the TRACE is the moment-resolved ``[avg, transverse-slope]`` face
-      (#251), whose partial-current metric ``|Ω·n|·w_n`` broadcasts
-      UNIFORMLY over the moment axis — the purely-ANGULAR Wave-O
-      convention: the trace metric carries no spatial measure at all (no
-      face area, hence no spatial moment mass; the θ-mass is a bulk
+      (#251), whose angular face form ``|Ω·n|·w_n`` broadcasts
+      UNIFORMLY over the moment axis, and whose spatial leg carries the
+      face-cell area ``A_f`` on every moment slot (the hand ``g_face_area``);
+      there is no spatial moment mass on the trace (the θ-mass is a bulk
       phase-space-measure concept).  ``g_inner``'s trace term and the
       production :func:`~orpheus.numerics.trace.trace_space` (the face form of each summand) spell the same
       broadcast, so the cross-check row pins the convention too.
@@ -902,7 +902,7 @@ def _full_loss_case_cart2d():
     The 2-D sibling of :func:`_full_loss_case`: the SAME het 2-material
     P0/P1 mixtures on a reflective NON-SQUARE box (nx=4 ≠ ny=5), so S
     carries live asymmetric group transfer and the trace metric is the
-    4-face ``|Ω·n|·w_n``.  ``scattering_order=0`` — the S† content here is
+    4-face ``|Ω·n|·w_n·A_f``.  ``scattering_order=0`` — the S† content here is
     the group-transfer transpose composing through ``OperatorSum.H`` on
     the multi-D walk; the anisotropic-order composition rows stay with the
     1-D full-loss cases.

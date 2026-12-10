@@ -15,7 +15,7 @@ second enumeration of the tiers exists here (decision 49), and "embedding" is no
 
 * :class:`MirrorPermutation` :math:`P`: :math:`\Gamma_+ \to \Gamma_-`, :math:`(P\phi)(x,\Omega) =
   \phi(x, \Omega - 2(\Omega\cdot n_f)n_f)`, the ordinate permutation of the face's mirror plane;
-* :class:`CurrentRetraction` :math:`Rt`: :math:`\Gamma_+ \to S`, integration against the trace measure
+* :class:`CurrentRetraction` :math:`Rt`: :math:`\Gamma_+ \to S`, integration against the angular factor of the trace measure,
   :math:`|\Omega\cdot n_f|\,w`;
 * :class:`IsotropicSection` :math:`E`: :math:`S \to \Gamma_-`, :math:`EJ = J/M_-` with :math:`M_-` the INFLOW mass
   :math:`\sum_{\Omega\cdot n_f<0}|\Omega\cdot n_f|\,w`. :math:`Rt_{in}\circ E = \mathrm{id}`: the split pair of

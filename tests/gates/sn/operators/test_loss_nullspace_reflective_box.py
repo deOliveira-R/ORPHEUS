@@ -331,7 +331,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
     r"""The three readings that decide what a gauge can even mean.
 
     1. :math:`\langle v, v\rangle_G > 0`. This is what separates ``R`` from
-       ``T``: a tangential slot carries :math:`G = |\Omega\cdot\hat n|\,w_n = 0`
+       ``T``: a tangential slot carries :math:`G = |\Omega\cdot\hat n|\,w_n\,A_f = 0`
        **exactly**, so every value there has the same (zero) :math:`G`-norm and
        there is no minimum-norm representative to choose. ``R`` sits on
        current-carrying ordinates, so the minimum-:math:`G`-norm member is
@@ -455,7 +455,7 @@ def test_psi_exact_is_the_minimum_G_norm_member_of_the_manifold():
     ===============================================  ==============
     trace metric                                      ``frac``
     ===============================================  ==============
-    shipped :math:`|\Omega\cdot\hat n|\,w`             ``1.5514e-15``
+    N10c-before :math:`|\Omega\cdot\hat n|\,w`        ``1.5514e-15``
     x2 everywhere                                     ``1.5137e-15``
     x(1 + ½ sign :math:`\Omega\cdot\hat n`)            ``1.5135e-15``
     x(1 + ½ sign of the PARTNER face's)               ``1.7500e-15``

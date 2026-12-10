@@ -258,7 +258,7 @@ def tangential_dof_count(problem) -> int:
 
     The ``T`` term of the counting law :eq:`dd-null-counting-law`. Rows and
     columns of ``A`` are identically zero there, and the trace metric
-    :math:`G = |\Omega\cdot\hat n|\,w_n` vanishes, so they are a *different*
+    :math:`G = |\Omega\cdot\hat n|\,w_n\,A_f` vanishes, so they are a *different*
     object from the component ``R`` the gauge builds.
     """
     from tests.gates.sn._test_helpers import face_omega_dot_n

@@ -146,7 +146,7 @@ def _rand_full(sn, seed: int) -> FullField:
     r"""A full random test vector ``ψ``: random bulk AND boundary, ZERO seed.
 
     Full so ``A.apply(ψ)`` exercises the streaming trace coupling and the
-    ``|Ω·n|·w_n`` trace metric enters the pairing.  The seed block stays
+    ``|Ω·n|·w_n·A_f`` trace metric enters the pairing.  The seed block stays
     present-but-zero (the Mode-12 G-reciprocity regime — the all-zero-ghost-metric
     seed coupling is un-balanceable, so the law lives on the bulk⊕trace subspace).
     """
