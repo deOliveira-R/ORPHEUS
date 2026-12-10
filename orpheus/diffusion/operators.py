@@ -144,7 +144,7 @@ from scipy import sparse
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.operator import LinearOperator
-from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE, net_current
+from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.full_field import FullField
@@ -302,9 +302,18 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         self.mesh = mesh
         D = np.asarray(mesh.mat_xs.diffusion_coefficient, float)
         h = np.asarray(mesh.axis_widths[0], float)
-        areas = np.array(mesh.areas, dtype=float)  # a copy: the boundary slots are replaced below
+        areas = np.asarray(mesh.areas, float)
         #: (ng, nx-1) interior-face conductances (the condensed currents).
         self._conductance = _interior_conductance(D, h)
+        #: (nx+1,) face areas — interior slots weight the condensed
+        #: currents in the conservative divergence.
+        #:
+        #: ELEGANCE-DEBT[face-area] #685: the face area is multiplied by hand here, at three products (``apply``: ``self._areas * self._face_currents_from(phi, trace)`` on every slot; the assembly: the interior
+        #: ``interior_area[None, :] * self._conductance`` and the boundary-row coefficient ``self._areas[c.flow_slot] / self._volumes[c.edge]``), and the side of a boundary slot is the
+        #: ``label.endpoint == "min"`` test. The boundary slots' areas equal the integral of the scalar trace form (``Diag(A_f)``) byte for byte, so reading them there retires nothing while the
+        #: products stay; the debt retires when the faces, interior ones included, are a typed face space whose form carries the area and the flow is the integral of the oriented current, as
+        #: the discrete-ordinates leakage is.
+        self._areas = areas
         #: (nx,) cell volumes (the divergence denominator).
         self._volumes = np.asarray(mesh.volumes, float)
         # Per boundary face: the closure bundle. Derived from the SAME
@@ -325,24 +334,6 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
                 c_inflow=c_inflow,
             )
         self._face_closures = closures
-        # The boundary slots READ the integral of the codomain of the net current on the scalar trace's own summand (the face's area, in its form:
-        # ``Diag(A_f)``), the same read as the angular trace's; the interior slots have no trace and keep the mesh's areas.
-        ng = D.shape[0]
-        for face, c in closures.items():
-            current = net_current(mesh.scalar_trace.summand(face), HEMISPHERIC_HALF_RANGE)
-            integral = np.asarray(current.codomain.integral.values, dtype=float)
-            if integral.shape != (ng,) or not np.all(integral == integral[0]):
-                raise ValueError(
-                    f"face {face!r}: the scalar trace's integral has shape {integral.shape} (values {integral.tolist()}); the 1-D flow slot needs one face area, "
-                    f"equal across the {ng} groups (a trace with several face cells needs the typed face space of #685)."
-                )
-            areas[c.flow_slot] = integral[0]
-        #: (nx+1,) face areas — interior slots weight the condensed currents in the conservative divergence.
-        #:
-        #: ELEGANCE-DEBT[face-area] #685 the two boundary slots of this array are READ from the scalar trace form's integral, and are still MULTIPLIED by hand at two sites: ``apply`` (``self._areas * face_currents``, every slot, boundary included) and
-        #: the assembled boundary-row coefficient ``self._areas[c.flow_slot] / self._volumes[c.edge]``; the interior slots (and the interior product in the assembly) have no typed face space, and the side is the ``label.endpoint == "min"``
-        #: test; retires when the faces are a typed face space whose form carries the area and the flow is the integral of the oriented current, as in SN.
-        self._areas = areas
 
     @property
     def domain(self) -> "Optional[FunctionSpace]":
