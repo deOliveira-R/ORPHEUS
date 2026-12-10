@@ -20,8 +20,8 @@ Everything else a realizer reads is a function of the trace and is derived from 
 
 A half-range of the wrong sign, of another face, a missing one, a face set that differs from the trace's and a rule that differs from the
 trace's are therefore not refused: there is no argument to pass. The pair (summand, half-range) of a face is made in ONE place, here: the doors
-:meth:`~SNMethodSpace.full`, :meth:`~SNMethodSpace.outflow`, :meth:`~SNMethodSpace.inflow`, :meth:`~SNMethodSpace.current` each read the face's summand with its half-range through the functions of
-:mod:`orpheus.numerics.trace` (the net current is the function :func:`~orpheus.numerics.trace.net_current` read on the pair (summand, half-range) that :meth:`~SNMethodSpace.half_range` and the trace's ``summand`` give, not a door of this class), and :meth:`~SNMethodSpace.restriction` returns the restriction of a face's summand onto one of its two
+:meth:`~SNMethodSpace.full`, :meth:`~SNMethodSpace.outflow`, :meth:`~SNMethodSpace.inflow`, :meth:`~SNMethodSpace.current`, :meth:`~SNMethodSpace.net_current` and :meth:`~SNMethodSpace.current_covector` each read the face's summand with its half-range through the functions of
+:mod:`orpheus.numerics.trace`, and :meth:`~SNMethodSpace.restriction` returns the restriction of a face's summand onto one of its two
 half-traces, built once per face and tier by :meth:`TraceRestrictionOperator.onto
 <orpheus.numerics.elementary_operators.TraceRestrictionOperator.onto>`. The typed realized operators read every half-space of a face
 through these doors, and every door answers a face that is not in the trace with the one ``KeyError`` sentence of :meth:`~SNMethodSpace.half_range`.
@@ -48,10 +48,13 @@ from typing import TYPE_CHECKING, Literal, assert_never
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.tangential import half_range
-from orpheus.numerics.trace import current, face_rule, full, inflow, is_angular_trace, outflow
+from orpheus.numerics.trace import cell_average_net_current, current, face_current_covector, face_rule, full, inflow, is_angular_trace, outflow
 
 if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
     from orpheus.numerics.axis import Restriction
+    from orpheus.numerics.operator import LinearOperator
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
@@ -122,6 +125,14 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     def current(self, key: str) -> "TensorSpace":
         r""":math:`S(f)`, the angle-integrated trace of the face keyed ``key``."""
         return current(self._summand(key))
+
+    def net_current(self, key: str) -> "LinearOperator":
+        r""":math:`N_f`, the oriented current of the face keyed ``key``: its own summand with its own half-range (:func:`~orpheus.numerics.trace.cell_average_net_current`, which refuses a face-moment tail)."""
+        return cell_average_net_current(key, self._summand(key), self.half_range(key))
+
+    def current_covector(self, key: str) -> "NDArray":
+        r""":math:`J_f`, the oriented current of the face keyed ``key`` read as a covector on its coordinates (:func:`~orpheus.numerics.trace.face_current_covector`)."""
+        return face_current_covector(key, self._summand(key), self.half_range(key))
 
     @cached_property
     def _restrictions(self) -> "dict[tuple[str, str], TraceRestrictionOperator]":

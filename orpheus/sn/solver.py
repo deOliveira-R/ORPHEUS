@@ -92,7 +92,6 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.full_field import FullField
 from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
-from orpheus.numerics.trace import net_current, require_cell_average_face
 
 if TYPE_CHECKING:
     # Annotation-only names for the late-imported operator/driver types
@@ -1750,9 +1749,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             )
         method = self.problem.method_space
         for face in leaking_faces:
-            summand = self.problem.angular_trace.summand(face)  # the PROBLEM's summand, never read off the operand
-            require_cell_average_face(face, summand)
-            current = net_current(summand, method.half_range(face))
+            current = method.net_current(face)  # the face's own pair, made by the method space; the PROBLEM's summand, never read off the operand
             flux = current.domain.coordinates_of(trace.block(face))  # typed admission: a block of another face is refused
             rate += current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(flux))))
         reference = IntegratedReactionRate(

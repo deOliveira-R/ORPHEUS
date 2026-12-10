@@ -50,6 +50,7 @@ __all__ = [
     "HEMISPHERIC_HALF_RANGE",
     "FaceSpec",
     "TraceRole",
+    "cell_average_net_current",
     "current",
     "face_current_covector",
     "full",
@@ -304,7 +305,7 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
 
 
 def require_cell_average_face(face: str, summand: TensorSpace) -> None:
-    r"""Refuse a face summand whose face is not a cell average: the one declared edge of the oriented current, called by both of its consumers (the leakage and :func:`face_current_covector`).
+    r"""Refuse a face summand whose face is not a cell average: the one declared edge of the oriented current, called by :func:`cell_average_net_current` and by no other function.
 
     The oriented current of :func:`net_current` integrates every face-moment slot with the counting form; only slot 0, the transverse average, is the face integral. A summand with a
     ``moments`` factor (the linear-discontinuous trace) is therefore refused here, and :func:`net_current` itself is not: the trace-record population acts with it on four linear-discontinuous
@@ -328,6 +329,15 @@ def require_cell_average_face(face: str, summand: TensorSpace) -> None:
         )
 
 
+def cell_average_net_current(face: str, summand: TensorSpace, half_range: HalfRange):
+    r"""The oriented current of a cell-average face: the refusal of :func:`require_cell_average_face`, then :func:`net_current`.
+
+    The one function that gives the current of a face whose coordinates are cell averages; :func:`face_current_covector` reads it, and so does every integral of the current over the face.
+    """
+    require_cell_average_face(face, summand)
+    return net_current(summand, half_range)
+
+
 def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> NDArray:
     r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the leakage of the face is :math:`J_f \cdot \text{flux}`.
 
@@ -339,8 +349,7 @@ def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange
     NotImplementedError
         If the face carries a transverse face-moment tail (:func:`require_cell_average_face`).
     """
-    require_cell_average_face(face, summand)
-    current = net_current(summand, half_range)
+    current = cell_average_net_current(face, summand, half_range)
     return current.apply_transpose(np.asarray(current.codomain.integral.values))
 
 

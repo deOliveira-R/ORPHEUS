@@ -33,7 +33,7 @@ def _half_argument_calls(text: str) -> list[int]:
     for node in ast.walk(ast.parse(text)):
         if not isinstance(node, ast.Call):
             continue
-        name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+        name = node.func.id if isinstance(node.func, ast.Name) else None  # the functions are imported by name; a method of another object (``period.inflow``) is not one of them
         if name not in _FUNCTIONS:
             continue
         lead = 2 if name in {"cell_average_net_current", "face_current_covector"} else 1
@@ -61,6 +61,7 @@ def test_the_census_finds_a_planted_pair() -> None:
     assert _half_argument_calls("face_current_covector(face, summand, half)\n") == [1]
     assert _half_argument_calls("net_current(summand, HEMISPHERIC_HALF_RANGE)\n") == []
     assert _half_argument_calls("outflow(summand, half=h)\n") == [1]
+    assert _half_argument_calls("period.inflow(depth, outflow, arriving)\n") == []
 
 
 def test_a_face_pair_is_made_only_by_the_method_space() -> None:

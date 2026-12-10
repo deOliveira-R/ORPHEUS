@@ -170,13 +170,13 @@ def _tree(function) -> ast.AST:
 
 
 def test_the_leakage_reads_the_summand_from_the_problem_and_builds_no_pairing() -> None:
-    r"""C6 (``ast``): ``SNSolver._boundary_leakage_rate`` reads the face summand from ``self.problem.angular_trace`` (never off the operand), constructs no ``DualPairing`` and names neither ``face_area`` nor ``face_measures``;
+    r"""C6 (``ast``): ``SNSolver._boundary_leakage_rate`` reads the oriented current through the method space's keyed door ``net_current(face)`` (which pairs the problem's own summand with the face's own half-range; never read off the operand), spells no half-range, constructs no ``DualPairing`` and names neither ``face_area`` nor ``face_measures``;
     its admission is ``coordinates_of`` of the face's block."""
     tree = _tree(SNSolver._boundary_leakage_rate)
     names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)} | {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
     assert not names & {"DualPairing", "face_area", "face_measures"}, names & {"DualPairing", "face_area", "face_measures"}
     text = inspect.getsource(SNSolver._boundary_leakage_rate)
-    assert "self.problem.angular_trace.summand(" in text and "block.space" not in text
+    assert "method.net_current(" in text and "block.space" not in text and "half_range" not in text and "angular_trace.summand(" not in text  # the pair is made by the method space's keyed door (R30)
     assert "coordinates_of(" in text and ".block(" in text
 
 
@@ -186,7 +186,7 @@ def _calls(tree: ast.AST, name: str) -> list[ast.Call]:
 
 def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
     r"""C7: ``require_cell_average_face(face, summand)`` raises ``NotImplementedError`` on a linear-discontinuous summand (factors angular, energy, spatial, moments) and not on the diamond-difference one; it is
-    called by BOTH consumers of the oriented current (the leakage, before its ``net_current`` call, and ``face_current_covector``, before its); ``_balance_weights`` on an LD problem raises through it; and
+    called at ONE site, ``cell_average_net_current`` (before its ``net_current`` call), which the keyed doors of the method space read for the leakage and for the covector; ``_balance_weights`` on an LD problem raises through it; and
     ``net_current`` itself does NOT refuse (the trace-record population calls it on 4 of 4 LD fixtures). The tag is read by the ledger gate ``test_elegance_debt_is_tagged``.
     """
     from orpheus.numerics.trace import net_current, require_cell_average_face
@@ -202,6 +202,12 @@ def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
     with pytest.raises(NotImplementedError):
         require_cell_average_face(face, ld.summand(face))
     net_current(ld.summand(face), g.half_of(q, faces[0]))  # the refusal is not in net_current
+    from tests.gates.sn._test_helpers import method_space_over
+
+    with pytest.raises(NotImplementedError):
+        method_space_over(q, ld).net_current(face)  # the keyed door of the leakage refuses it
+    with pytest.raises(NotImplementedError):
+        method_space_over(q, ld).current_covector(face)  # and the keyed door of the gauge
     with pytest.raises(NotImplementedError):
         _balance_weights(gauge_rows._mesh((3, 4), [(gauge_rows._R, gauge_rows._R)] * 2, scheme=LinearDiscontinuous()))
 
@@ -213,12 +219,13 @@ def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
             node = next(n for n in ast.walk(node) if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == part)
         return node
 
-    for path, qualname in (("orpheus/sn/solver.py", "SNSolver._boundary_leakage_rate"), ("orpheus/numerics/trace.py", "face_current_covector")):
-        node = scope(path, qualname)
-        refusal, current = _calls(node, "require_cell_average_face"), _calls(node, "net_current")
-        assert len(refusal) == 1 and len(current) == 1 and refusal[0].lineno < current[0].lineno, (qualname, [c.lineno for c in refusal], [c.lineno for c in current])
+    node = scope("orpheus/numerics/trace.py", "cell_average_net_current")
+    refusal, current = _calls(node, "require_cell_average_face"), _calls(node, "net_current")
+    assert len(refusal) == 1 and len(current) == 1 and refusal[0].lineno < current[0].lineno, ([c.lineno for c in refusal], [c.lineno for c in current])
+    covector = scope("orpheus/numerics/trace.py", "face_current_covector")
+    assert len(_calls(covector, "cell_average_net_current")) == 1 and not _calls(covector, "require_cell_average_face")
     sites = [p for p in (_REPO / "orpheus").rglob("*.py") if any(_calls(ast.parse(p.read_text()), "require_cell_average_face"))]
-    assert sorted(p.name for p in sites) == ["solver.py", "trace.py"], sites
+    assert sorted(p.name for p in sites) == ["trace.py"], sites
 
 
 @pytest.mark.parametrize("name", _POPULATION)
