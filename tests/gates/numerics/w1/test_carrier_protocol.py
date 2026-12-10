@@ -247,7 +247,7 @@ class DirectSumSpace:
 '''
 
 _PINNED_TABLE = {
-    "_is_sum": {"_block_forms", "leaf", "_summand_verb"},
+    "_is_sum": {"_block_forms", "leaf", "_nest"},
     "is_composite_element": {"_cut"},
     "hasattr_blocks": {"coordinates_of"},
     "isinstance_chart": {"coordinates_of"},

@@ -121,10 +121,9 @@ def _is_member(x: Any) -> bool:
     return isinstance(x, Member)
 
 
-def _summand_verb(summand: FunctionSpace, verb: str, *operands: Any) -> Any:
-    r"""The ``verb`` of a summand applied to the operands the sum cut: a summand that is itself a sum is called as NESTED (its typed operand is a block its parent handed down, admitted by arity and label), a tensor summand plainly."""
-    call = getattr(summand, verb)
-    return call(*operands, _nested=True) if _is_sum(summand) else call(*operands)
+def _nest(summand: FunctionSpace) -> dict[str, bool]:
+    r"""The keyword of a summand's typed verb: a summand that is itself a sum is called as NESTED (its typed operand is a block its parent handed down, admitted by arity and label), a tensor summand plainly."""
+    return {"_nested": True} if _is_sum(summand) else {}
 
 
 @final
@@ -397,11 +396,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def apply_metric(self, x: Any, *, _nested: bool = False) -> Any:
         r"""Apply the block-diagonal Hilbert metric :math:`G\odot x`, summand by summand, to the typed element (returned as its own class) or to the flat coordinates. ``_nested`` is the sum's own call of a summand that is a sum."""
-        return self._on_summands(x, "apply_metric", lambda s, v: _summand_verb(s, "apply_metric", v), _nested)
+        return self._on_summands(x, "apply_metric", lambda s, v: s.apply_metric(v, **_nest(s)), _nested)
 
     def apply_inverse_metric(self, x: Any, *, _nested: bool = False) -> Any:
         r"""Apply the block-diagonal pseudo-inverse metric :math:`G^{+}\odot x`, summand by summand, in either chart."""
-        return self._on_summands(x, "apply_inverse_metric", lambda s, v: _summand_verb(s, "apply_inverse_metric", v), _nested)
+        return self._on_summands(x, "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v, **_nest(s)), _nested)
 
     def inner_product(self, x: Any, y: Any, *, _nested: bool = False) -> float:
         r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}`: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles, of two typed
@@ -409,7 +408,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         pairwise sum); each summand's pairing is its own ``inner_product``."""
         total = 0.0
         for (_, s, ox), (_, _, oy) in zip(self._cut(x, "inner_product", _nested)[0], self._cut(y, "inner_product", _nested)[0], strict=True):
-            total += _summand_verb(s, "inner_product", ox, oy)
+            total += s.inner_product(ox, oy, **_nest(s))
         return float(total)
 
     def metric_diagonal(self) -> Optional[NDArray]:
