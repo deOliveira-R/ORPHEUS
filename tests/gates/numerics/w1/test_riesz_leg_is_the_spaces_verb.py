@@ -63,14 +63,17 @@ def _hand_space(chart_name: str):
     return TensorSpace.of_axes(Factor(axis, Variance(Kind.FUNCTION, VarianceChart[chart_name]), quotient))
 
 
-def _fixtures():
-    r"""``(name, space, columns, columns_for_the_adjoint)``: the two hand fixtures first, then the moment heads with seeded columns."""
-    out = [(f"hand {chart}", _hand_space(chart), _HAND_PROBE, _HAND_PROBE) for chart in ("DENSITY", "INTEGRATED")]
-    for factory, args, L in _HEADS:
-        space = _head(factory, args, L)
-        n = int(space.n_coordinates)
-        out.append((f"{factory}{args} L={L}", space, np.random.default_rng(2).standard_normal((n, 5)), np.random.default_rng(3).standard_normal((n, 2))))
-    return out
+_FIXTURES = ("hand DENSITY", "hand INTEGRATED") + tuple(f"{factory}{args} L={L}" for factory, args, L in _HEADS)
+
+
+def _fixture(name: str):
+    r"""``(space, columns, columns_for_the_adjoint)`` of the fixture ``name``: a hand fixture, or a moment head with seeded columns (built in the row, never at collection)."""
+    if name.startswith("hand "):
+        return _hand_space(name.split()[1]), _HAND_PROBE, _HAND_PROBE
+    factory, args, L = _HEADS[_FIXTURES.index(name) - 2]
+    space = _head(factory, args, L)
+    n = int(space.n_coordinates)
+    return space, np.random.default_rng(2).standard_normal((n, 5)), np.random.default_rng(3).standard_normal((n, 2))
 
 
 def _verb(space, columns: np.ndarray) -> np.ndarray:
@@ -102,25 +105,27 @@ def test_the_hand_reciprocal_differs_from_the_verb_on_the_hand_fixtures(record_p
         print(f"{factory}{args} L={L}: the hand reciprocal differs from the verb on {rows} of {c.shape[0]} rows on this host")
 
 
-def test_near_kernel_raise_is_the_spaces_verb() -> None:
+@pytest.mark.parametrize("name", _FIXTURES)
+def test_near_kernel_raise_is_the_spaces_verb(name) -> None:
     from orpheus.numerics import near_kernel
 
-    for name, space, c, _ in _fixtures():
-        _require(_same(near_kernel._raise(c, space), _verb(space, c)), f"{name}: near_kernel._raise differs from space.apply_inverse_metric")
+    space, c, _ = _fixture(name)
+    _require(_same(near_kernel._raise(c, space), _verb(space, c)), f"{name}: near_kernel._raise differs from space.apply_inverse_metric")
 
 
-def test_predicted_kernel_adjoint_raises_through_the_spaces_verb() -> None:
+@pytest.mark.parametrize("name", _FIXTURES)
+def test_predicted_kernel_adjoint_raises_through_the_spaces_verb(name) -> None:
     from orpheus.numerics.fredholm import PredictedKernel
     from orpheus.numerics.kernel_projection_gauge import KernelSummand
 
-    for name, space, _, g in _fixtures():
-        n = int(space.n_coordinates)
-        support = np.arange(n)[np.any(g != 0.0, axis=1)] if name.startswith("hand") else np.arange(1, n, 2)
-        generators = g[support]
-        summand = KernelSummand(support, generators, "probe")
-        kernel = PredictedKernel(space, (summand,), (summand,), "a probe")
-        full = np.zeros((n, generators.shape[1]))
-        full[support] = generators
-        want = _verb(space, full)[support]
-        got = kernel.H.right[0].generators
-        _require(_same(got, want), f"{name}: PredictedKernel.H raises through something other than space.apply_inverse_metric")
+    space, _, g = _fixture(name)
+    n = int(space.n_coordinates)
+    support = np.arange(n) if name.startswith("hand") else np.arange(1, n, 2)
+    generators = g[support]
+    summand = KernelSummand(support, generators, "probe")
+    kernel = PredictedKernel(space, (summand,), (summand,), "a probe")
+    full = np.zeros((n, generators.shape[1]))
+    full[support] = generators
+    want = _verb(space, full)[support]
+    got = kernel.H.right[0].generators
+    _require(_same(got, want), f"{name}: PredictedKernel.H raises through something other than space.apply_inverse_metric")
