@@ -473,7 +473,7 @@ The interior tridiagonal is only consistent if its boundary rows are
 too (:cite:`McCoyLarsen1982` §IV: both the operator and its BCs).  The
 correction-equation boundary rows come from the **same** moment
 reduction applied to the **half-range** current, under the shared
-trace measure :math:`|\Omega\cdot\hat n|\,w`.  The correction edge
+trace measure, whose angular factor is :math:`|\Omega\cdot\hat n|\,w`.  The correction edge
 angular flux is the :math:`\ell \le 1` synthesis (:cite:`Larsen1982a`
 (33)) — Larsen's honest "3" is again :math:`1/W_2`:
 
@@ -681,7 +681,7 @@ product :math:`R_1\,A_{\rm high}\,P_1` on the *assembled* DD operator,
 with the Fick/P1 closure being the Schur elimination of the
 :math:`\ell = 1` (current) block.  The boundary arm is the *same*
 Galerkin frame family over a *different* measure — the half-range trace
-measure :math:`|\Omega\cdot\hat n|\,w` — where the partial-current pair
+measure, whose angular factor is :math:`|\Omega\cdot\hat n|\,w` — where the partial-current pair
 :math:`(J^+, J^-)` is the two-sign :math:`\ell = 0` half-range moment
 and Marshak is the boundary analog of Fick.
 

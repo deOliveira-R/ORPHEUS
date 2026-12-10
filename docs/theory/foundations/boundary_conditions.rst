@@ -5189,7 +5189,7 @@ changed, from a mask at the consumer to a domain at the producer.
    bit-identical under either spelling, so every reflective fixture
    stayed green over the wrong one. (This Euclidean ``apply_transpose``
    is the un-weighted shadow of the metric-correct Hilbert adjoint
-   ``B.H`` under :math:`|\Omega\cdot\hat n|\,w`; the two are separate —
+   ``B.H`` under :math:`|\Omega\cdot\hat n|\,w\,A_f`; the two are separate —
    see :ref:`g-adjoint`.)
 
 **3. The bare sweep seeds inflow from** :math:`\text{rhs.boundary}`,
@@ -5333,7 +5333,7 @@ Two structural reasons forbid the old fold:
    and ``codomain`` are ``problem.full_field_space``, the space
    :math:`L`, :math:`C`, :math:`S` and :math:`F` report, and its bulk output
    is zero), and the cosine-weighted
-   :math:`|\Omega\cdot\hat n|\,w` adjoint metric (Wave O step O.2 — the
+   :math:`|\Omega\cdot\hat n|\,w\,A_f` adjoint metric (Wave O step O.2 — the
    codomain inner product of :math:`L`'s boundary-trace block) lives on
    that **trace** block, not the bulk. Folding :math:`B` into the
    bulk :math:`S` would erase the trace typing the adjoint
@@ -9542,7 +9542,7 @@ Three SN-side structures key on the same boundary-face string names
        (the direct sum of :func:`~orpheus.numerics.trace.trace_space`)
      - The inner-product geometry on the boundary: one tensor-space
        summand per face carrying the face form
-       :math:`|\Omega\cdot\hat n|\,w` (``trace.layout.blocks``
+       :math:`|\Omega\cdot\hat n|\,w\,A_f` (``trace.layout.blocks``
        reproduces the same names); the per-face inflow / outflow
        ordinate sets are the half-ranges the method space holds.
    * - **BC dict**

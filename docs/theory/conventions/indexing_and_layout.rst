@@ -1249,7 +1249,7 @@ retired at package S2, 2026-10-20).
        composition guard accepts :math:`(L + C - S - N_{2n} - B - F/k)`.
        Acts as the
        :math:`A_{ss}` block: zero on the bulk, non-zero only on the trace,
-       where the cosine-weighted :math:`|\Omega\cdot n|\,w` partial-current
+       where the cosine-weighted :math:`|\Omega\cdot n|\,w\,A_f` partial-current
        metric lives
    * - :math:`F`
      - :class:`~orpheus.transport.operators.fission.FissionOperator`
