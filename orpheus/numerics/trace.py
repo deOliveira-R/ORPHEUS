@@ -308,12 +308,11 @@ def require_cell_average_face(face: str, summand: TensorSpace) -> None:
     r"""Refuse a face summand whose face is not a cell average: the one declared edge of the oriented current, called by :func:`cell_average_net_current` and by no other function.
 
     The oriented current of :func:`net_current` integrates every face-moment slot with the counting form; only slot 0, the transverse average, is the face integral. A summand with a
-    ``moments`` factor (the linear-discontinuous trace) is therefore refused here, and :func:`net_current` itself is not: the trace-record population acts with it on four linear-discontinuous
-    fixtures.
+    ``moments`` factor (the linear-discontinuous trace) is therefore refused here, and :func:`net_current` itself is not: it acts on a summand with a face tail as the retraction and the sign it is.
 
     SCOPE-BOUNDARY[guard] the oriented current integrates every face-moment slot with the counting form; only slot 0 is the face integral
         machinery: the typed cell-moment factor of the trace (``_moments_factor``), whose integration covector selects the transverse-average moment
-        ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7 (P2-3, O1), the declared edge of the face summand; R14 of N10c decided it stays
+        ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7 (P2-3, O1), the declared edge of the face summand
         revisit: W3, with the cell-moment factor
 
     Raises
@@ -325,7 +324,7 @@ def require_cell_average_face(face: str, summand: TensorSpace) -> None:
         raise NotImplementedError(
             f"face current on {face!r}: the trace carries a transverse face-moment tail (factors {summand.labels}, shape {summand.shape}). The oriented current integrates every "
             f"face-moment slot with the counting form, and only the transverse-average moment integrates to the face integral (higher Legendre face moments integrate to zero over each "
-            f"face cell), so the face integral needs the typed cell-moment factor (W3, the cell-moment scope boundary of the trace)."
+            f"face cell), so the face integral needs the typed cell-moment factor (the cell-moment scope boundary of the trace)."
         )
 
 
@@ -339,10 +338,10 @@ def cell_average_net_current(face: str, summand: TensorSpace, half_range: HalfRa
 
 
 def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> Covector:
-    r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the leakage of the face is :math:`J_f \cdot \text{flux}`.
+    r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the integral of the oriented current of the face is :math:`J_f \cdot x` for a face field :math:`x`.
 
-    The same composition as the leakage (:func:`net_current`, then the integral of its codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`) read as a covector on the summand's coordinates;
-    the one place the oriented current is turned into a covector (the trace half of the balance weights of the loss-kernel gauge is ``-J_f``).
+    The composition of :func:`net_current` and the integral of its codomain (whose spatial form is :math:`\mathrm{Diag}(A_f)`), read as a covector on the summand's coordinates:
+    the one place the oriented current is turned into a covector.
 
     Raises
     ------
