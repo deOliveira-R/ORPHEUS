@@ -439,27 +439,30 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     # Inner product / norm
     # ------------------------------------------------------------------
 
-    @abstractmethod
     def inner_product(self, x: Carrier, y: Carrier) -> float:
-        r"""Return :math:`\langle x, y \rangle`.
+        r"""Return :math:`\langle x, y \rangle`: ``_pair(_admit(x), _admit(y))``, each argument admitted once, then the two paired. This is the one spelling of the verb; an arm
+        defines the two steps and not the verb (so :meth:`norm` and this verb cannot read their argument differently).
 
-        The **surface** is carrier-generic: a space defines the inner
-        product on its own element type. A tensor space pairs the
-        coordinates of its members through the Kronecker product of its
-        factors' forms; a direct sum dispatches per block.
+        A tensor space pairs the whole metric on the coordinates of ``x`` and ``y``: the weights act on the LEADING axes
+        (:func:`orpheus.numerics.metric._broadcast_leading`, the convention :meth:`apply_metric` uses), and the reduction is :math:`\sum (G\odot x)\, y`
+        (:meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), left to right; the matmul spelling ``y @ (diag(w) @ x)`` is deliberately unspellable
+        (up to 1792 ULP apart at n=15). Before 2026-08-04 the pairing took numpy's default TRAILING broadcast while :meth:`apply_metric` took the leading
+        one, so the two disagreed silently on a square shape and raised on a non-square one (the degree-3 spherical-harmonic head on its production
+        layout): the adjoint identity is false by construction when the pairing and the metric legs read different axes (the ERR-067 family). A direct
+        sum pairs summand by summand in label order (its :meth:`_pair`).
 
         Parameters
         ----------
         x, y : Carrier
-            Members of this space: typed members (compared by content
-            identity), or bare arrays of exactly :attr:`shape` on the raw
-            path (see :meth:`coordinates_of`).
+            Members of this space: typed members (compared by content identity), or bare arrays of exactly :attr:`shape` on the raw path (see
+            :meth:`coordinates_of`).
 
         Returns
         -------
         float
             Scalar inner product.
         """
+        return self._pair(self._admit(x), self._admit(y))
 
     @abstractmethod
     def _admit(self, x: Carrier) -> Any:
@@ -974,19 +977,6 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def _whole_metric(self) -> HilbertMetric:
         r"""The metric over every slot: the Kronecker product of the factors' forms, in slot order."""
         return self._metric_on(frozenset(self.labels))
-
-    def inner_product(self, x: Any, y: Any) -> float:
-        r"""Return :math:`\langle x, y \rangle`: the pairing of the whole metric on the coordinates of ``x`` and ``y``.
-
-        The weights act on the LEADING axes (:func:`orpheus.numerics.metric._broadcast_leading`, the convention :meth:`apply_metric` uses), so a
-        weight vector along one axis acts on the full element with trailing axes without manual reshaping. The reduction is
-        :math:`\sum (G\odot x)\, y` (:meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), left to right; the matmul spelling
-        ``y @ (diag(w) @ x)`` is deliberately unspellable here (up to 1792 ULP apart at n=15). Before 2026-08-04 the pairing took numpy's default TRAILING
-        broadcast while :meth:`apply_metric` took the leading one, so the two disagreed silently on a square shape and raised on a non-square one
-        (the degree-3 spherical-harmonic head on its production layout): the adjoint identity is false by construction when the pairing and the
-        metric legs read different axes (the ERR-067 family).
-        """
-        return self._pair(self._admit(x), self._admit(y))
 
     def _admit(self, x: Any) -> Any:
         r"""The first step of the pairing: the coordinates of ``x`` as a member of this space (:meth:`coordinates_of`), asked once per argument."""

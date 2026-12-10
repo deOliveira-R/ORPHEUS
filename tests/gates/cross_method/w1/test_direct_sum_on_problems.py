@@ -584,7 +584,7 @@ def test_the_sum_acts_through_its_summands() -> None:
         calls = forbidden_calls(fn, frozenset({"apply", "apply_inverse", "_walk", "apply_block", "_recombine"}))
         _require(not calls, f"DirectSumSpace.{name} calls a retired or forbidden verb at lines {calls}")
     for verb in ("apply_metric", "apply_inverse_metric", "inner_product", "metric_diagonal", "rank", "kernel_basis", "negative"):
-        _require(verb in methods, f"DirectSumSpace defines no {verb}")
+        _require((verb if verb != "inner_product" else "_pair") in methods, f"DirectSumSpace defines no {verb} (the pairing's body, _pair, for inner_product)")  # the verb itself is the base's
         body = methods["_pair"] if verb == "inner_product" else methods[verb]  # the pairing's loop is its private body, behind the door
         reads = {n.attr for n in ast.walk(body) if isinstance(n, ast.Attribute)}
         _require(verb in reads, f"DirectSumSpace.{verb} does not read {verb} of a summand (reads: {sorted(reads)})")

@@ -419,10 +419,6 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""Apply the block-diagonal pseudo-inverse metric :math:`G^{+}\odot x`, summand by summand, in either chart."""
         return self._act(self._cut(x, "apply_inverse_metric"), "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v))
 
-    def inner_product(self, x: Any, y: Any) -> float:
-        r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}` of two typed elements or of two elements in the flat chart: each argument admitted once (:meth:`_admit`), then paired (:meth:`_pair`)."""
-        return self._pair(self._admit(x), self._admit(y))
-
     def _admit(self, x: Any) -> _Cut:
         r"""The first step of the pairing: the argument admitted ONCE and cut, by the door of every verb (:meth:`_cut`)."""
         return self._cut(x, "inner_product")
@@ -542,7 +538,9 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def coordinates_of(self, x: Any) -> Any:
         r"""The flat coordinates of ``x``: a typed element (its ``to_flat``, summands in label order) after the identity leg (its space equals this one),
-        a plain :class:`~orpheus.numerics.space.Member` of the sum, or a bare array (the base's shape leg)."""
+        a plain :class:`~orpheus.numerics.space.Member` of the sum, or a bare array (the base's shape leg). An object that has ``blocks`` is sent to the typed door, which refuses it by name unless it is a carrier
+        (:func:`_carries_blocks`: ``blocks`` AND ``summand_labels``); the two questions differ because a carrier without labels must be refused by name here and not read as a bare array. Neither is
+        :func:`~orpheus.numerics.space.is_composite_element`, which asks the kind of an argument of a verb and is asked once, by :meth:`_cut`."""
         if isinstance(x, (np.ndarray, Member)) or not hasattr(x, "blocks"):
             return super().coordinates_of(x)
         self._blocks_of(x, "coordinates_of")
