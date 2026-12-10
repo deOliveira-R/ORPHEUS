@@ -117,15 +117,6 @@ def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
     return isinstance(space, DirectSumSpace)
 
 
-def _is_member(x: Any) -> bool:
-    return isinstance(x, Member)
-
-
-def _nest(summand: FunctionSpace) -> dict[str, bool]:
-    r"""The keyword of a summand's typed verb: a summand that is itself a sum is called as NESTED (its typed operand is a block its parent handed down, admitted by arity and label), a tensor summand plainly."""
-    return {"_nested": True} if _is_sum(summand) else {}
-
-
 @final
 @dataclass(frozen=True, eq=False, repr=False)
 class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role: arm | kind: space
@@ -252,12 +243,12 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def flat_on(self, x: Any, labels: Any) -> Any:
         r"""The forms of the slots named in ``labels`` applied to ``x``, summand by summand where the summand holds the label (the labels a summand does not hold are not applied
-        there): the one walk of :meth:`_on_summands`, which :meth:`apply_metric` and :meth:`apply_inverse_metric` use.
+        there): the coordinate cut of :meth:`_cut_coordinates`, the same cut that :meth:`apply_metric` and :meth:`apply_inverse_metric` make of coordinates.
         ``x`` is coordinates, as on the tensor arm: a typed element is refused (:func:`~orpheus.numerics.space.require_coordinates`)."""
         require_coordinates(x, "flat_on")
         held = self.factor_labels_in(labels)
         parts, rebuild = self._cut_coordinates(x)
-        return rebuild([s.flat_on(v, held & s.factor_labels()) for _, s, v in parts])
+        return rebuild([s.flat_on(v, held & s.factor_labels()) for _, s, v, _ in parts])
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
@@ -324,9 +315,10 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The blocks of a typed element: the one door through which every typed verb reaches them. A refusal names what ``verb`` takes; the blocks are
         admitted by arity and by label, and an object without blocks or summand labels is not a carrier of a sum. The question "is this a typed element" is not asked here: the verbs ask it once, in :meth:`_cut`.
 
-        ELEGANCE-DEBT[guard] #666: the summand of each block is not compared with the block's own space, so the verbs hand the summands' verbs bare
-        coordinates. A composite on a DUAL space still labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so a typed
-        block would be refused there. Retires when a composite member is compared with this space by content and the summand verbs take typed blocks.
+        ELEGANCE-DEBT[guard] #666: a composite (a typed element that is not a ``Member``), and each block it hands down, is admitted by arity and label and not by space: the summand of each
+        block is not compared with the block's own space (a leaf block's values go to the summand's chart-level verb, a block of a sum goes to that sum's body). A composite on a DUAL space still
+        labels its blocks with the primal spaces (the role of a carrier under a dual arrow is #633), so comparing it would refuse the adjoint's call. Retires when a composite member is compared
+        with this space by content and each block with its summand.
         """
         if not declares(x, "summand_labels") or not declares(x, "blocks"):
             raise AttributeError(
@@ -356,18 +348,21 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         holds a carrier (it goes to the summand's typed verbs). ``flat`` is True for the first case. No admission by the block's space is made here (the #666 tag of :meth:`_blocks_of`)."""
         return tuple((label, s, block, not _is_sum(s)) for (label, s), block in zip(self.summands, self._blocks_of(x, verb)))
 
-    def _cut(self, x: Any, verb: str, nested: bool = False) -> tuple[tuple[tuple[str, FunctionSpace, Any], ...], Callable[[Sequence[Any]], Any]]:
-        r"""``(parts, rebuild)``: the argument cut ONCE into the summands' operands, and the rebuild that puts the summands' answers back as the argument's own kind. The kind of the argument is asked here, once per argument (``flat_on`` asks it in its own refusal of a typed
-        element and cuts the coordinates directly; the coordinate chart's membership verbs read their own ``isinstance`` legs). ``parts`` is ``((label, summand, operand), ...)`` in label order: a typed element's operands are its blocks' values (a leaf block) or the block itself (a sum's carrier); coordinates are cut
+    def _admitted(self, x: Any) -> Any:
+        r"""The argument of a public verb, admitted at the door: a ``Member`` (a face field, a ``Covector``) is read through the space's own membership door, :meth:`coordinates_of`, whose identity leg refuses an element
+        of another space. A composite is not a ``Member`` and is admitted by arity and label alone (the #666 debt of :meth:`_blocks_of`); the recursion into a summand that is a sum calls that summand's body and not its door."""
+        if isinstance(x, Member):
+            self.coordinates_of(x)
+        return x
+
+    def _cut(self, x: Any, verb: str) -> tuple[tuple[tuple[str, FunctionSpace, Any, bool], ...], Callable[[Sequence[Any]], Any]]:
+        r"""``(parts, rebuild)``: the argument cut ONCE into the summands' operands, and the rebuild that puts the summands' answers back as the argument's own kind. The kind of the argument is asked here, once per argument
+        (``flat_on`` asks it in its own refusal of a typed element and cuts the coordinates directly; the coordinate chart's membership verbs read their own ``isinstance`` legs). ``parts`` is
+        ``((label, summand, operand, typed), ...)`` in label order: a typed element's operands are its blocks' values (a leaf block) or the block itself (``typed``: a sum's carrier, which goes to that sum's body); coordinates are cut
         by the layout, a trailing payload kept (:math:`G \otimes I_P`)."""
         if is_composite_element(x):
-            if _is_member(x) and not nested:
-                # The identity leg of membership, for a member handed to the sum directly (a face field), as at the base. A composite, and the blocks it hands down to a summand that is a sum (``nested``), are
-                # admitted by arity and label only: the hole the #666 debt tag of :meth:`_blocks_of` marks, which the adjoint walks through (a dual sum applied to a composite of the primal space).
-                if x.space != self:
-                    raise ValueError(f"{type(x).__name__} on {x.space!r} is not a member of {self!r}.")
             forms = self._block_forms(x, verb)
-            parts = tuple((label, s, block.values if flat else block) for label, s, block, flat in forms)
+            parts = tuple((label, s, block if not flat else block.values, not flat) for label, s, block, flat in forms)
 
             def rebuild(outs: Sequence[Any]) -> Any:
                 return x.with_blocks(tuple(with_values(block, np.asarray(out)) if flat else out for (_, _, block, flat), out in zip(forms, outs, strict=True)))
@@ -375,40 +370,45 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
             return parts, rebuild
         return self._cut_coordinates(x)
 
-    def _cut_coordinates(self, x: Any) -> tuple[tuple[tuple[str, FunctionSpace, Any], ...], Callable[[Sequence[Any]], Any]]:
-        r"""The coordinate half of :meth:`_cut`: the argument (an array, or a ``Covector`` of the flat chart) cut by the layout, a trailing payload kept, and the rebuild that packs the summands' answers
-        (as a ``Covector`` when a ``Covector`` came in: the kind that goes in is the kind that comes out)."""
+    def _cut_coordinates(self, x: Any) -> tuple[tuple[tuple[str, FunctionSpace, Any, bool], ...], Callable[[Sequence[Any]], Any]]:
+        r"""The coordinate half of :meth:`_cut`: the argument (an array, or a ``Member`` or ``Covector`` of the flat chart) cut by the layout, a trailing payload kept, and the rebuild that packs the summands' answers
+        (as the same class on the same space when a ``Member`` or ``Covector`` came in: the kind that goes in is the kind that comes out)."""
         coordinates = np.asarray(self.leading_coordinates_of(x))
         payload = tuple(coordinates.shape[1:])
         pieces = self.layout.unpack(coordinates)
-        parts = tuple((label, s, np.asarray(pieces[label]).reshape(tuple(s.shape) + payload)) for label, s in self.summands)
+        parts = tuple((label, s, np.asarray(pieces[label]).reshape(tuple(s.shape) + payload), False) for label, s in self.summands)
 
         def rebuild(outs: Sequence[Any]) -> Any:
-            packed = self.layout.pack({label: np.asarray(out) for (label, _, _), out in zip(parts, outs, strict=True)})
-            return with_values(x, packed) if isinstance(x, Covector) else packed
+            packed = self.layout.pack({label: np.asarray(out) for (label, _, _, _), out in zip(parts, outs, strict=True)})
+            return with_values(x, packed) if isinstance(x, Member) else packed
 
         return parts, rebuild
 
-    def _on_summands(self, x: Any, verb: str, leg: Callable[[FunctionSpace, Any], Any], nested: bool = False) -> Any:
-        r"""A block-diagonal action: the summands' ``leg`` over the cut of ``x``, in label order, rebuilt as ``x``'s own kind (the typed element's class, or the packed coordinates)."""
-        parts, rebuild = self._cut(x, verb, nested)
-        return rebuild([leg(s, operand) for _, s, operand in parts])
+    def _on_summands(self, x: Any, verb: str, leg: Callable[[FunctionSpace, Any], Any]) -> Any:
+        r"""A block-diagonal action: the summands' ``leg`` over the cut of ``x``, in label order, rebuilt as ``x``'s own kind (the typed element's class, or the packed coordinates). A summand that is a sum and received its
+        typed block is acted on by its own body, never by its door."""
+        parts, rebuild = self._cut(x, verb)
+        return rebuild([cast("DirectSumSpace", s)._on_summands(operand, verb, leg) if typed else leg(s, operand) for _, s, operand, typed in parts])
 
-    def apply_metric(self, x: Any, *, _nested: bool = False) -> Any:
-        r"""Apply the block-diagonal Hilbert metric :math:`G\odot x`, summand by summand, to the typed element (returned as its own class) or to the flat coordinates. ``_nested`` is the sum's own call of a summand that is a sum."""
-        return self._on_summands(x, "apply_metric", lambda s, v: s.apply_metric(v, **_nest(s)), _nested)
+    def apply_metric(self, x: Any) -> Any:
+        r"""Apply the block-diagonal Hilbert metric :math:`G\odot x`, summand by summand, to the typed element (returned as its own class) or to the flat coordinates."""
+        return self._on_summands(self._admitted(x), "apply_metric", lambda s, v: s.apply_metric(v))
 
-    def apply_inverse_metric(self, x: Any, *, _nested: bool = False) -> Any:
+    def apply_inverse_metric(self, x: Any) -> Any:
         r"""Apply the block-diagonal pseudo-inverse metric :math:`G^{+}\odot x`, summand by summand, in either chart."""
-        return self._on_summands(x, "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v, **_nest(s)), _nested)
+        return self._on_summands(self._admitted(x), "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v))
 
-    def inner_product(self, x: Any, y: Any, *, _nested: bool = False) -> float:
+    def inner_product(self, x: Any, y: Any) -> float:
         r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}`: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles, of two typed
-        elements or of two elements in the flat chart (each argument cut once). The order is the code's, not the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's (the packed chart's
+        elements or of two elements in the flat chart (each argument cut once). The order is the code's, not the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's
         pairwise sum); each summand's pairing is its own ``inner_product``."""
+        return self._pairing(self._admitted(x), self._admitted(y))
+
+    def _pairing(self, x: Any, y: Any) -> float:
+        r"""The body of :meth:`inner_product`, on arguments already admitted (a summand that is a sum is paired by its own body)."""
         total = 0.0
-        for (_, s, ox), (_, _, oy) in zip(self._cut(x, "inner_product", _nested)[0], self._cut(y, "inner_product", _nested)[0], strict=True):
-            total += s.inner_product(ox, oy, **_nest(s))
+        for (_, s, ox, tx), (_, _, oy, ty) in zip(self._cut(x, "inner_product")[0], self._cut(y, "inner_product")[0], strict=True):
+            total += cast("DirectSumSpace", s)._pairing(ox, oy) if tx or ty else s.inner_product(ox, oy)
         return float(total)
 
     def metric_diagonal(self) -> Optional[NDArray]:

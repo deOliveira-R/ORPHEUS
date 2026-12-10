@@ -235,7 +235,7 @@ FUNCTION_SPACE_ARMS: frozenset[str] = frozenset({
 })
 
 
-#: A mint: the call that makes the element of a space from its packed coordinates, ``mint(values=<packed coordinates>, space=<the space that mints>)``: the space is passed, and a mint that builds on a space of its own (the coupled system's dual mint, #633) ignores it. A :class:`Member` subclass is one (``cls(values=, space=)``); so is a composite's builder.
+#: A mint: the call that makes the element of a space from its packed coordinates, ``mint(values=<packed coordinates>, space=<the space that mints>)``: the space is passed, and a mint that builds on a space of its own (the coupled system's dual mint, #633) ignores it. The type is ``Callable[..., Any]`` and nothing static holds what a mint returns: since the Member-class guard of the tensor arm retired, a mint that returns a non-``Member`` is minted silently (no pyright row holds it). A :class:`Member` subclass is one (``cls(values=, space=)``); so is a composite's builder.
 Mint: TypeAlias = Callable[..., Any]
 
 

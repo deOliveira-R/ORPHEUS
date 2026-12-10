@@ -84,7 +84,6 @@ UNTAGGED_DOORS = frozenset({
     ("orpheus/numerics/direct_sum.py", "_is_sum"),
     ("orpheus/numerics/direct_sum.py", "DirectSumSpace.leaf"),
     ("orpheus/numerics/direct_sum.py", "DirectSumSpace._block_forms"),
-    ("orpheus/numerics/direct_sum.py", "_nest"),
 })
 
 

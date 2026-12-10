@@ -163,25 +163,8 @@ def test_the_carrier_follows_the_space() -> None:
             _require(type(kept) is role and fp.same_bytes(kept.values, y.values), f"{name}: with_coordinates did not keep {role.__name__} and its bytes")
 
 
-def _derived(S: Any) -> dict[str, Any]:
-    label0, s0 = S.summands[0]
-    first = frozenset({sorted(s0.formed_labels)[0]})
-    formed = frozenset(s0.formed_labels)
-
-    def safe(f: Any) -> Any:
-        try:
-            return f()
-        except ValueError:
-            return None
-
-    return {
-        "dual": S.dual(),
-        "riesz_formed": safe(lambda: S.riesz(on=formed)),
-        "riesz_on1": safe(lambda: S.riesz(on=first)),
-        "dual_on1": safe(lambda: S.dual(on=first)),
-        "with_summand": safe(lambda: S.with_summand(label0, s0.dual())),
-        "dual_riesz_formed": safe(lambda: S.dual().riesz(on=formed)),
-    }
+# The six images of a sum other than itself are spelled once, in the numerics gate (a census of the carrier law shares one body on toy sums and on the face sums).
+from tests.gates.numerics.w1.test_carrier_protocol import _images as _derived  # noqa: E402
 
 
 @pytest.mark.verifies("spaces-direct-sum-carrier")
@@ -395,10 +378,12 @@ def _verbs_of(space: Any, x: Any) -> dict[str, Any]:
 def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> None:
     """B12 (the amendment of EL 1, sized). The base refused a face field (a ``Member``) handed to a sum whose space it is not on, by the identity leg, and admitted a composite on another space (the hole the ``#666`` tag of ``_blocks_of`` marks, which the
     adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) A face field built on the DUAL of a face sum, or on a Riesz image of its first
-    formed slot, is refused (``ValueError``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (80 dual cases and as many Riesz cases as the sums admit, at least 40). (b) The adjoint's call, the DUAL sum applied
+    formed slot, is refused (``ValueError``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (40 dual cases and as many Riesz cases as the sums admit, at least 40). (b) The adjoint's call, the DUAL sum applied
     to a composite of the primal space, is admitted on 33 of 33 composites by the four verbs, and the face-field blocks it hands down to the dual trace sum (a mismatched ``Member`` that is NOT refused) number more than 0: the exemption is the composite and its blocks, nothing else.
     (c) The source of ``numerics/operator.py`` holds that call."""
     from pathlib import Path
+
+    from orpheus.numerics.space import Member
 
     dual_cases = riesz_cases = 0
     for name, family, space in fp.face_sums():
@@ -423,11 +408,11 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
 
     original = ds.DirectSumSpace._cut
 
-    def spy(self: Any, x: Any, verb: str, nested_flag: bool = False) -> Any:
+    def spy(self: Any, x: Any, verb: str) -> Any:
         nonlocal nested
-        if nested_flag and hasattr(x, "space") and x.space != self:
-            nested += 1
-        return original(self, x, verb, nested_flag)
+        if isinstance(x, Member) and x.space != self:
+            nested += 1  # a mismatched Member reaches the cut only without passing the door: a block a composite handed down
+        return original(self, x, verb)
 
     ds.DirectSumSpace._cut = spy  # restored in the finally
     try:
@@ -447,9 +432,9 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
 
 
 def test_a_covector_in_is_a_covector_out() -> None:
-    """B13 (the amendment of EL 2). On the DUAL of each of the 40 face sums, whose zero is a ``Covector`` of the flat chart, ``apply_metric`` and ``apply_inverse_metric`` of a ``Covector`` return a ``Covector`` on the same space with the bytes the bare
+    """B13 (the amendment of EL 2). On the DUAL of each of the 40 face sums, whose zero is a ``Covector`` of the flat chart (and, on the primal sum, for a plain ``Member`` of the flat chart: no production or test read the array it returned, the six directories read 0 callers), ``apply_metric`` and ``apply_inverse_metric`` of a ``Covector`` return a ``Covector`` on the same space with the bytes the bare
     array would have (never a bare array when a typed element came in), and ``inner_product`` and ``norm`` of it are floats equal to the bare door's. The primal sum's ``apply_metric`` of a face field returns the same class (the kind in is the kind out)."""
-    from orpheus.numerics.space import Covector
+    from orpheus.numerics.space import Covector, Member
 
     n = 0
     for name, family, space in fp.face_sums():
@@ -460,6 +445,11 @@ def test_a_covector_in_is_a_covector_out() -> None:
             out = getattr(dual, verb)(z)
             _require(type(out) is Covector and out.space == dual, f"{name}.{verb}: a Covector in came back as {type(out).__name__}")
             _require(fp.same_bytes(out.values, getattr(dual, verb)(np.asarray(z.values))), f"{name}.{verb}: the Covector's bytes differ from the bare array's")
+        plain = Member(values=fp.packed_probe(int(space.n_coordinates)), space=space)
+        for verb in ("apply_metric", "apply_inverse_metric"):
+            out = getattr(space, verb)(plain)
+            _require(type(out) is Member and out.space == space, f"{name}.{verb}: a plain Member in came back as {type(out).__name__}")
+            _require(fp.same_bytes(out.values, getattr(space, verb)(np.asarray(plain.values))), f"{name}.{verb}: the Member's bytes differ from the bare array's")
         _require(dual.inner_product(z, z) == dual.inner_product(np.asarray(z.values), np.asarray(z.values)), f"{name}: inner_product of a Covector differs from the bare door's")
         flux = space.member(fp.packed_probe(int(space.n_coordinates)))
         _require(type(space.apply_metric(flux)) is type(flux), f"{name}: apply_metric of a flux is not the flux's class")
@@ -494,3 +484,32 @@ def test_the_kind_question_does_not_mint_the_blocks() -> None:
         _require(reads["n"] == 1, f"{name}: apply_metric evaluated blocks {reads['n']} times, expected once")
         n += 1
     _require(n == 40, f"the population holds {n} face sums")
+
+
+def test_the_public_verbs_take_no_bypass_and_a_nested_face_field_is_as_at_the_base() -> None:
+    """B15 (the amendment of the verify pass). Admission happens once, at the door of each public verb, and no caller can ask for an exemption: ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of a sum take exactly the arguments
+    of the abstract verb (a signature read, with the parameter names of the base: ``x`` and ``(x, y)``). A face field on the dual of the trace, nested BY HAND as the trace block of a well-spaced full field, is admitted by the four verbs, as at the base
+    (the hole of the ``#666`` tag: a composite and its blocks are admitted by arity and label), on the full fields of the box and the slab."""
+    import dataclasses
+    import inspect
+
+    from orpheus.numerics.direct_sum import DirectSumSpace
+
+    expected = {"apply_metric": ["self", "x"], "apply_inverse_metric": ["self", "x"], "inner_product": ["self", "x", "y"], "norm": ["self", "x"]}
+    for verb, names in expected.items():
+        got = list(inspect.signature(getattr(DirectSumSpace, verb)).parameters)
+        _require(got == names, f"DirectSumSpace.{verb} takes {got}, expected {names}")
+    n = 0
+    from tests.gates.cross_method.w1 import _fixtures as fx
+
+    for kind in ("box", "slab"):
+        problem, _ = fx.sn_problem(kind, 1)
+        space = problem.full_field_space
+        x = space.member(snap._probe_vector(int(space.n_coordinates)))
+        trace = problem.angular_trace
+        bad = fp.flux_class("angular")(values=fp.packed_probe(int(trace.n_coordinates)), space=trace.dual())
+        nested = dataclasses.replace(x, boundary=bad)
+        for verb, call in _verbs_of(space, nested).items():
+            call()
+        n += 1
+    _require(n == 2, f"the population holds {n} full fields")

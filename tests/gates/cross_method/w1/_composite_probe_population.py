@@ -52,7 +52,7 @@ def _try(out: dict[str, np.ndarray], name: str, fn) -> None:
 def arrays_of(space, *, typed: bool = True) -> dict[str, np.ndarray]:
     """The verbs of ``space`` (primal and dual) in both charts, the member round trip, ``norm`` and the two-column payload chart.
 
-    ``typed=False`` is for a space that holds no zero factory (the lifted full field): the typed-carrier rows are then not taken.
+    ``typed=False`` is for a space that holds no mint (the lifted full field): the typed-carrier rows are then not taken.
     """
     out: dict[str, np.ndarray] = {}
     n = int(space.n_coordinates)

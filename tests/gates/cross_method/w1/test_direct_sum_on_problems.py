@@ -231,7 +231,7 @@ def partition_by_in_derived(sources: list[tuple[str, str]]) -> dict[str, list[st
 
 def test_carrier_pair_is_swapped_by_the_dual() -> None:
     """G05f, the carrier half, on the production coupled spaces (the pair class is the build's, so the row reads the pair through ``carrier``). The dual's carrier is the swapped pair:
-    ``D.dual().carrier == D.carrier.dual()`` (the frozen pair compares by its two mints); the dual of a full field has no zero factory (21 of 21 duals: ``dual().zero()`` raises
+    ``D.dual().carrier == D.carrier.dual()`` (the frozen pair compares by its two mints); the dual of a full field has no mint (21 of 21 duals: ``dual().zero()`` raises
     ``RuntimeError``, the MB4 mechanism, which stays a strict xfail in ``test_member_seam_builders.py``, W1-P6). First red: import-only (the sum has no ``carrier`` today). Mutation: do not swap the pair
     in ``dual`` (the identity arms redden)."""
     seen = 0
@@ -585,7 +585,8 @@ def test_the_sum_acts_through_its_summands() -> None:
         _require(not calls, f"DirectSumSpace.{name} calls a retired or forbidden verb at lines {calls}")
     for verb in ("apply_metric", "apply_inverse_metric", "inner_product", "metric_diagonal", "rank", "kernel_basis", "negative"):
         _require(verb in methods, f"DirectSumSpace defines no {verb}")
-        reads = {n.attr for n in ast.walk(methods[verb]) if isinstance(n, ast.Attribute)}
+        body = methods["_pairing"] if verb == "inner_product" else methods[verb]  # the pairing's loop is its private body, behind the door
+        reads = {n.attr for n in ast.walk(body) if isinstance(n, ast.Attribute)}
         _require(verb in reads, f"DirectSumSpace.{verb} does not read {verb} of a summand (reads: {sorted(reads)})")
     tree = ast.parse(source)
     reads = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in {"interior", "boundary", "systems"}]
