@@ -12400,7 +12400,7 @@ older entries classify against.
    1. *Loosen the byte comparison to a tolerance.* It would pass on both hosts and would leave two spellings of one action, which is the defect; a tolerance gate cannot say that the routes are one computation.
    2. *Make the whole-element verbs the ``matmul`` and the block verb a ``matmul`` too.* Refuted for the question of which body to keep: `[M]` the stored W1 records move under a ``matmul`` body, 10 of 336 snapshot arrays and 10 of 147 dual-probe arrays, and under the ``einsum`` none. The ``einsum`` is kept because the records read its bytes.
 
-   **Fix.** Three commits.
+   **Fix.** Three production commits (the others of the branch are tests, this entry and the regenerated pages).
 
    - ``bbb443a3c``: one body, ``metric._dense_block_action(matrix, x3)``, the ``einsum`` on ``(lead, K, trail)``, called by ``apply``, ``apply_inverse`` (through ``DenseMetric._leading``, the ``start = 0`` case with ``lead = 1``) and ``apply_block``. A form applied to a whole element and to one positioned block is then one computation.
    - ``9a0ab3e6f`` and ``db9f6e0eb``: the face-independent pair ``(stated, kernel)`` with its one inverse is a private value ``_DenseForm``, computed once at construction (every law that depends on the stated matrix and the kernel alone runs there). ``DenseMetric`` holds ``(form, face)``, ``DenseMetric.of(stated, kernel=..., face=...)`` is the one constructor, and ``flipped()`` is :func:`dataclasses.replace` of the face, so a flip runs the pseudo-inverse 0 times and every face of one stated matrix reads the same two arrays. A subclass stays its class under a flip.
