@@ -12464,6 +12464,7 @@ older entries classify against.
    - ``tests/gates/cross_method/w1/test_trace_area.py::test_the_loss_conserves_through_the_trace_form``: the metric-free conservation covector ``w = [V w ; -sigma |c| w A_f]`` annihilates the dense loss to ``4 eps`` and the trace metric diagonal equals ``|w_trace|`` bytewise; no solve, no gauge. `[M]` the first leg reads 2.3e-18 to 6.6e-18 with the area and 6.6e-3 to 1.3e-2 without; the base's trace metric misses ``|w_trace|`` by 0.81 to 1.33.
    - ``tests/gates/cross_method/w1/test_trace_area.py::test_the_adjoint_reverses_the_operator``: the operator-level reversal identity ``A^H T = T' A`` to ``64 eps``; no solve, no inverse, no gauge. `[M]` 1.4e-16 on the graded box at ``c = 0.9``, 0.74 to 0.81 at the base on all four trace signs, 0.15 to 0.44 for the three wrong signs on the fixed tree.
    - ``tests/gates/sn/solve/test_fredholm_verdict.py::test_S15d_the_gauged_members_reverse_each_other``: the reciprocity ``x_adj = S P x_fw`` of the two returned members, six rows; at most 1.7e-13 on the fixed tree against 0.66 to 0.86 at the base.
+   - The reciprocity rows whose hand oracle now carries the area (``g_inner`` times ``g_face_area``): in ``tests/gates/sn/operators/test_g_adjoint_reciprocity.py`` ``test_g_adjoint_reciprocity_full_block``, ``test_full_loss_g_adjoint_reciprocity``, ``test_full_loss_reciprocity_per_group_one_hot`` and ``test_full_field_space_metric_matches_independent_reference``; in ``tests/gates/sn/architecture/test_monomorphic_leaves.py`` ``test_hilbert_adjoint_reciprocity``, ``test_each_riesz_leg_is_individually_load_bearing`` and ``test_reciprocity_metric_is_load_bearing``; and ``tests/gates/sn/solve/test_sn_adjoint_certification.py::TestP14SphereAdjointVector::test_coupled_defining_law_residual``. With that oracle at the base, 34 of these rows were red (the counting form disagrees with the surface-integral oracle).
 
    **Mutations.** `[M]` 2026-12-10, in-process plugin (no tracked file edited), ``python -O -m pytest -p no:cacheprovider --color=no``; control: 167 passed over the form, metric-bytes, leakage and reciprocity rows of the battery.
 
@@ -12481,8 +12482,8 @@ older entries classify against.
         - 84 of 167
         - the same rows
       * - the leakage's current negated
-        - 16 of 18
-        - the leakage (8), the balance (3), the sign function (5)
+        - 19 of 21
+        - the leakage (8), the balance (3), the sign function (5), the vacuum sphere (3)
       * - the gauge's trace half with its sign dropped
         - 50 of 56
         - the balance weights (25) and the three spellings (25)
@@ -12496,7 +12497,7 @@ older entries classify against.
         - 1 of 1 each
         - the refusal row (its ``ast`` leg)
 
-   A mutation of ``HalfRange.sign`` moves the three spellings of the current together and keeps their one-body row green by design; the leakage and the sign-function rows redden it.
+   The global negation of ``HalfRange.sign`` reddens 16 of 43 rows (the leakage 8, the balance 3, the sign function 5). The global arms that keep only the outgoing half of the sign, or take its absolute value, are refused at collection by the mirror-deck certificate of the quadrature (``BoundaryRefused``), before any row runs. A mutation of ``HalfRange.sign`` moves the three spellings of the current together and keeps their one-body row green by design; the leakage and the sign-function rows redden it.
 
    **Related open issues.** #685 (closes partly: the diffusion ``LeakageOperator`` keeps ``self._areas * ...`` products), #779 (the adjoint stopping tests read unweighted Euclidean norms), and the issue filed by this unit for the cone predicate on adjoint traces and the step of the #636 proof that reads it (the trace coordinate of the G-adjoint member is ``-sigma`` times the face flux and lies outside the positive cone on the outgoing slots by construction).
 

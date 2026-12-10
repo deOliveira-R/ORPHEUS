@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**130 entries · 401 catching tests · 3 uncaught · 5 dormant.**
+**130 entries · 409 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -179,4 +179,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-127 | 2 |  | A rounding certificate correct for approximate values refused an exact value on a float64 tie,… |
 | ERR-128 | 23 |  | An axis writes its unit in one chart and the code read it as if every axis wrote it in the dens… |
 | ERR-129 | 3 |  | One dense bilinear form had two spellings of its action (a BLAS matmul in the whole-element ver… |
-| ERR-130 | 5 |  | The SN angular trace carried the counting measure and not the boundary measure the volume measu… |
+| ERR-130 | 13 |  | The SN angular trace carried the counting measure and not the boundary measure the volume measu… |

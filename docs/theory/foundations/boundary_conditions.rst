@@ -6398,7 +6398,7 @@ one summand per face, labelled by the face's key (``"xmin"``, ``"xmax"``, ``"ymi
   shape :math:`s` is that the measure has :math:`N = \prod s` atoms and the atom of slot :math:`k` is the :math:`k`-th atom in C order
   over :math:`s` (:meth:`FromMeasure.form_over <orpheus.numerics.axis.FromMeasure.form_over>`); the face-cell positions of a face are
   listed in the same C order over its cell shape, which is also the order of the area array. A rank-0 face (the slab's point) has one
-  atom and a face-spatial slot of shape ``()``. The weights are counting on the angular trace.
+  atom and a face-spatial slot of shape ``()``. The weights are the face-cell measure on the angular trace and on the scalar trace (N10c: the angular trace was counting before).
 * **The moments factor**, last, exists where the scheme has a face tail (the linear-discontinuous closure): the factor is declared
   nodal with the counting form, and its coordinates are expansion coefficients, which the nodal kind does not say (the typed
   cell-moment factor is not built; the declaration is tagged ``SCOPE-BOUNDARY[cell-moment]`` in ``orpheus/numerics/trace.py``).
@@ -6476,16 +6476,13 @@ face, the summand ``(angular_2, energy, spatial)``. Its angular axis has two poi
 :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE` ``.inflow`` (index 1), with the form ``Diag(1)`` and the variance
 ``(MEASURE, INTEGRATED)``. The variance says what the coordinates are: they are partial currents :math:`(J^+, J^-)` per group, the
 quantities already integrated over the hemisphere, and not angular densities. The face-spatial weights are the face-cell measure
-of the face (the area: 1 for the slab, :math:`2\pi R` for the cylinder, :math:`4\pi R^2` for the sphere), where the angular trace's
-weights are counting. The angular trace and the hemispheric trace are built by the same function of the face summand, which
+of the face (the area: 1 for the slab, :math:`2\pi R` for the cylinder, :math:`4\pi R^2` for the sphere), as the angular trace's
+weights are too since N10c. The angular trace and the hemispheric trace are built by the same function of the face summand, which
 differs only in the angular factor and the weights.
 
-**The area is not in the angular trace's metric.** The face-spatial weights of the angular trace are counting, so the face area
-enters a leakage sum through ``FaceSpec.measure``, which
-``SNSolver.compute_keff`` reads beside the net-current functional (the face
-measures are those of :func:`~orpheus.transport.phase_spaces.trace_faces`, which carries the arithmetic of the former solver
-method); the hemispheric trace carries the area in its metric. A reader that sums over the angular trace's metric alone sums over
-counting weights.
+**The area is in the angular trace's metric (N10c).** The face-spatial weights of the angular trace are the face-cell measure ``FaceSpec.measure``, so the
+trace metric diagonal of a slot is :math:`(|c|\,w)\,A_f`, the surface integral (:ref:`spaces-trace-area`). The leakage of a face reads the area once, from the form: it is the integral of the codomain of the function
+:func:`~orpheus.numerics.trace.net_current` applied to the face flux. Before N10c the weights were counting, and the face area entered the leakage through ``FaceSpec.measure`` by hand.
 
 **A face cell of non-positive measure is refused (W40).** The retired scalar-trace class refused a non-positive area ("non-positive area"); the claim lives on
 :class:`~orpheus.numerics.trace.FaceSpec`: every entry of ``measure`` is positive, checked under ``if __debug__:`` (a raw-constructor misuse check, not a

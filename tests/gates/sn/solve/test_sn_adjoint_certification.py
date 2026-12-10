@@ -498,6 +498,7 @@ class TestP14SphereAdjointVector:
     pytestmark = pytest.mark.l1
 
     @pytest.mark.verifies("sn-adjoint-eigenproblem")
+    @pytest.mark.catches("ERR-130")
     def test_coupled_defining_law_residual(self):
         r"""``A_lossᵀ(G·ψ*) = Fᵀ(G·ψ*)/k`` on the heterogeneous sphere —
         the FULL coupled vector (System-A bulk + trace + System-B ray),

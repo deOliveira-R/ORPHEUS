@@ -3871,7 +3871,7 @@ The exit reported the Euclidean ratio of the flat trace values until the
 space-membership unit U3, the trace's :math:`G`-norm from U3 to U0, and
 the full field's :math:`G`-norm since.  The S\ :sub:`N` trace metric
 weights each slot by :math:`|\mu_a|\,w_n\,A_f`, its direction cosine times
-its quadrature weight times the face-cell area (the loss-kernel module docstring), and is uniform
+its quadrature weight times the face-cell area (``FaceSpec.measure``; the balance weights of the loss-kernel gauge read the same product), and is uniform
 only when every current-carrying ordinate has the same product and every face cell the same area: ``[M]``
 the gate's 6 singular fixtures read a trace metric :math:`\max/\min`
 of 1.50 to 12.98 (the 2-D ``level_symmetric`` :math:`S_2` box on cells :math:`(3,4)` reads 1.5, the ratio of its two face areas), and the dyadic uniform box

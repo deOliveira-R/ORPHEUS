@@ -8639,7 +8639,7 @@ matrix unless :math:`W_b` is a multiple of the identity.  So
 :math:`\sum_b \gamma_b^{\mathsf T}\, \Pi_b^{\mathsf T}\, \gamma_b`, each
 summand projector's own transpose, and never :math:`\Pi`.  ``[M]``
 2026-10-31 on the S\ :sub:`N` gauge of the all-reflective
-``level_symmetric`` :math:`S_4` 2-group box (trace metric
+``level_symmetric`` :math:`S_4` 2-group box (trace metric, with the counting form of that date,
 :math:`\max/\min = 2.48`; the probe
 ``scratch/membership_covector/u3/archivist_transpose_probe.py``, matrices built
 column by column from ``apply`` and ``apply_transpose``):
@@ -11096,6 +11096,10 @@ the cheapest tell.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-10
+     - **The angular trace form carries the face area.** The face-spatial factor of every angular trace summand is :math:`\mathrm{Diag}(A_f)` and the leakage of a face is the integral of the codomain of the net-current function, so the trace metric is the surface integral. The full account is :ref:`spaces-trace-area`; ERR-130.
+     - #685
+     - ``refactor/ontology-w1-n10c`` (in development: trust ``git`` for merge status)
    * - 2026-12-09
      - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The carrier of a sum, formerly a pair of zero factories, is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
        concrete ``FaceField`` leaf is a carrier of its face sum (``summand_labels``, ``block``, ``blocks``, ``with_blocks``), the sum's pairing is the loop over its summands (32 of 105 stored ``inner_product`` and ``norm`` keys of the composite record move; no physical answer moves),

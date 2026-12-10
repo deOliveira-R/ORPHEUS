@@ -7020,11 +7020,12 @@ blockwise, and the code chose the :math:`w_n` form so that one diagonal
 serves the physical co-vector too (below).
 
 *Its adjoint.*  The trace metric is
-:math:`G = |\Omega\cdot\hat n|\,w_n` (``[M]``: the ratio
-:math:`G/(|\Omega\cdot\hat n|w_n)` has zero spread on 10 of 10 cases), so
+:math:`G = |\Omega\cdot\hat n|\,w_n\,A_f` since N10c (:ref:`spaces-trace-area`; it was
+:math:`|\Omega\cdot\hat n|\,w_n` when #616 was built, ``[M]`` then: the ratio
+:math:`G/(|\Omega\cdot\hat n|w_n)` had zero spread on 10 of 10 cases), so
 :math:`\ker A^{\mathsf H} = G^{-1}\ker A^{\mathsf T} =
-\operatorname{span}\bigl(\operatorname{sign}(\Omega\cdot\hat n)\,A_f\,\Phi\bigr)`
-blockwise (``[R]``, derived; the bulk metric does not enter, since
+\operatorname{span}\bigl(\operatorname{sign}(\Omega\cdot\hat n)\,\Phi\bigr)`
+blockwise (``[R]``, derived, the area :math:`A_f` of the earlier form now cancelling; the bulk metric does not enter, since
 :math:`\ker A^{\mathsf T}` has no bulk part).  This is what an adjoint
 S\ :sub:`N` posing gauges with (:attr:`PredictedKernel.H
 <orpheus.numerics.fredholm.PredictedKernel.H>`).  On the

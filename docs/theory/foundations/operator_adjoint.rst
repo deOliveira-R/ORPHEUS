@@ -112,7 +112,7 @@ where the Riesz legs :math:`\flat` and :math:`\sharp` are defined).
    - **G is block-diagonal** on :math:`V = V_{\rm bulk}\oplus
      V_{\rm trace}`: bulk block :math:`G_{\rm bulk} = V_{\rm cell}\,w_n`
      (the full phase-space measure :math:`\mathrm dV\,\mathrm d\Omega`);
-     trace block :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n` (the
+     trace block :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f` (the
      partial-current surface measure). Both carry :math:`w_n`; they
      differ only in the spatial measure (cell volume vs. oriented face).
    - **The carrier is** :class:`~orpheus.numerics.direct_sum.DirectSumSpace`
@@ -302,12 +302,12 @@ sentence named ``FunctionSpace._broadcast_metric`` until then; that
 helper delegated to ``_broadcast_leading`` from P7 onward and retired
 with the densifier — one home, one door.)
 
-**The trace block** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n`.
+**The trace block** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f`.
 The boundary inner product is the discretization of the **partial-current
 surface** integral
 
 .. (vv-status rationale) The trace partial-current inner-product
-   discretization ∫dA∫dΩ |Ω·n_f| ab → Σ_f Σ_n |Ω·n_f| w_n a b.
+   discretization ∫dA∫dΩ |Ω·n_f| ab → Σ_f Σ_{n,c} |Ω·n_f| w_n A_{f,c} a b.
    Definitional; the cosine weighting is the L11 discriminating control
    in the foundation-tagged reciprocity suite.
 .. vv-status: g-adjoint-trace-inner-product documented
@@ -321,7 +321,7 @@ surface** integral
    \int_{4\pi}\!\mathrm d\Omega \; |\Omega\cdot\hat n_f| \; a\,b
    \;\longrightarrow\;
    \sum_{f\in\text{faces}}
-   \sum_{n} |\Omega_n\cdot\hat n_f|\,w_n \; a_{n,f}\,b_{n,f} .
+   \sum_{n,c} |\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c} \; a_{n,f,c}\,b_{n,f,c} .
 
 The boundary degrees of freedom are :term:`angular fluxes <angular flux>` *on a surface*, and
 the physically meaningful surface functional is the **partial current**
@@ -1209,7 +1209,7 @@ reciprocity gates the module declares it ``rests_on``
 The singular trace metric and the pseudo-inverse — exactness
 ------------------------------------------------------------
 
-The trace block :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n` is
+The trace block :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f` is
 **singular**: on a **tangential** ordinate (one with
 :math:`\Omega\cdot\hat n_f = 0`, grazing the face) the cosine factor
 vanishes, so that diagonal entry of :math:`G` is zero. A literal

@@ -719,7 +719,7 @@ def _block_support(
     carries :math:`\varphi \equiv 0` and a tangential one carries a zero
     coefficient.  ⭐ That is also why the block never touches a ``G == 0`` row —
     every retained face has :math:`|\mu_a| > 0` for every ordinate of the orbit,
-    so :math:`G = |\mu_a| w_n > 0` there **by construction**, and the
+    so :math:`G = |\mu_a| w_n A_f > 0` there **by construction**, and the
     :math:`\sqrt G` division of §5 is well-posed without a mask.  (The claim is
     re-asserted at build time rather than trusted:
     :meth:`OrthonormalSpanBasis.of_generators
@@ -791,8 +791,9 @@ def _transverse_factors(
         extent = [-1 if k == position else 1 for k in range(len(shape))]
         checker = checker * ((-1.0) ** np.arange(n)).reshape(extent)
     measures = [np.asarray(spec.measure, dtype=float) for spec in problem.faces if spec.axis_index == axis]
-    if not measures or any(m.shape != measures[0].shape or m.tobytes() != measures[0].tobytes() for m in measures[1:]):
-        raise ValueError(f"the faces of axis {axis} do not share one measure ({[m.shape for m in measures]}): the diamond-difference generators read one transverse area per axis")
+    if __debug__:  # a misuse check (a mesh whose two faces of an axis differ is outside this gauge's scope), not a guarantee under -O
+        if not measures or any(m.shape != measures[0].shape or m.tobytes() != measures[0].tobytes() for m in measures[1:]):
+            raise ValueError(f"the faces of axis {axis} do not share one measure ({[m.shape for m in measures]}): the diamond-difference generators read one transverse area per axis")
     return checker, measures[0]
 
 

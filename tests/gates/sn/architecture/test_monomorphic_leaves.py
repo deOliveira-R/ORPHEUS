@@ -793,6 +793,7 @@ def test_wrong_carrier_refusal_is_typed_and_names_the_operator(
 
 @pytest.mark.parametrize("geometry", list(_GEOMETRIES), ids=list(_GEOMETRIES))
 @pytest.mark.parametrize("leaf", _LEAVES)
+@pytest.mark.catches("ERR-130")
 def test_hilbert_adjoint_reciprocity(leaf, geometry):
     r"""**G1.4** — :math:`\langle A\psi,\varphi\rangle_G = \langle\psi,A^\dagger
     \varphi\rangle_G` on a genuinely non-trivial metric.
@@ -834,6 +835,7 @@ def test_hilbert_adjoint_reciprocity(leaf, geometry):
 
 
 @pytest.mark.parametrize("geometry", _CURVILINEAR)
+@pytest.mark.catches("ERR-130")
 def test_reciprocity_metric_is_load_bearing(geometry, monkeypatch):
     r"""**M-10**, first half — drop the metric and G1.4 REDs by O(1).
 
@@ -913,6 +915,7 @@ _RIESZ_LEGS = {
 @pytest.mark.parametrize("leg", list(_RIESZ_LEGS), ids=list(_RIESZ_LEGS))
 @pytest.mark.parametrize("geometry", list(_GEOMETRIES), ids=list(_GEOMETRIES))
 @pytest.mark.parametrize("leaf", _LEAVES)
+@pytest.mark.catches("ERR-130")
 def test_each_riesz_leg_is_individually_load_bearing(
     leaf, geometry, leg, monkeypatch,
 ):

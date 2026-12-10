@@ -2643,7 +2643,7 @@ def solve_sn_adjoint(
     # until #616: the adjoint routes through (L+C)^H, whose transposed solve was
     # 1-D only, and a 1-D problem has at most ONE reflective axis pair. Since
     # the multi-D transposed sweep it acts on every d >= 2 reflective posing,
-    # verified on the 2-D mirror box (`test_fredholm_verdict.py` S15b/S15c).
+    # verified on the 2-D mirror box (`test_fredholm_verdict.py` S15d to S15g, S15c).
     system_a, gauge_correction = _exit_gauge(system_a, kernel=adjoint_posing.pencil.kernel)
     # The ANSWER: the hub's daggered question — NULLARY, k† = k — recorded on
     # the coupled carrier (the seedless arm's state lifted to the one-system
@@ -2832,7 +2832,7 @@ def solve_sn_adjoint_fixed_source(
     # already the driver's own arguments.
     # #344 — the adjoint's exit gauge on the daggered posing's kernel; see the
     # note at `solve_sn_adjoint`. Live on every d >= 2 reflective posing since
-    # #616, verified on the 2-D mirror box (`test_fredholm_verdict.py` S15b).
+    # #616, verified on the 2-D mirror box (`test_fredholm_verdict.py` S15d to S15g).
     psi_star, gauge_correction = _exit_gauge(psi_star, kernel=posing.kernel)
     # The ANSWER: the daggered affine question A†ψ* = q* over the hub's daggered
     # loss (UNARY — the detector is the datum), the returned state lifted to the

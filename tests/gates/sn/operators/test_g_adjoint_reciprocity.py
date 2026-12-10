@@ -518,6 +518,7 @@ def _loss_operator(sn: SNProblem, sig_t: np.ndarray):
 @pytest.mark.foundation
 @pytest.mark.catches("ERR-066")
 @pytest.mark.parametrize("case", list(_BUILDERS))
+@pytest.mark.catches("ERR-130")
 def test_g_adjoint_reciprocity_full_block(case):
     r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for ``A = L + C - B`` (G = bulk V·w_n ⊕ trace |Ω·n|·w_n).
 
@@ -559,6 +560,7 @@ def test_g_adjoint_reciprocity_full_block(case):
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("case", list(_BUILDERS))
+@pytest.mark.catches("ERR-130")
 def test_full_field_space_metric_matches_independent_reference(case):
     r"""The production composite metric == the independent ``g_inner``.
 
@@ -976,6 +978,7 @@ def _one_hot_group_composite(
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("case", list(_FULL_LOSS_BUILDERS))
+@pytest.mark.catches("ERR-130")
 def test_full_loss_g_adjoint_reciprocity(case):
     r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for the FULL loss ``A = (L+C) - S - B``.
 
@@ -1004,6 +1007,7 @@ def test_full_loss_g_adjoint_reciprocity(case):
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("case", list(_FULL_LOSS_BUILDERS))
+@pytest.mark.catches("ERR-130")
 def test_full_loss_reciprocity_per_group_one_hot(case):
     r"""Per-group rows (vv L27): ``φ_g`` one-hot in each group ``g``.
 
