@@ -51,6 +51,7 @@ __all__ = [
     "FaceSpec",
     "TraceRole",
     "current",
+    "face_current_covector",
     "full",
     "hemispheric_trace",
     "face_form_weights",
@@ -62,6 +63,7 @@ __all__ = [
     "is_radial_interior",
     "net_current",
     "outflow",
+    "require_cell_average_face",
     "trace_space",
 ]
 
@@ -299,6 +301,47 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     """
     slot = summand.labels.index("angular")
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
+
+
+def require_cell_average_face(face: str, summand: TensorSpace) -> None:
+    r"""Refuse a face summand whose face is not a cell average: the one declared edge of the oriented current, called by both of its consumers (the leakage and :func:`face_current_covector`).
+
+    The oriented current of :func:`net_current` integrates every face-moment slot with the counting form; only slot 0, the transverse average, is the face integral. A summand with a
+    ``moments`` factor (the linear-discontinuous trace) is therefore refused here, and :func:`net_current` itself is not: the trace-record population acts with it on four linear-discontinuous
+    fixtures.
+
+    SCOPE-BOUNDARY[guard] the oriented current integrates every face-moment slot with the counting form; only slot 0 is the face integral
+        machinery: the typed cell-moment factor of the trace (``_moments_factor``), whose integration covector selects the transverse-average moment
+        ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7 (P2-3, O1), the declared edge of the face summand; R14 of N10c decided it stays
+        revisit: W3, with the cell-moment factor
+
+    Raises
+    ------
+    NotImplementedError
+        If ``summand`` carries a ``moments`` factor.
+    """
+    if "moments" in summand.labels:
+        raise NotImplementedError(
+            f"face current on {face!r}: the trace carries a transverse face-moment tail (factors {summand.labels}, shape {summand.shape}). The oriented current integrates every "
+            f"face-moment slot with the counting form, and only the transverse-average moment integrates to the face integral (higher Legendre face moments integrate to zero over each "
+            f"face cell), so the face integral needs the typed cell-moment factor (W3, the cell-moment scope boundary of the trace)."
+        )
+
+
+def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> NDArray:
+    r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the leakage of the face is :math:`J_f \cdot \text{flux}`.
+
+    The same composition as the leakage (:func:`net_current`, then the integral of its codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`) read as a covector on the summand's coordinates;
+    the one place the oriented current is turned into a covector (the trace half of the balance weights of the loss-kernel gauge is ``-J_f``).
+
+    Raises
+    ------
+    NotImplementedError
+        If the face carries a transverse face-moment tail (:func:`require_cell_average_face`).
+    """
+    require_cell_average_face(face, summand)
+    current = net_current(summand, half_range)
+    return current.apply_transpose(np.asarray(current.codomain.integral.values))
 
 
 def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:

@@ -92,6 +92,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.full_field import FullField
 from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
+from orpheus.numerics.trace import net_current, require_cell_average_face
 
 if TYPE_CHECKING:
     # Annotation-only names for the late-imported operator/driver types
@@ -1663,12 +1664,14 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             \,, \qquad
             J_g \;=\; \sum_m (\Omega_m\cdot\hat n_f)\, w_m\, \psi_{m,g}
 
-        — the face-area integral of the boundary trace's net outward
-        current (the functional :meth:`SNMethodSpace.net_current
-        <orpheus.sn.mesh.method_space.SNMethodSpace.net_current>` of the face, the
-        sign of its half-range composed with the angular retraction against the
-        face form :math:`|\Omega\cdot\hat n|\,w`, the single source of the
-        contraction), read from the trace of the last inner solve
+        — the integral over the face of the boundary trace's net outward
+        current: the function :func:`~orpheus.numerics.trace.net_current` of the face's
+        summand (the sign of its half-range composed with the angular retraction
+        against the face form :math:`|\Omega\cdot\hat n|\,w`, the single source of the
+        contraction), then the integral of that function's codomain, whose
+        face-spatial form is :math:`\mathrm{Diag}(A_f)`: the area is read once, from the
+        trace form. By Fubini it is the pairing of the face flux with the sign
+        function over {angular, spatial}. Read from the trace of the last inner solve
         (``self._inner.iterate.boundary``). The sum runs over the faces
         whose law's response amplitude :math:`\alpha_f` (the partial-current
         return ratio :math:`J^-/J^+`) is not 1: a vacuum face (net =
@@ -1745,23 +1748,13 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
                 f"compute_keff: the converged iterate's trace must be an "
                 f"AngularBoundaryFlux; got {type(trace).__name__}."
             )
-        face_measures = {spec.key: spec.measure for spec in self.problem.faces}
         method = self.problem.method_space
         for face in leaking_faces:
-            net_current = np.asarray(method.net_current(face).apply(trace.face_view(face)))  # (ng, *face_spatial[, moments])
-            face_area = face_measures[face]
-            if net_current.ndim - 1 != np.ndim(face_area):
-                raise NotImplementedError(
-                    f"boundary leakage on {face!r}: the trace carries a "
-                    f"transverse face-moment tail (net current shape "
-                    f"{net_current.shape} vs face measure shape "
-                    f"{np.shape(face_area)}, #251). The face integral "
-                    f"consumes ONLY the transverse-average moment — higher "
-                    f"Legendre face moments integrate to zero over each "
-                    f"face cell — so wire the slot-0 read when the first "
-                    f"multi-moment vacuum eigenvalue consumer arrives."
-                )
-            rate += float(np.sum(net_current * face_area))
+            summand = self.problem.angular_trace.summand(face)  # the PROBLEM's summand, never read off the operand
+            require_cell_average_face(face, summand)
+            current = net_current(summand, method.half_range(face))
+            flux = current.domain.coordinates_of(trace.block(face))  # typed admission: a block of another face is refused
+            rate += current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(flux))))
         reference = IntegratedReactionRate(
             CrossSectionField.fission_production_of(self.problem.mat_xs)
         ).evaluate(self._scalar_flux(phi_of_trace))
