@@ -325,16 +325,23 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
                 c_inflow=c_inflow,
             )
         self._face_closures = closures
-        # The boundary slots read the integral of the codomain of the net current on the scalar trace's own summand (the face's area, in
-        # its form: ``Diag(A_f)``), the same read as the angular trace's; the interior slots have no trace and keep the mesh's areas.
+        # The boundary slots READ the integral of the codomain of the net current on the scalar trace's own summand (the face's area, in its form:
+        # ``Diag(A_f)``), the same read as the angular trace's; the interior slots have no trace and keep the mesh's areas.
+        ng = D.shape[0]
         for face, c in closures.items():
             current = net_current(mesh.scalar_trace.summand(face), HEMISPHERIC_HALF_RANGE)
-            areas[c.flow_slot] = float(np.asarray(current.codomain.integral.values).ravel()[0])
+            integral = np.asarray(current.codomain.integral.values, dtype=float)
+            if integral.shape != (ng,) or not np.all(integral == integral[0]):
+                raise ValueError(
+                    f"face {face!r}: the scalar trace's integral has shape {integral.shape} (values {integral.tolist()}); the 1-D flow slot needs one face area, "
+                    f"equal across the {ng} groups (a trace with several face cells needs the typed face space of #685)."
+                )
+            areas[c.flow_slot] = integral[0]
         #: (nx+1,) face areas — interior slots weight the condensed currents in the conservative divergence.
         #:
-        #: ELEGANCE-DEBT[face-area] #685 the conservative divergence multiplies each face current by the mesh's areas by hand: the interior faces have no
-        #: typed face space (the two boundary slots now read the scalar trace's form), and the side comes from ``label.endpoint == "min"``;
-        #: retires when the faces are a typed face space whose form carries the area and the flow is the integral of the oriented current, as in SN.
+        #: ELEGANCE-DEBT[face-area] #685 the two boundary slots of this array are READ from the scalar trace form's integral, and are still MULTIPLIED by hand at two sites: ``apply`` (``self._areas * face_currents``, every slot, boundary included) and
+        #: the assembled boundary-row coefficient ``self._areas[c.flow_slot] / self._volumes[c.edge]``; the interior slots (and the interior product in the assembly) have no typed face space, and the side is the ``label.endpoint == "min"``
+        #: test; retires when the faces are a typed face space whose form carries the area and the flow is the integral of the oriented current, as in SN.
         self._areas = areas
 
     @property
