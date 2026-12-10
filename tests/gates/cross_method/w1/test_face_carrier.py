@@ -383,6 +383,69 @@ def test_a_block_of_one_face_is_refused_at_another_faces_covector() -> None:
     _require(exchanged >= 1, "no exchange of blocks was read")
 
 
+def _verbs_of(space: Any, x: Any) -> dict[str, Any]:
+    return {
+        "apply_metric": lambda: space.apply_metric(x),
+        "apply_inverse_metric": lambda: space.apply_inverse_metric(x),
+        "inner_product": lambda: space.inner_product(x, x),
+        "norm": lambda: space.norm(x),
+    }
+
+
+def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> None:
+    """B12 (the amendment of EL 1, sized). The base refused a face field (a ``Member``) handed to a sum whose space it is not on, by the identity leg, and admitted a composite on another space (the hole the ``#666`` tag of ``_blocks_of`` marks, which the
+    adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) A face field built on the DUAL of a face sum, or on a Riesz image of its first
+    formed slot, is refused (``ValueError``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (80 dual cases and as many Riesz cases as the sums admit, at least 40). (b) The adjoint's call, the DUAL sum applied
+    to a composite of the primal space, is admitted on 33 of 33 composites by the four verbs, and the face-field blocks it hands down to the dual trace sum (a mismatched ``Member`` that is NOT refused) number more than 0: the exemption is the composite and its blocks, nothing else.
+    (c) The source of ``numerics/operator.py`` holds that call."""
+    from pathlib import Path
+
+    dual_cases = riesz_cases = 0
+    for name, family, space in fp.face_sums():
+        leaf = fp.flux_class(family)
+        others = [("dual", space.dual())]
+        try:
+            others.append(("riesz", space.riesz(on=frozenset(sorted(space.summands[0][1].formed_labels)[:1]))))
+        except (ValueError, RuntimeError, TypeError, NotImplementedError, AttributeError):
+            pass
+        for tag, other in others:
+            if other == space:
+                continue
+            x = leaf(values=fp.packed_probe(int(other.n_coordinates)), space=other)
+            for verb, call in _verbs_of(space, x).items():
+                with pytest.raises(ValueError):
+                    call()
+            dual_cases += tag == "dual"
+            riesz_cases += tag == "riesz"
+    _require(dual_cases == 40 and riesz_cases >= 40, f"the population holds {dual_cases} dual and {riesz_cases} Riesz cases")
+    admitted = nested = 0
+    from orpheus.numerics import direct_sum as ds
+
+    original = ds.DirectSumSpace._cut
+
+    def spy(self: Any, x: Any, verb: str, nested_flag: bool = False) -> Any:
+        nonlocal nested
+        if nested_flag and hasattr(x, "space") and x.space != self:
+            nested += 1
+        return original(self, x, verb, nested_flag)
+
+    ds.DirectSumSpace._cut = spy  # restored in the finally
+    try:
+        for name, space in dsp.composites():
+            x = space.member(snap._probe_vector(int(space.n_coordinates)))
+            if space.dual() == space:
+                continue
+            for verb, call in _verbs_of(space.dual(), x).items():
+                call()
+            admitted += 1
+    finally:
+        ds.DirectSumSpace._cut = original
+    _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")
+    _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
+    source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "operator.py").read_text()
+    _require("self.space.dual().apply_metric(x)" in source, "numerics/operator.py no longer holds the adjoint's call of the dual sum")
+
+
 def test_a_covector_in_is_a_covector_out() -> None:
     """B13 (the amendment of EL 2). On the DUAL of each of the 40 face sums, whose zero is a ``Covector`` of the flat chart, ``apply_metric`` and ``apply_inverse_metric`` of a ``Covector`` return a ``Covector`` on the same space with the bytes the bare
     array would have (never a bare array when a typed element came in), and ``inner_product`` and ``norm`` of it are floats equal to the bare door's. The primal sum's ``apply_metric`` of a face field returns the same class (the kind in is the kind out)."""
