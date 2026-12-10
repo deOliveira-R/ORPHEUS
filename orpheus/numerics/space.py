@@ -461,16 +461,19 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
             Scalar inner product.
         """
 
-    def _self_pairing(self, x: Carrier) -> float:
-        r"""The pairing :math:`\langle x, x \rangle` of an element with itself, which :meth:`norm` takes the square root of: the space's own :meth:`inner_product` of the element twice, unless a space admits its argument once and pairs it with itself (the direct sum)."""
-        return self.inner_product(x, x)
+    @abstractmethod
+    def _admit(self, x: Carrier) -> Any:
+        r"""The first step of the pairing, which every space implements: the element admitted ONCE (its membership refused or confirmed) and put in the form that :meth:`_pair` reads."""
+
+    @abstractmethod
+    def _pair(self, a: Any, b: Any) -> float:
+        r"""The second step of the pairing, which every space implements: the pairing of two admitted elements. :meth:`inner_product` is ``_pair(_admit(x), _admit(y))`` and :meth:`norm` takes the square root of ``_pair(c, c)``."""
 
     def norm(self, x: Carrier) -> float:
         r"""Return the induced :math:`L^2` norm
         :math:`\sqrt{\langle x, x \rangle}`.
 
-        Carrier-generic through :meth:`inner_product` — valid unchanged
-        for a structured-carrier space that overrides the inner product.
+        Carrier-generic through the two steps of the pairing (:meth:`_admit`, :meth:`_pair`): the element is admitted once and paired with itself.
 
         Raises ``ValueError`` on a space that reads a negative direction (:attr:`negative`, summed over the members of a composite), in every
         build: the square root of a signed form is not a norm, and the Krein arm of the form is not built (issue #706). The reading is exact on a
@@ -479,7 +482,8 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         same message.
         """
         _require_positive(self, "FunctionSpace.norm")
-        square = self._self_pairing(x)
+        admitted = self._admit(x)
+        square = self._pair(admitted, admitted)
         if square < 0.0:
             raise ValueError(
                 f"FunctionSpace.norm needs a positive form: <x, x> = {square} is negative, and the Krein arm of the form is not built (issue #706)"
@@ -982,7 +986,15 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         (the degree-3 spherical-harmonic head on its production layout): the adjoint identity is false by construction when the pairing and the
         metric legs read different axes (the ERR-067 family).
         """
-        return self._whole_metric.pairing(self.coordinates_of(x), self.coordinates_of(y))
+        return self._pair(self._admit(x), self._admit(y))
+
+    def _admit(self, x: Any) -> Any:
+        r"""The first step of the pairing: the coordinates of ``x`` as a member of this space (:meth:`coordinates_of`), asked once per argument."""
+        return self.coordinates_of(x)
+
+    def _pair(self, a: Any, b: Any) -> float:
+        r"""The second step of the pairing: the whole metric's pairing of two admitted coordinate vectors."""
+        return self._whole_metric.pairing(a, b)
 
     @property
     def negative(self) -> int:

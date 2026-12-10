@@ -550,6 +550,36 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
     finally:
         ds.DirectSumSpace.coordinates_of = original
     _require(cases == 480, f"the population holds {cases} cases, expected 480")
+    _require_tensor_arm_admits_once(original)
+
+
+def _require_tensor_arm_admits_once(original: Any) -> None:
+    """The tensor arm of B16: ``coordinates_of`` of a tensor space runs once per argument of ``inner_product`` and ``norm`` (a typed member and a bare array), on the leaves of the face sums."""
+    from orpheus.numerics.space import TensorSpace
+
+    base_door = TensorSpace.coordinates_of
+    count = 0
+
+    def spy(self: Any, x: Any) -> Any:
+        nonlocal count
+        count += 1
+        return base_door(self, x)
+
+    cases = 0
+    TensorSpace.coordinates_of = spy  # restored in the finally
+    try:
+        for name, family, space in fp.face_sums():
+            for _, leaf in space.summands:
+                x = leaf.member(fp.packed_probe(int(leaf.n_coordinates)))
+                for kind, arg in (("member", x), ("array", np.asarray(x.values))):
+                    for verb, arity in (("inner_product", 2), ("norm", 1)):
+                        count = 0
+                        getattr(leaf, verb)(*((arg,) * arity))
+                        _require(count == arity, f"{name} leaf.{verb} of a {kind}: the membership door ran {count} times, expected {arity}")
+                        cases += 1
+    finally:
+        TensorSpace.coordinates_of = base_door
+    _require(cases > 0, "the tensor arm's population is empty")
 
 
 def test_a_block_that_is_no_carrier_is_refused_by_the_space() -> None:

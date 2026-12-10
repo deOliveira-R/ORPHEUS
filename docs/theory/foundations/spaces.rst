@@ -9302,7 +9302,7 @@ scale the covector (M8) or put it in the wrong space (M16) redden row 9 on all 7
 **The direct sum's arm.** :class:`~orpheus.numerics.direct_sum.DirectSumSpace` has ``flat_on`` since this unit: it applies each summand's ``flat_on`` to the summand's block with the labels of
 ``on`` intersected with the summand's own factor labels (a summand does not hold every label: a trace summand has no spatial slot, a bulk summand has no face label), over the
 coordinate cut of the sum (``_cut_coordinates``, the cut ``apply_metric`` makes of coordinates; ``flat_on`` refuses a typed element at its own door and reads the admitted coordinates, so it does not go through ``_act``). So the pairing treats a sum as the one packed sum of its leaves' pairings and has no arm test (row 15 gates that the module holds
-no ``isinstance`` door; the ``FunctionSpace`` base declares ``flat_on`` abstract, and the count of abstract members is 20). Rows 11 and 12 pin the packing: the value on a sum is one packed
+no ``isinstance`` door; the ``FunctionSpace`` base declares ``flat_on`` abstract, and the count of abstract members is 22: those 20 and the two steps of the pairing, ``_admit`` and ``_pair``, from which each arm builds ``inner_product`` and the base builds ``norm``). Rows 11 and 12 pin the packing: the value on a sum is one packed
 summation over the whole flat chart, and a per-summand Python sum would differ in bytes; a one-summand sum pairs as its leaf.
 
 **Both arms take coordinates.** ``flat_on`` acts on arrays: a typed element is refused by ``require_coordinates`` (:func:`orpheus.numerics.space.require_coordinates`) with the message

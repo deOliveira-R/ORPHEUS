@@ -117,6 +117,11 @@ def with_values(block: Any, values: NDArray) -> Any:
 _Cut: TypeAlias = "tuple[tuple[tuple[str, FunctionSpace, Any, bool], ...], Callable[[Sequence[Any]], Any]]"
 
 
+def _carries_blocks(x: Any) -> bool:
+    r"""Whether ``x`` is a carrier of a sum: its type or instance declares ``blocks`` and ``summand_labels`` (read without evaluating ``blocks``). The one predicate of the refusal of an object that is no carrier."""
+    return declares(x, "summand_labels") and declares(x, "blocks")
+
+
 def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
     return isinstance(space, DirectSumSpace)
 
@@ -324,7 +329,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         blocks, admitted by arity and label (any other block is refused here, naming what the verb takes). A composite on a DUAL space still labels its blocks with the primal spaces (the role of a
         carrier under a dual arrow is #633), so comparing it would refuse the adjoint's call. Retires when a composite member is compared with this space by content and each block with its summand.
         """
-        if not declares(x, "summand_labels") or not declares(x, "blocks"):
+        if not _carries_blocks(x):
             raise AttributeError(
                 f"DirectSumSpace.{verb} takes the typed element of the sum (a carrier with blocks, with_blocks and summand_labels); got {type(x).__name__}"
             )
@@ -356,7 +361,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The DOOR of every public verb: the argument admitted ONCE and cut into the summands' operands, ``(parts, rebuild)``; the body works on the cut and never asks the space again.
         The kind of the argument is asked here, once per argument, by :func:`~orpheus.numerics.space.is_composite_element` (the one caller of it in the sum; ``flat_on`` refuses a typed element in its own door
         and cuts the coordinates). A typed element is then admitted by what it is: a ``Member`` (a face field) by the space's membership door, :meth:`coordinates_of`, whose identity leg refuses an element of
-        another space (the ``isinstance`` here reads the class the kind question has already answered, and asks nothing of the element); a composite that is not a ``Member`` by arity and label alone (the #666
+        another space (whether the element is a ``Member`` is a second question, a separate one from whether it is a composite: a face field is both, a composite of a sum is not, a ``Covector`` is a ``Member`` and not a composite); a composite that is not a ``Member`` by arity and label alone (the #666
         debt of :meth:`_blocks_of`). Coordinates (an array, a ``Covector``, a plain ``Member``) are admitted by :meth:`leading_coordinates_of`, and the admitted coordinates are what the cut reads.
         ``parts`` is ``((label, summand, operand, typed), ...)`` in label order, ``rebuild`` puts the summands' answers back as the argument's own kind."""
         if is_composite_element(x):
@@ -396,7 +401,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
     def _block_cut(self, label: str, summand: FunctionSpace, block: Any, verb: str) -> _Cut:
         r"""The cut of the block that this sum hands to its summand ``label``, which is a sum: the block must be a carrier (it declares ``blocks`` and ``summand_labels``), else it is refused as a non-member of that
         summand, whole and named; a carrier is cut by the summand's typed half, :meth:`_cut_composite`, with no admission by space (the #666 debt of :meth:`_blocks_of`)."""
-        if not (declares(block, "blocks") and declares(block, "summand_labels")):
+        if not _carries_blocks(block):
             raise cast("DirectSumSpace", summand)._not_a_member(block, f"(the block of summand {label!r} of {self!r}, for {verb}: no carrier of blocks)")
         return cast("DirectSumSpace", summand)._cut_composite(block, verb)
 
@@ -415,21 +420,19 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return self._act(self._cut(x, "apply_inverse_metric"), "apply_inverse_metric", lambda s, v: s.apply_inverse_metric(v))
 
     def inner_product(self, x: Any, y: Any) -> float:
-        r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}`: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles, of two typed
-        elements or of two elements in the flat chart (each argument admitted and cut once, at the door). The order is the code's, not the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's
-        pairwise sum); each summand's pairing is its own ``inner_product``."""
-        return self._pairing(self._cut(x, "inner_product"), self._cut(y, "inner_product"), "inner_product")
+        r"""The direct-sum inner product :math:`\sum_l \langle x_l, y_l\rangle_{G_l}` of two typed elements or of two elements in the flat chart: each argument admitted once (:meth:`_admit`), then paired (:meth:`_pair`)."""
+        return self._pair(self._admit(x), self._admit(y))
 
-    def _self_pairing(self, x: Any) -> float:
-        r"""The pairing :math:`\langle x, x\rangle` that :meth:`norm` takes the square root of: the argument admitted and cut ONCE, and the cut paired with itself by the body of :meth:`inner_product`."""
-        cut = self._cut(x, "norm")
-        return self._pairing(cut, cut, "norm")
+    def _admit(self, x: Any) -> _Cut:
+        r"""The first step of the pairing: the argument admitted ONCE and cut, by the door of every verb (:meth:`_cut`)."""
+        return self._cut(x, "inner_product")
 
-    def _pairing(self, cx: _Cut, cy: _Cut, verb: str) -> float:
-        r"""The body of :meth:`inner_product`, on the cuts the door made (a summand that is a sum is paired by its own body)."""
+    def _pair(self, cx: _Cut, cy: _Cut) -> float:
+        r"""The second step of the pairing, on the cuts the door made: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles. The order is the code's, not
+        the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's pairwise sum; a summand that is a sum is paired by its own body, and a leaf summand by its own ``inner_product``."""
         total = 0.0
         for (label, s, ox, tx), (_, _, oy, ty) in zip(cx[0], cy[0], strict=True):
-            total += cast("DirectSumSpace", s)._pairing(self._block_cut(label, s, ox, verb), self._block_cut(label, s, oy, verb), verb) if tx or ty else s.inner_product(ox, oy)
+            total += cast("DirectSumSpace", s)._pair(self._block_cut(label, s, ox, "inner_product"), self._block_cut(label, s, oy, "inner_product")) if tx or ty else s.inner_product(ox, oy)
         return float(total)
 
     def metric_diagonal(self) -> Optional[NDArray]:

@@ -585,7 +585,7 @@ def test_the_sum_acts_through_its_summands() -> None:
         _require(not calls, f"DirectSumSpace.{name} calls a retired or forbidden verb at lines {calls}")
     for verb in ("apply_metric", "apply_inverse_metric", "inner_product", "metric_diagonal", "rank", "kernel_basis", "negative"):
         _require(verb in methods, f"DirectSumSpace defines no {verb}")
-        body = methods["_pairing"] if verb == "inner_product" else methods[verb]  # the pairing's loop is its private body, behind the door
+        body = methods["_pair"] if verb == "inner_product" else methods[verb]  # the pairing's loop is its private body, behind the door
         reads = {n.attr for n in ast.walk(body) if isinstance(n, ast.Attribute)}
         _require(verb in reads, f"DirectSumSpace.{verb} does not read {verb} of a summand (reads: {sorted(reads)})")
     tree = ast.parse(source)
