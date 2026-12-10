@@ -284,7 +284,7 @@ class StreamingOperator(LinearOperator["FullField"]):  # concept: streaming | ro
         trace). Advertising :attr:`~orpheus.sn.problem.SNProblem.full_field_space`
         is what lets :class:`~orpheus.numerics.operator.AdjointOperator`
         read the **block-diagonal G-adjoint metric** (bulk :math:`V\,w_n`
-        :math:`\oplus` trace :math:`|\Omega\cdot\hat n|\,w_n`) for ``L.H`` —
+        :math:`\oplus` trace :math:`|\Omega\cdot\hat n|\,w_n\,A_f`) for ``L.H`` —
         without it the adjoint silently reduces to the metric-blind Euclidean
         transpose (Issue #208 risk R5).
 
@@ -370,7 +370,7 @@ class StreamingOperator(LinearOperator["FullField"]):  # concept: streaming | ro
         physical **G-adjoint** ``L.H`` is applied AROUND this by
         :class:`~orpheus.numerics.operator.AdjointOperator`, which reads the
         ``domain`` / ``codomain`` metrics (bulk volume on the
-        cell block, the ``|Ω·n|·w`` partial-current metric on the trace block).
+        cell block, the ``|Ω·n|·w·A_f`` partial-current metric on the trace block).
 
         Verified by the G-adjoint reciprocity gate
         ``test_g_adjoint_reciprocity`` (slab / sphere / cylinder, -O-firing) +

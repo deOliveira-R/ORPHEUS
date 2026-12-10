@@ -534,7 +534,7 @@ def build_within_group_system(
       (:class:`~orpheus.sn.operators.boundary.SNBoundaryOperator`),
       a SEPARATE first-class gain (Wave O #208 O.2a): it lives on the
       trace, cannot join the ``L + C`` preconditioner, and carries the
-      cosine-weighted ``|Ω·n|·w`` adjoint metric on its trace domain.
+      cosine-weighted ``|Ω·n|·w·A_f`` adjoint metric on its trace domain.
       The multi-D Cartesian G-S schedule split lives on ``B_a`` and ONLY
       ``B_a`` (RULING P1 — multi-D Cartesian is seedless by construction,
       so the schedule path always receives the plain operator).

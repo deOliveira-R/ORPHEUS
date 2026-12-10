@@ -133,7 +133,7 @@ def angular_trace_space(
     r"""The angular boundary trace of ``mesh``: :func:`angular_trace_over_faces` over :func:`trace_faces`.
 
     One summand ``<angular, energy, spatial[, moments]>`` per traced face. Its metric is the partial-current surface measure
-    :math:`|\Omega\cdot\hat n_f|\,w_n` on each face.
+    :math:`|\Omega\cdot\hat n_f|\,w_n\,A_f` on each face.
     """
     return angular_trace_over_faces(trace_faces(mesh), mesh, quadrature, scheme)
 

@@ -459,7 +459,7 @@ def test_production_path_vcell_honest_adjoint_for_nonzero_seed():
 
 
 def test_shipped_metric_block_values():
-    r"""The SHIPPED ``full_field_space`` metric: bulk ``V·w`` and trace ``|Ω·n|·w``
+    r"""The SHIPPED ``full_field_space`` metric: bulk ``V·w`` and trace ``|Ω·n|·w·A_f``
     are nonzero, and the seed block is now ``V_cell`` (SPD, strictly positive) — the
     metric is FULLY non-singular.
 

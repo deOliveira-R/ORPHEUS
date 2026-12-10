@@ -318,7 +318,7 @@ def _sn_masked_boundary_lower() -> Posed:
 
     Witness ``(P B)ᴴ = Bᴴ P``: ``B_lower = P B`` with ``P`` the coordinate
     projection onto the emitted inflow rows, self-adjoint under the diagonal
-    trace metric ``|Ω·n| w``.
+    trace metric ``|Ω·n| w A_f``.
     """
     from orpheus.sn.loss_representation.sweep_schedule import (
         SweepSchedule,

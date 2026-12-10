@@ -398,7 +398,7 @@ Key Facts
   :math:`A^{\dagger} = G^{-1} A^{\mathsf T} G`, NOT the Euclidean transpose. For the SN composite the
   metric :math:`G` is **block-diagonal** on :math:`V_{\rm
   bulk}\oplus V_{\rm trace}`: bulk :math:`V_{\rm cell}\,w_n` (phase-space
-  measure) :math:`\oplus` trace :math:`|\Omega\cdot\hat n_f|\,w_n`
+  measure) :math:`\oplus` trace :math:`|\Omega\cdot\hat n_f|\,w_n\,A_f`
   (partial-current surface measure, pseudo-inverted on the singular
   tangential ordinates). The carrier is
   :class:`~orpheus.numerics.direct_sum.DirectSumSpace`;
@@ -7000,7 +7000,7 @@ The four layers
        block-diagonal :math:`G`-metric (codomain inner product of
        :math:`L`'s composite :math:`V_{\rm bulk}\oplus V_{\rm trace}`
        space: bulk :math:`V\,w_n` :math:`\oplus` trace
-       :math:`|\Omega\cdot\hat n|\,w_n`) lives HERE and is reused by
+       :math:`|\Omega\cdot\hat n|\,w_n\,A_f`) lives HERE and is reused by
        every posing (step O.2b R5, :ref:`g-adjoint`).
    * - 2
      - Problem posing
@@ -10705,7 +10705,7 @@ The :math:`G`-metric is the *codomain inner product* of :math:`L`'s
 composite :math:`V_{\rm bulk}\oplus V_{\rm trace}` space (step O.2b R5,
 :ref:`g-adjoint`): a block-diagonal Hilbert metric with a
 bulk phase-space block :math:`V_{\rm cell}\,w_n` and a partial-current
-trace block :math:`|\Omega\cdot\hat n|\,w_n`. It is **intrinsic to the
+trace block :math:`|\Omega\cdot\hat n|\,w_n\,A_f`. It is **intrinsic to the
 streaming leaf** — :math:`L` carries its ``domain`` / ``codomain``
 :class:`~orpheus.numerics.direct_sum.DirectSumSpace` with
 the per-block metric (the forms of the bulk factors and of the trace summands' factors), and the ``.H`` adjoint reads

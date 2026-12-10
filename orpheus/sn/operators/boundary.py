@@ -474,7 +474,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         refactor must know not to re-open, and because a reader who sees only
         the fix cannot tell which of the two spellings is the right one.
 
-        The metric-correct Hilbert adjoint ``B.H`` under ``|Ω·n|·w`` is
+        The metric-correct Hilbert adjoint ``B.H`` under ``|Ω·n|·w·A_f`` is
         separate; this Euclidean ``apply_transpose`` is the un-weighted shadow.
         ⚠ Note the composition does NOT change that: ``@`` is metric-neutral
         (:meth:`OperatorProduct.apply` is plain function composition), so
@@ -735,7 +735,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
 
         What remains true, and is the reason both spellings exist: ``Bᵀ`` is
         the **Euclidean** transpose, while the physically-meaningful adjoint is
-        ``B.H`` under the ``|Ω·n|·w`` trace metric (Wave O step O.2). For white
+        ``B.H`` under the ``|Ω·n|·w·A_f`` trace metric (Wave O step O.2). For white
         the two differ; reciprocity gates must use ``.H``.
         """
         return self._apply_faces(psi, "apply_transpose")

@@ -520,7 +520,7 @@ def _loss_operator(sn: SNProblem, sig_t: np.ndarray):
 @pytest.mark.parametrize("case", list(_BUILDERS))
 @pytest.mark.catches("ERR-130")
 def test_g_adjoint_reciprocity_full_block(case):
-    r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for ``A = L + C - B`` (G = bulk V·w_n ⊕ trace |Ω·n|·w_n).
+    r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for ``A = L + C - B`` (G = bulk V·w_n ⊕ trace |Ω·n|·w_n·A_f).
 
     The defining property of the G-adjoint, evaluated with the INDEPENDENT
     ``g_inner`` (anti-R1). Random non-flat ψ, φ on both blocks so the

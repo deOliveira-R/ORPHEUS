@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22505**
+Total tests collected: **22512**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 3011, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17017, 75.6%
-   unmarked, 74, 0.3%
+   foundation, 17019, 75.6%
+   unmarked, 79, 0.4%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22352
+   explicit, 22354
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 74
+   unmarked, 79
 
 Module × level grid
 -------------------
@@ -866,6 +866,7 @@ Module × level grid
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
+   w1/test_composite_record_hand_oracle, 0, 0, 0, 0, 2, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_metric, 0, 0, 0, 0, 21, 0
@@ -943,6 +944,7 @@ Module × level grid
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
    w1/test_trace_area, 0, 0, 0, 0, 171, 0
+   w1/test_trace_door, 0, 0, 0, 0, 0, 5
    w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
    w1/test_trace_faces, 0, 0, 0, 0, 14, 0
    w1/test_trace_metric_bytes, 0, 0, 0, 0, 12, 0
@@ -2055,7 +2057,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**74 tests** have no V&V level marker.
+**79 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2072,6 +2074,7 @@ taxonomy.
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
+   ``tests/gates/cross_method/w1/test_trace_door.py``, 5
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
    ``tests/gates/geometry/test_kernel_corroboration.py``, 4

@@ -3557,7 +3557,7 @@ rather than a forced one.
        Field
        ├── BulkField    — codim-0 (cell centres);   metric = per-leaf  V·w
        └── FaceField    — codim-1 (faces/edges);    STRUCTURE only (flat layout + presence)
-            ├── AngularBoundaryField / ScalarBoundaryField            (spatial faces)  metric |Ω·n|·w
+            ├── AngularBoundaryField / ScalarBoundaryField            (spatial faces)  metric |Ω·n|·w·A_f
             └── RadialCharacteristicInteriorField / …BoundaryField     (ψ½ split, angular edges)  metric V_cell (SPD)
 
        Composite[Interior, Boundary]   — a two-block product of Fields (NOT a Field)

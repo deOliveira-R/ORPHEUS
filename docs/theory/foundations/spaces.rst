@@ -3888,7 +3888,7 @@ The round trip, and the Moore–Penrose choice on the kernel
 
 A metric that is only positive **semi**-definite has a kernel, and the
 S\ :sub:`N` boundary trace carries one: the trace metric is
-:math:`|\Omega\cdot\hat n|\,w_n`, which vanishes on the tangential
+:math:`|\Omega\cdot\hat n|\,w_n\,A_f`, which vanishes on the tangential
 ordinates (:ref:`bc-trace-structure`; on one face the kernel is exactly
 the rows neither :ref:`half-trace <bc-half-trace>` carries). Composing the
 legs then does not return the identity. From the third and fourth Penrose conditions, with
@@ -9677,7 +9677,7 @@ The trace measure is the boundary measure the volume measure induces: the balanc
 
 The correction of the gauged member rests on reciprocity *and* these two; reciprocity alone cannot say which of two reciprocal members is the gauge's. The adjoint trace's chart is stated here: *the trace coordinate of the G-adjoint member is
 :math:`-\sigma` times the adjoint face flux; it lies outside the positive cone on the outgoing slots by construction.* It is not a defect of the operator (reciprocity holds); the cone predicate on adjoint traces and the step of the #636
-proof that reads it are filed in a separate issue.
+proof that reads it are filed as #782.
 
 .. _spaces-trace-area-sawtooth:
 

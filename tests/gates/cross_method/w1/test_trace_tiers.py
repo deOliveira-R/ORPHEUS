@@ -201,7 +201,7 @@ def test_the_current_tier_collapses_only_the_angular_slot(name):
 
 @pytest.mark.parametrize("name", _ALL)
 def test_the_current_tier_metric_is_unit_and_the_tier_is_not_any_other_tier(name):
-    r"""The angular measure is CONSUMED by the contraction that lands on ``S(f)``, so what remains carries the counting weights of the face cells (unit here): recorded, not defaulted. The two faces' currents differ although their shapes agree."""
+    r"""The angular measure is CONSUMED by the contraction that lands on ``S(f)``, so what remains carries the face measure of the face cells (1 on this fixture): recorded, not defaulted. The two faces' currents differ although their shapes agree."""
     quad, trace = _setup(name)
     xmin, xmax = _tiers(quad, trace, "xmin"), _tiers(quad, trace, "xmax")
     weights = xmin["current"].metric_diagonal()

@@ -33,7 +33,7 @@ identity :math:`\langle A\psi, \varphi\rangle_G = \langle \psi,
 A^{\dagger}\varphi\rangle_G` over the block-diagonal
 :class:`~orpheus.numerics.direct_sum.DirectSumSpace` metric
 (bulk block :math:`V_{\rm cell}\,w_n`; singular trace block
-:math:`|\Omega\cdot\hat n_f|\,w_n`, inverted by its Moore–Penrose
+:math:`|\Omega\cdot\hat n_f|\,w_n\,A_f`, inverted by its Moore–Penrose
 pseudo-inverse). It is the adjoint face of the operator algebra developed
 in :doc:`/theory/foundations/operator_algebra`.
 
