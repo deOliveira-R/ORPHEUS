@@ -1,0 +1,2 @@
+base_of_moved.npz : the 345 arrays of composite_probes/composite_probes.npz that differ between bcc106ff8 and 9fd2fc145, as they were at bcc106ff8 (host: Darwin arm64 Accelerate, the record's own host). Read by test_composite_record_hand_oracle.py as the stored base of the ratio class and as the moved set.
+regression_only.txt : the moved keys no statement independent of the tip's production holds, with the reason.

@@ -1,0 +1,19 @@
+# System B on the curvilinear fixtures (sphere, cylinder): the coupled space's ray blocks make the record's own metric_diagonal a different size from the hand diagonal, so no hand statement applies to these scalar reductions (inner_product, norm); the elementwise ratio statement is not defined for a scalar reduction of a vector. Evidence: regression only (the re-taken value against the re-taken record).
+sn_cylinder_ng1.system.space::dual.inner_product
+sn_cylinder_ng1.system.space::primal.inner_product
+sn_cylinder_ng1.system.space::primal.norm
+sn_cylinder_ng2.system.space::dual.inner_product
+sn_cylinder_ng2.system.space::primal.inner_product
+sn_cylinder_ng2.system.space::primal.norm
+sn_cylinder_ng3.system.space::dual.inner_product
+sn_cylinder_ng3.system.space::primal.inner_product
+sn_cylinder_ng3.system.space::primal.norm
+sn_sphere_ng1.system.space::dual.inner_product
+sn_sphere_ng1.system.space::primal.inner_product
+sn_sphere_ng1.system.space::primal.norm
+sn_sphere_ng2.system.space::dual.inner_product
+sn_sphere_ng2.system.space::primal.inner_product
+sn_sphere_ng2.system.space::primal.norm
+sn_sphere_ng3.system.space::dual.inner_product
+sn_sphere_ng3.system.space::primal.inner_product
+sn_sphere_ng3.system.space::primal.norm
