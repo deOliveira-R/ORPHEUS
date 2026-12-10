@@ -269,7 +269,7 @@ def _faces_of(problem):
 
 
 @pytest.mark.parametrize("name", _POPULATION)
-def test_the_three_spellings_of_the_oriented_current_are_one_body(name: str) -> None:
+def test_the_oriented_current_is_one_operator_read_three_ways_and_the_readings_agree(name: str) -> None:
     r"""C12: per face, (a) the leakage's value ``F = integral.evaluate(N x)``, (b) the covector read ``Σ J_f · x`` with ``J_f = oriented_current_covector(N)``, (c) minus the gauge's trace half of ``_balance_weights``.
     (b) and (c) are bytes (the gauge half IS the covector read); (a) equals (b) to ``2 γ_{n+2} Σ|terms|`` on random operands (the two reduce in different orders). A mutation of ``net_current``'s sign moves the three together
     and keeps THIS row green by design (one operator); C3 and C11 redden it.

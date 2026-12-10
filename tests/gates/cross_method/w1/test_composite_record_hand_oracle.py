@@ -1,6 +1,6 @@
 r"""N10c amendment, row R35: the partition of the 345 moved keys of the composite record is asserted, class by class.
 
-The composite record (``composite_probes/composite_probes.npz``) was re-taken when the trace form gained the face area (``9fd2fc145``: 345 of its 1195 arrays moved; their values at ``bcc106ff8`` are stored in
+The composite record (``composite_probes/composite_probes.npz``) was re-taken when the trace form gained the face area (the commit "feat(numerics): the trace form carries the face area": 345 of its 1195 arrays moved; their values at ``bcc106ff8`` are stored in
 ``composite_partition/base_of_moved.npz``, which is also the moved set). A re-taken array is evidence only where a statement that does not read the tip's production holds it. Every moved key is in exactly ONE of
 four classes, and the gate fails if a key is in none, if the classes do not sum to the moved set, or if a class's control does not read different:
 
@@ -20,7 +20,7 @@ total                   345  120 + 93 + 114 + 18
 =====================  ====  ==========================================================================================================================================================
 
 Controls (each class, the same statement with the counting-form diagonal, or for ``base times area`` with the ratio 1 only): holds on none of the class's keys.
-The earlier claim of ``9fd2fc145``'s body (255 keys "with an oracle", 156 of which compared the record with its own diagonal) and the earlier table of this file (63 "scalars", 123 "sizes differ") are replaced by the
+The earlier claim of that commit's body (255 keys "with an oracle", 156 of which compared the record with its own diagonal) and the earlier table of this file (63 "scalars", 123 "sizes differ") are replaced by the
 counts above: 36 of the 63 are payload arrays and 21 of the 123 are box keys of equal size. No bytewise assertion crosses two library routes; the tolerances name their cause.
 """
 
@@ -189,7 +189,7 @@ def _regression_only() -> dict[str, str]:
 
 
 def _partition(with_area: bool = True) -> dict[str, list[str]]:
-    """Every moved composite key (the keys of ``base_of_moved.npz``, the 345 arrays of the record that differ between the base and ``9fd2fc145``) in exactly one class."""
+    """Every moved composite key (the keys of ``base_of_moved.npz``, the 345 arrays of the record that differ between the base and the commit "feat(numerics): the trace form carries the face area") in exactly one class."""
     record, base = _record(), _base()
     classes: dict[str, list[str]] = {"diagonal": [], "statement": [], "base times area": [], "regression only": [], "unclassed": []}
     named = _regression_only()

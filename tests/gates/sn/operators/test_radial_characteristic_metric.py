@@ -478,11 +478,11 @@ def test_shipped_metric_block_values():
     g_bulk, g_trace, g_seed = g[b], g[t], g[s]
     print(f"\n=== Shipped metric block ranges ===")
     print(f"  bulk  V·w   : [{g_bulk.min():.3e}, {g_bulk.max():.3e}]")
-    print(f"  trace |Ω·n|w: [{g_trace.min():.3e}, {g_trace.max():.3e}]")
+    print(f"  trace |Ω·n|w·A_f: [{g_trace.min():.3e}, {g_trace.max():.3e}]")
     print(f"  seed  V_cell: [{g_seed.min():.3e}, {g_seed.max():.3e}]")
 
     _fail_unless_above(np.min(g_bulk), 0.0, "bulk metric V·w must be strictly positive")
-    _fail_unless_above(np.min(g_trace), 0.0, "trace metric |Ω·n|·w must be strictly positive")
+    _fail_unless_above(np.min(g_trace), 0.0, "trace metric |Ω·n|·w·A_f must be strictly positive")
     # The shipped seed metric is V_cell (SPD, nonzero) — NOT the zero ghost.
     _fail_unless_above(np.min(g_seed), 0.0,
                        "shipped seed metric must be V_cell (SPD), not the zero ghost")
@@ -527,11 +527,11 @@ def test_trace_and_pole_faces_both_hold_reciprocity():
     d_seed = defect(bulk=True, trace=False, seed=True)
     print("\n=== Reciprocity under the shipped metric ===")
     print(f"  bulk only           : {d_bulk:.3e}  (holds)")
-    print(f"  bulk + TRACE active : {d_trace:.3e}  (holds — |Ω·n|·w)")
+    print(f"  bulk + TRACE active : {d_trace:.3e}  (holds — |Ω·n|·w·A_f)")
     print(f"  bulk + SEED  active : {d_seed:.3e}  (holds — V_cell is the SPD pole metric)")
 
     _fail_unless_below(d_bulk, 1e-11, "bulk-only reciprocity should hold")
-    _fail_unless_below(d_trace, 1e-11, "trace-active reciprocity should hold (|Ω·n|·w correct)")
+    _fail_unless_below(d_trace, 1e-11, "trace-active reciprocity should hold (|Ω·n|·w·A_f correct)")
     # INVERTED: with V_cell shipped, activating the pole/seed face now HOLDS too.
     _fail_unless_below(d_seed, 1e-11,
                        "seed-active reciprocity now HOLDS (V_cell is the SPD pole metric)")

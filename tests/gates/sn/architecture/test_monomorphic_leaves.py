@@ -830,7 +830,7 @@ def test_hilbert_adjoint_reciprocity(leaf, geometry):
             f"{type(op).__name__} on {geometry}: G-adjoint reciprocity "
             f"defect {residual:.3e} > {_RECIPROCITY_RTOL:.0e}. `.H` is not "
             f"the Hilbert adjoint of `apply` under the phase-space measure "
-            f"(V_cell*w_n on the bulk, |Omega.n|*w_n on the trace)."
+            f"(V_cell*w_n on the bulk, |Omega.n|*w_n*A_f on the trace)."
         )
 
 
