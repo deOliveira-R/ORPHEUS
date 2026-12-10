@@ -229,8 +229,10 @@ def _dense_block_action(matrix: NDArray, x3: NDArray) -> NDArray:
     whole-element verb and by the positioned block of a :class:`FactoredMetric` is one computation and its bytes agree on every platform. Two
     spellings (a BLAS ``matmul`` for the whole element, this ``einsum`` for the block) sum in two orders: they differed on 155 of 200 random
     ``6 x 6`` probes on macOS Accelerate (``[M]`` 2026-12-09), agreed there on the singular heads of the unit-chart gate by accident, and the
-    two routes through them read unequal on the Linux CI runner (``[M]`` run 48452454947, four rows of ``test_unit_chart.py``; that the two orders are
-    the cause is reasoned until a Linux run of the one body reads equal). The ``einsum`` is the one kept because the stored records of the W1 gates read the block verb (``[M]`` 2026-12-09:
+    two routes through them read unequal on the Linux CI runner (``[M]`` run 48452454947, four rows of ``test_unit_chart.py``). Two causes are reasoned and
+    neither is measured: the two summation orders, and the two executions of the pseudo-inverse the two routes then read (``flipped`` re-inverted
+    the stated matrix; it now carries the form's own pair). The spy row of ``test_dense_form_one_action_body.py`` names the leg that differs, and a
+    Linux run of it decides. The ``einsum`` is the one kept because the stored records of the W1 gates read the block verb (``[M]`` 2026-12-09:
     the ``matmul`` as the one body moves 10 of 336 snapshot arrays and 10 of 147 dual-probe arrays, the ``einsum`` none).
     """
     return np.einsum("kl,alb->akb", matrix, x3)
@@ -650,9 +652,23 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         return (g + g.T) / 2.0
 
     def flipped(self) -> "DenseMetric":
-        r"""The same stated matrix read as the other face: the chart change of a dense form. Exact, because ``stated`` is already
-        symmetric and nothing is inverted again by the caller."""
-        return DenseMetric(self.stated, kernel=self.kernel, face=Face.GRAM if self.face is Face.METRIC else Face.METRIC)
+        r"""The same stated matrix read as the other face: the chart change of a dense form.
+
+        The twin carries the pair this form already holds, its two faces swapped (the same read-only arrays, no second inverse): the content
+        ``(stated, kernel, face)`` is this form's with the face flipped, the laws construction checks are the stated matrix's and were checked
+        when this form was built, and ``flipped().flipped()`` has this form's content and arrays. So every flip of one form reads ONE inverse,
+        and two routes that flip it act with the same buffer.
+        """
+        twin = object.__new__(DenseMetric)
+        for name, value in (
+            ("stated", self.stated),
+            ("kernel", self.kernel),
+            ("face", Face.GRAM if self.face is Face.METRIC else Face.METRIC),
+            ("matrix", self.inverse_matrix),
+            ("inverse_matrix", self.matrix),
+        ):
+            object.__setattr__(twin, name, value)
+        return twin
 
     @property
     def dim(self) -> int:
