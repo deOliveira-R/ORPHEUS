@@ -392,8 +392,9 @@ def test_S15e_the_2d_adjoint_member_is_annihilated_by_the_left_covectors(label, 
     The two rows replace the earlier pair (``(3,4)`` uniform and graded, random detector): their activation was the counting form's (the graded one carried a DD part of 2.3e-2 of the 5.0e-2). Arms
     (battery, in process, ``python -O``): ``gauge_off`` reds both rows at (ii) (the exit report is ``NotApplicable``; (iii) is not reached, so its tooth under this arm is unobserved); ``forward_projector`` (the posing's kernel
     replaced by its adjoint) reds both rows at (i) (the residual reads 1.3e-1 and 6.4e-2 against ``10 tau``; (iii) is not reached); ``reflect`` (the gauge returns ``x_g + (x_g - x)``, the iterate moved to the other side of the
-    projection) passes (i) and (ii), because the removed component lies in the kernel and the displacement is doubled, and reds (iii) alone: ``|w x|`` reads 1.0e-2 against a bound of 2.5e-9. Clause (iii) has a tooth that (i) and (ii) do not
-    share, and it is ``reflect``.
+    projection) passes (i) and (ii), because the removed component lies in the kernel and the displacement is doubled, and reds (iii) alone within this row: ``|w x|`` reads 1.0e-2 and 1.5e-2 against bounds of 2.5e-9 and 1.8e-9 (the line aimed at is the ``|w @ x|`` assertion; the arm is built through the flat chart and is a
+    type-correct mutation, its log read for the assertion and not for a crash). Clause (iii) has a tooth that (i) and (ii) do not share, and it is ``reflect``. The three gauge arms also red S15d, the reversal identity, on 6 of 6 rows
+    at its trace sum (0.06 to 0.11 against 1e-12): that row does not tell them apart.
     """
     axes = _box_axes(cells, stretch)
     problem = T._mesh(cells, [(T._R, T._R)] * 2, c=1.0, ng=1, quad=_LS2, stretch=stretch)
