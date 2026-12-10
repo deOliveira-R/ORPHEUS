@@ -19,6 +19,7 @@ from orpheus.sn import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests.gates.sn._reversal_oracle import reversal_hand
 from tests.gates.sn.operators import test_loss_kernel_gauge as T
 
 from tests.gates.transport._singular_loss_fixtures import (
@@ -261,44 +262,141 @@ def test_S15_the_adjoint_member_is_annihilated_by_the_left_covectors(cells, quad
 
 
 # ── the 2-D adjoint entries (#616: the multi-D transposed sweep made them runnable) ─────────────────────
+# N10c (R9): the SN trace form carries the face area, ``G_trace = |Omega.n_f| w_n A_f``. The rows below were S15b; they are S15d to S15g. The trace
+# coordinate of the G-adjoint member is -sigma times the adjoint face flux, which lies outside the positive cone on the outgoing slots BY CONSTRUCTION
+# (the balance covector's trace half is -sigma |c| w A_f and G_trace = |c| w A_f, so G^-1 W = -sigma); it is neither a defect of the operator
+# (S15d: reciprocity holds) nor N10c's. The cone predicate on adjoint traces and the #636 proof step are one open issue.
 
 _INNER_TOL = 1e-13
+_LS2 = Quadrature.level_symmetric(sn_order=2)
 
 
-#: (id, c, stretch, the gauge's own displacement `[M]` p10/p11 2026-10-31). The uniform DD box is NOT a row: there the
-#: source iteration never acquires a kernel component (displacement 2.8e-16), so the gauge is inert and the row could
-#: not fail with the gauge removed (`[M]` arm gauge_off: |w.x| 2.05e-15).
-_S15B = [("dd_kernel_graded", 0.9, 1.5, 2.19e-2), ("union_kernel_uniform", 1.0, 1.0, 1.40e-3),
-         ("union_kernel_graded", 1.0, 1.5, 4.98e-2)]
+def _mirror_box_problem(c, *, stretch=1.0, quad=None, cells=(3, 4)):
+    r"""The reflective LS2 ``(cells)`` mirror box of the S15 rows as an ``SNProblem`` (one group, the ``c`` of the row)."""
+    return T._mesh(cells, [(T._R, T._R)] * len(cells), c=c, ng=1, quad=quad or _LS2, stretch=stretch)
 
 
-@pytest.mark.parametrize("label,c,stretch,displacement", _S15B, ids=[r[0] for r in _S15B])
-def test_S15b_the_2d_adjoint_member_is_annihilated_by_the_left_covectors(label, c, stretch, displacement):
-    r"""S15's THEOREM on the d = 2 mirror box (LS2, (3, 4) cells): the returned x of :math:`A^{\mathsf H}x = q`, with a
-    random bulk detector whose volume integral is removed. Asserts
-    (i) the residual: :math:`\lVert A^{\mathsf H}x - q\rVert/\lVert q\rVert \le 10\,\tau_{\rm inner}` through the
-    posing's own verb AND through the dense :math:`G^{-1}A^{\mathsf T}G` (`[M]` 9.4e-14 to 9.95e-14 at
-    :math:`\tau = 10^{-13}`, the two agreeing to 3 digits);
-    (ii) activation: the gauge MOVED the iterate, its own displacement at least 1e-3 (`[M]` 2.19e-2, 1.40e-3, 4.98e-2);
-    (iii) :math:`w(x) = 0` for every left co-vector w of A (the minimum-G-norm member of the adjoint coset).
-    Why graded: on the uniform box the source iteration from zero acquires no diamond-difference component (the gauge
-    moves 2.8e-16), with the same bulk-only detector that acquires 2.2e-2 on the graded one; the blindness is the
-    mesh's, not the detector's (`[M]` p10). Arms (`[M]` ta/review_drafts, -O): ``gauge_off`` reds every row at (ii) (the
-    reading is NotApplicable; behind it (iii) reads |w.x| 1.1e-3 to 1.2e-2, p10); ``forward_projector`` reds the graded
-    DD row at (ii) (1.9e-17) and both union rows at (i) (the forward projector moves x off the solution: 2.7e-3, 2.9e-3)."""
-    axes, quad = _box(c, stretch=stretch)
-    problem = T._mesh((3, 4), [(T._R, T._R)] * 2, c=c, ng=1, quad=quad, stretch=stretch)
+def _box_axes(cells, stretch):
+    return tuple(AxisMesh(edges=T._graded(e, n, stretch), role_low=T._R, role_high=T._R) for e, n in zip((1.0, 2.0), cells))
+
+
+def _dense_system(problem):
+    r"""``(A, L, R, G, cond)``: the dense loss of the problem, its left and right null bases, production's full-field metric and ``σ_0 / σ_gap`` (the conditioning of the regular part)."""
     system, tmpl = T._loss_system(problem)
     n = tmpl.to_flat().size
     A = dense_of(lambda e: T._apply_loss(system, tmpl, e), n)
-    L, _ = null(A)
+    L, R = null(A)
     g = np.asarray(problem.full_field_space.metric_diagonal(), float).ravel()
-    volumes = np.outer(np.diff(np.asarray(axes[0].edges)), np.diff(np.asarray(axes[1].edges)))
-    detector = np.random.default_rng(3).random((3, 4))
-    detector -= (volumes * detector).sum() / volumes.sum()
-    sol = _quiet(lambda: solve_sn_adjoint_fixed_source({0: T._mixture(1, c)}, axes, quad, detector[None], inner_tol=_INNER_TOL,
-                                                       max_inner=4000,
+    sv = np.linalg.svd(A, compute_uv=False)
+    return A, L, R, g, sv[0] / sv[-L.shape[1] - 1]
+
+
+def _sharp(L, g):
+    r"""``G^-1 L`` on the slots where the metric is positive (``ker A^H = sharp(ker A^T)``)."""
+    out = np.zeros_like(L)
+    positive = g > 0.0
+    out[positive] = L[positive] / g[positive, None]
+    return out
+
+
+def _g_projection(x, basis, g):
+    r"""``|| G-orthogonal projection of x onto span(basis) ||_G / || x ||_G``."""
+    root = np.sqrt(g)
+    q, _ = np.linalg.qr(root[:, None] * basis)
+    return float(np.linalg.norm(q.T @ (root * x)) / np.linalg.norm(root * x))
+
+
+def _adjoint_with_pre_gauge_iterate(c, cells, stretch, detector, monkeypatch, *, quad=None, tol=_INNER_TOL):
+    r"""``(solution, x_pre)``: the adjoint fixed-source solve of the row and the iterate the exit gauge was handed (the state BEFORE the projection)."""
+    from orpheus.sn import solver as solver_module
+
+    quad = quad or _LS2
+    seen: dict[str, np.ndarray] = {}
+    original = solver_module._exit_gauge
+
+    def spy(psi, *, kernel):
+        if kernel is not None and kernel.dimension:
+            seen["pre"] = np.asarray(psi.to_flat(), float).copy()
+        return original(psi, kernel=kernel)
+
+    monkeypatch.setattr(solver_module, "_exit_gauge", spy)
+    axes = _box_axes(cells, stretch)
+    sol = _quiet(lambda: solve_sn_adjoint_fixed_source({0: T._mixture(1, c)}, axes, quad, detector, inner_tol=tol, max_inner=4000,
                                                        boundary_conditions=conditions_for(axes, T._CONDITIONS)))
+    return sol, seen["pre"]
+
+
+#: S15d rows: (id, stretch, seed, source kind, quadrature): forward fixed source with the isotropic source ``s`` against the adjoint with the detector ``s``.
+_S15D = [("dd_uniform_pos5", 1.0, 5, "pos", None), ("dd_uniform_rand1", 1.0, 1, "rand", None), ("dd_graded_pos5", 1.5, 5, "pos", None),
+         ("dd_graded_rand1", 1.5, 1, "rand", None), ("dd_graded2_pos5", 2.0, 5, "pos", None),
+         ("dd_graded_LS4", 1.5, 5, "pos", Quadrature.level_symmetric(sn_order=4))]
+
+
+@pytest.mark.parametrize("label,stretch,seed,kind,quad", _S15D, ids=[r[0] for r in _S15D])
+def test_S15d_the_gauged_members_reverse_each_other(label, stretch, seed, kind, quad):
+    r"""Direction-reversal reciprocity of the two entries: ``x_adj = S P x_fw`` on the d = 2 mirror box at ``c = 0.9``, bulk AND trace, ``P`` the ordinate reversal
+    :math:`\Omega_n \mapsto -\Omega_n` (the same cell or face cell; a permutation built by hand from the quadrature's direction vectors), ``S = 1`` on the bulk and
+    ``-sigma`` on the trace (``sigma = sign(Omega_n . n_f)`` of the adjoint slot, the outward normal read from the face key). ``x_fw`` is the forward member gauged in the same
+    form, ``x_adj`` the adjoint member as returned; one group, isotropic scattering, source = detector. Tolerance ``1e-12`` of ``max|x_fw|`` (the stack reads at most 1.7e-13 on 6 of 6 rows: a
+    bound of order ``kappa(A) eps``, as the leakage-free rows).
+
+    The law is a statement about the two returned members and nothing about the form: with the counting form the adjoint trace coordinates carry one extra factor ``A_f`` and the law fails by
+    0.66 to 0.86 as returned (counting-form arm of the battery: 6 of 6 red), and with the form ``A_f**2`` by 2.0 to 6.4. It is evidence that the gauged member the form picks is the reciprocal one,
+    together with the two witnesses that need no solve (``test_trace_area.py``: the conservation covector, the operator-level reversal identity); it does not compare either member
+    with the continuous face flux. The trace coordinate of the G-adjoint member is ``-sigma`` times the adjoint face flux: it lies outside the positive cone on the outgoing slots by
+    construction (the ``S`` here), which is neither N10c's defect nor an operator defect.
+    """
+    quad = quad or _LS2
+    cells, c = (3, 4), 0.9
+    axes = _box_axes(cells, stretch)
+    n_ord = int(np.asarray(quad.weights).size)
+    s = np.random.default_rng(seed).random(cells) + (0.5 if kind == "pos" else 0.0)
+    bcs = conditions_for(axes, T._CONDITIONS)
+    forward = _quiet(lambda: solve_sn_fixed_source({0: T._mixture(1, c)}, axes, quad, np.broadcast_to(s, (n_ord, 1) + cells).copy(), inner_tol=_INNER_TOL, max_inner=4000, boundary_conditions=bcs))
+    adjoint = _quiet(lambda: solve_sn_adjoint_fixed_source({0: T._mixture(1, c)}, axes, quad, s[None], inner_tol=_INNER_TOL, max_inner=4000, boundary_conditions=bcs))
+    x_fw = np.asarray(forward.outcome.state.to_flat(), float).ravel()
+    x_adj = np.asarray(adjoint.outcome.state.to_flat(), float).ravel()
+    hand = reversal_hand(_mirror_box_problem(c, stretch=stretch, quad=quad))
+    predicted = x_fw[hand.perm].copy()
+    predicted[hand.n_bulk:] *= -hand.sigma
+    scale = float(np.max(np.abs(x_fw)))
+    bulk = float(np.max(np.abs(x_adj[:hand.n_bulk] - predicted[:hand.n_bulk]))) / scale
+    trace = float(np.max(np.abs(x_adj[hand.n_bulk:] - predicted[hand.n_bulk:]))) / scale
+    assert bulk <= 1e-12 and trace <= 1e-12, (bulk, trace)
+
+
+#: S15e rows, moved to the two first candidates the stack measured (the form leaves the DD half of the pre-gauge iterate nothing to remove, so the activation is the
+#: CONSTANT-mode half's): (id, cells, stretch, detector kind, seed). ``c = 1``, LS2, one group.
+_S15E = [("union_4x5_graded_rand3", (4, 5), 1.5, "rand", 3), ("union_3x4_uniform_corner", (3, 4), 1.0, "corner", 3)]
+
+
+def _detector(kind, cells, stretch, seed):
+    volumes = np.multiply.outer(*[np.diff(e) for e in (T._graded(1.0, cells[0], stretch), T._graded(2.0, cells[1], stretch))])
+    if kind == "rand":
+        detector = np.random.default_rng(seed).random(cells)
+    else:
+        detector = np.zeros(cells)
+        detector[(0,) * len(cells)] = 1.0
+    return detector - (volumes * detector).sum() / volumes.sum()
+
+
+@pytest.mark.parametrize("label,cells,stretch,kind,seed", _S15E, ids=[r[0] for r in _S15E])
+def test_S15e_the_2d_adjoint_member_is_annihilated_by_the_left_covectors(label, cells, stretch, kind, seed, monkeypatch):
+    r"""S15's THEOREM on the d = 2 mirror box (LS2, ``c = 1``, the union kernel): the returned x of :math:`A^{\mathsf H}x = q`, with a bulk detector whose volume integral is removed. Asserts
+    (i) the residual: :math:`\lVert A^{\mathsf H}x - q\rVert/\lVert q\rVert \le 10\,\tau_{\rm inner}` through the posing's own verb AND through the dense :math:`G^{-1}A^{\mathsf T}G`;
+    (ii) activation: the gauge MOVED the iterate, its own displacement at least 1e-3, with the part of that displacement along the diamond-difference kernel (the c = 0.9 left kernel of the same mesh,
+    ``sharp(L_DD)``) within the bound of (iii) beside the total: on this form the iterate carries no DD component (about 4e-15), so the activation is the CONSTANT-mode half's (1.0e-2 and 4.4e-3);
+    (iii) :math:`w(x) = 0` for every left co-vector w of A (the minimum-G-norm member of the adjoint coset), within ``10 tau cond``.
+
+    The two rows replace the earlier pair (``(3,4)`` uniform and graded, random detector): their activation was the counting form's (the graded one carried a DD part of 2.3e-2 of the 5.0e-2). Arms
+    (battery, in process): ``gauge_off`` reds both rows at (ii) and (iii); ``forward_projector`` reds (i) and (iii).
+    """
+    axes = _box_axes(cells, stretch)
+    problem = T._mesh(cells, [(T._R, T._R)] * 2, c=1.0, ng=1, quad=_LS2, stretch=stretch)
+    A, L, _, g, cond_regular = _dense_system(problem)
+    _, LDD, _, _, _ = _dense_system(T._mesh(cells, [(T._R, T._R)] * 2, c=0.9, ng=1, quad=_LS2, stretch=stretch))
+    detector = _detector(kind, cells, stretch, seed)
+    sol, x_pre = _adjoint_with_pre_gauge_iterate(1.0, cells, stretch, detector[None], monkeypatch)
     assert isinstance(_verdict_of(sol), Gauge) and sol.outcome.gauge.dimension == L.shape[1]
     posing, state = sol.outcome.posing, sol.outcome.state
     q = np.asarray(posing.source.to_flat(), float).ravel()
@@ -311,10 +409,74 @@ def test_S15b_the_2d_adjoint_member_is_annihilated_by_the_left_covectors(label, 
     assert own <= 10 * _INNER_TOL and dense <= 10 * _INNER_TOL, (own, dense)
     moved = sol.exit_report.gauge
     assert isinstance(moved, Measured) and moved.value >= 1e-3, moved
-    sv = np.linalg.svd(A, compute_uv=False)
-    cond_regular = sv[0] / sv[-L.shape[1] - 1]
+    bound = 10 * _INNER_TOL * cond_regular
+    dd_part = _g_projection(x_pre, _sharp(LDD, g), g)
+    assert dd_part <= bound, (dd_part, bound, moved.value)
     for w in L.T:
-        assert abs(w @ x) <= 10 * _INNER_TOL * cond_regular * np.linalg.norm(w) * np.linalg.norm(x)
+        assert abs(w @ x) <= bound * np.linalg.norm(w) * np.linalg.norm(x)
+
+
+@pytest.mark.parametrize("stretch", [1.5, 2.0], ids=["graded1.5", "graded2.0"])
+def test_S15f_the_pre_gauge_iterate_has_no_component_on_the_dense_left_kernel_sharp(stretch, monkeypatch):
+    r"""A FORM witness, not a gauge witness (the arm ``gauge_off`` cannot redden it): on the graded ``(3,4)`` LS2 box at ``c = 0.9`` with a bulk detector (the DD kernel alone), the pre-gauge iterate of the adjoint
+    solve has G-displacement ``disp_onto_sharp_L`` onto the sharp of the dense LEFT kernel, ``G^-1 L`` with ``L`` from the dense loss and ``G`` production's full-field metric of the tree under test, within
+    (iii)'s bound ``10 tau cond``. It is S15d's companion in one fixed form: the pre-gauge iterate ``y = G x`` is form-free, so under the counting form the adjoint member carries a component ``A_f``
+    times the face flux along the sawtooth and the displacement reads 2.19e-2 (graded) and 8.85e-2 (graded2) against 1e-15 here. The exit report's own displacement is BLIND to the counting form (the gauge and
+    its covector are mutated together: it reads 4.5e-16 under it), which is why this row reads the iterate against the independent dense kernel instead. A variant with the HAND metric in place of production's is
+    N3b of the unit's text and is not asserted.
+    """
+    cells = (3, 4)
+    problem = T._mesh(cells, [(T._R, T._R)] * 2, c=0.9, ng=1, quad=_LS2, stretch=stretch)
+    _, L, _, g, cond_regular = _dense_system(problem)
+    volumes = np.multiply.outer(*[np.diff(e) for e in (T._graded(1.0, 3, stretch), T._graded(2.0, 4, stretch))])
+    detector = np.random.default_rng(3).random(cells)
+    detector -= (volumes * detector).sum() / volumes.sum()
+    _, x_pre = _adjoint_with_pre_gauge_iterate(0.9, cells, stretch, detector[None], monkeypatch)
+    displacement = _g_projection(x_pre, _sharp(L, g), g)
+    assert displacement <= 10 * _INNER_TOL * cond_regular, (displacement, 10 * _INNER_TOL * cond_regular)
+
+
+#: S15g rows: (id, stretch, quadrature): the planted DD witness, no solve beyond the converged member.
+_S15G = [("graded1.5_LS2", 1.5, _LS2), ("uniform_LS2", 1.0, _LS2), ("graded1.5_LS4", 1.5, Quadrature.level_symmetric(sn_order=4))]
+
+
+@pytest.mark.parametrize("label,stretch,quad", _S15G, ids=[r[0] for r in _S15G])
+def test_S15g_the_adjoint_projector_removes_a_planted_DD_component(label, stretch, quad):
+    r"""The planted witness of the DD half of the ADJOINT projector, no solve path to blind it: add a 5 % G-norm multiple of one column of the dense ``G^-1 L_DD`` to the converged adjoint
+    member ``x`` of the ``(3,4)`` box at ``c = 0.9``, and hand it to production's adjoint projector (``posing.kernel.projector``). BUILT IN PRODUCTION'S ``G`` and says so: with a hand ``G`` the plant is blind to the form
+    (the return stays at most 7.3e-16 under the counting form too). Asserts the displacement equals the plant (``rel 1e-6``), the member is returned within the (1a) bound
+    ``eps (s0/s_gap) sqrt(kappa_G) scale + 2 eps scale`` (the readings are 8.7e-16 and below; the SVD's rank cut of production's kernel basis is not in the bound, ``[R]``), and (iii) comes back within
+    ``10 tau cond`` while the plant itself reads at least a thousand times above it. Arms: ``forward_projector`` (the pencil's kernel in place of the posing's) leaves the plant: displacement 3.2e-17, the
+    member off by 2.3e-2 to 9.4e-2; the counting form returns 6.1e-3 to 2.1e-2 and leaves (iii) at 1.6e6 to 1.2e7 of its bound; ``A_f**2`` 9.0e-3 to 2.6e-2.
+    """
+    c, cells = 0.9, (3, 4)
+    problem = T._mesh(cells, [(T._R, T._R)] * 2, c=c, ng=1, quad=quad, stretch=stretch)
+    A, L, _, g, cond_regular = _dense_system(problem)
+    axes = _box_axes(cells, stretch)
+    volumes = np.multiply.outer(*[np.diff(np.asarray(a.edges)) for a in axes])
+    detector = np.random.default_rng(3).random(cells)
+    detector -= (volumes * detector).sum() / volumes.sum()
+    sol = _quiet(lambda: solve_sn_adjoint_fixed_source({0: T._mixture(1, c)}, axes, quad, detector[None], inner_tol=_INNER_TOL, max_inner=4000,
+                                                       boundary_conditions=conditions_for(axes, T._CONDITIONS)))
+    x = np.asarray(sol.outcome.state.to_flat(), float).ravel()
+    column = _sharp(L[:, :1], g)[:, 0]
+    alpha = 0.05 * np.sqrt(np.sum(g * x * x)) / np.sqrt(np.sum(g * column * column))
+    planted = x + alpha * column
+    planted_relative = float(np.sqrt(np.sum(g * (alpha * column) ** 2)) / np.sqrt(np.sum(g * planted * planted)))
+    projector = sol.outcome.posing.kernel.projector
+    returned = np.asarray(projector.gauge(planted), float)
+    assert projector.displacement(planted) == pytest.approx(planted_relative, rel=1e-6)
+    sv = np.linalg.svd(A, compute_uv=False)
+    eps = np.finfo(float).eps
+    scale = float(np.max(np.abs(planted)))
+    bound = eps * (sv[0] / sv[-L.shape[1] - 1]) * np.sqrt(g.max() / g[g > 0].min()) * scale + 2 * eps * scale
+    assert float(np.max(np.abs(returned - x))) <= bound, (float(np.max(np.abs(returned - x))), bound)
+    iii = 10 * _INNER_TOL * cond_regular
+
+    def worst(vector):
+        return max(abs(w @ vector) / (np.linalg.norm(w) * np.linalg.norm(vector)) for w in L.T)
+
+    assert worst(returned) <= iii and worst(planted) >= 1e3 * iii, (worst(returned), worst(planted), iii)
 
 
 def test_S15c_the_2d_adjoint_eigenvalue_is_the_forward_one():
@@ -325,7 +487,7 @@ def test_S15c_the_2d_adjoint_eigenvalue_is_the_forward_one():
     entry's gauge displacement is at most 1.0e-14 on 3 of 3 candidates (this LS2 box, the same box graded 1.5, an LS4
     ng = 2 box), and with the gauge removed (arm ``gauge_off``) the left pairing reads at most 5.5e-15 (`[M]` 2026-10-31,
     ``scratch/membership_covector/u3b/ta/p10_adjoint_gauge.py``): the power iteration's iterate carries no kernel
-    component. The adjoint gauge's witnesses are S15b's rows."""
+    component. The adjoint gauge's witnesses are S15e, S15f and S15g."""
     axes, quad = _box(0.5)
     fissile = {0: T._mixture(1, 0.5, fissile=True)}
     bcs = conditions_for(axes, T._CONDITIONS)

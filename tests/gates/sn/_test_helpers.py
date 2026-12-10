@@ -852,9 +852,33 @@ def g_trace_cosine_weight(
     return w_n  # the L11 wrong metric: drops |Ω·n|
 
 
+def g_face_area(sn: "SNProblem", key: str) -> np.ndarray:
+    r"""The area of every face cell of the face ``key``, by hand from the raw edges and the coord system (independent of ``FaceSpec.measure``):
+    a 1-D face is the outer surface (1, ``2 pi r``, ``4 pi r^2``), a face of a box is the outer product of the transverse widths in ascending axis order."""
+    from orpheus.geometry import CoordSystem
+    from orpheus.geometry.faces import face_normal
+
+    axis, sign = face_normal(key)
+    edges = [np.asarray(a.edges, dtype=float) for a in sn.axes]
+    if sn.ndim == 1:
+        r = edges[0][0 if sign < 0 else -1]
+        return np.asarray({CoordSystem.CARTESIAN: 1.0, CoordSystem.CYLINDRICAL: 2.0 * np.pi * r, CoordSystem.SPHERICAL: 4.0 * np.pi * r * r}[sn.coord])
+    widths = [np.diff(e) for i, e in enumerate(edges) if i != axis]
+    out = widths[0]
+    for w in widths[1:]:
+        out = np.multiply.outer(out, w)
+    return out
+
+
+def _area_over(sn: "SNProblem", key: str, view: np.ndarray) -> np.ndarray:
+    r"""``g_face_area`` broadcast against a face view ``(N, ng, *cells[, moments])``."""
+    area = g_face_area(sn, key)
+    return area.reshape((1, 1) + area.shape + (1,) * (view.ndim - 2 - area.ndim))
+
+
 def g_inner(a: "TimedFullField", b: "TimedFullField", sn: "SNProblem", *,
             with_cosine: bool = True) -> float:
-    r"""``⟨a,b⟩_G = Σ_bulk a·b·(V·w_n) + Σ_trace a·b·(|Ω·n|·w_n)``.
+    r"""``⟨a,b⟩_G = Σ_bulk a·b·(V·w_n) + Σ_trace a·b·(|Ω·n|·w_n·A_f)``, ``A_f`` the area of the face cell (:func:`g_face_area`).
 
     Built directly from the hand-built table ``face_omega_dot_n`` / ``quad.weights`` / ``volumes`` —
     the structurally-independent reference inner product on System A's
@@ -872,7 +896,7 @@ def g_inner(a: "TimedFullField", b: "TimedFullField", sn: "SNProblem", *,
         af = a.boundary.face_view(face)
         bf = b.boundary.face_view(face)
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=with_cosine)
-        w_b = w_face.reshape((w_face.shape[0],) + (1,) * (af.ndim - 1))
+        w_b = w_face.reshape((w_face.shape[0],) + (1,) * (af.ndim - 1)) * _area_over(sn, face, af)
         trace += float(np.sum(af * bf * w_b))
     return bulk + trace
 
@@ -886,7 +910,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
 
     * bulk — ``V_cell · w_n`` (⊗ moment mass on LD) via
       :func:`g_bulk_measure`;
-    * trace — per-face ``|Ω·n| · w_n`` via :func:`g_trace_cosine_weight`,
+    * trace — per-face ``|Ω·n| · w_n · A_f`` (``A_f`` from :func:`g_face_area`) via :func:`g_trace_cosine_weight`,
       written through the boundary field's ``face_view`` (a view into the
       flat backing buffer, so the face layout is never hand-derived);
     * ray — the ψ½ STATE metric ``G_sd = V_cell`` (interior slots) and
@@ -914,7 +938,7 @@ def g_coupled_diagonal(sn: "SNProblem") -> np.ndarray:
         w_face = g_trace_cosine_weight(sn, f_idx, with_cosine=True)
         view = bfield.face_view(face)
         view[:] = np.broadcast_to(
-            w_face.reshape((w_face.shape[0],) + (1,) * (view.ndim - 1)),
+            w_face.reshape((w_face.shape[0],) + (1,) * (view.ndim - 1)) * _area_over(sn, face, view),
             view.shape,
         )
     trace = np.asarray(bfield.values, dtype=float).copy()

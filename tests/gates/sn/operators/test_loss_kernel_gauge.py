@@ -974,38 +974,69 @@ _REBASELINES = Path(__file__).with_name("gauge_carry_rebaselines.json")
 )
 @pytest.mark.parametrize("label,cells,bcs,kwargs", _SINGULAR, ids=[row[0] for row in _SINGULAR])
 def test_the_rebuilt_gauge_agrees_with_the_retired_class_within_the_declared_rebaseline(label, cells, bcs, kwargs):
-    """The U3 carve moved the sqrt(G)-SVD verbatim and was bit-identical to the retired ``LossKernelGauge``. The U3
-    review then spelled Pi in the operator algebra (the user's ruling (c), 2026-10-31), which reorders the summation:
-    accepted under principled equivalence (vv-principles, "Bit-identity vs principled-equivalence"), the bound and its
-    reason read from ``gauge_carry_rebaselines.json`` (`[M]` at most 0.55 eps of max|Pi x| on ``apply``, 0.52 eps of
-    max|x| on ``gauge``, LS2 still bit-equal; the bound is 2 eps, two roundings per element). The dimension is exact.
-    Reddens under every numerics arm that moves a value (``leak``, ``euclid``, ``gauge_sign``, ``drop_summand``)."""
-    import json
+    r"""The gauge on the six ``_SINGULAR`` rows against an INDEPENDENT live oracle (N10c, R9: the trace measure includes the face area).
+
+    The carry is the G-orthogonal projection onto the loss kernel and ``G`` changed when the trace form gained ``A_f`` (the trace metric max/min 2.48 to 3.72, 4.14, 12.98, 1.50, 7.45, 4.97), so the stored
+    values of ``gauge_carry_1b2a6a14.npz`` (the pre-carve reference, never rewritten) no longer hold the production values (0.19, 0.44, 0.40, 0.0748, 0.26, 0.27 of ``max|apply|``), and a rescale by
+    ``A_f`` is impossible (the kernel dimension is above 1 on every row but one). The oracle is live:
+    the right null space ``N`` of the DENSE loss (the SVD of the production loss matrix; the loss matvec ``_apply_loss`` is a shared input, stated as one, the kernel and the metric are independent) and the HAND
+    metric ``G = diag(V w_n) + |Omega.n| w_n A_f`` from the raw edges (``reversal_hand``): ``Pi x = N (N^T G N)^-1 N^T G x`` and ``gauge(x) = x - Pi x``, on the seeded trace ``x`` of the carry.
+
+    The tolerance is DERIVED per row (R13), not chosen. ``gauge = x - Pi x``, so the apply and gauge readings are one absolute error in two units; both are bounded in ``eps * scale``,
+    ``scale = max(max|x|, max|Pi x|)``, by the product of named factors: ``tol = eps (s0 / s_gap) sqrt(kappa_G) scale + 2 eps scale``. ``s0 / s_gap``: the backward error of the dense SVD is ``~ eps s0`` and
+    Wedin's angle bound divides it by the smallest nonzero singular value just above the kernel gap (the SVD's dimension constant is 1, ``[R]``); ``sqrt(kappa_G)``: the oblique ``G``-projector's
+    Euclidean norm; ``2 eps scale``: production's own two roundings per element (the delta file's bound, measured at 0.55 eps). A reading above the bound is a finding, not a reason to widen it.
+    The area-free hand ``G`` (the counting form's) is the positive control: it must disagree with production's apply by more than the bound on every row. The dimension is the SVD's, exact.
+    """
     from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge
+    from tests.gates.sn._reversal_oracle import reversal_hand
+
     carry = np.load(_CARRY)
-    bound = json.loads(_REBASELINES.read_text())["events"][-1]["bound"]
     eps = np.finfo(float).eps
     mesh = _mesh(cells, bcs, **kwargs)
     gauge = hub_kernel(mesh).projector   # since U0 the full-field projector: the carry reads its trace part on [0_bulk, x]
     assert isinstance(gauge, KernelProjectionGauge)
     x = carry[f"{label}|x"]
-    applied, reference = _on_trace(mesh, gauge, "apply", x), carry[f"{label}|apply"]
-    np.testing.assert_allclose(applied, reference, rtol=0,
-                               atol=bound["apply_atol_in_eps_max_abs_apply"] * eps * np.abs(reference).max())
-    np.testing.assert_allclose(_on_trace(mesh, gauge, "gauge", x), carry[f"{label}|gauge"], rtol=0,
-                               atol=bound["gauge_atol_in_eps_max_abs_x"] * eps * np.abs(x).max())
-    assert gauge.dimension == int(carry[f"{label}|dimension"])
+    applied, gauged = _on_trace(mesh, gauge, "apply", x), _on_trace(mesh, gauge, "gauge", x)
+    system, template = _loss_system(mesh)
+    n = template.to_flat().size
+    dense = np.empty((n, n))
+    unit = np.zeros(n)
+    for column in range(n):
+        unit[column] = 1.0
+        dense[:, column] = _apply_loss(system, template, unit)
+        unit[column] = 0.0
+    _, singular, vt = np.linalg.svd(dense)
+    k = int(np.sum(singular < 1e-10 * singular[0]))
+    null = vt[-k:].T
+    n_bulk = _n_bulk(mesh)
+    hand = reversal_hand(mesh)
+
+    def oracle(area: bool):
+        g = np.concatenate([hand.bulk_weight, hand.cosine * (hand.area if area else 1.0)])
+        embedded = np.concatenate([np.zeros(n_bulk), x])
+        return g, (null @ np.linalg.solve(null.T @ (g[:, None] * null), null.T @ (g * embedded)))[n_bulk:]
+
+    g, projected = oracle(True)
+    scale = max(np.abs(x).max(), np.abs(projected).max())
+    kappa = float(g[g > 0].max() / g[g > 0].min())
+    tolerance = eps * (singular[0] / singular[n - k - 1]) * np.sqrt(kappa) * scale + 2 * eps * scale
+    assert gauge.dimension == k
+    np.testing.assert_allclose(applied, projected, rtol=0, atol=tolerance)
+    np.testing.assert_allclose(gauged, x - projected, rtol=0, atol=tolerance)
+    _, projected_free = oracle(False)
+    assert np.abs(applied - projected_free).max() > tolerance, "the area-free metric must not reproduce production's apply"
 
 
 def test_the_rebaseline_is_a_declared_delta_not_a_rewrite():
-    """The carry is the pre-carve reference: its bytes are pinned by the delta file's measured values (a rewrite of the
-    .npz would make every measured drift 0, and LS2 is the only fixture whose drift is 0)."""
+    """The carry is the pre-carve reference and its stored values no longer hold production's (the trace measure includes the face area, N10c): the delta file DECLARES the move of each row, and the
+    comparison itself is the live oracle above. This is a SCHEMA check of a file the same commit writes (the event's rows are the six fixtures and every one moved), not evidence of the physics."""
     import json
     doc = json.loads(_REBASELINES.read_text())
     assert doc["carry"] == _CARRY.name
     measured = doc["events"][-1]["measured"]
     assert set(measured) == {row[0] for row in _SINGULAR}
-    assert sum(m["apply_in_eps_max_abs_apply"] > 0 for m in measured.values()) == 5
+    assert sum(m["apply_in_eps_max_abs_apply"] > 0 for m in measured.values()) == 6
 
 
 def _trace_metric(mesh) -> np.ndarray:
@@ -1035,12 +1066,23 @@ _UNIFORM_TRACE_METRIC = "d2 (3,4) LS2 ng=1"
 
 @pytest.mark.foundation
 def test_premise_the_exit_rows_carry_a_non_uniform_trace_metric():
-    """Five of six carry fixtures read trace G max/min 2.48; LS2 reads 1.0 (a uniform G makes the G-norm ratio equal to
-    the Euclidean one: that row is the control leg, never evidence)."""
+    """The trace metric of the exit rows is the form ``|Omega.n| w_n A_f`` (N10c, R9), and a uniform one makes the G-norm ratio equal to the Euclidean one (that row is the control leg, never evidence).
+
+    Three cases, the INPUT to the ratio kept production's ``apply_metric(ones)`` (a premise about the metric production builds, so a production state that changes the ratio changes the reading; the hand
+    statements below are the independent oracle). (i) A NEW uniform control on dyadic cells, ``d2 (2,4)`` (extents (1,2): ``h_x = h_y = 0.5``): the ratio is exactly 1 (``(3,6)`` reads 1.0000000000000004, so an
+    ``==`` needs the dyadic cells; the control is not a carry row). (ii) ``d2 (3,4) LS2 ng=1`` (cells ``1/3`` and ``1/2``, so the x faces and y faces have areas ``1/2`` and ``1/3``): the ratio is the hand
+    ``max(h_y/h_x, h_x/h_y)`` to ``4 eps`` (it read 1.0 with the counting form, which is this case's tooth). (iii) The other five rows read above 2.
+    """
+    control = _trace_metric(_mesh((2, 4), [(_R, _R)] * 2, ng=1, quad=Quadrature.level_symmetric(sn_order=2)))
+    assert control.max() / control.min() == 1.0
     for label, cells, bcs, kwargs in _SINGULAR:
         g = _trace_metric(_mesh(cells, bcs, **kwargs))
         ratio = g.max() / g.min()
-        assert (ratio == 1.0) if label == _UNIFORM_TRACE_METRIC else (ratio > 2.0), (label, ratio)
+        if label == _UNIFORM_TRACE_METRIC:
+            h_x, h_y = 1.0 / cells[0], 2.0 / cells[1]
+            assert ratio == pytest.approx(max(h_y / h_x, h_x / h_y), rel=4 * np.finfo(float).eps), (label, ratio)
+        else:
+            assert ratio > 2.0, (label, ratio)
 
 
 @pytest.mark.foundation

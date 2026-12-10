@@ -154,6 +154,27 @@ def _currents(solution, problem) -> dict[tuple[str, str], float]:
     return out
 
 
+def _dense_correction(solution, x_pre, *, area: bool):
+    r"""``(c, bound, G)``: ``c = ||Pi x_pre||_G / ||x_pre||_G`` by the dense null space of the solve's own loss and the HAND metric ``G`` (area carried or not), and the bound ``eps (s0/s_gap) kappa_G`` of ``c``'s unit."""
+    from tests.gates.sn._reversal_oracle import reversal_hand
+    from tests.gates.sn.operators import test_loss_kernel_gauge as gauge_rows
+    from tests.gates.transport._singular_loss_fixtures import dense_of
+
+    problem = solution.problem
+    hand = reversal_hand(problem)
+    g = np.concatenate([hand.bulk_weight, hand.cosine * (hand.area if area else 1.0)])
+    system, template = gauge_rows._loss_system(problem)
+    n = template.to_flat().size
+    dense = dense_of(lambda e: gauge_rows._apply_loss(system, template, e), n)
+    _, s, vt = np.linalg.svd(dense)
+    k = int(np.sum(s < 1e-10 * s[0]))
+    null = vt[-k:].T
+    projected = null @ np.linalg.solve(null.T @ (g[:, None] * null), null.T @ (g * x_pre))
+    c = float(np.sqrt(np.sum(g * projected * projected) / np.sum(g * x_pre * x_pre)))
+    kappa = float(g[g > 0].max() / g[g > 0].min())
+    return c, float(np.finfo(float).eps * (s[0] / s[n - k - 1]) * kappa), g
+
+
 # ─────────────────────────────────────────────────────────────────────
 # 1. COVERAGE — no public entry may skip the gauge, and none may hide
 # ─────────────────────────────────────────────────────────────────────
@@ -174,12 +195,12 @@ _ENTRY_LEDGER = {
         "gauge path is the one the adjoint fixed source exercises"
     ),
     "solve_sn_adjoint_fixed_source": (
-        "exercised on the d = 2 mirror box since #616: three rows (DD kernel "
-        "graded, union kernel uniform and graded) each with a residual leg and "
-        "an activation leg (the gauge moved the iterate >= 1e-3), reddened by "
-        "the gauge-off and forward-projector arms: tests/gates/sn/solve/"
-        "test_fredholm_verdict.py::test_S15b_the_2d_adjoint_member_is_"
-        "annihilated_by_the_left_covectors"
+        "exercised on the d = 2 mirror box since #616: the union-kernel rows (S15e: a residual leg, an "
+        "activation leg, the DD part within the bound beside the total), the form witness S15f (the pre-gauge "
+        "iterate against the dense left kernel), the planted DD witness S15g and the direction-reversal "
+        "reciprocity of the two gauged members S15d, reddened by the gauge-off and forward-projector arms and "
+        "by the counting form: tests/gates/sn/solve/test_fredholm_verdict.py::"
+        "test_S15e_the_2d_adjoint_member_is_annihilated_by_the_left_covectors"
     ),
     "solve_sn_multiplying_source": (
         "not separately exercised here — it IS solve_sn_fixed_source's SI "
@@ -488,12 +509,21 @@ def test_an_EVEN_mesh_is_excited_too_once_the_source_stops_being_symmetric():
 @pytest.mark.rests_on(
     "tests/gates/sn/operators/test_loss_kernel_gauge.py::test_the_exit_reports_the_correction_in_the_G_norm",
 )
-def test_the_repair_is_AUDIBLE_and_names_the_root_fix():
+def test_the_repair_is_AUDIBLE_and_names_the_root_fix(monkeypatch):
     """R2b: say the fixing was applied, and that a closure change removes it.
 
     ⭐ The root-fix clause is ASKED of the scheme registry, not tabulated, so
     it names the closures that actually damp the face mode in THIS build.
     """
+    pre_gauge: dict[str, np.ndarray] = {}
+    original_gauge = solver_module._exit_gauge
+
+    def spy(psi, *, kernel):
+        if kernel is not None and kernel.dimension:
+            pre_gauge["flat"] = np.asarray(psi.to_flat(), dtype=float).copy()
+        return original_gauge(psi, kernel=kernel)
+
+    monkeypatch.setattr(solver_module, "_exit_gauge", spy)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         solution = solve_sn(
@@ -508,28 +538,31 @@ def test_the_repair_is_AUDIBLE_and_names_the_root_fix():
         f"expected exactly one GaugeFreedomWarning, got {len(gauge_warnings)}")
     message = str(gauge_warnings[0].message)
     assert "GAUGE-FIXED" in message
-    # The quoted magnitude is the exit report's correction, loaded rather than typed. Since U0 it is the G-norm ratio
-    # on the WHOLE state (bulk + trace), ||Pi psi||_G / ||psi||_G; under U3 it was the trace's (5.36 %; the Euclidean
-    # one read 6.08 %). Gated in test_loss_kernel_gauge.py's exit row.
+    # The quoted magnitude is the exit report's correction, loaded rather than typed. Since U0 it is the G-norm ratio on the WHOLE state (bulk + trace),
+    # ||Pi psi||_G / ||psi||_G; since N10c (R9) the trace metric carries the face area, and the value is held by two routes that never read production's
+    # metric (retirement-audit D.14: production under test is never its own reference). Gated in test_loss_kernel_gauge.py's exit row.
     correction = solution.exit_report.gauge
     assert isinstance(correction, Measured) and correction.value > 1e-3
     assert f"{correction.value:.2%}" in message, f"the magnitude is not quoted: {message}"
-    # ...and an ABSOLUTE production pin beside it, so the row does not only compare the warning with the report that
-    # produced it (retirement-audit D.14). `[M]` 2026-10-31, U0 tree: 0.047507 (full field). rel=1e-3 admits the
-    # solve's convergence floor and refuses the trace-normed 0.0536 and the Euclidean 0.0608.
     c = correction.value
-    assert c == pytest.approx(0.04751, rel=1e-3), c
-    # The pin moved for exactly one reason, the denominator: the DD correction lives on the trace, and the gauged state
-    # is G-orthogonal to it, so ||psi||^2 = ||psi'||^2 / (1 - c^2) and the trace-normed ratio of U3 is recovered from
-    # the returned psi' alone. It must read the U3 pin, 0.0536 (an independent route through the returned state).
-    g = np.asarray(solution.problem.full_field_space.metric_diagonal(), dtype=float)
+    # (a) the DENSE route: the pre-gauge iterate, the null space of the dense loss by SVD, the G-orthogonal projection with the HAND metric (bulk V w_n, trace |Omega.n| w_n A_f from raw edges).
+    #     Tolerance in the unit of c: eps * (s0 / s_gap) * kappa_G (one sqrt(kappa_G) for the G-norm of Pi x, one for the oblique projector's angle; the SVD constant is 1, [R]).
+    c_dense, bound, g_hand = _dense_correction(solution, pre_gauge["flat"], area=True)
+    assert abs(c_dense - c) <= bound, (c_dense, c, bound)
+    # (b) the hand-sum route of this test: the DD correction lives on the trace and the gauged state is G-orthogonal to it, so ||psi||^2 = ||psi'||^2 / (1 - c^2) and the
+    #     trace-normed ratio of U3 is recovered from the returned psi' alone; with the DENSE c the two routes read one number.
     psi_out = np.asarray(solution.angular_flux.to_flat(), dtype=float)
-    assert psi_out.size == g.size, (psi_out.size, g.size)
     n_bulk = int(np.prod(solution.problem.full_field_space.summand("bulk").shape))
-    total = float(np.sum(g * psi_out * psi_out)) / (1.0 - c * c)
-    moved = c * c * total
-    trace_before = float(np.sum(g[n_bulk:] * psi_out[n_bulk:] ** 2)) + moved
-    assert np.sqrt(moved / trace_before) == pytest.approx(0.0536, rel=1e-3)
+
+    def trace_normed(value):
+        total = float(np.sum(g_hand * psi_out * psi_out)) / (1.0 - value * value)
+        moved = value * value * total
+        return np.sqrt(moved / (float(np.sum(g_hand[n_bulk:] * psi_out[n_bulk:] ** 2)) + moved))
+
+    assert trace_normed(c) == pytest.approx(trace_normed(c_dense), rel=4 * bound / c)
+    # the CONTROL: the area-free hand metric (the counting form's) reads a different number, by far more than the bound
+    c_free, _, _ = _dense_correction(solution, pre_gauge["flat"], area=False)
+    assert abs(c_free - c) > 100 * bound, (c_free, c, bound)
     # the ROOT fix, and the escalation recipe
     assert "linear_discontinuous" in message, (
         f"the root fix must name the closures that damp the mode: {message}")
