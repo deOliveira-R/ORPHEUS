@@ -8,7 +8,7 @@ supplied-inverse keyword, and the field has ``init=False`` so ``dataclasses.repl
 **G01h.** The Moore-Penrose identities on the 21 harness Grams (N01, spec 7.2).
 
 The replacement for the retired Penrose admission, which was a runtime check and left no gate (structure check L2). For each
-stored Gram ``G`` (symmetrised) and ``G+ = DenseMetric(G, kernel=k).inverse_matrix`` built LIVE by the bare path:
+stored Gram ``G`` (symmetrised) and ``G+ = DenseMetric.of(G, kernel=k).inverse_matrix`` built LIVE by the bare path:
 ``G G+ G = G``, ``G+ G G+ = G+`` and ``G+ G`` symmetric, each at relative Frobenius ``<= 1e-10`` (the maxima over the 21 are of
 order 1e-12, ``syn.kappa1e4_8x8`` and ``syn.near_cutoff_5x5`` the largest). A wrong declaration reads red: ``dim + 1`` on 21 of 21
 (a kept direction is zeroed), ``dim - 1`` on the 14 deficient Grams (a null direction is inverted: ``inf`` or a huge value).
@@ -47,7 +47,7 @@ def _require(cond: object, msg: str) -> None:
 @pytest.mark.rests_on("tests/gates/numerics/w1/test_dense_kernel_declared.py::test_rank_is_declared")
 def test_a_legal_gram_with_a_small_eigenvalue_builds(smallest: float) -> None:
     g = _gram([1.0, 0.5, 0.3, 0.2, smallest])
-    m = DenseMetric(DenseMetric.symmetrised(g), kernel=Coord(5, ()), face=Face.GRAM)
+    m = DenseMetric.of(DenseMetric.symmetrised(g), kernel=Coord(5, ()), face=Face.GRAM)
     _require(m.rank((5,)) == 5, f"rank {m.rank((5,))}, expected 5 for a declared full-rank Gram of smallest eigenvalue {smallest:g}")
     g_sym = (g + g.T) / 2.0
     _require(np.asarray(m.inverse_matrix).tobytes() == g_sym.tobytes(), "the gram face of a form stated at GRAM is the exact symmetrisation of the Gram")
@@ -67,14 +67,16 @@ def test_no_public_supplied_inverse() -> None:
     _require(float(np.max(np.abs(g @ x @ g - g))) <= 1e-14, "activation: X must satisfy the retired admission G X G = G")
     _require(float(np.max(np.abs(x @ g - (x @ g).T))) > 0.5, "activation: X G must be far from symmetric (X is not the Moore-Penrose inverse)")
     with pytest.raises(TypeError):
-        DenseMetric(g, kernel=kernel, inverse_matrix=x, face=Face.METRIC)  # type: ignore[call-arg]
-    m = DenseMetric(g, kernel=kernel, face=Face.METRIC)
+        DenseMetric.of(g, kernel=kernel, inverse_matrix=x, face=Face.METRIC)  # type: ignore[call-arg]
+    m = DenseMetric.of(g, kernel=kernel, face=Face.METRIC)
     with pytest.raises(TypeError):
         dataclasses.replace(m, inverse_matrix=x)
     with pytest.raises(TypeError):
         dataclasses.replace(m, matrix=2.0 * g)  # the metric face is derived from the stated matrix, not a field to replace
-    # control: replacing the stated matrix re-derives both faces (the faces are functions of the fields).
-    again = dataclasses.replace(m, stated=2.0 * g)
+    with pytest.raises(TypeError):
+        dataclasses.replace(m, stated=2.0 * g)  # the stated matrix is the pair's, not a field of the form to replace beside its inverse
+    # control: replacing the stated pair re-derives both faces (the faces are functions of the fields).
+    again = dataclasses.replace(m, form=dataclasses.replace(m.form, stated=2.0 * g))
     _require(np.asarray(again.inverse_matrix).tobytes() != np.asarray(m.inverse_matrix).tobytes(), "replace(stated=) must rebuild the second face")
 
 
@@ -98,7 +100,7 @@ def penrose_residuals(g: np.ndarray, gp: np.ndarray) -> tuple[float, float, floa
 def reads_red(g: np.ndarray, kernel: Declaration) -> bool:
     """True iff the declaration is refused or its inverse breaks an identity at ``_TOL`` (NaN reads red)."""
     try:
-        gp = np.asarray(DenseMetric(g, kernel=kernel, face=Face.METRIC).inverse_matrix)
+        gp = np.asarray(DenseMetric.of(g, kernel=kernel, face=Face.METRIC).inverse_matrix)
     except ValueError:
         return True
     with np.errstate(all="ignore"):
@@ -111,7 +113,7 @@ def reads_red(g: np.ndarray, kernel: Declaration) -> bool:
 def test_moore_penrose_identities_on_the_harness(family: str) -> None:
     e = sg.stored(family)
     g = e.g_sym
-    gp = np.asarray(DenseMetric(g, kernel=sg.declared_for(e), face=Face.METRIC).inverse_matrix)
+    gp = np.asarray(DenseMetric.of(g, kernel=sg.declared_for(e), face=Face.METRIC).inverse_matrix)
     r1, r2, r3 = penrose_residuals(g, gp)
     _require(r1 <= _TOL, f"[{family}] G G+ G = G: relative residual {r1:.3e}")
     _require(r2 <= _TOL, f"[{family}] G+ G G+ = G+: relative residual {r2:.3e}")

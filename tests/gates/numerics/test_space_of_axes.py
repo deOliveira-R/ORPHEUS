@@ -447,7 +447,7 @@ class TestThreeSourceExclusivity:
             bool(np.array_equal(by_weights.apply_metric(x), [2.0, 8.0])),
             "the dense-weights source must act as the Hadamard metric",
         )
-        by_object = TensorSpace.declared("m", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(np.array([[2.0, 0.5], [0.5, 4.0]]), kernel=Coord(2, ()), face=Face.METRIC))
+        by_object = TensorSpace.declared("m", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5], [0.5, 4.0]]), kernel=Coord(2, ()), face=Face.METRIC))
         _require(
             bool(np.array_equal(by_object.apply_metric(x), [3.0, 8.5])),
             "the metric object must act as the dense form",
@@ -460,7 +460,7 @@ class TestThreeSourceExclusivity:
         from orpheus.numerics.declaration import Coord
         from orpheus.numerics.metric import DenseMetric, Face
 
-        dense = DenseMetric(np.array([[1.0, 0.0], [0.0, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
+        dense = DenseMetric.of(np.array([[1.0, 0.0], [0.0, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
         ax = Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 4.0]))))
         f = Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)
         with pytest.raises(TypeError):

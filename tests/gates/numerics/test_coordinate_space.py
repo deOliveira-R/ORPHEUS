@@ -172,7 +172,7 @@ class TestBelowTheSpaceEachObjectParsesItsDomain:
     def test_a_dense_block_parses_its_block(self):
         # [M] before U1b: (4,) against a dim-2 block returned (4,), sum 8
         with pytest.raises(cs.NotInCoordinateSpace, match=LEADING):
-            DenseMetric(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC).apply_block(np.ones(4), start=0, block_shape=(2,), inverse=False)
+            DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC).apply_block(np.ones(4), start=0, block_shape=(2,), inverse=False)
 
     def test_a_factored_metric_parses_its_concatenated_blocks(self):
         """A Euclidean (``None``) block applies nothing, so no block alone sees its extent: the product parses."""

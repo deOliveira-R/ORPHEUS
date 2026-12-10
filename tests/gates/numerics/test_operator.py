@@ -905,8 +905,8 @@ def test_the_adjoint_sandwich_takes_a_dense_metric_unmodified():
     g_v = np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]])
     a_w = rng.standard_normal((n_cod, n_cod))
     g_w = a_w.T @ a_w + np.eye(n_cod)
-    domain = TensorSpace.declared("Vd", (n_dom,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(g_v, kernel=Coord(n_dom, ()), face=Face.METRIC))
-    codomain = TensorSpace.declared("Wd", (n_cod,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(g_w, kernel=Coord(n_cod, ()), face=Face.METRIC))
+    domain = TensorSpace.declared("Vd", (n_dom,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(g_v, kernel=Coord(n_dom, ()), face=Face.METRIC))
+    codomain = TensorSpace.declared("Wd", (n_cod,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(g_w, kernel=Coord(n_cod, ()), face=Face.METRIC))
     A = _SpacedMatrixOperator(M, domain, codomain)
     u = rng.standard_normal(n_dom)
     v = rng.standard_normal(n_cod)
@@ -920,7 +920,7 @@ def test_the_adjoint_sandwich_takes_a_dense_metric_unmodified():
     # The mismatched-metric control: judge the pairing under a DIFFERENT
     # codomain metric and the identity must break.
     a2 = rng.standard_normal((n_cod, n_cod))
-    wrong_codomain = TensorSpace.declared("W2", (n_cod,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(a2.T @ a2 + 3.0 * np.eye(n_cod), kernel=Coord(n_cod, ()), face=Face.METRIC))
+    wrong_codomain = TensorSpace.declared("W2", (n_cod,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(a2.T @ a2 + 3.0 * np.eye(n_cod), kernel=Coord(n_cod, ()), face=Face.METRIC))
     lhs_wrong = wrong_codomain.inner_product(A.apply(u), v)
     assert not np.isclose(lhs_wrong, rhs, rtol=1e-3), (
         "the mismatched-metric control read the identity as holding — "

@@ -105,7 +105,7 @@ def dense_form_spaces():
     ang = Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.3, 0.9, 0.5, 0.3]))))
     spa = Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25, 3.0]))))
     def dense(n: int, seed: int, label: str) -> Axis:
-        return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
+        return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
 
     md = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 

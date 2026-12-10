@@ -63,7 +63,7 @@ def _dense_axis(matrix: list[list[float]]) -> Any:
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
 
-    return Axis("h", (4,), origin=Declared(BasisKind.NODAL, DenseMetric(np.array(matrix), kernel=Coord(4, (_KERNEL_INDEX,)), face=Face.METRIC)))
+    return Axis("h", (4,), origin=Declared(BasisKind.NODAL, DenseMetric.of(np.array(matrix), kernel=Coord(4, (_KERNEL_INDEX,)), face=Face.METRIC)))
 
 
 def _readings(matrix: list[list[float]]) -> dict[str, Any]:

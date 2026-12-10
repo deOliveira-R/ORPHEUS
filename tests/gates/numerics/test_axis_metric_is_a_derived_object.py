@@ -199,7 +199,7 @@ def _dense_gram_on_the_head() -> tuple[tuple[Axis, ...], np.ndarray]:
 
 def _dense_head_axis(axes, gram):
     """The head axis of ``axes`` re-minted with the dense form ``gram`` as its form (a coefficient axis, Modal)."""
-    return Axis(label=axes[0].label, shape=axes[0].shape, origin=Declared(axes[0].kind, DenseMetric(gram, kernel=Coord(6, ()), face=Face.METRIC)))
+    return Axis(label=axes[0].label, shape=axes[0].shape, origin=Declared(axes[0].kind, DenseMetric.of(gram, kernel=Coord(6, ()), face=Face.METRIC)))
 
 
 def test_a_positioned_dense_block_is_admitted_and_applied():

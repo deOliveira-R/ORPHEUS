@@ -151,10 +151,11 @@ History
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import dataclasses
 from dataclasses import dataclass, field
 from enum import Enum, unique
 from functools import cached_property
-from typing import Any, TypeIs, cast
+from typing import Any, Self, TypeIs, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -225,15 +226,10 @@ def _exact_inverse(matrix: NDArray, kernel_dim: int) -> NDArray:
 def _dense_block_action(matrix: NDArray, x3: NDArray) -> NDArray:
     r"""THE arithmetic of a face of :class:`DenseMetric` on an element: ``matrix`` acting on the middle axis of ``x3``, shaped ``(lead, K, trail)``.
 
-    The one body of :meth:`DenseMetric.apply`, :meth:`DenseMetric.apply_inverse` and :meth:`DenseMetric.apply_block`, so a form applied by the
-    whole-element verb and by the positioned block of a :class:`FactoredMetric` is one computation and its bytes agree on every platform. Two
-    spellings (a BLAS ``matmul`` for the whole element, this ``einsum`` for the block) sum in two orders: they differed on 155 of 200 random
-    ``6 x 6`` probes on macOS Accelerate (``[M]`` 2026-12-09), agreed there on the singular heads of the unit-chart gate by accident, and the
-    two routes through them read unequal on the Linux CI runner (``[M]`` run 48452454947, four rows of ``test_unit_chart.py``). Two causes are reasoned and
-    neither is measured: the two summation orders, and the two executions of the pseudo-inverse the two routes then read (``flipped`` re-inverted
-    the stated matrix; it now carries the form's own pair). The spy row of ``test_dense_form_one_action_body.py`` names the leg that differs, and a
-    Linux run of it decides. The ``einsum`` is the one kept because the stored records of the W1 gates read the block verb (``[M]`` 2026-12-09:
-    the ``matmul`` as the one body moves 10 of 336 snapshot arrays and 10 of 147 dual-probe arrays, the ``einsum`` none).
+    One body for the three verbs, :meth:`DenseMetric.apply`, :meth:`DenseMetric.apply_inverse` and :meth:`DenseMetric.apply_block`, so a form
+    applied to a whole element and to one positioned block of a :class:`FactoredMetric` is one computation: the verbs agree with each other in bytes on every platform.
+    The ``einsum`` is the spelling kept because the stored records of the W1 gates read its bytes. The gate is
+    ``tests/gates/numerics/w1/test_dense_form_one_action_body.py``.
     """
     return np.einsum("kl,alb->akb", matrix, x3)
 
@@ -333,8 +329,8 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
     """
 
     #: The declared kernel of the form on the flattened index set: ``DiagonalMetric`` reads it from the exact zero weights,
-    #: ``DenseMetric.kernel`` is its field and ``DualMetric`` takes its primal's. A :class:`FactoredMetric` declares none. An
-    #: annotation and not an abstract property, because the dataclass field of ``DenseMetric`` is the implementation there.
+    #: ``DenseMetric.kernel`` reads its stated pair's and ``DualMetric`` takes its primal's. A :class:`FactoredMetric` declares none.
+    #: An annotation and not an abstract property, because ``DiagonalMetric`` and ``DenseMetric`` implement it as properties of their fields.
     kernel: Declaration
 
     @property
@@ -590,41 +586,20 @@ class Face(Enum):  # concept: fmetric | role: component | kind: set
 
 
 @dataclass(frozen=True, eq=False)
-class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: arm | kind: morphism
-    r"""A dense symmetric matrix metric on the flattened leading block.
+class _DenseForm(ContentIdentity):  # concept: fmetric | role: part | kind: element
+    r"""The stated matrix of a dense form with its declared kernel, and the exact-count inverse of it, computed once: the pair both faces of a
+    :class:`DenseMetric` read.
 
-    ``stated`` is the matrix the form is handed and ``face`` says which face it is, ``(K, K)`` with ``K`` the row-major flattening
-    of the metric's block, the same layout as :attr:`~orpheus.numerics.frame.FrameBase.discrete_gram` (``table.reshape(N, K)``
-    order), so a frame's Gram algebra and this realization agree on what "slot :math:`k`" means by construction. Elements with
-    extra **trailing** axes are handled leading-aligned, like every metric in the tree: ``apply`` reshapes to ``(K, -1)``, matmuls,
-    and reshapes back.
-
-    The form has two faces, both functions of the fields: ``matrix`` (the ``metric`` face, what ``apply`` multiplies by) is
-    ``stated`` when ``face`` is :attr:`Face.METRIC` and the exact-count inverse of ``stated`` when it is :attr:`Face.GRAM`;
-    ``inverse_matrix`` (the ``gram`` face) is the other way. The content is ``(stated, face, kernel)``: a form stated as
-    :math:`G^{+}` at ``METRIC`` and the same form stated as :math:`G` at ``GRAM`` are two values, and
-    :func:`dataclasses.replace` keeps both faces' bytes. A raw, unsymmetrised matrix is taken as stored at either face;
-    :meth:`symmetrised` is the one spelling of the exact symmetrisation a producer hands in.
-
-    The rank is declared, never read from a cutoff. ``kernel`` is the declared kernel of the matrix: ``Coord(K, ())`` for a
-    full-rank form, a :class:`~orpheus.numerics.declaration.Spanned` of dimension :math:`\dim\ker`, or a non-empty ``Coord``
-    when the matrix has exactly zero rows and columns at those indices (the inverse is then taken on the live block and embedded
-    with zero rows and columns). An ``Ann``, and a ``Coord`` whose rows are not zero, are refused. The signature of the form is
-    :math:`(K - \dim\ker,\ \dim\ker,\ 0)` by the declaration.
-
-    Construction refuses an **asymmetric** matrix (an asymmetric form is not an inner product: producers symmetrise, this type
-    does not), a ``kernel`` on another dimension, and, under ``if __debug__:``, a kept direction whose eigenvalue is not positive.
+    Every law that depends on the stated matrix and the kernel alone runs here, once: the matrix is square and symmetric, the kernel is parsed
+    (:func:`_parse_kernel`), the kept directions are positive (under ``if __debug__:``, in :func:`_exact_inverse`), and the matrix is held as a
+    read-only copy. A face is not part of it, so every face of one stated matrix, flipped or not, reads the same two arrays.
     """
 
     stated: NDArray
-    kernel: Declaration = field(kw_only=True)
-    face: Face = field(kw_only=True)
-    matrix: NDArray = field(init=False, compare=False)
-    inverse_matrix: NDArray = field(init=False, compare=False)
+    kernel: Declaration
+    inverse: NDArray = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.face, Face):
-            raise TypeError(f"DenseMetric face must be a Face, got {type(self.face).__name__}")
         m = np.asarray(self.stated, dtype=float)
         _require_square(m)
         scale = max(1.0, float(np.max(np.abs(m)))) if m.size else 1.0
@@ -638,11 +613,76 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
                 f"symmetrize at the producer."
             )
         kernel = _parse_kernel(self.kernel, m.shape[0], m)
-        stated = _frozen_copy(m)
-        other = _frozen_copy(_inverse_on_live_block(m, kernel))
-        object.__setattr__(self, "stated", stated)
-        object.__setattr__(self, "matrix", stated if self.face is Face.METRIC else other)
-        object.__setattr__(self, "inverse_matrix", other if self.face is Face.METRIC else stated)
+        object.__setattr__(self, "stated", _frozen_copy(m))
+        object.__setattr__(self, "inverse", _frozen_copy(_inverse_on_live_block(m, kernel)))
+
+
+@dataclass(frozen=True, eq=False)
+class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: arm | kind: morphism
+    r"""A dense symmetric matrix metric on the flattened leading block.
+
+    :meth:`of` is the one constructor: ``DenseMetric.of(stated, kernel=..., face=...)``. ``stated`` is the matrix the form is handed and ``face``
+    says which face it is, ``(K, K)`` with ``K`` the row-major flattening of the metric's block, the same layout as
+    :attr:`~orpheus.numerics.frame.FrameBase.discrete_gram` (``table.reshape(N, K)`` order), so a frame's Gram algebra and this realization agree
+    on what "slot :math:`k`" means by construction. Elements with extra **trailing** axes are handled leading-aligned, like every metric in the
+    tree: every verb reshapes the element to ``(lead, K, trail)`` and acts on the middle axis through :func:`_dense_block_action` (``lead`` is 1
+    for :meth:`apply` and :meth:`apply_inverse`), then reshapes back.
+
+    The fields are ``form``, the stated matrix with its declared kernel and the inverse computed once (a private :class:`_DenseForm`), and
+    ``face``. The two faces are functions of them: ``matrix`` (the ``metric`` face, what ``apply`` multiplies by) is ``stated`` when ``face`` is
+    :attr:`Face.METRIC` and the exact-count inverse of ``stated`` when it is :attr:`Face.GRAM`; ``inverse_matrix`` (the ``gram`` face) is the other
+    way. :meth:`flipped` is :func:`dataclasses.replace` of the face, so it carries every field and the inverse is never computed twice. The content
+    is ``(stated, kernel, face)`` (:meth:`content_parts`): a form stated as :math:`G^{+}` at ``METRIC`` and the same form stated as :math:`G` at
+    ``GRAM`` are two values. A raw, unsymmetrised matrix is taken as stored at either face; :meth:`symmetrised` is the one spelling of the exact
+    symmetrisation a producer hands in.
+
+    The rank is declared, never read from a cutoff. ``kernel`` is the declared kernel of the matrix: ``Coord(K, ())`` for a
+    full-rank form, a :class:`~orpheus.numerics.declaration.Spanned` of dimension :math:`\dim\ker`, or a non-empty ``Coord``
+    when the matrix has exactly zero rows and columns at those indices (the inverse is then taken on the live block and embedded
+    with zero rows and columns). An ``Ann``, and a ``Coord`` whose rows are not zero, are refused. The signature of the form is
+    :math:`(K - \dim\ker,\ \dim\ker,\ 0)` by the declaration.
+
+    Construction refuses an **asymmetric** matrix (an asymmetric form is not an inner product: producers symmetrise, this type
+    does not), a ``kernel`` on another dimension, and, under ``if __debug__:``, a kept direction whose eigenvalue is not positive.
+    """
+
+    form: _DenseForm
+    face: Face = field(kw_only=True)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.form, _DenseForm):
+            raise TypeError(f"DenseMetric form must be the pair DenseMetric.of builds, got {type(self.form).__name__}")
+        if not isinstance(self.face, Face):
+            raise TypeError(f"DenseMetric face must be a Face, got {type(self.face).__name__}")
+
+    @classmethod
+    def of(cls, stated: NDArray, *, kernel: Declaration, face: Face) -> Self:
+        r"""The form stating ``stated`` at ``face`` with the declared ``kernel``: the one constructor (the laws are :class:`_DenseForm`'s)."""
+        return cls(_DenseForm(stated, kernel), face=face)
+
+    def content_parts(self) -> tuple[tuple[str, Any], ...]:
+        r"""``(stated, kernel, face)``: the stated matrix, its declared kernel and the face it is stated as. The inverse is derived."""
+        return (("stated", self.stated), ("kernel", self.kernel), ("face", self.face))
+
+    @property
+    def stated(self) -> NDArray:
+        r"""The matrix the form was handed, read-only, at the face :attr:`face` names."""
+        return self.form.stated
+
+    @property
+    def kernel(self) -> Declaration:  # pyright: ignore[reportIncompatibleVariableOverride]
+        r"""The declared kernel of the stated matrix."""
+        return self.form.kernel
+
+    @property
+    def matrix(self) -> NDArray:
+        r"""The ``metric`` face, what :meth:`apply` multiplies by: ``stated`` at :attr:`Face.METRIC`, its inverse at :attr:`Face.GRAM`."""
+        return self.form.stated if self.face is Face.METRIC else self.form.inverse
+
+    @property
+    def inverse_matrix(self) -> NDArray:
+        r"""The ``gram`` face, what :meth:`apply_inverse` multiplies by: the other face of :attr:`matrix`."""
+        return self.form.inverse if self.face is Face.METRIC else self.form.stated
 
     @staticmethod
     def symmetrised(gram: NDArray) -> NDArray:
@@ -651,24 +691,13 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         _require_square(g)
         return (g + g.T) / 2.0
 
-    def flipped(self) -> "DenseMetric":
+    def flipped(self) -> Self:
         r"""The same stated matrix read as the other face: the chart change of a dense form.
 
-        The twin carries the pair this form already holds, its two faces swapped (the same read-only arrays, no second inverse): the content
-        ``(stated, kernel, face)`` is this form's with the face flipped, the laws construction checks are the stated matrix's and were checked
-        when this form was built, and ``flipped().flipped()`` has this form's content and arrays. So every flip of one form reads ONE inverse,
-        and two routes that flip it act with the same buffer.
+        :func:`dataclasses.replace` of the face, so every field is carried (the pair, with its one inverse, and any field a later carve adds), a
+        subclass stays its class, and ``flipped().flipped()`` has this form's content and arrays.
         """
-        twin = object.__new__(DenseMetric)
-        for name, value in (
-            ("stated", self.stated),
-            ("kernel", self.kernel),
-            ("face", Face.GRAM if self.face is Face.METRIC else Face.METRIC),
-            ("matrix", self.inverse_matrix),
-            ("inverse_matrix", self.matrix),
-        ):
-            object.__setattr__(twin, name, value)
-        return twin
+        return dataclasses.replace(self, face=Face.GRAM if self.face is Face.METRIC else Face.METRIC)
 
     @property
     def dim(self) -> int:

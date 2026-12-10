@@ -4653,7 +4653,7 @@ to a plausible-looking value, with no error and no warning):
        entries across 11 SN runs (~450 product mints), because no factor
        reaching ``*`` on an SN path carried a metric OBJECT — the only
        production installs are the frame's
-       ``DenseMetric(DenseMetric.symmetrised(discrete_gram), kernel=frame_gram_kernel(discrete_gram), face=Face.GRAM)`` and the two ψ½ ray
+       ``DenseMetric.of(DenseMetric.symmetrised(discrete_gram), kernel=frame_gram_kernel(discrete_gram), face=Face.GRAM)`` and the two ψ½ ray
        spaces, none of which enters a product. What 6.2a changed is the
        arm's REACHABILITY, not its existence: the dense arm it shared the
        dispatch with was gone, so every axes-less product took it from then on
@@ -4734,7 +4734,7 @@ The dense dressing, and the only evidence that can adjudicate a metric
 The founding consumer installs it:
 :func:`basis_space <orpheus.numerics.frame_faces.basis_space>` on a ``DENSE`` verdict
 now returns the basis's space dressed with
-``DenseMetric(DenseMetric.symmetrised(discrete_gram), kernel=frame_gram_kernel(discrete_gram), face=Face.GRAM)`` — the
+``DenseMetric.of(DenseMetric.symmetrised(discrete_gram), kernel=frame_gram_kernel(discrete_gram), face=Face.GRAM)`` — the
 pseudo-inverse with the frame's declared kernel zeroed, and the exact
 symmetrized Gram kept as the stated matrix
 (:math:`(G^{+})^{+} = G` for a symmetric PSD form, so this is exact and

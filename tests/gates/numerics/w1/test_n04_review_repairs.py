@@ -88,7 +88,7 @@ print("file: " + orpheus.__file__)
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.metric import DenseMetric, Face
 try:
-    DenseMetric(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
+    DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
 except ValueError as e:
     print("refused: " + str(e))
 else:
@@ -114,7 +114,7 @@ def test_norm_of_an_indefinite_dense_form_raises_under_optimize() -> None:
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
 
-    form = DenseMetric(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
+    form = DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
     space = T.tensor_space().declared("d", (2,), _density(), form=form)
     with pytest.raises(ValueError, match="#706"):
         space.norm(np.array([1.0, -1.0]))

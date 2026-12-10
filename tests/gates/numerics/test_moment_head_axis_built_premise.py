@@ -394,7 +394,7 @@ def test_a_dense_gram_lives_positioned_on_the_axis_built_heads_own_object() -> N
     the object for a counting axis silently changes the value.
     """
     G = np.eye(3) + 0.25
-    dense = DenseMetric(DenseMetric.symmetrised(G), kernel=Coord(3, ()), face=Face.GRAM)
+    dense = DenseMetric.of(DenseMetric.symmetrised(G), kernel=Coord(3, ()), face=Face.GRAM)
     axis = Axis(_HARMONIC_AXIS_LABEL, (3,), origin=Declared(Modal(np.eye(3)[0]), dense))
     head = TensorSpace.of_axes(Factor.whole_on(axis, Kind.MEASURE, VarianceChart.DENSITY))
     x = np.array([1.0, 2.0, 3.0])

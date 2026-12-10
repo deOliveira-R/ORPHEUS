@@ -1,4 +1,5 @@
-r"""The content-identity roster of the metric arms ``DiagonalMetric``, ``DenseMetric`` and ``DualMetric`` (N04, spec 7.5 row G04q, decision ``[ON04-6]``).
+r"""The content-identity roster of the metric arms ``DiagonalMetric``, ``DenseMetric`` and ``DualMetric`` (N04, spec 7.5 row G04q, decision ``[ON04-6]``), and of
+the stated pair ``_DenseForm`` a ``DenseMetric`` holds (its content ``(stated, kernel)``; the form's own content stays ``(stated, kernel, face)``, read through the pair).
 
 Each arm is a ``ContentIdentity`` class, so each owns one roster ``Entry`` and runs the legs of ``tests/gates/_content_identity_helpers.py``: equal content is one value (equal
 ``==``, ``hash`` and digest), a moved part moves the digest, the pickle round trip. ``tests/gates/test_content_identity_census.py`` imports ``ROSTER`` from here for its population
@@ -12,7 +13,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.declaration import Coord, Spanned
-from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, Face
+from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, Face, _DenseForm
 from tests.gates._content_identity_helpers import (
     Entry,
     check_equal_pair,
@@ -33,7 +34,7 @@ def _diag(w: tuple[float, ...] = (1.0, 2.0, 3.0)) -> DiagonalMetric:
 
 
 def _dense(g: tuple[tuple[float, float], tuple[float, float]] = ((1.0, 1.0), (1.0, 1.0)), face: Face = Face.METRIC, key: str = "a") -> DenseMetric:
-    return DenseMetric(np.array(g), kernel=Spanned(2, (key,), 1), face=face)
+    return DenseMetric.of(np.array(g), kernel=Spanned(2, (key,), 1), face=face)
 
 
 _DIAGONAL = Entry(
@@ -50,6 +51,21 @@ _DENSE = Entry(
         "face": (leg("another face", lambda: _dense(face=Face.GRAM)),),
     },
     pairs=(("two builds", _dense, _dense),),
+    fields_are_parts=False,
+)
+
+
+def _pair(g: tuple[tuple[float, float], tuple[float, float]] = ((1.0, 1.0), (1.0, 1.0)), key: str = "a") -> _DenseForm:
+    return _DenseForm(np.array(g), Spanned(2, (key,), 1))
+
+
+_DENSE_FORM = Entry(
+    cls=_DenseForm, base=_pair, parts=("stated", "kernel"),
+    perturb={
+        "stated": (leg("another matrix", lambda: _pair(((2.0, 2.0), (2.0, 2.0)))),),
+        "kernel": (leg("another kernel", lambda: _pair(key="b")),),
+    },
+    pairs=(("two builds", _pair, _pair),),
 )
 
 _DUAL = Entry(
@@ -59,7 +75,7 @@ _DUAL = Entry(
     fields_are_parts=False,
 )
 
-ROSTER: tuple[Entry, ...] = (_DIAGONAL, _DENSE, _DUAL)
+ROSTER: tuple[Entry, ...] = (_DIAGONAL, _DENSE, _DENSE_FORM, _DUAL)
 
 
 @pytest.mark.parametrize("entry", ROSTER, ids=lambda e: e.id)
@@ -100,8 +116,8 @@ def test_spanned_and_coord_kernels_are_content() -> None:
     g = np.diag([2.0, 3.0, 0.0])
     for kernel in (Coord(3, (2,)), Spanned(2, ("a",), 1)):
         m = g if isinstance(kernel, Coord) else np.ones((2, 2))
-        a = DenseMetric(m, kernel=kernel, face=Face.METRIC)
-        b = DenseMetric(m.copy(), kernel=kernel, face=Face.METRIC)
+        a = DenseMetric.of(m, kernel=kernel, face=Face.METRIC)
+        b = DenseMetric.of(m.copy(), kernel=kernel, face=Face.METRIC)
         if not ((a == b) is True and hash(a) == hash(b)):
             pytest.fail(f"a dense form with kernel {kernel!r} is not content")
         if not ((DualMetric(a) == DualMetric(b)) is True and hash(DualMetric(a)) == hash(DualMetric(b))):

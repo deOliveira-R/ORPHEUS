@@ -113,7 +113,7 @@ def test_a_composite_block_carrying_a_dense_metric_delegates_it():
     from orpheus.numerics.metric import DenseMetric, Face
 
     g = np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]])
-    interior = TensorSpace.declared("bulk3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(g, kernel=Coord(3, ()), face=Face.METRIC))
+    interior = TensorSpace.declared("bulk3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(g, kernel=Coord(3, ()), face=Face.METRIC))
     trace = TensorSpace.declared("tr2", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([2.0, 0.5])))
     space = DirectSumSpace.of_pairs(((BULK, interior), (TRACE, trace)))
     x = _Composite(_Leaf(np.array([1.0, 2.0, 3.0])), _Leaf(np.array([1.0, 2.0])))

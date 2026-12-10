@@ -50,7 +50,7 @@ V = V2
 _G = np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]])
 
 
-VD = TensorSpace.declared("s2_dense3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC))
+VD = TensorSpace.declared("s2_dense3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
 
 
 class Mat(LinearOperator):

@@ -187,7 +187,7 @@ def _dense_space(kind: object, chart: object) -> object:
     from orpheus.numerics.factor import Factor, Subquotient, Variance
     from orpheus.numerics.space import TensorSpace
 
-    axis = Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric(DenseMetric.symmetrised(_dense_gram()), kernel=Coord(3, ()), face=Face.METRIC)))
+    axis = Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(DenseMetric.symmetrised(_dense_gram()), kernel=Coord(3, ()), face=Face.METRIC)))
     return TensorSpace.of_axes(Factor(axis, Variance(kind, chart), Subquotient.whole(3)))  # type: ignore[arg-type]
 
 

@@ -402,7 +402,7 @@ class TestTheProtocolAndTheMetric:
     def test_a_non_diagonal_metric_is_a_declared_scope_boundary(self):
         from orpheus.numerics.declaration import Coord
         from orpheus.numerics.metric import DenseMetric
-        dense = TensorSpace.declared("dense", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC))
+        dense = TensorSpace.declared("dense", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC))
         with pytest.raises(ValueError, match="the metric is not diagonal"):
             KernelProjectionGauge.direct_sum(dense, ())
 
@@ -492,7 +492,7 @@ class TestTheMetricDiagonalVerb:
         """Arm ``dense_says_diagonal`` reddens it, and the scope-boundary row."""
         from orpheus.numerics.declaration import Coord
         from orpheus.numerics.metric import DenseMetric
-        assert DenseMetric(np.diag(_G), kernel=Coord(_N, ()), face=Face.METRIC).diagonal((_N,)) is None
+        assert DenseMetric.of(np.diag(_G), kernel=Coord(_N, ()), face=Face.METRIC).diagonal((_N,)) is None
 
     @pytest.mark.rests_on(_PRIMITIVE)
     def test_a_factored_metric_is_diagonal_iff_every_block_is(self):
@@ -502,7 +502,7 @@ class TestTheMetricDiagonalVerb:
         w = np.array([1.0, 3.0])
         diag = FactoredMetric((((2,), DiagonalMetric(w)), ((3,), NoForm())))
         np.testing.assert_array_equal(diag.diagonal((2, 3)), np.repeat(w[:, None], 3, axis=1))
-        assert FactoredMetric((((2,), DenseMetric(np.eye(2), kernel=Coord(2, ()), face=Face.METRIC)), ((3,), NoForm()))).diagonal((2, 3)) is None
+        assert FactoredMetric((((2,), DenseMetric.of(np.eye(2), kernel=Coord(2, ()), face=Face.METRIC)), ((3,), NoForm()))).diagonal((2, 3)) is None
 
     def test_a_dual_metric_is_diagonal_iff_its_primal_is(self):
         """Arm ``dual_is_primal`` reddens the diagonal leg."""
@@ -511,7 +511,7 @@ class TestTheMetricDiagonalVerb:
         diagonal = DualMetric(DiagonalMetric(_G)).diagonal((_N,))
         assert diagonal is not None
         np.testing.assert_allclose(diagonal, 1.0 / _G, rtol=1e-15, atol=0)
-        assert DualMetric(DenseMetric(np.diag(_G), kernel=Coord(_N, ()), face=Face.METRIC)).diagonal((_N,)) is None
+        assert DualMetric(DenseMetric.of(np.diag(_G), kernel=Coord(_N, ()), face=Face.METRIC)).diagonal((_N,)) is None
 
     @pytest.mark.rests_on(_SPACE_VERBS)
     def test_a_euclidean_space_reads_ones(self):
@@ -546,7 +546,7 @@ class TestTheCompositeMetricDiagonal:
         from orpheus.numerics.metric import DenseMetric, Face
         from orpheus.numerics.direct_sum import DirectSumSpace
         from orpheus.numerics.direct_sum import DirectSumSpace
-        dense = TensorSpace.declared("dense", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC))
+        dense = TensorSpace.declared("dense", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC))
         assert DirectSumSpace.of_pairs(((BULK, self._A), (TRACE, dense))).metric_diagonal() is None
         assert DirectSumSpace.of_pairs(tuple((f's{i}', m) for i, m in enumerate((self._A, dense)))).metric_diagonal() is None
 

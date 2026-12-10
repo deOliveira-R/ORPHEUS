@@ -92,10 +92,10 @@ def _metrics():
     return {
         "diag_pos": (DiagonalMetric(_W_POS), (3,)),
         "diag_sing": (DiagonalMetric(_W_SING), (4,)),
-        "dense": (DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC), (3,)),
-        "dense_inverse_of_singular": (DenseMetric(DenseMetric.symmetrised(_G_SING), kernel=declared_kernel(_G_SING, 1), face=Face.GRAM), (3,)),
+        "dense": (DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC), (3,)),
+        "dense_inverse_of_singular": (DenseMetric.of(DenseMetric.symmetrised(_G_SING), kernel=declared_kernel(_G_SING, 1), face=Face.GRAM), (3,)),
         "factored_dense_diag": (
-            FactoredMetric((((3,), DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC)), ((2,), DiagonalMetric(np.array([2.0, 0.5]))))),
+            FactoredMetric((((3,), DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC)), ((2,), DiagonalMetric(np.array([2.0, 0.5]))))),
             (3, 2),
         ),
         "factored_euclid_block": (
@@ -110,7 +110,7 @@ def _leaf_spaces():
     return {
         "named_weights": TensorSpace.declared("s6a_V", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS)),
         "named_singular": declared_mod_kernel("s6a_Vs", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_SING)),
-        "dense": TensorSpace.declared("s6a_VD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC)),
+        "dense": TensorSpace.declared("s6a_VD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC)),
         "of_axes": TensorSpace.of_axes(Factor.whole_on(Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY)),
         "basis_space_gl8_L2": frame_faces.basis_space(
             frame_faces.angular_frame(Quadrature.gauss_legendre(8), 2)
@@ -118,7 +118,7 @@ def _leaf_spaces():
         "basis_space_product48_L4": frame_faces.basis_space(
             frame_faces.angular_frame(Quadrature.product(4, 8), 4)
         ),
-        "tensor_dense_diag": TensorSpace.declared("s6a_T1", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC))
+        "tensor_dense_diag": TensorSpace.declared("s6a_T1", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
         * TensorSpace.declared("s6a_T2", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([2.0, 0.5]))),
     }
 
@@ -137,7 +137,7 @@ def test_M1_the_dual_metric_is_the_face_swap_bitwise(name):
     """``m.dual().apply ≡ m.apply_inverse`` and ``m.dual().apply_inverse ≡ m.apply``,
     ``array_equal`` on an element with a trailing axis (leading-aligned
     broadcast). First red: a dual realised as ``DiagonalMetric(1/w)`` (x·(1/w) ≠
-    x/w in bits; ∞ on a zero weight) or ``DenseMetric(pinv(G))`` (a second
+    x/w in bits; ∞ on a zero weight) or ``DenseMetric.of(pinv(G))`` (a second
     pseudo-inversion); a dual returning the primal (G for G⁻¹, O(1))."""
     m, shape = _metrics()[name]
     x = _sample(shape + (2,), 7)
@@ -175,11 +175,11 @@ def test_M3_a_dense_dual_computes_no_new_inverse(monkeypatch):
     """The dense dual reads the two stored faces: it is the one face-swap
     wrapper (:class:`DualMetric`) over the dense metric, no inversion runs when
     it is built or applied, and its faces are the stored matrices bit for bit
-    (census §1). First red: a dual that re-inverts (``DenseMetric(m.inverse_matrix, ...)``
+    (census §1). First red: a dual that re-inverts (``DenseMetric.of(m.inverse_matrix, ...)``
     derives a second inverse: the exact-count body runs and the inverse face moves)."""
     import orpheus.numerics.metric as metric_mod
 
-    m = DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC)
+    m = DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC)
     inv = m.inverse_matrix if m.inverse_matrix is not None else pytest.fail("primal has no inverse face")
     calls = []
     real = metric_mod._exact_inverse
@@ -256,7 +256,7 @@ def test_S2b_dense_dual_pairing_against_the_exact_rational_inverse():
                 fac = A[r][c]
                 A[r] = [a - fac * b for a, b in zip(A[r], A[c])]
     Ginv = np.array([[float(v) for v in row[n:]] for row in A])
-    V = TensorSpace.declared("s6a_S2b", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC))
+    V = TensorSpace.declared("s6a_S2b", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
     f, g = _sample((3,), 12), _sample((3,), 13)
     exact = float(f @ Ginv @ g)
     kappa = float(np.linalg.cond(_G))
@@ -540,7 +540,7 @@ def test_D1_the_dual_arrow_has_no_adjoint_of_its_own():
 def _square_fixtures():
     V = TensorSpace.declared("s6a_sqV", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     W = TensorSpace.declared("s6a_sqW", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([3.0, 0.25])))
-    VD = TensorSpace.declared("s6a_sqVD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC))
+    VD = TensorSpace.declared("s6a_sqVD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
     Vs = declared_mod_kernel("s6a_sqVs", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_SING))
     rng = np.random.default_rng(23)
     return {
@@ -571,7 +571,7 @@ def test_D2_the_dagger_dual_square_commutes_bitwise(name):
 # Q — #625: a spaceless pointwise operator acts on coordinates
 # ═══════════════════════════════════════════════════════════════════════
 
-_VD = TensorSpace.declared("s6a_Q_VD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(_G, kernel=Coord(3, ()), face=Face.METRIC))
+_VD = TensorSpace.declared("s6a_Q_VD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
 
 
 def _wip(space, x, y):

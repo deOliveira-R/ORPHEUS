@@ -22,7 +22,7 @@ from orpheus.numerics.space import TensorSpace
 
 pytestmark = pytest.mark.l0
 
-_GRAM = DenseMetric(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
+_GRAM = DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
 
 
 @pytest.mark.catches("ERR-121")

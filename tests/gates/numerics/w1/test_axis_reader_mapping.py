@@ -2,7 +2,7 @@ r"""G03m: the form of a frame head's factor is today's entry (N03, spec 7.4; re-
 
 G03m. On five frames built by ``angular_frame`` (numerics only, verdicts read): DIAGONAL ``level_symmetric(4)`` L = 2 and ``folded_product(2, 4)`` L = 1;
 DENSE ``folded_product(2, 4)`` L = 2, ``product(4, 4)`` L = 2 and ``level_symmetric(4)`` L = 3. ``FromFrame.form`` is ``Diag(diag G)`` on the diagonal
-verdict and ``DenseMetric(symmetrised G, kernel, face=METRIC)`` on the dense one, byte-equal to the frame's ``discrete_gram`` symmetrised; a diagonal
+verdict and ``DenseMetric.of(symmetrised G, kernel, face=METRIC)`` on the dense one, byte-equal to the frame's ``discrete_gram`` symmetrised; a diagonal
 head's end pair is the one spelling of every diagonal factor (N10a, #756: the row ``test_diagonal_end_one_spelling.py::test_a_diagonal_factor_has_one_end_pair`` and the hand statement of
 ``cross_method/w1/test_diagonal_end_oracle.py``); a dense head gives no entry and its form with the face flipped equals the Gram stated with ``face=GRAM``
 in both faces and in content digest; ``origin.frame is frame``.
@@ -59,7 +59,7 @@ def test_from_frame_form() -> None:
         _require(ax.form.face is Face.METRIC and ax.form.stated.tobytes() == g.tobytes(), f"{factory}{args} L={L}: the axis form is not the symmetrised Gram stated as the metric")
         _require(ax.form.kernel == kernel, f"{factory}{args} L={L}: the declared kernel differs")
         _require(isinstance(basis_space(frame).factors[0].form, DenseMetric), f"{factory}{args} L={L}: a dense head's factor has no dense form")
-        head = DenseMetric(g, kernel=kernel, face=Face.GRAM)
+        head = DenseMetric.of(g, kernel=kernel, face=Face.GRAM)
         flipped = ax.form.flipped()
         _require(
             flipped.matrix.tobytes() == head.matrix.tobytes() and flipped.inverse_matrix.tobytes() == head.inverse_matrix.tobytes(),
@@ -81,7 +81,7 @@ def test_a_declared_dense_axis_is_a_factor_on_a_dense_form() -> None:
     from orpheus.numerics.space import TensorSpace
 
     gram = np.array([[2.0, 1.0, 0.0], [1.0, 3.0, 1.0], [0.0, 1.0, 4.0]])
-    axis = Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric(gram, kernel=Coord(3, ()), face=Face.METRIC)))
+    axis = Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(gram, kernel=Coord(3, ()), face=Face.METRIC)))
     space = TensorSpace.declared("d", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=axis.form)
     x, y = np.array([1.0, 2.0, 3.0]), np.array([1.0, -1.0, 2.0])
     _require(abs(space.inner_product(x, y) - float(x @ gram @ y)) <= 1e-12 * 22.0, f"the pairing is {space.inner_product(x, y)}, by hand {float(x @ gram @ y)}")

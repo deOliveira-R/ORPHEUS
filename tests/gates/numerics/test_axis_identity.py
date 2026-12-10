@@ -120,7 +120,7 @@ _G3 = np.array([[2.0, 0.3, 0.0], [0.3, 1.0, 0.2], [0.0, 0.2, 3.0]])
 
 def _dense_head(G, label="head"):
     """The one-factor space whose axis is a coefficient (Modal) axis with the dense form ``G``."""
-    ax = Axis(label, (3,), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])), DenseMetric(G, kernel=Coord(3, ()), face=Face.METRIC)))
+    ax = Axis(label, (3,), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])), DenseMetric.of(G, kernel=Coord(3, ()), face=Face.METRIC)))
     return TensorSpace.of_axes(Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY))
 
 
@@ -144,10 +144,10 @@ def test_I5c_a_dense_form_is_its_stated_matrix_and_its_face():
     f = ff.angular_frame(Quadrature.folded_product(n_mu=2, n_phi=4), 2)
     form = ff.basis_space(f).factors[0].form
     assert isinstance(form, DenseMetric)
-    same = DenseMetric(DenseMetric.symmetrised(f.discrete_gram), kernel=form.kernel, face=Face.GRAM)
+    same = DenseMetric.of(DenseMetric.symmetrised(f.discrete_gram), kernel=form.kernel, face=Face.GRAM)
     _one(form, same, "the head form rebuilt through the same spelling")
     _one(form, dataclasses.replace(form), "replace(form) of the head form")
-    metric_stated = DenseMetric(np.array(form.matrix), kernel=form.kernel, face=Face.METRIC)
+    metric_stated = DenseMetric.of(np.array(form.matrix), kernel=form.kernel, face=Face.METRIC)
     assert np.asarray(form.matrix).tobytes() == np.asarray(metric_stated.matrix).tobytes(), "PREMISE: the metric faces are byte-equal"
     assert not np.array_equal(np.asarray(form.inverse_matrix), np.asarray(metric_stated.inverse_matrix)), \
         "PREMISE: the two gram faces differ in round-off"
@@ -164,7 +164,7 @@ def test_I5b_the_production_dense_head_carries_its_form_in_its_identity():
     assert dense == [0], f"PREMISE: the head carries one dense form on slot 0, got {forms}"
     form = forms[0]
     assert isinstance(form, DenseMetric)
-    twice = DenseMetric(2.0 * np.asarray(form.matrix), kernel=form.kernel, face=Face.METRIC)
+    twice = DenseMetric.of(2.0 * np.asarray(form.matrix), kernel=form.kernel, face=Face.METRIC)
     _separated(form, twice, "the head's form vs twice its Gram form")
     _one(form, dataclasses.replace(form), "the head's form vs its own")
 

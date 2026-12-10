@@ -1,6 +1,6 @@
 r"""G01i: the declared signature ``(n - kernel.dim, kernel.dim, 0)`` holds on the formal path and is checked on the raw path (N01, spec 2.1 S2, 3.3, 7.2).
 
-Leg 1, the raw path: ``DenseMetric(matrix, kernel=Coord(n, ()))`` on an indefinite matrix (``diag([1, -1])``) or one with a kept exact
+Leg 1, the raw path: ``DenseMetric.of(matrix, kernel=Coord(n, ()))`` on an indefinite matrix (``diag([1, -1])``) or one with a kept exact
 zero (``diag([1, 0])``) is refused with "kept eigenvalue is not positive" ONLY under ``if __debug__:``, so the refusal is read in a
 subprocess WITHOUT ``-O`` (the child prints its ``orpheus.__file__`` first and the gate asserts it lies under the tree under test) (the canonical ``python -O`` strips the block, so it cannot be asserted in the gate's own process). Run
 with ``-O`` the same code prints ``accepted`` for both, and the faces of the second are NaN (a kept exact zero divides by zero: the
@@ -40,7 +40,7 @@ for m, k in (
     (np.diag([1.0, 0.0]), Spanned(2, ("k",), 1)),
 ):
     try:
-        d = DenseMetric(m, kernel=k, face=Face.METRIC)
+        d = DenseMetric.of(m, kernel=k, face=Face.METRIC)
     except ValueError as e:
         print("refused: " + str(e))
     else:
@@ -120,7 +120,7 @@ def test_the_raw_path_check_is_not_a_rank_detector(door: str) -> None:
     from orpheus.numerics.metric import DenseMetric, Face
 
     g = np.diag([1.0, 1e-20])
-    form = DenseMetric(g, kernel=Coord(2, ()), face=Face.METRIC) if door == "bare" else DenseMetric(DenseMetric.symmetrised(g), kernel=Coord(2, ()), face=Face.GRAM)
+    form = DenseMetric.of(g, kernel=Coord(2, ()), face=Face.METRIC) if door == "bare" else DenseMetric.of(DenseMetric.symmetrised(g), kernel=Coord(2, ()), face=Face.GRAM)
     inverse = form.inverse_matrix if door == "bare" else form.matrix
     _require(form.rank((2,)) == 2, f"[{door}] the declared rank is 2, read {form.rank((2,))}")
     _require(float(np.max(np.abs(inverse))) == 1.0 / 1e-20, f"[{door}] the inverse of the kept 1e-20 is not its reciprocal: {inverse}")

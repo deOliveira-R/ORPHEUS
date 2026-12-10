@@ -484,7 +484,7 @@ def test_the_base_flat_is_the_metric_action_on_a_dense_form() -> None:
     from orpheus.numerics.space import TensorSpace
 
     G = np.array([[2.0, 0.5, 0.0], [0.5, 3.0, 0.25], [0.0, 0.25, 1.5]])
-    V = TensorSpace.declared("d", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric(G, kernel=Coord(3, ()), face=Face.METRIC))
+    V = TensorSpace.declared("d", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(G, kernel=Coord(3, ()), face=Face.METRIC))
     density = np.random.default_rng(5).standard_normal(3)
     want = G @ density
     _require(not np.allclose(want, np.diag(G) * density, rtol=1e-3, atol=0.0), "positive control: the dense action equals the contraction with the diagonal, so the row cannot tell them apart")

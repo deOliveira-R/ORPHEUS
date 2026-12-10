@@ -139,7 +139,7 @@ def test_axis_restricted() -> None:
         ("modal", lambda: Axis("m", (3,), origin=Declared(Modal(np.ones(3)))).restricted((0,))),
         (
             "dense parent",
-            lambda: Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), face=Face.METRIC))).restricted((0, 1)),
+            lambda: Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), face=Face.METRIC))).restricted((0, 1)),
         ),
     )
     for label, call in refusals:

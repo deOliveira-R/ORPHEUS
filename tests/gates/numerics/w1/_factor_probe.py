@@ -51,7 +51,7 @@ def dense_axis(n: int = 4, seed: int = 3, deficient: bool = True) -> tuple[Any, 
     g = c @ c.T
     g = (g + g.T) / 2
     kernel = Spanned(n, ("test-gram-kernel", seed), 1) if deficient else Coord(n, ())
-    axis = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric(g, kernel=kernel, face=Face.METRIC)))
+    axis = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=kernel, face=Face.METRIC)))
     return axis, kernel, g
 
 
@@ -64,7 +64,7 @@ def dense_coord_axis() -> tuple[Any, Any, np.ndarray]:
 
     g = np.array([[2.0, 0.5, 0.0, 1.0], [0.5, 3.0, 0.0, 0.25], [0.0, 0.0, 0.0, 0.0], [1.0, 0.25, 0.0, 4.0]])
     kernel = Coord(4, (2,))
-    return Axis("h", (4,), origin=Declared(BasisKind.NODAL, DenseMetric(g, kernel=kernel, face=Face.METRIC))), kernel, g
+    return Axis("h", (4,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=kernel, face=Face.METRIC))), kernel, g
 
 
 def density(axis: Any, sk: Any) -> Any:

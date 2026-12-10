@@ -39,7 +39,7 @@ def test_the_declared_kernel_decides_the_dense_table() -> None:
     n = 4
     rng = np.random.default_rng(5)
     b = rng.standard_normal((n, n))
-    full = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric(b @ b.T + np.eye(n), kernel=Coord(n, ()), face=Face.METRIC)))
+    full = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(b @ b.T + np.eye(n), kernel=Coord(n, ()), face=Face.METRIC)))
     density = F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY)
     whole = Coord(n, tuple(range(n)))
     msg = _refusal(lambda: F.Factor(full, density, F.Subquotient(whole, Spanned(n, ("x",), 1))))
@@ -47,7 +47,7 @@ def test_the_declared_kernel_decides_the_dense_table() -> None:
 
     c = b[:, : n - 1]
     kernel = Spanned(n, ("declared", 1), 1)
-    ax = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric(c @ c.T, kernel=kernel, face=Face.METRIC)))
+    ax = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(c @ c.T, kernel=kernel, face=Face.METRIC)))
     own = F.Factor(ax, density, F.Subquotient(whole, kernel))
     _require(own.form is ax.form, "whole/Spanned with the form's own kernel does not read the axis form")
     # another key: the inclusion of the form's kernel in K is undecided (a key is a generator's address, not a canonical form), so it is

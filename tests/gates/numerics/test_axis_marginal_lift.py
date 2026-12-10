@@ -346,7 +346,7 @@ class TestG3Reciprocity:
         a = Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 1.5]))))
         b = Axis("spatial", (3,), origin=Declared(BasisKind.NODAL))
         with pytest.raises(TypeError):  # a metric object beside the factors is unspellable: the space is its factors
-            TensorSpace(factors=(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY)), metric=DenseMetric(np.eye(6) + 0.1, kernel=Coord(6, ()), face=Face.METRIC))  # type: ignore[call-arg]
+            TensorSpace(factors=(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY)), metric=DenseMetric.of(np.eye(6) + 0.1, kernel=Coord(6, ()), face=Face.METRIC))  # type: ignore[call-arg]
 
 
 # ═══ G4 — the section laws ════════════════════════════════════════════════════

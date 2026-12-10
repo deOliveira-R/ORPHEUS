@@ -502,7 +502,7 @@ class FromFrame:  # concept: factor | role: component | kind: element
         gram = frame.discrete_gram
         if frame.discrete_gram_structure is GramStructure.DIAGONAL:
             return DiagonalMetric(np.diagonal(gram).reshape(frame.basis.layout.shape))
-        return DenseMetric(DenseMetric.symmetrised(gram), kernel=frame_kernel(frame), face=Face.METRIC)
+        return DenseMetric.of(DenseMetric.symmetrised(gram), kernel=frame_kernel(frame), face=Face.METRIC)
 
     @property
     def kind(self) -> AxisKind:

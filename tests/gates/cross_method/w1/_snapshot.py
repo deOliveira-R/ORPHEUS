@@ -185,11 +185,11 @@ def capture_frames(families: Families | None = None) -> tuple[dict[Key, np.ndarr
     for family, text, build in (fx.frame_families() if families is None else families):
         gram = np.asarray(build(), float)
         kernel, kernel_text = fx.declared_kernel_of(family, gram)
-        dense = DenseMetric(DenseMetric.symmetrised(gram), kernel=kernel, face=Face.GRAM)
+        dense = DenseMetric.of(DenseMetric.symmetrised(gram), kernel=kernel, face=Face.GRAM)
         arrays[("frames", f"c.{family}.input_gram")] = gram
         arrays[("frames", f"c.{family}.metric")] = np.asarray(dense.matrix)
         arrays[("frames", f"c.{family}.gram")] = np.asarray(dense.inverse_matrix)
-        builders.append((f"frames.{family}", f"{text}; metric = DenseMetric(DenseMetric.symmetrised(gram), kernel={kernel_text}, face=Face.GRAM)"))
+        builders.append((f"frames.{family}", f"{text}; metric = DenseMetric.of(DenseMetric.symmetrised(gram), kernel={kernel_text}, face=Face.GRAM)"))
     return arrays, builders
 
 

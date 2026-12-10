@@ -74,7 +74,7 @@ _MD = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 
 def _dense(n: int, seed: int, label: str) -> Axis:
     """A coefficient (Modal, unit e_0) axis whose form is a dense SPD Gram."""
-    return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
+    return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
 
 
 def _whole(axis: Axis) -> Factor:

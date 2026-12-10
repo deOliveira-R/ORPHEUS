@@ -2,7 +2,7 @@ r"""G01a: the bare constructor equals the stored bytes, and the declared dimensi
 
 The harness' G00a compares the ``face = GRAM`` path (the symmetrised Gram stated, as the frame's mint states it) of the 21 dense Grams of group (c) with the stored bytes. This file reads the
 same stored bytes through the OTHER path (instrument doctrine X4: two spellings of one comparison agree tautologically): the bare
-constructor ``DenseMetric(g_sym, kernel=k)`` on the symmetrised stored input Gram, whose second face (``.inverse_matrix``) must
+constructor ``DenseMetric.of(g_sym, kernel=k)`` on the symmetrised stored input Gram, whose second face (``.inverse_matrix``) must
 equal the stored ``metric`` face (``G+``) byte for byte. After N01 both paths call the one body ``_exact_inverse``, so a body
 mutation reddens G00a and this file alike; this file's own reach is the bare constructor's wiring of ``__post_init__`` to the body.
 The second test reads the declared dimension against the nullity of the stored ``G+``, ``n - round(trace(G+ G))``.
@@ -42,7 +42,7 @@ def _require_stamped_host() -> None:
 @pytest.mark.parametrize("family", sg.families())
 @pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py::test_every_snapshot_equal")
 def test_bare_path_equals_the_stored_metric(family: str) -> None:
-    """``DenseMetric(g_sym, kernel=k).inverse_matrix`` equals the stored ``c.<family>.metric`` bytes, on each of the 21 families.
+    """``DenseMetric.of(g_sym, kernel=k).inverse_matrix`` equals the stored ``c.<family>.metric`` bytes, on each of the 21 families.
 
     Input: the stored raw Gram symmetrised exactly (``(g + g.T) / 2``), the kernel the harness builder declares
     (``frame_gram_kernel`` for the 17 frame-built, the builder's own for the 4 hand-written). First red today: the ``kernel``
@@ -51,7 +51,7 @@ def test_bare_path_equals_the_stored_metric(family: str) -> None:
     _require_stamped_host()
     e = sg.stored(family)
     kernel = sg.declared_for(e)
-    m = DenseMetric(e.g_sym, kernel=kernel, face=Face.METRIC)
+    m = DenseMetric.of(e.g_sym, kernel=kernel, face=Face.METRIC)
     live = np.asarray(m.inverse_matrix)
     _require(live.shape == e.metric.shape and live.dtype == e.metric.dtype, f"[{family}] shape/dtype {live.shape}/{live.dtype} against stored {e.metric.shape}/{e.metric.dtype}")
     _require(

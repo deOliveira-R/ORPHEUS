@@ -6,8 +6,8 @@ the form of the density factor on ``S`` whole, ``K = Coord(n, (0,))`` is the Sch
 (the ``riesz`` image of the density factor on ``Sub(S)``, ``S = (1, 2, 3)``) is ``(G_SS)^-1`` to ``1e-12`` and not ``(G^-1)_SS``, and it is the density form
 with its ``face`` flipped. Over EVERY pair ``(S, K)`` of ``n = 4`` and ``n = 6`` with a positive-dimensional quotient the integrated face has exactly
 zero rows and columns on ``K ∪ (I minus S)`` (the leg that carries the inverse-route mutation: the full-matrix SVD route leaks on 4 of the 65 pairs
-of ``n = 4``). The exact ``Coord`` admission: ``DenseMetric(diag([1, 2]), kernel=Coord(2, (1,)), face=METRIC)`` is refused ("kernel is not declared by
-a spanned subspace") and ``DenseMetric(diag([1, 0]), kernel=Coord(2, (1,)), face=METRIC)`` builds. The dense ``Spanned`` arm: both forms are built and
+of ``n = 4``). The exact ``Coord`` admission: ``DenseMetric.of(diag([1, 2]), kernel=Coord(2, (1,)), face=METRIC)`` is refused ("kernel is not declared by
+a spanned subspace") and ``DenseMetric.of(diag([1, 0]), kernel=Coord(2, (1,)), face=METRIC)`` builds. The dense ``Spanned`` arm: both forms are built and
 ``form(image) * form(V/Spanned)`` is the identity on the quotient to ``1e-12``. The zero-dimensional state on a dense axis is refused AT CONSTRUCTION
 ("the induced dense form is the zero form, which DenseMetric does not spell"); a deficient dense axis with a proper ``Coord`` ``S`` is refused with
 "subspace intersection is undecided", and the raise in ``declaration.py::intersect`` carries a ``SCOPE-BOUNDARY[guard]`` tag the ledger's predicate
@@ -47,7 +47,7 @@ def _dense_axis_of(g: np.ndarray) -> object:
     from orpheus.numerics.metric import DenseMetric, Face
 
     n = g.shape[0]
-    return Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric(g, kernel=Coord(n, ()), face=Face.METRIC)))
+    return Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=Coord(n, ()), face=Face.METRIC)))
 
 
 def test_subquotient_normal_form_and_induced_form() -> None:
@@ -97,12 +97,12 @@ def test_subquotient_normal_form_and_induced_form() -> None:
     _require(isinstance(d.ann(), Ann), "the annihilator of a Spanned is not an Ann")
     # the exact Coord admission
     try:
-        DenseMetric(np.diag([1.0, 2.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
+        DenseMetric.of(np.diag([1.0, 2.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
     except ValueError as e:
         _require("kernel is not declared by a spanned subspace" in str(e), f"the refusal has another message: {e}")
     else:
         pytest.fail("a Coord kernel on a matrix with a nonzero row was admitted")
-    m = DenseMetric(np.diag([1.0, 0.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
+    m = DenseMetric.of(np.diag([1.0, 0.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
     _require(m.kernel == Coord(2, (1,)), "the exact Coord kernel did not build")
 
 

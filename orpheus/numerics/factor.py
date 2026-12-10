@@ -318,7 +318,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
                     block = block - coupling @ np.linalg.solve(gram[np.ix_(quotiented, quotiented)], coupling.T)
                 out[np.ix_(live, live)] = block
             dead = tuple(sorted(set(sk.K.indices) | (set(range(sk.n)) - set(sk.S.indices))))
-            return DenseMetric(out, kernel=Coord(sk.n, dead), face=Face.METRIC)
+            return DenseMetric.of(out, kernel=Coord(sk.n, dead), face=Face.METRIC)
         if isinstance(axis_form, DenseMetric) and isinstance(sk.S, Ann):
             kernel = axis_form.kernel
             if not (isinstance(kernel, Spanned) and sk.S == kernel.ann()):
