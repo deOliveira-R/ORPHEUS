@@ -39,7 +39,7 @@ from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
-from orpheus.numerics.space import TensorSpace, factor_tail
+from orpheus.numerics.space import Covector, TensorSpace, factor_tail
 from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity
 
@@ -338,7 +338,7 @@ def cell_average_net_current(face: str, summand: TensorSpace, half_range: HalfRa
     return net_current(summand, half_range)
 
 
-def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> NDArray:
+def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange) -> Covector:
     r""":math:`J_f = N_f^{\mathsf T}` applied to the integral of :math:`N_f`'s codomain: the leakage of the face is :math:`J_f \cdot \text{flux}`.
 
     The same composition as the leakage (:func:`net_current`, then the integral of its codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`) read as a covector on the summand's coordinates;
@@ -350,7 +350,8 @@ def face_current_covector(face: str, summand: TensorSpace, half_range: HalfRange
         If the face carries a transverse face-moment tail (:func:`require_cell_average_face`).
     """
     current = cell_average_net_current(face, summand, half_range)
-    return current.apply_transpose(np.asarray(current.codomain.integral.values))
+    # the dual arrow refuses the integral of its own codomain (#783): the covector is minted on the summand's dual space directly
+    return Covector(values=np.asarray(current.apply_transpose(np.asarray(current.codomain.integral.values))), space=summand.dual())
 
 
 def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:

@@ -284,7 +284,7 @@ def test_the_three_spellings_of_the_oriented_current_are_one_body(name: str) -> 
     balance = np.asarray(_balance_weights(problem))[n_bulk:]
     trace = problem.angular_trace
     for face, summand, half in _faces_of(problem):
-        covector = np.asarray(face_current_covector(face, summand, half))
+        covector = np.asarray(face_current_covector(face, summand, half).values)
         slot = trace.layout.blocks[face]
         if balance[slot.region].tobytes() != (-covector).reshape(-1).tobytes():
             pytest.fail(f"{name} {face}: the gauge's trace half is not minus the covector read, byte for byte")

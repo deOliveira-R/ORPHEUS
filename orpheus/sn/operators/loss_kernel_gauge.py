@@ -876,7 +876,7 @@ def _balance_weights(problem: "SNProblem") -> NDArray:
     weights = np.zeros(trace.n_coordinates)
     for face, slot in trace.layout.blocks.items():
         covector = method.current_covector(face)  # the oriented current as a covector: (Omega.n_f) w_n A_f
-        weights[slot.region] = -np.asarray(covector).reshape(-1)
+        weights[slot.region] = -np.asarray(covector.values).reshape(-1)
     return np.concatenate([np.ravel(bulk), weights])
 
 

@@ -104,3 +104,31 @@ def test_the_refusal_is_called_at_one_site() -> None:
         sites += [f"{path.relative_to(_REPO).as_posix()}:{n.lineno}" for n in ast.walk(tree)
                   if isinstance(n, ast.Call) and (getattr(n.func, "id", None) or getattr(n.func, "attr", None)) == "require_cell_average_face"]
     assert len(sites) == 1, sites
+
+
+def test_the_covector_is_typed_and_refuses_another_face_s_block() -> None:
+    """D4 (R32): ``current_covector(face)`` is a ``Covector`` on the face's own dual space, equal in value to the leakage's evaluation, and it refuses an equal-shape member of another face."""
+    from orpheus.numerics.space import Covector
+
+    rng = np.random.default_rng(1)
+    agreed = refused = 0
+    for label, build in population._builders().items():
+        problem = build()
+        method, trace = problem.method_space, problem.angular_trace
+        faces = [f for f in trace.summand_labels if "moments" not in trace.summand(f).labels]
+        for a in faces:
+            s = trace.summand(a)
+            covector = method.current_covector(a)
+            assert isinstance(covector, Covector) and covector.space == s.dual(), (label, a)
+            x = rng.standard_normal(s.shape)
+            current = method.net_current(a)
+            leakage = current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(x))))
+            scale = float(np.abs(np.asarray(covector.values)).ravel() @ np.abs(x).ravel())  # the sum of the absolute terms
+            assert abs(covector.evaluate(s.member(x)) - leakage) <= 64 * np.finfo(float).eps * scale, (label, a)
+            agreed += 1
+            for b in faces:
+                if b != a and trace.summand(b).shape == s.shape:
+                    with pytest.raises(Exception):
+                        covector.evaluate(trace.summand(b).member(rng.standard_normal(s.shape)))
+                    refused += 1
+    assert agreed >= 40 and refused >= 100, (agreed, refused)

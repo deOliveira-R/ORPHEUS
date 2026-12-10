@@ -51,13 +51,11 @@ from orpheus.numerics.tangential import half_range
 from orpheus.numerics.trace import cell_average_net_current, current, face_current_covector, face_rule, full, inflow, is_angular_trace, outflow
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
-
     from orpheus.numerics.axis import Restriction
     from orpheus.numerics.operator import LinearOperator
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.quadrature import Quadrature
-    from orpheus.numerics.space import TensorSpace
+    from orpheus.numerics.space import Covector, TensorSpace
     from orpheus.numerics.tangential import HalfRange
 
 
@@ -130,7 +128,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         r""":math:`N_f`, the oriented current of the face keyed ``key``: its own summand with its own half-range (:func:`~orpheus.numerics.trace.cell_average_net_current`, which refuses a face-moment tail)."""
         return cell_average_net_current(key, self._summand(key), self.half_range(key))
 
-    def current_covector(self, key: str) -> "NDArray":
+    def current_covector(self, key: str) -> "Covector":
         r""":math:`J_f`, the oriented current of the face keyed ``key`` read as a covector on its coordinates (:func:`~orpheus.numerics.trace.face_current_covector`)."""
         return face_current_covector(key, self._summand(key), self.half_range(key))
 
