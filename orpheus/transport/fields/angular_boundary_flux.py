@@ -112,8 +112,8 @@ class AngularBoundaryFlux(AngularBoundaryField):  # concept: fluxsrc | role: twi
     only its space, and a space does not know the orientation of a face, so
     the net current is the functional
     :func:`~orpheus.numerics.trace.net_current` of the face's summand and its
-    half-range, read through the holder of the pairing,
-    :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`. The class
+    half-range (the summand from the trace, the half-range from
+    :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.half_range`). The class
     identity remains what Field's Layer-1 gate uses to keep boundary flux,
     source, and residual arithmetic from silently mixing. Build
     on the carrier's cached ``mesh.angular_trace`` (CS4b S5) or via

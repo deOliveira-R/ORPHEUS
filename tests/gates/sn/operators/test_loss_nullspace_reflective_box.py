@@ -63,6 +63,7 @@ import pytest
 from tests.gates.sn._test_helpers import face_omega_dot_n, trace_face_block, trace_metric
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.quadrature import Quadrature
+from orpheus.numerics.trace import net_current
 from tests.gates.sn.operators._kernel_dimension import predicted_kernel_dimension
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from tests.gates.sn._singular_loss_box import (
@@ -399,7 +400,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
                 f"exactly zero, and the whole no-scalar-summary-reveals-it "
                 f"argument rests on that"
             )
-        net = float(np.max(np.abs(problem.method_space.net_current(name).apply(np.asarray(field.boundary.face_view(name))))))
+        net = float(np.max(np.abs(net_current(problem.angular_trace.summand(name), problem.method_space.half_range(name)).apply(np.asarray(field.boundary.face_view(name))))))
         assert net < 1e-11, (
             f"{name}: a kernel mode carries net current max|J| = {net:.6e}; "
             f"if a manifold member can carry one, the normal-current negative "

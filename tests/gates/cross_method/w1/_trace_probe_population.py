@@ -124,7 +124,9 @@ class _Reader:
         return self.method.restriction(face, "inflow")
 
     def net_current(self, face: str, view: np.ndarray) -> np.ndarray:
-        return self.method.net_current(face).apply(view)
+        from orpheus.numerics.trace import net_current
+
+        return net_current(self.trace.summand(face), self.method.half_range(face)).apply(view)
 
     def slot_shape(self, face: str) -> tuple[int, ...]:
         return tuple(self.trace.layout.blocks[face].shape)

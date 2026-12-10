@@ -125,11 +125,11 @@ def test_two_holders_over_equal_traces_are_equal_and_hash_equal_and_another_face
 
 
 def test_every_door_answers_an_unknown_face_with_the_one_key_error_sentence():
-    """``half_range``, the four tiers, the net current, the restriction and the record of the cut: the same sentence naming the traced faces (qa-A A6: ``full`` and ``current`` read the summand's own message before)."""
+    """``half_range``, the four tiers, the restriction and the record of the cut: the same sentence naming the traced faces (qa-A A6: ``full`` and ``current`` read the summand's own message before)."""
     space = method_space_over(Quadrature.lebedev(17), _trace(Quadrature.lebedev(17), ("xmin", "xmax", "ymin", "ymax")))
     doors = {
         "half_range": lambda: space.half_range("zmax"), "full": lambda: space.full("zmax"), "outflow": lambda: space.outflow("zmax"),
-        "inflow": lambda: space.inflow("zmax"), "current": lambda: space.current("zmax"), "net_current": lambda: space.net_current("zmax"),
+        "inflow": lambda: space.inflow("zmax"), "current": lambda: space.current("zmax"),
         "restriction": lambda: space.restriction("zmax", "inflow"), "kept": lambda: space.kept("zmax", "inflow"),
     }
     for name, call in doors.items():
