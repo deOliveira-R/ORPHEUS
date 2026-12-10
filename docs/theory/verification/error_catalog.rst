@@ -12371,3 +12371,64 @@ older entries classify against.
    The rows of the mass's zero floor are green under the plugin, 0 of 6 rows over 5 functions, and carry no ``catches`` marker: ``test_a_zero_mass_is_refused_where_the_mass_is_read`` (0 of 1), ``test_a_slot_whose_quotient_removes_the_constant_has_no_section`` (0 of 2), ``test_the_zero_space_refuses_with_its_own_cause`` (0 of 1), ``test_the_zero_floor_is_in_the_axis_scale_not_its_square`` (0 of 1) and ``test_a_small_but_genuine_mass_is_built`` (0 of 1). Of them only the small-mass control carries a ``verifies`` marker; it reddened under a mutation of the mass law and of the other two laws (the ``mass``, ``conv`` and ``cov`` arms, `[M]` 2026-12-07, not re-taken here), and the floor rows that refuse redden only under a mutation of the floor. The representative of a singular head's density slot is gated by the four rows added by #776 item 1 (the section and the pullback built, the representative orthogonal to the kernel and the Riesz image, the kernel shift moving no mass and no function, the representative the constant's own coefficients on a rule exact against 1) and by the pair row; the same plugin's other arms read there (`[M]` 2026-12-08, rows reddened of the 67): the retired refusal put back 28, the representative shifted by 0.37 times a unit kernel vector 13 (the orthogonality row 6 of 6, the constant's-own-coefficients row 6 of 6, the pair row), the representative doubled 28, the pullback scattering the covector 29 (:ref:`spaces-axis-unit-chart`).
 
    **Lesson.** A coordinate vector has a chart, and a reader that applies a form to it is asserting which chart it is in. Where the same vector is written in a chart per producer, state the chart where the vector is defined and derive every reader from the pair (the vector's chart, the reader's chart); and a gate over a family of relations that hold for every member (the right-inverse law, the adjoint law, a norm) must be paired with one value computed from outside the family, the integral of a field against the measure.
+
+.. error-entry:: ERR-129
+   :title: One dense bilinear form had two spellings of its action (a BLAS matmul in the whole-element verbs, an einsum in the block verb) and re-ran its pseudo-inverse on every flip, so a gate that compared two routes to one vector in bytes read green on macOS and red on the Linux runner, and was blind to the defect on the host where it was green
+
+   **Status:** ✅ **FIXED 2026-12-10**, on the branch ``fix/w1-n10a-linux`` (trust ``git`` for merge status), commits ``bbb443a3c`` (one body for the three verbs), ``9a0ab3e6f`` (a flip carries the inverse the form already holds) and ``db9f6e0eb`` (the pair is one private value). Found by the CI run 48452454947 of ``aefe3ab6b``, the push whose Linux run read the W1 step N10a red.
+
+   **Module:** ``numerics`` (:class:`~orpheus.numerics.metric.DenseMetric` and its helper ``_dense_block_action`` in :mod:`orpheus.numerics.metric`; the consumers are ``Factor.unit_in`` and ``Factor.flat_on`` in :mod:`orpheus.numerics.factor`).
+
+   **Failure mode:** #6 Convention drift (two spellings of one action, and two executions of one inverse, each correct alone), hidden by Mode 8 (a gate that fires but cannot fail, class: a byte comparison between two routes that are not one body, green on the host whose arithmetic agrees by accident) and by the platform-bit-pin anti-pattern (``vv-principles`` #38).
+
+   **The defect.** Three things in :mod:`orpheus.numerics.metric` at ``aefe3ab6b``.
+
+   - The whole-element verbs ``DenseMetric.apply`` and ``apply_inverse`` computed the action as a BLAS ``matmul`` on a ``(K, rest)`` reshape of the element, where ``K`` is the form's flattened slot count.
+   - The block verb ``DenseMetric.apply_block`` (one positioned block of a ``FactoredMetric``) computed the same action as an ``einsum`` on a ``(lead, K, trail)`` reshape. The two spellings are equal in exact arithmetic and sum in different orders in floating point.
+   - ``DenseMetric.flipped()`` rebuilt the form from its stated matrix, so it re-ran the pseudo-inverse on every flip, although the docstring said nothing is inverted again. Two routes that each flip a head's form therefore read two executions of one pseudo-inverse, held in two buffers.
+
+   **How it hid.** The gate ``tests/gates/numerics/test_unit_chart.py::test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image`` compares in bytes two routes to one vector: the embedded constant of a singular frame head (``Factor.unit_in``, a whole-element verb on a flipped form) and the head's Riesz image of its unit (``flat_on``, the block verb).
+
+   - *Green on macOS, with the defect present.* `[M]` numpy 2.4.4 with Accelerate, a probe of two spellings of one form on random operands (a script, not kept): they differ on 155 of 200 random ``6 x 6`` probes and on 200 of 200 ``15 x 15`` probes, and agreed on the gate's two fixture operands by accident. A byte row on two routes that are different arithmetic is a coincidence on the host whose fixtures it was written against (the anti-pattern of ``vv-principles`` #38 and Mode 8).
+   - *Red on Linux.* `[M]` the ``ubuntu`` runner, numpy 2.5.5 with OpenBLAS, CI run 48452454947 of ``aefe3ab6b``: 4 nodes of that row failed (``GL4 L5`` and ``folded(4,4) L2``, each in the ``riesz`` and ``dual`` views). The same row was green on Linux at the previous tip (run 48104809210), on the same image and numpy; why is unexplained. `[HYPOTHESIS]` a different runner CPU dispatching different OpenBLAS kernels.
+   - *Which leg caused the Linux red is not separated.* `[M]` the two candidate legs were both closed before the next Linux reading: the summation order of the two spellings, and the two executions of the pseudo-inverse (in the ``riesz`` view each route executed it once, and the buffers differed in 4 of 4 slots). Run 48480298903 of ``9a0ab3e6f`` reads the W1 step at 969 passed, 2 xfailed. Neither leg can be named the cause of the runner's red; both are defects of the same kind, an equality asserted between routes that are not one computation.
+
+   **A second platform pin, same push.** ``tests/gates/numerics/w1/test_riesz_leg_is_the_spaces_verb.py`` asserted non-vacuity, that the retired hand reciprocal ``(1/(1/g)) * y`` differs from the verb ``g * y``, on Gram entries computed by the host's BLAS. `[M]` it differed on 1 of 9, 1 of 16 and 1 of 8 live entries of the three moment heads on macOS, and on 0 of the live entries of ``level_symmetric(4)`` at ``L = 2`` on the runner. Non-vacuity is now asserted on two hand fixtures whose weights are exact binary literals, and only reported on the moment heads. No marker of this entry is placed on that row, because no mutation of production code reddens it: it is a gate on the other gate's fixture.
+
+   **Obvious fixes, not taken.**
+
+   1. *Loosen the byte comparison to a tolerance.* It would pass on both hosts and would leave two spellings of one action, which is the defect; a tolerance gate cannot say that the routes are one computation.
+   2. *Make the whole-element verbs the ``matmul`` and the block verb a ``matmul`` too.* Refuted for the question of which body to keep: `[M]` the stored W1 records move under a ``matmul`` body, 10 of 336 snapshot arrays and 10 of 147 dual-probe arrays, and under the ``einsum`` none. The ``einsum`` is kept because the records read its bytes.
+
+   **Fix.** Three commits.
+
+   - ``bbb443a3c``: one body, ``metric._dense_block_action(matrix, x3)``, the ``einsum`` on ``(lead, K, trail)``, called by ``apply``, ``apply_inverse`` (through ``DenseMetric._leading``, the ``start = 0`` case with ``lead = 1``) and ``apply_block``. A form applied to a whole element and to one positioned block is then one computation.
+   - ``9a0ab3e6f`` and ``db9f6e0eb``: the face-independent pair ``(stated, kernel)`` with its one inverse is a private value ``_DenseForm``, computed once at construction (every law that depends on the stated matrix and the kernel alone runs there). ``DenseMetric`` holds ``(form, face)``, ``DenseMetric.of(stated, kernel=..., face=...)`` is the one constructor, and ``flipped()`` is :func:`dataclasses.replace` of the face, so a flip runs the pseudo-inverse 0 times and every face of one stated matrix reads the same two arrays. A subclass stays its class under a flip.
+
+   **Catching tests.** ``tests/gates/numerics/w1/test_dense_form_one_action_body.py``, three functions, each carrying ``@pytest.mark.catches("ERR-129")``. The rows assert structure, which holds on every platform, and never the bytes of one spelling against a stored value.
+
+   - ``test_both_routes_to_the_riesz_image_of_the_unit_are_one_body`` (4 rows): a spy on ``_dense_block_action`` records, for each route, the face array, its bytes, the operand's bytes, shape and strides, and the output; the rows assert that each route reaches the one body exactly once, with the same face buffer (one execution of the pseudo-inverse), the same operand and the same output bytes.
+   - ``test_a_flip_reads_the_inverse_the_form_already_holds`` (1 row): a spy on ``_inverse_on_live_block`` counts 1 execution at construction (the positive control) and 0 at ``flipped()``, ``dataclasses.replace`` and the flip of a subclass instance.
+   - ``test_the_whole_element_verb_is_the_block_verb_at_start_zero`` (1 row): 120 probes, ``K`` in ``{3, 6, 15}``, trail in ``{1, 4}``, 10 draws, both faces, equal in bytes.
+
+   **Mutations.** `[M]` 2026-12-10, in-process ``-p`` plugins (no tracked file edited), ``python -O -m pytest -p no:cacheprovider --color=no`` over the catcher file and ``tests/gates/numerics/test_unit_chart.py`` together (72 rows; control: 72 passed):
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 40 20 40
+
+      * - mutation
+        - rows red
+        - which
+      * - ``DenseMetric._leading`` restored to ``m @ x.reshape(dim, -1)``
+        - 5 of 72
+        - the 4 spy rows and the ``start = 0`` row
+      * - ``DenseMetric.flipped`` restored to rebuild from the stated matrix
+        - 5 of 72
+        - the 4 spy rows and the flip row
+
+   The byte row of ``test_unit_chart.py`` is green under both mutations on macOS (0 of its 66 rows red), which is the finding: on the host where the two spellings differ in the last bits, the byte comparison cannot see either defect, because it was written against fixtures where they agree. The structural row, a spy on the one body, is the platform-independent catcher.
+
+   **Related open issues.** #780 (the other face of a dense form has two content-unequal spellings, ``DualMetric(D)`` from ``HilbertMetric.dual`` and ``D.flipped()`` from ``Factor._face_of``) and #781 (a dense form's whole-element verb reads any array whose size is a multiple of ``K``; the form is never bound to its block shape). Neither is closed by this fix.
+
+   **Lesson.** Byte equality is asserted only between routes that are one body on one array, or against a host-keyed record. A byte row that is green on one BLAS is not evidence that two routes are one computation, because the arithmetic of two spellings can agree on the fixtures and the host it was written against. Where two routes must be one computation, spy on the one body and assert that both reach it with the same operand; the spy reddens on every host.

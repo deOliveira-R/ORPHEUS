@@ -2892,7 +2892,10 @@ fields and the declared kernel: the stated matrix is one face and its exact-coun
 module above) is the other. The content of the form is ``(stated, face, kernel)``, so the symmetrised Gram stated at ``GRAM``
 and the metric :math:`G^{+}` stated at ``METRIC`` are two values with equal ``metric`` faces, and
 :func:`dataclasses.replace` keeps both faces' bytes. The change of chart of a dense form is
-:meth:`~orpheus.numerics.metric.DenseMetric.flipped`: the same stated matrix at the other face, with nothing inverted again.
+:meth:`~orpheus.numerics.metric.DenseMetric.flipped`: the same stated matrix at the other face, with nothing inverted again. The stated matrix and its one exact-count inverse are a private pair
+computed once at construction, ``flipped`` is :func:`dataclasses.replace` of the face (so it runs the pseudo-inverse 0 times), and
+``apply``, ``apply_inverse`` and ``apply_block`` act through one body, so a form applied to a whole element and to one positioned
+block is one computation in bytes on every platform (the catalogue's ERR-129 holds the history and the gate).
 
 .. _spaces-signed-weights:
 

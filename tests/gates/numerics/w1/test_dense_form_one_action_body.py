@@ -10,13 +10,7 @@ pseudo-inverse) and bytes, the same operand bytes, shape and strides, and return
 ``flipped()`` of a subclass instance run the pseudo-inverse 0 times (constructing a form, 1), the subclass stays its class, and ``f.flipped().flipped()``
 carries ``f``'s arrays; (2) the two verbs on random operands return the same bytes, because they are one call.
 
-History, until the archivist's ERR entry takes it. At ``aefe3ab6b`` the whole-element verb was a BLAS ``matmul`` on a ``(K, rest)`` reshape and the
-block verb an ``einsum`` on a ``(lead, K, trail)`` reshape, and ``flipped`` re-ran the pseudo-inverse of the stated matrix. The embedded constant of a
-singular frame head (``Factor.unit_in``, the whole-element verb on a flipped form) and the head's Riesz image of its unit (``flat_on``, the block verb)
-agreed in bytes on macOS Accelerate and not on the Linux runner (``[M]`` CI run 48452454947, four rows of ``test_unit_chart.py``, the slots below).
-``[R]`` the two spellings sum in different orders, and the runner's BLAS in another order than macOS's; ``[M]`` on macOS they differed on 155 of 200
-random ``6 x 6`` probes. The second reasoned cause is the two executions of the pseudo-inverse. ``[M]`` CI run 48480298903 of ``9a0ab3e6f``, with both
-legs closed (one body, one inverse), reads the four rows green, so which of the two legs was the cause on the runner is not separated.
+The investigation history, the Linux red these rows answer, the mutations and the lesson are the catalogue's entry ERR-129 (``docs/theory/verification/error_catalog.rst``).
 """
 
 from __future__ import annotations
@@ -50,6 +44,7 @@ def _with_energy(space):
     return TensorSpace.of_axes(Factor(EnergyAxis.synthetic(3), FormlessVariance.MEASURE, Subquotient.whole(3)), *space.factors)
 
 
+@pytest.mark.catches("ERR-129")
 @pytest.mark.parametrize(("fixture", "view"), _SLOTS)
 def test_both_routes_to_the_riesz_image_of_the_unit_are_one_body(fixture, view, monkeypatch):
     from orpheus.numerics import metric
@@ -88,6 +83,7 @@ def test_both_routes_to_the_riesz_image_of_the_unit_are_one_body(fixture, view, 
     _require(o1 == o2 and embedded.tobytes() == image.tobytes(), f"{fixture}/{view}: one body on one operand returned different bytes")
 
 
+@pytest.mark.catches("ERR-129")
 def test_a_flip_reads_the_inverse_the_form_already_holds(monkeypatch):
     r"""``flipped()``, ``dataclasses.replace`` of a form and ``flipped()`` of a subclass instance carry the pair the form's stated matrix was admitted with:
     each runs the pseudo-inverse 0 times (constructing a form runs it once, the positive control); the twin's faces are the same arrays, swapped; the
@@ -127,6 +123,7 @@ def test_a_flip_reads_the_inverse_the_form_already_holds(monkeypatch):
         _require(copy == form and copy.matrix is form.matrix and copy.inverse_matrix is form.inverse_matrix, f"{kind.__name__}: replace of the form does not carry its arrays")
 
 
+@pytest.mark.catches("ERR-129")
 def test_the_whole_element_verb_is_the_block_verb_at_start_zero():
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
