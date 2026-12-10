@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 683
+     - 684
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -107,7 +107,7 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 129
+     - 130
    * - classes by role: ``component``
      - 59
    * - classes by role: ``interface``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 198
+     - 199
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -551,7 +551,7 @@ The concepts
      - W1
      - O23
      - ``HilbertMetric`` (``orpheus/numerics/metric.py``)
-     - head 1, arm 4, component 2
+     - head 1, arm 4, part 1, component 2
      - - :ref:`spaces-metric-object <spaces-metric-object>`
        - :ref:`spaces-metric-propagation <spaces-metric-propagation>`
    * - :ref:`four <concept-four>`
@@ -1863,6 +1863,10 @@ fmetric
 - ``DiagonalMetric`` (``orpheus/numerics/metric.py``) ``morphism``
 - ``DualMetric`` (``orpheus/numerics/metric.py``) ``morphism``
 - ``FactoredMetric`` (``orpheus/numerics/metric.py``) ``morphism``
+
+.. rubric:: part
+
+- ``_DenseForm`` (``orpheus/numerics/metric.py``) ``element``
 
 .. rubric:: component
 
