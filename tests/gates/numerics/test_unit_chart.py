@@ -21,7 +21,7 @@ and the head's own Riesz image, a kernel shift moves no mass byte and no functio
 
 Imports: ``numerics`` plus ``orpheus.geometry.manifold.RealSpace`` (a discrete measure needs its support), as the sibling gates of this directory do.
 
-Exact on any host: every row compares a computation with a hand sum, and stores no bytes.
+Exact on any host: every row compares a computation with a hand sum and stores no bytes, and the one byte comparison of two routes (row 17) compares one body with itself.
 """
 
 from __future__ import annotations
@@ -1028,7 +1028,11 @@ def test_the_section_and_the_pullback_over_a_singular_head_are_built(fixture, vi
 def test_the_representative_is_orthogonal_to_the_kernel_and_is_the_riesz_image(fixture, view):
     r"""The embedded constant of a singular head's density slot is the representative orthogonal to the form's kernel: its inner product with each kernel direction (the kernel of the Gram
     ``Phi^T W Phi``, from its eigendecomposition) is round-off, and it is byte-equal to what the head's own Riesz map returns for the integrated unit (``head.flat_on(unit, (label,))``, the
-    minimum-norm image ``G^+ u_I`` that the integration covector, ``integral`` and the retraction's transpose already ship; byte-equal on these six slots, measured: the production slots are gated by orthogonality and the function alone). It synthesises to 1 at the nodes."""
+    minimum-norm image ``G^+ u_I`` that the integration covector, ``integral`` and the retraction's transpose already ship). Byte equality holds on every host because the two routes are one
+    computation: both read the inverse face of the one stated Gram (one body, ``metric._inverse_on_live_block``, on the same bytes) and act with it through the one body of a dense form's
+    action (``metric._dense_block_action``), the whole-element verb on the embedded side and the positioned block on the Riesz side; the spy row
+    ``w1/test_dense_form_one_action_body.py`` asserts that structure. Before that, the two verbs were a BLAS ``matmul`` and an ``einsum``, equal here on macOS and unequal in the last
+    bit on the Linux runner on the two dense heads (CI run 48452454947). The production slots are gated by orthogonality and the function alone. It synthesises to 1 at the nodes."""
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
     head, label, w, phi, _ = _singular_head(fixture)

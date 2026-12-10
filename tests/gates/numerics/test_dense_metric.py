@@ -372,8 +372,8 @@ class TestDenseMetricPropagation:
         got = dual.inner_product(_X, _Y)
         # The name-built dual is a factor whose form is the stored inverse face. The factored walk applies a dense block by
         # ``DenseMetric.apply_block``, an ``einsum``, the route production already took; the retired test-only route of a name-built dense form
-        # was ``DualMetric`` to ``DenseMetric.apply_inverse`` to ``_matmul_leading``, a matmul on a reshaped array. The two are one association
-        # apart, 4e-16 on this probe, so the pin is a nulp band and not bit equality. The same move holds for the primal ``apply_metric`` and
+        # was ``DualMetric`` to ``DenseMetric.apply_inverse`` to a matmul on a reshaped array (since retired: the whole-element verbs and the block verb
+        # are one body, ``metric._dense_block_action``). The pin compares with a hand ``inv @ x`` here, one association apart, 4e-16 on this probe, so it is a nulp band and not bit equality. The same move holds for the primal ``apply_metric`` and
         # ``inner_product`` of a name-built dense form (the measured counts are in the specification, 6.5, "Bit identity", and no production
         # value moves).
         _require(

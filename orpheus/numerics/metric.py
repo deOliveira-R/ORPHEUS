@@ -222,6 +222,19 @@ def _exact_inverse(matrix: NDArray, kernel_dim: int) -> NDArray:
     return vt.T @ (sinv[:, None] * u.T)
 
 
+def _dense_block_action(matrix: NDArray, x3: NDArray) -> NDArray:
+    r"""THE arithmetic of a face of :class:`DenseMetric` on an element: ``matrix`` acting on the middle axis of ``x3``, shaped ``(lead, K, trail)``.
+
+    The one body of :meth:`DenseMetric.apply`, :meth:`DenseMetric.apply_inverse` and :meth:`DenseMetric.apply_block`, so a form applied by the
+    whole-element verb and by the positioned block of a :class:`FactoredMetric` is one computation and its bytes agree on every platform. Two
+    spellings (a BLAS ``matmul`` for the whole element, this ``einsum`` for the block) sum in two orders: they differed on 155 of 200 random
+    ``6 x 6`` probes on macOS Accelerate (``[M]`` 2026-12-09), agreed there on the singular heads of the unit-chart gate by accident, and the
+    two routes through them read unequal on the Linux CI runner (``[M]`` run 48452454947, four rows of ``test_unit_chart.py``). The ``einsum`` is the one kept because the stored records of the W1 gates read the block verb (``[M]`` 2026-12-09:
+    the ``matmul`` as the one body moves 10 of 336 snapshot arrays and 10 of 147 dual-probe arrays, the ``einsum`` none).
+    """
+    return np.einsum("kl,alb->akb", matrix, x3)
+
+
 def _inverse_on_live_block(matrix: NDArray, kernel: Declaration) -> NDArray:
     r"""The exact-count inverse of ``matrix`` under the declared ``kernel``: on a ``Coord`` kernel the inverse of the live block,
     embedded with exactly zero rows and columns at the named indices; else :func:`_exact_inverse` of the whole matrix."""
@@ -645,15 +658,18 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         r"""``K`` — the flattened slot count the matrix acts on."""
         return int(self.matrix.shape[0])
 
-    def _matmul_leading(self, m: NDArray, x: NDArray) -> NDArray:
-        flat = np.asarray(x).reshape(self.dim, -1)
-        return (m @ flat).reshape(np.shape(x))
+    def _leading(self, m: NDArray, x: NDArray) -> NDArray:
+        r"""``m`` on the leading ``dim`` slots of ``x``: the ``start = 0`` case of :meth:`apply_block`, through the same :func:`_dense_block_action`.
+
+        The domain is the one the verb has always had (``x`` of any shape whose size is a multiple of ``dim``, read row-major as ``(dim, rest)``),
+        so a reshape to ``(1, dim, rest)`` and not the block's shape check."""
+        return _dense_block_action(m, np.asarray(x).reshape(1, self.dim, -1)).reshape(np.shape(x))
 
     def apply(self, x: NDArray) -> NDArray:
-        return self._matmul_leading(self.matrix, x)
+        return self._leading(self.matrix, x)
 
     def apply_inverse(self, x: NDArray) -> NDArray:
-        return self._matmul_leading(self.inverse_matrix, x)
+        return self._leading(self.inverse_matrix, x)
 
     def rank(self, shape: tuple[int, ...]) -> int:
         r"""``(K - kernel.dim)`` times the trailing multiplicity ``size // K``: the declared rank, read from no cutoff."""
@@ -710,8 +726,7 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         leading_coordinates(out, out.shape[:start] + block_shape, owner="DenseMetric.apply_block")
         lead_shape = out.shape[:start]
         lead = int(np.prod(lead_shape)) if lead_shape else 1
-        x3 = out.reshape(lead, self.dim, -1)
-        return np.einsum("kl,alb->akb", m, x3).reshape(out.shape)
+        return _dense_block_action(m, out.reshape(lead, self.dim, -1)).reshape(out.shape)
 
 
 @dataclass(frozen=True)
