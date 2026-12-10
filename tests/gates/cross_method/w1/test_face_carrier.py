@@ -406,15 +406,15 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
     admitted = nested = 0
     from orpheus.numerics import direct_sum as ds
 
-    original = ds.DirectSumSpace._cut
+    original = ds.DirectSumSpace._cut_composite
 
     def spy(self: Any, x: Any, verb: str) -> Any:
         nonlocal nested
         if isinstance(x, Member) and x.space != self:
-            nested += 1  # a mismatched Member reaches the cut only without passing the door: a block a composite handed down
+            nested += 1  # a mismatched Member reaches the typed cut only without passing the door: a block a composite handed down
         return original(self, x, verb)
 
-    ds.DirectSumSpace._cut = spy  # restored in the finally
+    ds.DirectSumSpace._cut_composite = spy  # restored in the finally
     try:
         for name, space in dsp.composites():
             x = space.member(snap._probe_vector(int(space.n_coordinates)))
@@ -424,7 +424,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
                 call()
             admitted += 1
     finally:
-        ds.DirectSumSpace._cut = original
+        ds.DirectSumSpace._cut_composite = original
     _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")
     _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
     source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "operator.py").read_text()
@@ -513,3 +513,40 @@ def test_the_public_verbs_take_no_bypass_and_a_nested_face_field_is_as_at_the_ba
             call()
         n += 1
     _require(n == 2, f"the population holds {n} full fields")
+
+
+def test_each_argument_is_admitted_once_at_the_door() -> None:
+    """B16 (the amendment of the verify of Amendment 3). The space's membership door, ``coordinates_of``, runs ONCE per argument of ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` (once for each of its two
+    arguments) and ``norm`` (twice: the argument is the pairing's two), for a face field, a ``Covector`` and a plain ``Member``, on the 40 face sums (the ``Covector`` on the dual). First red: at the commit that admitted at the door and
+    again in the body, a ``Covector`` or a plain ``Member`` read 2 per ``apply_metric`` and 4 per ``inner_product``."""
+    from orpheus.numerics import direct_sum as ds
+    from orpheus.numerics.space import Member
+
+    original = ds.DirectSumSpace.coordinates_of
+    count = 0
+
+    def spy(self: Any, x: Any) -> Any:
+        nonlocal count
+        count += 1
+        return original(self, x)
+
+    cases = 0
+    ds.DirectSumSpace.coordinates_of = spy  # restored in the finally
+    try:
+        for name, family, space in fp.face_sums():
+            dual = space.dual()
+            probes = (
+                ("face field", space, space.member(fp.packed_probe(int(space.n_coordinates)))),
+                ("covector", dual, dual.member(fp.packed_probe(int(dual.n_coordinates)))),
+                ("plain member", space, Member(values=fp.packed_probe(int(space.n_coordinates)), space=space)),
+            )
+            for kind, on, x in probes:
+                for verb, arity in (("apply_metric", 1), ("apply_inverse_metric", 1), ("inner_product", 2), ("norm", 2)):
+                    count = 0
+                    args = (x,) * (2 if verb == "inner_product" else 1)
+                    getattr(on, verb)(*args)
+                    _require(count == arity, f"{name}.{verb} of a {kind}: the membership door ran {count} times, expected {arity}")
+                    cases += 1
+    finally:
+        ds.DirectSumSpace.coordinates_of = original
+    _require(cases == 480, f"the population holds {cases} cases, expected 480")

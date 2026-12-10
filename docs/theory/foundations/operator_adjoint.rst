@@ -357,10 +357,10 @@ the three metric primitives to dispatch **per block**:
 .. code-block:: python
 
    def apply_metric(self, x):            # G ⊙ x
-       return self._on_summands(x, "apply_metric", lambda s, v: s.apply_metric(v))
+       return self._act(self._cut(x, "apply_metric"), "apply_metric", lambda s, v: s.apply_metric(v))
 
-The same leg serves both charts, from one cut of the argument (``_cut``, which reads the argument's kind once): the flat coordinates are cut by the layout, the typed element by its own blocks, and the
-summands' answers are rebuilt as the argument's own kind (``_on_summands``). On the typed chart
+The same leg serves both charts, from one cut of the argument (``_cut``, the door of the verb: it reads the argument's kind and admits the argument once, and the body never asks the space again): the flat coordinates are cut by the layout, the typed element by its own blocks, and the
+summands' answers are rebuilt as the argument's own kind (``_act``). On the typed chart
 each override splits the composite field into its blocks (``blocks``, in label order),
 routes each to its summand's metric method, and rebuilds the composite
 (``with_blocks``). This is a **pure Pattern-2 composition**: the

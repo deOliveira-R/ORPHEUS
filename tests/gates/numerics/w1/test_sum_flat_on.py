@@ -2,7 +2,7 @@ r"""G09a (row 10 of 7.10): ``DirectSumSpace.flat_on(x, labels)`` applies the for
 
 Three rows. (a) against the hand oracle: the angular weights typed by hand per leaf, an expected value with no ``flat_on`` in it, bytewise on 60 draws; (b) against the leaf-by-leaf walk written here from
 ``TensorSpace.flat_on`` (a leaf that holds none of the labels is returned unchanged), on six ``(space, labels)`` cases, including a sum whose leaves hold different label sets and a nested sum; (c) every label of
-the space equals ``apply_metric`` (that half shares ``_on_summands`` with the verb and is not independent: the teeth of the file are (a) and (b)).
+the space equals ``apply_metric`` (that half shares ``_act`` with the verb and is not independent: the teeth of the file are (a) and (b)).
 
 The file imports nothing of ``orpheus.numerics.pairing``, so it collects and runs at commit 1. Reading at the base tip ``e03c2a741``: all red, ``AttributeError: 'DirectSumSpace' object has no attribute 'flat_on'``.
 Exact on any host: bytewise equalities of computations with computations.
