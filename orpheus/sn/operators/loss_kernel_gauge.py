@@ -223,6 +223,7 @@ from orpheus.numerics.fredholm import PredictedKernel
 from orpheus.numerics.kernel_projection_gauge import KernelSummand, diagonal_metric
 from orpheus.numerics.evidence import Evidence, measured_value
 from orpheus.numerics.tangential import half_range
+from orpheus.numerics.trace import face_current_covector
 from orpheus.transport.spatial.scheme import FaceModeDamping
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -776,20 +777,23 @@ def _transverse_factors(
     r"""``((-1)^{sum_{c != a} i_c}, A_a(i_perp))`` on the transverse grid.
 
     The checkerboard and the face area of §2.  The area is
-    :math:`\prod_{b \neq a} h_b(i_b)` — read from the mesh's own edges, which is
-    what makes a **graded** mesh need no separate treatment.
+    :math:`\prod_{b \neq a} h_b(i_b)` — the face's measure (``FaceSpec.measure``, minted once by
+    ``trace_faces``, the very array the trace form's face-spatial factor is minted from), which is
+    what makes a **graded** mesh need no separate treatment. Both faces of an axis are read through one
+    area, so their measures are asserted equal (true on a box; a hollow curvilinear mesh, whose two faces
+    of an axis differ, is outside this gauge's scope: the physical kernel refuses a non-Cartesian mesh).
     """
     ndim = int(problem.ndim)
     kept = [c for c in range(ndim) if c != axis]
-    widths = [np.diff(np.asarray(problem.axes[c].edges, dtype=float))
-              for c in kept]
-    checker = np.ones(tuple(w.size for w in widths))
-    area = np.ones(tuple(w.size for w in widths))
-    for position, width in enumerate(widths):
-        shape = [-1 if k == position else 1 for k in range(len(widths))]
-        area = area * width.reshape(shape)
-        checker = checker * ((-1.0) ** np.arange(width.size)).reshape(shape)
-    return checker, area
+    shape = tuple(int(problem.spatial_shape[c]) for c in kept)
+    checker = np.ones(shape)
+    for position, n in enumerate(shape):
+        extent = [-1 if k == position else 1 for k in range(len(shape))]
+        checker = checker * ((-1.0) ** np.arange(n)).reshape(extent)
+    measures = [np.asarray(spec.measure, dtype=float) for spec in problem.faces if spec.axis_index == axis]
+    if not measures or any(m.shape != measures[0].shape or m.tobytes() != measures[0].tobytes() for m in measures[1:]):
+        raise ValueError(f"the faces of axis {axis} do not share one measure ({[m.shape for m in measures]}): the diamond-difference generators read one transverse area per axis")
+    return checker, measures[0]
 
 
 def _block_generators(
@@ -847,32 +851,6 @@ def _block_generators(
 # ─────────────────────────────────────────────────────────────────────
 # The gauge — SN supplies the generators; numerics owns the projector
 # ─────────────────────────────────────────────────────────────────────
-def _trace_flux_weights(problem: "SNProblem") -> NDArray:
-    r"""Per flat trace slot, the signed face current weight :math:`(\Omega_n\cdot\hat n_f)\,A_f`.
-
-    :math:`\hat n_f` is the face's outward normal and :math:`A_f` the area of
-    the slot's face cell (:func:`_transverse_factors`, read from the mesh's own
-    edges). A slot leaving the domain reads positive, one entering negative, a
-    tangential one zero.
-    """
-    layout = problem.angular_trace.layout
-    mu = _direction_cosines(problem)
-    weights = np.zeros(problem.angular_trace.n_coordinates)
-    for face_name, slot in layout.blocks.items():
-        axis, sign = face_normal(face_name)
-        _, area = _transverse_factors(problem, axis)
-        if tuple(slot.shape[2:]) != area.shape:
-            raise ValueError(
-                f"face {face_name!r} has slot shape {slot.shape}, not (ordinate, group, *transverse cells): a "
-                f"moment closure reached the cell-average face weights (the closed-form scope door, "
-                f"`_require_closed_form_scope`, should have refused it first)."
-            )
-        cosine = sign * mu[:, axis]
-        values = cosine[:, None, *([None] * area.ndim)] * area[None, None]
-        weights[slot.region] = np.broadcast_to(values, slot.shape).ravel()
-    return weights
-
-
 def _balance_weights(problem: "SNProblem") -> NDArray:
     r"""The left multipliers that telescope the discrete loss into one balance, on the full field's flat chart.
 
@@ -893,13 +871,13 @@ def _balance_weights(problem: "SNProblem") -> NDArray:
     bulk = problem.full_field_space.summand(BULK).metric_diagonal()
     if bulk is None:
         raise ValueError("the SN bulk metric is not diagonal (it is V_cell * w_n by construction).")
-    weights = np.asarray(problem.quad.weights, dtype=float)
-    layout = problem.angular_trace.layout
-    ordinate_weight = np.zeros(problem.angular_trace.n_coordinates)
-    for slot in layout.blocks.values():
-        ordinate_weight[slot.region] = np.broadcast_to(
-            weights[:, *([None] * (len(slot.shape) - 1))], slot.shape).ravel()
-    return np.concatenate([np.ravel(bulk), -ordinate_weight * _trace_flux_weights(problem)])
+    trace = problem.angular_trace
+    method = problem.method_space
+    weights = np.zeros(trace.n_coordinates)
+    for face, slot in trace.layout.blocks.items():
+        covector = face_current_covector(face, trace.summand(face), method.half_range(face))  # the oriented current as a covector: (Omega.n_f) w_n A_f
+        weights[slot.region] = -np.asarray(covector).reshape(-1)
+    return np.concatenate([np.ravel(bulk), weights])
 
 
 def predicted_discretization_kernel(problem: "SNProblem") -> PredictedKernel:
