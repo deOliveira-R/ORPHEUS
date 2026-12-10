@@ -9651,6 +9651,7 @@ DD unknowns are the cell average :math:`\bar\psi_c` and one value :math:`\psi_f`
 0. *The cell balance.* With :math:`\hat n_f` the outward normal of face :math:`f` of the cell,
 
    .. math::
+      :label: spaces-trace-area-balance-row
 
       \sum_{f\in\partial c} (\Omega_n\cdot\hat n_f)\,A_f\,\psi_f \;+\; V_c\,(\sigma_t\bar\psi_c - s_c) \;=\; 0 ,
       \qquad \text{that is} \qquad \sum_a \mu_{n,a}A_a\,(\psi_{a,\rm hi}-\psi_{a,\rm lo}) + V_c(\sigma_t\bar\psi_c-s_c)=0 .
@@ -9674,6 +9675,7 @@ DD unknowns are the cell average :math:`\bar\psi_c` and one value :math:`\psi_f`
    :math:`-\sigma_f(n)|\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}` and the bulk rows by :math:`V_c w_n` gives the *conservation covector*
 
    .. math::
+      :label: spaces-trace-area-conservation
 
       w \;=\; \bigl[\,V_c\,w_n \;;\; -\sigma_f(n)\,|\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}\,\bigr], \qquad w^{\mathsf T}A \;=\; 0 \ \text{ on the closed box at } c=1,
 
@@ -9683,6 +9685,7 @@ DD unknowns are the cell average :math:`\bar\psi_c` and one value :math:`\psi_f`
 5. *Skew up to the boundary, with the same measure.* For two fields on one cell, with the DD closure for both, :math:`S\psi=\sum_a\mu_aA_a(\psi_{a,\rm hi}-\psi_{a,\rm lo})` the streaming part of the cell balance of step 0,
 
    .. math::
+      :label: spaces-trace-area-green
 
       (S\psi)\,\bar\varphi \;+\; \bar\psi\,(S\varphi) \;=\; \sum_a \mu_aA_a\,\bigl(\psi_{a,\rm hi}\varphi_{a,\rm hi}-\psi_{a,\rm lo}\varphi_{a,\rm lo}\bigr) \;=\; \sum_{f\in\partial c}(\Omega\cdot\hat n_f)\,A_f\,\psi_f\varphi_f ,
 
@@ -9696,6 +9699,12 @@ DD unknowns are the cell average :math:`\bar\psi_c` and one value :math:`\psi_f`
 The derivation is the discrete reading of the divergence theorem: the volume weight :math:`V_c=h_aA_a` induces the face weight :math:`A_a`, and the trace form that makes the loss's boundary term a pairing is
 :math:`|\Omega\cdot\hat n|\,w\,A_f`. Steps 0, 1, 3 and 5 are algebra on the cell balance and step 2 is the mesh's shared-face structure; the code's agreement with them is what rows C13 and C14 measure, and no step was
 taken from a derivation script (``orpheus/derivations/`` holds none for this identity: a symbolic check is named in the build record, not shipped).
+
+.. (vv-status rationale) The cell balance of step 0 is the definition of the discrete loss's streaming-plus-removal rows
+   (the loss is built as these balances per unit volume); it is not a claim a test could fail. Its content is
+   verified through what follows from it: the conservation covector (``spaces-trace-area-conservation``) and the
+   skew-up-to-the-boundary identity (``spaces-trace-area-green``).
+.. vv-status: spaces-trace-area-balance-row documented
 
 .. _spaces-trace-area-never-a-leg:
 

@@ -101,6 +101,7 @@ def _leaking_calls(name: str) -> tuple[_Call, ...]:
 
 
 @pytest.mark.parametrize("name", list(population.leaking_builders()))
+@pytest.mark.verifies("spaces-trace-area-leakage-eq")
 def test_the_leakage_is_the_hand_signed_sum_times_the_area_once(name: str) -> None:
     r"""C3: at every call of the 8 leaking problems the leakage equals ``Σ_leaking faces g_face_area · Σ (face_sign μ_axis) w ψ`` from the quadrature and the returned state.
 
@@ -136,6 +137,7 @@ def _outer_radius(solver: SNSolver) -> float:
 
 
 @pytest.mark.parametrize("shape", ["sphere", "cylinder", "box3d"])
+@pytest.mark.verifies("spaces-trace-area-leakage-eq")
 def test_the_vacuum_leakage_is_the_analytic_area_times_the_outward_current(shape: str) -> None:
     r"""C4: on the vacuum sphere, cylinder and 3-D box of the keff gate, ``L = Σ_f A_f J_f^+`` with ``J^+ = Σ_{Ω·n>0} (Ω·n) w ψ`` from the quadrature and the area an ANALYTIC constant (``4πR²``,
     ``2πR`` per unit height, the product of the transverse widths): not ``FaceSpec.measure``. The inflow of a vacuum face is 0, so the net current is the outflow.
@@ -181,6 +183,7 @@ _BALANCE_RTOL = 1e-8
 
 
 @pytest.mark.parametrize("shape", ["sphere", "cylinder", "box3d"])
+@pytest.mark.verifies("spaces-trace-area-leakage-eq")
 def test_the_balance_closes(shape: str) -> None:
     r"""C10: on a converged solve of the sphere, the cylinder and the 3-D box, the volume balance ``|P/k* − A − L| / P`` closes, with ``k*`` the map ratio (which never reads a face area).
 

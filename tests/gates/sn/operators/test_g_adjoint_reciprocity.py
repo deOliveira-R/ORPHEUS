@@ -519,6 +519,7 @@ def _loss_operator(sn: SNProblem, sig_t: np.ndarray):
 @pytest.mark.catches("ERR-066")
 @pytest.mark.parametrize("case", list(_BUILDERS))
 @pytest.mark.catches("ERR-130")
+@pytest.mark.verifies("spaces-trace-area-green")
 def test_g_adjoint_reciprocity_full_block(case):
     r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for ``A = L + C - B`` (G = bulk V·w_n ⊕ trace |Ω·n|·w_n·A_f).
 
@@ -979,6 +980,7 @@ def _one_hot_group_composite(
 @pytest.mark.foundation
 @pytest.mark.parametrize("case", list(_FULL_LOSS_BUILDERS))
 @pytest.mark.catches("ERR-130")
+@pytest.mark.verifies("spaces-trace-area-green")
 def test_full_loss_g_adjoint_reciprocity(case):
     r"""``⟨Aψ,φ⟩_G = ⟨ψ, A.H φ⟩_G`` for the FULL loss ``A = (L+C) - S - B``.
 

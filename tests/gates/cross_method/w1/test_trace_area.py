@@ -52,6 +52,7 @@ def _hand_diagonal(problem, face: str, shape: tuple[int, ...]) -> np.ndarray:
 
 @pytest.mark.catches("ERR-130")
 @pytest.mark.parametrize("name", _POPULATION)
+@pytest.mark.verifies("spaces-trace-area-inner")
 def test_the_trace_form_carries_the_area(name: str) -> None:
     r"""C1: each angular face summand of the 25 SN problems has ``metric_diagonal()`` bytes equal to the hand ``(|c| w) * g_face_area`` in slot order.
 
@@ -310,6 +311,8 @@ def _closed_box(stretch: float, order: int, c: float):
 
 @pytest.mark.catches("ERR-130")
 @pytest.mark.parametrize("label,stretch,order", _REVERSAL_ROWS, ids=[r[0] for r in _REVERSAL_ROWS])
+@pytest.mark.verifies("spaces-trace-area-conservation")
+@pytest.mark.verifies("spaces-trace-area-inner")
 def test_the_loss_conserves_through_the_trace_form(label: str, stretch: float, order: int) -> None:
     r"""C13 (row K): on the closed Cartesian boxes of the S15b population at ``c = 1``, the metric-free conservation covector ``w = [V w ; −σ |c| w A_f]``, built by hand from the raw edges, annihilates the dense loss:
     ``|wᵀA| / (|w| |A|_2)`` at most ``4 eps`` (the spectral norm of A; the loss has no metric; readings at the unit tip 8.9e-18 to 3.1e-17 with the area, 3.3e-2 to 6.5e-2 without); AND the trace metric diagonal equals ``|w_trace|`` bytewise (the form the
@@ -328,6 +331,7 @@ def test_the_loss_conserves_through_the_trace_form(label: str, stretch: float, o
 
 
 @pytest.mark.catches("ERR-130")
+@pytest.mark.verifies("spaces-trace-area-green")
 def test_the_adjoint_reverses_the_operator() -> None:
     r"""C14 (row O): the operator-level reversal identity ``A^H T = T' A`` on the graded ``(3,4)`` LS2 box at ``c = 0.9``, with ``A^H = G^-1 A^T G`` (production's ``G``), ``T`` equal to ``P`` on the bulk and ``−σP`` on the
     trace (the unknowns) and ``T'`` equal to ``P`` on the bulk and ``+σP`` on the trace (the equations): ``‖A^H T − T' A‖ / ‖A‖`` at most ``64 eps``. No solve, no inverse, no gauge. It turns the step of the #636 proof

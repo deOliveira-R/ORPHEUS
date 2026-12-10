@@ -43,7 +43,7 @@ fingerprint = "blake2b:94c3a460dc628edcd599c73f2990c15d679dee3b4b9595edbb57f9ba8
 
 [[seed]]
 class = "orpheus/diffusion/operators.py::LeakageOperator"
-fingerprint = "blake2b:d2fd98f570ea7bb067b02634980078e960458ff95fd592d8b958d98b029fc424"
+fingerprint = "blake2b:76c58347a1faa9facc35bcfa5e04c5e438d784a221caaaef389d2878c18e954d"
 
 [[seed]]
 class = "orpheus/diffusion/solver.py::DiffusionResult"

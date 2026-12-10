@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22512**
+Total tests collected: **22524**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 3011, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17019, 75.6%
-   unmarked, 79, 0.4%
+   foundation, 17022, 75.6%
+   unmarked, 88, 0.4%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22354
+   explicit, 22357
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 79
+   unmarked, 88
 
 Module × level grid
 -------------------
@@ -866,7 +866,7 @@ Module × level grid
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
-   w1/test_composite_record_hand_oracle, 0, 0, 0, 0, 2, 0
+   w1/test_composite_record_hand_oracle, 0, 0, 0, 0, 5, 0
    w1/test_content_identity_declaration, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_factor, 0, 0, 0, 0, 18, 0
    w1/test_content_identity_metric, 0, 0, 0, 0, 21, 0
@@ -944,7 +944,7 @@ Module × level grid
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
    w1/test_trace_area, 0, 0, 0, 0, 171, 0
-   w1/test_trace_door, 0, 0, 0, 0, 0, 5
+   w1/test_trace_door, 0, 0, 0, 0, 0, 14
    w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
    w1/test_trace_faces, 0, 0, 0, 0, 14, 0
    w1/test_trace_metric_bytes, 0, 0, 0, 0, 12, 0
@@ -1021,6 +1021,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``pn-scatter``, 47
    ``azimuthal-angles``, 44
    ``spaces-pairing-value``, 44
+   ``spaces-trace-area-inner``, 41
    ``sn-curvilinear-homogeneous-kinf-recovery``, 38
    ``cp-kernel-differential-identities``, 36
    ``cp-keff-update``, 34
@@ -1059,6 +1060,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``ray-circle``, 27
    ``region-areas-pin-cell``, 27
    ``spaces-unit-chart-conversion``, 27
+   ``spaces-trace-area-green``, 26
    ``loss-rep-resolution-a``, 25
    ``peierls-white-bc-slab``, 25
    ``spaces-unit-chart-mass``, 25
@@ -1104,6 +1106,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``fixed-source-solve``, 14
    ``keff-update``, 14
    ``kinf-mg``, 14
+   ``spaces-trace-area-leakage-eq``, 14
    ``two-group-charpoly``, 14
    ``two-group-roots``, 14
    ``complementarity``, 12
@@ -1229,6 +1232,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-hetero-qext``, 4
    ``sn-mms-nonvacuum-qext``, 4
    ``spaces-direct-sum-carrier``, 4
+   ``spaces-trace-area-conservation``, 4
    ``spaces-trial-test-coarse-balance``, 4
    ``word-normal-form``, 4
    ``characteristic-door-pairing``, 3
@@ -1392,7 +1396,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
 Orphan equations
 ----------------
 
-Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **8** of the testable equations found on theory pages are orphan.
+Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **6** of the testable equations found on theory pages are orphan.
 
 - ``characteristic-attenuation-rule``
 - ``characteristic-axial-lift``
@@ -1400,13 +1404,11 @@ Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding
 - ``characteristic-node-law``
 - ``quadrature-sphere-monomial``
 - ``sn-exit-balance-defect``
-- ``spaces-trace-area-inner``
-- ``spaces-trace-area-leakage-eq``
 
 Documented-only equations
 -------------------------
 
-Theory labels marked ``.. vv-status: <label> documented`` in their RST source. These are excluded from the orphan-equation gate because they are either definitional (no single implementing function — e.g. ``boltzmann``), describe a module whose Python port does not yet exist (e.g. the thermal-hydraulics / fuel-behaviour / reactor-kinetics equations), or have a deliberately deferred test paired with a tracking issue. **599** labels carry the sentinel. See :ref:`vv-status-documented` for the full taxonomy.
+Theory labels marked ``.. vv-status: <label> documented`` in their RST source. These are excluded from the orphan-equation gate because they are either definitional (no single implementing function — e.g. ``boltzmann``), describe a module whose Python port does not yet exist (e.g. the thermal-hydraulics / fuel-behaviour / reactor-kinetics equations), or have a deliberately deferred test paired with a tracking issue. **600** labels carry the sentinel. See :ref:`vv-status-documented` for the full taxonomy.
 
 - ``affine-bc-form``
 - ``affine-typed-residual-eq``
@@ -1953,6 +1955,7 @@ Theory labels marked ``.. vv-status: <label> documented`` in their RST source. T
 - ``spaces-legendre-pushforward-gram``
 - ``spaces-pseudo-inverse-parseval``
 - ``spaces-riesz-round-trip``
+- ``spaces-trace-area-balance-row``
 - ``spatial-moment-append-policy``
 - ``spatial-moment-kronecker-order``
 - ``spatial-moment-space-size``
@@ -2057,7 +2060,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**79 tests** have no V&V level marker.
+**88 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2070,11 +2073,11 @@ taxonomy.
    :widths: 60, 10
 
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
+   ``tests/gates/cross_method/w1/test_trace_door.py``, 14
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
-   ``tests/gates/cross_method/w1/test_trace_door.py``, 5
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
    ``tests/gates/geometry/test_kernel_corroboration.py``, 4
