@@ -423,11 +423,11 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The first step of the pairing: the argument admitted ONCE and cut, by the door of every verb (:meth:`_cut`)."""
         return self._cut(x, "inner_product")
 
-    def _pair(self, cx: _Cut, cy: _Cut) -> float:
+    def _pair(self, a: _Cut, b: _Cut) -> float:
         r"""The second step of the pairing, on the cuts the door made: the loop over the summands in label order of each summand's own pairing, accumulated left to right in IEEE doubles. The order is the code's, not
         the interpreter's (``sum`` of floats is compensated since CPython 3.12) and not NumPy's pairwise sum; a summand that is a sum is paired by its own body, and a leaf summand by its own ``inner_product``."""
         total = 0.0
-        for (label, s, ox, tx), (_, _, oy, ty) in zip(cx[0], cy[0], strict=True):
+        for (label, s, ox, tx), (_, _, oy, ty) in zip(a[0], b[0], strict=True):
             total += cast("DirectSumSpace", s)._pair(self._block_cut(label, s, ox, "inner_product"), self._block_cut(label, s, oy, "inner_product")) if tx or ty else s.inner_product(ox, oy)
         return float(total)
 
