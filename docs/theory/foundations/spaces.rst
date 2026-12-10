@@ -9598,8 +9598,17 @@ The trace form is the surface integral: the face area in the form, the leakage a
 
 The angular trace of a face is a field on three labels, the angular ordinate, the energy group and the face cell. Before unit N10c its form was the *counting* form on the face-spatial label
 (every face cell weighed 1), so the discrete trace inner product was the sum :math:`\sum |c_n| w_n \psi\varphi` and not the surface integral it discretizes; the scalar trace already carried the face
-measure. This section states what the form is, why the area sits in the form and in no leg, how the leakage reads it, and which three statements witness it. Unit N10c of wave W1 of the ontology chart
-builds it; ERR-130 is the defect it repairs.
+measure. Unit N10c of wave W1 of the ontology chart put the face area :math:`A_f` into the form, spelled the leakage of a face as the integral of the oriented current, and made the loss-kernel gauge
+read the same oriented current as a covector. This section states what the form is and why it is the right one (a summation by parts, below), why the area sits in the form and in no leg, how the
+leakage and the gauge read it, which statements witness it, what moved when the form changed (the gauged members, a correction recorded as ERR-130), what was refuted, and what remains.
+
+.. admonition:: Key facts
+
+   - The metric diagonal of a slot of the SN angular trace is :math:`(|\Omega_n\cdot\hat n_f|\,w_n)\,A_{f,c}`: the trace inner product is the surface integral the volume measure induces on the boundary.
+   - The leakage of a face is :math:`\int_f N_f\psi`, the integral of the codomain of the net-current function :math:`N_f`; the area is read once, from the form, and no physical answer moved (keff, the scalar flux and the 109 leakage calls of 8 problems are byte-equal to the base).
+   - The gauge's trace weights are minus the covector :math:`J_f` of the same function. The leakage and the covector are one operator read as a function and as a covector, in two summation orders that agree to 1.5e-15; they are not one body.
+   - The pair (summand, half-range) of a face is made in one place, the keyed doors ``SNMethodSpace.net_current(key)`` and ``SNMethodSpace.current_covector(key)``.
+   - What moved is the gauged members of a singular loss (a closed box with reflective walls), by a gauge-dependent representative: the move lies in the kernel of the loss and no posed functional changes (:ref:`spaces-trace-area-movement`).
 
 .. _spaces-trace-area-form:
 
@@ -9617,18 +9626,90 @@ On a face :math:`f` with outward normal :math:`\hat n_f` the angular leg is the 
    \;\approx\; \int_{\partial V_f}\!dA \int_{\Omega\cdot\hat n_f \gtrless 0}\!d\Omega\,|\Omega\cdot\hat n_f|\sum_g \psi\varphi .
 
 The counting form is the surface integral only where every :math:`A_{f,c}=1`, which is the slab and two faces of one 3-D gauge row: 10 of the 74 angular summands of the 25 SN problems of the unit. `[M]`
-2026-12-10, :math:`A_f\ne 1` on 64 of the 74. The metric diagonal of a slot is the one product :math:`(|c_n|\,w_n)\,A_{f,c}`; the gate
-``tests/gates/cross_method/w1/test_trace_area.py`` reads it bytewise against a hand area built from the raw edges and the coordinate system, never from ``FaceSpec.measure``.
+2026-12-10, the unit's census of the 25 SN problems (untracked measurement record): :math:`A_f\ne 1` on 64 of the 74 angular summands, and the scalar trace carried the area on 14 of 14 summands. The metric diagonal of a slot is the one product
+:math:`(|c_n|\,w_n)\,A_{f,c}`. The gate ``tests/gates/cross_method/w1/test_trace_area.py`` reads it bytewise against a hand area built from the raw edges and the coordinate system, never from
+``FaceSpec.measure``. `[M]` at the unit tip, a probe run outside the repository: the covector :math:`J_f` of ``SNMethodSpace.current_covector`` equals the hand product
+:math:`\sigma_f(n)\,|c_n|w_n\,A_{f,c}` (``HalfRange.sign()`` times ``face_form_weights`` times ``FaceSpec.measure``) byte for byte on 74 of 74 cell-average faces of the 25 problems; the control, faces whose area is not 1,
+is 64 of 74.
+
+.. _spaces-trace-area-sbp:
+
+Why the trace measure is the boundary measure the volume measure induces
+------------------------------------------------------------------------
+
+The statement "the trace measure is the boundary measure the volume measure induces" has a continuous form and a discrete form, and the discrete one is the derivation that fixes the form. The scope of the
+derivation is the Cartesian diamond-difference (DD) loss on a rectilinear mesh; the curvilinear case is not derived here, and its only evidence is the balance row of :ref:`spaces-trace-area-balance`.
+
+**Continuous form.** For fields :math:`\psi,\varphi` on a volume :math:`V` the divergence theorem gives
+:math:`\int_V \nabla\!\cdot(\Omega\,\psi\varphi)\,dV = \oint_{\partial V}(\Omega\cdot\hat n)\,\psi\varphi\,dA`, so streaming, :math:`\Omega\cdot\nabla`, is skew up to a boundary term that is an integral over the surface measure
+:math:`dA` with the density :math:`\Omega\cdot\hat n`. The surface measure is the one the volume form induces: the contraction of :math:`dV` by the normal.
+
+**Discrete form, step by step.** A rectilinear cell :math:`c` has widths :math:`h_a(c)` along each axis :math:`a`, volume :math:`V_c=\prod_a h_a`, and on each axis a low and a high face of area
+:math:`A_a(c)=V_c/h_a(c)`, the product of the transverse widths (this is the measure of the face cell, ``FaceSpec.measure`` on a boundary face). For an ordinate :math:`n` with direction cosines :math:`\mu_{n,a}` the
+DD unknowns are the cell average :math:`\bar\psi_c` and one value :math:`\psi_f` per face, with the closure :math:`\bar\psi_c=\tfrac12(\psi_{a,\rm lo}+\psi_{a,\rm hi})` on every axis :math:`a` (step 0).
+
+0. *The cell balance.* With :math:`\hat n_f` the outward normal of face :math:`f` of the cell,
+
+   .. math::
+
+      \sum_{f\in\partial c} (\Omega_n\cdot\hat n_f)\,A_f\,\psi_f \;+\; V_c\,(\sigma_t\bar\psi_c - s_c) \;=\; 0 ,
+      \qquad \text{that is} \qquad \sum_a \mu_{n,a}A_a\,(\psi_{a,\rm hi}-\psi_{a,\rm lo}) + V_c(\sigma_t\bar\psi_c-s_c)=0 .
+
+   `[R]` The rows of the code's loss are these balances per unit volume, which is why the bulk half of the conservation covector below is :math:`V_c\,w_n` and not :math:`w_n`
+   (``_balance_weights`` states it, and :math:`G_{\rm bulk}=V_{\rm cell}\,w_n` is the bulk metric).
+
+1. *Sum the cells with the volume weight.* Multiply the balance of cell :math:`c` by :math:`w_n` and sum over :math:`c` and :math:`n`: the streaming part of the sum is
+   :math:`\sum_n w_n\sum_c\sum_{f\in\partial c}(\Omega_n\cdot\hat n_f)A_f\psi_f`.
+
+2. *The interior faces cancel.* An interior face :math:`f` is shared by two cells :math:`c,c'` with :math:`\hat n_f^{(c')}=-\hat n_f^{(c)}`. On a rectilinear mesh both cells have the same transverse widths on that face, so
+   :math:`A_f(c)=A_f(c')`, and the face value :math:`\psi_f` is one unknown shared by both (the outflow of the upstream cell is the inflow of the downstream cell). The two terms are
+   :math:`(\Omega\cdot\hat n_f)A_f\psi_f` and :math:`-(\Omega\cdot\hat n_f)A_f\psi_f`, and they cancel. `[R]` for the algebra; `[M]` 2026-12-10, a probe of this arithmetic on a graded 3x4 grid with random face values reads
+   a difference of 1.1e-16 between the telescoped sum and the boundary sum (scale 4.1e-1).
+
+3. *The boundary terms remain, with the area.* What is left is :math:`\sum_n w_n\sum_{f\subset\partial V}\sum_{\rm cells}(\Omega_n\cdot\hat n_f)\,A_{f,c}\,\psi_{n,f,c}`, and
+   :math:`(\Omega_n\cdot\hat n_f)=\sigma_f(n)\,|\Omega_n\cdot\hat n_f|`, with :math:`\sigma_f(n)=\operatorname{sign}(\Omega_n\cdot\hat n_f)`. The coefficient of the boundary value is
+   :math:`\sigma_f(n)\,|\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}`: the area of the face cell is in it. Without the area (the counting weights) the same sum on that probe reads -1.70 where the area-weighted boundary sum reads -0.41.
+
+4. *The trace rows cancel the boundary term.* In the loss on bulk :math:`\oplus` trace, the trace rows identify the trace coordinate with the boundary face value. Weighting them by
+   :math:`-\sigma_f(n)|\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}` and the bulk rows by :math:`V_c w_n` gives the *conservation covector*
+
+   .. math::
+
+      w \;=\; \bigl[\,V_c\,w_n \;;\; -\sigma_f(n)\,|\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}\,\bigr], \qquad w^{\mathsf T}A \;=\; 0 \ \text{ on the closed box at } c=1,
+
+   the statement that the discrete loss conserves particles. This covector needs no metric, and the magnitude of its trace half is :math:`|\Omega\cdot\hat n_f|\,w_n A_f`: *the trace form is the one whose diagonal is the magnitude
+   of the covector the loss's own balance induces.* That is row C13 below (a hand covector against the dense loss, and the trace metric diagonal against :math:`|w_{\rm trace}|` bytewise).
+
+5. *Skew up to the boundary, with the same measure.* For two fields on one cell, with the DD closure for both, :math:`S\psi=\sum_a\mu_aA_a(\psi_{a,\rm hi}-\psi_{a,\rm lo})` the streaming part of the cell balance of step 0,
+
+   .. math::
+
+      (S\psi)\,\bar\varphi \;+\; \bar\psi\,(S\varphi) \;=\; \sum_a \mu_aA_a\,\bigl(\psi_{a,\rm hi}\varphi_{a,\rm hi}-\psi_{a,\rm lo}\varphi_{a,\rm lo}\bigr) \;=\; \sum_{f\in\partial c}(\Omega\cdot\hat n_f)\,A_f\,\psi_f\varphi_f ,
+
+   because on each axis :math:`(\psi_{\rm hi}-\psi_{\rm lo})\tfrac12(\varphi_{\rm hi}+\varphi_{\rm lo})+\tfrac12(\psi_{\rm hi}+\psi_{\rm lo})(\varphi_{\rm hi}-\varphi_{\rm lo})=\psi_{\rm hi}\varphi_{\rm hi}-\psi_{\rm lo}\varphi_{\rm lo}`
+   and the closure makes :math:`\bar\varphi` the same half-sum on every axis. `[M]` 2026-12-10, 1000 random draws of two DD cells with area-weighted streaming: the largest relative defect of the identity above is 5.2e-14 (relative to the sum of
+   the magnitudes of the two sides, so it is rounding on near-cancelling draws), and the control that shifts :math:`\bar\varphi` by 0.1 reads 1.0. Summed over cells with the weights :math:`V_cw_n` (the bulk metric, in which the row is
+   :math:`S\psi/V_c`) the interior faces cancel as in step 2 and the boundary term is :math:`\sum_f(\Omega\cdot\hat n_f)\,w\,A_f\,\psi_f\varphi_f=\langle\psi_f,\sigma_f\varphi_f\rangle_{G_f}`: the pairing in which streaming
+   is skew up to the boundary is the trace pairing with the area, and the sign :math:`\sigma_f` sits in it. This is why the :math:`G`-adjoint's trace coordinate is :math:`-\sigma` times the adjoint face flux
+   (:ref:`spaces-trace-area-balance`), and why the reversal identity of row C14 carries :math:`\sigma` on the trace.
+
+The derivation is the discrete reading of the divergence theorem: the volume weight :math:`V_c=h_aA_a` induces the face weight :math:`A_a`, and the trace form that makes the loss's boundary term a pairing is
+:math:`|\Omega\cdot\hat n|\,w\,A_f`. Steps 0, 1, 3 and 5 are algebra on the cell balance and step 2 is the mesh's shared-face structure; the code's agreement with them is what rows C13 and C14 measure, and no step was
+taken from a derivation script (``orpheus/derivations/`` holds none for this identity: a symbolic check is named in the build record, not shipped).
 
 .. _spaces-trace-area-never-a-leg:
 
 Why the area is in the form and in no leg
 -----------------------------------------
 
-Two placements were prototyped: the area in the form, and the area in the hand reverse sweeps as a conjugation :math:`D A^{\mathsf T}D^{-1}`, :math:`D=\mathrm{diag}(1,A_f)`. Both close reciprocity; the second makes the hand
-"transpose" stop being a transpose (its plain dot-test defect goes from 1e-16 to 8e-2 .. 1.0), so it re-realizes the counting-metric adjoint by hand, which the adjoint doctrine (the adjoint is
-:math:`\sharp\circ\mathrm{dual}\circ\flat` of the bound spaces) refuses. Diffusion is the precedent: its leakage operator carries the area once in its forward matrix and once in the scalar trace's form, and reciprocity holds under the
-production metric at 1.75e-16 and fails at 0.81 with the area stripped from the metric.
+Two placements were prototyped: the area in the form, and the area in the hand reverse sweeps as a conjugation :math:`D A^{\mathsf T}D^{-1}`, :math:`D=\mathrm{diag}(1,A_f)`. Both close reciprocity, and only the first keeps the
+adjoint derived.
+
+- *The conjugation closes reciprocity and breaks the transpose.* `[M]` the prototype with the area in the legs closes reciprocity at 1.1e-16 to 1.3e-16, and the plain dot-test of the hand transpose goes from 1e-16 to 8e-2 .. 1.0, so the sweep stops being a transpose. A conjugated sweep re-realizes the counting-metric adjoint by hand, which the adjoint doctrine (the adjoint is :math:`\sharp\circ\mathrm{dual}\circ\flat` of the bound spaces) refuses. Two carriers of the effect were tried, the atom and the operator ``B``; only the atom's trace legs carry it, because ``B`` acts on the angular axis and is blind to it.
+- *With the area in the form every reciprocity red is an oracle defect.* The 33 reciprocity reds the form first produced (22 rows of ``test_g_adjoint_reciprocity``, 11 of ``test_monomorphic_leaves``) were all the tests' hand inner product ``g_inner``, which had no area: against production's ``inner_product`` on both sides the defect is at most 5.4e-16 on every operator and fixture, and with the hand ``g_inner`` times a hand-spelled area at most 7.7e-16. The area-free oracle read, against the area-carrying form, a reciprocity defect of 2.1e-1 (sphere), 4.1e-2 (cylinder), 1.3e-2 (2-D box), 1.0 (linear-discontinuous 2-D box) and 1.0e-1 (product quadrature 4x4 reflective).
+- *Diffusion is the precedent.* Its leakage operator carries the area once in its forward matrix and once in the scalar trace's form; reciprocity holds under the production metric at 1.75e-16 and fails at 0.81 with the area stripped from the metric.
+
+The oracle's area is therefore a hand statement from the raw edges and the coordinate system (``g_face_area`` of ``tests/gates/sn/_test_helpers.py``), never ``FaceSpec.measure`` and never the space under test.
 
 .. _spaces-trace-area-leakage:
 
@@ -9645,12 +9726,34 @@ With :math:`\sigma_f(n)=\operatorname{sign}(\Omega_n\cdot\hat n_f)` (``HalfRange
 with :math:`N_f` the function :func:`~orpheus.numerics.trace.net_current` of the face's summand and half-range (the angular retraction against the face form composed with the sign) and :math:`\int_f` the integral of its
 codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`: the area is read once, from the form. By Fubini the composition is the pairing of the face flux with the sign function in the trace's own metric,
 :math:`\langle\sigma_f,\psi_f\rangle_{G_f}`. The sign is a *function* and not a form: an orientation-blind retraction against :math:`\mathrm{Diag}(|c|w)` computes :math:`J^+ + J^-`, off by :math:`(1+\alpha)/(1-\alpha)`
-on a partially reflecting face. The unit builds no :class:`~orpheus.numerics.pairing.DualPairing` for it: a pairing on one label is a scalar and cannot replace the function. ``SNSolver._boundary_leakage_rate`` reads the summand
-from the problem (``self.problem.angular_trace``), never off the operand, and admits the operand through ``current.domain.coordinates_of(trace.block(face))``: a block of another face is refused with a ``ValueError``
-where the hand spelling accepted it and returned a wrong leakage (row C6, 65 of 65 equal-shape pairs of the population).
+on a partially reflecting face. The unit builds no :class:`~orpheus.numerics.pairing.DualPairing` for it: a pairing on one label is a scalar and cannot replace the function (the pairing on the angular label alone returns
+the counting sum over energy and cells, 0.14673155548445274 on the slab fixture, and not the face function that the area must still weight). ``SNSolver._boundary_leakage_rate`` reads the face's pair from the method space's keyed door
+(:ref:`spaces-trace-area-door`), which takes the summand from the problem and never off the operand, and admits the operand through ``current.domain.coordinates_of(trace.block(face))``: a block of another face is refused with a ``ValueError``
+where the hand spelling accepted it and returned a wrong leakage (row C6, 65 of 65 equal-shape pairs of the population; the arm that strips the operand to its values reddens all 56 swap rows).
 
-The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.face_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, so the trace half of the balance weights of the loss-kernel gauge is
-:math:`-J_f` with :math:`J_f=(\Omega\cdot\hat n_f)\,w\,A_f`. Row C12 holds the three spellings (the leakage, the covector, the gauge's half) as one body.
+The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.face_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, returned as a :class:`~orpheus.numerics.space.Covector` on the
+summand's dual, so the trace half of the balance weights of the loss-kernel gauge is :math:`-J_f` with :math:`J_f=(\Omega\cdot\hat n_f)\,w\,A_f`.
+
+**One operator, read as a function and as a covector.** The leakage is :math:`\int_f\circ N_f` applied to the face flux, in that order: the angular contraction first, the face integral second. The covector is :math:`N_f^{\mathsf T}` applied to the
+integral's values, then dotted with the operand: the face integral first, the angular contraction second. They are the same linear functional of :math:`\psi` and two summation orders, and they agree to rounding, not bytes: the elegance review
+read at most 1.5e-15 relative, and row C12 holds them by the bound :math:`2\gamma_{n+2}\sum|{\rm terms}|`. They are not one body. The leakage keeps its own order because collapsing it onto the covector would move leakage
+bytes, and the unit's ruling (ON10-U5) is that no leakage byte moves (109 of 109 same-call readings are byte-equal to the base); the collapse trigger is a ruling that admits a reduction-order move of the leakage, or the typed cell-moment factor of W3. Earlier
+text of this unit said "one body"; that was wrong for the leakage.
+
+.. _spaces-trace-area-door:
+
+The keyed door: where the pair is made
+--------------------------------------
+
+A half-range is a partition of the ordinates and names no face, so a summand can be paired with the half-range of another face and nothing in the numerics functions refuses it. The pair (summand, half-range) of a face is therefore made in
+one place, :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`, by two keyed doors that take the face key and nothing else: :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`, the operator
+:math:`N_f` of :func:`~orpheus.numerics.trace.cell_average_net_current` on the face's own summand and its own half-range, and :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current_covector`, the covector
+:math:`J_f` of :func:`~orpheus.numerics.trace.face_current_covector`. The leakage reads the first, the gauge's balance weights read the second, and neither spells a half-range.
+
+The unit first retired the door on the strength of "no production caller", after rewiring both consumers to build the pair by hand. `[M]` the elegance review's probe (untracked), at the unit tip of that date (``0fea1c208``): handing the summand
+of a face the half-range of another face, over the 25 problems, 218 of 218 such pairs were accepted and 218 of 218 gave a wrong covector (the outward sign of the other face). The ruling (R30) restored the keyed door, and the retirement of ``SNMethodSpace.net_current``
+no longer holds. A census gate (``tests/gates/cross_method/w1/test_trace_door.py``, rows D1 to D3) holds that the functions of ``numerics/trace.py`` that take a half-range are called with one only inside ``sn/mesh/method_space.py``, with a planted
+positive control.
 
 .. _spaces-trace-area-boundary:
 
@@ -9658,45 +9761,176 @@ The declared edge
 -----------------
 
 The oriented current integrates every face-moment slot with the counting form, and only the transverse-average moment (slot 0) integrates to the face integral (the higher Legendre face moments integrate to zero over each face cell). A summand with a
-``moments`` factor (the linear-discontinuous trace) is therefore refused, once, by :func:`~orpheus.numerics.trace.require_cell_average_face`, which both consumers of the current call. :func:`~orpheus.numerics.trace.net_current` itself does not refuse:
-the trace-record population acts with it on four linear-discontinuous fixtures. The refusal is a ``SCOPE-BOUNDARY[guard]`` whose machinery is the typed cell-moment factor of the trace and whose ruling is specification section 6.7
-(P2-3); the cell-moment factor retires it in W3.
+``moments`` factor (the linear-discontinuous trace) is therefore refused, once, by :func:`~orpheus.numerics.trace.require_cell_average_face`, which has one call site, :func:`~orpheus.numerics.trace.cell_average_net_current`, the function the
+keyed door and the covector both read. :func:`~orpheus.numerics.trace.net_current` itself does not refuse: the trace-record population acts with it on four linear-discontinuous fixtures. The refusal is a ``SCOPE-BOUNDARY[guard]`` whose machinery is the typed cell-moment factor
+of the trace and whose ruling is specification section 6.7 (P2-3); the cell-moment factor retires it in W3. A linear-discontinuous solve with fission does not reach it today: it raises earlier, in the fission gather (#778).
 
 .. _spaces-trace-area-balance:
 
-The balance identity and the three witnesses
---------------------------------------------------
+The balance identity and the witnesses
+--------------------------------------
 
 The trace measure is the boundary measure the volume measure induces: the balance :math:`P-A-L` closes only if the leakage reads the surface integral, and it does at :math:`4.3\times10^{-10}` (sphere), :math:`1.6\times10^{-10}` (cylinder) and :math:`2.6\times10^{-10}`
-(3-D box) on converged fixed-source solves, against 0.28 to 161 when the area is replaced by 1 or by :math:`A_f^2` (row C10). That the form is the right one, and not merely a consistent one, rests on three statements, two of which need no solve:
+(3-D box) on converged fixed-source solves, against 0.28 to 161 when the area is replaced by 1 or by :math:`A_f^2` on 7 of 7 non-slab problems (row C10; the curvilinear 1-D faces are the only evidence for the derivation above outside the Cartesian box).
+That the form is the right one, and not merely a consistent one, rests on three statements, two of which need no solve:
 
-1. *Reciprocity of the two entries* (row S15d): the adjoint member equals :math:`S P x_{\rm fw}`, :math:`P` the ordinate reversal and :math:`S=1` on the bulk and :math:`-\sigma` on the trace; the new tree reads at most 1.7e-13 on 6 of 6 rows and the counting form 0.66 to 0.86.
-2. *The conservation covector* (row C13, no solve, no gauge): the loss's metric-free covector :math:`w=[V w;\,-\sigma|c|\,w\,A_f]` annihilates the dense loss to :math:`4\epsilon` (2.3e-18 to 6.6e-18 with the area, 6.6e-3 to 1.3e-2 without), and the trace metric diagonal equals :math:`|w_{\rm trace}|` bytewise.
+1. *Reciprocity of the two entries* (row S15d): the adjoint member equals :math:`S P x_{\rm fw}`, :math:`P` the ordinate reversal and :math:`S=1` on the bulk and :math:`-\sigma` on the trace. `[M]` on the prototype stack of the build record the area-carrying
+   form read at most 1.7e-13 on 6 of 6 rows and the counting form 0.66 to 0.86 (graded rows 1.3e-3 to 1.1e-2 even after the area is undone by hand); the gate at the unit tip passes on 6 of 6 rows.
+2. *The conservation covector* (row C13, no solve, no gauge): the hand covector :math:`w=[V w;\,-\sigma|c|\,w\,A_f]` annihilates the dense loss, in the normalisation of the gate
+   :math:`\|w^{\mathsf T}A\|/(\|w\|\,\|A\|_2)`. `[M]` 2026-12-10 at the unit tip, on the closed :math:`(3,4)` boxes at :math:`c=1` (the gate's own helpers): uniform LS2 3.1e-17, graded 1.5 LS2 2.8e-17, graded 2.0 LS2 8.9e-18 and graded 1.5 LS4 2.4e-17 with the area
+   (the gate's bound is :math:`4\epsilon=8.9\times10^{-16}`), against 6.5e-2, 4.7e-2, 3.3e-2 and 4.3e-2 without it; the three 3-D boxes of the quality review (:math:`(2,3,4)` graded 1.5 LS2, :math:`(3,2,2)` graded 2.0 LS4, :math:`(2,3,4)` uniform LS2)
+   read 2.7e-17, 1.6e-17 and 2.6e-17 with the area, 5.7e-2, 3.2e-2 and 7.4e-2 with counting weights, and 3.9e-2, 3.6e-2 and 8.5e-2 with :math:`A_f^2`. The trace metric diagonal equals :math:`|w_{\rm trace}|` bytewise on the four
+   :math:`(3,4)` rows and the three 3-D boxes, and at the campaign base it missed it by a maximum absolute difference of 1.33, 0.95, 0.81 and 0.95 on the four rows. (The unit's earlier readings, 2.3e-18 to 6.6e-18 and 6.6e-3 to 1.3e-2, normalised by the Frobenius norm of :math:`A`; the gate uses the spectral norm.)
 3. *The operator-level reversal identity* (row C14, no solve, no inverse, no gauge): :math:`A^{H}T=T'A` with :math:`T=P` on the bulk and :math:`-\sigma P` on the trace and :math:`T'` equal to :math:`P` on the bulk and :math:`+\sigma P` on the trace,
-   1.4e-16 on the graded box at :math:`c=0.9`; the other three trace signs read 0.15 to 0.44.
+   in the normalisation :math:`\|A^HT-T'A\|_F/\|A\|_F`. `[M]` 2026-12-10 at the unit tip, graded 1.5 LS2 box at :math:`c=0.9`: 1.4e-16 with :math:`T'=+\sigma P`; the other three signs read 0.41 (:math:`+P`), 0.15 (:math:`-P`) and 0.44 (:math:`-\sigma P`);
+   at the campaign base all four read 0.74 to 0.81. The gate's bound is :math:`64\epsilon`.
 
-The correction of the gauged member rests on reciprocity *and* these two; reciprocity alone cannot say which of two reciprocal members is the gauge's. The adjoint trace's chart is stated here: *the trace coordinate of the G-adjoint member is
-:math:`-\sigma` times the adjoint face flux; it lies outside the positive cone on the outgoing slots by construction.* It is not a defect of the operator (reciprocity holds); the cone predicate on adjoint traces and the step of the #636
-proof that reads it are filed as #782.
+The correction of the gauged member rests on reciprocity *and* the last two; reciprocity alone cannot say which of two reciprocal members is the gauge's, because the gauge and its covector are built from the same form and the exit report's own displacement is therefore
+blind to the form; the independent dense left kernel is what row S15f reads (2.19e-2 on the counting form on a graded box, at most 1e-14 on the area form). The adjoint trace's chart is stated here. The trace coordinate of the G-adjoint member is
+:math:`-\sigma` times the adjoint face flux, and it lies outside the positive cone on the outgoing slots by construction (56 of 112 coordinates are negative on the forward-outgoing slots in both trees). It follows from step 5 of the derivation
+(the boundary term of the Green identity carries :math:`\sigma`), it is not a defect of the operator (reciprocity holds), and the cone predicate on adjoint traces and the step of the #636 proof that reads it are filed as #782.
 
 .. _spaces-trace-area-sawtooth:
 
 What the counting form did to the gauge
 ---------------------------------------
 
-The diamond-difference loss has a kernel mode on the trace that alternates in sign across the face cells (the sawtooth). With the counting form the adjoint solve's trace coordinates were :math:`A_f` times the new tree's, and the forward gauge,
-built on the same form, removed a component it should not have: the gauged forward member's trace moved 2.5e-5 to 4.1e-3 (relative) on the graded rows at :math:`c=0.9` and its bulk level 1.1e-2 to 1.4e-2 at :math:`c=1`; no eigenvalue moved.
-The defect is *one* extra factor of :math:`A_f` on the adjoint coordinates; ":math:`A_f^2`" is the name of the double-count *mutation* of the battery and is not the defect.
+The diamond-difference loss has a kernel mode on the trace that alternates in sign across the face cells (the sawtooth). The adjoint is derived as :math:`\sharp\circ\mathrm{dual}\circ\flat` from the bound spaces, so it is correct for whatever form the space carries;
+the defect was in what the counting form *meant*. With the counting form the adjoint solve's trace coordinates were :math:`A_f` times the area-carrying form's (`[M]` the unit's S15b study (untracked): :math:`x_{\rm counting}/x_{\rm area}=A_f` on the trace to 2.5e-11, the
+bulk equal to 1.2e-13), and the forward gauge, built on the same counting form, projected the primal sawtooth with that metric. The defect is *one* extra factor of :math:`A_f` on the adjoint coordinates;
+":math:`A_f^2`" is the name of the double-count *mutation* of the battery and is not the defect. `[R]` (one line of the generators, not measured against the dense left kernel): the DD generators put :math:`\mathrm{checker}/(|\mu|A)` on the trace slots,
+so the metric-free left trace :math:`W R=-\sigma w\,\mathrm{checker}` carries no area, and the counting-form overlap of the adjoint iterate with the checker was weighted by :math:`A_f^1` where the area form's is weighted by :math:`A_f^0`.
+On a uniform mesh :math:`A_f` is constant on each face block, so the extra factor is a scalar per face and the overlap stays zero; on a graded mesh :math:`A_f` varies across the face and the sawtooth acquires an overlap.
+`[M]` the area form's adjoint iterate has none of it on 8 of 8 diamond-difference fixtures of the S15b study, and 0 of 43 bulk-detector fixtures activate the DD half of the gauge on the area-carrying form (36 of 43 did on the counting form), which is why the old row that read
+the gauge's displacement as a diamond-difference witness (S15b) was replaced by a form witness (S15f) and a planted witness (S15g).
+
+.. _spaces-trace-area-movement:
+
+What moved: readings on named fixtures
+--------------------------------------
+
+Physical answers did not move: keff (8), the scalar flux (8) and the leakage (109 calls) of the 8 leaking problems are byte-equal to the base, 125 of 125 readings, because the leakage multiplied the area by hand and the leakage now reads it from the form
+in the same arithmetic. What moved are the gauged members of a *singular* loss: a closed box with reflective walls, at scattering ratio :math:`c=1`, where the fixed-source problem :math:`Ax=q` has a kernel. This is recorded as a correction (ruling ON10-U5): the
+earlier statement "no physical answer moves beyond 1.7e-14" was read by spies that did not cover gauged fixed-source members, and the first estimate of the movement, 1.1e-2 to 1.4e-2 at :math:`c=1`, was two readings of one random source
+normalised by its maximum. The magnitudes below are *readings on named fixtures* and carry no bound.
+
+**Fixture.** Forward fixed-source solve on the :math:`(3,4)` LS2 mirror box (cell extents :math:`(1,2)`, level-symmetric :math:`S_2`, 1 group, all four walls reflective, ``inner_tol`` 1e-13), the cell widths graded by a stretch factor
+(1.0 uniform), a balanced isotropic random source (``default_rng(5)``; at :math:`c=1` its volume-weighted mean is removed so that the singular problem is consistent), base ``bcc106ff8`` against the unit tip ``bde2eba02``, one solve per row
+(the quality review's three probe scripts, untracked, re-run at the tip by the documentation pass). :math:`x` is the full flat state (bulk of 96 and trace of 112 coordinates), :math:`d=x_{\rm tip}-x_{\rm base}`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 13 13 13 13 13 13
+
+   * - reading
+     - :math:`c=1`, uniform
+     - :math:`c=1`, stretch 1.5
+     - :math:`c=1`, stretch 2.0
+     - :math:`c=0.9`, uniform
+     - :math:`c=0.9`, stretch 1.5
+     - :math:`c=0.9`, stretch 2.0
+   * - bulk byte-equal to the base
+     - no
+     - no
+     - no
+     - yes
+     - yes
+     - yes
+   * - bulk: :math:`\max|d|/\max|{\rm bulk}|`
+     - 1.49e-2
+     - 7.0e-2
+     - 1.29e-1
+     - 0 (bytes)
+     - 0 (bytes)
+     - 0 (bytes)
+   * - whole vector :math:`|d|/|x_{\rm base}|`
+     - 2.7e-2
+     - 1.16e-1
+     - 2.07e-1
+     - 1.2e-16
+     - 2.8e-5
+     - 3.4e-5
+   * - residual of :math:`d` after projection on the dense right kernel
+     - 1.7e-14
+     - 1.9e-14
+     - 3.3e-14
+     - not meaningful (:math:`|d|` is rounding)
+     - 2.5e-12
+     - 1.6e-12
+   * - :math:`|Ax_{\rm tip}-Ax_{\rm base}|/|Ax_{\rm base}|`
+     - 1.3e-15
+     - 1.3e-15
+     - 2.1e-15
+     - 7.1e-15
+     - 8.6e-15
+     - 1.1e-14
+   * - dense loss byte-equal across the trees
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
+     - yes
+
+The kernel has dimension 3 at :math:`c=1` and 2 at :math:`c=0.9`; the loss matrix is byte-equal across the two trees on 6 of 6 fixtures, so the equations did not change and only the representative of the solution coset did. The maximum of
+:math:`|Ax_{\rm tip}-Ax_{\rm base}|/|Ax_{\rm base}|` is 2.1e-15 over the three :math:`c=1` rows and 1.1e-14 over all six. The whole-vector figure at :math:`c=0.9` is :math:`|d|/|x|`; normalised by the maximum norm it reads 5.4e-5 and 7.2e-5 (the
+quality review's figures), and normalised by the trace alone, :math:`|d_{\rm trace}|/|x_{\rm trace}|`, 3.8e-5 and 4.6e-5: three normalisations of one move.
+
+**Mechanism.** At :math:`c=1` the fixed-source solution of a closed pure scatterer is defined only up to the kernel of :math:`A` (a free constant level, and the sawtooth modes). The exit gauge returns the representative orthogonal to the kernel in the
+metric of the space. Before this unit the metric was wrong on the trace (counting weights, not the surface integral), so the representative it picked was the :math:`G`-orthogonal projection in the wrong metric. The representative changes while every quantity the posing
+fixes (:math:`Ax`, the balance, the keff, the leakage) does not. `[M]` at :math:`c=1` the move :math:`d` is, to 1.9e-14 relative on the uniform mesh and to 4.7e-3 and 3.5e-3 on the two graded ones, a uniform additive constant (the vector of ones lies in the kernel, :math:`|A\mathbf 1|/(|A||\mathbf 1|)` 4e-17 to 6e-17), and the remainder is the
+diamond-difference component: the free constant level moved, with a sawtooth part under 0.5 % of :math:`|d|` on the graded rows. `[R]` The uniform mesh moves at :math:`c=1` and not at :math:`c=0.9` because the constant mode's coefficient is a :math:`G`-inner product
+that weighs the trace coordinates against the bulk ones, and the face areas (1/3 and 1/2 on the uniform mesh) are not 1; the sawtooth modes of :math:`c=0.9`, on a uniform mesh, see only a constant factor per face block. The size of the change grew with the
+stretch on 3 of 3 readings at :math:`c=1` (:math:`|d|/|x|` 2.7e-2, 1.16e-1, 2.07e-1), as the face areas differ more across a graded face; three stretches do not establish a law. At :math:`c=0.9` the trace move on the two graded meshes lies inside the
+2-dimensional sawtooth kernel of the all-reflective diamond-difference box, to 2.5e-12 and 1.6e-12. At :math:`c=0.9` the bulk is byte-equal and the only move is the trace's sawtooth component, which the gauge projects.
+
+**What is not a defect.** The move is not a defect of the operator (reciprocity holds on the area-carrying form), and it is not a change of any posed answer; the defect of the counting form was that the gauge's choice of representative rested on a metric that is not the boundary measure.
+The adjoint keff moves by the stopping path and not by the form (born at the third prototype layer, shrinking 16 to 230 times at a tolerance 100 times tighter on 7 of 8 problems and agreeing to 4.6e-15 at 1e-14; tracked as #779), and is accepted under W1-P8.
+
+.. _spaces-trace-area-refuted:
+
+Refuted candidates
+------------------
+
+Each candidate is refuted *for the question stated*, and the fact it establishes is kept.
+
+- *The area in a leg, as a conjugation of the hand reverse sweeps.* Refuted for "where does the area live so that the adjoint stays derived". Fact: the conjugation closes reciprocity and breaks the plain dot-test of the hand transpose (above).
+- *A* ``DualPairing`` *for the leakage.* Refuted for "the leakage as a pairing built in ``sn/solver.py``": a pairing on one label is a scalar, and the partial pairing on the angular label is the retraction ``net_current`` already is. Fact: by Fubini the composition is the
+  pairing, and the construction pin of ``test_pairing_sites`` stays at 2.
+- *The sign through a metric* (``riesz`` against :math:`\mathrm{Diag}(|c|w)`). Computes :math:`J^++J^-`, off by :math:`(1+\alpha)/(1-\alpha)`; the sign must be a function.
+- The hand function ``_trace_flux_weights`` *kept as a second spelling.* It used area 1 in 1-D curvilinear geometry where ``FaceSpec.measure`` is 45.36, 11.94, 201.06 and 37.70; on the four curvilinear 1-D fixtures read for the unit the hand weights missed the oriented current
+  by exactly :math:`A_f-1` relative (44.4, 10.9, 200 and 36.7), with kernel dimension 0 there, so no answer reached it.
+- *Retiring the keyed door* (R1 of the specification). Refuted for "the leakage and the gauge read the function directly": 218 of 218 mismatched pairs were then accepted. Fact: the pair is made where the key is.
+- *One body for the leakage and the covector.* Refuted for "collapse the two summation orders now": it would move leakage bytes (ON10-U5). Fact: they agree to 1.5e-15.
+- *A pure* :math:`A_f` *rescale of the stored carries.* The projector is the :math:`G`-orthogonal projection onto a kernel of dimension above 1 (12, 18, 12, 2, 33 and 39 on the six carry rows), so changing :math:`G` changes the angles of the kernel and not only a scale.
+- *Recapturing the pinned numbers from production.* A self-pin: the code under test is the reference. The carry rows are held by a live dense-kernel oracle (the SVD of the dense loss and the hand metric).
+- *A diamond-difference-named activation row on a bulk detector (S15b).* On the area-carrying form 0 of 43 fixtures activate the DD half; the row is replaced by a form witness (S15f) and a planted witness (S15g).
+- *A global negation of* ``HalfRange.sign`` *as the sign mutation.* Not leakage-local: 4 of 8 problems refuse with ``ConvergenceClaimError`` and the other 4 move by 0.57 to 3.6; the arms of the battery are leakage-local.
+- *The* ``__debug__`` *face-measure check in the gauge's transverse factors.* It cannot fire on a posable problem (one measure per axis on 41 of 41 axes) and is silent under ``-O``; each face placement reads its own face's measure.
+- *"The c = 1 move is a defect."* Withdrawn by the quality review: the move lies in :math:`\ker A` and no posed functional moves.
+
+.. _spaces-trace-area-remaining:
+
+What remains
+------------
+
+- #685 (*One home for a boundary face's surface measure (face_measure), and the 2-D scalar trace it unblocks*) is closed in part. The SN trace is no longer counting, and the leakage reads the form. The boundary slots of the diffusion ``LeakageOperator`` read the integral of the scalar trace's form (6 of 6 fixtures byte-equal). What remains, tagged ``ELEGANCE-DEBT[face-area] #685`` where ``self._areas`` is set: the interior faces, which have no typed face space, and the side test ``label.endpoint == "min"``. The interior-face areas of the sweep (15 sites) are untraced faces with no ``FaceSpec``.
+- #782 (*The trace coordinate of the G-adjoint member lies outside the positive cone on the outgoing slots; the cone predicate and the #636 proof step read it*).
+- #783 (*numerics: a dual arrow refuses the covector of its own codomain*): ``face_current_covector`` mints the ``Covector`` on the summand's dual directly because ``N.dual().apply(integral)`` is refused on every face.
+- #779 (*SN iteration: the stopping tests read unweighted Euclidean norms of packed coordinates*), the adjoint stopping path.
+- #680 (*the angular trace metric is* :math:`|\Omega\cdot n|\,w_n` *with no face area*) is answered by this unit and is closed by its merge.
+- The cell-moment scope boundary: a trace with a face-moment tail is refused (:ref:`spaces-trace-area-boundary`), and the typed cell-moment factor of W3 retires the refusal. #778 (*SN LD: every multiplying solve raises in the fission gather*) means no solve reaches it today.
+- Not derived: the summation by parts above is Cartesian DD; the curvilinear 1-D traces are held by the balance row alone.
 
 .. _spaces-trace-area-evidence:
 
 Where it is verified
 --------------------
 
-``tests/gates/cross_method/w1/test_trace_area.py`` (rows C1, C2, C5, C6, C7, C9, C12, C13, C14), ``tests/gates/sn/eigenvalue/test_leakage_pairing.py`` (C3, C4, C10, C11), the re-pointed
+``tests/gates/cross_method/w1/test_trace_area.py`` (rows C1, C2, C5, C6, C7, C9, C12, C13, C14), ``tests/gates/cross_method/w1/test_trace_door.py`` (D1 to D3), ``tests/gates/sn/eigenvalue/test_leakage_pairing.py`` (C3, C4, C10, C11), the re-pointed
 ``tests/gates/cross_method/w1/test_trace_metric_bytes.py``, the reciprocity rows of ``tests/gates/sn/operators/test_g_adjoint_reciprocity.py`` and ``tests/gates/sn/architecture/test_monomorphic_leaves.py``
 (the hand oracle ``g_face_area`` of ``tests/gates/sn/_test_helpers.py``), and rows S15d to S15g of ``tests/gates/sn/solve/test_fredholm_verdict.py``. The three records of the W1 gates (the trace, composite and snapshot records) were re-taken on the macOS arm64
-Accelerate host, 827 of 1781, 345 of 1195 and 36 of 336 arrays; the slab and diffusion arrays move 0.
+Accelerate host, 827 of 1781, 345 of 1195 and 36 of 336 arrays; the slab and diffusion arrays move 0. Of the 345 moved composite keys, 120 are held by a hand diagonal (4 eps) and 225 are regression-only.
 
 
 .. _spaces-fences:

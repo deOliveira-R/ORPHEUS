@@ -314,7 +314,7 @@ def _closed_box(stretch: float, order: int, c: float):
 @pytest.mark.parametrize("label,stretch,order", _REVERSAL_ROWS, ids=[r[0] for r in _REVERSAL_ROWS])
 def test_the_loss_conserves_through_the_trace_form(label: str, stretch: float, order: int) -> None:
     r"""C13 (row K): on the closed Cartesian boxes of the S15b population at ``c = 1``, the metric-free conservation covector ``w = [V w ; −σ |c| w A_f]``, built by hand from the raw edges, annihilates the dense loss:
-    ``|wᵀA| / (|w| |A|)`` at most ``4 eps`` (the loss has no metric; readings 2.3e-18 to 6.6e-18 with the area, 6.6e-3 to 1.3e-2 without); AND the trace metric diagonal equals ``|w_trace|`` bytewise (the form the
+    ``|wᵀA| / (|w| |A|_2)`` at most ``4 eps`` (the spectral norm of A; the loss has no metric; readings at the unit tip 8.9e-18 to 3.1e-17 with the area, 3.3e-2 to 6.5e-2 without); AND the trace metric diagonal equals ``|w_trace|`` bytewise (the form the
     operator's own balance induces). It witnesses the trace form; it does NOT say which gauged member is right (that follows from the dense G-projection of P2 and the reciprocity of S15d).
     Mutations: the covector without the area (red on the first leg); the counting form in ``_face_summand`` (red on the second leg).
     """

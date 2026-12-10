@@ -6450,7 +6450,7 @@ ordinates,
 
    J_f \;=\; \sum_n \sigma_n\,|\Omega_n\cdot\hat n_f|\,w_n\,\psi_n \;=\; \sum_n (\Omega_n\cdot\hat n_f)\,w_n\,\psi_n ,
 
-an operator from the summand to :math:`S(f)`, the function :func:`~orpheus.numerics.trace.net_current` of the summand and of the half-range that :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.half_range` reads (the door ``SNMethodSpace.net_current`` that once held it was retired at N10c). `[M]`
+an operator from the summand to :math:`S(f)`, the function :func:`~orpheus.numerics.trace.net_current` of the summand and of the half-range that :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.half_range` reads (the keyed door :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current` reads it on the face's own summand and half-range, :ref:`spaces-trace-area-door`). `[M]`
 2026-11-29, a 2-D box, ``product(2, 4)``, 2 groups: on each of the four faces the operator's output equals
 ``np.einsum("n,ngc->gc", sign * c * w, psi)`` for a seeded random ``psi``, maximum absolute difference ``0.0`` on 4 of 4 faces, with
 ``c`` the quadrature's ``mean_axis_cosine`` along the face's axis and ``sign`` the face's outward sign. The covector is compared by

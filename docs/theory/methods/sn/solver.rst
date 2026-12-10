@@ -565,7 +565,7 @@ enumeration crash-REDs on the broadcast.  A trace carrying a
 transverse face-moment tail is refused loudly, once, by
 :func:`~orpheus.numerics.trace.require_cell_average_face` (a ``SCOPE-BOUNDARY[guard]``: the face integral must consume ONLY the
 transverse-average moment — higher Legendre face moments integrate to
-zero over each face cell — and that slot-0 read waits for the typed cell-moment factor), which both consumers of the oriented current call
+zero over each face cell — and that slot-0 read waits for the typed cell-moment factor), which has one call site, :func:`~orpheus.numerics.trace.cell_average_net_current`, read by the keyed door and by the covector
 (:ref:`spaces-trace-area-boundary`).
 
 Reflective faces are a structural zero
