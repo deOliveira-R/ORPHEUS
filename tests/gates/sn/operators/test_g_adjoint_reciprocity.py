@@ -11,8 +11,8 @@ loss operator :math:`A = L + C - B` acting on the composite carrier
 
 * **bulk** :math:`G_{\rm bulk} = V_{\rm cell}\,w_n` (phase-space measure
   :math:`\mathrm{d}V\,\mathrm{d}\Omega`),
-* **trace** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n`
-  (partial-current surface measure).
+* **trace** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f`
+  (partial-current surface measure, the face-cell area :math:`A_f` carried by the hand oracle ``g_face_area``).
 
 These tests pin the *defining* adjoint property — reciprocity
 :math:`\langle A\psi,\varphi\rangle_G = \langle\psi, A^\dagger\varphi\rangle_G`

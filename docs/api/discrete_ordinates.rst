@@ -59,13 +59,12 @@ name and is a different hub.
 The method space, :mod:`orpheus.sn.mesh.method_space`, is the holder of the boundary trace's faces and half-ranges: the one place a
 face's summand is paired with its half-range, so that the tiers of a face are read through its doors
 (:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.full`, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.outflow`,
-:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.inflow`, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current`,
-:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current`). The theory is :ref:`bc-trace-structure`.
+:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.inflow`, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.current`; the net current is the function :func:`~orpheus.numerics.trace.net_current` read on a face's summand and half-range). The theory is :ref:`bc-trace-structure`.
 
 .. py:module:: orpheus.sn.mesh.method_space
 
 .. autoclass:: orpheus.sn.mesh.method_space.SNMethodSpace
-   :members: full, outflow, inflow, current, net_current, restriction, kept, half_range
+   :members: full, outflow, inflow, current, restriction, kept, half_range
 
 Angular Quadrature
 ------------------

@@ -9591,6 +9591,114 @@ planted tag), and one test of row 16 (the Klein law on the real sum): at the bas
 ``test_pairing_four_spaces.py``, ``test_pairing_sites.py``. The concept table has the class under ``pairing`` (:doc:`/architecture/concept_table`).
 
 
+.. _spaces-trace-area:
+
+The trace form is the surface integral: the face area in the form, the leakage as the integral of the oriented current
+======================================================================================================================
+
+The angular trace of a face is a field on three labels, the angular ordinate, the energy group and the face cell. Before unit N10c its form was the *counting* form on the face-spatial label
+(every face cell weighed 1), so the discrete trace inner product was the sum :math:`\sum |c_n| w_n \psi\varphi` and not the surface integral it discretizes; the scalar trace already carried the face
+measure. This section states what the form is, why the area sits in the form and in no leg, how the leakage reads it, and which three statements witness it. Unit N10c of wave W1 of the ontology chart
+builds it; ERR-130 is the defect it repairs.
+
+.. _spaces-trace-area-form:
+
+The form
+--------
+
+On a face :math:`f` with outward normal :math:`\hat n_f` the angular leg is the discrete measure :math:`|\Omega_n\cdot\hat n_f|\,w_n`, the energy leg is counting, and the face-spatial leg is the measure
+:math:`A_{f,c}` of the face cell (``FaceSpec.measure``, minted once by :func:`~orpheus.transport.phase_spaces.trace_faces`: the outer surface of a 1-D face, the outer product of the transverse widths for
+:math:`d\ge 2`). Its inner product is the surface integral:
+
+.. math::
+   :label: spaces-trace-area-inner
+
+   \langle\psi,\varphi\rangle_{G_f} \;=\; \sum_{n,g,c} |\Omega_n\cdot\hat n_f|\,w_n\,A_{f,c}\,\psi_{n,g,c}\,\varphi_{n,g,c}
+   \;\approx\; \int_{\partial V_f}\!dA \int_{\Omega\cdot\hat n_f \gtrless 0}\!d\Omega\,|\Omega\cdot\hat n_f|\sum_g \psi\varphi .
+
+The counting form is the surface integral only where every :math:`A_{f,c}=1`, which is the slab and two faces of one 3-D gauge row: 10 of the 74 angular summands of the 25 SN problems of the unit. `[M]`
+2026-12-10, :math:`A_f\ne 1` on 64 of the 74. The metric diagonal of a slot is the one product :math:`(|c_n|\,w_n)\,A_{f,c}`; the gate
+``tests/gates/cross_method/w1/test_trace_area.py`` reads it bytewise against a hand area built from the raw edges and the coordinate system, never from ``FaceSpec.measure``.
+
+.. _spaces-trace-area-never-a-leg:
+
+Why the area is in the form and in no leg
+-----------------------------------------
+
+Two placements were prototyped: the area in the form, and the area in the hand reverse sweeps as a conjugation :math:`D A^{\mathsf T}D^{-1}`, :math:`D=\mathrm{diag}(1,A_f)`. Both close reciprocity; the second makes the hand
+"transpose" stop being a transpose (its plain dot-test defect goes from 1e-16 to 8e-2 .. 1.0), so it re-realizes the counting-metric adjoint by hand, which the adjoint doctrine (the adjoint is
+:math:`\sharp\circ\mathrm{dual}\circ\flat` of the bound spaces) refuses. Diffusion is the precedent: its leakage operator carries the area once in its forward matrix and once in the scalar trace's form, and reciprocity holds under the
+production metric at 1.75e-16 and fails at 0.81 with the area stripped from the metric.
+
+.. _spaces-trace-area-leakage:
+
+The leakage is the integral of the oriented current
+---------------------------------------------------
+
+With :math:`\sigma_f(n)=\operatorname{sign}(\Omega_n\cdot\hat n_f)` (``HalfRange.sign()``) the leakage of a face is a contraction over the angular label, then an integral over the face-spatial label:
+
+.. math::
+   :label: spaces-trace-area-leakage-eq
+
+   L_f \;=\; \int_f N_f\psi \;=\; \sum_{g,c} A_{f,c}\,(N_f\psi)_{g,c}\,, \qquad (N_f\psi)_{g,c} \;=\; \sum_n \sigma_f(n)\,|\Omega_n\cdot\hat n_f|\,w_n\,\psi_{n,g,c}\,,
+
+with :math:`N_f` the function :func:`~orpheus.numerics.trace.net_current` of the face's summand and half-range (the angular retraction against the face form composed with the sign) and :math:`\int_f` the integral of its
+codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`: the area is read once, from the form. By Fubini the composition is the pairing of the face flux with the sign function in the trace's own metric,
+:math:`\langle\sigma_f,\psi_f\rangle_{G_f}`. The sign is a *function* and not a form: an orientation-blind retraction against :math:`\mathrm{Diag}(|c|w)` computes :math:`J^+ + J^-`, off by :math:`(1+\alpha)/(1-\alpha)`
+on a partially reflecting face. The unit builds no :class:`~orpheus.numerics.pairing.DualPairing` for it: a pairing on one label is a scalar and cannot replace the function. ``SNSolver._boundary_leakage_rate`` reads the summand
+from the problem (``self.problem.angular_trace``), never off the operand, and admits the operand through ``current.domain.coordinates_of(trace.block(face))``: a block of another face is refused with a ``ValueError``
+where the hand spelling accepted it and returned a wrong leakage (row C6, 65 of 65 equal-shape pairs of the population).
+
+The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.face_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, so the trace half of the balance weights of the loss-kernel gauge is
+:math:`-J_f` with :math:`J_f=(\Omega\cdot\hat n_f)\,w\,A_f`. Row C12 holds the three spellings (the leakage, the covector, the gauge's half) as one body.
+
+.. _spaces-trace-area-boundary:
+
+The declared edge
+-----------------
+
+The oriented current integrates every face-moment slot with the counting form, and only the transverse-average moment (slot 0) integrates to the face integral (the higher Legendre face moments integrate to zero over each face cell). A summand with a
+``moments`` factor (the linear-discontinuous trace) is therefore refused, once, by :func:`~orpheus.numerics.trace.require_cell_average_face`, which both consumers of the current call. :func:`~orpheus.numerics.trace.net_current` itself does not refuse:
+the trace-record population acts with it on four linear-discontinuous fixtures. The refusal is a ``SCOPE-BOUNDARY[guard]`` whose machinery is the typed cell-moment factor of the trace and whose ruling is specification section 6.7
+(P2-3); the cell-moment factor retires it in W3.
+
+.. _spaces-trace-area-balance:
+
+The balance identity and the three witnesses
+--------------------------------------------------
+
+The trace measure is the boundary measure the volume measure induces: the balance :math:`P-A-L` closes only if the leakage reads the surface integral, and it does at :math:`4.3\times10^{-10}` (sphere), :math:`1.6\times10^{-10}` (cylinder) and :math:`2.6\times10^{-10}`
+(3-D box) on converged fixed-source solves, against 0.28 to 161 when the area is replaced by 1 or by :math:`A_f^2` (row C10). That the form is the right one, and not merely a consistent one, rests on three statements, two of which need no solve:
+
+1. *Reciprocity of the two entries* (row S15d): the adjoint member equals :math:`S P x_{\rm fw}`, :math:`P` the ordinate reversal and :math:`S=1` on the bulk and :math:`-\sigma` on the trace; the new tree reads at most 1.7e-13 on 6 of 6 rows and the counting form 0.66 to 0.86.
+2. *The conservation covector* (row C13, no solve, no gauge): the loss's metric-free covector :math:`w=[V w;\,-\sigma|c|\,w\,A_f]` annihilates the dense loss to :math:`4\epsilon` (2.3e-18 to 6.6e-18 with the area, 6.6e-3 to 1.3e-2 without), and the trace metric diagonal equals :math:`|w_{\rm trace}|` bytewise.
+3. *The operator-level reversal identity* (row C14, no solve, no inverse, no gauge): :math:`A^{H}T=T'A` with :math:`T=P` on the bulk and :math:`-\sigma P` on the trace and :math:`T'` equal to :math:`P` on the bulk and :math:`+\sigma P` on the trace,
+   1.4e-16 on the graded box at :math:`c=0.9`; the other three trace signs read 0.15 to 0.44.
+
+The correction of the gauged member rests on reciprocity *and* these two; reciprocity alone cannot say which of two reciprocal members is the gauge's. The adjoint trace's chart is stated here: *the trace coordinate of the G-adjoint member is
+:math:`-\sigma` times the adjoint face flux; it lies outside the positive cone on the outgoing slots by construction.* It is not a defect of the operator (reciprocity holds); the cone predicate on adjoint traces and the step of the #636
+proof that reads it are filed in a separate issue.
+
+.. _spaces-trace-area-sawtooth:
+
+What the counting form did to the gauge
+---------------------------------------
+
+The diamond-difference loss has a kernel mode on the trace that alternates in sign across the face cells (the sawtooth). With the counting form the adjoint solve's trace coordinates were :math:`A_f` times the new tree's, and the forward gauge,
+built on the same form, removed a component it should not have: the gauged forward member's trace moved 2.5e-5 to 4.1e-3 (relative) on the graded rows at :math:`c=0.9` and its bulk level 1.1e-2 to 1.4e-2 at :math:`c=1`; no eigenvalue moved.
+The defect is *one* extra factor of :math:`A_f` on the adjoint coordinates; ":math:`A_f^2`" is the name of the double-count *mutation* of the battery and is not the defect.
+
+.. _spaces-trace-area-evidence:
+
+Where it is verified
+--------------------
+
+``tests/gates/cross_method/w1/test_trace_area.py`` (rows C1, C2, C5, C6, C7, C9, C12, C13, C14), ``tests/gates/sn/eigenvalue/test_leakage_pairing.py`` (C3, C4, C10, C11), the re-pointed
+``tests/gates/cross_method/w1/test_trace_metric_bytes.py``, the reciprocity rows of ``tests/gates/sn/operators/test_g_adjoint_reciprocity.py`` and ``tests/gates/sn/architecture/test_monomorphic_leaves.py``
+(the hand oracle ``g_face_area`` of ``tests/gates/sn/_test_helpers.py``), and rows S15d to S15g of ``tests/gates/sn/solve/test_fredholm_verdict.py``. The three records of the W1 gates (the trace, composite and snapshot records) were re-taken on the macOS arm64
+Accelerate host, 827 of 1781, 345 of 1195 and 36 of 336 arrays; the slab and diffusion arrays move 0.
+
+
 .. _spaces-fences:
 
 What is NOT built (the standing seams)

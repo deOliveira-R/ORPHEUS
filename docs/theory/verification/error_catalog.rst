@@ -12432,3 +12432,72 @@ older entries classify against.
    **Related open issues.** #780 (the other face of a dense form has two content-unequal spellings, ``DualMetric(D)`` from ``HilbertMetric.dual`` and ``D.flipped()`` from ``Factor._face_of``) and #781 (a dense form's whole-element verb reads any array whose size is a multiple of ``K``; the form is never bound to its block shape). Neither is closed by this fix.
 
    **Lesson.** Byte equality is asserted only between routes that are one body on one array, or against a host-keyed record. A byte row that is green on one BLAS is not evidence that two routes are one computation, because the arithmetic of two spellings can agree on the fixtures and the host it was written against. Where two routes must be one computation, spy on the one body and assert that both reach it with the same operand; the spy reddens on every host.
+
+
+.. error-entry:: ERR-130
+   :title: The SN angular trace carried the counting measure and not the boundary measure the volume measure induces, so the adjoint's trace coordinates carried one extra factor of the face area and the diamond-difference gauge removed a component it should not have, while every physical answer was right and the reciprocity gates agreed with the defect
+
+   **Status:** ✅ **FIXED 2026-12-10**, on the branch ``refactor/ontology-w1-n10c`` (trust ``git`` for merge status), commits ``9fd2fc145`` (the trace form carries the face area), ``81c1d10ac`` (the leakage is the integral of the oriented current), ``014557847`` (the loss-kernel gauge reads the oriented current) and ``e8f33e7a7`` (``SNMethodSpace.net_current`` retired), after the red gates ``a7e9d8dfa``. Opened by unit N10c of wave W1; #685 closes partly (the diffusion leakage operator keeps its hand products).
+
+   **Module:** ``numerics`` (:func:`~orpheus.numerics.trace.trace_space`, which handed ``np.ones`` to the face-summand builder where it now hands ``face.measure``), ``sn`` (``SNSolver._boundary_leakage_rate`` and the loss-kernel gauge).
+
+   **Failure mode:** #6 Convention drift (the trace form counted face cells where the surface integral measures them, while the scalar trace and the leakage already carried the area), hidden by a hand oracle built on the same convention (the reciprocity gates' ``g_inner`` had no area).
+
+   **The defect.** In ``orpheus/numerics/trace.py`` at ``bcc106ff8`` the face-spatial factor of every angular trace summand was the counting form: the metric diagonal of a slot was ``|c| w`` and not ``|c| w A_f``. `[M]` 2026-12-10, over the 25 SN problems of the unit, 64 of 74 angular summands had a face area different from 1 (the other 10 are the slab faces and two faces of one 3-D gauge row); the scalar trace carried the area on 14 of 14 summands. The trace inner product was the sum :math:`\sum |c| w\,\psi\varphi` and not the surface integral it discretizes (:ref:`spaces-trace-area-form`). Two consequences.
+
+   - The adjoint is derived as ``sharp o dual o flat`` of the bound spaces, so it is correct for whatever form the space carries; the form changed what it meant. With the counting form the adjoint solve's trace coordinates were ``A_f`` times the corrected ones, one extra factor, and the diamond-difference gauge built on the same form weighted its overlap with the sawtooth by it. `[M]` the gauged forward member's trace moved 2.5e-5 to 4.1e-3 (relative) on the graded rows at ``c = 0.9`` and its bulk level 1.1e-2 to 1.4e-2 at ``c = 1``; no eigenvalue moved.
+   - The balance weights of the gauge (``_trace_flux_weights``) were a hand current with the area read from the mesh edges and, in 1-D curvilinear geometry, area 1: on the 8 curvilinear 1-D fixtures they missed the oriented current by exactly the area (44.4, 10.9, 200, 36.7 by kind).
+
+   **How it hid.** The leakage multiplied the area by hand (``net_current * FaceSpec.measure``), so keff and every leakage were right (`[M]` the leakage of the 109 calls of 8 problems is byte-equal before and after). The reciprocity gates' hand ``g_inner`` had no area, so it agreed with the area-free form: `[M]` the area-free oracle read, against the area-carrying form, a reciprocity defect of 2.1e-1 (sphere), 4.1e-2 (cylinder), 1.3e-2 (2-D box), 1.0 and 1.0e-1 by fixture, and the gates, which used that oracle against the counting form, were green. The gauge's displacement on the adjoint was blind to the form: the gauge and its covector are built from the same form, so the exit report's own displacement reads 4.5e-16 under the counting form. A correction of the gauged member cannot rest on reciprocity alone, which any consistent form closes; it rests on reciprocity plus the two witnesses below that do not solve.
+
+   **Obvious fixes, not taken.**
+
+   1. *Put the area in the hand reverse sweeps as a conjugation* ``D A^T D^-1``. It closes reciprocity at 1.3e-16 and breaks the plain dot-test of the hand transpose (1e-16 to 8e-2 .. 1.0): the hand "transpose" stops being a transpose, which the adjoint doctrine refuses (:ref:`spaces-trace-area-never-a-leg`).
+   2. *Spell the leakage as a* ``DualPairing`` *on the face flux and the sign.* A pairing on one label is a scalar and cannot replace the net-current function; by Fubini the composition of the function and the integral of its codomain equals the pairing, so the leakage is the composition and the construction pin of ``test_pairing_sites`` stays at 2.
+
+   **Fix.** ``trace_space`` hands ``face.measure`` to the builder; the leakage is ``codomain.integral.evaluate(net_current(summand, half)(flux))`` with the summand read from the problem and the operand admitted through the domain of that summand (a block of another face is refused); the gauge's trace weights are minus ``face_current_covector``, the same composition read as a covector; ``require_cell_average_face`` is the one refusal of a face-moment tail (:ref:`spaces-trace-area-boundary`); ``SNMethodSpace.net_current`` is retired. The three stored records were re-taken on the macOS arm64 Accelerate host (trace 827 of 1781 arrays, composite 345 of 1195, snapshots 36 of 336; the slab and diffusion arrays move 0), and the six carry rows of the gauge are held by a live dense-kernel oracle.
+
+   **Catching tests.** Each carries ``@pytest.mark.catches("ERR-130")``.
+
+   - ``tests/gates/cross_method/w1/test_trace_area.py::test_the_trace_form_carries_the_area``: the metric diagonal of every angular summand equals the hand ``(|c| w) * g_face_area`` bytewise (64 of 74 summands differ at the base).
+   - ``tests/gates/cross_method/w1/test_trace_metric_bytes.py::test_the_flat_weight_of_each_face_slot_is_the_cosine_weighted_form_with_the_angular_slot_leading``: the flat weight of each face slot, 10 rows.
+   - ``tests/gates/cross_method/w1/test_trace_area.py::test_the_loss_conserves_through_the_trace_form``: the metric-free conservation covector ``w = [V w ; -sigma |c| w A_f]`` annihilates the dense loss to ``4 eps`` and the trace metric diagonal equals ``|w_trace|`` bytewise; no solve, no gauge. `[M]` the first leg reads 2.3e-18 to 6.6e-18 with the area and 6.6e-3 to 1.3e-2 without; the base's trace metric misses ``|w_trace|`` by 0.81 to 1.33.
+   - ``tests/gates/cross_method/w1/test_trace_area.py::test_the_adjoint_reverses_the_operator``: the operator-level reversal identity ``A^H T = T' A`` to ``64 eps``; no solve, no inverse, no gauge. `[M]` 1.4e-16 on the graded box at ``c = 0.9``, 0.74 to 0.81 at the base on all four trace signs, 0.15 to 0.44 for the three wrong signs on the fixed tree.
+   - ``tests/gates/sn/solve/test_fredholm_verdict.py::test_S15d_the_gauged_members_reverse_each_other``: the reciprocity ``x_adj = S P x_fw`` of the two returned members, six rows; at most 1.7e-13 on the fixed tree against 0.66 to 0.86 at the base.
+
+   **Mutations.** `[M]` 2026-12-10, in-process plugin (no tracked file edited), ``python -O -m pytest -p no:cacheprovider --color=no``; control: 167 passed over the form, metric-bytes, leakage and reciprocity rows of the battery.
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 40 20 40
+
+      * - mutation
+        - rows red
+        - which
+      * - ``_face_summand`` given ``ones`` (the counting form)
+        - 84 of 167
+        - the form (21), the balance weights (21), the metric bytes (10), the conservation covector (4), the reversal identity (1), the leakage (7), the balance (3), the sign function (5), the vacuum sphere (3), S15d (6 of 6) and S15g (3 of 3)
+      * - ``_face_summand`` given ``A_f**2`` (the double count)
+        - 84 of 167
+        - the same rows
+      * - the leakage's current negated
+        - 16 of 18
+        - the leakage (8), the balance (3), the sign function (5)
+      * - the gauge's trace half with its sign dropped
+        - 50 of 56
+        - the balance weights (25) and the three spellings (25)
+      * - the swap of a face's block (operand stripped to its values)
+        - 56 of 56
+        - the face-admission row
+      * - ``face_measures`` named again in the leakage; a ``DualPairing`` named; ``block.space`` read
+        - 1 of 2 each
+        - the ``ast`` row of the leakage
+      * - the face-moment refusal deleted from the leakage; moved after the current; deleted from ``face_current_covector``
+        - 1 of 1 each
+        - the refusal row (its ``ast`` leg)
+
+   A mutation of ``HalfRange.sign`` moves the three spellings of the current together and keeps their one-body row green by design; the leakage and the sign-function rows redden it.
+
+   **Related open issues.** #685 (closes partly: the diffusion ``LeakageOperator`` keeps ``self._areas * ...`` products), #779 (the adjoint stopping tests read unweighted Euclidean norms), and the issue filed by this unit for the cone predicate on adjoint traces and the step of the #636 proof that reads it (the trace coordinate of the G-adjoint member is ``-sigma`` times the face flux and lies outside the positive cone on the outgoing slots by construction).
+
+   **Lesson.** A hand oracle that restates the convention of the code under test agrees with the defect. Where two members are reciprocal, reciprocity cannot say which is the gauge's: pair it with statements that need no solve (the conservation covector of the loss, the operator-level reversal identity), and build the oracle's area from the raw edges and the coordinate system, never from the object under test.

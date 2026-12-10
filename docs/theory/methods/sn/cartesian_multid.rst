@@ -6851,10 +6851,10 @@ was 1-D-scan-only, and a 1-D problem has at most one reflective axis
 pair.  Since #616 (the multi-dimensional transposed sweep,
 :ref:`loss-rep-multid-transposed-sweep`) the adjoint entries run on
 :math:`d \ge 2` reflective boxes and project the DD modes there
-(``tests/gates/sn/solve/test_fredholm_verdict.py`` rows S15b: the
+(``tests/gates/sn/solve/test_fredholm_verdict.py`` rows S15d to S15g: the
 adjoint member against the dense left co-vectors, with an activation
-leg, on graded and absorption-free boxes, since on the uniform DD box
-the iterate acquires no kernel component; :ref:`sn-adjoint-multid`).  Since U0 they were already not inert for the
+leg on the absorption-free boxes and a planted diamond-difference component, since on the
+area-carrying form the iterate acquires no DD component; :ref:`sn-adjoint-multid`).  Since U0 they were already not inert for the
 physical half: a 1-D closed pure scatterer has a physical kernel, and the adjoint entries gauge it with the ADJOINT
 kernel (``predicted_kernel.H``), never the forward projector
 (``tests/gates/sn/solve/test_fredholm_verdict.py::test_S15_the_adjoint_member_is_annihilated_by_the_left_covectors``,
@@ -7032,11 +7032,12 @@ diamond-difference half it was unexercised until #616, because the
 transposed solve was 1-D only and a 1-D problem has no
 diamond-difference kernel; since #616 the adjoint entries run on
 :math:`d = 2` mirror boxes and the gauge projects these modes there
-(``tests/gates/sn/solve/test_fredholm_verdict.py`` row S15b checks the
+(``tests/gates/sn/solve/test_fredholm_verdict.py`` rows S15d to S15g check the
 returned member against the dense left co-vectors of :math:`A`;
 :ref:`sn-adjoint-multid`).  ``[M]`` the measured fact behind the refutations below: the
-production trace metric carries no face area (:math:`G/(|\Omega\cdot\hat
-n| w_n A_f)` varies by :math:`O(1)`; GitHub #680).
+production trace metric carried no face area when they were taken (:math:`G/(|\Omega\cdot\hat
+n| w_n A_f)` varied by :math:`O(1)`; GitHub #680); since N10c it carries it
+(:ref:`spaces-trace-area`), and the refutations below read the earlier form.
 
 *Why the zero eigenvalue is not semisimple.*
 :math:`(J\Phi)^{\mathsf T}\Phi = -\sum (\Omega_n\cdot\hat n_f)A_f\varphi^2

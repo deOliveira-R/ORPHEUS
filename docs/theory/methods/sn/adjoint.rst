@@ -502,14 +502,14 @@ measure (:eq:`g-adjoint-block-metric`):
    \qquad
    G_{\rm bulk} = V_{\rm cell}\,w_n,
    \quad
-   G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n,
+   G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f,
    \quad
    G_{\rm sd} = V_{\rm cell}
    \qquad(\text{sd = the starting-direction ray — the spelling the}
    \text{tests and the error catalog use}),
 
 the bulk volume·weight block :math:`V_{\rm cell}\,w_n`, the
-partial-current trace block :math:`|\Omega\cdot\hat n_f|\,w_n` (with a
+partial-current trace block :math:`|\Omega\cdot\hat n_f|\,w_n\,A_f` (with a
 pseudo-inverse on the singular grazing-ordinate trace), and — on a
 carrying (sphere) Problem — the System-B ray block :math:`G_{\rm sd} =
 V_{\rm cell}`.  The sweep itself carries **no metric code**: the metric
@@ -2030,10 +2030,11 @@ closed pure scatterer has a constant mode, and the adjoint gauges it
 with ``predicted_kernel.H``.) On a :math:`d \ge 2` reflective box the
 DD modes are present, the adjoint verdict is ``Gauge``, and the
 projection runs on an adjoint solution for the first time. Whether it
-MOVES anything depends on the posing: the iterate acquires a kernel
-component on a graded box and on an absorption-free one, and acquires
-none on the uniform DD box or in the adjoint eigen entry (the rows
-below). It projects
+MOVES anything depends on the posing: with the trace form carrying the face area (N10c,
+:ref:`spaces-trace-area`) the iterate acquires no diamond-difference component on any box
+measured, and the gauge's activation is the constant-mode half's (the absorption-free class); the
+diamond-difference half is witnessed by a planted component (S15g) and by the form
+witness S15f, not by an activation. It projects
 with the ADJOINT kernel, never the forward projector, for the reason
 :ref:`fredholm-posing-verdict` derives: the kernel it projects out is
 :math:`\ker A^{\mathsf H} = G^{-1}\ker A^{\mathsf T}`, the metric image
@@ -2042,36 +2043,38 @@ of :math:`A`'s left co-vectors, which is not :math:`\ker A`.
 **What verifies it** (``tests/gates/sn/solve/test_fredholm_verdict.py``,
 on the :math:`(3,4)` LS2 reflective box):
 
-* **S15b**, the adjoint fixed-source member, three rows:
-  ``dd_kernel_graded`` (:math:`c = 0.9`, the DD kernel alone, the box
-  graded 1.5), ``union_kernel_uniform`` and ``union_kernel_graded``
-  (:math:`c = 1`, DD plus the absorption-free class), each with a random
-  bulk detector whose volume integral is removed. Each asserts the
-  verdict is ``Gauge`` with the dense nullity; (i) the residual
-  :math:`\|A^{\mathsf H}x - q\|/\|q\| \le 10\,\tau_{\rm inner}`, through
-  the posing's own verb and through the dense
-  :math:`G^{-1}A^{\mathsf T}G`; (ii) activation: the gauge's own
-  displacement, read off ``ExitReport.gauge``, is at least
-  :math:`10^{-3}`; and (iii) the returned :math:`x` is annihilated by
-  every left co-vector :math:`w` of :math:`A`, which makes :math:`x` the
-  minimum-:math:`G`-norm member of the adjoint solution coset. ``[M]``
-  2026-10-31 (the test's docstring): displacements
-  :math:`2.19\times10^{-2}`, :math:`1.40\times10^{-3}` and
-  :math:`4.98\times10^{-2}`; residuals :math:`9.4\text{–}9.95\times10^{-14}`
-  at :math:`\tau_{\rm inner} = 10^{-13}`. Arms: removing the gauge reds
-  every row at (ii), and behind it (iii) reads :math:`|w\cdot x|` of
-  :math:`1.1\times10^{-3}` to :math:`1.2\times10^{-2}`; projecting with
-  the FORWARD kernel reds the graded DD row at (ii) and both union rows
-  at (i).
-* **Why no uniform DD row.** On the uniform :math:`c = 0.9` box the
-  source iteration from zero acquires no diamond-difference component:
-  the gauge moves the iterate by :math:`2.8\times10^{-16}`, so the row
-  would pass with the gauge removed (:math:`|w\cdot x| = 2.05\times10^{-15}`
-  under that arm). The same bulk-only detector acquires
-  :math:`2.2\times10^{-2}` on the graded box, so the blindness is the
-  mesh's, not the detector's. An earlier version of S15b used the
-  uniform box and read :math:`1.9\times10^{-15}`; that reading did not
-  involve the gauge.
+* **S15d**, the two gauged members reverse each other (six rows, :math:`c = 0.9`): the
+  adjoint member returned equals :math:`S P x_{\rm fw}`, with :math:`P` the ordinate reversal,
+  :math:`S = 1` on the bulk and :math:`-\sigma` on the trace, and :math:`x_{\rm fw}` the forward member
+  gauged in the same form. ``[M]`` at most :math:`1.7\times10^{-13}` on 6 of 6 rows; the counting
+  form reads 0.66 to 0.86 and the form :math:`A_f^2` 2.0 to 6.4. It is a statement about the two
+  returned members and nothing about the form, and so is the evidence that the gauged member the form
+  picks is the reciprocal one, *together with* the two witnesses that need no solve
+  (``tests/gates/cross_method/w1/test_trace_area.py``: the conservation covector and the operator-level
+  reversal identity, :ref:`spaces-trace-area-balance`).
+* **S15e**, the S15 theorem on the :math:`d = 2` mirror box (two rows, :math:`c = 1`, the union kernel):
+  (i) the residual :math:`\|A^{\mathsf H}x - q\|/\|q\| \le 10\,\tau_{\rm inner}`, through the posing's own
+  verb and through the dense :math:`G^{-1}A^{\mathsf T}G`; (ii) activation: the gauge's own displacement,
+  read off ``ExitReport.gauge``, is at least :math:`10^{-3}`, with the part along the diamond-difference
+  kernel within the bound of (iii) (on this form the iterate carries no DD component, about
+  :math:`4\times10^{-15}`, so the activation is the constant-mode half's); and (iii) the returned :math:`x`
+  is annihilated by every left co-vector :math:`w` of :math:`A`, which makes :math:`x` the
+  minimum-:math:`G`-norm member of the adjoint solution coset. Arms: removing the gauge reds both rows
+  at (ii) and (iii); projecting with the FORWARD kernel reds (i) and (iii).
+* **S15f**, a *form* witness, not a gauge witness: on the graded :math:`(3,4)` LS2 box at :math:`c = 0.9`
+  the pre-gauge iterate of the adjoint solve has :math:`G`-displacement onto the sharp of the dense LEFT kernel
+  within (iii)'s bound (:math:`\le 10^{-14}` against 2.19e-2 under the counting form). The exit report's own
+  displacement is blind to the form, because the gauge and its covector are built on the same form, so the row
+  reads the iterate against the independent dense kernel.
+* **S15g**, the planted witness of the DD half of the adjoint projector (no solve path to blind it): a 5 %
+  :math:`G`-norm multiple of one column of the dense :math:`G^{-1}L_{\rm DD}` is added to the converged member, built in
+  production's :math:`G`; the projector returns the displacement equal to the plant and the member to within
+  :math:`9\times10^{-16}`. With the forward projector, the displacement is :math:`3\times10^{-17}` and the member is left off
+  by 2.3e-2 to 9.4e-2.
+* **Why a graded row no longer carries the DD activation.** Before N10c the graded boxes read a diamond-difference
+  displacement of 2.2e-2: that was the counting form's, because the adjoint trace coordinates carried one extra factor
+  :math:`A_f` along the sawtooth (ERR-130). On the area-carrying form the same iterate acquires none, so an activation row
+  on a graded box would measure the form, which S15f does, and not the gauge, which S15g does.
 * **S15c**, the adjoint eigenvalue on the fissile mirror box:
   :math:`k^{\dagger} = k` through the daggered pencil and the multi-D
   transposed sweep, both entries carrying the ``Gauge`` verdict (the DD
@@ -2083,7 +2086,7 @@ on the :math:`(3,4)` LS2 reflective box):
   :math:`1.0\times10^{-14}`, and with the gauge removed the left
   pairing reads at most :math:`5.5\times10^{-15}`: the power iteration's
   iterate carries no kernel component. The gauge's witnesses on the
-  adjoint are the S15b rows only.
+  adjoint are the S15d to S15g rows.
 
 The archivist re-ran the four rows green under ``python -O`` on
 2026-10-31. The entry ledger of

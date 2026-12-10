@@ -1435,7 +1435,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
           the LD tail; pre-S2b this property densified the same Gram to
           a broadcast ``(N, 1, nx, ny)`` array, reproduced by the axis
           form at ≤ 1 ULP on every face);
-        * **trace** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n` — the
+        * **trace** :math:`G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f` — the
           partial-current surface metric already carried by
           :attr:`angular_trace`.
 

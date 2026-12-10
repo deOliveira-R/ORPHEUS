@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22305**
+Total tests collected: **22505**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2318, 10.4%
-   L1, 2982, 13.4%
+   L0, 2318, 10.3%
+   L1, 3011, 13.4%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 16846, 75.5%
+   foundation, 17017, 75.6%
    unmarked, 74, 0.3%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22152
+   explicit, 22352
    class-name, 46
    func-name, 0
    case, 33
@@ -337,6 +337,7 @@ Module × level grid
    eigenvalue/test_keff_estimator_gate, 0, 0, 0, 0, 28, 0
    eigenvalue/test_keff_slab, 0, 6, 0, 0, 0, 0
    eigenvalue/test_keigenvalue_on_the_sn_triple, 0, 3, 0, 0, 0, 0
+   eigenvalue/test_leakage_pairing, 0, 19, 0, 0, 0, 0
    fields/test_angular_boundary_flux, 0, 0, 0, 0, 35, 0
    fields/test_angular_boundary_source_sink_residual, 0, 0, 0, 0, 29, 0
    fields/test_angular_flux, 0, 0, 0, 0, 24, 0
@@ -720,7 +721,7 @@ Module × level grid
    solve/test_every_entry_gauges_its_trace, 0, 0, 0, 0, 12, 0
    solve/test_fixed_source_2d_equivalence, 0, 2, 0, 0, 0, 0
    solve/test_fixed_source_g1, 0, 5, 0, 0, 0, 0
-   solve/test_fredholm_verdict, 0, 23, 0, 0, 0, 0
+   solve/test_fredholm_verdict, 0, 33, 0, 0, 0, 0
    solve/test_gauss_seidel_reification, 0, 0, 0, 0, 8, 0
    solve/test_krylov_curvilinear_precond_safety, 0, 12, 0, 0, 0, 0
    solve/test_krylov_restart_signature, 0, 13, 0, 0, 0, 0
@@ -941,6 +942,7 @@ Module × level grid
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
+   w1/test_trace_area, 0, 0, 0, 0, 171, 0
    w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
    w1/test_trace_faces, 0, 0, 0, 0, 14, 0
    w1/test_trace_metric_bytes, 0, 0, 0, 0, 12, 0
@@ -1388,7 +1390,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
 Orphan equations
 ----------------
 
-Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **6** of the testable equations found on theory pages are orphan.
+Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **8** of the testable equations found on theory pages are orphan.
 
 - ``characteristic-attenuation-rule``
 - ``characteristic-axial-lift``
@@ -1396,6 +1398,8 @@ Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding
 - ``characteristic-node-law``
 - ``quadrature-sphere-monomial``
 - ``sn-exit-balance-defect``
+- ``spaces-trace-area-inner``
+- ``spaces-trace-area-leakage-eq``
 
 Documented-only equations
 -------------------------

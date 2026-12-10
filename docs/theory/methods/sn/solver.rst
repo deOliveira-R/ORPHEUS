@@ -495,9 +495,7 @@ for a partial reflector (whose net current is :math:`(1-\alpha)J^+`),
 and 1 for a face that returns every particle (the mirror, a white or
 unit-albedo wall, a periodic face), which is skipped (below).  The
 angular-to-scalar reduction :math:`J_g` is
-the functional :meth:`SNMethodSpace.net_current
-<orpheus.sn.mesh.method_space.SNMethodSpace.net_current>` of the face (the function
-:func:`~orpheus.numerics.trace.net_current`: the angular retraction against the face form
+the function :func:`~orpheus.numerics.trace.net_current` of the face (the angular retraction against the face form
 :math:`|\Omega\cdot\hat n|\,w`, composed with the sign of the face's half-range)
 — the single source of the :math:`\Omega\cdot\hat n\,w` contraction, the
 angular sibling of the scalar trace's :math:`J = J^+ - J^-`
@@ -564,10 +562,11 @@ in-process mutants — a reversed transverse enumeration moves the
 reported k by a measured **13.9 %** against the estimator-independent
 :math:`k^*` (clean agreement :math:`6\times10^{-10}`), and a transposed
 enumeration crash-REDs on the broadcast.  A trace carrying a
-``#251`` transverse face-moment tail is refused loudly at the
-consumption site (the face integral must consume ONLY the
+transverse face-moment tail is refused loudly, once, by
+:func:`~orpheus.numerics.trace.require_cell_average_face` (a ``SCOPE-BOUNDARY[guard]``: the face integral must consume ONLY the
 transverse-average moment — higher Legendre face moments integrate to
-zero over each face cell — and that slot-0 read has no consumer yet).
+zero over each face cell — and that slot-0 read waits for the typed cell-moment factor), which both consumers of the oriented current call
+(:ref:`spaces-trace-area-boundary`).
 
 Reflective faces are a structural zero
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3871,12 +3870,12 @@ in the metric the projector is orthogonal in.  The norm has moved twice.
 The exit reported the Euclidean ratio of the flat trace values until the
 space-membership unit U3, the trace's :math:`G`-norm from U3 to U0, and
 the full field's :math:`G`-norm since.  The S\ :sub:`N` trace metric
-weights each slot by :math:`|\mu_a|\,w_n`, its direction cosine times
-its quadrature weight (the loss-kernel module docstring), and is uniform
-only when every current-carrying ordinate has the same product: ``[M]``
-5 of the gate's 6 singular fixtures read a trace metric :math:`\max/\min`
-of 2.48, and the ``level_symmetric`` :math:`S_2` box reads 1.0, which
-makes it the gate's control leg.  On the excited all-reflective 2-D box
+weights each slot by :math:`|\mu_a|\,w_n\,A_f`, its direction cosine times
+its quadrature weight times the face-cell area (the loss-kernel module docstring), and is uniform
+only when every current-carrying ordinate has the same product and every face cell the same area: ``[M]``
+the gate's 6 singular fixtures read a trace metric :math:`\max/\min`
+of 1.50 to 12.98 (the 2-D ``level_symmetric`` :math:`S_2` box on cells :math:`(3,4)` reads 1.5, the ratio of its two face areas), and the dyadic uniform box
+``(2,4)`` reads 1.0 exactly, which makes it the premise row's control leg.  On the excited all-reflective 2-D box
 (cells :math:`(3,4)`, ``level_symmetric`` :math:`S_4`, mixture ``A``
 2-group, SI with boundary Gauss-Seidel, ``inner_tol = 1e-13``) the three
 readings of one correction are:

@@ -32,6 +32,7 @@ def _entry(name: str):
     return problem, problem.quad, "DD"
 
 
+@pytest.mark.catches("ERR-130")
 @pytest.mark.parametrize("name", _NAMES)
 def test_the_flat_weight_of_each_face_slot_is_the_cosine_weighted_form_with_the_angular_slot_leading(name: str) -> None:
     mesh, q, scheme = _entry(name)

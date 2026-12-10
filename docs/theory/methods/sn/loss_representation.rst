@@ -3115,7 +3115,7 @@ The numerical evidence
 * **The adjoint entries on a 2-D box**, which raised
   ``NotInvertible`` on every :math:`d \ge 2` posing before #616
   (``tests/gates/sn/solve/test_fredholm_verdict.py``): on the
-  :math:`(3,4)` LS2 reflective box, the three S15b rows check that the
+  :math:`(3,4)` LS2 reflective box, the S15d to S15g rows check that the
   adjoint fixed-source member is annihilated by every left co-vector
   :math:`w` of the loss (:math:`A^{\mathsf T}w = 0`), that is, that it is
   :math:`G`-orthogonal to :math:`\ker A^{\mathsf H}`, with an activation

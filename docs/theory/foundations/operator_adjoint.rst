@@ -225,7 +225,7 @@ Miller 1993, §3.7) — the phase-space integral :math:`\mathrm
 dV\,\mathrm d\Omega` is what the bulk metric :math:`V_{\rm cell}\,w_n`
 discretizes, and the surface partial-current integral :math:`\int_\Gamma
 |\Omega\cdot\hat n|\,\mathrm dA\,\mathrm d\Omega` is what the trace
-metric :math:`|\Omega\cdot\hat n_f|\,w_n` discretizes.
+metric :math:`|\Omega\cdot\hat n_f|\,w_n\,A_f` discretizes (the face-cell area :math:`A_f` is in the form since N10c; :ref:`spaces-trace-area`).
 
 
 The block-diagonal metric — why each block carries its measure
@@ -238,9 +238,11 @@ cross-term, the two integrals are over different domains):
 
 .. (vv-status rationale) The block-diagonal metric
    G = diag(G_bulk, G_trace), G_bulk = V_cell w_n,
-   G_trace = |Ω·n_f| w_n. Definitional structure; the |Ω·n_f| weighting
+   G_trace = |Ω·n_f| w_n A_f. Definitional structure; the |Ω·n_f| weighting
    is proven load-bearing by the L11 wrong-metric control in the
-   foundation-tagged reciprocity suite.
+   foundation-tagged reciprocity suite, and the face-cell area A_f by the
+   conservation covector and the reversal identity of N10c (rows C13, C14
+   of test_trace_area.py), neither of which solves.
 .. vv-status: g-adjoint-block-metric documented
 
 .. math::
@@ -251,7 +253,7 @@ cross-term, the two integrals are over different domains):
    \qquad
    G_{\rm bulk} = V_{\rm cell}\,w_n ,
    \qquad
-   G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n .
+   G_{\rm trace} = |\Omega\cdot\hat n_f|\,w_n\,A_f .
 
 **The bulk block** :math:`G_{\rm bulk} = V_{\rm cell}\,w_n`. The bulk
 inner product is the discretization of the full phase-space integral

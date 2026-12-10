@@ -332,6 +332,7 @@ _S15D = [("dd_uniform_pos5", 1.0, 5, "pos", None), ("dd_uniform_rand1", 1.0, 1, 
          ("dd_graded_LS4", 1.5, 5, "pos", Quadrature.level_symmetric(sn_order=4))]
 
 
+@pytest.mark.catches("ERR-130")
 @pytest.mark.parametrize("label,stretch,seed,kind,quad", _S15D, ids=[r[0] for r in _S15D])
 def test_S15d_the_gauged_members_reverse_each_other(label, stretch, seed, kind, quad):
     r"""Direction-reversal reciprocity of the two entries: ``x_adj = S P x_fw`` on the d = 2 mirror box at ``c = 0.9``, bulk AND trace, ``P`` the ordinate reversal

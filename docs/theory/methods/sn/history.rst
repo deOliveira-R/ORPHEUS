@@ -42,6 +42,13 @@ them.  Trust ``git``, not this column.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-10
+     - **The angular trace form is the surface integral: the face area is in the form, the leakage is the integral of the oriented current.** The face-spatial factor of every angular trace summand was
+       counting (64 of 74 summands had a face area different from 1); it is :math:`\mathrm{Diag}(A_f)` now, so the trace metric diagonal is :math:`(|c|\,w)\,A_f`. The leakage of a face is the integral of the codomain of
+       :func:`~orpheus.numerics.trace.net_current` applied to the face flux, and the gauge's trace weights are the same current read as a covector. No physical answer moves (keff, the scalar flux and the 109 leakage calls of 8
+       problems are byte-equal); the gauge's carry rows, the adjoint trace coordinates and three stored records move (ERR-130). ``SNMethodSpace.net_current`` is retired. The full account is :ref:`spaces-trace-area`.
+     - #685
+     - ``refactor/ontology-w1-n10c`` (in development: trust ``git`` for merge status)
    * - 2026-12-09
      - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum.** The carrier of a sum, formerly a pair of zero factories, is the tensor arm's ``CarrierSpec`` (any callable mint), a derived sum keeps it through one settle rule, each
        concrete ``FaceField`` leaf is a carrier of its face sum (``summand_labels``, ``block``, ``blocks``, ``with_blocks``), the sum's pairing is the loop over its summands (32 of 105 stored ``inner_product`` and ``norm`` keys of the composite record move; no physical answer moves),
@@ -96,7 +103,7 @@ them.  Trust ``git``, not this column.
        adjoint entries, which raised ``NotInvertible`` on every
        :math:`d \ge 2` posing, now run there, and the adjoint exit gauge
        acts on graded and absorption-free :math:`d \ge 2` reflective
-       boxes for the first time (S15b; the adjoint eigen entry, S15c,
+       boxes for the first time (S15d to S15g; the adjoint eigen entry, S15c,
        gives the gauge nothing to do on the 3 posings measured). The derivation and
        the evidence are :ref:`loss-rep-multid-transposed-sweep` and
        :ref:`sn-adjoint-multid`.
@@ -3127,8 +3134,7 @@ them.  Trust ``git``, not this column.
        SN's :meth:`~orpheus.sn.solver.SNSolver.compute_keff` gained the
        #291 boundary-leakage term :math:`L` (the
        ``AngularBoundaryFlux.net_current``
-       method of that date, now the functional :meth:`SNMethodSpace.net_current
-       <orpheus.sn.mesh.method_space.SNMethodSpace.net_current>`,
+       method of that date, now the function :func:`~orpheus.numerics.trace.net_current`,
        :math:`\sum_m(\Omega_m\cdot\hat n)w_m\psi_m` face-integral, a
        structural zero on reflective faces so lattice anchors stay
        bit-identical) and the R7 :math:`(n,2n)` convention (emission on
