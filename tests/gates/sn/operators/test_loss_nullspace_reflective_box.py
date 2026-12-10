@@ -363,7 +363,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
     2.4252e-01``. Here the x-faces carry it (transverse ``n_y = 3``, odd).
 
     ``[M]`` mutation: drop the transverse checkerboard from
-    :func:`~orpheus.sn.operators.loss_kernel_gauge._transverse_factors` — the
+    :func:`~orpheus.sn.operators.loss_kernel_gauge._transverse_checker` — the
     modes leave :math:`\ker A`, the SVD basis changes, and legs 2/3 red.
     """
     problem, _system, template, _dense, basis, _singular = singular_box

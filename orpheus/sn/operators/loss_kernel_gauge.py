@@ -699,6 +699,8 @@ class _FacePlacement:  # concept: nullspace | role: part | kind: set
     #: Row of the block's index array for each flattened transverse position.
     rows: NDArray
     transverse_shape: tuple[int, ...]
+    #: The measure of this face's own cells (``FaceSpec.measure``), shaped like the transverse grid.
+    measure: NDArray
 
 
 def _block_support(
@@ -730,7 +732,8 @@ def _block_support(
     ndim = int(problem.ndim)
 
     raw: list[NDArray] = []
-    stubs: list[tuple[int, int, float, NDArray, tuple[int, ...]]] = []
+    stubs: list[tuple[int, int, float, NDArray, tuple[int, ...], NDArray]] = []
+    measures = {spec.key: np.asarray(spec.measure, dtype=float) for spec in problem.faces}
     positions = np.arange(layout.total_size, dtype=np.intp)  # the trace's flat positions: a block's own are its view of them
     for face_name, slot in layout.blocks.items():
         axis, sign = face_normal(face_name)
@@ -753,7 +756,7 @@ def _block_support(
             # k = 0 at the min face, k = n_axis at the max face.
             k = 0 if sign < 0 else spatial[axis]
             stubs.append((axis, ordinate, 1.0 if k % 2 == 0 else -1.0,
-                          absolute, transverse))
+                          absolute, transverse, measures[face_name]))
 
     if not raw:
         return np.empty(0, dtype=np.intp), ()
@@ -763,24 +766,18 @@ def _block_support(
         _FacePlacement(
             axis=axis, ordinate=ordinate, sawtooth_sign=sawtooth_sign,
             rows=np.searchsorted(indices, absolute).astype(np.intp),
-            transverse_shape=transverse,
+            transverse_shape=transverse, measure=measure,
         )
-        for axis, ordinate, sawtooth_sign, absolute, transverse in stubs
+        for axis, ordinate, sawtooth_sign, absolute, transverse, measure in stubs
     )
     return indices, placements
 
 
-def _transverse_factors(
-    problem: "SNProblem", axis: int,
-) -> tuple[NDArray, NDArray]:
-    r"""``((-1)^{sum_{c != a} i_c}, A_a(i_perp))`` on the transverse grid.
+def _transverse_checker(problem: "SNProblem", axis: int) -> NDArray:
+    r"""The checkerboard :math:`(-1)^{\sum_{c \neq a} i_c}` on the transverse grid of the faces of ``axis`` (§2).
 
-    The checkerboard and the face area of §2.  The area is
-    :math:`\prod_{b \neq a} h_b(i_b)` — the face's measure (``FaceSpec.measure``, minted once by
-    ``trace_faces``, the very array the trace form's face-spatial factor is minted from), which is
-    what makes a **graded** mesh need no separate treatment. Both faces of an axis are read through one
-    area, so their measures are asserted equal (true on a box; a hollow curvilinear mesh, whose two faces
-    of an axis differ, is outside this gauge's scope: the physical kernel refuses a non-Cartesian mesh).
+    The face area :math:`A_a(i_\perp) = \prod_{b \neq a} h_b(i_b)` is not read here: each face placement carries the measure of its own face
+    (:attr:`_FacePlacement.measure`, ``FaceSpec.measure``, the array the trace form's face-spatial factor is minted from), which is what makes a **graded** mesh need no separate treatment.
     """
     ndim = int(problem.ndim)
     kept = [c for c in range(ndim) if c != axis]
@@ -789,11 +786,7 @@ def _transverse_factors(
     for position, n in enumerate(shape):
         extent = [-1 if k == position else 1 for k in range(len(shape))]
         checker = checker * ((-1.0) ** np.arange(n)).reshape(extent)
-    measures = [np.asarray(spec.measure, dtype=float) for spec in problem.faces if spec.axis_index == axis]
-    if __debug__:  # a misuse check (a mesh whose two faces of an axis differ is outside this gauge's scope), not a guarantee under -O
-        if not measures or any(m.shape != measures[0].shape or m.tobytes() != measures[0].tobytes() for m in measures[1:]):
-            raise ValueError(f"the faces of axis {axis} do not share one measure ({[m.shape for m in measures]}): the diamond-difference generators read one transverse area per axis")
-    return checker, measures[0]
+    return checker
 
 
 def _block_generators(
@@ -820,7 +813,7 @@ def _block_generators(
 
     mu = _direction_cosines(problem)
     spatial = tuple(int(n) for n in problem.spatial_shape)
-    factors = {axis: _transverse_factors(problem, axis) for axis in active}
+    checkers = {axis: _transverse_checker(problem, axis) for axis in active}
     generators = _pair_generators(spatial, active, int(problem.ndim))
 
     columns = np.zeros((indices.size, len(generators)))
@@ -840,9 +833,8 @@ def _block_generators(
             array = carried.get((place.ordinate, place.axis))
             if array is None:
                 continue
-            checker, area = factors[place.axis]
-            phi = (place.sawtooth_sign * array * checker
-                   / (abs(mu[place.ordinate, place.axis]) * area))
+            phi = (place.sawtooth_sign * array * checkers[place.axis]
+                   / (abs(mu[place.ordinate, place.axis]) * place.measure))
             columns[place.rows, column] = phi.ravel()
 
     return indices, columns
