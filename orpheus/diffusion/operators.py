@@ -144,7 +144,7 @@ from scipy import sparse
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.operator import LinearOperator
-from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE
+from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE, net_current
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.full_field import FullField
@@ -302,12 +302,9 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         self.mesh = mesh
         D = np.asarray(mesh.mat_xs.diffusion_coefficient, float)
         h = np.asarray(mesh.axis_widths[0], float)
-        areas = np.asarray(mesh.areas, float)
+        areas = np.array(mesh.areas, dtype=float)  # a copy: the boundary slots are replaced below
         #: (ng, nx-1) interior-face conductances (the condensed currents).
         self._conductance = _interior_conductance(D, h)
-        #: (nx+1,) face areas — interior slots weight the condensed
-        #: currents in the conservative divergence.
-        self._areas = areas
         #: (nx,) cell volumes (the divergence denominator).
         self._volumes = np.asarray(mesh.volumes, float)
         # Per boundary face: the closure bundle. Derived from the SAME
@@ -328,6 +325,17 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
                 c_inflow=c_inflow,
             )
         self._face_closures = closures
+        # The boundary slots read the integral of the codomain of the net current on the scalar trace's own summand (the face's area, in
+        # its form: ``Diag(A_f)``), the same read as the angular trace's; the interior slots have no trace and keep the mesh's areas.
+        for face, c in closures.items():
+            current = net_current(mesh.scalar_trace.summand(face), HEMISPHERIC_HALF_RANGE)
+            areas[c.flow_slot] = float(np.asarray(current.codomain.integral.values).ravel()[0])
+        #: (nx+1,) face areas — interior slots weight the condensed currents in the conservative divergence.
+        #:
+        #: ELEGANCE-DEBT[face-area] #685 the conservative divergence multiplies each face current by the mesh's areas by hand: the interior faces have no
+        #: typed face space (the two boundary slots now read the scalar trace's form), and the side comes from ``label.endpoint == "min"``;
+        #: retires when the faces are a typed face space whose form carries the area and the flow is the integral of the oriented current, as in SN.
+        self._areas = areas
 
     @property
     def domain(self) -> "Optional[FunctionSpace]":
