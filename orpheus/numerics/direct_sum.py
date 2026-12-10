@@ -363,7 +363,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         if is_composite_element(x):
             if _is_member(x) and not nested:
                 # The identity leg of membership, for a member handed to the sum directly (a face field), as at the base. A composite, and the blocks it hands down to a summand that is a sum (``nested``), are
-                # admitted by arity and label only: the hole the ELEGANCE-DEBT[guard] #666 tag of :meth:`_blocks_of` marks, which the adjoint walks through (a dual sum applied to a composite of the primal space).
+                # admitted by arity and label only: the hole the #666 debt tag of :meth:`_blocks_of` marks, which the adjoint walks through (a dual sum applied to a composite of the primal space).
                 if x.space != self:
                     raise ValueError(f"{type(x).__name__} on {x.space!r} is not a member of {self!r}.")
             forms = self._block_forms(x, verb)
