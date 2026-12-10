@@ -44,6 +44,55 @@
      "dimension_equal": true
     }
    }
+  },
+  {
+   "event": "N10c: the trace measure includes the face area (R9): the face-spatial factor of every angular trace summand is Diag(A_f), so G_trace = |Omega.n_f| w_n A_f",
+   "measured_at": "the N10c commit 'feat(numerics): the trace form carries the face area', on its base bcc106ff8",
+   "cause": "G changed: the carry is the G-orthogonal projection onto the loss kernel (dimension above 1 on five rows), so the stored values move by the change of the kernel's angles, not by a rescale; the trace metric max/min moves 2.48 to 3.72, 4.14, 12.98, 1.50, 7.45, 4.97",
+   "principled_form": "the surface integral: the trace inner product is the integral over the face and the half-range of the angular flux times |Omega.n_f|, the area is the measure of the face-spatial leg",
+   "independent_check": "the live oracle of test_the_rebuilt_gauge_agrees_with_the_retired_class_within_the_declared_rebaseline: the dense right null space of the loss by SVD and the hand metric from the raw edges, with a tolerance derived per row; the area-free hand metric is the positive control",
+   "bound": {
+    "reference": "the live dense-kernel oracle of the test, not an eps bound on a stored value; the stored carry is the pre-carve reference and its values are NOT the expectation any more",
+    "dimension": "equal"
+   },
+   "measured": {
+    "d2 (3,4) LS4 ng=2": {
+     "apply_in_eps_max_abs_apply": 861412900822734.8,
+     "gauge_in_eps_max_abs_x": 84375027345453.78,
+     "apply_relative_max": 0.19127208724050931,
+     "dimension_equal": true
+    },
+    "d2 (5,6) LS4 ng=3 c=0.9": {
+     "apply_in_eps_max_abs_apply": 1982901998638308.5,
+     "gauge_in_eps_max_abs_x": 130529096411166.14,
+     "apply_relative_max": 0.4402926908926982,
+     "dimension_equal": true
+    },
+    "d2 (3,4) GRADED 1.7x": {
+     "apply_in_eps_max_abs_apply": 1787411823492154.2,
+     "gauge_in_eps_max_abs_x": 213408926352699.8,
+     "apply_relative_max": 0.3968851521856452,
+     "dimension_equal": true
+    },
+    "d2 (3,4) LS2 ng=1": {
+     "apply_in_eps_max_abs_apply": 336752120096192.06,
+     "gauge_in_eps_max_abs_x": 29630367683622.324,
+     "apply_relative_max": 0.07477399146442566,
+     "dimension_equal": true
+    },
+    "d3 (2,2,2) LS4 ng=1": {
+     "apply_in_eps_max_abs_apply": 1176443427110448.8,
+     "gauge_in_eps_max_abs_x": 295166978457216.44,
+     "apply_relative_max": 0.26122291598938946,
+     "dimension_equal": true
+    },
+    "d3 (2,2,3) LS4 ng=1": {
+     "apply_in_eps_max_abs_apply": 1199077984122614.2,
+     "gauge_in_eps_max_abs_x": 188724033596501.2,
+     "apply_relative_max": 0.26624879725880884,
+     "dimension_equal": true
+    }
+   }
   }
  ]
 }

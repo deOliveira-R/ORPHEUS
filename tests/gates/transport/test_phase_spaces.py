@@ -86,7 +86,7 @@ def _hand_layout(name: str, mesh, quadrature, scheme) -> CoproductLayout:
 
 def _hand_faces(name: str, mesh) -> tuple[FaceSpec, ...]:
     """The traced faces built by hand from the inventory ``_HAND_FACES`` and the mesh's cell edges: the face coordinate on the face's axis and the
-    transverse cell centres in ascending axis order (C order over the face's cells); the counting weights of the trace read only the cell shape."""
+    transverse cell centres in ascending axis order (C order over the face's cells), and the measure of each face cell by hand (:func:`_hand_face_measures`: the outer-surface area of a 1-D face, the transverse cell widths of the rectangle): the trace's face-spatial weights are the face's measure (N10c, R9)."""
     edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
     out = []
     for key, shape in _HAND_FACES[name]:
@@ -101,7 +101,7 @@ def _hand_faces(name: str, mesh) -> tuple[FaceSpec, ...]:
             positions = np.stack(
                 [np.full(cells, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1) for j in range(mesh.ndim)], axis=1
             )
-        out.append(FaceSpec(key=key, cell_shape=shape, measure=np.ones(shape), positions=positions))
+        out.append(FaceSpec(key=key, cell_shape=shape, measure=_hand_face_measures(name, mesh, key, shape), positions=positions))
     return tuple(out)
 
 

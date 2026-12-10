@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
+from tests.gates.sn._test_helpers import g_face_area
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -179,7 +180,9 @@ def test_every_summand_carries_the_problems_own_bulk_energy_factor(case: str) ->
 
 
 def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() -> None:
-    """The builder's face-spatial axis equals one built here in C order and differs from the Fortran-order one (a builder that lists the atoms in Fortran order reddens this, which the Axis law alone cannot see)."""
+    """The builder's face-spatial axis equals one built here in C order and differs from the Fortran-order one (a builder that lists the atoms in Fortran order reddens this, which the Axis law alone cannot see).
+
+    The weights of the axis are the face's AREA (N10c, R9: the trace form is the surface integral), taken from the hand statement ``g_face_area`` (raw edges and the coordinate system) and not from ``FaceSpec.measure``."""
     from orpheus.geometry.manifold import RealSpace
     from orpheus.numerics.axis import Axis, FromMeasure
     from orpheus.numerics.measure import DiscreteMeasure
@@ -191,8 +194,10 @@ def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() ->
         n = len(c_order)
         f_order = c_order.reshape(f.cell_shape + (c_order.shape[1],)).transpose(1, 0, 2).reshape(c_order.shape)
 
-        def minted(nodes):
-            return Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=np.ones(n), support=RealSpace(mesh.ndim))))
+        hand_area = np.broadcast_to(np.asarray(g_face_area(mesh, f.key), dtype=float), f.cell_shape)
+
+        def minted(nodes, weights=hand_area.reshape(-1)):
+            return Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(mesh.ndim))))
 
         live = trace.summand(f.key).factor("spatial").axis
         if live != minted(c_order):

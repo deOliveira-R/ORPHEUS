@@ -235,8 +235,9 @@ def _parsed_faces(faces: Sequence[FaceSpec]) -> tuple[FaceSpec, ...]:
 def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
     r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
 
-    The face-spatial weights are counting. ``face_moments`` is the scheme's within-cell basis (its face dimension is the tail), or
-    ``None`` on a slopeless closure.
+    The face-spatial weights are the face's measure :math:`A_f` (``FaceSpec.measure``, minted once by ``trace_faces``), so the metric diagonal of a
+    slot is :math:`(|c|\,w)\,A_f`: the trace inner product is the surface integral of the trace, not a sum with counting weight on the face cells.
+    ``face_moments`` is the scheme's within-cell basis (its face dimension is the tail), or ``None`` on a slopeless closure.
 
     Raises
     ------
@@ -246,7 +247,7 @@ def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_m
     parsed = _parsed_faces(faces)
     summands = [
         _face_summand(
-            face, _angular_factor(face, quadrature), energy, np.ones(int(np.prod(face.cell_shape, dtype=np.int64))),
+            face, _angular_factor(face, quadrature), energy, face.measure,
             _moments_factor(face_moments, face.axis_index),
         )
         for face in parsed

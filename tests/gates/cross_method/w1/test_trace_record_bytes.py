@@ -1,7 +1,7 @@
 r"""G06n: the trace record keeps the base's bytes (N06, spec 7.7 row G06n, decision D8).
 
 The record ``trace_probes/trace_probes.npz`` was taken on the UNCHANGED base ``89d19f768`` by ``_trace_probe_population.write_record``, before any production
-edit of unit N06, and is re-taken by no one before N10. Its population is the 12 harness SN traces, cart2d at the four tangential rules ``product(4,4)``,
+edit of unit N06, and was re-taken at N10c (R9: the trace form carries the face area) for 827 of its 1781 arrays: the metric verbs of the SN traces and their views, and the restrictions' ``.H`` applied to a seeded array (rounding, 2.2e-16); the trace record's slab keys and the diffusion trace move 0. Its population is the 12 harness SN traces, cart2d at the four tangential rules ``product(4,4)``,
 ``lebedev(17)``, ``level_symmetric(4)`` and the signed ``lebedev(13)`` with the diamond and the linear-discontinuous closure (a face tail), the scalar trace of the
 three diffusion fixtures, and the radial interior and boundary spaces of the harness sphere and cylinder. Per trace: the (b) and (d) verbs, ``rank``,
 ``kernel_basis`` and the dual verbs; per face: the summand's and both views' metric verbs ((b) and (d)), the current tier's shape and diagonal, the three index sets, the two
