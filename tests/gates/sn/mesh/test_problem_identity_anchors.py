@@ -48,7 +48,9 @@ separation, so the channel is live rather than merely present.
 
 from __future__ import annotations
 
+import contextlib
 import inspect
+from collections.abc import Iterator
 
 import numpy as np
 import pytest
@@ -157,6 +159,25 @@ def _sphere(closure=None) -> SNProblem:
     round — a sphere carrying the Cartesian ``IdentityAngularClosure``.
     """
     return SNProblem(_SPHERE_MESH, _SPHERE_QUAD, _SHARED_MATS, angular_closure=closure, boundary_conditions=conditions_for(_SPHERE_MESH, _CONDITIONS))
+
+
+@contextlib.contextmanager
+def _spying_on_stratum1_builds(builds: list[int]) -> Iterator[None]:
+    """Rebind ``StreamingCoefficientCache.from_mesh_and_quad`` on the class object (so the wrapper is what every caller resolves) to a spy that appends ``id(problem)`` to ``builds`` and calls the original, and put back
+    the class's OWN ``classmethod`` object on exit: ``pytest.MonkeyPatch`` reads a class attribute from ``vars(cls)``, where a hand ``setattr(cls, name, original)`` with ``original = cls.name`` (the BOUND method) leaves a ``method`` in the class
+    where a ``classmethod`` was (AP39). A monkeypatch-only battery is crash-safe by construction (L63h)."""
+    import orpheus.sn.loss_representation as loss_representation
+
+    cache_cls = loss_representation.StreamingCoefficientCache
+    original = cache_cls.from_mesh_and_quad
+
+    def _spy(problem: SNProblem):  # noqa: ANN202
+        builds.append(id(problem))
+        return original(problem)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cache_cls, "from_mesh_and_quad", _spy)
+        yield
 
 
 class TestTheClosureExclusionSurvives:
@@ -455,26 +476,28 @@ class TestTheInternedGeometryCacheUnderContentIdentity:
 
         loss_representation._GEOM_CACHE_INTERN.clear()
         builds: list[int] = []
-        cache_cls = loss_representation.StreamingCoefficientCache
-        original = cache_cls.from_mesh_and_quad
-
-        def _spy(problem: SNProblem):  # noqa: ANN202
-            builds.append(id(problem))
-            return original(problem)
-
-        # ``vv`` #29 / L77e: rebind the BOUND classmethod on the class object, so
-        # the wrapper is what every caller resolves. A monkeypatch-only battery
-        # is crash-safe by construction (L63h) — nothing on disk to restore.
-        setattr(cache_cls, "from_mesh_and_quad", _spy)
         held: list[object] = []  # HOLD the tables: a refcount artefact must not certify sharing (C3a, 2026-09-13)
-        try:
+        with _spying_on_stratum1_builds(builds):
             for _ in range(rounds):
                 held.append(loss_representation.geometry_cache_for(a, a.angular_closure))
                 held.append(loss_representation.geometry_cache_for(b, b.angular_closure))
-        finally:
-            setattr(cache_cls, "from_mesh_and_quad", original)
         _require(builds, "POSITIVE CONTROL: the spy must observe at least one build")
         return len(builds)
+
+    def test_the_build_spy_leaves_the_class_as_found(self) -> None:
+        """The spy of the Stratum-1 build count rebinds the classmethod ``StreamingCoefficientCache.from_mesh_and_quad`` and leaves the class holding that same ``classmethod`` object when it exits (AP39: a hand restore by
+        ``setattr(cls, name, cls.name)`` leaves the BOUND method, a ``method``, in the class). The control reads the patch itself: inside the block the class holds another object, so this row can read a change."""
+        from orpheus.sn.sweep.cache import StreamingCoefficientCache
+
+        before = vars(StreamingCoefficientCache)["from_mesh_and_quad"]
+        _require(isinstance(before, classmethod), f"from_mesh_and_quad is a {type(before).__name__}, expected the classmethod object")
+        with _spying_on_stratum1_builds([]):
+            _require(vars(StreamingCoefficientCache)["from_mesh_and_quad"] is not before, "control: the spy is not installed inside the block")
+        _require(vars(StreamingCoefficientCache)["from_mesh_and_quad"] is before, "the spy left another object in the class")
+        mats, mesh, quad = _slab_two_region()
+        a = SNProblem(mesh, quad, mats, boundary_conditions=conditions_for(mesh, _CONDITIONS))
+        self._count_builds(a, a)
+        _require(vars(StreamingCoefficientCache)["from_mesh_and_quad"] is before, "the build count left another object in the class")
 
     def test_content_equal_hubs_share_ONE_table(self) -> None:
         """O-3 RULED (2026-09-12): a content key + closure-CLASS validation ⟹ two

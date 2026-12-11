@@ -150,27 +150,22 @@ def _count_fission_mints(hub: SNProblem) -> dict[str, int]:
     rule with the receiver that admits only one binding site.
     """
     counter: collections.Counter[str] = collections.Counter()
-    originals = {}
-    for cls, name, key in (
-        (IsotropicFission, "from_material_xs", "energy"),
-        (FissionOperator, "from_solver_data", "angular"),
-    ):
-        originals[(cls, name)] = getattr(cls, name).__func__
+    with pytest.MonkeyPatch.context() as patch:
+        for cls, name, key in (
+            (IsotropicFission, "from_material_xs", "energy"),
+            (FissionOperator, "from_solver_data", "angular"),
+        ):
 
-        def make(original=originals[(cls, name)], key=key):  # noqa: B008
-            def spy(owner, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
-                counter[key] += 1
-                return original(owner, *args, **kwargs)
+            def make(original=getattr(cls, name).__func__, key=key):  # noqa: B008
+                def spy(owner, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+                    counter[key] += 1
+                    return original(owner, *args, **kwargs)
 
-            return classmethod(spy)
+                return classmethod(spy)
 
-        setattr(cls, name, make())
-    try:
+            patch.setattr(cls, name, make())
         SNSolver(hub)
         _adjoint_posing_parts(hub)
-    finally:
-        for (cls, name), original in originals.items():
-            setattr(cls, name, classmethod(original))
     if not counter:
         raise RuntimeError(
             "the fission-mint census counted nothing — the instrument is "

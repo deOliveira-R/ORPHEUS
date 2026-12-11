@@ -841,8 +841,8 @@ def test_geometry_cache_builds_exactly_once_per_mesh() -> None:
         return real(cls, m)
 
     q_ext = np.ones((quad.n_ordinates, problem.ng, 4))
-    try:
-        StreamingCoefficientCache.from_mesh_and_quad = classmethod(counting)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(StreamingCoefficientCache, "from_mesh_and_quad", classmethod(counting))
         # Leg 1 — one FULL solve builds exactly once (the entry builds its
         # own hub from the raw geometry; [M] 6-10 operators live inside).
         # C3a (2026-09-13): the intern shares tables by CONTENT and a dead
@@ -889,8 +889,6 @@ def test_geometry_cache_builds_exactly_once_per_mesh() -> None:
             f"{counts['builds']}x — the intern's lifetime is the hub's, "
             "not the operator's"
         )
-    finally:
-        StreamingCoefficientCache.from_mesh_and_quad = classmethod(real)
 
 
 def test_cache_builder_refuses_a_meshless_chain_under_dash_O() -> None:

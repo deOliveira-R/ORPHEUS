@@ -242,7 +242,7 @@ class TestLawTheGeometryInternUnderSigmaVariants:
             "read the same object (the intern keys on contractibility, not identity)"
         ))
 
-    def test_law_the_table_is_built_ONCE_per_solve(self) -> None:
+    def test_law_the_table_is_built_ONCE_per_solve(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from orpheus.sn.loss_representation import _GEOM_CACHE_INTERN
         from orpheus.sn.solver import solve_sn
         from orpheus.sn.sweep.cache import StreamingCoefficientCache
@@ -255,11 +255,8 @@ class TestLawTheGeometryInternUnderSigmaVariants:
             return original(cls, mesh)
 
         _GEOM_CACHE_INTERN.clear()
-        StreamingCoefficientCache.from_mesh_and_quad = classmethod(spy)  # type: ignore[method-assign]
-        try:
-            solve_sn(_mats(), (_carrier2 := _mesh()), Quadrature.gauss_legendre(4), max_outer=3, boundary_conditions=conditions_for(_carrier2, _CONDITIONS))
-        finally:
-            StreamingCoefficientCache.from_mesh_and_quad = classmethod(original)  # type: ignore[method-assign]
+        monkeypatch.setattr(StreamingCoefficientCache, "from_mesh_and_quad", classmethod(spy))
+        solve_sn(_mats(), (_carrier2 := _mesh()), Quadrature.gauss_legendre(4), max_outer=3, boundary_conditions=conditions_for(_carrier2, _CONDITIONS))
         _require(builds, "POSITIVE CONTROL: the spy must observe at least one build")
         _require(len(builds) == 1, (
             f"Stratum 1 built {len(builds)}x in one solve — a weak-valued intern "
