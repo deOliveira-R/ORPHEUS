@@ -27,6 +27,7 @@ from orpheus.numerics.space import Covector
 from orpheus.numerics.trial_test import TrialTest
 from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1 import _pairing_probe as pr
+from tests.gates.numerics.w1 import _source_probe as sp
 from tests.gates.numerics.w1._pair_probe import D, I
 from tests.gates.numerics.w1._pairing_probe import ANG, fn3, trial3
 from tests.gates.numerics.w1.test_one_metric_home import doors
@@ -38,17 +39,13 @@ def _pair() -> TrialTest:
     return TrialTest(trial3(), fn3(), ANG)
 
 
-def _class_node(source: str, name: str) -> ast.ClassDef:
-    return next(n for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == name)
-
-
 def _body(node: ast.AST) -> list[str]:
     """The statements of a function without its docstring, unparsed."""
     return [ast.unparse(s) for s in node.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]  # type: ignore[attr-defined]
 
 
 def _method(source: str, cls: str, name: str) -> ast.FunctionDef:
-    return next(n for n in _class_node(source, cls).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    return sp.method(sp.klass(ast.parse(source), cls), name)
 
 
 @pytest.mark.verifies("spaces-pairing-derived")

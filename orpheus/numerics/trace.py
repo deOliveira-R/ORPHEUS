@@ -39,7 +39,7 @@ from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
-from orpheus.numerics.pairing import integral_pullback_covector
+from orpheus.numerics.operator import integral_pullback_covector
 from orpheus.numerics.space import Covector, TensorSpace, factor_tail
 from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity

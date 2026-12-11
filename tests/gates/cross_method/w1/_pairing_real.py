@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from tests.gates.cross_method import _source_chart_cases as cc
+from tests.gates.cross_method.w1 import _n11_fixtures as fx
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -18,11 +19,8 @@ ROOT = Path(__file__).resolve().parents[4]
 def flux_space() -> Any:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        problem = cc.problems()["slab_dd_p1"]()
-        return cc.atoms(problem)["FissionOperator"].domain
+        return cc.atoms(fx.sn())["FissionOperator"].domain
 
 
 def four() -> Any:
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return cc.problems()["slab_dd_p1"]().four_spaces
+    return fx.sn().four_spaces

@@ -165,7 +165,7 @@ class Field(Member, ABC):  # concept: member | role: weld | kind: element.member
     on ndarray fields is ambiguous and triggers truthiness errors).
     Field equality is intentionally NOT defined — two fields are
     "the same" only by identity (``is``), not by content equality.
-    Use :meth:`linf` / :meth:`l2` / :meth:`inner_product` for
+    Use :meth:`linf` / :meth:`l2` for
     quantitative comparison.
 
     ``kw_only=True`` lets subclasses declare additional required

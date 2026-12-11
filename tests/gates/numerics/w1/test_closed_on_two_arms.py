@@ -167,11 +167,11 @@ def test_a_third_arm_and_a_subclass_of_an_arm_are_refused(base_name: str) -> Non
         type("Stranger", (base,), {})
 
 
-#: The 26 abstract members of the base (the 21 of N09, then ``sharp_on``, ``completed``, ``euclidean``, ``counting`` and ``functions``, which N11 declares so that both arms answer them (the sum arm is complete). The 21: the 20 of spec 6.8 less ``inner_product``, which the base spells once as ``_pair(_admit(x), _admit(y))``, and plus the two steps of the pairing that ``inner_product`` and ``norm`` share, ``_admit`` and ``_pair``; spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``; ``integral``, which #774 made each arm's: the product, respectively the concatenation, of the covectors of integration; and ``flat_on``, which N09 declares so that the pairing and the sum's own body can call it on a value typed ``FunctionSpace``).
+#: The 26 abstract members of the base (the 21 of N09, then ``sharp_on``, ``completed``, ``_make_euclidean`` (the arm's build of the memoised ``euclidean``), ``counting`` and ``functions``, which N11 declares so that both arms answer them (the sum arm is complete). The 21: the 20 of spec 6.8 less ``inner_product``, which the base spells once as ``_pair(_admit(x), _admit(y))``, and plus the two steps of the pairing that ``inner_product`` and ``norm`` share, ``_admit`` and ``_pair``; spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``; ``integral``, which #774 made each arm's: the product, respectively the concatenation, of the covectors of integration; and ``flat_on``, which N09 declares so that the pairing and the sum's own body can call it on a value typed ``FunctionSpace``).
 ABSTRACT_MEMBERS = frozenset({
     "name", "shape", "identity_key", "has_coordinate_cone", "axis_index_of_coordinates", "unit", "apply_metric", "apply_inverse_metric",
     "member", "dual", "_make_dual", "negative", "metric_diagonal", "rank", "kernel_basis", "riesz", "factor_labels", "integral", "flat_on",
-    "_admit", "_pair", "sharp_on", "completed", "euclidean", "counting", "functions",
+    "_admit", "_pair", "sharp_on", "completed", "_make_euclidean", "counting", "functions",
 })
 
 

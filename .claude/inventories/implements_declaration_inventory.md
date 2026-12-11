@@ -830,7 +830,7 @@ note: This describes how to compute the condensed cross-section using fractional
 
 ## energy-condensation-rate-preservation
 verdict: DECLARABLE
-implementers: orpheus.data.energy_grid.EnergyGrid.overlap_to, orpheus.transport.reaction_rate_functional.IntegratedReactionRate
+implementers: orpheus.data.energy_grid.EnergyGrid.overlap_to, orpheus.transport.integrated_reaction_rate.IntegratedReactionRate
 confidence: medium
 evidence: docs/theory/foundations/frame.rst:1616 (rate preservation statement); tests/gates/sn/test_condensation.py:test_solution_condense_rate_preservation and tests/gates/data/test_mixture_condense.py tests verify this
 note: Energy condensation must preserve reaction rates. IntegratedReactionRate computes rates on both fine and coarse meshes; EnergyGrid.overlap_to performs the group downsampling operation.
@@ -844,7 +844,7 @@ note: Scattering matrix condensation must be done carefully to preserve the phys
 
 ## sn-homogenization-rate-preservation
 verdict: DECLARABLE
-implementers: orpheus.transport.reaction_rate_functional.IntegratedReactionRate
+implementers: orpheus.transport.integrated_reaction_rate.IntegratedReactionRate
 confidence: high
 evidence: docs/theory/foundations/frame.rst:517-522 (rate preservation constraint); tests/gates/sn/test_homogenization.py tests verify this; IntegratedReactionRate.compute or similar methods compute rates on original and homogenized meshes
 note: Homogenization must preserve reaction rates (the fundamental constraint). IntegratedReactionRate provides the functional that computes rates against which homogenization is validated.

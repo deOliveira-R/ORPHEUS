@@ -14,8 +14,6 @@ unchanged:
   class (different shapes or names).
 * Scalar multiplication / division / unary negation preserve class
   identity and space.
-* :meth:`~Field.inner_product` reads the space's metric (Euclidean
-  default; weighted when the space's factors carry a diagonal form).
 * Direct instantiation of the abstract :class:`Field` is rejected.
 * ``values.shape`` is validated against ``space.shape`` at
   construction.

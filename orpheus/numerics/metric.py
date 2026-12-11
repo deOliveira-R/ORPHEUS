@@ -93,30 +93,11 @@ has carried the same doctrine since the trace-metric work (zero-weight
 tangential ordinates map to zero); the dense realization extends it
 unchanged.
 
-The bare-array inner product has ONE spelling: :math:`\sum (Gx) \odot y`
-========================================================================
+The inner product of two members of one space: see :func:`~orpheus.numerics.space.contract`
+===========================================================================================
 
-The inner product of two members of one space is ``float(np.sum(G.apply(x) * y))`` for
-every realization: :meth:`~orpheus.numerics.space.FunctionSpace.inner_product` reaches it as the contraction
-(:func:`~orpheus.numerics.space.contract`) of the forms applied to ``x`` with ``y``, the same body as
-:meth:`~orpheus.numerics.space.Covector.evaluate` (the contraction of a covector with a member). Two reasons,
-both load-bearing:
-
-* **Bit-identity.** The legacy diagonal spelling ``np.sum(w * x * y)``
-  evaluates left-to-right as ``(w*x)*y``, and ``apply(x)`` IS ``w_b * x``,
-  so the reduction tree is preserved exactly. The matmul spelling
-  ``y @ (diag(w) @ x)`` is NOT equivalent: `[M]` it differs on 60–70 %
-  of draws at ``n = 15`` (the design scan's draw read 1360 of 2000),
-  worst per-seed deviation banded 46–16384 ULP / rel ``9.2e-15`` to
-  ``2.1e-12`` over 40 seeds (archivist census) — routing the shipped
-  diagonal path through a densified matmul would move pinned numbers
-  tree-wide. The bit-exact witness is
-  ``tests/gates/numerics/test_dense_metric.py``'s pairing-spelling gate.
-* **Single source.** ``AdjointOperator`` builds the Hilbert adjoint from
-  ``apply_metric``/``apply_inverse_metric`` while the pairing that judges
-  it comes from ``inner_product``; deriving the pairing FROM ``apply``
-  makes the two agree by construction (the ERR-067 family — two metric
-  spellings diverging silently — is unspellable here).
+The canonical contraction and the reasons it is spelled as the metric applied to one operand, summed against the other, are in the docstring of
+:func:`~orpheus.numerics.space.contract`; this module holds the forms, not the pairing.
 
 CS4c compatibility (the leg target)
 ===================================

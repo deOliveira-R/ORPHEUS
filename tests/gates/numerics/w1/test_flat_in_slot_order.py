@@ -79,7 +79,7 @@ def test_energy_window_is_the_completion() -> None:
     V = _energy_window_space()
     q = np.random.default_rng(7).standard_normal(V.shape)
     today = float(np.sqrt(np.sum(q * V.apply_metric(q))))
-    with pytest.raises(ValueError, match="norm|flat_on is not defined"):
+    with pytest.raises(ValueError, match=r"flat_on is not defined: the slots \['energy'\]"):
         V.norm(q)
     _require(np.float64(V.euclidean_norm(q)).tobytes() == np.float64(today).tobytes(), f"euclidean_norm(q) = {V.euclidean_norm(q)!r} is not sqrt(sum(q * apply_metric(q))) = {today!r}")
     _require(np.float64(V.euclidean().norm(q)).tobytes() == np.float64(today).tobytes(), "euclidean().norm(q) differs from today's norm (the energy is counting, the spatial form kept)")

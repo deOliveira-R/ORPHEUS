@@ -160,8 +160,18 @@ class Member:  # concept: member | role: head | kind: element.member
 
 
 def contract(values: Any, coordinates: Any) -> float:
-    r"""The canonical contraction :math:`\sum_i v_i c_i` of admitted coordinates, left to right in numpy's reduction: the one body that :meth:`Covector.evaluate` and the tensor arm's pairing
-    (:meth:`TensorSpace._pair`, the contraction of the metric applied to one operand with the other) both call, each after its own admission of the operands."""
+    r"""The canonical contraction :math:`\sum_i v_i c_i` of admitted coordinates, in numpy's sum (``np.sum`` of the elementwise product): the one body that :meth:`Covector.evaluate` and the tensor arm's pairing
+    (:meth:`TensorSpace._pair`, the contraction of the metric applied to one operand with the other) both call, each after its own admission of the operands.
+
+    The pairing of two members :math:`x, y` of a tensor space with every slot formed is ``contract(G.apply(x), y)``, :math:`\sum (Gx) \odot y`; a direct sum's pairing is the sum of the summands' pairings, left to right over the summands
+    (the sum's ``_pair``), and a space with a formless slot has no pairing: its completion (:meth:`FunctionSpace.euclidean`) pairs. Two reasons for this spelling, both load-bearing:
+
+    * **Bit identity.** The diagonal spelling ``np.sum(w * x * y)`` evaluates as ``(w*x)*y``, and ``G.apply(x)`` is ``w * x``, so the reduction tree is the same. The matmul spelling ``y @ (diag(w) @ x)`` is NOT equivalent:
+      `[M]` it differs on 60 to 70 percent of draws at ``n = 15`` (the design scan's draw read 1360 of 2000), worst per-seed deviation 46 to 16384 ULP, relative ``9.2e-15`` to ``2.1e-12`` over 40 seeds (archivist census), so routing the
+      shipped diagonal path through a densified matmul would move pinned numbers tree-wide. The bit-exact witness is the pairing-spelling gate of ``tests/gates/numerics/test_dense_metric.py``.
+    * **Single source.** :class:`~orpheus.numerics.operator.AdjointOperator` builds the Hilbert adjoint from ``apply_metric`` and ``apply_inverse_metric`` while the pairing that judges it derives from ``apply_metric`` here, so the two
+      agree by construction (the ERR-067 family, two metric spellings diverging silently, is unspellable).
+    """
     return float(np.sum(values * coordinates))
 
 
@@ -373,10 +383,18 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def completed(self, on: Any) -> "FunctionSpace":
         r"""This space with the forms of the slots ``on`` replaced by the counting form: the one core of :meth:`euclidean` and :meth:`counting`. A completion changes forms and nothing else, so it keeps the carrier."""
 
-    @abstractmethod
+    @cached_property
+    def _euclidean(self) -> "FunctionSpace":
+        return self._make_euclidean()
+
     def euclidean(self) -> "FunctionSpace":
-        r"""The completion of the formless slots by the counting form, memoised: ``V.euclidean() is V.euclidean()``. The forms of the formed slots are kept, so it is the space whose form every reader of the
+        r"""The completion of the formless slots by the counting form, memoised as :meth:`dual` is: ``V.euclidean() is V.euclidean()``, and ``V.euclidean().euclidean() is V.euclidean()`` (a completion has no formless slot left). The forms of the formed slots are kept, so it is the space whose form every reader of the
         partial form reads (law of the readers: ``apply_metric``, ``apply_inverse_metric``, ``metric_diagonal``, ``rank``, ``positive``, ``negative`` and ``kernel_basis`` of ``V`` are those of ``V.euclidean()``)."""
+        return self._euclidean
+
+    @abstractmethod
+    def _make_euclidean(self) -> "FunctionSpace":
+        r"""The completion that :meth:`euclidean` memoises: each arm builds it once."""
 
     @abstractmethod
     def counting(self) -> "FunctionSpace":
@@ -1020,7 +1038,8 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
 
     def sharp_on(self, x: Any, labels: Any) -> Any:
         r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots in ``labels``, in slot order (the pseudo-inverse on a
-        diagonal form). A selected ``NoForm`` slot is refused (:meth:`formed_labels_in`)."""
+        diagonal form). A selected ``NoForm`` slot is refused (:meth:`formed_labels_in`). ``x`` is COORDINATES, as in :meth:`flat_on`: a typed element is refused (:func:`require_coordinates`)."""
+        require_coordinates(x, "sharp_on")
         return self._metric_on(self.formed_labels_in(labels, "sharp_on")).apply_inverse(x)
 
     @property
@@ -1063,7 +1082,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return np.asarray(coordinates, dtype=float).reshape(self.shape)
 
     def apply_metric(self, x: Any) -> Any:
-        r"""The metric :math:`G x`: :meth:`flat_on` over the formed slots; a formless slot is the canonical identification of weight one (the readers of the partial form read the completion's: :meth:`euclidean`)."""
+        r"""The metric :math:`G x`: :meth:`flat_on` over the formed slots; a formless slot is the canonical identification of weight one. The readers of the partial form are the completion's: the readers of ``V`` are those of ``V.euclidean()`` (:meth:`euclidean`)."""
         return self.flat_on(self.leading_coordinates_of(x), self.formed_labels)
 
     def apply_inverse_metric(self, x: Any) -> Any:
@@ -1128,13 +1147,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
             return self
         return self._again(tuple(_counting_factor(f) if f.axis.label in labels else f for f in self.factors), self.carrier)
 
-    @cached_property
-    def _euclidean(self) -> "TensorSpace":
+    def _make_euclidean(self) -> "TensorSpace":
+        r"""The completion of the formless slots by the counting form (the energy slot); the angular and spatial forms are kept."""
         return self.completed(on=frozenset(l for l in self.labels if l not in self.formed_labels))
-
-    def euclidean(self) -> "TensorSpace":
-        r"""The completion of the formless slots by the counting form (the energy slot); the angular and spatial forms are kept. Memoised, as :meth:`dual` is."""
-        return self._euclidean
 
     def counting(self) -> "TensorSpace":
         r"""The completion of every slot by the counting form."""

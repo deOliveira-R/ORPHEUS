@@ -1,7 +1,7 @@
 r"""G11c (N11a, spec 7.12; rulings R20, R23, R31, R32, R33, R45): the consumers read the completion, or their own typing.
 
-``Field.l2`` is the norm of the completion on the stored coordinates, spelled once as ``V.euclidean_norm(member)`` (a verb of the base ``FunctionSpace``, ``self.euclidean().norm(self.coordinates_of(x))``) and inherited by both arms;
-the two diffusion norms call it; the reaction rate's covector is the integral pulled back through the multiplier of the cross section, one private method ``_pullback`` called twice, which calls the one primitive ``integral_pullback_covector`` of ``numerics/pairing.py``; the completion ``E = V.euclidean()`` reads the seven readers
+``Field.l2`` is the norm of the completion on the stored coordinates, spelled once as ``V.euclidean_norm(member)`` (a verb of the base ``FunctionSpace``, ``E.norm(E.member(self.coordinates_of(x)))`` with ``E = self.euclidean()``) and inherited by both arms;
+the two diffusion norms call it; the reaction rate's covector is the integral pulled back through the multiplier of the cross section, one private method ``_pullback`` called twice, which calls the one primitive ``integral_pullback_covector`` of ``numerics/operator.py``; the completion ``E = V.euclidean()`` reads the seven readers
 of ``V`` (the law of the readers).
 
 Fixtures (``_n11_fixtures``): ``AngularFlux`` on the SN bulk, ``HarmonicMomentFlux`` on ``sn.moment_space(1)`` and the 0-D ``ScalarFlux`` (5 seeded POSITIVE draws each); a diffusion ``FullField`` on ``dm.full_field_space``; the cross-section fields
@@ -11,7 +11,7 @@ Fixtures (``_n11_fixtures``): ``AngularFlux`` on the SN bulk, ``HarmonicMomentFl
 Rows: (i) ``l2 ** 2`` is the hand sum (green today), ``E.norm(member)`` without the door raises "is not a member of" (green today), and ``member.l2`` is bytewise ``V.euclidean_norm(member)`` and ``V.euclidean().norm(V.coordinates_of(member))``;
 (ii) ``V.euclidean() is V.euclidean()`` on a tensor space and a full-field sum; (iii) the diffusion ``FullField`` norm is the hand sum over the 3 leaves, ``solve_diffusion_fixed_source`` has 0 calls of ``space.norm`` and 2 of ``.euclidean_norm(``,
 ``euclidean_norm`` is defined once, on the base (positive control: a second definition on ``TensorSpace`` of a copy reads red); (iv) the rate equals ``sum_g sum_x Sigma V phi`` within ``2 (n + 1) eps``, with ``adjoint=`` the weighted sum, the covector is bytewise ``Sigma.values * V.integral.values``,
-a flux of another space of the same shape is refused, ``ast`` over ``integrated_reaction_rate.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 0 ``integral``, 0 ``Covector(``, 1 ``MultiplicationOperator`` and 1 call of ``integral_pullback_covector``, both in ``_pullback``, itself called twice, and ``ast`` over ``pairing.py`` reads one body of the primitive (one raw mint, one ``.integral``, one ``#783`` comment), which ``oriented_current_covector`` calls and nothing else (positive controls: planted ``.flat(``, construction, ``.integral``, ``Covector(`` and a second body read red);
+a flux of another space of the same shape is refused, ``ast`` over ``integrated_reaction_rate.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 0 ``integral``, 0 ``Covector(``, 1 ``MultiplicationOperator`` and 1 call of ``integral_pullback_covector``, both in ``_pullback``, itself called twice, and ``ast`` over ``operator.py`` reads one body of the primitive (one raw mint, one ``.integral``, one ``#783`` comment), which ``oriented_current_covector`` calls and nothing else (positive controls: planted ``.flat(``, construction, ``.integral``, ``Covector(`` and a second body read red);
 (v) ``Field`` defines no ``inner_product`` (control: ``l2`` is found, and a planted definition is read); (vi) L17: on the three bulk spaces ``E`` and ``V`` agree bytewise on ``flat_on``, ``sharp_on``, ``apply_metric``, ``apply_inverse_metric``, on the cells of ``riesz(on=formed)`` and ``dual(on=formed)``,
 differ only on the formless slots (``NoForm`` becomes the counting form and the variance becomes the four-valued ``Variance`` with the kind kept), and the seven readers agree (21 of 21; the control ``V.counting().metric_diagonal`` differs on 2 of 3).
 
@@ -243,11 +243,11 @@ def _prim_counts(text: str) -> dict[str, int]:
 
 def test_the_pullback_of_the_integral_has_one_body_and_one_783_comment() -> None:
     """The integral of a bound operator's codomain is pulled back in ONE body (the one raw ``Covector`` mint, the one ``.integral`` read, the one #783 comment); the oriented current is a call of it."""
-    pairing = sp.read("numerics/pairing.py")
-    real = _prim_counts(pairing)
-    ctrl = _prim_counts(sp.with_function_appended(pairing, "def integral_pullback_covector(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"))
+    module = sp.read("numerics/operator.py")
+    real = _prim_counts(module)
+    ctrl = _prim_counts(sp.with_function_appended(module, "def integral_pullback_covector(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"))
     assert ctrl["defs"] == real["defs"] + 1 and ctrl["tag_783"] == real["tag_783"] + 1, "control: a planted second body and its #783 comment are counted"
-    assert real == {"defs": 1, "mints_inside": 1, "integral_inside": 1, "tag_783": 1}, f"pairing.py reads {real}"
+    assert real == {"defs": 1, "mints_inside": 1, "integral_inside": 1, "tag_783": 1}, f"operator.py reads {real}"
     trace = sp.parse(sp.read("numerics/trace.py"))
     current = [n for n in ast.walk(trace) if isinstance(n, ast.FunctionDef) and n.name == "oriented_current_covector"]
     assert len(current) == 1

@@ -20,6 +20,8 @@ from typing import Any
 
 import numpy as np
 
+from tests.gates.numerics.w1 import _pairing_probe as pairing_probe
+
 EPS = float(np.finfo(float).eps)
 SPACE_NAMES = ("sn.bulk", "sn.full", "sn.trace", "dm.bulk", "dm.full", "dm.trace", "hp")
 TENSOR_NAMES = ("sn.bulk", "sn.trace", "dm.bulk", "dm.trace", "hp")
@@ -38,14 +40,11 @@ def sn() -> Any:
 
 @functools.cache
 def dm() -> Any:
-    from orpheus.diffusion.augmented_mesh import DiffusionMesh
-    from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.cross_method import _source_chart_cases as cc
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        mesh = cc._slab_mesh()
-        return DiffusionMesh.from_material_mesh(MaterialMesh(mesh, cc._mixtures()), boundary_conditions=cc._conditions(mesh))
+        return cc.diffusion_problem().mesh
 
 
 @functools.cache
@@ -57,21 +56,14 @@ def hp() -> Any:
 
 
 def space(name: str) -> Any:
-    if name == "sn.bulk":
-        return sn().full_field_space.summand("bulk")
-    if name == "sn.full":
-        return sn().full_field_space
-    if name == "sn.trace":
-        return sn().full_field_space.leaf("trace", "xmin")
-    if name == "dm.bulk":
-        return dm().full_field_space.summand("bulk")
-    if name == "dm.full":
-        return dm().full_field_space
-    if name == "dm.trace":
-        return dm().full_field_space.leaf("trace", "xmin")
-    if name == "hp":
+    """The production space ``name``: ``sn``/``dm`` with ``bulk``, ``full`` or ``trace`` (the ``xmin`` face), or ``hp``."""
+    hub, _, part = name.partition(".")
+    if hub == "hp" and not part:
         return hp().space
-    raise KeyError(name)
+    if hub not in ("sn", "dm") or part not in ("bulk", "full", "trace"):
+        raise KeyError(name)
+    full = (sn() if hub == "sn" else dm()).full_field_space
+    return {"bulk": lambda: full.summand("bulk"), "full": lambda: full, "trace": lambda: full.leaf("trace", "xmin")}[part]()
 
 
 def is_sum(V: Any) -> bool:
@@ -80,9 +72,7 @@ def is_sum(V: Any) -> bool:
 
 def leaves(V: Any) -> list[Any]:
     """The tensor leaves of a space in the depth-first order of its flat coordinates."""
-    if is_sum(V):
-        return [leaf for _, s in V.summands for leaf in leaves(s)]
-    return [V]
+    return list(pairing_probe.leaves(V))
 
 
 def n_coordinates(V: Any) -> int:
@@ -107,7 +97,7 @@ def _sn_face(key: str) -> tuple[np.ndarray, int]:
 
 def _leaf_hand(name: str, V: Any, face: str = "xmin") -> tuple[np.ndarray, np.ndarray]:
     """``(diagonal, k)`` of one tensor leaf of the production space ``name``, in the shape of ``V``."""
-    if name.startswith("sn.bulk") or name == "sn.bulk":
+    if name == "sn.bulk":
         p = sn()
         w = np.asarray(p.quad.weights, dtype=float)
         vol = np.asarray(p.volumes, dtype=float)

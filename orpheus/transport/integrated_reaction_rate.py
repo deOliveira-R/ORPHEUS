@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import TYPE_CHECKING
 
-from orpheus.numerics.pairing import integral_pullback_covector
+from orpheus.numerics.operator import integral_pullback_covector
 from orpheus.numerics.space import Covector
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
@@ -48,14 +48,14 @@ class IntegratedReactionRate:  # concept: rate | role: twin | kind: element.cove
     The space answers the measure (CS4b S3); this class reads no axis.
 
     It equals the volume integral of the per-cell reaction-rate density: the
-    fibrewise co-vector :class:`ReactionRateFunctional` contracts the group
+    fibrewise co-vector :class:`~orpheus.transport.reaction_rate_functional.ReactionRateFunctional` contracts the group
     axis and leaves a density over the cells, and integrating that density
     over the cells gives :math:`R_x(\phi)`. The two are one integral in two
     association orders, which is why they agree to round-off and not bit
     for bit.
 
     Until the space-membership unit U2 (2026-10-30) the body contracted the
-    group axis through the per-cell density :class:`ReactionRateFunctional`
+    group axis through the per-cell density :class:`~orpheus.transport.reaction_rate_functional.ReactionRateFunctional`
     and then summed against the last axis's weights, which assumed the
     spatial measure sat on the last axis. The two spellings re-associate one
     product and reduce in another order: `[M]` the spec's drift battery, 144
@@ -93,7 +93,7 @@ class IntegratedReactionRate:  # concept: rate | role: twin | kind: element.cove
         r"""The co-vector :math:`M[\rho]^{\mathsf T}\,\int_V = \rho \odot \int_V` of :math:`V^{*}`, for the coefficient field ``density`` of the space :math:`V` it lives on: the rate is
         :math:`r(\phi) = \langle 1, M[\rho]\phi\rangle`, so its co-vector is the integration co-vector :attr:`~orpheus.numerics.space.FunctionSpace.integral`
         pulled back through the multiplier (a coefficient is the symbol of a zeroth-order operator, :mod:`orpheus.transport.fields._coefficient_role`): the one primitive
-        :func:`~orpheus.numerics.pairing.integral_pullback_covector`, applied to the multiplier. It touches neither ``flat`` nor ``DualPairing``."""
+        :func:`~orpheus.numerics.operator.integral_pullback_covector`, applied to the multiplier. It touches neither ``flat`` nor ``DualPairing``."""
         space = density.space
         multiplier = MultiplicationOperator(coefficient=density, domain=space, codomain=space)
         return integral_pullback_covector(multiplier)
@@ -119,8 +119,8 @@ class IntegratedReactionRate:  # concept: rate | role: twin | kind: element.cove
         the vector-channel worth numerator of the eigenvalue-consistent
         collapse (T1, :mod:`orpheus.derivations.common.homogenization`).
         The importance is folded into the DENSITY (it pairs with the test
-        side, never the carrier) and the result is the flat of the folded
-        density. The degenerate law is exact: a flat :math:`\varphi^* = 1`
+        side, never the carrier) and the result is the covector of the folded coefficient, pulled back
+        through its multiplier (:meth:`_pullback`). The degenerate law is exact: a flat :math:`\varphi^* = 1`
         reproduces the unweighted call bit-for-bit (``1.0 * x == x`` in IEEE
         floats, and both route through one mint).
 

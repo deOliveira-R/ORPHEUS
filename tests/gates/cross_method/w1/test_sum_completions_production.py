@@ -64,3 +64,12 @@ def test_the_completion_mints_its_own_members_and_refuses_the_sums(name: str) ->
         assert np.array_equal(np.asarray(W.coordinates_of(mine)).reshape(-1), np.asarray(c).reshape(-1)), f"{name} {what}: its own member is not read back"
         with pytest.raises(ValueError, match=re.escape("is not a member of")):
             W.coordinates_of(x)
+
+
+@pytest.mark.parametrize("name", fx.SUM_NAMES + fx.BULK_NAMES)
+def test_a_completion_is_its_own_completion(name: str) -> None:
+    """``V.euclidean().euclidean() is V.euclidean()`` on the production sums and the production bulk spaces (the memo law: a completion has no formless slot left, so its completion is itself; a sum of unchanged summands is itself)."""
+    V = fx.space(name)
+    E = V.euclidean()
+    assert E.euclidean() is E, f"{name}: the completion's completion is another object"
+    assert V.euclidean() is E, f"{name}: the completion is not memoised"

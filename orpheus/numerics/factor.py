@@ -96,6 +96,10 @@ class FormlessVariance(Enum):  # concept: dual | role: arm | kind: set
         r"""The other value."""
         return FormlessVariance.MEASURE if self is FormlessVariance.FUNCTION else FormlessVariance.FUNCTION
 
+    def functions(self) -> "FormlessVariance":
+        r"""The nodal-function element of the orbit ``{slot, dual}``: :attr:`FUNCTION`."""
+        return FormlessVariance.FUNCTION
+
     @property
     def kind(self) -> Kind:
         r"""The slot's :class:`Kind`."""
@@ -127,6 +131,10 @@ class Variance:  # concept: dual | role: arm | kind: set
     def riesz(self) -> "Variance":
         r"""The chart flipped, the kind kept: the change of chart a form induces."""
         return Variance(self.kind, self.chart.flip())
+
+    def functions(self) -> "Variance":
+        r"""The nodal-function element of the Klein orbit: ``(FUNCTION, DENSITY)``."""
+        return Variance(Kind.FUNCTION, VarianceChart.DENSITY)
 
 
 #: The closed sum of the variances a factor carries: the pair ``(kind, chart)`` stated, or the formless variance a bare axis implies.
@@ -448,8 +456,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         r"""The nodal-function element of the slot's Klein orbit: the axis kept, the variance ``(FUNCTION, DENSITY)`` (:attr:`FormlessVariance.FUNCTION` on a
         formless slot, whose orbit is the slot and its dual), and the subquotient that element carries, the density partner's (:meth:`_density_partner`: a
         subquotient is relative to its chart, so it is the input's on a density slot and its dual on an integrated one)."""
-        variance = FormlessVariance.FUNCTION if isinstance(self.variance, FormlessVariance) else Variance(Kind.FUNCTION, VarianceChart.DENSITY)
-        return Factor(self.axis, variance, self._density_partner())
+        return Factor(self.axis, self.variance.functions(), self._density_partner())
 
     def riesz(self) -> "Factor":
         r"""The slot's image under the form's change of chart.

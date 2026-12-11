@@ -398,8 +398,8 @@ def _verbs_of(space: Any, x: Any) -> dict[str, Any]:
 
 def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> None:
     """B12 (the amendment of EL 1, sized). The base refused a face field (a ``Member``) handed to a sum whose space it is not on, by the identity leg, and admitted a composite on another space (the hole the ``#666`` tag of ``_blocks_of`` marks, which the
-    adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) A face field built on the DUAL of a face sum, or on a Riesz image of its first
-    formed slot, is refused (``ValueError``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (40 dual cases and as many Riesz cases as the sums admit, at least 40). (b) The adjoint's call, the DUAL sum applied
+    adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) A face field built on the completion of the DUAL of a face sum, or of a Riesz image of its first
+    formed slot, is refused (``ValueError``, ``is not a member of``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (40 dual cases and as many Riesz cases as the sums admit, at least 40). (b) The adjoint's call, the DUAL sum applied
     to a composite of the primal space, is admitted on 33 of 33 composites by the four verbs, and the face-field blocks it hands down to the dual trace sum (a mismatched ``Member`` that is NOT refused) number more than 0: the exemption is the composite and its blocks, nothing else.
     (c) The source of ``numerics/operator.py`` holds that call."""
     from pathlib import Path
@@ -407,6 +407,8 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
     from orpheus.numerics.space import Member
 
     dual_cases = riesz_cases = 0
+    refused: collections.Counter[str] = collections.Counter()
+    admitted_own: collections.Counter[str] = collections.Counter()
     for name, family, space in fp.face_sums():
         leaf = fp.flux_class(family)
         others = [("dual", space.dual())]
@@ -417,13 +419,24 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
         for tag, other in others:
             if other == space:
                 continue
-            x = leaf(values=fp.packed_probe(int(other.n_coordinates)), space=other)
+            home = other.euclidean()  # the pairing and the norm are the completion's: the foreign probe is minted on the completion of the other space, so it is a member of a completion that is not this sum's
+            x = leaf(values=fp.packed_probe(int(home.n_coordinates)), space=home)
             for verb, call in _verbs_of(space, x).items():
-                with pytest.raises(ValueError):
+                with pytest.raises(ValueError, match="is not a member of"):
                     call()
+                refused[verb] += 1
             dual_cases += tag == "dual"
             riesz_cases += tag == "riesz"
+        own = space.euclidean()  # the control: a probe on the completion's OWN space is admitted by the two completion verbs (the leg that tells another space from this one)
+        mine = leaf(values=fp.packed_probe(int(own.n_coordinates)), space=own)
+        for verb, call in _verbs_of(space, mine).items():
+            if verb in ("inner_product", "norm"):
+                call()
+                admitted_own[verb] += 1
     _require(dual_cases == 40 and riesz_cases >= 40, f"the population holds {dual_cases} dual and {riesz_cases} Riesz cases")
+    cases = dual_cases + riesz_cases
+    _require(all(refused[v] == cases for v in ("apply_metric", "apply_inverse_metric", "inner_product", "norm")), f"refused per verb {dict(refused)} of {cases} foreign probes")
+    _require(admitted_own == {"inner_product": 40, "norm": 40}, f"the completion's own probe was admitted {dict(admitted_own)} (40 face sums, 2 completion verbs)")
     admitted = nested = 0
     from orpheus.numerics import direct_sum as ds
 

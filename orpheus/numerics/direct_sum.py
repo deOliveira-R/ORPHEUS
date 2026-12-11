@@ -312,20 +312,18 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return self._settled(DirectSumSpace.of_pairs(pairs))
 
     def _completion(self, spaces: Sequence[FunctionSpace]) -> "DirectSumSpace":
-        r"""The sum of the summands' completions ``spaces``, in order, with this sum's carrier: a completion changes forms and nothing else."""
+        r"""The sum of the summands' completions ``spaces``, in order, with this sum's carrier: a completion changes forms and nothing else, so a completion that changes no summand is this sum."""
+        if all(new is old for (_, old), new in zip(self.summands, spaces, strict=True)):
+            return self
         return DirectSumSpace.of_pairs(tuple(zip(self.summand_labels, spaces, strict=True)), carrier=self.carrier)
 
     def completed(self, on: Any) -> "DirectSumSpace":
         r"""This sum with the forms of the slots ``on`` replaced by the counting form, summand by summand where the summand holds the label (the carrier kept)."""
         return self._completion([s.completed(held) for (_, s), held in zip(self.summands, self._held(on), strict=True)])
 
-    @cached_property
-    def _euclidean(self) -> "DirectSumSpace":
+    def _make_euclidean(self) -> "DirectSumSpace":
+        r"""The sum of the summands' Euclidean completions (the carrier kept)."""
         return self._completion([s.euclidean() for _, s in self.summands])
-
-    def euclidean(self) -> "DirectSumSpace":
-        r"""The sum of the summands' Euclidean completions (the carrier kept), memoised as :meth:`dual` is."""
-        return self._euclidean
 
     def counting(self) -> "DirectSumSpace":
         r"""The sum of the summands' counting completions (the carrier kept)."""

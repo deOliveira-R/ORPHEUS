@@ -38,6 +38,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.gates.numerics.w1 import _source_probe as sp
+
 pytestmark = pytest.mark.foundation
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -141,9 +143,7 @@ def ipw_nodes(source: str, name: str = "inner_product_weights") -> int:
 
 
 def _class(source: str, name: str) -> ast.ClassDef:
-    found = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.ClassDef) and n.name == name]
-    _require(len(found) == 1, f"{len(found)} classes named {name} in the source, one expected")
-    return found[0]
+    return sp.klass(ast.parse(source), name)
 
 
 def members(cls: ast.ClassDef) -> dict[str, ast.AST]:

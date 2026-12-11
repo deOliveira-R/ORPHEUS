@@ -413,7 +413,7 @@ facts are stated once here.
   transfer).
 - **implementers** (verified to resolve):
   - `orpheus.homogeneous.solver.solve_homogeneous_infinite` — `orpheus/homogeneous/solver.py:150`; the statement is `:214`, `phi = phi * (100.0 / production.evaluate(phi.reshape(ng, 1)))`. `[M]` the **sole** site: `grep -rn "100\.0 /|100 /" orpheus/` returns this line plus `fuel/solver.py` strain-percent conversions and one `matpro.py` correlation — nothing else normalises a flux.
-  - `orpheus.transport.reaction_rate_functional.IntegratedReactionRate.evaluate` — `orpheus/transport/reaction_rate_functional.py:169` — computes the denominator `νΣ_f·φ` on the meshless unit-volume cell (the `φ†=1` degenerate of the homogenisation bilinear). Declare it if the denominator counts as part of the equation; it is a general reaction-rate functional, so it is the weaker of the two.
+  - `orpheus.transport.integrated_reaction_rate.IntegratedReactionRate.evaluate` — `orpheus/transport/integrated_reaction_rate.py:106` — computes the denominator `νΣ_f·φ` on the meshless unit-volume cell (the `φ†=1` degenerate of the homogenisation bilinear). Declare it if the denominator counts as part of the equation; it is a general reaction-rate functional, so it is the weaker of the two.
 - **confidence**: **high** for `solve_homogeneous_infinite`, **medium** for
   `IntegratedReactionRate.evaluate` (general-purpose functional, not
   normalisation-specific).
@@ -577,7 +577,7 @@ No module node appears anywhere in this document.
 | `py:function:orpheus.numerics.eigenvalue.direct_eigenvalue` | `two-group-M`, `keff-update`, `resolvent-object-gate` |
 | `py:function:orpheus.numerics.eigenvalue.dominant_eigenpair` | `two-group-roots`, `keff-update` |
 | `py:function:orpheus.data.macro_xs.recipes._number_density` | `number-density` |
-| `py:method:orpheus.transport.reaction_rate_functional.IntegratedReactionRate.evaluate` | `normalisation` |
+| `py:method:orpheus.transport.integrated_reaction_rate.IntegratedReactionRate.evaluate` | `normalisation` |
 | `py:method:orpheus.numerics.operator.LinearOperator.as_matrix` | `resolvent-object-gate` |
 | `py:class:orpheus.numerics.operator.OperatorProduct` | `resolvent-object-gate` |
 

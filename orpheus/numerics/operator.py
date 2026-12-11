@@ -87,6 +87,7 @@ from typing import (
 
 import numpy as np
 
+from orpheus.numerics.space import Covector
 from orpheus.numerics.vector import Vector
 
 if TYPE_CHECKING:
@@ -135,6 +136,7 @@ __all__ = [
     "transpose_invertible",
     "posed",
     "bound_ends",
+    "integral_pullback_covector",
     "IncompatibleOperatorComposition",
     "MatrixTooLarge",
     "InverseWrapMixin",
@@ -1115,6 +1117,19 @@ def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, 
             f"through an operator only where both of its ends are bound."
         )
     return domain, codomain
+
+
+def integral_pullback_covector(op: "LinearOperator") -> Covector:
+    r""":math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`: the integration covector of the codomain of a bound operator :math:`T`, pulled back through :math:`T`, a member of the dual of its domain.
+
+    The value on a member :math:`x` of the domain is :math:`\langle 1, T x\rangle_{\mathrm{codomain}}`. It is a function of the operator alone: the covector is minted on the dual of the domain from the two
+    ends the operator is bound on, so no coefficient, face or half-range is read here and none can disagree with the operator. Its two consumers are the oriented current of a face
+    (:func:`~orpheus.numerics.trace.oriented_current_covector`, :math:`T` the retraction against the face form) and the volume-integrated reaction rate
+    (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`, :math:`T` the multiplier of the cross section).
+    """
+    domain, codomain = bound_ends(op)
+    # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the integral's coordinates and the covector is minted on the domain's dual space directly
+    return Covector(values=np.asarray(op.dual().apply(np.asarray(codomain.integral.values))), space=domain.dual())
 
 
 def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:

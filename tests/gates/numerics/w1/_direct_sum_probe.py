@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 
+from tests.gates.numerics.w1 import _source_probe as sp
 from tests.gates.numerics.w1 import _tensor_probe as tp
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -129,12 +130,8 @@ def class_defs(source: str) -> list[str]:
 
 
 def called_names(source: str) -> list[str]:
-    """The name of every called function or method (``f(...)`` and ``x.f(...)``) of a source."""
-    out = []
-    for n in ast.walk(ast.parse(source)):
-        if isinstance(n, ast.Call):
-            out.append(n.func.id if isinstance(n.func, ast.Name) else n.func.attr if isinstance(n.func, ast.Attribute) else "")
-    return out
+    """The name of every called function or method (``f(...)`` and ``x.f(...)``) of a source: :func:`~tests.gates.numerics.w1._source_probe.called_names` of its tree."""
+    return sp.called_names(ast.parse(source))
 
 
 def attribute_reads(source: str, names: frozenset[str]) -> list[int]:

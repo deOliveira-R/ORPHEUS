@@ -27,6 +27,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics.w1 import _pair_probe as pp
+from tests.gates.numerics.w1 import _source_probe as sp
 from tests.gates.numerics.w1._pair_probe import D, F, I, M, cell, fn3, nested, trial3, two
 from tests.gates.numerics.w1.test_trial_test_trace_summand import _summand as trace_summand
 
@@ -161,3 +162,26 @@ def test_the_derived_pair_is_legal_iff_the_trial_is_a_measure_space() -> None:
     with pytest.raises(ValueError, match=re.escape("trial and test kinds must be opposite")):
         W = V.dual()
         pp.pair_class().nodal(W, frozenset())
+
+
+def test_the_variance_arms_answer_functions_and_the_factor_dispatches_on_them() -> None:
+    """``Factor.functions`` reads the variance's own ``functions()`` and holds no ``isinstance`` of its own: ``isinstance(..., FormlessVariance)`` calls in ``orpheus/`` number 3 (the tagged guard of ``Factor.__post_init__`` and the two of ``space.py``), with the planted fourth read."""
+    import ast
+
+    from orpheus.numerics.factor import FormlessVariance, Kind, Variance, VarianceChart
+
+    assert FormlessVariance.MEASURE.functions() is FormlessVariance.FUNCTION and FormlessVariance.FUNCTION.functions() is FormlessVariance.FUNCTION
+    assert Variance(Kind.MEASURE, VarianceChart.INTEGRATED).functions() == Variance(Kind.FUNCTION, VarianceChart.DENSITY)
+
+    def census(texts: dict[str, str]) -> int:
+        n = 0
+        for text in texts.values():
+            for c in ast.walk(ast.parse(text)):
+                if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "isinstance" and len(c.args) == 2 and "FormlessVariance" in ast.dump(c.args[1]):
+                    n += 1
+        return n
+
+    texts = {str(p.relative_to(sp.ORPHEUS)): p.read_text() for p in sorted(sp.ORPHEUS.rglob("*.py"))}
+    planted = dict(texts, **{"numerics/factor.py": sp.with_function_appended(texts["numerics/factor.py"], "def _planted(v):\n    return isinstance(v, FormlessVariance)")})
+    assert census(planted) == census(texts) + 1, "control: a planted isinstance read is counted"
+    assert census(texts) == 3, f"isinstance(..., FormlessVariance) reads in orpheus/: {census(texts)}"

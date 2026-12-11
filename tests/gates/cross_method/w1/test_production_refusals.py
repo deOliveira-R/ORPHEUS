@@ -198,3 +198,17 @@ def test_riesz_on_a_formless_label_has_the_shared_tail(name: str) -> None:
     with pytest.raises(ValueError) as caught:
         V.riesz(on=frozenset({"energy"}))
     _refused(caught.value, "riesz")
+
+
+@pytest.mark.verifies("spaces-formless-refusal")
+@pytest.mark.parametrize("verb", ["flat_on", "sharp_on"])
+@pytest.mark.parametrize("name", fx.BULK_NAMES)
+def test_the_coordinate_verbs_refuse_a_typed_element_alike(name: str, verb: str) -> None:
+    """``flat_on`` and ``sharp_on`` take coordinates on the tensor arm: a typed member is refused with the same message by both (``sharp_on`` read ``NotInCoordinateSpace`` on a typed element before), and the coordinates are admitted."""
+    V = fx.space(name)
+    E = V.euclidean()
+    x = fx.draws(E, 1)[0]
+    member = E.member(x)
+    with pytest.raises(TypeError, match=f"{verb} takes coordinates"):
+        getattr(E, verb)(member, E.labels)
+    getattr(E, verb)(x, E.labels)  # the admitted leg: the coordinates themselves
