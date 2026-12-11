@@ -1373,6 +1373,20 @@ class TestSystemRestriction:
         assert isinstance(ext.systems[1], _DeltaField)  # DUAL class, not _Beta
         np.testing.assert_array_equal(ext.systems[1].values, np.zeros(2))
 
+    def test_codomain_zero_is_the_parents_selected_system(self) -> None:
+        """The codomain's primal mint is the PARENT's mint, selected (R59 revised): on a parent that mints and whose summand is a leaf
+        space (which has no zero of its own), ``codomain.has_zero`` is True and ``codomain.zero()`` is a 1-system coupling holding
+        the parent's class of the selected system with zero coordinates. Guard and body read one predicate, the parent's
+        ``has_zero``. First red: the body read the summand's zero, and a leaf summand has none (``AttributeError``)."""
+        space, r = _restriction_pair()
+        if not r.codomain.has_zero:
+            raise AssertionError("the leaf-summand fixture's codomain installs no primal mint, though its parent mints")
+        zero = r.codomain.zero()
+        assert isinstance(zero, CoupledField)
+        assert zero.summand_labels == ("s0",)
+        assert type(zero.systems[0]) is type(space.zero().system("s0")) is _AlphaField
+        np.testing.assert_array_equal(zero.systems[0].values, np.zeros(3))
+
     def test_adjoint_pairing_euclidean(self) -> None:
         """⟨r x, y⟩ = ⟨x, ι y⟩ — ι is r's transpose exactly (the scatter),
         so the pairing holds bit-exactly at the values level."""
