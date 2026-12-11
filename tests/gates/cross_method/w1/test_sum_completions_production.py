@@ -2,7 +2,7 @@ r"""G11f, production half (N11a, spec 7.12; rulings R37, R42, R39): the sum arm 
 
 Fixtures (``_n11_fixtures``): the flux sums of the SN slab ``slab_dd_p1`` (bulk, trace ``xmin``, trace ``xmax``; 192 coordinates) and of the diffusion slab. Rows: (v) the sum's ``apply_metric`` equals the hand outer product of the formed factors'
 diagonals per summand within ``2 k eps`` (the diagonals are written from the quadrature weights, the cell volumes and the face cosine form and area of the fixture, never from a metric of a space) and is bytewise the per-summand
-``apply_metric`` (the sum's body is today's); (vi) the completion keeps the carrier (``is``) and mints the element class of the carrier (``zero()`` of the completion is the class of ``zero()`` of the sum, where a carrier-less sum raises).
+``apply_metric`` (the sum's body is today's); (vi) the completion keeps the carrier (``is``) and mints the element class of the carrier (``zero()`` of the completion is the class of ``zero()`` of the sum, where a carrier-less sum raises); (vii) a carrier mints on the space it is handed (R51): on each production sum the completion ``W`` (each of ``completed(on=energy)``, ``euclidean()``, ``counting()``, a space that differs from the sum) mints members of ``W`` (``W.member(c).space == W``) and its door ``W.coordinates_of`` refuses the sum's own member (``is not a member of``), with the admitted leg beside the refused one (the member of ``W`` is admitted and reads its coordinates back).
 
 Reading at the base tip ``ce3dbc998``: (v) green on both sums (witnesses of a body kept: R37); (vi) red by ``AttributeError`` (a sum has no ``euclidean``, ``counting`` or ``completed``).
 
@@ -10,6 +10,8 @@ Reading at the base tip ``ce3dbc998``: (v) green on both sums (witnesses of a bo
 Recorded run at the base tip (``python -O -m pytest``, the nine files together, ``scratch/ontology/w1/open/N11/gates/run_tip.log``): this file 4 rows, 2 red (2 by AttributeError (completed on a sum)), 2 green (the witnesses listed above)."""
 
 from __future__ import annotations
+
+import re
 
 import numpy as np
 import pytest
@@ -47,3 +49,18 @@ def test_the_completion_keeps_the_carrier_and_mints_its_class(name: str) -> None
     for what, W in (("completed(on=energy)", V.completed(on=("energy",))), ("euclidean()", V.euclidean()), ("counting()", V.counting())):
         assert W.carrier is V.carrier, f"{name} {what}: the carrier is not kept"
         assert type(W.zero()) is want, f"{name} {what}: zero() is a {type(W.zero()).__name__}, the sum's is {want.__name__}"
+
+
+@pytest.mark.parametrize("name", fx.SUM_NAMES)
+def test_the_completion_mints_its_own_members_and_refuses_the_sums(name: str) -> None:
+    V = fx.space(name)
+    c = fx.draws(V, 1)[0]
+    x = V.member(c)
+    assert x.space == V, f"{name}: the sum's own member is minted on the sum"
+    for what, W in (("completed(on=energy)", V.completed(on=("energy",))), ("euclidean()", V.euclidean()), ("counting()", V.counting())):
+        assert W != V, f"{name} {what}: the completion is the sum itself, so no refusal can be read"
+        mine = W.member(c)
+        assert mine.space == W, f"{name} {what}: the completion mints a member of {mine.space.name!r}, not of itself"
+        assert np.array_equal(np.asarray(W.coordinates_of(mine)).reshape(-1), np.asarray(c).reshape(-1)), f"{name} {what}: its own member is not read back"
+        with pytest.raises(ValueError, match=re.escape("is not a member of")):
+            W.coordinates_of(x)

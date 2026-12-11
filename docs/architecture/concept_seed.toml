@@ -415,7 +415,7 @@ fingerprint = "blake2b:725ea045dfae6e88464431dcbd7f312612b20de7a5948495107f0c4ca
 
 [[seed]]
 class = "orpheus/sn/problem.py::SNProblem"
-fingerprint = "blake2b:d5f944a797819c19bbf1a0d85e75a2f54536f0c9ba408cda98bf58d90730c874"
+fingerprint = "blake2b:dccb6444e62bdaba6dd867ba4f3b89ffbf72a7fea09e6800fdd9c51cdbc00848"
 
 [[seed]]
 class = "orpheus/sn/solution.py::Solution"
