@@ -419,11 +419,12 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
         for tag, other in others:
             if other == space:
                 continue
-            home = other.euclidean()  # the pairing and the norm are the completion's: the foreign probe is minted on the completion of the other space, so it is a member of a completion that is not this sum's
-            x = leaf(values=fp.packed_probe(int(home.n_coordinates)), space=home)
-            for verb, call in _verbs_of(space, x).items():
+            home = other.euclidean()  # the pairing and the norm are the completion's: their foreign probe is minted on the completion of the other space; the metric verbs act on the sum itself, so their foreign probe is a member of the other space
+            probes = {"apply_metric": other, "apply_inverse_metric": other, "inner_product": home, "norm": home}
+            for verb, on in probes.items():
+                x = leaf(values=fp.packed_probe(int(on.n_coordinates)), space=on)
                 with pytest.raises(ValueError, match="is not a member of"):
-                    call()
+                    _verbs_of(space, x)[verb]()
                 refused[verb] += 1
             dual_cases += tag == "dual"
             riesz_cases += tag == "riesz"

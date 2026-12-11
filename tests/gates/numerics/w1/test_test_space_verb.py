@@ -168,7 +168,8 @@ def test_the_variance_arms_answer_functions_and_the_factor_dispatches_on_them() 
     """``Factor.functions`` reads the variance's own ``functions()`` and holds no ``isinstance`` of its own: ``isinstance(..., FormlessVariance)`` calls in ``orpheus/`` number 3 (the tagged guard of ``Factor.__post_init__`` and the two of ``space.py``), with the planted fourth read."""
     import ast
 
-    from orpheus.numerics.factor import FormlessVariance, Kind, Variance, VarianceChart
+    from orpheus.numerics.axis import VarianceChart
+    from orpheus.numerics.factor import FormlessVariance, Kind, Variance
 
     assert FormlessVariance.MEASURE.functions() is FormlessVariance.FUNCTION and FormlessVariance.FUNCTION.functions() is FormlessVariance.FUNCTION
     assert Variance(Kind.MEASURE, VarianceChart.INTEGRATED).functions() == Variance(Kind.FUNCTION, VarianceChart.DENSITY)
