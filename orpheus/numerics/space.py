@@ -361,7 +361,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
 
     @abstractmethod
     def flat_on(self, x: Any, labels: Any) -> Any:
-        r"""The forms of the slots named in ``labels`` applied to ``x``, one slot at a time in slot order (a ``NoForm`` slot is skipped): a tensor space applies them, a
+        r"""The forms of the slots named in ``labels`` applied to ``x``, one slot at a time in slot order (a ``NoForm`` slot is refused: it has no form to apply): a tensor space applies them, a
         direct sum applies each summand's forms where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
 
     @abstractmethod
@@ -546,13 +546,13 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         is a member of this space (a typed member compared by content, or a
         bare array of the exact shape), and the result
         is a member of :math:`V^{*}` whose value on a member :math:`x` is
-        :math:`\langle w, x\rangle_V`. The metric is applied here, once,
-        through :meth:`apply_metric`, the same arithmetic as the lowering
-        leg :class:`~orpheus.numerics.operator.RieszLowerOperator`; the
+        :math:`\langle w, x\rangle_V`. The forms of every slot are applied
+        here, once, through :meth:`flat_on` over every label: a space with a formless slot has no
+        :math:`\flat` (``flat_on`` refuses it; the completion, :meth:`euclidean`, is the space that has one); the
         number one is :attr:`unit`, never ``np.ones``.
         """
         return Covector(
-            values=np.asarray(self.apply_metric(self.coordinates_of(density))),
+            values=np.asarray(self.flat_on(self.coordinates_of(density), self.factor_labels())),
             space=self.dual(),
         )
 
@@ -724,8 +724,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     measure, a density or an integrated chart) and a subquotient :math:`S/K`. The space is its ordered tuple of factors, so ``of_axes(a, b)``
     puts ``a`` first, the shape is the concatenation of the axes' shapes, and the metric is the Kronecker product of the factors' forms in
     slot order (:meth:`flat_on`, :meth:`sharp_on`): the one place the order of the application is spelled. A slot whose form is
-    :class:`~orpheus.numerics.metric.NoForm` is skipped by the walk and counts in :meth:`inner_product` and :meth:`norm` (the energy slot
-    of a flux until N11); a counting form is applied, as a product with one.
+    :class:`~orpheus.numerics.metric.NoForm` (the energy slot of a flux) is refused by :meth:`flat_on`, :meth:`sharp_on`, :meth:`flat`, :meth:`inner_product` and :meth:`norm`
+    (:meth:`formed_labels_in`), and passed by :meth:`apply_metric` and :meth:`apply_inverse_metric` as the canonical identification of weight one; the completion
+    (:meth:`euclidean`) gives the slot the counting form, which is applied as a product with one.
 
     **The Klein action per slot.** :meth:`dual` flips the variance of every slot (kind and chart, and dualises the subquotient), :meth:`riesz`
     flips the chart only, and each takes ``on=`` a set of labels, so a space may be dual on one slot and primal on another: the two
@@ -1007,18 +1008,18 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return metric
 
     def flat_on(self, x: Any, labels: Any) -> Any:
-        r"""The product of the forms of the slots in ``labels`` applied to ``x``, one slot at a time in slot order (2.4); a ``NoForm`` slot is skipped.
+        r"""The product of the forms of the slots in ``labels`` applied to ``x``, one slot at a time in slot order (2.4). A selected ``NoForm`` slot is refused (:meth:`formed_labels_in`).
 
         The one body of the forward walk: ``flat``, ``apply_metric`` and the pairing are calls of it (``integral`` is the tensor product of the factors' covectors of integration, not a call of it).
         ``x`` is COORDINATES (an array of the stored shape, or flat), on both arms: a typed element is refused (:func:`require_coordinates`), and its caller reads the coordinates through the space's membership verbs first.
         """
         require_coordinates(x, "flat_on")
-        return self._metric_on(self.factor_labels_in(labels)).apply(x)
+        return self._metric_on(self.formed_labels_in(labels, "flat_on")).apply(x)
 
     def sharp_on(self, x: Any, labels: Any) -> Any:
         r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots in ``labels``, in slot order (the pseudo-inverse on a
-        diagonal form)."""
-        return self._metric_on(self.factor_labels_in(labels)).apply_inverse(x)
+        diagonal form). A selected ``NoForm`` slot is refused (:meth:`formed_labels_in`)."""
+        return self._metric_on(self.formed_labels_in(labels, "sharp_on")).apply_inverse(x)
 
     @property
     def _whole_metric(self) -> HilbertMetric:
@@ -1060,12 +1061,12 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return np.asarray(coordinates, dtype=float).reshape(self.shape)
 
     def apply_metric(self, x: Any) -> Any:
-        r"""The metric :math:`G x`: :meth:`flat_on` over every slot (a ``NoForm`` slot is skipped by the walk)."""
-        return self.flat_on(self.leading_coordinates_of(x), self.labels)
+        r"""The metric :math:`G x`: :meth:`flat_on` over the formed slots; a formless slot is the canonical identification of weight one (the readers of the partial form read the completion's: :meth:`euclidean`)."""
+        return self.flat_on(self.leading_coordinates_of(x), self.formed_labels)
 
     def apply_inverse_metric(self, x: Any) -> Any:
-        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`sharp_on` over every slot (a ``NoForm`` slot is skipped by the walk)."""
-        return self.sharp_on(self.leading_coordinates_of(x), self.labels)
+        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`sharp_on` over the formed slots; a formless slot is the canonical identification of weight one."""
+        return self.sharp_on(self.leading_coordinates_of(x), self.formed_labels)
 
     # ------------------------------------------------------------------
     # The two involutions, per slot

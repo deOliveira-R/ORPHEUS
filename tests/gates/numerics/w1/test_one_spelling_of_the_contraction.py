@@ -2,7 +2,7 @@ r"""G04l: the metric verbs of ``TensorSpace`` are calls of ``flat_on`` and ``sha
 
 ``ast`` over class ``TensorSpace`` in ``numerics/space.py``: ``apply_metric`` and ``apply_inverse_metric`` are each defined in its body and each
 reaches ``flat_on`` or ``sharp_on`` through ``self`` calls (transitively through other methods of the class); ``flat_on`` and ``sharp_on`` are the only methods that call
-``.apply``, ``.apply_inverse``, ``._walk`` or ``.apply_block``. ``flat`` is the base's (N07 deleted the tensor space's identical override) and calls ``apply_metric``, and ``integral`` is each arm's (#774: the product of the factors' covectors of integration);
+``.apply``, ``.apply_inverse``, ``._walk`` or ``.apply_block``. ``flat`` is the base's (N07 deleted the tensor space's identical override) and is one call of ``flat_on`` over every label (N11: a formless slot is refused, so ``flat`` reads no partial form), and ``integral`` is each arm's (#774: the product of the factors' covectors of integration);
 class ``FunctionSpace`` is not read.
 
 First red at the base tip: no class ``TensorSpace`` (the test names the missing class). Mutations, on source text through the gate's predicate (positive controls in the
