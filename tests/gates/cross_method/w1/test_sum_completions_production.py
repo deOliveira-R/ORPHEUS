@@ -67,8 +67,9 @@ def test_the_completion_mints_its_own_members_and_refuses_the_sums(name: str) ->
             W.coordinates_of(x)
 
 
-def _reachable_sums(name: str) -> dict[str, object]:
-    """Every sum a production sum reaches: the hub's cached sum and the space of a ``FullField`` minted by it (``x.space``, a sum equal to the hub's, built per composite)."""
+def _hub_and_member_sums(name: str) -> dict[str, object]:
+    """The two sums of one full field: the hub's cached sum and the space of a ``FullField`` minted by it (``x.space``, a sum equal to the hub's, built per composite). Not every sum a production sum reaches: the ray's field space, the coupled sums and the
+    restriction codomains are read by MB6 (``test_member_seam_builders.py``), and ``CoupledField.space`` refuses (#790, MB7)."""
     V = fx.space(name)
     x = V.member(fx.draws(V, 1)[0])
     assert x.space == V and x.space is not V, f"{name}: x.space is the hub's own object, so the two readings are one"
@@ -76,11 +77,12 @@ def _reachable_sums(name: str) -> dict[str, object]:
 
 
 @pytest.mark.parametrize("name", fx.SUM_NAMES)
-def test_every_reachable_sum_mints_its_completions_own_members(name: str) -> None:
-    """R51 and R58: a carrier mints on the space it is handed, on EVERY sum a production sum reaches, so ``E.member(c).space == E`` for each completion ``E`` of the hub's sum and of the space of a member minted by it.
+def test_the_hub_sum_and_the_space_of_its_member_mint_their_completions_own_members(name: str) -> None:
+    """R51 and R58: a carrier mints on the space it is handed, on the two sums of each full field (2 fixtures, 2 sums each, 3 completions each: 12 completions), so ``E.member(c).space == E`` for each completion ``E`` of the hub's sum and of the space of a member minted by it.
+    The other primal sums the builders reach are MB6's (``test_member_seam_builders.py``), and ``CoupledField.space`` refuses (#790, MB7).
     A carrier that ignores the space it is handed (the carrier of ``FullField.space`` rebuilding the composite's own blocks) mints members of ``x.space`` in the completion of ``x.space``: the first red."""
     n = 0
-    for which, S in _reachable_sums(name).items():
+    for which, S in _hub_and_member_sums(name).items():
         c = fx.draws(S, 1)[0]
         for what, E in (("completed(on=energy)", S.completed(on=("energy",))), ("euclidean()", S.euclidean()), ("counting()", S.counting())):
             assert E != S, f"{name} {which} {what}: the completion is the sum itself, so the row reads nothing"

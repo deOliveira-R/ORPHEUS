@@ -9412,8 +9412,8 @@ the sum every ``FullField`` reports as its ``.space`` (it rebuilt the composite'
 carrier through ``_zero_full_field(problem, space)``, the diffusion carrier, the carrier of ``Composite.space`` (``Composite._posed_on`` binds each block to the summand of the handed space that has its label), the ray's
 field space, the coupled sums and the codomain of a system restriction (the parent's mint on the parent with the selected summand replaced by the summand of the handed space, the selected system taken; the guard and the body read the parent's ``has_zero``). `[M]` The census by construction site (``CarrierSpec(``, ``composite_mint(`` and ``carrier=``
 under ``orpheus/``) reads every primal mint on the handed space; the gate reads each completion of the two hubs' sums and of ``x.space`` of a member minted by each
-(``test_every_reachable_sum_mints_its_completions_own_members``, ``E.member(c).space == E``), and the builders' composites and restriction codomains (``test_mb6_a_completion_mints_its_own_members``), and
-``E.coordinates_of`` refuses a member of :math:`V` (``test_sum_completions_production.py``). The one exception is the dual mint of a coupled sum, whose zero lives on the primal space (issue #633, the strict xfail
+(``test_the_hub_sum_and_the_space_of_its_member_mint_their_completions_own_members``, ``E.member(c).space == E``: the two full fields only, not every sum the builders reach), and the builders' composites and restriction codomains (``test_mb6_a_completion_mints_its_own_members``), and
+``E.coordinates_of`` refuses a member of :math:`V` (``test_sum_completions_production.py``). The one exception is the three dual mints (the two builders' dual mints of the coupled sum and the restriction's, which selects the parent's), whose zero lives on the primal space (issue #633, the strict xfail
 ``test_mb4_a_dual_coupled_member_lives_on_the_dual``); ``composite_mint`` states it. The space of a ``CoupledField`` (``x.space`` of a coupled member) is built with no carrier, so its completions mint nothing: `[M]` ``E.member(c)`` on the completion of ``x.space`` refuses on 2 of 2 coupled
 members (the slab and the sphere); it is the shape of the ``FullField.space`` carrier above, one level up, and it is not repaired here: it is issue #790, and a strict xfail row (``test_mb7_a_coupled_member_space_mints_its_completions_members``) pins the refusal.
 
@@ -9462,8 +9462,8 @@ increment-norm histories of ``IterationRecord``) over five cases, are byte-equal
 53.0 us before the typed member and 54.0 us after; SN full field 182.8 us against 254.1 us, diffusion full field 171.4 us against 240.7 us; the wall time of ``tests/gates/sn/test_solution_read.py`` is 7.81 s at
 the base and 7.2 to 7.4 s after (``build/build_report.md``).
 
-**The dual of a sum has no typed norm.** ``euclidean_norm`` on the dual of a sum raises (the dual of a sum mints no member, issue #788) where the base ``norm`` returned a number: 0 of the 4 production
-call sites of ``l2`` and ``euclidean_norm`` reach it. It is not repaired here, because the missing machinery is #788's (the carrier of the dual of a sum); no guard and no bare-array fallback is added. The same
+**The dual of a sum has no typed norm.** ``euclidean_norm`` on the dual of a sum raises (the dual of a sum mints no member, issue #788) where the base ``norm`` returned a number: 0 of the 5 production
+consumer sites of ``l2`` and ``euclidean_norm`` reach it (`[M]` an ``ast`` pass over the 411 files of ``orpheus/``: 2 calls of ``euclidean_norm``, ``diffusion/solver.py`` lines 633 and 634, both on ``mesh.full_field_space``, a primal sum, and 3 reads of the ``l2`` property, ``numerics/iteration.py`` line 808 and ``transport/residuals/angular_residual.py`` lines 172 and 178, each on a field of its own primal iterate, residual or source; the body of ``l2``, ``numerics/field.py`` line 377, is the definition and not a consumer; the 0 is read from those sites, not run). It is not repaired here, because the missing machinery is #788's (the carrier of the dual of a sum); no guard and no bare-array fallback is added. The same
 missing carrier is why the typed dual leg and the typed timed leg of the admission row of ``test_face_carrier.py`` read bare coordinates (the floor of that row is 3 times 33 and not 2 times 2 times 33).
 
 .. _spaces-one-contraction:
@@ -9604,8 +9604,10 @@ Limits at the tip, and gotchas
 ``test_production_refusals.py`` (G11d), ``test_sum_completions_production.py`` (G11f, production rows) and ``test_one_contraction_production.py`` (G11g, production rows);
 ``tests/gates/numerics/w1/``: ``test_test_space_verb.py`` (G11e, ``spaces-test-space-verb``), ``test_sum_completions.py`` (G11f) and ``test_one_contraction_body.py`` (G11g). The marker names the equation each
 gate asserts: ``spaces-production-pair`` on G11a, ``spaces-test-space-verb`` on G11e, ``spaces-formless-refusal`` on the refusal rows of G11b, G11c and G11d, and ``spaces-completion-norm`` on the completion-norm
-rows of G11c and G11d. The laws :eq:`spaces-sum-completion`, :eq:`spaces-contraction-one-body` and :eq:`spaces-adjoint-formless-slot` are asserted by G11f, G11g and the adjoint rows of G11b, which carry no marker
-for them yet.
+rows of G11c and G11d. The laws :eq:`spaces-sum-completion`, :eq:`spaces-contraction-one-body` and :eq:`spaces-adjoint-formless-slot` are asserted by G11f, G11g and the adjoint rows of G11b, and 10 rows carry
+a ``verifies`` marker for them (`[M]` ``git grep -c 'verifies("<label>"' -- tests``, summed over the files): 5 for ``spaces-sum-completion`` (3 in ``numerics/w1/test_sum_completions.py``, 2 in
+``cross_method/w1/test_sum_completions_production.py``), 3 for ``spaces-contraction-one-body`` (2 in ``numerics/w1/test_one_contraction_body.py``, 1 in ``cross_method/w1/test_one_contraction_production.py``) and 2 for
+``spaces-adjoint-formless-slot`` (``cross_method/w1/test_riesz_legs_under_the_refusal.py``).
 
 
 .. _spaces-pairing:

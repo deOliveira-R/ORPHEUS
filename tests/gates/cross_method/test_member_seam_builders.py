@@ -215,7 +215,7 @@ def _completions_of(V: Any) -> list[tuple[str, Any]]:
 @pytest.mark.parametrize("case", _CASES)
 def test_mb6_a_completion_mints_its_own_members(case: str) -> None:
     """MB6 (R51, R58). A carrier mints on the space it is handed: on every primal composite sum of the builders (the full fields, the ray's field space, the coupled sums) and on the codomain of each system restriction,
-    ``W.member(c).space == W`` for each completion ``W``. The dual mint of a coupled sum is the one carrier that does not (MB4, #633).
+    ``W.member(c).space == W`` for each completion ``W``. The three dual mints (the two builders' dual mints of the coupled sum and the restriction's) are the carriers that do not (MB4, #633).
     First reds: a primal mint closed over its builder's own space (the completion then mints members of the sum it completes)."""
     builder, _ = _spaces()[case]
     V = builder()
@@ -228,7 +228,7 @@ def test_mb6_a_completion_mints_its_own_members(case: str) -> None:
         for what, W in _completions_of(S):
             assert W.member(c).space == W, f"[{name}] {what}: the completion mints a member of another space"
             n += 1
-    assert n >= 2, f"[{case}] {n} completions read"
+    assert n == 3 * len(spaces), f"[{case}] {n} completions read, expected {3 * len(spaces)}"
 
 
 @pytest.mark.rests_on(_KC)

@@ -92,9 +92,11 @@ NO_MINT = CarrierSpec(member=None, dual_member=None)
 
 
 def composite_mint(zeros_on: Callable[["DirectSumSpace"], Any]) -> Mint:
-    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``, and a ``zeros_on`` mints a member of THAT space, so
-    the completion of a sum mints its own members (every primal mint of the production sums does: the two full fields, the ray's field space, the coupled sums, the restriction's codomain). The one exception is the dual mint of a coupled sum, whose
-    zero lives on the primal space (#633): the element's own space is what the mint returns, and the sum does not compare it with the minting space."""
+    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``, and a ``zeros_on`` MUST mint a member of THAT space, so
+    that the completion of a sum mints its own members; the sum does not compare the element's space with the minting space, so nothing here enforces it. What holds it for the production primal mints (the two full fields, the ray's field space, the
+    coupled sums, the restriction's codomain) is the gate rows ``test_mb6_a_completion_mints_its_own_members``, ``test_the_completion_mints_its_own_members_and_refuses_the_sums`` and
+    ``test_the_hub_sum_and_the_space_of_its_member_mint_their_completions_own_members``. The exception is the three dual mints (the two builders' dual mints of the coupled sum and the restriction's, which selects the parent's), whose
+    zero lives on the primal space (#633): the element's own space is what the mint returns."""
 
     def mint(*, values: Any, space: "DirectSumSpace") -> Any:
         return space.with_coordinates(zeros_on(space), values)

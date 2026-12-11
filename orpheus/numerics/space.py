@@ -260,7 +260,7 @@ def mint_element(mint: Optional[Mint], values: Any, space: Any, what: str = "zer
     if mint is None:
         raise RuntimeError(
             f"{space!r} carries no {what}: the layer that builds the space installs its CarrierSpec "
-            f"(the member seam, #788; the typed elements live above the numerics layer)."
+            f"(the member seam, #788 and #790; the typed elements live above the numerics layer)."
         )
     return mint(values=values, space=space)
 
