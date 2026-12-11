@@ -165,7 +165,7 @@ def test_row12_a_one_summand_sum_pairs_as_its_leaf() -> None:
 
 @pytest.mark.verifies("spaces-pairing-value")
 def test_row24_flat_and_covector_agree_in_values_and_differ_in_space() -> None:
-    v = trial3()
+    v = trial3().euclidean()  # a formless slot has no flat: the completion has one on every slot
     x = np.random.default_rng(2).normal(size=v.shape)
     f = v.flat(x)
     c = pr.pairing_class()(v, frozenset(v.formed_labels)).covector(x)

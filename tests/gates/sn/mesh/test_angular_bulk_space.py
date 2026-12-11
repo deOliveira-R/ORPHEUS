@@ -60,6 +60,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import leading_aligned
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -211,13 +212,13 @@ class TestG13GramEquivalenceDD:
         norm_rel = gamma(n + 3)
 
         for name, space in (("axis-built", axis_built), ("dense oracle", dense)):
-            ip = Fraction(float(space.inner_product(x, y)))
+            ip = Fraction(float(pair(space, x, y)))
             if abs(ip - exact_ip) > ip_bound:
                 pytest.fail(
                     f"{name}: <x,y>_G = {float(ip)!r} is {float(abs(ip - exact_ip)):.3e} from "
                     f"the exact {float(exact_ip)!r}, outside gamma_(n+2)·Σ|terms| = {float(ip_bound):.3e}"
                 )
-            nrm = Fraction(float(space.norm(x)))
+            nrm = Fraction(float(space.euclidean_norm(x)))
             if abs(nrm * nrm - sq) > sq * ((1 + norm_rel) ** 2 - 1):
                 pytest.fail(f"{name}: ||x||_G = {float(nrm)!r} is not sqrt of the exact form within gamma_(n+3)")
             for face, got, want in (
@@ -336,13 +337,13 @@ class TestG14GramEquivalenceLD:
         norm_rel = gamma(n + 4)
 
         for name, space in (("axis-built", widened), ("dense oracle", dense)):
-            ip = Fraction(float(space.inner_product(x, y)))
+            ip = Fraction(float(pair(space, x, y)))
             if abs(ip - exact_ip) > ip_bound:
                 pytest.fail(
                     f"{name}: <x,y>_G = {float(ip)!r} is {float(abs(ip - exact_ip)):.3e} from "
                     f"the exact {float(exact_ip)!r}, outside gamma_(n+3)·Σ|terms| = {float(ip_bound):.3e}"
                 )
-            nrm = Fraction(float(space.norm(x)))
+            nrm = Fraction(float(space.euclidean_norm(x)))
             if abs(nrm * nrm - sq) > sq * ((1 + norm_rel) ** 2 - 1):
                 pytest.fail(f"{name}: ||x||_G = {float(nrm)!r} is not sqrt of the exact form within gamma_(n+4)")
             for face, got, want in (

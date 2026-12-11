@@ -107,7 +107,7 @@ class TestTheSpaceVerbsParseOnEveryRun:
     ``probe_O.log``, on production spaces; here on the synthetic ``V`` so the numerics layer can host them)."""
 
     def test_the_honest_values(self):
-        assert V.inner_product(X, X) == 210.0
+        assert V.euclidean().inner_product(X, X) == 210.0
         np.testing.assert_array_equal(V.apply_metric(X), X * np.array([1.0, 2.0, 3.0]))
 
     @pytest.mark.parametrize("verb", ["inner_product", "norm", "flat", "integral"])

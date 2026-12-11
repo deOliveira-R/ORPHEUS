@@ -40,4 +40,4 @@ class TestTheReactionRateOnThePose:
         arithmetic (the metric applied to the unit, then one sum), so ``==``, not a tolerance."""
         space = HomogeneousProblem(get_mixture("A", "2g")).space
         phi = np.array([[0.7], [0.3]])
-        assert space.integral.evaluate(ScalarFlux(values=phi, space=space)) == space.inner_product(space.unit, phi)
+        assert space.integral.evaluate(ScalarFlux(values=phi, space=space)) == space.euclidean().inner_product(space.unit, phi)

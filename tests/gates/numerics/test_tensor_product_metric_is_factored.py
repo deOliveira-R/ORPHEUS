@@ -267,8 +267,8 @@ def test_g2_2_the_moment_product_carries_no_dense_slot_and_threads_its_axes():
             x = rng.standard_normal(head.shape)
             y = rng.standard_normal(problem.bulk.shape)
             xy = np.multiply.outer(x, y)
-            want = float(head.inner_product(x, x)) * float(problem.bulk.inner_product(y, y))
-            np.testing.assert_allclose(product.inner_product(xy, xy), want, rtol=1e-12)
+            want = float(head.euclidean().inner_product(x, x)) * float(problem.bulk.euclidean().inner_product(y, y))
+            np.testing.assert_allclose(product.euclidean().inner_product(xy, xy), want, rtol=1e-12)
 
 
 # ═════════════════════════════════════════════════════════════════════════

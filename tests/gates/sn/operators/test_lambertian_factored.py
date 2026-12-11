@@ -41,6 +41,7 @@ from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
 )
+from tests.gates.sn._euclidean_pairing import pair
 
 pytestmark = pytest.mark.l0
 
@@ -221,8 +222,8 @@ def test_the_WEIGHTED_adjoint_law_holds(quad_name):
     lam = _Lambertian(quad_name)
     x, y = lam.draw()
 
-    lhs = lam.gamma_minus.inner_product(lam.R.apply(x), y)
-    rhs = lam.gamma_plus.inner_product(x, lam.R.H.apply(y))
+    lhs = pair(lam.gamma_minus, lam.R.apply(x), y)
+    rhs = pair(lam.gamma_plus, x, lam.R.H.apply(y))
     assert lhs == pytest.approx(rhs, rel=1e-13)
 
 
@@ -309,8 +310,8 @@ def test_each_factor_satisfies_its_own_weighted_adjoint_law(quad_name, which):
     x = rng.standard_normal(domain.shape)
     y = rng.standard_normal(codomain.shape)
 
-    assert codomain.inner_product(op.apply(x), y) == pytest.approx(
-        domain.inner_product(x, op.H.apply(y)), rel=1e-13,
+    assert pair(codomain, op.apply(x), y) == pytest.approx(
+        pair(domain, x, op.H.apply(y)), rel=1e-13,
     )
 
 

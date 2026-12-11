@@ -537,9 +537,9 @@ def test_the_two_charts_agree() -> None:
                 _require(float(np.max(np.abs(both[:, k] - column))) <= PAYLOAD_RTOL * scale, f"{name}.{verb}: payload column {k} differs from the flat chart beyond {PAYLOAD_RTOL:g}")
         # the pairing of the flat chart: the loop over the summands, held against the one weighted sum over the whole flat chart, which this row spells by hand from the metric leg (R10, within the bound of the cause)
         hand, _, bound = fp.hand_pairing(space, v, v)
-        live = space.inner_product(v, v)
+        live = space.euclidean().inner_product(v, v)
         _require(abs(live - hand) <= bound, f"{name}: the flat inner product {live!r} is not the weighted sum over the flat chart {hand!r} within {bound:.3e}")
-        _require(fp.norm_within_the_cause(space, space.norm(v), v), f"{name}: the flat norm is not the square root of the flat inner product within the bound of the cause")
+        _require(fp.norm_within_the_cause(space, space.euclidean().norm(v), v), f"{name}: the flat norm is not the square root of the flat inner product within the bound of the cause")
 
 
 def dp_payload(n: int) -> np.ndarray:

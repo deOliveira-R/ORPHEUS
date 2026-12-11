@@ -389,9 +389,10 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         It equals ``V.dual().riesz(on=L)`` with ``L`` the formed labels whose slot reads ``INTEGRATED`` in ``V.dual()``."""
 
     def euclidean_norm(self, x: Carrier) -> float:
-        r"""The norm of ``x`` in the Euclidean completion of this space: ``self.euclidean().norm(self.coordinates_of(x))``, the one spelling of the composition. The map from this space to its completion is the identity on
-        stored coordinates, realised by the door :meth:`coordinates_of`, so the completion's norm reads the admitted coordinates of ``x`` (a typed member of this space is not a member of the completion)."""
-        return self.euclidean().norm(self.coordinates_of(x))
+        r"""The norm of ``x`` in the Euclidean completion ``E`` of this space: ``E.norm(E.member(self.coordinates_of(x)))``, the one spelling of the composition. The element map from this space to its completion is the identity on
+        stored coordinates, realised by the door :meth:`coordinates_of`; the completion's norm is taken on the completion's own typed member (a member of this space is not a member of the completion)."""
+        completion = self.euclidean()
+        return completion.norm(completion.member(self.coordinates_of(x)))
 
     @abstractmethod
     def factor_labels(self) -> frozenset[str]:

@@ -234,9 +234,10 @@ def test_biproduct_laws() -> None:
     _require(nested.pack({"a": inner, "d": xc}).tobytes() == flat.pack({"b": xa, "c": xb, "d": xc}).tobytes(), "(b) pack of a nested sum differs from pack of the flattened sum")
     # (c) block sums
     pair = (a, b)
-    x, y = dp.toy_element(d, 11), dp.toy_element(d, 12)
-    expected = sum(s.inner_product(bx, by) for s, bx, by in zip(pair, x.blocks, y.blocks))
-    got = d.inner_product(x, y)
+    dc = d.euclidean()  # the pairing is the completion's; the elements are minted on it, block by block on its summands
+    x, y = dp.toy_element(dc, 11), dp.toy_element(dc, 12)
+    expected = sum(s.inner_product(bx, by) for (_, s), bx, by in zip(dc.summands, x.blocks, y.blocks))
+    got = dc.inner_product(x, y)
     _require(abs(got - expected) <= 1e-13 * max(abs(expected), 1.0), f"(c) inner_product of the sum {got!r} is not the sum of the summands' {expected!r}")
     kb = _kernel_bearing()
     dk = S.of(k=kb, a=a)
@@ -281,8 +282,8 @@ def test_a_carrier_without_labels_is_refused_by_every_typed_verb() -> None:
     verbs = {
         "apply_metric": lambda x: d.apply_metric(x),
         "apply_inverse_metric": lambda x: d.apply_inverse_metric(x),
-        "inner_product (first)": lambda x: d.inner_product(x, good),
-        "inner_product (second)": lambda x: d.inner_product(good, x),
+        "inner_product (first)": lambda x: d.euclidean().inner_product(x, good),
+        "inner_product (second)": lambda x: d.euclidean().inner_product(good, x),
         "with_coordinates": lambda x: d.with_coordinates(x, flat),
     }
     refusals = {**verbs, "coordinates_of": lambda x: d.coordinates_of(x)}  # no positive control: the toy names no space, which coordinates_of reads after the door
@@ -387,12 +388,12 @@ def test_a_signed_summand_refuses_norm() -> None:
     d = S.of(s=signed, a=a)
     x = dp.toy_element(d, 4)
     hand = float(np.sum(np.array([1.0, -1.0, 2.0]) * x.blocks[0].values.reshape(-1) ** 2) + np.sum(dp.hand_diagonal(dp.A_ARGS) * x.blocks[1].values.reshape(-1) ** 2))
-    got = d.inner_product(x, x)
+    got = d.euclidean().inner_product(x, x)
     _require(abs(got - hand) <= 1e-13 * max(abs(hand), 1.0), f"inner_product of the signed sum is {got!r}, the hand sum is {hand!r}")
     positive = S.of(p=p, a=a)
     y = dp.toy_element(positive, 5)
     square = float(np.sum(np.array([1.0, 2.0, 3.0]) * y.blocks[0].values.reshape(-1) ** 2) + np.sum(dp.hand_diagonal(dp.A_ARGS) * y.blocks[1].values.reshape(-1) ** 2))
-    _require(abs(positive.norm(y) - np.sqrt(square)) <= 1e-13 * np.sqrt(square), f"norm of the all-positive sum is {positive.norm(y)!r}, the hand value is {np.sqrt(square)!r}")
+    _require(abs(positive.euclidean().norm(y) - np.sqrt(square)) <= 1e-13 * np.sqrt(square), f"norm of the all-positive sum is {positive.euclidean().norm(y)!r}, the hand value is {np.sqrt(square)!r}")
 
 
 # ──────────────────────────────── G05n ────────────────────────────────

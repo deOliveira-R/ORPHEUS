@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.quadrature import Quadrature
+from tests.gates.sn._euclidean_pairing import pair
 
 pytestmark = [
     pytest.mark.foundation,
@@ -92,7 +93,7 @@ def test_C1_a_composite_dual_reads_the_member_inverse_metrics(name):
     _require(not np.array_equal(np.asarray(Vd.apply_metric(y).to_flat()), np.asarray(y.to_flat())),
              f"[{name}] the composite dual metric is the identity")
     f, g = _coupled_sample(template, 32), _coupled_sample(template, 33)
-    lhs = Vd.inner_product(f, g)
+    lhs = pair(Vd, f, g)
     rhs = float(np.asarray(V.apply_inverse_metric(f).to_flat()) @ np.asarray(g.to_flat()))
     _require(abs(lhs - rhs) <= 1e3 * _EPS * max(1.0, abs(rhs)), f"[{name}] ⟨f,g⟩_V* {lhs!r} vs {rhs!r}")
 
@@ -219,11 +220,11 @@ def test_R5_the_dual_of_a_sum_has_its_adjoint_by_reciprocity(name):
     # one, so h is a flux sample. The pairings below read values only.
     f = _coupled_sample(template, 81)
     h = _coupled_sample(template, 82)
-    lhs = D.codomain.inner_product(D.apply(f), h)
+    lhs = pair(D.codomain, D.apply(f), h)
     a = D.H.apply(h)
-    rhs = D.domain.inner_product(f, a)
+    rhs = pair(D.domain, f, a)
     _require(abs(lhs - rhs) <= 1e-12 * max(1.0, abs(lhs), abs(rhs)),
              f"[{name}] ⟨Dᵀf, h⟩ = {lhs!r} vs ⟨f, Dᴴh⟩ = {rhs!r}")
     b = S.H.dual().apply(h)
-    gap = abs(D.domain.inner_product(f, a) - D.domain.inner_product(f, b))
+    gap = abs(pair(D.domain, f, a) - pair(D.domain, f, b))
     _require(gap <= 1e-12 * max(1.0, abs(rhs)), f"[{name}] (S.dual()).H and (S.H).dual() differ by {gap:.2e} in the seminorm")

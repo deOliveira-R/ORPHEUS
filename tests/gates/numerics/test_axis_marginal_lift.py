@@ -308,8 +308,9 @@ class TestG3Reciprocity:
         R = AxisRetractionOperator.of(V, label)
         psi, phi = _rng(42).standard_normal(V.shape), _rng(43).standard_normal(R.codomain.shape)
         P_phi = np.asarray(R.H.apply(phi))
-        lhs = R.codomain.inner_product(np.asarray(R.apply(psi)), phi)
-        rhs = V.inner_product(psi, P_phi)
+        # the weighted sum of the formed slots, the formless energy slot the counting identification: the pairing of the Euclidean completions
+        lhs = R.codomain.euclidean().inner_product(np.asarray(R.apply(psi)), phi)
+        rhs = V.euclidean().inner_product(psi, P_phi)
         scale = np.linalg.norm(np.asarray(V.apply_metric(psi))) * np.linalg.norm(P_phi)
         if abs(lhs - rhs) > 16 * _EPS * scale:
             pytest.fail(f"{name}: reciprocity residual {abs(lhs - rhs) / scale:.2e} (normalised)")

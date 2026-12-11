@@ -71,6 +71,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
 from tests.gates.sn._test_helpers import radial_leg_view
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -444,8 +445,8 @@ def test_production_path_vcell_honest_adjoint_for_nonzero_seed():
     def defect(seed):
         psi = _composite(sn, bulk=True, trace=True, seed=seed, rng=rng)
         phi = _composite(sn, bulk=True, trace=True, seed=seed, rng=rng)
-        lhs = space.inner_product(A.apply(psi), phi)
-        rhs = space.inner_product(psi, A.H.apply(phi))
+        lhs = pair(space, A.apply(psi), phi)
+        rhs = pair(space, psi, A.H.apply(phi))
         return abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
 
     d_zero = defect(False)
@@ -518,8 +519,8 @@ def test_trace_and_pole_faces_both_hold_reciprocity():
         psi = _composite(sn, bulk=bulk, trace=trace, seed=seed, rng=rng)
         rng = np.random.default_rng(4052)
         phi = _composite(sn, bulk=bulk, trace=trace, seed=seed, rng=rng)
-        lhs = space.inner_product(A.apply(psi), phi)
-        rhs = space.inner_product(psi, A.H.apply(phi))
+        lhs = pair(space, A.apply(psi), phi)
+        rhs = pair(space, psi, A.H.apply(phi))
         return abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
 
     d_bulk = defect(bulk=True, trace=False, seed=False)

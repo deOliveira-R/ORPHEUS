@@ -207,16 +207,16 @@ class EnergyPencil:
     def eigen_posing(self) -> EigenPosing:
         return EigenPosing(self.pencil, K_MAP)
 
-    # ── the rate functionals: co-vectors, minted by the Riesz lowering ───
+    # ── the rate functionals: co-vectors, minted by the Riesz lowering of the Euclidean completion (the energy slot counting) ───
     @cached_property
     def production_covector(self) -> Covector:
         r""":math:`\flat\,\nu\Sigma_f`, the member of :math:`V^*` pairing to :math:`\langle\nu\Sigma_f, \cdot\rangle_V`."""
-        return self.space.flat(sum(self.data.productions, np.zeros(self.data.ng)).reshape(self.space.shape))
+        return self.space.euclidean().flat(sum(self.data.productions, np.zeros(self.data.ng)).reshape(self.space.shape))
 
     @cached_property
     def absorption_covector(self) -> Covector:
         r""":math:`\flat\,\Sigma_a`."""
-        return self.space.flat(self.data.sigma_a.reshape(self.space.shape))
+        return self.space.euclidean().flat(self.data.sigma_a.reshape(self.space.shape))
 
     @property
     def production_rate(self) -> Callable[[np.ndarray], float]:

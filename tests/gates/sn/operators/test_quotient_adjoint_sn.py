@@ -32,6 +32,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._space_oracles import project_live
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -105,7 +106,7 @@ def _ends(op):
 
 
 def _gnorm(space, v):
-    return float(np.sqrt(max(space.inner_product(v, v), 0.0)))
+    return float(np.sqrt(max(pair(space, v, v), 0.0)))
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -271,8 +272,8 @@ def test_A2_sweep_reciprocity_on_degenerate_ends(name):
     q = _source_sample(M, t, 11)
     y = _source_sample(M, t, 12)  # [M] S.H admits the source class (it re-enters M's transpose)
     V, W = _ends(S)
-    lhs = W.inner_product(S.apply(q), y)
-    rhs = V.inner_product(q, S.H.apply(y))
+    lhs = pair(W, S.apply(q), y)
+    rhs = pair(V, q, S.H.apply(y))
     _require(abs(lhs - rhs) <= 1e-13 * max(1.0, abs(lhs)), f"[{name}] reciprocity {lhs!r} vs {rhs!r}")
 
 

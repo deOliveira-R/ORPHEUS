@@ -100,10 +100,10 @@ def test_the_moment_norm_carries_the_cell_mass_on_its_tail(label: str) -> None:
     assert isinstance(tail.form, DiagonalMetric)
     rng = np.random.default_rng(3)
     x = rng.standard_normal(space.shape)
-    got = space.inner_product(x, x)
+    got = space.euclidean().inner_product(x, x)
     # oracle: the un-widened product's pairing per tail slot, weighted by the mass
     narrow = moment_space(sn.mesh, sn.quadrature, 1)
-    per_slot = np.array([narrow.inner_product(x[..., k], x[..., k]) for k in range(space.shape[-1])])
+    per_slot = np.array([narrow.euclidean().inner_product(x[..., k], x[..., k]) for k in range(space.shape[-1])])
     np.testing.assert_allclose(got, float(per_slot @ tail.form.weights), rtol=1e-12)
     euclidean = float(per_slot.sum())
     assert not np.isclose(got, euclidean), "the mass must move the pairing, or the tail carries none"

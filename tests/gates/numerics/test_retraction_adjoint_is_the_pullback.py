@@ -201,7 +201,7 @@ def test_s6_2_the_product_metric_licenses_the_closed_form(name: str) -> None:
     npt.assert_allclose(full, product, rtol=1e-14, atol=1e-14 * np.max(np.abs(full)))
     psi, phi = rng.standard_normal(V.shape), rng.standard_normal(M.shape)
     npt.assert_allclose(
-        M.inner_product(np.asarray(R.apply(psi)), phi), V.inner_product(psi, np.asarray(R.H.apply(phi))), rtol=1e-13,
+        M.euclidean().inner_product(np.asarray(R.apply(psi)), phi), V.euclidean().inner_product(psi, np.asarray(R.H.apply(phi))), rtol=1e-13,
     )
 
 

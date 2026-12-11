@@ -57,6 +57,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -401,8 +402,8 @@ def test_mode12_g_reciprocity_catches_a_seed_row_flip():
 
     # ── CONTROL leg: UNMUTATED nonzero-seed reciprocity HOLDS (V_cell is the
     #    honest adjoint for seed data — pre-fix the ghost broke this ~1.3e-2). ──
-    lhs0 = float(space.inner_product(M_op.apply(psi), phi))
-    rhs0 = float(space.inner_product(psi, M_op.H.apply(phi)))
+    lhs0 = float(pair(space, M_op.apply(psi), phi))
+    rhs0 = float(pair(space, psi, M_op.H.apply(phi)))
     rel0 = abs(lhs0 - rhs0) / (abs(lhs0) + abs(rhs0) + 1e-300)
     if not rel0 < 1e-12:
         pytest.fail(
@@ -428,8 +429,8 @@ def test_mode12_g_reciprocity_catches_a_seed_row_flip():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(RadialCharacteristicSeeding, "apply", _flipped)
-        lhs = float(space.inner_product(M_op.apply(psi), phi))
-        rhs = float(space.inner_product(psi, M_op.H.apply(phi)))
+        lhs = float(pair(space, M_op.apply(psi), phi))
+        rhs = float(pair(space, psi, M_op.H.apply(phi)))
     recip_rel = abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
     if not recip_rel > 1e-6:
         pytest.fail(

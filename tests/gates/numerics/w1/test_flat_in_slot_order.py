@@ -62,10 +62,12 @@ def _flat_in_slot_order_signed() -> None:
     _require(differs >= MIN_REVERSED_DIFFERS, f"the reversed walk differs on {differs} of {N_DRAWS} draws on the signed pair")
 
 
-def test_the_formless_slot_is_skipped_by_flat_on() -> None:
+def test_the_formless_slot_is_refused_by_flat_on() -> None:
     V = P.triple_space()
     x = np.random.default_rng(3).standard_normal(V.shape)
-    _require(V.flat_on(x, {"angular", "energy", "spatial"}).tobytes() == V.flat_on(x, {"angular", "spatial"}).tobytes(), "a NoForm slot is not skipped by the walk")
+    with pytest.raises(ValueError, match="flat_on is not defined: the slots \\['energy'\\] have no form"):
+        V.flat_on(x, {"angular", "energy", "spatial"})
+    _require(V.flat_on(x, {"angular", "spatial"}).tobytes() == V.apply_metric(x).tobytes(), "apply_metric is not flat_on over the formed labels")
 
 
 def _energy_window_space() -> object:
@@ -73,11 +75,13 @@ def _energy_window_space() -> object:
     return TS.of_axes(P.formless_factor(P.formless_axis(3, "energy")), P.density_factor(P.diag_axis(P.SPATIAL_W, "spatial")))
 
 
-def test_energy_window_is_today() -> None:
+def test_energy_window_is_the_completion() -> None:
     V = _energy_window_space()
     q = np.random.default_rng(7).standard_normal(V.shape)
     today = float(np.sqrt(np.sum(q * V.apply_metric(q))))
-    _require(np.float64(V.norm(q)).tobytes() == np.float64(today).tobytes(), f"norm(q) = {V.norm(q)!r} is not sqrt(sum(q * apply_metric(q))) = {today!r}")
+    with pytest.raises(ValueError, match="norm|flat_on is not defined"):
+        V.norm(q)
+    _require(np.float64(V.euclidean_norm(q)).tobytes() == np.float64(today).tobytes(), f"euclidean_norm(q) = {V.euclidean_norm(q)!r} is not sqrt(sum(q * apply_metric(q))) = {today!r}")
     _require(np.float64(V.euclidean().norm(q)).tobytes() == np.float64(today).tobytes(), "euclidean().norm(q) differs from today's norm (the energy is counting, the spatial form kept)")
     counting = float(np.sqrt(np.sum(q * q)))
     _require(np.float64(V.counting().norm(q)).tobytes() == np.float64(counting).tobytes(), "counting().norm(q) is not sqrt(sum(q * q))")

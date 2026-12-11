@@ -73,9 +73,11 @@ def arrays_of(space, *, typed: bool = True) -> dict[str, np.ndarray]:
             out[f"{tag}.metric_diagonal"] = _flat(diagonal)
     if typed:
         y = space.member(np.random.default_rng(_SECOND_SEED).standard_normal(n))
-        out["primal.inner_product"] = np.array([space.inner_product(x, y)])
-        out["dual.inner_product"] = np.array([space.dual().inner_product(x, y)])
-        _try(out, "primal.norm", lambda: np.array([space.norm(x)]))
+        # the pairing and the norm are the completion's (the energy slot is formless): the coordinates of the two members, bare (the bare door is the typed one's body, B9)
+        cx, cy = np.asarray(x.to_flat()), np.asarray(y.to_flat())
+        out["primal.inner_product"] = np.array([space.euclidean().inner_product(cx, cy)])
+        out["dual.inner_product"] = np.array([space.dual().euclidean().inner_product(cx, cy)])
+        _try(out, "primal.norm", lambda: np.array([space.euclidean().norm(cx)]))
         out["primal.member_roundtrip"] = _flat(space.member(v).to_flat())
     return out
 
@@ -126,7 +128,7 @@ def _timed_arrays(problem) -> dict[str, np.ndarray]:
     inverse = space.apply_inverse_metric(timed)
     out["timed.apply_inverse_metric.to_flat"] = _flat(inverse.to_flat())
     out["timed.apply_inverse_metric.history_length"] = np.array([inverse.history_length])
-    out["timed.inner_product"] = np.array([space.inner_product(timed, timed)])
+    out["timed.inner_product"] = np.array([space.euclidean().inner_product(np.asarray(timed.to_flat()), np.asarray(timed.to_flat()))])
     out["timed.n"] = np.array([n])
     return out
 

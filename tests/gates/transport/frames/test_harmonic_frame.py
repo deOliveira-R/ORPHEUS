@@ -474,8 +474,8 @@ class TestP7DenseMetricRidesTheMint:
         yc = rng.standard_normal(cell.shape)
         x = np.multiply.outer(xv, xc)
         y = np.multiply.outer(yv, yc)
-        assert moment.inner_product(x, y) == pytest.approx(
-            sh.inner_product(xv, yv) * cell.inner_product(xc, yc), rel=1e-12
+        assert moment.euclidean().inner_product(x, y) == pytest.approx(
+            sh.euclidean().inner_product(xv, yv) * cell.euclidean().inner_product(xc, yc), rel=1e-12
         )
 
 

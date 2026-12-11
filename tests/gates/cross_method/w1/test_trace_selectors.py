@@ -158,8 +158,9 @@ def test_the_inner_product_of_a_face_summand_is_weighted_and_not_euclidean() -> 
     a = rng.standard_normal(summand.shape)
     b = rng.standard_normal(summand.shape)
     w = g.hand_flat_weight(quad, "xmax", tuple(summand.shape)).reshape(summand.shape)
-    assert summand.inner_product(a, b) == pytest.approx(float(np.sum(w * a * b)))
-    assert summand.inner_product(a, b) != pytest.approx(float(np.sum(a * b)))
+    completion = summand.euclidean()  # the energy slot is formless: the pairing is the completion's
+    assert completion.inner_product(a, b) == pytest.approx(float(np.sum(w * a * b)))
+    assert completion.inner_product(a, b) != pytest.approx(float(np.sum(a * b)))
 
 
 @pytest.mark.foundation

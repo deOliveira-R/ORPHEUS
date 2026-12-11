@@ -51,8 +51,11 @@ class TestATypedMemberIsComparedByContent:
     def test_a_member_is_admitted_and_reads_the_same_number_as_its_values(self):
         """RAW-vs-FORMAL equivalence (R1's pair): the typed call and the raw call are one arithmetic; array_equal."""
         f = _Member(values=X, space=V)
-        assert V.inner_product(f, f) == V.inner_product(X, X) == 210.0   # [M] 210.0 today on the raw path
-        assert V.norm(f) == V.norm(X)
+        # the pairing and the norm are the completion's (V has a formless energy slot): the member is minted on the space whose verbs are read
+        E = V.euclidean()
+        e = _Member(values=X, space=E)
+        assert E.inner_product(e, e) == E.inner_product(X, X) == 210.0   # [M] 210.0 today on the raw path
+        assert E.norm(e) == E.norm(X)
         np.testing.assert_array_equal(np.asarray(V.apply_metric(f)), np.asarray(V.apply_metric(X)))
 
     def test_a_member_of_an_equal_shape_space_with_another_metric_is_REFUSED(self):
@@ -111,7 +114,7 @@ def test_the_payload_pairing_is_the_tensor_product_space_pairing():
     P = TensorSpace.of_axes(Factor.whole_on(Axis("payload", (5,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
     x = np.random.default_rng(1).standard_normal(V.shape + (5,))
     expected = float(np.sum(V.apply_metric(x) * x))  # the action applied, then the counting contraction
-    assert (V * P).inner_product(x, x) == expected
+    assert (V * P).euclidean().inner_product(x, x) == expected
 
 
 def test_two_axes_less_spaces_of_one_name_and_different_weights_are_two_spaces():

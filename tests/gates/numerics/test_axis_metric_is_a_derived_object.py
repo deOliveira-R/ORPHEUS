@@ -143,7 +143,7 @@ def test_the_derived_object_is_bit_identical_to_the_inline_loop_on_synthetic_axe
         # A trailing payload has no inner product of its own: the pairing over it is posed on the
         # explicit tensor product with a counting payload axis (membership is the space's verb).
         pairing_space = space if shape == space.shape else space * _COUNTING_PAYLOAD
-        if pairing_space.inner_product(x, y) != want:
+        if pairing_space.euclidean().inner_product(x, y) != want:
             pytest.fail(f"inner_product differs from the inline loop's reduction on shape {shape}")
 
 
@@ -157,7 +157,7 @@ def test_an_all_counting_space_applies_the_identity():
             pytest.fail(f"the form of {f.axis.label!r} is neither NoForm nor counting: {f.form!r}")
     x = np.arange(6.0).reshape(3, 2)
     assert np.array_equal(space.apply_metric(x), x)
-    assert space.inner_product(x, x) == float(np.sum(x * x))
+    assert space.euclidean().inner_product(x, x) == float(np.sum(x * x))
 
 
 @pytest.mark.parametrize("geometry", list(_GEOMETRIES), ids=list(_GEOMETRIES))
@@ -176,7 +176,7 @@ def test_the_carriers_trial_space_reads_bit_identically(geometry):
         pytest.fail(f"[{geometry}] apply_metric differs from the inline loop")
     if not np.array_equal(space.apply_inverse_metric(x), _inline_per_axis(axes, x, inverse=True)):
         pytest.fail(f"[{geometry}] apply_inverse_metric differs from the inline loop")
-    if space.inner_product(x, y) != float(np.sum(_inline_per_axis(axes, x, inverse=False) * y)):
+    if space.euclidean().inner_product(x, y) != float(np.sum(_inline_per_axis(axes, x, inverse=False) * y)):
         pytest.fail(f"[{geometry}] inner_product differs from the inline loop")
 
 

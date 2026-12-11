@@ -318,11 +318,11 @@ class TestRadialCharacteristicFieldSpace:
         # inner_product is a SCALAR functional (Mode-12-blind to per-member
         # swaps on its own) — paired with the array rows above per the memo.
         np.testing.assert_array_equal(
-            space.inner_product(x, y),
-            sn.interior.inner_product(
+            space.euclidean().inner_product(space.coordinates_of(x), space.coordinates_of(y)),
+            sn.interior.euclidean().inner_product(
                 x.interior.values, y.interior.values,
             )
-            + sn.boundary.inner_product(
+            + sn.boundary.euclidean().inner_product(
                 x.boundary.values, y.boundary.values,
             ),
         )

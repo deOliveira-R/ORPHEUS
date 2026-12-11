@@ -178,7 +178,7 @@ def test_the_full_tier_round_trip_is_the_tangential_projector_and_not_the_identi
 def test_the_inner_product_obeys_its_defining_laws_and_differs_from_the_euclidean_pairing(name):
     r"""Symmetry, linearity, definiteness and the induced norm on ``Gamma_-`` (strictly positive metric), and the weighted pairing is not the bare sum."""
     quad, trace = _setup(name)
-    space = _tiers(quad, trace, "xmin")["inflow"]
+    space = _tiers(quad, trace, "xmin")["inflow"].euclidean()  # the energy slot is formless: the pairing is the completion's (counting energy)
     rng = np.random.default_rng(20260804)
     x, y, z = (rng.standard_normal(space.shape) for _ in range(3))
     assert space.inner_product(x, y) == pytest.approx(space.inner_product(y, x))

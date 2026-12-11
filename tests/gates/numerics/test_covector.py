@@ -36,9 +36,10 @@ pytestmark = pytest.mark.l0
 _EPS = np.finfo(float).eps
 _E = EnergyAxis.synthetic(2)
 _DV = (1.0, 2.0, 3.0)
-V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array(_DV)))), Kind.MEASURE, VarianceChart.DENSITY))
+#: The spaces of the covector are the Euclidean completions of the flux spaces (the energy slot counting): a formless slot has no ``flat``.
+V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array(_DV)))), Kind.MEASURE, VarianceChart.DENSITY)).euclidean()
 #: Same shape as V, another spatial measure: no shape check tells the two apart.
-W = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([3.0, 2.0, 1.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+W = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([3.0, 2.0, 1.0])))), Kind.MEASURE, VarianceChart.DENSITY)).euclidean()
 SIGMA = np.array([[0.5, 1.0, 2.0], [3.0, 0.25, 4.0]])
 PHI = np.arange(1.0, 7.0).reshape(2, 3)
 #: By hand, independent of every production primitive: sum_g sum_i sigma_gi * phi_gi * dV_i.

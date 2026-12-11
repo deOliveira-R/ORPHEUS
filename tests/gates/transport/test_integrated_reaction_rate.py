@@ -259,10 +259,12 @@ class TestTheReactionRateIsTheFlatOfItsCrossSection:
     is principled equivalence, not bit identity: leg A above is the independent pin (a hand triple loop), and the
     re-baselines it moved are declared in ``tests/gates/transport/carry_rebaselines.json`` (event U2c)."""
 
-    def test_the_reaction_rate_pairs_the_flat_of_its_cross_section(self):
+    def test_the_reaction_rate_is_the_integral_pulled_back_through_its_cross_section(self):
         sn = _non_uniform_slab(ng=3)
         sigx = np.random.default_rng(7).uniform(0.1, 1.0, size=(3, sn.spatial_shape[0]))
         field = cross_section_field(sigx, sn)
         covector = IntegratedReactionRate(field).covector
         assert covector.space == field.space.dual()
-        np.testing.assert_array_equal(covector.values, field.space.flat(field).values)
+        np.testing.assert_array_equal(
+            covector.values, np.asarray(field.space.coordinates_of(field)) * np.asarray(field.space.integral.values),
+        )

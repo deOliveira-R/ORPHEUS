@@ -69,6 +69,7 @@ from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
 )
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Group extent of every face slot. >1 so the trailing axis is never degenerate.
 _NG = 3
@@ -535,8 +536,8 @@ class TestReciprocityAgainstTheMirrorFace:
         psi = rng.uniform(0.0, 1.0, size=lam.gamma_plus.shape)
         phi = rng.uniform(0.0, 1.0, size=lam.gamma_minus.shape)
 
-        lhs = lam.gamma_minus.inner_product(lam.R.apply(psi), phi)
-        rhs = lam.gamma_plus.inner_product(psi, mirror.R.apply(phi))
+        lhs = pair(lam.gamma_minus, lam.R.apply(psi), phi)
+        rhs = pair(lam.gamma_plus, psi, mirror.R.apply(phi))
         assert lhs == pytest.approx(rhs, rel=_CURRENT_RTOL), (
             f"⟨Rψ,φ⟩_W₋ = {lhs!r} vs ⟨ψ,R'φ⟩_W₊ = {rhs!r}"
         )

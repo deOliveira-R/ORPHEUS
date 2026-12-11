@@ -115,6 +115,7 @@ from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.sn._test_helpers import face_trace, method_space_over
+from tests.gates.sn._euclidean_pairing import pair
 
 pytestmark = pytest.mark.l1
 
@@ -561,8 +562,8 @@ class TestTheHilbertAdjointCarriesTheMetric:
         x = rng.standard_normal((kernel.n, _NG))
         y = rng.standard_normal((kernel.n, _NG))
         assert kernel.domain is not None and kernel.codomain is not None
-        left = kernel.codomain.inner_product(kernel.apply(x), y)
-        right = kernel.domain.inner_product(x, kernel.H.apply(y))
+        left = pair(kernel.codomain, kernel.apply(x), y)
+        right = pair(kernel.domain, x, kernel.H.apply(y))
         assert left == pytest.approx(right, rel=1e-14, abs=1e-15)
 
 

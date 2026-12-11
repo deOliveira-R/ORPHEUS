@@ -54,6 +54,7 @@ from tests._harness.references import mirror_partner_indices
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.trace import face_form_weights
 from tests.gates.sn._test_helpers import face_method_space, face_trace, method_space_over
+from tests.gates.sn._euclidean_pairing import pair
 
 
 class _On(NamedTuple):
@@ -477,7 +478,7 @@ class TestTheRealizedFaceIsMETRICCorrect:
         rng = np.random.default_rng(20260806)
         x = rng.standard_normal(op.domain.shape)
         y = rng.standard_normal(op.codomain.shape)
-        assert op.codomain.inner_product(op.apply(x), y) == pytest.approx(op.domain.inner_product(x, op.H.apply(y)), rel=1e-13)
+        assert pair(op.codomain, op.apply(x), y) == pytest.approx(pair(op.domain, x, op.H.apply(y)), rel=1e-13)
 
     def test_the_TRANSLATION_metric_agrees_across_the_pair(self):
         r""":math:`G_{\Gamma_+(x_{\min})} = G_{\Gamma_-(x_{\max})}`: the opposite-normals theorem at the METRIC tier, across two DIFFERENT

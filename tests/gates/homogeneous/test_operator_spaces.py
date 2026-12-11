@@ -464,10 +464,10 @@ def test_rate_re_pose_reproduces_the_frozen_pre_carve_values(groups: str) -> Non
     rng = np.random.default_rng(4242)
     phi = rng.random((ng, 1)) * 10.0
 
-    production = space.inner_product(
+    production = space.euclidean().inner_product(
         np.asarray(problem.fission_production_field.values), phi
     )
-    absorption = space.inner_product(
+    absorption = space.euclidean().inner_product(
         np.asarray(problem.absorption_cross_section_field.values), phi
     )
     frozen_production, frozen_absorption = _FROZEN_PRE_CARVE_RATES[groups]
@@ -552,7 +552,7 @@ def test_minted_space_counting_premise() -> None:
             f"{groups}: the minted metric is not the identity",
         )
         _require(
-            space.inner_product(x, y) == float(np.sum(x * y)),
+            space.euclidean().inner_product(x, y) == float(np.sum(x * y)),
             f"{groups}: the minted pairing is not the bare contraction",
         )
         axes = space.axes

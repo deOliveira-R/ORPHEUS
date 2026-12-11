@@ -80,6 +80,7 @@ from tests.gates.sn._test_helpers import energy_spectrum, g_coupled_diagonal
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -576,7 +577,7 @@ class TestP14SphereAdjointVector:
             pytest.fail("the carrying sphere must expose the ray spaces.")
         tmpl_ref = RadialCharacteristicField.flux_zeros(cspace_ref)
         ones_ref = RadialCharacteristicField.from_flat(np.ones(int(cspace_ref.shape[0])), tmpl_ref)
-        before = float(cspace_ref.inner_product(ones_ref, ones_ref))
+        before = float(pair(cspace_ref, ones_ref, ones_ref))
 
         for name in ("radial_interior_space", "radial_boundary_space"):
             true_builder = getattr(ray_module, name)
@@ -595,7 +596,7 @@ class TestP14SphereAdjointVector:
         ones_ray = RadialCharacteristicField.from_flat(
             np.ones(int(cspace.shape[0])), tmpl,
         )
-        after = float(cspace.inner_product(ones_ray, ones_ray))
+        after = float(pair(cspace, ones_ray, ones_ray))
         require(
             abs(after - before) > 1e-12 * max(abs(before), 1.0),
             "the G_sd mutation did not reach the ray metric surface — "

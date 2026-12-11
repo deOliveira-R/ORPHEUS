@@ -353,9 +353,10 @@ class TestScalarComposite:
             ffs.shape, (bulk.values.size + pc.values.size,)
         )
         # Slab metric is exactly 1 ⟹ ⟨x,x⟩ = Σ values² = 9+1+1+0.0625.
-        if ffs.inner_product(full, full) != 11.0625:
+        flat = ffs.coordinates_of(full)
+        if ffs.euclidean().inner_product(flat, flat) != 11.0625:
             pytest.fail(
-                f"direct-sum inner product wrong: {ffs.inner_product(full, full)}"
+                f"direct-sum inner product wrong: {ffs.euclidean().inner_product(flat, flat)}"
             )
         # Metric application is the identity on the unit-area slab trace.
         weighted = ffs.apply_metric(full)

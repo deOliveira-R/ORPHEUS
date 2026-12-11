@@ -92,6 +92,7 @@ from dataclasses import replace
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests.gates.sn._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -577,7 +578,7 @@ def test_full_field_space_metric_matches_independent_reference(case):
     a = _random_composite(sn, rng)
     b = _random_composite(sn, rng)
     ref = g_inner(a, b, sn)
-    prod = space.inner_product(a, b)
+    prod = pair(space, a, b)
     rel = abs(ref - prod) / (abs(ref) + abs(prod) + 1e-300)
     if not rel < 1e-13:
         pytest.fail(

@@ -239,8 +239,9 @@ def _decisions() -> collections.Counter[tuple[str, str]]:
     try:
         for _, space in dsp.composites():
             v = snap._probe_vector(int(space.n_coordinates))
-            x = space.member(v)
-            space.inner_product(x, x)  # the pairing reads every block and rebuilds none, so a mutated block form reaches the assertion below and is not refused by a rebuild first
+            completion = space.euclidean()  # the pairing is the completion's: the element is minted on it
+            x = completion.member(v)
+            completion.inner_product(x, x)  # the pairing reads every block and rebuilds none, so a mutated block form reaches the assertion below and is not refused by a rebuild first
     finally:
         ds.DirectSumSpace._blocks_of = original
     return cells
@@ -306,16 +307,19 @@ def test_the_pairing_is_the_packed_hand_statement_within_the_cause() -> None:
         for tag, sp in (("primal", space), ("dual", space.dual())):
             if tag == "dual" and name.endswith(".timed"):
                 continue
-            for how, a, b in (("typed", x, y), ("bare", cx, cy)):
-                live = sp.inner_product(a, b)
+            spc = sp.euclidean()  # the pairing is the completion's; the typed elements are minted on it (ladder e)
+            legs = (("bare", cx, cy),) if name.endswith(".timed") or tag == "dual" else (("typed", spc.member(cx), spc.member(cy)), ("bare", cx, cy))  # the space of a timed field and the dual of a composite carry no member factory to mint on
+            for how, a, b in legs:
+                live = spc.inner_product(a, b)
                 _require(fp.within_the_cause(sp, live, cx, cy), f"{name} {tag} {how}: |live - hand| exceeds the bound of the cause ({live!r} against {fp.hand_pairing(sp, cx, cy)[0]!r})")
                 checked += 1
                 differ += float(live).hex() != fp.hand_pairing(sp, cx, cy)[0].hex()
         if x is y or name.endswith(".timed"):
             continue
-        for how, a, c in (("typed", x, cx), ("bare", cx, cx)):
-            _require(fp.norm_within_the_cause(space, space.norm(a), c), f"{name} norm {how}: outside the bound of the cause")
-    _require(checked >= 2 * 2 * 33, f"only {checked} pairings were read")
+        sc = space.euclidean()
+        for how, a, c in (("typed", sc.member(cx), cx), ("bare", cx, cx)):
+            _require(fp.norm_within_the_cause(space, sc.norm(a), c), f"{name} norm {how}: outside the bound of the cause")
+    _require(checked >= 3 * 33, f"only {checked} pairings were read")  # per composite: primal typed and bare, dual bare (the dual completion of a composite mints no typed element)
     _require(differ >= 1, "the hand statement equals the live pairing in bytes on every pair: the instrument cannot tell two associations apart")
 
 
@@ -325,8 +329,10 @@ def test_a_bare_array_goes_through_the_one_body() -> None:
     for name, space in dsp.composites():
         v = snap._probe_vector(int(space.n_coordinates))
         x = space.member(v)
-        _require(fp.same_bytes(np.array([space.inner_product(v, v)]), np.array([space.inner_product(x, x)])), f"{name}: the bare inner_product differs from the typed one in bytes")
-        _require(fp.same_bytes(np.array([space.norm(v)]), np.array([space.norm(x)])), f"{name}: the bare norm differs from the typed one in bytes")
+        completion = space.euclidean()  # the pairing and the norm are the completion's; the typed element is minted on it
+        xc = completion.member(v)
+        _require(fp.same_bytes(np.array([completion.inner_product(v, v)]), np.array([completion.inner_product(xc, xc)])), f"{name}: the bare inner_product differs from the typed one in bytes")
+        _require(fp.same_bytes(np.array([completion.norm(v)]), np.array([completion.norm(xc)])), f"{name}: the bare norm differs from the typed one in bytes")
         _require(fp.same_bytes(np.asarray(space.apply_metric(v)), np.asarray(space.apply_metric(x).to_flat())), f"{name}: the bare apply_metric differs from the typed one in bytes")
 
 
@@ -370,8 +376,8 @@ def _verbs_of(space: Any, x: Any) -> dict[str, Any]:
     return {
         "apply_metric": lambda: space.apply_metric(x),
         "apply_inverse_metric": lambda: space.apply_inverse_metric(x),
-        "inner_product": lambda: space.inner_product(x, x),
-        "norm": lambda: space.norm(x),
+        "inner_product": lambda: space.euclidean().inner_product(x, x),  # the pairing and the norm are the completion's (the energy slots are formless)
+        "norm": lambda: space.euclidean().norm(x),
     }
 
 
@@ -450,7 +456,9 @@ def test_a_covector_in_is_a_covector_out() -> None:
             out = getattr(space, verb)(plain)
             _require(type(out) is Member and out.space == space, f"{name}.{verb}: a plain Member in came back as {type(out).__name__}")
             _require(fp.same_bytes(out.values, getattr(space, verb)(np.asarray(plain.values))), f"{name}.{verb}: the Member's bytes differ from the bare array's")
-        _require(dual.inner_product(z, z) == dual.inner_product(np.asarray(z.values), np.asarray(z.values)), f"{name}: inner_product of a Covector differs from the bare door's")
+        dc = dual.euclidean()  # the pairing is the completion's (ladder e)
+        zc = dc.member(np.asarray(z.values))
+        _require(dc.inner_product(zc, zc) == dc.inner_product(np.asarray(z.values), np.asarray(z.values)), f"{name}: inner_product of a Covector differs from the bare door's")
         flux = space.member(fp.packed_probe(int(space.n_coordinates)))
         _require(type(space.apply_metric(flux)) is type(flux), f"{name}: apply_metric of a flux is not the flux's class")
         n += 1
@@ -477,7 +485,10 @@ def test_the_kind_question_does_not_mint_the_blocks() -> None:
         reads["n"] = 0
         _require(is_composite_element(x), f"{name}: the counting field is not a composite element")
         _require(reads["n"] == 0, f"{name}: the kind question evaluated blocks {reads['n']} times")
-        space.inner_product(x, x)
+        completion = space.euclidean()
+        xc = Counting(values=fp.packed_probe(int(space.n_coordinates)), space=completion)  # minted on the completion, whose pairing it is
+        reads["n"] = 0
+        completion.inner_product(xc, xc)
         _require(reads["n"] == 2, f"{name}: a typed pairing evaluated blocks {reads['n']} times, expected once per argument")
         reads["n"] = 0
         space.apply_metric(x)
@@ -543,8 +554,12 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
             for kind, on, x in probes:
                 for verb, arity in (("apply_metric", 1), ("apply_inverse_metric", 1), ("inner_product", 2), ("norm", 1)):
                     count = 0
-                    args = (x,) * (2 if verb == "inner_product" else 1)
-                    getattr(on, verb)(*args)
+                    target, arg = on, x
+                    if verb in ("inner_product", "norm"):  # the pairing and the norm are the completion's: the probe is minted on it (ladder e)
+                        target = on.euclidean()
+                        arg = Member(values=x.values, space=target) if kind == "plain member" else target.member(fp.packed_probe(int(target.n_coordinates)))
+                    args = (arg,) * (2 if verb == "inner_product" else 1)
+                    getattr(target, verb)(*args)
                     _require(count == arity, f"{name}.{verb} of a {kind}: the membership door ran {count} times, expected {arity}")
                     cases += 1
     finally:
@@ -569,7 +584,8 @@ def _require_tensor_arm_admits_once(original: Any) -> None:
     TensorSpace.coordinates_of = spy  # restored in the finally
     try:
         for name, family, space in fp.face_sums():
-            for _, leaf in space.summands:
+            for _, summand in space.summands:
+                leaf = summand.euclidean()  # the pairing and the norm are the completion's: the probe is minted on it (ladder e)
                 x = leaf.member(fp.packed_probe(int(leaf.n_coordinates)))
                 for kind, arg in (("member", x), ("array", np.asarray(x.values))):
                     for verb, arity in (("inner_product", 2), ("norm", 1)):
@@ -601,18 +617,24 @@ def test_a_block_that_is_no_carrier_is_refused_by_the_space() -> None:
             return dataclasses.replace(self, blocks=tuple(blocks))
 
     problem, _ = fx.sn_problem("box", 1)
-    trace, full = problem.angular_trace, problem.full_field_space
-    index = [k for k, (_, s) in enumerate(full.summands) if s == trace][0]
-    good = list(full.member(fp.packed_probe(int(full.n_coordinates))).blocks)
-    values = fp.packed_probe(int(trace.n_coordinates))
-    kinds = {"plain": Member(values=values, space=trace), "dual member": Member(values=values, space=trace.dual()), "covector": Covector(values=values, space=trace.dual())}
-    for tag, block in kinds.items():
-        blocks = list(good)
-        blocks[index] = block
-        element = Double(tuple(blocks), tuple(full.summand_labels), full)
-        for verb, call in _verbs_of(full, element).items():
-            with pytest.raises(ValueError, match=r"the block of summand 'trace'.*is not a member of"):
+    full0 = problem.full_field_space
+    fullc = full0.euclidean()  # the pairing and the norm are the completion's (ladder e): their element is minted on it
+    for target, verbs in ((full0, ("apply_metric", "apply_inverse_metric")), (fullc, ("inner_product", "norm"))):
+        trace = [s for _, s in target.summands if s == problem.angular_trace or s == problem.angular_trace.euclidean()][0]
+        index = [k for k, (_, s) in enumerate(target.summands) if s == trace][0]
+        good = list(target.member(fp.packed_probe(int(target.n_coordinates))).blocks)
+        values = fp.packed_probe(int(trace.n_coordinates))
+        kinds = {"plain": Member(values=values, space=trace), "dual member": Member(values=values, space=trace.dual()), "covector": Covector(values=values, space=trace.dual())}
+        for tag, block in kinds.items():
+            blocks = list(good)
+            blocks[index] = block
+            element = Double(tuple(blocks), tuple(target.summand_labels), target)
+            for verb, call in _verbs_of(target, element).items():
+                if verb not in verbs:
+                    continue
+                with pytest.raises(ValueError, match=r"the block of summand 'trace'.*is not a member of"):
+                    call()
+        control = list(good)
+        for verb, call in _verbs_of(target, Double(tuple(control), tuple(target.summand_labels), target)).items():
+            if verb in verbs:
                 call()
-    control = list(good)
-    for verb, call in _verbs_of(full, Double(tuple(control), tuple(full.summand_labels), full)).items():
-        call()

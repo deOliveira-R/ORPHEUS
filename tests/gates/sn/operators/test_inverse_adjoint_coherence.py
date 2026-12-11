@@ -109,6 +109,7 @@ from tests.gates.sn.operators.test_loss_transpose_solve import (
     _slab,
 )
 from tests.gates._coupled_labels import hub_labels
+from tests.gates.sn._euclidean_pairing import pair
 
 pytestmark = pytest.mark.foundation
 
@@ -166,8 +167,8 @@ def _reciprocity_rel(A, psi, x, b, space) -> float:
     Forward ``A.apply`` + the production ``G`` inner product ONLY; never the
     transpose path (structural independence of the reverse-scan).
     """
-    lhs = space.inner_product(A.apply(psi), x)
-    rhs = space.inner_product(psi, b)
+    lhs = pair(space, A.apply(psi), x)
+    rhs = pair(space, psi, b)
     return abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
 
 
@@ -535,8 +536,8 @@ def test_coupled_gate1_forward_matvec_g_reciprocity():
     if not invertible(ah):
         pytest.fail("M.H must advertise is_invertible")
     x = ah.inverse().apply(b)
-    lhs = space.inner_product(M_op.apply(psi), x)
-    rhs = space.inner_product(psi, b)
+    lhs = pair(space, M_op.apply(psi), x)
+    rhs = pair(space, psi, b)
     rel = abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
     if not rel < _RTOL:
         pytest.fail(f"coupled forward-matvec G-reciprocity broken: rel={rel:.2e}")
@@ -656,8 +657,8 @@ def test_a2a_grid_forward_h_reciprocity(monkeypatch):
     grid, space = _within_group_grid(sn)
     psi = _coupled_rand_pair(sn, 25)
     x = _coupled_rand_pair(sn, 26)
-    lhs = space.inner_product(grid.apply(psi), x)
-    rhs = space.inner_product(psi, grid.H.apply(x))
+    lhs = pair(space, grid.apply(psi), x)
+    rhs = pair(space, psi, grid.H.apply(x))
     defect = abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
     if not defect < 1e-12:
         pytest.fail(f"grid-.H G-reciprocity defect {defect:.3e} ≥ 1e-12 on "
@@ -666,8 +667,8 @@ def test_a2a_grid_forward_h_reciprocity(monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(DirectSumSpace, "apply_metric", lambda self, f: f)
         m.setattr(DirectSumSpace, "apply_inverse_metric", lambda self, f: f)
-        lhs2 = space.inner_product(grid.apply(psi), x)
-        rhs2 = space.inner_product(psi, grid.H.apply(x))
+        lhs2 = pair(space, grid.apply(psi), x)
+        rhs2 = pair(space, psi, grid.H.apply(x))
         defect2 = abs(lhs2 - rhs2) / (abs(lhs2) + abs(rhs2) + 1e-300)
     if not defect2 > 1e-3:
         pytest.fail(f"the metric-strip tooth left the defect at "

@@ -54,11 +54,14 @@ def test_row10_the_sum_is_leaf_by_leaf(case: str) -> None:
 
 
 @pytest.mark.verifies("spaces-pairing-value")
-def test_row10_every_label_is_apply_metric() -> None:
+def test_row10_every_formed_label_is_apply_metric() -> None:
     sp = sum_of(pp.fn3())
+    formed = frozenset(pp.fn3().formed_labels)  # every leaf is fn3: no label is formless in one leaf and formed in another
     rng = _rng()
-    bad = [i for i in range(DRAWS) if np.asarray(sp.flat_on(x := rng.normal(size=sp.shape), frozenset(sp.factor_labels()))).tobytes() != np.asarray(sp.apply_metric(x)).tobytes()]
-    assert not bad, f"flat_on over every label differs from apply_metric on {len(bad)} of {DRAWS} draws"
+    bad = [i for i in range(DRAWS) if np.asarray(sp.flat_on(x := rng.normal(size=sp.shape), formed)).tobytes() != np.asarray(sp.apply_metric(x)).tobytes()]
+    assert not bad, f"flat_on over the formed labels differs from apply_metric on {len(bad)} of {DRAWS} draws"
+    with pytest.raises(ValueError, match="flat_on is not defined"):
+        sp.flat_on(rng.normal(size=sp.shape), frozenset(sp.factor_labels()))
 
 
 class _TypedElement:

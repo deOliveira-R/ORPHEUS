@@ -73,6 +73,7 @@ from tests.gates.sn._test_helpers import cart2d_2g_nonsquare, placeholder_materi
 from tests.gates._exterior import conditions_for
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from tests.gates.sn._test_helpers import radial_leg_view
+from tests.gates.sn._euclidean_pairing import pair
 
 pytestmark = pytest.mark.foundation
 
@@ -354,7 +355,7 @@ class TestA4SeedStateMetricVcell:
                 radial_leg_view(boundary, bw, p, sign)[:] = V[-1]
         w = np.concatenate([iw, bw])
         hand_term = float(np.sum(w * x.to_flat() * y.to_flat()))
-        composite_term = cspace.inner_product(x, y)
+        composite_term = pair(cspace, x, y)
         np.testing.assert_allclose(
             composite_term, hand_term, rtol=1e-12, atol=1e-13,
         )

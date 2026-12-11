@@ -326,8 +326,8 @@ def test_the_pin_discriminates_the_head_metric_choice() -> None:
         mask[head.degree_block(l)] = True
     x *= mask.reshape(head.shape + (1,) * (x.ndim - len(head.shape)))
 
-    continuum_norm = continuum_space.norm(x)
-    dressed_norm = dressed_space.norm(x)
+    continuum_norm = continuum_space.euclidean_norm(x)
+    dressed_norm = dressed_space.euclidean_norm(x)
     assert continuum_norm > 0.0 and dressed_norm > 0.0
     ratio = continuum_norm / dressed_norm
     assert 3.0 < ratio < 13.0, (

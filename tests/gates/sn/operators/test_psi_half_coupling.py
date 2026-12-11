@@ -148,6 +148,7 @@ from orpheus.sn.sweep.psi_half_angle_seed import (
 )
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator, CoupledSubstitutionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
+from tests.gates.sn._euclidean_pairing import pair
 from tests.gates.sn._test_helpers import radial_leg_view
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
 from orpheus.numerics.operator import IncompatibleOperatorComposition
@@ -3321,8 +3322,8 @@ class TestCoupledBuilder:
         rng = np.random.default_rng(25)
         psi = _random_pair(sn, rng)
         x = _random_pair(sn, rng)
-        lhs = space.inner_product(grid.apply(psi), x)
-        rhs = space.inner_product(psi, grid.H.apply(x))
+        lhs = pair(space, grid.apply(psi), x)
+        rhs = pair(space, psi, grid.H.apply(x))
         defect = abs(lhs - rhs) / (abs(lhs) + abs(rhs) + 1e-300)
         if not defect < 1e-12:
             pytest.fail(f"block-.H reciprocity defect {defect:.3e} ≥ 1e-12 on "
@@ -3330,8 +3331,8 @@ class TestCoupledBuilder:
         with monkeypatch.context() as m:
             m.setattr(DirectSumSpace, "apply_metric", lambda self, f: f)
             m.setattr(DirectSumSpace, "apply_inverse_metric", lambda self, f: f)
-            lhs2 = space.inner_product(grid.apply(psi), x)
-            rhs2 = space.inner_product(psi, grid.H.apply(x))
+            lhs2 = pair(space, grid.apply(psi), x)
+            rhs2 = pair(space, psi, grid.H.apply(x))
             defect2 = abs(lhs2 - rhs2) / (abs(lhs2) + abs(rhs2) + 1e-300)
         if not defect2 > 1e-3:
             pytest.fail(f"the M-ADJ-metric tooth left the defect at "
