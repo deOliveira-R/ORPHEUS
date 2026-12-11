@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22755**
+Total tests collected: **22758**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3011, 13.2%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17250, 75.8%
+   foundation, 17253, 75.8%
    unmarked, 91, 0.4%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22585
+   explicit, 22588
    class-name, 46
    func-name, 0
    case, 33
@@ -143,7 +143,7 @@ Module × level grid
    cross_method/test_family_convergence_contract, 0, 0, 0, 0, 45, 0
    cross_method/test_group_permutation_invariance, 0, 0, 10, 0, 0, 0
    cross_method/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
-   cross_method/test_member_seam_builders, 0, 0, 0, 0, 31, 0
+   cross_method/test_member_seam_builders, 0, 0, 0, 0, 33, 0
    cross_method/test_method, 0, 0, 0, 0, 5, 0
    cross_method/test_method_mesh_binding, 0, 4, 0, 0, 0, 0
    cross_method/test_one_parse_on_production, 54, 0, 0, 0, 0, 0
@@ -501,7 +501,7 @@ Module × level grid
    numerics/test_content_identity_question, 0, 0, 0, 0, 52, 0
    numerics/test_convergence_evidence_reader_is_exhaustive, 0, 0, 0, 0, 21, 0
    numerics/test_coordinate_space, 53, 0, 0, 0, 0, 0
-   numerics/test_coupled_operator, 0, 0, 0, 0, 92, 0
+   numerics/test_coupled_operator, 0, 0, 0, 0, 93, 0
    numerics/test_covector, 12, 0, 0, 0, 0, 0
    numerics/test_default_iteration_budget, 0, 0, 0, 0, 34, 0
    numerics/test_dense_metric, 0, 0, 0, 0, 14, 0
