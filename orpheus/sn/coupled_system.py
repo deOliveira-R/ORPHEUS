@@ -174,7 +174,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from orpheus.numerics.coupled_system import (
     CoupledField,
@@ -605,7 +605,7 @@ def build_within_group_system(
             ((SYSTEM_A_LABEL, full_field_space),),
             carrier=CarrierSpec(
                 member=composite_mint(lambda sp: CoupledField(
-                    systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),), summand_labels=sp.summand_labels,
+                    systems=(_zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),), summand_labels=sp.summand_labels,
                 )),
                 dual_member=composite_mint(lambda sp: CoupledField(
                     systems=(_zero_full_field_dual(problem),), summand_labels=sp.summand_labels,
@@ -669,8 +669,8 @@ def build_within_group_system(
         carrier=CarrierSpec(
             member=composite_mint(lambda sp: CoupledField(
                 systems=(
-                    _zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),
-                    RadialCharacteristicField.flux_zeros(sp.summand(SYSTEM_B_LABEL)),
+                    _zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),
+                    RadialCharacteristicField.flux_zeros(cast("DirectSumSpace", sp.summand(SYSTEM_B_LABEL))),
                 ),
                 summand_labels=sp.summand_labels,
             )),

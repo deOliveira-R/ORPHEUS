@@ -77,8 +77,8 @@ def _reachable_sums(name: str) -> dict[str, object]:
 
 @pytest.mark.parametrize("name", fx.SUM_NAMES)
 def test_every_reachable_sum_mints_its_completions_own_members(name: str) -> None:
-    """R51 and R58: a carrier mints on the space it is handed, on EVERY sum a production sum reaches, so ``E.member(c).space == E`` for each completion ``E`` of the hub's sum and of the space of a member minted by it. (The first
-    version of this row read the hub's sum only; the carrier of ``FullField.space`` ignored the space it was handed and the completion of ``x.space`` minted members of ``x.space``.)"""
+    """R51 and R58: a carrier mints on the space it is handed, on EVERY sum a production sum reaches, so ``E.member(c).space == E`` for each completion ``E`` of the hub's sum and of the space of a member minted by it.
+    A carrier that ignores the space it is handed (the carrier of ``FullField.space`` rebuilding the composite's own blocks) mints members of ``x.space`` in the completion of ``x.space``: the first red."""
     n = 0
     for which, S in _reachable_sums(name).items():
         c = fx.draws(S, 1)[0]

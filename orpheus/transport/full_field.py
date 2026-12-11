@@ -317,7 +317,8 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
     def _posed_on(self, space: DirectSumSpace) -> "Self":
         r"""This composite with each block bound to the summand of ``space`` that carries its label, the class and everything else kept: the zero the carrier of :attr:`space` mints on the space it is handed (so
         the completion of the sum mints members of the completion)."""
-        return self.with_blocks(tuple(replace(block, space=space.summand(label)) for block, label in zip(self.blocks, self.LABELS, strict=True)))
+        interior_label, boundary_label = self.LABELS
+        return self.with_blocks((replace(self.interior, space=space.summand(interior_label)), replace(self.boundary, space=space.summand(boundary_label))))
 
     @property
     def principal_bulk_leaf(self) -> "Interior":

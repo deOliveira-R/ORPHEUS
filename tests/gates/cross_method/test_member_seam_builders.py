@@ -214,7 +214,7 @@ def _completions_of(V: Any) -> list[tuple[str, Any]]:
 def test_mb6_a_completion_mints_its_own_members(case: str) -> None:
     """MB6 (R51, R58). A carrier mints on the space it is handed: on every primal composite sum of the builders (the full fields, the ray's field space, the coupled sums) and on the codomain of each system restriction,
     ``W.member(c).space == W`` for each completion ``W``. The dual mint of a coupled sum is the one carrier that does not (MB4, #633).
-    First reds: a primal mint closed over its builder's own space (the coupled carriers and the ray's field space before R58: the completion minted members of the sum it completes)."""
+    First reds: a primal mint closed over its builder's own space (the completion then mints members of the sum it completes)."""
     builder, _ = _spaces()[case]
     V = builder()
     spaces = [(case, V)]

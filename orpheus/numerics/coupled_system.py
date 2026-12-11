@@ -1168,8 +1168,9 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
     Born fully bound (the S4-amendment's base demand): ``domain`` is the
     full coupled sum, ``codomain`` the derived 1-member
     coupling ("a 1-tuple is the legitimate degenerate" —
-    :class:`CoupledField`'s ``systems``), whose zeros factory is DERIVED
-    from the parent's when wired.
+    :class:`CoupledField`'s ``systems``), whose primal zero is the zero of the
+    summand of the space it is handed (so a completion of the codomain mints its own
+    members) and whose dual zero is DERIVED from the parent's when wired.
 
     Why it exists — the first consumer
     ----------------------------------
@@ -1197,7 +1198,7 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         if space.has_zero:
 
             def _zero_primal(sp: DirectSumSpace) -> "CoupledField":
-                return CoupledField(systems=(sp.summand(label).zero(),), summand_labels=(label,))
+                return CoupledField(systems=(cast("DirectSumSpace", sp.summand(label)).zero(),), summand_labels=(label,))
 
             derived_zeros = _zero_primal
         if space.has_dual_zero:
