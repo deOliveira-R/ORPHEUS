@@ -174,7 +174,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from orpheus.numerics.coupled_system import (
     CoupledField,
@@ -601,8 +601,9 @@ def build_within_group_system(
         # The non-carrying degenerate: System B does not exist — the loss
         # is the 1-system grid and the factors the bare (L+C, S, N2N, B_a)
         # the seedless Strategy labels zero-touch (DP-seedless).
-        def _zero_a(sp: DirectSumSpace[DirectSumSpace]) -> CoupledField:
-            return CoupledField(systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),), summand_labels=sp.summand_labels)
+        def _zero_a(sp: DirectSumSpace) -> CoupledField:
+            # The summands of the coupled sum are the full-field sum and the ray's field sum; the sum's type does not say so, and the cast retires with the six of direct_sum.py when a carrier is generic in its sum's summand type (#791).
+            return CoupledField(systems=(_zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),), summand_labels=sp.summand_labels)
 
         space = DirectSumSpace.of_pairs(
             ((SYSTEM_A_LABEL, full_field_space),),
@@ -665,9 +666,12 @@ def build_within_group_system(
         ),
     )
     A_BB = march - B_b
-    def _zero_ab(sp: DirectSumSpace[DirectSumSpace]) -> CoupledField:
+    def _zero_ab(sp: DirectSumSpace) -> CoupledField:
         return CoupledField(
-            systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)), RadialCharacteristicField.flux_zeros(sp.summand(SYSTEM_B_LABEL))),
+            systems=(
+                _zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),
+                RadialCharacteristicField.flux_zeros(cast("DirectSumSpace", sp.summand(SYSTEM_B_LABEL))),
+            ),
             summand_labels=sp.summand_labels,
         )
 
