@@ -76,6 +76,7 @@ from .coupled_system import (
 from .splitting import Splitting, resolve_schedule
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.green_operator import GreenOperator
+from orpheus.numerics.operator import bound_ends
 from orpheus.transport.radial_characteristic_field import (
     RadialCharacteristicField,
 )
@@ -1750,8 +1751,9 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         method = self.problem.method_space
         for face in leaking_faces:
             current = method.net_current(face)  # the face's own pair, made by the method space; the PROBLEM's summand, never read off the operand
-            flux = current.domain.coordinates_of(trace.block(face))  # typed admission: a block of another face is refused
-            rate += current.codomain.integral.evaluate(current.codomain.member(np.asarray(current.apply(flux))))
+            domain, codomain = bound_ends(current)
+            flux = domain.coordinates_of(trace.block(face))  # typed admission: a block of another face is refused
+            rate += codomain.integral.evaluate(codomain.member(np.asarray(current.apply(flux))))
         reference = IntegratedReactionRate(
             CrossSectionField.fission_production_of(self.problem.mat_xs)
         ).evaluate(self._scalar_flux(phi_of_trace))

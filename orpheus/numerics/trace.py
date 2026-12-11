@@ -39,6 +39,7 @@ from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
+from orpheus.numerics.operator import bound_ends
 from orpheus.numerics.space import Covector, TensorSpace, factor_tail
 from orpheus.numerics.tangential import HalfRange
 from orpheus.values.content import ContentIdentity
@@ -347,8 +348,9 @@ def oriented_current_covector(current: LinearOperator) -> Covector:
     A function of the operator alone: the covector lives on the dual of the operator's domain, and the codomain's integral carries the face form :math:`\mathrm{Diag}(A_f)`, so no face, summand or
     half-range is read here and none can disagree with the operator.
     """
-    # the dual arrow refuses the integral of its own codomain (#783): the covector is minted on the domain's dual space directly
-    return Covector(values=np.asarray(current.apply_transpose(np.asarray(current.codomain.integral.values))), space=current.domain.dual())
+    domain, codomain = bound_ends(current)
+    # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the integral's coordinates and the covector is minted on the domain's dual space directly
+    return Covector(values=np.asarray(current.dual().apply(np.asarray(codomain.integral.values))), space=domain.dual())
 
 
 def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:

@@ -134,6 +134,7 @@ __all__ = [
     "adjointable",
     "transpose_invertible",
     "posed",
+    "bound_ends",
     "IncompatibleOperatorComposition",
     "MatrixTooLarge",
     "InverseWrapMixin",
@@ -1083,6 +1084,34 @@ def posed(op: "LinearOperator[Domain, Codomain]") -> bool:
         return True
     ends = (getattr(op, "domain", None), getattr(op, "codomain", None))
     return all(end is not None for end in ends)
+
+
+def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, FunctionSpace]":
+    r"""Checked bridge: the ``(domain, codomain)`` of an operator bound on both ends.
+
+    :attr:`~LinearOperator.domain` and :attr:`~LinearOperator.codomain` are
+    ``Optional`` on the base because the pointwise-law members answer ``None``
+    by law, and a composite derives its ends from its factors, so the static
+    type of a composition's end is ``Optional`` even where every factor chain
+    binds it. A consumer that reads a space THROUGH an operator (the integral
+    of its codomain, a member of its domain) parses the two ends here, once:
+    the runtime check and the static permission are one construct, as in
+    :func:`invertible` and :func:`adjointable`, and the returned pair is the
+    structure, so nothing downstream re-checks it.
+
+    Raises
+    ------
+    TypeError
+        If either end is ``None`` (a spaceless pointwise operator, or a
+        composition of such): the operator has no space to read.
+    """
+    domain, codomain = op.domain, op.codomain
+    if domain is None or codomain is None:
+        raise TypeError(
+            f"bound_ends: {type(op).__name__} is unbound (domain={domain!r}, codomain={codomain!r}); a space is read "
+            f"through an operator only where both of its ends are bound."
+        )
+    return domain, codomain
 
 
 def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:

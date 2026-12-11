@@ -7,6 +7,7 @@ Planted controls: the bare call, the module-qualified call, the renamed import, 
 D2: the door is keyed by the face alone, it is the numerics function read on the face's own pair (bytes), and no public door of ``orpheus/sn`` takes a half-range.
 D3 (``ast``): ``require_cell_average_face`` is called at one site of ``orpheus/`` (R31).
 D4: the covector is a function of the operator alone (``oriented_current_covector(N)``): a ``Covector`` on the dual of the operator's domain, equal in value to the leakage's evaluation, refusing another face's member.
+D6: a consumer reads a space through the door's operator by one parse, ``bound_ends`` (``numerics/operator.py``): the operator's two ends, typed, or a refusal of a spaceless operator.
 D5: the refusal of a face with a face-moment tail is witnessed by a fragment of its message on the door (the leakage's one call, row C6) and on the covector path (the gauge's balance weights).
 
 Tests that call the numerics functions directly with a hand pair (``tests/``) are a different population and are left alone: they build a pair on purpose.
@@ -31,14 +32,14 @@ _DEFINING = "orpheus/numerics/trace.py"
 _TRACE_MODULE = "orpheus.numerics.trace"
 
 
-def _half_range_functions(trace_text: str) -> dict[str, int]:
-    """``{function: position of its half-range parameter}`` for every public function of ``numerics/trace.py`` that takes one: a parameter annotated ``HalfRange`` (or named ``half_range``), read by ``ast`` from the module's text."""
-    out: dict[str, int] = {}
+def _half_range_functions(trace_text: str) -> dict[str, tuple[int, str]]:
+    """``{function: (position, name) of its half-range parameter}`` for every public function of ``numerics/trace.py`` that takes one: a parameter annotated ``HalfRange`` (or named ``half_range``), read by ``ast`` from the module's text."""
+    out: dict[str, tuple[int, str]] = {}
     for node in ast.parse(trace_text).body:
         if isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
             for position, arg in enumerate(node.args.args):
                 if arg.arg == "half_range" or (arg.annotation is not None and "HalfRange" in ast.unparse(arg.annotation)):
-                    out[node.name] = position
+                    out[node.name] = (position, arg.arg)
                     break
     return out
 
@@ -81,8 +82,8 @@ def _resolver(tree: ast.AST, functions: frozenset[str] = _FUNCTIONS):
     return lambda call: name_of(call.func)
 
 
-def _half_argument_calls(text: str, positions: dict[str, int] | None = None) -> list[int]:
-    """The line of every call of one of the functions with a face's half-range argument: a positional at or after the function's half-range parameter or a ``half``/``half_range`` keyword, not the constant."""
+def _half_argument_calls(text: str, positions: dict[str, tuple[int, str]] | None = None) -> list[int]:
+    """The line of every call of one of the functions with a face's half-range argument: a positional at or after the function's half-range parameter or a keyword of that parameter's own name, not the constant."""
     positions = _FUNCTIONS_BY_POSITION if positions is None else positions
     tree = ast.parse(text)
     resolve = _resolver(tree, frozenset(positions))
@@ -93,14 +94,14 @@ def _half_argument_calls(text: str, positions: dict[str, int] | None = None) -> 
         name = resolve(node)
         if name is None:
             continue
-        lead = positions[name]
-        args = list(node.args[lead:]) + [kw.value for kw in node.keywords if kw.arg in {"half", "half_range"}]
+        lead, keyword = positions[name]
+        args = list(node.args[lead:]) + [kw.value for kw in node.keywords if kw.arg == keyword]
         if any(ast.unparse(arg) != "HEMISPHERIC_HALF_RANGE" for arg in args):
             out.append(node.lineno)
     return out
 
 
-def _census(positions: dict[str, int] | None = None, overrides: dict[str, str] | None = None) -> dict[str, list[int]]:
+def _census(positions: dict[str, tuple[int, str]] | None = None, overrides: dict[str, str] | None = None) -> dict[str, list[int]]:
     sites: dict[str, list[int]] = {}
     for path in sorted((_REPO / "orpheus").rglob("*.py")):
         rel = path.relative_to(_REPO).as_posix()
@@ -142,7 +143,7 @@ def test_the_census_does_not_count_what_is_not_a_pair(shape: str) -> None:
 
 def test_the_derived_function_set_is_read_from_the_signatures() -> None:
     """The functions the census follows are those of ``numerics/trace.py`` that take a half-range, read from the module's own text: non-empty, containing ``net_current`` (at position 1) and the doors' other functions."""
-    assert _FUNCTIONS and "net_current" in _FUNCTIONS and _FUNCTIONS_BY_POSITION["net_current"] == 1
+    assert _FUNCTIONS and "net_current" in _FUNCTIONS and _FUNCTIONS_BY_POSITION["net_current"] == (1, "half_range")
     assert {"outflow", "inflow", "cell_average_net_current"} <= _FUNCTIONS, sorted(_FUNCTIONS)
     assert "require_cell_average_face" not in _FUNCTIONS and "oriented_current_covector" not in _FUNCTIONS
 
@@ -229,6 +230,32 @@ def test_the_covector_is_a_function_of_the_operator_alone() -> None:
                         covector.evaluate(other)
                     refused += 1
     assert agreed >= 40 and refused >= 100, (agreed, refused)
+
+
+def test_a_space_is_read_through_the_door_s_operator_by_one_parse() -> None:
+    """D6: ``bound_ends(N)`` of the door's operator is the face's own pair of spaces (the summand, and its current tier), on k of k cell-average faces; the covector's values are the bytes of ``N``'s Euclidean transpose on the codomain integral; a spaceless operator is refused with a fragment of the message."""
+    from orpheus.numerics.elementary_operators import DiagonalOperator
+    from orpheus.numerics.operator import bound_ends
+    from orpheus.numerics.trace import oriented_current_covector
+
+    read = 0
+    for label, build in population._builders().items():
+        problem = build()
+        method, trace = problem.method_space, problem.angular_trace
+        for face in trace.summand_labels:
+            if "moments" in trace.summand(face).labels:
+                continue
+            current = method.net_current(face)
+            domain, codomain = bound_ends(current)
+            if not (domain == trace.summand(face) and codomain == method.current(face)):
+                raise AssertionError((label, face))
+            by_hand = np.asarray(current.apply_transpose(np.asarray(codomain.integral.values)))  # type: ignore[attr-defined]
+            if np.asarray(oriented_current_covector(current).values).tobytes() != by_hand.tobytes():
+                raise AssertionError((label, face))
+            read += 1
+    assert read >= 40, read
+    with pytest.raises(TypeError, match="is unbound"):
+        bound_ends(DiagonalOperator(np.ones(3), shape=(3,), spans=(0,)))
 
 
 _FRAGMENT = "transverse face-moment tail"

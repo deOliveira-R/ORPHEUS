@@ -423,7 +423,7 @@ fingerprint = "blake2b:70266fbe871bdcc8d8b80ae4c2fd7f5386bc5eefbe0ffe7240dc172da
 
 [[seed]]
 class = "orpheus/sn/solver.py::SNSolver"
-fingerprint = "blake2b:603e709ef50f4e8f23994602fdd2889eadfd90ba24d95b2ec853cfbf5d9821bf"
+fingerprint = "blake2b:834c15d2200d682cbd7f3ef07b116154394a3455548ce99f71bdc4da5a390922"
 
 [[seed]]
 class = "orpheus/sn/sweep/cache.py::StreamingCoefficientCache"
