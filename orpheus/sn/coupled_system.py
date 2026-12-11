@@ -429,8 +429,8 @@ class WithinGroupSystem:  # concept: pencil | role: twin | kind: morphism
         return self.factors.is_coupled
 
 
-def _zero_full_field(problem: "SNProblem") -> "FullField":
-    r"""The zero System-A state — the coupled space's zero-exemplar member.
+def _zero_full_field(problem: "SNProblem", space: "DirectSumSpace | None" = None) -> "FullField":
+    r"""The zero System-A state on ``space`` (the problem's full-field sum by default) — the coupled space's zero-exemplar member.
 
     Flux-role by construction (``AngularFlux`` bulk ⊕ ``AngularBoundaryFlux``
     trace — the DOMAIN of the within-group operators), spatial-moment-aware
@@ -446,9 +446,9 @@ def _zero_full_field(problem: "SNProblem") -> "FullField":
     )
     from orpheus.transport.fields.angular_flux import AngularFlux
 
-    return FullField(
-        interior=AngularFlux.zeros(problem.angular_trial_space),
-        boundary=AngularBoundaryFlux.zeros(problem.angular_trace),
+    return FullField.zeros(
+        interior=AngularFlux, boundary=AngularBoundaryFlux,
+        space=problem.full_field_space if space is None else space,
     )
 
 

@@ -1463,13 +1463,11 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # reproducing the retired dense spelling at ≤ 1 ULP on every
         # metric face — gated by the hand-built dense oracle in
         # ``tests/gates/sn/mesh/test_angular_bulk_space.py``.
-        from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
-        from orpheus.transport.fields.angular_flux import AngularFlux
-        from orpheus.transport.full_field import FullField
+        from orpheus.sn.coupled_system import _zero_full_field
 
         return DirectSumSpace.of_pairs(
             ((BULK, self.angular_trial_space), (TRACE, self.angular_trace)),
-            carrier=CarrierSpec(member=composite_mint(lambda space: FullField.zeros(interior=AngularFlux, boundary=AngularBoundaryFlux, space=space)), dual_member=None),
+            carrier=CarrierSpec(member=composite_mint(lambda space: _zero_full_field(self, space)), dual_member=None),
         )
 
     @cached_property
