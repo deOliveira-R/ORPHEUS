@@ -174,13 +174,18 @@ per-cell density (fission's rank-1 row-factor; see :ref:`fission-as-dyad`);
 :math:`k`-eigenvalue (:ref:`integrated-reaction-rate-keff`).
 ``ReactionRateFunctional`` specialises the generic numerics
 :class:`~orpheus.numerics.functional.InnerProductFunctional`;
-``IntegratedReactionRate`` does not: it is the canonical pairing of the
-co-vector ``cross_section.space.flat(cross_section)``, a
+``IntegratedReactionRate`` (its own module, above the operators) does not: it is the canonical contraction of the
+integral co-vector pulled back through the multiplier of the cross section, a
 :class:`~orpheus.numerics.space.Covector` cached as its ``covector``
 attribute, with a member of the cross section's space
 (:ref:`integrated-reaction-rate-covector`).
 
 .. automodule:: orpheus.transport.reaction_rate_functional
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: orpheus.transport.integrated_reaction_rate
    :members:
    :undoc-members:
    :show-inheritance:

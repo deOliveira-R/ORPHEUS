@@ -288,15 +288,6 @@ class TestCrossClassRejection:
         with pytest.raises(TypeError, match="same-class"):
             _ = ang + sca  # type: ignore[operator]
 
-    def test_inner_product_cross_class_raises(self) -> None:
-        """The cross-class gate also guards :meth:`Field.inner_product`."""
-        m = slab_mesh()
-        bulk = angular_bulk_space(m, posing_quadrature(m))
-        res = AngularResidual(values=np.ones(_ang_shape(m)), space=bulk)
-        src = AngularSourceSink(values=np.ones(_ang_shape(m)), space=bulk)
-        with pytest.raises(TypeError, match="same-class"):
-            res.inner_product(src)  # type: ignore[arg-type]
-
 
 # ════════════════════════════════════════════════════════════════════
 # 2-D smoke — the residual leaves work on a 2-D mesh as well.

@@ -67,7 +67,7 @@ from orpheus.numerics.evidence import Asserted, Evidence, Measured, NotApplicabl
 from orpheus.numerics.outcome import EigenOutcome, ExitReport, SourceOutcome
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.fields.scalar_flux import ScalarFlux
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from .coupled_system import (
     WithinGroupSystem,
     _system_a_member,
@@ -1567,7 +1567,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         + 2 \int_V \sum_g \sum_{g'} \Sigma_{2,g'\to g} \phi_{g'} \,dV`.
 
         The fission term is the typed volume-integrated reaction rate
-        :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+        :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
         over :math:`\nu\Sigma_f` — ``∫_V ⟨νΣf, φ⟩ dV`` — the single source of the
         ``Σx·φ`` contraction and its volume integral. The :math:`(n,2n)` channel
         is an **explicit additive term** (a second neutron-multiplying reaction,
@@ -1613,7 +1613,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
 
         * **numerator** — the typed volume-integrated FISSION production
           :math:`R_{\nu\Sigma_f}(\phi)`
-          (:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`,
+          (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`,
           the :math:`\phi^\dagger\!=\!1` degenerate of the homogenization
           PG bilinear). The (n,2n) emission is NOT production here —
           contrast :meth:`compute_production_rate`, the ERR-052 scale

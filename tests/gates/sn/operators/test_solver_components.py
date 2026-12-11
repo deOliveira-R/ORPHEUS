@@ -32,7 +32,7 @@ from tests.gates.sn._independent_dd_sweep import (
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.fields.scalar_flux import ScalarFlux
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from orpheus.transport.fields.angular_flux import AngularFlux
 from dataclasses import replace
 from orpheus.numerics import frame_faces

@@ -281,14 +281,6 @@ class TestCrossClassRejectionSharedSpace:
         with pytest.raises(TypeError, match="same-class"):
             _ = b - a  # type: ignore[operator]
 
-    def test_cross_class_inner_product_raises(self) -> None:
-        m = slab_mesh(nx=5)
-        trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
-        src = AngularBoundarySourceSink.zeros(trace)
-        res = AngularBoundaryResidual.zeros(trace)
-        with pytest.raises(TypeError, match="same-class"):
-            src.inner_product(res)  # type: ignore[arg-type]
-
 
 # ════════════════════════════════════════════════════════════════════
 # The prescribed-inflow generator (the ergonomic q-source constructor).

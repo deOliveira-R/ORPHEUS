@@ -24,7 +24,7 @@ package. #261 relocated them out of ``orpheus.sn`` (they are reaction operators,
 not SN-specific; only the WDD sweep — ``StreamingOperator`` / ``StreamingCollisionOperator``
 / ``LossRepresentation`` — stays SN-specific). The §5.6 *Functionals*
 :class:`~orpheus.transport.reaction_rate_functional.ReactionRateFunctional`
-and :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+and :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 are a distinct abstraction (flux→scalar) and deliberately stay at the
 ``transport`` top level.
 """

@@ -196,13 +196,13 @@ def test_M3_a_dense_dual_computes_no_new_inverse(monkeypatch):
 
 @pytest.mark.parametrize("name", list(_metrics()))
 def test_M4_the_dual_pairing_has_one_spelling(name):
-    """``m.dual().pairing(x, y) == Σ (G⁺x)⊙y`` bitwise: the dual inherits the one
-    pairing spelling. First red: a dual overriding ``pairing`` (a matmul spelling
+    """``Σ (m.dual().apply(x))⊙y == Σ (G⁺x)⊙y`` bitwise: the dual's forward face is the primal's inverse face, so the one contraction
+    ``np.sum(G.apply(x) * y)`` of the dual is the one of ``G⁺``. First red: a dual whose forward face is another spelling (a matmul spelling
     moves bits, `[M]` up to 1792 ULP at n=15, test_dense_metric A10)."""
     m, shape = _metrics()[name]
     x, y = _sample(shape, 9), _sample(shape, 10)
-    _require(m.dual().pairing(x, y) == float(np.sum(m.apply_inverse(x) * y)),
-             f"[{name}] the dual pairing is not Σ(G⁺x)⊙y")
+    _require(float(np.sum(m.dual().apply(x) * y)) == float(np.sum(m.apply_inverse(x) * y)),
+             f"[{name}] the dual's contraction is not Σ(G⁺x)⊙y")
 
 
 # ═══════════════════════════════════════════════════════════════════════

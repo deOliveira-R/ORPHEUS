@@ -276,17 +276,8 @@ def test_inner_product_euclidean_default():
     sp = TensorSpace.declared("dummy", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
     a = _DummyField(values=np.array([1.0, 2.0, 3.0]), space=sp)
     b = _DummyField(values=np.array([4.0, 5.0, 6.0]), space=sp)
-    # 1·4 + 2·5 + 3·6 = 32.
-    assert a.inner_product(b) == pytest.approx(32.0)
-
-
-@pytest.mark.foundation
-def test_inner_product_rejects_cross_class():
-    sp = TensorSpace.declared("dummy", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-    a = _DummyField(values=np.zeros(3), space=sp)
-    b = _OtherDummyField(values=np.zeros(3), space=sp)
-    with pytest.raises(TypeError, match="same-class partner"):
-        _ = a.inner_product(b)
+    # 1·4 + 2·5 + 3·6 = 32: the space's own pairing of two of its members (the field carries no pairing of its own).
+    assert sp.inner_product(a, b) == pytest.approx(32.0)
 
 
 @pytest.mark.foundation

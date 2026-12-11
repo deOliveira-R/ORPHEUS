@@ -2212,7 +2212,7 @@ Implemented by :func:`~numerics.eigenvalue.power_iteration` via the
       R7 numerator/denominator flip); see :ref:`sn-keff-estimator` in
       :doc:`/theory/methods/sn/solver`.  Only the **substrate** still differs —
       CP contracts group-last ``CellXS`` arrays where SN uses the typed
-      :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+      :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
       fields — and unifying that is the #259 close-out follow-up.
 
 4. **Converge** when :math:`|\Delta k| <` ``keff_tol`` and

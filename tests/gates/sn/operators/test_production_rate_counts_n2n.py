@@ -19,7 +19,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.fields.cross_section_field import CrossSectionField
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates._exterior import conditions_for
 from tests.gates.transport._functional_helpers import require
 from tests.gates.transport._materials import mixture_with_n2n

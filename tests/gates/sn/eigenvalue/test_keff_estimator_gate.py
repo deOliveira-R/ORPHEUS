@@ -58,7 +58,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver, _as_problem
 from orpheus.mesh import AxisMesh
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from dataclasses import replace
 
 pytestmark = pytest.mark.foundation

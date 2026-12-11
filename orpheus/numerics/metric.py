@@ -96,10 +96,10 @@ unchanged.
 The bare-array inner product has ONE spelling: :math:`\sum (Gx) \odot y`
 ========================================================================
 
-:meth:`HilbertMetric.pairing` is ``float(np.sum(self.apply(x) * y))`` for
-every realization — the single home of the bare-array inner product that
-:meth:`~orpheus.numerics.space.FunctionSpace.inner_product` reaches (the contraction of a covector with a member is
-:meth:`~orpheus.numerics.space.Covector.evaluate`; unifying the two is unit N11's re-pose of ``inner_product``). Two reasons,
+The inner product of two members of one space is ``float(np.sum(G.apply(x) * y))`` for
+every realization: :meth:`~orpheus.numerics.space.FunctionSpace.inner_product` reaches it as the contraction
+(:func:`~orpheus.numerics.space.contract`) of the forms applied to ``x`` with ``y``, the same body as
+:meth:`~orpheus.numerics.space.Covector.evaluate` (the contraction of a covector with a member). Two reasons,
 both load-bearing:
 
 * **Bit-identity.** The legacy diagonal spelling ``np.sum(w * x * y)``
@@ -311,7 +311,7 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
     negative direction (exact on a diagonal form, declared as 0 on a dense one); 3 of the 5 verbs that need positivity refuse (the module
     docstring names them).
 
-    The contract is three verbs and one derived pairing:
+    The contract is three verbs and the dual:
 
     * :meth:`apply` — :math:`x \mapsto Gx` (the forward face).
     * :meth:`apply_inverse` — :math:`x \mapsto G^{+}x`, the Moore–Penrose
@@ -319,10 +319,6 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
     * :meth:`validate_for` — the admission check a
       :class:`~orpheus.numerics.space.FunctionSpace` runs at construction
       when this object is installed as its metric source.
-    * :meth:`pairing` — :math:`\langle x, y\rangle = \sum (Gx) \odot y`,
-      **final in spirit**: realizations inherit it so the bare-array
-      inner product has exactly one spelling (see the module docstring's
-      bit-identity note).
     * :meth:`dual` — the metric of the dual space :math:`V^*`, the inverse
       Riesz form :math:`G^{+}` (:class:`DualMetric`, numerics_untangling.md
       ruling 26), built once per metric object.
@@ -426,15 +422,6 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         stored data :meth:`rank` reads. :class:`FactoredMetric` takes the tensor
         product of its factors' splits, so a metric positioned as a factor
         block answers through this one law."""
-
-    def pairing(self, x: NDArray, y: NDArray) -> float:
-        r"""Return :math:`\langle x, y\rangle_G = \sum (Gx) \odot y`: the metric's inner product, spelled once for every realization.
-
-        It is reached through :meth:`~orpheus.numerics.space.FunctionSpace.inner_product` (a tensor space) and is what the metric family means by a pairing of two
-        members of ONE space. The contraction of a covector with a member, whose metric was applied at the covector's mint, is the other body,
-        :meth:`~orpheus.numerics.space.Covector.evaluate`; it is the one the four production reaction-rate sites and :class:`~orpheus.numerics.pairing.DualPairing` reach.
-        The direct sum's ``inner_product`` is the loop of this pairing over its summands, in label order."""
-        return float(np.sum(self.apply(x) * y))
 
     def diagonal(self, shape: tuple[int, ...]) -> NDArray | None:
         r"""Return :math:`G\mathbf 1` over elements of ``shape`` when :math:`G` is diagonal, else ``None``.

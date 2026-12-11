@@ -11945,7 +11945,7 @@ older entries classify against.
 
    **Module:** ``numerics`` (``orpheus/numerics/functional.py``, ``InnerProductFunctional.evaluate``, which the
    reaction rate routed through until U2c) and ``transport``
-   (:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`).
+   (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`).
 
    **Failure mode:** **#3 (missing factor), in its structural form**: no factor was dropped from a formula; a shape
    check was missing, and numpy's broadcast supplied an operation (the outer product) that the equation does not contain.

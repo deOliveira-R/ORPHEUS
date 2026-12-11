@@ -3572,7 +3572,7 @@ records the upgrade). Naming the contraction turns the most physically
 central diagnostic in criticality into a typed, inspectable Functional.
 
 The volume-integrated companion
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 returns the **scalar** :math:`R_x = \int_V \langle\Sigma_x,\phi\rangle\,dV
 = \langle\Sigma_x,\phi\rangle_V` — the canonical pairing of the
 co-vector :math:`\flat_V\Sigma_x` of its cross section with the flux, on
@@ -3673,7 +3673,7 @@ folded in**. The "no measure" choice is a deliberate Mode-3
 (missing-factor) guard turned into a *named contract*: :math:`r_x` is the
 density :math:`\Sigma_x\,\phi`, not the integral :math:`\int r_x\,dV`. A
 consumer that needs the *integrated* rate uses the dedicated
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`,
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`,
 the pairing of the co-vector :math:`\flat_V\Sigma_x = \Sigma_x\,dV` with
 the flux (:ref:`integrated-reaction-rate-covector`); folding the measure
 into :math:`r_x` itself would silently double-count it the moment a
@@ -3696,7 +3696,7 @@ The integrated rate is the co-vector of its cross section
 
 Since the space-membership unit U2c (``[LANDED 36dbac9d]``, 2026-10-30;
 plan ``.claude/plans/space_membership_covector_gauge.md``)
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 is the canonical pairing of one co-vector with the flux:
 
 .. math::
@@ -3876,7 +3876,7 @@ The eigenvalue numerator and denominator are integrated reaction rates
 ----------------------------------------------------------------------
 
 The SN :math:`k`-eigenvalue is routed through
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 directly:
 
 .. math::
@@ -3891,7 +3891,7 @@ directly:
    :by: orpheus.sn.solver.SNSolver.compute_keff
 
    **Implemented by** the only site that computes :math:`k` as a ratio of
-   :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+   :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
    values. Its denominator is assembled term-by-term — ``production /
    (absorption + leakage - emission_n2n.sum())`` — precisely so that no
    term *can* be silently dropped, which is the structural answer to the
@@ -3901,7 +3901,7 @@ directly:
 :math:`R_{\nu\Sigma_f}` and :math:`R_{\Sigma_a}` are the
 volume-integrated reaction rates of :eq:`production-rate-functional`,
 both routed through :class:`IntegratedReactionRate
-<orpheus.transport.reaction_rate_functional.IntegratedReactionRate>`,
+<orpheus.transport.integrated_reaction_rate.IntegratedReactionRate>`,
 which is what this section is about. The other two denominator terms are
 **not** :math:`\langle\Sigma_x,\phi\rangle` contractions and are added
 explicitly: :math:`L_{\rm leak}` is the net outflow through the
@@ -3962,7 +3962,7 @@ eigenvalue of exactly *that* problem.
 
 Reusing
 :class:`IntegratedReactionRate
-<orpheus.transport.reaction_rate_functional.IntegratedReactionRate>` for
+<orpheus.transport.integrated_reaction_rate.IntegratedReactionRate>` for
 both production and absorption gives the eigenvalue numerator and
 denominator a single typed source for the :math:`\langle\Sigma_x,\phi
 \rangle` contraction and its volume integral, the
@@ -3974,7 +3974,7 @@ Petrov–Galerkin bilinear :math:`\langle\phi^\dagger, M[\Sigma_x]\,\phi
 
    **Scope.** The SN :math:`k`-eigenvalue routes through
    :class:`IntegratedReactionRate
-   <orpheus.transport.reaction_rate_functional.IntegratedReactionRate>`
+   <orpheus.transport.integrated_reaction_rate.IntegratedReactionRate>`
    for **both** its numerator and denominator. Diffusion (#290) routes
    its **production** rate through the same functional (the #270
    diffusion arm — see :doc:`/theory/methods/diffusion_1d`), but poses its
@@ -4170,7 +4170,7 @@ above is the gate that states the new spelling.
    ``⟨w, ·⟩`` (L1). Transport leaves:
    :class:`~orpheus.transport.reaction_rate_functional.ReactionRateFunctional`
    (the per-cell density, specialising ``InnerProductFunctional``) and
-   :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+   :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
    (the volume-integrated scalar, the pairing of the co-vector
    ``V.flat(Σx)``, :class:`~orpheus.numerics.space.Covector`) (L2).
    Rank-1 constructor:
@@ -8379,7 +8379,7 @@ That is exactly the negative law the type ships
 stay so.  The layer contract forbids ``numerics → transport``
 (``FORBIDDEN_EDGES["numerics"] = L2 | L3`` in
 ``tests/gates/test_layer_imports.py``), so the numerics tier may **not** import
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 even though that is what the first witness passes it.
 
 The kernel gauge: a G-orthogonal projector and its section

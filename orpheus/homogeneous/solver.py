@@ -57,7 +57,7 @@ from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.kernels import FissionKernel, TransferKernel
 from orpheus.transport.material_field import FissionMaterialField, TransferMaterialField
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from orpheus.transport.operators.isotropic_transfer import (
     IsotropicFission,
     IsotropicN2N,
@@ -206,7 +206,7 @@ def _pose_space(mix: Mixture) -> TensorSpace:
     **CS4a-R rulings this space's consumers rest on.** The reaction
     rates in :func:`solve_homogeneous_infinite` read the typed
     integrated co-vector
-    (:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+    (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
     — EE-1, landed CS4b S7; until then they were the tree's only raw
     two-ndarray pairing site, a recorded CS4a deliberate). The ⟨1,φ⟩
     total-flux leg IS this space's own pairing — the integration

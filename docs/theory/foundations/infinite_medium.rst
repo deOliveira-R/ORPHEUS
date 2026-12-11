@@ -2904,7 +2904,7 @@ space before it gauges it, so the rates and the integral receive a typed
 member and its membership is checked on every run; a flat :math:`(n_g,)`
 array cannot be built into that member (``ValueError`` from its shape
 check).  A bare array handed to
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 is refused too, on every run (``-O`` included) since U1b of the
 space-membership plan (``ab37d078``): the space's parse requires the exact
 :math:`(n_g, 1)` shape (:ref:`spaces-membership`).  **Until then a flat**
@@ -3021,7 +3021,7 @@ The rate is a typed integrated co-vector
 Since campaign 1 CS4b (step S7, EE-1) that denominator — and the two
 post-processing rates beside it — are not a hand-written contraction.
 All three evaluations go through
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`,
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`,
 the volume-integrated reaction rate
 
 .. math::
@@ -3109,7 +3109,7 @@ co-vector**,
 :attr:`FunctionSpace.unit <orpheus.numerics.space.FunctionSpace.unit>` and
 are ones on this nodal pose, every slot being in its unit's chart), paired with the gauged typed flux:
 ``space.integral.evaluate(phi_gauged)``. It is not dressed as an
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
 with a unit cross section. On the pose it equals the space's own pairing
 of the unit with :math:`\varphi` bit for bit (``==``: the metric applied to
 the unit, then one sum, on both sides; gate

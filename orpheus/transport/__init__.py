@@ -44,6 +44,8 @@ Operators, functionals and frames:
   package, not from the defining submodule.
 * :mod:`orpheus.transport.reaction_rate_functional` — the §5.6 functional
   :math:`\langle \Sigma_x, \cdot\rangle`.
+* :mod:`orpheus.transport.integrated_reaction_rate` — its volume integral, the
+  integral co-vector pulled back through the multiplier of the cross section.
 * :mod:`orpheus.transport.frames` — carrier-typed specializations of the
   numerics frames.
 

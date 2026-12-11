@@ -11,7 +11,7 @@ Fixtures (``_n11_fixtures``): ``AngularFlux`` on the SN bulk, ``HarmonicMomentFl
 Rows: (i) ``l2 ** 2`` is the hand sum (green today), ``E.norm(member)`` without the door raises "is not a member of" (green today), and ``member.l2`` is bytewise ``V.euclidean_norm(member)`` and ``V.euclidean().norm(V.coordinates_of(member))``;
 (ii) ``V.euclidean() is V.euclidean()`` on a tensor space and a full-field sum; (iii) the diffusion ``FullField`` norm is the hand sum over the 3 leaves, ``solve_diffusion_fixed_source`` has 0 calls of ``space.norm`` and 2 of ``.euclidean_norm(``,
 ``euclidean_norm`` is defined once, on the base (positive control: a second definition on ``TensorSpace`` of a copy reads red); (iv) the rate equals ``sum_g sum_x Sigma V phi`` within ``2 (n + 1) eps``, with ``adjoint=`` the weighted sum, the covector is bytewise ``Sigma.values * V.integral.values``,
-a flux of another space of the same shape is refused, and ``ast`` over ``reaction_rate_functional.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 1 ``MultiplicationOperator`` and 1 ``integral``, both in ``_pullback``, called twice (positive controls: planted ``.flat(`` and construction read red);
+a flux of another space of the same shape is refused, and ``ast`` over ``integrated_reaction_rate.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 1 ``MultiplicationOperator`` and 1 ``integral``, both in ``_pullback``, called twice (positive controls: planted ``.flat(`` and construction read red);
 (v) ``Field`` defines no ``inner_product`` (control: ``l2`` is found, and a planted definition is read); (vi) L17: on the three bulk spaces ``E`` and ``V`` agree bytewise on ``flat_on``, ``sharp_on``, ``apply_metric``, ``apply_inverse_metric``, on the cells of ``riesz(on=formed)`` and ``dual(on=formed)``,
 differ only on the formless slots (``NoForm`` becomes the counting form and the variance becomes the four-valued ``Variance`` with the kind kept), and the seven readers agree (21 of 21; the control ``V.counting().metric_diagonal`` differs on 2 of 3).
 
@@ -163,7 +163,7 @@ def _positive(shape, seed):
 def test_the_rate_is_the_volume_integrated_reaction_density(method: str) -> None:
     from orpheus.transport.fields.cross_section_field import CrossSectionField
     from orpheus.transport.fields.scalar_flux import ScalarFlux
-    from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+    from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
     sigma0, vol = _rate_inputs()
     V = sigma0[method].space
@@ -183,7 +183,7 @@ def test_the_rate_is_the_volume_integrated_reaction_density(method: str) -> None
 @pytest.mark.parametrize("method", ["sn", "dm", "hp"])
 def test_a_flux_of_another_space_of_the_same_shape_is_refused(method: str) -> None:
     from orpheus.transport.fields.scalar_flux import ScalarFlux
-    from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+    from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
     sigma, _ = _rate_inputs()
     V = sigma[method].space
@@ -217,12 +217,12 @@ def _rate_counts(text: str) -> dict[str, object]:
 
 
 def test_the_rate_module_spells_the_pullback_once() -> None:
-    text = sp.read("transport/reaction_rate_functional.py")
+    text = sp.read("transport/integrated_reaction_rate.py")
     real = _rate_counts(text)
     ctrl = _rate_counts(sp.with_function_appended(text, "def _p(v, x):\n    MultiplicationOperator(v)\n    return v.flat(x)\n"))
     assert ctrl["flat"] == real["flat"] + 1 and ctrl["mult"] == real["mult"] + 1, "control: a planted .flat( and a planted construction are not counted"
     want = {"flat": 0, "dual_pairing": 0, "mult": 1, "mult_inside": 1, "integral": 1, "integral_inside": 1, "pullback_defs": 1, "pullback_calls": 2}
-    assert real == want, f"reaction_rate_functional.py reads {real}, expected {want}"
+    assert real == want, f"integrated_reaction_rate.py reads {real}, expected {want}"
 
 
 def _has_inner_product(text: str) -> bool:

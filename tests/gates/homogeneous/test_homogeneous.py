@@ -414,7 +414,7 @@ def test_rates_via_integrated_reaction_rate_are_bit_identical():
     of the eigenvalue-side rewire state.)
     """
     from orpheus.homogeneous.solver import HomogeneousProblem
-    from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+    from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
     for case_name in ("homo_1eg", "homo_2eg", "homo_4eg", "homo_2eg_n2n"):
         case = get(case_name)

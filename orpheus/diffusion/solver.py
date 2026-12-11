@@ -176,7 +176,7 @@ from orpheus.transport.operators.isotropic_transfer import (
 from orpheus.transport.operators.multiplication_operator import (
     MultiplicationOperator,
 )
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
 if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
@@ -630,8 +630,8 @@ def solve_diffusion_fixed_source(mesh: "DiffusionMesh", source: np.ndarray) -> D
              else Measured(projector.displacement(phi_flat)))
     answer = SourceOutcome(posing=posing, state=phi_flat)
     space = mesh.full_field_space
-    scale = space.norm(solver.unflatten(q_flat))
-    balance = Measured(space.norm(solver.unflatten(answer.residual())) / scale if scale else 0.0)
+    scale = space.euclidean_norm(solver.unflatten(q_flat))
+    balance = Measured(space.euclidean_norm(solver.unflatten(answer.residual())) / scale if scale else 0.0)
     exit_report = ExitReport(
         balance=balance,
         gauge=gauge,

@@ -1088,7 +1088,7 @@ family, and drives
   is structural, not hand-added). Both legs are pairings of co-vectors
   with typed members of the bulk space (:ref:`spaces-covector`): the
   numerator is the production
-  :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+  :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
   evaluated on the field ``psi.interior``, and the denominator is the bulk
   space's integration co-vector ``bulk.integral`` (the counting energy
   measure times the cell volumes), minted once in the
@@ -1099,7 +1099,7 @@ family, and drives
   the carried diffusion eigenvalues moved by at most 18 ULP, a declared
   delta (:ref:`integrated-reaction-rate-covector`).
 - **Normalisation** rides the typed
-  :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+  :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
   (the #270 diffusion arm; the ERR-052 renormalisation anchor):
   :func:`~orpheus.numerics.eigenvalue.power_iteration` renormalises each
   iterate to unit production rate, so the returned mode carries

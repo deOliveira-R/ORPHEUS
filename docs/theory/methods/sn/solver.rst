@@ -343,7 +343,7 @@ framing organises the solver's outer API surface:
   functional :math:`R_{\nu\Sigma_f}(\phi) / (R_{\Sigma_a}(\phi) + L -
   E_{2n}(\phi))`, derived in :ref:`sn-keff-estimator` below.  The
   SN-specific volume weighting lives here (in the typed
-  :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+  :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
   fields) — one honest realization of the same discipline the
   operator-form :meth:`KEigenvalue.compute_keff` spells with the
   measure absorbed into the operators' action.  (Pre-#291 this method
@@ -404,7 +404,7 @@ and one boundary functional:
 
 * **Numerator** :math:`R_{\nu\Sigma_f}(\phi) = \int_V \nu\Sigma_f\,\phi\,dV`
   — the fission production, the typed
-  :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+  :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
   over :math:`\nu\Sigma_f` (the :math:`\phi^\dagger\!=\!1` degenerate of
   the homogenization Petrov–Galerkin bilinear).  The :math:`(n,2n)`
   emission is **not** production here — contrast

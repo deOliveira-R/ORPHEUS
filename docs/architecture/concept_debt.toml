@@ -169,7 +169,7 @@ class = "orpheus/transport/material_field.py::MaterialField"
 class = "orpheus/transport/method.py::Mesh1DMethodMesh"
 
 [[twin]]
-class = "orpheus/transport/reaction_rate_functional.py::IntegratedReactionRate"
+class = "orpheus/transport/integrated_reaction_rate.py::IntegratedReactionRate"
 
 [[twin]]
 class = "orpheus/transport/residuals/angular_boundary_residual.py::AngularBoundaryResidual"
@@ -800,7 +800,7 @@ class = "orpheus/numerics/observable.py::PointValue"
 class = "orpheus/sn/solver.py::_StateProductionRate"
 
 [[covector_off_lineage]]
-class = "orpheus/transport/reaction_rate_functional.py::IntegratedReactionRate"
+class = "orpheus/transport/integrated_reaction_rate.py::IntegratedReactionRate"
 
 [[covector_off_lineage]]
 class = "orpheus/transport/reaction_rate_functional.py::ReactionRateFunctional"

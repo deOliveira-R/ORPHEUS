@@ -6169,7 +6169,7 @@ It generalises a degenerate that already ships
 ----------------------------------------------
 
 The forward reaction-rate functional ORPHEUS already computes —
-:class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`,
+:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`,
 :math:`\int_R \langle\Sigma_x, \varphi\rangle\;\mathrm{d}V` — is the
 :math:`\varphi^* = 1` degenerate of the bilinear
 :math:`\langle\varphi^*, \Sigma\varphi\rangle`. The eigenvalue-consistent

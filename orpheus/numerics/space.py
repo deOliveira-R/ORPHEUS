@@ -159,6 +159,12 @@ class Member:  # concept: member | role: head | kind: element.member
         coordinates(self.values, self.space.shape, owner=type(self).__name__)
 
 
+def contract(values: Any, coordinates: Any) -> float:
+    r"""The canonical contraction :math:`\sum_i v_i c_i` of admitted coordinates, left to right in numpy's reduction: the one body that :meth:`Covector.evaluate` and the tensor arm's pairing
+    (:meth:`TensorSpace._pair`, the contraction of the metric applied to one operand with the other) both call, each after its own admission of the operands."""
+    return float(np.sum(values * coordinates))
+
+
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
 class Covector(Member):  # concept: covector | role: head | kind: element.covector
     r"""A co-vector: a member of the dual :math:`V^{*}`, paired canonically with :math:`V`.
@@ -189,9 +195,9 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
     on a direct sum refuses on 27 of 28 and mints a ``FullField`` on 1. The raw constructor must be handed the
     coordinates the mint would compute; it retires when the carrier follows the space.
 
-    :meth:`evaluate` is the one body of the canonical contraction that the production sites and the pairing reach (metric-free: the form was applied at the mint; the coordinate sums tagged #751 and ``InnerProductFunctional.evaluate`` spell the sum elsewhere). It is reached by every covector's
-    evaluation, by :class:`~orpheus.numerics.pairing.DualPairing` (whose value is ``covector(x).evaluate(y)``) and by the four production reaction-rate
-    sites; ``HilbertMetric.pairing`` is the metric's inner product of two members of one space, a different contraction.
+    :meth:`evaluate` reaches :func:`contract`, the one body of the canonical contraction (metric-free: the form was applied at the mint; the coordinate sums tagged #751 and ``InnerProductFunctional.evaluate`` spell the sum elsewhere). It is reached by every covector's
+    evaluation, by :class:`~orpheus.numerics.pairing.DualPairing` (whose value is ``covector(x).evaluate(y)``), by the production reaction-rate
+    sites, and by the tensor arm's pairing (:meth:`TensorSpace._pair`), which contracts the forms applied to one operand with the other.
 
     Conforms to :class:`~orpheus.numerics.functional.Functional`
     structurally (it exposes ``evaluate``); it is declared here, beside
@@ -201,7 +207,7 @@ class Covector(Member):  # concept: covector | role: head | kind: element.covect
 
     def evaluate(self, x: Any, /) -> float:
         r"""Return :math:`c(x) = \sum_i c_i x_i` for a member ``x`` of :math:`V`."""
-        return float(np.sum(self.values * self.space.dual().coordinates_of(x)))
+        return contract(self.values, self.space.dual().coordinates_of(x))
 
     def __repr__(self) -> str:
         return f"Covector(shape={self.values.shape}, space={self.space.name!r})"
@@ -474,7 +480,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
 
         A tensor space pairs the whole metric on the coordinates of ``x`` and ``y``: the weights act on the LEADING axes
         (:func:`orpheus.numerics.metric._broadcast_leading`, the convention :meth:`apply_metric` uses), and the reduction is :math:`\sum (G\odot x)\, y`
-        (:meth:`~orpheus.numerics.metric.HilbertMetric.pairing`), left to right; the matmul spelling ``y @ (diag(w) @ x)`` is deliberately unspellable
+        (:func:`contract` of :meth:`flat_on` over every slot with ``y``), left to right; the matmul spelling ``y @ (diag(w) @ x)`` is deliberately unspellable
         (up to 1792 ULP apart at n=15). Before 2026-08-04 the pairing took numpy's default TRAILING broadcast while :meth:`apply_metric` took the leading
         one, so the two disagreed silently on a square shape and raised on a non-square one (the degree-3 spherical-harmonic head on its production
         layout): the adjoint identity is false by construction when the pairing and the metric legs read different axes (the ERR-067 family). A direct
@@ -1024,8 +1030,8 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return self.coordinates_of(x)
 
     def _pair(self, a: Any, b: Any) -> float:
-        r"""The second step of the pairing: the whole metric's pairing of two admitted coordinate vectors."""
-        return self._whole_metric.pairing(a, b)
+        r"""The second step of the pairing: the contraction (:func:`contract`) of the forms of every slot applied to ``a`` (:meth:`flat_on`) with ``b``, two admitted coordinate vectors; no operand is admitted again."""
+        return contract(self.flat_on(a, self.labels), b)
 
     @property
     def negative(self) -> int:

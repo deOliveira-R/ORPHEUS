@@ -2426,7 +2426,7 @@ Solver-coordination traps
   and asserts the counter advances).  The *angular* binding
   ``FissionOperator`` refuses a bare scalar carrier outright, which is
   the same contract stated as a type instead of as a sentinel.  The estimator's
-  :class:`~orpheus.transport.reaction_rate_functional.IntegratedReactionRate`
+  :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
   evaluations read the same bare array.  Routing the outer iterate
   through a typed carrier would dark the arm (redding the sentinel) and
   break the estimator's evaluate path — the bare-array outer iterate is

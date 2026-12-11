@@ -223,7 +223,7 @@ fingerprint = "blake2b:7e7b41c9b243f12126ef6626bd4726f84491feafd6032a944c1354be3
 
 [[seed]]
 class = "orpheus/numerics/field.py::Field"
-fingerprint = "blake2b:d13d93507ed8ff9aa61b88686656d235b7070a54a93b3e86b92aa679d813967d"
+fingerprint = "blake2b:0756ac4d5623d3addd3c662b9145f94c4732cb32c9fbba464b50a6131cb37bd4"
 
 [[seed]]
 class = "orpheus/numerics/frame_faces.py::CrossGramInverse"
@@ -536,6 +536,10 @@ fingerprint = "blake2b:abcbf58e90851b7c43ddf684a4c49ae3451cdc759254367f2c95c813b
 [[seed]]
 class = "orpheus/transport/full_field.py::Composite"
 fingerprint = "blake2b:116ee9f30ecf005a7ccd74afe74a7a4e33076798a6f3ab88c2228b5c231d91e1"
+
+[[seed]]
+class = "orpheus/transport/integrated_reaction_rate.py::IntegratedReactionRate"
+fingerprint = "blake2b:f7185fe2891e1ef74b4abf9bc22b7b1df38c6061076aa9990abc13df38a73254"
 
 [[seed]]
 class = "orpheus/transport/material_field.py::MaterialField"

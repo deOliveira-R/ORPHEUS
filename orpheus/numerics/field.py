@@ -372,19 +372,9 @@ class Field(Member, ABC):  # concept: member | role: weld | kind: element.member
 
     @property
     def l2(self) -> float:
-        r"""Return the space-induced L² norm
-        :math:`\sqrt{\langle x, x \rangle_{\text{space}}}`."""
-        return float(self.space.norm(self))
-
-    def inner_product(self: T, other: T) -> float:
-        r"""Return the space-induced inner product
-        :math:`\langle \text{self}, \text{other} \rangle_{\text{space}}`.
-
-        Requires ``other`` to be same-class and same-space — the
-        partner check is identical to addition's.
-        """
-        self._check_partner(other)
-        return self.space.inner_product(self, other)
+        r"""Return the norm of the space's Euclidean completion on the stored coordinates,
+        :math:`\sqrt{\langle x, x \rangle_{E(V)}}` (:meth:`~orpheus.numerics.space.FunctionSpace.euclidean_norm`)."""
+        return float(self.space.euclidean_norm(self))
 
     def _index_tuples(self, positions: "np.ndarray") -> list[tuple[int, ...]]:
         r"""Decode flat positions into this leaf's ``values``-layout index

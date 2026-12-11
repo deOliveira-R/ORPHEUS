@@ -36,7 +36,7 @@ from orpheus.mesh import CellEdges, Mesher
 from orpheus.numerics.functional import Functional
 from orpheus.numerics.operator import LinearOperator
 from orpheus.transport.mesh.material_mesh import MaterialMesh
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
 from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._functional_helpers import cross_section_field, require, slab_mesh

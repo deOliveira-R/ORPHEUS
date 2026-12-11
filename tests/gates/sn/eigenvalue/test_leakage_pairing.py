@@ -24,7 +24,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import SNSolver, _system_a_member, solve_sn
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.fields.cross_section_field import CrossSectionField
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates._exterior import conditions_for
 from tests.gates.cross_method.w1 import _trace_area_population as population
 from tests.gates.sn._test_helpers import face_omega_dot_n, g_face_area

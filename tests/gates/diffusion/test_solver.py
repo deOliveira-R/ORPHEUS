@@ -44,7 +44,7 @@ from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
 from orpheus.homogeneous import solve_homogeneous_infinite
 from orpheus.numerics.eigenvalue import ProductionRateSolver
 from orpheus.numerics.flat_operator import FlattenedOperator
-from orpheus.transport.reaction_rate_functional import IntegratedReactionRate
+from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates.numerics._dense_eigen_oracle import direct_eigenvalue
 
 # ═══════════════════════════════════════════════════════════════════════

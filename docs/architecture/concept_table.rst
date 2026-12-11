@@ -2656,7 +2656,7 @@ rate
 
 .. rubric:: twin
 
-- ``IntegratedReactionRate`` (``orpheus/transport/reaction_rate_functional.py``) ``element.covector``
+- ``IntegratedReactionRate`` (``orpheus/transport/integrated_reaction_rate.py``) ``element.covector``
 
 .. _concept-rayspace:
 
@@ -3327,5 +3327,5 @@ covector_off_lineage
 - ``orpheus/numerics/observable.py::FluxIntegral [covector_off_lineage]``
 - ``orpheus/numerics/observable.py::PointValue [covector_off_lineage]``
 - ``orpheus/sn/solver.py::_StateProductionRate [covector_off_lineage]``
-- ``orpheus/transport/reaction_rate_functional.py::IntegratedReactionRate [covector_off_lineage]``
+- ``orpheus/transport/integrated_reaction_rate.py::IntegratedReactionRate [covector_off_lineage]``
 - ``orpheus/transport/reaction_rate_functional.py::ReactionRateFunctional [covector_off_lineage]``
