@@ -21,6 +21,8 @@ Tolerance and host: every row is exact (bytes, identity, counts) or compares the
 from __future__ import annotations
 
 import collections
+import contextlib
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
@@ -222,6 +224,22 @@ def test_the_sum_mints_through_one_call() -> None:
     _require(isinstance(problem.full_field_space.zero(), FullField), "the full field's mint did not return a FullField")
 
 
+@contextlib.contextmanager
+def _patched(cls: Any, name: str, replacement: Any) -> Iterator[None]:
+    """Install ``replacement`` as ``cls.<name>`` and leave the class exactly as it was found. An attribute the class INHERITS is deleted on exit and not re-assigned: re-assigning it leaves an own attribute that shadows the base's, so a
+    later patch of the base (the spy of ``test_production_pairs_typed_members.py`` patches ``FunctionSpace.coordinates_of``, which ``TensorSpace`` inherits) never reaches the subclass."""
+    own = name in vars(cls)
+    prior = vars(cls).get(name)
+    setattr(cls, name, replacement)
+    try:
+        yield
+    finally:
+        if own:
+            setattr(cls, name, prior)
+        else:
+            delattr(cls, name)
+
+
 def _decisions() -> collections.Counter[tuple[str, str]]:
     from orpheus.numerics import direct_sum as ds
 
@@ -235,15 +253,12 @@ def _decisions() -> collections.Counter[tuple[str, str]]:
             cells[("composite" if composite else "leaf", "sum" if isinstance(s, ds.DirectSumSpace) else "tensor")] += 1
         return out
 
-    ds.DirectSumSpace._blocks_of = spy  # restored in the finally
-    try:
+    with _patched(ds.DirectSumSpace, "_blocks_of", spy):
         for _, space in dsp.composites():
             v = snap._probe_vector(int(space.n_coordinates))
             completion = space.euclidean()  # the pairing is the completion's: the element is minted on it
             x = completion.member(v)
             completion.inner_product(x, x)  # the pairing reads every block and rebuilds none, so a mutated block form reaches the assertion below and is not refused by a rebuild first
-    finally:
-        ds.DirectSumSpace._blocks_of = original
     return cells
 
 
@@ -420,8 +435,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
             nested += 1  # a mismatched Member reaches the typed cut only without passing the door: a block a composite handed down
         return original(self, x, verb)
 
-    ds.DirectSumSpace._cut_composite = spy  # restored in the finally
-    try:
+    with _patched(ds.DirectSumSpace, "_cut_composite", spy):
         for name, space in dsp.composites():
             x = space.member(snap._probe_vector(int(space.n_coordinates)))
             if space.dual() == space:
@@ -429,8 +443,6 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
             for verb, call in _verbs_of(space.dual(), x).items():
                 call()
             admitted += 1
-    finally:
-        ds.DirectSumSpace._cut_composite = original
     _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")
     _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
     source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "operator.py").read_text()
@@ -542,8 +554,7 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
         return original(self, x)
 
     cases = 0
-    ds.DirectSumSpace.coordinates_of = spy  # restored in the finally
-    try:
+    with _patched(ds.DirectSumSpace, "coordinates_of", spy):
         for name, family, space in fp.face_sums():
             dual = space.dual()
             probes = (
@@ -562,8 +573,6 @@ def test_each_argument_is_admitted_once_at_the_door() -> None:
                     getattr(target, verb)(*args)
                     _require(count == arity, f"{name}.{verb} of a {kind}: the membership door ran {count} times, expected {arity}")
                     cases += 1
-    finally:
-        ds.DirectSumSpace.coordinates_of = original
     _require(cases == 480, f"the population holds {cases} cases, expected 480")
     _require_tensor_arm_admits_once(original)
 
@@ -581,8 +590,7 @@ def _require_tensor_arm_admits_once(original: Any) -> None:
         return base_door(self, x)
 
     cases = 0
-    TensorSpace.coordinates_of = spy  # restored in the finally
-    try:
+    with _patched(TensorSpace, "coordinates_of", spy):
         for name, family, space in fp.face_sums():
             for _, summand in space.summands:
                 leaf = summand.euclidean()  # the pairing and the norm are the completion's: the probe is minted on it (ladder e)
@@ -593,8 +601,6 @@ def _require_tensor_arm_admits_once(original: Any) -> None:
                         getattr(leaf, verb)(*((arg,) * arity))
                         _require(count == arity, f"{name} leaf.{verb} of a {kind}: the membership door ran {count} times, expected {arity}")
                         cases += 1
-    finally:
-        TensorSpace.coordinates_of = base_door
     _require(cases > 0, "the tensor arm's population is empty")
 
 
@@ -638,3 +644,20 @@ def test_a_block_that_is_no_carrier_is_refused_by_the_space() -> None:
         for verb, call in _verbs_of(target, Double(tuple(control), tuple(target.summand_labels), target)).items():
             if verb in verbs:
                 call()
+
+
+def test_a_patch_of_an_inherited_attribute_leaves_no_shadow_on_the_subclass() -> None:
+    """The spies of this file leave the classes as they found them. ``TensorSpace`` inherits ``coordinates_of`` from ``FunctionSpace``: re-assigning the inherited function after a spy leaves an own attribute that shadows the base, and a later patch of
+    ``FunctionSpace.coordinates_of`` (the typed-member spy of ``test_production_pairs_typed_members.py``) never reaches the tensor arm, so that spy reads 0 calls. The control is the re-assignment itself."""
+    from orpheus.numerics.space import TensorSpace
+
+    assert "coordinates_of" not in vars(TensorSpace), "TensorSpace holds its own coordinates_of before the row: a test left a shadow"
+    base = TensorSpace.coordinates_of
+    with _patched(TensorSpace, "coordinates_of", lambda self, x: None):
+        assert "coordinates_of" in vars(TensorSpace)
+    assert "coordinates_of" not in vars(TensorSpace), "the patch left an own attribute on TensorSpace"
+    TensorSpace.coordinates_of = base  # the re-assignment of the old restore
+    try:
+        assert "coordinates_of" in vars(TensorSpace), "control: re-assigning the inherited function creates the shadow"
+    finally:
+        del TensorSpace.coordinates_of
