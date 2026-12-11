@@ -845,6 +845,13 @@ base of the two arms and that verb are rendered here, class docstring and the on
 
 .. automethod:: orpheus.numerics.space.FunctionSpace.completed
 
+.. automethod:: orpheus.numerics.space.FunctionSpace.euclidean
+
+.. automethod:: orpheus.numerics.space.FunctionSpace.counting
+
+.. autodata:: orpheus.numerics.space.Carrier
+   :no-value:
+
 .. automethod:: orpheus.numerics.space.FunctionSpace.euclidean_norm
 
 .. automethod:: orpheus.numerics.space.TensorSpace.formed_labels_in

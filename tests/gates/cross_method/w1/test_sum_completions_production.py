@@ -41,6 +41,7 @@ def _apply(s, part):
     return s.apply_metric(part)
 
 
+@pytest.mark.verifies("spaces-sum-completion")
 @pytest.mark.parametrize("name", fx.SUM_NAMES)
 def test_the_completion_keeps_the_carrier_and_mints_its_class(name: str) -> None:
     V = fx.space(name)
@@ -88,6 +89,7 @@ def test_every_reachable_sum_mints_its_completions_own_members(name: str) -> Non
     assert n == 6, f"{name}: {n} completions read, expected 6"
 
 
+@pytest.mark.verifies("spaces-sum-completion")
 @pytest.mark.parametrize("name", fx.SUM_NAMES + fx.BULK_NAMES)
 def test_a_completion_is_its_own_completion(name: str) -> None:
     """``V.euclidean().euclidean() is V.euclidean()`` on the production sums and the production bulk spaces (the memo law: a completion has no formless slot left, so its completion is itself; a sum of unchanged summands is itself)."""

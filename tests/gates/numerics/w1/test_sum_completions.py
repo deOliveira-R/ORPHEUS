@@ -93,6 +93,7 @@ def _hand_completion(S, L):
     return DirectSumSpace.of_pairs(tuple((label, s.completed(on=frozenset(L) & s.factor_labels())) for label, s in S.summands))
 
 
+@pytest.mark.verifies("spaces-sum-completion")
 @pytest.mark.parametrize("name", NAMES)
 @pytest.mark.parametrize("L", [("energy",), ("angular", "spatial"), ("angular", "energy", "spatial")])
 def test_completed_is_the_sum_of_the_summands_completions(name: str, L: tuple[str, ...]) -> None:
@@ -100,6 +101,7 @@ def test_completed_is_the_sum_of_the_summands_completions(name: str, L: tuple[st
     assert S.completed(on=L) == _hand_completion(S, L), f"{name}: completed(on={L}) is not the sum of the summands' own completions"
 
 
+@pytest.mark.verifies("spaces-sum-completion")
 @pytest.mark.parametrize("name", NAMES)
 def test_euclidean_and_counting_are_the_summands_and_euclidean_is_cached(name: str) -> None:
     S = SUMS[name]()
@@ -171,6 +173,7 @@ def _carried():
     return Primal, {"tensor": tensor, "sum": summed}
 
 
+@pytest.mark.verifies("spaces-sum-completion")
 @pytest.mark.parametrize("arm", ["tensor", "sum"])
 def test_the_completion_keeps_the_carrier_and_mints_its_class(arm: str) -> None:
     Primal, spaces = _carried()

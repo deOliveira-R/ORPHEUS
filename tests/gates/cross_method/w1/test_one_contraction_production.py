@@ -29,6 +29,7 @@ def _close(got: float, want: float, n: int, k: int) -> bool:
     return abs(got - want) <= 2 * (n + k) * fx.EPS * abs(want)
 
 
+@pytest.mark.verifies("spaces-contraction-one-body")
 @pytest.mark.parametrize("name", fx.BULK_NAMES)
 def test_inner_product_is_flat_then_evaluate_and_the_hand_sum(name: str) -> None:
     E = fx.space(name).euclidean()

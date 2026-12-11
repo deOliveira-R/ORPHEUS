@@ -31,6 +31,7 @@ def _classes_defining(text: str, name: str) -> list[str]:
     return [c.name for c in ast.walk(sp.parse(text)) if isinstance(c, ast.ClassDef) and sp.defines(c, name)]
 
 
+@pytest.mark.verifies("spaces-contraction-one-body")
 def test_no_class_of_metric_defines_pairing() -> None:
     text = sp.read("numerics/metric.py")
     assert "HilbertMetric" in _classes_defining(text, "apply"), "control: the predicate does not find apply on HilbertMetric"
@@ -44,6 +45,7 @@ def _bodies(texts: dict[str, str]) -> list[tuple[str, str, int]]:
     return [(f, fn, line) for f, text in texts.items() for fn, line in sp.contraction_bodies(sp.parse(text))]
 
 
+@pytest.mark.verifies("spaces-contraction-one-body")
 def test_the_contraction_has_one_body_called_by_evaluate_and_pair() -> None:
     texts = {f: sp.read(f) for f in FOUR}
     real = _bodies(texts)

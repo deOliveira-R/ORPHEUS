@@ -161,15 +161,15 @@ class Member:  # concept: member | role: head | kind: element.member
 
 def contract(values: Any, coordinates: Any) -> float:
     r"""The canonical contraction :math:`\sum_i v_i c_i` of admitted coordinates, in numpy's sum (``np.sum`` of the elementwise product): the one body that :meth:`Covector.evaluate` and the tensor arm's pairing
-    (:meth:`TensorSpace._pair`, the contraction of the metric applied to one operand with the other) both call, each after its own admission of the operands.
+    (``TensorSpace._pair``, the contraction of the metric applied to one operand with the other) both call, each after its own admission of the operands.
 
     The pairing of two members :math:`x, y` of a tensor space with every slot formed is ``contract(G.apply(x), y)``, :math:`\sum (Gx) \odot y`; a direct sum's pairing is the sum of the summands' pairings, left to right over the summands
-    (the sum's ``_pair``), and a space with a formless slot has no pairing: its completion (:meth:`FunctionSpace.euclidean`) pairs. Two reasons for this spelling, both load-bearing:
+    (the sum's ``_pair``), and a space with a formless slot has no pairing: its completion (:meth:`~orpheus.numerics.space.FunctionSpace.euclidean`) pairs. Two reasons for this spelling, both load-bearing:
 
     * **Bit identity.** The diagonal spelling ``np.sum(w * x * y)`` evaluates as ``(w*x)*y``, and ``G.apply(x)`` is ``w * x``, so the reduction tree is the same. The matmul spelling ``y @ (diag(w) @ x)`` is NOT equivalent:
       `[M]` it differs on 60 to 70 percent of draws at ``n = 15`` (the design scan's draw read 1360 of 2000), worst per-seed deviation 46 to 16384 ULP, relative ``9.2e-15`` to ``2.1e-12`` over 40 seeds (archivist census), so routing the
       shipped diagonal path through a densified matmul would move pinned numbers tree-wide. The bit-exact witness is the pairing-spelling gate of ``tests/gates/numerics/test_dense_metric.py``.
-    * **Single source.** :class:`~orpheus.numerics.operator.AdjointOperator` builds the Hilbert adjoint from ``apply_metric`` and ``apply_inverse_metric`` while the pairing that judges it derives from ``apply_metric`` here, so the two
+    * **Single source.** ``orpheus.numerics.operator.AdjointOperator`` builds the Hilbert adjoint from ``apply_metric`` and ``apply_inverse_metric`` while the pairing that judges it derives from ``apply_metric`` here, so the two
       agree by construction (the ERR-067 family, two metric spellings diverging silently, is unspellable).
     """
     return float(np.sum(values * coordinates))
@@ -381,14 +381,14 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
 
     @abstractmethod
     def completed(self, on: Any) -> "FunctionSpace":
-        r"""This space with the forms of the slots ``on`` replaced by the counting form: the one core of :meth:`euclidean` and :meth:`counting`. A completion changes forms and nothing else, so it keeps the carrier."""
+        r"""This space with the forms of the slots ``on`` replaced by the counting form: the one core of :meth:`~orpheus.numerics.space.FunctionSpace.euclidean` and :meth:`~orpheus.numerics.space.FunctionSpace.counting`. A completion changes forms and nothing else, so it keeps the carrier."""
 
     @cached_property
     def _euclidean(self) -> "FunctionSpace":
         return self._make_euclidean()
 
     def euclidean(self) -> "FunctionSpace":
-        r"""The completion of the formless slots by the counting form, memoised as :meth:`dual` is: ``V.euclidean() is V.euclidean()``, and ``V.euclidean().euclidean() is V.euclidean()`` (a completion has no formless slot left). The forms of the formed slots are kept, so it is the space whose form every reader of ``V`` reads
+        r"""The completion of the formless slots by the counting form, memoised as ``dual`` is: ``V.euclidean() is V.euclidean()``, and ``V.euclidean().euclidean() is V.euclidean()`` (a completion has no formless slot left). The forms of the formed slots are kept, so it is the space whose form every reader of ``V`` reads
         (law of the readers: ``apply_metric``, ``apply_inverse_metric``, ``metric_diagonal``, ``rank``, ``positive``, ``negative`` and ``kernel_basis`` of ``V`` are those of ``V.euclidean()``)."""
         return self._euclidean
 
@@ -403,12 +403,12 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     @abstractmethod
     def functions(self) -> "FunctionSpace":
         r"""The space of nodal functions on the factors of this space: in each slot's Klein orbit the ``(FUNCTION, DENSITY)`` element (:meth:`~orpheus.numerics.factor.Factor.functions`), a formless slot
-        the :attr:`~orpheus.numerics.factor.FormlessVariance.FUNCTION` one. It forgets the variance it is asked on (``V.dual().functions() == V.functions()``), is idempotent, and keeps labels, shapes and axes.
+        the ``FormlessVariance.FUNCTION`` one. It forgets the variance it is asked on (``V.dual().functions() == V.functions()``), is idempotent, and keeps labels, shapes and axes.
         It equals ``V.dual().riesz(on=L)`` with ``L`` the formed labels whose slot reads ``INTEGRATED`` in ``V.dual()``."""
 
     def euclidean_norm(self, x: Carrier) -> float:
         r"""The norm of ``x`` in the Euclidean completion ``E`` of this space: ``E.norm(E.member(self.coordinates_of(x)))``, the one spelling of the composition. The element map from this space to its completion is the identity on
-        stored coordinates, realised by the door :meth:`coordinates_of`; the completion's norm is taken on the completion's own typed member: a member of this space is not a member of the completion, and the completion of a space whose carrier mints on the space it is handed (a tensor space, and each
+        stored coordinates, realised by the door ``coordinates_of``; the completion's norm is taken on the completion's own typed member: a member of this space is not a member of the completion, and the completion of a space whose carrier mints on the space it is handed (a tensor space, and each
         production primal sum: the two full fields, the ray's field space, the coupled sums and the restriction's codomain) mints a member of the completion."""
         completion = self.euclidean()
         return completion.norm(completion.member(self.coordinates_of(x)))
@@ -871,7 +871,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def formed_labels_in(self, on: Any, verb: str) -> frozenset[str]:
         r"""``on`` parsed as labels of slots this space holds (:meth:`~FunctionSpace.factor_labels_in`; ``None`` is every slot), each of which carries a form: the set, or one ``ValueError`` keyed on ``verb``.
 
-        The one predicate and the one ``raise`` of a selected formless slot, shared by :meth:`riesz`, :meth:`flat_on` and :meth:`sharp_on`: a form is needed to pass a chart through and to be applied. The message
+        The one predicate and the one ``raise`` of a selected formless slot, shared by ``riesz``, :meth:`~orpheus.numerics.space.FunctionSpace.flat_on` and ``sharp_on``: a form is needed to pass a chart through and to be applied. The message
         begins ``<verb> is not defined: `` and ends ``complete the formless slots with euclidean()``.
         """
         labels = frozenset(self.labels) if on is None else self.factor_labels_in(on)

@@ -9406,10 +9406,14 @@ would mint no member, and ``zeros()`` would raise on a completed sum. The tensor
 and likewise for ``counting`` and for ``completed(on=L)``, which acts on the summands that hold a label of :math:`L`.
 
 **A carrier mints on the space it is handed.** A completion is a different space, so a carrier that ignored the space it was handed and built on a closed-over space would mint members of the
-original space inside the completion. The full-field carrier of SN did exactly that (it closed over the problem and built its zero field on the problem's own space); it now builds on the handed
-space, as the diffusion carrier does, through ``_zero_full_field(problem, space)``. Gated on each production sum: ``E.member(c).space == E`` and ``E.coordinates_of`` refuses a member of :math:`V`
-(``test_sum_completions_production.py``). ``composite_mint`` states which carriers build on the handed space (the two full-field carriers) and which close over their own (the coupled systems,
-the ray's field space and the coupled system's dual mint, whose zero lives on the primal): the licence to ignore the handed space has seven remaining users in ``orpheus/`` (the census of ``composite_mint`` call sites, ``amend/amend_report.md``).
+original space inside the completion. Two carriers did: the full-field carrier of SN (it closed over the problem and built its zero field on the problem's own space) and the carrier of ``Composite.space``,
+the sum every ``FullField`` reports as its ``.space`` (it rebuilt the composite's own blocks), which the first census, keyed on the name ``composite_mint``, missed. Every primal mint now builds on the handed space: the SN
+carrier through ``_zero_full_field(problem, space)``, the diffusion carrier, the carrier of ``Composite.space`` (``Composite._posed_on`` binds each block to the summand of the handed space that has its label), the ray's
+field space, the coupled sums and the codomain of a system restriction (the zero of the summand of the handed space). `[M]` The census by construction site (``CarrierSpec(``, ``composite_mint(`` and ``carrier=``
+under ``orpheus/``) reads every primal mint on the handed space; the gate reads each completion of the two hubs' sums and of ``x.space`` of a member minted by each
+(``test_every_reachable_sum_mints_its_completions_own_members``, ``E.member(c).space == E``), and the builders' composites and restriction codomains (``test_mb6_a_completion_mints_its_own_members``), and
+``E.coordinates_of`` refuses a member of :math:`V` (``test_sum_completions_production.py``). The one exception is the dual mint of a coupled sum, whose zero lives on the primal space (issue #633, the strict xfail
+``test_mb4_a_dual_coupled_member_lives_on_the_dual``); ``composite_mint`` states it.
 
 **One per-summand label rule for the verbs that take labels, summand-wise bodies for the others.** The verbs that take labels, ``flat_on``, ``sharp_on``, ``dual(on=)``, ``riesz(on=)`` and
 ``completed(on=)``, read the one rule ``labels & s.factor_labels()`` for each summand ``s``, spelled once (``DirectSumSpace._held``); `[M]` the ``ast`` census of ``numerics/direct_sum.py`` reads

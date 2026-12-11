@@ -139,6 +139,7 @@ def _constructions(texts: dict[str, str]) -> list[tuple[str, str, str | None]]:
     return out
 
 
+@pytest.mark.verifies("spaces-adjoint-formless-slot")
 def test_each_leg_is_constructed_once_inside_the_adjoint() -> None:
     root = sp.ORPHEUS
     texts = {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*.py"))}
@@ -152,6 +153,7 @@ def test_each_leg_is_constructed_once_inside_the_adjoint() -> None:
     assert all(c == "AdjointOperator" for _, _, c in real), f"a leg is constructed outside AdjointOperator: {real}"
 
 
+@pytest.mark.verifies("spaces-adjoint-formless-slot")
 def test_the_adjoint_along_energy_is_the_coordinate_transpose() -> None:
     p = fx.hp()
     op = p.isotropic_scattering
