@@ -3707,8 +3707,9 @@ is the canonical pairing of one co-vector with the flux:
    \qquad c \;=\; \flat_V\Sigma_x \;=\; G\,\Sigma_x ,
 
 where :math:`V` is the cross section's space and :math:`G` its metric.
-The attribute ``covector`` is ``cross_section.space.flat(cross_section)``,
-a :class:`~orpheus.numerics.space.Covector` minted once per rate (a cached
+The attribute ``covector`` is the integral pulled back through the cross section's multiplier,
+:math:`M[\Sigma_x]^{\mathsf T}\!\int_V = \Sigma_x\odot\int_V` (:ref:`spaces-rate-pullback`; byte-equal to
+``flat(cross_section)``), a :class:`~orpheus.numerics.space.Covector` minted once per rate (a cached
 property), and ``evaluate(phi)`` is ``covector.evaluate(phi)``. Why the
 co-vector and not a contraction followed by a volume sum is derived on
 the space page (:ref:`spaces-covector`): the metric is read once, at the
@@ -3736,10 +3737,10 @@ retired ``density`` field. A dense form on the energy block would make
 the two readings disagree (83 against 46); such a form is refused at
 construction (:ref:`spaces-form-only-on-a-modal-axis`, ERR-121).
 
-**The adjoint-weighted bilinear** is the flat of the folded density,
+**The adjoint-weighted bilinear** is the pullback of the folded density,
 :math:`\langle\varphi^*\odot\Sigma_x,\phi\rangle_V`: the importance
 multiplies the density, never the carrier, and the result is minted
-through the same ``flat``; the importance is itself asked to be a member
+through the same pullback primitive; the importance is itself asked to be a member
 of :math:`V` by the space's membership verb. With :math:`\varphi^* = 1` it reproduces the
 unweighted rate bit for bit (``1.0 * x == x`` in IEEE arithmetic and one
 mint).
@@ -3792,7 +3793,7 @@ of ``vv-principles`` ("Bit-identity vs principled-equivalence"):
    triple sum written with no production primitive, and
    ``tests/gates/transport/test_integrated_reaction_rate.py`` holds the
    rate to a hand double sum on a non-uniform slab (leg A) and pins
-   ``covector`` to ``flat(cross_section)`` bit for bit;
+   ``covector`` to ``Σ ⊙ integral`` (equal to ``flat(cross_section)``) bit for bit;
 #. **the drift is floating-point re-association, of the size it
    predicts**: a single-step reduction moves by about its depth in ULP,
    and an iterative consumer by the iteration's amplification of that.
@@ -4172,7 +4173,7 @@ above is the gate that states the new spelling.
    (the per-cell density, specialising ``InnerProductFunctional``) and
    :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
    (the volume-integrated scalar, the pairing of the co-vector
-   ``V.flat(Σx)``, :class:`~orpheus.numerics.space.Covector`) (L2).
+   ``Σx ⊙ V.integral``, :class:`~orpheus.numerics.space.Covector`) (L2).
    Rank-1 constructor:
    :func:`~orpheus.numerics.elementary_operators.outer`. Intrinsic-category gate:
    ``tests/gates/transport/test_functional_category.py`` (Functional ≠

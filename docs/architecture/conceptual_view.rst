@@ -644,8 +644,8 @@ guard is the same debt in another spelling. Measured 2026-09-21 on
   coordinates rather than member fields, and the
   ``InnerProductFunctional`` inside the rank-one fission operator has no
   domain or codomain space. The reaction rates of S\ :sub:`N`, diffusion
-  and the homogeneous solve are typed: each pairs the co-vector
-  ``V.flat(σ)`` (a :class:`~orpheus.numerics.space.Covector`, a member of
+  and the homogeneous solve are typed: each pairs the co-vector,
+  the integral pulled back through the cross section's multiplier (a :class:`~orpheus.numerics.space.Covector`, a member of
   :math:`V^{*}`, :ref:`spaces-covector`) with a typed flux. The composite
   cannot pass members yet because a composite field keeps the flux role
   on either side of a dual arrow, so its blocks on a dual space carry

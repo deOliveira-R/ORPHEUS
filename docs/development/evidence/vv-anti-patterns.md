@@ -1629,3 +1629,25 @@ the user's to land): never pin the bits of a platform library's floating-point
 output; pin a correctly rounded value or an exact reference with a derived
 bound, put a producer fingerprint in front of every frozen-byte consumer, and
 jitter the primitive's output to find the gates whose verdict is noise.
+
+## AP39 restore by assignment
+
+**Surprise.** `tests/gates/cross_method/test_production_pairs_typed_members.py` read 3 failed of 4 when run after
+`tests/gates/cross_method/w1/`, and 4 of 4 green alone. `[M]` unit N11a amend report: each of the 48 files
+`cross_method/w1/test_*.py` run in one session with the spy file gave 47 green and `test_face_carrier.py` red; delta debugging
+over the 48 left that file alone as the minimal set; at the base commit `ce3dbc998` the two files read the same 3 failed, 16 passed, so the red
+predated the unit. The mechanism: a helper of `test_face_carrier.py` patched `TensorSpace.coordinates_of`, an attribute that `TensorSpace` inherits
+from `FunctionSpace`, and restored it with `TensorSpace.coordinates_of = base_door`. The assignment creates an own attribute on the subclass,
+a shadow that outlives the test, so a later spy that patches `FunctionSpace.coordinates_of` never reaches the tensor arm and reads 0 calls. A spy that
+reads 0 calls is indistinguishable from a production path that does not call the verb. The census of the leak
+(`git grep -nE "(TensorSpace|DirectSumSpace|FunctionSpace)\.[A-Za-z_]+ = " -- tests`) reads 3 lines, one of them the control row's deliberate
+re-assignment and two on `__mul__`, which `TensorSpace` defines itself, so their restore shadows nothing: 0 other leaks of the kind.
+
+**What fixed it.** The four class patches of the file go through one context manager that deletes an inherited attribute on exit and re-assigns
+only an attribute the class owns. A row states the law (`test_a_patch_of_an_inherited_attribute_leaves_no_shadow_on_the_subclass`) and carries its
+control, the re-assignment that creates the shadow. No ordering marker and no exemption were added to the spy. `[M]` `cross_method/w1` and the spy
+file in one session: 708 passed.
+
+**Clause.** Proposed as a new `vv-principles` anti-pattern (a rule change, so the user's to land): restore a patched class attribute by
+the state it had (delete an inherited one, re-assign an own one), never by assignment, and give a spy that counts calls a positive control that it
+fires in the same session.

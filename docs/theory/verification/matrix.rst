@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22527**
+Total tests collected: **22746**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2318, 10.3%
-   L1, 3011, 13.4%
+   L0, 2318, 10.2%
+   L1, 3011, 13.2%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17022, 75.6%
+   foundation, 17241, 75.8%
    unmarked, 91, 0.4%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22357
+   explicit, 22576
    class-name, 46
    func-name, 0
    case, 33
@@ -339,7 +339,7 @@ Module × level grid
    eigenvalue/test_keigenvalue_on_the_sn_triple, 0, 3, 0, 0, 0, 0
    eigenvalue/test_leakage_pairing, 0, 19, 0, 0, 0, 0
    fields/test_angular_boundary_flux, 0, 0, 0, 0, 35, 0
-   fields/test_angular_boundary_source_sink_residual, 0, 0, 0, 0, 29, 0
+   fields/test_angular_boundary_source_sink_residual, 0, 0, 0, 0, 28, 0
    fields/test_angular_flux, 0, 0, 0, 0, 24, 0
    fields/test_coefficient_fields, 0, 0, 0, 0, 9, 0
    fields/test_facefield_hierarchy, 0, 0, 0, 0, 7, 0
@@ -514,7 +514,7 @@ Module × level grid
    numerics/test_estimators_as_functionals, 0, 0, 0, 0, 4, 0
    numerics/test_exactness, 0, 0, 0, 0, 21, 0
    numerics/test_factored_adjoint_identity, 13, 0, 0, 0, 0, 0
-   numerics/test_field, 0, 0, 0, 0, 31, 0
+   numerics/test_field, 0, 0, 0, 0, 30, 0
    numerics/test_fixed_point_step, 0, 0, 0, 0, 9, 0
    numerics/test_frame, 0, 18, 0, 0, 47, 5
    numerics/test_fredholm_verdict, 13, 0, 0, 0, 0, 0
@@ -695,7 +695,7 @@ Module × level grid
    reference/test_verification_evidence_reader_is_exhaustive, 0, 0, 0, 0, 4, 0
    regression/test_dd_regression, 0, 0, 0, 0, 14, 0
    regression/test_walk_matvec_baselines, 0, 0, 0, 0, 5, 0
-   residuals/test_typed_residuals, 0, 0, 0, 0, 32, 0
+   residuals/test_typed_residuals, 0, 0, 0, 0, 31, 0
    slab/test_dd_recurrence, 1, 0, 0, 0, 0, 0
    slab/test_ld_slope_frame_on_the_sn_solve, 0, 1, 0, 0, 0, 0
    slab/test_unified_matvec_slab, 2, 2, 0, 0, 0, 0
@@ -780,7 +780,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 585, 0
+   test_layer_imports, 0, 0, 0, 0, 586, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -886,7 +886,7 @@ Module × level grid
    w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
    w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
    w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
-   w1/test_face_carrier, 0, 0, 0, 0, 15, 0
+   w1/test_face_carrier, 0, 0, 0, 0, 16, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
    w1/test_factor_energy_law, 0, 0, 0, 0, 1, 0
    w1/test_factor_induced_form, 0, 0, 0, 0, 5, 0
@@ -911,6 +911,8 @@ Module × level grid
    w1/test_no_axes_arm_and_no_overlay, 0, 0, 0, 0, 3, 0
    w1/test_no_cutoff_in_metric, 0, 0, 0, 0, 5, 0
    w1/test_no_cutoff_symbols, 0, 0, 0, 0, 4, 0
+   w1/test_one_contraction_body, 0, 0, 0, 0, 2, 0
+   w1/test_one_contraction_production, 0, 0, 0, 0, 5, 0
    w1/test_one_metric_home, 0, 0, 0, 0, 11, 0
    w1/test_one_spelling_of_the_contraction, 0, 0, 0, 0, 2, 0
    w1/test_one_tensor_type, 0, 0, 0, 0, 3, 0
@@ -922,6 +924,9 @@ Module × level grid
    w1/test_pairing_on_the_real_flux, 0, 0, 0, 0, 4, 0
    w1/test_pairing_sites, 0, 0, 0, 0, 17, 0
    w1/test_pairing_values, 0, 0, 0, 0, 38, 0
+   w1/test_production_consumers, 0, 0, 0, 0, 27, 0
+   w1/test_production_pair, 0, 0, 0, 0, 24, 0
+   w1/test_production_refusals, 0, 0, 0, 0, 72, 0
    w1/test_production_variance, 0, 0, 0, 0, 4, 0
    w1/test_radial_builders_keep_their_values, 0, 0, 0, 0, 6, 0
    w1/test_radial_levels_routes, 0, 0, 0, 0, 7, 0
@@ -930,6 +935,7 @@ Module × level grid
    w1/test_retired_space_classes, 0, 0, 0, 0, 3, 0
    w1/test_retraction_reads_the_factor, 0, 0, 0, 0, 1, 0
    w1/test_riesz_leg_is_the_spaces_verb, 0, 0, 0, 0, 11, 0
+   w1/test_riesz_legs_under_the_refusal, 0, 0, 0, 0, 17, 0
    w1/test_signature_guarantee, 0, 0, 0, 0, 24, 0
    w1/test_signed_rule_is_a_legal_factor, 0, 0, 0, 0, 4, 0
    w1/test_signed_rule_keff_values, 0, 0, 0, 0, 4, 0
@@ -938,11 +944,14 @@ Module × level grid
    w1/test_snapshot_controls, 0, 0, 0, 0, 0, 4
    w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
    w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
+   w1/test_sum_completions, 0, 0, 0, 0, 29, 0
+   w1/test_sum_completions_production, 0, 0, 0, 0, 11, 0
    w1/test_sum_flat_on, 0, 0, 0, 0, 10, 0
    w1/test_tensor_legality, 0, 0, 0, 0, 2, 0
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
+   w1/test_test_space_verb, 0, 0, 0, 0, 33, 0
    w1/test_trace_area, 0, 0, 0, 0, 171, 0
    w1/test_trace_door, 0, 0, 0, 0, 0, 17
    w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
@@ -996,6 +1005,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-greens-annulus-impact-parameter-partition``, 73
    ``peierls-greens-hollow-sph-impact-parameter-partition``, 73
    ``flux-moments``, 70
+   ``spaces-formless-refusal``, 69
    ``peierls-rank-n-bc-closure``, 64
    ``transport-cartesian``, 64
    ``e3-def``, 61
@@ -1071,6 +1081,8 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``second-diff-sph``, 24
    ``inf-hom-balance``, 23
    ``peierls-class-b-Pss-homogeneous``, 23
+   ``spaces-completion-norm``, 23
+   ``spaces-test-space-verb``, 23
    ``two-group-A``, 23
    ``two-group-Ainv``, 23
    ``two-group-F``, 23
@@ -1085,6 +1097,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``kin-kernel-derivative``, 20
    ``dd-cartesian-1d``, 19
    ``dd-curvilinear-scalar``, 19
+   ``spaces-production-pair``, 19
    ``peierls-escape-probability``, 18
    ``peierls-greens-cylinder-mr-trajectory-segments``, 18
    ``peierls-greens-cylinder-trajectory``, 18
@@ -1396,7 +1409,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
 Orphan equations
 ----------------
 
-Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **6** of the testable equations found on theory pages are orphan.
+Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **9** of the testable equations found on theory pages are orphan.
 
 - ``characteristic-attenuation-rule``
 - ``characteristic-axial-lift``
@@ -1404,6 +1417,9 @@ Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding
 - ``characteristic-node-law``
 - ``quadrature-sphere-monomial``
 - ``sn-exit-balance-defect``
+- ``spaces-adjoint-formless-slot``
+- ``spaces-contraction-one-body``
+- ``spaces-sum-completion``
 
 Documented-only equations
 -------------------------

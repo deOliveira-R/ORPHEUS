@@ -2142,8 +2142,9 @@ layer, and says where the claim's single source of truth lives.
    :ref:`sn-energy-condensation`, whose verifiable content is the
    rate-preservation gate (a :math:`\Delta u_g` weight breaks it). This
    page does **not** restate that equation. What it owns is the claim's
-   *space-layer consequence* — the energy metric is
-   :math:`G_E = I`, hence :math:`V \cong V^*` isometrically along energy
+   *space-layer consequence* — the energy slot is formless and
+   its identification with weight one is the counting form of the Euclidean completion
+   (:ref:`spaces-formless-identification`), hence :math:`V \cong V^*` isometrically along energy
    and the adjoint there is the plain transpose — and the fact that the
    consequence is now enforced at construction. Edited there, consumed
    here.
@@ -2226,10 +2227,12 @@ What the theorem buys at the space layer
 
 Three statements, each a direct consequence:
 
-#. **The energy metric is** :math:`G_E = I_{n_g}`. Not "defaults to",
+#. **The energy slot has no form; its identification is the counting form** :math:`I_{n_g}`. Not "defaults to",
    not "is conventionally taken as" — *is*, by the argument above. In
-   axis vocabulary: the energy factor's ``form`` is ``NoForm``, which
-   supplies the counting measure.
+   axis vocabulary: the energy factor's ``form`` is ``NoForm``, and the counting measure is the form of
+   the completion :math:`E(V)` (``V.euclidean()``). A verb that needs the form of the energy slot
+   (``flat``, ``flat_on``, ``norm``) refuses on :math:`V` and is posed on :math:`E(V)`
+   (:ref:`spaces-formless-window`).
 #. :math:`V \cong V^*` **isometrically along energy.** The Riesz map on
    that factor is the identity, so the distinction between a flux
    (:math:`V`) and a cross section (:math:`V^*`) is carried entirely by
@@ -2237,7 +2240,7 @@ Three statements, each a direct consequence:
    between them.
 #. **The adjoint along energy is the plain transpose.** Since
    :math:`A^\dagger = G^{-1} A^{\mathsf T} G`
-   (:doc:`/theory/foundations/operator_adjoint`) and :math:`G_E = I`,
+   (:doc:`/theory/foundations/operator_adjoint`) and the counting identification :math:`G_E = I` of the completion,
    the Hilbert adjoint and the Euclidean transpose coincide *on that
    factor*. This is why the energy-only operators of the homogeneous
    solver could be bound to a real space with **no value motion at
@@ -2839,10 +2842,10 @@ quoting it: the absolute figure is an order larger only because
 The metric's inner product has ONE spelling, and that is a bit-identity contract
 --------------------------------------------------------------------------------
 
-:meth:`HilbertMetric.pairing
-<orpheus.numerics.metric.HilbertMetric.pairing>` is
-``float(np.sum(self.apply(x) * y))`` — :math:`\sum (Gx)\odot y` — for
-**every** realization, inherited rather than overridden: the inner product of two members of one space. (The contraction of a covector with a member, whose form was
+:func:`~orpheus.numerics.space.contract` applied to the flat of the first operand
+is ``float(np.sum(self.apply(x) * y))`` — :math:`\sum (Gx)\odot y` — for
+**every** realization: the inner product of two members of one space (``HilbertMetric.pairing`` is retired and its body is the one body of
+:ref:`spaces-one-contraction`). (The contraction of a covector with a member, whose form was
 applied at the covector's mint, is another body, ``Covector.evaluate``, which :ref:`spaces-pairing` pairs with the form leg; the two are different morphisms.) Two reasons,
 both load-bearing:
 
@@ -3499,9 +3502,9 @@ Who carried a payload (the census the split rests on, `[M]` 2026-10-30):
 Who passes what today
 ~~~~~~~~~~~~~~~~~~~~~
 
-- **Typed:** :meth:`Field.l2 <orpheus.numerics.field.Field.l2>` and
-  :meth:`Field.inner_product <orpheus.numerics.field.Field.inner_product>`
-  hand the space the field itself;
+- **Typed:** :meth:`Field.l2 <orpheus.numerics.field.Field.l2>`
+  hands the space the field itself, through
+  :meth:`~orpheus.numerics.space.FunctionSpace.euclidean_norm`;
   :meth:`DirectSumSpace.inner_product
   <orpheus.numerics.direct_sum.DirectSumSpace.inner_product>` hands each
   member space its member field. Since U2c (``[LANDED 36dbac9d]``) the
@@ -4486,8 +4489,8 @@ four spellings fold onto one", spec §U2.3):
        method is retired (:doc:`/theory/methods/diffusion_1d`)
    * - inside ``IntegratedReactionRate``
      - :math:`\langle\sigma,\cdot\rangle_V`, not :math:`\langle 1,\cdot\rangle`
-     - ``cross_section.space.flat(cross_section)``
-       (:ref:`functional-category`)
+     - the integral pulled back through the cross section's multiplier,
+       ``integral_pullback_covector`` (:ref:`spaces-rate-pullback`, :ref:`functional-category`)
    * - S\ :sub:`N` ``self.volume`` in ``add_to_group_rate``
      - the per-group spatial integral, a fibre integration
      - unchanged: it is the axis marginal over ``"spatial"``
@@ -9130,6 +9133,475 @@ and moment layouts, the zero-dimensional pair, index sets), ``test_trial_test_tr
 parse, equality), ``test_coarse_balance_toy.py`` (the coarse-balance law on a toy) and ``tests/gates/transport/w1/test_four_spaces.py`` (``FourSpaces``).
 
 
+.. _spaces-production-typing:
+
+Production declares the pair, and the energy window closes
+==========================================================
+
+Two questions that the sections above leave open are answered together, because each needs the other. The first is which space tests the residual of a method: the three
+hubs allocate a flux, and none of them said so. The second is what a formless slot does to a pairing: the energy slot has no form, the walk of the metric skipped it, and a
+pairing or a norm taken on a space with such a slot returned a number that no form defined. The two meet in one object, the space of nodal functions on the factors of a
+space (the test space of a nodal method) and the Euclidean completion of that space (the space on which the form is defined), and the verbs that mint them are the two halves
+of one design. This section states what the tree does. The pair, its three invariants and its four names are :ref:`spaces-trial-test`; the Riesz legs are
+:ref:`spaces-riesz-legs`; the counting-measure argument is :ref:`spaces-counting-measure-theorem`; the dual pairing is :ref:`spaces-pairing`.
+
+**In brief.**
+
+* The test space of a nodal method is one verb of the space, :meth:`~orpheus.numerics.space.FunctionSpace.functions`: in each slot's Klein orbit the element
+  ``(FUNCTION, DENSITY)``, with the subquotient that element carries (:eq:`spaces-test-space-verb`). It forgets the variance it is asked on and is idempotent.
+* ``SNProblem``, ``DiffusionMesh`` and ``HomogeneousProblem`` each declare ``four_spaces``: the pair of the space the solver allocates the flux on with its nodal-function test
+  space, and the labels tested at their nodes, which are method knowledge (:eq:`spaces-production-pair`).
+* ``flat_on(x, L)`` and ``sharp_on(x, L)`` refuse a formless label in ``L``, and so do ``flat``, ``norm`` and ``inner_product``, which reach them. ``apply_metric`` and
+  ``apply_inverse_metric`` are permanent partial verbs that pass the formed labels, and the readers of the partial form are the readers of the completion
+  (:eq:`spaces-formless-refusal`).
+* The completion (``euclidean()``, ``counting()``, ``completed(on=)``) is realised on both arms, keeps the carrier, and is memoised (:eq:`spaces-sum-completion`).
+* The norm of a field is the norm of the completion on the stored coordinates, ``Field.l2``, and the one verb ``euclidean_norm`` of the base space spells it for every
+  member class (:eq:`spaces-completion-norm`).
+* The contraction of the space's form with a second operand has one body, :func:`~orpheus.numerics.space.contract` (:eq:`spaces-contraction-one-body`), and ``HilbertMetric.pairing``
+  is retired.
+* The reaction rate's covector is the integral pulled back through the multiplier of the cross section, by the one primitive
+  :func:`~orpheus.numerics.operator.integral_pullback_covector` that the oriented current of a face also calls.
+
+.. _spaces-test-space:
+
+The test space of a nodal method is one verb of the space
+---------------------------------------------------------
+
+**What the test space is.** A method that tests its residual at nodes (collocation) or by integrals (a cell balance) tests it against functions on the nodes of each axis of
+the trial space :math:`V`. The space of those functions is :math:`\operatorname{fn}(V)`: the same factors as :math:`V`, in each formed slot the variance
+``(FUNCTION, DENSITY)`` (a function holds values, and a value at a node is a density), and in each formless slot ``FormlessVariance.FUNCTION``. It is the space of N08's hand
+rule (``fn3`` of ``tests/gates/numerics/w1/_pair_probe.py``), and the only ruled precedent for a trial slot born ``(MEASURE, INTEGRATED)`` is the moment layout of
+:ref:`spaces-trial-test-meaning`, whose test slot is ``(FUNCTION, DENSITY)`` as well.
+
+**The orbit and the subquotient.** The Klein four-group generated by ``dual`` (kind and chart flipped) and ``riesz`` (chart flipped) acts simply transitively on the four
+formed variances of a slot, so each formed slot has exactly one ``(FUNCTION, DENSITY)`` element. On a formless slot the orbit is the slot and its dual, and the element is
+``FormlessVariance.FUNCTION``. A subquotient is relative to the chart: ``Factor.dual`` and ``Factor.riesz`` both dualise it. The element therefore carries the subquotient that the
+density chart reads, ``Factor._density_partner()``: the input's on a density slot and its dual on an integrated one.
+:meth:`Factor.functions <orpheus.numerics.factor.Factor.functions>` is that map on one slot, and
+:meth:`FunctionSpace.functions <orpheus.numerics.space.FunctionSpace.functions>` is its per-factor extension, realised on a tensor space through ``_flip`` and on a direct sum through the
+sum's ``_flip``, by the one per-summand label rule below, a partial flip that installs no carrier (:ref:`spaces-direct-sum`).
+
+.. math::
+   :label: spaces-test-space-verb
+
+   \operatorname{fn}(V) \;=\; \operatorname{riesz}_{L}\bigl(V^{*}\bigr),
+   \qquad
+   L \;=\; \{\, s \text{ formed} \;:\; \text{the slot } s \text{ of } V^{*} \text{ reads INTEGRATED} \,\},
+   \qquad
+   \operatorname{fn}\bigl(V^{*}\bigr) \;=\; \operatorname{fn}(V) \;=\; \operatorname{fn}\bigl(\operatorname{fn}(V)\bigr).
+
+The first equality says that the test space is the Riesz image of the dual on the labels where the dual reads integrated (``V.dual().riesz(on=L)``); the second says that the verb
+forgets the variance it is asked on, because it picks one element of an orbit; the third is idempotence. The verb keeps labels, shapes and axes slot by slot. The gate rows
+(``tests/gates/numerics/w1/test_test_space_verb.py``) check the three laws on the hand spaces of ``_pair_probe.py``, on the trace summand of ``test_trial_test_trace_summand.py``,
+on a space with a spatial slot ``INTEGRATED`` as the moment layout, and on a slot that is integrated with a non-whole quotient, which is the fixture on which the density partner
+and the kept subquotient differ.
+
+`[M]` ``archivist_probe2.py`` (a probe run from outside the repository, ``orpheus.__file__`` printed first), on the three production bulk spaces (the SN bulk, the diffusion bulk, the 0-D
+pose): ``V.functions() == V.dual().riesz(on=L)`` is True on 3 of 3, ``V.functions().functions() == V.functions()`` on 3 of 3, and ``V.dual().functions() == V.functions()`` on 3
+of 3; ``L`` reads ``['angular', 'spatial']`` on the SN bulk and ``['spatial']`` on the other two.
+
+**Why ``trial.dual().riesz(on=formed)`` is not the rule.** The expression equals the verb on SN, so it was never what chose the production spelling there. It is not the rule, because it reads the formed labels where the law reads the labels that read INTEGRATED in the dual. On the diffusion trace the
+angular slot is a moment slot ``(MEASURE, INTEGRATED)``: ``trial.dual().riesz(on=formed)`` gives it the test variance ``(FUNCTION, INTEGRATED)``, against the moment layout of the
+trial/test section, whose test slot is ``(FUNCTION, DENSITY)``. The rule is the verb, which does not care how the trial was written. The rebuild by hand from ``Factor``
+(``_pair_probe.with_kinds``) is not the production spelling either: it exists for the tensor arm only and spells the variance by hand at each caller.
+
+**The constructor that derives the test.** :meth:`TrialTest.nodal <orpheus.numerics.trial_test.TrialTest.nodal>` ``(trial, node_tested)`` is the pair of ``trial`` with
+``trial.functions()`` as the test: the rule "the test space of a nodal pair is the trial's ``functions()``" is numerics knowledge and is spelled once, on ``TrialTest``, and the three hubs
+call it (`[M]` ``git grep -n "TrialTest(\|TrialTest\.nodal(" -- orpheus``: 3 calls of ``TrialTest.nodal``, one per hub, and no other construction of a ``TrialTest`` in ``orpheus/``; the census row of ``tests/gates/cross_method/w1/test_production_pair.py`` carries a planted control). The pair built this way is legal exactly when the trial is a space of measures on every label, because the kinds of
+``trial`` and ``trial.functions()`` are opposite there. The general constructor still takes any pair, among them the hand-built pairs of N08's fixtures, so ``_walk`` stays its
+guard (:ref:`spaces-trial-test-checks`): its ``SCOPE-BOUNDARY[guard]`` comment names the door ``TrialTest.nodal`` and the revisit condition, the typed operator ends of W2, and
+the tag word does not change.
+
+.. _spaces-production-hubs:
+
+The three hubs declare the pair
+-------------------------------
+
+Each hub holds a ``cached_property`` ``four_spaces`` returning ``FourSpaces(TrialTest.nodal(trial, node_tested))`` (:ref:`spaces-trial-test-four`), with ``trial`` the space the solver allocates the flux on and
+``node_tested`` the labels that the method tests at their nodes. The tested labels are method knowledge, so each hub declares them.
+
+.. math::
+   :label: spaces-production-pair
+
+   H.\mathtt{four\_spaces}.\mathrm{pair} \;=\; \bigl(V_H,\ \operatorname{fn}(V_H),\ N_H\bigr),
+   \qquad
+   N_{\mathrm{SN}} = \{\text{angular}\},
+   \quad
+   N_{\mathrm{diffusion}} = N_{\mathrm{0D}} = \varnothing ,
+
+with :math:`V_H` the hub's flux space and the identity law ``hub.four_spaces.pair.trial is <that space>`` (identity, not a cell equality): ``full_field_space`` for ``SNProblem`` and
+``DiffusionMesh``, ``space`` for ``HomogeneousProblem``.
+
+* **SN: collocation at the ordinates.** The angular slot is tested at its nodes; the spatial slot is tested by cell integrals and the energy slot by group amounts. The hub spells the
+  set from the label of its angular axis, not from a string literal.
+* **Diffusion: nothing is node-tested.** The hemispheric slot of a trace is a moment slot, tested by integrals as the moment layout is; the spatial slot is tested by cell integrals.
+* **0-D: nothing is node-tested.** The spatial slot is the quotient point, tested by its cell integral.
+
+**The law of the residual's chart.** On a formed node-tested label the residual space reads ``(MEASURE, DENSITY)``; on every other label it reads ``(MEASURE, INTEGRATED)``. The
+earlier wording "the residual equals the trial except on ``spatial``" is false: on ``slab_ld_p1`` the label ``spatial_moment`` and on ``2d_ld`` the label ``moments`` are not node-tested, and
+there the residual is ``(MEASURE, INTEGRATED)`` against a trial that is ``(MEASURE, DENSITY)``. The restated law holds on the five SN problems of the cross-method fixtures, the diffusion
+slab and the 0-D pose, and no cell violates it (``test_production_pair.py``, clause (vi): 7 of 7 spaces). With the test fixed at ``(FUNCTION, DENSITY)`` by the verb, the residual's cells depend
+on ``node_tested`` and on formedness alone, so the clause checks the verb and the declared set on seven spaces and not the trial.
+
+**The cells.** Each cell is ``(kind, chart)`` with M, F the kinds ``MEASURE`` and ``FUNCTION``, and D, I the charts ``DENSITY`` and ``INTEGRATED``; a formless cell is a ``FormlessVariance`` and
+reads ``(M, I)`` or ``(F, D)``. The SN pair on the three leaves of ``slab_dd_p1`` (the bulk and the two traces) reads, on each leaf and each of its labels, the table of
+:ref:`spaces-trial-test-table`; the diffusion and 0-D pairs read as follows. `[M]` ``archivist_probe2.py``: SN 36 of 36 cells (3 leaves times 4 spaces times 3 labels) and the diffusion
+slab 32 of 32 cells agree with the tables below, and the 0-D pose 8 of 8; the diffusion table reads the same on every leaf that holds the label.
+
+.. list-table:: The diffusion pair (``node_tested`` empty), per label; the bulk holds ``energy`` and ``spatial``, a trace holds ``angular``, ``energy`` and ``spatial``
+   :header-rows: 1
+   :widths: 24 24 24 28
+
+   * - space
+     - ``angular`` (trace)
+     - ``energy``
+     - ``spatial``
+   * - flux (``trial``)
+     - (M, I)
+     - (M, I)
+     - (M, D)
+   * - source (``residual_space``)
+     - (M, I)
+     - (M, I)
+     - (M, I)
+   * - importance (``test``)
+     - (F, D)
+     - (F, D)
+     - (F, D)
+   * - response (``functional_space``)
+     - (F, D)
+     - (F, D)
+     - (F, I)
+
+.. list-table:: The 0-D pair (``node_tested`` empty), per label
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - space
+     - ``energy``
+     - ``spatial``
+   * - flux
+     - (M, I)
+     - (M, D)
+   * - source
+     - (M, I)
+     - (M, I)
+   * - importance
+     - (F, D)
+     - (F, D)
+   * - response
+     - (F, D)
+     - (F, I)
+
+With nothing node-tested the 0-D table is the SN bulk table without the ``angular`` column. The set :math:`\{\text{spatial}\}` would make the source and response spatial cells read
+``(M, D)`` and ``(F, D)``, which is not the method: the 0-D slot is the quotient point and is tested by its integral.
+
+**What the three fixtures do not cover.** The SN literals are those of the slab ``slab_dd_p1`` (diamond difference, P1); the other four SN problems and the two linear-discontinuous
+trace labels are read as a law, not as a literal.
+
+.. _spaces-formless-window:
+
+The energy window closes: what refuses, and where the raise sits
+----------------------------------------------------------------
+
+**What refuses.** A form is needed to be applied. A selected label whose slot is formless (an energy slot, whose form is ``NoForm``) is refused by ``flat_on(x, L)`` and ``sharp_on(x, L)``;
+whole-space ``flat`` is ``flat_on`` over every label, so it refuses on a space with a formless slot, and ``norm`` and ``inner_product`` refuse through the one body of the contraction
+(:ref:`spaces-one-contraction`), because the contraction applies the forms of every slot to its first operand. ``riesz(on=L)`` refuses for the same reason, a chart is changed through a
+form. The message is one for the three doors, built from the verb that raised: it begins ``<verb> is not defined: ``, names the slots, and ends
+``complete the formless slots with euclidean()``. `[M]` ``archivist_probe1.py`` on the SN bulk: ``V.flat_on(x, ["energy"])`` raises
+``flat_on is not defined: the slots ['energy'] have no form; complete the formless slots with euclidean()``. The fragment ``riesz is not defined`` that the earlier gates pin is
+unchanged.
+
+**One predicate and one raise.** The refusal is not a guard written at each verb. ``riesz`` already refused a selected formless label with its own predicate; the refusal of
+``flat_on`` and ``sharp_on`` is the same predicate, so it is spelled once, in :meth:`TensorSpace.formed_labels_in <orpheus.numerics.space.TensorSpace.formed_labels_in>` ``(on, verb)``: it
+parses the selection (the one parse of a label collection, ``None`` being every slot) and returns it, or raises the one ``ValueError`` keyed on the verb. ``riesz``, ``flat_on`` and
+``sharp_on`` call it, and a selected formless label has one predicate and one ``raise`` in ``numerics/`` (gate ``test_production_refusals.py``, the ``ast`` clause).
+
+**The partial verbs.** ``apply_metric`` and ``apply_inverse_metric`` are permanent partial verbs: on a tensor space each is ``flat_on`` (respectively ``sharp_on``) over the formed labels,
+so the formless slot is the canonical identification of weight one and they do not refuse. This is a fact of the algebra and not a debt: the Riesz legs apply ``apply_metric``, and the
+identification on a formless slot is the law the next paragraphs state. On a direct sum the two verbs keep their summand-wise bodies, each summand answering from its own slots.
+
+**The readers of the partial form are the readers of the completion.** On every space :math:`V` (measured on the three production bulk spaces; on a sum by its summand-wise definition,
+`[R]`), ``apply_metric``, ``apply_inverse_metric``, ``metric_diagonal``, ``rank``, ``positive``, ``negative`` and ``kernel_basis`` of :math:`V` are those of the completion
+:math:`E(V)`, the space with the counting form in every formless slot. The partial form is not a third object: it is the form of the completion read under :math:`V`'s name. ``flat``,
+``inner_product`` and ``norm`` mint or claim :math:`V`'s own form (a ``Covector`` of ``V.dual()``, a scalar of :math:`V`'s inner product) and so refuse; the readers say that they
+read the completion's form. `[M]` ``archivist_probe4.py``: the seven readers equal those of ``V.euclidean()`` on 3 of 3 production bulk spaces, 21 of 21 readings (arrays compared with ``array_equal`` on one seeded draw).
+
+.. math::
+   :label: spaces-formless-refusal
+
+   \flat_L,\ \sharp_L \text{ are defined} \iff L \subseteq \operatorname{formed}(V);
+   \qquad
+   G_V \;=\; \flat_{\operatorname{formed}(V)},
+   \quad
+   G_V^{+} \;=\; \sharp_{\operatorname{formed}(V)},
+   \quad
+   \operatorname{reader}(V) \;=\; \operatorname{reader}\bigl(E(V)\bigr),
+
+where :math:`\flat_L` is ``flat_on`` over the labels :math:`L` and :math:`\sharp_L` its inverse faces, :math:`\operatorname{formed}(V)` the labels whose slot carries a form, and
+:math:`\operatorname{reader}` any of the seven readers above. The order of refusals on ``norm`` is fixed: ``_require_positive`` reads ``negative`` first (which does not refuse), then
+the formless refusal comes through the contraction, so a formless space that is also signed gives the positivity message (issue #706) and a formless positive space the formless one.
+
+**What the counting-measure theorem says now.** The paragraph of :ref:`spaces-counting-measure-theorem` that read "the energy metric is :math:`G_E = I`" stated a form against a slot that
+has none. What the theorem gives is an identification without a form: the energy factor's ``form`` is ``NoForm``, a flux component is an amount and a cross-section component is an
+average, and they pair with weight one (:ref:`spaces-formless-identification`). The identity matrix is the form of the completion, not of the formless space.
+
+**Where the raise does not sit, and why.** Three placements were measured and refused.
+
+* **At** ``TensorSpace._metric_on`` **(the earlier ruling's site).** Refused for "one raise for the formless block": ``_whole_metric`` is ``_metric_on`` over every label, so five readers (``negative``,
+  ``positive``, ``metric_diagonal``, ``rank``, ``kernel_basis``) would refuse on every production bulk space, 15 of 15 cells (3 spaces times 5 readers; the specification's probe ``draft/probe_whole_metric.py``). Those five are the readers of the
+  law above, and they are the reading of ``apply_metric``. The fact it establishes: the selection of labels is where the refusal belongs, because it is the only place that knows the labels were asked for.
+* **A raising walk** (the first wording of the refusal). Refused for "the walk stops skipping": ``_metric_on`` pads the unselected slots with ``NoForm()``, so a walk that raises on a blank block
+  also refuses ``flat_on`` over the formed labels, on 3 of 3 production bulk spaces.
+* **``_whole_metric`` as the metric of the formed labels.** Refused for "the five readers must not refuse": it moves ``rank`` and ``metric_diagonal`` on formless slots (a blank block counts its
+  size in ``rank`` and is skipped in the diagonal), which a bit-identical step cannot do.
+
+.. _spaces-formless-identification:
+
+The energy slot's identification, and the Riesz legs
+----------------------------------------------------
+
+``RieszLowerOperator(V)`` has codomain ``V.dual()`` and applies ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That identification is legitimate where the
+two legs meet, in the adjoint :math:`\sharp \circ \operatorname{dual} \circ \flat`, because the formless parts of the two legs are each other's inverse: the adjoint along a formless slot is
+the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call ``apply_metric`` and are not edited: ``apply_metric`` is itself ``flat_on`` over the formed labels,
+so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the identification is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
+
+.. math::
+   :label: spaces-adjoint-formless-slot
+
+   \bigl(A^{\dagger}\bigr)_{\text{along a formless slot } s} \;=\; \bigl(A^{\mathsf T}\bigr)_{s},
+   \qquad
+   \flat_s = \sharp_s = \mathrm{id} \ \text{ on } s \text{ (weight one)} .
+
+The law is stated for the composite, not for a leg, and it has two witnesses. Each leg is constructed only inside ``AdjointOperator`` (an ``ast`` census of ``orpheus/``: 2 constructions, both inside
+``AdjointOperator``), so no leg is ever read alone; and ``.H`` of an energy-bearing production operator (the ``FissionOperator`` of ``slab_dd_p1``), taken along the energy index, equals the coordinate
+transpose, with ``adj.codomain == inner.domain``, and returns a typed ``FullField`` (``tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py``). The two legs are held to the hand product of the
+formed factors' diagonals within :math:`2 k \varepsilon` (:math:`k` the number of formed factors, the bound of two association orders of :math:`k` roundings), the weights read from the fixture's own
+quadrature and cell volumes.
+
+.. _spaces-completion:
+
+The completion: both arms, one carrier
+--------------------------------------
+
+**The family.** ``completed(on=L)`` replaces the forms of the slots of ``L`` by the counting form; ``euclidean()`` is ``completed`` over the formless labels, ``counting()`` over every label
+(:ref:`spaces-tensor-of-factors`). The three are declared on the base :class:`~orpheus.numerics.space.FunctionSpace` and realised on both arms; ``sharp_on`` and ``functions`` are declared there too.
+`[M]` ``archivist_probe1.py``: ``len(FunctionSpace.__abstractmethods__)`` reads 26 on this tree (the 21 of the pairing unit, and ``sharp_on``, ``completed``, ``counting``, ``functions``, ``_make_euclidean``).
+``euclidean_norm`` is concrete on the base. ``euclidean()`` is memoised as ``dual()`` is, one ``cached_property`` on the base (``_euclidean``) that each arm fills through its ``_make_euclidean``, so
+``V.euclidean() is V.euclidean()`` and ``V.euclidean().euclidean() is V.euclidean()`` (a completion has no formless slot left); `[M]` ``archivist_probe2.py``, 3 of 3 production bulk spaces for both.
+
+**A completion changes forms and nothing else, so it keeps the carrier.** The carrier of a space is the section of its coordinate chart (:ref:`spaces-direct-sum`): a completion that dropped it
+would mint no member, and ``zeros()`` would raise on a completed sum. The tensor arm's ``completed`` already kept it; the sum builds its three completions with
+``carrier=self.carrier``, and a completion that changes no summand is the sum itself.
+
+.. math::
+   :label: spaces-sum-completion
+
+   E\Bigl(\bigoplus_{l} V_l\Bigr) \;=\; \bigoplus_{l} E(V_l),
+   \qquad
+   \operatorname{carrier}\bigl(E(V)\bigr) \;=\; \operatorname{carrier}(V),
+   \qquad
+   E\bigl(E(V)\bigr) \;=\; E(V),
+
+and likewise for ``counting`` and for ``completed(on=L)``, which acts on the summands that hold a label of :math:`L`.
+
+**A carrier mints on the space it is handed.** A completion is a different space, so a carrier that ignored the space it was handed and built on a closed-over space would mint members of the
+original space inside the completion. The full-field carrier of SN did exactly that (it closed over the problem and built its zero field on the problem's own space); it now builds on the handed
+space, as the diffusion carrier does, through ``_zero_full_field(problem, space)``. Gated on each production sum: ``E.member(c).space == E`` and ``E.coordinates_of`` refuses a member of :math:`V`
+(``test_sum_completions_production.py``). ``composite_mint`` states which carriers build on the handed space (the two full-field carriers) and which close over their own (the coupled systems,
+the ray's field space and the coupled system's dual mint, whose zero lives on the primal): the licence to ignore the handed space has seven remaining users in ``orpheus/`` (the census of ``composite_mint`` call sites, ``amend/amend_report.md``).
+
+**One per-summand label rule for the verbs that take labels, summand-wise bodies for the others.** The verbs that take labels, ``flat_on``, ``sharp_on``, ``dual(on=)``, ``riesz(on=)`` and
+``completed(on=)``, read the one rule ``labels & s.factor_labels()`` for each summand ``s``, spelled once (``DirectSumSpace._held``); `[M]` the ``ast`` census of ``numerics/direct_sum.py`` reads
+one spelling of the rule (``test_sum_completions.py``, positive controls: a copy with a second spelling reads 2). The verbs that take no labels, ``apply_metric``, ``apply_inverse_metric``,
+``euclidean``, ``counting`` and ``functions``, are summand-wise: each summand answers from its own slots. No ``formed_labels`` is minted on a sum, because a label can be formless in one summand and formed
+in another: ``DirectSumSpace.of_pairs((("a", V), ("b", V.euclidean())))`` is constructible, its label ``energy`` is formless in ``a`` and formed in ``b``, and a union set would hand ``energy`` to ``a`` where
+it is formless. (The sum's ``apply_metric`` and ``apply_inverse_metric`` keep their ``_cut`` door, so a typed element is still admitted and the result keeps its class; ``flat_on`` of a sum refuses a
+typed element.) On the production sums this does not arise (0 of 5 labels formed in one leaf and formless in another over the seven production spaces, the specification's formedness probe), and the law above is stated for the general sum.
+
+.. _spaces-the-completion-norm:
+
+The norm of the completion
+--------------------------
+
+The norm that a consumer wants of a field on a space with a formless slot is the norm of the Euclidean completion on the stored coordinates, :math:`\iota_V : V \to E(V)` being the identity on the
+stored coordinates (the energy amounts of a flux and the counting norm of the groups):
+
+.. math::
+   :label: spaces-completion-norm
+
+   \lVert x \rVert_{E} \;=\; \sqrt{\bigl\langle \iota_V x,\ \iota_V x \bigr\rangle_{E(V)}},
+   \qquad
+   \iota_V = \text{the identity on stored coordinates, realised by } V.\texttt{coordinates\_of}.
+
+**One verb spells it.** ``Field.l2`` is ``self.space.euclidean_norm(self)``, and the diffusion solver's two norms are ``space.euclidean_norm(x)`` on the full-field sum. The home of the composition is the
+base verb :meth:`FunctionSpace.euclidean_norm <orpheus.numerics.space.FunctionSpace.euclidean_norm>` and not the member class, because the member classes of the two arms differ: a leaf member is a
+``Member`` (whose subclasses are ``Field`` and ``Covector``), while a sum's member is a ``Composite`` or a ``CoupledField``, which are not ``Member`` and carry no ``l2``; putting the norm on the member would
+spell it again on each class and at each consumer. The body is ``E.norm(E.member(self.coordinates_of(x)))`` with ``E = self.euclidean()``. No class ``e_V`` is minted: the map is the identity on stored
+coordinates, one realisation with an identity morphism, and ``coordinates_of`` is the door that already performs it; the earlier statement that the map is an object of the algebra is restated as the
+composition of ``V.coordinates_of`` with the completion's admission. This covers ``iteration.py`` (``leaf.l2``) and ``angular_residual.py`` (``.l2``) without editing them.
+
+**The completion's own member.** The completion is another space and refuses a member of :math:`V`, so ``E.norm`` is handed ``E.member(coordinates)``: a bare array reaching a pairing from production is
+the one thing the typed-member spy (``tests/gates/cross_method/test_production_pairs_typed_members.py``) forbids, and the first body of the verb, which handed a bare array to the completion's norm,
+reddened it. The inclusion is spelled as the construction of the completion's member from the coordinates, the identity morphism of the type-or-property rule made explicit at the one site where a
+typed argument is needed. Refused: exempting the verb in the spy (it loosens a pairing gate to fit a body).
+
+**No verb for the inclusion, until a second consumer.** The map :math:`V \to E(V)` is spelled at one production site, so it has no name; the trigger for naming it is a second production consumer, which the
+weighted-norm re-points would be (the 12 consumers of ``metric_diagonal`` that compute a weighted norm by hand are not re-pointed here).
+
+**Bit identity and cost.** The norm of the completion equals the norm the old chain returned, byte for byte, on every call of the readings recorded at the build: 600 of 600 distinct ``l2`` calls (200 each of
+``sn``, ``cross_method`` and ``cp``), 9 of 9 distinct diffusion sums and 10 of 10 seeded draws on the two full-field sums (the build and amend reports of the unit, ``build/build_report.md`` and
+``amend/amend_report.md``; recorded by the builder, not re-run by the documentation pass); the solver readings, 4975 of 4975 hashed readings (the two ``k`` values, the flux bytes, the rates and the
+increment-norm histories of ``IterationRecord``) over five cases, are byte-equal to the base commit (``review/qa_N11a.md``). Cost: ``l2`` per call, minimum of 15 interleaved repeats of 200 calls, SN bulk member
+53.0 us before the typed member and 54.0 us after; SN full field 182.8 us against 254.1 us, diffusion full field 171.4 us against 240.7 us; the wall time of ``tests/gates/sn/test_solution_read.py`` is 7.81 s at
+the base and 7.2 to 7.4 s after (``build/build_report.md``).
+
+**The dual of a sum has no typed norm.** ``euclidean_norm`` on the dual of a sum raises (the dual of a sum mints no member, issue #705) where the base ``norm`` returned a number: 0 of the 4 production
+call sites of ``l2`` and ``euclidean_norm`` reach it. It is not repaired here, because the missing machinery is #705's (the carrier of the dual of a sum); no guard and no bare-array fallback is added. The same
+missing carrier is why the typed dual leg and the typed timed leg of the admission row of ``test_face_carrier.py`` read bare coordinates (the floor of that row is 3 times 33 and not 2 times 2 times 33).
+
+.. _spaces-one-contraction:
+
+The contraction has one body
+----------------------------
+
+The contraction of a form with a second operand is one function, :func:`~orpheus.numerics.space.contract`, on admitted coordinates: ``float(np.sum(values * coordinates))``, numpy's sum of the elementwise
+product. ``Covector.evaluate`` calls it after its own admission, and the tensor arm's pairing step ``_pair(a, b)`` calls it on ``flat_on(a, every label)`` and ``b``, with no admission of its own, so each operand is admitted once
+(the admission counts of ``test_face_carrier.py`` are 2 and 1). The inner product of two members of a tensor space is therefore the contraction of the forms of every slot applied to the first with the
+second, and the sum's pairing stays the left-to-right sum of its summands' pairings, which is the definition of the direct sum's form (:eq:`spaces-direct-sum-pairing`); a flat re-spelling of the sum's pairing
+moves a value by one ULP.
+
+.. math::
+   :label: spaces-contraction-one-body
+
+   \langle x, y \rangle_V \;=\; \operatorname{contract}\bigl(\flat_{\text{every label}}\,x,\ y\bigr),
+   \qquad
+   c(y) \;=\; \operatorname{contract}\bigl(c,\ \operatorname{coordinates}(y)\bigr) \ \text{ for a covector } c \text{ of } V^{*} .
+
+``HilbertMetric.pairing`` had the second body and is retired; ``numerics/metric.py`` holds the forms and not the pairing, and the reasons for this spelling (the bit-identity contract of
+:ref:`spaces-metric-one-spelling` and the single source of the adjoint) live in the docstring of ``contract``. Refused: ``_pair`` as ``self.flat(a).evaluate(b)``, which admits each operand twice (the admission
+row then reads 4 and 3 against 2 and 1), and a ``flat`` re-spelling of the sum's pairing (above). The ``ast`` census of ``numerics/`` for the product-and-sum ``np.sum(<a> * <b>)`` reads 7 bodies in 5 files before the unit;
+the gate's clause reads the four files it names (``space.py``, ``direct_sum.py``, ``metric.py``, ``pairing.py``) and excludes the coordinate sums of ``posing.py`` (issue #751), of
+``kernel_projection_gauge.py`` and of ``quadrature/rules_sphere.py``, which are sums of hand weights and not the contraction of a space's form (``test_one_contraction_body.py``).
+
+.. _spaces-rate-pullback:
+
+The reaction rate is the integral pulled back through the multiplier
+--------------------------------------------------------------------
+
+The tree already says what a cross section is: ``transport/fields/_coefficient_role.py`` calls it a coefficient, the symbol of a zeroth-order operator, :math:`M[\Sigma]`. The rate is
+:math:`r(\phi) = \langle 1, M[\Sigma]\phi\rangle_V`, so its covector is the integration covector pulled back through the multiplier,
+
+.. math::
+
+   c \;=\; M[\Sigma]^{\mathsf T}\!\int_V \;=\; \Sigma \odot \textstyle\int_V \;\in\; V^{*},
+
+a covector of ``V.dual()`` that touches neither ``flat`` nor ``DualPairing``, so the refusal does not reach it (``integral`` is not a refusing verb). The mint is
+:func:`~orpheus.numerics.operator.integral_pullback_covector` ``(op)``: for a bound operator :math:`T` it is :math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`, a covector of the dual of its domain, whose
+value on :math:`x` is :math:`\langle 1, Tx\rangle_{\mathrm{codomain}}`. Its two callers are :func:`~orpheus.numerics.trace.oriented_current_covector` (:math:`T` the retraction against the face form,
+:ref:`bc-trace-structure`) and ``IntegratedReactionRate._pullback`` (:math:`T` the multiplier of the cross section, or of the cross section with the importance folded in). The primitive has one body, one raw
+``Covector`` mint, one ``.integral`` read and one comment about issue #783 (``test_production_consumers.py``, the clause on the pullback), and the rate module holds one construction of ``MultiplicationOperator``,
+0 reads of ``integral``, 0 constructions of ``Covector``, 0 of ``DualPairing``, 0 calls of ``.flat(``, 1 call of the primitive and 2 calls of ``_pullback``.
+
+**Why the mint is raw.** No single typed call spells it. The dual arrow of the multiplier applies to a coordinate array of :math:`V` and refuses the typed integral of its own codomain (issue #783):
+``M.dual().apply(V.integral)``, ``M.H.apply(V.integral)`` and ``M.dual().apply(V.dual().member(V.integral.values))`` each raise ``ValueError`` ("is not a member of") on 3 of 3 cross-section spaces. So the covector is
+minted on ``domain.dual()`` directly from the dual arrow applied to the integral's coordinates, which is the one precedent of the tree (the oriented current), now one body. The raw mint retires with #783.
+
+**Bit identity.** The covector equals the earlier spelling ``V.flat(Σ)`` byte for byte on the readings recorded by the amender (74 of 74: the covector, the rate, the adjoint rate and the folded covector on 3 method
+fixtures times the production field and 5 seeded draws, and the 2 face-current covectors of SN; positive control: the primitive scaled by one plus two to the minus fifty reads 0 of 74 equal,
+``amend/amend_report.md``). `[M]` ``archivist_probe3.py``, on the production cross sections of the three methods (the fission production of the SN and diffusion slabs, the 0-D pose's field): the covector's
+bytes equal ``Σ.values * V.integral.values`` on 3 of 3, its space is ``V.dual()`` on 3 of 3, and the rate and the adjoint rate agree with the hand product sum
+:math:`\sum \Sigma\,\int_V\,\phi` (with the importance folded first) to relative difference 0.0 on 3 of 3 (one seeded flux and importance each; the adjoint draw is signed).
+
+**The importance folds into the coefficient.** The adjoint-weighted bilinear :math:`\langle \varphi^{*} \odot \Sigma, \phi\rangle_V` multiplies the density, never the carrier: the folded coefficient is
+a copy of the cross section with values ``V.coordinates_of(adjoint) * Σ.values``, and its multiplier is pulled back by the same primitive. The importance is a ``ScalarFlux``, not a cross section; the
+folded field is typed ``CrossSectionField`` because ``MultiplicationOperator.coefficient`` is annotated ``CrossSectionField`` (``multiplication_operator.py``), narrower than its mathematics (any multiplier
+field on :math:`V`). `[M]` recorded fact, with its measurement (``amend/adjoint_fold_bytes.md``, tip ``bb62e93c1``, 3 method fixtures times 5 seeded draws of a pair importance and flux, 15 draws; the importance
+alternates positive and signed): the two-multiplier spelling :math:`M[a]\,M[\Sigma]` (the importance applies last) gives the adjoint rate 15 of 15 byte-equal to today's fold, and :math:`M[\Sigma]\,M[a]` gives it
+10 of 15 byte-equal, the other five moving by up to :math:`1.2 \times 10^{-15}` relative (a few units in the last place), because the two association orders differ. A ``ScalarFlux`` coefficient is not refused at run
+time (0 raises on 15 of 15 draws); the refusal is the static annotation. The fold stays as it is, because a bit-identical step forbids a moved value; whether a multiplier coefficient is any field on :math:`V` or only a
+cross section is a question of the coefficient typing and is not decided here.
+
+**Where the class lives.** ``IntegratedReactionRate`` composes a multiplier with the integral, so it sits above the operators; the per-cell functional ``ReactionRateFunctional``, which
+``transport/operators/fission.py`` and ``isotropic_transfer.py`` consume, sits below them. The specification expected no import cycle between the two; it was wrong: the pullback constructs a
+``MultiplicationOperator``, and the operators import ``ReactionRateFunctional``, so keeping both in one module reddened
+``test_every_package_module_graph_is_acyclic_but_the_listed_cycles``. ``IntegratedReactionRate`` therefore lives in its own module, :mod:`orpheus.transport.integrated_reaction_rate`, with no re-export and no entry in
+``_OPEN_INTRA_PACKAGE_CYCLES``. The adjoint arm of ``evaluate`` has no production caller (0 calls of ``.evaluate(...adjoint=...)`` in ``orpheus/``); the gate holds it.
+
+.. _spaces-production-refused:
+
+What was tried and refused
+--------------------------
+
+Each refusal carries its structural reason; the placements of the raise are in :ref:`spaces-formless-window`, and the candidates for the pullback in :ref:`spaces-rate-pullback`.
+
+* **``test = trial.dual().riesz(on=formed labels)`` as the rule.** Refused for "how the test space is spelled": it equals the verb on SN and so was never what chose the helper, and on the diffusion trace's
+  moment slot it gives ``(FUNCTION, INTEGRATED)`` against the moment layout's ``(FUNCTION, DENSITY)``. The fact it establishes: the rule is a function of the factors, not of how the trial was written.
+* **``Factor.functions()`` with the subquotient kept.** Refused for "the verb keeps the slot's data": a subquotient is relative to the chart, and the kept one fails the verb's own law on an integrated
+  quotient slot (the kept subquotient reads ``Sub{0,2,3}`` against the law's whole over ``{1}``) and fails ``V.dual().functions() == V.functions()`` on the trace summand. No production value moves (0 of 70 production
+  trial slots, over 5 SN problems, the diffusion slab and the 0-D pose, every leaf and label, is formed, integrated and non-whole), so the defect lived in the verb's law and in the gate's wording.
+* **A law that sets the chart ("a node-tested label is density, any other integrated").** Refused for the residual: it fails on the moment labels of the linear-discontinuous SN problems
+  (:ref:`spaces-production-hubs`).
+* **A sum-level ``formed_labels``, and the sum's ``apply_metric`` as ``flat_on(x, formed_labels)``.** Refused for "one label set for the sum": formedness is per leaf, a mixed sum is constructible, and
+  ``DirectSumSpace.flat_on`` refuses a typed element, so the re-spelling would break the door of the typed-element rows.
+* **Two realisations of the sum's ``functions``** (a rebuilt sum of the summands' results, and ``_flip``). Refused: ``functions`` is the per-factor map of ``_flip``, and the rebuilt sum is for the three completions,
+  which must carry the sum's carrier. The fact it establishes: a completion keeps the carrier, a flip into a different space installs none.
+* **``Field.l2`` as the home of the completion's norm, with a second spelling on the sum's member classes.** Refused: a sum's member is not a ``Member`` and carries no ``l2``, so the composition would be spelled on
+  each class and at each consumer.
+* **A class** ``e_V`` **for the map into the completion.** Refused: the map is the identity on stored coordinates, one realisation with an identity morphism, and ``coordinates_of`` is the door that performs it.
+* **``flat_on(formed)`` in the Riesz legs.** Refused: the legs call ``apply_metric``, which is itself ``flat_on`` over the formed labels.
+* **An** ``ELEGANCE-DEBT[energy-absent]`` **tag.** Refused: no such tag exists in the tree (0 of 3173 tracked files outside the specification), and the window is two refusals with a permanent partial verb beside
+  them, with the identification a law.
+* **``DualPairing(V, formed)`` at the reaction rate, and a re-mint of the cross section on the function space.** Refused for "the pairing of the cross section with the flux": the partner of that pairing is the
+  function space and not :math:`V`, and it rejects production's typed flux on 15 of 15 draws; and a re-mint would invent a third reading of the cross section beside its typing on :math:`V` and its coefficient
+  role. The fact it establishes: the cross-section field is typed on the flux space and read as a coefficient; its re-typing is not this unit's.
+* **A free ``verb`` for the inclusion into the completion.** Refused until a second production consumer exists.
+* **The raise at** ``_metric_on`` **and a raising walk.** See :ref:`spaces-formless-window`.
+
+**First got wrong.**
+
+.. dropdown:: The first bodies of the verbs that the tree refuted
+   :color: muted
+
+   The first body of ``euclidean_norm`` handed a bare coordinate array to the completion's norm; the typed-member spy of the cross-method gates forbids a bare array reaching a pairing
+   from production, and one SN eigenvalue solve reddened it, so the body builds the completion's own member. The first design of the SN full-field carrier ignored the space it was handed, so the
+   completion of the full-field sum minted members of the original space; the carrier now builds on the handed space. The first placement of the refusal, at ``_metric_on``, reddened five readers on every
+   production bulk space. The first rule of the residual's chart, "equal to the trial except on ``spatial``", failed on the moment labels of two SN problems. The first plan for the rate placed
+   ``IntegratedReactionRate`` beside ``ReactionRateFunctional`` on the claim that the two form no import cycle; the module-graph gate refused.
+
+.. _spaces-production-limits:
+
+Limits at the tip, and gotchas
+------------------------------
+
+**Limits.**
+
+* Three operands are still born bare (the per-group production returned at ``SNSolver``'s accumulator, the production rate and the k-eigenvalue accumulators, and ``HomogeneousResult.read``); the sections that
+  name them (:ref:`spaces-pairing-refused`) are closed by the second sub-unit of this unit, which types them at their birth.
+* The completion of a sum admits by arity and label what its coordinate door refuses, and the dual of a sum mints no member: both are issue #705's (the carrier of the dual of a sum), and the unit does not lean on them.
+* ``tests/gates/sn/_euclidean_pairing.py`` reads coordinates through ``to_flat`` and not through ``coordinates_of``: through ``coordinates_of`` the dual of a sum refuses a primal composite on 24 of 160 composite reads, while
+  the 136 admitted reads agree in bytes (``amend/amend_report.md``).
+* The 12 production consumer calls that compute a weighted norm by hand from ``metric_diagonal`` (an ``ast`` census of ``orpheus/``: 14 calls named ``metric_diagonal`` or ``diagonal_metric``, 2 of them the delegations inside the definitions) read the completion's form through the readers of the law above; they are not re-pointed here, and their list is the body of the weighted-norm issue of the unit.
+* The cost of the typed norm: an SN full-field ``l2`` is 254.1 us against 182.8 us before, the diffusion full field 240.7 us against 171.4 us (``amend`` and ``build`` reports; the 650,019 ``leaf.l2`` calls of the eight
+  directories of the runtime census sit in the source iteration, and the wall time of one SN gate file did not move).
+
+**Gotchas.**
+
+* ``V.euclidean()`` is another space: a member of :math:`V` is not a member of it, and the completion's norm refuses it. A pairing on a formless space is posed on the completion with its own members, or on
+  coordinates (``V.coordinates_of``).
+* ``flat_on(x, ["energy", <a formed label>])`` refuses: the refusal is on any selected formless label.
+* ``apply_metric`` of a space with an energy slot does not refuse and ``flat`` does: the first is the reading of the completion's form, the second claims the space's own form.
+* A test that restored a patched class attribute by assignment left a shadow on the subclass for the rest of the process and made a later patch on the base never fire (the order-dependent red of the
+  typed-member spy; :doc:`the evidence page of the V&V anti-patterns </development/evidence/vv-anti-patterns>` (AP39)).
+
+**Where it is verified.** ``tests/gates/cross_method/w1/``: ``test_production_pair.py`` (G11a, ``spaces-production-pair``), ``test_riesz_legs_under_the_refusal.py`` (G11b), ``test_production_consumers.py`` (G11c),
+``test_production_refusals.py`` (G11d), ``test_sum_completions_production.py`` (G11f, production rows) and ``test_one_contraction_production.py`` (G11g, production rows);
+``tests/gates/numerics/w1/``: ``test_test_space_verb.py`` (G11e, ``spaces-test-space-verb``), ``test_sum_completions.py`` (G11f) and ``test_one_contraction_body.py`` (G11g). The marker names the equation each
+gate asserts: ``spaces-production-pair`` on G11a, ``spaces-test-space-verb`` on G11e, ``spaces-formless-refusal`` on the refusal rows of G11b, G11c and G11d, and ``spaces-completion-norm`` on the completion-norm
+rows of G11c and G11d. The laws :eq:`spaces-sum-completion`, :eq:`spaces-contraction-one-body` and :eq:`spaces-adjoint-formless-slot` are asserted by G11f, G11g and the adjoint rows of G11b, which carry no marker
+for them yet.
+
+
 .. _spaces-pairing:
 
 The dual pairing of a space with its derived partner
@@ -9412,8 +9884,7 @@ What is refused, what is not enforced, and what was withdrawn
   summation (mutant S5) reddens row 21 only, and row 23 stays green by design.
 * The contraction body is not unique in the tree. ``Covector.evaluate`` is the one that the four sites and ``DualPairing`` reach; the coordinate contractions spelled elsewhere are
   ``InnerProductFunctional.evaluate`` (``(w * x).sum(axis, keepdims=True)``, the weld the concept table lists under ``pairing``), the two tagged sums of ``posing._pair`` and ``KEigenvalue`` (above), and
-  the metric's inner product, ``HilbertMetric.pairing`` and ``DirectSumSpace.inner_product`` (the loop of ``HilbertMetric.pairing`` over the summands, :eq:`spaces-direct-sum-pairing`), which contracts two members of one space and is a
-  different morphism from ``Covector.evaluate``.
+  the inner product of two members of one space, the tensor arm's ``_pair`` (which calls :func:`~orpheus.numerics.space.contract`, the one body that ``Covector.evaluate`` also calls, :ref:`spaces-one-contraction`) and ``DirectSumSpace.inner_product`` (the loop over the summands, :eq:`spaces-direct-sum-pairing`); the two are different morphisms and share one contraction body since the production-typing unit.
 * The Step A helper (``tests/gates/_true_ends.py::pairing_of``) builds ``DualPairing(importance, {angular})`` whose derived partner is the source space the true ends will give the operator, not today's
   codomain (the fission operator is ``V → V`` today); its five strict xfails stay xfailed.
 
@@ -10227,6 +10698,16 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-11
+     - **Production declares the trial/test pair, and the energy window closes (N11a of wave 1 of the ontology chart).**
+       ``FunctionSpace.functions`` is the one verb of the nodal test space, ``TrialTest.nodal`` the one door that derives the pair, and the three hubs declare ``four_spaces`` with the labels they test at nodes
+       (:eq:`spaces-test-space-verb`, :eq:`spaces-production-pair`). ``flat_on``, ``sharp_on`` and so ``flat``, ``norm`` and ``inner_product`` refuse a selected formless label through the one predicate
+       ``formed_labels_in``; ``apply_metric`` and its inverse are permanent partial verbs, and the seven readers of the partial form are those of the Euclidean completion (:eq:`spaces-formless-refusal`). The completion
+       family is realised on the sum arm and keeps the carrier (:eq:`spaces-sum-completion`), ``euclidean_norm`` is the norm of the completion on the stored coordinates and ``Field.l2`` calls it
+       (:eq:`spaces-completion-norm`), the contraction has one body (:eq:`spaces-contraction-one-body`) and ``HilbertMetric.pairing`` and ``Field.inner_product`` are retired. The reaction rate's covector is
+       the integral pulled back through the cross section's multiplier by ``integral_pullback_covector``, and ``IntegratedReactionRate`` moves to its own module. Bit identity: 600 of 600 ``l2`` calls, 74 of 74 rate-covector readings, 4975 of 4975 solver readings (unit reports).
+     - none
+     - ``refactor/ontology-w1-n11`` (in development: trust ``git`` for merge status)
    * - 2026-12-09
      - **The carrier of a sum is the tensor arm's, and a face field is the element of its sum (N10b of wave 1 of the ontology chart).**
        ``SumCarrier`` (a pair of zero-argument factories) is deleted into :class:`~orpheus.numerics.space.CarrierSpec`, whose mints are any callable ``(values=, space=)``, so a ``Member`` subclass and a composite's builder
