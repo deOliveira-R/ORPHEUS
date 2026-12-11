@@ -444,6 +444,13 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
         r"""The dual slot: both variance coordinates flipped, the subquotient dualised."""
         return Factor(self.axis, self.variance.dual(), self.sk.dual())
 
+    def functions(self) -> "Factor":
+        r"""The nodal-function element of the slot's Klein orbit: the axis kept, the variance ``(FUNCTION, DENSITY)`` (:attr:`FormlessVariance.FUNCTION` on a
+        formless slot, whose orbit is the slot and its dual), and the subquotient that element carries, the density partner's (:meth:`_density_partner`: a
+        subquotient is relative to its chart, so it is the input's on a density slot and its dual on an integrated one)."""
+        variance = FormlessVariance.FUNCTION if isinstance(self.variance, FormlessVariance) else Variance(Kind.FUNCTION, VarianceChart.DENSITY)
+        return Factor(self.axis, variance, self._density_partner())
+
     def riesz(self) -> "Factor":
         r"""The slot's image under the form's change of chart.
 

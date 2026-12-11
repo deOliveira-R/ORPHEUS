@@ -359,6 +359,35 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         direct sum applies each summand's forms where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
 
     @abstractmethod
+    def sharp_on(self, x: Any, labels: Any) -> Any:
+        r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots named in ``labels`` applied to ``x`` (the pseudo-inverse on a diagonal form), a tensor space in slot order, a
+        direct sum summand by summand where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
+
+    @abstractmethod
+    def completed(self, on: Any) -> "FunctionSpace":
+        r"""This space with the forms of the slots ``on`` replaced by the counting form: the one core of :meth:`euclidean` and :meth:`counting`. A completion changes forms and nothing else, so it keeps the carrier."""
+
+    @abstractmethod
+    def euclidean(self) -> "FunctionSpace":
+        r"""The completion of the formless slots by the counting form, memoised: ``V.euclidean() is V.euclidean()``. The forms of the formed slots are kept, so it is the space whose form every reader of the
+        partial form reads (law of the readers: ``apply_metric``, ``apply_inverse_metric``, ``metric_diagonal``, ``rank``, ``positive``, ``negative`` and ``kernel_basis`` of ``V`` are those of ``V.euclidean()``)."""
+
+    @abstractmethod
+    def counting(self) -> "FunctionSpace":
+        r"""The completion of every slot by the counting form."""
+
+    @abstractmethod
+    def functions(self) -> "FunctionSpace":
+        r"""The space of nodal functions on the factors of this space: in each slot's Klein orbit the ``(FUNCTION, DENSITY)`` element (:meth:`~orpheus.numerics.factor.Factor.functions`), a formless slot
+        the :attr:`~orpheus.numerics.factor.FormlessVariance.FUNCTION` one. It forgets the variance it is asked on (``V.dual().functions() == V.functions()``), is idempotent, and keeps labels, shapes and axes.
+        It equals ``V.dual().riesz(on=L)`` with ``L`` the formed labels whose slot reads ``INTEGRATED`` in ``V.dual()``."""
+
+    def euclidean_norm(self, x: Carrier) -> float:
+        r"""The norm of ``x`` in the Euclidean completion of this space: ``self.euclidean().norm(self.coordinates_of(x))``, the one spelling of the composition. The map from this space to its completion is the identity on
+        stored coordinates, realised by the door :meth:`coordinates_of`, so the completion's norm reads the admitted coordinates of ``x`` (a typed member of this space is not a member of the completion)."""
+        return self.euclidean().norm(self.coordinates_of(x))
+
+    @abstractmethod
     def factor_labels(self) -> frozenset[str]:
         r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
@@ -812,6 +841,18 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The labels of the slots that carry a form (every slot but the formless ones), in slot order."""
         return tuple(f.axis.label for f in self.factors if not isinstance(f.variance, FormlessVariance))
 
+    def formed_labels_in(self, on: Any, verb: str) -> frozenset[str]:
+        r"""``on`` parsed as labels of slots this space holds (:meth:`~FunctionSpace.factor_labels_in`; ``None`` is every slot), each of which carries a form: the set, or one ``ValueError`` keyed on ``verb``.
+
+        The one predicate and the one ``raise`` of a selected formless slot, shared by :meth:`riesz`, :meth:`flat_on` and :meth:`sharp_on`: a form is needed to pass a chart through and to be applied. The message
+        begins ``<verb> is not defined: `` and ends ``complete the formless slots with euclidean()``.
+        """
+        labels = frozenset(self.labels) if on is None else self.factor_labels_in(on)
+        formless = [l for l in self.labels if l in labels and l not in self.formed_labels]
+        if formless:
+            raise ValueError(f"{verb} is not defined: the slots {formless} have no form; complete the formless slots with euclidean()")
+        return labels
+
     def _axis_index(self, label: str) -> int:
         labels = self.labels
         hits = [i for i, l in enumerate(labels) if l == label]
@@ -1044,11 +1085,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         Refused, "riesz is not defined: ", where a slot of ``on`` is formless: a change of chart needs a form to pass through. The member class
         follows the factors, as for :meth:`dual`.
         """
-        labels = frozenset(self.labels) if on is None else self.factor_labels_in(on)
-        formless = [l for l in self.labels if l in labels and l not in self.formed_labels]
-        if formless:
-            raise ValueError(f"riesz is not defined: the slots {formless} have no form to change the chart through")
-        return self._flip(on, Factor.riesz)
+        return self._flip(self.formed_labels_in(on, "riesz"), Factor.riesz)
 
     def _flip(self, on: Any, per_factor: Callable[[Factor], Factor]) -> "TensorSpace":
         r"""The one core of :meth:`dual` and :meth:`riesz`: ``per_factor`` on each slot of ``on``, the others unchanged, in the carrier that
@@ -1082,13 +1119,21 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
             return self
         return self._again(tuple(_counting_factor(f) if f.axis.label in labels else f for f in self.factors), self.carrier)
 
-    def euclidean(self) -> "TensorSpace":
-        r"""The completion of the formless slots by the counting form (the energy slot); the angular and spatial forms are kept."""
+    @cached_property
+    def _euclidean(self) -> "TensorSpace":
         return self.completed(on=frozenset(l for l in self.labels if l not in self.formed_labels))
+
+    def euclidean(self) -> "TensorSpace":
+        r"""The completion of the formless slots by the counting form (the energy slot); the angular and spatial forms are kept. Memoised, as :meth:`dual` is."""
+        return self._euclidean
 
     def counting(self) -> "TensorSpace":
         r"""The completion of every slot by the counting form."""
         return self.completed(on=self.labels)
+
+    def functions(self) -> "TensorSpace":
+        r"""The space of nodal functions on the factors: :meth:`~orpheus.numerics.factor.Factor.functions` on every slot, through :meth:`_flip`."""
+        return self._flip(None, Factor.functions)
 
 
 def _counting_factor(f: Factor) -> Factor:

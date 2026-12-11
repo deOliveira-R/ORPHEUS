@@ -255,9 +255,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         there): the coordinate cut of :meth:`_cut_coordinates` on the admitted coordinates, the same cut that :meth:`apply_metric` and :meth:`apply_inverse_metric` make of coordinates.
         ``x`` is coordinates, as on the tensor arm: a typed element is refused (:func:`~orpheus.numerics.space.require_coordinates`)."""
         require_coordinates(x, "flat_on")
-        held = self.factor_labels_in(labels)
         parts, rebuild = self._cut_coordinates(x, np.asarray(self.leading_coordinates_of(x)))
-        return rebuild([s.flat_on(v, held & s.factor_labels()) for _, s, v, _ in parts])
+        return rebuild([s.flat_on(v, held) for (_, s, v, _), held in zip(parts, self._held(labels), strict=True)])
+
+    def sharp_on(self, x: Any, labels: Any) -> Any:
+        r"""The inverse of :meth:`flat_on`, summand by summand where the summand holds the label, on coordinates as :meth:`flat_on` is."""
+        require_coordinates(x, "sharp_on")
+        parts, rebuild = self._cut_coordinates(x, np.asarray(self.leading_coordinates_of(x)))
+        return rebuild([s.sharp_on(v, held) for (_, s, v, _), held in zip(parts, self._held(labels), strict=True)])
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
@@ -295,10 +300,39 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The factor labels held by the summands of this sum: the union over its summands (summand labels are not factor labels)."""
         return frozenset().union(*(s.factor_labels() for _, s in self.summands))
 
+    def _held(self, labels: Any) -> tuple[frozenset[str], ...]:
+        r"""``labels`` parsed as factor labels of the sum, and for each summand, in order, the ones it holds: the one spelling of the per-summand label rule, which the verbs that take labels
+        (:meth:`flat_on`, :meth:`sharp_on`, :meth:`completed` and the flips of :meth:`dual` and :meth:`riesz`) all read."""
+        parsed = self.factor_labels_in(labels)
+        return tuple(parsed & s.factor_labels() for _, s in self.summands)
+
     def _flip(self, on: Any, verb: Callable[[FunctionSpace, Any], FunctionSpace]) -> "DirectSumSpace":
-        labels = self.factor_labels_in(on)
-        pairs = tuple((label, verb(s, mine) if (mine := labels & s.factor_labels()) else s) for label, s in self.summands)
+        pairs = tuple((label, verb(s, mine) if mine else s) for (label, s), mine in zip(self.summands, self._held(on), strict=True))
         return self._settled(DirectSumSpace.of_pairs(pairs))
+
+    def _completion(self, spaces: Sequence[FunctionSpace]) -> "DirectSumSpace":
+        r"""The sum of the summands' completions ``spaces``, in order, with this sum's carrier: a completion changes forms and nothing else."""
+        return DirectSumSpace.of_pairs(tuple(zip(self.summand_labels, spaces, strict=True)), carrier=self.carrier)
+
+    def completed(self, on: Any) -> "DirectSumSpace":
+        r"""This sum with the forms of the slots ``on`` replaced by the counting form, summand by summand where the summand holds the label (the carrier kept)."""
+        return self._completion([s.completed(held) for (_, s), held in zip(self.summands, self._held(on), strict=True)])
+
+    @cached_property
+    def _euclidean(self) -> "DirectSumSpace":
+        return self._completion([s.euclidean() for _, s in self.summands])
+
+    def euclidean(self) -> "DirectSumSpace":
+        r"""The sum of the summands' Euclidean completions (the carrier kept), memoised as :meth:`dual` is."""
+        return self._euclidean
+
+    def counting(self) -> "DirectSumSpace":
+        r"""The sum of the summands' counting completions (the carrier kept)."""
+        return self._completion([s.counting() for _, s in self.summands])
+
+    def functions(self) -> "DirectSumSpace":
+        r"""The sum of the summands' spaces of nodal functions, through :meth:`_flip` (a partial flip installs no carrier, :meth:`~orpheus.numerics.space.FunctionSpace._settled`)."""
+        return self._flip(self.factor_labels(), lambda s, _mine: s.functions())
 
     def dual(self, on: Any = None) -> "DirectSumSpace":
         r"""The dual: summand-wise, memoised (``V.dual().dual() is V``); with ``on=`` a set of factor labels, the flip of the factors with those labels
