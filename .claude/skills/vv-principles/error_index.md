@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**130 entries · 409 catching tests · 3 uncaught · 5 dormant.**
+**130 entries · 410 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -133,7 +133,7 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-081 | 5 |  | The quadrature registry recorded ONE finite group per geometry — the reflection closure a refle… |
 | ERR-082 | 5 |  | The (n,2n) emission was truncated to P0 at the OPERATOR tier while the tape and (since #426 ste… |
 | ERR-083 | 4 |  | The SN eigenvalue finalize reconstructed Solution.angular_flux from a P0-only source it built b… |
-| ERR-084 | 20 |  | One pairing predicate answered two questions with a constituent-identity comparison, so a senti… |
+| ERR-084 | 21 |  | One pairing predicate answered two questions with a constituent-identity comparison, so a senti… |
 | ERR-085 | 1 |  | The 1-D scan sweep memoised its σ-bound collision table on the MESH and read it back with an un… |
 | ERR-086 | 2 |  | The fifth SN public entry returned truncated and gauge-singular solves in SILENCE — it bypassed… |
 | ERR-087 | 1 |  | A per-material cell index spelled ``(Ellipsis, *idx)`` let ``Ellipsis`` absorb the leading axes… |
