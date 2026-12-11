@@ -246,7 +246,7 @@ def test_the_pullback_of_the_integral_has_one_body_and_one_783_comment() -> None
     module = sp.read("numerics/operator.py")
     real = _prim_counts(module)
     ctrl = _prim_counts(sp.with_function_appended(module, "def integral_pullback_covector(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"))
-    assert ctrl["defs"] == real["defs"] + 1 and ctrl["tag_783"] == real["tag_783"] + 1, "control: a planted second body and its #783 comment are counted"
+    assert all(ctrl[k] == real[k] + 1 for k in ("defs", "mints_inside", "integral_inside", "tag_783")), "control: a planted second body, its raw mint, its .integral read and its #783 comment are counted"
     assert real == {"defs": 1, "mints_inside": 1, "integral_inside": 1, "tag_783": 1}, f"operator.py reads {real}"
     trace = sp.parse(sp.read("numerics/trace.py"))
     current = [n for n in ast.walk(trace) if isinstance(n, ast.FunctionDef) and n.name == "oriented_current_covector"]

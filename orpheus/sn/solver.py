@@ -72,6 +72,7 @@ from .coupled_system import (
     WithinGroupSystem,
     _system_a_member,
     _system_b_member,
+    _zero_full_field,
 )
 from .splitting import Splitting, resolve_schedule
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
@@ -1012,16 +1013,10 @@ def _unwindowed_cold_start(problem, *, history_depth):
     The un-windowed sibling of :func:`_windowed_cold_start` (Pattern 2).
     On a seed-carrying mesh the COUPLED cold start wraps this System-A
     frame with a zero ψ_B via :func:`_coupled_flux_state` (B.2d)."""
-    from orpheus.transport.fields.angular_flux import AngularFlux
-    from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
     from orpheus.transport.timed_full_field import TimedFullField
 
-    return TimedFullField(
-        interior=AngularFlux.zeros(problem.angular_trial_space),
-        boundary=AngularBoundaryFlux.zeros(problem.angular_trace),
-        _history=(),
-        history_depth=history_depth,
-    )
+    zero = _zero_full_field(problem)
+    return TimedFullField(interior=zero.interior, boundary=zero.boundary, _history=(), history_depth=history_depth)
 
 
 def _radial_characteristic_fission_seed(

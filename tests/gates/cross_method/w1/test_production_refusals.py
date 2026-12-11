@@ -200,7 +200,6 @@ def test_riesz_on_a_formless_label_has_the_shared_tail(name: str) -> None:
     _refused(caught.value, "riesz")
 
 
-@pytest.mark.verifies("spaces-formless-refusal")
 @pytest.mark.parametrize("verb", ["flat_on", "sharp_on"])
 @pytest.mark.parametrize("name", fx.BULK_NAMES)
 def test_the_coordinate_verbs_refuse_a_typed_element_alike(name: str, verb: str) -> None:
