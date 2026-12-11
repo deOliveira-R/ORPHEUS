@@ -9456,8 +9456,8 @@ increment-norm histories of ``IterationRecord``) over five cases, are byte-equal
 53.0 us before the typed member and 54.0 us after; SN full field 182.8 us against 254.1 us, diffusion full field 171.4 us against 240.7 us; the wall time of ``tests/gates/sn/test_solution_read.py`` is 7.81 s at
 the base and 7.2 to 7.4 s after (``build/build_report.md``).
 
-**The dual of a sum has no typed norm.** ``euclidean_norm`` on the dual of a sum raises (the dual of a sum mints no member, issue #705) where the base ``norm`` returned a number: 0 of the 4 production
-call sites of ``l2`` and ``euclidean_norm`` reach it. It is not repaired here, because the missing machinery is #705's (the carrier of the dual of a sum); no guard and no bare-array fallback is added. The same
+**The dual of a sum has no typed norm.** ``euclidean_norm`` on the dual of a sum raises (the dual of a sum mints no member, issue #788) where the base ``norm`` returned a number: 0 of the 4 production
+call sites of ``l2`` and ``euclidean_norm`` reach it. It is not repaired here, because the missing machinery is #788's (the carrier of the dual of a sum); no guard and no bare-array fallback is added. The same
 missing carrier is why the typed dual leg and the typed timed leg of the admission row of ``test_face_carrier.py`` read bare coordinates (the floor of that row is 3 times 33 and not 2 times 2 times 33).
 
 .. _spaces-one-contraction:
@@ -9578,7 +9578,7 @@ Limits at the tip, and gotchas
 
 * Three operands are still born bare (the per-group production returned at ``SNSolver``'s accumulator, the production rate and the k-eigenvalue accumulators, and ``HomogeneousResult.read``); the sections that
   name them (:ref:`spaces-pairing-refused`) are closed by the second sub-unit of this unit, which types them at their birth.
-* The completion of a sum admits by arity and label what its coordinate door refuses, and the dual of a sum mints no member: both are issue #705's (the carrier of the dual of a sum), and the unit does not lean on them.
+* The completion of a sum admits by arity and label what its coordinate door refuses, and the dual of a sum mints no member: the first is issue #787's (the second door of a sum) and the second is issue #788's (the carrier of the dual of a sum), and the unit does not lean on them.
 * ``tests/gates/sn/_euclidean_pairing.py`` reads coordinates through ``to_flat`` and not through ``coordinates_of``: through ``coordinates_of`` the dual of a sum refuses a primal composite on 24 of 160 composite reads, while
   the 136 admitted reads agree in bytes (``amend/amend_report.md``).
 * The 12 production consumer calls that compute a weighted norm by hand from ``metric_diagonal`` (an ``ast`` census of ``orpheus/``: 14 calls named ``metric_diagonal`` or ``diagonal_metric``, 2 of them the delegations inside the definitions) read the completion's form through the readers of the law above; they are not re-pointed here, and their list is the body of the weighted-norm issue of the unit.
