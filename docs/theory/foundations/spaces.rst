@@ -9374,8 +9374,9 @@ so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGAN
    \flat_s = \sharp_s = \mathrm{id} \ \text{ on } s \text{ (weight one)} .
 
 The law is stated for the composite, not for a leg, and it has two witnesses. Each leg is constructed only inside ``AdjointOperator`` (an ``ast`` census of ``orpheus/``: 2 constructions, both inside
-``AdjointOperator``), so no leg is ever read alone; and ``.H`` of an energy-bearing production operator (the ``FissionOperator`` of ``slab_dd_p1``), taken along the energy index, equals the coordinate
-transpose, with ``adj.codomain == inner.domain``, and returns a typed ``FullField`` (``tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py``). The two legs are held to the hand product of the
+``AdjointOperator``), so no leg is ever read alone; and ``.H`` of the energy-bearing 0-D isotropic scattering operator of the homogeneous problem, taken along the energy index, equals the coordinate transpose divided by the weights
+within :math:`2 (n + k) \varepsilon` (``test_the_adjoint_along_energy_is_the_coordinate_transpose``); the ``.H`` of the ``FissionOperator`` of ``slab_dd_p1`` has the exchanged ends and returns a typed ``FullField``
+(``test_the_typed_door_of_the_flux_sum_adjoint``, both in ``tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py``). The two legs are held to the hand product of the
 formed factors' diagonals within :math:`2 k \varepsilon` (:math:`k` the number of formed factors, the bound of two association orders of :math:`k` roundings), the weights read from the fixture's own
 quadrature and cell volumes.
 
@@ -9413,7 +9414,8 @@ field space, the coupled sums and the codomain of a system restriction (the zero
 under ``orpheus/``) reads every primal mint on the handed space; the gate reads each completion of the two hubs' sums and of ``x.space`` of a member minted by each
 (``test_every_reachable_sum_mints_its_completions_own_members``, ``E.member(c).space == E``), and the builders' composites and restriction codomains (``test_mb6_a_completion_mints_its_own_members``), and
 ``E.coordinates_of`` refuses a member of :math:`V` (``test_sum_completions_production.py``). The one exception is the dual mint of a coupled sum, whose zero lives on the primal space (issue #633, the strict xfail
-``test_mb4_a_dual_coupled_member_lives_on_the_dual``); ``composite_mint`` states it.
+``test_mb4_a_dual_coupled_member_lives_on_the_dual``); ``composite_mint`` states it. The space of a ``CoupledField`` (``x.space`` of a coupled member) is built with no carrier, so its completions mint nothing: `[M]` ``E.member(c)`` on the completion of ``x.space`` refuses on 2 of 2 coupled
+members (the slab and the sphere); it is the shape of the ``FullField.space`` carrier above, one level up, and it is not repaired here.
 
 **One per-summand label rule for the verbs that take labels, summand-wise bodies for the others.** The verbs that take labels, ``flat_on``, ``sharp_on``, ``dual(on=)``, ``riesz(on=)`` and
 ``completed(on=)``, read the one rule ``labels & s.factor_labels()`` for each summand ``s``, spelled once (``DirectSumSpace._held``); `[M]` the ``ast`` census of ``numerics/direct_sum.py`` reads
