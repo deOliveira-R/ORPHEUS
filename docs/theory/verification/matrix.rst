@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22746**
+Total tests collected: **22755**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3011, 13.2%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17241, 75.8%
+   foundation, 17250, 75.8%
    unmarked, 91, 0.4%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22576
+   explicit, 22585
    class-name, 46
    func-name, 0
    case, 33
@@ -143,7 +143,7 @@ Module × level grid
    cross_method/test_family_convergence_contract, 0, 0, 0, 0, 45, 0
    cross_method/test_group_permutation_invariance, 0, 0, 10, 0, 0, 0
    cross_method/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
-   cross_method/test_member_seam_builders, 0, 0, 0, 0, 25, 0
+   cross_method/test_member_seam_builders, 0, 0, 0, 0, 31, 0
    cross_method/test_method, 0, 0, 0, 0, 5, 0
    cross_method/test_method_mesh_binding, 0, 4, 0, 0, 0, 0
    cross_method/test_one_parse_on_production, 54, 0, 0, 0, 0, 0
@@ -151,7 +151,7 @@ Module × level grid
    cross_method/test_polymorphism, 0, 0, 0, 0, 2, 0
    cross_method/test_production_pairs_typed_members, 0, 0, 0, 0, 4, 0
    cross_method/test_realizer_table_serves_its_method, 0, 0, 0, 0, 6, 0
-   cross_method/test_source_chart_law, 0, 0, 0, 0, 57, 0
+   cross_method/test_source_chart_law, 0, 0, 0, 0, 58, 0
    cross_method/test_specification_infinite_medium_k, 0, 2, 0, 0, 0, 0
    cross_method/test_true_ends_acceptance, 0, 0, 0, 0, 23, 0
    cross_method/test_wave2_s4_tables, 0, 3, 0, 0, 2, 0
@@ -945,7 +945,7 @@ Module × level grid
    w1/test_snapshot_harness, 0, 0, 0, 0, 0, 1
    w1/test_space_names_are_unchanged, 0, 0, 0, 0, 2, 0
    w1/test_sum_completions, 0, 0, 0, 0, 29, 0
-   w1/test_sum_completions_production, 0, 0, 0, 0, 11, 0
+   w1/test_sum_completions_production, 0, 0, 0, 0, 13, 0
    w1/test_sum_flat_on, 0, 0, 0, 0, 10, 0
    w1/test_tensor_legality, 0, 0, 0, 0, 2, 0
    w1/test_tensor_space_constructors, 0, 0, 0, 0, 4, 0
@@ -1005,9 +1005,9 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-greens-annulus-impact-parameter-partition``, 73
    ``peierls-greens-hollow-sph-impact-parameter-partition``, 73
    ``flux-moments``, 70
-   ``spaces-formless-refusal``, 69
    ``peierls-rank-n-bc-closure``, 64
    ``transport-cartesian``, 64
+   ``spaces-formless-refusal``, 63
    ``e3-def``, 61
    ``geometry-chord-segment-lengths``, 61
    ``geometry-directions-at``, 61
@@ -1092,6 +1092,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``peierls-sphere-Pss-homogeneous``, 22
    ``n2n-source``, 21
    ``singular-eigenfunction-eq46``, 21
+   ``spaces-sum-completion``, 21
    ``dd-null-counting-law``, 20
    ``en-kernel-derivative``, 20
    ``kin-kernel-derivative``, 20
@@ -1217,6 +1218,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-direct-seed-augmented-composite``, 5
    ``sn-dsa-sweep-inverse-identity``, 5
    ``sn-mms-nonvacuum-psi``, 5
+   ``spaces-contraction-one-body``, 5
    ``spaces-pairing-sites-contraction``, 5
    ``streaming-equilibrium``, 5
    ``xs-interp``, 5
@@ -1320,6 +1322,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-mms-spherical-aniso-qext``, 2
    ``sn-mms-spherical-psi``, 2
    ``sn-mms-spherical-qext``, 2
+   ``spaces-adjoint-formless-slot``, 2
    ``spaces-adjoint-riesz-composition``, 2
    ``word-reversal-laws``, 2
    ``addition-theorem``, 1
@@ -1409,7 +1412,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
 Orphan equations
 ----------------
 
-Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **9** of the testable equations found on theory pages are orphan.
+Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **6** of the testable equations found on theory pages are orphan.
 
 - ``characteristic-attenuation-rule``
 - ``characteristic-axial-lift``
@@ -1417,9 +1420,6 @@ Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding
 - ``characteristic-node-law``
 - ``quadrature-sphere-monomial``
 - ``sn-exit-balance-defect``
-- ``spaces-adjoint-formless-slot``
-- ``spaces-contraction-one-body``
-- ``spaces-sum-completion``
 
 Documented-only equations
 -------------------------
