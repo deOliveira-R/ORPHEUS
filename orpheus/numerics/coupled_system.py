@@ -1197,7 +1197,7 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         if space.has_zero:
 
             def _zero_primal(sp: DirectSumSpace) -> "CoupledField":
-                return CoupledField(systems=(space.zero().system(label),), summand_labels=(label,))
+                return CoupledField(systems=(sp.summand(label).zero(),), summand_labels=(label,))
 
             derived_zeros = _zero_primal
         if space.has_dual_zero:

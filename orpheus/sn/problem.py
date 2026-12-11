@@ -1225,7 +1225,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         return DirectSumSpace.of_pairs(
             ((INTERIOR, interior), (BOUNDARY, boundary)),
             carrier=CarrierSpec(
-                member=composite_mint(lambda space: RadialCharacteristicField.flux_zeros(self.radial_characteristic_field_space)),
+                member=composite_mint(RadialCharacteristicField.flux_zeros),
                 dual_member=None,
             ),
         )

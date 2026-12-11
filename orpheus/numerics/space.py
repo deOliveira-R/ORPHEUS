@@ -409,7 +409,7 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def euclidean_norm(self, x: Carrier) -> float:
         r"""The norm of ``x`` in the Euclidean completion ``E`` of this space: ``E.norm(E.member(self.coordinates_of(x)))``, the one spelling of the composition. The element map from this space to its completion is the identity on
         stored coordinates, realised by the door :meth:`coordinates_of`; the completion's norm is taken on the completion's own typed member: a member of this space is not a member of the completion, and the completion of a space whose carrier mints on the space it is handed (a tensor space, and each
-        production full-field sum) mints a member of the completion."""
+        production primal sum: the two full fields, the ray's field space, the coupled sums and the restriction's codomain) mints a member of the completion."""
         completion = self.euclidean()
         return completion.norm(completion.member(self.coordinates_of(x)))
 

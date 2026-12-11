@@ -92,9 +92,9 @@ NO_MINT = CarrierSpec(member=None, dual_member=None)
 
 
 def composite_mint(zeros_on: Callable[["DirectSumSpace"], Any]) -> Mint:
-    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``, and a ``zeros_on`` that builds on it mints a member of THAT space (the full-field carriers of the two methods do, so the completion of such a sum mints its own members). A
-    ``zeros_on`` that ignores the handed space mints on the space it closes over (the carriers of the coupled systems, the ray's field space, and the coupled system's dual mint, whose zero lives on the primal, #633): the element's own space
-    is what the mint returns, and the sum does not compare it with the minting space."""
+    r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``, and a ``zeros_on`` mints a member of THAT space, so
+    the completion of a sum mints its own members (every primal mint of the production sums does: the two full fields, the ray's field space, the coupled sums, the restriction's codomain). The one exception is the dual mint of a coupled sum, whose
+    zero lives on the primal space (#633): the element's own space is what the mint returns, and the sum does not compare it with the minting space."""
 
     def mint(*, values: Any, space: "DirectSumSpace") -> Any:
         return space.with_coordinates(zeros_on(space), values)

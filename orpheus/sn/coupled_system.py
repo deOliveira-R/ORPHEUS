@@ -606,7 +606,7 @@ def build_within_group_system(
             ((SYSTEM_A_LABEL, full_field_space),),
             carrier=CarrierSpec(
                 member=composite_mint(lambda sp: CoupledField(
-                    systems=(_zero_full_field(problem),), summand_labels=sp.summand_labels,
+                    systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),), summand_labels=sp.summand_labels,
                 )),
                 dual_member=composite_mint(lambda sp: CoupledField(
                     systems=(_zero_full_field_dual(problem),), summand_labels=sp.summand_labels,
@@ -670,8 +670,8 @@ def build_within_group_system(
         carrier=CarrierSpec(
             member=composite_mint(lambda sp: CoupledField(
                 systems=(
-                    _zero_full_field(problem),
-                    RadialCharacteristicField.flux_zeros(problem.radial_characteristic_field_space),
+                    _zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),
+                    RadialCharacteristicField.flux_zeros(sp.summand(SYSTEM_B_LABEL)),
                 ),
                 summand_labels=sp.summand_labels,
             )),

@@ -41,7 +41,7 @@ from orpheus.diffusion import DiffusionMesh
 from orpheus.geometry import StructuredGeometry
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
-from orpheus.numerics.coupled_system import CoupledField
+from orpheus.numerics.coupled_system import CoupledField, SystemRestrictionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.sn.coupled_system import build_within_group_system
 from orpheus.sn.solver import SNSolver
@@ -203,6 +203,30 @@ def test_mb5_the_dual_refuses_a_primal_composite(case: str) -> None:
     x, _ = _build(V, classes, np.random.default_rng(7))
     with pytest.raises(ValueError, match="is not a member of"):
         V.dual().coordinates_of(x)
+
+
+def _completions_of(V: Any) -> list[tuple[str, Any]]:
+    return [(what, W) for what, W in (("completed(on=energy)", V.completed(on=("energy",))), ("euclidean()", V.euclidean()), ("counting()", V.counting())) if W != V]
+
+
+@pytest.mark.rests_on(_NM1)
+@pytest.mark.parametrize("case", _CASES)
+def test_mb6_a_completion_mints_its_own_members(case: str) -> None:
+    """MB6 (R51, R58). A carrier mints on the space it is handed: on every primal composite sum of the builders (the full fields, the ray's field space, the coupled sums) and on the codomain of each system restriction,
+    ``W.member(c).space == W`` for each completion ``W``. The dual mint of a coupled sum is the one carrier that does not (MB4, #633).
+    First reds: a primal mint closed over its builder's own space (the coupled carriers and the ray's field space before R58: the completion minted members of the sum it completes)."""
+    builder, _ = _spaces()[case]
+    V = builder()
+    spaces = [(case, V)]
+    if _is_coupled(V):
+        spaces += [(f"{case}, restriction to {label}", SystemRestrictionOperator(V, label=label).codomain) for label in V.summand_labels]
+    n = 0
+    for name, S in spaces:
+        c = np.arange(S.n_coordinates, dtype=float) * 1e-3 + 1.0
+        for what, W in _completions_of(S):
+            assert W.member(c).space == W, f"[{name}] {what}: the completion mints a member of another space"
+            n += 1
+    assert n >= 2, f"[{case}] {n} completions read"
 
 
 @pytest.mark.rests_on(_KC)

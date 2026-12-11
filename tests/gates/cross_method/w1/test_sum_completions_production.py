@@ -66,6 +66,28 @@ def test_the_completion_mints_its_own_members_and_refuses_the_sums(name: str) ->
             W.coordinates_of(x)
 
 
+def _reachable_sums(name: str) -> dict[str, object]:
+    """Every sum a production sum reaches: the hub's cached sum and the space of a ``FullField`` minted by it (``x.space``, a sum equal to the hub's, built per composite)."""
+    V = fx.space(name)
+    x = V.member(fx.draws(V, 1)[0])
+    assert x.space == V and x.space is not V, f"{name}: x.space is the hub's own object, so the two readings are one"
+    return {"hub sum": V, "x.space of its member": x.space}
+
+
+@pytest.mark.parametrize("name", fx.SUM_NAMES)
+def test_every_reachable_sum_mints_its_completions_own_members(name: str) -> None:
+    """R51 and R58: a carrier mints on the space it is handed, on EVERY sum a production sum reaches, so ``E.member(c).space == E`` for each completion ``E`` of the hub's sum and of the space of a member minted by it. (The first
+    version of this row read the hub's sum only; the carrier of ``FullField.space`` ignored the space it was handed and the completion of ``x.space`` minted members of ``x.space``.)"""
+    n = 0
+    for which, S in _reachable_sums(name).items():
+        c = fx.draws(S, 1)[0]
+        for what, E in (("completed(on=energy)", S.completed(on=("energy",))), ("euclidean()", S.euclidean()), ("counting()", S.counting())):
+            assert E != S, f"{name} {which} {what}: the completion is the sum itself, so the row reads nothing"
+            assert E.member(c).space == E, f"{name} {which} {what}: the completion mints a member of another space"
+            n += 1
+    assert n == 6, f"{name}: {n} completions read, expected 6"
+
+
 @pytest.mark.parametrize("name", fx.SUM_NAMES + fx.BULK_NAMES)
 def test_a_completion_is_its_own_completion(name: str) -> None:
     """``V.euclidean().euclidean() is V.euclidean()`` on the production sums and the production bulk spaces (the memo law: a completion has no formless slot left, so its completion is itself; a sum of unchanged summands is itself)."""

@@ -142,7 +142,7 @@ from typing import TYPE_CHECKING, Callable, ClassVar, Generic, Self, Sequence, T
 import numpy as np
 
 from orpheus.numerics.field import Field
-from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace
+from orpheus.numerics.direct_sum import BULK, TRACE, DirectSumSpace, composite_mint
 from orpheus.numerics.space import CarrierSpec
 from orpheus.transport.fields._bases import (
     BulkField,
@@ -311,8 +311,13 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
         """
         return DirectSumSpace.of_pairs(
             tuple(zip(self.LABELS, (self.interior.space, self.boundary.space))),
-            carrier=CarrierSpec(member=lambda *, values, space: self._from_flat(values), dual_member=None),
+            carrier=CarrierSpec(member=composite_mint(self._posed_on), dual_member=None),
         )
+
+    def _posed_on(self, space: DirectSumSpace) -> "Self":
+        r"""This composite with each block bound to the summand of ``space`` that carries its label, the class and everything else kept: the zero the carrier of :attr:`space` mints on the space it is handed (so
+        the completion of the sum mints members of the completion)."""
+        return self.with_blocks(tuple(replace(block, space=space.summand(label)) for block, label in zip(self.blocks, self.LABELS, strict=True)))
 
     @property
     def principal_bulk_leaf(self) -> "Interior":
