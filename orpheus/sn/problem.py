@@ -65,6 +65,7 @@ from .angular.closure import (
 from orpheus.numerics import frame_faces
 
 if TYPE_CHECKING:
+    from orpheus.transport.four_spaces import FourSpaces
     from orpheus.transport.operators.fission import FissionOperator
     from orpheus.numerics.coupled_system import CoupledField
     from orpheus.numerics.pencil import OperatorPencil
@@ -96,7 +97,7 @@ if TYPE_CHECKING:
 # SNProblem
 # ═══════════════════════════════════════════════════════════════════════
 
-class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | welded: hub, mesh, quadrature, scheme, closure, coord, trace, space, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace
+class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | welded: hub, mesh, quadrature, scheme, closure, coord, trace, space, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace, four
     """The SN Problem — the data hub every discrete-ordinates consumer reads.
 
     A :class:`~orpheus.transport.mesh.material_mesh.MaterialMesh` augmented with
@@ -1468,6 +1469,16 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             ((BULK, self.angular_trial_space), (TRACE, self.angular_trace)),
             carrier=CarrierSpec(member=composite_mint(lambda space: _zero_full_field(self)), dual_member=None),
         )
+
+    @cached_property
+    def four_spaces(self) -> "FourSpaces":
+        r"""The flux, source, importance and response spaces of this problem (:ref:`spaces-trial-test-four`): the pair of the space the solver allocates the flux on, :attr:`full_field_space`, with its
+        nodal-function test space (:meth:`~orpheus.numerics.space.FunctionSpace.functions`). The angular slot is node-tested (collocation at the ordinates); every other label is tested by integrals."""
+        from orpheus.numerics.trial_test import TrialTest
+        from orpheus.transport.four_spaces import FourSpaces
+
+        trial = self.full_field_space
+        return FourSpaces(TrialTest(trial, trial.functions(), frozenset({Axis.of_quadrature(self.quad).label})))
 
     @property
     def n_face_moments(self) -> int:

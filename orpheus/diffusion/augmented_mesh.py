@@ -108,6 +108,7 @@ if TYPE_CHECKING:
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.geometry.deck import DeckTransformation
+    from orpheus.transport.four_spaces import FourSpaces
     from orpheus.numerics.operator import LinearOperator
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import TensorSpace
@@ -389,3 +390,14 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
                 dual_member=None,
             ),
         )
+
+    @cached_property
+    def four_spaces(self) -> "FourSpaces":
+        r"""The flux, source, importance and response spaces of this mesh (:ref:`spaces-trial-test-four`): the pair of the space the solver allocates the flux on, :attr:`full_field_space`, with its
+        nodal-function test space (:meth:`~orpheus.numerics.space.FunctionSpace.functions`). Nothing is node-tested: the hemispheric slot of a trace is a moment slot, tested by integrals, and the spatial slot is
+        tested by cell integrals."""
+        from orpheus.numerics.trial_test import TrialTest
+        from orpheus.transport.four_spaces import FourSpaces
+
+        trial = self.full_field_space
+        return FourSpaces(TrialTest(trial, trial.functions(), frozenset()))

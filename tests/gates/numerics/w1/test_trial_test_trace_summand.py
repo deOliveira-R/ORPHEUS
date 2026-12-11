@@ -35,8 +35,8 @@ def _summand() -> TensorSpace:
 
 
 def _test_of(summand: TensorSpace) -> TensorSpace:
-    """The same factors with the kinds flipped and the same subquotient."""
-    return pp.with_kinds(summand, {label: F for label in summand.labels})
+    """The nodal-function space on the summand's factors: the verb of the space (R18, R46)."""
+    return summand.functions()
 
 
 def test_the_face_the_gate_builds_on() -> None:

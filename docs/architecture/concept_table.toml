@@ -345,8 +345,8 @@ theory = ["ref:spaces-metric-object", "ref:spaces-metric-propagation"]
 
 [[concept]]
 id = "four"
-name = "Variance pattern"
-definition = "the variance pattern (flux, source, importance, response) of one factor list"
+name = "Four spaces"
+definition = "the reading of a trial/test pair under transport's four names: flux, source, importance, response"
 kind = "element"
 phase = "structure"
 layer = "transport"

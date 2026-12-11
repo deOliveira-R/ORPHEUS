@@ -555,8 +555,8 @@ The concepts
      - - :ref:`spaces-metric-object <spaces-metric-object>`
        - :ref:`spaces-metric-propagation <spaces-metric-propagation>`
    * - :ref:`four <concept-four>`
-     - Variance pattern
-     - the variance pattern (flux, source, importance, response) of one factor list
+     - Four spaces
+     - the reading of a trial/test pair under transport's four names: flux, source, importance, response
      - element
      - structure
      - transport
@@ -2015,12 +2015,12 @@ hub
 - ``CPMesh`` (``orpheus/cp/solver.py``) ``element`` [welded: hub, quadrature, inverse, realized]
 - ``CPParams`` (``orpheus/cp/solver.py``) ``element`` [welded: hub, strategy, quadrature]
 - ``FuelRodGeometry`` (``orpheus/fuel/solver.py``) ``element`` [welded: hub, strategy]
-- ``HomogeneousProblem`` (``orpheus/homogeneous/solver.py``) ``element`` [welded: hub, pencil, posing, nullspace]
+- ``HomogeneousProblem`` (``orpheus/homogeneous/solver.py``) ``element`` [welded: hub, pencil, posing, nullspace, four]
 - ``KineticsParams`` (``orpheus/kinetics/solver.py``) ``element`` [welded: hub, strategy]
 - ``MCMesh`` (``orpheus/mc/solver.py``) ``element`` [welded: hub, locate]
 - ``MCParams`` (``orpheus/mc/solver.py``) ``element`` [welded: hub, strategy, locate]
 - ``MOCMesh`` (``orpheus/moc/geometry.py``) ``element`` [welded: hub, locate, realized]
-- ``SNProblem`` (``orpheus/sn/problem.py``) ``element`` [welded: hub, mesh, quadrature, scheme, closure, coord, trace, space, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace]
+- ``SNProblem`` (``orpheus/sn/problem.py``) ``element`` [welded: hub, mesh, quadrature, scheme, closure, coord, trace, space, xsfield, pencil, posing, streaming, fission, realizer, schedule, digest, cellmoment, nullspace, four]
 - ``THParams`` (``orpheus/thermal_hydraulics/solver.py``) ``element`` [welded: hub, strategy]
 - ``THParams`` (``orpheus/thermal_hydraulics/solver_dae.py``) ``element`` [welded: hub, strategy]
 

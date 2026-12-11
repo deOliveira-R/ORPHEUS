@@ -31,9 +31,9 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
     r"""Check that trial and test are the same tree (the same arm at each node, the same summand labels in the same order at each sum, the same label sequence at each tensor leaf) and have opposite kinds at each leaf and label; return nothing, raise on the first defect; a nested sum is walked through its summands, which are read by label.
 
     SCOPE-BOUNDARY[guard]
-    machinery: a verb on spaces that returns the tree of labels and kinds (a variance skeleton), from which a pair is built with its test's kinds derived, so that a mismatched pair is unspellable
+    machinery: a verb on spaces that returns the tree of labels and kinds, from which a pair is built with its test's kinds derived (``FunctionSpace.functions`` is that verb and builds the test at the three hubs; the constructor still takes any pair)
     ruling: R11 and R23 as recorded in the amendment record of .claude/plans/ontology_w1_spec.md
-    revisit: when W2's typed operator ends or a second consumer needs the skeleton; the default arm retires when the summand type narrows to the two arms
+    revisit: the guard remains for a hand-built pair and retires with the typed operator ends of W2; the default arm retires when the summand type narrows to the two arms
     """
     match trial:
         case TensorSpace():

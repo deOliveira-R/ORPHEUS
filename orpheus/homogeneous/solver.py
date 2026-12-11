@@ -72,6 +72,7 @@ from orpheus.numerics.fredholm import PredictedKernel, Solvable
 from orpheus.numerics.outcome import EigenOutcome
 
 if TYPE_CHECKING:
+    from orpheus.transport.four_spaces import FourSpaces
     from orpheus.numerics.pencil import OperatorPencil
     from orpheus.numerics.posing import EigenPosing
     from orpheus.numerics.operator import LinearOperator
@@ -231,7 +232,7 @@ def _pose_space(mix: Mixture) -> TensorSpace:
 
 
 @dataclass(frozen=True, eq=False)
-class HomogeneousProblem:  # concept: hub | role: weld | kind: element | welded: hub, pencil, posing, nullspace
+class HomogeneousProblem:  # concept: hub | role: weld | kind: element | welded: hub, pencil, posing, nullspace, four
     r"""The infinite-medium problem — the HUB the homogeneous family's consumed objects live on.
 
     Ruled at the CS4c coda (R-c1, the user, 2026-09-08): *"The homogeneous
@@ -314,6 +315,15 @@ class HomogeneousProblem:  # concept: hub | role: weld | kind: element | welded:
     def space(self) -> TensorSpace:
         r"""The pose, Energy ⊗ the quotient point — :func:`_pose_space`, the one spelling."""
         return _pose_space(self.mixture)
+
+    @cached_property
+    def four_spaces(self) -> "FourSpaces":
+        r"""The flux, source, importance and response spaces of the pose (:ref:`spaces-trial-test-four`): the pair of the pose :attr:`space`, on which the solver allocates the flux, with its nodal-function test
+        space (:meth:`~orpheus.numerics.space.FunctionSpace.functions`). Nothing is node-tested: the spatial slot is the quotient point, tested by its cell integral."""
+        from orpheus.numerics.trial_test import TrialTest
+        from orpheus.transport.four_spaces import FourSpaces
+
+        return FourSpaces(TrialTest(self.space, self.space.functions(), frozenset()))
 
     @cached_property
     def layout(self) -> dict[int, tuple[np.ndarray, ...]]:
