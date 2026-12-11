@@ -9415,7 +9415,7 @@ under ``orpheus/``) reads every primal mint on the handed space; the gate reads 
 (``test_every_reachable_sum_mints_its_completions_own_members``, ``E.member(c).space == E``), and the builders' composites and restriction codomains (``test_mb6_a_completion_mints_its_own_members``), and
 ``E.coordinates_of`` refuses a member of :math:`V` (``test_sum_completions_production.py``). The one exception is the dual mint of a coupled sum, whose zero lives on the primal space (issue #633, the strict xfail
 ``test_mb4_a_dual_coupled_member_lives_on_the_dual``); ``composite_mint`` states it. The space of a ``CoupledField`` (``x.space`` of a coupled member) is built with no carrier, so its completions mint nothing: `[M]` ``E.member(c)`` on the completion of ``x.space`` refuses on 2 of 2 coupled
-members (the slab and the sphere); it is the shape of the ``FullField.space`` carrier above, one level up, and it is not repaired here.
+members (the slab and the sphere); it is the shape of the ``FullField.space`` carrier above, one level up, and it is not repaired here: it is issue #790, and a strict xfail row (``test_mb7_a_coupled_member_space_mints_its_completions_members``) pins the refusal.
 
 **One per-summand label rule for the verbs that take labels, summand-wise bodies for the others.** The verbs that take labels, ``flat_on``, ``sharp_on``, ``dual(on=)``, ``riesz(on=)`` and
 ``completed(on=)``, read the one rule ``labels & s.factor_labels()`` for each summand ``s``, spelled once (``DirectSumSpace._held``); `[M]` the ``ast`` census of ``numerics/direct_sum.py`` reads

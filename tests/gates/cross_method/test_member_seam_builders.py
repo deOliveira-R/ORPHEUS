@@ -22,6 +22,8 @@ Rows (THEOREM; ``foundation``):
 * MB4 (strict xfail, A3): the dual coupled space's members live on the dual. Today the builder's cotangent zero is
   ``*SourceSink`` blocks on the PRIMAL leaf spaces, so ``member(c).space`` equals the primal coupled space and not
   ``V.dual()``.
+* MB7 (strict xfail, #790): the completion of ``x.space`` of a coupled member mints its own members. Today ``CoupledField.space`` carries no
+  mint, so ``member`` refuses (the ``RuntimeError`` of ``mint_element``).
 
 Why ``==`` and not ``is`` for a composite: ``Composite.space`` and ``CoupledField.space`` are derived per instance from
 the blocks (the F4 ruling, ``transport/full_field.py``: "Not ``is``: the wrapper is minted per composite").
@@ -255,3 +257,23 @@ def test_mb4_a_dual_coupled_member_lives_on_the_dual() -> None:
     y = D.member(np.arange(D.n_coordinates, dtype=float))
     if not y.space == D:
         pytest.fail(f"the dual coupled member's space is not V.dual() (equals the primal: {y.space == V})")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=RuntimeError,
+    reason="#790: CoupledField.space is built with no carrier (stated design), so the completion of x.space of a coupled member mints nothing and "
+    "member() refuses with the RuntimeError of mint_element",
+)
+@pytest.mark.rests_on(_NM1)
+@pytest.mark.parametrize("case", [c for c in _CASES if c.startswith("SN") and "coupled" in c])
+def test_mb7_a_coupled_member_space_mints_its_completions_members(case: str) -> None:
+    """MB7 (strict xfail until #790). For a coupled member ``x`` the builders reach, ``E = x.space.euclidean()`` mints its own members:
+    ``E.member(c).space == E``. ``[M]`` 2026-12-11 (``coupled_xspace_probe.py``): 2 of 2 coupled members (the slab's, the sphere's)
+    refuse, because ``CoupledField.space`` carries no mint. The xfail's reason is that refusal, the ``RuntimeError`` of
+    :func:`~orpheus.numerics.space.mint_element`: ``raises=RuntimeError`` makes any other exception a failure, so a crash elsewhere is no reading."""
+    builder, _ = _spaces()[case]
+    E = builder().zero().space.euclidean()
+    c = np.arange(E.n_coordinates, dtype=float) * 1e-3 + 1.0
+    if not E.member(c).space == E:
+        pytest.fail(f"[{case}] the member of the completion of x.space lives on another space")
