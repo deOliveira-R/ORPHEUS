@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import warnings
 from functools import cache
-from unittest import mock
 
 import numpy as np
 import pytest
@@ -129,22 +128,18 @@ def test_input_door_integrates_once(key: str) -> None:
 
 
 def test_the_detector_spy_leaves_the_class_as_found() -> None:
-    """The spy of the detector door patches the classmethod ``SourcePosing.of_pencil`` and leaves the class holding that same classmethod object: the attribute is the original object after the capture (the earlier idiom
-    re-assigned the bound method read through the class, which left a different object). The control: the re-assignment idiom changes the object, so this row can read a change."""
+    """The spy of the detector door (the one context manager ``cc.capturing_of_pencil``, which the capture and the door row both enter) patches the classmethod ``SourcePosing.of_pencil`` and leaves the class holding that same classmethod
+    object when it exits. The control reads the patch itself: inside the block the class holds another object, so this row can read a change."""
     import orpheus.sn.solver as solver_mod
 
     cls = solver_mod.SourcePosing
     before = vars(cls)["of_pencil"]
     assert isinstance(before, classmethod), f"of_pencil is a {type(before).__name__}, expected the classmethod object"
-    problem = _problem("slab_dd_p1")
-    cc.detector_source(problem, cc._mixtures(), cc._slab_mesh())
+    with cc.capturing_of_pencil([]):
+        assert vars(cls)["of_pencil"] is not before, "control: the spy is not installed inside the block"
+    assert vars(cls)["of_pencil"] is before, "the spy left another object in the class"
+    cc.detector_source(_problem("slab_dd_p1"), cc._mixtures(), cc._slab_mesh())
     assert vars(cls)["of_pencil"] is before, "the detector capture left another object in the class"
-    bound = cls.of_pencil
-    try:
-        cls.of_pencil = bound  # type: ignore[method-assign]
-        assert vars(cls)["of_pencil"] is not before, "control: the re-assignment idiom does not change the stored object"
-    finally:
-        setattr(cls, "of_pencil", before)
 
 
 @pytest.mark.xfail(strict=True, reason="#707 Step A: red by design until the true-ends carve (ontology chart W1 to W4); the flip-edit removes this marker")
@@ -155,14 +150,8 @@ def test_detector_door_integrates_once() -> None:
     sigma_d = a["slab_dd_p1/detector/input"]
     import orpheus.sn.solver as solver_mod
 
-    seen = []
-    original = solver_mod.SourcePosing.of_pencil
-
-    def spy(pencil, sigma, source, *args, **kwargs):
-        seen.append(source)
-        return original(pencil, sigma, source, *args, **kwargs)
-
-    with mock.patch.object(solver_mod.SourcePosing, "of_pencil", spy), warnings.catch_warnings():
+    seen: list = []
+    with cc.capturing_of_pencil(seen), warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
             solver_mod.solve_sn_adjoint_fixed_source(

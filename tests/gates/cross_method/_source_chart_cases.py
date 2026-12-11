@@ -29,12 +29,13 @@ full-field walk and are owed (spec row CL-RC).
 
 from __future__ import annotations
 
+import contextlib
 import warnings
 from pathlib import Path
-from unittest import mock
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import numpy as np
+import pytest
 
 ANCHOR = Path(__file__).with_name("source_chart_anchor.npz")
 THETA = 1.0 / 3.0  # LM-1989 Eq. 4.3b, typed (never read from the scheme: the scheme and its metric share one basis)
@@ -250,25 +251,34 @@ def door_sources(problem: Any) -> dict[str, np.ndarray]:
     return out
 
 
-def detector_source(problem: Any, materials: Any, mesh: Any) -> tuple[np.ndarray, np.ndarray]:
-    """The detector door: the stored adjoint source ``q*`` the posing receives for a seeded density ``Σ_d``.
-
-    Captured by wrapping ``SourcePosing.of_pencil`` in ``orpheus.sn.solver``'s namespace for one solve.
-    """
+@contextlib.contextmanager
+def capturing_of_pencil(seen: list[Any]) -> Iterator[None]:
+    """Record the ``source`` of every call of ``SourcePosing.of_pencil`` into ``seen`` while the block runs, and leave the class holding the same classmethod object it held before (``MonkeyPatch`` restores the object of the class dictionary)."""
     import orpheus.sn.solver as solver_mod
-    from orpheus.sn.solver import solve_sn_adjoint_fixed_source
 
-    rng = np.random.default_rng(SEED + 2)
-    sigma_d = rng.uniform(0.5, 1.5, size=(problem.ng, *problem.spatial_shape))
-    seen: list[Any] = []
     original = solver_mod.SourcePosing.of_pencil
 
     def spy(pencil, sigma, source, *a, **k):
         seen.append(source)
         return original(pencil, sigma, source, *a, **k)
 
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(solver_mod.SourcePosing, "of_pencil", spy)
+        yield
+
+
+def detector_source(problem: Any, materials: Any, mesh: Any) -> tuple[np.ndarray, np.ndarray]:
+    """The detector door: the stored adjoint source ``q*`` the posing receives for a seeded density ``Σ_d``.
+
+    Captured by wrapping ``SourcePosing.of_pencil`` for one solve (:func:`capturing_of_pencil`).
+    """
+    from orpheus.sn.solver import solve_sn_adjoint_fixed_source
+
+    rng = np.random.default_rng(SEED + 2)
+    sigma_d = rng.uniform(0.5, 1.5, size=(problem.ng, *problem.spatial_shape))
+    seen: list[Any] = []
     try:
-        with mock.patch.object(solver_mod.SourcePosing, "of_pencil", spy), warnings.catch_warnings():  # patch.object leaves the classmethod object itself in the class when it exits
+        with capturing_of_pencil(seen), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             solve_sn_adjoint_fixed_source(materials, mesh, problem.quad, sigma_d, max_inner=3,
                                           inner_tol=1e-3, boundary_conditions=_conditions(mesh))
