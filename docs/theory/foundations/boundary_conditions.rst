@@ -6137,7 +6137,7 @@ in the O.2 close-out** (:ref:`affine-typed-residual`):
   vector — the typed residual is an **additive diagnostic + DSA
   substrate**, never in the convergence path (so the converged flux
   stays bit-identical).
-* the :math:`|\Omega\cdot\hat n|\,w` :math:`G`-metric adjoint ``.H``
+* the :math:`|\Omega\cdot\hat n|\,w\,A_f` :math:`G`-metric adjoint ``.H``
   (the boundary-weighted inner product for the transpose) **landed in
   R5** — ``op.H`` is now the metric-correct G-adjoint :math:`G^{-1}
   A^{\mathsf T} G` over the composite :math:`V_{\rm bulk}\oplus
@@ -8575,7 +8575,7 @@ The two functions agree **on** :math:`I_f` (both give 0) and
       trace carrier keeps its tangential rows at zero. That is a
       property of the *carrier's initialisation*, not of the algebra.
       (The tangential rows do carry zero *weight* in the
-      :math:`|\Omega\cdot\hat n|\,w` trace metric, which is a separate
+      :math:`|\Omega\cdot\hat n|\,w\,A_f` trace metric (:math:`A_f` = ``FaceSpec.measure``), which is a separate
       and genuinely structural fact — see :ref:`g-adjoint`.)
    2. The mask preserved :math:`O_f \cup T_f` while
       the outflow half-trace (the ``outflow_indices_for_face`` selector of that date,

@@ -26,19 +26,35 @@ from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.cross_method.w1 import _trace_area_population as population
 
 _REPO = Path(__file__).resolve().parents[4]
-_FUNCTIONS = frozenset({"net_current", "outflow", "inflow", "cell_average_net_current"})
 _HOME = "orpheus/sn/mesh/method_space.py"
 _DEFINING = "orpheus/numerics/trace.py"
 _TRACE_MODULE = "orpheus.numerics.trace"
 
 
-def _resolver(tree: ast.AST):
-    """``node -> canonical function name or None`` for the calls of ``tree`` that reach one of the functions, through its import table and its local rebindings."""
+def _half_range_functions(trace_text: str) -> dict[str, int]:
+    """``{function: position of its half-range parameter}`` for every public function of ``numerics/trace.py`` that takes one: a parameter annotated ``HalfRange`` (or named ``half_range``), read by ``ast`` from the module's text."""
+    out: dict[str, int] = {}
+    for node in ast.parse(trace_text).body:
+        if isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
+            for position, arg in enumerate(node.args.args):
+                if arg.arg == "half_range" or (arg.annotation is not None and "HalfRange" in ast.unparse(arg.annotation)):
+                    out[node.name] = position
+                    break
+    return out
+
+
+_TRACE_TEXT = (_REPO / _DEFINING).read_text()
+_FUNCTIONS_BY_POSITION = _half_range_functions(_TRACE_TEXT)
+_FUNCTIONS = frozenset(_FUNCTIONS_BY_POSITION)
+
+
+def _resolver(tree: ast.AST, functions: frozenset[str] = _FUNCTIONS):
+    """``node -> canonical function name or None`` for the calls of ``tree`` that reach one of ``functions``, through its import table and its local rebindings."""
     names: dict[str, str] = {}  # local name -> function
     modules: set[str] = set()  # dotted spellings of the trace module
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module == _TRACE_MODULE:
-            names.update({a.asname or a.name: a.name for a in node.names if a.name in _FUNCTIONS})
+            names.update({a.asname or a.name: a.name for a in node.names if a.name in functions})
         elif isinstance(node, ast.ImportFrom) and node.module == "orpheus.numerics":
             modules.update(a.asname or a.name for a in node.names if a.name == "trace")
         elif isinstance(node, ast.Import):
@@ -49,7 +65,7 @@ def _resolver(tree: ast.AST):
     def name_of(expr: ast.AST) -> str | None:
         if isinstance(expr, ast.Name):
             return names.get(expr.id)
-        if isinstance(expr, ast.Attribute) and expr.attr in _FUNCTIONS and ast.unparse(expr.value) in modules:
+        if isinstance(expr, ast.Attribute) and expr.attr in functions and ast.unparse(expr.value) in modules:
             return expr.attr
         return None
 
@@ -65,10 +81,11 @@ def _resolver(tree: ast.AST):
     return lambda call: name_of(call.func)
 
 
-def _half_argument_calls(text: str) -> list[int]:
-    """The line of every call of one of the functions with a face's half-range argument: a second positional (third for ``cell_average_net_current``) or a ``half``/``half_range`` keyword, not the constant."""
+def _half_argument_calls(text: str, positions: dict[str, int] | None = None) -> list[int]:
+    """The line of every call of one of the functions with a face's half-range argument: a positional at or after the function's half-range parameter or a ``half``/``half_range`` keyword, not the constant."""
+    positions = _FUNCTIONS_BY_POSITION if positions is None else positions
     tree = ast.parse(text)
-    resolve = _resolver(tree)
+    resolve = _resolver(tree, frozenset(positions))
     out = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -76,20 +93,21 @@ def _half_argument_calls(text: str) -> list[int]:
         name = resolve(node)
         if name is None:
             continue
-        lead = 2 if name == "cell_average_net_current" else 1
+        lead = positions[name]
         args = list(node.args[lead:]) + [kw.value for kw in node.keywords if kw.arg in {"half", "half_range"}]
         if any(ast.unparse(arg) != "HEMISPHERIC_HALF_RANGE" for arg in args):
             out.append(node.lineno)
     return out
 
 
-def _census() -> dict[str, list[int]]:
+def _census(positions: dict[str, int] | None = None, overrides: dict[str, str] | None = None) -> dict[str, list[int]]:
     sites: dict[str, list[int]] = {}
     for path in sorted((_REPO / "orpheus").rglob("*.py")):
         rel = path.relative_to(_REPO).as_posix()
         if rel == _DEFINING:
             continue
-        lines = _half_argument_calls(path.read_text())
+        text = (overrides or {}).get(rel, path.read_text())
+        lines = _half_argument_calls(text, positions)
         if lines:
             sites[rel] = lines
     return sites
@@ -120,6 +138,25 @@ def test_the_census_catches_each_planted_spelling(shape: str) -> None:
 def test_the_census_does_not_count_what_is_not_a_pair(shape: str) -> None:
     """Negative controls: the constant, a method of another object and an unrelated import are not counted."""
     assert _half_argument_calls(_NOT_PLANTS[shape]) == [], shape
+
+
+def test_the_derived_function_set_is_read_from_the_signatures() -> None:
+    """The functions the census follows are those of ``numerics/trace.py`` that take a half-range, read from the module's own text: non-empty, containing ``net_current`` (at position 1) and the doors' other functions."""
+    assert _FUNCTIONS and "net_current" in _FUNCTIONS and _FUNCTIONS_BY_POSITION["net_current"] == 1
+    assert {"outflow", "inflow", "cell_average_net_current"} <= _FUNCTIONS, sorted(_FUNCTIONS)
+    assert "require_cell_average_face" not in _FUNCTIONS and "oriented_current_covector" not in _FUNCTIONS
+
+
+def test_a_new_half_range_function_called_with_a_hand_pair_reddens_the_census() -> None:
+    """A function ADDED to ``trace.py`` that takes a half-range (planted in memory, no file edited) and is called from ``sn/solver.py`` with a hand pair is found by the derived set; the hand-written set of before would have missed it."""
+    planted_trace = _TRACE_TEXT + "\n\ndef partial_current(summand, half_range):\n    return net_current(summand, half_range)\n"
+    solver = "orpheus/sn/solver.py"
+    planted_solver = (_REPO / solver).read_text() + "\n\ndef _x(self, face, method):\n    from orpheus.numerics.trace import partial_current\n    return partial_current(self.problem.angular_trace.summand(face), method.half_range(face))\n"
+    positions = _half_range_functions(planted_trace)
+    assert "partial_current" in positions
+    sites = _census(positions, {solver: planted_solver})
+    assert solver in sites, sites
+    assert set(_census()) == {_HOME}, "the unplanted census is the home alone"
 
 
 def test_a_face_pair_is_made_only_by_the_method_space() -> None:

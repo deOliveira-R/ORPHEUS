@@ -165,7 +165,7 @@ class TestSweepInverseIdentity:
             # structural zero on the tangential (μ_r = 0) slots — measured
             # 2026-08-03 by mutating those rows with a LINEAR bug
             # (``out[tan] = ±ψ[tan]``): exactly 1 of 5076 tests reddened,
-            # this one. The trace metric ``G = |Ω·n|·w_n`` is EXACTLY zero
+            # this one. The trace metric diagonal ``G = |Ω·n|·w_n·A_f`` (``A_f`` = ``FaceSpec.measure``) is EXACTLY zero
             # there, so every G-weighted or solver-level gate is Mode-12
             # designed-green and structurally cannot see it.
             #

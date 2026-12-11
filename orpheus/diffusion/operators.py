@@ -310,8 +310,8 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         #:
         #: ELEGANCE-DEBT[face-area] #685: the face area is multiplied by hand here, at three products (``apply``: ``self._areas * self._face_currents_from(phi, trace)`` on every slot; the assembly: the interior
         #: ``interior_area[None, :] * self._conductance`` and the boundary-row coefficient ``self._areas[c.flow_slot] / self._volumes[c.edge]``), and the side of a boundary slot is the
-        #: ``label.endpoint == "min"`` test. The boundary slots' areas equal the integral of the scalar trace form (``Diag(A_f)``) byte for byte, so reading them there retires nothing while the
-        #: products stay; the debt retires when the faces, interior ones included, are a typed face space whose form carries the area and the flow is the integral of the oriented current, as
+        #: ``label.endpoint == "min"`` test. The boundary slots' areas were measured equal to the integral of the scalar trace form (``Diag(A_f)``) byte for byte in review (2026-12, on 6 fixtures; not gated), and reading them there would retire
+        #: nothing while the products stay; the debt retires when the faces, interior ones included, are a typed face space whose form carries the area and the flow is the integral of the oriented current, as
         #: the discrete-ordinates leakage is.
         self._areas = areas
         #: (nx,) cell volumes (the divergence denominator).

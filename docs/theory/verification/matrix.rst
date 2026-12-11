@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22524**
+Total tests collected: **22526**
 
 V&V level distribution
 ----------------------
@@ -23,7 +23,7 @@ V&V level distribution
    L2, 85, 0.4%
    L3, 0, 0.0%
    foundation, 17022, 75.6%
-   unmarked, 88, 0.4%
+   unmarked, 90, 0.4%
 
 Tagging source
 --------------
@@ -38,7 +38,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 88
+   unmarked, 90
 
 Module × level grid
 -------------------
@@ -944,7 +944,7 @@ Module × level grid
    w1/test_tensor_space_klein, 0, 0, 0, 0, 4, 0
    w1/test_test_space_is_basis_space, 0, 0, 0, 0, 3, 0
    w1/test_trace_area, 0, 0, 0, 0, 171, 0
-   w1/test_trace_door, 0, 0, 0, 0, 0, 14
+   w1/test_trace_door, 0, 0, 0, 0, 0, 16
    w1/test_trace_face_identity, 0, 0, 0, 0, 23, 0
    w1/test_trace_faces, 0, 0, 0, 0, 14, 0
    w1/test_trace_metric_bytes, 0, 0, 0, 0, 12, 0
@@ -2060,7 +2060,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**88 tests** have no V&V level marker.
+**90 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2073,7 +2073,7 @@ taxonomy.
    :widths: 60, 10
 
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
-   ``tests/gates/cross_method/w1/test_trace_door.py``, 14
+   ``tests/gates/cross_method/w1/test_trace_door.py``, 16
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
