@@ -85,18 +85,20 @@ BOUNDARY = "boundary"
 #: summands are all tensor spaces is ``DirectSumSpace[TensorSpace]``), so :meth:`DirectSumSpace.summand` returns what the sum was built from.
 #: Covariant: a sum is frozen, so a sum of tensor spaces is a sum of function spaces.
 SummandT = TypeVar("SummandT", bound=FunctionSpace, default=FunctionSpace, covariant=True)
+#: The summand type of the sum a ``zeros_on`` is written for (invariant, so a function over ``DirectSumSpace[DirectSumSpace]`` is admitted by :func:`composite_mint`: a sum of sums says so in the type of its argument).
+_SummandOfZeros = TypeVar("_SummandOfZeros", bound=FunctionSpace)
 
 
 #: No mint installed: the carrier of a sum whose builder installed none. The sum refuses ``zero()`` and ``member()`` (a plain ``Member`` has no ``blocks``, so the sum would cut it as coordinates and not reach its blocks).
 NO_MINT = CarrierSpec(member=None, dual_member=None)
 
 
-def composite_mint(zeros_on: Callable[["DirectSumSpace"], Any]) -> Mint:
+def composite_mint(zeros_on: Callable[["DirectSumSpace[_SummandOfZeros]"], Any]) -> Mint:
     r"""The mint of a sum whose elements are composites: the zero composite ``zeros_on(space)`` with ``values`` as its packed coordinates. The minting space is HANDED to ``zeros_on``, and a ``zeros_on`` mints a member of THAT space, so
     the completion of a sum mints its own members (every primal mint of the production sums does: the two full fields, the ray's field space, the coupled sums, the restriction's codomain). The one exception is the dual mint of a coupled sum, whose
     zero lives on the primal space (#633): the element's own space is what the mint returns, and the sum does not compare it with the minting space."""
 
-    def mint(*, values: Any, space: "DirectSumSpace") -> Any:
+    def mint(*, values: Any, space: "DirectSumSpace[_SummandOfZeros]") -> Any:
         return space.with_coordinates(zeros_on(space), values)
 
     return mint

@@ -174,7 +174,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from orpheus.numerics.coupled_system import (
     CoupledField,
@@ -601,12 +601,13 @@ def build_within_group_system(
         # The non-carrying degenerate: System B does not exist — the loss
         # is the 1-system grid and the factors the bare (L+C, S, N2N, B_a)
         # the seedless Strategy labels zero-touch (DP-seedless).
+        def _zero_a(sp: DirectSumSpace[DirectSumSpace]) -> CoupledField:
+            return CoupledField(systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)),), summand_labels=sp.summand_labels)
+
         space = DirectSumSpace.of_pairs(
             ((SYSTEM_A_LABEL, full_field_space),),
             carrier=CarrierSpec(
-                member=composite_mint(lambda sp: CoupledField(
-                    systems=(_zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),), summand_labels=sp.summand_labels,
-                )),
+                member=composite_mint(_zero_a),
                 dual_member=composite_mint(lambda sp: CoupledField(
                     systems=(_zero_full_field_dual(problem),), summand_labels=sp.summand_labels,
                 )),
@@ -664,16 +665,16 @@ def build_within_group_system(
         ),
     )
     A_BB = march - B_b
+    def _zero_ab(sp: DirectSumSpace[DirectSumSpace]) -> CoupledField:
+        return CoupledField(
+            systems=(_zero_full_field(problem, sp.summand(SYSTEM_A_LABEL)), RadialCharacteristicField.flux_zeros(sp.summand(SYSTEM_B_LABEL))),
+            summand_labels=sp.summand_labels,
+        )
+
     space = DirectSumSpace.of_pairs(
         ((SYSTEM_A_LABEL, full_field_space), (SYSTEM_B_LABEL, member_space)),
         carrier=CarrierSpec(
-            member=composite_mint(lambda sp: CoupledField(
-                systems=(
-                    _zero_full_field(problem, cast("DirectSumSpace", sp.summand(SYSTEM_A_LABEL))),
-                    RadialCharacteristicField.flux_zeros(cast("DirectSumSpace", sp.summand(SYSTEM_B_LABEL))),
-                ),
-                summand_labels=sp.summand_labels,
-            )),
+            member=composite_mint(_zero_ab),
             dual_member=composite_mint(lambda sp: CoupledField(
                 systems=(
                     _zero_full_field_dual(problem),
