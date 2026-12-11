@@ -1478,7 +1478,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         from orpheus.transport.four_spaces import FourSpaces
 
         trial = self.full_field_space
-        return FourSpaces(TrialTest(trial, trial.functions(), frozenset({Axis.of_quadrature(self.quad).label})))
+        return FourSpaces(TrialTest.nodal(trial, frozenset({Axis.of_quadrature(self.quad).label})))
 
     @property
     def n_face_moments(self) -> int:

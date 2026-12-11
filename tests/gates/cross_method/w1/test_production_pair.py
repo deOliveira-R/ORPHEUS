@@ -1,6 +1,6 @@
 r"""G11a (N11a, spec 7.12; rulings R3, R5, R18, R26, R35): production declares the trial/test pair on its three hubs.
 
-``SNProblem.four_spaces``, ``DiffusionMesh.four_spaces`` and ``HomogeneousProblem.four_spaces`` are each a ``cached_property`` returning ``FourSpaces(TrialTest(trial, trial.functions(), node_tested))``. Fixtures: the SN slab ``slab_dd_p1``
+``SNProblem.four_spaces``, ``DiffusionMesh.four_spaces`` and ``HomogeneousProblem.four_spaces`` are each a ``cached_property`` returning ``FourSpaces(TrialTest.nodal(trial, node_tested))``. Fixtures: the SN slab ``slab_dd_p1``
 of ``tests/gates/cross_method/_source_chart_cases.py`` (trial ``full_field_space``), the diffusion slab mesh of the same module (trial ``full_field_space``) and ``HomogeneousProblem(get_mixture("A", "2g"))`` (trial ``space``), through
 ``_n11_fixtures``. Rows: (i) the type and the cache; (ii) the identity law ``pair.trial is <the space>``; (iii) ``node_tested``; (iv) the cells of the four spaces against the hand literals (SN 36 of 36 = 7.13 on 3 leaves x 4 spaces x 3 labels;
 diffusion 32 of 32; 0-D 8 of 8), each formless cell read as a ``FormlessVariance``; (v) the test is ``V.dual().riesz(on=L)``, ``L`` the formed labels reading ``INTEGRATED`` in ``V.dual()`` (3 of 3); (vi) the law of the residual's chart on 7 spaces
@@ -177,3 +177,29 @@ def test_the_hand_derivation_occurs_once_in_production() -> None:
     base = [h for h in real if h[0] == trial_test]
     assert len(control) == len(base) + 1, f"the positive control reads {len(control)} on the copy, {len(base)} on the file"
     assert len(real) == 2 and {h[0] for h in real} == {trial_test}, f"the census reads {real}"
+
+
+def _trial_test_calls(text_by_file: dict[str, str]) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
+    """The calls of the constructor ``TrialTest(...)`` and of the derived door ``TrialTest.nodal(...)``, as ``(file, line)``."""
+    ctor, nodal = [], []
+    for name, text in text_by_file.items():
+        for n in ast.walk(ast.parse(text)):
+            if not isinstance(n, ast.Call):
+                continue
+            f = n.func
+            if isinstance(f, ast.Name) and f.id == "TrialTest":
+                ctor.append((name, n.lineno))
+            if isinstance(f, ast.Attribute) and f.attr == "nodal" and isinstance(f.value, ast.Name) and f.value.id == "TrialTest":
+                nodal.append((name, n.lineno))
+    return ctor, nodal
+
+
+def test_production_builds_its_three_pairs_through_the_derived_door() -> None:
+    root = sp.ORPHEUS
+    texts = {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*.py"))}
+    assert len(texts) > 100, "the census ranges over the orpheus tree"
+    ctor, nodal = _trial_test_calls(texts)
+    planted = dict(texts, **{"sn/problem.py": sp.with_function_appended(texts["sn/problem.py"], "def _planted(t):\n    return TrialTest(t, t.functions(), frozenset())\n\ndef _planted2(t):\n    return TrialTest.nodal(t, frozenset())")})
+    p_ctor, p_nodal = _trial_test_calls(planted)
+    assert len(p_ctor) == len(ctor) + 1 and len(p_nodal) == len(nodal) + 1, "control: a planted constructor call and a planted derived-door call are counted"
+    assert ctor == [] and sorted(f for f, _ in nodal) == ["diffusion/augmented_mesh.py", "homogeneous/solver.py", "sn/problem.py"], f"production reads constructor calls {ctor} and derived-door calls {nodal}"

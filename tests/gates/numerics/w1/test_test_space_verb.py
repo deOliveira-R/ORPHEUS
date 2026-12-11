@@ -7,7 +7,7 @@ Fixtures (six hand spaces of ``_pair_probe``, no production module): ``trial3()`
 a quotient, dimension 8 of 16), a space whose spatial slot is ``(MEASURE, INTEGRATED)`` (G08b's moment layout), and the integrated-quotient space of R29: ``pp.diag_axis("angular", (0.7, 0.0, 1.3, 2.1))`` as
 ``Factor(ax, Variance(MEASURE, DENSITY), Subquotient(Coord(4, (0, 1, 2, 3)), Coord(4, (1,))))`` then ``.riesz()``, beside a formless energy slot (on it the kept subquotient and the law disagree). Rows: (i) the cells against the hand
 spelling ``fn3()`` of N08 and the literal ``(FUNCTION, DENSITY)``, on the tensor arm and on both sums; (ii) ``V.functions() == V.dual().riesz(on=L)``, ``L`` the formed labels reading ``INTEGRATED`` in ``V.dual()``, on the six spaces;
-(iii) idempotence and forgetting the input variance; (iv) labels, shapes, axes kept slot by slot and the subquotient the density partner's; (v) a formless slot stays formless; (vi) ``TrialTest(V, V.functions(), frozenset())`` constructs on
+(iii) idempotence and forgetting the input variance; (iv) labels, shapes, axes kept slot by slot and the subquotient the density partner's; (v) a formless slot stays formless; (vi) ``TrialTest.nodal(V, frozenset())`` (the derived door: the pair of a trial with ``V.functions()``) constructs on
 ``trial3()`` and is refused ("trial and test kinds must be opposite") on ``trial3().dual()``. Every comparison is an equality of spaces, enums or integers (exact on any host).
 
 Reading at the base tip ``ce3dbc998``: every row red by ``AttributeError`` (``functions`` is absent on ``TensorSpace`` and on ``DirectSumSpace``); the alternative names ``test_functions``, ``nodal`` and ``test_space`` are absent too (a witness
@@ -156,7 +156,8 @@ def test_a_formless_slot_stays_formless(name: str) -> None:
 @pytest.mark.verifies("spaces-test-space-verb")
 def test_the_derived_pair_is_legal_iff_the_trial_is_a_measure_space() -> None:
     V = trial3()
-    pp.pair_class()(V, V.functions(), frozenset())
+    pair = pp.pair_class().nodal(V, frozenset())
+    assert pair.trial is V and pair.test == V.functions() and pair.node_tested == frozenset(), "the derived door builds the pair of the trial with its nodal functions"
     with pytest.raises(ValueError, match=re.escape("trial and test kinds must be opposite")):
         W = V.dual()
-        pp.pair_class()(W, W.functions(), frozenset())
+        pp.pair_class().nodal(W, frozenset())

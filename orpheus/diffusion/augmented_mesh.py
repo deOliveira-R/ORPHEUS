@@ -400,4 +400,4 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         from orpheus.transport.four_spaces import FourSpaces
 
         trial = self.full_field_space
-        return FourSpaces(TrialTest(trial, trial.functions(), frozenset()))
+        return FourSpaces(TrialTest.nodal(trial, frozenset()))

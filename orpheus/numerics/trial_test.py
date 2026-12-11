@@ -31,7 +31,7 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
     r"""Check that trial and test are the same tree (the same arm at each node, the same summand labels in the same order at each sum, the same label sequence at each tensor leaf) and have opposite kinds at each leaf and label; return nothing, raise on the first defect; a nested sum is walked through its summands, which are read by label.
 
     SCOPE-BOUNDARY[guard]
-    machinery: a verb on spaces that returns the tree of labels and kinds, from which a pair is built with its test's kinds derived (``FunctionSpace.functions`` is that verb and builds the test at the three hubs; the constructor still takes any pair)
+    machinery: a door that builds the pair of a trial with its test derived (``TrialTest.nodal``, over the verb ``FunctionSpace.functions``): production builds its three pairs through it, and the constructor still takes any pair, so the guard stands for a hand-built pair
     ruling: R11 and R23 as recorded in the amendment record of .claude/plans/ontology_w1_spec.md
     revisit: the guard remains for a hand-built pair and retires with the typed operator ends of W2; the default arm retires when the summand type narrows to the two arms
     """
@@ -76,3 +76,11 @@ class TrialTest:  # concept: pair | role: head | kind: element
         object.__setattr__(self, "node_tested", self.trial.factor_labels_in(self.node_tested))
         object.__setattr__(self, "residual_space", self.test.dual().riesz(on=self.node_tested))
         object.__setattr__(self, "functional_space", self.trial.dual().riesz(on=self.node_tested))
+
+    @classmethod
+    def nodal(cls, trial: SpaceArms, node_tested: frozenset[str]) -> "TrialTest":
+        r"""The pair of ``trial`` with its space of nodal functions as the test (:meth:`~orpheus.numerics.space.FunctionSpace.functions`), the labels ``node_tested`` tested at their nodes: the pair a method declares on the space it allocates its flux on.
+
+        The test of a nodal pair is derived from the trial, so the pair is legal exactly when the trial is a space of measures on every label (the kinds of ``trial`` and ``trial.functions()`` are opposite there); the general constructor takes a hand-built test.
+        """
+        return cls(trial, trial.functions(), node_tested)

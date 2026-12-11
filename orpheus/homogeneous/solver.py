@@ -323,7 +323,7 @@ class HomogeneousProblem:  # concept: hub | role: weld | kind: element | welded:
         from orpheus.numerics.trial_test import TrialTest
         from orpheus.transport.four_spaces import FourSpaces
 
-        return FourSpaces(TrialTest(self.space, self.space.functions(), frozenset()))
+        return FourSpaces(TrialTest.nodal(self.space, frozenset()))
 
     @cached_property
     def layout(self) -> dict[int, tuple[np.ndarray, ...]]:
