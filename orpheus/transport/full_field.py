@@ -315,8 +315,8 @@ class Composite(Generic[Interior, Boundary]):  # concept: member | role: twin | 
         )
 
     def _posed_on(self, space: DirectSumSpace) -> "Self":
-        r"""This composite with each block bound to the summand of ``space`` that carries its label, the class and everything else kept: the zero the carrier of :attr:`space` mints on the space it is handed (so
-        the completion of the sum mints members of the completion)."""
+        r"""This composite with each block bound to the summand of ``space`` that carries its label, the class and every value kept. It is the template that :func:`~orpheus.numerics.direct_sum.composite_mint` takes from the carrier of :attr:`space` and whose coordinates it then replaces, so the member the
+        sum mints on a space it is handed (a completion of the sum, for one) lives on that space."""
         interior_label, boundary_label = self.LABELS
         return self.with_blocks((replace(self.interior, space=space.summand(interior_label)), replace(self.boundary, space=space.summand(boundary_label))))
 
