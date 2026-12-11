@@ -20,8 +20,7 @@ total                   345  120 + 93 + 114 + 18
 =====================  ====  ==========================================================================================================================================================
 
 Controls (each class, the same statement with the counting-form diagonal, or for ``base times area`` with the ratio 1 only): holds on none of the class's keys.
-The earlier claim of that commit's body (255 keys "with an oracle", 156 of which compared the record with its own diagonal) and the earlier table of this file (63 "scalars", 123 "sizes differ") are replaced by the
-counts above: 36 of the 63 are payload arrays and 21 of the 123 are box keys of equal size. No bytewise assertion crosses two library routes; the tolerances name their cause.
+Two counts this table does not carry, and why: 255 keys "with an oracle" would count 156 that compare the record with its own diagonal, and a split into 63 "scalars" and 123 "sizes differ" misnames 57 keys: 36 of the 63 are payload arrays and 21 of the 123 are box keys of equal size. No bytewise assertion crosses two library routes; the tolerances name their cause.
 """
 
 from __future__ import annotations

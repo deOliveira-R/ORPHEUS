@@ -16,8 +16,8 @@ Shape of the data side V* at `5d40c6d9` (orpheus identical to `a00539f4`). Full 
   Neither ever sees w_n: the producer divides by W.
 - **/W has one home**: `AngularLift._combine` (`iso / self.total_weight`), ~3 M mints per not-slow run; plus
   `TransferOperator._redistribute_*` and `AngularSourceSink.from_isotropic`.
-- **Trace metric = |Ω·n|·w_n with NO face area** (`_build_trace_metric_weights`), while the SN left-kernel
-  `_trace_flux_weights` spells (Ω·n)·A_f. The boundary inflow and the reflection B emit trace "sources" in ψ units.
+- **Trace metric = |Ω·n|·w_n·A_f since W1 unit N10c** (`FaceSpec.measure`; before it the metric carried no face
+  area and the SN left-kernel `_trace_flux_weights` spelled (Ω·n)·A_f by hand). The boundary inflow and the reflection B emit trace "sources" in ψ units.
 - **Gauges**: forward SN k and gauge read flux-side `IntegratedReactionRate` (chart-proof); the adjoint
   `KEigenvalue` gauge/rayleigh(w=1) and diffusion `compute_keff` (`_integration.evaluate(loss.apply(...))`) read
   V* values and move/raise under an integrated chart.

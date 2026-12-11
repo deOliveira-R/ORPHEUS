@@ -1998,7 +1998,15 @@ not an override (:ref:`spaces-dual-space`).
 The three predicates have checked bridges, ``invertible``,
 ``adjointable`` and ``transpose_invertible``, each a ``TypeGuard``
 narrowing to its ``Supports*`` protocol
-(:ref:`operator-adjoint-two-questions`).
+(:ref:`operator-adjoint-two-questions`). The ends themselves have a
+parse and not a guard: an end is ``Optional`` on the base, because a
+pointwise-law operator answers ``None`` by law, and a consumer that
+reads a space through an operator (the integral of its codomain, a
+member of its domain) takes both ends from
+:func:`~orpheus.numerics.operator.bound_ends`, which returns the pair
+``(domain, codomain)`` typed as spaces or raises ``ValueError`` on an
+operator with an unbound end. The S\ :sub:`N` leakage and the oriented
+current covector are its two consumers (:ref:`spaces-trace-area-door`).
 
 - The **predicate** is the runtime, instance-accurate truth. Unlike an
   ``isinstance`` check — which sees only class-level method presence — it

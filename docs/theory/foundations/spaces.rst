@@ -9753,7 +9753,7 @@ codomain, whose spatial form is :math:`\mathrm{Diag}(A_f)`: the area is read onc
 :math:`\langle\sigma_f,\psi_f\rangle_{G_f}`. The sign is a *function* and not a form: an orientation-blind retraction against :math:`\mathrm{Diag}(|c|w)` computes :math:`J^+ + J^-`, off by :math:`(1+\alpha)/(1-\alpha)`
 on a partially reflecting face. The unit builds no :class:`~orpheus.numerics.pairing.DualPairing` for it: a pairing on one label is a scalar and cannot replace the function (the pairing on the angular label alone returns
 the counting sum over energy and cells, 0.14673155548445274 on the slab fixture, and not the face function that the area must still weight). ``SNSolver._boundary_leakage_rate`` reads the face's pair from the method space's keyed door
-(:ref:`spaces-trace-area-door`), which takes the summand from the problem and never off the operand, and admits the operand through ``current.domain.coordinates_of(trace.block(face))``: a block of another face is refused with a ``ValueError``
+(:ref:`spaces-trace-area-door`), which takes the summand from the problem and never off the operand, and admits the operand through ``domain.coordinates_of(trace.block(face))``, the domain read off the door's operator by the parse :func:`~orpheus.numerics.operator.bound_ends`: a block of another face is refused with a ``ValueError``
 where the hand spelling accepted it and returned a wrong leakage (row C6, 65 of 65 equal-shape pairs of the population; the arm that strips the operand to its values reddens all 56 swap rows).
 
 The gauge reads the same function as a covector. :func:`~orpheus.numerics.trace.oriented_current_covector` is :math:`N_f^{\mathsf T}` applied to the integral of the codomain, returned as a :class:`~orpheus.numerics.space.Covector` on the

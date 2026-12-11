@@ -154,7 +154,7 @@ _SWAPS = _swap_cases()
 
 @pytest.mark.parametrize("label,face,partner", _SWAPS, ids=[f"{a}:{b}<-{c}" for a, b, c in _SWAPS])
 def test_the_leakage_admits_only_its_own_face(label: str, face: str, partner: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    r"""C6: the leakage's operand is admitted through ``current.domain.coordinates_of(trace.block(face))`` with the summand taken from ``self.problem.angular_trace``: the SWAP (``AngularBoundaryFlux.block``
+    r"""C6: the leakage's operand is admitted through ``domain.coordinates_of(trace.block(face))`` (the domain of the door's operator, read by ``bound_ends``) with the summand taken from ``self.problem.angular_trace``: the SWAP (``AngularBoundaryFlux.block``
     returning the partner face's block of equal shape) makes ``_boundary_leakage_rate`` raise ``ValueError``. At the base the hand spelling reads the view of the face it is told: the swap is accepted and returns a wrong
     leakage. Mutations: the operand stripped to ``.values``, ``summand = block.space``, the hand ``* face_area`` back (the ``ast`` row below).
     """

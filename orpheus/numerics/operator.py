@@ -1087,27 +1087,30 @@ def posed(op: "LinearOperator[Domain, Codomain]") -> bool:
 
 
 def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, FunctionSpace]":
-    r"""Checked bridge: the ``(domain, codomain)`` of an operator bound on both ends.
+    r"""Parse: the ``(domain, codomain)`` of an operator bound on both ends.
 
     :attr:`~LinearOperator.domain` and :attr:`~LinearOperator.codomain` are
     ``Optional`` on the base because the pointwise-law members answer ``None``
     by law, and a composite derives its ends from its factors, so the static
-    type of a composition's end is ``Optional`` even where every factor chain
-    binds it. A consumer that reads a space THROUGH an operator (the integral
+    type of a composition's end is ``Optional`` even where the composite binds
+    it at runtime. A consumer that reads a space THROUGH an operator (the integral
     of its codomain, a member of its domain) parses the two ends here, once:
-    the runtime check and the static permission are one construct, as in
-    :func:`invertible` and :func:`adjointable`, and the returned pair is the
-    structure, so nothing downstream re-checks it.
+    the runtime check and the static permission are one construct, and the
+    returned pair is the structure, so nothing downstream re-checks it (the
+    capability bridges :func:`invertible` and :func:`adjointable` narrow a
+    protocol with a ``TypeGuard``; this one returns the parsed ends, because
+    an end is a value and not a capability). The single-end twin, private to
+    its module, is ``near_kernel._domain``.
 
     Raises
     ------
-    TypeError
+    ValueError
         If either end is ``None`` (a spaceless pointwise operator, or a
         composition of such): the operator has no space to read.
     """
     domain, codomain = op.domain, op.codomain
     if domain is None or codomain is None:
-        raise TypeError(
+        raise ValueError(
             f"bound_ends: {type(op).__name__} is unbound (domain={domain!r}, codomain={codomain!r}); a space is read "
             f"through an operator only where both of its ends are bound."
         )

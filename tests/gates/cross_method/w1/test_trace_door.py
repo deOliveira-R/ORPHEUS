@@ -1,4 +1,4 @@
-r"""N10c amendment, rows D1 to D4: the pair (summand, half-range) of a face is made in one place, the keyed door ``SNMethodSpace.net_current`` (R30, R31, R32).
+r"""N10c amendment, rows D1 to D6: the pair (summand, half-range) of a face is made in one place, the keyed door ``SNMethodSpace.net_current`` (R30, R31, R32).
 
 D1 (``ast`` census over ``orpheus/``): the functions of ``numerics/trace.py`` that take a half-range (``net_current``, ``outflow``, ``inflow``, ``cell_average_net_current``) are called with a half-range argument only
 inside ``sn/mesh/method_space.py``. A call is resolved through the module's import table: ``from orpheus.numerics.trace import f [as g]``, ``import orpheus.numerics.trace [as t]`` and
@@ -7,8 +7,8 @@ Planted controls: the bare call, the module-qualified call, the renamed import, 
 D2: the door is keyed by the face alone, it is the numerics function read on the face's own pair (bytes), and no public door of ``orpheus/sn`` takes a half-range.
 D3 (``ast``): ``require_cell_average_face`` is called at one site of ``orpheus/`` (R31).
 D4: the covector is a function of the operator alone (``oriented_current_covector(N)``): a ``Covector`` on the dual of the operator's domain, equal in value to the leakage's evaluation, refusing another face's member.
-D6: a consumer reads a space through the door's operator by one parse, ``bound_ends`` (``numerics/operator.py``): the operator's two ends, typed, or a refusal of a spaceless operator.
 D5: the refusal of a face with a face-moment tail is witnessed by a fragment of its message on the door (the leakage's one call, row C6) and on the covector path (the gauge's balance weights).
+D6: a consumer reads a space through the door's operator by one parse, ``bound_ends`` (``numerics/operator.py``): the operator's two ends, typed, or a refusal of a spaceless operator.
 
 Tests that call the numerics functions directly with a hand pair (``tests/``) are a different population and are left alone: they build a pair on purpose.
 """
@@ -254,7 +254,7 @@ def test_a_space_is_read_through_the_door_s_operator_by_one_parse() -> None:
                 raise AssertionError((label, face))
             read += 1
     assert read >= 40, read
-    with pytest.raises(TypeError, match="is unbound"):
+    with pytest.raises(ValueError, match="is unbound"):
         bound_ends(DiagonalOperator(np.ones(3), shape=(3,), spans=(0,)))
 
 
