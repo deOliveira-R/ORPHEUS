@@ -302,8 +302,9 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     (:math:`\sigma` is :meth:`~orpheus.numerics.tangential.HalfRange.sign`), which equals the outward :math:`c\,w` by value. The operator's domain is the
     summand and its codomain is :func:`current` of it.
 
-    The pairing of ``summand`` with ``half_range`` is the caller's: nothing here refuses a half-range that is another face's. In ``orpheus/`` the one caller is the keyed door of the SN
-    method space, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current` (the census gate ``test_trace_door.py`` is the enforcement).
+    The pairing of ``summand`` with ``half_range`` is the caller's: nothing here refuses a half-range that is another face's. In ``orpheus/`` a face's half-range is passed
+    by one caller, the keyed door of the SN method space, :meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.net_current` (the census gate ``test_trace_door.py`` is the enforcement); the scalar
+    trace passes the constant :data:`HEMISPHERIC_HALF_RANGE`, which is no face's.
     """
     slot = summand.labels.index("angular")
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))

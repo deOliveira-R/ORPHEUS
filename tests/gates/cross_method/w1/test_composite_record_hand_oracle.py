@@ -218,6 +218,8 @@ def test_every_moved_key_is_in_exactly_one_class_and_the_classes_sum_to_the_move
     assert set(classes["regression only"]) == set(_regression_only()), "a named regression-only key is held by a statement, or a key is named that is not moved"
     for name in ("diagonal", "statement", "base times area", "regression only"):
         assert classes[name], name
+    sizes = {name: len(members) for name, members in classes.items()}
+    assert sizes == {"diagonal": 120, "statement": 93, "base times area": 114, "regression only": 18, "unclassed": 0}, sizes  # the table of this file's docstring: a key that moves between two classes reddens here
 
 
 @pytest.mark.parametrize("name", ["diagonal", "statement", "base times area"])
