@@ -269,7 +269,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
-        when the result equals one of them (the carrier kept); otherwise a sum with no carrier, since the mints of this one make elements of the old summand."""
+        when the result equals one of them (the carrier kept); otherwise a sum with no carrier: whether this sum's mints make elements of the new summand is its builder's knowledge (a mint that builds on the space it is handed does,
+        a mint that closes over the old summand does not), so the caller that knows re-installs the carrier with :meth:`with_carrier`, as the codomain of :class:`~orpheus.numerics.coupled_system.SystemRestrictionOperator` does."""
         self.summand(label)
         return self._settled(DirectSumSpace.of_pairs(tuple((l, space if l == label else s) for l, s in self.summands)))
 
