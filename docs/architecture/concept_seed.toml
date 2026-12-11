@@ -539,7 +539,7 @@ fingerprint = "blake2b:116ee9f30ecf005a7ccd74afe74a7a4e33076798a6f3ab88c2228b5c2
 
 [[seed]]
 class = "orpheus/transport/integrated_reaction_rate.py::IntegratedReactionRate"
-fingerprint = "blake2b:f7185fe2891e1ef74b4abf9bc22b7b1df38c6061076aa9990abc13df38a73254"
+fingerprint = "blake2b:879537e4b99ce4d8f56e45d860bd43ac07eb453a424ef5a5249d8939355a6795"
 
 [[seed]]
 class = "orpheus/transport/material_field.py::MaterialField"

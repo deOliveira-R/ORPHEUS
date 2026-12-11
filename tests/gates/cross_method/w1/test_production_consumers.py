@@ -1,7 +1,7 @@
 r"""G11c (N11a, spec 7.12; rulings R20, R23, R31, R32, R33, R45): the consumers read the completion, or their own typing.
 
 ``Field.l2`` is the norm of the completion on the stored coordinates, spelled once as ``V.euclidean_norm(member)`` (a verb of the base ``FunctionSpace``, ``self.euclidean().norm(self.coordinates_of(x))``) and inherited by both arms;
-the two diffusion norms call it; the reaction rate's covector is the integral pulled back through the multiplier of the cross section, one private method ``_pullback`` called twice; the completion ``E = V.euclidean()`` reads the seven readers
+the two diffusion norms call it; the reaction rate's covector is the integral pulled back through the multiplier of the cross section, one private method ``_pullback`` called twice, which calls the one primitive ``integral_pullback_covector`` of ``numerics/pairing.py``; the completion ``E = V.euclidean()`` reads the seven readers
 of ``V`` (the law of the readers).
 
 Fixtures (``_n11_fixtures``): ``AngularFlux`` on the SN bulk, ``HarmonicMomentFlux`` on ``sn.moment_space(1)`` and the 0-D ``ScalarFlux`` (5 seeded POSITIVE draws each); a diffusion ``FullField`` on ``dm.full_field_space``; the cross-section fields
@@ -11,7 +11,7 @@ Fixtures (``_n11_fixtures``): ``AngularFlux`` on the SN bulk, ``HarmonicMomentFl
 Rows: (i) ``l2 ** 2`` is the hand sum (green today), ``E.norm(member)`` without the door raises "is not a member of" (green today), and ``member.l2`` is bytewise ``V.euclidean_norm(member)`` and ``V.euclidean().norm(V.coordinates_of(member))``;
 (ii) ``V.euclidean() is V.euclidean()`` on a tensor space and a full-field sum; (iii) the diffusion ``FullField`` norm is the hand sum over the 3 leaves, ``solve_diffusion_fixed_source`` has 0 calls of ``space.norm`` and 2 of ``.euclidean_norm(``,
 ``euclidean_norm`` is defined once, on the base (positive control: a second definition on ``TensorSpace`` of a copy reads red); (iv) the rate equals ``sum_g sum_x Sigma V phi`` within ``2 (n + 1) eps``, with ``adjoint=`` the weighted sum, the covector is bytewise ``Sigma.values * V.integral.values``,
-a flux of another space of the same shape is refused, and ``ast`` over ``integrated_reaction_rate.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 1 ``MultiplicationOperator`` and 1 ``integral``, both in ``_pullback``, called twice (positive controls: planted ``.flat(`` and construction read red);
+a flux of another space of the same shape is refused, ``ast`` over ``integrated_reaction_rate.py`` reads 0 ``.flat(``, 0 ``DualPairing``, 0 ``integral``, 0 ``Covector(``, 1 ``MultiplicationOperator`` and 1 call of ``integral_pullback_covector``, both in ``_pullback``, itself called twice, and ``ast`` over ``pairing.py`` reads one body of the primitive (one raw mint, one ``.integral``, one ``#783`` comment), which ``oriented_current_covector`` calls and nothing else (positive controls: planted ``.flat(``, construction, ``.integral``, ``Covector(`` and a second body read red);
 (v) ``Field`` defines no ``inner_product`` (control: ``l2`` is found, and a planted definition is read); (vi) L17: on the three bulk spaces ``E`` and ``V`` agree bytewise on ``flat_on``, ``sharp_on``, ``apply_metric``, ``apply_inverse_metric``, on the cells of ``riesz(on=formed)`` and ``dual(on=formed)``,
 differ only on the formless slots (``NoForm`` becomes the counting form and the variance becomes the four-valued ``Variance`` with the kind kept), and the seven readers agree (21 of 21; the control ``V.counting().metric_diagonal`` differs on 2 of 3).
 
@@ -203,26 +203,57 @@ def _rate_counts(text: str) -> dict[str, object]:
     fns = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_pullback"]
     inside = {id(c) for f in fns for c in ast.walk(f)}
     mult = [c for c in ast.walk(tree) if isinstance(c, ast.Call) and sp.called_names(ast.Module(body=[ast.Expr(c)], type_ignores=[]))[:1] == ["MultiplicationOperator"]]
+    prim = sp.calls_of(tree, "integral_pullback_covector") or [c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "integral_pullback_covector"]
     integral = [a for a in ast.walk(tree) if isinstance(a, ast.Attribute) and a.attr == "integral"]
+    mints = [c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", getattr(c.func, "attr", None)) == "Covector"]
     return {
         "flat": len(sp.calls_of(tree, "flat")),
         "dual_pairing": sum(1 for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", getattr(c.func, "attr", None)) == "DualPairing"),
         "mult": len(mult),
         "mult_inside": sum(id(c) in inside for c in mult),
         "integral": len(integral),
-        "integral_inside": sum(id(a) in inside for a in integral),
+        "covector_mints": len(mints),
+        "primitive_calls": len(prim),
+        "primitive_inside": sum(id(c) in inside for c in prim),
         "pullback_defs": len(fns),
         "pullback_calls": len(sp.calls_of(tree, "_pullback")),
     }
 
 
 def test_the_rate_module_spells_the_pullback_once() -> None:
+    """The rate module builds the multiplier and calls the one primitive of the pullback; it reads no integral and mints no covector itself."""
     text = sp.read("transport/integrated_reaction_rate.py")
     real = _rate_counts(text)
-    ctrl = _rate_counts(sp.with_function_appended(text, "def _p(v, x):\n    MultiplicationOperator(v)\n    return v.flat(x)\n"))
-    assert ctrl["flat"] == real["flat"] + 1 and ctrl["mult"] == real["mult"] + 1, "control: a planted .flat( and a planted construction are not counted"
-    want = {"flat": 0, "dual_pairing": 0, "mult": 1, "mult_inside": 1, "integral": 1, "integral_inside": 1, "pullback_defs": 1, "pullback_calls": 2}
+    ctrl = _rate_counts(sp.with_function_appended(text, "def _p(v, x):\n    MultiplicationOperator(v)\n    Covector(values=v, space=x)\n    return v.flat(x) + x.integral.values\n"))
+    assert ctrl["flat"] == real["flat"] + 1 and ctrl["mult"] == real["mult"] + 1 and ctrl["integral"] == real["integral"] + 1 and ctrl["covector_mints"] == real["covector_mints"] + 1, (
+        "control: a planted .flat(, construction, .integral and Covector( are not counted"
+    )
+    want = {"flat": 0, "dual_pairing": 0, "mult": 1, "mult_inside": 1, "integral": 0, "covector_mints": 0, "primitive_calls": 1, "primitive_inside": 1, "pullback_defs": 1, "pullback_calls": 2}
     assert real == want, f"integrated_reaction_rate.py reads {real}, expected {want}"
+
+
+def _prim_counts(text: str) -> dict[str, int]:
+    tree = sp.parse(text)
+    defs = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "integral_pullback_covector"]
+    inside = {id(c) for f in defs for c in ast.walk(f)}
+    mints = [c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "Covector"]
+    integral = [a for a in ast.walk(tree) if isinstance(a, ast.Attribute) and a.attr == "integral"]
+    return {"defs": len(defs), "mints_inside": sum(id(c) in inside for c in mints), "integral_inside": sum(id(a) in inside for a in integral), "tag_783": text.count("#783")}
+
+
+def test_the_pullback_of_the_integral_has_one_body_and_one_783_comment() -> None:
+    """The integral of a bound operator's codomain is pulled back in ONE body (the one raw ``Covector`` mint, the one ``.integral`` read, the one #783 comment); the oriented current is a call of it."""
+    pairing = sp.read("numerics/pairing.py")
+    real = _prim_counts(pairing)
+    ctrl = _prim_counts(sp.with_function_appended(pairing, "def integral_pullback_covector(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"))
+    assert ctrl["defs"] == real["defs"] + 1 and ctrl["tag_783"] == real["tag_783"] + 1, "control: a planted second body and its #783 comment are counted"
+    assert real == {"defs": 1, "mints_inside": 1, "integral_inside": 1, "tag_783": 1}, f"pairing.py reads {real}"
+    trace = sp.parse(sp.read("numerics/trace.py"))
+    current = [n for n in ast.walk(trace) if isinstance(n, ast.FunctionDef) and n.name == "oriented_current_covector"]
+    assert len(current) == 1
+    body = ast.Module(body=current[0].body, type_ignores=[])
+    assert sp.called_names(body) == ["integral_pullback_covector"], f"oriented_current_covector calls {sp.called_names(body)}"
+    assert "#783" not in sp.read("numerics/trace.py") and sp.read("transport/integrated_reaction_rate.py").count("#783") == 0, "a second #783 comment stands beside the primitive's"
 
 
 def _has_inner_product(text: str) -> bool:

@@ -3,17 +3,23 @@ r"""The dual pairing of a space with the space its form leg derives from it (con
 ``DualPairing(left, on)`` is the pairing of ``left`` with ``right = left.riesz(on=on).dual()``: the labels in ``on`` are paired through the factor's form (both factors in one chart,
 the form leg; on an integrated factor the form is applied in its inverse, which ``flat_on`` computes), every other label through the canonical leg (opposite charts). ``right`` is derived, so a pair of spaces that does not pair cannot be written. The value is
 ``covector(x).evaluate(y)``; ``covector(x)`` is ``left.flat_on(x, on)`` held as a covector of ``right.dual()``.
+
+The module holds the other covector minted from a pairing of spaces, :func:`integral_pullback_covector`: the integration covector of a bound operator's codomain pulled back through the operator, a covector of the dual of its domain.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from orpheus.numerics.operator import bound_ends
 from orpheus.numerics.space import Covector, FunctionSpace
+
+if TYPE_CHECKING:
+    from orpheus.numerics.operator import LinearOperator
 
 
 @dataclass(frozen=True)
@@ -48,3 +54,16 @@ class DualPairing:  # concept: pairing | role: head | kind: element
 
     def __call__(self, x: Any, y: Any) -> float:
         return self.covector(x).evaluate(y)
+
+
+def integral_pullback_covector(op: "LinearOperator") -> Covector:
+    r""":math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`: the integration covector of the codomain of a bound operator :math:`T`, pulled back through :math:`T`, a member of the dual of its domain.
+
+    The value on a member :math:`x` of the domain is :math:`\langle 1, T x\rangle_{\mathrm{codomain}}`. It is a function of the operator alone: the covector is minted on the dual of the domain from the two
+    ends the operator is bound on, so no coefficient, face or half-range is read here and none can disagree with the operator. Its two consumers are the oriented current of a face
+    (:func:`~orpheus.numerics.trace.oriented_current_covector`, :math:`T` the retraction against the face form) and the volume-integrated reaction rate
+    (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`, :math:`T` the multiplier of the cross section).
+    """
+    domain, codomain = bound_ends(op)
+    # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the integral's coordinates and the covector is minted on the domain's dual space directly
+    return Covector(values=np.asarray(op.dual().apply(np.asarray(codomain.integral.values))), space=domain.dual())

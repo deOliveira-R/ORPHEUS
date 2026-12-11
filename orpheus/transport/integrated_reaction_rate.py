@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import TYPE_CHECKING
 
+from orpheus.numerics.pairing import integral_pullback_covector
 from orpheus.numerics.space import Covector
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
@@ -91,12 +92,11 @@ class IntegratedReactionRate:  # concept: rate | role: twin | kind: element.cove
     def _pullback(density: CrossSectionField) -> Covector:
         r"""The co-vector :math:`M[\rho]^{\mathsf T}\,\int_V = \rho \odot \int_V` of :math:`V^{*}`, for the coefficient field ``density`` of the space :math:`V` it lives on: the rate is
         :math:`r(\phi) = \langle 1, M[\rho]\phi\rangle`, so its co-vector is the integration co-vector :attr:`~orpheus.numerics.space.FunctionSpace.integral`
-        pulled back through the multiplier (a coefficient is the symbol of a zeroth-order operator, :mod:`orpheus.transport.fields._coefficient_role`). The dual arrow's operand is the
-        coordinate array of ``V``, so the :class:`~orpheus.numerics.space.Covector` is minted on :math:`V^{*}` from its result: the tree's one precedent is
-        :func:`orpheus.numerics.trace.oriented_current_covector`. It touches neither ``flat`` nor ``DualPairing``."""
+        pulled back through the multiplier (a coefficient is the symbol of a zeroth-order operator, :mod:`orpheus.transport.fields._coefficient_role`): the one primitive
+        :func:`~orpheus.numerics.pairing.integral_pullback_covector`, applied to the multiplier. It touches neither ``flat`` nor ``DualPairing``."""
         space = density.space
         multiplier = MultiplicationOperator(coefficient=density, domain=space, codomain=space)
-        return Covector(values=multiplier.dual().apply(space.integral.values), space=space.dual())
+        return integral_pullback_covector(multiplier)
 
     @cached_property
     def covector(self) -> Covector:
