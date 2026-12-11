@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import warnings
 from functools import cache
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -127,6 +128,25 @@ def test_input_door_integrates_once(key: str) -> None:
     _check(key, now, cc.sn_bulk_measure(problem, now.shape))
 
 
+def test_the_detector_spy_leaves_the_class_as_found() -> None:
+    """The spy of the detector door patches the classmethod ``SourcePosing.of_pencil`` and leaves the class holding that same classmethod object: the attribute is the original object after the capture (the earlier idiom
+    re-assigned the bound method read through the class, which left a different object). The control: the re-assignment idiom changes the object, so this row can read a change."""
+    import orpheus.sn.solver as solver_mod
+
+    cls = solver_mod.SourcePosing
+    before = vars(cls)["of_pencil"]
+    assert isinstance(before, classmethod), f"of_pencil is a {type(before).__name__}, expected the classmethod object"
+    problem = _problem("slab_dd_p1")
+    cc.detector_source(problem, cc._mixtures(), cc._slab_mesh())
+    assert vars(cls)["of_pencil"] is before, "the detector capture left another object in the class"
+    bound = cls.of_pencil
+    try:
+        cls.of_pencil = bound  # type: ignore[method-assign]
+        assert vars(cls)["of_pencil"] is not before, "control: the re-assignment idiom does not change the stored object"
+    finally:
+        setattr(cls, "of_pencil", before)
+
+
 @pytest.mark.xfail(strict=True, reason="#707 Step A: red by design until the true-ends carve (ontology chart W1 to W4); the flip-edit removes this marker")
 def test_detector_door_integrates_once() -> None:
     """R10: the detector response Σ_d (a density) reaches the adjoint posing as ``r = V ⊙ Σ_d`` per ordinate, no w_n."""
@@ -142,18 +162,14 @@ def test_detector_door_integrates_once() -> None:
         seen.append(source)
         return original(pencil, sigma, source, *args, **kwargs)
 
-    solver_mod.SourcePosing.of_pencil = spy
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            try:
-                solver_mod.solve_sn_adjoint_fixed_source(
-                    cc._mixtures(), cc._slab_mesh(), problem.quad, sigma_d, max_inner=3, inner_tol=1e-3,
-                    boundary_conditions=cc._conditions(cc._slab_mesh()))
-            except Exception:
-                pass
-    finally:
-        solver_mod.SourcePosing.of_pencil = original
+    with mock.patch.object(solver_mod.SourcePosing, "of_pencil", spy), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            solver_mod.solve_sn_adjoint_fixed_source(
+                cc._mixtures(), cc._slab_mesh(), problem.quad, sigma_d, max_inner=3, inner_tol=1e-3,
+                boundary_conditions=cc._conditions(cc._slab_mesh()))
+        except Exception:
+            pass
     assert seen, "the detector door was not reached (SourcePosing.of_pencil never called): re-point the spy"
     now = np.asarray(cc._first_system(seen[0]).interior.values, dtype=float)
     _check("slab_dd_p1/detector/stored", now, cc.sn_bulk_measure(problem, now.shape))

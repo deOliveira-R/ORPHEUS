@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import warnings
 from pathlib import Path
+from unittest import mock
 from typing import Any, Callable
 
 import numpy as np
@@ -266,16 +267,13 @@ def detector_source(problem: Any, materials: Any, mesh: Any) -> tuple[np.ndarray
         seen.append(source)
         return original(pencil, sigma, source, *a, **k)
 
-    solver_mod.SourcePosing.of_pencil = spy  # type: ignore[method-assign]
     try:
-        with warnings.catch_warnings():
+        with mock.patch.object(solver_mod.SourcePosing, "of_pencil", spy), warnings.catch_warnings():  # patch.object leaves the classmethod object itself in the class when it exits
             warnings.simplefilter("ignore")
             solve_sn_adjoint_fixed_source(materials, mesh, problem.quad, sigma_d, max_inner=3,
                                           inner_tol=1e-3, boundary_conditions=_conditions(mesh))
     except Exception:  # a truncated solve may refuse its exit; the source is already captured
         pass
-    finally:
-        solver_mod.SourcePosing.of_pencil = original  # type: ignore[method-assign]
     if not seen:
         raise RuntimeError("the detector door was not reached: SourcePosing.of_pencil never called")
     member = _first_system(seen[0])
