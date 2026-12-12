@@ -9828,7 +9828,7 @@ that ``DualPairing`` is the pairing with a form leg, which is ``flat_on`` follow
      - ``phi.dual().member(integrals).evaluate(self.scalar_flux)``, ``phi = problem.bulk_space``
    * - ``HomogeneousResult.read`` of a ``FluxIntegral`` (HP10)
      - the group weights with the group flux
-     - ``pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state)``, ``pose = _pose_space(mixture)``, ``spatial = AxisRetractionOperator.of(pose, "spatial")``
+     - ``pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state)``, ``pose = self.outcome.posing.domain``, ``spatial = AxisRetractionOperator.of(pose, "spatial")``
 
 .. _spaces-operands-born-typed:
 
@@ -9838,8 +9838,8 @@ Which operand is typed: the producer types it
 An operand is typed when the member the site hands to ``evaluate`` is the one its producer minted, so that ``evaluate``'s membership leg compares the covector's primal with a space that came from somewhere else. A mint beside
 the covector (``energy.member(<bare accumulator>)``) takes both spaces from the same expression, so the leg compares a space with itself and the only live check is the shape. Two of the four operands are typed by their
 producer. At ``Solution.read`` (HP6) the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``; a flux of another space of the same shape is refused (row 21, behavioural leg). At
-``HomogeneousResult.read`` (HP10) the operand is the stored state of the outcome, a ``ScalarFlux`` on the pose that the solve built and the outcome checks against its posing's domain (under ``__debug__``); the covector is
-the weight pulled back through the retraction along the spatial axis (``pullback_covector``), taken from ``_pose_space(self.mixture)``, the function the solve poses with. The membership leg therefore guards the stored state
+``HomogeneousResult.read`` (HP10) the operand is the stored state of the outcome, a ``ScalarFlux`` on the pose that the solve built and the outcome checks against its posing's domain at construction (a real ``raise``, which ``python -O`` keeps); the covector is
+the weight pulled back through the retraction along the spatial axis (``pullback_covector``), taken from the posing's domain (``self.outcome.posing.domain``), the space the stored question is posed on. The membership leg therefore guards the stored state
 against replacement by a state of another space (a state on another energy factor and a state on another spatial slot are both refused); it does not compare two derivations. The value is the integral of the weight against the
 state over the pose, :math:`\langle m\otimes w, \psi\rangle`, which on the 0-D pose (point weight 1) is :math:`\sum_g w_g\varphi_g`, byte for byte (`[M]` 200 of 200 draws at 2 and at 4 groups; 24 of 24 ``read`` leaves of the
 bit instrument).
@@ -9931,7 +9931,7 @@ What is refused, what is not enforced, and what was withdrawn
    * **Four leaf verbs on the arms and a re-pointing of the trial/test walk** (R3, R9, R10, R11, the law number L18): the pairing walks no leaves (the sum's ``flat_on`` rides the existing walk), so it shares no
      concept with ``TrialTest``'s walk, whose tag, pin and message fragments the unit does not touch.
    * **Reading HP10's space through the pencil** (R1): ``outcome.posing.pencil.lhs.domain`` does not typecheck (``domain`` is optional and the base class has no ``sub``: 2 pyright errors),
-     and the typed path did not exist until the operator ends were typed (the outcome now compares its state with the posing's domain at construction, under ``__debug__``, and ``read`` re-derives the pose from the mixture).
+     and the typed path did not exist until the operator ends were typed (the outcome now compares its state with the posing's domain at construction, always, and ``read`` takes the pose from the posing's domain).
    * A ``swap()`` of the two operands (R8): 0 consumers.
    * **A refusal of two integrated factors** (R14, withdrawn by the user's ruling ON09-U2, 2026-12-07). A label in ``on`` whose factor in ``left`` is in the integrated chart was refused with the fragment
      ``pairing of two integrated factors``, under a ``SCOPE-BOUNDARY[guard]`` tag, with a verb ``integrated_labels()`` to read the labels, because chart ruling R15 of the true-ends plan (the user, 2026-11-12) said an
@@ -10048,7 +10048,7 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
    * - S12 HP6 on a wrong space of the same shape
      - 21 and 23, and 8 tests of ``test_solution_read.py``
    * - S7 a bare array at HP10
-     - none at the first sub-unit (below); rows 3 and 4 of ``test_operands_are_members.py`` and the HP10 mutant of ``test_pairing_sites.py`` since
+     - none in the first two stages of the unit (below); rows 3 and 4 of ``test_operands_are_members.py`` and the HP10 mutant of ``test_pairing_sites.py`` since
    * - S10 HP3 (n,2n) term dropped
      - 25 of ``test_pairing_sites.py``, and row 21's per-mutation row (anchor lost, not a catch)
    * - S11 HP10 flux doubled
@@ -10073,9 +10073,9 @@ Every row of the unit is red under at least one mutant. One mutant of the table 
   2 xfailed) A1 reddens ``test_form_kernel_signature.py::test_the_signed_diagonal_population_constructs_exactly_where_the_hand_rule_says`` and ``test_trial_test_trace_summand.py::test_trace_summand_residual_derives``; A2 reddens
   those two and ``test_factor_induced_form.py::test_subquotient_normal_form_and_induced_form`` and ``test_factor_klein.py::test_the_dense_arm``. The partner's subquotient per leg (the same ``S/K`` on a label in ``on``,
   ``(Ann K)/(Ann S)`` outside it) was not asserted by a row of this unit. Row 2b of ``test_pairing_object.py`` asserts it since, against the ``(S, K)`` of the partner written by hand from the rule on the same 8 cases,
-  and is the ninth row marked ``spaces-pairing-derived``: A1 reddens it on 8 of 8 cases and A2 on 4 of 8 (`[M]` 2026-12-08, the build's third amendment, each mutant on a copy of the tree outside the repository; the restored
+  and is the ninth row marked ``spaces-pairing-derived``: A1 reddens it on 8 of 8 cases and A2 on 4 of 8 (`[M]` 2026-12-08, the third amendment of the unit, each mutant on a copy of the tree outside the repository; the restored
   control reads 12 passed).
-* S7 (a bare array at ``HomogeneousResult.read``) reddened nothing at the first sub-unit; since the second, ``test_operands_are_members.py`` (rows 3 and 4) and the HP10 mutant of ``test_pairing_sites.py`` read it red.
+* The mutant of a bare array at ``HomogeneousResult.read`` (``S7`` of the table above) reddened nothing in the first stage of the unit; since the second, ``test_operands_are_members.py`` (rows 3 and 4) and the HP10 mutant of ``test_pairing_sites.py`` read it red.
 
 S5 is not among them: it reddens row 21 and not row 23, as above (a tolerance cannot tell a summation order, and the order was never a contract).
 
