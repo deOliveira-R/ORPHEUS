@@ -49,7 +49,9 @@ import numpy as np
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import energy_axis_of
 from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
+from orpheus.numerics.operator import pullback_covector
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -99,7 +101,7 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
     rather than re-deriving the group geometry here.
     """
 
-    outcome: EigenOutcome
+    outcome: EigenOutcome[ScalarFlux]
     """The kind-typed answer (consumers campaign step 3, 2026-09-17): the
     k-eigen question over the 0-D pencil, the gauged representative (the
     posed ``(NG, 1)`` column), λ = k∞ with its one-point trajectory, and the
@@ -126,10 +128,10 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
     def flux(self) -> np.ndarray:
         r"""(NG,) — the group fluxes on the gauge's section (νΣf·φ = 100 n/cm³/s).
 
-        A view of the outcome's posed ``(NG, 1)`` column. Its accuracy is
+        A view of the coordinates of the outcome's posed ``(NG, 1)`` member. Its accuracy is
         pinned by ``test_kinf_exact_reference`` (the exact rational flux of
         the float inputs, within a derived forward-error bound)."""
-        return self.outcome.state[:, 0]
+        return self.outcome.state.values[:, 0]
 
     def read(self, observable: Observable) -> Measured:
         r"""Read one observable off the answer, as production's self-report (#405 P2 step 7a).
@@ -137,9 +139,13 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
         The 0-D answer has no position, so its measure is per unit volume
         (the infinite medium's, :mod:`orpheus.numerics.observable`), in the
         production gauge νΣf·φ = 100: the eigenvalue reads k∞; a flux
-        integral of one region's weight reads :math:`\sum_g w_g\varphi_g`
-        (the weight read on a medium with no position,
-        :func:`~orpheus.numerics.mesh_free_function.values_without_position`);
+        integral of one region's weight returns the integral of the weight
+        against the stored state over the pose, :math:`\langle m\otimes w,
+        \psi\rangle` (the weight read on a medium with no position,
+        :func:`~orpheus.numerics.mesh_free_function.values_without_position`;
+        the covector is the weight pulled back through the retraction along
+        the spatial axis); on the 0-D pose the point weight is 1 and it is
+        :math:`\sum_g w_g\varphi_g`;
         a ratio reads the quotient of its operands' readings; a point value
         is refused. A reading is :class:`~orpheus.numerics.evidence.Measured`:
         a self-report that verification puts on trial, never a guarantee.
@@ -149,10 +155,10 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
                 return Measured(self.k_inf)
             case FluxIntegral(weight=weight):
                 weights = np.array([float(w) for w in values_without_position(weight, self.flux.shape[0])])
-                # the re-posed space is the declared edge until the operator ends are typed (W2): the result holds no problem to read the posed space from
-                energy = _pose_space(self.mixture).sub("energy")
-                # the operand is born bare (a slice of the outcome's state); typed at its birth by W1 unit N11
-                return Measured(energy.dual().member(weights).evaluate(energy.member(self.flux)))
+                # the pose is re-derived from the mixture: the state's space came from the same function in the solve, so this refuses a stored state replaced by one of another space; it does not compare two derivations
+                pose = _pose_space(self.mixture)
+                spatial = AxisRetractionOperator.of(pose, "spatial")
+                return Measured(pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state))
             case Ratio() as ratio:
                 return ratio.quotient(self.read)
             case PointValue():
@@ -581,7 +587,6 @@ def solve_homogeneous_infinite(mix: Mixture) -> HomogeneousResult:
     phi_member = ScalarFlux(values=phi.reshape(ng, 1), space=space)
     gauge = ScaleGauge(production_rate.evaluate, 100.0)
     phi_gauged = gauge.apply(phi_member)
-    phi_column = phi_gauged.values
     prod_rate = production_rate.evaluate(phi_gauged)
     abs_rate = absorption_rate.evaluate(phi_gauged)
     # The one-group condensed cross sections are INTENSIVE: σ̄x = ⟨Σx,φ⟩/⟨1,φ⟩.
@@ -621,7 +626,7 @@ def solve_homogeneous_infinite(mix: Mixture) -> HomogeneousResult:
     return HomogeneousResult(
         outcome=EigenOutcome(
             posing=problem.eigen_posing,
-            state=phi_column,
+            state=phi_gauged,
             lam=k_inf,
             trajectory=(k_inf,),
             gauge=gauge,

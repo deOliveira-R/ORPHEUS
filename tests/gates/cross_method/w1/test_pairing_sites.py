@@ -1,9 +1,10 @@
 r"""G09f (rows 21 to 23, 25 and 26 of 7.10, amendment 1): the four production sites, the tagged estimator sums, HP6's value, HP3's n2n term and HP10's reading (N09 spec 6.10, ON09-U1).
 
 Row 21: each of the four sites is ``covector.evaluate(...)`` and none constructs a ``DualPairing``. By qualname: ``SNSolver.compute_production_rate`` (HP3) and ``SNSolver.compute_keff`` (HP4) hold exactly one
-``.integral.evaluate`` call, ``Solution.read`` (HP6) and ``HomogeneousResult.read`` (HP10) exactly one other ``.evaluate`` call, and 0 ``DualPairing`` calls. THE OPERAND'S TYPING IS NOT ASSERTED at HP3, HP4 and HP10: there the
-operand is born a bare array in the solver (an ``np.zeros`` filled in place; a slice of the outcome's state) and is minted a member at the site from the same space as the covector, so the check ``evaluate`` makes is the shape and
-nothing more; typing it where it is born is unit N11's (production typing). At HP6 the operand IS born typed (``self.scalar_flux`` is a ``ScalarFlux`` of the bulk space), and the site hands it to ``evaluate`` unchanged: the argument of the
+``.integral.evaluate`` call, ``Solution.read`` (HP6) and ``HomogeneousResult.read`` (HP10) exactly one other ``.evaluate`` call, and 0 ``DualPairing`` calls. THE OPERAND'S TYPING IS NOT ASSERTED at HP3 and HP4: there the
+operand is a bare array in the solver (an ``np.zeros`` filled in place) and is minted a member at the site from the same space as the covector, so the check ``evaluate`` makes is the shape and
+nothing more; typing it waits for a unit that may move values (#793: the pullback spelling moves the value by one unit in the last place). HP10's typing is asserted by rows 3 and 4 of ``test_operands_are_members.py`` and by the mutant of
+``test_row21_the_re_mint_at_hp10_reddens_the_argument_row``: the site hands ``evaluate`` the stored state unchanged, through the pullback of the weight covector. At HP6 the operand IS born typed (``self.scalar_flux`` is a ``ScalarFlux`` of the bulk space), and the site hands it to ``evaluate`` unchanged: the argument of the
 one call is the attribute ``self.scalar_flux`` (by ``ast``), and a behavioural row (``test_row21_hp6_refuses_a_flux_of_another_space_of_the_same_shape``) hands ``read`` a flux of another space of the same shape and requires the refusal
 (the re-mint ``phi.member(np.asarray(self.scalar_flux.values))`` would accept it). A separate count asserts that ``DualPairing`` is constructed in ``orpheus/`` outside ``pairing.py`` exactly twice, both in ``transport/four_spaces.py``
 (a construction is a call whose name, or whose attribute, or whose ``import ... as`` alias, is ``DualPairing``): ON09-U1 rules that ``DualPairing`` is constructed in production only where a form leg exists, because the type admits an empty ``on``,
@@ -68,10 +69,20 @@ def site_row(read: Reader) -> dict[str, tuple[bool, bool]]:
     return out
 
 
+def evaluate_argument(read: Reader, rel: str, qual: str) -> str:
+    """The unparsed argument of the one ``.evaluate`` call of the function ``qual`` of the file ``rel``."""
+    calls = [c for c in ast.walk(_function(read(rel), qual)) if isinstance(c, ast.Call) and ast.unparse(c.func).endswith(".evaluate")]
+    return ast.unparse(calls[0].args[0]) if len(calls) == 1 and len(calls[0].args) == 1 else f"{len(calls)} calls"
+
+
 def hp6_argument(read: Reader) -> str:
     """The unparsed argument of the one ``.evaluate`` call of ``Solution.read``."""
-    calls = [c for c in ast.walk(_function(read("orpheus/sn/solution.py"), "Solution.read")) if isinstance(c, ast.Call) and ast.unparse(c.func).endswith(".evaluate")]
-    return ast.unparse(calls[0].args[0]) if len(calls) == 1 and len(calls[0].args) == 1 else f"{len(calls)} calls"
+    return evaluate_argument(read, "orpheus/sn/solution.py", "Solution.read")
+
+
+def hp10_argument(read: Reader) -> str:
+    """The unparsed argument of the one ``.evaluate`` call of ``HomogeneousResult.read``."""
+    return evaluate_argument(read, "orpheus/homogeneous/solver.py", "HomogeneousResult.read")
 
 
 def constructions(read_root: Callable[[], dict[str, str]]) -> list[str]:
@@ -135,7 +146,7 @@ def test_row21_the_scan_finds_a_planted_construction() -> None:
 
 MUTATIONS = {
     "construct a DualPairing at HP6": ("HP6", "orpheus/sn/solution.py", "phi.dual().member(integrals).evaluate(self.scalar_flux)", "DualPairing(phi.dual(), frozenset())(phi.dual().member(integrals), self.scalar_flux)"),
-    # no mutation of the operand at HP3, HP4 or HP10: their typing is born at the solver and is N11's (module docstring), so no row asserts it and no mutant reddens one.
+    # no mutation of the operand at HP3 or HP4: their operand is a bare accumulator whose typing waits (module docstring), so no row asserts it and no mutant reddens one; HP10's operand mutant reads its argument, below.
     "hand sum back at HP3": ("HP3", "orpheus/sn/solver.py", "energy.integral.evaluate(energy.member(n2n_rate))", "n2n_rate.sum()"),
     "a second evaluate at HP4": ("HP4", "orpheus/sn/solver.py", "energy.integral.evaluate(energy.member(emission_n2n))", "energy.integral.evaluate(energy.member(emission_n2n)) + energy.integral.evaluate(energy.member(emission_n2n))"),
 }
@@ -158,6 +169,16 @@ def test_row21_the_re_mint_at_hp6_reddens_the_argument_row() -> None:
     assert src.count(old) == 1, f"the anchor occurs {src.count(old)} times"
     mutated = src.replace(old, "evaluate(phi.member(np.asarray(self.scalar_flux.values)))", 1)
     assert hp6_argument(lambda r: mutated if r == rel else _read(r)) != "self.scalar_flux"
+
+
+def test_row21_the_re_mint_at_hp10_reddens_the_argument_row() -> None:
+    rel = "orpheus/homogeneous/solver.py"
+    src = _read(rel)
+    old = "evaluate(self.outcome.state)"
+    assert src.count(old) == 1, f"the anchor occurs {src.count(old)} times"
+    assert hp10_argument(_read) == "self.outcome.state", "HP10 hands evaluate the stored state, not a re-minted member"
+    mutated = src.replace(old, "evaluate(pose.sub('energy').member(self.flux))", 1)
+    assert hp10_argument(lambda r: mutated if r == rel else _read(r)) != "self.outcome.state"
 
 
 def _node_tags(src: str, qual: str) -> int:

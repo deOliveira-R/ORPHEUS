@@ -222,7 +222,7 @@ def _hp10_facts(text: str) -> dict[str, Any]:
     flux_reads_in_evaluate = [n for c in evaluates for n in ast.walk(c) if isinstance(n, ast.Attribute) and n.attr == "flux"]
     return {
         "evaluates": len(evaluates),
-        "argument": ast.unparse(evaluates[0].args[0]) if len(evaluates) == 1 and len(evaluates[0].args) == 1 else None,
+        "argument": ps.evaluate_argument(lambda _rel: text, "", "HomogeneousResult.read"),
         "pullbacks": len(pullbacks),
         "members": [ast.unparse(m) for m in members],
         "weight_member_ok": len(members) == 1 and isinstance(members[0].func.value, ast.Call) and isinstance(members[0].func.value.func, ast.Attribute) and members[0].func.value.func.attr == "dual"

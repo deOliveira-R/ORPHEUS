@@ -576,7 +576,7 @@ def solve_diffusion_1d(
 class DiffusionSourceSolution:  # concept: solution | role: twin | kind: record
     r"""The answer to diffusion's fixed-source question :math:`A\phi = q`: the outcome and its exit report."""
 
-    outcome: SourceOutcome
+    outcome: SourceOutcome[FullField]
     exit_report: ExitReport
     mesh: "DiffusionMesh"
     record: IterationRecord
@@ -585,9 +585,7 @@ class DiffusionSourceSolution:  # concept: solution | role: twin | kind: record
     @property
     def flux(self) -> "FullField":
         r"""The returned member, typed: the bulk scalar flux and the partial-current trace."""
-        return FullField.from_flat(np.asarray(self.outcome.state, dtype=float), FullField.zeros(
-            interior=ScalarFlux, boundary=ScalarBoundaryFlux, space=self.mesh.full_field_space,
-        ))
+        return self.outcome.state
 
 
 def solve_diffusion_fixed_source(mesh: "DiffusionMesh", source: np.ndarray) -> DiffusionSourceSolution:
@@ -628,7 +626,7 @@ def solve_diffusion_fixed_source(mesh: "DiffusionMesh", source: np.ndarray) -> D
     projector = solver.predicted_kernel.projector
     gauge = (NotApplicable("the loss has a trivial kernel: no gauge freedom") if projector.dimension == 0
              else Measured(projector.displacement(phi_flat)))
-    answer = SourceOutcome(posing=posing, state=phi_flat)
+    answer = SourceOutcome(posing=posing, state=solver.unflatten(phi_flat))
     space = mesh.full_field_space
     scale = space.euclidean_norm(solver.unflatten(q_flat))
     balance = Measured(space.euclidean_norm(solver.unflatten(answer.residual())) / scale if scale else 0.0)

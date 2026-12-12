@@ -128,6 +128,10 @@ class EigenOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: re
     gauge : ScaleGauge
         The section that fixed the representative — the functional AS THE
         OBJECT THAT RAN and its target.
+
+    **ELEGANCE-DEBT[guard] #664** — the state is checked, under ``__debug__``, to lie on the posing's
+    domain: it retires when the carrier is typed end to end, so that the outcome is built from the
+    solve's own typed member and the posing and a state of another space is unspellable.
     """
 
     posing: EigenPosing[Any]
@@ -153,6 +157,13 @@ class EigenOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: re
                 f"must be lam ({self.lam!r}) — the trajectory is λ at every outer "
                 f"step and lam is the last of them."
             )
+        if __debug__:
+            if getattr(self.state, "space", None) != self.posing.pencil.lhs.domain:
+                raise ValueError(
+                    f"EigenOutcome: the state is not a member of the posing's domain (a state on "
+                    f"{getattr(self.state, 'space', type(self.state).__name__)!r}); the outcome stores the state typed on the space "
+                    f"the question was posed on."
+                )
 
     # ── the verbs, all delegating to the question ────────────────────────
 
@@ -216,6 +227,10 @@ class SourceOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: r
 
     No ``keff``, no ``lam``, no nullary adjoint: the adjoint source problem needs
     a DETECTOR (``posing.H(detector)``).
+
+    **ELEGANCE-DEBT[guard] #664** — the state is checked, under ``__debug__``, to lie on the posing's
+    domain: it retires when the carrier is typed end to end, so that the outcome is built from the
+    solve's own typed member and the posing and a state of another space is unspellable.
     """
 
     posing: SourcePosing[Any]
@@ -229,6 +244,13 @@ class SourceOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: r
                 f"question has no source and its answer carries λ; build an "
                 f"EigenOutcome."
             )
+        if __debug__:
+            if getattr(self.state, "space", None) != self.posing.operator.domain:
+                raise ValueError(
+                    f"SourceOutcome: the state is not a member of the posing's domain (a state on "
+                    f"{getattr(self.state, 'space', type(self.state).__name__)!r}); the outcome stores the state typed on the space "
+                    f"the question was posed on."
+                )
 
     @property
     def gauge(self) -> KernelGauge:

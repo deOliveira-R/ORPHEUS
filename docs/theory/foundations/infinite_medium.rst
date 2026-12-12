@@ -2868,7 +2868,7 @@ So the line now names its own section:
 
    # orpheus/homogeneous/solver.py — solve_homogeneous_infinite
    gauge = ScaleGauge(production_rate.evaluate, 100.0)   # the SECTION, as a value
-   phi_column = gauge.apply(phi.reshape(ng, 1))          # φ · 100 / ⟨νΣf, φ⟩
+   phi_gauged = gauge.apply(phi_member)                  # φ · 100 / ⟨νΣf, φ⟩, a ScalarFlux on the pose
 
 and the answer carries it.
 :class:`~orpheus.homogeneous.solver.HomogeneousResult` gained an
@@ -2882,8 +2882,9 @@ Two consequences for readers of the result type:
 * :attr:`~orpheus.homogeneous.solver.HomogeneousResult.k_inf` and
   :attr:`~orpheus.homogeneous.solver.HomogeneousResult.flux` are now
   **properties**, not stored fields: ``k_inf`` is ``outcome.keff`` and
-  ``flux`` is a *view* of the outcome's state
-  (``outcome.state[:, 0]`` — ``[M]`` ``np.shares_memory`` is ``True``, so
+  ``flux`` is a *view* of the coordinates of the outcome's state, the
+  ``ScalarFlux`` member itself
+  (``outcome.state.values[:, 0]`` — ``[M]`` ``np.shares_memory`` is ``True``, so
   there is one storage and the historical names survive unchanged).  No
   reader needed editing: ``[M]`` the type has exactly ONE construction
   site tree-wide (the solver itself) and nothing anywhere assigns to
@@ -2989,8 +2990,12 @@ derived bound (:ref:`homogeneous-exact-reference`); a gauge target off by
 :math:`2^{-40}` reds its flux rows in all eight cases `[M]`.
 
 ⚠ One aliasing consequence, deliberate and gated: ``result.flux`` is a
-**view** of ``result.outcome.state``, where before it was an independent
-array.  Writing into it in place now writes into the outcome.  The gate
+**view** of the coordinates of ``result.outcome.state`` (a ``ScalarFlux`` on the pose, stored
+as the solve built it), where before it was an independent array.  ``result.read`` of a
+flux integral hands that stored member to ``evaluate`` unchanged, against the weight
+pulled back through the retraction along the spatial axis: it returns the integral of the
+weight against the state over the pose, :math:`\langle m\otimes w, \psi\rangle`, which on
+the 0-D pose (point weight 1) is :math:`\sum_g w_g\varphi_g`.  Writing into it in place now writes into the outcome.  The gate
 asserts the sharing (``np.shares_memory``) rather than tolerating it,
 because the alternative — a defensive copy — would reintroduce the second
 storage the outcome exists to remove.

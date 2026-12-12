@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.homogeneous.solver import solve_homogeneous_infinite
+from orpheus.homogeneous.solver import _pose_space, solve_homogeneous_infinite
 from orpheus.numerics.outcome import EigenOutcome
 from orpheus.numerics.posing import K_MAP
 
@@ -42,8 +42,9 @@ def test_law_the_outcome_reproduces_k_inf_and_the_gauge_target(ng: str) -> None:
     _require(isinstance(out, EigenOutcome) and out.posing.spectral_map is K_MAP, "the kind is the eigen one, under the k map")
     _require(out.lam == result.k_inf and out.keff == result.k_inf, "k_inf IS the outcome's λ (one storage)")
     _require(out.trajectory == (result.k_inf,), "a direct solve has a one-point trajectory")
-    _require(out.state.shape == (result.flux.size, 1), "the state is the posed (ng, 1) column")
-    _require(np.shares_memory(result.flux, out.state), "flux is a VIEW of the state, not a copy")
+    _require(out.state.values.shape == (result.flux.size, 1), "the state is the posed (ng, 1) member")
+    _require(out.state.space == _pose_space(result.mixture), "the state is a member of the pose")
+    _require(np.shares_memory(result.flux, out.state.values), "flux is a VIEW of the state's coordinates, not a copy")
     _require(abs(out.gauge.functional(out.state) - 100.0) <= 1e-14 * 100.0, "the recorded section lands on its target: νΣf·φ = 100 n/cm³/s")
     _require(out.gauge.target == 100.0, "…and says so")
     _require(abs(out.rayleigh() - out.lam) <= 8 * np.finfo(float).eps * abs(out.lam), "the posing's own quotient reproduces k∞ (``[M]`` 2.2e-16)")
