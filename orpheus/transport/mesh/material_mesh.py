@@ -62,6 +62,7 @@ from orpheus.numerics.axis import BasisKind, Declared
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
+from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.space import TensorSpace
 from orpheus.mesh import (
     RadialAxisMesh,
@@ -81,6 +82,7 @@ if TYPE_CHECKING:
     from orpheus.geometry import CoordSystem
     from orpheus.geometry.colouring import Symmetries
     from orpheus.geometry.deck import FaceRole
+    from orpheus.numerics.space import Member
     from orpheus.transport.boundary_conditions.declared import BoundaryConditions
 
 
@@ -614,7 +616,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
             Factor(spatial, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(spatial.shape)))),
         )
 
-    def integrate_per_group(self, density: np.ndarray) -> np.ndarray:
+    def integrate_per_group(self, density: np.ndarray) -> "Member":
         r"""Volume-integrate a per-group cell density into a per-group rate.
 
         .. math::
@@ -622,10 +624,10 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
             R_g \;=\; \int_V d_g(\mathbf{r})\, dV \;=\; \sum_i V_i \, d[g, i]
 
         ``density`` is a principled ``(ng, *spatial_shape)`` field; the
-        result is ``(ng,)``.  The integral IS :attr:`volume_measure` — this
-        method owns only the axis bookkeeping that measure needs (it
-        consumes a flat ``(N_cells, ng)`` view, Issue 9.6 wiring), so the
-        cell weights have exactly one source.
+        result is a member of the energy factor of the bulk space, ``(ng,)``.
+        The integral IS the retraction along the spatial axis,
+        :math:`R = m^{\mathsf T}\otimes\mathrm{id}` with :math:`m` the cell
+        volumes, minted on the retraction's codomain, the energy factor.
 
         ⭐ **It is the INTEGRAL, deliberately not "the reaction rate".**
         :meth:`~orpheus.sn.solver.SNSolver.compute_group_production_rate`
@@ -638,7 +640,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         data, different operation.
 
         ⛔ Lives on :class:`MaterialMesh`, NOT on a solver, because it
-        needs exactly :attr:`ng` and :attr:`volume_measure` and both are
+        needs exactly the bulk space and the bulk space is
         the mesh's.  It shipped on ``SNSolver`` for one commit
         (`b0137171`) and moved here the same day: three of the five #340
         N6b call sites hold a mesh and no solver, and
@@ -646,10 +648,8 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         same base, so a solver-side home would have been a twin the
         moment a second method wanted it.
         """
-        ng = self.ng
-        return self.volume_measure(
-            np.moveaxis(np.asarray(density, dtype=float), 0, -1).reshape(-1, ng)
-        )
+        retraction = AxisRetractionOperator.of(self.bulk_space, "spatial")
+        return retraction.codomain.member(retraction.apply(density))
 
     @property
     def volume_measure(self):

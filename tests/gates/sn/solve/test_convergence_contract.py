@@ -1209,7 +1209,7 @@ class TestExitBalanceDefect:
         problem = sol.problem
         field = sol.angular_flux
 
-        produced = _balance_projection(field, problem=problem)
+        produced = _balance_projection(field, problem=problem).values
 
         values = np.asarray(field.interior.values)      # (N, ng, *spatial)
         weights = np.asarray(problem.quad.weights)      # (N,)

@@ -218,7 +218,8 @@ class TestComputeGroupRates:
         flux = np.random.rand(solver.ng, *solver.problem.spatial_shape) + 0.1
 
         rate_g = solver.compute_group_production_rate(flux)
-        assert rate_g.shape == (solver.ng,), "per-group rate must be (ng,)"
+        assert rate_g.values.shape == (solver.ng,), "per-group rate must be (ng,)"
+        assert rate_g.space == solver.problem.bulk_space.sub("energy"), "the per-group rate is a member of the energy factor of the bulk space"
 
         vol = solver.volume  # (nx, ny)
         ref_production = float(np.einsum("gxy,gxy,xy->", solver.problem.mat_xs.fission_production, flux, vol))
@@ -228,7 +229,7 @@ class TestComputeGroupRates:
                 sig2_sum = np.array({mid: solver.problem.mat_xs.n2n_matrix(mid) for mid in solver.problem.mat_xs.materials}[mid].sum(axis=1)).ravel()
                 ref_production += 2.0 * np.dot(sig2_sum, flux[:, ix, iy]) * solver.volume[ix, iy]
 
-        np.testing.assert_allclose(float(rate_g.sum()), ref_production,
+        np.testing.assert_allclose(float(rate_g.values.sum()), ref_production,
                                    rtol=1e-13,
                                    err_msg="group production rate sum")
 
@@ -281,19 +282,22 @@ class TestComputeGroupRates:
         permutation, and linearity holds for any linear map including a
         wrongly-ordered one. `[M]` 2026-08-10, dropping the ``moveaxis``
         (the classic ``(ng, *spatial)`` vs ``(N_cells, ng)`` confusion, and
-        a shape-compatible mutation on this 2×6×4 fixture) leaves this row
+        a shape-compatible mutation on this 2×6×4 fixture) left this row
         **green** — the ordering is caught by the two reaction-rate rows
-        above, whose references are explicit-index ``einsum``s.  What this
-        row IS loaded on is the MEASURE: `[M]` replacing ``volume_measure``
-        with a counting measure — still linear, still a weighted sum, so an
-        in-class mutation — reds it along with both siblings.
+        above, whose references are explicit-index ``einsum``s.  (The
+        method is now the retraction along the spatial axis, which refuses a
+        density that is not a member of the bulk space, so that spelling no
+        longer exists.)  What this row IS loaded on is the MEASURE: replacing
+        the retraction's axis weights, the cell volumes, with ones — a
+        counting measure, still linear, still a weighted sum, so an in-class
+        mutation — reds it along with both siblings.
         """
         solver, *_ = solver_2g
         ng = solver.ng
         total_volume = float(np.sum(solver.volume))
 
         ones = np.ones((ng, *solver.problem.spatial_shape))
-        integrated_ones = solver.problem.integrate_per_group(ones)
+        integrated_ones = solver.problem.integrate_per_group(ones).values
         assert integrated_ones.shape == (ng,)
         np.testing.assert_allclose(
             integrated_ones, np.full(ng, total_volume), rtol=1e-13,
@@ -304,9 +308,9 @@ class TestComputeGroupRates:
         a = rng.random((ng, *solver.problem.spatial_shape))
         b = rng.random((ng, *solver.problem.spatial_shape))
         np.testing.assert_allclose(
-            solver.problem.integrate_per_group(3.0 * a - 2.0 * b),
-            3.0 * solver.problem.integrate_per_group(a)
-            - 2.0 * solver.problem.integrate_per_group(b),
+            solver.problem.integrate_per_group(3.0 * a - 2.0 * b).values,
+            3.0 * solver.problem.integrate_per_group(a).values
+            - 2.0 * solver.problem.integrate_per_group(b).values,
             rtol=1e-13, err_msg="the integral must be linear",
         )
 

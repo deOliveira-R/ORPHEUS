@@ -106,6 +106,7 @@ if TYPE_CHECKING:
         SupportsSeededApply,
     )
     from orpheus.numerics.operator import LinearOperator
+    from orpheus.numerics.space import Member
     from orpheus.transport.fields.angular_flux import AngularFlux
     from .operators.boundary import SNBoundaryOperator
     from .operators.streaming import StreamingCollisionOperator
@@ -507,7 +508,7 @@ def _angular_moment_values(
 
 def _balance_projection(
     field: "FullField | TimedFullField | CoupledField", *, problem: "SNProblem",
-) -> np.ndarray:
+) -> "Member":
     r"""Project a per-ordinate field onto the per-group BALANCE functional.
 
     .. math::
@@ -517,7 +518,7 @@ def _balance_projection(
               \;=\; \sum_n w_n \sum_i V_i \, x[n, g, i]
 
     Angle first (the quadrature weights), then space (the cell volumes) —
-    returning ``(ng,)``, a rate per group.  Both reductions are the
+    returning the per-group rate as a member of the energy factor of the bulk space.  Both reductions are the
     canonical ones: the angular contraction is
     ``AngularField._integrate_angular_values`` (the ONE reduction body,
     shared with :meth:`AngularFlux.integrate_angular`) and the spatial one
@@ -599,11 +600,11 @@ def _balance_evidence(
             "the residual mint does not admit a moment-tailed (LD) interior",
         )
     source_rate = _balance_projection(source, problem=problem)
-    denominator = float(np.linalg.norm(np.asarray(source_rate)))
+    denominator = float(np.linalg.norm(source_rate.values))
     if denominator == 0.0:
         return NotApplicable("the source integrates to zero per group — the ratio is undefined")
     defect_rate = _balance_projection(residual, problem=problem)
-    return Measured(float(np.linalg.norm(np.asarray(defect_rate))) / denominator)
+    return Measured(float(np.linalg.norm(defect_rate.values)) / denominator)
 
 
 def _gauge_evidence(correction: float | None, *, problem: "SNProblem") -> Evidence:
@@ -1496,7 +1497,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
 
     def compute_group_production_rate(
         self, flux_distribution: "np.ndarray | ScalarFlux",
-    ) -> np.ndarray:
+    ) -> "Member":
         r"""Per-group volume-integrated neutron production rate, shape ``(ng,)``.
 
         Component :math:`r_g` is
@@ -1509,14 +1510,15 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
 
         i.e. the per-group fission-neutron production plus the per-group
         ``(n, 2n)`` contribution (the factor of 2 accounts for the
-        two-neutron-out yield).  Fission is integrated against
-        ``mesh.volume_measure`` (Issue 9.6 wiring); ``(n, 2n)`` runs the
+        two-neutron-out yield).  Fission is integrated by the
+        retraction along the spatial axis (:meth:`~orpheus.transport.mesh.material_mesh.MaterialMesh.integrate_per_group`); ``(n, 2n)`` runs the
         existing per-material loop because the ``sig2`` matrices are
         keyed on material rather than cell.
 
-        The output is the natural diagnostic intermediate for spectral
-        analysis (per-group production rates are reactor-physics-meaningful
-        quantities).  ``compute_keff`` consumes it via ``.sum()``.
+        The output is a member of the energy factor of the bulk space, the natural
+        diagnostic intermediate for spectral analysis (per-group production
+        rates are reactor-physics-meaningful quantities); ``compute_keff`` does
+        not consume it (its numerator is the typed integrated reaction rate).
         """
         # Fission production: ∫ νΣ_f · φ dV, vectorised over groups.
         # Issue #196 PR-INDEX-5: both ``mat_xs.fission_production`` and
@@ -1525,7 +1527,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         # per cell per group (a reactor-physics quantity — coding-
         # elegance Pattern 3);
         # :meth:`~orpheus.transport.mesh.material_mesh.MaterialMesh.integrate_per_group`
-        # owns the volume integral and the flat-view reshape it needs.
+        # owns the volume integral, the retraction along the spatial axis.
         # The flux is parsed once at the problem's bulk space (a ScalarFlux by
         # content, a bare array at the exact shape), so neither contraction
         # below can broadcast a non-member.
@@ -1538,8 +1540,10 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         # (n,2n) contribution — Issue #197 PR-TYPED-1: the per-material
         # dispatch loop (and the yield) lives ONLY inside
         # :meth:`TransferMaterialField.add_to_group_rate` (§14.1).
+        # ELEGANCE-DEBT[hand-composition] #793: the bare writer into the member's values is the channel's action and the retraction composed by hand;
+        # it retires when that composition is the writer's body and its reduction order is byte-neutral, or a ruling accepts the re-association.
         self.problem.system.factors.n2n.isotropic_energy.transfer.add_to_group_rate(
-            rate, flux, self.volume,
+            rate.values, flux, self.volume,
         )
 
         return rate

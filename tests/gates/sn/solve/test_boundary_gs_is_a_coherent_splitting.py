@@ -415,8 +415,8 @@ def test_the_err056_first_group_reflect_mutation_reddens_this(monkeypatch):
 # ─────────────────────────────────────────────────────────────────────
 def _balance(flat, template, problem) -> float:
     """The production balance projection's norm on a flat state."""
-    return float(np.linalg.norm(np.asarray(_balance_projection(
-        type(template).from_flat(flat, template), problem=problem))))
+    return float(np.linalg.norm(_balance_projection(
+        type(template).from_flat(flat, template), problem=problem).values))
 
 
 @pytest.mark.verifies("sn-loss-kernel-gauge-projection")

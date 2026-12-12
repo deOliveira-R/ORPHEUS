@@ -986,7 +986,10 @@ the natural numpy reduction shape.
      - 1/s
      - ``(ng,)``
      - Return of
-       :meth:`~orpheus.sn.solver.SNSolver.compute_group_production_rate`
+       :meth:`~orpheus.sn.solver.SNSolver.compute_group_production_rate`:
+       a member of the energy factor of the bulk space (the spatial
+       retraction of the density, :meth:`~orpheus.transport.mesh.material_mesh.MaterialMesh.integrate_per_group`);
+       no role class of this name exists
    * - ``CurrentCochain``
      - Face-summed currents (Grand Report v3 §15A.10)
      - n/(cm²·s)
