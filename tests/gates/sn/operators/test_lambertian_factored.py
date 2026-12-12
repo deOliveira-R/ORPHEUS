@@ -41,7 +41,7 @@ from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
 )
-from tests.gates.sn._euclidean_pairing import pair
+from tests.gates._euclidean_pairing import pair
 
 pytestmark = pytest.mark.l0
 

@@ -1,4 +1,4 @@
-"""The pairing of a space with a formless slot, read in its Euclidean completion: the one spelling the SN gates share."""
+"""The pairing of a space with a formless slot, read in its Euclidean completion: the one spelling the gates share (at the root of the gate tree, so that a numerics helper and the SN gates read the same one)."""
 
 from __future__ import annotations
 

@@ -50,6 +50,7 @@ from orpheus.numerics.operator import RieszRaiseOperator
 from tests.gates.numerics._adjointability import NUMERICS_REGISTRY, Posed, assert_doors, flat, like, rel
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
+from tests.gates._euclidean_pairing import pair as euclidean_pair
 
 pytestmark = [
     pytest.mark.foundation,
@@ -188,7 +189,8 @@ def _diffusion_flat_pairing(template: Any) -> Callable[[Any, Any], float]:
     space = template.space
 
     def pair(a: Any, b: Any) -> float:
-        return float(space.inner_product(
+        return float(euclidean_pair(
+            space,
             type(template).from_flat(np.asarray(a), template),
             type(template).from_flat(np.asarray(b), template),
         ))

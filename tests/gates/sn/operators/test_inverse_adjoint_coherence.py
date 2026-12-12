@@ -109,7 +109,7 @@ from tests.gates.sn.operators.test_loss_transpose_solve import (
     _slab,
 )
 from tests.gates._coupled_labels import hub_labels
-from tests.gates.sn._euclidean_pairing import pair
+from tests.gates._euclidean_pairing import pair
 
 pytestmark = pytest.mark.foundation
 

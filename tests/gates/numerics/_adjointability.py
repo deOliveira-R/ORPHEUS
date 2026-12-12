@@ -77,6 +77,7 @@ from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
+from tests.gates._euclidean_pairing import pair
 
 
 #: Sanity-leg reciprocity tolerance for a direct (non-iterative) operator:
@@ -108,10 +109,10 @@ def flat(v: Any) -> np.ndarray:
 
 
 def _pairing(space: Any, a: Any, b: Any) -> float:
-    r"""``⟨a, b⟩`` in ``space``'s own metric; Euclidean on an unbound end."""
+    r"""``⟨a, b⟩`` in ``space``'s own metric, the formless slots counting (the pairing of its Euclidean completion, N11a: a space with a formless slot refuses its own); Euclidean on an unbound end."""
     if space is None:
         return float(flat(a) @ flat(b))
-    return float(space.inner_product(_leaf_values(a), _leaf_values(b)))
+    return float(pair(space, _leaf_values(a), _leaf_values(b)))
 
 
 def _leaf_values(v: Any) -> Any:

@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.quadrature import Quadrature
-from tests.gates.sn._euclidean_pairing import pair
+from tests.gates._euclidean_pairing import pair
 
 pytestmark = [
     pytest.mark.foundation,

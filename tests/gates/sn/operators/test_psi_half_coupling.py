@@ -148,7 +148,7 @@ from orpheus.sn.sweep.psi_half_angle_seed import (
 )
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator, CoupledSubstitutionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
-from tests.gates.sn._euclidean_pairing import pair
+from tests.gates._euclidean_pairing import pair
 from tests.gates.sn._test_helpers import radial_leg_view
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
 from orpheus.numerics.operator import IncompatibleOperatorComposition

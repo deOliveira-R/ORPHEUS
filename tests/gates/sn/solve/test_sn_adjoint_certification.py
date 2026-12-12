@@ -80,7 +80,7 @@ from tests.gates.sn._test_helpers import energy_spectrum, g_coupled_diagonal
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from tests.gates.sn._euclidean_pairing import pair
+from tests.gates._euclidean_pairing import pair
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
