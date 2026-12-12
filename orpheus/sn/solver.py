@@ -1511,9 +1511,10 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         i.e. the per-group fission-neutron production plus the per-group
         ``(n, 2n)`` contribution (the factor of 2 accounts for the
         two-neutron-out yield).  Fission is integrated by the
-        retraction along the spatial axis (:meth:`~orpheus.transport.mesh.material_mesh.MaterialMesh.integrate_per_group`); ``(n, 2n)`` runs the
-        existing per-material loop because the ``sig2`` matrices are
-        keyed on material rather than cell.
+        retraction along the spatial axis (:meth:`~orpheus.transport.mesh.material_mesh.MaterialMesh.integrate_per_group`); ``(n, 2n)`` is added
+        in place by the existing writer
+        (:meth:`~orpheus.transport.material_field.TransferMaterialField.add_to_group_rate`),
+        whose reduction order the production rates' bytes depend on (#793).
 
         The output is a member of the energy factor of the bulk space, the natural
         diagnostic intermediate for spectral analysis (per-group production
@@ -1592,7 +1593,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             n2n_rate, flux_distribution, self.volume,
         )
         energy = self.problem.bulk_space.sub("energy")
-        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place
+        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place on 1 of the 7 SN cases measured (relative 1.1e-16)
         return float(fission + energy.integral.evaluate(energy.member(n2n_rate)))
 
     def compute_keff(self, flux_distribution: np.ndarray) -> float:
@@ -1651,7 +1652,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         )
         leakage = self._boundary_leakage_rate(production)
         energy = self.problem.bulk_space.sub("energy")
-        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place
+        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place on 1 of the 7 SN cases measured (relative 1.1e-16)
         return production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))
 
     def _boundary_leakage_rate(self, fission_production: float) -> float:

@@ -84,7 +84,26 @@ def solver_2g_case() -> tuple[SNSolver, dict, SNProblem, Quadrature]:
     are fuel (mixture A), 3..5 moderator (mixture B), square cells of side
     0.2 cm.
     """
+    return _fuel_moderator_case(get_mixture("A", "2g"))
+
+
+def solver_2g_n2n_case() -> tuple[SNSolver, dict, SNProblem, Quadrature]:
+    """:func:`solver_2g_case` with a NON-ZERO, asymmetric (n,2n) matrix in the fuel.
+
+    #269 (Mode-10 cure): every ``macro_xs.synthetic`` mixture has ``Sig2 = 0``, so an (n,2n)-term test built on
+    :func:`solver_2g_case` runs the (n,2n) code path but the ``2 Sigma_2n`` term contributes exactly 0 (a vacuous
+    green). The asymmetry catches a ``g_from <-> g_to`` swap, and ``SigT`` is bumped to keep the mixture balanced.
+    """
+    from dataclasses import replace
+
+    from scipy.sparse import csr_matrix
+
     fuel = get_mixture("A", "2g")
+    sig2 = np.array([[0.0, 0.03], [0.01, 0.0]])
+    return _fuel_moderator_case(replace(fuel, Sig2=[csr_matrix(sig2)], SigT=np.asarray(fuel.SigT) + sig2.sum(axis=1)))
+
+
+def _fuel_moderator_case(fuel) -> tuple[SNSolver, dict, SNProblem, Quadrature]:
     mod = get_mixture("B", "2g")
     materials = {2: fuel, 0: mod}
 

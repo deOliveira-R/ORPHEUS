@@ -27,6 +27,7 @@ from tests.gates.sn._independent_dd_sweep import (
     hand_sweep,
     snapshot_source,
     solver_2g_case,
+    solver_2g_n2n_case,
     sweep_agreement_tolerances,
 )
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -73,25 +74,7 @@ def solver_2g_n2n():
     catches a ``g_from↔g_to`` swap) and bumps ``SigT`` to keep the
     mixture balanced, so the term is genuinely activated AND constrained.
     """
-    from scipy.sparse import csr_matrix
-
-    fuel = get_mixture("A", "2g")
-    mod = get_mixture("B", "2g")
-    sig2 = np.array([[0.0, 0.03], [0.01, 0.0]])
-    fuel = replace(fuel, Sig2=[csr_matrix(sig2)], SigT=np.asarray(fuel.SigT) + sig2.sum(axis=1))
-    materials = {2: fuel, 0: mod}
-
-    nx, ny = 6, 4
-    delta = 0.2
-    mat = np.zeros((nx, ny), dtype=int)
-    mat[:3, :] = 2
-    mat[3:, :] = 0
-
-    mesh = _uniform_2d(nx, ny, delta, mat)
-    quad = Quadrature.lebedev(order=17)
-    problem = SNProblem(mesh, quad, materials)
-    solver = SNSolver(problem)
-    return solver, materials, problem, quad
+    return solver_2g_n2n_case()
 
 
 # ── Reference implementations (per-cell loops, known correct) ─────────

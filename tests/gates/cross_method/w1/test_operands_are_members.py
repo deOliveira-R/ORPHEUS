@@ -31,6 +31,7 @@ import pytest
 from tests.gates.cross_method import _source_chart_cases as cc
 from tests.gates.cross_method.w1 import _n11_fixtures as fx
 from tests.gates.cross_method.w1 import test_pairing_sites as ps
+from tests.gates.numerics.w1 import _source_probe as sp
 
 pytestmark = [
     pytest.mark.foundation,
@@ -46,13 +47,9 @@ SN_NAMES = tuple(cc.problems())
 HOMOGENEOUS_FILE = "orpheus/homogeneous/solver.py"
 
 
-def _fail(message: str) -> None:
-    pytest.fail(message, pytrace=False)
-
-
 def _require(condition: object, message: str) -> None:
     if not condition:
-        _fail(message)
+        sp.fail(message)
 
 
 def _values(x: Any) -> np.ndarray:
@@ -95,32 +92,10 @@ def test_site_1_returns_a_member_of_the_energy_factor(name: str) -> None:
 
 
 def _n2n_2d_solver() -> Any:
-    """The (n,2n) fixture of ``tests/gates/sn/operators/test_solver_components.py::solver_2g_n2n`` (a non-zero, asymmetric ``Sig2`` in the fuel): the 2-D problem on which the (n,2n) writer is activated and constrained."""
-    from dataclasses import replace
+    """The (n,2n) fixture shared with ``tests/gates/sn/operators/test_solver_components.py::solver_2g_n2n`` (a non-zero, asymmetric ``Sig2`` in the fuel): the 2-D problem on which the (n,2n) writer is active."""
+    from tests.gates.sn._independent_dd_sweep import solver_2g_n2n_case
 
-    from scipy.sparse import csr_matrix
-
-    from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import Mesh2D
-    from orpheus.numerics.quadrature import Quadrature
-    from orpheus.sn.problem import SNProblem
-    from orpheus.sn.solver import SNSolver
-
-    fuel = get_mixture("A", "2g")
-    sig2 = np.array([[0.0, 0.03], [0.01, 0.0]])
-    fuel = replace(fuel, Sig2=[csr_matrix(sig2)], SigT=np.asarray(fuel.SigT) + sig2.sum(axis=1))
-    materials = {2: fuel, 0: get_mixture("B", "2g")}
-    nx, ny, delta = 6, 4, 0.2
-    mat = np.zeros((nx, ny), dtype=int)
-    mat[:3, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=mat,
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
-    )
-    return SNSolver(SNProblem(mesh, Quadrature.lebedev(order=17), materials))
+    return solver_2g_n2n_case()[0]
 
 
 def test_site_1_value_is_the_hand_sum() -> None:
@@ -228,6 +203,8 @@ def _hp10_facts(text: str) -> dict[str, Any]:
         "weight_member_ok": len(members) == 1 and isinstance(members[0].func.value, ast.Call) and isinstance(members[0].func.value.func, ast.Attribute) and members[0].func.value.func.attr == "dual"
         and [ast.unparse(a) for a in members[0].args] == ["weights"],
         "flux_reads_in_evaluate": len(flux_reads_in_evaluate),
+        "pose_space_calls": len([c for c in calls if ast.unparse(c.func) == "_pose_space"]),
+        "pose_from_posing": sum(ast.unparse(n) == "self.outcome.posing.domain" for n in ast.walk(ps._function(text, "HomogeneousResult.read")) if isinstance(n, ast.Attribute)),
     }
 
 
@@ -243,6 +220,8 @@ def _check_hp10(text: str) -> list[str]:
         bad.append(f"{f['pullbacks']} calls of pullback_covector, expected exactly 1")
     if not f["weight_member_ok"]:
         bad.append(f"the .member( calls are {f['members']}, expected the one weight covector '<energy>.dual().member(weights)'")
+    if f["pose_space_calls"] or f["pose_from_posing"] != 1:
+        bad.append(f"the pose is read from the mixture ({f['pose_space_calls']} calls of _pose_space) or not once from the posing ({f['pose_from_posing']} reads of self.outcome.posing.domain); read takes its pose from the question the state answers")
     if f["flux_reads_in_evaluate"]:
         bad.append(f"{f['flux_reads_in_evaluate']} reads of .flux inside the evaluate call")
     return bad
@@ -258,7 +237,7 @@ def test_hp10_clause_reader_finds_the_present_spelling_and_a_planted_flux_read()
     conforming = (
         "class HomogeneousResult:\n"
         "    def read(self, observable):\n"
-        "        pose = _pose_space(self.mixture)\n"
+        "        pose = self.outcome.posing.domain\n"
         "        spatial = AxisRetractionOperator.of(pose, 'spatial')\n"
         "        return Measured(pullback_covector(spatial, pose.sub('energy').dual().member(weights)).evaluate(self.outcome.state))\n"
     )
@@ -269,6 +248,8 @@ def test_hp10_clause_reader_finds_the_present_spelling_and_a_planted_flux_read()
     assert any("flux" in b for b in _check_hp10(flux_operand)), "a planted .flux read inside evaluate is not read"
     two = conforming.replace("return Measured(", "x = pose.dual().member(weights)\n        return Measured(")
     assert any(".member(" in b for b in _check_hp10(two)), "a second .member( call is not read"
+    from_mixture = conforming.replace("pose = self.outcome.posing.domain", "pose = _pose_space(self.mixture)")
+    assert any("pose is read from the mixture" in b for b in _check_hp10(from_mixture)), "a pose read from the mixture is not read"
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -332,3 +313,15 @@ def test_hp10_refuses_a_state_on_another_space(key: str, alien: str) -> None:
     bad = dataclasses.replace(res, outcome=outcome)
     with pytest.raises(ValueError, match=re.escape("is not a member of")):
         bad.read(obs)
+
+
+def test_hp10_takes_its_pose_from_the_question_the_state_answers() -> None:
+    """The pose of ``read`` is the posing's domain, not a re-derivation from ``mixture``: a result whose ``mixture`` is replaced by a mixture of another group count reads what the unreplaced result reads (the body that
+    re-derives the pose from the mixture pairs the 2-group state with a 4-group pose and raises ``ValueError`` at this row)."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.homogeneous.solver import solve_homogeneous_infinite
+
+    res = solve_homogeneous_infinite(get_mixture("A", "2g"))
+    obs = _weights(int(res.flux.shape[0]))
+    other = dataclasses.replace(res, mixture=get_mixture("A", "4g"))
+    assert float(other.read(obs).value) == float(res.read(obs).value), "read followed the mixture and not the posing"

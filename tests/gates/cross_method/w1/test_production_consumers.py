@@ -243,7 +243,8 @@ def _prim_counts(text: str, name: str) -> dict[str, int]:
         "mints_inside": sum(id(c) in inside for c in mints),
         "integral_inside": sum(id(a) in inside for a in integral),
         "calls_of_primitive_inside": sum(id(c) in inside and getattr(c.func, "id", None) == "pullback_covector" for c in ast.walk(tree) if isinstance(c, ast.Call)),
-        "tag_783": text.count("#783"),
+        "comment_783": sum(line.lstrip().startswith("#") and "#783" in line for line in text.splitlines()),
+        "debt_tag_783": sum("ELEGANCE-DEBT[" in line and "#783" in line for line in text.splitlines()),
     }
 
 
@@ -254,8 +255,8 @@ def test_the_pullback_of_the_integral_has_one_body_and_one_783_comment() -> None
     for name in ("pullback_covector", "integral_pullback_covector"):
         ctrl = _prim_counts(sp.with_function_appended(module, f"def {name}(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"), name)
         real = _prim_counts(module, name)
-        assert all(ctrl[k] == real[k] + 1 for k in ("defs", "mints_inside", "integral_inside", "tag_783")), f"control: a planted second body of {name}, its raw mint, its .integral read and its #783 comment are counted"
-    assert primitive["defs"] == 1 and primitive["mints_inside"] == 1 and primitive["integral_inside"] == 0 and primitive["tag_783"] == 1, f"operator.py: pullback_covector reads {primitive}"
+        assert all(ctrl[k] == real[k] + 1 for k in ("defs", "mints_inside", "integral_inside", "comment_783")), f"control: a planted second body of {name}, its raw mint, its .integral read and its #783 comment are counted"
+    assert primitive["defs"] == 1 and primitive["mints_inside"] == 1 and primitive["integral_inside"] == 0 and primitive["comment_783"] == 1 and primitive["debt_tag_783"] == 1, f"operator.py: pullback_covector reads {primitive}"
     assert special["defs"] == 1 and special["mints_inside"] == 0 and special["integral_inside"] == 1 and special["calls_of_primitive_inside"] == 1, f"operator.py: integral_pullback_covector reads {special}"
     trace = sp.parse(sp.read("numerics/trace.py"))
     current = [n for n in ast.walk(trace) if isinstance(n, ast.FunctionDef) and n.name == "oriented_current_covector"]

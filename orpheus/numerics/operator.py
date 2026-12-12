@@ -1123,9 +1123,14 @@ def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, 
 def pullback_covector(op: "LinearOperator", covector: Covector) -> Covector:
     r""":math:`T^{\mathsf T} c`: the covector ``covector`` on the codomain of a bound operator :math:`T`, pulled back through :math:`T`, a member of the dual of its domain.
 
-    The value on a member :math:`x` of the domain is :math:`\langle c, T x\rangle_{\mathrm{codomain}}`. The covector is admitted by the codomain's dual space (the one parse: a covector of another space is refused, ``is not a member of``),
-    and the result is minted on the dual of the domain from the ends the operator is bound on.
+    The value on a member :math:`x` of the domain is :math:`\langle c, T x\rangle_{\mathrm{codomain}}`. The covector is admitted by the codomain's dual space (a covector of another space is refused,
+    ``is not a member of``), and the result is minted on the dual of the domain from the ends the operator is bound on. A bare array is not a covector and is refused.
+
+    **ELEGANCE-DEBT[twin-path] #783** — this function stands beside ``op.dual()``, the algebra's own spelling of :math:`T^{\mathsf T}`, because the dual arrow admits its input against the primal
+    codomain and so refuses a covector of the codomain's dual; it retires when ``op.dual()`` acts on members of ``codomain.dual()``, and callers then write ``op.dual().apply(covector)``.
     """
+    if not isinstance(covector, Covector):
+        raise TypeError(f"pullback_covector: the covector must be a Covector of the codomain's dual space; got {type(covector).__name__}")
     domain, codomain = bound_ends(op)
     # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the covector's coordinates and the covector is minted on the domain's dual space directly
     return Covector(values=np.asarray(op.dual().apply(codomain.dual().coordinates_of(covector))), space=domain.dual())

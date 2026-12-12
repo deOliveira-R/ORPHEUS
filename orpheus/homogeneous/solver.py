@@ -103,8 +103,8 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
 
     outcome: EigenOutcome[ScalarFlux]
     """The kind-typed answer (consumers campaign step 3, 2026-09-17): the
-    k-eigen question over the 0-D pencil, the gauged representative (the
-    posed ``(NG, 1)`` column), λ = k∞ with its one-point trajectory, and the
+    k-eigen question over the 0-D pencil, the gauged representative (a
+    :class:`~orpheus.transport.fields.scalar_flux.ScalarFlux` on the posed ``(NG, 1)`` space), λ = k∞ with its one-point trajectory, and the
     :class:`~orpheus.numerics.gauge.ScaleGauge` that fixed the representative
     — the fission production rate νΣf·φ = 100 n/cm³/s, recorded as the
     functional that ran plus its target rather than applied anonymously.
@@ -155,8 +155,8 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
                 return Measured(self.k_inf)
             case FluxIntegral(weight=weight):
                 weights = np.array([float(w) for w in values_without_position(weight, self.flux.shape[0])])
-                # the pose is re-derived from the mixture: the state's space came from the same function in the solve, so this refuses a stored state replaced by one of another space; it does not compare two derivations
-                pose = _pose_space(self.mixture)
+                # the pose is the space the stored question is posed on, so a stored state replaced by one of another space is refused at the pairing
+                pose = self.outcome.posing.domain
                 spatial = AxisRetractionOperator.of(pose, "spatial")
                 return Measured(pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state))
             case Ratio() as ratio:

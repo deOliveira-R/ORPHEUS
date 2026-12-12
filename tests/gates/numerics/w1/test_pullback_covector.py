@@ -7,7 +7,9 @@ retraction along the spatial axis (a coarsening, codomain the energy factor) and
 (i) ``pullback_covector(op, c).evaluate(x)`` equals ``c.evaluate(op.apply(x))`` within ``2 (m + 1) eps`` times the sum of the absolute terms, ``m = n_domain + n_codomain`` (each side is two nested sums: the
 transposed action then the contraction on one side, the action then the contraction on the other; each is bounded by ``(m + 1) eps`` times the sum of the absolute terms ``sum_ij |c_i| |T_ij| |x_j|``, where ``T`` is the
 dense matrix of the operator read off its action on the unit vectors; two associations double it); (ii) ``pullback_covector(op, codomain.integral)`` is ``integral_pullback_covector(op)`` in values (bytewise: one
-body, two calls) and in space; (iii) a covector of another space (the dual of the energy alien, ``E.euclidean()``) is refused, ``is not a member of``; (iv) the covector's space is ``domain.dual()``.
+body, two calls) and in space; (iii) a covector of another space (the dual of the energy alien, ``E.euclidean()``) is refused, ``is not a member of``, and a bare array is refused, ``must be a Covector``; (iv) the covector's space is ``domain.dual()``. Clause (i) is also posed on a third, non-symmetric square operator (``NONSYMMETRIC``,
+bound on a 3-group counting space): the Riesz leg is diagonal, so a body that applies :math:`T` where :math:`T^{\mathsf T}` belongs agrees with the right one there, and the non-symmetric operator is the one on which the transposed body reads red by value
+(``test_the_clause_reader_reddens_on_a_transposed_pullback``).
 
 Where ``pullback_covector`` does not exist yet, each clause fails on the claim through ``getattr`` and ``pytest.fail`` naming it (never an ``ImportError`` of the setup). Every check of a helper is an explicit ``pytest.fail``;
 the ``assert`` of a collected test body survives ``python -O``. Exact on any host: every comparison is a computation against a computation, and a bytewise equality is stated only between two calls of one body.
@@ -26,6 +28,7 @@ from typing import Any, Callable
 import numpy as np
 import pytest
 
+from tests.gates.numerics.w1 import _source_probe as sp
 from tests.gates.numerics.w1 import _tensor_probe as P
 
 pytestmark = [
@@ -38,11 +41,9 @@ pytestmark = [
 
 EPS = float(np.finfo(float).eps)
 CELL_WEIGHTS = (1.1, 0.35, 2.7, 0.9, 1.6)
-OPS = ("retraction", "riesz raise")
-
-
-def _fail(message: str) -> None:
-    pytest.fail(message, pytrace=False)
+#: the retraction (a coarsening), the Riesz raising leg (diagonal) and a NON-SYMMETRIC square operator (a bound lower-triangular matrix, the shape of the (n,2n) operator): on the diagonal leg ``T c = T^T c``, so only the third reads a transposed body by value.
+OPS = ("retraction", "riesz raise", "nonsymmetric square")
+NONSYMMETRIC = ((1.0, 0.0, 0.0), (2.0, 3.0, 0.0), (0.5, 4.0, 1.5))
 
 
 def _pullback_covector() -> Callable[[Any, Any], Any]:
@@ -50,7 +51,7 @@ def _pullback_covector() -> Callable[[Any, Any], Any]:
 
     found = getattr(operator_module, "pullback_covector", None)
     if found is None:
-        _fail("orpheus.numerics.operator has no pullback_covector: the one body of the pullback of a covector through a bound operator does not exist")
+        sp.fail("orpheus.numerics.operator has no pullback_covector: the one body of the pullback of a covector through a bound operator does not exist")
     return found
 
 
@@ -63,6 +64,10 @@ def _operator(name: str, space: Any) -> Any:
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
     from orpheus.numerics.operator import RieszRaiseOperator
 
+    if name == "nonsymmetric square":
+        from tests.gates.numerics._energy_pencil import bound, energy_space
+
+        return bound(np.array(NONSYMMETRIC), energy_space(len(NONSYMMETRIC)))
     return AxisRetractionOperator.of(space, "spatial") if name == "retraction" else RieszRaiseOperator(space)
 
 
@@ -76,7 +81,7 @@ def _dense(op: Any, n_domain: int, n_codomain: int) -> np.ndarray:
         columns.append(np.asarray(op.apply(unit.reshape(domain.shape)), dtype=float).reshape(-1))
     matrix = np.stack(columns, axis=1)
     if matrix.shape != (n_codomain, n_domain):
-        _fail(f"the dense matrix has shape {matrix.shape}, expected {(n_codomain, n_domain)}")
+        sp.fail(f"the dense matrix has shape {matrix.shape}, expected {(n_codomain, n_domain)}")
     return matrix
 
 
@@ -132,10 +137,12 @@ def test_a_covector_of_another_space_is_refused() -> None:
     energy = space.sub("energy")
     alien = energy.euclidean()
     if alien == energy or tuple(alien.shape) != tuple(energy.shape):
-        _fail("the control space must differ from the energy factor and share its shape")
+        sp.fail("the control space must differ from the energy factor and share its shape")
     pullback(op, energy.dual().member(np.array([0.3, 0.7])))  # the control: the covector of the codomain's dual is admitted
     with pytest.raises(ValueError, match=re.escape("is not a member of")):
         pullback(op, alien.dual().member(np.array([0.3, 0.7])))
+    with pytest.raises(TypeError, match=re.escape("must be a Covector")):
+        pullback(op, np.array([0.3, 0.7]))  # a bare array is not a covector: the shape leg of the door is not a way in
 
 
 def test_integral_pullback_covector_is_the_transpose_pairing() -> None:
@@ -156,6 +163,20 @@ def test_integral_pullback_covector_is_the_transpose_pairing() -> None:
             rhs = float(codomain.integral.evaluate(codomain.member(np.asarray(op.apply(x_values)))))
             scale = float(np.abs(c_values).reshape(-1) @ matrix @ np.abs(x_values).reshape(-1))
             assert abs(lhs - rhs) <= 2 * (m + 1) * EPS * scale, f"{name}: the integral's pullback differs from the pairing by {abs(lhs - rhs) / scale:.3e} relative"
+
+
+def test_the_clause_reader_reddens_on_a_transposed_pullback() -> None:
+    """The positive control of clause (i) on the non-symmetric operator: a pullback that applies :math:`T` (``op.apply``) where :math:`T^{\\mathsf T}` belongs reads red BY VALUE, and agrees on the diagonal Riesz leg (which cannot see it)."""
+    from orpheus.numerics.operator import Covector, bound_ends
+
+    def applies_T_not_its_transpose(op: Any, covector: Any) -> Any:
+        domain, codomain = bound_ends(op)
+        return Covector(values=np.asarray(op.apply(codomain.dual().coordinates_of(covector))), space=domain.dual())
+
+    worst = _transpose_pairing_ratio(applies_T_not_its_transpose, "nonsymmetric square", _covector_on_the_dual)
+    assert worst > 1.0, f"a transposed body reads {worst:.3f} of the bound on the non-symmetric operator; the reader cannot see it"
+    diagonal = _transpose_pairing_ratio(applies_T_not_its_transpose, "riesz raise", _covector_on_the_dual)
+    assert diagonal <= 1.0, f"on the diagonal leg a transposed body reads {diagonal:.3f}: the leg is not blind to it, so the third operator adds nothing"
 
 
 def test_the_clause_reader_reddens_on_a_wrong_pullback() -> None:

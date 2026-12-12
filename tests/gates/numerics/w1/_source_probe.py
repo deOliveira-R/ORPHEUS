@@ -9,8 +9,15 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[4]
 ORPHEUS = ROOT / "orpheus"
+
+
+def fail(message: str) -> None:
+    """Fail the running gate by name (an explicit ``pytest.fail``, which survives ``python -O`` where a bare ``assert`` of a helper does not)."""
+    pytest.fail(message, pytrace=False)
 
 
 def read(relative: str) -> str:
