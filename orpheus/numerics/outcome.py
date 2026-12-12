@@ -107,7 +107,7 @@ class ExitReport:  # concept: outcome | role: annex | kind: record
 def _require_state_on_domain(outcome: str, state: Any, domain: Any) -> None:
     r"""The state-on-domain law at an outcome's construction: the state is a member of the space the question is posed on.
 
-    The state's ``.space`` equals ``posing.domain`` (a state with no ``.space``, or posed on no space, is refused). One body for both kinds, so the
+    The state's ``.space`` equals ``posing.domain`` (a state with no ``.space`` is refused; a posing with no bound domain raises at ``posing.domain``, before the comparison). One body for both kinds, so the
     law has one home and one message; :class:`~orpheus.sn.solution.SolutionBase` keeps its own law, that the state lives on its Problem's space.
 
     **ELEGANCE-DEBT[guard] #664** — this check retires when the carrier is typed end to end: the outcome is then built from the solve's own typed

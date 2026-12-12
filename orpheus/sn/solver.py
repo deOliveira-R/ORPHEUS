@@ -1652,7 +1652,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         )
         leakage = self._boundary_leakage_rate(production)
         energy = self.problem.bulk_space.sub("energy")
-        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place on 1 of the 7 SN cases measured (relative 1.1e-16)
+        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place on 1 of the 7 SN cases measured (relative 1.7e-16)
         return production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))
 
     def _boundary_leakage_rate(self, fission_production: float) -> float:

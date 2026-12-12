@@ -273,7 +273,9 @@ class TestComputeGroupRates:
         longer exists.)  What this row IS loaded on is the MEASURE: replacing
         the retraction's axis weights, the cell volumes, with ones — a
         counting measure, still linear, still a weighted sum, so an in-class
-        mutation — reds it along with both siblings.
+        mutation — reds 2 of the 4 rows of this class (this row and
+        ``test_production_rate_shape_and_sum``); ``test_absorption_rate_sum`` stays green, because it reads
+        ``IntegratedReactionRate`` and not the retraction.
         """
         solver, *_ = solver_2g
         ng = solver.ng

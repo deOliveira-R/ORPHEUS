@@ -7,7 +7,7 @@ Three rows, each asserting a hand literal first and a production-against-product
   ``node_tested = {}``; the residual's ``harmonic`` cell is ``(MEASURE, INTEGRATED)`` and the functional's ``(FUNCTION, DENSITY)``, which no absolute rule "integrated off the
   nodes" reproduces (R8); the residual equals ``test_space(frame)`` (consistency). The two layouts differ on the slot, its label and then its chart.
 * ``test_zero_d_residual_is_the_trial``: a hand energy-only pair; the residual's ``energy`` cell is ``(MEASURE, INTEGRATED)``. On the production pose (``energy`` times ``spatial``)
-  the residual equals the trial only when ``spatial`` is node-tested; that pair is unit N11's.
+  the residual equals the trial only when ``spatial`` is node-tested. The production 0-D pair (``HomogeneousProblem.four_spaces``) node-tests nothing (the spatial slot is the quotient point, tested by its cell integral), so its residual is not the trial.
 * ``test_index_sets_differ_on_a_label``: a pair whose trial and test differ in index set on the label ``x`` (5 against 3 points): it constructs, the residual has shape ``(3,)`` and the functional
   ``(5,)``.
 

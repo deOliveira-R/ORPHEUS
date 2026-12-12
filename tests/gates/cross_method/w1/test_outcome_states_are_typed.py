@@ -3,7 +3,8 @@ r"""G11i (N11b, spec 7.12-b rows 5 to 8): every outcome stores a typed state, an
 An outcome (``EigenOutcome``, ``SourceOutcome``) is constructed in ``orpheus/`` at exactly 7 places (row 5: an ``ast`` census with its planted controls), each construction is read on a live call by a spy on the two
 ``__post_init__`` bodies, and each stores a state that is not an ``ndarray``, carries a ``.space`` that is a ``FunctionSpace`` (B14) and whose space equals the posing's domain (row 6: ``posing.pencil.lhs.domain`` for the
 eigen outcome, ``posing.operator.domain`` for the source outcome). The diffusion flux IS the stored state (row 7). The outcome's construction check (a real ``raise`` in ``__post_init__``, the state-on-domain law, one body for both kinds) refuses a state of another space (row 8):
-it is not under ``__debug__``, so it runs in the canonical ``python -O`` session and in CI like every other row.
+it is not under ``__debug__``, so it runs in the canonical ``python -O`` session and in CI like every other row. Rows 6 and 7 are the census of the 7 live constructions: since the guard refuses a bare or foreign state at construction, a planted bare
+state in a production solve reddens on the guard (row 8 is the witness of the refusal), and rows 6 and 7 read what the 7 constructions store, not the refusal.
 
 Every check of a helper is an explicit ``raise`` or ``pytest.fail``; the ``assert`` of a collected test body survives ``python -O``. No tolerance is chosen: the comparisons are identities of objects, equalities of spaces
 and one bytewise equality between two calls of one body (row 7: ``DiffusionSolver.solve_fixed_source`` against the flat form of the stored state, one LU back-substitution on one right-hand side).
@@ -281,6 +282,26 @@ def test_the_outcome_refuses_a_state_of_another_space(cell: str) -> None:
     outcome, state = by_name[cell]
     with pytest.raises(ValueError, match=re.escape("state-on-domain law is violated")):
         dataclasses.replace(outcome, state=state)
+
+
+@pytest.mark.parametrize("state_kind", ["a bare array", "a typed state"])
+def test_an_outcome_on_an_unbound_posing_refuses(state_kind: str) -> None:
+    """A posing whose operator declares no domain poses its question on no space: ``posing.domain`` raises, so an outcome built on it refuses any state, the bare array included
+    (an earlier body compared ``None`` with the state's missing ``.space`` and admitted a bare array)."""
+    import copy
+    from types import SimpleNamespace
+
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.homogeneous.solver import solve_homogeneous_infinite
+
+    outcome = solve_homogeneous_infinite(get_mixture("A", "2g")).outcome
+    unbound = copy.copy(outcome.posing)
+    object.__setattr__(unbound, "pencil", SimpleNamespace(lhs=SimpleNamespace(domain=None)))
+    with pytest.raises(ValueError, match=re.escape("declares no domain")):
+        unbound.domain
+    state = np.asarray(outcome.state.values) if state_kind == "a bare array" else outcome.state
+    with pytest.raises(ValueError, match=re.escape("declares no domain")):
+        dataclasses.replace(outcome, posing=unbound, state=state)
 
 
 def test_the_sentinel_of_the_roster_reads_the_orpheus_tree() -> None:

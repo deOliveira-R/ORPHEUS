@@ -103,7 +103,7 @@ fingerprint = "blake2b:306ad5397cb80908cfb6b1bbce2d5ee43ef7ada7a993368c095532c0c
 
 [[seed]]
 class = "orpheus/homogeneous/solver.py::HomogeneousResult"
-fingerprint = "blake2b:8a967f28c962a7b6c28c738d8926a5168406bc38c891c90e1166ff2e2ee08e79"
+fingerprint = "blake2b:cff64fd11b1b90d0a671c6187b09b24dc63373e83f9b6ce4e0720627856f71ee"
 
 [[seed]]
 class = "orpheus/kinetics/solver.py::KineticsParams"
@@ -283,7 +283,7 @@ fingerprint = "blake2b:ffbd49e577a45d749bd60787fe5543991a24ab86b8b83aa48367e79a5
 
 [[seed]]
 class = "orpheus/numerics/posing.py::SourcePosing"
-fingerprint = "blake2b:3ace72f14c9dbe31c0d0fd7e004fc577f65130e1c5789b6270f84751fe2a8525"
+fingerprint = "blake2b:8c9aea715c8e66a9cb6b3e5563d610bd543445b4c3c00884e3afbdd1115fac45"
 
 [[seed]]
 class = "orpheus/numerics/quadrature/directional.py::Quadrature"

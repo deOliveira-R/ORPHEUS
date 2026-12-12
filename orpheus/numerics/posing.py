@@ -42,6 +42,13 @@ from orpheus.numerics.fredholm import (
 )
 from orpheus.numerics.operator import LinearOperator, Vector
 from orpheus.numerics.pencil import OperatorPencil
+from orpheus.numerics.space import FunctionSpace
+
+def _bound_domain(posing: str, domain: FunctionSpace | None) -> FunctionSpace:
+    if domain is None:
+        raise ValueError(f"{posing}: the operator declares no domain, so the question is posed on no space; an outcome cannot store a state on it")
+    return domain
+
 
 V = TypeVar("V", bound=Vector)  # the operator algebra's own carrier bound
 
@@ -148,9 +155,9 @@ class EigenPosing(Generic[V]):  # concept: posing | role: head | kind: morphism
     spectral_map: SpectralMap
 
     @property
-    def domain(self):
-        r"""The space the question is posed on: the domain of the pencil's loss (``None`` where the operator declares no ends)."""
-        return self.pencil.lhs.domain
+    def domain(self) -> "FunctionSpace":
+        r"""The space the question is posed on: the domain of the pencil's loss. An operator that declares no ends poses no question on a space: a :class:`ValueError`."""
+        return _bound_domain(type(self).__name__, self.pencil.lhs.domain)
 
     def residual(self, psi: Any, lam: float) -> Any:
         r"""The eigen-residual :math:`\mathcal{A}(\mu)\psi = A\psi - \mu M\psi` at the PHYSICAL eigenvalue λ."""
@@ -212,9 +219,9 @@ class SourcePosing(Generic[V]):  # concept: posing | role: twin | kind: morphism
     kernel: "PredictedKernel | None" = field(default=None, kw_only=True, compare=False)
 
     @property
-    def domain(self):
-        r"""The space the question is posed on: the domain of the operator (``None`` where the operator declares no ends)."""
-        return self.operator.domain
+    def domain(self) -> "FunctionSpace":
+        r"""The space the question is posed on: the domain of the operator. An operator that declares no ends poses no question on a space: a :class:`ValueError`."""
+        return _bound_domain(type(self).__name__, self.operator.domain)
 
     @classmethod
     def of_pencil(cls, pencil: OperatorPencil[V], sigma: float, source: Any) -> "SourcePosing[V]":

@@ -155,8 +155,8 @@ class HomogeneousResult:  # concept: solution | role: weld | kind: record | weld
                 return Measured(self.k_inf)
             case FluxIntegral(weight=weight):
                 weights = np.array([float(w) for w in values_without_position(weight, self.flux.shape[0])])
-                # the pose is the space the stored question is posed on, so a stored state replaced by one of another space is refused at the pairing
-                pose = self.outcome.posing.domain
+                # the pose is re-derived from the mixture: the state's space came from the same function in the solve, so this refuses a stored state replaced by one of another space; it does not compare two derivations
+                pose = _pose_space(self.mixture)
                 spatial = AxisRetractionOperator.of(pose, "spatial")
                 return Measured(pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state))
             case Ratio() as ratio:
