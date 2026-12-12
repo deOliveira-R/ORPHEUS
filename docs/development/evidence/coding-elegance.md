@@ -126,7 +126,7 @@ keff = np.sum(nu_sigma_f * phi * V[:, None]) / np.sum(sigma_a * phi * V[:, None]
 # Elegant: every intermediate is named, dimensioned, and verifiable.
 production_rate_per_group = compute_group_production_rate(phi)   # (ng,) [1/s]
 absorption_rate = IntegratedReactionRate(CrossSectionField.absorption_of(mat_xs)).evaluate(phi)   # [1/s]
-keff = production_rate_per_group.sum() / absorption_rate  # [dimensionless]
+production_rate = production_rate_per_group.values.sum()   # [1/s], the numerator of k_eff; the removal rate it is divided by is net of (n,2n)
 ```
 
 The second form admits dimensional analysis. The total production rate has units `[1/s]`. The total absorption rate has units `[1/s]`. Their ratio is dimensionless — and that dimensionless ratio IS the named quantity `k_eff` (the reactor multiplication factor). Each step is verifiable against analytic limits (e.g., for a homogeneous reflective system, `k_eff → k_∞ = νΣ_f / Σ_a`, and both `production_rate_per_group.sum()` and `absorption_rate` should agree with closed-form independently).

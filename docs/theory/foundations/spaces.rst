@@ -9584,7 +9584,7 @@ Limits at the tip, and gotchas
 **Limits.**
 
 * Two operands are bare accumulators: the (n,2n) rate of the production rate and of the k-eigenvalue (``np.zeros(ng)`` filled in place by the writer, then minted beside the covector). Their typing waits for a
-  unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place (:ref:`spaces-operands-born-typed`). The per-group production and the
+  unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place on 1 of the 7 SN cases measured (:ref:`spaces-operands-born-typed`). The per-group production and the
   stored state of ``HomogeneousResult.read`` are born typed.
 * The completion of a sum admits by arity and label what its coordinate door refuses, and the dual of a sum mints no member: the first is issue #787's (the second door of a sum) and the second is issue #788's (the carrier of the dual of a sum), and the unit does not lean on them.
 * ``tests/gates/numerics/_euclidean_pairing.py`` reads coordinates through ``to_flat`` and not through ``coordinates_of``: through ``coordinates_of`` the dual of a sum refuses a primal composite on 24 of 160 composite reads, while
@@ -9828,7 +9828,7 @@ that ``DualPairing`` is the pairing with a form leg, which is ``flat_on`` follow
      - ``phi.dual().member(integrals).evaluate(self.scalar_flux)``, ``phi = problem.bulk_space``
    * - ``HomogeneousResult.read`` of a ``FluxIntegral`` (HP10)
      - the group weights with the group flux
-     - ``pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state)``, ``pose = self.outcome.posing.domain``, ``spatial = AxisRetractionOperator.of(pose, "spatial")``
+     - ``pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state)``, ``pose = _pose_space(mixture)``, ``spatial = AxisRetractionOperator.of(pose, "spatial")``
 
 .. _spaces-operands-born-typed:
 
@@ -9837,25 +9837,24 @@ Which operand is typed: the producer types it
 
 An operand is typed when the member the site hands to ``evaluate`` is the one its producer minted, so that ``evaluate``'s membership leg compares the covector's primal with a space that came from somewhere else. A mint beside
 the covector (``energy.member(<bare accumulator>)``) takes both spaces from the same expression, so the leg compares a space with itself and the only live check is the shape. Two of the four operands are typed by their
-producer. At ``Solution.read`` (HP6) the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``; a flux of another space of the same shape is refused (row 21, behavioural leg). At
+producer. At ``Solution.read`` (HP6) the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``; a flux of another space of the same shape is refused (the behavioural leg of the pairing-site gate, ``test_pairing_sites.py``). At
 ``HomogeneousResult.read`` (HP10) the operand is the stored state of the outcome, a ``ScalarFlux`` on the pose that the solve built and the outcome checks against its posing's domain at construction (a real ``raise``, which ``python -O`` keeps); the covector is
-the weight pulled back through the retraction along the spatial axis (``pullback_covector``), taken from the posing's domain (``self.outcome.posing.domain``), the space the stored question is posed on. The membership leg therefore guards the stored state
+the weight pulled back through the retraction along the spatial axis (``pullback_covector``), taken from ``_pose_space(self.mixture)``, the function the solve poses with. The membership leg therefore guards the stored state
 against replacement by a state of another space (a state on another energy factor and a state on another spatial slot are both refused); it does not compare two derivations. The value is the integral of the weight against the
-state over the pose, :math:`\langle m\otimes w, \psi\rangle`, which on the 0-D pose (point weight 1) is :math:`\sum_g w_g\varphi_g`, byte for byte (`[M]` 200 of 200 draws at 2 and at 4 groups; 24 of 24 ``read`` leaves of the
-bit instrument).
+state over the pose, :math:`\langle m\otimes w, \psi\rangle`, which on the 0-D pose (point weight 1) is :math:`\sum_g w_g\varphi_g`, byte for byte (`[M]` 200 of 200 draws at 2 and at 4 groups; 24 of 24 ``read`` readings of the 0-D problems, against the tree before the unit).
 
 The per-group production returned by ``SNSolver.compute_group_production_rate`` is born a member of the energy factor of the bulk space: ``MaterialMesh.integrate_per_group`` is the retraction along the spatial axis applied to
 the density and minted on its codomain (byte-equal to the volume measure's integral on 200 of 200 draws on each of 6 bodies), and the (n,2n) part is added into the member's values by the existing writer
-(``ELEGANCE-DEBT[hand-composition] #793``: the channel's action and the retraction composed by hand; another reduction order moves 3 to 37 of 92 leaves of the bit instrument). ``compute_group_production_rate`` has no reader in production, and its return has no role class (``GroupRate`` is a concept of the layout table and no class bears the name).
+(``ELEGANCE-DEBT[hand-composition] #793``: the channel's action and the retraction composed by hand; another reduction order moves 3 to 11 of the 92 byte-compared readings of the problems measured). ``compute_group_production_rate`` has no reader in production, and its return has no role class (``GroupRate`` is a concept of the layout table and no class bears the name).
 
 Refuted spellings, each with its reason: a mint at the solver line (``energy.member(np.zeros(ng))``) types nothing, since every in-problem source of the energy factor derives from ``bulk_space`` (6 of 6 equal); a ``read`` that
 mints the retraction's result between the stored state and ``evaluate`` accepts a state differing only in the spatial slot (1 of 2 aliens refused, against 2 of 2 for the pullback); a second spelling of the transpose
 (``apply_transpose``) beside ``pullback_covector`` is a second body of one map; a ``flux`` returning the member breaks 29 of 31 bound reads (a member has no array interface), so ``flux`` stays the bare view of the state's
-coordinates; ``euclidean_norm`` in the balance readers is not byte-equal to ``np.linalg.norm`` at 4 groups (165 of 200 draws).
+coordinates; ``euclidean_norm`` in the balance readers is not byte-equal to ``np.linalg.norm`` at 4 groups (34 of 200 random draws differ, and 0 of 200 at 2 groups).
 
 **What waits: HP3 and HP4.** The (n,2n) rate of ``SNSolver.compute_production_rate`` and ``compute_keff`` is a bare accumulator minted beside the covector, so its operand is typed by shape only. The structural spelling is the
 pullback of the integral through the (n,2n) operator, ``integral_pullback_covector(N)``, paired with the typed scalar flux: HP6's form, which needs no accumulator and refuses both aliens. It computes the same quantity in
-another association, so the value moves by about one unit in the last place, which this wave forbids. `[M]` on the 7 SN cases of the instrument the HP3 value moves on 1 of 7 (relative 1.1e-16), the HP4 value on 1 of 7
+another association, so the value moves by about one unit in the last place, which the rule of this wave (no value production moves) forbids. `[M]` on the 7 SN cases measured the HP3 value moves on 1 of 7 (relative 1.1e-16), the HP4 value on 1 of 7
 (1.7e-16), the converged k of a full eigen solve on 1 of 7 (1.5e-16) and the converged flux bytes on 4 of 7; the problems with linear-discontinuous moments and the adjoint path are not measured. The typing waits for a unit that
 may move values (#793).
 
@@ -9931,7 +9930,7 @@ What is refused, what is not enforced, and what was withdrawn
    * **Four leaf verbs on the arms and a re-pointing of the trial/test walk** (R3, R9, R10, R11, the law number L18): the pairing walks no leaves (the sum's ``flat_on`` rides the existing walk), so it shares no
      concept with ``TrialTest``'s walk, whose tag, pin and message fragments the unit does not touch.
    * **Reading HP10's space through the pencil** (R1): ``outcome.posing.pencil.lhs.domain`` does not typecheck (``domain`` is optional and the base class has no ``sub``: 2 pyright errors),
-     and the typed path did not exist until the operator ends were typed (the outcome now compares its state with the posing's domain at construction, always, and ``read`` takes the pose from the posing's domain).
+     and the typed path did not exist until the operator ends were typed (the outcome now compares its state with the posing's domain at construction, always, and ``read`` still derives the pose from the mixture). The spelling was tried again with ``posing.domain`` annotated as a ``FunctionSpace``, and it is withdrawn a second time: the posing is not generic over its space, so its domain is a ``FunctionSpace`` to the type checker, which is not the tensor space ``AxisRetractionOperator.of`` and ``.sub`` ask for (2 pyright errors over the 411 files of ``orpheus/``); and a pose derived from the stored state would make ``evaluate``'s membership leg compare a space with itself.
    * A ``swap()`` of the two operands (R8): 0 consumers.
    * **A refusal of two integrated factors** (R14, withdrawn by the user's ruling ON09-U2, 2026-12-07). A label in ``on`` whose factor in ``left`` is in the integrated chart was refused with the fragment
      ``pairing of two integrated factors``, under a ``SCOPE-BOUNDARY[guard]`` tag, with a verb ``integrated_labels()`` to read the labels, because chart ruling R15 of the true-ends plan (the user, 2026-11-12) said an
@@ -10047,7 +10046,7 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
      - 21
    * - S12 HP6 on a wrong space of the same shape
      - 21 and 23, and 8 tests of ``test_solution_read.py``
-   * - S7 a bare array at HP10
+   * - H10 a bare array at HP10
      - none in the first two stages of the unit (below); rows 3 and 4 of ``test_operands_are_members.py`` and the HP10 mutant of ``test_pairing_sites.py`` since
    * - S10 HP3 (n,2n) term dropped
      - 25 of ``test_pairing_sites.py``, and row 21's per-mutation row (anchor lost, not a catch)
@@ -10064,7 +10063,7 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
    * - Q4 ``right = dual().riesz(on)`` (the other word order, which the equation declares equal)
      - 1 and 1b (the two pins of the spelling and of the member class; it keeps the equation true)
 
-Every row of the unit is red under at least one mutant. One mutant of the table reddens no row of the six N09 files (S7), and two did until the unit's last row was added (A1 and A2):
+Every row of the unit is red under at least one mutant. One mutant of the table reddens no row of the six N09 files (H10), and two did until the unit's last row was added (A1 and A2):
 
 * A1 and A2 (``Factor.dual``, respectively ``Factor.riesz``, keeps the subquotient) are NOT equivalent mutants and not one mutation: they change behaviour. `[M]` 2026-12-08 (the claim verification, an in-process probe on
   the 8 quotient cases of ``_pairing_probe.quotient_spaces``, both kinds, both charts, ``on`` in {empty, one label}): A1 changes ``DualPairing(...).right`` on 8 of 8, A2 on 4 of 8, and the unpatched control on 0 of 8.
@@ -10075,7 +10074,7 @@ Every row of the unit is red under at least one mutant. One mutant of the table 
   ``(Ann K)/(Ann S)`` outside it) was not asserted by a row of this unit. Row 2b of ``test_pairing_object.py`` asserts it since, against the ``(S, K)`` of the partner written by hand from the rule on the same 8 cases,
   and is the ninth row marked ``spaces-pairing-derived``: A1 reddens it on 8 of 8 cases and A2 on 4 of 8 (`[M]` 2026-12-08, the third amendment of the unit, each mutant on a copy of the tree outside the repository; the restored
   control reads 12 passed).
-* The mutant of a bare array at ``HomogeneousResult.read`` (``S7`` of the table above) reddened nothing in the first stage of the unit; since the second, ``test_operands_are_members.py`` (rows 3 and 4) and the HP10 mutant of ``test_pairing_sites.py`` read it red.
+* The mutant of a bare array at ``HomogeneousResult.read`` (``H10`` of the table above) reddened nothing in the first stage of the unit; since the second, ``test_operands_are_members.py`` (rows 3 and 4) and the HP10 mutant of ``test_pairing_sites.py`` read it red.
 
 S5 is not among them: it reddens row 21 and not row 23, as above (a tolerance cannot tell a summation order, and the order was never a contract).
 
