@@ -136,6 +136,7 @@ __all__ = [
     "transpose_invertible",
     "posed",
     "bound_ends",
+    "pullback_covector",
     "integral_pullback_covector",
     "IncompatibleOperatorComposition",
     "MatrixTooLarge",
@@ -1119,6 +1120,17 @@ def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, 
     return domain, codomain
 
 
+def pullback_covector(op: "LinearOperator", covector: Covector) -> Covector:
+    r""":math:`T^{\mathsf T} c`: the covector ``covector`` on the codomain of a bound operator :math:`T`, pulled back through :math:`T`, a member of the dual of its domain.
+
+    The value on a member :math:`x` of the domain is :math:`\langle c, T x\rangle_{\mathrm{codomain}}`. The covector is admitted by the codomain's dual space (the one parse: a covector of another space is refused, ``is not a member of``),
+    and the result is minted on the dual of the domain from the ends the operator is bound on.
+    """
+    domain, codomain = bound_ends(op)
+    # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the covector's coordinates and the covector is minted on the domain's dual space directly
+    return Covector(values=np.asarray(op.dual().apply(codomain.dual().coordinates_of(covector))), space=domain.dual())
+
+
 def integral_pullback_covector(op: "LinearOperator") -> Covector:
     r""":math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`: the integration covector of the codomain of a bound operator :math:`T`, pulled back through :math:`T`, a member of the dual of its domain.
 
@@ -1127,9 +1139,7 @@ def integral_pullback_covector(op: "LinearOperator") -> Covector:
     (:func:`~orpheus.numerics.trace.oriented_current_covector`, :math:`T` the retraction against the face form) and the volume-integrated reaction rate
     (:class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`, :math:`T` the multiplier of the cross section).
     """
-    domain, codomain = bound_ends(op)
-    # the dual arrow refuses the typed integral of its own codomain (#783): it acts on the integral's coordinates and the covector is minted on the domain's dual space directly
-    return Covector(values=np.asarray(op.dual().apply(np.asarray(codomain.integral.values))), space=domain.dual())
+    return pullback_covector(op, bound_ends(op)[1].integral)
 
 
 def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:

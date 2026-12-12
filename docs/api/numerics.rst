@@ -858,7 +858,9 @@ base of the two arms and that verb are rendered here, class docstring and the on
 
 .. autofunction:: orpheus.numerics.space.contract
 
-The integral of a codomain pulled back through a bound operator, the one mint shared by the oriented current of a face and the integrated reaction rate (theory: :ref:`spaces-rate-pullback`):
+A covector of a codomain pulled back through a bound operator, the one body of the pullback, and its specialisation to the integral of the codomain, the one mint shared by the oriented current of a face and the integrated reaction rate (theory: :ref:`spaces-rate-pullback`):
+
+.. autofunction:: orpheus.numerics.operator.pullback_covector
 
 .. autofunction:: orpheus.numerics.operator.integral_pullback_covector
 

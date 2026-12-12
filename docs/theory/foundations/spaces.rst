@@ -9503,10 +9503,11 @@ The tree already says what a cross section is: ``transport/fields/_coefficient_r
    c \;=\; M[\Sigma]^{\mathsf T}\!\int_V \;=\; \Sigma \odot \textstyle\int_V \;\in\; V^{*},
 
 a covector of ``V.dual()`` that touches neither ``flat`` nor ``DualPairing``, so the refusal does not reach it (``integral`` is not a refusing verb). The mint is
-:func:`~orpheus.numerics.operator.integral_pullback_covector` ``(op)``: for a bound operator :math:`T` it is :math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`, a covector of the dual of its domain, whose
+:func:`~orpheus.numerics.operator.integral_pullback_covector` ``(op)``, the specialisation to the integral of the one body of the pullback, :func:`~orpheus.numerics.operator.pullback_covector` ``(op, c)``: for a bound operator :math:`T` and a covector :math:`c` admitted by the dual of its
+codomain, the body is :math:`T^{\mathsf T} c`, a covector of the dual of its domain whose value on :math:`x` is :math:`\langle c, Tx\rangle_{\mathrm{codomain}}`; the specialisation is :math:`T^{\mathsf T}\!\int_{\mathrm{codomain}}`, whose
 value on :math:`x` is :math:`\langle 1, Tx\rangle_{\mathrm{codomain}}`. Its two callers are :func:`~orpheus.numerics.trace.oriented_current_covector` (:math:`T` the retraction against the face form,
-:ref:`bc-trace-structure`) and ``IntegratedReactionRate._pullback`` (:math:`T` the multiplier of the cross section, or of the cross section with the importance folded in). The primitive has one body, one raw
-``Covector`` mint, one ``.integral`` read and one comment about issue #783 (``test_production_consumers.py``, the clause on the pullback), and the rate module holds one construction of ``MultiplicationOperator``,
+:ref:`bc-trace-structure`) and ``IntegratedReactionRate._pullback`` (:math:`T` the multiplier of the cross section, or of the cross section with the importance folded in). The pullback has one body, ``pullback_covector``, with one raw
+``Covector`` mint and one comment about issue #783, and its specialisation reads ``.integral`` once and calls the body once (``test_production_consumers.py``, the clause on the pullback), and the rate module holds one construction of ``MultiplicationOperator``,
 0 reads of ``integral``, 0 constructions of ``Covector``, 0 of ``DualPairing``, 0 calls of ``.flat(``, 1 call of the primitive and 2 calls of ``_pullback``.
 
 **Why the mint is raw.** No single typed call spells it. The dual arrow of the multiplier applies to a coordinate array of :math:`V` and refuses the typed integral of its own codomain (issue #783):

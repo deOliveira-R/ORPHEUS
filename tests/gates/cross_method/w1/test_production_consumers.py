@@ -232,22 +232,31 @@ def test_the_rate_module_spells_the_pullback_once() -> None:
     assert real == want, f"integrated_reaction_rate.py reads {real}, expected {want}"
 
 
-def _prim_counts(text: str) -> dict[str, int]:
+def _prim_counts(text: str, name: str) -> dict[str, int]:
     tree = sp.parse(text)
-    defs = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "integral_pullback_covector"]
+    defs = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name]
     inside = {id(c) for f in defs for c in ast.walk(f)}
     mints = [c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "Covector"]
     integral = [a for a in ast.walk(tree) if isinstance(a, ast.Attribute) and a.attr == "integral"]
-    return {"defs": len(defs), "mints_inside": sum(id(c) in inside for c in mints), "integral_inside": sum(id(a) in inside for a in integral), "tag_783": text.count("#783")}
+    return {
+        "defs": len(defs),
+        "mints_inside": sum(id(c) in inside for c in mints),
+        "integral_inside": sum(id(a) in inside for a in integral),
+        "calls_of_primitive_inside": sum(id(c) in inside and getattr(c.func, "id", None) == "pullback_covector" for c in ast.walk(tree) if isinstance(c, ast.Call)),
+        "tag_783": text.count("#783"),
+    }
 
 
 def test_the_pullback_of_the_integral_has_one_body_and_one_783_comment() -> None:
-    """The integral of a bound operator's codomain is pulled back in ONE body (the one raw ``Covector`` mint, the one ``.integral`` read, the one #783 comment); the oriented current is a call of it."""
+    """The pullback of a covector through a bound operator is ONE body, ``pullback_covector`` (the one raw ``Covector`` mint and the one #783 comment); the integral's pullback is its specialisation (no mint, the one ``.integral`` read, a call of the primitive); the oriented current is a call of the specialisation."""
     module = sp.read("numerics/operator.py")
-    real = _prim_counts(module)
-    ctrl = _prim_counts(sp.with_function_appended(module, "def integral_pullback_covector(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"))
-    assert all(ctrl[k] == real[k] + 1 for k in ("defs", "mints_inside", "integral_inside", "tag_783")), "control: a planted second body, its raw mint, its .integral read and its #783 comment are counted"
-    assert real == {"defs": 1, "mints_inside": 1, "integral_inside": 1, "tag_783": 1}, f"operator.py reads {real}"
+    primitive, special = (_prim_counts(module, n) for n in ("pullback_covector", "integral_pullback_covector"))
+    for name in ("pullback_covector", "integral_pullback_covector"):
+        ctrl = _prim_counts(sp.with_function_appended(module, f"def {name}(op):\n    # #783\n    return Covector(values=op.codomain.integral.values, space=op)\n"), name)
+        real = _prim_counts(module, name)
+        assert all(ctrl[k] == real[k] + 1 for k in ("defs", "mints_inside", "integral_inside", "tag_783")), f"control: a planted second body of {name}, its raw mint, its .integral read and its #783 comment are counted"
+    assert primitive["defs"] == 1 and primitive["mints_inside"] == 1 and primitive["integral_inside"] == 0 and primitive["tag_783"] == 1, f"operator.py: pullback_covector reads {primitive}"
+    assert special["defs"] == 1 and special["mints_inside"] == 0 and special["integral_inside"] == 1 and special["calls_of_primitive_inside"] == 1, f"operator.py: integral_pullback_covector reads {special}"
     trace = sp.parse(sp.read("numerics/trace.py"))
     current = [n for n in ast.walk(trace) if isinstance(n, ast.FunctionDef) and n.name == "oriented_current_covector"]
     assert len(current) == 1
