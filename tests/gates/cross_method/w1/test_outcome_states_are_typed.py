@@ -2,16 +2,15 @@ r"""G11i (N11b, spec 7.12-b rows 5 to 8): every outcome stores a typed state, an
 
 An outcome (``EigenOutcome``, ``SourceOutcome``) is constructed in ``orpheus/`` at exactly 7 places (row 5: an ``ast`` census with its planted controls), each construction is read on a live call by a spy on the two
 ``__post_init__`` bodies, and each stores a state that is not an ``ndarray``, carries a ``.space`` that is a ``FunctionSpace`` (B14) and whose space equals the posing's domain (row 6: ``posing.pencil.lhs.domain`` for the
-eigen outcome, ``posing.operator.domain`` for the source outcome). The diffusion flux IS the stored state (row 7). The outcome's construction check (``if __debug__:``, B19, B21) refuses a state of another space (row 8):
-it runs in the plain-interpreter job, and its strip-verified companion proves that ``python -O`` removes it (the pair ``vv-testing`` requires of a row that depends on a production-code check under ``__debug__``).
+eigen outcome, ``posing.operator.domain`` for the source outcome). The diffusion flux IS the stored state (row 7). The outcome's construction check (a real ``raise`` in ``__post_init__``, the state-on-domain law, one body for both kinds) refuses a state of another space (row 8):
+it is not under ``__debug__``, so it runs in the canonical ``python -O`` session and in CI like every other row.
 
 Every check of a helper is an explicit ``raise`` or ``pytest.fail``; the ``assert`` of a collected test body survives ``python -O``. No tolerance is chosen: the comparisons are identities of objects, equalities of spaces
 and one bytewise equality between two calls of one body (row 7: ``DiffusionSolver.solve_fixed_source`` against the flat form of the stored state, one LU back-substitution on one right-hand side).
 
-Controls green at the base tip, by design: row 5 (the denominator of row 6: 7 of 7 constructions today), the setup of row 8's cells and the unreplaced-outcome control (an outcome reconstructs from its own fields),
-and the strip-verified companion (it asserts that the same construction SUCCEEDS under ``-O``; at the base tip it holds because no check exists, after the unit because the check is stripped).
+Controls green at the base tip, by design: row 5 (the denominator of row 6: 7 of 7 constructions today), the setup of row 8's cells and the unreplaced-outcome control (an outcome reconstructs from its own fields).
 
-Recorded run at the base tip ``6330d4c8b`` (``python -O -m pytest``, the three N11b files together, ``scratch/ontology/w1/open/N11b/gates/run_base.log``): this file 14 tests, 2 red (row 6 by (2) and (3) on 2 of 7, row 7 by the identity of ``flux`` and the stored state), 8 green (row 5 and its control, the unreplaced-outcome control, the roster control, the 4 strip-verified companions), 4 skipped under ``-O`` (row 8). The plain-interpreter session (``run_base_plain.log``): row 8 red on 4 of 4 cells, ``DID NOT RAISE``.
+Recorded run at the base tip ``6330d4c8b`` (``python -O -m pytest``, ``scratch/ontology/w1/open/N11b/gates/run_base.log``): row 6 red by (2) and (3) on 2 of 7, row 7 red by the identity of ``flux`` and the stored state, row 8 (then under ``__debug__``) red on 4 of 4 cells, ``DID NOT RAISE``.
 """
 
 from __future__ import annotations
@@ -43,10 +42,6 @@ TABLE = (
     ("_solve_fixed_source_si", "SourceOutcome"),
     ("_solve_fixed_source_krylov", "SourceOutcome"),
 )
-
-
-def _fail(message: str) -> None:
-    pytest.fail(message, pytrace=False)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -236,7 +231,7 @@ def test_the_diffusion_flux_is_the_stored_state() -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Row 8: the outcome refuses a state of another space (under __debug__), and the companion proves the strip
+# Row 8: the outcome refuses a state of another space (an always-on check)
 # ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -280,24 +275,12 @@ def test_the_unreplaced_outcome_reconstructs() -> None:
         assert again.state is outcome.state, f"{name}: the reconstruction changed the stored state"
 
 
-@pytest.mark.skipif(not __debug__, reason="the construction check is under __debug__")
 @pytest.mark.parametrize("cell", CELLS)
 def test_the_outcome_refuses_a_state_of_another_space(cell: str) -> None:
     by_name = {name: (outcome, state) for name, outcome, state in _alien_cells()}
     outcome, state = by_name[cell]
-    with pytest.raises(ValueError, match=re.escape("is not a member of")):
+    with pytest.raises(ValueError, match=re.escape("state-on-domain law is violated")):
         dataclasses.replace(outcome, state=state)
-
-
-@pytest.mark.skipif(__debug__, reason="the strip-verified companion: runs only under python -O")
-@pytest.mark.parametrize("cell", CELLS)
-def test_the_check_is_stripped_under_O(cell: str) -> None:
-    """Under ``python -O`` the construction check is removed with the ``if __debug__:`` block it lives in, so the replaced outcome is built: the row above is a plain-interpreter row by construction, not by omission."""
-    assert not __debug__, "this companion must run under python -O"
-    by_name = {name: (outcome, state) for name, outcome, state in _alien_cells()}
-    outcome, state = by_name[cell]
-    built = dataclasses.replace(outcome, state=state)
-    assert built.state is state, f"{cell}: the outcome did not store the replaced state"
 
 
 def test_the_sentinel_of_the_roster_reads_the_orpheus_tree() -> None:

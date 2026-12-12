@@ -147,6 +147,11 @@ class EigenPosing(Generic[V]):  # concept: posing | role: head | kind: morphism
     pencil: OperatorPencil[V]
     spectral_map: SpectralMap
 
+    @property
+    def domain(self):
+        r"""The space the question is posed on: the domain of the pencil's loss (``None`` where the operator declares no ends)."""
+        return self.pencil.lhs.domain
+
     def residual(self, psi: Any, lam: float) -> Any:
         r"""The eigen-residual :math:`\mathcal{A}(\mu)\psi = A\psi - \mu M\psi` at the PHYSICAL eigenvalue λ."""
         return self.pencil.at(self.spectral_map.inverse(float(lam))).apply(psi)
@@ -205,6 +210,11 @@ class SourcePosing(Generic[V]):  # concept: posing | role: twin | kind: morphism
     #: :meth:`solvability` derives the verdict; ``None`` when the operator's kernel was not predicted.
     #: Mint it from a pencil with :meth:`of_pencil`.
     kernel: "PredictedKernel | None" = field(default=None, kw_only=True, compare=False)
+
+    @property
+    def domain(self):
+        r"""The space the question is posed on: the domain of the operator (``None`` where the operator declares no ends)."""
+        return self.operator.domain
 
     @classmethod
     def of_pencil(cls, pencil: OperatorPencil[V], sigma: float, source: Any) -> "SourcePosing[V]":

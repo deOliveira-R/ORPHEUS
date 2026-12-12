@@ -59,7 +59,7 @@ def _zero_d(ng: int = 2) -> tuple[EnergyPencil, float, np.ndarray]:
 def _eigen_outcome(ng: int = 2) -> tuple[EnergyPencil, EigenOutcome]:
     problem, k, phi = _zero_d(ng)
     gauge = ScaleGauge(problem.production_rate, 100.0)
-    return problem, EigenOutcome(problem.eigen_posing, gauge.apply(phi), k, (k,), gauge)
+    return problem, EigenOutcome(problem.eigen_posing, problem.space.member(gauge.apply(phi)), k, (k,), gauge)
 
 
 _EPS = np.finfo(float).eps
@@ -79,19 +79,19 @@ class TestLawTheKindIsThePosingsType:
         problem, k, phi = _zero_d()
         gauge = ScaleGauge(problem.production_rate, 100.0)
         with pytest.raises(TypeError, match="must be an EigenPosing"):
-            EigenOutcome(SourcePosing(problem.pencil.lhs, phi), phi, k, (k,), gauge)  # type: ignore[arg-type]  # the refusal pyright also sees
+            EigenOutcome(SourcePosing(problem.pencil.lhs, phi), problem.space.member(phi), k, (k,), gauge)  # type: ignore[arg-type]  # the refusal pyright also sees
 
     def test_negative_a_source_outcome_REFUSES_an_eigen_question(self) -> None:
         problem, k, phi = _zero_d()
         with pytest.raises(TypeError, match="must be a SourcePosing"):
-            SourceOutcome(problem.eigen_posing, phi)  # type: ignore[arg-type]
+            SourceOutcome(problem.eigen_posing, problem.space.member(phi))  # type: ignore[arg-type]
 
     def test_law_a_source_outcome_has_no_eigen_verbs(self) -> None:
         problem, k, phi = _zero_d()
         A = np.asarray(problem.pencil.lhs.as_matrix(), dtype=float)
         q = np.ones(problem.space.shape)
         psi = np.linalg.solve(A, q.ravel()).reshape(problem.space.shape)
-        out = SourceOutcome(SourcePosing.of_pencil(problem.pencil, 0.0, q), psi)
+        out = SourceOutcome(SourcePosing.of_pencil(problem.pencil, 0.0, q), problem.space.member(psi))
         _require(out.gauge.dimension == 0, "the gauge is READ off the posing's kernel (the fixture's pencil predicts it trivial)")
         _require(not hasattr(out, "keff") and not hasattr(out, "lam") and not hasattr(out, "adjoint_posing"), "a coset has no λ and no nullary adjoint — the attributes do not exist")
         _require(float(np.max(np.abs(np.asarray(out.residual())))) <= 1e-12, "its residual closes at the solution")
@@ -99,14 +99,14 @@ class TestLawTheKindIsThePosingsType:
     def test_law_the_trajectory_is_co_indexed_with_lam(self) -> None:
         problem, k, phi = _zero_d()
         gauge = ScaleGauge(problem.production_rate, 100.0)
-        EigenOutcome(problem.eigen_posing, phi, k, (0.9 * k, k), gauge)
+        EigenOutcome(problem.eigen_posing, problem.space.member(phi), k, (0.9 * k, k), gauge)
         with pytest.raises(ValueError, match="last entry"):
-            EigenOutcome(problem.eigen_posing, phi, k, (k, 0.9 * k), gauge)
+            EigenOutcome(problem.eigen_posing, problem.space.member(phi), k, (k, 0.9 * k), gauge)
 
     def test_law_keff_is_refused_under_a_non_k_map(self) -> None:
         problem, k, phi = _zero_d()
         gauge = ScaleGauge(problem.production_rate, 100.0)
-        alpha = EigenOutcome(EigenPosing(problem.pencil, ALPHA_MAP), phi, -0.3, (-0.3,), gauge)
+        alpha = EigenOutcome(EigenPosing(problem.pencil, ALPHA_MAP), problem.space.member(phi), -0.3, (-0.3,), gauge)
         _require(alpha.lam == -0.3, "lam is the physical eigenvalue under whichever map")
         with pytest.raises(ValueError, match="not 'k'"):
             alpha.keff
@@ -121,7 +121,7 @@ class TestLawTheOutcomeAgreesWithItsQuestion:
         """``[M]`` 2g/4g gap 2.22e-16, 1g exactly 0 — a dense ``eig`` vs ONE division of two pairings."""
         problem, out = _eigen_outcome(ng)
         _require(abs(out.rayleigh() - out.lam) <= 8 * _EPS * abs(out.lam), f"rayleigh − lam = {out.rayleigh() - out.lam:.3e}")
-        _require(abs(out.balance()) <= 64 * _EPS * float(np.max(np.abs(out.state))), "β(ψ, λ) = 0 at the exact pair")
+        _require(abs(out.balance()) <= 64 * _EPS * float(np.max(np.abs(out.state.values))), "β(ψ, λ) = 0 at the exact pair")
 
     @pytest.mark.rests_on(
         "tests/gates/numerics/test_posing.py::TestLawTheEigenPosing::test_law_the_rayleigh_at_the_solution_is_the_eigenvalue",
@@ -129,7 +129,7 @@ class TestLawTheOutcomeAgreesWithItsQuestion:
     def test_negative_a_perturbed_lam_is_seen(self) -> None:
         problem, k, phi = _zero_d()
         gauge = ScaleGauge(problem.production_rate, 100.0)
-        wrong = EigenOutcome(problem.eigen_posing, phi, k * (1 + 1e-9), (k * (1 + 1e-9),), gauge)
+        wrong = EigenOutcome(problem.eigen_posing, problem.space.member(phi), k * (1 + 1e-9), (k * (1 + 1e-9),), gauge)
         _require(abs(wrong.rayleigh() - wrong.lam) > 1e-10 * abs(k), "a 1e-9 perturbation of λ is visible against the posing's own quotient")
 
     def test_law_the_dagger_is_an_involution_on_the_posing(self) -> None:

@@ -71,9 +71,11 @@ from orpheus.numerics.vector import Carrier
 
 # The outcomes are generic in their CARRIER through the tree's deliberately
 # UNBOUNDED ``Carrier`` (``numerics/vector.py``, the ``power_iteration``
-# precedent): numpy's stubs cannot prove ``ndarray ⊨ Vector``, and the 0-D
-# family's state IS an ndarray column.  The posing's own carrier parameter is
-# erased here for the same reason; the posing checks its ends at runtime.
+# precedent): numpy's stubs cannot prove ``ndarray ⊨ Vector``, so a bound would
+# reject the driver's own iterate type.  The state of an outcome is a member
+# of the posing's domain (a space is a runtime value, checked at construction
+# below), and the posing's own carrier parameter is erased here because the
+# unbounded ``Carrier`` cannot satisfy its ``Vector`` bound.
 
 
 #: A production method's reading of an observable: a self-report that
@@ -102,6 +104,23 @@ class ExitReport:  # concept: outcome | role: annex | kind: record
     solvability: Solvable
 
 
+def _require_state_on_domain(outcome: str, state: Any, domain: Any) -> None:
+    r"""The state-on-domain law at an outcome's construction: the state is a member of the space the question is posed on.
+
+    The state's ``.space`` equals ``posing.domain`` (a state with no ``.space``, or posed on no space, is refused). One body for both kinds, so the
+    law has one home and one message; :class:`~orpheus.sn.solution.SolutionBase` keeps its own law, that the state lives on its Problem's space.
+
+    **ELEGANCE-DEBT[guard] #664** — this check retires when the carrier is typed end to end: the outcome is then built from the solve's own typed
+    member of ``posing.domain``, and a state of another space cannot be spelled.
+    """
+    space = getattr(state, "space", None)
+    if space != domain:
+        raise ValueError(
+            f"{outcome}: the state-on-domain law is violated: the state lives on {space!r} (a {type(state).__name__}), "
+            f"not on the space the question is posed on, {domain!r}; the outcome stores the state typed on its posing's domain."
+        )
+
+
 # ── the two kinds ─────────────────────────────────────────────────────────
 
 
@@ -128,10 +147,6 @@ class EigenOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: re
     gauge : ScaleGauge
         The section that fixed the representative — the functional AS THE
         OBJECT THAT RAN and its target.
-
-    **ELEGANCE-DEBT[guard] #664** — the state is checked, under ``__debug__``, to lie on the posing's
-    domain: it retires when the carrier is typed end to end, so that the outcome is built from the
-    solve's own typed member and the posing and a state of another space is unspellable.
     """
 
     posing: EigenPosing[Any]
@@ -157,13 +172,7 @@ class EigenOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: re
                 f"must be lam ({self.lam!r}) — the trajectory is λ at every outer "
                 f"step and lam is the last of them."
             )
-        if __debug__:
-            if getattr(self.state, "space", None) != self.posing.pencil.lhs.domain:
-                raise ValueError(
-                    f"EigenOutcome: the state is not a member of the posing's domain (a state on "
-                    f"{getattr(self.state, 'space', type(self.state).__name__)!r}); the outcome stores the state typed on the space "
-                    f"the question was posed on."
-                )
+        _require_state_on_domain("EigenOutcome", self.state, self.posing.domain)
 
     # ── the verbs, all delegating to the question ────────────────────────
 
@@ -227,10 +236,6 @@ class SourceOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: r
 
     No ``keff``, no ``lam``, no nullary adjoint: the adjoint source problem needs
     a DETECTOR (``posing.H(detector)``).
-
-    **ELEGANCE-DEBT[guard] #664** — the state is checked, under ``__debug__``, to lie on the posing's
-    domain: it retires when the carrier is typed end to end, so that the outcome is built from the
-    solve's own typed member and the posing and a state of another space is unspellable.
     """
 
     posing: SourcePosing[Any]
@@ -244,13 +249,7 @@ class SourceOutcome(Generic[Carrier]):  # concept: outcome | role: arm | kind: r
                 f"question has no source and its answer carries λ; build an "
                 f"EigenOutcome."
             )
-        if __debug__:
-            if getattr(self.state, "space", None) != self.posing.operator.domain:
-                raise ValueError(
-                    f"SourceOutcome: the state is not a member of the posing's domain (a state on "
-                    f"{getattr(self.state, 'space', type(self.state).__name__)!r}); the outcome stores the state typed on the space "
-                    f"the question was posed on."
-                )
+        _require_state_on_domain("SourceOutcome", self.state, self.posing.domain)
 
     @property
     def gauge(self) -> KernelGauge:

@@ -639,5 +639,6 @@ class TestSolutionRayMember:
         with pytest.raises(TypeError):
             _replace(sol_c, radial_characteristic=None)  # not a field — a reader of the state
         one_system = CoupledField(systems=(sol_c.state.systems[0],), summand_labels=hub_labels(1))
-        with pytest.raises(ValueError, match="state-on-domain"):
+        # the outcome's own construction refuses it (the state is a member of the posing's domain, N11b)
+        with pytest.raises(ValueError, match="state-on-domain law is violated"):
             _replace(sol_c, outcome=_replace(sol_c.outcome, state=one_system))

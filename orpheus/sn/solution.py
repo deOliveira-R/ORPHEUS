@@ -214,8 +214,9 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
                 "AdjointSolution (adjoint)."
             )
         # The STATE-ON-DOMAIN law: the returned state is an element of the
-        # Problem's coupled space (content identity — campaign 1 step 6), and
-        # the recorded question is posed on that space.  A same-hub cross-kind
+        # Problem's coupled space (content identity — campaign 1 step 6); that
+        # it also lives on the space the recorded question is posed on is the
+        # outcome's own construction law (``posing.domain``).  A same-hub cross-kind
         # pairing is a LEGAL different solve (both kinds share the space); a
         # cross-hub one is refused here.  ``CoupledField.space`` is derived
         # from the members (step 3 U1).
@@ -226,13 +227,6 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
                 f"{state_space!r}, not on this Problem's coupled space "
                 f"{self.problem.system.space!r} — a Solution's state is an element "
                 "of its own Problem's space (the state-on-domain law)."
-            )
-        posed_on = _posed_domain(self.outcome)
-        if posed_on is not None and posed_on != state_space:
-            raise ValueError(
-                f"{type(self).__name__}: the recorded question is posed on "
-                f"{posed_on!r} but the state lives on {state_space!r} — the "
-                "outcome's posing and its state must share one space."
             )
 
     # ── the state, and the flux members READ off it ──────────────────
@@ -360,13 +354,6 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
             scalar_flux_linf=sca_linf,
             within_tolerance=bool(flux_ok and keff_ok),
         )
-
-
-def _posed_domain(outcome: "EigenOutcome | SourceOutcome"):
-    """The space the recorded question is posed on (``None`` when the operator declares no ends)."""
-    if isinstance(outcome, EigenOutcome):
-        return outcome.posing.pencil.lhs.domain
-    return outcome.posing.operator.domain
 
 
 @dataclass(frozen=True)

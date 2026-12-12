@@ -151,7 +151,9 @@ class TestO8SolutionRayMember:
         # step 3 (2026-09-17): the per-block ray-space guard is gone — the
         # Solution stores the state WHOLE and checks ONE law, that the state's
         # DERIVED coupled space is this Problem's; a ray member on the graded
-        # sphere makes the state's space a different coupled space, refused.
+        # sphere makes the state's space a different coupled space, refused. Since N11b the
+        # outcome's own construction refuses it first (the state is a member of the
+        # posing's domain: the law's one home), so the witness reads the outcome's refusal.
         from orpheus.numerics.convergence import IterationRecord
         from orpheus.numerics.coupled_system import CoupledField
         from orpheus.numerics.evidence import NotApplicable
@@ -160,7 +162,7 @@ class TestO8SolutionRayMember:
         from orpheus.numerics.posing import SourcePosing
         from orpheus.sn.splitting import Splitting, resolve_schedule
         foreign_state = CoupledField(systems=(psi, member), summand_labels=hub_labels(2))  # type: ignore[arg-type]
-        with pytest.raises(ValueError, match="state-on-domain"):
+        with pytest.raises(ValueError, match="state-on-domain law is violated"):
             Solution(
                 problem=sn,
                 outcome=SourceOutcome(
