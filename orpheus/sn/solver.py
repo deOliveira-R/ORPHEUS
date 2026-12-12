@@ -1569,9 +1569,10 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
         over :math:`\nu\Sigma_f` — ``∫_V ⟨νΣf, φ⟩ dV`` — the single source of the
         ``Σx·φ`` contraction and its volume integral. The :math:`(n,2n)` channel
-        is an **explicit additive term** (a second neutron-multiplying reaction,
-        NOT a ``⟨Σx,φ⟩`` rate); it reuses the single ``TransferMaterialField.add_to_group_rate``
-        machinery and is exactly zero on a no-(n,2n) mixture.
+        is an **explicit additive term** (a second neutron-multiplying reaction): a linear functional of
+        the flux, the integral pulled back through the (n,2n) operator, :math:`\langle N^{\mathsf T}\mathbf 1, \phi\rangle`; it is a rate in the sense of
+        :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate` and is not read through that class only because its operator is not a multiplier. It
+        reuses the single ``TransferMaterialField.add_to_group_rate`` machinery and is exactly zero on a no-(n,2n) mixture.
 
         This is the canonical scale anchor for the SN eigenmode:
         :func:`orpheus.numerics.eigenvalue.power_iteration` renormalises
@@ -1591,7 +1592,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
             n2n_rate, flux_distribution, self.volume,
         )
         energy = self.problem.bulk_space.sub("energy")
-        # the operand is born bare (an np.zeros filled in place); typed at its birth by W1 unit N11
+        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place
         return float(fission + energy.integral.evaluate(energy.member(n2n_rate)))
 
     def compute_keff(self, flux_distribution: np.ndarray) -> float:
@@ -1650,7 +1651,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         )
         leakage = self._boundary_leakage_rate(production)
         energy = self.problem.bulk_space.sub("energy")
-        # the operand is born bare (an np.zeros filled in place); typed at its birth by W1 unit N11
+        # the operand is a bare accumulator filled in place by the writer; its typing waits for a unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place
         return production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))
 
     def _boundary_leakage_rate(self, fission_production: float) -> float:

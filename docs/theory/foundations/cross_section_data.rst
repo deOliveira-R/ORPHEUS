@@ -1143,9 +1143,9 @@ the channel's yield (:attr:`TransferKernel.multiplicity
        emission ×\ :math:`y` inside
        :class:`~orpheus.transport.kernels.TransferKernel`, at **every**
        :math:`\ell` since #426 step 2
-     - ``orpheus/sn/solver.py:1713`` —
-       ``production / (absorption + leakage − emission_n2n.sum())``,
-       the ERR-065 estimator-consistency spelling
+     - ``orpheus/sn/solver.py`` (``compute_keff``) —
+       ``production / (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))``,
+       the ERR-065 estimator-consistency spelling, the (n,2n) emission paired with the integral of the energy factor
    * - **S**\ :sub:`N` adjoint
        (:func:`~orpheus.sn.solver.solve_sn_adjoint`)
      - the same channel, daggered: the gain the entry sums is

@@ -3894,7 +3894,7 @@ directly:
    **Implemented by** the only site that computes :math:`k` as a ratio of
    :class:`~orpheus.transport.integrated_reaction_rate.IntegratedReactionRate`
    values. Its denominator is assembled term-by-term — ``production /
-   (absorption + leakage - emission_n2n.sum())`` — precisely so that no
+   (absorption + leakage - energy.integral.evaluate(energy.member(emission_n2n)))`` — precisely so that no
    term *can* be silently dropped, which is the structural answer to the
    #291 omission the equation itself used to reproduce.
 

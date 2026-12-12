@@ -63,9 +63,9 @@ class IntegratedReactionRate:  # concept: rate | role: twin | kind: element.cove
     (``scratch/membership_covector/spec/spec.md`` §U2.3).
 
     This is the canonical typed object for the **k-eigenvalue numerator and
-    denominator** — ``k = R_{νΣf}(φ) / R_{Σa}(φ)`` (plus per-method terms such as
-    the SN ``(n,2n)`` production or the diffusion leakage, which are explicit
-    additive corrections, NOT reaction rates). The unweighted call is the
+    denominator** — ``k = R_{νΣf}(φ) / R_{Σa}(φ)`` (plus per-method terms: the diffusion
+    leakage, an explicit additive correction, and the SN ``(n,2n)`` emission, a linear functional of the flux (the integral
+    pulled back through its operator) that this class does not read because its operator is not a multiplier). The unweighted call is the
     **φ†=1 degenerate** of the adjoint-weighted bilinear
     :math:`\langle \phi^\dagger, M[\Sigma_x]\,\phi\rangle = \int_V \sum_g
     \phi^\dagger_g \Sigma_{x,g} \phi_g\,dV` — which is **LIVE** (P6, #281):

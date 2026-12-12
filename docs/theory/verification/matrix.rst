@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22759**
+Total tests collected: **22805**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3011, 13.2%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17254, 75.8%
+   foundation, 17300, 75.9%
    unmarked, 91, 0.4%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22589
+   explicit, 22635
    class-name, 46
    func-name, 0
    case, 33
@@ -917,17 +917,20 @@ Module × level grid
    w1/test_one_spelling_of_the_contraction, 0, 0, 0, 0, 2, 0
    w1/test_one_tensor_type, 0, 0, 0, 0, 3, 0
    w1/test_one_trace_builder, 0, 0, 0, 0, 1, 0
+   w1/test_operands_are_members, 0, 0, 0, 0, 26, 0
    w1/test_orientation_sign, 0, 0, 0, 0, 14, 0
    w1/test_orientation_sign_live, 0, 0, 0, 0, 9, 0
+   w1/test_outcome_states_are_typed, 0, 0, 0, 0, 14, 0
    w1/test_pairing_four_spaces, 0, 0, 0, 0, 5, 0
    w1/test_pairing_object, 0, 0, 0, 0, 12, 0
    w1/test_pairing_on_the_real_flux, 0, 0, 0, 0, 4, 0
-   w1/test_pairing_sites, 0, 0, 0, 0, 17, 0
+   w1/test_pairing_sites, 0, 0, 0, 0, 18, 0
    w1/test_pairing_values, 0, 0, 0, 0, 38, 0
    w1/test_production_consumers, 0, 0, 0, 0, 27, 0
    w1/test_production_pair, 0, 0, 0, 0, 24, 0
    w1/test_production_refusals, 0, 0, 0, 0, 72, 0
    w1/test_production_variance, 0, 0, 0, 0, 4, 0
+   w1/test_pullback_covector, 0, 0, 0, 0, 5, 0
    w1/test_radial_builders_keep_their_values, 0, 0, 0, 0, 6, 0
    w1/test_radial_levels_routes, 0, 0, 0, 0, 7, 0
    w1/test_re_posed_n05_gates, 0, 0, 0, 0, 3, 0

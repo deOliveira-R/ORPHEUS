@@ -133,7 +133,7 @@ DELIBERATELY and are themselves named (`k_eff`, `τ`, `c = Σ_s/Σ_t`, `Re`).
 **Trigger:** you are about to write `np.sum(...)`, `.reduce(...)`, `for ... +=`,
 or any inline multi-term arithmetic. **Domain example:**
 `np.sum(nu_sigma_f * phi * V[:, None])` becomes
-`compute_group_production_rate(phi).sum()` — the intermediate IS the per-group
+`compute_group_production_rate(phi).values.sum()` — the intermediate IS the per-group
 fission production rate `[1/s]`, and its ratio to the absorption rate IS
 `k_eff`. **Review rule:** a line that
 cannot answer "what is this quantity, in physical units?" is a code-review

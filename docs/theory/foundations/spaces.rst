@@ -9583,8 +9583,9 @@ Limits at the tip, and gotchas
 
 **Limits.**
 
-* Three operands are still born bare (the per-group production returned at ``SNSolver``'s accumulator, the production rate and the k-eigenvalue accumulators, and ``HomogeneousResult.read``); the sections that
-  name them (:ref:`spaces-pairing-refused`) are closed by the second sub-unit of this unit, which types them at their birth.
+* Two operands are bare accumulators: the (n,2n) rate of the production rate and of the k-eigenvalue (``np.zeros(ng)`` filled in place by the writer, then minted beside the covector). Their typing waits for a
+  unit that may move values (#793): the pullback of the integral through the (n,2n) operator moves the value by one unit in the last place (:ref:`spaces-operands-born-typed`). The per-group production and the
+  stored state of ``HomogeneousResult.read`` are born typed.
 * The completion of a sum admits by arity and label what its coordinate door refuses, and the dual of a sum mints no member: the first is issue #787's (the second door of a sum) and the second is issue #788's (the carrier of the dual of a sum), and the unit does not lean on them.
 * ``tests/gates/numerics/_euclidean_pairing.py`` reads coordinates through ``to_flat`` and not through ``coordinates_of``: through ``coordinates_of`` the dual of a sum refuses a primal composite on 24 of 160 composite reads, while
   the 136 admitted reads agree in bytes (``amend/amend_report.md``).
@@ -9827,17 +9828,36 @@ that ``DualPairing`` is the pairing with a form leg, which is ``flat_on`` follow
      - ``phi.dual().member(integrals).evaluate(self.scalar_flux)``, ``phi = problem.bulk_space``
    * - ``HomogeneousResult.read`` of a ``FluxIntegral`` (HP10)
      - the group weights with the group flux
-     - ``energy.dual().member(weights).evaluate(energy.member(self.flux))``, ``energy = _pose_space(mixture).sub("energy")``
+     - ``pullback_covector(spatial, pose.sub("energy").dual().member(weights)).evaluate(self.outcome.state)``, ``pose = _pose_space(mixture)``, ``spatial = AxisRetractionOperator.of(pose, "spatial")``
 
-**Which operand is typed.** Only one: at ``Solution.read`` the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``, and ``evaluate`` asks whether it is a member of the covector's primal, so
-a flux of another space of the same shape is refused (row 21, behavioural leg). The other three operands are born bare: an ``np.zeros(ng)`` filled in place at the two ``SNSolver`` sites and a
-slice of the outcome's state at ``HomogeneousResult.read``. At those three sites the operand is wrapped by the space of the very expression that types the covector, so ``evaluate``'s membership
-leg compares a space with itself and the only live check is the shape. They are typed at their birth by W1 unit N11 (this section does not claim it): `[M]` 2026-12-07: a mutation that puts a
-bare array at ``HomogeneousResult.read`` (S7) reddens nothing, by the unit's ruling, and the qa read's mutants of the space at HP6 (Q9) and at HP3 and HP4 (Q10) each read 64 tests passed over the four site files at
-``cef53fa87``. HP6 has a witness since (row 21's behavioural leg refuses the other space); Q10 at ``8b48e493b`` reads 70 passed over the same four files, with Q12 (HP4's (n,2n) emission dropped) as the positive
-control on those files (`[M]` 2026-12-08, the claim verification). The space of ``HomogeneousResult.read`` is re-posed (``_pose_space(self.mixture)``, the function the problem itself poses with: equal to the posed space on 32 of 32 hits, `[M]` d report 5); it is a
-declared edge until the operator ends are typed (W2), because the result holds no problem and the typed path from the result to the posed space (through the pencil's domain) does not
-typecheck (2 pyright errors, `[M]` e 5).
+.. _spaces-operands-born-typed:
+
+Which operand is typed: the producer types it
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An operand is typed when the member the site hands to ``evaluate`` is the one its producer minted, so that ``evaluate``'s membership leg compares the covector's primal with a space that came from somewhere else. A mint beside
+the covector (``energy.member(<bare accumulator>)``) takes both spaces from the same expression, so the leg compares a space with itself and the only live check is the shape. Two of the four operands are typed by their
+producer. At ``Solution.read`` (HP6) the flux is the stored ``ScalarFlux``, a member of ``problem.bulk_space``; a flux of another space of the same shape is refused (row 21, behavioural leg). At
+``HomogeneousResult.read`` (HP10) the operand is the stored state of the outcome, a ``ScalarFlux`` on the pose that the solve built and the outcome checks against its posing's domain (under ``__debug__``); the covector is
+the weight pulled back through the retraction along the spatial axis (``pullback_covector``), taken from ``_pose_space(self.mixture)``, the function the solve poses with. The membership leg therefore guards the stored state
+against replacement by a state of another space (a state on another energy factor and a state on another spatial slot are both refused); it does not compare two derivations. The value is the integral of the weight against the
+state over the pose, :math:`\langle m\otimes w, \psi\rangle`, which on the 0-D pose (point weight 1) is :math:`\sum_g w_g\varphi_g`, byte for byte (`[M]` 200 of 200 draws at 2 and at 4 groups; 24 of 24 ``read`` leaves of the
+bit instrument).
+
+The per-group production returned by ``SNSolver.compute_group_production_rate`` is born a member of the energy factor of the bulk space: ``MaterialMesh.integrate_per_group`` is the retraction along the spatial axis applied to
+the density and minted on its codomain (byte-equal to the volume measure's integral on 200 of 200 draws on each of 6 bodies), and the (n,2n) part is added into the member's values by the existing writer
+(``ELEGANCE-DEBT[hand-composition] #793``: the channel's action and the retraction composed by hand; another reduction order moves 3 to 37 of 92 leaves of the bit instrument). ``compute_group_production_rate`` has no reader in production, and its return has no role class (``GroupRate`` is a concept of the layout table and no class bears the name).
+
+Refuted spellings, each with its reason: a mint at the solver line (``energy.member(np.zeros(ng))``) types nothing, since every in-problem source of the energy factor derives from ``bulk_space`` (6 of 6 equal); a ``read`` that
+mints the retraction's result between the stored state and ``evaluate`` accepts a state differing only in the spatial slot (1 of 2 aliens refused, against 2 of 2 for the pullback); a second spelling of the transpose
+(``apply_transpose``) beside ``pullback_covector`` is a second body of one map; a ``flux`` returning the member breaks 29 of 31 bound reads (a member has no array interface), so ``flux`` stays the bare view of the state's
+coordinates; ``euclidean_norm`` in the balance readers is not byte-equal to ``np.linalg.norm`` at 4 groups (165 of 200 draws).
+
+**What waits: HP3 and HP4.** The (n,2n) rate of ``SNSolver.compute_production_rate`` and ``compute_keff`` is a bare accumulator minted beside the covector, so its operand is typed by shape only. The structural spelling is the
+pullback of the integral through the (n,2n) operator, ``integral_pullback_covector(N)``, paired with the typed scalar flux: HP6's form, which needs no accumulator and refuses both aliens. It computes the same quantity in
+another association, so the value moves by about one unit in the last place, which this wave forbids. `[M]` on the 7 SN cases of the instrument the HP3 value moves on 1 of 7 (relative 1.1e-16), the HP4 value on 1 of 7
+(1.7e-16), the converged k of a full eigen solve on 1 of 7 (1.5e-16) and the converged flux bytes on 4 of 7; the problems with linear-discontinuous moments and the adjoint path are not measured. The typing waits for a unit that
+may move values (#793).
 
 **The two verbs.** ``FourSpaces.importance_source()`` is ``DualPairing(importance, node_tested)`` and ``FourSpaces.response_flux()`` is ``DualPairing(response, node_tested)``; their derived
 partners are the source and the flux. They are the only two production constructions of ``DualPairing`` (row 21 pins it by an ``ast`` count of calls whose last name component is the
@@ -9884,7 +9904,7 @@ What is refused, what is not enforced, and what was withdrawn
 
 **Not enforced, stated.**
 
-* The operand of three of the four sites is typed only by shape (above); N11 owns the typing.
+* The operand of two of the four sites (HP3, HP4) is typed only by shape (:ref:`spaces-operands-born-typed`); its typing waits for a unit that may move values (#793).
 * The construction pin of row 21 counts calls whose last name component is ``DualPairing``. An import under another name (``from ... import DualPairing as P``) is counted (the row's control plants it);
   an assignment alias (``P = pairing.DualPairing``) and ``getattr(m, "DualPairing")(...)`` are not (`[M]` 2026-12-08: planted files read 1, 1, 0 and 0). The type admits an empty ``on``
   by design, so the pin is the only enforcement of the ruling that production builds no pairing at the four sites.
@@ -9911,7 +9931,7 @@ What is refused, what is not enforced, and what was withdrawn
    * **Four leaf verbs on the arms and a re-pointing of the trial/test walk** (R3, R9, R10, R11, the law number L18): the pairing walks no leaves (the sum's ``flat_on`` rides the existing walk), so it shares no
      concept with ``TrialTest``'s walk, whose tag, pin and message fragments the unit does not touch.
    * **Reading HP10's space through the pencil** (R1): ``outcome.posing.pencil.lhs.domain`` does not typecheck (``domain`` is optional and the base class has no ``sub``: 2 pyright errors),
-     and the typed path does not exist until the operator ends are typed.
+     and the typed path did not exist until the operator ends were typed (the outcome now compares its state with the posing's domain at construction, under ``__debug__``, and ``read`` re-derives the pose from the mixture).
    * A ``swap()`` of the two operands (R8): 0 consumers.
    * **A refusal of two integrated factors** (R14, withdrawn by the user's ruling ON09-U2, 2026-12-07). A label in ``on`` whose factor in ``left`` is in the integrated chart was refused with the fragment
      ``pairing of two integrated factors``, under a ``SCOPE-BOUNDARY[guard]`` tag, with a verb ``integrated_labels()`` to read the labels, because chart ruling R15 of the true-ends plan (the user, 2026-11-12) said an
@@ -10028,7 +10048,7 @@ edited file ``diff``-checked equal to HEAD afterwards: 9 of 9 pristine in the la
    * - S12 HP6 on a wrong space of the same shape
      - 21 and 23, and 8 tests of ``test_solution_read.py``
    * - S7 a bare array at HP10
-     - none (by ruling, below)
+     - none at the first sub-unit (below); rows 3 and 4 of ``test_operands_are_members.py`` and the HP10 mutant of ``test_pairing_sites.py`` since
    * - S10 HP3 (n,2n) term dropped
      - 25 of ``test_pairing_sites.py``, and row 21's per-mutation row (anchor lost, not a catch)
    * - S11 HP10 flux doubled
@@ -10055,7 +10075,7 @@ Every row of the unit is red under at least one mutant. One mutant of the table 
   ``(Ann K)/(Ann S)`` outside it) was not asserted by a row of this unit. Row 2b of ``test_pairing_object.py`` asserts it since, against the ``(S, K)`` of the partner written by hand from the rule on the same 8 cases,
   and is the ninth row marked ``spaces-pairing-derived``: A1 reddens it on 8 of 8 cases and A2 on 4 of 8 (`[M]` 2026-12-08, the build's third amendment, each mutant on a copy of the tree outside the repository; the restored
   control reads 12 passed).
-* S7 (a bare array at ``HomogeneousResult.read``) reddens nothing, by the unit's ruling. The typing of that operand is N11's and no row claims it.
+* S7 (a bare array at ``HomogeneousResult.read``) reddened nothing at the first sub-unit; since the second, ``test_operands_are_members.py`` (rows 3 and 4) and the HP10 mutant of ``test_pairing_sites.py`` read it red.
 
 S5 is not among them: it reddens row 21 and not row 23, as above (a tolerance cannot tell a summation order, and the order was never a contract).
 
