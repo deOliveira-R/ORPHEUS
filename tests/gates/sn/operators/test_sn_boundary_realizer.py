@@ -54,7 +54,7 @@ from tests._harness.references import mirror_partner_indices
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.trace import face_form_weights
 from tests.gates.sn._test_helpers import face_method_space, face_trace, method_space_over
-from tests.gates._euclidean_pairing import pair
+from tests.gates.numerics._euclidean_pairing import pair
 
 
 class _On(NamedTuple):

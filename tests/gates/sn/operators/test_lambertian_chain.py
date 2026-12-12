@@ -69,7 +69,7 @@ from orpheus.sn.boundary.angular import (
     IsotropicEmissionOperator,
     PartialCurrentOperator,
 )
-from tests.gates._euclidean_pairing import pair
+from tests.gates.numerics._euclidean_pairing import pair
 
 #: Group extent of every face slot. >1 so the trailing axis is never degenerate.
 _NG = 3

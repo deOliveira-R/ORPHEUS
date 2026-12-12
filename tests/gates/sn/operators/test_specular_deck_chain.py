@@ -115,7 +115,7 @@ from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.sn._test_helpers import face_trace, method_space_over
-from tests.gates._euclidean_pairing import pair
+from tests.gates.numerics._euclidean_pairing import pair
 
 pytestmark = pytest.mark.l1
 

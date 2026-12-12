@@ -50,7 +50,7 @@ from orpheus.numerics.operator import RieszRaiseOperator
 from tests.gates.numerics._adjointability import NUMERICS_REGISTRY, Posed, assert_doors, flat, like, rel
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
-from tests.gates._euclidean_pairing import pair as euclidean_pair
+from tests.gates.numerics._euclidean_pairing import pair as euclidean_pair
 
 pytestmark = [
     pytest.mark.foundation,

@@ -73,7 +73,7 @@ from tests.gates.sn._test_helpers import cart2d_2g_nonsquare, placeholder_materi
 from tests.gates._exterior import conditions_for
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from tests.gates.sn._test_helpers import radial_leg_view
-from tests.gates._euclidean_pairing import pair
+from tests.gates.numerics._euclidean_pairing import pair
 
 pytestmark = pytest.mark.foundation
 

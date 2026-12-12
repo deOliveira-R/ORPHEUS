@@ -77,7 +77,7 @@ from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
-from tests.gates._euclidean_pairing import pair
+from tests.gates.numerics._euclidean_pairing import pair
 
 
 #: Sanity-leg reciprocity tolerance for a direct (non-iterative) operator:
