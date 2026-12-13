@@ -189,9 +189,10 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
     So the presence of the ray member is the state's ARITY (no biconditional
     against the Problem to enforce), the scalar flux is :math:`\int\psi\,d\Omega`
     of the cell-average moment (no marginal-axes guard to keep it honest), and
-    the one invariant left to check at construction is the STATE-ON-DOMAIN law:
-    the state lives on the Problem's coupled space, which is the space the
-    recorded question is posed on (a cross-Problem pairing is refused).
+    the one invariant left to check at construction is the STATE-ON-PROBLEM law:
+    the state lives on the Problem's coupled space (a cross-Problem pairing is
+    refused); that it lives on the space the recorded question is posed on is
+    the outcome's own state-on-domain law.
 
     ⚠ On the eigen path the derived scalar flux is :math:`\int\psi\,d\Omega` of
     the RETURNED ψ (one source-iteration step polished against the converged
