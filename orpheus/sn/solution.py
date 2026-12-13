@@ -82,12 +82,14 @@ axes deliberately use DIFFERENT mechanisms:
   generalized perturbation / response estimation to come) its
   signature-level carrier.
 
-The state-on-domain law
-=======================
+The state-on-Problem law
+========================
 
 :class:`SolutionBase.__post_init__` validates ONE invariant: the outcome's
 state is an element of the Problem's coupled space (content identity —
-campaign 1 step 6), which is the space the recorded question is posed on.
+campaign 1 step 6).  That the state lives on the space the recorded question
+is posed on is a second law, the state-on-domain law, which the outcome
+enforces at its own construction (``posing.domain``).
 A cross-Problem pairing is refused; the flux members need no guard of their
 own because they are READ off that one state (until step 3 each stored
 field carried its own space-content check, and System B's presence was
@@ -213,10 +215,10 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
                 "not instantiable — construct Solution (forward) or "
                 "AdjointSolution (adjoint)."
             )
-        # The STATE-ON-DOMAIN law: the returned state is an element of the
+        # The STATE-ON-PROBLEM law: the returned state is an element of the
         # Problem's coupled space (content identity — campaign 1 step 6); that
         # it also lives on the space the recorded question is posed on is the
-        # outcome's own construction law (``posing.domain``).  A same-hub cross-kind
+        # outcome's own construction law, the state-on-domain law (``posing.domain``).  A same-hub cross-kind
         # pairing is a LEGAL different solve (both kinds share the space); a
         # cross-hub one is refused here.  ``CoupledField.space`` is derived
         # from the members (step 3 U1).
@@ -226,7 +228,7 @@ class SolutionBase(Generic[O]):  # concept: solution | role: head | kind: record
                 f"{type(self).__name__}: the returned state lives on "
                 f"{state_space!r}, not on this Problem's coupled space "
                 f"{self.problem.system.space!r} — a Solution's state is an element "
-                "of its own Problem's space (the state-on-domain law)."
+                "of its own Problem's space (the state-on-Problem law)."
             )
 
     # ── the state, and the flux members READ off it ──────────────────

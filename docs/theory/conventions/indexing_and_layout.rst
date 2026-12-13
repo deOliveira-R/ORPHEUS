@@ -1142,9 +1142,11 @@ says what the guard said:
   against the Problem's ``R12a`` predicate to keep honest;
 - ``scalar_flux`` is one quantity in one representation — no
   marginal-axes check to keep two copies agreeing;
-- ``__post_init__`` enforces ONE law, the **state-on-domain law**: the
-  state lives on the Problem's coupled space, which is the space the
-  recorded question is posed on.  A cross-Problem pairing is refused; a
+- ``__post_init__`` enforces ONE law, the **state-on-Problem law**: the
+  state lives on the Problem's coupled space.  That it lives on the space
+  the recorded question is posed on is the outcome's own law, the
+  state-on-domain law, checked once at the outcome's construction.  A
+  cross-Problem pairing is refused; a
   same-hub cross-KIND ``replace`` is a legal *different solve* and is
   refused by the type instead (``coding-elegance`` Pattern 4 — illegal
   states unrepresentable, rather than a guard per field).

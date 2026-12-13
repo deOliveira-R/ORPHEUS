@@ -623,7 +623,7 @@ class TestSolutionRayMember:
         # outcome — ``radial_characteristic`` is a derived reader, not a field
         # (``replace`` with it is a TypeError, not a guard firing), and a
         # one-system state on a carrying Problem is refused by the ONE law
-        # the carrier keeps: the state-on-domain law (its derived coupled
+        # the outcome keeps: the state-on-domain law (its derived coupled
         # space has one member, the Problem's has two).  The hand-written
         # biconditional this row used to pin is gone by construction.
         from orpheus.numerics.coupled_system import CoupledField

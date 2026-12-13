@@ -10343,9 +10343,10 @@ coupled field on a seedless Problem, the two-system one on a carrying
 constructor, so the state's **arity** answers "is there a
 :math:`\psi_{1/2}` member?" and no biconditional against the Problem is
 needed to keep an optional field honest.  That is also what makes the
-state-on-domain law spellable as a single check: the state lives on the
-Problem's coupled space, which is the space the recorded question is
-posed on.
+state-on-Problem law spellable as a single check: the state lives on the
+Problem's coupled space.  The outcome carries the companion law at its
+own construction, the state-on-domain law: the state lives on the space
+the recorded question is posed on.
 
 **The section is APPLIED, not merely recorded.**  The S\ :sub:`N` eigen
 entries call ``gauge.apply(state)`` at the mint, so

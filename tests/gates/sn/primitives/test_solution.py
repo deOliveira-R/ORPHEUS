@@ -5,7 +5,7 @@ Pins the structural contract of :class:`Solution` + :class:`SolutionDiff`
 consumers campaign (2026-09-17) the carrier is (Problem, posing) + Strategy +
 records, built here the way the mints build it (a real hub, a real posing):
 
-* the state-on-domain law at construction (the outcome's state lives on the
+* the state-on-Problem law at construction (the outcome's state lives on the
   Problem's coupled space; a cross-hub pairing is refused);
 * the flux members READ off the state (``angular_flux``, ``boundary_flux``,
   ``radial_characteristic`` by arity, ``scalar_flux`` derived and cached);
@@ -206,12 +206,12 @@ class TestSolutionConstruction:
         assert sol.scalar_flux is sol.scalar_flux, "a cached reading — identity holds across reads"
         assert sol.scalar_flux.space == m.bulk_space
 
-    def test_the_state_on_domain_law_refuses_a_cross_hub_pairing(self) -> None:
+    def test_the_state_on_problem_law_refuses_a_cross_hub_pairing(self) -> None:
         """The outcome's state must live on THIS Problem's coupled space (content identity)."""
         m1, m8 = _slab_mesh(), _quad8_mesh()
-        with pytest.raises(ValueError, match="state-on-domain"):
+        with pytest.raises(ValueError, match="state-on-Problem law"):
             _solution(m8, _source(m1))          # m1's state and question on m8
-        with pytest.raises(ValueError, match="state-on-domain"):
+        with pytest.raises(ValueError, match="state-on-Problem law"):
             _solution(m8, _eigen(m1))
 
     def test_the_same_hub_cross_kind_replace_is_a_LEGAL_different_solve(self) -> None:
@@ -411,7 +411,7 @@ class TestSolutionCompare:
     def test_compare_accepts_sibling_snmesh_over_same_constituents(self) -> None:
         """Two SNProblem wrappers over the same constituents realize ONE phase
         space (content identity) — ``compare`` must accept, and so must the
-        state-on-domain law (the state's space equals the sibling's by content)."""
+        state-on-Problem law (the state's space equals the sibling's by content)."""
         geometry = Mesher(StructuredGeometry.slab(
             (0.0, 1.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(4)).mesh
@@ -451,9 +451,9 @@ class TestSolutionRoleAxis:
         assert adj.problem is m
         assert isinstance(adj.outcome, SourceOutcome) and not hasattr(adj, "keff")
 
-    def test_adjoint_state_on_domain_enforced(self) -> None:
+    def test_adjoint_state_on_problem_enforced(self) -> None:
         m1, m8 = _slab_mesh(), _quad8_mesh()
-        with pytest.raises(ValueError, match="state-on-domain"):
+        with pytest.raises(ValueError, match="state-on-Problem law"):
             _solution(m8, _source(m1), cls=AdjointSolution)
 
     def test_roles_are_siblings_not_subtypes(self) -> None:

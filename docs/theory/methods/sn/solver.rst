@@ -4109,9 +4109,10 @@ three separate guards retire, and each retirement is the same move —
      - one quantity, one representation.  :math:`\phi = \int\psi\,d\Omega`
        of the state's cell-average moment, cached once per Solution
    * - a space-content check on *each* stored flux field
-     - the **state-on-domain law**, once: the state lives on the
-       Problem's coupled space, which is the space the recorded question
-       is posed on.  A cross-Problem pairing is refused; a same-hub
+     - the **state-on-Problem law**, once: the state lives on the
+       Problem's coupled space (that it lives on the space the recorded
+       question is posed on is the outcome's state-on-domain law, checked
+       at the outcome's construction).  A cross-Problem pairing is refused; a same-hub
        cross-KIND ``replace`` is a legal *different solve*, refused by the
        type instead of by a guard
 

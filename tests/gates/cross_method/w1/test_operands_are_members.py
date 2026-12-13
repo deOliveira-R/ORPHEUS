@@ -12,7 +12,7 @@ fixture), never a metric of the space under test.
 
 Controls (green at the base tip, by design): ``test_site_1_value_is_the_hand_sum`` and ``test_integrate_per_group_value_is_the_retired_spelling`` read the VALUE through ``getattr(rate, "values", rate)``, so that they hold
 for the bare array today and for the member after the unit (a bit-preserving edit); ``test_hp10_reads_the_weighted_sum`` and the unreplaced-result control of row 4 are the same kind. Rows 3 and 4 share the
-``ast`` helper of ``test_pairing_sites.py`` (``_function``, ``_read``): the generalisation of its ``hp6_argument`` to a qualname is local here until the re-posed file carries it (T1).
+``ast`` helpers of ``test_pairing_sites.py`` (``_function``, ``_read`` and ``evaluate_argument``, the generalisation of its HP6 argument reader to a qualname).
 
 Recorded run at the base tip ``6330d4c8b`` (``python -O -m pytest``, the three N11b files together, ``scratch/ontology/w1/open/N11b/gates/run_base.log``): this file 26 rows, 16 red on their claims (row 1 on 5 of 5 by "returns a bare ndarray", row 2 on 6 of 6 by the same, row 3 by the argument clause, row 4 on 4 of 4 by the ``TypeError`` of ``self.flux`` against ``pytest.raises(ValueError)``), 10 green (the controls named above).
 """
