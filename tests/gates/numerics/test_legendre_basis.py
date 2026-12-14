@@ -146,7 +146,7 @@ def test_orthogonality_against_the_entrys_own_reference_measure(
     ORPHEUS object.
     """
     basis = LegendreBasis(L=L)
-    gram = GalerkinFrame(basis, _rule(f"gauss_legendre({n_nodes})").measure).discrete_gram
+    gram = GalerkinFrame(basis, _rule(f"gauss_legendre({n_nodes})")).discrete_gram
     expected = np.diag(2.0 / (2.0 * np.arange(L + 1) + 1.0))
 
     np.testing.assert_allclose(
@@ -209,7 +209,7 @@ def test_gram_is_diagonal_and_exact_against_the_legendre_gauss_rule() -> None:
     exact to ``4.4e-16``; GL4/L=3 offdiag ``1.994e-16``.
     """
     for n_nodes, L in ((8, 2), (16, 4), (4, 3)):
-        gram = GalerkinFrame(LegendreBasis(L=L), _rule(f"gauss_legendre({n_nodes})").measure).discrete_gram
+        gram = GalerkinFrame(LegendreBasis(L=L), _rule(f"gauss_legendre({n_nodes})")).discrete_gram
         diag = np.diag(gram)
         offdiag = float(np.max(np.abs(gram - np.diag(diag))))
         assert offdiag < 1e-14, f"GL{n_nodes} L={L}: offdiag {offdiag:.3e}"
@@ -242,14 +242,14 @@ def test_a_gauss_rule_acquires_a_structurally_dead_slot_at_ell_equals_n() -> Non
     """
     for n_nodes in (2, 4, 8):
         alive = GalerkinFrame(
-            LegendreBasis(L=n_nodes - 1), _rule(f"gauss_legendre({n_nodes})").measure
+            LegendreBasis(L=n_nodes - 1), _rule(f"gauss_legendre({n_nodes})")
         ).discrete_gram
         assert np.linalg.matrix_rank(alive) == n_nodes, (
             f"GL{n_nodes} at L={n_nodes - 1} must be full rank"
         )
 
         dead = GalerkinFrame(
-            LegendreBasis(L=n_nodes), _rule(f"gauss_legendre({n_nodes})").measure
+            LegendreBasis(L=n_nodes), _rule(f"gauss_legendre({n_nodes})")
         ).discrete_gram
         assert abs(dead[n_nodes, n_nodes]) < 1e-28, (
             f"GL{n_nodes}: G[{n_nodes},{n_nodes}] = {dead[n_nodes, n_nodes]:.3e} "
@@ -278,7 +278,7 @@ def test_evaluate_accepts_both_honest_coordinate_systems(label: str) -> None:
     basis = LegendreBasis(L=3)
     entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
 
-    directions = np.asarray(quadrature.measure.nodes, dtype=float)
+    directions = np.asarray(quadrature.nodes, dtype=float)
     cosines = entry.quotient_map(directions)
 
     assert np.array_equal(cosines, np.asarray(quadrature.axis_cosines(0), dtype=float)), (
@@ -382,7 +382,7 @@ def test_the_descended_column_is_bit_identical_to_the_sh_m0_slot(label: str) -> 
     """
     quadrature = _rule(label)
     L = 4
-    directions = np.asarray(quadrature.measure.nodes, dtype=float)
+    directions = np.asarray(quadrature.nodes, dtype=float)
 
     descended = LegendreBasis(L=L).evaluate(directions)
     m0_column = SphericalHarmonicBasis(L=L).evaluate(directions)[
@@ -431,7 +431,7 @@ def test_the_slab_table_is_bit_identical_to_the_sh_m0_slot_at_low_order(label: s
 
     quadrature = _rule(label)
     L = 2
-    mu = np.asarray(quadrature.measure.nodes, dtype=float).reshape(-1)
+    mu = np.asarray(quadrature.nodes, dtype=float).reshape(-1)
 
     table = LegendreBasis(L=L).evaluate(mu)
     zeros = np.zeros_like(mu)
@@ -488,7 +488,7 @@ def test_legendre_values_lie_within_the_bonnet_error_radius_of_the_exact_value()
     error of 4.4e-16 at a node where :math:`|P_6| \approx 10^{-2}`. The
     radius is absolute and scales with the recurrence's actual condition.
     """
-    mu = np.asarray(_rule("gauss_legendre(16)").measure.nodes, dtype=float).reshape(-1)
+    mu = np.asarray(_rule("gauss_legendre(16)").nodes, dtype=float).reshape(-1)
     L = 6
 
     table = legendre_table(L, mu)
@@ -553,7 +553,7 @@ def test_the_contractions_reproduce_the_sh_restriction_on_the_m0_slot(
     from orpheus.numerics.basis.spherical_harmonic_basis import _evaluate_real_sh
 
     quadrature = _rule(label)
-    mu = np.asarray(quadrature.measure.nodes, dtype=float).reshape(-1)
+    mu = np.asarray(quadrature.nodes, dtype=float).reshape(-1)
     weights = np.asarray(quadrature.weights, dtype=float)
     basis = LegendreBasis(L=L)
     table = basis.evaluate(mu)
@@ -610,7 +610,7 @@ def test_reconstruct_transpose_is_the_transpose_of_reconstruct() -> None:
     """
     quadrature = _rule("gauss_legendre(8)")
     basis = LegendreBasis(L=3)
-    table = basis.evaluate(np.asarray(quadrature.measure.nodes, dtype=float).reshape(-1))
+    table = basis.evaluate(np.asarray(quadrature.nodes, dtype=float).reshape(-1))
 
     rng = np.random.default_rng(20260902)
     phi = rng.normal(size=4)

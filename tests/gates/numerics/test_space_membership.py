@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.space import FunctionSpace
 from dataclasses import dataclass
 
@@ -33,8 +33,8 @@ pytestmark = pytest.mark.l0
 
 _E = EnergyAxis.synthetic(2)
 #: Two spaces of EQUAL shape and DIFFERENT metric: no shape check can tell them apart (explorer map §1, the structural fact).
-V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 3.0])))), Kind.MEASURE, VarianceChart.DENSITY))
-W = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([3.0, 2.0, 1.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (3,), DiagonalMetric(np.array([1.0, 2.0, 3.0]))), Kind.MEASURE, VarianceChart.DENSITY))
+W = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (3,), DiagonalMetric(np.array([3.0, 2.0, 1.0]))), Kind.MEASURE, VarianceChart.DENSITY))
 X = np.arange(1.0, 7.0).reshape(2, 3)
 
 
@@ -111,7 +111,7 @@ class TestTheRawActionsTakeALeadingMember:
 def test_the_payload_pairing_is_the_tensor_product_space_pairing():
     """The re-pose premise of the two direct payload callers [M] probes/u1_repose.py: on V (x) P with a counting P the
     pairing equals today's payload reading bit-for-bit (8 of 8 heads, and the derived-object file's synthetic axes)."""
-    P = TensorSpace.of_axes(Factor.whole_on(Axis("payload", (5,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    P = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("payload", (5,)), Kind.MEASURE, VarianceChart.DENSITY))
     x = np.random.default_rng(1).standard_normal(V.shape + (5,))
     expected = float(np.sum(V.apply_metric(x) * x))  # the action applied, then the counting contraction
     assert (V * P).euclidean().inner_product(x, x) == expected

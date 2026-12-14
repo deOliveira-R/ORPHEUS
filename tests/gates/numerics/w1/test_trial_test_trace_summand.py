@@ -41,7 +41,7 @@ def _test_of(summand: TensorSpace) -> TensorSpace:
 
 def test_the_face_the_gate_builds_on() -> None:
     summand = _summand()
-    assert np.allclose(np.asarray(summand.factor("spatial").axis.origin.measure.nodes), POSITIONS), "the summand's spatial axis does not read back the face's positions"
+    assert np.allclose(np.asarray(summand.factor("spatial").axis.nodes), POSITIONS), "the summand's spatial axis does not read back the face's positions"
     angular = summand.factor("angular")
     assert (angular.kind, angular.chart) == (M, D), "the angular factor's cell"
     assert not angular.sk.is_whole, "the angular factor is the tangential quotient, not whole"

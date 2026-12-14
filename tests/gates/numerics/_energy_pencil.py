@@ -57,7 +57,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from orpheus.numerics.assembled_operator import SparseAssembledOperator
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.fredholm import PredictedKernel
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.pencil import OperatorPencil
@@ -130,7 +130,7 @@ FISSILE: dict[int, GroupData] = {
 
 #: The quotient point: the infinite medium has no mesh, so the spatial factor
 #: is the one-cell counting axis, declared (the homogeneous pose's spelling).
-POINT = Axis("spatial", (1,), origin=Declared(BasisKind.NODAL))
+POINT = Axis.on_finite_set("spatial", (1,))
 
 
 def energy_space(ng: int) -> FunctionSpace:
@@ -142,7 +142,7 @@ def weighted_space(weights: np.ndarray) -> FunctionSpace:
     """A deliberately non-physical toy: a WEIGHTED group axis, so ``.H`` must
     read a non-scalar Gram (the 0-D counting pose cannot see a metric error); ⊗ point, shape ``(ng, 1)``."""
     w = np.asarray(weights, dtype=float)
-    return TensorSpace.of_axes(Factor.whole_on(Axis("weighted-group", (w.shape[0],), origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(POINT, Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("weighted-group", (w.shape[0],), DiagonalMetric(w)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(POINT, Kind.MEASURE, VarianceChart.DENSITY))
 
 
 def bound(matrix: np.ndarray, space: FunctionSpace) -> SparseAssembledOperator:

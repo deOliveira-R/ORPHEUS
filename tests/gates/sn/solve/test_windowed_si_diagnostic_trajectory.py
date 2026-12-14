@@ -221,7 +221,7 @@ def test_the_recorded_trajectory_was_taken_under_the_PARSEVAL_head_metric() -> N
     assert _is_head(head)
     assert len(head.factors) == 1 and head.axes is not None and len(head.axes) == 1
     frame = frame_faces.angular_frame(problem.quad, _L)
-    assert head.axes[0].origin.frame is frame
+    assert head.axes[0] == Axis.of_frame(frame)
     weights = np.asarray(head.apply_metric(np.ones(head.shape)))  # the head's metric: the pseudo-inverse of its Gram's diagonal
     live = np.asarray(weights) > 0.0
     expected = (2.0 * np.arange(_L + 1) + 1.0) / (4.0 * np.pi)

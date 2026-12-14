@@ -171,7 +171,7 @@ def motions() -> dict[str, RigidMotion]:
 
 
 def record_quadrature(q: Quadrature) -> dict:
-    row = record_measure(q.measure)
+    row = record_measure(q)
     row["ordinate_permutation"] = {
         k: perm_list(q.ordinate_permutation(m)) for k, m in sorted(motions().items())
     }
@@ -220,7 +220,7 @@ def main() -> None:
         q = getattr(Quadrature, builder)(**params)
         for a in "xyz":
             g = SubgroupOfO3.Mirror(a)
-            if q.measure.certificate_under(g) is None:
+            if q.certificate_under(g) is None:
                 continue
             label = f"mirror_fold|{builder}|" + ",".join(
                 f"{k}={v}" for k, v in sorted(params.items())
@@ -228,7 +228,7 @@ def main() -> None:
             # The MEASURE's fold: a mu-mirror fold of a level-structured rule is
             # refused by the level structure (an orbit crosses a level), not by
             # the measure, so the measure-level quotient is the shipped object here.
-            rules[label] = record_measure(q.measure.quotient(g))
+            rules[label] = record_measure(q.quotient(g))
     for n in CHART_MU:
         rules[f"chart_mu|n={n}"] = record_measure(gauss_legendre_on_mu(n))
 

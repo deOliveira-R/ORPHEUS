@@ -61,7 +61,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis, FromMeasure
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
@@ -81,11 +81,7 @@ pytestmark = pytest.mark.foundation
 # discrimination and the NAME is never tested).
 
 def _spatial(weights: "list[float] | None") -> Axis:
-    return Axis(
-        label="spatial",
-        shape=(3,),
-        origin=Declared(BasisKind.NODAL, None if weights is None else DiagonalMetric(np.asarray(weights, dtype=float))),
-    )
+    return Axis.on_finite_set(label="spatial", shape=(3,), form=None if weights is None else DiagonalMetric(np.asarray(weights, dtype=float)))
 
 
 def _energy(ng: int = 2) -> EnergyAxis:
@@ -176,8 +172,8 @@ def test_g1_1c_a_different_measure_on_one_axis_makes_a_different_space():
 def test_g1_1d_axis_ORDER_is_part_of_the_identity():
     """Two axes of the same shape, composed in the two orders, are different
     spaces — the total shape is identical, so only the ORDER discriminates."""
-    u = Axis(label="u", shape=(2,), origin=Declared(BasisKind.NODAL))
-    v = Axis(label="v", shape=(2,), origin=Declared(BasisKind.NODAL))
+    u = Axis.on_finite_set(label="u", shape=(2,))
+    v = Axis.on_finite_set(label="v", shape=(2,))
     a = TensorSpace.of_axes(Factor.whole_on(u, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(v, Kind.MEASURE, VarianceChart.DENSITY))
     b = TensorSpace.of_axes(Factor.whole_on(v, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(u, Kind.MEASURE, VarianceChart.DENSITY))
     if a.shape != b.shape:

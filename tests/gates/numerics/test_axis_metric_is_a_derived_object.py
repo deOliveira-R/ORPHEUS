@@ -44,7 +44,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, FactoredMetric, NoForm
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.axis import Modal
@@ -60,7 +60,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
-from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests.gates.numerics._declared_support import declared_axis, whole_on_mod_kernel
 
 pytestmark = pytest.mark.foundation
 
@@ -106,9 +106,9 @@ def _synthetic_axes() -> tuple[Axis, ...]:
     spatial axis — every shape the realization must position."""
     head_w = np.array([[4.0 * np.pi, 0.0, 0.0], [4.0 * np.pi / 3.0] * 3])
     return (
-        Axis(label="harmonic_probe", shape=(2, 3), origin=Declared(Modal(np.eye(1, 6)[0].reshape(2, 3)), DiagonalMetric(head_w))),
+        declared_axis("harmonic_probe", (2, 3), Modal(np.eye(1, 6)[0].reshape(2, 3)), DiagonalMetric(head_w)),
         EnergyAxis(label="energy", shape=(2,)),
-        Axis(label="spatial", shape=(4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 1.0, 1.5, 2.0])))),
+        Axis.on_finite_set(label="spatial", shape=(4,), form=DiagonalMetric(np.array([0.5, 1.0, 1.5, 2.0]))),
     )
 
 
@@ -118,7 +118,7 @@ def _synthetic_axes() -> tuple[Axis, ...]:
 # ═════════════════════════════════════════════════════════════════════════
 
 #: The counting payload axis a pairing over the trailing element axis is posed on.
-_COUNTING_PAYLOAD = TensorSpace.of_axes(Factor.whole_on(Axis("payload", (5,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+_COUNTING_PAYLOAD = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("payload", (5,)), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
@@ -150,7 +150,7 @@ def test_the_derived_object_is_bit_identical_to_the_inline_loop_on_synthetic_axe
 def test_an_all_counting_space_applies_the_identity():
     """Every axis counting or formless ⟹ every form is a no-op (a ``NoForm`` slot, or a counting form applied as a product with one) and the
     verbs are the identity."""
-    space = TensorSpace.of_axes(Factor.whole_on(EnergyAxis(label="energy", shape=(3,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis(label="spatial", shape=(2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(EnergyAxis(label="energy", shape=(3,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set(label="spatial", shape=(2,)), Kind.MEASURE, VarianceChart.DENSITY))
     for f in space.factors:
         counting = isinstance(f.form, DiagonalMetric) and bool((f.form.weights == 1.0).all())
         if not (isinstance(f.form, NoForm) or counting):
@@ -191,15 +191,15 @@ def _dense_gram_on_the_head() -> tuple[tuple[Axis, ...], np.ndarray]:
     a = rng.standard_normal((6, 6))
     gram = a @ a.T + 6.0 * np.eye(6)
     axes = (
-        Axis(label="harmonic_probe", shape=(2, 3), origin=Declared(Modal(np.eye(1, 6)[0].reshape(2, 3)))),
-        Axis(label="spatial", shape=(4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 1.0, 1.5, 2.0])))),
+        declared_axis("harmonic_probe", (2, 3), Modal(np.eye(1, 6)[0].reshape(2, 3))),
+        Axis.on_finite_set(label="spatial", shape=(4,), form=DiagonalMetric(np.array([0.5, 1.0, 1.5, 2.0]))),
     )
     return axes, gram
 
 
 def _dense_head_axis(axes, gram):
     """The head axis of ``axes`` re-minted with the dense form ``gram`` as its form (a coefficient axis, Modal)."""
-    return Axis(label=axes[0].label, shape=axes[0].shape, origin=Declared(axes[0].kind, DenseMetric.of(gram, kernel=Coord(6, ()), face=Face.METRIC)))
+    return declared_axis(axes[0].label, axes[0].shape, axes[0].kind, DenseMetric.of(gram, kernel=Coord(6, ()), face=Face.METRIC))
 
 
 def test_a_positioned_dense_block_is_admitted_and_applied():

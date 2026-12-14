@@ -28,7 +28,7 @@ import pytest
 from orpheus.geometry import StructuredGeometry
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher, axes_from_legacy_mesh
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
@@ -64,7 +64,7 @@ def _space(axes) -> FunctionSpace:
     """An axis-built angular bulk: ordinates x two groups x the spatial cells, with a non-uniform spatial weight."""
     spatial = tuple(a.n for a in axes)
     w = np.linspace(0.5, 2.0, int(np.prod(spatial))).reshape(spatial)
-    return TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(Quadrature.gauss_legendre(4)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("energy", (2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", spatial, origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(Quadrature.gauss_legendre(4)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("energy", (2,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", spatial, DiagonalMetric(w)), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 #: The hand mass of the LD moment axis: prod over axes of 1/(2 o + 1), o in {0, 1}, slot order of the tensor basis.

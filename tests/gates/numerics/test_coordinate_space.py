@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics import coordinate_space as cs
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.basis.legendre_basis import LegendreBasis
 from orpheus.numerics import frame_faces
@@ -39,7 +39,7 @@ from tests.gates.numerics._declared_support import leading_aligned
 pytestmark = pytest.mark.l0
 
 _E = EnergyAxis.synthetic(2)
-V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 3.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+V = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (3,), DiagonalMetric(np.array([1.0, 2.0, 3.0]))), Kind.MEASURE, VarianceChart.DENSITY))
 X = np.arange(1.0, 7.0).reshape(2, 3)
 
 #: The two fragments, disjoint (asserted below). Both are the vocabulary the tree already pins
@@ -156,7 +156,7 @@ class TestTheSpaceVerbsParseOnEveryRun:
 _W = np.array([1.0, 2.0, 3.0])
 _Q = Quadrature.gauss_legendre(n_ordinates=4)
 _B = LegendreBasis(2)
-_FR = GalerkinFrame(_B, _Q.measure)
+_FR = GalerkinFrame(_B, _Q)
 
 
 class TestBelowTheSpaceEachObjectParsesItsDomain:
@@ -188,7 +188,7 @@ class TestBelowTheSpaceEachObjectParsesItsDomain:
         ``(3, 1)``, ``(1, 4)`` on a ``(3, 4, 2)`` space are legal (`[M]` each pairs ones with ones to 24.0). So the
         weights do not own a domain shape: the space parses each element, and the weights are checked against the
         space ONCE, when it is built. Before U1b, weights ``(2,)`` built and failed only at first use."""
-        with pytest.raises(ValueError, match="axis form must live over exactly the axis shape"):
+        with pytest.raises(ValueError, match="nodes and weights disagree on N"):  # the axis is points on its counting support: the weights are refused by the count of the points
             TensorSpace.declared("p", (3, 4, 2), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.ones(2)))
         for legal in [(1, 4, 1), (3,), (3, 1), (1, 4)]:
             space = TensorSpace.declared("p", (3, 4, 2), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=leading_aligned(np.ones(legal), (3, 4, 2)))
@@ -197,8 +197,8 @@ class TestBelowTheSpaceEachObjectParsesItsDomain:
     def test_a_measure_parses_its_nodes(self):
         # [M] before U1b: (1, 4) on a 4-node rule returned a (4,) array, sum 8: a non-member out
         with pytest.raises(cs.NotInCoordinateSpace, match=LEADING):
-            _Q.measure.integrate(np.ones((1, 4)))
-        np.testing.assert_array_equal(_Q.measure.integrate(np.ones((4, 2))), np.full(2, _Q.measure.weights.sum()))
+            _Q.integrate(np.ones((1, 4)))
+        np.testing.assert_array_equal(_Q.integrate(np.ones((4, 2))), np.full(2, _Q.weights.sum()))
 
     def test_an_inner_product_functional_parses_its_weight(self):
         # [M] before U1b: the (2,) carrier against the (2, 1) weight returned (1, 2), sum 0.3 (ERR-122's class)
@@ -208,13 +208,13 @@ class TestBelowTheSpaceEachObjectParsesItsDomain:
     @pytest.mark.parametrize("verb", ["reconstruct", "analyze_transpose", "synthesize"])
     def test_a_basis_parses_its_coefficients_at_the_table_modes(self, verb):
         # [M] before U1b: (1, 5) coefficients for 3 modes returned (4, 5): one coefficient read for three
-        args = (_FR.table, _Q.measure.weights) if verb == "analyze_transpose" else (_FR.table,)
+        args = (_FR.table, _Q.weights) if verb == "analyze_transpose" else (_FR.table,)
         with pytest.raises(cs.NotInCoordinateSpace, match=LEADING):
             getattr(_B, verb)(np.ones((1, 5)), *args)
 
     @pytest.mark.parametrize("verb", ["reconstruct_transpose", "analyze"])
     def test_a_basis_parses_its_values_at_the_table_nodes(self, verb):
-        args = (_FR.table, _Q.measure.weights) if verb == "analyze" else (_FR.table,)
+        args = (_FR.table, _Q.weights) if verb == "analyze" else (_FR.table,)
         with pytest.raises(cs.NotInCoordinateSpace, match=LEADING):
             getattr(_B, verb)(np.ones((1, 5)), *args)
 
@@ -314,8 +314,8 @@ class TestThePlacementIsReadByLabel:
     read off the bound spaces by axis label (ERR-119), never by position."""
 
     def test_the_positions_are_read_by_label(self):
-        ordinates = Axis("ordinate", (8,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(8))))
-        cells = Axis("spatial", (12,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(12))))
+        ordinates = Axis.on_finite_set("ordinate", (8,), DiagonalMetric(np.ones(8)))
+        cells = Axis.on_finite_set("spatial", (12,), DiagonalMetric(np.ones(12)))
         bulk = TensorSpace.of_axes(Factor.whole_on(ordinates, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(cells, Kind.MEASURE, VarianceChart.DENSITY))
         cross_section_space = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(cells, Kind.MEASURE, VarianceChart.DENSITY))
         assert bulk.positions_spanned_by(cross_section_space) == (1, 2)
@@ -324,7 +324,7 @@ class TestThePlacementIsReadByLabel:
     def test_a_factor_out_of_order_is_not_a_sub_product(self):
         """The coefficient's axes map, in order, onto increasing positions, so a sub-space whose labels run in
         another order would place a transposed coefficient; it is refused."""
-        cells = Axis("spatial", (12,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(12))))
+        cells = Axis.on_finite_set("spatial", (12,), DiagonalMetric(np.ones(12)))
         bulk = TensorSpace.of_axes(Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(cells, Kind.MEASURE, VarianceChart.DENSITY))
         with pytest.raises(ValueError, match="not a sub-product"):
             bulk.positions_spanned_by(TensorSpace.of_axes(Factor.whole_on(cells, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(_E, Kind.MEASURE, VarianceChart.DENSITY)))

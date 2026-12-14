@@ -109,7 +109,7 @@ def test_the_two_realizations_agree_at_the_BIT(label: str) -> None:
     ``[M]`` 2026-09-02 at this tree, all seven rules, ``max_abs_difference``
     returns exactly ``0.0``.
     """
-    nodes = np.asarray(_rule(label).measure.nodes, dtype=float)
+    nodes = np.asarray(_rule(label).nodes, dtype=float)
     descent = Descent.for_entry(_so2("x"), 4)
 
     assert descent.max_abs_difference(nodes) == 0.0, (
@@ -138,7 +138,7 @@ def test_the_isomorphism_holds_on_the_one_d_rules_lifted_to_the_base(
     content: :math:`P_\ell(\mu)` does not depend on the representative, which
     is precisely the property ERR-080's construction violated.
     """
-    mu = np.asarray(_rule(label).measure.nodes, dtype=float).reshape(-1)
+    mu = np.asarray(_rule(label).nodes, dtype=float).reshape(-1)
     lifted = np.column_stack([mu, np.sqrt(np.maximum(0.0, 1.0 - mu**2)), np.zeros_like(mu)])
 
     descent = Descent.for_entry(_so2("x"), L)
@@ -173,7 +173,7 @@ def test_upstairs_face_is_refused_for_a_non_polar_axis() -> None:
     exercises :math:`L = 1` as well as :math:`L = 3`: at :math:`L = 1` an
     alignment-keyed implementation passes and this gate must still red it.
     """
-    nodes = np.asarray(_rule("level_symmetric(4)").measure.nodes, dtype=float)
+    nodes = np.asarray(_rule("level_symmetric(4)").nodes, dtype=float)
 
     # positive leg — the harmonics' own polar axis
     for L in (1, 3):
@@ -280,7 +280,7 @@ def test_the_discriminator_picks_downstairs_iff_the_quotient_has_a_classical_bas
 
 def test_max_abs_difference_refuses_an_entry_with_no_downstairs_face() -> None:
     r"""A mirror entry has no downstairs realization, so there is nothing to compare — it says so."""
-    nodes = np.asarray(_rule("level_symmetric(4)").measure.nodes, dtype=float)
+    nodes = np.asarray(_rule("level_symmetric(4)").nodes, dtype=float)
     descent = Descent.for_entry(SPHERE.quotient(SubgroupOfO3.Mirror("y")), 2)
     with pytest.raises(NotImplementedError, match="no\n?\\s*downstairs realization|downstairs realization"):
         descent.max_abs_difference(nodes)

@@ -36,7 +36,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields import AngularSourceSink
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
-from orpheus.numerics.axis import Declared, Axis, BasisKind
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.operators.isotropic_transfer import (
     IsotropicN2N,
@@ -89,7 +89,7 @@ def _widened_scalar_space(problem, trailing):
     bulk = problem.bulk_space
     if not trailing:
         return bulk
-    return TensorSpace.of_axes(*bulk.factors, Factor.whole_on(Axis("spatial_moments", tuple(trailing), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(*bulk.factors, Factor.whole_on(Axis.on_finite_set("spatial_moments", tuple(trailing)), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 def _energy_pair_on(solver, trailing):

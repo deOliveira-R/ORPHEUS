@@ -333,7 +333,7 @@ def _site_calls(site, homog, sn, sn_solution, sphere):
     prob, B, phi = sn["prob"], sn["bulk"], sn["phi"]
     q4 = Quadrature.gauss_legendre(n_ordinates=4)
     lb = LegendreBasis(2)
-    gf = GalerkinFrame(lb, q4.measure)
+    gf = GalerkinFrame(lb, q4)
     fr = prob.system.factors.fission.source_reconstruction.frame
     diagonal, dense = DiagonalMetric(np.ones(12)), DenseMetric.of(np.eye(2), kernel=Coord(2, ()), face=Face.METRIC)
     factored = FactoredMetric((((2,), NoForm()), ((12,), DiagonalMetric(np.ones(12)))))
@@ -351,11 +351,10 @@ def _site_calls(site, homog, sn, sn_solution, sphere):
     ball = sphere["problem"]
     # U3: the kernel gauge's three verbs are actions on its domain (A ⊗ I_P), so their first parse is the domain's
     # leading_coordinates_of (owner repr(domain)). A non-empty sum, so an early return on zero summands cannot skip it.
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand
     from orpheus.numerics.space import FunctionSpace
-    kspace = TensorSpace.of_axes(Factor.whole_on(Axis("dof", (4,),
-                                        origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 1.0, 2.0, 4.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+    kspace = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("dof", (4,), DiagonalMetric(np.array([0.5, 1.0, 2.0, 4.0]))), Kind.MEASURE, VarianceChart.DENSITY))
     kgauge = KernelProjectionGauge.direct_sum(kspace, (KernelSummand(
         support=np.array([0, 1, 2]), generators=np.array([[1.0], [-2.0], [0.5]]), label="routing_gate_kernel"),))
     table = {
@@ -376,7 +375,7 @@ def _site_calls(site, homog, sn, sn_solution, sphere):
         "DenseMetric.apply_block": (lambda: dense.apply_block(np.ones(2), start=0, block_shape=(2,), inverse=False), "DenseMetric.apply_block"),
         "FactoredMetric.apply": (lambda: factored.apply(phi), "FactoredMetric.apply"),
         "Basis.reconstruct": (lambda: lb.reconstruct(np.ones(3), gf.table), "LegendreBasis.reconstruct"),
-        "Basis.analyze": (lambda: lb.analyze(np.ones(4), gf.table, q4.measure.weights), "LegendreBasis.analyze"),
+        "Basis.analyze": (lambda: lb.analyze(np.ones(4), gf.table, q4.weights), "LegendreBasis.analyze"),
         "FrameAnalysis.apply": (lambda: analysis.apply(np.ones((sn["n_ord"], 2, 12))), repr(analysis.domain)),
         "FrameReconstruction.apply": (lambda: reconstruction.apply(np.ones((1, 2, 12))), repr(reconstruction.domain)),
         "CrossGramInverse.apply": (lambda: cross_gram.apply(np.ones(3)), repr(cross_gram.domain)),

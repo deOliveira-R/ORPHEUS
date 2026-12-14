@@ -14,10 +14,10 @@ from tests.gates.numerics.w1 import _tensor_probe as tp
 
 
 def _wide_axis(shape: tuple[int, ...], label: str):
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.metric import NoForm
 
-    return Axis(label, shape, origin=Declared(BasisKind.NODAL, NoForm()))
+    return Axis.on_finite_set(label, shape, NoForm())
 
 
 def _wide_factor(shape: tuple[int, ...], label: str):

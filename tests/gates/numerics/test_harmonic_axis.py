@@ -41,13 +41,14 @@ from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBas
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Declared, FromBasis, FromFrame, Modal
+from orpheus.numerics.axis import Modal
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
-from orpheus.numerics.axis import Axis
+from orpheus.numerics.axis import Axis, Coefficients
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -87,8 +88,8 @@ def test_a_family_generic_axis_would_collapse_the_two_poles() -> None:
     compare EQUAL across the two poles, and a space built on such axes cannot
     tell ``x`` from ``z``. The head axis's domain is what separates them."""
     ax_x, ax_z = _head_axis(TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(LegendreBasis(L=1, axis="x")), Kind.MEASURE, VarianceChart.DENSITY))), _head_axis(TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(LegendreBasis(L=1, axis="z")), Kind.MEASURE, VarianceChart.DENSITY)))
-    plain_x = Axis(ax_x.label, ax_x.shape, origin=Declared(ax_x.kind, DiagonalMetric(ax_x.form.weights)))
-    plain_z = Axis(ax_z.label, ax_z.shape, origin=Declared(ax_z.kind, DiagonalMetric(ax_z.form.weights)))
+    plain_x = declared_axis(ax_x.label, ax_x.shape, ax_x.kind, DiagonalMetric(ax_x.form.weights))
+    plain_z = declared_axis(ax_z.label, ax_z.shape, ax_z.kind, DiagonalMetric(ax_z.form.weights))
     assert plain_x == plain_z, "the generic identity is blind to the spent axis — that is the collapse"
     assert ax_x != ax_z
     # and a head axis is never equal to a declared axis wearing its slots
@@ -103,7 +104,7 @@ def test_a_family_generic_axis_would_collapse_the_two_poles() -> None:
 def test_the_basis_minted_head_axis_carries_the_continuum_gram_and_the_basis(L: int) -> None:
     """``of_basis`` mints ONE MODAL axis: the SH head's measure is the padded
     ``4π/(2ℓ+1)`` (zero outside ``|m| ≤ ℓ``), the Legendre head's the flat
-    ``4π/(2ℓ+1)``; the layout is the basis's and the origin holds the basis."""
+    ``4π/(2ℓ+1)``; the layout is the basis's and the axis is the basis's mint."""
     sh = TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(SphericalHarmonicBasis(L=L)), Kind.MEASURE, VarianceChart.DENSITY))
     ax = _head_axis(sh)
     assert ax.layout == HarmonicLayout(L) and isinstance(ax.kind, Modal)
@@ -114,9 +115,8 @@ def test_the_basis_minted_head_axis_carries_the_continuum_gram_and_the_basis(L: 
     for ell in range(L + 1):
         np.testing.assert_allclose(w[ell, : 2 * ell + 1], per_ell[ell], rtol=1e-15)
         np.testing.assert_array_equal(w[ell, 2 * ell + 1 :], 0.0)
-    assert isinstance(ax.origin, FromBasis)
-    basis = ax.origin.basis
-    assert isinstance(basis, SphericalHarmonicBasis) and isinstance(basis, TruncatedBasis) and basis.L == L
+    basis = SphericalHarmonicBasis(L=L)
+    assert ax == Axis.of_basis(basis) and isinstance(ax.index_set, Coefficients) and ax.index_set.unit_chart is VarianceChart.DENSITY
     assert ax.support == basis.domain
 
     leg = TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(LegendreBasis(L=L, axis="z")), Kind.MEASURE, VarianceChart.DENSITY))
@@ -124,17 +124,15 @@ def test_the_basis_minted_head_axis_carries_the_continuum_gram_and_the_basis(L: 
     assert lax.layout == LegendreLayout(L) and isinstance(lax.kind, Modal) and lax.shape == (L + 1,)
     assert isinstance(lax.form, DiagonalMetric)
     np.testing.assert_allclose(lax.form.weights, per_ell, rtol=1e-15)
-    assert isinstance(lax.origin, FromBasis)
-    lbasis = lax.origin.basis
-    assert isinstance(lbasis, LegendreBasis) and lbasis.axis == "z" and lbasis.L == L
+    lbasis = LegendreBasis(L=L, axis="z")
+    assert lax == Axis.of_basis(lbasis) and isinstance(lax.index_set, Coefficients) and lax.support == lbasis.domain
 
 
 @pytest.mark.parametrize("label", ["gauss_legendre(8)", "lebedev(11)", "level_symmetric(4)"])
 def test_the_frame_dressed_head_axis_carries_the_parseval_measure_and_the_frame(label: str) -> None:
     """``basis_space(frame)`` re-weights the head axis with the Parseval inverse
     of the discrete Gram's diagonal (zero on dead slots), keeps the layout, and
-    makes the FRAME the origin — the object that can re-dress the head at
-    another order."""
+    is the frame's mint (:meth:`Axis.of_frame`); the frame itself is not stored."""
     rules = {
         "gauss_legendre(8)": lambda: Quadrature.gauss_legendre(8),
         "lebedev(11)": lambda: Quadrature.lebedev(11),
@@ -145,7 +143,7 @@ def test_the_frame_dressed_head_axis_carries_the_parseval_measure_and_the_frame(
     ax = _head_axis(dressed)
     cont = _head_axis(TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(frame.basis), Kind.MEASURE, VarianceChart.DENSITY)))
     assert ax.layout == cont.layout and isinstance(ax.kind, Modal) and ax.shape == cont.shape
-    assert isinstance(ax.origin, FromFrame) and ax.origin.frame is frame
+    assert ax == Axis.of_frame(frame) and isinstance(ax.index_set, Coefficients) and ax.index_set.unit_chart is VarianceChart.INTEGRATED
     assert isinstance(ax.form, DiagonalMetric) and isinstance(cont.form, DiagonalMetric)
     diag = np.diagonal(frame.discrete_gram).reshape(ax.shape)
     live = diag > 0.0
@@ -163,6 +161,6 @@ def test_the_harmonic_head_axis_is_never_a_declared_axis_wearing_its_slots() -> 
     domain and no layout (ruling 71 and 81), so a hand-built head can never
     pass for the family's (until S7 the family was a subclass)."""
     ax = _head_axis(TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(SphericalHarmonicBasis(L=1)), Kind.MEASURE, VarianceChart.DENSITY)))
-    plain = Axis(ax.label, ax.shape, origin=Declared(ax.kind, DiagonalMetric(ax.form.weights)))
+    plain = declared_axis(ax.label, ax.shape, ax.kind, DiagonalMetric(ax.form.weights))
     assert ax != plain and plain != ax
     assert hash(ax) != hash(plain) or ax != plain

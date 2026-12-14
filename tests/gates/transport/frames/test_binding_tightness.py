@@ -99,7 +99,7 @@ def _equispaced_frame(L: int, n: int) -> HarmonicFrame:
     refusal witness — see
     :func:`test_a_bare_interval_measure_is_refused_by_the_dispatch_before_g0`.
     """
-    quad = Quadrature(measure=_equispaced_measure(n, support="orbit"))
+    quad = Quadrature._on_fibration(_equispaced_measure(n, support="orbit"))
     return HarmonicFrame.from_galerkin(frame_faces.angular_frame(quad, L))
 
 
@@ -333,7 +333,7 @@ class TestABareIntervalMeasureIsRefused:
         message names the point set; G0's names a missing quotient MAP; the
         door's names a truncation order. The three are disjoint by design.
         """
-        quad = Quadrature(measure=_equispaced_measure(8, support="interval"))
+        quad = Quadrature._on_fibration(_equispaced_measure(8, support="interval"))
         with pytest.raises(NotImplementedError) as excinfo:
             frame_faces.angular_frame(quad, 3)
         message = str(excinfo.value)

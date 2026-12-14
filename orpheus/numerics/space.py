@@ -76,7 +76,7 @@ from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeAlias, T
 import numpy as np
 from numpy.typing import NDArray
 
-from .axis import Axis, BasisKind, Declared
+from .axis import Axis, BasisKind
 from .coproduct_layout import _index_along
 from .coordinate_space import coordinates, leading_coordinates
 from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms
@@ -844,9 +844,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     ) -> "TensorSpace":
         r"""The space of a declared index set no generating object minted: one nodal factor, whole, in the stated variance.
 
-        ``form`` is the factor's form, carried by the axis's ``Declared`` origin; ``None`` is the counting form over ``shape``.
+        ``form`` is the factor's form, stored by the axis (:meth:`Axis.on_finite_set`); ``None`` is the counting form over ``shape``.
         """
-        axis = Axis(name, tuple(int(d) for d in shape), origin=Declared(BasisKind.NODAL, form))
+        axis = Axis.on_finite_set(name, tuple(int(d) for d in shape), form)
         return cls.of_axes(Factor(axis, variance, Subquotient.whole(int(np.prod(axis.shape)))))
 
     # ------------------------------------------------------------------

@@ -37,7 +37,7 @@ invariant, each reddening exactly its own error class, taken from
 geometry gate retires with the laws at WF2.4, and a gate must not import another test module).
 
 The surrogate quadrature ``_TableQuad`` of this file serves the surface
-``n_ordinates``, ``weights``, ``measure``, ``axis_cosines``,
+``n_ordinates``, ``weights``, ``nodes``, ``support``, ``axis_cosines``,
 ``mean_axis_cosine`` and ``ordinate_permutation``; ``ordinate_pairing`` may
 read nothing else from a quadrature (the certification reads
 ``mean_axis_cosine``, the flux-question spelling, for the trace measure).
@@ -143,14 +143,15 @@ class _TableQuad:
         self._table = np.asarray(table)
 
     @property
-    def measure(self):
-        # The surrogate mutates the PERMUTATION only; its nodes are the real
-        # rule's, so the measure passes straight through. Needed because the
-        # reference embeds via ``quad.measure.support.ambient_points(...)`` — a duck-typed
-        # stand-in owes every member of the contract it stands in for, not
-        # only the ones the last reader happened to call (``plan-authoring``
-        # §6b: a surrogate is a call site no symbol grep can return).
-        return self._base.measure
+    def support(self):
+        # The surrogate mutates the PERMUTATION only; its nodes and support are the real rule's, so they pass straight through.
+        # A duck-typed stand-in owes every member of the contract it stands in for, not only the ones the last reader happened
+        # to call (``plan-authoring`` §6b: a surrogate is a call site no symbol grep can return).
+        return self._base.support
+
+    @property
+    def nodes(self):
+        return self._base.nodes
 
     def axis_cosines(self, axis_index: int) -> np.ndarray:
         return self._base.axis_cosines(axis_index)
@@ -425,7 +426,7 @@ def test_a_poisoned_quadrature_pairing_reddens_at_use_time(table_id: str) -> Non
         def ordinate_permutation(self, motion):  # noqa: ARG002
             return Permutation(table)
 
-    quad = _PoisonedQuadrature(measure=real, level_structure=real.level_structure, folded_by=real.folded_by)
+    quad = _PoisonedQuadrature._on_fibration(real, real.level_structure)
     expected = getattr(module, _EXPECTED[table_id][0])
     with pytest.raises(expected) as info:
         _pairing()(quad, _mirror("x"))

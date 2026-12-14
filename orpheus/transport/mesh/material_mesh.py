@@ -58,7 +58,6 @@ from orpheus.mesh import Mesh1D, Mesh2D
 # concept; the naming coordination is the Q3 rename issue).
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis as SpaceFactorAxis
-from orpheus.numerics.axis import BasisKind, Declared
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -603,14 +602,10 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
             # generator.
             spatial = SpaceFactorAxis.of_measure(self.volume_measure, "spatial")
         else:
-            # The measure-to-axis pairing exists at every rank (``FromMeasure.form_over``: the atoms tile the axis in C order), and
+            # The measure-to-axis pairing exists at every rank (``Axis.of_measure``: the atoms tile the axis in C order), and
             # the multi-dimensional bulk arm has not been re-minted on it: the measure is FLAT (nodes ``(N, d)``, weights ``(N,)``)
-            # while the axis is rank-d. This arm's axis stays ``Declared`` (contract G6b), and inverting that row must be deliberate.
-            spatial = SpaceFactorAxis(
-                "spatial",
-                self.spatial_shape,
-                origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(self.volumes))),
-            )
+            # while the axis is rank-d. This arm's axis stays on the counting set (contract G6b), and inverting that row must be deliberate.
+            spatial = SpaceFactorAxis.on_finite_set("spatial", self.spatial_shape, DiagonalMetric(np.asarray(self.volumes)))
         return TensorSpace.of_axes(
             Factor(energy, FormlessVariance.MEASURE, Subquotient.whole(int(np.prod(energy.shape)))),
             Factor(spatial, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(int(np.prod(spatial.shape)))),

@@ -174,11 +174,11 @@ def point_faces(faces=("xmin", "xmax"), cell_shape: tuple[int, ...] = ()):
 
 def plain_energy_factor(ng: int = 1):
     r"""A plain energy factor of ``ng`` groups, built by hand (``Declared(NODAL, NoForm)`` under ``FormlessVariance.MEASURE``): the energy slot of a mesh-less trace."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
     from orpheus.numerics.metric import NoForm
 
-    return Factor(Axis("energy", (ng,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(ng))
+    return Factor(Axis.on_finite_set("energy", (ng,), NoForm()), FormlessVariance.MEASURE, Subquotient.whole(ng))
 
 
 def face_trace(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()):

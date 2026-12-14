@@ -30,7 +30,7 @@ import numpy.testing as npt
 import pytest
 
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Declared, FromFrame, Modal
+from orpheus.numerics.axis import Axis, Modal
 from orpheus.numerics.axis_marginal import AxisPullbackOperator, AxisRetractionOperator, AxisSectionOperator
 from tests.gates.numerics._axis_marginal_lift_support import (
     COEFFICIENT_HEAD_ROWS,
@@ -50,6 +50,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DenseMetric
 from tests.gates.numerics._declared_support import factor_mod_kernel
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -69,11 +70,18 @@ def _rng(seed):
     return np.random.default_rng(seed)
 
 
+def _is_frame_head(ax):
+    """A frame-dressed moment head: coefficients written in the INTEGRATED chart (a basis head is DENSITY, a point set has no chart of its own)."""
+    from orpheus.numerics.axis import Coefficients
+
+    return isinstance(ax.index_set, Coefficients) and ax.unit_chart is VarianceChart.INTEGRATED
+
+
 def _metric_weights(ax):
     """The diagonal metric block an axis supplies: its form's weights, except on a frame head, whose form is the Gram and whose
     metric is the Moore-Penrose inverse of it (the Parseval metric: the pseudo-inverse of the diagonal Gram)."""
     w = np.asarray(ax.form.weights, float)
-    if isinstance(ax.origin, FromFrame):
+    if _is_frame_head(ax):
         live = w > 0.0
         return np.where(live, 1.0 / np.where(live, w, 1.0), 0.0)
     return w
@@ -125,14 +133,14 @@ def _independent_table(frame, L):
     return table
 
 
-def _head_frame(V):
-    from orpheus.numerics.axis import FromFrame
+def _head_frame(V, name):
+    """The frame the head of the population space ``name`` was dressed with (rebuilt by name: an axis stores the frame's Gram and layout, not the frame); the pair is checked."""
+    from tests.gates.numerics._axis_marginal_lift_support import head_frame
 
-    match V.axes[0].origin:
-        case FromFrame(frame):
-            return frame
-        case origin:
-            pytest.fail(f"precondition: {V.axes[0].label!r} is not frame-generated (origin {type(origin).__name__})")
+    frame = head_frame(name)
+    if Axis.of_frame(frame) != V.axes[0]:
+        pytest.fail(f"precondition: {V.axes[0].label!r} of {name!r} is not the head of the frame the fixture rebuilds")
+    return frame
 
 
 def _head_L(V):
@@ -203,7 +211,7 @@ class TestG1UnitIsTheConstant:
         literal prescription) the second leg misses by 0.50 (Legendre) and 0.92-0.95 (harmonic).
         First red (before S1, at 0457f113): AttributeError. Arm ``unit_e0`` reds every row."""
         V, label = resolve(name, label)
-        frame, L = _head_frame(V), _head_L(V)
+        frame, L = _head_frame(V, name), _head_L(V)
         u = np.asarray(V.axes[0].unit).ravel()
         w = np.asarray(frame.measure.weights, float)
         Y = _independent_table(frame, L)
@@ -252,7 +260,7 @@ class TestG2Integration:
         V, label = resolve(name, label)
         problem = problems()[name.rsplit(" moment", 1)[0]]
         A = problem.angular_bulk
-        frame, L = _head_frame(V), _head_L(V)
+        frame, L = _head_frame(V, name), _head_L(V)
         psi = _rng(31).standard_normal(A.shape)
         Y = _independent_table(frame, L)
         w = np.asarray(frame.measure.weights, float)
@@ -270,10 +278,9 @@ class TestG2Integration:
         V, label = resolve(name, label)
         ax = V.axis(label)
         E = AxisSectionOperator.of(V, label)
-        from orpheus.numerics.axis import FromFrame
+        
 
-        origin = ax.origin
-        mass = math.fsum(np.asarray(origin.frame.measure.weights, float)) if isinstance(origin, FromFrame) else 4.0 * math.pi
+        mass = math.fsum(np.asarray(_head_frame(V, name).measure.weights, float)) if _is_frame_head(ax) else 4.0 * math.pi
         npt.assert_allclose(E.mass, mass, rtol=8 * _EPS)
 
 
@@ -344,8 +351,8 @@ class TestG3Reciprocity:
         from orpheus.numerics.metric import DenseMetric, Face
         from orpheus.numerics.space import FunctionSpace
 
-        a = Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 1.5]))))
-        b = Axis("spatial", (3,), origin=Declared(BasisKind.NODAL))
+        a = Axis.on_finite_set("angular", (2,), DiagonalMetric(np.array([0.5, 1.5])))
+        b = Axis.on_finite_set("spatial", (3,))
         with pytest.raises(TypeError):  # a metric object beside the factors is unspellable: the space is its factors
             TensorSpace(factors=(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY)), metric=DenseMetric.of(np.eye(6) + 0.1, kernel=Coord(6, ()), face=Face.METRIC))  # type: ignore[call-arg]
 
@@ -428,7 +435,7 @@ def test_g5_the_nodal_mass_is_correctly_rounded(rule):
     from orpheus.numerics.space import FunctionSpace
 
     w = np.asarray(_RULES[rule]().weights, float)
-    V = TensorSpace.of_axes(Factor.whole_on(Axis("angular", w.shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("x", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    V = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angular", w.shape, DiagonalMetric(w)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("x", (3,)), Kind.MEASURE, VarianceChart.DENSITY))
     npt.assert_array_equal(AxisSectionOperator.of(V, "angular").mass, math.fsum(w))
 
 
@@ -438,7 +445,7 @@ class TestG6Refusals:
     def _cells(self):
         from orpheus.numerics.axis import Axis, BasisKind
 
-        return Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.2, 0.3, 0.4, 0.7, 1.4]))))
+        return Axis.on_finite_set("spatial", (5,), DiagonalMetric(np.array([0.2, 0.3, 0.4, 0.7, 1.4])))
 
     def test_the_energy_axis_refuses_toward_condensation(self):
         from orpheus.numerics.axis import EnergyAxis
@@ -468,7 +475,7 @@ class TestG6Refusals:
         from orpheus.numerics.quadrature import Quadrature
         from orpheus.numerics.space import FunctionSpace
 
-        V = (TensorSpace.of_axes(Factor.whole_on(Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.3, 0.7, 0.5, 0.5])))), Kind.MEASURE, VarianceChart.DENSITY))
+        V = (TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angular", (4,), DiagonalMetric(np.array([0.3, 0.7, 0.5, 0.5]))), Kind.MEASURE, VarianceChart.DENSITY))
              if which == "nodal" else frame_faces.basis_space(frame_faces.angular_frame(Quadrature.folded_product(4, 4), 2)))
         assert V.axes is not None  # narrowing only: both members are axis-built
         with pytest.raises(ValueError, match="bare scalar"):
@@ -490,7 +497,7 @@ class TestG6Refusals:
     def test_zero_mass_refuses_the_section_only(self, which):
         """⟨m,u⟩ = 0: no section; the retraction stays legal. The modal leg is new (a head whose
         metric vanishes on the constant); first red before S1 (0457f113): TypeError (MODAL)."""
-        from orpheus.numerics.axis import Axis, BasisKind, FromBasis
+        from orpheus.numerics.axis import Axis, BasisKind
         from orpheus.numerics.basis.legendre_basis import LegendreBasis
         from orpheus.numerics.space import FunctionSpace
 
@@ -499,8 +506,8 @@ class TestG6Refusals:
         else:
             # the Legendre head with a metric that vanishes on its constant coefficient: a declared modal axis, since a generator
             # arm supplies its own form and a weights override is unspellable
-            head = Axis("legendre", (3,), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])), DiagonalMetric(np.array([0.0, 1.0, 1.0]))))
-            V, label = TensorSpace.of_axes(factor_mod_kernel(head), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)), "legendre"
+            head = declared_axis("legendre", (3,), Modal(np.array([1.0, 0.0, 0.0])), DiagonalMetric(np.array([0.0, 1.0, 1.0])))
+            V, label = TensorSpace.of_axes(factor_mod_kernel(head), Factor.whole_on(Axis.on_finite_set("spatial", (3,)), Kind.MEASURE, VarianceChart.DENSITY)), "legendre"
         AxisRetractionOperator.of(V, label)
         with pytest.raises(ValueError, match="zero total weight"):
             AxisSectionOperator.of(V, label)
@@ -520,16 +527,16 @@ class TestG6Refusals:
 
         if leg == "a string kind":
             with pytest.raises(TypeError, match="kind must be BasisKind.NODAL or Modal"):
-                Declared("nodal")  # pyright: ignore[reportArgumentType]
+                declared_axis("moment", (2,), "nodal")  # pyright: ignore[reportArgumentType]
         elif leg == "a non-finite unit":
             # Re-posed at S7 (the user's ruling, 2026-10-21): a zero unit is
             # legal (a span orthogonal to the constants); a non-finite one is not.
             with pytest.raises(ValueError, match="must be finite"):
                 Modal(np.array([np.nan, 0.0]))
         else:
-            nodal = Axis("moment", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 3.0]))))
+            nodal = Axis.on_finite_set("moment", (2,), DiagonalMetric(np.array([1.0, 3.0])))
             with pytest.raises(ValueError, match="must live over exactly the axis shape"):
-                dataclasses.replace(nodal, origin=Declared(Modal(np.eye(3)[0])))
+                declared_axis("moment", (2,), Modal(np.eye(3)[0]))
 
     def test_wrong_shapes_refuse_both_directions(self):
         V, _ = resolve("synthetic nodal", "angular")

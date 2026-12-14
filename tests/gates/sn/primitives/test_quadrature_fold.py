@@ -59,15 +59,13 @@ class TestQuotientLift:
             parent=measure, onto=folded_measure
         )
 
-        lifted = Quadrature(
-            measure=measure, level_structure=structure
-        ).quotient(_MIRROR_Y)
+        lifted = Quadrature._on_fibration(measure, structure).quotient(_MIRROR_Y)
 
         np.testing.assert_array_equal(
-            lifted.measure.nodes, folded_measure.nodes
+            lifted.nodes, folded_measure.nodes
         )
         np.testing.assert_array_equal(
-            lifted.measure.weights, folded_measure.weights
+            lifted.weights, folded_measure.weights
         )
         assert lifted.level_structure is not None
         for lifted_level, expected_level in zip(
@@ -214,8 +212,8 @@ class TestFoldedHarmonics:
         fold = Quadrature.folded_product(4, 8)
         restricted = MirrorEvenSphericalHarmonicBasis(L=3, mirror_axis=1)
         full = SphericalHarmonicBasis(L=3)
-        Yr = restricted.evaluate(fold.measure.nodes)
-        Yf = full.evaluate(fold.measure.nodes)
+        Yr = restricted.evaluate(fold.nodes)
+        Yf = full.evaluate(fold.nodes)
         mask = restricted.even_slot_mask.astype(bool)
         np.testing.assert_array_equal(Yr[:, mask], Yf[:, mask])
         np.testing.assert_array_equal(
@@ -241,7 +239,7 @@ class TestFoldedHarmonics:
 
         fold = Quadrature.folded_product(4, 8)
         basis = MirrorEvenSphericalHarmonicBasis(L=2, mirror_axis=1)
-        g = GalerkinFrame(basis, fold.measure).discrete_gram
+        g = GalerkinFrame(basis, fold).discrete_gram
         mask = basis.even_slot_mask.reshape(-1).astype(bool)
         g_even = g[np.ix_(mask, mask)]
         ell = np.repeat(np.arange(3), 5)[mask]

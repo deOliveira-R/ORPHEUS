@@ -52,11 +52,11 @@ def energy_factor(mesh):
 
 def hand_energy_factor(ng: int):
     """A plain energy factor built by hand: ``Declared(NODAL, NoForm)`` under ``FormlessVariance.MEASURE``. NOT the production factor (an ``EnergyAxis``); only for the hand-built summands of the restriction laws, which never read the energy slot's origin."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.factor import FormlessVariance, Factor, Subquotient
     from orpheus.numerics.metric import NoForm
 
-    return Factor(Axis("energy", (ng,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(ng))
+    return Factor(Axis.on_finite_set("energy", (ng,), NoForm()), FormlessVariance.MEASURE, Subquotient.whole(ng))
 
 
 def hand_face_form(q, axis_index: int) -> np.ndarray:
@@ -137,7 +137,7 @@ def view_of(summand, half_indices):
 def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...], ng: int, tail: tuple[int, ...] = ()):
     """A face summand built by hand (no ``numerics.trace``) from ``TensorSpace``, ``Factor`` and a ``FromMeasure`` spatial axis, as ``p25`` does; counting weights."""
     from orpheus.geometry.manifold import RealSpace
-    from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
     from orpheus.numerics.axis import VarianceChart
@@ -152,11 +152,11 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
     angular = Factor(angular_axis, md, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))
     cells = int(np.prod(cell_shape)) if cell_shape else 1
     spatial = Factor(
-        Axis("spatial", tuple(cell_shape), origin=FromMeasure(DiscreteMeasure(nodes=np.asarray(positions), weights=np.ones(cells), support=RealSpace(np.asarray(positions).shape[1])))),
+        Axis.of_measure(DiscreteMeasure(nodes=np.asarray(positions), weights=np.ones(cells), support=RealSpace(np.asarray(positions).shape[1])), "spatial", tuple(cell_shape)),
         md, Subquotient.whole(cells))
     factors = [angular, hand_energy_factor(ng), spatial]
     if tail:
-        factors.append(Factor(Axis("moments", tuple(tail), origin=Declared(BasisKind.NODAL, None)), md, Subquotient.whole(int(np.prod(tail)))))
+        factors.append(Factor(Axis.on_finite_set("moments", tuple(tail)), md, Subquotient.whole(int(np.prod(tail)))))
     return TensorSpace.of_axes(*factors)
 
 

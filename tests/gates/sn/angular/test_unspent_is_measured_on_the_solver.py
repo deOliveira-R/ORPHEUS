@@ -227,7 +227,7 @@ class TestR3UnspentIsMeasuredOnTheSolver:
 
         # the sigma_y half: no permutation exists — the rule already spent it
         assert _ordinate_permutation(quad, _MIRRORS["sigma_y"]) is None
-        assert quad.measure.quotient_group == S.Mirror("y")
+        assert quad.quotient_group == S.Mirror("y")
 
         # the sigma_z half: measurable, and EXACT
         perm = _ordinate_permutation(quad, _MIRRORS["sigma_z"])

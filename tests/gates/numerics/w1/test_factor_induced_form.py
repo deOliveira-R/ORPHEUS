@@ -42,12 +42,12 @@ def _spd(n: int, seed: int = 5) -> np.ndarray:
 
 
 def _dense_axis_of(g: np.ndarray) -> object:
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
 
     n = g.shape[0]
-    return Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=Coord(n, ()), face=Face.METRIC)))
+    return Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=Coord(n, ()), face=Face.METRIC))
 
 
 def test_subquotient_normal_form_and_induced_form() -> None:

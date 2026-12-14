@@ -21,7 +21,7 @@ import inspect
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.gauge import KernelGauge
 from orpheus.numerics.kernel_projection_gauge import (
     SUMMAND_ORTHOGONALITY_TOL,
@@ -48,7 +48,7 @@ _SPACE_VERBS = f"{_COORDINATE_SPACE}::TestTheSpaceVerbsParseOnEveryRun"
 _EPS = np.finfo(float).eps
 _N = 9
 _G = np.array([0.5, 1.0, 2.0, 0.25, 3.0, 1.5, 0.75, 4.0, 1.25])
-SPACE = TensorSpace.of_axes(Factor.whole_on(Axis("dof", (_N,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_G))), Kind.MEASURE, VarianceChart.DENSITY))
+SPACE = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("dof", (_N,), DiagonalMetric(_G)), Kind.MEASURE, VarianceChart.DENSITY))
 
 #: Coordinate-aligned kernel K = {2, 5, 7}: A = A_RR (+) 0_K, so A e_t == 0 is bitwise (L90: gate the object).
 _K = np.array([2, 5, 7])
@@ -412,7 +412,7 @@ class TestTheProtocolAndTheMetric:
         (the homogeneous pose is (ng, 1)); the projector laws hold there, an element keeps its shape, and a payload
         rides through. First red: before U0 the space was refused ("must be one-dimensional"). Arm
         ``fortran_chart`` (the chart ravelled in F order) reddens the law against the C-order oracle."""
-        plane = TensorSpace.of_axes(Factor.whole_on(Axis("p", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0])))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("q", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 1.0, 2.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+        plane = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("p", (2,), DiagonalMetric(np.array([1.0, 2.0]))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("q", (3,), DiagonalMetric(np.array([1.0, 1.0, 2.0]))), Kind.MEASURE, VarianceChart.DENSITY))
         w = np.asarray(plane.metric_diagonal(), dtype=float).reshape(-1)
         support, generators = np.array([1, 2, 4]), np.array([[1.0], [-1.0], [2.0]])
         g = KernelProjectionGauge.direct_sum(plane, (KernelSummand(support, generators, "plane"),))
@@ -524,8 +524,8 @@ class TestTheCompositeMetricDiagonal:
     each block's own ``apply_metric(ones)``. Arms ``full_field_reversed`` and ``coupled_reversed`` (the blocks
     concatenated in the wrong order) redden their rows."""
 
-    _A = TensorSpace.of_axes(Factor.whole_on(Axis("bulk", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 3.0])))), Kind.MEASURE, VarianceChart.DENSITY))
-    _B = TensorSpace.of_axes(Factor.whole_on(Axis("trace", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 4.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+    _A = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("bulk", (3,), DiagonalMetric(np.array([1.0, 2.0, 3.0]))), Kind.MEASURE, VarianceChart.DENSITY))
+    _B = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("trace", (2,), DiagonalMetric(np.array([0.5, 4.0]))), Kind.MEASURE, VarianceChart.DENSITY))
 
     def _expected(self):
         return np.concatenate([self._A.apply_metric(np.ones(3)), self._B.apply_metric(np.ones(2))])

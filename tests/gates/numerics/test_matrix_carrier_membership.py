@@ -39,7 +39,7 @@ import pytest
 from scipy import sparse
 
 from orpheus.numerics.assembled_operator import SparseAssembledOperator
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.coordinate_space import NotInCoordinateSpace
 from orpheus.numerics.kernel_projection_gauge import KernelProjectionGauge, KernelSummand
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
@@ -61,7 +61,7 @@ _RTOL = 1e-14
 # ── Fixtures: spaces built from weights the test chose ─────────────────────
 
 #: The quotient point, the homogeneous pose's spelling (a one-cell counting axis).
-_POINT = Axis("spatial", (1,), origin=Declared(BasisKind.NODAL))
+_POINT = Axis.on_finite_set("spatial", (1,))
 _W_GROUP = np.array([1.0, 3.0])
 _W_A = np.array([1.0, 3.0, 0.5])
 _W_B = np.array([2.0, 0.25])
@@ -69,7 +69,7 @@ _W_C = np.array([1.0, 4.0, 0.5, 2.0])
 
 
 def _axis(name: str, weights: np.ndarray) -> Axis:
-    return Axis(name, (weights.shape[0],), origin=Declared(BasisKind.NODAL, DiagonalMetric(weights)))
+    return Axis.on_finite_set(name, (weights.shape[0],), DiagonalMetric(weights))
 
 
 def energy_point() -> FunctionSpace:

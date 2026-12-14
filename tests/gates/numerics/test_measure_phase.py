@@ -29,10 +29,10 @@ from orpheus.numerics import frame_faces
 @pytest.mark.parametrize(
     "make",
     [
-        lambda: Quadrature.lebedev(order=17).measure,        # O_h sphere cubature
-        lambda: Quadrature.level_symmetric(sn_order=4).measure,  # O_h triangular
-        lambda: Quadrature.gauss_legendre(8).measure,        # SO(2) slab μ-rule
-        lambda: Quadrature.product(n_mu=4, n_phi=6).measure,  # SO(2) product
+        lambda: Quadrature.lebedev(order=17),        # O_h sphere cubature
+        lambda: Quadrature.level_symmetric(sn_order=4),  # O_h triangular
+        lambda: Quadrature.gauss_legendre(8),        # SO(2) slab μ-rule
+        lambda: Quadrature.product(n_mu=4, n_phi=6),  # SO(2) product
     ],
 )
 def test_angular_quadratures_have_angular_phase(make):
@@ -66,7 +66,7 @@ def test_angular_phase_survives_stripping_the_symmetry_group():
     ambiguous point set (an ``Interval``), which
     :func:`test_untagged_generic_rule_phase_raises` still pins.
     """
-    base = Quadrature.lebedev(order=11).measure
+    base = Quadrature.lebedev(order=11)
     assert base.phase == "angular"
     from dataclasses import replace
     stripped = replace(base, invariance_group=None)
@@ -134,7 +134,7 @@ def test_phase_is_a_closed_category_consistent_with_angular_frame():
     and remains a genuine pin on the routing.
     """
     q = Quadrature.lebedev(order=17)
-    assert q.measure.phase == "angular"
+    assert q.phase == "angular"
     # the frame built on it is the angular frame on the same (angular) measure
     assert frame_faces.angular_frame(q, 2).measure.support == SPHERE
     assert frame_faces.angular_frame(q, 2).measure.phase == "angular"
@@ -164,7 +164,7 @@ def test_the_folded_rule_reports_its_phase_and_its_spent_group() -> None:
     adding a fourth string prefix: a ``Quotient`` of a ``Sphere`` is the
     direction variable's home whatever symmetry the rule spent.
     """
-    folded = Quadrature.folded_product(n_mu=4, n_phi=8).measure
+    folded = Quadrature.folded_product(n_mu=4, n_phi=8)
 
     assert folded.phase == "angular"
     assert isinstance(folded.support, Quotient)
@@ -182,6 +182,6 @@ def test_the_folded_rule_reports_its_phase_and_its_spent_group() -> None:
         n_mu=4, n_phi=8).folded_by
 
     # Negative leg: an unfolded rule has spent nothing (vv-principles #11).
-    unfolded = Quadrature.product(n_mu=4, n_phi=8).measure
+    unfolded = Quadrature.product(n_mu=4, n_phi=8)
     assert unfolded.quotient_group is None
     assert unfolded.invariance_group is not None

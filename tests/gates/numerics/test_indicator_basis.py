@@ -27,7 +27,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, Declared, BasisKind
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.basis import IndicatorBasis
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.geometry.manifold import RealSpace
@@ -110,7 +110,7 @@ def _projector(b, table, weights):
     region_mass = b.analyze(np.ones(table.shape[0]), table, weights)
     # axis-built since S7: the region masses are the coefficient axis's measure
     head = Axis.of_basis(b)
-    space = TensorSpace.of_axes(Factor.whole_on(Axis(head.label, head.shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(region_mass))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set(head.label, head.shape, DiagonalMetric(region_mass)), Kind.MEASURE, VarianceChart.DENSITY))
 
     def project(fine_field):
         coeff = space.apply_inverse_metric(b.analyze(fine_field, table, weights))
@@ -160,7 +160,7 @@ def test_empty_region_normalises_to_zero_not_nan():
     assert region_mass[0] == 0.0                       # the empty region
     # axis-built since S7: the region masses are the coefficient axis's measure
     head = Axis.of_basis(b)
-    space = TensorSpace.of_axes(whole_on_mod_kernel(Axis(head.label, head.shape, origin=Declared(BasisKind.NODAL, DiagonalMetric(region_mass))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(whole_on_mod_kernel(Axis.on_finite_set(head.label, head.shape, DiagonalMetric(region_mass)), Kind.MEASURE, VarianceChart.DENSITY))
     rate = b.analyze(np.ones(mu.nodes.size), table, mu.weights)
     normalised = space.apply_inverse_metric(rate)
     assert np.isfinite(normalised).all()

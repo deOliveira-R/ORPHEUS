@@ -156,11 +156,11 @@ def test_H2d_a_raw_cell_head_is_measure_free_and_refuses_to_integrate():
     """The user's ruling (2026-10-21): the raw indicator head has no fine measure until a frame binds one
     (a spherical shell is 4πr²Δr, a coarse group counts its fine groups), so its axis marginal refuses,
     naming the frame; the frame's dressed head integrates (1 over [0, 3] is 3)."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
     from orpheus.numerics.frame import GalerkinFrame
     edges = [0.0, 1.0, 3.0]
-    other = Axis("energy", (2,), origin=Declared(BasisKind.NODAL))
+    other = Axis.on_finite_set("energy", (2,))
     raw = TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(_indicator(edges)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(other, Kind.MEASURE, VarianceChart.DENSITY))
     with pytest.raises(TypeError, match="MEASURE-FREE"):
         AxisRetractionOperator.of(raw, "cells")

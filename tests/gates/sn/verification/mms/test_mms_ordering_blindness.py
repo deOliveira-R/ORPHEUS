@@ -169,7 +169,7 @@ def _fold_parent(n_mu: int = 4, n_phi: int = 8) -> Quadrature:
         gauss_legendre_on_mu(n_mu),
         periodic_trapezoid(n_phi, shift=STAGGERED),
     )
-    return Quadrature(measure=measure, level_structure=structure)
+    return Quadrature._on_fibration(measure, structure)
 
 
 @pytest.mark.parametrize(

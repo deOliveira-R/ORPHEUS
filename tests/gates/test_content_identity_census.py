@@ -49,7 +49,7 @@ import orpheus.transport
 import orpheus.values
 import orpheus.values.content as content_module
 from orpheus.diffusion import ZeroFluxCondition  # the one content type of orpheus.diffusion; it has no fields
-from orpheus.numerics.axis import Declared, Modal
+from orpheus.numerics.axis import Modal
 from orpheus.values.content import ContentIdentity, content_digest
 from tests.gates._content_identity_helpers import Entry, require
 from tests.gates.data.test_content_identity_data import ROSTER as DATA_ROSTER
@@ -81,6 +81,7 @@ from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -274,7 +275,7 @@ def _space_names() -> dict[str, Callable[[], str]]:
 
     levels, cell_volumes = (0, 2, 5), np.array([1.5, 2.5, 3.5, 4.5])
     return {
-        "of_axes": lambda: TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("harmonic", (3,), origin=Declared(Modal(np.eye(3)[0]))), Kind.MEASURE, VarianceChart.DENSITY)).name,
+        "of_axes": lambda: TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(declared_axis("harmonic", (3,), Modal(np.eye(3)[0])), Kind.MEASURE, VarianceChart.DENSITY)).name,
         "angular trace": lambda: angular().name,
         "scalar trace": lambda: scalar().name,
         "radial interior": lambda: radial_interior_space(levels, Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), 4, cell_volumes).name,

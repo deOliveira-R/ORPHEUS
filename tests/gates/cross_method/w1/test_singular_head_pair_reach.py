@@ -17,7 +17,7 @@ import math
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import FromFrame, VarianceChart
+from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
 from orpheus.numerics.trial_test import TrialTest
 from orpheus.transport.frames.harmonic_frame import HarmonicFrame
@@ -31,8 +31,15 @@ def _require(condition: object, message: str) -> None:
         pytest.fail(message)
 
 
+def _is_frame_head(axis) -> bool:
+    r"""A frame-dressed head: coefficients in the INTEGRATED chart."""
+    from orpheus.numerics.axis import Coefficients
+
+    return isinstance(axis.index_set, Coefficients) and axis.unit_chart is VarianceChart.INTEGRATED
+
+
 def _singular_spaces():
-    r"""The 12 production moment spaces whose head form is singular: ``(name, space)``."""
+    r"""The 12 production moment spaces whose head form is singular: ``(name, space, frame)``: the frame is the one that dresses the head (an axis stores its Gram and layout, not the frame)."""
     out = []
     for kind in ("box", "cylinder"):
         problem, _ = fx.sn_problem(kind, 2)
@@ -42,9 +49,9 @@ def _singular_spaces():
                 ("SNProblem.moment_space", problem.moment_space(level)),
                 ("HarmonicFrame.moment_space_on", HarmonicFrame.for_space(angular, level).moment_space_on(angular)),
             ):
-                heads = [f for f in space.factors if isinstance(f.axis.origin, FromFrame)]
+                heads = [f for f in space.factors if _is_frame_head(f.axis)]
                 _require(len(heads) == 1 and heads[0].axis.form.kernel.dim > 0, f"{kind} L{level} {builder}: the fixture must hold one head with a singular form")
-                out.append((f"{kind} L{level} {builder}", space))
+                out.append((f"{kind} L{level} {builder}", space, HarmonicFrame.for_space(angular, level)))
     return out
 
 
@@ -62,9 +69,9 @@ def test_every_derived_space_of_every_valid_pair_on_a_singular_production_space_
     built = 0
     dense = 0
     pairs = 0
-    for name, space in spaces:
-        (head,) = [f.axis.label for f in space.factors if isinstance(f.axis.origin, FromFrame)]
-        weights = np.asarray(space.axis(head).origin.frame.measure.weights)
+    for name, space, frame in spaces:
+        (head,) = [f.axis.label for f in space.factors if _is_frame_head(f.axis)]
+        weights = np.asarray(frame.measure.weights)
         head_mass = math.fsum(weights)  # the rule's total weight, by hand: the mass of the constant 1
         for pair in _pairs(space):
             pairs += 1

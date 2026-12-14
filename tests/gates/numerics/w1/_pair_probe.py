@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared, VarianceChart
+from orpheus.numerics.axis import Axis, BasisKind, VarianceChart
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.metric import DiagonalMetric, NoForm
@@ -38,11 +38,11 @@ def cell(space: Any, label: str) -> tuple[Kind, VarianceChart]:
 
 
 def diag_axis(label: str, weights: tuple[float, ...]) -> Axis:
-    return Axis(label, (len(weights),), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(weights, dtype=float))))
+    return Axis.on_finite_set(label, (len(weights),), DiagonalMetric(np.asarray(weights, dtype=float)))
 
 
 def energy_axis(groups: int) -> Axis:
-    return Axis("energy", (groups,), origin=Declared(BasisKind.NODAL, NoForm()))
+    return Axis.on_finite_set("energy", (groups,), NoForm())
 
 
 def whole(axis: Axis) -> Subquotient:

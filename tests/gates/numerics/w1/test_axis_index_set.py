@@ -319,7 +319,8 @@ def _field_names(cls: ast.ClassDef) -> list[str]:
 
 
 def _base_names(cls: ast.ClassDef) -> list[str]:
-    return [ast.unparse(b) for b in cls.bases]
+    """The names of the bases, a generic base (``FormedIndexSet[Points]``) by the class it subscripts."""
+    return [ast.unparse(b.value if isinstance(b, ast.Subscript) else b) for b in cls.bases]
 
 
 def test_the_form_is_the_one_sum_and_the_axis_has_one_stored_object() -> None:

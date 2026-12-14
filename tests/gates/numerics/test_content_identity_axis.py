@@ -28,17 +28,19 @@ so an ``Axis`` subclass added without an entry reds there.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Coefficients, Declared, EnergyAxis, FromMeasure, IndexSetKey, Modal, Restriction, VarianceChart
+from orpheus.numerics.axis import Axis, BasisKind, Coefficients, EnergyAxis, IndexSetKey, Modal, Restriction, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout, HarmonicLayout, LegendreLayout, ModeLayout, PolynomialLayout, TensorLayout
 from orpheus.values.content import FrozenMapping
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.measure import DiscreteMeasure, FormedIndexSet, Points
 from orpheus.numerics.metric import DiagonalMetric, NoForm
+from tests.gates.numerics._declared_support import declared_axis
 from tests.gates._content_identity_helpers import (
     Entry,
     check_equal_pair,
@@ -54,7 +56,6 @@ from tests.gates._content_identity_helpers import (
 pytestmark = pytest.mark.foundation
 
 _W = np.array([0.5, 1.5])
-_NODAL = Declared(BasisKind.NODAL)
 
 
 def _measure(nodes=(0.25, 0.75)) -> DiscreteMeasure:
@@ -63,14 +64,15 @@ def _measure(nodes=(0.25, 0.75)) -> DiscreteMeasure:
 
 
 def _axis(**kw) -> Axis:
-    """An axis whose form is the diagonal form of ``weights`` on a declared origin (``weights`` is this builder's keyword: the
-    axis has none, its form is derived from the origin); a generator origin supplies its own form and ``weights`` is dropped."""
-    base: dict[str, Any] = dict(label="spatial", shape=(2,), weights=_W, origin=_NODAL)
+    """An axis whose form is the diagonal form of ``weights`` on the finite support its label names, or, by ``kind=Modal(unit)``, on a coefficient head declared by its unit;
+    ``measure=`` mints the axis from a discrete measure (which supplies its own form, and ``weights`` is dropped)."""
+    base: dict[str, Any] = dict(label="spatial", shape=(2,), weights=_W, kind=BasisKind.NODAL, measure=None, restriction=None)
     built = dict(base | kw)
-    weights = built.pop("weights")
-    if isinstance(built["origin"], Declared) and built["origin"].form is None:
-        built["origin"] = Declared(built["origin"].declared, DiagonalMetric(np.asarray(weights, dtype=float)))
-    return Axis(**built)
+    if built["measure"] is not None:
+        axis = Axis.of_measure(built["measure"], built["label"])
+    else:
+        axis = declared_axis(built["label"], built["shape"], built["kind"], DiagonalMetric(np.asarray(built["weights"], dtype=float)))
+    return axis if built["restriction"] is None else dataclasses.replace(axis, restriction=built["restriction"])
 
 
 def _energy(**kw) -> EnergyAxis:
@@ -103,7 +105,7 @@ def _origin_legs(build) -> dict:
     atoms with it; no lawful axis has atoms without a support, so the atoms leg
     forges the field on a built instance to witness that the encoder reads it."""
     return {
-        "support": (leg("minted from a spatial measure", lambda: build(origin=FromMeasure(_measure())), "nodes"),),
+        "support": (leg("minted from a spatial measure", lambda: build(measure=_measure()), "nodes"),),
         "nodes": (leg("atoms forged", lambda: _forged(build(), "nodes", _read_only(np.array([0.25, 0.75])))),),
         # No lawful two-index sampled or declared axis carries a layout (only a
         # basis's coefficient axis does); the leg forges it.
@@ -115,13 +117,13 @@ def _base_legs(build) -> dict:
     """A leg per base part, for any member's builder (the shape leg moves the
     weights with it, since the weights live on the shape; on a modal member it
     moves the kind too, since the unit lives on the shape). The kind leg mints
-    the other kind lawfully through the declared origin; a modal member has a
+    the other kind lawfully through the declared kind; a modal member has a
     second kind leg that moves only the unit."""
     if build().kind is BasisKind.NODAL:
         return {
             "label": (leg("another role", lambda: build(label="other"), "support"),),  # a finite set's support is named by its label (IndexSet(label, n))
             "shape": (leg("another shape", lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0])), "form", "support", "nodes"),),  # and counted by its shape
-            "kind": (leg("the other kind", lambda: build(origin=Declared(Modal(_E0))), "support", "nodes"),),  # a modal head is no point set: no support, no nodes
+            "kind": (leg("the other kind", lambda: build(kind=Modal(_E0)), "support", "nodes"),),  # a modal head is no point set: no support, no nodes
             "form": (leg("one weight", lambda: build(weights=np.array([0.5, 2.5]))),),
             "restriction": (leg("a restriction", lambda: build(restriction=Restriction(b"parent", (0, 1)))),),
         } | _origin_legs(build)
@@ -129,12 +131,12 @@ def _base_legs(build) -> dict:
         "label": (leg("another role", lambda: build(label="other")),),
         "shape": (leg(
             "another shape",
-            lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0]), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])))),
+            lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0]), kind=Modal(np.array([1.0, 0.0, 0.0]))),
             "form", "kind",
         ),),
         "kind": (
-            leg("the other kind", lambda: build(origin=_NODAL)),
-            leg("the moments of one, not e0", lambda: build(origin=Declared(Modal(np.array([2.0, 0.0]))))),
+            leg("the other kind", lambda: build(kind=BasisKind.NODAL)),
+            leg("the moments of one, not e0", lambda: build(kind=Modal(np.array([2.0, 0.0])))),
         ),
         "form": (leg("one weight", lambda: build(weights=np.array([0.5, 2.5]))),),
         "restriction": (leg("a restriction", lambda: build(restriction=Restriction(b"parent", (0, 1)))),),
@@ -153,10 +155,10 @@ _AXIS = Entry(
         ("two builds", _axis, _axis),
         ("weights as ints vs floats", lambda: _axis(weights=np.array([2, 3])),
          lambda: _axis(weights=np.array([2.0, 3.0]))),
-        ("an origin is provenance: two content-equal measures",
-         lambda: _axis(origin=FromMeasure(_measure())), lambda: _axis(origin=FromMeasure(_measure()))),
-        ("an origin is provenance: a measure and its axis mint",
-         lambda: _axis(origin=FromMeasure(_measure())), lambda: Axis.of_measure(_measure(), "spatial")),
+        ("the stored object is the content: two content-equal measures",
+         lambda: _axis(measure=_measure()), lambda: _axis(measure=_measure())),
+        ("the stored object is the content: a measure and its axis mint",
+         lambda: _axis(measure=_measure()), lambda: Axis.of_measure(_measure(), "spatial")),
     ),
 )
 
@@ -165,7 +167,7 @@ _ENERGY = Entry(
     perturb={
         "label": (leg("another role", lambda: _energy(label="other")),),
         "shape": (leg("another shape", lambda: _energy(shape=(3,), edges=np.array([1.0, 2.0, 3.0, 4.0])), "edges", "support", "nodes"),),
-        # An EnergyAxis is Declared(NODAL, NoForm()) BY CONSTRUCTION (it takes
+        # An EnergyAxis is the points of its groups under NoForm BY CONSTRUCTION (it takes
         # no origin), so no constructible instance differs in ``kind``, ``form``,
         # ``support`` or ``nodes``; the legs
         # forge the field on a built instance to witness that the encoder

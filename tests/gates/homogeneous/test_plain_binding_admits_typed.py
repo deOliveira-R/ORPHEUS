@@ -22,13 +22,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.homogeneous.solver import HomogeneousProblem
-from orpheus.numerics.axis import Axis, Declared
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.l0
 
@@ -41,7 +42,7 @@ def _pose():
     assert axes is not None, "the homogeneous pose is an axis product"
     energy, spatial = axes
     # Equal shape (2, 1), another spatial measure: the two spaces only content identity tells apart.
-    foreign = TensorSpace.of_axes(Factor.whole_on(energy, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (1,), origin=Declared(spatial.kind, DiagonalMetric(np.array([2.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+    foreign = TensorSpace.of_axes(Factor.whole_on(energy, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(declared_axis("spatial", (1,), spatial.kind, DiagonalMetric(np.array([2.0]))), Kind.MEASURE, VarianceChart.DENSITY))
     assert foreign != p.space and foreign.shape == p.space.shape       # the discriminator, asserted in-test
     return p, foreign
 

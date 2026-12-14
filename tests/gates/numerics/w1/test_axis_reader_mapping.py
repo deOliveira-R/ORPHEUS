@@ -41,6 +41,7 @@ def _frame_head(factory: str, args: tuple[int, ...], L: int):
 
 def test_from_frame_form() -> None:
     from orpheus.numerics import frame as FR
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.frame_faces import basis_space
     from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
     from orpheus.values.content import content_digest
@@ -50,7 +51,7 @@ def test_from_frame_form() -> None:
         g = DenseMetric.symmetrised(np.asarray(frame.discrete_gram, dtype=float))
         _require(isinstance(ax.form, DiagonalMetric), f"{factory}{args} L={L}: the form is {type(ax.form).__name__}, expected the diagonal verdict's Diag(diag G)")
         _require(ax.form.weights.tobytes() == np.ascontiguousarray(np.diag(g)).tobytes(), f"{factory}{args} L={L}: the form is not diag G")
-        _require(ax.origin.frame is frame, f"{factory}{args} L={L}: origin.frame is not the frame")
+        _require(ax == Axis.of_frame(frame), f"{factory}{args} L={L}: the head is not the frame's mint")
     for factory, args, L in _DENSE:
         frame, ax = _frame_head(factory, args, L)
         g = DenseMetric.symmetrised(np.asarray(frame.discrete_gram, dtype=float))
@@ -66,14 +67,14 @@ def test_from_frame_form() -> None:
             f"{factory}{args} L={L}: the axis form flipped is not the head's integrated metric in both faces",
         )
         _require(content_digest(flipped) == content_digest(head), f"{factory}{args} L={L}: the flipped axis form and the head have different content digests")
-        _require(ax.origin.frame is frame, f"{factory}{args} L={L}: origin.frame is not the frame")
+        _require(ax == Axis.of_frame(frame), f"{factory}{args} L={L}: the head is not the frame's mint")
 
 
 def test_a_declared_dense_axis_is_a_factor_on_a_dense_form() -> None:
     """A ``Declared`` axis holding a ``DenseMetric`` is a factor like any other: the space pairs by the Gram (the pairing of ``x = (1, 2, 3)`` with
     ``y = (1, -1, 2)`` reads ``x^T G y`` by hand, 22.0, where the Euclidean form reads 5.0). Control: a dense frame head's factor holds a dense form.
     Exact on any host up to the last bit of a 3-term sum, compared within the relative tolerance of one hand product."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.factor import Kind, Variance
     from orpheus.numerics.axis import VarianceChart
@@ -81,7 +82,7 @@ def test_a_declared_dense_axis_is_a_factor_on_a_dense_form() -> None:
     from orpheus.numerics.space import TensorSpace
 
     gram = np.array([[2.0, 1.0, 0.0], [1.0, 3.0, 1.0], [0.0, 1.0, 4.0]])
-    axis = Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(gram, kernel=Coord(3, ()), face=Face.METRIC)))
+    axis = Axis.on_finite_set("d", (3,), DenseMetric.of(gram, kernel=Coord(3, ()), face=Face.METRIC))
     space = TensorSpace.declared("d", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=axis.form)
     x, y = np.array([1.0, 2.0, 3.0]), np.array([1.0, -1.0, 2.0])
     _require(abs(space.inner_product(x, y) - float(x @ gram @ y)) <= 1e-12 * 22.0, f"the pairing is {space.inner_product(x, y)}, by hand {float(x @ gram @ y)}")

@@ -108,7 +108,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.full_field import FullField
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
-from orpheus.numerics.axis import Declared, Modal
+from orpheus.numerics.axis import Modal
 from tests.gates.sn.operators.test_g_adjoint_reciprocity import (
     _make_ld_slab,
     _make_slab,
@@ -120,6 +120,7 @@ from tests.gates._exterior import conditions_for
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests.gates.numerics._declared_support import declared_axis
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -1267,7 +1268,7 @@ def test_tail_mismatch_refuses_loudly():
         values=np.asarray(phi.interior.values)[..., None].repeat(4, axis=-1),
         # a hand-built OFF-SCHEME tail axis (the DD scheme mints none; since
         # CS4c step 6 item 6.2c-iii the tail is always an axis, never a class)
-        space=TensorSpace.of_axes(*sn.angular_bulk_space.factors, Factor.whole_on(Axis(SPATIAL_MOMENT_AXIS_LABEL, (4,), origin=Declared(Modal(np.eye(4)[0]))), Kind.MEASURE, VarianceChart.DENSITY)),
+        space=TensorSpace.of_axes(*sn.angular_bulk_space.factors, Factor.whole_on(declared_axis(SPATIAL_MOMENT_AXIS_LABEL, (4,), Modal(np.eye(4)[0])), Kind.MEASURE, VarianceChart.DENSITY)),
     )
     bad = FullField(interior=bad_interior, boundary=phi.boundary)
     with pytest.raises(ValueError, match="spatial-moment tail"):

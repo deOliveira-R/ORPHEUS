@@ -94,31 +94,18 @@ def one_axis_space(axis: Any) -> Any:
 
 
 def bare_axis(label: str, shape: tuple[int, ...], form: Any) -> Any:
-    """A hand-declared finite-set axis: points on the finite support the label names, with ``form``.
-
-    N12-BASE-BRANCH (removed in build commit C5 of #794): the base spells it with the ``Declared`` origin.
-    """
+    """A hand-declared finite-set axis: points on the finite support the label names, with ``form``."""
     from orpheus.numerics.axis import Axis
 
-    if hasattr(Axis, "on_finite_set"):
-        return Axis.on_finite_set(label, shape, form)
-    from orpheus.numerics.axis import BasisKind, Declared  # N12-BASE-BRANCH
-
-    return Axis(label, shape, origin=Declared(BasisKind.NODAL, form))  # N12-BASE-BRANCH
+    return Axis.on_finite_set(label, shape, form)
 
 
 def twin_axis(axis: Any) -> Any:
-    """The axis of the same content built by hand through ``Axis.of_measure``: the nodes, the support and the form of ``axis`` and no provenance.
-
-    N12-BASE-BRANCH (removed in build commit C5 of #794): the base rebuilds the measure from nodes, weights and support; after the unit the measure is the pair (index set, form) the axis already stores.
-    """
+    """The axis of the same content built by hand through ``Axis.of_measure``: the index set and the form of ``axis`` and no provenance."""
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.measure import DiscreteMeasure
 
-    formed = getattr(axis, "formed", None)
-    if formed is not None:
-        return Axis.of_measure(DiscreteMeasure(index_set=axis.index_set, form=axis.form), axis.label)
-    return Axis.of_measure(DiscreteMeasure(nodes=np.asarray(axis.nodes), weights=np.asarray(axis.form.weights), support=axis.support), axis.label)  # N12-BASE-BRANCH
+    return Axis.of_measure(DiscreteMeasure(index_set=axis.index_set, form=axis.form), axis.label)
 
 
 def angular_factor(quadrature: Any, a: int) -> Any:

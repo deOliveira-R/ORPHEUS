@@ -183,7 +183,7 @@ def test_the_index_constructor_refuses_a_view_cut_from_an_axis_on_another_index_
         TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=g.view_of(other, outflow))
 
     scaled = DiscreteMeasure(q.nodes, np.asarray(q.weights) * 1.01, q.support, q.invariance_group, q.exactness)
-    reweighted = Quadrature(measure=scaled, level_structure=q.level_structure, folded_by=q.folded_by)
+    reweighted = Quadrature._on_fibration(scaled, q.level_structure)
     other_summand, other_outflow, other_view = _xmin(reweighted)
     if tuple(other_outflow) != tuple(outflow):
         pytest.fail("the scaled rule changed the outflow rows: the pair would be refused by the rows comparison")

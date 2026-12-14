@@ -288,7 +288,7 @@ def frame_families() -> list[tuple[str, str, Callable[[], np.ndarray]]]:
             mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
             w = np.full(mu.size, 2.0 / mu.size)
             m = DiscreteMeasure(nodes=mu, weights=w, support=SPHERE.quotient(SubgroupOfO3.O2("x")))
-            return np.asarray(FF.angular_frame(Quadrature(measure=m), L).discrete_gram, float)
+            return np.asarray(FF.angular_frame(Quadrature._on_fibration(m), L).discrete_gram, float)
         return build
 
     def overlap():
@@ -301,7 +301,7 @@ def frame_families() -> list[tuple[str, str, Callable[[], np.ndarray]]]:
     def ls4_legendre():
         # A construction of the harness (no gate holds it): the Legendre basis of degree 4 on the level-symmetric order-4 measure.
         q = Quadrature.level_symmetric(4)
-        return np.asarray(GalerkinFrame(LegendreBasis(L=4, axis="x"), q.measure).discrete_gram, float)
+        return np.asarray(GalerkinFrame(LegendreBasis(L=4, axis="x"), q).discrete_gram, float)
 
     def kappa():
         q, _ = np.linalg.qr(np.random.default_rng(7).standard_normal((8, 8)))

@@ -174,7 +174,7 @@ def asymmetric_method(scale: float = 1.1) -> tuple[Any, Any]:
 
     from orpheus.numerics.measure import DiscreteMeasure
 
-    scaled = DiscreteMeasure(nodes=base.measure.nodes, weights=weights, support=base.measure.support)
+    scaled = DiscreteMeasure(nodes=base.nodes, weights=weights, support=base.support)
 
     class Proxy:
         def __init__(self) -> None:

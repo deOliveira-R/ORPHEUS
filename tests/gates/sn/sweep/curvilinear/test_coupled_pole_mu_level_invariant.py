@@ -175,7 +175,7 @@ def test_x_reflection_is_intra_level_signflip_partner(quad_factory):
     # of eight rows cannot see a μ_y perturbation. The μ_z leg and the six
     # unfolded rows carry it. Do not "fix" this by feeding the fold's raw
     # nodes: that would re-mint the duplicate the comment above records.
-    mu = np.asarray(quad.measure.support.ambient_points(quad.measure.nodes), dtype=float)
+    mu = np.asarray(quad.support.ambient_points(quad.nodes), dtype=float)
     expected = mu.copy()
     expected[:, 0] *= -1.0  # -0.0 for axis-tangent μ_x=0 ordinates → still ==0
     np.testing.assert_allclose(

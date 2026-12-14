@@ -28,13 +28,14 @@ import sys
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.axis import Modal
 from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric, NoForm
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -49,7 +50,7 @@ def _require(condition: bool, message: str) -> None:
 
 def _point() -> Axis:
     """The quotient spatial point (counting weight — the density convention)."""
-    return Axis("spatial", (1,), origin=Declared(BasisKind.NODAL))
+    return Axis.on_finite_set("spatial", (1,))
 
 
 def _reachable_arrays(space: FunctionSpace) -> list[np.ndarray]:
@@ -74,7 +75,7 @@ def test_of_axes_shape_is_the_concatenation() -> None:
     ``Axis``) is what makes a ``shape + (n,)`` vs ``shape + axis.shape``
     slip visible; a battery of rank-1 axes only cannot see it.
     """
-    space = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("harmonic", (3, 5), origin=Declared(Modal(np.eye(1, 15)[0].reshape(3, 5)))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(_point(), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(declared_axis("harmonic", (3, 5), Modal(np.eye(1, 15)[0].reshape(3, 5))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(_point(), Kind.MEASURE, VarianceChart.DENSITY))
     _require(space.shape == (2, 3, 5, 1), f"shape {space.shape} != (2, 3, 5, 1)")
     axes = space.axes
     assert axes is not None
@@ -102,10 +103,10 @@ def test_of_axes_name_is_INJECTIVE_on_structural_content() -> None:
     tuples: list[tuple[Axis, ...]] = [
         (EnergyAxis.synthetic(2), _point()),
         (EnergyAxis.of_edges(_EDGES_2G), _point()),  # same shapes
-        (EnergyAxis.synthetic(2), Axis("spatial", (1,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0]))))),  # same shapes
+        (EnergyAxis.synthetic(2), Axis.on_finite_set("spatial", (1,), DiagonalMetric(np.array([2.0])))),  # same shapes
         (EnergyAxis.synthetic(3), _point()),
         (EnergyAxis.synthetic(2),),
-        (EnergyAxis.synthetic(2), Axis("spatial", (1,), origin=Declared(Modal(np.eye(1)[0])))),  # kind differs
+        (EnergyAxis.synthetic(2), declared_axis("spatial", (1,), Modal(np.eye(1)[0]))),  # kind differs
     ]
     spaces = [TensorSpace.of_axes(*(Factor.whole_on(_a, Kind.MEASURE, VarianceChart.DENSITY) for _a in t)) for t in tuples]
     names = {s.name for s in spaces}
@@ -124,7 +125,7 @@ def test_of_axes_name_is_BLIND_to_the_generator() -> None:
 
     Re-posed at S7 (ruling 71): the comparison partner was a ``Declared``
     literal with the rule's weights, which since S7 is another axis (it has no
-    atoms); provenance is now witnessed by the two origins of one content, a
+    atoms); provenance is now witnessed by the two mints of one content, a
     quadrature and its measure.
 
     Until the identity flip (CS4c step 6) space identity was ``(name,
@@ -150,7 +151,7 @@ def test_of_axes_name_is_BLIND_to_the_generator() -> None:
 
     q = Quadrature.gauss_legendre(4)
     minted = Axis.of_quadrature(q, "angular")
-    literal = Axis.of_measure(q.measure, "angular")
+    literal = Axis.of_measure(q, "angular")
     s_m = TensorSpace.of_axes(Factor.whole_on(minted, Kind.MEASURE, VarianceChart.DENSITY))
     s_l = TensorSpace.of_axes(Factor.whole_on(literal, Kind.MEASURE, VarianceChart.DENSITY))
     _require(s_m.name == s_l.name, f"digest moved: {s_m.name!r} != {s_l.name!r}")
@@ -174,12 +175,12 @@ def test_of_axes_name_is_deterministic_across_processes() -> None:
     _require(space.name == twin.name, "same content, two constructions, one name")
 
     snippet = (
-        "from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis\n"
+        "from orpheus.numerics.axis import Axis, EnergyAxis\n"
         "from orpheus.numerics.factor import Factor, Kind\n"
         "from orpheus.numerics.axis import VarianceChart\n"
         "from orpheus.numerics.space import TensorSpace\n"
         "s = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), "
-        "Factor.whole_on(Axis('spatial', (1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))\n"
+        "Factor.whole_on(Axis.on_finite_set('spatial', (1,)), Kind.MEASURE, VarianceChart.DENSITY))\n"
         "print(s.name)\n"
     )
     import os
@@ -219,7 +220,7 @@ def test_of_axes_never_densifies_the_metric() -> None:
     n = 2000
     w_a = np.linspace(0.5, 4.0, n)
     w_b = np.linspace(0.25, 8.0, n)
-    space = TensorSpace.of_axes(Factor.whole_on(Axis("a", (n,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_a))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("b", (n,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_b))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("a", (n,), DiagonalMetric(w_a)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("b", (n,), DiagonalMetric(w_b)), Kind.MEASURE, VarianceChart.DENSITY))
     # Leg 1: structural.
     _require([f.form for f in space.factors] == [DiagonalMetric(w_a), DiagonalMetric(w_b)], "the factors' forms are not the two per-axis diagonals")
     full = int(np.prod(space.shape))
@@ -261,7 +262,7 @@ def test_per_axis_metric_equals_an_INDEPENDENT_broadcast_reference() -> None:
     """
     w_a = np.array([2.0, 4.0, 8.0])
     w_b = np.array([0.5, 1.0, 2.0, 4.0])
-    space = TensorSpace.of_axes(Factor.whole_on(Axis("a", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_a))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("b", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_b))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("a", (3,), DiagonalMetric(w_a)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("b", (4,), DiagonalMetric(w_b)), Kind.MEASURE, VarianceChart.DENSITY))
     rng = np.random.default_rng(42)
     x = rng.standard_normal((3, 4))
     # Independent reference: explicit reshape, each weight on ITS axis.
@@ -300,7 +301,7 @@ def test_metric_and_inner_product_agree_on_a_NONSQUARE_axis_space() -> None:
     """
     w_a = np.array([2.0, 4.0, 8.0])
     w_b = np.array([0.5, 1.0, 2.0, 4.0])
-    space = TensorSpace.of_axes(Factor.whole_on(Axis("a", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_a))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("b", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_b))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("a", (3,), DiagonalMetric(w_a)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("b", (4,), DiagonalMetric(w_b)), Kind.MEASURE, VarianceChart.DENSITY))
     rng = np.random.default_rng(3)
     x = rng.standard_normal((3, 4))
     y = rng.standard_normal((3, 4))
@@ -329,7 +330,7 @@ def test_mul_threads_axes_and_does_not_fabricate_them() -> None:
     Euclidean would be a value bug wearing a representation label).
     """
     a = TensorSpace.of_axes(Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(_point(), Kind.MEASURE, VarianceChart.DENSITY))
-    b = TensorSpace.of_axes(Factor.whole_on(Axis("x", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    b = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("x", (3,)), Kind.MEASURE, VarianceChart.DENSITY))
     product = a * b
     a_axes, b_axes = a.axes, b.axes
     assert a_axes is not None and b_axes is not None
@@ -346,7 +347,7 @@ def test_mul_threads_axes_and_does_not_fabricate_them() -> None:
     # The mixed product: weighted axis-built x legacy — the measure survives,
     # FACTORED (CS4c step 6 item 6.2a): no dense slot, and the applied metric
     # is the outer product it never stores.
-    weighted = TensorSpace.of_axes(Factor.whole_on(Axis("w", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 4.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+    weighted = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("w", (2,), DiagonalMetric(np.array([2.0, 4.0]))), Kind.MEASURE, VarianceChart.DENSITY))
     mixed = weighted * legacy
     _require(mixed.axes == weighted.axes + legacy.axes, "the mixed product carries every factor's axis")
     _require([f.form for f in mixed.factors] == [DiagonalMetric(np.array([2.0, 4.0])), DiagonalMetric.counting((5,))], "a mixed product must not densify: its forms are the weighted axis's diagonal and the legacy axis's counting form")
@@ -373,7 +374,7 @@ def test_has_coordinate_cone_follows_the_basis_kinds(
     kinds: tuple[BasisKind, BasisKind], expected: bool
 ) -> None:
     """B8a — all-nodal ⟹ True, any-modal ⟹ False."""
-    space = TensorSpace.of_axes(Factor.whole_on(Axis("p", (2,), origin=Declared(Modal(np.eye(2)[0]) if kinds[0] == "modal" else kinds[0])), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("q", (3,), origin=Declared(Modal(np.eye(3)[0]) if kinds[1] == "modal" else kinds[1])), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(declared_axis("p", (2,), Modal(np.eye(2)[0]) if kinds[0] == "modal" else kinds[0]), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(declared_axis("q", (3,), Modal(np.eye(3)[0]) if kinds[1] == "modal" else kinds[1]), Kind.MEASURE, VarianceChart.DENSITY))
     _require(
         space.has_coordinate_cone is expected,
         f"kinds {kinds} => {space.has_coordinate_cone}, expected {expected}",
@@ -395,7 +396,7 @@ def test_dual_of_an_axis_built_space_reads_the_measure_through_its_primal() -> N
     divides by the axis weights. Until S6a the dual threaded the axes record
     and applied G; that was the "dual carries G" this row pinned."""
     w = np.array([2.0, 4.0])
-    space = TensorSpace.of_axes(Factor.whole_on(Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY))
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("a", (2,), DiagonalMetric(w)), Kind.MEASURE, VarianceChart.DENSITY))
     dual = space.dual()
     _require(dual.axes == space.axes, "the dual keeps the axes of its primal, slot by slot")
     _require(dual.dual() is space, "the dual's dual is the space, by identity")
@@ -409,7 +410,7 @@ def test_dual_of_an_axis_built_space_reads_the_measure_through_its_primal() -> N
 def test_axis_built_construction_states_are_unspellable() -> None:
     """The illegal states of the retired axis-built arm cannot be built: a stored shape, dense weights or a metric object beside the factors
     are ``TypeError`` (the constructor takes exactly ``factors`` and the keyword-only ``carrier``), and ``of_axes`` refuses an empty factor list."""
-    ax = Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 4.0]))))
+    ax = Axis.on_finite_set("a", (2,), DiagonalMetric(np.array([2.0, 4.0])))
     f = Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)
     with pytest.raises(TypeError):
         TensorSpace(factors=(f,), inner_product_weights=np.array([1.0, 2.0]))  # type: ignore[call-arg]
@@ -436,7 +437,7 @@ class TestThreeSourceExclusivity:
         from orpheus.numerics.metric import DenseMetric, Face
 
         x = np.array([1.0, 2.0])
-        ax = Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 4.0]))))
+        ax = Axis.on_finite_set("a", (2,), DiagonalMetric(np.array([2.0, 4.0])))
         by_axes = TensorSpace.of_axes(Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY))
         _require(
             bool(np.array_equal(by_axes.apply_metric(x), [2.0, 8.0])),
@@ -461,11 +462,11 @@ class TestThreeSourceExclusivity:
         from orpheus.numerics.metric import DenseMetric, Face
 
         dense = DenseMetric.of(np.array([[1.0, 0.0], [0.0, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
-        ax = Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 4.0]))))
+        ax = Axis.on_finite_set("a", (2,), DiagonalMetric(np.array([2.0, 4.0])))
         f = Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)
         with pytest.raises(TypeError):
             TensorSpace(factors=(f,), metric=dense)  # type: ignore[call-arg]
-        carried = Axis("a", (2,), origin=Declared(Modal(np.array([1.0, 0.0])), dense))
+        carried = declared_axis("a", (2,), Modal(np.array([1.0, 0.0])), dense)
         space = TensorSpace.of_axes(Factor.whole_on(carried, Kind.MEASURE, VarianceChart.DENSITY))
         _require(isinstance(space.factors[0].form, DenseMetric), "the dense form of the axis is the factor's form")
 
@@ -482,7 +483,7 @@ class TestAxisAccessor:
 
     def test_returns_the_tuple_member_identically(self) -> None:
         eg = EnergyAxis("energy", (2,), edges=_EDGES_2G)
-        sp = Axis("spatial", (3, 4), origin=Declared(BasisKind.NODAL))
+        sp = Axis.on_finite_set("spatial", (3, 4))
         space = TensorSpace.of_axes(Factor.whole_on(eg, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(sp, Kind.MEASURE, VarianceChart.DENSITY))
         _require(space.axis("energy") is eg, "energy axis must be the member itself")
         _require(space.axis("spatial") is sp, "spatial axis must be the member itself")
@@ -490,12 +491,12 @@ class TestAxisAccessor:
         _require(space.axis("spatial").shape == (3, 4), "spatial shape reads off the axis")
 
     def test_unknown_label_refuses_naming_the_inventory(self) -> None:
-        space = TensorSpace.of_axes(Factor.whole_on(_point(), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("angular", (4,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+        space = TensorSpace.of_axes(Factor.whole_on(_point(), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("angular", (4,)), Kind.MEASURE, VarianceChart.DENSITY))
         with pytest.raises(ValueError, match="names 0 axes"):
             space.axis("energy")
 
     def test_duplicate_label_is_unspellable(self) -> None:
-        one = Factor.whole_on(Axis("a", (2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)
-        two = Factor.whole_on(Axis("a", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)
+        one = Factor.whole_on(Axis.on_finite_set("a", (2,)), Kind.MEASURE, VarianceChart.DENSITY)
+        two = Factor.whole_on(Axis.on_finite_set("a", (3,)), Kind.MEASURE, VarianceChart.DENSITY)
         with pytest.raises(ValueError, match="unique labels"):
             TensorSpace.of_axes(one, two)

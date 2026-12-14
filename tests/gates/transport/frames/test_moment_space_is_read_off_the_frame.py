@@ -235,7 +235,7 @@ def test_the_tree_binds_the_frames_parseval_space_and_not_the_continuum_head(lab
         "the dressed head and the continuum head must be two spaces — the metric is the identity"
     )
     assert dressed.axes is not None and len(dressed.axes) == 1
-    assert dressed.axes[0].origin.frame is frame, "the frame dresses the head and becomes its origin"
+    assert dressed.axes[0] == Axis.of_frame(frame), "the frame dresses the head: the head is the frame's mint"
     assert len(dressed.factors) == 1 and not isinstance(dressed.factors[0].form, NoForm), "the dressed head is one factor carrying a form"
     diag = np.diagonal(frame.discrete_gram).reshape(dressed.shape)
     live = diag > 0.0
@@ -283,13 +283,13 @@ def test_the_door_asks_for_a_truncation_order_not_for_one_class() -> None:
     foreign = _ForeignTruncatedBasis.like(frame_faces.angular_frame(rule, 1).basis)
     assert isinstance(foreign, TruncatedBasis)
     assert not isinstance(foreign, SphericalHarmonicBasis)
-    frame = HarmonicFrame(foreign, rule.measure)
+    frame = HarmonicFrame(foreign, rule)
     assert frame.truncation_order == 1
-    upgraded = HarmonicFrame.from_galerkin(GalerkinFrame(foreign, rule.measure))
+    upgraded = HarmonicFrame.from_galerkin(GalerkinFrame(foreign, rule))
     assert upgraded.truncation_order == 1
 
     # …and the same twin on a SPHERE rule, so the door gate is not keyed to
     # one family either (the foreign basis there wraps the harmonics).
     sphere = Quadrature.level_symmetric(4)
     foreign_sphere = _ForeignTruncatedBasis.like(frame_faces.angular_frame(sphere, 1).basis)
-    assert HarmonicFrame(foreign_sphere, sphere.measure).truncation_order == 1
+    assert HarmonicFrame(foreign_sphere, sphere).truncation_order == 1

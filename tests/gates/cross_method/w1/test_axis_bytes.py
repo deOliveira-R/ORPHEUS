@@ -39,13 +39,15 @@ def test_the_readers_read_the_generating_bytes() -> None:
         except AttributeError:
             no_index_set += 1
             continue
-        levels = index_set.levels
+        levels = getattr(axis.formed, "levels", None)  # derived at the rank of the rule (Q30): a Points has none, the stored Quadrature has them
         if _bytes(index_set.nodes) != _bytes(q.nodes) or _bytes(axis.form.weights) != _bytes(q.weights):
             bad.append(f"{name}: nodes or weights")
             continue
         generating = q.level_indices
-        if (levels is None) != (generating is None):
-            bad.append(f"{name}: levels present on one side only")
+        if levels is None:
+            # a rule with no declared fibration is ONE level (the slab convention of ``Quadrature.level_indices``)
+            if len(generating) != 1 or _bytes(generating[0]) != _bytes(np.arange(q.n_points)):
+                bad.append(f"{name}: a rule with no levels is not one level of every ordinate")
             continue
         if levels is not None:
             levelled += 1

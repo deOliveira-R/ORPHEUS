@@ -27,16 +27,16 @@ pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_me
 
 def test_the_rank_0_face_spatial_axis_is_minted_through_form_over() -> None:
     from orpheus.geometry.manifold import RealSpace
-    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.measure import DiscreteMeasure
 
-    origin = FromMeasure(DiscreteMeasure(nodes=np.array([[0.3]]), weights=np.ones(1), support=RealSpace(1)))
-    axis = Axis("spatial", (), origin=origin)
+    measure = DiscreteMeasure(nodes=np.array([[0.3]]), weights=np.ones(1), support=RealSpace(1))
+    axis = Axis.of_measure(measure, "spatial", ())
     weights = np.asarray(axis.form.weights)
     if weights.shape != () or float(weights) != 1.0:
         pytest.fail(f"the rank-0 axis form is {weights.shape} {weights}, expected () and 1.0")
-    if np.asarray(origin.form_over(()).weights).shape != ():
-        pytest.fail("FromMeasure.form_over(()) does not return a form of shape ()")
+    with pytest.raises(ValueError, match="does not tile"):
+        Axis.of_measure(measure, "spatial", (2,))
 
 
 def _populations():
@@ -124,7 +124,7 @@ def test_a_transposed_slot_changes_the_trace_identity() -> None:
 
 def test_fortran_ordered_atoms_mint_an_unequal_axis_on_every_rank_2_face() -> None:
     from orpheus.geometry.manifold import RealSpace
-    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.measure import DiscreteMeasure
 
     problem = g.box3d_problem()
@@ -134,8 +134,8 @@ def test_fortran_ordered_atoms_mint_an_unequal_axis_on_every_rank_2_face() -> No
     for f in faces:
         c_order = np.asarray(f.positions)
         f_order = c_order.reshape(f.cell_shape + (c_order.shape[1],)).transpose(1, 0, 2).reshape(c_order.shape)
-        a = Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=c_order, weights=np.ones(len(c_order)), support=RealSpace(problem.ndim))))
-        b = Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=f_order, weights=np.ones(len(c_order)), support=RealSpace(problem.ndim))))
+        a = Axis.of_measure(DiscreteMeasure(nodes=c_order, weights=np.ones(len(c_order)), support=RealSpace(problem.ndim)), "spatial", f.cell_shape)
+        b = Axis.of_measure(DiscreteMeasure(nodes=f_order, weights=np.ones(len(c_order)), support=RealSpace(problem.ndim)), "spatial", f.cell_shape)
         if a == b:
             pytest.fail(f"face {f.key}: atoms listed in Fortran order mint an equal axis")
 
@@ -184,7 +184,7 @@ def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() ->
 
     The weights of the axis are the face's AREA (N10c, R9: the trace form is the surface integral), taken from the hand statement ``g_face_area`` (raw edges and the coordinate system) and not from ``FaceSpec.measure``."""
     from orpheus.geometry.manifold import RealSpace
-    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.measure import DiscreteMeasure
 
     mesh = g.box3d_problem()
@@ -197,7 +197,7 @@ def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() ->
         hand_area = np.broadcast_to(np.asarray(g_face_area(mesh, f.key), dtype=float), f.cell_shape)
 
         def minted(nodes, weights=hand_area.reshape(-1)):
-            return Axis("spatial", f.cell_shape, origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(mesh.ndim))))
+            return Axis.of_measure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(mesh.ndim)), "spatial", f.cell_shape)
 
         live = trace.summand(f.key).factor("spatial").axis
         if live != minted(c_order):
@@ -209,12 +209,12 @@ def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() ->
 def test_the_pairing_of_a_measure_with_an_axis_tiles_the_atoms_in_c_order() -> None:
     """Distinct weights ``1..6`` on shape ``(3, 2)``: the form's weight at ``(i, j)`` is the weight of atom ``2 i + j`` (a Fortran reading gives ``i + 3 j``). A uniform fixture cannot see the order."""
     from orpheus.geometry.manifold import RealSpace
-    from orpheus.numerics.axis import Axis, FromMeasure
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.measure import DiscreteMeasure
 
     weights = np.arange(1.0, 7.0)
     nodes = np.stack([np.arange(6.0), np.zeros(6)], axis=1)
-    axis = Axis("spatial", (3, 2), origin=FromMeasure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(2))))
+    axis = Axis.of_measure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(2)), "spatial", (3, 2))
     form = np.asarray(axis.form.weights)
     if form.shape != (3, 2) or form[0, 1] != weights[1] or form[1, 0] != weights[2] or form[2, 1] != weights[5]:
         pytest.fail(f"the form of the paired axis is {form.tolist()}, not the C-order reshape of the weights")

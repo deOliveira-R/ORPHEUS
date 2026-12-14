@@ -98,16 +98,21 @@ def _integral_of(space, x):
 
 
 @pytest.mark.foundation
-def test_the_origin_arms_are_the_five():
-    from orpheus.numerics.axis import Declared, FromBasis, FromFrame, FromMeasure, FromQuadrature, Origin
+def test_the_index_sets_are_the_two_classes():
+    """N12 C5 (the five origin arms retired): an axis stores ``Points`` or ``Coefficients``; the chart a unit is written in is stated by the coefficient class (a field) and is the DENSITY chart of every point set."""
+    import dataclasses
 
-    _require(set(get_args(Origin)) == {FromMeasure, FromQuadrature, FromBasis, FromFrame, Declared},
-             f"a sixth origin arm must state its unit_chart: {get_args(Origin)}")
+    from orpheus.numerics.axis import Axis, Coefficients, VarianceChart
+    from orpheus.numerics.measure import Points
+
+    _require("unit_chart" in {f.name for f in dataclasses.fields(Coefficients)}, "a coefficient index set must state its unit_chart")
+    _require("unit_chart" not in {f.name for f in dataclasses.fields(Points)}, "a point set states no chart: its unit is the point values")
+    _require(Axis.on_finite_set("s", (3,)).unit_chart is VarianceChart.DENSITY, "the unit of a point set is written in the DENSITY chart")
 
 
 @pytest.mark.l0
 def test_nodal_arms_write_the_unit_in_the_density_chart():
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.metric import DiagonalMetric
     from orpheus.numerics.quadrature import Quadrature
@@ -115,10 +120,10 @@ def test_nodal_arms_write_the_unit_in_the_density_chart():
     axes = (
         _nodal_axis(),
         Axis.of_quadrature(Quadrature.gauss_legendre(n_ordinates=8)),
-        Axis("cells", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(V))),
+        Axis.on_finite_set("cells", (4,), DiagonalMetric(V)),
     )
     for axis in axes:
-        assert axis.unit_chart is VarianceChart.DENSITY, type(axis.origin).__name__
+        assert axis.unit_chart is VarianceChart.DENSITY, type(axis.index_set).__name__
         np.testing.assert_array_equal(axis.unit, np.ones(axis.shape))  # the values of the constant function 1
 
 
@@ -535,13 +540,13 @@ def test_a_formless_slot_integrates_by_counting(kind_name):
     The ``FUNCTION`` slot is the formless variance whose chart equals the unit's (the covector read has no form to apply there); the ``MEASURE`` slot's chart is the
     other, which the section's and the pullback's read passes through with no partner form to ask for.
     """
-    from orpheus.numerics.axis import Axis, BasisKind, Declared, VarianceChart
+    from orpheus.numerics.axis import Axis, BasisKind, VarianceChart
     from orpheus.numerics.axis_marginal import AxisRetractionOperator, AxisSectionOperator
     from orpheus.numerics.factor import Factor, Kind
     from orpheus.numerics.metric import NoForm
     from orpheus.numerics.space import TensorSpace
 
-    axis = Axis("cells", (4,), origin=Declared(BasisKind.NODAL, NoForm()))  # a bare ``Declared(NODAL)`` carries the identity form: formless needs ``NoForm()``
+    axis = Axis.on_finite_set("cells", (4,), NoForm())  # a bare ``Declared(NODAL)`` carries the identity form: formless needs ``NoForm()``
     _require(isinstance(axis.form, NoForm), "the fixture axis must be formless")
     space = TensorSpace.of_axes(Factor.whole_on(axis, Kind[kind_name], VarianceChart.DENSITY), _energy_factor())
     x = np.random.default_rng(8).uniform(0.2, 2.0, (4, 3))
@@ -708,7 +713,7 @@ def _equispaced_legendre_frame(degree, n=8):
 
     mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
     weights = np.full(mu.size, 2.0 / mu.size)
-    return frame_faces.angular_frame(Quadrature(measure=DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x")))), degree)
+    return frame_faces.angular_frame(Quadrature._on_fibration(DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x")))), degree)
 
 
 @pytest.mark.l0

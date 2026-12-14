@@ -140,58 +140,29 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
       :math:`\times` equispaced :math:`(\phi)` (cylindrical SN
       compatible).
 
-    The pair spelling ``Quadrature(index_set=, form=)`` is the measure's own. The spelling ``Quadrature(measure=, level_structure=, folded_by=)``
-    is a CONVERTING spelling kept inside unit N12 (#794) and retired in its commit C5: it rebuilds ``measure`` over :class:`Points` that declare
-    the level structure's polar invariant as their fibration. The level structure is then a function of the points
-    (:attr:`Quadrature.levels`), and the fold a function of the support
-    (:attr:`~orpheus.numerics.measure.Points.fold`): a passed ``level_structure`` contributes its polar invariant only, and a passed ``folded_by``
-    is checked against the support.
+    The pair spelling ``Quadrature(index_set=, form=)`` is the measure's own (and ``Quadrature(nodes=, weights=, support=)`` its raw one). The level structure
+    is a function of the points (:attr:`Quadrature.levels`, under the fibration the points declare), and the fold a function of the support
+    (:attr:`~orpheus.numerics.measure.Points.fold`).
     """
 
-    def __init__(
-        self,
-        measure: DiscreteMeasure | None = None,
-        level_structure: "LevelStructure | None" = None,
-        folded_by: "SubgroupOfO3 | None" = None,
-        *,
-        index_set: Points | None = None,
-        form: "DiagonalMetric | None" = None,
-        invariance_group: "SubgroupOfO3 | None" = None,
-        exactness: "ExactnessClaim | None" = None,
-    ) -> None:
-        if measure is None:
-            if level_structure is not None or folded_by is not None:
-                raise TypeError("Quadrature: level_structure and folded_by are given with the measure they describe")
-        else:
-            if index_set is not None or form is not None or invariance_group is not None or exactness is not None:
-                raise TypeError("Quadrature: give a measure (with its level structure and fold), or index_set and form, not both")
-            if not isinstance(measure, DiscreteMeasure):
-                raise TypeError(f"Quadrature: measure must be a DiscreteMeasure, got {type(measure).__name__}")
-            points_fibration = measure.index_set.fibration
-            if level_structure is None:
-                fibration = points_fibration
-            else:
-                fibration = level_structure.polar_invariant
-                if points_fibration is not None and fibration is not points_fibration:
-                    raise ValueError(
-                        f"Quadrature: the measure's points fibre over {points_fibration.name}, the level structure over {fibration.name}"
-                    )
-            if folded_by is not None and folded_by != measure.index_set.fold:
+    @classmethod
+    def _on_fibration(cls, measure: DiscreteMeasure, structure: "LevelStructure | None" = None) -> "Quadrature":
+        r"""The rule a builder posed: ``measure`` over :class:`Points` that declare the polar invariant of ``structure`` as their fibration (the points of ``measure`` itself where
+        ``structure`` is ``None``). The level structure the builder computed is checked against the one the nodes have under that invariant: a level order is derived from the
+        nodes, it is not a second input."""
+        points = measure.index_set
+        if structure is not None:
+            invariant = structure.polar_invariant
+            if points.fibration is not None and invariant is not points.fibration:
+                raise ValueError(f"Quadrature: the measure's points fibre over {points.fibration.name}, the level structure over {invariant.name}")
+            points = Points(points.given, measure.support, invariant)
+            unequal = structure.differences(LevelStructure.derive(points.nodes, invariant))
+            if unequal:
                 raise ValueError(
-                    f"Quadrature: folded_by={folded_by!r} is not the group the measure's support was folded by ({measure.index_set.fold!r}); the fold is derived from the support"
+                    f"Quadrature: the level structure given is not the one the nodes have under {invariant.name} ({', '.join(unequal)} differ from "
+                    f"LevelStructure.derive(nodes, {invariant.name})); a level order is derived from the nodes, it is not a second input"
                 )
-            index_set = Points(measure.index_set.given, measure.support, fibration)
-            if level_structure is not None:
-                invariant = level_structure.polar_invariant
-                unequal = level_structure.differences(LevelStructure.derive(index_set.nodes, invariant))
-                if unequal:
-                    raise ValueError(
-                        f"Quadrature: the level structure given is not the one the nodes have under {invariant.name} ({', '.join(unequal)} differ from "
-                        f"LevelStructure.derive(nodes, {invariant.name})); a level order is derived from the nodes, it is not a second input "
-                        "(the converting spelling retires in C5)"
-                    )
-            form, invariance_group, exactness = measure.form, measure.invariance_group, measure.exactness
-        super().__init__(index_set=index_set, form=form, invariance_group=invariance_group, exactness=exactness)
+        return cls(index_set=points, form=measure.form, invariance_group=measure.invariance_group, exactness=measure.exactness)
 
     @cached_property
     def levels(self) -> "LevelStructure | None":
@@ -203,20 +174,15 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         fibration = self.index_set.fibration
         return None if fibration is None else LevelStructure.derive(self.nodes, fibration)
 
-    #: A converting alias of :attr:`levels`, kept for the readers N12 re-spells in C2 to C5 (retires with the field, C5).
+    #: The level structure of the points, under the name its readers use: :attr:`levels`.
     @property
     def level_structure(self) -> "LevelStructure | None":
         return self.levels
 
-    #: The group the support was folded by, derived from the support. A converting alias of ``index_set.fold`` (retires with the field, C5).
+    #: The group the support was folded by, derived from the support: ``index_set.fold``.
     @property
     def folded_by(self) -> "SubgroupOfO3 | None":
         return self.index_set.fold
-
-    #: A quadrature is its own measure. A converting alias (Q18, retired in C5 with row G7): ``q.measure is q``.
-    @property
-    def measure(self) -> "Quadrature":
-        return self
 
     # ── identity: CONTENT (consumers campaign step 1, R-cc3, 2026-09-12) ──
     # A quadrature is a generating datum of every SN Problem, so two rules
@@ -536,7 +502,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         measure, a continuous group, a 1-D measure without the 3-D
         realization, a level-merging fold, a foreign measure); this
         lift owns none.  A rule without a level structure (Lebedev)
-        folds its measure alone and keeps ``level_structure=None``.
+        folds its measure alone and keeps no level structure.
 
         For the cylindrical σ_y-fold with the DERIVED staggered offset,
         use :meth:`folded_product` — it co-selects the offset the free
@@ -653,10 +619,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         (1-D nodes embed as :math:`(\mu, 0, 0)`). Both facts are
         DERIVED by :meth:`ordinate_permutation`, not stored.
         """
-        return cls(
-            measure=gauss_legendre_on_polar_orbit(n_ordinates, axis="x"),
-            level_structure=None,
-        )
+        return cls._on_fibration(gauss_legendre_on_polar_orbit(n_ordinates, axis="x"))
 
     @classmethod
     def lebedev(cls, order: int = 17) -> "Quadrature":
@@ -670,10 +633,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
 
         Weights sum to :math:`4\pi`.
         """
-        return cls(
-            measure=lebedev_sphere(order),
-            level_structure=None,
-        )
+        return cls._on_fibration(lebedev_sphere(order))
 
     @classmethod
     def level_symmetric(cls, sn_order: int = 4) -> "Quadrature":
@@ -693,7 +653,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         :math:`O_h`-invariant; weights sum to :math:`4\pi`.
         """
         measure, structure = level_symmetric_sn(sn_order)
-        return cls(measure=measure, level_structure=structure)
+        return cls._on_fibration(measure, structure)
 
     @classmethod
     def product(cls, n_mu: int = 8, n_phi: int = 8) -> "Quadrature":
@@ -714,7 +674,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         side-channel required by the cylindrical SN sweep.
         """
         measure, structure = product_mu_phi(n_mu, n_phi)
-        return cls(measure=measure, level_structure=structure)
+        return cls._on_fibration(measure, structure)
 
     @classmethod
     def folded_product(cls, n_mu: int = 8, n_phi: int = 8) -> "Quadrature":
@@ -786,7 +746,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
             gauss_legendre_on_mu(n_mu),
             periodic_trapezoid(n_phi, shift=STAGGERED),
         )
-        full = cls(measure=measure, level_structure=structure)
+        full = cls._on_fibration(measure, structure)
         return full.quotient(SubgroupOfO3.Mirror("y"))
 
 

@@ -547,7 +547,7 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
         """
         from orpheus.numerics.quadrature.directional import Quadrature
 
-        shipped = Quadrature.folded_product(n_mu=4, n_phi=8).measure.nodes
+        shipped = Quadrature.folded_product(n_mu=4, n_phi=8).nodes
         assert shipped.shape == (16, 3)
 
         assert fold.contains(shipped)                                # POSITIVE
@@ -2555,7 +2555,7 @@ class TestR4TheLiftIsEquivariantUnderTheNormaliserAndOnlyThere:
         fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
         projector = _r4_reynolds_projector(fold.by)
         nodes = np.asarray(
-            Quadrature.folded_product(n_mu=4, n_phi=8).measure.nodes, dtype=float,
+            Quadrature.folded_product(n_mu=4, n_phi=8).nodes, dtype=float,
         )
         exact_rows = near_rows = 0
         worst_near = 0.0
@@ -2800,7 +2800,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
         """
         fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
         nodes = np.asarray(
-            Quadrature.folded_product(n_mu=4, n_phi=8).measure.nodes, dtype=float,
+            Quadrature.folded_product(n_mu=4, n_phi=8).nodes, dtype=float,
         )
         assert SPHERE.contains(nodes)          # the representatives ARE on S^2
         answer = np.asarray(fold.orbit_barycentres(nodes), dtype=float)
@@ -2829,7 +2829,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
         ``1e-7`` node window.
         """
         n_mu, n_phi = shape
-        measure = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi).measure
+        measure = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
         entry = measure.support
         assert isinstance(entry, Quotient)
         nodes = np.asarray(measure.nodes, dtype=float)

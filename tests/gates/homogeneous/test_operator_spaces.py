@@ -26,7 +26,7 @@ import pytest
 from orpheus.data.materials import energy_axis_of
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.homogeneous.solver import HomogeneousProblem, _pose_space
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
 from orpheus.numerics.operator import IncompatibleOperatorComposition
@@ -254,7 +254,7 @@ def test_H_MOVES_under_a_per_group_weighted_axis() -> None:
     hub = _carrier("2g")
     mat_xs = hub.mat_xs
     w_energy = np.array([2.0, 5.0])
-    weighted_space = TensorSpace.of_axes(Factor.whole_on(Axis("energy", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w_energy))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    weighted_space = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("energy", (2,), DiagonalMetric(w_energy)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (1,)), Kind.MEASURE, VarianceChart.DENSITY))
     collision = MultiplicationOperator.from_mesh(
         CrossSectionField.total_of(mat_xs), hub, space=weighted_space,
     )
@@ -510,10 +510,7 @@ def test_the_space_measure_is_consulted(monkeypatch) -> None:
     baseline = solve_homogeneous_infinite(mix)
 
     def weighted_pose(m):
-        return TensorSpace.of_axes(Factor.whole_on(energy_axis_of([m]), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis(
-                "spatial", (1,),
-                origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0]))),
-            ), Kind.MEASURE, VarianceChart.DENSITY))
+        return TensorSpace.of_axes(Factor.whole_on(energy_axis_of([m]), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (1,), DiagonalMetric(np.array([2.0]))), Kind.MEASURE, VarianceChart.DENSITY))
 
     monkeypatch.setattr(solver_module, "_pose_space", weighted_pose)
     weighted = solve_homogeneous_infinite(mix)

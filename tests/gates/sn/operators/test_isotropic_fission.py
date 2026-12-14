@@ -41,7 +41,7 @@ from orpheus.transport.operators.isotropic_transfer import IsotropicFission
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
-from orpheus.numerics.axis import Declared
+
 
 pytestmark = pytest.mark.foundation
 
@@ -275,7 +275,7 @@ class TestAdmission:
         from orpheus.numerics.space import FunctionSpace
 
         mat_xs = _mat_xs()
-        wrong = TensorSpace.of_axes(Factor.whole_on(Axis("energy", (_NG + 1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("x", (_NX,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("y", (1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+        wrong = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("energy", (_NG + 1,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("x", (_NX,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("y", (1,)), Kind.MEASURE, VarianceChart.DENSITY))
         with pytest.raises((TypeError, ValueError)):
             IsotropicFission.from_material_xs(mat_xs, space=wrong)
 
@@ -284,7 +284,7 @@ class TestAdmission:
         from orpheus.numerics.space import FunctionSpace
 
         mat_xs = _mat_xs()
-        angularish = TensorSpace.of_axes(Factor.whole_on(Axis("angle", (8,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("energy", (_NG,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("x", (_NX,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("y", (1,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+        angularish = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angle", (8,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("energy", (_NG,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("x", (_NX,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("y", (1,)), Kind.MEASURE, VarianceChart.DENSITY))
         with pytest.raises(TypeError, match="ANGULAR binding"):
             IsotropicFission.from_material_xs(mat_xs, space=angularish)
 

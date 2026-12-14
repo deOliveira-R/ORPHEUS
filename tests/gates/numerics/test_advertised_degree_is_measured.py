@@ -194,7 +194,7 @@ _RULES = [
 
 
 def _advertised(quad: "Quadrature") -> int:
-    claim = quad.measure.exactness
+    claim = quad.exactness
     assert claim is not None, "a production rule must carry an exactness claim"
     return int(claim.degree)
 

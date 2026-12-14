@@ -150,10 +150,10 @@ def _built(label: str):
         name, params = rest
         spec = {s.name: s for s in quadrature_registry}[name]
         q = spec.factory(**_params(params))
-        return q.measure, q
+        return q, q
     if kind == "folded_product":
         q = Quadrature.folded_product(**_params(rest[0]))
-        return q.measure, q
+        return q, q
     if kind == "polar_orbit":
         p = _params(rest[0])
         return gauss_legendre_on_polar_orbit(p["n"], p["axis"]), None
@@ -306,7 +306,7 @@ class TestTheChartRuleIsRefused:
     def test_the_control_the_slab_rule_on_its_orbit_space_still_answers(self):
         """The positive leg: the SAME nodes on S^2/O2_x are asked and answer, so the
         refusal above is keyed on the support, not on the nodes."""
-        m = Quadrature.gauss_legendre(4).measure
+        m = Quadrature.gauss_legendre(4)
         assert m.is_invariant_under(SubgroupOfO3.SO2("x"))
         assert not m.is_invariant_under(SubgroupOfO3.SO2("y"))
 
@@ -389,7 +389,7 @@ class TestTheGSpaceFamily:
     def test_sphere_and_ball_apply_the_3D_motion(self, support):
         s = {"sphere": SPHERE, "ball": Ball(3)}[support]
         g = _rotation(3, 0.7)
-        pts = Quadrature.lebedev(7).measure.nodes * (1.0 if support == "sphere" else 0.5)
+        pts = Quadrature.lebedev(7).nodes * (1.0 if support == "sphere" else 0.5)
         got = np.asarray(_method(s, "action")(g)(pts))
         np.testing.assert_array_equal(got, g.on_points(pts))
 
@@ -504,8 +504,8 @@ class TestAmbientPoints:
                                         "interval", "circle"])
     def test_the_identity_off_a_quotient(self, member):
         support, pts = {
-            "sphere": (SPHERE, Quadrature.lebedev(7).measure.nodes),
-            "ball": (Ball(3), 0.5 * Quadrature.lebedev(7).measure.nodes),
+            "sphere": (SPHERE, Quadrature.lebedev(7).nodes),
+            "ball": (Ball(3), 0.5 * Quadrature.lebedev(7).nodes),
             "real_1": (RealSpace(1), np.array([[-2.0], [0.5], [3.0]])),
             "real_2": (RealSpace(2), np.array([[1.0, -2.0], [0.0, 3.0]])),
             "real_3": (RealSpace(3), np.array([[1.0, -2.0, 4.0]])),
@@ -518,7 +518,7 @@ class TestAmbientPoints:
     def test_the_barycentre_on_S2_mod_sigma_y(self):
         """A representative p of an orbit {p, sigma_y p} has barycentre (x, 0, z)."""
         fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
-        reps = Quadrature.folded_product(4, 8).measure.nodes
+        reps = Quadrature.folded_product(4, 8).nodes
         assert np.all(reps[:, 1] != 0)
         want = reps * np.array([1.0, 0.0, 1.0])
         np.testing.assert_array_equal(np.asarray(_method(fold, "ambient_points")(reps)), want)
@@ -561,12 +561,12 @@ class TestPointIdentityOnAQuotient:
     """``GSpace.coordinates``: two points are equal iff their coordinates are."""
 
     def test_on_a_bare_sphere_the_coordinates_are_the_points(self):
-        pts = Quadrature.lebedev(7).measure.nodes
+        pts = Quadrature.lebedev(7).nodes
         np.testing.assert_array_equal(np.asarray(_method(SPHERE, "coordinates")(pts)), pts)
 
     def test_two_representatives_of_one_sigma_y_orbit_are_one_point(self):
         fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
-        reps = Quadrature.folded_product(4, 8).measure.nodes
+        reps = Quadrature.folded_product(4, 8).nodes
         mirrored = reps * np.array([1.0, -1.0, 1.0])
         coords = _method(fold, "coordinates")
         np.testing.assert_array_equal(np.asarray(coords(reps)), np.asarray(coords(mirrored)))
@@ -574,13 +574,13 @@ class TestPointIdentityOnAQuotient:
     def test_distinct_orbits_stay_distinct(self):
         """Injectivity on the shipped fold: 16 representatives, 16 distinct coordinates."""
         fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
-        reps = Quadrature.folded_product(4, 8).measure.nodes
+        reps = Quadrature.folded_product(4, 8).nodes
         c = np.asarray(_method(fold, "coordinates")(reps))
         assert len({tuple(row) for row in c.reshape(len(reps), -1)}) == len(reps) == 16
 
     def test_a_point_and_its_rotation_about_the_axis_are_one_point_of_S2_mod_O2x(self):
         entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
-        p = Quadrature.lebedev(7).measure.nodes
+        p = Quadrature.lebedev(7).nodes
         rotated = p @ _rotation_about("x", 1.1).T
         coords = _method(entry, "coordinates")
         np.testing.assert_array_equal(np.asarray(coords(p)), np.asarray(coords(rotated)))
@@ -674,7 +674,7 @@ class TestRelabellingTo:
     def test_on_a_fold_two_representatives_of_one_orbit_are_one_atom(self):
         """The point-identity leg: replacing a representative by its sigma_y mate gives
         the IDENTITY relabelling, where a raw-node matcher answers None."""
-        mu = Quadrature.folded_product(4, 8).measure
+        mu = Quadrature.folded_product(4, 8)
         nodes = mu.nodes.copy()
         nodes[3] = nodes[3] * np.array([1.0, -1.0, 1.0])
         assert not np.array_equal(nodes, mu.nodes)
@@ -872,7 +872,7 @@ def test_derived_product_group_enters_relabelling_and_the_second_door_is_gone(re
 
 
 def _ls8(perturb: float) -> DiscreteMeasure:
-    m = Quadrature.level_symmetric(8).measure
+    m = Quadrature.level_symmetric(8)
     w = m.weights.copy()
     w[0] += perturb
     return DiscreteMeasure(nodes=m.nodes, weights=w, support=m.support)
@@ -896,13 +896,13 @@ def test_the_control_reaches_the_composition(relabelling_spy):
 def test_a_non_normalising_motion_on_a_fold_is_None_not_a_raise():
     """``Quotient.action`` raises for a non-normaliser; ``permutation_under`` must still
     answer None (the ordinate_permutation callers own the refusal message)."""
-    m = Quadrature.folded_product(4, 8).measure
+    m = Quadrature.folded_product(4, 8)
     assert m.permutation_under(_motions()["quarter_turn_z"].linear_part) is None
     assert Quadrature.folded_product(4, 8).ordinate_permutation(_motions()["quarter_turn_z"]) is None
 
 
 def test_a_non_normalising_group_is_False_not_a_raise():
-    m = Quadrature.folded_product(4, 8).measure
+    m = Quadrature.folded_product(4, 8)
     assert m.is_invariant_under(SubgroupOfO3.Cn(4)) is False
     assert m.certificate_under(SubgroupOfO3.Cn(4)) is None
 
@@ -914,7 +914,7 @@ def test_an_affine_motion_is_None_not_a_raise(rule):
     sphere's action REFUSES the translation (``test_the_sphere_refuses_a_translation``)
     and ``permutation_under`` must turn that refusal into None."""
     m = {"gauss_legendre_8": lambda: Quadrature.gauss_legendre(8),
-         "lebedev_7": lambda: Quadrature.lebedev(7)}[rule]().measure
+         "lebedev_7": lambda: Quadrature.lebedev(7)}[rule]()
     wrap = translation_motion("xmax", 3)
     assert m.permutation_under(wrap) is None
 

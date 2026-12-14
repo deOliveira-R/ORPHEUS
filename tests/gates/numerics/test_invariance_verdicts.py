@@ -183,7 +183,7 @@ def test_a_polar_marginal_is_invariant_under_its_OWN_axial_group_only(
     from orpheus.numerics.quadrature import gauss_legendre_on_polar_orbit
 
     q = Quadrature.gauss_legendre(n_ordinates=n)
-    for mu in (q.measure,):  # S5: the chart arm re-posed onto S^2/O2_x IS q.measure
+    for mu in (q,):  # S5: the chart arm re-posed onto S^2/O2_x IS q.measure
         assert mu.is_invariant_under(SubgroupOfO3.SO2("x"))
         assert not mu.is_invariant_under(SubgroupOfO3.SO2("y"))
         assert not mu.is_invariant_under(SubgroupOfO3.SO2("z"))
@@ -723,7 +723,7 @@ def test_every_registry_rule_declares_a_symmetry_it_actually_has() -> None:
     for spec in quadrature_registry:
         params = spec.degree_of_exactness_for(5)
         assert params is not None, f"{spec.name} cannot reach degree 5"
-        measure = spec.build(params).measure
+        measure = spec.build(params)
         declared = measure.invariance_group
         assert declared is not None, (
             f"{spec.name} carries no invariance_group; DiscreteMeasure.phase "
@@ -1060,19 +1060,19 @@ def test_candidate_groups_offer_all_three_axial_rotation_groups() -> None:
     so the two incomparable maxima are the honest answer."""
 
     q = Quadrature.gauss_legendre(n_ordinates=8)
-    offered = {g.name for g in _candidates_of(q.measure)}
+    offered = {g.name for g in _candidates_of(q)}
     assert {"SO2_x", "SO2_y", "SO2_z", "O2_x", "O2_y", "O2_z"} <= offered
-    walk = {g.name for g in q.measure.symmetry_groups()}
+    walk = {g.name for g in q.symmetry_groups()}
     brute = {
-        g.name for g in q.measure.symmetry_groups(method="bruteforce")
+        g.name for g in q.symmetry_groups(method="bruteforce")
     }
     assert walk == brute
     assert walk == {"O2_x", "D_2h"}
     # The groups the maximum absorbs: the rotations and the two mirrors
     # THROUGH the axis are invariant AND inside O2_x, hence not maximal.
     for absorbed in ("SO2_x", "sigma_y", "sigma_z"):
-        g = next(c for c in _candidates_of(q.measure) if c.name == absorbed)
-        assert q.measure.is_invariant_under(g) and SubgroupOfO3.O2("x").contains(g)
+        g = next(c for c in _candidates_of(q) if c.name == absorbed)
+        assert q.is_invariant_under(g) and SubgroupOfO3.O2("x").contains(g)
     assert not SubgroupOfO3.O2("x").contains(SubgroupOfO3.Mirror("x"))
 
 
@@ -1141,7 +1141,7 @@ def test_a_shipped_rule_already_discriminates_the_planes() -> None:
     ships already tells the planes apart, and the parameter-free tag
     answered ``True``.
     """
-    measure = Quadrature.product(n_mu=4, n_phi=3).measure
+    measure = Quadrature.product(n_mu=4, n_phi=3)
     assert not measure.is_invariant_under(SubgroupOfO3.Mirror("x"))
     assert measure.is_invariant_under(SubgroupOfO3.Mirror("y"))
     assert measure.is_invariant_under(SubgroupOfO3.Mirror("z"))
@@ -1210,10 +1210,10 @@ def test_no_shipped_sphere_cubature_is_O2_invariant_on_ANY_axis() -> None:
     keyed on the wrong half would satisfy one and not the other.
     """
     rules = {
-        "product(4,8)": Quadrature.product(n_mu=4, n_phi=8).measure,
-        "level_symmetric(4)": Quadrature.level_symmetric(sn_order=4).measure,
-        "lebedev(11)": Quadrature.lebedev(order=11).measure,
-        "folded_product(4,8)": Quadrature.folded_product(n_mu=4, n_phi=8).measure,
+        "product(4,8)": Quadrature.product(n_mu=4, n_phi=8),
+        "level_symmetric(4)": Quadrature.level_symmetric(sn_order=4),
+        "lebedev(11)": Quadrature.lebedev(order=11),
+        "folded_product(4,8)": Quadrature.folded_product(n_mu=4, n_phi=8),
     }
     verdicts = 0
     for name, measure in rules.items():
@@ -1392,7 +1392,7 @@ class TestTheSlabAndSphereFamiliesAnswerExactlyAsBeforeTheCarve:
 
     @pytest.mark.foundation
     def test_the_slab_rule_is_bit_identical_to_the_pre_change_answers(self):
-        m = Quadrature.gauss_legendre(8).measure
+        m = Quadrature.gauss_legendre(8)
         got = {g.name: m.is_invariant_under(g) for g in _candidates_of(m)}
         assert got == self._SLAB_GL8
 
@@ -1472,7 +1472,7 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
 
     @pytest.mark.foundation
     def test_the_whole_verdict_set_on_the_shipped_fold(self):
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         assert isinstance(m.support, Quotient)
         got = {g.name: m.is_invariant_under(g) for g in _candidates_of(m)}
         assert got == self._FOLD_AFTER
@@ -1480,7 +1480,7 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
     @pytest.mark.foundation
     @pytest.mark.parametrize("n_mu,n_phi", [(2, 4), (4, 4), (4, 8), (6, 8), (8, 8)])
     def test_all_four_flips_hold_on_every_shipped_fold(self, n_mu, n_phi):
-        m = Quadrature.folded_product(n_mu, n_phi).measure
+        m = Quadrature.folded_product(n_mu, n_phi)
         for name in ("sigma_y", "C_2", "D_1h", "D_2h"):
             g = next(c for c in _candidates_of(m) if c.name == name)
             assert m.is_invariant_under(g), name
@@ -1492,7 +1492,7 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
         ``C_2``, ``D_1h`` and ``σ_x`` to ``False`` and leave ``σ_y`` ``True``
         — because σ_y acts trivially on ``S²/σ_y`` for EVERY measure there,
         which is a theorem about the space, not a fact about the rule."""
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         nodes = np.asarray(m.nodes, dtype=float)
         weights = np.asarray(m.weights, dtype=float)
 
@@ -1518,8 +1518,8 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
         ``S²/σ_y`` at all and the verdict is ``False`` for every rule on that
         space — including the one whose PARENT is ``C_4``-invariant.  `[M]`
         ``product(4, 8)`` is ``C_4``-invariant; its σ_y fold is not."""
-        parent = Quadrature.product(4, 8).measure
-        fold = Quadrature.folded_product(4, 8).measure
+        parent = Quadrature.product(4, 8)
+        fold = Quadrature.folded_product(4, 8)
         assert parent.is_invariant_under(SubgroupOfO3.Cn(4))
         assert not fold.is_invariant_under(SubgroupOfO3.Cn(4))
         assert SubgroupOfO3.Dnh(2).normalises(SubgroupOfO3.Mirror("y"))
@@ -1552,10 +1552,10 @@ class TestTheCompatibilityLawHoldsOnTheOrbitSpaceRoute:
     @pytest.mark.parametrize(
         "name,factory",
         [
-            ("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8).measure),
-            ("folded_product(2,4)", lambda: Quadrature.folded_product(2, 4).measure),
-            ("folded_product(6,8)", lambda: Quadrature.folded_product(6, 8).measure),
-            ("slab gauss_legendre(8)", lambda: Quadrature.gauss_legendre(8).measure),
+            ("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8)),
+            ("folded_product(2,4)", lambda: Quadrature.folded_product(2, 4)),
+            ("folded_product(6,8)", lambda: Quadrature.folded_product(6, 8)),
+            ("slab gauss_legendre(8)", lambda: Quadrature.gauss_legendre(8)),
             ("polar_orbit(8,z)", lambda: gauss_legendre_on_polar_orbit(8, "z")),
             ("trivial-quotient product(4,8)", _g22b_trivially_quotiented_product),
         ],
@@ -1613,7 +1613,7 @@ class TestTheWalkOnAFoldReportsTheGroupTheGeometryOwes:
     @pytest.mark.foundation
     @pytest.mark.parametrize("n_mu,n_phi", [(2, 4), (4, 4), (4, 8), (6, 8), (8, 8)])
     def test_the_walk_and_the_bruteforce_scan_agree_and_report_D2h(self, n_mu, n_phi):
-        m = Quadrature.folded_product(n_mu, n_phi).measure
+        m = Quadrature.folded_product(n_mu, n_phi)
         walk = sorted(g.name for g in m.symmetry_groups(method="walk"))
         brute = sorted(
             g.name for g in m.symmetry_groups(method="bruteforce")
@@ -1627,7 +1627,7 @@ class TestTheWalkOnAFoldReportsTheGroupTheGeometryOwes:
         the fold's y column, so its azimuth count falls 4 -> 2 and ``C_4`` /
         ``D_4h`` are no longer offered.  (Named "untouched by the carve" until
         2026-09-03, which R2 made false.)"""
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         names = sorted(g.name for g in _candidates_of(m))
         assert names == sorted(
             [
@@ -1686,7 +1686,7 @@ class TestOrbitCertificateAndInvarianceNowAnswerDifferentQuestions:
         """
         from orpheus.geometry.symmetry import _realized_ops
 
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         checked = 0
         for g in _candidates_of(m):
             if _realized_ops(g._tag) is None:   # continuous: no realization
@@ -1717,7 +1717,7 @@ class TestOrbitCertificateAndInvarianceNowAnswerDifferentQuestions:
         SIBLING claim on the ``Quadrature``-tier fold, which that test does
         not reach — keep both, or the tier with no witness is the one that
         drifts back."""
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         with pytest.raises(ValueError) as excinfo:
             m.quotient(SubgroupOfO3.Mirror("y"))
         message = str(excinfo.value)
@@ -1785,14 +1785,14 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
         reference = mirror_partner_indices(quad, "y")
         np.testing.assert_array_equal(reference, np.arange(quad.n_ordinates))
 
-        kernel = quad.measure.permutation_under(RigidMotion.reflection(normal=_R4_I3[1]), atol=1e-9)
+        kernel = quad.permutation_under(RigidMotion.reflection(normal=_R4_I3[1]), atol=1e-9)
         assert kernel is not None
         np.testing.assert_array_equal(np.asarray(kernel.indices), reference)
 
         # the axis the two folded CALL SITES actually pass agrees with the kernel too
         # (until 2026-11-09 this line compared the harness answer with itself: the
         # reading pass's finding, green under a harness that returned the identity)
-        kernel_x = quad.measure.permutation_under(RigidMotion.reflection(normal=_R4_I3[0]), atol=1e-9)
+        kernel_x = quad.permutation_under(RigidMotion.reflection(normal=_R4_I3[0]), atol=1e-9)
         assert kernel_x is not None
         assert not np.array_equal(np.asarray(kernel_x.indices), np.arange(quad.n_ordinates)), (
             "the x mirror of the fold is the identity, so the comparison below cannot see a wrong partner map")

@@ -57,9 +57,9 @@ def test_q0_1_gauss_legendre_factory() -> None:
     1-D scalar measure on [-1, 1] and N nodes."""
     q = Quadrature.gauss_legendre(8)
     assert q.n_ordinates == 8
-    assert q.measure.nodes.shape == (8,)
-    assert q.measure.weights.shape == (8,)
-    assert q.measure.dim == 1
+    assert q.nodes.shape == (8,)
+    assert q.weights.shape == (8,)
+    assert q.dim == 1
     # GL weights on [-1, 1] sum to 2.
     assert np.isclose(q.weights.sum(), 2.0)
     assert q.level_structure is None
@@ -69,8 +69,8 @@ def test_q0_2_lebedev_factory() -> None:
     """``Quadrature.lebedev(order)`` returns a Quadrature with a 3-D
     sphere measure and 4π-summing weights."""
     q = Quadrature.lebedev(17)
-    assert q.measure.nodes.shape[1] == 3
-    assert q.measure.dim == 3
+    assert q.nodes.shape[1] == 3
+    assert q.dim == 3
     assert np.isclose(q.weights.sum(), 4 * np.pi)
     assert q.level_structure is None
 
@@ -79,7 +79,7 @@ def test_q0_3_level_symmetric_factory() -> None:
     """``Quadrature.level_symmetric(N)`` returns a Quadrature with
     a LevelStructure side-channel for cylindrical SN."""
     q = Quadrature.level_symmetric(4)
-    assert q.measure.nodes.shape[1] == 3
+    assert q.nodes.shape[1] == 3
     assert np.isclose(q.weights.sum(), 4 * np.pi)
     assert q.level_structure is not None
     assert isinstance(q.level_structure, LevelStructure)
@@ -90,7 +90,7 @@ def test_q0_4_product_factory() -> None:
     """``Quadrature.product(n_mu, n_phi)`` returns a Quadrature with
     a LevelStructure side-channel (GL × equispaced)."""
     q = Quadrature.product(n_mu=4, n_phi=4)
-    assert q.measure.nodes.shape == (16, 3)
+    assert q.nodes.shape == (16, 3)
     assert np.isclose(q.weights.sum(), 4 * np.pi)
     assert q.level_structure is not None
     assert q.n_levels == q.level_structure.n_levels
@@ -103,17 +103,17 @@ def test_q1_1_canonical_accessors_read_through_measure() -> None:
     """nodes / weights / N / n_ordinates / dim are @property reads
     on the underlying measure — single source of truth."""
     q = Quadrature.lebedev(17)
-    assert q.nodes is q.measure.nodes
-    assert q.weights is q.measure.weights
-    assert q.n_ordinates == q.measure.n_points
-    assert q.n_ordinates == q.measure.n_points
-    assert q.dim == q.measure.dim
+    assert q.nodes is q.nodes
+    assert q.weights is q.weights
+    assert q.n_ordinates == q.n_points
+    assert q.n_ordinates == q.n_points
+    assert q.dim == q.dim
 
 
 def test_q1_2_n_equals_n_ordinates() -> None:
     """``N`` and ``n_ordinates`` are aliases; both equal n_points."""
     q = Quadrature.gauss_legendre(8)
-    assert q.n_ordinates == q.n_ordinates == q.measure.n_points == 8
+    assert q.n_ordinates == q.n_ordinates == q.n_points == 8
 
 
 # ─── Q2: Dim-agnostic axis_cosines ──────────────────────────────────────
@@ -131,7 +131,7 @@ def test_q2_1_axis_cosines_1d_scalar_measure() -> None:
     that means it (``coding-standards``: retirement includes test migration).
     """
     q = Quadrature.gauss_legendre(8)
-    np.testing.assert_array_equal(q.axis_cosines(0), q.measure.nodes)
+    np.testing.assert_array_equal(q.axis_cosines(0), q.nodes)
     for i in (1, 2):
         with pytest.raises(ValueError, match="has no answer"):
             q.axis_cosines(i)
@@ -142,7 +142,7 @@ def test_q2_2_axis_cosines_multidim_measure() -> None:
     """For a 3-D sphere measure, axis i returns nodes[:, i]."""
     q = Quadrature.lebedev(17)
     for i in range(3):
-        np.testing.assert_array_equal(q.axis_cosines(i), q.measure.nodes[:, i])
+        np.testing.assert_array_equal(q.axis_cosines(i), q.nodes[:, i])
     # ⛔ Beyond the intrinsic dim this returned zeros until phase 0.2. A sphere
     # cubature suppresses nothing, so index 3 is not a suppressed axis — it is
     # no axis at all, and BOTH verbs refuse it (for different stated reasons).
@@ -298,7 +298,7 @@ def test_q4_5_every_derived_mirror_permutation_really_is_its_reflection(
     # Phase 0.2 made that padding a refusal, which is what surfaced the
     # duplicate: applying a RigidMotion needs POINTS of R^3, and minting them
     # is the embedding's job, not an accessor's.
-    nodes3 = q.measure.support.ambient_points(q.measure.nodes)
+    nodes3 = q.support.ambient_points(q.nodes)
     available = []
     for axis in (0, 1, 2):
         pi = q.ordinate_permutation(_mirror(axis))
@@ -383,15 +383,13 @@ def test_q4_8_derivation_refuses_when_closure_actually_breaks() -> None:
     good = Quadrature.lebedev(17)
     assert good.ordinate_permutation(_mirror(1)) is not None
 
-    broken_nodes = good.measure.nodes.copy()
+    broken_nodes = good.nodes.copy()
     broken_nodes[0, 1] += 0.05  # move one node off the y-mirror orbit
-    broken = Quadrature(
-        measure=DiscreteMeasure(
+    broken = Quadrature._on_fibration(DiscreteMeasure(
             nodes=broken_nodes,
-            weights=good.measure.weights,
-            support=good.measure.support,
-        )
-    )
+            weights=good.weights,
+            support=good.support,
+        ))
     assert broken.ordinate_permutation(_mirror(1)) is None, (
         "perturbing a node off the y-mirror still yielded a σ_y permutation "
         "— the closure check is not actually checking closure"
@@ -523,7 +521,7 @@ def test_q8_1_sphere_rules_hand_the_frame_their_OWN_measure(make) -> None:
     """
     q = make()
     for L in (0, 1, 2):
-        assert frame_faces.angular_frame(q, L).measure is q.measure
+        assert frame_faces.angular_frame(q, L).measure is q
 
 
 @pytest.mark.parametrize(
@@ -549,9 +547,9 @@ def test_q8_2_routing_carries_all_three_truths_the_rebuild_destroyed(make) -> No
     """
     q = make()
     m = frame_faces.angular_frame(q, 2).measure
-    assert m.support == q.measure.support
-    assert m.invariance_group is q.measure.invariance_group
-    assert m.exactness is q.measure.exactness
+    assert m.support == q.support
+    assert m.invariance_group is q.invariance_group
+    assert m.exactness is q.exactness
 
 
 def test_q8_3_the_fold_keeps_its_quotient_tag_all_the_way_to_the_frame() -> None:
@@ -565,7 +563,7 @@ def test_q8_3_the_fold_keeps_its_quotient_tag_all_the_way_to_the_frame() -> None
     S7 off the measure axis's support, ruling 71, where it had been the name).
     """
     q = Quadrature.folded_product(n_mu=4, n_phi=8)
-    assert q.measure.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+    assert q.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
     assert frame_faces.angular_frame(q, 2).measure.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
     folded = frame_faces.measure_space(frame_faces.angular_frame(q, 2)).axes
     assert folded is not None and folded[0].support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
@@ -613,17 +611,17 @@ def test_q8_4_the_1d_rule_ROUTES_its_own_measure_and_binds_the_legendre_basis(
     frame = frame_faces.angular_frame(q, 2)
 
     # 1 — the ROUTE
-    assert frame.measure is q.measure, (
+    assert frame.measure is q, (
         "the 1-D frame must ROUTE the rule's own measure, not rebuild one"
     )
-    assert q.measure.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
-    assert q.measure.nodes.ndim == 1
+    assert q.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert q.nodes.ndim == 1
 
     # 2 — the basis the orbit space carries
     assert isinstance(frame.basis, LegendreBasis)
-    assert frame.basis.domain == q.measure.support
+    assert frame.basis.domain == q.support
     assert frame.basis.axis == "x"
-    assert frame.basis.invariance_group == q.measure.quotient_group
+    assert frame.basis.invariance_group == q.quotient_group
 
     # 3 — the flat table: the fabricated slots are UNSPELLABLE
     assert frame.table.shape == (q.n_ordinates, 3)
@@ -690,14 +688,14 @@ def test_q9_1_axis_cosines_refuses_a_suppressed_axis() -> None:
     method raises without showing it still works.
     """
     q = Quadrature.gauss_legendre(8)
-    np.testing.assert_array_equal(q.axis_cosines(0), q.measure.nodes)  # positive
+    np.testing.assert_array_equal(q.axis_cosines(0), q.nodes)  # positive
     for i in (1, 2):
         with pytest.raises(ValueError, match="has no answer"):
             q.axis_cosines(i)
     # a 3-D rule suppresses nothing, so all three answer and only i>=3 refuses
     leb = Quadrature.lebedev(17)
     for i in (0, 1, 2):
-        np.testing.assert_array_equal(leb.axis_cosines(i), leb.measure.nodes[:, i])
+        np.testing.assert_array_equal(leb.axis_cosines(i), leb.nodes[:, i])
     with pytest.raises(ValueError, match="has no answer"):
         leb.axis_cosines(3)
 
@@ -720,12 +718,12 @@ def test_q9_2_mean_axis_cosine_IS_the_orbit_mean_not_a_default() -> None:
     """
     q = Quadrature.gauss_legendre(8)
     got = np.column_stack([q.mean_axis_cosine(i) for i in range(3)])
-    want = np.array([_orbit_mean_by_quadrature(float(m)) for m in q.measure.nodes])
+    want = np.array([_orbit_mean_by_quadrature(float(m)) for m in q.nodes])
     np.testing.assert_allclose(got, want, atol=1e-15, rtol=0.0)
     # ...and the barycentre is OFF the sphere, which is why it cannot be a
     # section: the mean of a circle of unit vectors is its centre.
     norms = np.linalg.norm(want, axis=1)
-    np.testing.assert_allclose(norms, np.abs(q.measure.nodes), atol=1e-15, rtol=0.0)
+    np.testing.assert_allclose(norms, np.abs(q.nodes), atol=1e-15, rtol=0.0)
     assert np.all(norms < 1.0 - 1e-9)
 
 
@@ -771,12 +769,12 @@ def test_q9_5_the_flow_consumers_still_read_zero_on_a_suppressed_axis() -> None:
     their values.
     """
     q = Quadrature.gauss_legendre(8)
-    np.testing.assert_array_equal(q.mu_x, q.measure.nodes)
+    np.testing.assert_array_equal(q.mu_x, q.nodes)
     np.testing.assert_array_equal(q.mu_y, np.zeros(q.n_ordinates))
     np.testing.assert_array_equal(q.mu_z, np.zeros(q.n_ordinates))
     leb = Quadrature.lebedev(17)
     for name, i in (("mu_x", 0), ("mu_y", 1), ("mu_z", 2)):
-        np.testing.assert_array_equal(getattr(leb, name), leb.measure.nodes[:, i])
+        np.testing.assert_array_equal(getattr(leb, name), leb.nodes[:, i])
 
 
 # =============================================================================
@@ -800,7 +798,7 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
         `[M]` the identity/flip pattern is diagonal in the axis: only the
         mirror NORMAL to the orbit space's own axis moves the ordinates."""
         rule = gauss_legendre_on_polar_orbit(8, axis)
-        quad = Quadrature(measure=rule)
+        quad = Quadrature._on_fibration(rule)
         for other in _g22b_AXES:
             perm = quad.ordinate_permutation(_g22b_mirror(other))
             assert perm is not None

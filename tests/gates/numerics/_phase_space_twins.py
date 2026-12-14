@@ -19,7 +19,7 @@ import numpy as np
 
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.basis.interval_legendre_basis import spatial_moment_basis
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
@@ -60,7 +60,7 @@ def spatial_axis_2d(edges_x: np.ndarray, edges_y: np.ndarray) -> Axis:
     """The rank-2 spatial axis a rectangle mints: the cell areas ``dx dy``, declared nodal (rank-d axes carry no
     measure generator)."""
     dx, dy = np.diff(np.asarray(edges_x, float)), np.diff(np.asarray(edges_y, float))
-    return Axis("spatial", (dx.size, dy.size), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.outer(dx, dy))))
+    return Axis.on_finite_set("spatial", (dx.size, dy.size), DiagonalMetric(np.outer(dx, dy)))
 
 
 class Twin(NamedTuple):

@@ -12,13 +12,14 @@ import numpy as np
 import pytest
 
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis, Modal
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis, Modal
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DenseMetric, Face
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.l0
 
@@ -39,7 +40,7 @@ def test_a_form_on_the_counting_energy_axis_is_REFUSED():
 
 def test_a_dense_form_on_a_declared_nodal_axis_is_that_axis_form():
     """A declared nodal axis holding a dense form is a factor on that form (the first red of the retired refusal is now the unit's own admitted case)."""
-    nodal = Axis("a", (2,), origin=Declared(BasisKind.NODAL, _GRAM))
+    nodal = Axis.on_finite_set("a", (2,), _GRAM)
     space = TensorSpace.of_axes(Factor(nodal, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(2)))
     x, y = np.array([1.0, 2.0]), np.array([3.0, -1.0])
     by_hand = float(x @ np.array([[2.0, 0.5], [0.5, 1.0]]) @ y)
@@ -48,7 +49,7 @@ def test_a_dense_form_on_a_declared_nodal_axis_is_that_axis_form():
 
 def test_a_form_on_a_modal_axis_is_the_metric():
     """The coefficient axis: the form IS the block's metric, read by the pairing."""
-    coefficients = Axis("a", (2,), origin=Declared(Modal(np.array([1.0, 0.0])), _GRAM))
+    coefficients = declared_axis("a", (2,), Modal(np.array([1.0, 0.0])), _GRAM)
     space = TensorSpace.of_axes(Factor(coefficients, Variance(Kind.MEASURE, VarianceChart.DENSITY), Subquotient.whole(2)))
     x, y = np.array([1.0, 2.0]), np.array([3.0, -1.0])
     by_hand = float(x @ np.array([[2.0, 0.5], [0.5, 1.0]]) @ y)

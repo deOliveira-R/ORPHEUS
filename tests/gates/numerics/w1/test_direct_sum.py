@@ -471,7 +471,7 @@ def test_the_base_flat_is_the_metric_action_on_a_dense_form() -> None:
     """The second witness of the base ``flat`` (qa of commit 5, R33): on a ``TensorSpace`` whose one form is DENSE (a declared 3-point axis with the symmetric positive matrix ``G`` below, not diagonal), ``flat(d)`` is the matrix of
     the form applied to the coordinates, ``G @ d``, written here from the definition and not through ``apply_metric``. Positive control in the row: ``G @ d`` differs from the contraction of ``d`` with the diagonal of ``G``, so the mutation below has something to redden. Mutation (in-process, `[M]`): ``flat`` as "the coordinates times the diagonal of the form" reddens it (the sum-side row above sits inside the stabiliser of every diagonal-metric fixture and
     cannot see it). Exact on any host to a relative 1e-12 (a matrix-vector product in two spellings)."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.factor import Kind, Variance
     from orpheus.numerics.axis import VarianceChart

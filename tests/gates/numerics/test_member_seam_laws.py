@@ -49,7 +49,7 @@ from orpheus.numerics.axis import VarianceChart
 from tests.gates.numerics._declared_support import declared_mod_kernel, factor_mod_kernel
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
-from orpheus.numerics.axis import Declared
+
 from orpheus.numerics.axis import BasisKind
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
@@ -105,8 +105,8 @@ def _mixed_factored() -> FunctionSpace:
     are active (3 + 2 columns of 9), which no other fixture in the tree activates (``zero_weight_nodal`` is
     diagonal ⊗ diagonal, where the second term is a set of unit vectors like the first).
     """
-    diagonal = Axis("kb_mixed_diag", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 0.0, 2.0]))))
-    dense = Axis("kb_mixed_dense", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), face=Face.METRIC)))
+    diagonal = Axis.on_finite_set("kb_mixed_diag", (3,), DiagonalMetric(np.array([1.0, 0.0, 2.0])))
+    dense = Axis.on_finite_set("kb_mixed_dense", (3,), DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), face=Face.METRIC))
     return TensorSpace.of_axes(factor_mod_kernel(diagonal, Variance(Kind.FUNCTION, VarianceChart.DENSITY)), factor_mod_kernel(dense, Variance(Kind.FUNCTION, VarianceChart.DENSITY)))
 
 
@@ -173,8 +173,8 @@ def _two_axis_block_factored() -> FunctionSpace:
     """A factored metric whose first block is a leading-aligned diagonal over a two-axis ``(3, 2)`` block (the
     elegance review's probe 4, 2026-11-12), tensored with a full-rank diagonal on ``(2,)``."""
     block = DiagonalMetric(np.broadcast_to(np.array([1.0, 0.0, 2.0]).reshape(3, 1), (3, 2)))
-    first = factor_mod_kernel(Axis("kb_fb_block", (3, 2), origin=Declared(BasisKind.NODAL, block)), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-    second = Factor.whole_on(Axis("kb_fb_tail", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 3.0])))), Kind.FUNCTION, VarianceChart.DENSITY)
+    first = factor_mod_kernel(Axis.on_finite_set("kb_fb_block", (3, 2), block), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
+    second = Factor.whole_on(Axis.on_finite_set("kb_fb_tail", (2,), DiagonalMetric(np.array([1.0, 3.0]))), Kind.FUNCTION, VarianceChart.DENSITY)
     return TensorSpace.of_axes(first, second)
 
 

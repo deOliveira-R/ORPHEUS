@@ -97,7 +97,7 @@ import pytest
 from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.transport.spatial.scheme import StreamingTerms
-from orpheus.numerics.axis import Declared, Axis
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.mesh.reduced_operator import (
@@ -783,7 +783,7 @@ class TestP4RemTheProducerBindsTheAxis:
         r = sn.reduced
         assert r is not None
         assert r.angular_axis == sn.angular_bulk_space.axis("angular")
-        assert r.angular_axis.origin.quadrature is sn.quad
+        assert r.angular_axis.formed is sn.quad
         assert r.angular_axis is r.angular_axis  # field, not per-access mint
 
     @pytest.mark.foundation
@@ -818,7 +818,7 @@ class TestP4RemTheProducerBindsTheAxis:
         # observable consequence (the closure's ordinate count followed
         # the axis's generator).
         assert Axis.of_quadrature(sn.quad) == sn.angular_bulk_space.axis("angular")
-        assert Axis.of_quadrature(sn.quad).origin.quadrature is sn.quad
+        assert Axis.of_quadrature(sn.quad).formed is sn.quad
         from orpheus.sn.angular.closure import IdentityAngularClosure
 
         closure = sn.angular_closure
@@ -856,10 +856,7 @@ class TestP4RemTheProducerBindsTheAxis:
         from orpheus.numerics.axis import BasisKind
 
         quad = Quadrature.gauss_legendre(4)
-        bare = Axis(
-            "angular", (quad.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(quad.weights, float))),
-        )
+        bare = Axis.on_finite_set("angular", (quad.n_ordinates,), DiagonalMetric(np.asarray(quad.weights, float)))
         op = ReducedStreamingOperator(
             mesh=_slab_mesh(),
             angular=angular_redistribution(quad, CoordSystem.CARTESIAN),

@@ -173,7 +173,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -262,12 +262,12 @@ _DENSITY = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 
 def _cells_factor(nx: int, cell_volumes: NDArray) -> Factor:
     r"""The cells factor of the interior sum: the axis ``"cells"`` of ``nx`` cells under ``Diag(V_cell)``, the SPD state metric :math:`G_{\rm sd}`."""
-    return Factor(Axis("cells", (nx,), origin=Declared(BasisKind.NODAL, DiagonalMetric(cell_volumes))), _DENSITY, Subquotient.whole(nx))
+    return Factor(Axis.on_finite_set("cells", (nx,), DiagonalMetric(cell_volumes)), _DENSITY, Subquotient.whole(nx))
 
 
 def _corner_factor(cell_volumes: NDArray) -> Factor:
     r"""The corner factor of the boundary sum: the axis ``"corner"`` of one point (index shape ``()``) under ``Diag(V(R))``, ``V(R) = cell_volumes[-1]`` the outer cell volume (the free-gauge weight; see the module docstring's "state metric" section)."""
-    return Factor(Axis("corner", (), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(float(cell_volumes[-1]))))), _DENSITY, Subquotient.whole(1))
+    return Factor(Axis.on_finite_set("corner", (), DiagonalMetric(np.asarray(float(cell_volumes[-1])))), _DENSITY, Subquotient.whole(1))
 
 
 def leg_label(level: int, sign: int) -> str:

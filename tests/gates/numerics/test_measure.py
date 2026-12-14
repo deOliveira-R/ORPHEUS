@@ -729,7 +729,7 @@ def test_quotient_is_pushforward_then_consolidate_with_orbifold_weights() -> Non
     from orpheus.numerics.quadrature import Quadrature
 
     q = Quadrature.product(n_mu=4, n_phi=8)
-    mu = q.measure
+    mu = q
 
     def to_representative(nodes: np.ndarray) -> np.ndarray:
         out = nodes.copy()
@@ -806,7 +806,7 @@ def test_quotient_agrees_with_the_geometric_section_orbit_by_orbit() -> None:
     """
     from orpheus.numerics.quadrature import Quadrature
 
-    mu = Quadrature.product(n_mu=4, n_phi=8).measure
+    mu = Quadrature.product(n_mu=4, n_phi=8)
 
     folded = mu.quotient(SubgroupOfO3.Mirror("y"))
 
@@ -846,7 +846,7 @@ def test_quotient_integrates_invariant_functions_like_the_parent() -> None:
     """
     from orpheus.numerics.quadrature import Quadrature
 
-    mu = Quadrature.product(n_mu=4, n_phi=8).measure
+    mu = Quadrature.product(n_mu=4, n_phi=8)
     folded = mu.quotient(SubgroupOfO3.Mirror("y"))
 
     def f_even(x: np.ndarray) -> np.ndarray:  # cosh is even in y
@@ -869,7 +869,7 @@ def test_quotient_weights_are_orbit_stabilizer_derived() -> None:
     restriction)."""
     from orpheus.numerics.quadrature import Quadrature
 
-    mu = Quadrature.product(n_mu=4, n_phi=8).measure
+    mu = Quadrature.product(n_mu=4, n_phi=8)
     group = SubgroupOfO3.Mirror("y")
 
     cert = mu.certificate_under(group)
@@ -1017,7 +1017,7 @@ def test_quotient_tags_the_orbifold_support_and_drops_both_claims() -> None:
     yet — the direct-sum precedent)."""
     from orpheus.numerics.quadrature import Quadrature
 
-    mu = Quadrature.product(n_mu=4, n_phi=8).measure
+    mu = Quadrature.product(n_mu=4, n_phi=8)
     assert mu.invariance_group is not None  # the knob the drop is about
 
     folded = mu.quotient(SubgroupOfO3.Mirror("y"))
@@ -1292,7 +1292,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
     ) -> None:
         """``[M]`` pre-carve the 16 nodes land on ``S^2/sigma_y/Trivial``; after
         R4 they land on ``S^2/sigma_y``, which is where they already were."""
-        measure = Quadrature.folded_product(n_mu=4, n_phi=8).measure
+        measure = Quadrature.folded_product(n_mu=4, n_phi=8)
         folded = measure.quotient(SubgroupOfO3.Trivial)
         assert folded.support is measure.support
         assert folded.support.name == "S^2/sigma_y"

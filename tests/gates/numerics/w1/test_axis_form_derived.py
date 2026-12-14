@@ -1,13 +1,13 @@
 r"""G03d, G03h, G03i: the axis carries one form from one home, the origin that minted it (N03, spec 7.4).
 
-G03d. A weight and a form are not arguments of an axis on any of the five arms (``FromMeasure``, ``FromQuadrature``, ``FromBasis``, ``FromFrame``,
-``Declared``): ``Axis(label, shape, weights=w, origin=...)`` raises ``TypeError`` for ``w`` equal to what the origin determines and for ``w``
-disagreeing, a third positional argument raises, and ``Axis(..., form=DiagonalMetric(w), origin=...)`` raises ``TypeError``; ``Axis.of_measure`` and
+G03d. A weight and a form are not arguments of an axis on any of the five mints (``of_measure``, ``of_quadrature``, ``of_basis``, ``of_frame``,
+``on_finite_set``): ``Axis(label, shape, weights=w, formed=...)`` raises ``TypeError`` for ``w`` equal to what the stored object determines and for ``w``
+disagreeing, a third positional argument raises, and ``Axis(..., form=DiagonalMetric(w), formed=...)`` raises ``TypeError``; ``Axis.of_measure`` and
 ``Axis.of_quadrature`` carry the measure's weights in ``axis.form``; the retired guard tag does not appear in ``numerics/axis.py``, the wave-tagged
 issues of the ledger gate do not name it, and no ``determined_weights`` definition remains in ``orpheus/``.
 
 G03h. ``Axis.restricted((0, 2))`` has shape ``(2,)``, the principal submatrix as its form, a ``restriction`` record (the parent's content digest and the
-indices), origin ``Declared(NODAL, form)``, and refusals on a rank-2 axis, a ``Modal`` parent, an unsorted set, a repeated index and an empty set (fragment
+indices), points on the counting support, and refusals on a rank-2 axis, a ``Modal`` parent, an unsorted set, a repeated index and an empty set (fragment
 "sorted ascending and unique") and on a dense parent (a declared edge tagged ``SCOPE-BOUNDARY[guard]``); a restricted axis and a ``Declared`` axis of equal
 content compare unequal.
 
@@ -30,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -46,44 +47,44 @@ def _orpheus_root() -> Path:
 
 
 def _arms() -> list[tuple[str, tuple[str, tuple[int, ...]], object, np.ndarray]]:
-    """``(arm, (label, shape), origin, weights the origin determines or ones)`` for the five arms."""
-    from orpheus.numerics.axis import BasisKind, Declared, FromBasis, FromFrame, FromMeasure, FromQuadrature
+    """``(mint, (label, shape), formed, weights the stored object determines or ones)`` for the five mints."""
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
     from orpheus.numerics.frame_faces import angular_frame, basis_space
     from orpheus.numerics.quadrature.directional import Quadrature
 
     q = Quadrature.gauss_legendre(4)
-    m = q.measure
     b = SphericalHarmonicBasis(L=1)
     fr = angular_frame(Quadrature.level_symmetric(4), 2)
     head = basis_space(fr).axes[0]
     shape_b = (int(b.layout.shape[0]),)
-    return [
-        ("FromMeasure", ("x", (4,)), FromMeasure(m), np.asarray(m.weights, dtype=float)),
-        ("FromQuadrature", ("angular", (4,)), FromQuadrature(q), np.asarray(m.weights, dtype=float)),
-        ("FromBasis", (b.layout.label, shape_b), FromBasis(b), np.ones(shape_b)),
-        ("FromFrame", (head.label, head.shape), FromFrame(fr), np.ones(head.shape)),
-        ("Declared", ("s", (3,)), Declared(BasisKind.NODAL), np.ones(3)),
-    ]
+    mints = (
+        ("of_measure", Axis.of_measure(q, "x"), np.asarray(q.weights, dtype=float)),
+        ("of_quadrature", Axis.of_quadrature(q), np.asarray(q.weights, dtype=float)),
+        ("of_basis", Axis.of_basis(b), np.ones(shape_b)),
+        ("of_frame", Axis.of_frame(fr), np.ones(head.shape)),
+        ("on_finite_set", Axis.on_finite_set("s", (3,)), np.ones(3)),
+    )
+    return [(name, (axis.label, axis.shape), axis.formed, w) for name, axis, w in mints]
 
 
-def test_no_weights_or_form_argument_on_any_arm() -> None:
+def test_no_weights_or_form_argument_on_any_mint() -> None:
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.metric import DiagonalMetric
 
     arms = _arms()
-    _require(len(arms) == 5, f"{len(arms)} arms built, expected the five")
-    for arm, (label, shape), origin, w in arms:
+    _require(len(arms) == 5, f"{len(arms)} mints built, expected the five")
+    for arm, (label, shape), formed, w in arms:
         for name, kw in (("equal weights", {"weights": w}), ("disagreeing weights", {"weights": 2.0 * w + 1.0}), ("form=", {"form": DiagonalMetric(w)})):
             try:
-                Axis(label, shape, origin=origin, **kw)  # type: ignore[arg-type]
+                Axis(label, shape, formed=formed, **kw)  # type: ignore[arg-type]
             except TypeError:
                 continue
             except Exception as e:
                 pytest.fail(f"[{arm}] {name}: raised {type(e).__name__} ({str(e)[:80]}), not TypeError")
             pytest.fail(f"[{arm}] {name}: the axis was constructed")
         try:
-            Axis(label, shape, w, origin=origin)  # type: ignore[misc]
+            Axis(label, shape, w, formed=formed)  # type: ignore[misc]
         except TypeError:
             pass
         else:
@@ -96,8 +97,8 @@ def test_the_generator_arms_carry_their_measure_in_the_form() -> None:
     from orpheus.numerics.quadrature.directional import Quadrature
 
     q = Quadrature.gauss_legendre(4)
-    w = np.asarray(q.measure.weights) + 0.0
-    for name, ax in (("of_measure", Axis.of_measure(q.measure, "x")), ("of_quadrature", Axis.of_quadrature(q))):
+    w = np.asarray(q.weights) + 0.0
+    for name, ax in (("of_measure", Axis.of_measure(q, "x")), ("of_quadrature", Axis.of_quadrature(q))):
         _require(isinstance(ax.form, DiagonalMetric), f"{name}: the form is {type(ax.form).__name__}")
         _require(np.asarray(ax.form.weights).tobytes() == np.ascontiguousarray(w).tobytes(), f"{name}: the form's weights are not the measure's")
 
@@ -121,7 +122,7 @@ def test_the_retired_guard_and_its_properties_are_gone() -> None:
 
 
 def test_axis_restricted() -> None:
-    from orpheus.numerics.axis import Axis, BasisKind, Declared, Modal
+    from orpheus.numerics.axis import Axis, BasisKind, Modal
     from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.quadrature.directional import Quadrature
@@ -137,11 +138,11 @@ def test_axis_restricted() -> None:
         ("unsorted", lambda: ax.restricted((2, 0))),
         ("repeated", lambda: ax.restricted((1, 1))),
         ("empty", lambda: ax.restricted(())),
-        ("rank 2", lambda: Axis("r2", (2, 2), origin=Declared(BasisKind.NODAL)).restricted((0,))),
-        ("modal", lambda: Axis("m", (3,), origin=Declared(Modal(np.ones(3)))).restricted((0,))),
+        ("rank 2", lambda: Axis.on_finite_set("r2", (2, 2)).restricted((0,))),
+        ("modal", lambda: declared_axis("m", (3,), Modal(np.ones(3))).restricted((0,))),
         (
             "dense parent",
-            lambda: Axis("d", (3,), origin=Declared(BasisKind.NODAL, DenseMetric.of(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), face=Face.METRIC))).restricted((0, 1)),
+            lambda: Axis.on_finite_set("d", (3,), DenseMetric.of(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), face=Face.METRIC)).restricted((0, 1)),
         ),
     )
     for label, call in refusals:
@@ -152,7 +153,7 @@ def test_axis_restricted() -> None:
                 _require("sorted ascending and unique" in str(e), f"[{label}] the refusal does not say 'sorted ascending and unique': {e}")
         else:
             pytest.fail(f"[{label}] restricted accepted it")
-    declared = Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(ax.form.weights)[[0, 2]])))
+    declared = Axis.on_finite_set("angular", (2,), DiagonalMetric(np.asarray(ax.form.weights)[[0, 2]]))
     _require(r != declared and r.content_digest != declared.content_digest, "a restricted axis equals a Declared axis of equal content")
 
 
@@ -179,7 +180,7 @@ def test_face_weighted_quadrature_axis() -> None:
         return trace_space((FaceSpec(key, (1,), np.ones(1), positions),), q, g.hand_energy_factor(1)).summand(key).axis("angular")
 
     q = Quadrature.product(2, 4)
-    w = np.asarray(q.measure.weights)
+    w = np.asarray(q.weights)
     for k, key in enumerate(("xmin", "ymin", "zmin")):
         c = np.asarray(q.mean_axis_cosine(k))
         a = face_axis(q, key)

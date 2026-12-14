@@ -264,7 +264,7 @@ def _gauss_chebyshev_spec() -> QuadratureSpec:
     """
     return QuadratureSpec(
         name="GaussChebyshev1D",
-        factory=lambda n_ordinates: Quadrature(measure=_on_slab(CHEBYSHEV_T.gauss(n_ordinates)), level_structure=None),
+        factory=lambda n_ordinates: Quadrature._on_fibration(_on_slab(CHEBYSHEV_T.gauss(n_ordinates))),
         degree_of_exactness_for=_gl1d_invert,   # same deg = 2n - 1
         axis_aligned=True,
         half_range_clean=True,
@@ -307,7 +307,7 @@ def test_gauss_chebyshev_clears_every_stage_except_the_reference() -> None:
     built for.
     """
     slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
-    gc = _gauss_chebyshev_spec().build({"n_ordinates": 4}).measure
+    gc = _gauss_chebyshev_spec().build({"n_ordinates": 4})
 
     assert slab.admits_domain(gc), "premise: stage 0 must admit it"
     assert slab.admits_symmetry(gc), "premise: stage 1 must admit it"
@@ -359,7 +359,7 @@ def test_every_registered_rule_speaks_one_of_the_two_reference_measures(
     for spec in quadrature_registry:
         params = spec.degree_of_exactness_for(5)
         assert params is not None
-        claim = spec.build(params).measure.exactness
+        claim = spec.build(params).exactness
         assert claim is not None, (
             f"{spec.name} carries no exactness claim, so no query can ever "
             f"establish that its degree is against the right measure"
@@ -661,10 +661,10 @@ def test_the_two_stages_are_independent_and_both_load_bearing() -> None:
 
     lebedev = next(
         s for s in quadrature_registry if s.name == "LebedevSphere"
-    ).build({"order": 5}).measure
+    ).build({"order": 5})
     odd_product = next(
         s for s in quadrature_registry if s.name == "ProductQuadrature"
-    ).build({"n_mu": 3, "n_phi": 5}).measure
+    ).build({"n_mu": 3, "n_phi": 5})
 
     # Symmetry alone would let an S^2 rule serve a 1-D slab.
     assert slab.admits_symmetry(lebedev)
@@ -689,7 +689,7 @@ def test_owed_symmetry_selects_by_azimuthal_parity() -> None:
         s for s in quadrature_registry if s.name == "ProductQuadrature"
     )
     for n_phi in range(2, 10):
-        measure = product.build({"n_mu": 3, "n_phi": n_phi}).measure
+        measure = product.build({"n_mu": 3, "n_phi": n_phi})
         assert cylinder.admits_symmetry(measure) == (n_phi % 2 == 0), (
             f"n_phi={n_phi}: parity is the discriminator"
         )
@@ -722,7 +722,7 @@ def test_the_symmetry_leg_asks_the_nodes_not_the_declared_tag() -> None:
     slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
     gl = next(
         s for s in quadrature_registry if s.name == "GaussLegendre1D"
-    ).build({"n_ordinates": 8}).measure
+    ).build({"n_ordinates": 8})
 
     # The honest declaration and the nodes now agree — no trap left here.
     declared = gl.invariance_group
@@ -880,7 +880,7 @@ def test_the_stabiliser_orbit_space_admits_GaussLegendre1D_and_refuses_the_three
     name, so the admission alone is not a discriminating observation.
     """
     symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-    measure = Quadrature.gauss_legendre(4).measure
+    measure = Quadrature.gauss_legendre(4)
     assert symmetry.admits_domain(measure)
     assert measure.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
     assert measure.invariance_group == SubgroupOfO3.Mirror("x")
@@ -890,7 +890,7 @@ def test_the_stabiliser_orbit_space_admits_GaussLegendre1D_and_refuses_the_three
         ("LevelSymmetricSN", Quadrature.level_symmetric(4)),
         ("ProductQuadrature", Quadrature.product(n_mu=3, n_phi=5)),
     ):
-        reason = symmetry.domain_refusal(rule.measure)
+        reason = symmetry.domain_refusal(rule)
         assert reason is not None, name
         assert "S^2/O2_x" in reason, f"{name}: {reason}"
 
@@ -906,7 +906,7 @@ def _g22b_trivially_quotiented_product() -> DiscreteMeasure:
     from dataclasses import replace
 
     return replace(
-        Quadrature.product(4, 8).measure,
+        Quadrature.product(4, 8),
         support=SPHERE.quotient(SubgroupOfO3.Trivial),
     )
 
@@ -980,7 +980,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
     def test_the_cylinder_admits_the_shipped_fold_and_the_slab_does_not(self):
         cyl = GEOMETRY_ANGULAR_SYMMETRY["cylinder"]
         slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
-        fold = Quadrature.folded_product(4, 8).measure
+        fold = Quadrature.folded_product(4, 8)
         assert cyl.admits_domain(fold)
         assert quotient_onto(cyl.support, fold.support) is not None
         assert fold.support.by.is_subset_of_product(gamma=cyl.unspent, kappa=cyl.spent)
@@ -997,7 +997,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         leg (the D1 witness)."""
         zfold = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(SubgroupOfO3.Mirror("z"))
         assert zfold.support == SPHERE.quotient(SubgroupOfO3.Mirror("z"))
-        yfold = Quadrature.folded_product(4, 8).measure
+        yfold = Quadrature.folded_product(4, 8)
         for geometry in ("cylinder", "cartesian2d"):
             sym = GEOMETRY_ANGULAR_SYMMETRY[geometry]
             assert SubgroupOfO3.Mirror("z").is_subset_of_product(gamma=sym.unspent, kappa=sym.spent)
@@ -1021,7 +1021,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         inside ``{e}``, the first conjunct of the coverage theorem."""
         for geometry in ("cylinder", "cartesian2d"):
             sym = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-            slab_rule = Quadrature.gauss_legendre(8).measure
+            slab_rule = Quadrature.gauss_legendre(8)
             assert quotient_onto(sym.support, slab_rule.support) is not None
             assert not slab_rule.support.by.is_subset_of_product(gamma=sym.unspent, kappa=sym.spent)
             assert not sym.admits_domain(slab_rule)
@@ -1035,7 +1035,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         front of that leg.  The coverage test needs no short circuit: the
         slab's own rule is ``O(2)_x ⊆ {e}·O(2)_x``, total and true."""
         slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
-        rule = Quadrature.gauss_legendre(8).measure
+        rule = Quadrature.gauss_legendre(8)
         assert rule.support == slab.support
         assert not slab.owed.contains(rule.support.by)               # the trap
         assert rule.support.by.is_subset_of_product(gamma=slab.unspent, kappa=slab.spent)
@@ -1043,9 +1043,9 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         for geometry in ("cylinder", "cartesian2d"):
             sym = GEOMETRY_ANGULAR_SYMMETRY[geometry]
             for factory in (
-                lambda: Quadrature.product(4, 8).measure,
-                lambda: Quadrature.level_symmetric(4).measure,
-                lambda: Quadrature.lebedev(5).measure,
+                lambda: Quadrature.product(4, 8),
+                lambda: Quadrature.level_symmetric(4),
+                lambda: Quadrature.lebedev(5),
             ):
                 assert sym.admits_domain(factory())
 
@@ -1059,14 +1059,14 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         3 the licence only, 0 both) and this row was named for the arrow.
         """
         reason = GEOMETRY_ANGULAR_SYMMETRY["cylinder"].domain_refusal(
-            Quadrature.gauss_legendre(8).measure
+            Quadrature.gauss_legendre(8)
         )
         assert reason is not None, "GaussLegendre1D was not refused for the cylinder"
         assert "S^2/O2_x" in reason
         assert "fold by O2_x" in reason and "unspent D_1h" in reason
         assert "arrow" not in reason
         # ... and a rule with NO arrow is told exactly that, and nothing else
-        reason = GEOMETRY_ANGULAR_SYMMETRY["slab"].domain_refusal(Quadrature.lebedev(5).measure)
+        reason = GEOMETRY_ANGULAR_SYMMETRY["slab"].domain_refusal(Quadrature.lebedev(5))
         assert reason is not None and "no descent arrow" in reason
         assert "unspent" not in reason
 
@@ -1089,12 +1089,12 @@ class TestStageOneOnAFoldAsksTheOrbitSpaceNotTheRepresentatives:
     @pytest.mark.parametrize("n_mu,n_phi", [(2, 4), (4, 8), (6, 8)])
     def test_the_cylinder_owed_symmetry_is_realized_on_the_fold(self, n_mu, n_phi):
         cyl = GEOMETRY_ANGULAR_SYMMETRY["cylinder"]
-        assert cyl.admits_symmetry(Quadrature.folded_product(n_mu, n_phi).measure)
+        assert cyl.admits_symmetry(Quadrature.folded_product(n_mu, n_phi))
 
     @pytest.mark.foundation
     def test_a_fold_whose_representatives_are_not_closed_is_refused(self):
         cyl = GEOMETRY_ANGULAR_SYMMETRY["cylinder"]
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         nodes = np.asarray(m.nodes, dtype=float)
         weights = np.asarray(m.weights, dtype=float)
         bumped = weights.copy()
@@ -1113,7 +1113,7 @@ class TestStageOneOnAFoldAsksTheOrbitSpaceNotTheRepresentatives:
         stage 1."""
         cyl = GEOMETRY_ANGULAR_SYMMETRY["cylinder"]
         slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
-        m = Quadrature.folded_product(4, 8).measure
+        m = Quadrature.folded_product(4, 8)
         assert cyl.admits_domain(m) and cyl.admits_symmetry(m)
         assert not slab.admits_domain(m)
         bumped = np.asarray(m.weights, dtype=float).copy()
@@ -1146,7 +1146,7 @@ class TestTheFoldIsNotRegistered:
         for spec in quadrature_registry:
             params = spec.degree_of_exactness_for(5)
             assert params is not None
-            supports.add(spec.build(params).measure.support.name)
+            supports.add(spec.build(params).support.name)
         assert "S^2/sigma_y" not in supports
 
 

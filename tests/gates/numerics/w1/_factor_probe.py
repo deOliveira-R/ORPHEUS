@@ -33,16 +33,16 @@ def variances() -> list[Any]:
 
 
 def diag_axis(weights: list[float] | np.ndarray, label: str = "a") -> Any:
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.metric import DiagonalMetric
 
     w = np.asarray(weights, dtype=float)
-    return Axis(label, (len(w),), origin=Declared(BasisKind.NODAL, DiagonalMetric(w)))
+    return Axis.on_finite_set(label, (len(w),), DiagonalMetric(w))
 
 
 def dense_axis(n: int = 4, seed: int = 3, deficient: bool = True) -> tuple[Any, Any, np.ndarray]:
     """``(axis, kernel, G)``: a dense symmetric positive semi-definite ``G`` of rank ``n - 1`` (or full rank), stated as the metric face."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord, Spanned
     from orpheus.numerics.metric import DenseMetric, Face
 
@@ -51,20 +51,20 @@ def dense_axis(n: int = 4, seed: int = 3, deficient: bool = True) -> tuple[Any, 
     g = c @ c.T
     g = (g + g.T) / 2
     kernel = Spanned(n, ("test-gram-kernel", seed), 1) if deficient else Coord(n, ())
-    axis = Axis("h", (n,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=kernel, face=Face.METRIC)))
+    axis = Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=kernel, face=Face.METRIC))
     return axis, kernel, g
 
 
 def dense_coord_axis() -> tuple[Any, Any, np.ndarray]:
     """``(axis, kernel, G)``: a dense symmetric positive semi-definite ``G`` on ``R^4`` with an exactly zero row and column at index 2, whose
     declared kernel is the non-empty ``Coord(4, (2,))`` (the exact ``Coord`` admission)."""
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
 
     g = np.array([[2.0, 0.5, 0.0, 1.0], [0.5, 3.0, 0.0, 0.25], [0.0, 0.0, 0.0, 0.0], [1.0, 0.25, 0.0, 4.0]])
     kernel = Coord(4, (2,))
-    return Axis("h", (4,), origin=Declared(BasisKind.NODAL, DenseMetric.of(g, kernel=kernel, face=Face.METRIC))), kernel, g
+    return Axis.on_finite_set("h", (4,), DenseMetric.of(g, kernel=kernel, face=Face.METRIC)), kernel, g
 
 
 def density(axis: Any, sk: Any) -> Any:

@@ -104,7 +104,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.elementary_operators import PermutationOperator
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.space import TensorSpace
@@ -156,10 +156,7 @@ def _with_angular_form_scaled(view, factor: float):
     """``view`` with the form of its angular factor multiplied by ``factor``: the same factors in the same order, the angular axis
     re-declared nodal over the scaled diagonal form (its record of a cut is dropped, which the metric does not read)."""
     angular = view.factor("angular")
-    scaled = Axis(
-        "angular", angular.axis.shape,
-        origin=Declared(BasisKind.NODAL, DiagonalMetric(factor * np.asarray(face_form_weights(view), dtype=float))),
-    )
+    scaled = Axis.on_finite_set("angular", angular.axis.shape, DiagonalMetric(factor * np.asarray(face_form_weights(view), dtype=float)))
     return TensorSpace.of_axes(*(replace(angular, axis=scaled) if label == "angular" else view.factor(label) for label in view.labels))
 
 

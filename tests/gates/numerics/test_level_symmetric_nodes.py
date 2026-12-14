@@ -103,10 +103,10 @@ def test_S2_is_BIT_IDENTICAL_to_the_pre_337_rule():
     """
     q = Quadrature.level_symmetric(2)
     np.testing.assert_array_equal(
-        np.asarray(q.measure.nodes), _S2_NODES_PRE337
+        np.asarray(q.nodes), _S2_NODES_PRE337
     )
     np.testing.assert_array_equal(
-        np.asarray(q.measure.weights), _S2_WEIGHTS_PRE337
+        np.asarray(q.weights), _S2_WEIGHTS_PRE337
     )
 
 
@@ -115,7 +115,7 @@ def test_S2_nodes_are_the_forced_diffusion_value():
     the forced value — so the gate survives any node re-ordering."""
     q = Quadrature.level_symmetric(2)
     np.testing.assert_array_equal(
-        np.abs(np.asarray(q.measure.nodes)),
+        np.abs(np.asarray(q.nodes)),
         np.full((8, 3), np.sqrt(1.0 / 3.0)),
     )
 
@@ -210,7 +210,7 @@ def test_S4_mu1_is_the_EXACT_RADICAL():
     """
     want = math.sqrt((5.0 - math.sqrt(10.0)) / 15.0)
     got = float(
-        np.min(np.abs(np.asarray(Quadrature.level_symmetric(4).measure.nodes)))
+        np.min(np.abs(np.asarray(Quadrature.level_symmetric(4).nodes)))
     )
     # `[M]` 1.0 ULP against the 50-digit solve; 5e-15 is ~9x that.
     np.testing.assert_allclose(got, want, rtol=0.0, atol=5e-15)
@@ -219,7 +219,7 @@ def test_S4_mu1_is_the_EXACT_RADICAL():
 @pytest.mark.parametrize("n", sorted(_MU1))
 def test_mu1_matches_the_50_DIGIT_solve(n):
     got = float(
-        np.min(np.abs(np.asarray(Quadrature.level_symmetric(n).measure.nodes)))
+        np.min(np.abs(np.asarray(Quadrature.level_symmetric(n).nodes)))
     )
     np.testing.assert_allclose(got, _MU1[n], rtol=_MU1_RTOL[n], atol=0.0)
 
@@ -261,7 +261,7 @@ def _own_degree_sweep(nodes: np.ndarray, weights: np.ndarray) -> int:
 def test_the_stamp_matches_the_FROZEN_table(n):
     """Production's stamp == the literal (catches a wrong build-time
     measurement without dragging this module's own sweep into it)."""
-    got = Quadrature.level_symmetric(n).measure.exactness.degree
+    got = Quadrature.level_symmetric(n).exactness.degree
     assert got == _LS_DEGREE[n], (
         f"S{n}: stamped {got}, frozen literal {_LS_DEGREE[n]}. If the "
         f"OWN-sweep row reddened too, the family changed and the "
@@ -276,7 +276,7 @@ def test_the_MEASUREMENT_matches_the_FROZEN_table(n):
     measure)."""
     q = Quadrature.level_symmetric(n)
     got = _own_degree_sweep(
-        np.asarray(q.measure.nodes), np.asarray(q.measure.weights)
+        np.asarray(q.nodes), np.asarray(q.weights)
     )
     assert got == _LS_DEGREE[n], f"S{n}: swept {got} != {_LS_DEGREE[n]}"
 
@@ -321,7 +321,7 @@ def test_the_SMALLEST_root_is_the_one_taken(n):
     is the right rule and not a coincidence.
     """
     shipped = float(
-        np.min(np.abs(np.asarray(Quadrature.level_symmetric(n).measure.nodes)))
+        np.min(np.abs(np.asarray(Quadrature.level_symmetric(n).nodes)))
     )
     assert shipped == pytest.approx(_MU1[n], rel=1e-9)
     assert shipped < _MU1_SECOND_ROOT[n]
@@ -342,8 +342,8 @@ def test_the_construction_does_not_raise_a_solver_error(n):
     points) rather than solving over (0, 1/3) blind.
     """
     q = Quadrature.level_symmetric(n)
-    assert np.all(np.isfinite(np.asarray(q.measure.nodes)))
-    assert np.all(np.isfinite(np.asarray(q.measure.weights)))
+    assert np.all(np.isfinite(np.asarray(q.nodes)))
+    assert np.all(np.isfinite(np.asarray(q.weights)))
 
 
 def test_the_refusal_channel_is_the_ONLY_failure_channel():
@@ -381,8 +381,8 @@ def test_the_axial_monomial_of_degree_N_is_exact(n):
     the family — 13× headroom at the worst order.
     """
     q = Quadrature.level_symmetric(n)
-    nodes = np.asarray(q.measure.nodes)
-    w = np.asarray(q.measure.weights)
+    nodes = np.asarray(q.nodes)
+    w = np.asarray(q.weights)
     got = float(np.sum(w * nodes[:, 2] ** n))
     want = _sphere_monomial_integral(0, 0, n)
     assert abs(got - want) <= 1e-13 * want, (
@@ -406,7 +406,7 @@ def test_S18_BUILDS_and_S20_REFUSES():
     hardcoded bound.)
     """
     q18 = Quadrature.level_symmetric(18)
-    assert float(np.min(np.asarray(q18.measure.weights))) > 0.0
+    assert float(np.min(np.asarray(q18.weights))) > 0.0
     with pytest.raises(ValueError, match="no POSITIVE solution") as exc:
         Quadrature.level_symmetric(20)
     assert "lebedev" in str(exc.value) or "product" in str(exc.value)
@@ -429,5 +429,5 @@ def test_the_frontier_MARGIN_is_pinned_not_just_its_sign(n, want):
     at S16, 5.7e-11 at S14) — 75× headroom at the worst order. The
     ``want`` values are the 50-DIGIT ones.
     """
-    got = float(np.min(np.asarray(Quadrature.level_symmetric(n).measure.weights)))
+    got = float(np.min(np.asarray(Quadrature.level_symmetric(n).weights)))
     assert got == pytest.approx(want, rel=1e-5)

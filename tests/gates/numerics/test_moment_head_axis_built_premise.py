@@ -63,7 +63,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.metric import DenseMetric, Face, FactoredMetric, NoForm
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace, TensorSpace
@@ -78,6 +78,7 @@ from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import declared_mod_kernel, head_end_violations
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -140,7 +141,7 @@ def _axis_built[T: Head](head: T) -> T:
 
 def _bulk(ng: int = 2, spatial: tuple[int, ...] = (4, 3)) -> FunctionSpace:
     """An axis-built cell group, as every SN carrier's ``bulk_space`` is."""
-    return TensorSpace.of_axes(Factor.whole_on(Axis("energy", (ng,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", spatial, origin=Declared(BasisKind.NODAL, DiagonalMetric(np.full(spatial, 0.5)))), Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("energy", (ng,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", spatial, DiagonalMetric(np.full(spatial, 0.5))), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 _HEADS: dict[str, Callable[[], Head]] = {
@@ -192,7 +193,7 @@ def test_the_head_metric_is_bit_identical_on_the_axis_route(label: str) -> None:
     # The (2, 4) tail is a payload: the pairing over it is posed on the explicit tensor product, and is pinned
     # against the hand metric contracted by hand (comparing two tensor products with each
     # other was blind to a shared metric defect: the U1 qa review, F3).
-    payload = TensorSpace.of_axes(Factor.whole_on(Axis("payload", (2, 4), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    payload = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("payload", (2, 4)), Kind.MEASURE, VarianceChart.DENSITY))
     by_hand = float(np.sum(_hand_apply(w, x, inverse=False) * x))
     assert (axis_head * payload).inner_product(x, x) == by_hand
 
@@ -261,8 +262,8 @@ def test_the_axis_route_never_densifies_a_large_product() -> None:
     weights (32 000 B), the outer product would be 4 000 000 entries (32 MB).
     """
     w = np.linspace(0.5, 1.5, 2000)
-    a = Axis("a", (2000,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w)))
-    b = Axis("b", (2000,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w)))
+    a = Axis.on_finite_set("a", (2000,), DiagonalMetric(w))
+    b = Axis.on_finite_set("b", (2000,), DiagonalMetric(w))
     space = TensorSpace.of_axes(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY))
     assert len(space.factors) == 2 and all(isinstance(f.form, DiagonalMetric) for f in space.factors), "the product does not carry one diagonal form per slot"
     assert isinstance(a.form, DiagonalMetric) and isinstance(b.form, DiagonalMetric)
@@ -292,7 +293,7 @@ def test_the_moment_head_surface_survives(label: str) -> None:
     """
     axis_head = _HEADS[label]()
     layout = head_layout(axis_head)
-    assert layout == moment_head_axis(axis_head).origin.basis.layout
+    assert layout == moment_head_axis(axis_head).layout
     assert layout.shape == axis_head.shape
     with pytest.raises(TypeError, match="is not a moment head"):
         head_layout(_dense_slot_twin(axis_head))
@@ -395,7 +396,7 @@ def test_a_dense_gram_lives_positioned_on_the_axis_built_heads_own_object() -> N
     """
     G = np.eye(3) + 0.25
     dense = DenseMetric.of(DenseMetric.symmetrised(G), kernel=Coord(3, ()), face=Face.GRAM)
-    axis = Axis(_HARMONIC_AXIS_LABEL, (3,), origin=Declared(Modal(np.eye(3)[0]), dense))
+    axis = declared_axis(_HARMONIC_AXIS_LABEL, (3,), Modal(np.eye(3)[0]), dense)
     head = TensorSpace.of_axes(Factor.whole_on(axis, Kind.MEASURE, VarianceChart.DENSITY))
     x = np.array([1.0, 2.0, 3.0])
     # The block applies through DenseMetric.apply_block (a reshape-and-matmul on the block) while the standalone object applies
@@ -405,7 +406,7 @@ def test_a_dense_gram_lives_positioned_on_the_axis_built_heads_own_object() -> N
         head.apply_metric(x), np.asarray(dense.apply(x)), nulp=4,
     )
 
-    counting = TensorSpace.of_axes(Factor.whole_on(Axis(_HARMONIC_AXIS_LABEL, (3,), origin=Declared(Modal(np.eye(3)[0]))), Kind.MEASURE, VarianceChart.DENSITY))
+    counting = TensorSpace.of_axes(Factor.whole_on(declared_axis(_HARMONIC_AXIS_LABEL, (3,), Modal(np.eye(3)[0])), Kind.MEASURE, VarianceChart.DENSITY))
     np.testing.assert_array_equal(counting.apply_metric(x), x)
     assert not np.allclose(np.asarray(dense.apply(x)), x), (
         "the control must MOVE, or dropping the form would be inert"
@@ -470,7 +471,7 @@ def test_the_production_head_of_every_family_is_axis_buildable(label: str, L: in
             "every shipped rule binds one of the two head families"
         )
         assert len(head.factors) == 1 and isinstance(head.axes[0].form, (DenseMetric, DiagonalMetric)), "a head is one factor with a form"
-        assert getattr(head.axes[0].origin, arm) is generator
+        assert head.axes[0] == (Axis.of_basis(generator) if arm == "basis" else Axis.of_frame(generator))
         assert head_layout(head).L == L
         if isinstance(head.axes[0].form, DenseMetric):
             assert frame.discrete_gram_structure is GramStructure.DENSE and head is frame_faces.basis_space(frame)

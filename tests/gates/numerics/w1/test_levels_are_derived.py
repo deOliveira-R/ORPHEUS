@@ -78,21 +78,22 @@ def _values_differ_from_record(levels: Any, rec: Any) -> str | None:
 
 
 def _built_with_structures(build: Any) -> tuple[Any, Any]:
-    """``(quadrature, the level structure its builder passed to the constructor)``: the spelling ``Quadrature(measure=, level_structure=)`` is what each builder calls, so the builder's own structure is read as it is handed over."""
+    """``(quadrature, the level structure its builder handed to the one door)``: each builder poses its rule through ``Quadrature._on_fibration(measure, structure)``, so the builder's own structure is read as it is handed over."""
     from orpheus.numerics.quadrature.directional import Quadrature
 
     given: dict[int, Any] = {}
-    original = Quadrature.__init__
+    original = Quadrature.__dict__["_on_fibration"]
 
-    def spy(self: Any, *args: Any, **kwargs: Any) -> None:
-        original(self, *args, **kwargs)
-        given[id(self)] = kwargs.get("level_structure")
+    def spy(cls: Any, measure: Any, structure: Any = None) -> Any:
+        rule = original.__func__(cls, measure, structure)
+        given[id(rule)] = structure
+        return rule
 
-    setattr(Quadrature, "__init__", spy)
+    setattr(Quadrature, "_on_fibration", classmethod(spy))
     try:
         q = build()
     finally:
-        setattr(Quadrature, "__init__", original)
+        setattr(Quadrature, "_on_fibration", original)
     return q, given.get(id(q))
 
 
@@ -273,8 +274,8 @@ def test_a_level_order_that_is_not_derived_is_refused() -> None:
     }
 
     # the controls: accepted
-    Quadrature(measure=q, level_structure=ls)
-    Quadrature(measure=q, level_structure=dataclasses.replace(ls, azimuth=np.asarray(ls.azimuth) + 1e-9))
+    Quadrature._on_fibration(q, ls)
+    Quadrature._on_fibration(q, dataclasses.replace(ls, azimuth=np.asarray(ls.azimuth) + 1e-9))
 
     def differs_in(candidate: Any) -> tuple[str, ...]:
         """The premise leg, read straight off the arrays (not through ``differences``, which is the guard under test)."""
@@ -290,4 +291,4 @@ def test_a_level_order_that_is_not_derived_is_refused() -> None:
     for name, (candidate, field) in arms.items():
         assert differs_in(candidate) == (field,), f"{name}: the arm does not differ from the derived structure in {field} alone"
         with pytest.raises(ValueError, match="not the one the nodes have"):
-            Quadrature(measure=q, level_structure=candidate)
+            Quadrature._on_fibration(q, candidate)

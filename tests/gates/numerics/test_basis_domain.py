@@ -421,28 +421,28 @@ def test_e1_the_folds_two_halves_read_ONE_group_and_the_slab_now_does_too() -> N
     """
     fold = Quadrature.folded_product(n_mu=4, n_phi=8)
     fold_basis = frame_faces.angular_frame(fold, 2).basis
-    spent = fold.measure.quotient_group
+    spent = fold.quotient_group
     has = fold_basis.invariance_group
     assert spent is not None and has is not None
     assert has.contains(spent)                             # the lattice verdict
     assert has == spent == SubgroupOfO3.Mirror("y")
     assert has is spent                                    # ONE object, not two agreeing tags...
-    assert fold_basis.domain is fold.measure.support       # ...because the manifold is one object
+    assert fold_basis.domain is fold.support       # ...because the manifold is one object
 
     slab = Quadrature.gauss_legendre(8)
     slab_basis = frame_faces.angular_frame(slab, 2).basis
-    spent = slab.measure.quotient_group
+    spent = slab.quotient_group
     has = slab_basis.invariance_group
     assert spent is not None and has is not None
     assert has.contains(spent)                             # ⭐ was False (ERR-080)
     assert has == spent == SubgroupOfO3.O2("x")
     assert has is spent
-    assert slab_basis.domain is slab.measure.support
+    assert slab_basis.domain is slab.support
 
     # …and the pairing that WAS built is now refused at construction (G0's
     # row 5) — the negative leg this gate would otherwise have lost.
     with pytest.raises(ValueError, match="no quotient map"):
-        GalerkinFrame(SphericalHarmonicBasis(L=2), slab.measure)
+        GalerkinFrame(SphericalHarmonicBasis(L=2), slab)
 
 
 @pytest.mark.parametrize("L", [0, 1, 3, 7])
@@ -571,9 +571,9 @@ def test_e5_part_IV_lattice_table_runs_on_the_objects_that_ship() -> None:
         def domain(self) -> Manifold:
             return SPHERE.quotient(SubgroupOfO3.O2("x"))
 
-    slab = Quadrature.gauss_legendre(8).measure            # spent O2('x')
-    sphere = Quadrature.lebedev(17).measure                # spent nothing
-    fold = Quadrature.folded_product(4, 8).measure         # spent Mirror('y')
+    slab = Quadrature.gauss_legendre(8)            # spent O2('x')
+    sphere = Quadrature.lebedev(17)                # spent nothing
+    fold = Quadrature.folded_product(4, 8)         # spent Mirror('y')
     full_sh = SphericalHarmonicBasis(L=2).invariance_group
     legendre_like = _OnPolarOrbit().invariance_group
     fold_basis = MirrorEvenSphericalHarmonicBasis(L=2, mirror_axis=1).invariance_group

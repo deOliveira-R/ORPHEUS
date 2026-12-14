@@ -520,7 +520,7 @@ def _ls_sn_invert(target_degree: int) -> dict[str, Any] | None:
 
     while candidate <= ceiling:
         try:
-            measure = Quadrature.level_symmetric(candidate).measure  # the registry's factory
+            measure = Quadrature.level_symmetric(candidate)  # the registry's factory
         except ValueError:
             # Above the positivity frontier. Every larger order is too, so
             # the family cannot serve this target — exactly what the

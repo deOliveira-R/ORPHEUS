@@ -67,10 +67,10 @@ def nudged_product(value: float):
     from orpheus.numerics.quadrature import Quadrature
 
     shipped = Quadrature.product(n_mu=2, n_phi=4)
-    nodes = np.array(shipped.measure.nodes, copy=True)
+    nodes = np.array(shipped.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = value
     measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
-    return Quadrature(measure=measure, level_structure=shipped.level_structure, folded_by=shipped.folded_by)
+    return Quadrature._on_fibration(measure, shipped.level_structure)
 
 
 def octant_labels(quad) -> np.ndarray:

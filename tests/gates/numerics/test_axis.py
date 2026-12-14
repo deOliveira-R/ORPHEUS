@@ -26,9 +26,10 @@ import dataclasses
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.axis import Modal
 from orpheus.numerics.metric import DiagonalMetric, NoForm
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -51,7 +52,7 @@ def test_axis_is_frozen() -> None:
     change after it has been used as a dict key or compared inside a
     space's ``__eq__``.
     """
-    ax = Axis("x", (3,), origin=Declared(BasisKind.NODAL))
+    ax = Axis.on_finite_set("x", (3,))
     with pytest.raises(dataclasses.FrozenInstanceError):
         ax.label = "y"  # type: ignore[misc]
 
@@ -65,8 +66,8 @@ def test_no_form_is_the_counting_form() -> None:
     identity), and no consumer can ever observe two spellings of the
     identity metric.
     """
-    none_spelled = Axis("x", (3,), origin=Declared(BasisKind.NODAL))
-    ones_spelled = Axis("x", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(3))))
+    none_spelled = Axis.on_finite_set("x", (3,))
+    ones_spelled = Axis.on_finite_set("x", (3,), DiagonalMetric(np.ones(3)))
     _require(np.array_equal(none_spelled.form.weights, np.ones(3)), "no form must read the counting form over the shape")
     _require(
         np.array_equal(ones_spelled.form.weights, np.ones(3)),
@@ -85,8 +86,8 @@ def test_weights_are_stored_canonically_and_read_only() -> None:
     name digest and the hash read these bytes), and the stored array
     refuses in-place writes.
     """
-    neg_zero = Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([-0.0, 2.0]))))
-    pos_zero = Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.0, 2.0]))))
+    neg_zero = Axis.on_finite_set("x", (2,), DiagonalMetric(np.array([-0.0, 2.0])))
+    pos_zero = Axis.on_finite_set("x", (2,), DiagonalMetric(np.array([0.0, 2.0])))
     _require(
         neg_zero == pos_zero and hash(neg_zero) == hash(pos_zero),
         "-0.0 and +0.0 spell ONE measure and must be ONE identity",
@@ -110,9 +111,9 @@ def test_non_finite_weights_are_refused() -> None:
     """
     for bad in (np.array([np.nan, 1.0]), np.array([np.inf, 1.0])):
         with pytest.raises(ValueError, match="finite"):
-            Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(bad)))
+            Axis.on_finite_set("x", (2,), DiagonalMetric(bad))
     # The signed-weight door stays OPEN (the anti-claim of the guard):
-    signed = Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([-0.5, 1.5]))))
+    signed = Axis.on_finite_set("x", (2,), DiagonalMetric(np.array([-0.5, 1.5])))
     assert isinstance(signed.form, DiagonalMetric)
     w = signed.form.weights
     _require(bool(w[0] == -0.5), "signed weights are legal (quadrature axes)")
@@ -200,8 +201,8 @@ def test_axis_is_immune_to_mutation_of_the_source_array() -> None:
     _require(axis_before == reference, "equality moved under source mutation")
 
     weights_src = np.array([2.0, 5.0])
-    weighted = Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(weights_src)))
-    weighted_ref = Axis("x", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0, 5.0]))))
+    weighted = Axis.on_finite_set("x", (2,), DiagonalMetric(weights_src))
+    weighted_ref = Axis.on_finite_set("x", (2,), DiagonalMetric(np.array([2.0, 5.0])))
     weights_src[0] = 7.0
     _require(weighted == weighted_ref, "weights identity moved under source mutation")
 
@@ -238,14 +239,14 @@ def test_of_edges_refuses_fewer_than_two_edges_or_a_non_vector(edges: np.ndarray
 def test_rank_zero_shape_is_admitted() -> None:
     """A8 — an axis may have index shape ``()``: one point, no array axis (the face-spatial
     factor of a 1-D face), with the counting form of a single weight."""
-    point = Axis("x", (), origin=Declared(BasisKind.NODAL))
+    point = Axis.on_finite_set("x", ())
     _require(point.shape == () and np.array_equal(point.form.weights, np.ones(())), "a rank-0 axis carries the counting form of one weight")
 
 
 def test_weights_shape_must_match_shape() -> None:
     """A9 — the factor measure lives over exactly ``shape``."""
     with pytest.raises(ValueError, match="shape"):
-        Axis("x", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(4) * 2.0)))
+        Axis.on_finite_set("x", (3,), DiagonalMetric(np.ones(4) * 2.0))
 
 
 def test_basis_kind_participates_in_identity() -> None:
@@ -255,8 +256,8 @@ def test_basis_kind_participates_in_identity() -> None:
     space and a nodal space would compare equal and the CS1 step-4 cone
     refusal would be reachable through the wrong space.
     """
-    nodal = Axis("x", (3,), origin=Declared(BasisKind.NODAL))
-    modal = Axis("x", (3,), origin=Declared(Modal(np.eye(3)[0])))
+    nodal = Axis.on_finite_set("x", (3,))
+    modal = declared_axis("x", (3,), Modal(np.eye(3)[0]))
     _require(nodal != modal, "basis kind must participate in identity")
 
 
@@ -270,7 +271,7 @@ def test_identity_is_structural_PER_SUBCLASS() -> None:
     bare ``Axis`` — which is exactly the design decision this pins.
     """
     energy = EnergyAxis.synthetic(2)
-    generic = Axis("energy", (2,), origin=Declared(BasisKind.NODAL))
+    generic = Axis.on_finite_set("energy", (2,))
     _require(energy != generic, "subclass identity collapsed (EnergyAxis == Axis)")
     _require(generic != energy, "subclass identity must be symmetric")
 
@@ -285,9 +286,9 @@ def test_weights_are_part_of_identity() -> None:
     on a one-cell space (a scalar metric commutes with everything), so
     identity is the only instrument that can carry it.
     """
-    counting = Axis("spatial", (1,), origin=Declared(BasisKind.NODAL))  # quotient point, weight 1
-    one_cell = Axis("spatial", (1,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([2.0]))))
-    other_cell = Axis("spatial", (1,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([3.0]))))
+    counting = Axis.on_finite_set("spatial", (1,))  # quotient point, weight 1
+    one_cell = Axis.on_finite_set("spatial", (1,), DiagonalMetric(np.array([2.0])))
+    other_cell = Axis.on_finite_set("spatial", (1,), DiagonalMetric(np.array([3.0])))
     _require(counting != one_cell, "V != 1 must differ from the quotient point")
     _require(one_cell != other_cell, "different measures must be different axes")
 
@@ -297,7 +298,7 @@ def test_energy_axis_has_no_form_and_no_modal_kind() -> None:
 
     An ``EnergyAxis`` carries no weights at all, so a weighted one is
     unspellable (the deliberately non-physical D4b control toy uses a generic
-    ``Axis`` instead): its origin is fixed to ``Declared(NODAL, NoForm())``, and
+    ``Axis`` instead): it stores the points of its groups under ``NoForm``, and
     a ``weights=`` or ``form=`` keyword is a ``TypeError``; a MODAL ``EnergyAxis``
     would contradict the groups-are-cells reading.
     """
@@ -307,6 +308,6 @@ def test_energy_axis_has_no_form_and_no_modal_kind() -> None:
     # NODAL by construction: the kind is fixed by the class, so a modal
     # energy axis is not refused but unspellable (S7, ruling 82).
     with pytest.raises(TypeError, match="origin"):
-        EnergyAxis("energy", (2,), origin=Declared(Modal(np.eye(2)[0])))  # pyright: ignore[reportCallIssue]
+        EnergyAxis("energy", (2,), origin=None)  # pyright: ignore[reportCallIssue]
     _require(isinstance(EnergyAxis("energy", (2,)).form, NoForm), "an EnergyAxis carries no form")
     _require(EnergyAxis("energy", (2,)) == EnergyAxis.synthetic(2), "two spellings of the synthetic axis are one axis")

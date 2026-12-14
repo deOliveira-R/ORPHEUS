@@ -356,7 +356,7 @@ def test_f0_7_synthetic_3d_face_outflow_axis_beyond_quad_dim_is_empty() -> None:
     )
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     # GL1D's measure is 1-D scalar — only axis 0 carries real cosines.
-    assert quad.measure.nodes.ndim == 1
+    assert quad.nodes.ndim == 1
     out_xmax = face_outflow_ordinates(axes, FaceLabel(0, "max"), quad)
     assert out_xmax.size == quad.n_ordinates // 2   # axis 0 is the polar μ — real cosines
     # Axes 1 and 2 are beyond the quadrature's intrinsic dim — outflow is empty.

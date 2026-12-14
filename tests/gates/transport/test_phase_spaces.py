@@ -297,8 +297,8 @@ def test_the_numerics_twins_have_the_production_shapes(name: str) -> None:
         if got_axes is None or expected_axes is None or len(got_axes) != len(expected_axes):
             pytest.fail(f"{name}: the twin's axes do not match production's")
         for a, b in zip(got_axes, expected_axes):
-            if (a.label, a.shape, type(a.origin)) != (b.label, b.shape, type(b.origin)):
-                pytest.fail(f"{name}: axis {a.label} {a.shape} {type(a.origin).__name__} vs {b.label} {b.shape} {type(b.origin).__name__}")
+            if (a.label, a.shape, type(a.index_set)) != (b.label, b.shape, type(b.index_set)):
+                pytest.fail(f"{name}: axis {a.label} {a.shape} {type(a.index_set).__name__} vs {b.label} {b.shape} {type(b.index_set).__name__}")
             if isinstance(a.form, DiagonalMetric) != isinstance(b.form, DiagonalMetric):
                 pytest.fail(f"{name}: axis {a.label}: one side carries weights, the other none")
             if isinstance(a.form, DiagonalMetric) and isinstance(b.form, DiagonalMetric):

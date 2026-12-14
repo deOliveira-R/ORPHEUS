@@ -63,7 +63,7 @@ def test_a_zero_weight_on_a_non_tangential_ordinate_is_in_the_kernel_and_a_view_
     from orpheus.numerics.measure import DiscreteMeasure
 
     measure = DiscreteMeasure(q.nodes, weights, q.support, q.invariance_group, q.exactness)
-    synthetic = Quadrature(measure=measure, level_structure=q.level_structure, folded_by=q.folded_by)
+    synthetic = Quadrature._on_fibration(measure, q.level_structure)
     if not isinstance(synthetic, Quadrature) or g.hand_tangential(synthetic, 0) == g.hand_tangential(q, 0):
         pytest.fail("the synthetic rule's zero set does not differ from the shipped rule's: the control is inert")
     faces, trace = g.build_trace(g.cart2d(), synthetic)

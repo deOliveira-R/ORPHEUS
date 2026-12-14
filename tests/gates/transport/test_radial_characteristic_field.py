@@ -37,7 +37,7 @@ from orpheus.numerics.quadrature import Quadrature
 from typing import NamedTuple
 
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
 from orpheus.numerics.metric import NoForm
 from orpheus.numerics.spaces.radial_characteristic_space import radial_boundary_space, radial_interior_space
@@ -79,7 +79,7 @@ def _sphere() -> _PsiHalfSpaces:
     ``tests/gates/sn/mesh/test_radial_characteristic_split_spaces.py``; this file's subject is the composite FIELD."""
     edges = np.linspace(0.0, 1.0, 5)
     volumes = 4.0 * np.pi / 3.0 * np.diff(edges ** 3)
-    energy = Factor(Axis("energy", (2,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(2))
+    energy = Factor(Axis.on_finite_set("energy", (2,), NoForm()), FormlessVariance.MEASURE, Subquotient.whole(2))
     interior = radial_interior_space((0,), energy, 4, volumes)
     boundary = radial_boundary_space((0,), energy, 4, volumes)
     return _PsiHalfSpaces(interior, boundary, DirectSumSpace.of_pairs(((INTERIOR, interior), (BOUNDARY, boundary))))

@@ -9,10 +9,11 @@ round trip. ``tests/gates/test_content_identity_census.py`` imports ``ROSTER`` f
 
 from __future__ import annotations
 
+import dataclasses
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared, Restriction
+from orpheus.numerics.axis import Axis, BasisKind, Restriction
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -33,7 +34,7 @@ pytestmark = pytest.mark.foundation
 
 
 def _axis(w: tuple[float, ...] = (1.0, 2.0, 3.0, 0.0), label: str = "a") -> Axis:
-    return Axis(label, (len(w),), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array(w))))
+    return Axis.on_finite_set(label, (len(w),), DiagonalMetric(np.array(w)))
 
 
 def _sk(S: tuple[int, ...] = (0, 1, 2), K: tuple[int, ...] = ()) -> Subquotient:
@@ -111,9 +112,9 @@ def test_a_restriction_is_consistent_with_the_axis_that_carries_it() -> None:
     ``Restriction`` takes its parent's digest as ``bytes`` only (the type ``content_digest`` returns). Legs: ``Restriction("parent", (0, 1))`` is a
     ``TypeError``; an axis of shape ``(5,)`` with two kept indices is a ``ValueError``; the axis ``restricted((0, 2))`` of a three-point axis builds
     (the control). Exact on any host. Mutation: the count check dropped reddens the second leg."""
-    parent = Axis("a", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 3.0]))))
+    parent = Axis.on_finite_set("a", (3,), DiagonalMetric(np.array([1.0, 2.0, 3.0])))
     _ = parent.restricted((0, 2))
     with pytest.raises(TypeError):
         Restriction("parent", (0, 1))  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="kept indices"):
-        Axis("a", (5,), origin=Declared(BasisKind.NODAL), restriction=Restriction(b"anything", (0, 1)))
+        dataclasses.replace(Axis.on_finite_set("a", (5,)), restriction=Restriction(b"anything", (0, 1)))

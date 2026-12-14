@@ -443,7 +443,7 @@ class TestR2OneClosure:
         self, rule_label: str
     ) -> None:
         """`[M]` 330 rows (22 finite groups x 15 shipped rules), 0 mismatches at HEAD."""
-        measure = _r2_rule(rule_label).measure
+        measure = _r2_rule(rule_label)
         bad = [
             g.name for g in _r2_finite_groups()
             if measure.is_invariant_under(g)
@@ -467,7 +467,7 @@ class TestR2OneClosure:
         witnesses: list[str] = []
         rows = 0
         for label in _R2_RULE_LABELS:
-            measure = _r2_rule(label).measure
+            measure = _r2_rule(label)
             for g in _r2_continuous_groups():
                 rows += 1
                 assert measure.certificate_under(g) is None, (
@@ -493,7 +493,7 @@ class TestR2OneClosure:
         self, rule_label: str, group_name: str
     ) -> None:
         """``permutation_under`` is the one-element reading of ``certificate_under``."""
-        measure = _r2_rule(rule_label).measure
+        measure = _r2_rule(rule_label)
         group = SubgroupOfO3.Mirror(group_name[-1])
         cert = measure.certificate_under(group)
         assert cert is not None, f"{rule_label} is not {group.name}-invariant"
@@ -529,7 +529,7 @@ class TestR2DeletedStepTwo:
     def test_c1_every_subgroup_of_the_stabiliser_is_still_invariant(
         self, rule_label: str
     ) -> None:
-        measure = _r2_rule(rule_label).measure
+        measure = _r2_rule(rule_label)
         support = measure.support
         stabiliser = (
             support.by if isinstance(support, Quotient) else SubgroupOfO3.Trivial
@@ -580,7 +580,7 @@ class TestR2PositionWindow:
         """The separation table, asserted rather than believed."""
         in_band: list[str] = []
         for label in _R2_RULE_LABELS:
-            bary = _embedded(_r2_rule(label).measure)
+            bary = _embedded(_r2_rule(label))
             for axis in range(3):
                 off = float(np.abs(np.delete(bary, axis, axis=1)).max())
                 if 1e-13 < off <= 1e-11:
@@ -653,7 +653,7 @@ class TestR2AzimuthWindow:
             "product(4,4)": 4, "folded_product(2,4)": 2, "folded_product(4,8)": 2,
         }
         got = {
-            label: _distinct_azimuths(_embedded(_r2_rule(label).measure), 1e-13)
+            label: _distinct_azimuths(_embedded(_r2_rule(label)), 1e-13)
             for label in _R2_RULE_LABELS
         }
         assert got == expected, got
@@ -681,7 +681,7 @@ class TestR2Candidates:
     @pytest.mark.foundation
     @pytest.mark.parametrize("fold_label", _R2_FOLD_LABELS)
     def test_f1_both_spellings_offer_the_same_candidates(self, fold_label: str) -> None:
-        ambient = _r2_rule(fold_label).measure
+        ambient = _r2_rule(fold_label)
         chart = _r2_chart_spelling(ambient)
         assert {g.name for g in candidate_groups(ambient)} == {
             g.name for g in candidate_groups(chart)
@@ -692,7 +692,7 @@ class TestR2Candidates:
     def test_f2_because_the_barycentres_agree_bit_exactly(self, fold_label: str) -> None:
         """The premise F1 rests on — asserted, not assumed.  `[M]` ``max|diff|`` is
         ``0.000e+00`` on ``folded_product(4,8)``."""
-        ambient = _r2_rule(fold_label).measure
+        ambient = _r2_rule(fold_label)
         np.testing.assert_array_equal(
             _embedded(ambient), _embedded(_r2_chart_spelling(ambient))
         )
@@ -702,7 +702,7 @@ class TestR2Candidates:
     def test_f3_the_fold_reports_D2h_in_both_spellings_and_both_methods(
         self, fold_label: str
     ) -> None:
-        ambient = _r2_rule(fold_label).measure
+        ambient = _r2_rule(fold_label)
         for measure in (ambient, _r2_chart_spelling(ambient)):
             walk = {g.name for g in measure.symmetry_groups(method="walk")}
             brute = {g.name for g in measure.symmetry_groups(method="bruteforce")}
@@ -720,7 +720,7 @@ class TestR2Candidates:
 
         The derivation legs below are what make this a computed answer rather than a pin.
         """
-        measure = Quadrature.gauss_legendre(n_ordinates=n).measure
+        measure = Quadrature.gauss_legendre(n_ordinates=n)
         walk = {g.name for g in measure.symmetry_groups(method="walk")}
         brute = {g.name for g in measure.symmetry_groups(method="bruteforce")}
         assert walk == brute, (walk, brute)
@@ -746,7 +746,7 @@ class TestR2Candidates:
         ``D_4h`` are no longer offered.  The literal below is written independently of
         ``candidate_groups``.
         """
-        got = sorted(g.name for g in candidate_groups(Quadrature.folded_product(4, 8).measure))
+        got = sorted(g.name for g in candidate_groups(Quadrature.folded_product(4, 8)))
         assert got == sorted([
             "C_2", "D_1h", "D_2h", "Dinfh", "Ih",
             "O2_x", "O2_y", "O2_z", "O3", "Oh",
@@ -894,7 +894,7 @@ class TestR2MeasureVerbs:
             return original(self, group, **kw)
 
         monkeypatch.setattr(DiscreteMeasure, "certificate_under", spy, raising=True)
-        Quadrature.product(4, 8).measure.quotient(SubgroupOfO3.Mirror("y"))
+        Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("y"))
         assert seen, (
             "quotient() did not read self.certificate_under — it still resolves the "
             "certificate through its own import"

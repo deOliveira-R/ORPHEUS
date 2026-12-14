@@ -132,7 +132,7 @@ def test_the_classmethod_measure_is_the_rule_function_measure_bit_for_bit(name):
         built = spec.build(params)
         assert isinstance(built, Quadrature), f"{name}{params}: build returned {type(built).__name__}"
         old = _RULE_FUNCTION[name](params)
-        new = built.measure
+        new = built
         assert np.array_equal(new.nodes, old.nodes), f"{name}{params}: nodes"
         assert np.array_equal(new.weights, old.weights), f"{name}{params}: weights"
         assert new.support == old.support, f"{name}{params}: support"
@@ -177,13 +177,13 @@ def test_the_degree_inversion_is_the_cheapest_parameter_set_meeting_the_target(n
         if params is None:
             continue
         answered += 1
-        degree = spec.build(params).measure.degree_of_exactness
+        degree = spec.build(params).degree_of_exactness
         assert degree is not None and degree >= target, (
             f"{name}{params}: the inversion promises degree >= {target}, the built rule says {degree}"
         )
         for smaller in _one_step_smaller(name, params):
             try:
-                smaller_degree = spec.build(smaller).measure.degree_of_exactness
+                smaller_degree = spec.build(smaller).degree_of_exactness
             except ValueError:
                 continue  # below the family's floor: nothing cheaper exists
             assert smaller_degree is None or smaller_degree < target, (

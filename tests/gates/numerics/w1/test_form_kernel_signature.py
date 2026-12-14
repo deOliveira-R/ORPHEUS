@@ -40,7 +40,7 @@ def _require(cond: object, msg: str) -> None:
 def test_form_kernel_and_signature() -> None:
     from orpheus.numerics import factor as F
     from orpheus.numerics.axis import VarianceChart
-    from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+    from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
     from orpheus.numerics.declaration import Coord, Spanned
     from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
 
@@ -81,7 +81,7 @@ def test_form_kernel_and_signature() -> None:
         _require("NoneType" not in str(e), f"a formless factor has no signature by accident, not by contract: {e}")
     else:
         pytest.fail("a formless factor has a signature")
-    formed = Axis("s", (3,), origin=Declared(BasisKind.NODAL))
+    formed = Axis.on_finite_set("s", (3,))
     _require(F.Factor(formed, v, F.Subquotient.whole(3)).signature == (3, 0, 0), "a counting factor does not read (3, 0, 0)")
 
 

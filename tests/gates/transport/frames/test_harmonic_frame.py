@@ -57,7 +57,7 @@ from orpheus.transport.fields import (
 
 from tests.gates.transport._materials import placeholder_materials
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Declared, BasisKind
+from orpheus.numerics.axis import BasisKind
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._phase_space_cases import posing_quadrature
 from tests.gates.transport._phase_space_cases import slab_mesh
@@ -528,7 +528,7 @@ class TestHubInterning:
         from orpheus.numerics.axis import Axis
         from orpheus.numerics.space import FunctionSpace
 
-        bare = TensorSpace.of_axes(Factor.whole_on(Axis(label="angular", shape=(4,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis(label="energy", shape=(2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+        bare = TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set(label="angular", shape=(4,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set(label="energy", shape=(2,)), Kind.MEASURE, VarianceChart.DENSITY))
         with pytest.raises(ValueError, match="HarmonicFrame.for_space"):
             HarmonicFrame.for_space(bare, _L)
 
@@ -563,7 +563,7 @@ def test_O4_for_space_refuses_an_axis_that_is_not_a_direction_measure(arm):
     from orpheus.transport.frames import HarmonicFrame
     if arm == "declared":
         q = Quadrature.gauss_legendre(4)
-        ax = Axis("angular", (q.n_ordinates,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))))
+        ax = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
     else:
         ax = Axis.of_measure(DiscreteMeasure(np.arange(4.0).reshape(4, 1), np.ones(4), IndexSet("g", 4)), "angular")
     with pytest.raises(ValueError, match="HarmonicFrame.for_space"):

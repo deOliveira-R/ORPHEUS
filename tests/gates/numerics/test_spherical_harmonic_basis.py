@@ -222,7 +222,7 @@ class TestEvaluateRefusesDirectionsOffTheSphere:
 
     def test_the_forged_one_d_ordinates_are_refused(self) -> None:
         r"""``[M]`` GL8's forged nodes have norms ``0.183435 … 0.960290`` — every one off :math:`S^2` bar the poles."""
-        mu = np.asarray(Quadrature.gauss_legendre(8).measure.nodes, dtype=float).reshape(-1)
+        mu = np.asarray(Quadrature.gauss_legendre(8).nodes, dtype=float).reshape(-1)
         zeros = np.zeros_like(mu)
         forged = np.column_stack([mu, zeros, zeros])
 
@@ -255,7 +255,7 @@ class TestEvaluateRefusesDirectionsOffTheSphere:
             lambda: Quadrature.product(n_mu=4, n_phi=6),
             lambda: Quadrature.folded_product(n_mu=4, n_phi=8),
         ):
-            nodes = np.asarray(build().measure.nodes, dtype=float)
+            nodes = np.asarray(build().nodes, dtype=float)
             assert SPHERE.contains(nodes)
             table = SphericalHarmonicBasis(L=3).evaluate(nodes)
             assert table.shape == (nodes.shape[0], 4, 7)
@@ -263,7 +263,7 @@ class TestEvaluateRefusesDirectionsOffTheSphere:
 
     def test_a_single_off_sphere_direction_among_many_is_still_refused(self) -> None:
         r"""The count in the message is the DIAGNOSTIC — one bad row out of many must not be averaged away."""
-        nodes = np.asarray(Quadrature.level_symmetric(4).measure.nodes, dtype=float).copy()
+        nodes = np.asarray(Quadrature.level_symmetric(4).nodes, dtype=float).copy()
         nodes[3] *= 0.5
         with pytest.raises(ValueError, match=r"1 of 24 directions are not points"):
             SphericalHarmonicBasis(L=2).evaluate(nodes)
@@ -359,7 +359,7 @@ class TestEvenSlotMaskThroughTheEntry:
 
     def test_the_masked_basis_zeroes_exactly_the_sigma_odd_slots(self) -> None:
         r"""The mask's CONSUMER: the σ-odd columns come out as exact ``0.0``, the even ones untouched."""
-        nodes = np.asarray(Quadrature.folded_product(n_mu=4, n_phi=8).measure.nodes, dtype=float)
+        nodes = np.asarray(Quadrature.folded_product(n_mu=4, n_phi=8).nodes, dtype=float)
         L = 3
         parent = SphericalHarmonicBasis(L=L).evaluate(nodes)
         masked = MirrorEvenSphericalHarmonicBasis(L=L, mirror_axis=1).evaluate(nodes)

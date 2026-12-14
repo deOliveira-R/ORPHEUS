@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 
 from tests.gates.sn._test_helpers import material_xs_from_raw
-from orpheus.numerics.axis import Declared, Axis, BasisKind
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.operators.isotropic_transfer import (
     IsotropicScattering,
@@ -85,7 +85,7 @@ def _space(mat, spatial_moments=0):
     bulk = mat.space
     if spatial_moments == 0:
         return bulk
-    return TensorSpace.of_axes(*bulk.factors, Factor.whole_on(Axis("spatial_moments", (spatial_moments,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(*bulk.factors, Factor.whole_on(Axis.on_finite_set("spatial_moments", (spatial_moments,)), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 # ═══════════════════════════════════════════════════════════════════════

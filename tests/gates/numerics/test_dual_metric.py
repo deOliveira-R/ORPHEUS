@@ -42,7 +42,7 @@ import pytest
 
 from orpheus.numerics import frame_faces
 from orpheus.numerics import operator as op_mod
-from orpheus.numerics.axis import Declared, Axis, BasisKind
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from tests.gates._dense import declared_kernel
 from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, DualMetric, FactoredMetric, NoForm
@@ -111,7 +111,7 @@ def _leaf_spaces():
         "named_weights": TensorSpace.declared("s6a_V", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS)),
         "named_singular": declared_mod_kernel("s6a_Vs", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_SING)),
         "dense": TensorSpace.declared("s6a_VD", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC)),
-        "of_axes": TensorSpace.of_axes(Factor.whole_on(Axis("a", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w))), Kind.MEASURE, VarianceChart.DENSITY)),
+        "of_axes": TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("a", (2,), DiagonalMetric(w)), Kind.MEASURE, VarianceChart.DENSITY)),
         "basis_space_gl8_L2": frame_faces.basis_space(
             frame_faces.angular_frame(Quadrature.gauss_legendre(8), 2)
         ),
@@ -728,8 +728,8 @@ def _r_factors(kind):
     if kind == "named":
         return (TensorSpace.declared("s6a_Ra", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_RA)),
                 TensorSpace.declared("s6a_Rb", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_RB)))
-    return (TensorSpace.of_axes(Factor.whole_on(Axis("ra", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_RA))), Kind.MEASURE, VarianceChart.DENSITY)),
-            TensorSpace.of_axes(Factor.whole_on(Axis("rb", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_RB))), Kind.MEASURE, VarianceChart.DENSITY)))
+    return (TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("ra", (2,), DiagonalMetric(_RA)), Kind.MEASURE, VarianceChart.DENSITY)),
+            TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("rb", (3,), DiagonalMetric(_RB)), Kind.MEASURE, VarianceChart.DENSITY)))
 
 
 @pytest.mark.parametrize("kind", ["named", "axes"])

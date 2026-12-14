@@ -90,7 +90,7 @@ def _full_product(n_mu: int, n_phi: int, shift) -> Quadrature:
         gauss_legendre_on_mu(n_mu),
         periodic_trapezoid(n_phi, shift=shift),
     )
-    return Quadrature(measure=measure, level_structure=structure)
+    return Quadrature._on_fibration(measure, structure)
 
 
 # ── positive rows (vv anti-#11: admission asserted, not only refusal) ──
@@ -114,13 +114,11 @@ def test_a_hand_built_sigma_y_quotient_constructs_without_the_factory_tag():
     is ADMITTED.  A gate keyed on the factory tag (``folded_by``) instead
     of the march-start facts reds here (mutation MA7)."""
     ref = Quadrature.folded_product(n_mu=4, n_phi=8)
-    hand = Quadrature(
-        measure=DiscreteMeasure(
-            nodes=np.array(ref.measure.nodes, copy=True),
-            weights=np.array(ref.measure.weights, copy=True),
+    hand = Quadrature._on_fibration(DiscreteMeasure(
+            nodes=np.array(ref.nodes, copy=True),
+            weights=np.array(ref.weights, copy=True),
             support=SPHERE,
-        ),
-        level_structure=LevelStructure(
+        ), LevelStructure(
             n_levels=ref.level_structure.n_levels,
             level_indices=[
                 np.array(li, copy=True)
@@ -130,16 +128,15 @@ def test_a_hand_built_sigma_y_quotient_constructs_without_the_factory_tag():
             polar_invariant=ref.level_structure.polar_invariant,
             azimuth=np.array(ref.level_structure.azimuth, copy=True),
             hemisphere=np.array(ref.level_structure.hemisphere, copy=True),
-        ),
-    )
+        ))
     # The control's precondition, asserted explicitly (lessons L2): the
     # hand rule must genuinely lack the tag, or this row silently
     # degenerates into a duplicate of A-P1.
     if hand.folded_by is not None:
         pytest.fail("the hand-built rule carries a folded_by tag — the "
                     "structure-vs-provenance control is invalid.")
-    np.testing.assert_array_equal(hand.measure.nodes, ref.measure.nodes)
-    np.testing.assert_array_equal(hand.measure.weights, ref.measure.weights)
+    np.testing.assert_array_equal(hand.nodes, ref.nodes)
+    np.testing.assert_array_equal(hand.weights, ref.weights)
     sn = _build(hand)
     if sn.radial_characteristic_levels != (0, 1, 2, 3):
         pytest.fail(f"hand-built quotient admitted but carrier "

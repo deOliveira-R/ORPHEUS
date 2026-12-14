@@ -81,7 +81,7 @@ def mirror_partner_indices(quad, axis: int | str) -> np.ndarray:
     # answered.  The ambient points are the support's own verb,
     # ``GSpace.ambient_points`` (S5, ruling 46; until S5 the private
     # ``invariance._embedded_nodes``).
-    nodes = np.asarray(quad.measure.support.ambient_points(quad.measure.nodes), dtype=float)
+    nodes = np.asarray(quad.support.ambient_points(quad.nodes), dtype=float)
     mirrored = nodes.copy()
     mirrored[:, idx] *= -1.0
     distances = np.linalg.norm(mirrored[:, None, :] - nodes[None, :, :], axis=-1)

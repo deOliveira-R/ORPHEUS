@@ -81,11 +81,11 @@ def primal_inverse_metric(x: np.ndarray, head: np.ndarray, spatial: np.ndarray) 
 def head_and_spatial_weights(space, tail_ndim: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """``(head, spatial)`` weights of a three-factor tensor space (frame head, one other, spatial), broadcast to its shape plus ``tail_ndim`` payload dims.
 
-    The head weights are ``np.diagonal(frame.discrete_gram)`` of the frame that is the origin of factor 0; the spatial weights are the form of the last factor's axis.
+    The head weights are the diagonal Gram of the frame the head was dressed with, which is the head axis's own form; the spatial weights are the form of the last factor's axis.
     """
     first, last = space.factors[0], space.factors[-1]
     ndim = len(space.shape)
-    h = np.diagonal(np.asarray(first.axis.origin.frame.discrete_gram, dtype=float))
+    h = np.asarray(first.axis.form.weights, dtype=float).reshape(-1)
     s = np.asarray(last.axis.form.weights, dtype=float)
     head = h.reshape(first.axis.shape + (1,) * (ndim - len(first.axis.shape) + tail_ndim))
     spatial = s.reshape((1,) * (ndim - s.ndim) + s.shape + (1,) * tail_ndim)

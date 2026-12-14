@@ -31,8 +31,8 @@ from orpheus.transport.mesh import (
     MaterialXSField,
 )
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.numerics.axis import Axis, BasisKind, Declared
-from orpheus.numerics.measure import IndexSet
+from orpheus.numerics.axis import Axis, BasisKind
+from orpheus.numerics.measure import IndexSet, Points
 from orpheus.numerics.metric import DiagonalMetric
 
 pytestmark = pytest.mark.foundation
@@ -237,7 +237,7 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
     )
     space = carrier.bulk_space
     sp_ax = space.axis("spatial")
-    g = sp_ax.origin.measure  # the rank-1 spatial axis carries its measure
+    g = sp_ax.formed  # the rank-1 spatial axis stores its measure
     npt = np.testing
     npt.assert_array_equal(g.weights, np.array([1.0, 2.0, 3.0]),
                            err_msg="volumes, hand-derived")
@@ -248,10 +248,7 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
     # axis (until S7 the two were one).
     npt.assert_array_equal(sp_ax.nodes, np.array([0.5, 2.0, 4.5]), err_msg="centres, hand-derived")
     _require(sp_ax.support == g.support, "the support is the measure's")
-    literal = Axis(
-        "spatial", carrier.spatial_shape,
-        origin=Declared(BasisKind.NODAL, DiagonalMetric(carrier.volumes)),
-    )
+    literal = Axis.on_finite_set("spatial", carrier.spatial_shape, DiagonalMetric(carrier.volumes))
     _require(not (sp_ax == literal), "an atomless literal must not pass for the sampled axis")
     # G8-spatial — the section law on the rank-1 arm (the law's domain):
     _require(Axis.of_measure(g, sp_ax.label) == sp_ax, "spatial mint: not a section")
@@ -282,7 +279,7 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     sp_ax = carrier.bulk_space.axis("spatial")
     _require(sp_ax.shape == (2, 3), f"fixture rank moved: {sp_ax.shape}")
     _require(
-        isinstance(sp_ax.origin, Declared) and isinstance(sp_ax.support, IndexSet),
+        isinstance(sp_ax.index_set, Points) and isinstance(sp_ax.support, IndexSet),
         "the bulk arm stays Declared until it is re-minted on the "
         "measure→axis pairing (inverting this is a deliberate act)",
     )

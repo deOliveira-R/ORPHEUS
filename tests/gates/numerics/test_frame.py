@@ -185,7 +185,7 @@ def test_basis_space_is_the_spherical_harmonic_space(sh_frame):
     assert frame_faces.basis_space(frame) != TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(frame.basis), Kind.MEASURE, VarianceChart.DENSITY))
     assert frame_faces.basis_space(frame) != TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(SphericalHarmonicBasis(L=L)), Kind.MEASURE, VarianceChart.DENSITY))
     assert TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(frame.basis), Kind.MEASURE, VarianceChart.DENSITY)) == TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(SphericalHarmonicBasis(L=L)), Kind.MEASURE, VarianceChart.DENSITY))
-    assert frame_faces.basis_space(frame).axes is not None and frame_faces.basis_space(frame).axes[0].origin.frame is frame
+    assert frame_faces.basis_space(frame).axes is not None and frame_faces.basis_space(frame).axes[0] == Axis.of_frame(frame)
     # the analysis codomain / reconstruction domain are that same space
     assert frame_faces.FrameAnalysis.of(frame).codomain is frame_faces.basis_space(frame)
     assert frame_faces.FrameReconstruction.of(frame).domain is frame_faces.basis_space(frame)
@@ -649,7 +649,7 @@ _DENSE_FRAME_CASES = [
     pytest.param(lambda: _equispaced_legendre_frame(3), id="equispaced8-L3"),
     pytest.param(
         lambda: GalerkinFrame(
-            LegendreBasis(L=4), Quadrature.level_symmetric(4).measure
+            LegendreBasis(L=4), Quadrature.level_symmetric(4)
         ),
         id="LS4-L4-Legendre",
     ),
@@ -670,13 +670,11 @@ def _equispaced_legendre_frame(L: int, n: int = 8):
     """
     mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
     weights = np.full(mu.size, 2.0 / mu.size)
-    return frame_faces.angular_frame(Quadrature(
-        measure=DiscreteMeasure(
+    return frame_faces.angular_frame(Quadrature._on_fibration(DiscreteMeasure(
             nodes=mu,
             weights=weights,
             support=SPHERE.quotient(SubgroupOfO3.O2("x")),
-        )
-    ), L)
+        )), L)
 
 
 @pytest.mark.foundation
@@ -1390,7 +1388,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         because the quadrature's dispatch refuses a chart-level rule one guard
         earlier and would otherwise mask a G0 that compared realizations
         (`[M]` 2026-09-02, battery arm m10 was BLIND without this row)."""
-        rule = Quadrature.gauss_legendre(8).measure
+        rule = Quadrature.gauss_legendre(8)
         on_chart = DiscreteMeasure(
             nodes=rule.nodes, weights=rule.weights, support=COSINE_INTERVAL,
         )
@@ -1424,7 +1422,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         slab_rule = Quadrature.gauss_legendre(8)
 
         # row 1 — the full harmonics on a full-sphere rule
-        row1 = GalerkinFrame(SphericalHarmonicBasis(L=2), sphere_rule.measure)
+        row1 = GalerkinFrame(SphericalHarmonicBasis(L=2), sphere_rule)
         assert row1.table.shape == (24, 3, 5)
 
         # row 2 — the sigma-even sub-basis on the fold (dispatch-selected)
@@ -1437,7 +1435,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         assert row3.table.shape == (8, 3)
 
         # row 4 — the Legendre basis on a FULL-SPHERE rule
-        row4 = GalerkinFrame(LegendreBasis(L=2), sphere_rule.measure)
+        row4 = GalerkinFrame(LegendreBasis(L=2), sphere_rule)
         assert row4.table.shape == (24, 3)
 
         for frame in (row1, row2, row3, row4):
@@ -1456,8 +1454,8 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         exactly the direction the forged :math:`(\mu, 0, 0)` nodes pretended
         to travel.
         """
-        slab = Quadrature.gauss_legendre(8).measure
-        fold = Quadrature.folded_product(4, 8).measure
+        slab = Quadrature.gauss_legendre(8)
+        fold = Quadrature.folded_product(4, 8)
 
         # row 5 — THE PART I BUG
         with pytest.raises(ValueError, match="no quotient map"):
@@ -1482,7 +1480,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         # and the mirror that FLIPS the axis is still outside O(2)_x: the
         # Legendre basis about x on an x-FOLDED rule is refused, while the
         # same basis about z (sigma_x fixes the z-axis) is admitted.
-        x_fold = Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("x")).measure
+        x_fold = Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("x"))
         with pytest.raises(ValueError, match="no quotient map"):
             GalerkinFrame(LegendreBasis(L=2, axis="x"), x_fold)
         GalerkinFrame(LegendreBasis(L=2, axis="z"), x_fold)
@@ -1491,7 +1489,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         r"""The refusal is a DIAGNOSIS, not a wall — it says which spaces, which groups, and where to look."""
         with pytest.raises(ValueError) as excinfo:
             GalerkinFrame(
-                SphericalHarmonicBasis(L=2), Quadrature.gauss_legendre(8).measure
+                SphericalHarmonicBasis(L=2), Quadrature.gauss_legendre(8)
             )
         message = str(excinfo.value)
         for fragment in ("S^2", "S^2/O2_x", "spent O2_x", "has Trivial", "ERR-080"):
@@ -1503,7 +1501,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         ``plan-authoring`` §6b in miniature: one guard, two doors. A gate on
         one door certifies the other by accident.
         """
-        slab = Quadrature.gauss_legendre(8).measure
+        slab = Quadrature.gauss_legendre(8)
         with pytest.raises(ValueError, match="no quotient map"):
             GalerkinFrame(SphericalHarmonicBasis(L=2), slab)          # ctor path
         with pytest.raises(ValueError, match="no quotient map"):
@@ -1534,8 +1532,8 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         ):
             rule = build()
             basis = LegendreBasis(L=3)
-            frame = GalerkinFrame(basis, rule.measure)
-            nodes = np.asarray(rule.measure.nodes, dtype=float)
+            frame = GalerkinFrame(basis, rule)
+            nodes = np.asarray(rule.nodes, dtype=float)
 
             cosines = entry.quotient_map(nodes)
             assert np.array_equal(
@@ -1557,7 +1555,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         reddening — which is what makes it worth more than either a
         per-pairing table or a per-lattice-edge table.
         """
-        nodes = np.asarray(Quadrature.level_symmetric(4).measure.nodes, dtype=float)
+        nodes = np.asarray(Quadrature.level_symmetric(4).nodes, dtype=float)
         weights = np.asarray(Quadrature.level_symmetric(4).weights, dtype=float)
         # ⚠ The unfolded case is the BARE sphere, not ``SPHERE.quotient(Trivial)``
         # — that is what every shipped unfolded rule declares (`[M]` LS4,
@@ -1636,7 +1634,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         nodes = np.column_stack([rule.mu_x, rule.mu_y, rule.mu_z])
         upper = nodes[:, 2] >= 0.0
         return {
-            "x": rule.quotient(SubgroupOfO3.Mirror("x")).measure,   # SHIPPED
+            "x": rule.quotient(SubgroupOfO3.Mirror("x")),   # SHIPPED
             "y": rule.quotient(SubgroupOfO3.Mirror("y")).measure,   # SHIPPED
             "z": DiscreteMeasure(                                   # CONSTRUCTED
                 nodes=nodes[upper],
@@ -1708,7 +1706,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         frame that returned zeros everywhere would fail rather than pass the
         :math:`\ell \ge 1` leg vacuously.
         """
-        fold = Quadrature.folded_product(n_mu=4, n_phi=8).measure
+        fold = Quadrature.folded_product(n_mu=4, n_phi=8)
         assert fold.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
 
         frame = GalerkinFrame(LegendreBasis(L=L), fold)
@@ -1727,7 +1725,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         """
         x_fold = Quadrature.product(n_mu=4, n_phi=8).quotient(
             SubgroupOfO3.Mirror("x")
-        ).measure
+        )
         with pytest.raises(ValueError) as excinfo:
             GalerkinFrame(LegendreBasis(L=2, axis="x"), x_fold)
         message = str(excinfo.value)

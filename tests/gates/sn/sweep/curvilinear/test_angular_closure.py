@@ -43,7 +43,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis
+from orpheus.numerics.axis import Axis
 from orpheus.sn.angular.closure import (
     IdentityAngularClosure,
     MorelMontryAngularSweep,
@@ -645,12 +645,8 @@ def _scale_decoy(quad):
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
-    dm = quad.measure
-    return Quadrature(
-        measure=DiscreteMeasure((np.asarray(dm.nodes) * 0.9).copy(), dm.weights, dm.support, dm.invariance_group, dm.exactness),
-        level_structure=quad.level_structure,
-        folded_by=quad.folded_by,
-    )
+    dm = quad
+    return Quadrature._on_fibration(DiscreteMeasure((np.asarray(dm.nodes) * 0.9).copy(), dm.weights, dm.support, dm.invariance_group, dm.exactness), quad.level_structure)
 
 
 def _weight_scale_decoy(quad):
@@ -670,12 +666,8 @@ def _weight_scale_decoy(quad):
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
-    dm = quad.measure
-    return Quadrature(
-        measure=DiscreteMeasure(dm.nodes, (np.asarray(dm.weights) * 0.9).copy(), dm.support, dm.invariance_group, dm.exactness),
-        level_structure=quad.level_structure,
-        folded_by=quad.folded_by,
-    )
+    dm = quad
+    return Quadrature._on_fibration(DiscreteMeasure(dm.nodes, (np.asarray(dm.weights) * 0.9).copy(), dm.support, dm.invariance_group, dm.exactness), quad.level_structure)
 
 
 class TestP4RemTheClosureMintReadsThroughTheAxis:
@@ -766,10 +758,7 @@ class TestP4RemTheClosureMintReadsThroughTheAxis:
         sn = make_tiny_spherical_sn_mesh()
         reduced = sn.reduced
         assert reduced is not None
-        bare = Axis(
-            "angular", (sn.quad.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(sn.quad.weights, float))),
-        )
+        bare = Axis.on_finite_set("angular", (sn.quad.n_ordinates,), DiagonalMetric(np.asarray(sn.quad.weights, float)))
         with pytest.raises(ValueError, match="angular"):
             cls(reduced.angular, reduced.redistribution_pairing, bare)
         with pytest.raises(ValueError, match=name):

@@ -456,7 +456,7 @@ def _baseline_measures() -> list[tuple[str, DiscreteMeasure | str]]:
         ("folded_product(2,4)", lambda: Quadrature.folded_product(2, 4)),
         ("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8)),
     ]
-    out: list[tuple[str, DiscreteMeasure | str]] = [(n, f().measure) for n, f in rules]
+    out: list[tuple[str, DiscreteMeasure | str]] = [(n, f()) for n, f in rules]
     base = _unfibred_measure_of_a_rule(Quadrature.product(4, 8))
     folds = [(f"product(4,8)/sigma_{a}", S.Mirror(a)) for a in "xyz"]
     folds += [("product(4,8)/Cn2", S.Cn(2)), ("product(4,8)/D1h", S.Dnh(1)),
@@ -466,7 +466,7 @@ def _baseline_measures() -> list[tuple[str, DiscreteMeasure | str]]:
             out.append((name, base.quotient(group)))
         except Exception as exc:
             out.append((name, f"UNCONSTRUCTIBLE {type(exc).__name__}: {exc}"))
-    gl8 = Quadrature.gauss_legendre(8).measure
+    gl8 = Quadrature.gauss_legendre(8)
     for tag, group in (("sigma_x", S.Mirror("x")), ("Dinfh", S.Dinfh), ("O3", S.O3)):
         try:
             out.append((f"gauss_legendre(8)/{tag}", gl8.quotient(group)))
@@ -633,9 +633,9 @@ class TestR3TheFoldConsequenceIsTheSweepQuadrant:
     @pytest.mark.foundation
     @pytest.mark.parametrize(
         "label,build",
-        [("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8).measure),
+        [("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8)),
          ("product(4,8)/sigma_y",
-          lambda: Quadrature.product(4, 8).measure.quotient(S.Mirror("y")))],
+          lambda: Quadrature.product(4, 8).quotient(S.Mirror("y")))],
     )
     def test_c4b_the_refused_fold_empties_two_of_them(self, label, build) -> None:
         fold = build()
@@ -744,7 +744,7 @@ class TestR3TheStageZeroREASONIsPinnedWhereItIsDECIDED:
         # the entry's OWN quotient map — and is refused by COVERAGE.  Which clause
         # refuses which input is a measurement, not an intuition.
         message = GEOMETRY_ANGULAR_SYMMETRY["cartesian2d"].domain_refusal(
-            Quadrature.gauss_legendre(8).measure
+            Quadrature.gauss_legendre(8)
         )
         assert message is not None, "GaussLegendre1D was not refused for cartesian2d"
         assert "unspent sigma_z" in message, message
@@ -767,7 +767,7 @@ class TestR3TheStageZeroREASONIsPinnedWhereItIsDECIDED:
         SATISFIED fact on all 17 refusals before the verb was introduced."""
         slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
         plane = GEOMETRY_ANGULAR_SYMMETRY["cartesian2d"]
-        y_fold = Quadrature.folded_product(4, 8).measure
+        y_fold = Quadrature.folded_product(4, 8)
 
         arrow = slab.domain_refusal(y_fold)          # S^2/O2_x has no arrow onto S^2/sigma_y
         coverage = plane.domain_refusal(y_fold)      # the arrow exists; sigma_y is not unspent

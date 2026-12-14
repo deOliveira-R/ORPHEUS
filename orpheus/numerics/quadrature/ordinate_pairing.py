@@ -213,7 +213,7 @@ def ordinate_pairing(quadrature: "Quadrature", motion: "RigidMotion") -> "Permut
         # identity and the outflow half is not stored: name that, not a wrong
         # pairing (R2 of #434; `[M]` folded_product(4, 8), axis y). Asked of
         # the support's type and the group's containment predicate.
-        support = quadrature.measure.support
+        support = quadrature.support
         folded = isinstance(support, Quotient) and support.by.contains(
             SubgroupOfO3.Mirror(axis)
         )

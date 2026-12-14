@@ -41,7 +41,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from orpheus.numerics.axis import Declared, Axis, BasisKind, Modal
+from orpheus.numerics.axis import Axis, BasisKind, Modal
 from orpheus.numerics.metric import DenseMetric, Face, FactoredMetric, NoForm
 from orpheus.numerics.axis_marginal import AxisPullbackOperator, AxisRetractionOperator
 from orpheus.numerics.operator import AdjointOperator
@@ -53,6 +53,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.declaration import Coord
+from tests.gates.numerics._declared_support import declared_axis
 
 
 pytestmark = pytest.mark.foundation
@@ -67,14 +68,14 @@ def _spd(n: int, seed: int) -> np.ndarray:
 
 _W_ANG = np.array([0.3, 0.9, 0.5, 0.3])
 _W_SPA = np.array([1.0, 2.0, 0.5, 0.25, 3.0])
-_ANG = Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_W_ANG)))
-_SPA = Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_W_SPA)))
+_ANG = Axis.on_finite_set("angular", (4,), DiagonalMetric(_W_ANG))
+_SPA = Axis.on_finite_set("spatial", (5,), DiagonalMetric(_W_SPA))
 _MD = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 
 
 def _dense(n: int, seed: int, label: str) -> Axis:
     """A coefficient (Modal, unit e_0) axis whose form is a dense SPD Gram."""
-    return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
+    return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC))
 
 
 def _whole(axis: Axis) -> Factor:
@@ -111,7 +112,7 @@ def _population() -> dict[str, FunctionSpace]:
     ))
     cyl = spatial_axis_1d("cylinder", np.concatenate([np.linspace(0.0, 1.0, 4), np.linspace(1.0, 2.5, 5)[1:]]))
     spaces = {
-        "synthetic": TensorSpace.of_axes(Factor.whole_on(Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.2, 0.8, 0.8, 0.2])))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("energy", (2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.2, 0.3, 0.4, 0.7, 1.4])))), Kind.MEASURE, VarianceChart.DENSITY)),
+        "synthetic": TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angular", (4,), DiagonalMetric(np.array([0.2, 0.8, 0.8, 0.2]))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("energy", (2,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (5,), DiagonalMetric(np.array([0.2, 0.3, 0.4, 0.7, 1.4]))), Kind.MEASURE, VarianceChart.DENSITY)),
     }
     for n in (5, 8, 16):
         spaces[f"slab GL{n} bulk"] = twin(Quadrature.gauss_legendre(n_ordinates=n), slab).angular_bulk
@@ -265,7 +266,7 @@ def test_the_axis_verbs_keep_the_positioned_forms() -> None:
     without = D1.without_axis("angular")
     if not isinstance(without.factor("moment").form, DenseMetric):
         pytest.fail("without_axis dropped the kept axis's dense form")
-    tail = Factor.whole_on(Axis("tail", (2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)
+    tail = Factor.whole_on(Axis.on_finite_set("tail", (2,)), Kind.MEASURE, VarianceChart.DENSITY)
     widened = without.with_axis(tail)
     forms = [f.form for f in widened.factors]
     if not (len(forms) == 3 and isinstance(forms[1], DenseMetric) and isinstance(forms[2], DiagonalMetric)):

@@ -86,7 +86,7 @@ def test_a1_a_slab_angular_space_is_not_a_spatial_space_on_its_chart(
     ARE equal, so shape and point set are not what separates the two —
     the ROLE is, and the role is now spelled in the support.
     """
-    angular = Quadrature.gauss_legendre(n).measure
+    angular = Quadrature.gauss_legendre(n)
     spatial = _spatial_rule_on(Interval(-1.0, 1.0), n)
     # Since S7 (ruling 63) the sampled space is minted on the space side with
     # an explicit label: a bare Interval has no phase (``axis_label`` refuses
@@ -112,7 +112,7 @@ def test_a2_the_declaration_changes_no_coordinate(n: int) -> None:
     """Nodes and weights are bit-identical to the chart-level rule's, the
     orbit space contains them, and the exactness claim (a claim about the
     chart's reference measure) survives the declaration."""
-    declared = Quadrature.gauss_legendre(n).measure
+    declared = Quadrature.gauss_legendre(n)
     chart = gauss_legendre_on_mu(n)
 
     np.testing.assert_array_equal(declared.nodes, chart.nodes)
@@ -134,7 +134,7 @@ def test_a3_the_slab_answers_from_its_manifold_alone() -> None:
     with a witness, that the arm is NOT dead: the chart-level μ-rule (the
     product rules' polar factor, which cannot declare an axis) still
     reaches it and is still angular there."""
-    slab = Quadrature.gauss_legendre(8).measure
+    slab = Quadrature.gauss_legendre(8)
     stripped = replace(slab, invariance_group=None)
     assert stripped.phase == "angular"
     assert stripped.quotient_group == SubgroupOfO3.O2("x")
@@ -189,7 +189,7 @@ def test_b2_stage_0_refuses_the_chart_level_rule_and_the_wrong_axis(
     symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
     assert symmetry.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
 
-    assert symmetry.admits_domain(Quadrature.gauss_legendre(8).measure)
+    assert symmetry.admits_domain(Quadrature.gauss_legendre(8))
     assert symmetry.admits_domain(gauss_legendre_on_polar_orbit(8, "x"))
     assert not symmetry.admits_domain(gauss_legendre_on_mu(8))
     assert not symmetry.admits_domain(gauss_legendre_on_polar_orbit(8, "z"))
@@ -202,7 +202,7 @@ def test_b3_the_slab_rule_lives_on_the_slab_orbit_space() -> None:
     degree 7), is a quadrature whose measure lives on the slab's orbit space, with the reference the geometry
     asks for."""
     quadrature = Quadrature.gauss_legendre(4)
-    measure = quadrature.measure
+    measure = quadrature
     assert measure.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
     space = TensorSpace.of_measure(measure, measure.axis_label, Variance(Kind.MEASURE, VarianceChart.DENSITY))
     assert space.axes is not None and space.axes[0].label == "angular"
@@ -249,7 +249,7 @@ def test_c2_the_wrong_chart_is_refused_where_the_declaration_is_written() -> Non
     with pytest.raises(ValueError, match=r"\[0,1\].*S\^2/O2_x.*\[-1,1\]"):
         on_unit.on_orbit_space(o2_x)
 
-    on_sphere = Quadrature.lebedev(order=5).measure
+    on_sphere = Quadrature.lebedev(order=5)
     with pytest.raises(ValueError, match="use quotient\\(\\)"):
         on_sphere.on_orbit_space(SPHERE.quotient(SubgroupOfO3.Mirror("y")))
 

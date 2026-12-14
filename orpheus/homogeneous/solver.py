@@ -48,7 +48,7 @@ import numpy as np
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import energy_axis_of
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import pullback_covector
@@ -228,9 +228,9 @@ def _pose_space(mix: Mixture) -> TensorSpace:
         Factor(energy, FormlessVariance.MEASURE, Subquotient.whole(int(np.prod(energy.shape)))),
         # The one-cell counting axis is honestly generator-less (CS5):
         # the infinite-medium pose has no mesh, so no spatial measure
-        # object exists to name — ``Declared`` IS the record (ruling 82).
+        # object exists to name — the counting set IS the record (ruling 82).
         Factor(
-            Axis("spatial", (1,), origin=Declared(BasisKind.NODAL)),
+            Axis.on_finite_set("spatial", (1,)),
             Variance(Kind.MEASURE, VarianceChart.DENSITY),
             Subquotient.whole(1),
         ),

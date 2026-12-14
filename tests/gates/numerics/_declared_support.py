@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, NoForm
@@ -21,7 +21,7 @@ from orpheus.numerics.declaration import Coord
 
 def declared_mod_kernel(name: str, shape: tuple[int, ...], variance: Any, *, form: Any) -> TensorSpace:
     """``TensorSpace.declared(name, shape, variance, form=form)`` on the subquotient ``Coord(n, all) / form.kernel``."""
-    axis = Axis(name, tuple(int(d) for d in shape), origin=Declared(BasisKind.NODAL, form))
+    axis = Axis.on_finite_set(name, tuple(int(d) for d in shape), form)
     n = int(np.prod(axis.shape))
     return TensorSpace.of_axes(Factor(axis, variance, Subquotient(Coord(n, tuple(range(n))), form.kernel)))
 
@@ -70,3 +70,18 @@ def head_end_violations(head: TensorSpace, *, diagonal: bool) -> list[str]:
             if not isinstance(end, DenseMetric):
                 out.append(f"the {name} end is {type(end).__name__}, expected DenseMetric")
     return out
+
+
+def declared_axis(label: str, shape: tuple[int, ...], kind: Any, form: Any = None) -> Axis:
+    """The axis of an index set no generating object minted, by its kind and its form alone: points on the finite support the label names (``BasisKind.NODAL``), or a coefficient head with no layout (``Modal(unit)``).
+
+    ``form=None`` is the counting form over ``shape``. The spelling the retired ``Axis(label, shape, origin=Declared(kind, form))`` answered."""
+    from orpheus.numerics.axis import Coefficients, Modal, VarianceChart
+    from orpheus.numerics.measure import FormedIndexSet
+
+    shape = tuple(int(n) for n in shape)
+    if isinstance(kind, Modal):
+        return Axis(label, shape, formed=FormedIndexSet.of(Coefficients(None, kind, None, VarianceChart.DENSITY), DiagonalMetric.counting(shape) if form is None else form))
+    if kind is not BasisKind.NODAL:
+        raise TypeError(f"declared_axis: the kind must be BasisKind.NODAL or Modal(unit), got {kind!r}")
+    return Axis.on_finite_set(label, shape, form)

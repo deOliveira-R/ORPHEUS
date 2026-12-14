@@ -122,7 +122,7 @@ def test_a_negative_gram_diagonal_takes_the_dense_verdict_and_is_refused_by_the_
     from orpheus.numerics.measure import DiscreteMeasure
 
     lebedev = Quadrature.lebedev(13)
-    negated = Quadrature(measure=DiscreteMeasure(lebedev.nodes, -np.asarray(lebedev.weights), lebedev.support, lebedev.invariance_group, lebedev.exactness))
+    negated = Quadrature._on_fibration(DiscreteMeasure(lebedev.nodes, -np.asarray(lebedev.weights), lebedev.support, lebedev.invariance_group, lebedev.exactness))
     cases = [(f"lebedev(13) L={L}", Quadrature.lebedev(13), L) for L in range(7, 16)]
     cases += [(f"lebedev(27) L={L}", Quadrature.lebedev(27), L) for L in (14, 15)]
     cases += [("negated lebedev(13) L=0", negated, 0)]

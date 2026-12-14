@@ -1753,8 +1753,7 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
     def moment_axis(self, axes: "tuple[Axis1D, ...]") -> "Axis":
         r"""The within-cell spatial-moment axis: the continuum head of :meth:`cell_basis`.
 
-        ``Axis.of_basis(self.cell_basis(len(axes)))``, origin
-        :class:`~orpheus.numerics.axis.FromBasis`: label ``"spatial_moment"``
+        ``Axis.of_basis(self.cell_basis(len(axes)))``, a coefficient axis (:class:`~orpheus.numerics.axis.Coefficients`): label ``"spatial_moment"``
         (the cell basis's layout label), shape ``(p^d,)``, weights the basis's
         Gram, unit :math:`e_0` (the coefficients of the constant function), kind
         **MODAL**.

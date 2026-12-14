@@ -77,7 +77,7 @@ def _permuted(quadrature: Quadrature) -> Quadrature:
         np.asarray(quadrature.nodes)[order], np.asarray(quadrature.weights)[order],
         quadrature.support, quadrature.invariance_group, quadrature.exactness,
     )
-    return Quadrature(measure=measure)
+    return Quadrature._on_fibration(measure)
 
 
 def _posed(n: int, *, permuted: bool = False):

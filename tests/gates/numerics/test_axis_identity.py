@@ -19,7 +19,9 @@ import pytest
 import orpheus
 from orpheus.numerics import axis as axis_mod
 from orpheus.numerics import frame_faces as ff
-from orpheus.numerics.axis import Declared, Axis, BasisKind, Modal
+from orpheus.numerics.axis import Axis, BasisKind, Modal
+from orpheus.numerics.index_set import IndexSet
+from orpheus.numerics.metric import NoForm
 from orpheus.values.content import content_digest
 from orpheus.numerics.frame import GalerkinFrame, PetrovGalerkinFrame
 from orpheus.geometry.manifold import Quotient
@@ -34,6 +36,7 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.foundation
 
@@ -62,7 +65,7 @@ def _one(a, b, what):
 def test_I1_measure_spaces_with_different_weights_are_different_spaces():
     """Pair 1 (S7a). LS(4) and product(3, 8): 24 nodes each, different weights. TODAY the inline
     ``measure.space`` is nominal ``(L2[S^2], (24,))`` and they compare equal (census: 21 of 105 pairs)."""
-    a, b = Quadrature.level_symmetric(4).measure, Quadrature.product(3, 8).measure
+    a, b = Quadrature.level_symmetric(4), Quadrature.product(3, 8)
     assert a.n_points == b.n_points == 24
     assert not np.array_equal(np.sort(a.weights), np.sort(b.weights)), "PREMISE: the weights differ"
     _separated(TensorSpace.of_measure(a, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), TensorSpace.of_measure(b, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), "LS(4) vs product(3,8) measure spaces")
@@ -72,7 +75,7 @@ def test_I1b_equal_atoms_and_support_with_different_weights_are_different_spaces
     """The weights-only discriminator (I1's pair also differs in its nodes, so a weights-blind identity
     keeps I1 green): one node set on S², the weights doubled."""
     from orpheus.numerics.measure import DiscreteMeasure
-    m = Quadrature.level_symmetric(4).measure
+    m = Quadrature.level_symmetric(4)
     m2 = DiscreteMeasure(nodes=m.nodes, weights=2.0 * m.weights, support=m.support)
     _separated(TensorSpace.of_measure(m, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), TensorSpace.of_measure(m2, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), "one node set, weights x2")
     _separated(Axis.of_measure(m, "angular"), Axis.of_measure(m2, "angular"), "one node set, weights x2 (axes)")
@@ -80,16 +83,15 @@ def test_I1b_equal_atoms_and_support_with_different_weights_are_different_spaces
 
 def test_I1c_two_mints_of_one_measure_are_one_space():
     """Control for I1: a fresh mint of the same rule is the same space (content, not instance)."""
-    _one(TensorSpace.of_measure(Quadrature.level_symmetric(4).measure, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)),
-         TensorSpace.of_measure(Quadrature.level_symmetric(4).measure, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), "two LS(4) mints")
+    _one(TensorSpace.of_measure(Quadrature.level_symmetric(4), "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)),
+         TensorSpace.of_measure(Quadrature.level_symmetric(4), "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)), "two LS(4) mints")
 
 
 def test_I1d_the_quadrature_axis_and_the_measure_axis_of_one_rule_are_one_axis():
-    """Control: ``FromQuadrature(q)`` and ``FromMeasure(q.measure)`` under one label are equal (the arm is
-    provenance; only support and atoms are content). Green today, must stay green."""
+    """Control: ``Axis.of_quadrature(q)`` and ``Axis.of_measure(q, "angular")`` are one axis (the stored object is the whole content). Green today, must stay green."""
     q = Quadrature.product(4, 8)
-    _one(Axis.of_quadrature(q), Axis.of_measure(q.measure, "angular"), "of_quadrature vs of_measure")
-    _one(TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(q), Kind.MEASURE, VarianceChart.DENSITY)), TensorSpace.of_measure(q.measure, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)),
+    _one(Axis.of_quadrature(q), Axis.of_measure(q, "angular"), "of_quadrature vs of_measure")
+    _one(TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(q), Kind.MEASURE, VarianceChart.DENSITY)), TensorSpace.of_measure(q, "angular", Variance(Kind.MEASURE, VarianceChart.DENSITY)),
          "the SN angular space vs the measure space of the same rule (design §6)")
 
 
@@ -97,8 +99,8 @@ def test_I2_angular_axes_with_different_directions_are_different_axes():
     """Pair 2 (S7a). LS(4) vs product(2, 12): equal weights (all 4π/24), different directions.
     TODAY ``Axis.of_quadrature`` of the two is equal (the production angular axis)."""
     ls, pr = Quadrature.level_symmetric(4), Quadrature.product(2, 12)
-    assert np.array_equal(ls.measure.weights, pr.measure.weights), "PREMISE: equal weights"
-    assert not np.array_equal(np.sort(ls.measure.nodes, axis=0), np.sort(pr.measure.nodes, axis=0)), \
+    assert np.array_equal(ls.weights, pr.weights), "PREMISE: equal weights"
+    assert not np.array_equal(np.sort(ls.nodes, axis=0), np.sort(pr.nodes, axis=0)), \
         "PREMISE: different direction sets"
     _separated(Axis.of_quadrature(ls), Axis.of_quadrature(pr), "LS(4) vs product(2,12) axes")
     _separated(TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(ls), Kind.MEASURE, VarianceChart.DENSITY)), TensorSpace.of_axes(Factor.whole_on(Axis.of_quadrature(pr), Kind.MEASURE, VarianceChart.DENSITY)),
@@ -120,7 +122,7 @@ _G3 = np.array([[2.0, 0.3, 0.0], [0.3, 1.0, 0.2], [0.0, 0.2, 3.0]])
 
 def _dense_head(G, label="head"):
     """The one-factor space whose axis is a coefficient (Modal) axis with the dense form ``G``."""
-    ax = Axis(label, (3,), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])), DenseMetric.of(G, kernel=Coord(3, ()), face=Face.METRIC)))
+    ax = declared_axis(label, (3,), Modal(np.array([1.0, 0.0, 0.0])), DenseMetric.of(G, kernel=Coord(3, ()), face=Face.METRIC))
     return TensorSpace.of_axes(Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY))
 
 
@@ -132,7 +134,7 @@ def test_I5_a_dense_form_is_part_of_the_identity():
     assert not np.array_equal(s1.apply_metric(x), s2.apply_metric(x)), "ACTIVATION: the metrics differ"
     _separated(s1, s2, "two dense forms on one axis")
     _one(s1, _dense_head(G.copy()), "control: one dense form, two mints")
-    base = TensorSpace.of_axes(Factor.whole_on(Axis("head", (3,), origin=Declared(Modal(np.array([1.0, 0.0, 0.0])))), Kind.MEASURE, VarianceChart.DENSITY))
+    base = TensorSpace.of_axes(Factor.whole_on(declared_axis("head", (3,), Modal(np.array([1.0, 0.0, 0.0]))), Kind.MEASURE, VarianceChart.DENSITY))
     _separated(s1, base, "a dense form vs the counting form")
 
 
@@ -223,26 +225,26 @@ def test_LB_v_axis_label_refuses_a_support_with_no_role():
 # O — the Origin closed sum (ruling 64 with Declared, ruling 82)
 # ═════════════════════════════════════════════════════════════════════════
 
-def test_O1_an_axis_takes_no_kind_beside_its_origin():
-    """``Axis(kind=NODAL, generator=basis)`` is unspellable: the signature has ``origin`` and no
-    ``kind`` / ``generator``, and passing ``kind=`` is a TypeError. TODAY ``kind`` is a parameter."""
+def test_O1_an_axis_takes_no_kind_beside_its_stored_object():
+    """``Axis(kind=NODAL, generator=basis)`` is unspellable: the signature has ``formed`` and no
+    ``origin`` / ``kind`` / ``generator``, and passing ``kind=`` is a TypeError."""
     params = inspect.signature(Axis).parameters
-    assert "origin" in params and "kind" not in params and "generator" not in params, list(params)
+    assert "formed" in params and not {"origin", "kind", "generator"} & set(params), list(params)
     with pytest.raises(TypeError):
         Axis("x", (3,), kind=BasisKind.NODAL)  # type: ignore[call-arg]
     assert not hasattr(Axis, "generator_as"), "generator_as retires with the union (design §2)"
 
 
-def test_O2_each_arm_implies_its_kind_and_exposes_its_content():
-    D, FM, FQ, FF = (getattr(axis_mod, n) for n in ("Declared", "FromMeasure", "FromQuadrature", "FromFrame"))
+def test_O2_each_mint_implies_its_kind_and_exposes_its_content():
     q = Quadrature.product(4, 8)
-    assert FQ(q).kind is BasisKind.NODAL and FM(q.measure).kind is BasisKind.NODAL
-    assert FQ(q).support == q.measure.support and np.array_equal(FQ(q).nodes, q.measure.nodes)
-    assert D(BasisKind.NODAL).support is None and D(BasisKind.NODAL).nodes is None
+    assert Axis.of_quadrature(q).kind is BasisKind.NODAL and Axis.of_measure(q, "angular").kind is BasisKind.NODAL
+    assert Axis.of_quadrature(q).support == q.support and np.array_equal(Axis.of_quadrature(q).nodes, q.nodes)
+    bare = Axis.on_finite_set("s", (3,))
+    assert bare.kind is BasisKind.NODAL and bare.support == IndexSet("s", 3) and np.array_equal(bare.nodes, np.arange(3.0)[:, None])
     f = ff.angular_frame(q, 2)
-    # FromFrame's unit is Phi^T w, read independently off the frame's trial table and the measure.
-    unit = np.einsum("n...,n->...", np.asarray(f.table), np.asarray(q.measure.weights))  # Phi^T w
-    k = FF(f).kind
+    # the frame head's unit is Phi^T w, read independently off the frame's trial table and the measure.
+    unit = np.einsum("n...,n->...", np.asarray(f.table), np.asarray(q.weights))  # Phi^T w
+    k = Axis.of_frame(f).kind
     assert isinstance(k, Modal)
     # 8 eps x the reduction depth (32 nodes): [M] today's dressed unit sits 4.4e-16 from this reference
     np.testing.assert_allclose(k.unit.ravel(), unit.ravel(), rtol=0, atol=1e-13)
@@ -315,13 +317,13 @@ def test_O3_the_direction_reads_are_the_declared_sites():
     assert door_sites == declared_door, f"door: extra {sorted(door_sites - declared_door)}; missing {sorted(declared_door - door_sites)}"
 
 
-def test_O5_the_energy_axis_is_Declared_nodal_and_takes_no_origin():
-    """Ruling 82 + Q2: EnergyAxis fixes Declared(NODAL) and refuses another origin."""
+def test_O5_the_energy_axis_is_nodal_points_with_no_form_and_takes_no_origin():
+    """Ruling 82 + Q2: an EnergyAxis is the points of its groups under NoForm, and takes no origin."""
     from orpheus.numerics.axis import EnergyAxis
     ax = EnergyAxis.synthetic(2)
-    assert isinstance(ax.origin, axis_mod.Declared) and ax.origin.kind is BasisKind.NODAL
+    assert ax.kind is BasisKind.NODAL and isinstance(ax.form, NoForm)
     with pytest.raises(TypeError):  # Q2 ruling: EnergyAxis takes no origin= argument at all
-        EnergyAxis("energy", (2,), origin=axis_mod.Declared(BasisKind.NODAL))  # type: ignore[call-arg]
+        EnergyAxis("energy", (2,), origin=None)  # type: ignore[call-arg]
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -379,7 +381,7 @@ def test_K1_equality_and_hash_are_defined_once_on_the_base():
 
 def test_R58_a_petrov_galerkin_frame_whose_test_is_its_basis_gets_the_dressed_test_space():
     from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
-    b, m = SphericalHarmonicBasis(L=2), Quadrature.product(4, 8).measure
+    b, m = SphericalHarmonicBasis(L=2), Quadrature.product(4, 8)
     pg = PetrovGalerkinFrame(b, m, b)
     _one(ff.test_space(pg), ff.basis_space(pg), "test_space(PG(b, m, b)) vs basis_space")
     assert not (ff.test_space(pg) == TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(b), Kind.MEASURE, VarianceChart.DENSITY))), "the pre-S7 undressed answer"

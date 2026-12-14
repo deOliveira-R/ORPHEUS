@@ -29,7 +29,7 @@ def _require(cond: object, msg: str) -> None:
 
 def test_two_variance_types() -> None:
     from orpheus.numerics import factor as F
-    from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis
+    from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
     from orpheus.numerics.metric import DiagonalMetric, NoForm
 
     e = EnergyAxis.synthetic(3)
@@ -45,7 +45,7 @@ def test_two_variance_types() -> None:
             pass
         else:
             pytest.fail(f"the energy axis accepted {v}")
-    formed = Axis("s", (3,), origin=Declared(BasisKind.NODAL))
+    formed = Axis.on_finite_set("s", (3,))
     for m in F.FormlessVariance:
         try:
             F.Factor(formed, m, whole)
@@ -64,5 +64,5 @@ def test_two_variance_types() -> None:
         pytest.fail("riesz on a formless factor returned")
     _require(f.dual().variance is F.FormlessVariance.FUNCTION, "dual of a formless MEASURE factor is not FUNCTION")
     _require(isinstance(e.form, NoForm), f"EnergyAxis.synthetic(3).form is {type(e.form).__name__}, not NoForm")
-    counting = Axis("t", (3,), origin=Declared(BasisKind.NODAL)).form
+    counting = Axis.on_finite_set("t", (3,)).form
     _require(isinstance(counting, DiagonalMetric) and np.array_equal(counting.weights, np.ones(3)), "a formless Declared axis does not read Diag(ones)")

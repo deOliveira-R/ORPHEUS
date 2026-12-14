@@ -37,7 +37,7 @@ import pytest
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.manifold import Interval, Product
 from orpheus.mesh import AxisMesh
-from orpheus.numerics.axis import Axis, Declared, FromBasis, Modal
+from orpheus.numerics.axis import Axis, Coefficients, Modal
 from orpheus.numerics.basis import IntervalLegendreBasis, TensorProductBasis, spatial_moment_basis
 from orpheus.transport.spatial import LinearDiscontinuous
 from orpheus.transport.spatial.diamond import DiamondDifference
@@ -88,7 +88,7 @@ def _cart(d: int):
 @pytest.mark.rests_on("tests/gates/numerics/test_interval_legendre_basis.py::test_the_tensor_gram_is_the_exact_product_integral", "tests/gates/numerics/test_interval_legendre_basis.py::test_the_constant_mode_is_slot_zero")
 @pytest.mark.parametrize("d", (1, 2, 3))
 def test_the_ld_moment_axis_is_the_cell_basis_head(d: int) -> None:
-    r"""Origin ``FromBasis(spatial_moment_basis(2, d))``, and the axis IS ``Axis.of_basis`` of it.
+    r"""The axis stores the coefficients of ``spatial_moment_basis(2, d)``, and it IS ``Axis.of_basis`` of it.
 
     First red (before S3): the mint was ``Declared(Modal(e_0))``, with
     ``support`` and ``layout`` both ``None``. The equality leg is content
@@ -96,9 +96,8 @@ def test_the_ld_moment_axis_is_the_cell_basis_head(d: int) -> None:
     with the right origin and a hand-spelled support is still refused.
     """
     ax = LinearDiscontinuous().moment_axis(_cart(d))
-    assert not isinstance(ax.origin, Declared), "the LD moment axis is still Declared: S3 has not landed"
-    assert isinstance(ax.origin, FromBasis)
-    assert ax.origin.basis == spatial_moment_basis(2, d)
+    assert isinstance(ax.index_set, Coefficients), "the LD moment axis is no coefficient head"
+    assert ax.layout == spatial_moment_basis(2, d).layout
     assert ax == Axis.of_basis(spatial_moment_basis(2, d))
     expected_support = Interval(-1.0, 1.0)
     for _ in range(d - 1):
@@ -147,8 +146,9 @@ def test_the_slopeless_closures_mint_no_moment_axis() -> None:
 def test_the_per_axis_count_is_the_basis_count() -> None:
     r"""``spatial_basis_per_axis`` is the count of the cell basis's factor (2 for LD)."""
     ax = LinearDiscontinuous().moment_axis(_cart(2))
-    assert isinstance(ax.origin, FromBasis) and isinstance(ax.origin.basis, TensorProductBasis)
-    assert all(f.n == LinearDiscontinuous.spatial_basis_per_axis for f in ax.origin.basis.factors)
+    basis = spatial_moment_basis(2, 2)
+    assert isinstance(ax.index_set, Coefficients) and isinstance(basis, TensorProductBasis) and ax == Axis.of_basis(basis)
+    assert all(f.n == LinearDiscontinuous.spatial_basis_per_axis for f in basis.factors)
 
 
 @pytest.mark.rests_on("tests/gates/transport/spatial/test_cell_basis_head.py::test_the_moment_axis_metric_is_the_gram_not_its_inverse")

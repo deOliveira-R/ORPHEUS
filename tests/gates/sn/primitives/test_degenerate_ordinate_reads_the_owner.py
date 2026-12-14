@@ -56,10 +56,10 @@ def _shipped() -> Quadrature:
 def _nudged() -> Quadrature:
     r"""The shipped rule with every exactly-zero ``mu_x`` replaced by ``9.5e-16``, through the measure's nodes."""
     shipped = _shipped()
-    nodes = np.array(shipped.measure.nodes, copy=True)
+    nodes = np.array(shipped.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = NUDGE
     measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
-    return Quadrature(measure=measure, level_structure=shipped.level_structure, folded_by=shipped.folded_by)
+    return Quadrature._on_fibration(measure, shipped.level_structure)
 
 
 def _cylinder(quad: Quadrature) -> SNProblem:

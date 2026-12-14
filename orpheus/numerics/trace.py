@@ -9,7 +9,7 @@ fourth factor of moments where the scheme has a face tail, so a face slot has th
   quotiented away.
 * The energy factor is the problem's own bulk energy factor.
 * The face-spatial factor is the axis of the face's measure: its atoms are the face-cell positions, listed in C order over the
-  face's cell shape (the law of the pairing, :meth:`~orpheus.numerics.axis.FromMeasure.form_over`), and its label ``"spatial"`` is common to
+  face's cell shape (the law of the pairing, :meth:`~orpheus.numerics.axis.Axis.of_measure`), and its label ``"spatial"`` is common to
   all faces. The face is therefore in the content of the axis, and the spaces of two different faces are different spaces.
 
 The orientation of a face is :class:`~orpheus.numerics.tangential.HalfRange`. The views of a face, :func:`outflow`, :func:`inflow`,
@@ -30,7 +30,7 @@ from numpy.typing import NDArray
 
 from orpheus.geometry.faces import AXIS_NAMES, face_normal
 from orpheus.geometry.manifold import Quotient, RealSpace, Sphere
-from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
@@ -170,7 +170,7 @@ def _face_spatial(face: FaceSpec, weights: NDArray) -> Factor:
     if flat.size != cells:
         raise ValueError(f"face {face.key!r}: {flat.size} weights for {cells} face cells")
     measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=RealSpace(int(face.positions.shape[1])))
-    axis = Axis("spatial", face.cell_shape, origin=FromMeasure(measure))
+    axis = Axis.of_measure(measure, "spatial", face.cell_shape)
     return Factor(axis, _MEASURE_DENSITY, Subquotient.whole(cells))
 
 
@@ -225,7 +225,7 @@ def _moments_factor(face_moments, axis_index: int) -> Factor | None:
     tail = factor_tail(int(face_moments.face_dimension(axis_index)))
     if not tail:
         return None
-    return Factor(Axis("moments", tail, origin=Declared(BasisKind.NODAL, None)), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
+    return Factor(Axis.on_finite_set("moments", tail), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
 
 
 def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[TensorSpace]:

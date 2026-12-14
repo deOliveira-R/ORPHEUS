@@ -26,18 +26,18 @@ def tensor_space() -> Any:
 
 
 def diag_axis(weights: tuple[float, ...] | np.ndarray, label: str) -> Any:
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.metric import DiagonalMetric
 
     w = np.asarray(weights, dtype=float)
-    return Axis(label, (len(w),), origin=Declared(BasisKind.NODAL, DiagonalMetric(w)))
+    return Axis.on_finite_set(label, (len(w),), DiagonalMetric(w))
 
 
 def formless_axis(n: int, label: str) -> Any:
-    from orpheus.numerics.axis import Axis, BasisKind, Declared
+    from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.metric import NoForm
 
-    return Axis(label, (n,), origin=Declared(BasisKind.NODAL, NoForm()))
+    return Axis.on_finite_set(label, (n,), NoForm())
 
 
 def density_factor(axis: Any, *, sk: Any = None) -> Any:

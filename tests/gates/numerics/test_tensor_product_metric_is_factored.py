@@ -71,7 +71,7 @@ from tests.gates.numerics._phase_space_twins import (
     twin,
 )
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import FromFrame
+
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 
@@ -128,7 +128,7 @@ def _metric_weights(ax) -> np.ndarray:
     """The diagonal metric block an axis supplies: its form's weights, except on a frame head, whose form is the Gram and whose
     metric is the Moore-Penrose inverse of it (the pseudo-inverse of the diagonal Gram)."""
     w = np.asarray(ax.form.weights, dtype=float)
-    if isinstance(ax.origin, FromFrame):
+    if ax.unit_chart is VarianceChart.INTEGRATED:
         live = w > 0.0
         return np.where(live, 1.0 / np.where(live, w, 1.0), 0.0)
     return w

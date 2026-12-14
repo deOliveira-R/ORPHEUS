@@ -25,7 +25,7 @@ from numpy.polynomial import legendre as npleg
 from scipy.special import lpmv
 
 from orpheus.numerics import frame_faces
-from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis, Modal
+from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis, Modal
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from tests.gates.numerics._phase_space_twins import spatial_axis_1d, spatial_axis_2d, twin
@@ -35,6 +35,7 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import factor_mod_kernel
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests.gates.numerics._declared_support import declared_axis
 
 
 @cache
@@ -62,7 +63,7 @@ _W_SPA = np.array([0.2, 0.3, 0.4, 0.7, 1.4])
 
 
 def _cells():
-    return (EnergyAxis.synthetic(2), Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_W_SPA))))
+    return (EnergyAxis.synthetic(2), Axis.on_finite_set("spatial", (5,), DiagonalMetric(_W_SPA)))
 
 
 def head_products():
@@ -80,16 +81,45 @@ def head_products():
     return {k: h * cells for k, h in heads.items()} | {f"{k} [head alone]": h for k, h in heads.items()}
 
 
+#: The frame each frame-dressed head of the population was dressed with, rebuilt by name: the axis stores the frame's Gram and its layout, never the frame (N12, C5), so a test that
+#: needs the measure of a head reads it from the frame the fixture is built from. ``head_frame`` verifies the pair: ``Axis.of_frame(frame)`` equals the head axis.
+_FRAME_OF_HEAD = {
+    "folded(4,4) frame L2": (lambda: Quadrature.folded_product(4, 4), 2),
+    "folded(4,4) frame L4": (lambda: Quadrature.folded_product(4, 4), 4),
+    "product(4,8) frame L4": (lambda: Quadrature.product(4, 8), 4),
+    "lebedev7 frame L3": (lambda: Quadrature.lebedev(order=7), 3),
+    "GL8 frame L3": (lambda: Quadrature.gauss_legendre(n_ordinates=8), 3),
+}
+_RULE_OF_PROBLEM = {
+    "slab GL8": lambda: Quadrature.gauss_legendre(n_ordinates=8),
+    "slab GL8 LD": lambda: Quadrature.gauss_legendre(n_ordinates=8),
+    "sphere GL8": lambda: Quadrature.gauss_legendre(n_ordinates=8),
+    "cylinder folded(4,8)": lambda: Quadrature.folded_product(4, 8),
+    "xy LS4": lambda: Quadrature.level_symmetric(sn_order=4),
+    "xy product(4,8)": lambda: Quadrature.product(4, 8),
+}
+
+
+def head_frame(name):
+    """The frame the head of the population space ``name`` was dressed with (a frame-dressed head, or a production moment space)."""
+    if name in _FRAME_OF_HEAD:
+        build, L = _FRAME_OF_HEAD[name]
+    else:
+        problem, level = name.rsplit(" moment L", 1)
+        build, L = _RULE_OF_PROBLEM[problem], int(level)
+    return frame_faces.angular_frame(build(), L)
+
+
 def synthetic():
     return {
-        "synthetic nodal": TensorSpace.of_axes(Factor.whole_on(Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.3, 0.7, 0.5, 0.5])))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("energy", (2,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(_W_SPA))), Kind.MEASURE, VarianceChart.DENSITY)),
-        "zero-mass signed": TensorSpace.of_axes(Factor.whole_on(Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, -1.0])))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis("spatial", (3,), origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY)),
+        "synthetic nodal": TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angular", (4,), DiagonalMetric(np.array([0.3, 0.7, 0.5, 0.5]))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("energy", (2,)), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (5,), DiagonalMetric(_W_SPA)), Kind.MEASURE, VarianceChart.DENSITY)),
+        "zero-mass signed": TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("angular", (2,), DiagonalMetric(np.array([1.0, -1.0]))), Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(Axis.on_finite_set("spatial", (3,)), Kind.MEASURE, VarianceChart.DENSITY)),
     }
 
 
 def zero_weight_nodal():
     """A nodal axis with one zero weight (legal: signed and zero weights are admitted)."""
-    return TensorSpace.of_axes(factor_mod_kernel(Axis("angular", (3,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.5, 0.0, 1.5]))))), Factor.whole_on(Axis("spatial", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25])))), Kind.MEASURE, VarianceChart.DENSITY))
+    return TensorSpace.of_axes(factor_mod_kernel(Axis.on_finite_set("angular", (3,), DiagonalMetric(np.array([0.5, 0.0, 1.5])))), Factor.whole_on(Axis.on_finite_set("spatial", (4,), DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25]))), Kind.MEASURE, VarianceChart.DENSITY))
 
 
 def _spd(n, seed):
@@ -102,10 +132,10 @@ def dense_form_spaces():
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.metric import DenseMetric, Face
 
-    ang = Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([0.3, 0.9, 0.5, 0.3]))))
-    spa = Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25, 3.0]))))
+    ang = Axis.on_finite_set("angular", (4,), DiagonalMetric(np.array([0.3, 0.9, 0.5, 0.3])))
+    spa = Axis.on_finite_set("spatial", (5,), DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25, 3.0])))
     def dense(n: int, seed: int, label: str) -> Axis:
-        return Axis(label, (n,), origin=Declared(Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC)))
+        return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC))
 
     md = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 

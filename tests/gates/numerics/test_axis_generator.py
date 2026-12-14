@@ -30,7 +30,7 @@ import numpy.testing as npt
 import pytest
 
 from orpheus.geometry.manifold import RealSpace
-from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure, FromQuadrature, quadrature_refusal
+from orpheus.numerics.axis import Axis, BasisKind, quadrature_refusal
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.space import FunctionSpace
@@ -49,7 +49,7 @@ def _require(condition: bool, message: str) -> None:
 
 def _point() -> Axis:
     """The quotient spatial point (counting weight — the density convention)."""
-    return Axis("spatial", (1,), origin=Declared(BasisKind.NODAL))
+    return Axis.on_finite_set("spatial", (1,))
 
 
 # The shipped angular family — EXHAUSTIVE by construction, not a ladder
@@ -112,16 +112,13 @@ class TestG1GeneratorIsProvenanceNotIdentity:
         content: the same weights declared with no atoms are another axis."""
         q = Quadrature.gauss_legendre(4)
         minted = Axis.of_quadrature(q, "angular")
-        through_measure = Axis.of_measure(q.measure, "angular")
+        through_measure = Axis.of_measure(q, "angular")
         _require(
             minted == through_measure and hash(minted) == hash(through_measure),
             "FromQuadrature(q) and FromMeasure(q.measure) must mint one axis",
         )
         _require(len({minted, through_measure}) == 1, "one axis, one set member")
-        bare = Axis(
-            "angular", (q.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))),
-        )
+        bare = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
         _require(not (minted == bare), "an atomless axis must not pass for the sampled one")
 
     def test_the_exclusion_is_a_RULING(self):
@@ -160,10 +157,7 @@ class TestG3MintFidelity:
     ):
         q = factory()
         minted = Axis.of_quadrature(q, "angular")
-        literal = Axis(
-            "angular", (q.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))),
-        )
+        literal = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
         _require(minted.label == literal.label == "angular", f"{name}: label")
         _require(minted.shape == literal.shape == (q.n_ordinates,), f"{name}: shape")
         # the MODAL mutation's catcher:
@@ -183,22 +177,21 @@ class TestG3MintFidelity:
         )
         # the drop-the-upgrade mutation's catcher:
         _require(
-            isinstance(minted.origin, FromQuadrature) and minted.origin.quadrature is q,
-            f"{name}: the origin is the QUADRATURE, not the measure "
-            f"(got {type(minted.origin).__name__})",
+            minted.formed is q,
+            f"{name}: the stored object is the QUADRATURE itself, not a measure rebuilt from it "
+            f"(got {type(minted.formed).__name__})",
         )
         # the atoms and the support are the rule's (ruling 71)
-        npt.assert_array_equal(minted.nodes, q.measure.nodes, err_msg=f"{name}: atoms")
-        _require(minted.support == q.measure.support, f"{name}: support")
+        npt.assert_array_equal(minted.nodes, q.nodes, err_msg=f"{name}: atoms")
+        _require(minted.support == q.support, f"{name}: support")
 
 
 def _quadrature_through(space: FunctionSpace) -> Quadrature:
-    """The quadrature recovered THROUGH a space: its angular axis's origin."""
-    match space.axis("angular").origin:
-        case FromQuadrature(quadrature):
-            return quadrature
-        case origin:
-            pytest.fail(f"the angular axis was minted through {type(origin).__name__}")
+    """The quadrature recovered THROUGH a space: the object its angular axis stores."""
+    stored = space.axis("angular").formed
+    if not isinstance(stored, Quadrature):
+        pytest.fail(f"the angular axis stores a {type(stored).__name__}, not a Quadrature")
+    return stored
 
 
 class TestG4TheFourNamesAnswerThroughTheSpace:
@@ -302,11 +295,8 @@ class TestG8TheMintIsASectionOfTheForgetfulMap:
         a = Axis.of_quadrature(factory(), "angular")
         g = _quadrature_through(TensorSpace.of_axes(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY)))
         _require(Axis.of_quadrature(g, a.label) == a, f"{name}: not a section")
-        again = Axis.of_quadrature(g, a.label).origin
-        _require(
-            isinstance(again, FromQuadrature) and again.quadrature is g,
-            f"{name}: the round-trip must preserve the quadrature itself",
-        )
+        again = Axis.of_quadrature(g, a.label).formed
+        _require(again is g, f"{name}: the round-trip must preserve the quadrature itself")
 
     def test_measure_round_trip(self):
         """The NODAL-measure leg of the same law (spatial-shaped)."""
@@ -318,7 +308,7 @@ class TestG8TheMintIsASectionOfTheForgetfulMap:
             support=RealSpace(1),
         )
         a = Axis.of_measure(m, "spatial")
-        _require(isinstance(a.origin, FromMeasure) and a.origin.measure is m, "the mint must record its measure")
+        _require(a.formed is m, "the mint must store its measure")
         _require(Axis.of_measure(m, a.label) == a, "measure mint: not a section")
 
 
@@ -336,12 +326,9 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
 
     def test_a_declared_axis_is_refused_with_both_names(self):
         q = Quadrature.gauss_legendre(4)
-        bare = Axis(
-            "angular", (q.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))),
-        )
+        bare = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
         message = str(quadrature_refusal(bare, "somebody"))
-        for fragment in ("angular", "somebody", "minted through", "Declared"):
+        for fragment in ("angular", "somebody", "minted through", "DiscreteMeasure"):
             _require(fragment in message, f"the refusal must carry {fragment!r}: {message}")
 
     def test_a_measure_minted_axis_is_refused_naming_its_origin(self):
@@ -354,18 +341,15 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
             nodes=np.array([0.5, 1.5]), weights=np.array([0.4, 0.6]),
             support=RealSpace(1),
         )
-        _require("FromMeasure" in str(quadrature_refusal(Axis.of_measure(m, "spatial"), "test")),
-                 "the refusal must name the origin it got")
+        _require("DiscreteMeasure" in str(quadrature_refusal(Axis.of_measure(m, "spatial"), "test")),
+                 "the refusal must name the stored object it got")
 
     def test_fragment_disjointness_with_the_space_refusal(self):
         """G5.4 (L43c) — the neighbouring refusal on the same consumer
         path spells 'axis lookup:'; this message must not, so a pin on
         either can never match the other's raise."""
         q = Quadrature.gauss_legendre(4)
-        bare = Axis(
-            "angular", (q.n_ordinates,),
-            origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))),
-        )
+        bare = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
         _require("axis lookup:" not in str(quadrature_refusal(bare, "x")), "fragments must be disjoint")
 
     def test_G5_6a_the_shipped_atomless_axes_are_Declared(self):
@@ -374,7 +358,7 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
         from orpheus.numerics.axis import EnergyAxis
         from orpheus.numerics.index_set import EnergyGroups, IndexSet
 
-        for ax in (Axis("spatial", (1,), origin=Declared(BasisKind.NODAL)), EnergyAxis.synthetic(3)):
-            _require(isinstance(ax.origin, Declared), f"{ax.label}: not Declared")
+        for ax in (Axis.on_finite_set("spatial", (1,)), EnergyAxis.synthetic(3)):
+            _require(not isinstance(ax.formed, Quadrature), f"{ax.label}: a quadrature")
             # N12 C3 (#794, Q17): an axis with no generating object is points on its finite support, its nodes the derived ``arange(n)``: it has no ATOMS of its own to read
             _require(isinstance(ax.support, (IndexSet, EnergyGroups)) and ax.nodes is not None and np.array_equal(np.asarray(ax.nodes).ravel(), np.arange(ax.shape[0])), f"{ax.label}: a finite set is not points on its finite support")

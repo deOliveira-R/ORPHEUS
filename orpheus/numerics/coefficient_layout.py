@@ -212,7 +212,7 @@ class ModeLayout(ContentIdentity):  # concept: layout | role: arm | kind: set
     declared), and then the marginal over the factor integrates every field
     to exactly 0, which is what each mode integrates to. ``label`` names the
     family. A frame dressing a mode basis keeps the declared unit
-    (:class:`~orpheus.numerics.axis.FromFrame`).
+    (:meth:`~orpheus.numerics.axis.Axis.of_frame`).
     """
 
     unit: NDArray
