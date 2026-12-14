@@ -1,5 +1,6 @@
 {
-"about": "The level structure STORED by each of the 61 rules of tests/gates/cross_method/w1/_axis_form_population._rules at the base of unit N12 (#794), read from Quadrature.level_structure before levels became a function of (nodes, fibration). Integers are exact; the floats (level_mu, azimuth) are compared with an absolute tolerance of 1e-15, which no libm or BLAS difference between hosts reaches (the values are arithmetic of the correctly rounded Gauss nodes and of arctan2 of table nodes).",
+"host": {"system": "Darwin", "machine": "arm64"},
+"about": "The level structure STORED by each of the 61 rules of tests/gates/cross_method/w1/_axis_form_population._rules at the base of unit N12 (#794), read from Quadrature.level_structure before levels became a function of (nodes, fibration). Integers are exact; the floats (level_mu, azimuth) are the values of the host named in the key host (macOS arm64) and are read bitwise on that host only: the level_mu of a level-symmetric rule is the root of an ill-conditioned equation and differs between hosts (#550).",
 "rules": {
 "gauss_legendre(2)": null,
 "gauss_legendre(4)": null,
