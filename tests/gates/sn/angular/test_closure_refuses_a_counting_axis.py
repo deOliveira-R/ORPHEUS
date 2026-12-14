@@ -2,7 +2,7 @@ r"""N12 (#794), G11: the Morel-Montry closure refuses a stored measure that is n
 
 ``MorelMontryAngularSweep.__init__`` reads the quadrature's ordinates, levels and weights from its angular axis. On the axis of ``V.counting()`` the stored measure is a measure on ONES over the same points, not the posed rule, so
 the closure refuses it (``ValueError`` naming the axis): a mixture of the posed rule's ``alpha`` and ``tau`` with ones is unspellable. Built on the posed axis, the closure's constants are the ones the formulas give:
-``_dAw_per_level`` is the cell-area factor over the posed weights per level, ``_c_in_per_level`` is ``(1 - tau) / tau * alpha_out + alpha_in`` from its own ``alpha`` and ``tau``.
+``_dAw_per_level`` is the cell-area factor over the posed weights per level, ``_c_in_per_level`` is ``(1 - tau) / tau * alpha_out + alpha_in`` from the redistribution's ``alpha`` and the rule's ``tau`` (``morel_montry_tau_per_level``), not from the closure's stored copies.
 
 GUARD, green at the base: the closure on a counting axis already refuses by ``quadrature_refusal`` (``closure.py``, the ``case _:`` arm, not under ``__debug__``, so ``-O`` reads it). Its evidence of teeth is its mutation: the
 refusal replaced by reading the stored measure as a quadrature (a source patch of ``__init__`` in process) constructs on the counting axis and reds this row. Closures: spherical and cylindrical.
@@ -41,7 +41,7 @@ def _cylindrical():
 
 def closure_checks(problem) -> list[str]:
     """The readings of one closure pair: ``[]`` when the closure on the posed axis has its formulas' constants and the closure on the counting axis refuses."""
-    from orpheus.sn.angular.closure import MorelMontryAngularSweep
+    from orpheus.sn.angular.closure import MorelMontryAngularSweep, morel_montry_tau_per_level
 
     reduced = problem.reduced
     angular, pairing, axis = reduced.angular, reduced.redistribution_pairing, reduced.angular_axis
@@ -54,11 +54,11 @@ def closure_checks(problem) -> list[str]:
         expected = delta_a[:, None] / weights[np.asarray(level)][None, :]
         if np.ascontiguousarray(closure._dAw_per_level[p]).tobytes() != np.ascontiguousarray(expected).tobytes():
             problems.append(f"level {p}: _dAw_per_level is not the cell-area factor over the posed weights")
-        alpha, tau = np.asarray(closure._alpha_per_level[p]), np.asarray(closure._tau_per_level[p])
+        alpha, tau = np.asarray(angular.alpha_per_level[p]), np.asarray(morel_montry_tau_per_level(quad, angular.coord)[p])
         m = tau.size
         c_in = (1.0 - tau) / tau * alpha[1:m + 1] + alpha[:m]
         if np.ascontiguousarray(closure._c_in_per_level[p]).tobytes() != np.ascontiguousarray(c_in).tobytes():
-            problems.append(f"level {p}: _c_in_per_level is not (1 - tau)/tau * alpha_out + alpha_in")
+            problems.append(f"level {p}: _c_in_per_level is not (1 - tau)/tau * alpha_out + alpha_in of the redistribution's alpha and the rule's tau")
     counted = pop12.one_axis_space(axis).counting().axis(axis.label)
     try:
         MorelMontryAngularSweep(angular, pairing, counted)

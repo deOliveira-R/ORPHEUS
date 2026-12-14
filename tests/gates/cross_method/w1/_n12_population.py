@@ -80,8 +80,8 @@ def population_610() -> dict[str, Any]:
 
 
 def angular_legs() -> list[tuple[str, str, Any]]:
-    """The 74 legs ``(sum name, face key, summand)`` of the 25 angular sums."""
-    return [(name, label, summand) for name, family, S in fp.face_sums() if family == "angular" for label, summand in S.summands]
+    """The 74 legs ``(sum name, face key, summand)`` of the 25 angular sums, read from the problems of :func:`angular_problems`, so that a leg and its rule (:func:`leg_rule`) are of ONE problem instance."""
+    return [(f"{name}.angular", label, summand) for name, problem in angular_problems().items() for label, summand in problem.angular_trace.summands]
 
 
 def one_axis_space(axis: Any) -> Any:

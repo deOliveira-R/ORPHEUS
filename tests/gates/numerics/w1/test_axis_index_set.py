@@ -234,6 +234,22 @@ def test_no_origin_and_no_shim_survives() -> None:
     bad_params = {"measure", "level_structure", "folded_by"} & set(inspect.signature(Quadrature).parameters)
     if bad_fields or bad_params or hasattr(Quadrature, "measure"):
         problems.append(f"Quadrature has the fields {sorted(bad_fields)}, the keywords {sorted(bad_params)}, the attribute measure: {hasattr(Quadrature, 'measure')}")
+    helper = ROOT / "tests" / "gates" / "cross_method" / "w1" / "_n12_population.py"
+    helper_tree = ast.parse(helper.read_text())
+    helper_hits = sorted(
+        {
+            f"line {n.lineno}: {what}"
+            for n in ast.walk(helper_tree)
+            for what in (
+                [f"keyword {n.arg}="] if isinstance(n, ast.keyword) and n.arg in ("face_axis", "origin") else
+                [f"name {n.name}"] if isinstance(n, ast.alias) and n.name in SIX_NAMES else
+                [f"name {n.id}"] if isinstance(n, ast.Name) and n.id in SIX_NAMES else
+                [f"string {n.value!r}"] if isinstance(n, ast.Constant) and n.value == "face_axis" else []
+            )
+        }
+    )
+    if helper_hits:
+        problems.append(f"the population helper still spells the base ({len(helper_hits)} places, removed at build commit C5): {helper_hits[:4]}")
     try:
         from orpheus.numerics.measure import Points
 
@@ -318,7 +334,7 @@ def test_the_form_is_the_one_sum_and_the_axis_has_one_stored_object() -> None:
     if any(form_over.values()):
         problems.append(f"{sum(len(v) for v in form_over.values())} classes define form_over: {form_over}")
     classes = [(f, c) for f in ("axis.py", "measure.py") for c in _class_nodes(numerics / f)]
-    holders = [c.name for _, c in classes if {"index_set", "form"} <= set(_field_names(c))]
+    holders = [c.name for _, c in classes if {"index_set", "form"} <= set(_field_names(c)) and "FormedIndexSet" not in _base_names(c)]  # a subclass that narrows the two annotations holds no second copy
     if holders != ["FormedIndexSet"]:
         problems.append(f"the classes with the fields index_set and form are {holders}, expected ['FormedIndexSet']")
     subclasses = [c.name for _, c in classes if "FormedIndexSet" in _base_names(c)]
