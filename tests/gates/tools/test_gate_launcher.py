@@ -360,14 +360,15 @@ def test_the_child_receives_the_environment_it_is_given(tmp_path: pathlib.Path) 
 @pytest.mark.rests_on(LIST_ORDER)
 def test_wait4_accounting_reports_cpu_seconds_peak_memory_and_monotonic_times(tmp_path: pathlib.Path) -> None:
     """Child resources come from ``os.wait4``. A child that burns CPU until its ``process_time`` is 0.3 s
-    and holds 400 MB reports ``cpu_seconds`` above 0.2 and a ``peak_rss`` of at least 350 MiB in itself and 200 MiB above a
-    trivial child's (on Linux ``ru_maxrss`` has the launcher's own size as a floor under both children: a
-    runtime read 433 MB and 172 MB, a 250 MiB difference); a child that SLEEPS 0.4 s reports ``cpu_seconds``
+    and holds 1024 MB reports ``cpu_seconds`` above 0.2 and a ``peak_rss`` of at least 900 MiB in itself and 200 MiB above a
+    trivial child's (on Linux ``ru_maxrss`` has the size of the forking process as a floor under both children, and
+    that floor is this pytest session's own size, which is not controlled: two runtimes read 172 MB and 240 MB under a
+    400 MB child, so the child is sized well above any floor a session reaches); a child that SLEEPS 0.4 s reports ``cpu_seconds``
     below 0.2 although its wall time is 0.4 s; ``started``/``ended`` are ``time.monotonic()`` readings
     inside the call and ``wall`` agrees with them. Mutations: use wall time as the CPU time; report the
     parent's own resources (``RUSAGE_SELF``); a constant ``peak_rss``; stamp with ``time.time()``."""
     gate = launcher()
-    burn = py("import time\nblock = b'\\x01' * (400 * 1024 * 1024)\n"
+    burn = py("import time\nblock = b'\\x01' * (1024 * 1024 * 1024)\n"
               "while time.process_time() < 0.3:\n    pass\nprint(len(block))")
     commands = [burn, sleeper(0.4), py("pass")]
     t0 = time.monotonic()
@@ -377,7 +378,7 @@ def test_wait4_accounting_reports_cpu_seconds_peak_memory_and_monotonic_times(tm
     assert spin.cpu_seconds > 0.2, spin.cpu_seconds
     assert nap.cpu_seconds < 0.2 and nap.wall >= 0.35, (nap.cpu_seconds, nap.wall)
     mib = 1024 * 1024
-    assert spin.peak_rss >= 350 * mib and spin.peak_rss - trivial.peak_rss >= 200 * mib and trivial.peak_rss > 0, (
+    assert spin.peak_rss >= 900 * mib and spin.peak_rss - trivial.peak_rss >= 200 * mib and trivial.peak_rss > 0, (
         spin.peak_rss, trivial.peak_rss)
     for r in results:
         assert t0 <= r.started <= r.ended <= t1, (t0, r.started, r.ended, t1)
