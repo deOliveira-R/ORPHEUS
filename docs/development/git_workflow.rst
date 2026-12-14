@@ -410,14 +410,19 @@ recorded Linux baseline, never as an absolute. The baseline of 2026-12-14 is
 183 red node ids of 22574 collected on the not-slow tree (run
 ``20261214-134909-orpheus-gate-pinned-049de48e``, two shards, 0 missing, 0
 unexpected). Pinning numpy 2.4.4 and scipy 1.17.1, the laptop's versions,
-moved 0 of them (the unpinned run, three shards, 22570 ids, read 185, and the
-2 that left were launcher defects fixed since), so they are platform
-differences: last-bit differences at the seams issue #550 names (a
+moved 0 of them (the setup log of both shards prints ``2.4.4 1.17.1``; the
+unpinned run, three shards, 22570 ids, read 185, and the 2 that left were
+launcher defects fixed since), so numpy and scipy are ruled out. No other
+dependency is locked, so the platform is the leading explanation and not a
+proven one: last-bit differences at the seams issue #550 names (a
 platform's libm or LAPACK; for example ``np.cbrt`` in
 ``orpheus/geometry/coord.py``, 13.7 ulp against a stated band of 11),
 records keyed on the host with no Linux entry, 24 tests of
 ``data/test_n2n_yield_convention`` that need GENDF tapes a clone lacks (Git
-LFS pointers), and the cone-store gates of #801. The per-cause classification
+LFS pointers), and 6 cone-store gates under ``tests/gates/tools`` that read
+the route ``fresh`` where they expect ``fork`` or find no stored share
+(issue #802; this is not the pytest 9.2 cause of #801, since the run pinned
+pytest 9.0.2). The per-cause classification
 and the node ids are in the comments of issue #799; a new run is compared
 with that list, and only a node id outside it is news.
 
