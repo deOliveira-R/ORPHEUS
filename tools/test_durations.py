@@ -124,13 +124,26 @@ def runner_stamp() -> dict[str, str]:
     }
 
 
+def file_of(node_id: str) -> str:
+    """The test file of a node id: the path before the first ``::`` (a parametrize id may itself hold ``::``)."""
+    return node_id.split("::", 1)[0]
+
+
+def seconds_per_file(cases: list[CaseTiming]) -> dict[str, float]:
+    """The summed seconds of each file's cases."""
+    per_file: dict[str, float] = {}
+    for case in cases:
+        per_file[file_of(case.node_id)] = per_file.get(file_of(case.node_id), 0.0) + case.seconds
+    return per_file
+
+
 def tree_of(node_id: str) -> str:
     """The first directory under ``tests/gates/`` of a node id's file, or ``(root)``.
 
     Only the path part is read (before the first ``::``): a parametrize id
     may itself contain ``/``.
     """
-    path = pathlib.PurePosixPath(node_id.split("::", 1)[0])
+    path = pathlib.PurePosixPath(file_of(node_id))
     parts = path.relative_to(GATES).parts
     return parts[0] if len(parts) > 1 else "(root)"
 

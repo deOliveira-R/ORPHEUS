@@ -15,7 +15,7 @@ import sys
 
 import pytest
 
-from tools.test_durations import deal, gate_files, read_junit, summary_markdown, tree_of
+from tools.test_durations import CaseTiming, deal, file_of, gate_files, read_junit, seconds_per_file, summary_markdown, tree_of
 
 pytestmark = pytest.mark.foundation
 
@@ -119,3 +119,13 @@ def test_the_tree_is_read_from_the_path_not_the_parametrize_id(node_id: str, tre
     """
     if tree_of(node_id) != tree:
         pytest.fail(f"tree_of({node_id!r}) = {tree_of(node_id)!r}, expected {tree!r}")
+
+
+def test_the_file_of_a_node_id_and_the_seconds_per_file() -> None:
+    """One definition of "the file of a node id" (the path before the first ``::``, so a parametrize id
+    holding ``::`` does not move it) and of "seconds per file" (the sum over the file's cases)."""
+    if file_of("tests/gates/sn/x.py::TestK::test_b[a::b]") != "tests/gates/sn/x.py":
+        pytest.fail("file_of read the parametrize id")
+    cases = [CaseTiming("a.py::t1", 1.5, "passed"), CaseTiming("a.py::t2", 2.0, "failed"), CaseTiming("b.py::t", 4.0, "passed")]
+    if seconds_per_file(cases) != {"a.py": 3.5, "b.py": 4.0}:
+        pytest.fail(f"seconds_per_file gave {seconds_per_file(cases)}")

@@ -4,6 +4,10 @@
 ``run [--kind build] -- <command...>`` takes the slot, runs the command and
 exits with its code; a bounded wait that passes (``ORPHEUS_JOB_WAIT``) exits
 75 with a ``job-slot:`` line and does not run the command.
+``gate --workers N --out DIR [-m EXPR] [targets...]`` runs the gate tree as N concurrent serial pytest
+sessions under one wide ``tests`` hold (``--slots one`` holds one; ``--shard K/N`` runs one balanced
+shard of the files); ``gate merge DIR... --out DIR`` joins the shards' directories into one verdict
+(``tools/jobs/gate.py``, #799).
 """
 from __future__ import annotations
 
@@ -62,7 +66,13 @@ def main(argv: list[str] | None = None) -> int:
     run = verbs.add_parser("run", help="run a command while holding a slot")
     run.add_argument("--kind", choices=slot.KINDS, default="build")
     run.add_argument("command", nargs=argparse.REMAINDER, help="-- <command...>")
-    args = parser.parse_args(argv)
+    verbs.add_parser("gate", help="run the gate tree as concurrent pytest sessions (see gate.py)", add_help=False)
+    args, rest = parser.parse_known_args(argv)
+    if args.verb == "gate":
+        from tools.jobs import gate
+        return gate.main(rest)
+    if rest:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
     if args.verb == "status":
         return _status()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
