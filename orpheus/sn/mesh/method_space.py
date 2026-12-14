@@ -80,9 +80,17 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     faces: "tuple[FaceSpec, ...]"
     scheme: "DiscretizationSchemeBase"
 
-    @cached_property
+    @property
     def trace(self) -> "DirectSumSpace[TensorSpace]":
-        r"""The angular boundary trace of the problem's rule over its faces: the one builder, so a foreign rule, a trace of another face list or of a scalar family cannot be passed."""
+        r"""The angular boundary trace of the problem's rule over its faces: the one builder, so a foreign rule, a trace of another face list or of a scalar family cannot be passed.
+
+        Built once, on the first read (:attr:`_trace`). A property over the cached value, because the method space meets the protocol
+        :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularTierDoors` through this member and pyright 1.1.410 does not read a
+        ``cached_property`` as the property of a protocol."""
+        return self._trace
+
+    @cached_property
+    def _trace(self) -> "DirectSumSpace[TensorSpace]":
         from orpheus.transport.phase_spaces import angular_trace_over_faces
 
         return angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)

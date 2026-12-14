@@ -594,10 +594,10 @@ def _packed_method(quad, order):
     r"""The method space of ``quad`` over the faces ``order`` whose trace is packed in exactly that order.
 
     The method space mints its own trace and the mint packs in the canonical order of the keys, so a permuted packing has no spelling through the door; the
-    derived trace (a ``cached_property``, so a slot in the instance's ``__dict__``) is seeded with the re-ordered sum, the one place this gate reaches under the door.
+    derived trace (the ``cached_property`` behind the ``trace`` property, so a slot in the instance's ``__dict__``) is seeded with the re-ordered sum, the one place this gate reaches under the door.
     """
     method = face_method_space(quad, tuple(sorted(order)))
-    method.__dict__["trace"] = _packed(quad, order)
+    method.__dict__["_trace"] = _packed(quad, order)
     return method
 
 
