@@ -358,57 +358,79 @@ def oriented_current_covector(current: LinearOperator) -> Covector:
     return integral_pullback_covector(current)
 
 
-def _every_summand(space: SpaceArms, holds: Callable[[TensorSpace], bool]) -> bool:
-    r"""Whether ``space`` is a direct sum whose every summand is a tensor space satisfying ``holds``: the one fold of the summand predicates.
+def _every_summand(space: SpaceArms, holds: Callable[[str, TensorSpace], bool]) -> bool:
+    r"""Whether ``space`` is a direct sum whose every ``(key, summand)`` leg is a tensor space satisfying ``holds(key, summand)``: the one fold of the leg predicates.
 
     A tensor space is not a sum and answers ``False``; a summand that is not a tensor space (a nested sum) answers ``False``, so the walk does not recurse.
     """
     match space:
         case DirectSumSpace():
-            return all(isinstance(summand, TensorSpace) and holds(summand) for _, summand in space.summands)
+            return all(isinstance(summand, TensorSpace) and holds(key, summand) for key, summand in space.summands)
         case TensorSpace():
             return False
         case _:
             assert_never(space)
 
 
-def _summands_carry(space: SpaceArms, labels: tuple[str, ...]) -> bool:
-    r"""Every summand of the direct sum ``space`` is a tensor space whose factor labels are ``labels``, in that order."""
-    return _every_summand(space, lambda summand: summand.labels == labels)
+def _is_primal(space: SpaceArms) -> bool:
+    r"""Every slot of every summand is of kind MEASURE: a measure space, neither a dual nor a space of functions, so the role's own carrier mints the role there."""
+    return _every_summand(space, lambda _key, summand: all(factor.variance.kind is Kind.MEASURE for factor in summand.factors))
+
+
+def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool]) -> bool:
+    r"""THE door law of the four boundary families: every leg has the family's content (``holds``) and the space is primal."""
+    return _every_summand(space, holds) and _is_primal(space)
+
+
+def _is_face(key: str) -> bool:
+    r"""The leg's key names a face (:func:`~orpheus.geometry.faces.face_normal` parses it)."""
+    try:
+        face_normal(key)
+    except ValueError:
+        return False
+    return True
+
+
+def _directional(axis: Axis) -> bool:
+    r"""The axis lives on a direction set: the support's type decides (a sphere or a quotient of it), as :meth:`DiscreteMeasure.phase`'s ``angular`` arm does."""
+    return isinstance(axis.support, (Sphere, Quotient))
+
+
+def _hemispheres(axis: Axis) -> bool:
+    r"""The axis is the two cells of a face's sphere: points on the finite support ``IndexSet("hemispheres", 2)``."""
+    return isinstance(axis.support, IndexSet) and axis.support.label == "hemispheres" and axis.shape == (2,)
 
 
 def is_angular_trace(space: SpaceArms) -> bool:
-    r"""The content predicate of the angular boundary family: a direct sum whose every summand has an ``angular`` factor that stores a FACE measure.
-
-    A face measure is a discrete measure on a direction set (a sphere or a quotient of it) that is no :class:`~orpheus.numerics.quadrature.Quadrature`: the
-    trace mint (:func:`trace_space`) stores the bulk's points under the form :math:`|c|\,w`, where the bulk axis stores the rule itself. Interim reading,
-    until the one door law replaces it (unit N12, commit C4 of #794): the face is the summand's key, and this predicate does not read it.
-    """
-    return _every_summand(space, lambda summand: "angular" in summand.labels and _is_face_measure(summand.axis("angular")))
-
-
-def _is_face_measure(axis: Axis) -> bool:
-    r"""The axis stores a discrete measure on a direction set (the support's type decides, as :meth:`HarmonicFrame.for_space` asks) that is not the rule itself."""
-    from orpheus.numerics.quadrature import Quadrature
-
-    return isinstance(axis.formed, DiscreteMeasure) and not isinstance(axis.formed, Quadrature) and isinstance(axis.support, (Sphere, Quotient))
-
-
-def is_hemispheric_trace(space) -> bool:
-    r"""The content predicate of the diffusion family: a direct sum of tensor spaces ``<angular_2, energy, spatial>`` whose angular factor has two points and the variance ``(MEASURE, INTEGRATED)``."""
-    return _summands_carry(space, ("angular", "energy", "spatial")) and all(
-        s.axis("angular").shape == (2,) and s.factor("angular").variance == Variance(Kind.MEASURE, VarianceChart.INTEGRATED) for _, s in space.summands
+    r"""The door of the angular boundary family: a primal direct sum whose every leg is keyed by a face and has ``(angular, energy, spatial, ...)`` factors with a discrete measure on a direction set as its angular axis."""
+    return carries(
+        space,
+        lambda key, summand: _is_face(key)
+        and summand.labels[:3] == ("angular", "energy", "spatial")
+        and isinstance(summand.axis("angular").formed, DiscreteMeasure)
+        and _directional(summand.axis("angular")),
     )
 
 
-def is_radial_interior(space) -> bool:
-    r"""The content predicate of the radial interior family: a direct sum of tensor spaces ``<energy, cells>``, one per leg."""
-    return _summands_carry(space, ("energy", "cells"))
+def is_hemispheric_trace(space: SpaceArms) -> bool:
+    r"""The door of the diffusion family: a primal direct sum of face legs ``<angular, energy, spatial>`` whose angular axis is the two hemispheres and whose variance is ``(MEASURE, INTEGRATED)``."""
+    return carries(
+        space,
+        lambda key, summand: _is_face(key)
+        and summand.labels == ("angular", "energy", "spatial")
+        and _hemispheres(summand.axis("angular"))
+        and summand.factor("angular").variance == Variance(Kind.MEASURE, VarianceChart.INTEGRATED),
+    )
 
 
-def is_radial_boundary(space) -> bool:
-    r"""The content predicate of the radial boundary family: a direct sum of tensor spaces ``<energy, corner>``, one per leg."""
-    return _summands_carry(space, ("energy", "corner"))
+def is_radial_interior(space: SpaceArms) -> bool:
+    r"""The door of the radial interior family: a primal direct sum of tensor spaces ``<energy, cells>``, one per leg."""
+    return carries(space, lambda _key, summand: summand.labels == ("energy", "cells"))
+
+
+def is_radial_boundary(space: SpaceArms) -> bool:
+    r"""The door of the radial boundary family: a primal direct sum of tensor spaces ``<energy, corner>``, one per leg."""
+    return carries(space, lambda _key, summand: summand.labels == ("energy", "corner"))
 
 
 def face_form_weights(view: TensorSpace) -> NDArray:

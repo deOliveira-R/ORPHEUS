@@ -304,7 +304,7 @@ def test_O3_the_direction_reads_are_the_declared_sites():
         ("orpheus/transport/frames/harmonic_frame.py", "for_space"),
         ("orpheus/transport/frames/harmonic_frame.py", "moment_space_on"),
         ("orpheus/sn/angular/closure.py", "__init__"),
-        ("orpheus/numerics/trace.py", "_is_face_measure"),
+        ("orpheus/numerics/trace.py", "_directional"),
     }
     planted = ast.parse("def f(x):\n    match x:\n        case FromQuadrature(q):\n            pass\n")
     assert any(_is_case_spelling(n) for n in ast.walk(planted)), "CENSUS BROKEN: the case spelling is blind to a planted member"

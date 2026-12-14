@@ -3,8 +3,8 @@ r"""The doors of the closed sum answer for both arms, and the full field's bulk 
 Four witnesses, each a test of a function that exists at the base tip, each with a ``DirectSumSpace`` receiver:
 
 * door 7, ``moment_head_axis(<sum>)``: refuses with a ``TypeError`` naming "is not a moment head"; the positive leg reads the layout of a harmonic head;
-* door 8, ``_summands_carry``: a sum whose summands are tensor spaces with the asked factor labels reads ``True``; a nested sum, a tensor space and a sum with other labels read ``False``;
-* door 9, ``is_angular_trace``: the sum of the trace of a quadrature (summands with a face axis) reads ``True``; a bulk sum (summands with an angular axis and no face axis), a nested sum and a tensor space read ``False``;
+* door 8, ``is_radial_interior`` (the one door law's leg walk, ``carries``): a primal sum whose summands are tensor spaces with the asked factor labels reads ``True``; a nested sum, a tensor space, a sum with other labels and a dual sum read ``False``;
+* door 9, ``is_angular_trace``: the sum of the trace of a quadrature (summands keyed by a face) reads ``True``; a bulk sum (summands keyed by no face), a nested sum and a tensor space read ``False``;
 * ``bulk_and_trace``: a ``(bulk, trace)`` sum whose bulk summand is itself a direct sum is refused with a ``TypeError`` that names ``owner`` and says the bulk must be a tensor space (the interior of a full field is a tensor space by type, read once at this door); a tensor bulk is returned, and a sum with other labels keeps its older refusal.
 
 The refusal's witness hands the full field to ``bulk_and_trace`` itself and not to ``interior_space_of`` of the transport layer: this file lives under ``tests/gates/numerics/`` and
@@ -12,7 +12,7 @@ the layer gate of the tests reads an import of ``orpheus.transport`` there as a 
 
 Readings at the base tip ``ac3536408``: the three answerers read their answers (they pin the present behaviour the unit must keep; GREEN today by design, each with its mutation below);
 the ``bulk_and_trace`` refusal reads RED (the function returns the sum's bulk unchecked) until commit 3 of 6.8, where its last row turns green and the file joins ``gates.yml``.
-Mutations: delete the refusal in ``bulk_and_trace`` in an in-memory copy (the refusal row reads red); make ``_summands_carry`` or ``is_angular_trace`` return a constant
+Mutations: delete the refusal in ``bulk_and_trace`` in an in-memory copy (the refusal row reads red); make ``carries`` or ``is_angular_trace`` return a constant
 (the ``True`` leg or the ``False`` leg reads red); make ``moment_head_axis`` accept a sum (door 7 reads red). Exact on any host.
 """
 
@@ -103,14 +103,19 @@ def test_door_7_a_moment_head_is_read_and_a_sum_is_refused() -> None:
 
 @pytest.mark.rests_on(HERE + "::test_the_fixtures_are_what_the_rows_say")
 def test_door_8_a_summand_walk_answers_false_on_a_nested_sum() -> None:
-    from orpheus.numerics.trace import _summands_carry
+    from orpheus.numerics.trace import carries
 
     labels = ("angular", "energy", "spatial")
     a, _ = two_bulk_summands()
-    _require(_summands_carry(bulk_sum(), labels) is True, "the True leg: a sum of tensor spaces with the asked labels")
-    _require(_summands_carry(bulk_sum(), ("energy", "cells")) is False, "a sum with other labels reads True")
-    _require(_summands_carry(nested_sum(), labels) is False, "a nested sum reads True (its first summand is a sum, not a tensor space)")
-    _require(_summands_carry(a, labels) is False, "a tensor space (not a sum) reads True")
+
+    def has(asked):
+        return lambda _key, summand: summand.labels == asked
+
+    _require(carries(bulk_sum(), has(labels)) is True, "the True leg: a primal sum of tensor spaces with the asked labels")
+    _require(carries(bulk_sum(), has(("energy", "cells"))) is False, "a sum with other labels reads True")
+    _require(carries(nested_sum(), has(labels)) is False, "a nested sum reads True (its first summand is a sum, not a tensor space)")
+    _require(carries(a, has(labels)) is False, "a tensor space (not a sum) reads True")
+    _require(carries(bulk_sum().dual(), has(labels)) is False, "a dual sum reads True (the law asks the space to be primal)")
 
 
 @pytest.mark.rests_on(HERE + "::test_the_fixtures_are_what_the_rows_say")
@@ -119,7 +124,7 @@ def test_door_9_an_angular_trace_is_a_sum_of_face_summands_only() -> None:
 
     a, _ = two_bulk_summands()
     _require(is_angular_trace(face_trace()) is True, "the True leg: the trace of a quadrature is not read as an angular trace")
-    _require(is_angular_trace(bulk_sum()) is False, "a bulk sum (angular axes with no face axis) reads as an angular trace")
+    _require(is_angular_trace(bulk_sum()) is False, "a bulk sum (summands keyed by no face) reads as an angular trace")
     _require(is_angular_trace(nested_sum()) is False, "a nested sum reads as an angular trace")
     _require(is_angular_trace(a) is False, "a tensor space reads as an angular trace")
 

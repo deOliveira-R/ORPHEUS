@@ -208,6 +208,8 @@ def test_each_family_predicate_is_true_of_its_own_space_only() -> None:
     spaces = _family_spaces()
     read = {(p, s): predicates[p](spaces[s]) for p in predicates for s in spaces}
     expected = {(p, s): p == s for p in predicates for s in spaces}
+    # N12 C4 (spec 6.12-c section 7, D1): the door asks for the family's content under a face key, not for the face form, so a bulk-weighted sum KEYED BY A FACE is admitted by the angular predicate; the trace builder is the one mint that prevents it (G12, ``test_the_trace_builder_is_the_only_face_sum_mint``).
+    expected[("angular", "sum of bulk angular")] = True
     wrong = {k: (read[k], expected[k]) for k in read if read[k] != expected[k]}
     if wrong or len(read) != 28:
         pytest.fail(f"{len(wrong)} of {len(read)} predicate readings differ from the expectation (read, expected): {wrong}")
