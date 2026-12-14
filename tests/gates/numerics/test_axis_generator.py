@@ -372,7 +372,9 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
         """The inventory row: the counting point and every EnergyAxis are
         ``Declared`` (ruling 82), so a quadrature consumer handed one refuses."""
         from orpheus.numerics.axis import EnergyAxis
+        from orpheus.numerics.index_set import EnergyGroups, IndexSet
 
         for ax in (Axis("spatial", (1,), origin=Declared(BasisKind.NODAL)), EnergyAxis.synthetic(3)):
             _require(isinstance(ax.origin, Declared), f"{ax.label}: not Declared")
-            _require(ax.support is None and ax.nodes is None, f"{ax.label}: an atomless axis has no atoms")
+            # N12 C3 (#794, Q17): an axis with no generating object is points on its finite support, its nodes the derived ``arange(n)``: it has no ATOMS of its own to read
+            _require(isinstance(ax.support, (IndexSet, EnergyGroups)) and ax.nodes is not None and np.array_equal(np.asarray(ax.nodes).ravel(), np.arange(ax.shape[0])), f"{ax.label}: a finite set is not points on its finite support")

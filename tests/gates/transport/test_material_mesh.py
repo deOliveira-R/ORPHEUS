@@ -32,6 +32,7 @@ from orpheus.transport.mesh import (
 )
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.axis import Axis, BasisKind, Declared
+from orpheus.numerics.measure import IndexSet
 from orpheus.numerics.metric import DiagonalMetric
 
 pytestmark = pytest.mark.foundation
@@ -281,9 +282,14 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     sp_ax = carrier.bulk_space.axis("spatial")
     _require(sp_ax.shape == (2, 3), f"fixture rank moved: {sp_ax.shape}")
     _require(
-        isinstance(sp_ax.origin, Declared) and sp_ax.nodes is None,
+        isinstance(sp_ax.origin, Declared) and isinstance(sp_ax.support, IndexSet),
         "the bulk arm stays Declared until it is re-minted on the "
         "measure→axis pairing (inverting this is a deliberate act)",
+    )
+    # N12 Q17 (spec 6.12-c): an axis with no node data is points on the counting support; its nodes are the indices, not a measure's atoms.
+    _require(
+        sp_ax.nodes is not None and np.array_equal(sp_ax.nodes, np.arange(6.0)[:, None]),
+        f"the Declared arm's nodes are the counting indices (Q17): {sp_ax.nodes}",
     )
 
 

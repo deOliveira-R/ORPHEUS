@@ -129,8 +129,10 @@ def test_axis_restricted() -> None:
     r = ax.restricted((0, 2))
     _require(r.shape == (2,), f"the restricted axis has shape {r.shape}")
     _require(np.array_equal(r.form.weights, np.asarray(ax.form.weights)[[0, 2]]), "the form is not the principal submatrix")
-    _require(r.restriction is not None and r.restriction.parent_key == ax.content_digest and tuple(r.restriction.indices) == (0, 2), f"the restriction record is {r.restriction}")
-    _require(isinstance(r.origin, Declared) and r.origin.kind is BasisKind.NODAL, f"the origin is {r.origin}")
+    _require(r.restriction is not None and r.restriction.parent_key == ax.index_set_key and tuple(r.restriction.indices) == (0, 2), f"the restriction record is {r.restriction}")
+    # N12 C3 (#794): the cut keeps its parent's nodes and support (F9), is nodal, declares no fibration (a subset of a rule is not a rule) and makes no claim
+    _require(r.kind is BasisKind.NODAL and r.support == ax.support and np.array_equal(r.nodes, np.asarray(ax.nodes)[[0, 2]]), "the cut does not keep its parent's nodes and support")
+    _require(getattr(r.index_set, "fibration", None) is None, "the cut declares a fibration")
     refusals = (
         ("unsorted", lambda: ax.restricted((2, 0))),
         ("repeated", lambda: ax.restricted((1, 1))),

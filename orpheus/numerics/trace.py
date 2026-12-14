@@ -37,6 +37,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
+from orpheus.numerics.index_set import IndexSet
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, NoForm
 from orpheus.numerics.operator import integral_pullback_covector
@@ -273,7 +274,7 @@ def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpa
     """
     parsed = _parsed_faces(faces)
     angular = Factor(
-        Axis("angular", (2,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.ones(2)))),
+        Axis.on_finite_set("angular", (2,), DiagonalMetric(np.ones(2)), support=IndexSet("hemispheres", 2)),
         Variance(Kind.MEASURE, VarianceChart.INTEGRATED), Subquotient.whole(2),
     )
     summands = [_face_summand(face, angular, energy, face.measure) for face in parsed]

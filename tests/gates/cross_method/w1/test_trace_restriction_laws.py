@@ -155,28 +155,41 @@ def _xmin(q):
 
 @pytest.mark.catches("ERR-077")
 @pytest.mark.parametrize("rule_name", _RULES)
-def test_the_index_constructor_refuses_a_view_cut_from_another_angular_axis_with_the_same_indices(rule_name: str) -> None:
-    r"""The parent comparison of ``_check_codomain_rows`` (ERR-077): a codomain whose restriction keeps the SAME rows but was cut from another angular axis (the same rule with its weights
-    scaled by 1.01, so the face form ``|c| w`` differs) is refused with the sentence naming "another angular axis". The honest pair constructs (the positive control) and the rows
-    comparison, which this pair passes, does not fire: the only difference is the parent. The comparison reads the angular axis alone, so it does not claim to tell two faces
-    apart (they are told apart by ``onto``'s whole-summand comparison, ``test_onto_refuses_the_view_of_another_face_with_the_same_indices``)."""
+def test_the_index_constructor_refuses_a_view_cut_from_an_axis_on_another_index_set_with_the_same_indices(rule_name: str) -> None:
+    r"""The parent comparison of ``_check_codomain_rows`` (ERR-077), re-posed at N12 C3 (#794, Q19, Q23): the restriction names its parent's INDEX SET (its points and support, not its weighting), so a codomain whose
+    restriction keeps the SAME rows but was cut from an axis on another index set (a counting set of the same size and form, no rule's points) is refused with the sentence naming "another angular axis". The
+    honest pair constructs (the positive control) and the rows comparison, which this pair passes, does not fire: the only difference is the parent's index set. A view cut from the same points under another
+    WEIGHTING (the rule's weights scaled by 1.01, so the face form ``|c| w`` differs) is no longer the raw constructor's refusal (it names the same index set): it is admitted here and refused by ``onto``, which
+    compares the view with the summand restricted at the view's own indices (``ELEGANCE-DEBT[guard]`` #761 is the retirement)."""
 
+    from orpheus.numerics.axis import Axis
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+    from orpheus.numerics.factor import Factor
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.numerics.space import TensorSpace
 
     q = _rule(rule_name)
     summand, outflow, view = _xmin(q)
-    from orpheus.numerics.measure import DiscreteMeasure
-    from orpheus.numerics.quadrature import Quadrature
-
-    scaled = DiscreteMeasure(q.nodes, np.asarray(q.weights) * 1.01, q.support, q.invariance_group, q.exactness)
-    other = Quadrature(measure=scaled, level_structure=q.level_structure, folded_by=q.folded_by)
-    _, other_outflow, other_view = _xmin(other)
-    if tuple(other_outflow) != tuple(outflow):
-        pytest.fail("the scaled rule changed the outflow rows: the pair would be refused by the rows comparison")
     honest = np.asarray(outflow, dtype=np.intp)
     TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=view)
+
+    angular = summand.factor("angular")
+    counting = Axis.on_finite_set("angular", angular.axis.shape, angular.axis.form)
+    other = TensorSpace.of_axes(
+        Factor(counting, angular.variance, angular.sk), *[summand.factor(label) for label in summand.labels if label != "angular"],
+    )
     with pytest.raises(ValueError, match="another angular axis"):
-        TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=other_view)
+        TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=g.view_of(other, outflow))
+
+    scaled = DiscreteMeasure(q.nodes, np.asarray(q.weights) * 1.01, q.support, q.invariance_group, q.exactness)
+    reweighted = Quadrature(measure=scaled, level_structure=q.level_structure, folded_by=q.folded_by)
+    other_summand, other_outflow, other_view = _xmin(reweighted)
+    if tuple(other_outflow) != tuple(outflow):
+        pytest.fail("the scaled rule changed the outflow rows: the pair would be refused by the rows comparison")
+    TraceRestrictionOperator(honest, n_total=summand.shape[0], axis=0, domain=summand, codomain=other_view)  # admitted: the same index set
+    with pytest.raises(ValueError):
+        TraceRestrictionOperator.onto(other_view, summand)  # refused by onto's whole-summand comparison
 
 
 @pytest.mark.parametrize("rule_name", _RULES)

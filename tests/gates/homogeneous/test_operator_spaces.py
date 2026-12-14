@@ -421,7 +421,8 @@ def test_minted_space_and_a_unit_cell_carriers_bulk_space_share_their_arms() -> 
             f"quotient point's measure has appeared",
         )
         _require(
-            point.nodes is None and cell.nodes is not None and minted != carrier_space,
+            # N12 Q17: the point is points on the COUNTING support (nodes = its index), the cell's atom sits on RealSpace; the two stay two spaces.
+            point.support != cell.support and not np.array_equal(point.nodes, cell.nodes) and minted != carrier_space,
             f"{name}: the unit cell's atom must keep it a different space "
             f"from the quotient point (ruling 71; collapse is a map)",
         )

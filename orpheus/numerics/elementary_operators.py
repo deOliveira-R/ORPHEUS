@@ -522,11 +522,14 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         parent must be the domain's angular axis, or the view's
         :meth:`~orpheus.numerics.axis.Restriction.positions_of` answers a row
         order this gather never produces, or the view was cut from another
-        angular axis (another rule, or another face's cosine weighting).
-        The parent comparison reads the ANGULAR axis alone, so it does not tell
-        two faces apart whose angular axes are equal (the slab's ``xmin`` and
-        ``xmax``): the face lives in the face-spatial factor, which
-        :meth:`onto` compares by comparing the whole summand.
+        angular axis (another rule).
+        The parent comparison reads the INDEX SET of the angular axis alone (its
+        points and support, not its weighting), so it does not tell two faces
+        apart: the faces of one rule share their points, and the slab's ``xmin``
+        and ``xmax`` share their whole angular axis. The refusal of a cut
+        taken from another face is :meth:`onto`'s, which compares the view with
+        the summand restricted at the view's own indices (a raw constructor call
+        with another face's cut is admitted until the view and the operator are minted together: ``ELEGANCE-DEBT[guard]`` #761).
         The agreement is CHECKED where the pair is bound rather than assumed,
         read from the view's restricted axis. A codomain with no angular
         axis, or one whose angular axis is not a restriction (the measure
@@ -535,7 +538,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         """
         if "angular" in codomain.labels:
             declared = codomain.axis("angular").restriction
-            parent = self._domain.axis("angular").content_digest if isinstance(self._domain, TensorSpace) and "angular" in self._domain.labels else None
+            parent = self._domain.axis("angular").index_set_key if isinstance(self._domain, TensorSpace) and "angular" in self._domain.labels else None
             if declared is not None and (declared.indices != tuple(int(i) for i in self.indices) or (parent is not None and declared.parent_key != parent)):
                 raise ValueError(
                     f"TraceRestrictionOperator: the bound codomain {codomain!r} keeps the angular rows {list(declared.indices)} of its parent "

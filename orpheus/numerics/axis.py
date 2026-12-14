@@ -581,16 +581,16 @@ class FromFrame:  # concept: factor | role: component | kind: element
 
 @dataclass(frozen=True, eq=False)
 class Restriction(ContentIdentity):  # concept: factor | role: component | kind: set
-    r"""A restricted axis's record of its parent: the parent's content digest and the kept indices (sorted, unique, non-negative)."""
+    r"""A restricted axis's record of its parent: the parent's index-set key (its content but its form) and the kept indices (sorted, unique, non-negative)."""
 
     parent_key: bytes
     indices: tuple[int, ...]
 
     def __post_init__(self) -> None:
         if not isinstance(self.parent_key, bytes):
-            raise TypeError(f"Restriction parent_key must be the parent's content digest (bytes), got {type(self.parent_key).__name__}")
+            raise TypeError(f"Restriction parent_key must be the parent's index-set key (bytes), got {type(self.parent_key).__name__}")
         if len(self.parent_key) == 0:
-            raise ValueError("Restriction parent_key must be the parent's non-empty content digest")
+            raise ValueError("Restriction parent_key must be the parent's non-empty index-set key")
         kept = tuple(int(i) for i in self.indices)
         if not kept or kept != tuple(sorted(set(kept))) or kept[0] < 0:
             raise ValueError(f"Restriction indices must be sorted ascending and unique, non-negative and non-empty; got {self.indices!r}")
@@ -663,9 +663,9 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
     (:class:`~orpheus.values.content.ContentIdentity`); subclasses extend
     the content by declaring fields. The class check keeps an
     ``EnergyAxis`` and a field-identical generic ``Axis`` unequal.
-    TRANSITIONAL (unit N12, commits C1 and C2, removed in C3): points on a finite support whose nodes are derived report ``support=None`` and
-    ``nodes=None`` to the identity, and the digest carries no ``fibration`` part, so that the 610 recorded digests do not move before the commit
-    that moves them together.
+    Points on a finite support (a cell set, a counting set, the energy groups, the two hemispheres) report that support and their derived nodes
+    (``arange(n)``) to the identity, and a rule that declares a ``fibration`` carries it as a part: the identity of an axis is the identity of the
+    index set it stores (unit N12, commit C3, #794).
     """
 
     label: str
@@ -720,14 +720,12 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
 
     @property
     def support(self) -> "Manifold | None":
-        # TRANSITIONAL (N12, removed in C3): points whose nodes are derived (a bare finite set) report no support to the identity.
-        index_set = self.index_set
-        return None if isinstance(index_set, Points) and index_set.given is None else index_set.support
+        return self.index_set.support
 
     @cached_property
     def nodes(self) -> NDArray | None:
         index_set = self.index_set
-        return _read_only(index_set.given) if isinstance(index_set, Points) and index_set.given is not None else None
+        return _read_only(index_set.nodes) if isinstance(index_set, Points) else None
 
     @property
     def layout(self) -> CoefficientLayout | None:
@@ -787,17 +785,19 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         return dataclasses.replace(self, formed=self.formed.with_form(stored), origin=None)
 
     def content_parts(self) -> tuple[tuple[str, object], ...]:
-        # The eight parts of today, in today's order and under today's names, so the schema tag is byte-identical.
-        # TRANSITIONAL (N12, removed in C3): no ``fibration`` part yet (C3 appends it where a rule declares one).
-        return (
+        # The eight parts of today, in today's order and under today's names; the fibration is appended only where the index set declares one
+        # (Q15: the declaration enters the content only where it is made).
+        parts = (
             ("label", self.label), ("shape", self.shape), ("restriction", self.restriction), ("form", self.form),
             ("kind", self.kind), ("support", self.support), ("nodes", self.nodes), ("layout", self.layout),
         )
+        fibration = getattr(self.index_set, "fibration", None)
+        return parts if fibration is None else parts + (("fibration", fibration.name),)
 
     @property
-    def index_set_key(self) -> IndexSetKey:
-        r"""The key of this axis's index set: its content parts but the form."""
-        return IndexSetKey(tuple(part for part in self.content_parts() if part[0] != "form"))
+    def index_set_key(self) -> bytes:
+        r"""The key of this axis's index set: the content digest of its parts but the form. What was kept, not how it was weighed."""
+        return IndexSetKey(tuple(part for part in self.content_parts() if part[0] != "form")).content_digest
 
     def restricted(self, indices: tuple[int, ...]) -> "Axis":
         r"""A NEW axis on the kept ``indices`` of this rank-1 axis: shape ``(len(indices),)``, origin ``Declared(NODAL, form)`` with
@@ -821,16 +821,17 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         if not isinstance(self.form, DiagonalMetric):
             raise ValueError(f"Axis.restricted admits a DiagonalMetric parent only, got {type(self.form).__name__}")
         sub = DiagonalMetric(np.asarray(self.form.weights)[list(kept)])
-        # TRANSITIONAL (N12, removed in C3): the cut is still declared (a bare finite set); C3 keeps the parent's index set and nodes.
-        return Axis(
-            self.label, (len(kept),), origin=Declared(BasisKind.NODAL, sub),
-            restriction=self.restriction_at(kept),
-        )
+        if not isinstance(self.index_set, Points):
+            # A nodal head that is no point set (a declared coefficient axis) keeps no points to cut: its cut is the declared head of the sub-form.
+            return Axis(self.label, (len(kept),), origin=Declared(BasisKind.NODAL, sub), restriction=self.restriction_at(kept))
+        # A cut keeps its parent's nodes and support (F9); it declares no fibration (a subset of a rule is not a rule) and makes no claim.
+        cut = DiscreteMeasure(index_set=Points(np.asarray(self.index_set.nodes)[list(kept)], self.index_set.support), form=sub)
+        return Axis(self.label, (len(kept),), formed=cut, restriction=self.restriction_at(kept))
 
     def restriction_at(self, indices: tuple[int, ...]) -> Restriction:
-        r"""The record of the cut of this axis at the kept ``indices``: this axis's content digest and the indices. The one place the record is
-        formed; :meth:`restricted` stores it on the cut axis, and the holder that cut a view hands it to a reader without reading it back."""
-        return Restriction(self.content_digest, tuple(int(i) for i in indices))
+        r"""The record of the cut of this axis at the kept ``indices``: this axis's index-set key (:attr:`index_set_key`) and the indices. The one place the
+        record is formed; :meth:`restricted` stores it on the cut axis, and the holder that cut a view hands it to a reader without reading it back."""
+        return Restriction(self.index_set_key, tuple(int(i) for i in indices))
 
     @property
     def unit(self) -> NDArray:

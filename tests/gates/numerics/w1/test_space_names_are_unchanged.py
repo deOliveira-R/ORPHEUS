@@ -10,7 +10,9 @@ the sum ``DirectSumSpace.of_pairs((("x", a), ("y", b)))`` and the nested sum ``D
 each of the four spaces and of its dual; each ends in a 16-hex-digit prefix of a content digest of the identity key, with no float formatting, so they are the
 same on any host (a stored literal that is not a stored byte record).
 
-GREEN at the base tip by its nature: the unit must not move what it reads, and the strings are the base tip's (the names were read on this tree before the
+RE-PINNED at N12 C3 (#794): the four fixtures are bare declared axes, which are now points on their finite supports (Q17), so their digests, and the names that end in them, move with the 13 production space names. The literals below are the PROTOTYPE's reading of the unit's variant (the base tree with the identity variant applied in process, ``m4_q35.py``), and the built tree reads the same.
+
+GREEN at the base tip by its nature (before C3): the unit must not move what it reads, and the strings are the base tip's (the names were read on this tree before the
 literals were written). Its first red is its mutation: the join glyph of a derived tensor name, or ``name_digest``, rebound in process in every module that binds
 it (the control below counts the rebinds and reads the mutant's names against the honest ones before it credits the pin).
 """
@@ -24,10 +26,10 @@ import pytest
 pytestmark = pytest.mark.foundation
 
 PINNED = {
-    "tensor": ("a(2,)#d9ab0270753a8d97", "a(2,)#5f1c61a134c6b79d"),
-    "product": ("a(2,)*b(3,)#1cbfa38dd1fd6ec7", "a(2,)*b(3,)#690a2f24ea2f8339"),
-    "sum": ("dsum(x ⊕ y)#53e329df8e3a424d", "dsum(x ⊕ y)#e76805fcd955abf8"),
-    "nested": ("dsum(p ⊕ q)#6d273254abe571fa", "dsum(p ⊕ q)#3260fd2c31bad0d3"),
+    "tensor": ("a(2,)#085d69a2d8b6cf22", "a(2,)#365a65878a4f1c85"),
+    "product": ("a(2,)*b(3,)#d828fb6f65922700", "a(2,)*b(3,)#58a1f984864f58df"),
+    "sum": ("dsum(x ⊕ y)#ffe8e02e78b08272", "dsum(x ⊕ y)#ca7a7bb830273be4"),
+    "nested": ("dsum(p ⊕ q)#6b43cf85e7967c02", "dsum(p ⊕ q)#c7cfb60ef1cdaf0b"),
 }
 
 

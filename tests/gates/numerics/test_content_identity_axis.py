@@ -107,7 +107,7 @@ def _origin_legs(build) -> dict:
         "nodes": (leg("atoms forged", lambda: _forged(build(), "nodes", _read_only(np.array([0.25, 0.75])))),),
         # No lawful two-index sampled or declared axis carries a layout (only a
         # basis's coefficient axis does); the leg forges it.
-        "layout": (leg("layout constructed", lambda: Axis("spatial", (2,), formed=_coefficients_formed(layout=LegendreLayout(1)))),),
+        "layout": (leg("layout constructed", lambda: Axis("spatial", (2,), formed=_coefficients_formed(layout=LegendreLayout(1))), "support", "nodes"),),
     }
 
 
@@ -119,9 +119,9 @@ def _base_legs(build) -> dict:
     second kind leg that moves only the unit."""
     if build().kind is BasisKind.NODAL:
         return {
-            "label": (leg("another role", lambda: build(label="other")),),
-            "shape": (leg("another shape", lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0])), "form"),),
-            "kind": (leg("the other kind", lambda: build(origin=Declared(Modal(_E0)))),),
+            "label": (leg("another role", lambda: build(label="other"), "support"),),  # a finite set's support is named by its label (IndexSet(label, n))
+            "shape": (leg("another shape", lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0])), "form", "support", "nodes"),),  # and counted by its shape
+            "kind": (leg("the other kind", lambda: build(origin=Declared(Modal(_E0))), "support", "nodes"),),  # a modal head is no point set: no support, no nodes
             "form": (leg("one weight", lambda: build(weights=np.array([0.5, 2.5]))),),
             "restriction": (leg("a restriction", lambda: build(restriction=Restriction(b"parent", (0, 1)))),),
         } | _origin_legs(build)
@@ -164,18 +164,18 @@ _ENERGY = Entry(
     cls=EnergyAxis, base=_energy, parts=_PARTS + ("edges",), fields_are_parts=False,
     perturb={
         "label": (leg("another role", lambda: _energy(label="other")),),
-        "shape": (leg("another shape", lambda: _energy(shape=(3,), edges=np.array([1.0, 2.0, 3.0, 4.0])), "edges"),),
+        "shape": (leg("another shape", lambda: _energy(shape=(3,), edges=np.array([1.0, 2.0, 3.0, 4.0])), "edges", "support", "nodes"),),
         # An EnergyAxis is Declared(NODAL, NoForm()) BY CONSTRUCTION (it takes
         # no origin), so no constructible instance differs in ``kind``, ``form``,
         # ``support`` or ``nodes``; the legs
         # forge the field on a built instance to witness that the encoder
         # still reads the part (it is content, inherited from Axis).
-        "kind": (leg("kind forged", lambda: _forged(_energy(), "formed", _coefficients_formed(kind=Modal(np.array([1.0, 0.0])), form=NoForm()))),),
+        "kind": (leg("kind forged", lambda: _forged(_energy(), "formed", _coefficients_formed(kind=Modal(np.array([1.0, 0.0])), form=NoForm())), "support", "nodes"),),
         "form": (leg("form forged", lambda: _forged(_energy(), "form", DiagonalMetric(np.array([0.5, 1.5])))),),
         "restriction": (leg("a restriction", lambda: _energy(restriction=Restriction(b"parent", (0, 1)))),),
-        "support": (leg("support forged", lambda: _forged(_energy(), "formed", _coefficients_formed(support=RealSpace(1), form=NoForm()))),),
+        "support": (leg("support forged", lambda: _forged(_energy(), "formed", _coefficients_formed(support=RealSpace(1), form=NoForm())), "nodes"),),
         "nodes": (leg("atoms forged", lambda: _forged(_energy(), "nodes", _read_only(np.array([0.25, 0.75])))),),
-        "layout": (leg("layout forged", lambda: _forged(_energy(), "formed", _coefficients_formed(layout=LegendreLayout(1), form=NoForm()))),),
+        "layout": (leg("layout forged", lambda: _forged(_energy(), "formed", _coefficients_formed(layout=LegendreLayout(1), form=NoForm())), "support", "nodes"),),
         "edges": (leg("a group edge", lambda: _energy(edges=np.array([1.0, 2.5, 3.0]))),),
     },
     pairs=(("two builds", _energy, _energy),),
