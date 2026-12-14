@@ -277,6 +277,189 @@ the baseline; the harness plan's R6 record carries the run numbers after
 these.
 
 
+.. _running-the-gates-on-a-rented-runtime:
+
+Running the gates on a rented runtime
+-------------------------------------
+
+The full gate tree takes over ninety minutes on one laptop session and the
+laptop cannot do other work meanwhile. A run longer than a few minutes goes
+to a rented CPU runtime through the login node's ``job`` tool, driven by the
+gate launcher ``python -m tools.jobs gate`` (``tools/jobs/gate.py``, issue
+#799). Every measurement below is ``[M]`` 2026-12-14 and is recorded in the
+comments of issue #799.
+
+**What the launcher is.** One ``--collect-only`` pytest session names the
+test files and the node ids the run must account for. The files are planned
+into batches: longest first, a file with no recorded duration treated as the
+longest, and files shorter than the threshold (30 s by default) grouped until
+a batch's estimated time reaches it, because one pytest session costs about
+1 s to start. ``--workers`` units of weight run at once, each batch being one
+serial pytest session in its own process group, with one thread per process
+(``OMP_NUM_THREADS`` and the other BLAS variables set to 1 where unset). The
+verdict is complete or failed: it is ok only when every batch ended with
+pytest's code 0 or 5, no JUnit case failed, the node ids in the JUnit files
+equal the collected set (``missing`` and ``unexpected`` both empty) and the
+selection was not empty; a killed child, a session that exited 0 without
+reporting its tests, or a batch past ``--batch-timeout`` is a failure named
+in ``summary.json``. ``--out`` must be absent or empty. ``--shard K/N`` runs
+the K-th of N balanced shards of the files (1-based), so several runtimes
+split the tree, and ``gate merge <shard dirs> --out <dir>`` joins their
+output directories into one verdict: it demands that the shards agree on N,
+on the commit and tree stamps, on the marker expression, the targets and the
+durations file, that every shard appears once, and that the union of the
+collected ids is the whole collection. ``--durations`` reads a
+``durations.json`` of an earlier run to order and balance by;
+``tools/jobs/durations_colab.json`` is the one built from the first
+whole-tree run on a Colab runtime (587 files). The balance is in CPU seconds
+of the machine that produced the table.
+
+**Why ``--workers auto`` is the physical core count.** A Colab
+``--high-mem`` runtime reports 8 CPUs, which are 4 physical cores of 2
+threads each (AMD EPYC 7B12, ``lscpu``). Past the physical core count every
+process slows. The calibration set was 250 files and 8284 tests
+(``tests/gates/{numerics,tools,values,memo,geometry}``, ``-m "not slow"``),
+the same per-file durations ordering every row, run
+``20261214-104834-orpheus-gate-calib2-73d13f08``:
+
+.. list-table::
+   :header-rows: 1
+
+   * - workers
+     - wall (s)
+     - summed CPU (s)
+   * - 4
+     - 302
+     - 1066
+   * - 6
+     - 308
+     - 1409
+   * - 8
+     - 340
+     - 1680
+   * - 10
+     - 345
+     - 1712
+   * - 12
+     - 341
+     - 1631
+
+The single file ``tests/gates/memo/test_traced_memo_source_index.py`` took
+230 s beside 3 neighbours (4 workers) and 340 s beside 7 (8 workers), and the
+summed CPU seconds for identical work rose 58 % from 4 to 8 workers. Wall
+time did not fall with more workers on that set because one file was the
+critical path: a file is the unit of work, so the longest file bounds every
+shard. ``--workers auto`` is :func:`tools.jobs.gate.physical_cores`, never
+more than the CPUs the process may use.
+
+**The submit line.** From a checkout whose newest commit is pushed (a pushed
+ancestor is enough)::
+
+   JOB_OWNER=orpheus job submit --worktree . --name <name> --array <N> --retry --high-mem --time-cap <minutes> --checkpoint 10 --data orpheus-micro-xs-h5:src/orpheus/data/micro_xs --setup 'uv python install 3.14' --setup 'uv venv --python 3.14 .venv' --setup 'uv pip install --python .venv/bin/python -e ".[dev]" "pytest==9.0.2"' -- '.venv/bin/python -m tools.jobs gate --shard $JOB_TASK/$JOB_TASKS --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; rc=$?; tail -3 $JOB_OUT/gate.log; exit $rc'
+
+The parts, in order:
+
+- ``JOB_OWNER=orpheus`` names the owner of the run, so ``job ls --mine`` and
+  ``job cancel`` can tell it from another project's.
+- ``--worktree .`` runs the working tree as it stands: the newest pushed
+  ancestor of ``HEAD`` is the revision, and everything after it (uncommitted
+  changes and untracked, not-ignored files included) travels as a patch.
+  Nothing is pushed and the tree is not touched. A symlink that points
+  outside the tree (a worktree's ``.venv`` linked to the main checkout's) is
+  left out of the patch, so the setup steps build the environment from
+  nothing.
+- ``--name`` is the label of the run; ``--array N`` starts N tasks, one per
+  shard, and each task reads its own ``$JOB_TASK`` out of ``$JOB_TASKS``.
+- ``--retry`` lets the tool resubmit a task whose runtime was lost.
+- ``--high-mem`` selects the 8-CPU, 52 GB runtime shape (0.26 compute units
+  per hour at the time of writing); the standard shape has 2 CPUs.
+- ``--time-cap <minutes>`` stops the run at that age. It is always given.
+- ``--checkpoint 10`` copies ``$JOB_OUT`` to the job bucket every 10 minutes,
+  so a lost runtime leaves its last checkpoint and ``job peek <id>`` shows
+  the files of a running job.
+- ``--data orpheus-micro-xs-h5:src/orpheus/data/micro_xs`` restores the
+  stored dataset holding the git-ignored HDF5 cross-section store into the
+  clone, which has none.
+- The three ``--setup`` steps install CPython 3.14 with ``uv`` (the
+  runtime's own 3.13 cannot create a venv), create ``.venv`` and install the
+  package with its ``dev`` extra and ``pytest==9.0.2``. pytest is pinned
+  because nothing is locked yet and a fresh environment resolved
+  pytest 9.2.0, which removed a private method the cone-store gates wrap
+  (#801); the laptop holds 9.0.2. A runtime exports ``MPLBACKEND`` as a notebook backend the
+  venv does not hold; the launcher's children default it to ``Agg``.
+- After ``--`` is the command, run inside the checkout. The gate's own output
+  goes to ``$JOB_OUT/gate``, the log to ``$JOB_OUT/gate.log``; the line ends
+  with the last three log lines and the launcher's exit code, so the run's
+  exit code is the gate's verdict.
+  ``--batch-timeout 3000`` kills a batch past 3000 s and fails it by name.
+
+Then read the run::
+
+   job wait <id>                 # blocks; exits with the run's exit code
+   job fetch <id> <dest>         # log, result.json and out/ into <dest>/<id>/
+   python -m tools.jobs gate merge <shard dirs> --out <dir>
+
+where the shard directories are the ``gate`` directories each task wrote
+under its fetched ``out/``, and ``<dir>`` is new. The merge prints every
+cause it finds and writes ``summary.json`` in either case.
+``job status <id>`` and ``job log <id>`` read a run in progress.
+
+**What a cloud red means.** The runtime is x86-64 Linux and the laptop is
+arm64 macOS, so a red set from a runtime is read as a difference against the
+recorded Linux baseline, never as an absolute. The baseline of 2026-12-14 is
+183 red node ids of 22574 collected on the not-slow tree (run
+``20261214-134909-orpheus-gate-pinned-049de48e``, two shards, 0 missing, 0
+unexpected). Pinning numpy 2.4.4 and scipy 1.17.1, the laptop's versions,
+moved 0 of them (the unpinned run, three shards, 22570 ids, read 185, and the
+2 that left were launcher defects fixed since), so they are platform
+differences: last-bit differences at the seams issue #550 names (a
+platform's libm or LAPACK; for example ``np.cbrt`` in
+``orpheus/geometry/coord.py``, 13.7 ulp against a stated band of 11),
+records keyed on the host with no Linux entry, 24 tests of
+``data/test_n2n_yield_convention`` that need GENDF tapes a clone lacks (Git
+LFS pointers), and the cone-store gates of #801. The per-cause classification
+and the node ids are in the comments of issue #799; a new run is compared
+with that list, and only a node id outside it is news.
+
+**Limits measured.**
+
+- Colab opens three sessions at once across every consumer of the login
+  node; a fourth waits. Do not plan a run of more shards than the number of
+  free sessions.
+- The CPU model differs between runtimes. In the pinned run one shard landed
+  on an AMD EPYC 7B12 and took 1728 s wall (6500 CPU seconds), the other on
+  an Intel Xeon at 2.20 GHz and took 3233 s (12118 CPU seconds) for a share
+  balanced on the first machine's durations. Shard walls are therefore not
+  comparable, and a timing taken on a runtime is not a measurement of the
+  code. A pinned CPU needs Compute Engine, which spends credit that is
+  scarce and is used only on the maintainer's word.
+- A shard of a whole not-slow run took 1399 to 1878 s wall on the three
+  unpinned shards (4 workers each, peak machine memory 2.7 and 3.7 GB where
+  read).
+
+**Prohibitions.** The login node is shared by several projects.
+
+- Use only ``job submit``, ``job wait``, ``job fetch``, ``job peek``,
+  ``job log``, ``job status`` and ``job ls``; ``job cancel`` only on an id
+  you submitted.
+- Never ``ssh`` to the node, and never call ``colab`` or ``pueue`` directly.
+- Never cancel or delete another project's run.
+- Never use ``--cache-save``, ``job cache rm`` or ``job sweep --unknown``.
+- Put no secret in ``--env``, ``--setup`` or the command: they are logged.
+- After a failure of kind ``infrastructure`` do not resubmit in a loop; read
+  the log and report.
+- At most two jobs at a time per agent.
+- Always give ``--time-cap``, and always ``JOB_OWNER=orpheus``.
+- The repository is public, so a scratch branch pushed to run a job is
+  public.
+
+**On the laptop** the launcher is a wide job: ``--slots all`` (the default)
+holds every ``tests`` slot for the whole run, so no other pytest session
+starts meanwhile. A run longer than a few minutes goes to a runtime; on a
+shared machine pass ``--slots 1`` and size ``--workers`` for what the machine
+bears.
+
+
 Release tagging
 ---------------
 

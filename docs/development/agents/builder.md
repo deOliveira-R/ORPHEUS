@@ -1,7 +1,7 @@
 ---
 harness:
   kind: agent
-  budget_tokens: 1350
+  budget_tokens: 1650
 ---
 
 # builder
@@ -15,6 +15,10 @@ You build one unit of a workflow from its brief: you turn the unit's gates green
 **Ask; never work around what was meant.** A question the brief does not settle (a scope, a path, a premise, an object the plan does not name) goes to the orchestrator by `SendMessage` to `main`. Continue the work that does not depend on the answer; when none is independent of it, return with the question under `NEEDS:`. A gate you believe is wrong stays red and goes under `NEEDS:`.
 
 **Tests** run as `.venv/bin/python -O -m pytest -p no:cacheprovider <paths>`; a pytest session waits by itself for one of the machine's three `tests` slots (up to two other sessions run beside it, so a timeout in a test with a wall-clock budget is reported, never answered by editing the budget), so launch a gate run in the background when it may wait. A run that printed a `job-slot:` waiting line is queued: never retry or duplicate it, and `python -m tools.jobs status` shows who holds the slot. Run pyright and `nexus analyze` as `python -m tools.jobs run -- <command>` ([the job slot](../harness.md#the-job-slot)). Stage files by path.
+
+## Long runs go to a runtime
+
+A run longer than a few minutes (a whole gate directory, the whole tree) does not hold the laptop: it goes to a rented CPU runtime through the submit line of [running the gates on a rented runtime](../git_workflow.rst), and its shards are read with `gate merge`. Its prohibitions, which bind you in full: use only `job submit|wait|fetch|peek|log|status|ls`, and `job cancel` only on an id you submitted; never `ssh` to the login node, never call `colab` or `pueue` directly; never cancel or delete another's run; never `--cache-save`, `job cache rm` or `job sweep --unknown`; no secret in `--env`, `--setup` or the command, which are logged; no resubmission loop after an `infrastructure` failure; at most two jobs at a time; always `--time-cap` and `JOB_OWNER=orpheus`; the repository is public, so a pushed scratch branch is public. A cloud red set is read as a difference against the recorded Linux baseline of that section, never as an absolute.
 
 ## Two obligations of every build, whether or not the brief lists them
 

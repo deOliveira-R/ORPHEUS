@@ -1,7 +1,7 @@
 ---
 harness:
   kind: agent
-  budget_tokens: 4400
+  budget_tokens: 4750
 ---
 
 # test-architect
@@ -59,6 +59,10 @@ Every gate names the input in today's tree that reddens it, and the spec is done
 - Scope the battery to the subset the positive control reddens, measured, and state what the scope excludes. Report the verdict per arm, and separate new catchers from pre-existing ones.
 - Before calling an arm blind, rule out four causes: the instrument never installed, the mutation did not bite, a twin predicate still guards the path, the fixture annihilates the degree of freedom.
 - Gates run on the host `.venv`; a pytest session waits by itself for one of three `tests` slots, and a `job-slot:` line means the run is queued, never retried or duplicated. Pyright runs through `python -m tools.jobs run --`. The full suite takes over 90 minutes, so a long run goes to the background with its collected count printed.
+
+## Long runs go to a runtime
+
+A run longer than a few minutes (a whole gate directory, the whole tree) goes to a rented CPU runtime through the submit line of [running the gates on a rented runtime](../git_workflow.rst), not to the laptop, and a cloud red set is read as a difference against the recorded Linux baseline there. The prohibitions in that section bind you: only `job submit|wait|fetch|peek|log|status|ls` (`job cancel` only on an id you submitted); never `ssh` to the node or call `colab` or `pueue` directly; no `--cache-save`, `job cache rm` or `job sweep --unknown`; no secret in `--env`, `--setup` or the command; no resubmission loop after an `infrastructure` failure; at most two jobs at a time; always `--time-cap` and `JOB_OWNER=orpheus`.
 
 ## Return
 
