@@ -1635,7 +1635,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         upper = nodes[:, 2] >= 0.0
         return {
             "x": rule.quotient(SubgroupOfO3.Mirror("x")),   # SHIPPED
-            "y": rule.quotient(SubgroupOfO3.Mirror("y")).measure,   # SHIPPED
+            "y": rule.quotient(SubgroupOfO3.Mirror("y")),   # SHIPPED
             "z": DiscreteMeasure(                                   # CONSTRUCTED
                 nodes=nodes[upper],
                 weights=2.0 * rule.weights[upper],

@@ -5786,7 +5786,7 @@ axis label.
 
    import numpy as np
 
-   from orpheus.numerics.axis import Axis, BasisKind, Declared
+   from orpheus.numerics.axis import Axis
    from orpheus.numerics.axis_marginal import (
        AxisPullbackOperator,
        AxisRetractionOperator,
@@ -5803,11 +5803,11 @@ axis label.
 
    w = np.array([0.3, 0.7, 0.5, 0.5])
    V_cell = np.array([0.2, 0.3, 0.4, 0.7, 1.4])
-   energy = Axis("energy", (2,), origin=Declared(BasisKind.NODAL, NoForm()))
+   energy = Axis.on_finite_set("energy", (2,), NoForm())
    V = TensorSpace.of_axes(
-       measure_factor(Axis("angular", (4,), origin=Declared(BasisKind.NODAL, DiagonalMetric(w)))),
+       measure_factor(Axis.on_finite_set("angular", (4,), DiagonalMetric(w))),
        Factor(energy, FormlessVariance.MEASURE, Subquotient.whole(2)),
-       measure_factor(Axis("spatial", (5,), origin=Declared(BasisKind.NODAL, DiagonalMetric(V_cell)))),
+       measure_factor(Axis.on_finite_set("spatial", (5,), DiagonalMetric(V_cell))),
    )
    R = AxisRetractionOperator.of(V, "angular")  # V -> energy (x) spatial (fibre integration)
    E = AxisSectionOperator.of(V, "angular")     # energy (x) spatial -> V (the section)
