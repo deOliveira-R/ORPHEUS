@@ -203,10 +203,10 @@ def test_the_face_moment_refusal_is_the_one_declared_edge() -> None:
     with pytest.raises(NotImplementedError):
         require_cell_average_face(face, ld.summand(face))
     net_current(ld.summand(face), g.half_of(q, faces[0]))  # the refusal is not in net_current
-    from tests.gates.sn._test_helpers import method_space_over
+    from orpheus.sn.mesh.method_space import SNMethodSpace
 
     with pytest.raises(NotImplementedError):
-        method_space_over(q, ld).net_current(face)  # the keyed door of the leakage refuses it
+        SNMethodSpace(mesh, q, faces, g.scheme("LD")).net_current(face)  # the keyed door of the leakage refuses it
     with pytest.raises(NotImplementedError):
         _balance_weights(gauge_rows._mesh((3, 4), [(gauge_rows._R, gauge_rows._R)] * 2, scheme=LinearDiscontinuous()))
 

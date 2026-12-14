@@ -3525,7 +3525,7 @@ rather than a forced one.
    two leaves — System B's carrier — **not** a ``FaceField`` subclass.)  The
    ``face_streaming_normal`` measure also
    existed (deleted since: the partial-current metric is the face form :math:`|c|\,w` of the trace summand's angular axis,
-   minted by ``Axis.of_quadrature(..., face_axis=)``), but as the spatial-trace partial-current metric **only** (see
+   minted by :func:`~orpheus.numerics.trace.trace_space`, once, over the bulk's own points), but as the spatial-trace partial-current metric **only** (see
    the refuted-unification note below).  The per-leaf **metrics are correct
    and landed**: the spatial trace carries
    :math:`\lvert\Omega\cdot n\rvert\,w` and the ψ½ block its SPD state
@@ -3580,7 +3580,7 @@ rather than a forced one.
    self-block is trivial — true for the spatial trace (a restriction map),
    false for ψ½ (a banded radial transport operator :math:`A_{\rm ss}`).
    So ``face_streaming_normal`` stayed the
-   spatial-trace measure **only** (its successor, the face form of ``Axis.of_quadrature(..., face_axis=)``, is that measure and nothing else), and the ``FaceField`` unification is
+   spatial-trace measure **only** (its successor, the face form of the trace mint, is that measure and nothing else), and the ``FaceField`` unification is
    **structural** (flat layout + presence), **not** metric: the metric is
    a per-leaf property (spatial trace → partial current; pole →
    :math:`V_{\rm cell}`), exactly as the bulk's metric is its own per-leaf

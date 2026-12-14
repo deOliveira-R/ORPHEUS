@@ -30,10 +30,8 @@ def _mirror_x_partners(q, rows) -> np.ndarray:
 
 
 def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d() -> None:
-    from orpheus.numerics.axis import Axis
-
     q = g.rule("lebedev(17)")
-    parent = Axis.of_quadrature(q, "angular", face_axis=0)
+    parent = g.hand_face_angular_axis(q, 0)
     outflow = np.asarray(g.hand_outflow(q, "xmin"))
     view = parent.restricted(tuple(int(i) for i in outflow))
     rows = _mirror_x_partners(q, np.asarray(g.hand_inflow(q, "xmin")))
@@ -47,10 +45,8 @@ def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d
 
 
 def test_a_row_outside_the_kept_set_is_refused_with_the_err_045_sentence() -> None:
-    from orpheus.numerics.axis import Axis
-
     q = g.rule("lebedev(17)")
-    parent = Axis.of_quadrature(q, "angular", face_axis=0)
+    parent = g.hand_face_angular_axis(q, 0)
     view = parent.restricted(tuple(int(i) for i in g.hand_outflow(q, "xmin")))
     crossed = np.asarray(g.hand_inflow(q, "xmin"))
     with pytest.raises(ValueError, match="are not ordinates of"):

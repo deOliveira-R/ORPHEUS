@@ -175,7 +175,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 
 from orpheus.geometry import CoordSystem
-from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
+from orpheus.geometry.manifold import Quotient, Sphere
+from orpheus.numerics.axis import quadrature_refusal
+from orpheus.numerics.measure import Points
+from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.sn.angular.redistribution import AngularRedistribution
 from orpheus.numerics.registry import RegistryMixin
 
@@ -259,8 +262,8 @@ class AngularClosureBase(RegistryMixin, ABC):  # concept: closure | role: head |
       — the family construction contract (abstract below): every closure
       binds its two tensor factors plus the quadrature-minted angular
       space factor at construction (the P4-remainder binding — the mints
-      recover the quadrature THROUGH the axis's origin,
-      ``case FromQuadrature(quad)``, instead
+      recover the quadrature THROUGH the axis's stored object,
+      ``axis.formed``, instead
       of through the retired ``AngularRedistribution.quadrature``
       courier), and the SNProblem default-closure dispatch instantiates
       through this signature
@@ -380,8 +383,8 @@ class AngularClosureBase(RegistryMixin, ABC):  # concept: closure | role: head |
           every member;
         * ``pairing`` — the SPATIAL factor, ``(nx, n_mom, n_thread)``;
         * ``angular_axis`` — the quadrature-minted angular space factor
-          (CS5): the mint recovers the quadrature THROUGH its origin
-          (``case FromQuadrature(quad)``), the P4-remainder binding that retired the
+          (CS5): the mint recovers the quadrature THROUGH the object the axis stores
+          (``axis.formed``), the P4-remainder binding that retired the
           ``AngularRedistribution.quadrature`` courier.
 
         What each member adds on top is its own :math:`\tau` and the
@@ -1602,11 +1605,9 @@ class MorelMontryAngularSweep(
         # stored-but-unread field is dead weight, not provenance.)
 
         coord = angular.coord
-        match angular_axis.origin:
-            case FromQuadrature(quad):
-                pass
-            case _:
-                raise quadrature_refusal(angular_axis, "MorelMontryAngularSweep")
+        quad = angular_axis.formed
+        if not isinstance(quad, Quadrature):
+            raise quadrature_refusal(angular_axis, "MorelMontryAngularSweep")
         N = int(np.asarray(quad.mu_x).size)
         # The single-moment contraction: today's per-cell spatial factor
         # is the one entry of a (1, 1) pairing — ΔA_i.
@@ -2164,9 +2165,9 @@ class IdentityAngularClosure(AngularClosureBase, key="identity_angular_closure")
         # through the space factor like every other mint read.
         _require_single_moment_pairing(pairing, type(self).__name__)
         self._angular = angular   # provenance; read through ``angular``
-        match angular_axis.origin:
-            case FromQuadrature(quad):
-                self._N: int = int(np.asarray(quad.mu_x).size)
+        match angular_axis.index_set:
+            case Points(support=Sphere() | Quotient()) as directions:
+                self._N: int = int(np.asarray(directions.nodes).shape[0])
             case _:
                 raise quadrature_refusal(angular_axis, "IdentityAngularClosure")
         # Trivial single-level partition: every ordinate in one level.

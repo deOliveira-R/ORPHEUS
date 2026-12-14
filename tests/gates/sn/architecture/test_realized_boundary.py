@@ -137,8 +137,8 @@ def test_the_mass_census_inflow_equals_outflow_on_every_registry_rule() -> None:
     population = len(_CENSUS) * len(_FACES)
     assert population == 70, f"the census population changed: {population} pairs"
     assert frozenset(unequal) == DECLARED_MASS_EXCEPTIONS, f"{len(unequal)} of {population} (quadrature, face) pairs have M_+ != M_-: {unequal}; list them in R-11"
-    proxy, trace = H.asymmetric_trace()
-    m_out, m_in = H.trace_weights(H.method_space(proxy, trace), "xmax")
+    proxy, method = H.asymmetric_method()
+    m_out, m_in = H.trace_weights(method, "xmax")
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the control: the scaled trace must read M_+ != M_-"
 
 
@@ -504,8 +504,7 @@ def test_the_rider_on_a_trace_whose_masses_differ() -> None:
     that divides by the OUTFLOW mass reads ``rho = 0.3 * 0.909`` against ``0.3``, on this row only.
     """
     R = H.ro()
-    proxy, trace = H.asymmetric_trace()
-    method = H.method_space(proxy, trace)
+    proxy, method = H.asymmetric_method()
     m_out, m_in = H.trace_weights(method, "xmax")
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the fixture must carry M_+ != M_-"
     op = R.RankOneReemission(alpha=0.3, face="xmax", method=method)

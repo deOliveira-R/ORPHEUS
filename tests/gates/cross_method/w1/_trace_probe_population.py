@@ -59,14 +59,14 @@ def cart2d_traces() -> dict[str, tuple[object, object]]:
     ``SNMethodSpace`` (its half-ranges are derived from the trace)."""
     from tests.gates.transport import _phase_space_cases as cases
     from orpheus.sn.mesh.method_space import SNMethodSpace
-    from orpheus.transport.phase_spaces import angular_trace_space
+    from orpheus.transport.phase_spaces import trace_faces
 
     out: dict[str, tuple[object, object]] = {}
     mesh = cases.GEOMETRIES["cart2d"]()
     for rule in RULES:
         for scheme in SCHEMES:
             q = _rule(rule)
-            holder = SNMethodSpace(angular_trace_space(mesh, q, _scheme(scheme)))
+            holder = SNMethodSpace(mesh, q, trace_faces(mesh), _scheme(scheme))
             out[f"cart2d_{rule}_{scheme}"] = (holder, q)
     return out
 

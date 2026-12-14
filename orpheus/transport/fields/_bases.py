@@ -100,8 +100,8 @@ from numpy.typing import NDArray
 
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.field import Field
-from orpheus.numerics.axis import EnergyAxis, FromBasis
-from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, TensorProductBasis, spatial_moment_basis
+from orpheus.numerics.axis import Coefficients, EnergyAxis
+from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL, spatial_moment_basis
 from orpheus.numerics.space import FunctionSpace, Member, TensorSpace, factor_tail
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from orpheus.numerics.trace import is_angular_trace, is_hemispheric_trace, is_radial_boundary, is_radial_interior
@@ -528,14 +528,11 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
         # instead of the integer, making the mismatch unspellable.
         moment_axis = space.axis(SPATIAL_MOMENT_AXIS_LABEL)
         ndim = len(space.axis("spatial").shape)
-        match moment_axis.origin:
-            case FromBasis(basis=TensorProductBasis() as basis) if (
-                basis.ndim == ndim
-                and len({f.n for f in basis.factors}) == 1
-            ):
-                return basis.factors[0].n
+        match moment_axis.index_set:
+            case Coefficients(structure=counts) if len(counts) == ndim and len(set(counts)) == 1:
+                return counts[0]
         raise ValueError(
-            f"the spatial-moment axis's origin {moment_axis.origin!r} is not "
+            f"the spatial-moment axis's index set {moment_axis.index_set!r} is not "
             f"a cell basis with one factor per axis of the {ndim}-D mesh, "
             "all of one count"
         )

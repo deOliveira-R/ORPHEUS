@@ -383,7 +383,9 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # (geometry-blind: quadrature + face names); built HERE, in the
         # construction body, as phase-space substrate — not inside BC
         # resolution.
-        self._trace = phase_spaces.angular_trace_over_faces(self.faces, self, self.quad, self.scheme)
+        # The method space holds the four inputs of the trace and mints it (once, here: eager, as before).
+        self._method_space = SNMethodSpace(self, self.quad, self.faces, self.scheme)
+        self._method_space.trace
 
         # Bind the declared exterior conditions to THIS carrier's faces (its ``face_roles`` and its colouring ``symmetry``, read
         # inside ``bind`` once, so a binding checked against another carrier's group is unspellable), then realize the binding
@@ -842,7 +844,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         — cannot become an SNProblem at all, so every constructible SNProblem
         carries a trace.
         """
-        return self._trace
+        return self.method_space.trace
 
     @cached_property
     def faces(self) -> "tuple[FaceSpec, ...]":
@@ -869,10 +871,6 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         the problem meets the protocol :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularTraceMethod` through this
         member and pyright 1.1.410 does not read a ``cached_property`` as the property of a protocol."""
         return self._method_space
-
-    @cached_property
-    def _method_space(self) -> SNMethodSpace:
-        return SNMethodSpace(self._trace)
 
     @cached_property
     def radial_characteristic_levels(self) -> tuple[int, ...]:

@@ -79,14 +79,15 @@ def test_the_sn_method_space_carries_no_index_sets() -> None:
     outside the zero map's own cross-check, and the invariant that guard checked is carried by the ladder's own witness
     (``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates``).
 
-    The method space also names no ``face`` and holds no ``mesh``: the face is the ``FaceSite`` beside the space, so a realization
+    The method space also names no ``face``: the face is the ``FaceSite`` beside the space, so a realization
     has one face value (the space's own, once cross-checked against the site's, was two encodings of one orientation).
 
-    Read from the dataclass fields (a name grep would read a homonym local). Positive control: the same class still carries
-    ``trace`` (its one field: the quadrature and the half-ranges are derived, W46). Red input at the base tip: the index fields, ``face`` and ``mesh`` exist.
+    Read from the dataclass fields (a name grep would read a homonym local). Positive control: the same class carries the four inputs of its trace
+    (``mesh``, ``quadrature``, ``faces``, ``scheme``; the trace and the half-ranges are derived, N12 C2 of #794, which re-posed the ``mesh`` clause: the
+    method space mints its trace from the problem's mesh).
     """
     from orpheus.sn.mesh.method_space import SNMethodSpace
 
     names = {f.name for f in dataclasses.fields(SNMethodSpace)}
-    assert "trace" in names, sorted(names)
-    assert not {"inflow_indices", "outflow_indices", "face", "mesh"} & names, sorted(names)
+    assert {"mesh", "quadrature", "faces", "scheme"} <= names and "trace" not in names, sorted(names)
+    assert not {"inflow_indices", "outflow_indices", "face"} & names, sorted(names)

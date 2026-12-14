@@ -953,8 +953,6 @@ The three classes that the trace's pages cross-reference are rendered here, clas
 
 .. autofunction:: orpheus.numerics.trace.hemispheric_trace
 
-.. autofunction:: orpheus.numerics.trace.face_rule
-
 .. autofunction:: orpheus.numerics.trace.full
 
 .. autofunction:: orpheus.numerics.trace.outflow

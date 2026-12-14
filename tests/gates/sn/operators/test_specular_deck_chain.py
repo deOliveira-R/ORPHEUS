@@ -114,7 +114,7 @@ from orpheus.geometry.deck import mirror_motion
 from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from tests.gates.sn._test_helpers import face_trace, method_space_over
+from tests.gates.sn._test_helpers import face_method_space
 from tests.gates.numerics._euclidean_pairing import pair
 
 pytestmark = pytest.mark.l1
@@ -167,8 +167,8 @@ def _fixture(case: str):
     """``(quad, trace, method_space, gamma_out, P, axis, face)`` for a case."""
     factory, face, axis = _CASES[case]
     quad = factory()
-    trace = face_trace(quad, ("xmin", "xmax"), _NG)
-    method_space = method_space_over(quad, trace)
+    method_space = face_method_space(quad, ("xmin", "xmax"), _NG)
+    trace = method_space.trace
     gamma_out = method_space.restriction(face, "outflow")
     kernel = _mirror_kernel(quad, method_space, axis=axis, face=face, domain_face=face)
     return quad, trace, method_space, gamma_out, kernel, axis, face
@@ -582,8 +582,7 @@ def test_the_unbound_twin_is_the_control_of_every_refusal() -> None:
     itself, so every refusal in this module is attributable to the bound spaces, never to the permutation.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    bound_trace = face_trace(quad, ("xmin", "xmax"), _NG)
-    with_trace = method_space_over(quad, bound_trace)
+    with_trace = face_method_space(quad, ("xmin", "xmax"), _NG)
     bound = _mirror_kernel(quad, with_trace, axis="x", face="xmin", domain_face="xmin")
     unbound_twin = PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
     assert unbound_twin.domain is None
@@ -610,8 +609,7 @@ def test_the_realized_operator_carries_the_binding() -> None:
     outside the binding gates.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    trace = face_trace(quad, ("xmin", "xmax"), _NG)
-    method_space = method_space_over(quad, trace)
+    method_space = face_method_space(quad, ("xmin", "xmax"), _NG)
     realized = _mirror_kernel(quad, method_space, axis="x", face="xmin", domain_face="xmin")
     assert realized.domain == method_space.outflow("xmin")
     assert realized.codomain == method_space.inflow("xmin")

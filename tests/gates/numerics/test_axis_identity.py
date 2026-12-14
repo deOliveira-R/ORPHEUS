@@ -253,11 +253,12 @@ def test_O3_the_direction_reads_are_the_declared_sites():
     test_axis_generator G5_6b), each with its own ``found == declared``, its own positive control that the AST finds a named member,
     and its input count (the files parsed).
 
-    * the CASE spelling, ``case FromQuadrature(...)``: the consumers that recover the generating quadrature from the axis's origin;
-    * the DOOR spelling, ``isinstance(<x>, (Sphere, Quotient))``: a direction set is told by its support's type (``for_space``).
+    * the CASE spelling, ``case FromQuadrature(...)``: the consumers that recovered the generating quadrature from the axis's origin. RETIRED at C2 of
+      #794 (the consumers read ``axis.formed``): the set is empty, with its control that the same walk finds the spelling in a planted source;
+    * the DOOR spellings by which a direction set is told by its support's type: ``isinstance(<x>, (Sphere, Quotient))`` and
+      ``case Points(support=Sphere() | Quotient())`` (the re-spelled readers of the closure and of ``moment_space_on``).
 
-    C5 fate (N12): the case set empties with the origin and its half is subsumed by G7 (retire it there, in the same commit); the
-    door set survives, and the consumers' re-spelled reads of ``axis.formed`` join it as a census of the direction doors.
+    C5 fate (N12): the case half is subsumed by G7 (retire it there, in the same commit).
     """
     import ast
     import pathlib
@@ -265,6 +266,19 @@ def test_O3_the_direction_reads_are_the_declared_sites():
     case_sites: set[tuple[str, str]] = set()
     door_sites: set[tuple[str, str]] = set()
     parsed = 0
+
+    def _is_case_spelling(n) -> bool:
+        return isinstance(n, ast.MatchClass) and getattr(n.cls, "id", getattr(n.cls, "attr", "")) == "FromQuadrature"
+
+    def _is_points_door(n) -> bool:
+        if not (isinstance(n, ast.MatchClass) and getattr(n.cls, "id", "") == "Points"):
+            return False
+        for kw, pat in zip(n.kwd_attrs, n.kwd_patterns):
+            if kw == "support" and isinstance(pat, ast.MatchOr):
+                names = {getattr(p.cls, "id", "") for p in pat.patterns if isinstance(p, ast.MatchClass)}
+                if names == {"Sphere", "Quotient"}:
+                    return True
+        return False
 
     def _names(node) -> set[str]:
         elts = node.elts if isinstance(node, ast.Tuple) else [node]
@@ -278,21 +292,24 @@ def test_O3_the_direction_reads_are_the_declared_sites():
                 continue
             where = (str(f.relative_to(root.parent)), fn.name)
             for n in ast.walk(fn):
-                if isinstance(n, ast.MatchClass) and getattr(n.cls, "id", getattr(n.cls, "attr", "")) == "FromQuadrature":
+                if _is_case_spelling(n):
                     case_sites.add(where)
+                if _is_points_door(n):
+                    door_sites.add(where)
                 if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and len(n.args) == 2
                         and _names(n.args[1]) == {"Sphere", "Quotient"}):
                     door_sites.add(where)
-    declared_case = {
-        ("orpheus/sn/mesh/reduced_operator.py", "streaming_terms"),
-        ("orpheus/sn/angular/closure.py", "__init__"),
+    declared_case: set[tuple[str, str]] = set()
+    declared_door = {
+        ("orpheus/transport/frames/harmonic_frame.py", "for_space"),
         ("orpheus/transport/frames/harmonic_frame.py", "moment_space_on"),
+        ("orpheus/sn/angular/closure.py", "__init__"),
+        ("orpheus/numerics/trace.py", "_is_face_measure"),
     }
-    declared_door = {("orpheus/transport/frames/harmonic_frame.py", "for_space")}
+    planted = ast.parse("def f(x):\n    match x:\n        case FromQuadrature(q):\n            pass\n")
+    assert any(_is_case_spelling(n) for n in ast.walk(planted)), "CENSUS BROKEN: the case spelling is blind to a planted member"
     assert parsed > 0, "CENSUS BROKEN: no source file was parsed"
-    assert case_sites, "CENSUS BROKEN: no `case FromQuadrature(` anywhere"
-    assert door_sites, "CENSUS BROKEN: no `isinstance(<x>, (Sphere, Quotient))` anywhere"
-    assert ("orpheus/transport/frames/harmonic_frame.py", "moment_space_on") in case_sites, "CENSUS BROKEN: the case spelling is blind to a known member"
+    assert door_sites, "CENSUS BROKEN: no direction door anywhere"
     assert ("orpheus/transport/frames/harmonic_frame.py", "for_space") in door_sites, "CENSUS BROKEN: the door spelling is blind to a known member"
     assert case_sites == declared_case, f"case: extra {sorted(case_sites - declared_case)}; missing {sorted(declared_case - case_sites)}"
     assert door_sites == declared_door, f"door: extra {sorted(door_sites - declared_door)}; missing {sorted(declared_door - door_sites)}"

@@ -56,7 +56,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.geometry._geometry_oracles import permutes
-from tests.gates.sn._test_helpers import face_trace, method_space_over
+from tests.gates.sn._test_helpers import face_method_space
 
 pytestmark = pytest.mark.l1
 
@@ -118,7 +118,7 @@ _ROTATION_NONTRIVIAL_LOCAL = [
 
 def _trace(quad: Quadrature, faces):
     """The angular trace of ``quad`` over the point faces ``faces``, ``_NG`` groups."""
-    return face_trace(quad, faces, _NG)
+    return face_method_space(quad, faces, _NG).trace
 
 
 def _deck_fixture(case: str, *, face: str, domain_face: str):
@@ -130,8 +130,8 @@ def _deck_fixture(case: str, *, face: str, domain_face: str):
     """
     factory, faces = _QUADS[case]
     quad = factory()
-    trace = _trace(quad, faces)
-    method_space = method_space_over(quad, trace)
+    method_space = face_method_space(quad, faces, _NG)
+    trace = method_space.trace
     gamma_out = method_space.kept(domain_face, "outflow")
     return quad, trace, method_space, gamma_out, quad.measure.support.ambient_points(quad.measure.nodes)
 

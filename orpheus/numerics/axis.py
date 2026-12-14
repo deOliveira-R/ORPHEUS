@@ -430,21 +430,14 @@ class FromMeasure:  # concept: factor | role: component | kind: element
 class FromQuadrature:  # concept: factor | role: component | kind: element
     r"""The origin of the angular axis a directional quadrature samples.
 
-    CONVERTING SPELLING of unit N12: a quadrature IS a measure, so the axis stores the rule itself (``axis.formed is quadrature``), or, with a
-    ``face_axis``, a measure over the rule's own points whose form is the rule's weights times the absolute direction cosine along that axis
-    (the weight of the half-range face), exactly zero where the cosine is exactly zero. ⚠ A LIVE REFERENCE until C2 re-spells the readers
-    that match this arm.
+    CONVERTING SPELLING of unit N12 (retired in its commit C5): a quadrature IS a measure, so the axis stores the rule itself
+    (``axis.formed is quadrature``). No reader matches this arm any more: the consumers read ``axis.formed``.
     """
 
     quadrature: Quadrature
-    face_axis: int | None = None
 
     def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
-        quadrature = self.quadrature
-        if self.face_axis is None:
-            return quadrature
-        cosine = np.asarray(quadrature.mean_axis_cosine(self.face_axis), dtype=float)
-        return DiscreteMeasure(index_set=quadrature.index_set, form=DiagonalMetric(np.abs(cosine) * np.asarray(quadrature.weights, dtype=float)))
+        return self.quadrature
 
     @property
     def kind(self) -> AxisKind:
@@ -867,7 +860,7 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         return Axis(label, (measure.n_points,), origin=FromMeasure(measure))
 
     @classmethod
-    def of_quadrature(cls, quadrature: Quadrature, label: str = "angular", *, face_axis: int | None = None) -> Axis:
+    def of_quadrature(cls, quadrature: Quadrature, label: str = "angular") -> Axis:
         r"""The angular space-factor axis a directional quadrature samples: the rule ITSELF is what the axis stores (a quadrature is a measure).
 
         The label DEFAULTS: a directional quadrature is the angular
@@ -876,10 +869,10 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         P4-remainder's second-mint hazard). Pass a label only for a
         deliberately re-labelled factor.
 
-        ``face_axis`` is a CONVERTING SPELLING of unit N12 (retired in C2, where the face is the summand's key): a measure over the rule's points
-        weighted by the rule's weights times the absolute direction cosine along that axis.
+        The face of a half-range trace is not an argument here: it is the key of the summand the axis sits in, and the face form :math:`|c|\,w` is
+        minted by the trace builder (:func:`~orpheus.numerics.trace.trace_space`), once.
         """
-        return Axis(label, (quadrature.n_points,), origin=FromQuadrature(quadrature, face_axis))
+        return Axis(label, (quadrature.n_points,), origin=FromQuadrature(quadrature))
 
     @classmethod
     def of_basis(cls, basis: Basis | TruncatedBasis) -> Axis:
@@ -910,21 +903,18 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
 
 
 def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
-    r"""The refusal a consumer raises when it needs the generating quadrature
-    and ``axis`` was not minted through one.
+    r"""The refusal a consumer raises when it needs the generating quadrature and the object ``axis`` stores is not one.
 
-    The consumers that recover the angular geometry through the space (the
-    direction cosines, the level fibration) match ``case
-    FromQuadrature(quadrature)`` themselves; this is the one spelling of
-    their other arm, so the message names both the axis and the asker and a
-    refusal is diagnosable from the text alone (P4-remainder G5).
+    The consumers that recover the angular geometry through the space (the direction cosines, the level fibration) read ``axis.formed`` and
+    ask it to be a :class:`~orpheus.numerics.quadrature.Quadrature`; this is the one spelling of their other arm, so the message names both the
+    axis and the asker and a refusal is diagnosable from the text alone (P4-remainder G5). A counting axis, a face axis and a basis head each
+    store a stored object that is not the posed rule.
     """
     minted = type(axis.origin if axis.origin is not None else axis.formed).__name__
     return ValueError(
         f"axis '{axis.label}': {consumer} needs the generating Quadrature, "
-        f"but this axis was minted through {minted}, not "
-        f"FromQuadrature. Mint the axis via Axis.of_quadrature(quad) so "
-        f"consumers can recover what the axis forgot."
+        f"but this axis was minted through {minted} and stores a {type(axis.formed).__name__}, not a Quadrature. "
+        f"Mint the axis via Axis.of_quadrature(quad) so consumers can recover what the axis forgot."
     )
 
 

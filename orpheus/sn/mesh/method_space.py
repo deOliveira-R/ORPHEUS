@@ -1,21 +1,24 @@
-r"""SN method space: the boundary trace, from which the quadrature and the half-ranges a realizer reads are derived.
+r"""SN method space: the problem's four inputs, from which the boundary trace, the quadrature and the half-ranges a realizer reads are derived.
 
 The :class:`SNMethodSpace` is the SN-specific argument to
 the SN table's door, :meth:`RealizerTable.realize <orpheus.transport.boundary_conditions.realization.RealizerTable.realize>` on
 :data:`~orpheus.sn.boundary.realizer.SN_REALIZERS`. It turns a declared
 unit (a chain of the response network) into a
-:class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`, and it has ONE field:
+:class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary`, and it has FOUR fields, the inputs of the trace and nothing else:
 
-* :attr:`trace` -- the angular boundary trace, the direct sum of :func:`~orpheus.numerics.trace.trace_space` with one tensor-space
-  summand per face, labelled by the face's key.
+* :attr:`mesh` -- the problem's mesh: the bulk energy factor and the dimension the trace is built over;
+* :attr:`quadrature` -- the problem's one rule, the points every summand's angular axis is formed over;
+* :attr:`faces` -- the traced faces (:class:`~orpheus.numerics.trace.FaceSpec`);
+* :attr:`scheme` -- the discretization scheme, whose within-cell basis is the trace's face-moment tail.
 
-Everything else a realizer reads is a function of the trace and is derived from it, so there is no argument that could disagree with it:
+The method space MINTS its own trace (:attr:`trace`, :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces`, built once on the first read),
+so a rule that is foreign to the trace, a trace of another face list and a scalar family cannot be passed: there is no argument that could disagree
+with it. Everything else a realizer reads is a function of the trace and of the key:
 
 * the face keys are :attr:`trace.summand_labels <orpheus.numerics.direct_sum.DirectSumSpace.summand_labels>`;
-* :attr:`quadrature` is the one rule the summands' angular axes are minted from (:func:`~orpheus.numerics.trace.face_rule`);
-* the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of a face is the partition of that rule's ordinates by the sign of
-  :math:`\sigma_f\,\mu_{a_f}`, where the axis :math:`a_f` is the face axis of the summand's own angular origin and :math:`\sigma_f` is the
-  sign of the outward normal read from the face's label (:func:`~orpheus.geometry.faces.face_normal`); :meth:`~SNMethodSpace.half_range`
+* the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of a face is the partition of the rule's ordinates by the sign of
+  :math:`\sigma_f\,\mu_{a_f}`, where :math:`(a_f, \sigma_f)` is the outward normal read from the face's key
+  (:func:`~orpheus.geometry.faces.face_normal`): the face is the key of the summand, not a field of its axis; :meth:`~SNMethodSpace.half_range`
   reads one by the face's key.
 
 A half-range of the wrong sign, of another face, a missing one, a face set that differs from the trace's and a rule that differs from the
@@ -26,14 +29,12 @@ half-traces, built once per face and tier by :meth:`TraceRestrictionOperator.ont
 <orpheus.numerics.elementary_operators.TraceRestrictionOperator.onto>`. The typed realized operators read every half-space of a face
 through these doors, and every door answers a face that is not in the trace with the one ``KeyError`` sentence of :meth:`~SNMethodSpace.half_range`.
 
-What stays a trust point is the pairing of a label with its summand, made at the one production door,
-:func:`~orpheus.numerics.trace.trace_space`, which pairs each :class:`~orpheus.numerics.trace.FaceSpec` with its own key: the face form
-:math:`|c|\,w` does not see the sign, so a trace built by hand with two opposite faces' summands under each other's labels is a trace this
-class accepts. There is a second state: under ``-O``, where the parse of :meth:`~SNMethodSpace.__post_init__` does not run, a summand of another axis under a face's label
-(the ``ymin`` summand under ``xmin``) is accepted too, and that face then answers the other face's half-range. Neither state is reachable from a problem: the one
-``FaceSpec(`` site and the one ``trace_space(`` site of production (``phase_spaces.py``) are both keyed per face.
+The pairing of a label with its summand is made at the one production door, :func:`~orpheus.numerics.trace.trace_space`, which pairs each
+:class:`~orpheus.numerics.trace.FaceSpec` with its own key; the method space calls it with the faces it holds, so the keys and the summands
+agree by construction.
 
-The space holds no mesh. The face a realization acts on is the :class:`~orpheus.transport.boundary_conditions.FaceSite`
+The space is held by the problem and compared by identity (``eq=False``): it is built once per problem and holds the cache of the restrictions in one place.
+The face a realization acts on is the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 the realizer receives beside the space, so there is exactly one face value per realization. The ERR-041 invariant itself, that ``inflow(face)`` holds exactly the ordinates with
 :math:`\Omega\cdot n_f < 0`, is witnessed on the realizer
 (``tests/gates/sn/operators/test_sn_boundary_realizer.py::TestVacuumRealizesOnTheTrace``).
@@ -48,7 +49,7 @@ from typing import TYPE_CHECKING, Literal, assert_never
 from orpheus.geometry.faces import face_normal
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.tangential import half_range
-from orpheus.numerics.trace import cell_average_net_current, current, face_rule, full, inflow, is_angular_trace, outflow
+from orpheus.numerics.trace import cell_average_net_current, current, full, inflow, outflow
 
 if TYPE_CHECKING:
     from orpheus.numerics.axis import Restriction
@@ -57,50 +58,42 @@ if TYPE_CHECKING:
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import TensorSpace
     from orpheus.numerics.tangential import HalfRange
+    from orpheus.numerics.trace import FaceSpec
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+    from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
 
 __all__ = ["SNMethodSpace"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class SNMethodSpace:  # concept: hub | role: component | kind: element
-    r"""The method space of an SN face realization: the boundary trace, and what is derived from it.
+    r"""The method space of an SN face realization: the problem's inputs, and what is derived from them.
 
-    See the module docstring for what is derived. The canonical construction site is ``SNProblem.method_space``, ``SNMethodSpace(trace)``,
-    built once per problem. The derived readings (:attr:`quadrature`, the half-ranges and the cache of the restrictions) are
-    :func:`~functools.cached_property`\ s, so they are no fields: they enter neither the equality nor the hash.
+    See the module docstring for what is derived. The canonical construction site is ``SNProblem.__init__``,
+    ``SNMethodSpace(self, self.quad, self.faces, self.scheme)``, built once per problem. The derived readings (:attr:`trace`, the half-ranges and the
+    cache of the restrictions) are :func:`~functools.cached_property`\ s, so they are no fields.
     """
 
-    trace: "DirectSumSpace[TensorSpace]"
-
-    def __post_init__(self) -> None:
-        if __debug__:
-            # SCOPE-BOUNDARY[guard] a raw-constructor misuse check, under ``if __debug__:`` (the guarantee is the derivation of the quadrature and the half-ranges from the trace, not this parse); a raw construction on a trace whose summands are another family, another axis or two rules is a misuse the check does not guarantee against under ``-O``.
-            # machinery: the angular trace of one rule as a type, minted at the trace's construction (W3)
-            # ruling: W46 and W62 of unit N06 (``.claude/plans/ontology_w1_spec.md`` section 7.7), with the user's standing ruling of 2026-10-30
-            # revisit: W3, when the trace is typed as the angular trace of one rule and a sum of another family or of two rules is unspellable here
-            if not is_angular_trace(self.trace):
-                raise TypeError(f"SNMethodSpace is posed on the angular boundary trace (a direct sum of face summands whose angular axes are minted from a quadrature with a face axis), got {self.trace!r}")
-            rule = face_rule(self.trace.summands[0][1])[0]
-            for label, summand in self.trace.summands:
-                summand_rule, axis_index = face_rule(summand)
-                if axis_index != face_normal(label)[0]:
-                    raise ValueError(f"SNMethodSpace: the summand {label!r} weights its angular axis by the cosine along axis {axis_index}, but the face {label!r} lies on axis {face_normal(label)[0]}")
-                if summand_rule != rule:
-                    raise ValueError(f"SNMethodSpace: the summand {label!r} samples another quadrature than the first summand: a trace is posed on one rule")
+    mesh: "MaterialMesh"
+    quadrature: "Quadrature"
+    faces: "tuple[FaceSpec, ...]"
+    scheme: "DiscretizationSchemeBase"
 
     @cached_property
-    def quadrature(self) -> "Quadrature":
-        r"""The one angular quadrature the summands' angular axes are minted from (the first summand's; a trace is posed on one rule)."""
-        return face_rule(self.trace.summands[0][1])[0]
+    def trace(self) -> "DirectSumSpace[TensorSpace]":
+        r"""The angular boundary trace of the problem's rule over its faces: the one builder, so a foreign rule, a trace of another face list or of a scalar family cannot be passed."""
+        from orpheus.transport.phase_spaces import angular_trace_over_faces
+
+        return angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)
 
     @cached_property
     def _half_ranges(self) -> "dict[str, HalfRange]":
-        r"""The half-range of every face, keyed by the summand's label: the partition of the rule's ordinates by the sign of :math:`\sigma_f\,\mu_{a_f}`, the axis :math:`a_f` read from the summand's angular origin and the sign :math:`\sigma_f` from the label."""
+        r"""The half-range of every face, keyed by the face's key: the partition of the rule's ordinates by the sign of :math:`\sigma_f\,\mu_{a_f}`, :math:`(a_f, \sigma_f)` read from the key."""
         out: dict[str, HalfRange] = {}
-        for label, summand in self.trace.summands:
-            rule, axis_index = face_rule(summand)
-            out[label] = half_range(rule, axis_index, sign=face_normal(label)[1])
+        for label in self.trace.summand_labels:
+            axis_index, sign = face_normal(label)
+            out[label] = half_range(self.quadrature, axis_index, sign=sign)
         return out
 
     def _summand(self, key: str) -> "TensorSpace":

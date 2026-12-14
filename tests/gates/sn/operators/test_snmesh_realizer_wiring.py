@@ -243,7 +243,7 @@ def test_2d_reflective_y_face_builds_y_axis_permutation(quad_2d):
 
 
 def test_2d_cartesian_construction_populates_trace(quad_2d):
-    """SNProblem on a Cartesian mesh populates the unified :attr:`_trace`.
+    """SNProblem on a Cartesian mesh populates the unified trace of :attr:`method_space`.
     Carries the per-face inflow indices used by the realizer.
     """
     mesh = Mesh2D(
@@ -252,7 +252,7 @@ def test_2d_cartesian_construction_populates_trace(quad_2d):
         face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-    assert sn._trace is not None
+    assert sn.method_space.trace is not None
     assert tuple(face.key for face in sn.faces) == ("xmin", "xmax", "ymin", "ymax")
     # xmin: inflow ordinates have mu_x > 0
     np.testing.assert_array_equal(
@@ -396,7 +396,7 @@ def test_1d_spherical_vacuum_routes_through_realizer(quad_1d):
     # absent, not None).
     assert set(sn.bc) == {"xmax"}
     # The unified trace carries only the outer ``xmax`` face.
-    assert sn._trace is not None
+    assert sn.method_space.trace is not None
     assert tuple(face.key for face in sn.faces) == ("xmax",)
     # The outer-face inflow indices are the mu_x < 0 ordinates
     # (Ω · n_xmax = +mu_x; inflow iff Ω · n < 0).
@@ -441,7 +441,7 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     # law on the mesh is ignored — the axis is the pole
     # closure's regularity condition, always symmetric by geometry).
     assert set(sn.bc) == {"xmax"}
-    assert sn._trace is not None
+    assert sn.method_space.trace is not None
     assert tuple(face.key for face in sn.faces) == ("xmax",)
     # Outer face: realizer path; the entry is a realized 1-arg op,
     # post-T.1 lifted into ``Permutation ⊗ Identity``.

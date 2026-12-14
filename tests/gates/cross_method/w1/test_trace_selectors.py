@@ -286,8 +286,10 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
 
 
 def _held_half_ranges(quad) -> dict:
-    r"""``{face key: HalfRange}`` as ``SNMethodSpace.half_range`` reads them: a fresh holder (the derivation is cached per holder) over the trace of the two x faces."""
-    holder = method_space.SNMethodSpace(_trace(quad, ("xmin", "xmax")))
+    r"""``{face key: HalfRange}`` as ``SNMethodSpace.half_range`` reads them: a fresh holder (the derivation is cached per holder) over the two x faces."""
+    from tests.gates.sn._test_helpers import face_method_space
+
+    holder = face_method_space(quad, ("xmin", "xmax"))
     return {key: holder.half_range(key) for key in holder.trace.summand_labels}
 
 

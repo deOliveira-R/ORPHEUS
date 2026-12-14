@@ -8,7 +8,6 @@ the bulk axis and the face axis of each coordinate with a non-zero mean cosine. 
 from __future__ import annotations
 
 import functools
-import inspect
 from typing import Any
 
 import numpy as np
@@ -22,12 +21,8 @@ from tests.gates.cross_method.w1 import _n11_fixtures as fx
 def face_axis(quadrature: Any, a: int) -> Any:
     """The angular axis of the face whose normal is coordinate ``a`` on ``quadrature``: the bulk's points with the form ``|c_a| w``.
 
-    N12-BASE-BRANCH (removed in build commit C5 of #794): the first branch spells the base's keyword ``face_axis=``; G7 and G8 fail while ``Axis.of_quadrature`` takes it, so this branch cannot outlive the unit.
     """
     from orpheus.numerics.axis import Axis
-
-    if "face_axis" in inspect.signature(Axis.of_quadrature).parameters:  # N12-BASE-BRANCH
-        return Axis.of_quadrature(quadrature, "angular", face_axis=a)  # N12-BASE-BRANCH
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.metric import DiagonalMetric
 

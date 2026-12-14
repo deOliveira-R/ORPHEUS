@@ -586,14 +586,9 @@ def test_O4b_for_space_admits_a_bare_direction_measure_axis():
     np.testing.assert_allclose(x.T @ (w[:, None] * x), 4.0 * np.pi / 3.0 * np.eye(3), atol=1e-12)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=ValueError,
-    reason="moment_space_on still matches the FromQuadrature origin; it is re-spelled on the support in C2 of #794",
-)
 def test_O4c_moment_space_on_admits_what_for_space_admits():
     """The two doors of one frame follow ONE law, the measure's support: ``moment_space_on`` admits the bare direction measure
-    that ``for_space`` admits. Red by design until C2 of #794 re-spells it (the strict xfail flips there)."""
+    that ``for_space`` admits (re-spelled on the support at C2 of #794: the strict xfail of C1 flipped)."""
     from orpheus.transport.frames import HarmonicFrame
     leb = Quadrature.lebedev(7)
     bare = DiscreteMeasure(np.asarray(leb.nodes).copy(), np.asarray(leb.weights).copy(), leb.support)

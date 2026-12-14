@@ -29,8 +29,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.geometry.faces import AXIS_NAMES, face_normal
-from orpheus.geometry.manifold import RealSpace
-from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure, FromQuadrature
+from orpheus.geometry.manifold import Quotient, RealSpace, Sphere
+from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace, SpaceArms
@@ -58,7 +58,6 @@ __all__ = [
     "full",
     "hemispheric_trace",
     "face_form_weights",
-    "face_rule",
     "inflow",
     "is_angular_trace",
     "is_hemispheric_trace",
@@ -200,7 +199,13 @@ def _angular_factor(face: FaceSpec, quadrature) -> Factor:
             f"Face {face.key!r} requires genuine mu_{AXIS_NAMES[face.axis_index]} cosines, but every ordinate of the quadrature has "
             f"mu_{AXIS_NAMES[face.axis_index]} == 0 — a rank-mismatch between the face layout and the angular cubature."
         )
-    axis = Axis.of_quadrature(quadrature, "angular", face_axis=face.axis_index)
+    # The face is the summand's key (``face_normal(face.key)[0] is face.axis_index``), not a field of the axis: the points are the bulk's own
+    # object, and the form :math:`|c|\,w` is computed here, once. It carries no claim (an exactness or an invariance group is about the pair it was
+    # made for: 106 of 145 face measures are not certified by the rule's group), and is exactly zero where the cosine is exactly zero.
+    axis = Axis.of_measure(
+        DiscreteMeasure(index_set=quadrature.index_set, form=DiagonalMetric(np.abs(cosine) * np.asarray(quadrature.weights, dtype=float))),
+        "angular",
+    )
     n = int(axis.shape[0])
     kernel = _diagonal_face_form(axis, f"Face {face.key!r}").kernel
     return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), kernel))
@@ -371,29 +376,21 @@ def _summands_carry(space: SpaceArms, labels: tuple[str, ...]) -> bool:
     return _every_summand(space, lambda summand: summand.labels == labels)
 
 
-def _face_origin(summand: TensorSpace) -> FromQuadrature | None:
-    r"""The origin of the summand's angular axis when it is a quadrature's face-weighted axis (a face axis given, as :func:`trace_space` builds it), else ``None``: the bulk's angular axis has no face axis."""
-    origin = summand.axis("angular").origin
-    return origin if isinstance(origin, FromQuadrature) and origin.face_axis is not None else None
-
-
-def face_rule(summand: TensorSpace) -> "tuple[Quadrature, int]":
-    r"""The quadrature a face summand's angular axis samples and the axis of the direction cosine that weights it: the angular origin's content.
-
-    Raises
-    ------
-    TypeError
-        If the angular axis is not minted from a quadrature with a face axis (the summand is not a summand of :func:`trace_space`).
-    """
-    origin = _face_origin(summand)
-    if origin is None or origin.face_axis is None:
-        raise TypeError(f"the angular axis of a face summand is minted from a quadrature with a face axis, got the origin {type(summand.axis('angular').origin).__name__}")
-    return origin.quadrature, origin.face_axis
-
-
 def is_angular_trace(space: SpaceArms) -> bool:
-    r"""The content predicate of the angular boundary family: a direct sum whose every summand is a tensor space with an angular factor minted from a quadrature WITH a face axis (a sum of bulk angular spaces is not the trace)."""
-    return _every_summand(space, lambda summand: "angular" in summand.labels and _face_origin(summand) is not None)
+    r"""The content predicate of the angular boundary family: a direct sum whose every summand has an ``angular`` factor that stores a FACE measure.
+
+    A face measure is a discrete measure on a direction set (a sphere or a quotient of it) that is no :class:`~orpheus.numerics.quadrature.Quadrature`: the
+    trace mint (:func:`trace_space`) stores the bulk's points under the form :math:`|c|\,w`, where the bulk axis stores the rule itself. Interim reading,
+    until the one door law replaces it (unit N12, commit C4 of #794): the face is the summand's key, and this predicate does not read it.
+    """
+    return _every_summand(space, lambda summand: "angular" in summand.labels and _is_face_measure(summand.axis("angular")))
+
+
+def _is_face_measure(axis: Axis) -> bool:
+    r"""The axis stores a discrete measure on a direction set (the support's type decides, as :meth:`HarmonicFrame.for_space` asks) that is not the rule itself."""
+    from orpheus.numerics.quadrature import Quadrature
+
+    return isinstance(axis.formed, DiscreteMeasure) and not isinstance(axis.formed, Quadrature) and isinstance(axis.support, (Sphere, Quotient))
 
 
 def is_hemispheric_trace(space) -> bool:

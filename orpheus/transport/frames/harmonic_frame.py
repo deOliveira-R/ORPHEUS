@@ -462,15 +462,16 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         Runs once per mint: the derivation direction is moment = f(angular,
         L), never the reverse.
         """
-        from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
+        from orpheus.numerics.axis import quadrature_refusal
+        from orpheus.numerics.measure import Points
 
         axes = angular_space.axes
-        # The leading axis must be the QUADRATURE's per-ordinate axis: a
-        # moment space's leading axis is a MODAL head minted by a basis or a
-        # frame (CS4c step 6 item 6.2c-ii), which this check refuses by name
-        # (hazard H-6: a guard must not silently lose its subject).
-        match axes[0].origin:
-            case FromQuadrature():
+        # The leading axis must be a DIRECTION set (the law ``for_space`` states: the support's type decides): a moment space's leading
+        # axis is a MODAL head minted by a basis or a frame (CS4c step 6 item 6.2c-ii), whose index set is no points, and an axis on a
+        # finite set (a cell set, a counting set) is no direction set; this check refuses both by name (hazard H-6: a guard must not
+        # silently lose its subject).
+        match axes[0].index_set:
+            case Points(support=Sphere() | Quotient()):
                 pass
             case _:
                 raise quadrature_refusal(axes[0], "HarmonicFrame.moment_space_on")
@@ -479,7 +480,9 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         # moment axis (CS4c step 6 item 6.2c-iii: ONE spelling of the
         # tail; until then this dropped that axis and re-appended a
         # Euclidean ``SpatialMomentSpace`` class).
-        return frame_faces.basis_space(self) * angular_space.tail(len(axes) - 1)
+        head = frame_faces.basis_space(self)
+        # An angular space with no cell axis has the empty cell group: the product with it is the head itself.
+        return head if len(axes) == 1 else head * angular_space.tail(len(axes) - 1)
 
     # ── the mint verbs (one per face-with-a-consumer) ─────────────────
 

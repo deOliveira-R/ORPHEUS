@@ -78,7 +78,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
-from orpheus.numerics.axis import EnergyAxis, FromBasis
+from orpheus.numerics.axis import Coefficients, EnergyAxis, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout
 from orpheus.numerics.instance_cache import cached_on
 from orpheus.numerics.operator import LinearOperator
@@ -519,8 +519,8 @@ def _mint(space: "SpaceArms", axis_label: str) -> _AxisMarginal:
             f"condensation: use EnergyGrid.overlap_to / the Petrov-Galerkin "
             f"condensation frame, not a drop-form marginal."
         )
-    match axis.origin:
-        case FromBasis(basis) if isinstance(basis.layout, CellLayout):
+    match axis.index_set:
+        case Coefficients(layout=CellLayout(), unit_chart=VarianceChart.DENSITY):
             raise TypeError(
                 f"axis marginal: axis {axis_label!r} of {space!r} is a "
                 f"partition's raw coefficient head, which is MEASURE-FREE: its "

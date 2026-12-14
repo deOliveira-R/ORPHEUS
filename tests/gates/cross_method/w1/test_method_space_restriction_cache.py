@@ -1,11 +1,11 @@
-r"""The restriction cache of ``SNMethodSpace`` is no part of its identity (N06 K7, ruling W27).
+r"""The restriction cache of ``SNMethodSpace`` is no part of its identity (N06 K7, ruling W27; re-posed at N12 C2 of #794, where the holder is compared by identity).
 
 ``SNMethodSpace.restriction(key, tier)`` reads one ``functools.cached_property`` mapping ``(tier, key)`` to the operator
-``TraceRestrictionOperator.onto(view, summand)``. Rows: two holders built from equal content are equal and hash equal before either reads a
-restriction, and stay equal and hash equal after ONE of them has built its cache; the cached operator is built once (the same object on a
+``TraceRestrictionOperator.onto(view, summand)``. Rows: the holder is built from its four inputs and compared by identity (``eq=False``: it is built once per
+problem and holds the cache in one place), so two holders of one problem's inputs are two objects, each equal to itself with a hash that does not move when
+ITS cache is built, and the cache of one is not the cache of the other; the cached operator is built once (the same object on a
 second read) and is the ``onto`` restriction of the face's door view (its codomain equals ``inflow(key)``, its domain ``full(key)``). On the
-harness slab at ``ng = 2``. Mutation: make the cache a dataclass field compared by the generated equality (the equality row reddens, a holder
-with a built cache then differs from a fresh one). Exact on any host (constructed objects, no floating-point comparison).
+harness slab at ``ng = 2``. Mutation: make the cache a dataclass field compared by the generated equality (the row of the hash reddens: a dataclass with a mutable field is unhashable). Exact on any host (constructed objects, no floating-point comparison).
 """
 
 from __future__ import annotations
@@ -22,19 +22,22 @@ def _two_holders():
 
     problem, _ = fx.sn_problem("slab", 2)
     held = problem.method_space
-    twin = SNMethodSpace(held.trace)
-    fresh = SNMethodSpace(held.trace)
+    twin = SNMethodSpace(held.mesh, held.quadrature, held.faces, held.scheme)
+    fresh = SNMethodSpace(held.mesh, held.quadrature, held.faces, held.scheme)
     return twin, fresh
 
 
-def test_two_equal_holders_stay_equal_after_one_builds_its_cache() -> None:
+def test_a_holders_identity_does_not_move_when_it_builds_its_cache_and_its_cache_is_its_own() -> None:
     twin, fresh = _two_holders()
-    if twin != fresh or hash(twin) != hash(fresh):
-        pytest.fail("two holders of equal content are not equal before any restriction is read")
+    if twin == fresh or twin != twin:
+        pytest.fail("a holder is not compared by identity")
+    before = hash(twin)
     key = twin.trace.summand_labels[0]
-    twin.restriction(key, "inflow")
-    if twin != fresh or hash(twin) != hash(fresh):
-        pytest.fail("a holder that has built its restriction cache no longer equals a holder that has not")
+    built = twin.restriction(key, "inflow")
+    if hash(twin) != before or twin != twin:
+        pytest.fail("a holder that has built its restriction cache is no longer the object it was")
+    if fresh.restriction(key, "inflow") is built:
+        pytest.fail("two holders share one restriction cache")
 
 
 def test_the_cached_restriction_is_built_once_and_is_the_onto_of_the_door_view() -> None:

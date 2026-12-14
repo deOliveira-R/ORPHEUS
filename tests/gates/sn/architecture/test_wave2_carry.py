@@ -291,8 +291,7 @@ def test_the_equivalence_snapshots_carry(case_id: str) -> None:
     build_quad, face, faces, build_declared = _snapshot_cases()[case_id]
     quad = build_quad()
     snapshot = np.load(SNAPSHOT_DIR / f"bc_equivalence_{case_id}.npz")
-    trace = H.trace_of(quad, faces, int(snapshot["psi_out"].shape[1]), tuple(snapshot["psi_out"].shape[2:]))
-    space = H.method_space(quad, trace)
+    space = H.method_of(quad, faces, int(snapshot["psi_out"].shape[1]), tuple(snapshot["psi_out"].shape[2:]))
     where = H.site(face, dimension=len(faces) // 2)
     declared = build_declared()
     op = H.sn_table().realize(declared, where, space)

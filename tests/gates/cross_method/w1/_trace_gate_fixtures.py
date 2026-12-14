@@ -64,6 +64,15 @@ def hand_face_form(q, axis_index: int) -> np.ndarray:
     return np.abs(np.asarray(q.mean_axis_cosine(axis_index))) * np.asarray(q.weights)
 
 
+def hand_face_angular_axis(q, axis_index: int):
+    """The angular axis of the face whose normal is coordinate ``axis_index``: the bulk's own points with the form ``|c| w``, built by hand (the trace mint's spelling; the face is the summand's key, not an argument of ``Axis``)."""
+    from orpheus.numerics.axis import Axis
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.metric import DiagonalMetric
+
+    return Axis.of_measure(DiscreteMeasure(index_set=q.index_set, form=DiagonalMetric(hand_face_form(q, axis_index))), "angular")
+
+
 def hand_tangential(q, axis_index: int) -> tuple[int, ...]:
     """The tangential set: the exact zero weights of the face form."""
     return tuple(int(k) for k in np.flatnonzero(hand_face_form(q, axis_index) == 0.0))
@@ -137,7 +146,7 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
 
     md = Variance(Kind.MEASURE, VarianceChart.DENSITY)
     axis_index, _ = hand_face_axis_and_sign(key)
-    angular_axis = Axis.of_quadrature(q, "angular", face_axis=axis_index)
+    angular_axis = hand_face_angular_axis(q, axis_index)
     n = int(np.prod(angular_axis.shape))
     kernel = hand_tangential(q, axis_index)
     angular = Factor(angular_axis, md, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))

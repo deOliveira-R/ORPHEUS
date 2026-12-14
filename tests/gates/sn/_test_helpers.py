@@ -194,20 +194,6 @@ def face_trace(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tupl
     return trace_space(point_faces(faces, cell_shape), quadrature, plain_energy_factor(ng))
 
 
-def method_space_over(quadrature, trace):
-    r"""The :class:`SNMethodSpace` of ``trace``: its quadrature and its half-ranges are derived from the trace, so the quadrature the trace was built on is the one argument that is not passed.
-
-    ``quadrature`` is kept in the signature of the mesh-less helpers' callers and is asserted to be the one the trace samples, so a test that
-    pairs a trace with another rule fails here and not in a realizer.
-    """
-    from orpheus.sn.mesh.method_space import SNMethodSpace
-
-    space = SNMethodSpace(trace)
-    if space.quadrature != quadrature:
-        raise ValueError("method_space_over: the trace samples another quadrature than the one given")
-    return space
-
-
 def trace_metric(sn: "SNProblem") -> np.ndarray:
     r"""The flat diagonal of the problem's angular trace metric, through the sum's own metric leg (the hand oracles of the tests are written beside it)."""
     space = sn.angular_trace
@@ -238,13 +224,26 @@ def local_positions(global_rows, index_set) -> np.ndarray:
     return np.array([lookup[int(k)] for k in np.asarray(global_rows)], dtype=int)
 
 
-def face_method_space(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()):
-    r"""The :class:`SNMethodSpace` of ``quadrature`` over the trace ladder of ``faces`` (both half-traces of every face).
+class MeshlessMesh:
+    r"""The two things the trace builder reads of a mesh, for a test that has no mesh: the dimension (the cell basis of the scheme is built for it) and the bulk space, whose energy factor is the trace's."""
+
+    def __init__(self, ng: int = 1, ndim: int = 3) -> None:
+        from orpheus.numerics.space import TensorSpace
+
+        self.ndim = ndim
+        self.bulk_space = TensorSpace.of_axes(plain_energy_factor(ng))
+
+
+def face_method_space(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = (), scheme=None):
+    r"""The :class:`SNMethodSpace` of ``quadrature`` over the point faces ``faces`` (both half-traces of every face): the mesh-less spelling of ``SNMethodSpace(mesh, quadrature, faces, scheme)``.
 
     The space names no face: the face a realization acts on is the ``FaceSite`` handed to ``realize`` beside it, so a test that needs
-    a face names it at the realize call.
+    a face names it at the realize call. The trace is the space's own (:attr:`SNMethodSpace.trace`); ``scheme`` defaults to diamond difference.
     """
-    return method_space_over(quadrature, face_trace(quadrature, faces, ng, cell_shape))
+    from orpheus.sn.mesh.method_space import SNMethodSpace
+    from orpheus.transport.spatial import DiamondDifference
+
+    return SNMethodSpace(MeshlessMesh(ng), quadrature, point_faces(faces, cell_shape), DiamondDifference() if scheme is None else scheme)
 
 
 # ── Shared curvilinear / slab mesh builders ──────────────────────────

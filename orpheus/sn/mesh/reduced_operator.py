@@ -205,7 +205,7 @@ import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.mesh import Mesh1D
-from orpheus.numerics.axis import Axis, FromQuadrature, quadrature_refusal
+from orpheus.numerics.axis import Axis, quadrature_refusal
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.sn.angular.redistribution import (
@@ -312,10 +312,10 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     """The quadrature-minted angular space FACTOR (CS5) — the producer's
     binding to the space (P4-remainder, 2026-08-29). The factories mint it
     from the quadrature they are handed (``Axis.of_quadrature(quadrature)``), so
-    its origin is :class:`~orpheus.numerics.axis.FromQuadrature` and
+    the object it stores IS that :class:`~orpheus.numerics.quadrature.Quadrature` and
     :meth:`streaming_terms` recovers the direction cosines and the level
-    fibration THROUGH it (``case FromQuadrature(quad)``, the other arm
-    refusing by name through :func:`~orpheus.numerics.axis.quadrature_refusal`)
+    fibration THROUGH it (``axis.formed``, any other stored object refused by name through
+    :func:`~orpheus.numerics.axis.quadrature_refusal`)
     instead of through a courier field on the
     angular factor. The retired courier
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
@@ -513,11 +513,9 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         # The binding read (P4-remainder): the angular geometry comes
         # THROUGH the space factor — one typed narrow per packet, both
         # reads off the recovered generator.
-        match self.angular_axis.origin:
-            case FromQuadrature(quad):
-                pass
-            case _:
-                raise quadrature_refusal(self.angular_axis, "streaming_terms")
+        quad = self.angular_axis.formed
+        if not isinstance(quad, Quadrature):
+            raise quadrature_refusal(self.angular_axis, "streaming_terms")
         if self.mesh.coord is CoordSystem.CYLINDRICAL:
             if mu_level_idx is None:
                 raise ValueError(

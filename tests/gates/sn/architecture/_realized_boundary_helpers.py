@@ -20,7 +20,7 @@ What it builds
   ``ordinate_pairing`` (the certification is L4's and is not under test here);
 * the dense matrix of a realized face operator by unit vectors (:func:`dense`), and the reversal matrices of a
   slab face (:func:`reversal`), which the reciprocity law L-A (i) and the naturality law L-E read;
-* :func:`asymmetric_trace`, the L-A (iv) fixture: a delegating quadrature proxy whose OUTFLOW-side weights are scaled,
+* :func:`asymmetric_method`, the L-A (iv) fixture: a delegating quadrature proxy whose OUTFLOW-side weights are scaled,
   so the trace has ``M_+ != M_-`` (``[M]`` ``scratch/layer_dag/wave2_spec/_d3_trace_axes.py``: GL-8 scaled by 1.1 builds
   with ``M_+ = 0.5563404348779897`` and ``M_- = 0.5057640317072634``; the unperturbed trace has ``M_+ == M_-``).
 """
@@ -73,21 +73,14 @@ def bc() -> types.ModuleType:
 
 def trace_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
     """The angular trace of ``quadrature`` over the faces ``faces`` (geometry-blind: the normals come from the keys)."""
-    from tests.gates.sn._test_helpers import face_trace
-
-    return face_trace(quadrature, faces, ng, cell_shape)
+    return method_of(quadrature, faces, ng, cell_shape).trace
 
 
-def method_space(quadrature: Any, trace: Any) -> Any:
-    """The SN method space over ``trace`` (what ``realize`` receives as ``space``; the face travels in the site)."""
-    from tests.gates.sn._test_helpers import method_space_over
+def method_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
+    """The SN method space of ``quadrature`` over ``faces`` (what ``realize`` receives as ``space``; the face travels in the site): it mints its own trace."""
+    from tests.gates.sn._test_helpers import face_method_space
 
-    return method_space_over(quadrature, trace)
-
-
-def method_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax")) -> Any:
-    """The SN method space of ``quadrature`` over the trace of ``faces``."""
-    return method_space(quadrature, trace_of(quadrature, faces))
+    return face_method_space(quadrature, faces, ng, cell_shape)
 
 
 def site(face: str, *, curved: bool = False, dimension: int = 1) -> Any:
@@ -171,8 +164,8 @@ def reciprocity_defect(b: np.ndarray, quadrature: Any, method: Any, face: str) -
     return float(np.max(np.abs(left - right)))
 
 
-def asymmetric_trace(scale: float = 1.1) -> tuple[Any, Any]:
-    """``(proxy_quadrature, trace)`` with the OUTFLOW side of ``xmax`` scaled by ``scale`` (``M_+ != M_-``), law L-A (iv)."""
+def asymmetric_method(scale: float = 1.1) -> tuple[Any, Any]:
+    """``(proxy_quadrature, method_space)`` with the OUTFLOW side of ``xmax`` scaled by ``scale`` (``M_+ != M_-``), law L-A (iv)."""
     from orpheus.numerics.tangential import half_range
 
     base = QUADRATURES["gl8"]()
@@ -192,4 +185,4 @@ def asymmetric_trace(scale: float = 1.1) -> tuple[Any, Any]:
             return getattr(base, name)
 
     proxy = Proxy()
-    return proxy, trace_of(proxy)
+    return proxy, method_of(proxy)

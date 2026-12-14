@@ -33,11 +33,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Coefficients, Declared, EnergyAxis, FromMeasure, Modal, Restriction, VarianceChart
+from orpheus.numerics.axis import Axis, BasisKind, Coefficients, Declared, EnergyAxis, FromMeasure, IndexSetKey, Modal, Restriction, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout, HarmonicLayout, LegendreLayout, ModeLayout, PolynomialLayout, TensorLayout
 from orpheus.values.content import FrozenMapping
 from orpheus.geometry.manifold import RealSpace
-from orpheus.numerics.measure import DiscreteMeasure, FormedIndexSet
+from orpheus.numerics.measure import DiscreteMeasure, FormedIndexSet, Points
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 from tests.gates._content_identity_helpers import (
     Entry,
@@ -261,8 +261,42 @@ _FROZEN_MAPPING = Entry(
     ),
 )
 
+_POINTS = Entry(
+    cls=Points, base=lambda: Points(np.array([0.25, 0.75]), RealSpace(1)), parts=("nodes", "support"),
+    fields_are_parts=False,  # the fibration is no identity part until C3 of #794 (the transitional clause); the nodes are the given ones or derived
+    perturb={
+        "nodes": (leg("another atom", lambda: Points(np.array([0.25, 0.5]), RealSpace(1))),),
+        "support": (leg("another support", lambda: Points(np.array([0.25, 0.75]), RealSpace(2))),),
+    },
+    pairs=(
+        ("two builds", lambda: Points(np.array([0.25, 0.75]), RealSpace(1)), lambda: Points(np.array([0.25, 0.75]), RealSpace(1))),
+        ("nodes as ints vs floats", lambda: Points(np.array([2, 3]), RealSpace(1)), lambda: Points(np.array([2.0, 3.0]), RealSpace(1))),
+    ),
+)
+
+_COEFFICIENTS = Entry(
+    cls=Coefficients, base=lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(1), VarianceChart.DENSITY),
+    parts=("layout", "kind", "support", "unit_chart", "structure"),
+    perturb={
+        "layout": (leg("another layout", lambda: Coefficients(LegendreLayout(2), BasisKind.NODAL, RealSpace(1), VarianceChart.DENSITY)),),
+        "kind": (leg("the other kind", lambda: Coefficients(LegendreLayout(1), Modal(_E0), RealSpace(1), VarianceChart.DENSITY)),),
+        "support": (leg("another support", lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(2), VarianceChart.DENSITY)),),
+        "unit_chart": (leg("the other chart", lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(1), VarianceChart.INTEGRATED)),),
+        "structure": (leg("a factor count", lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(1), VarianceChart.DENSITY, (2, 2))),),
+    },
+    pairs=(("two builds", lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(1), VarianceChart.DENSITY),
+            lambda: Coefficients(LegendreLayout(1), BasisKind.NODAL, RealSpace(1), VarianceChart.DENSITY)),),
+)
+
+_INDEX_SET_KEY = Entry(
+    cls=IndexSetKey, base=lambda: IndexSetKey((("label", "x"), ("shape", (2,)))), parts=("parts",),
+    perturb={"parts": (leg("another part", lambda: IndexSetKey((("label", "y"), ("shape", (2,))))), leg("a part dropped", lambda: IndexSetKey((("label", "x"),))))},
+    pairs=(("two builds", lambda: IndexSetKey((("label", "x"), ("shape", (2,)))), lambda: IndexSetKey((("label", "x"), ("shape", (2,))))),),
+)
+
 ROSTER: tuple[Entry, ...] = (
     _AXIS, _ENERGY, _MODAL, _HARMONIC_LAYOUT, _LEGENDRE_LAYOUT, _CELL_LAYOUT, _MODE_LAYOUT, _POLYNOMIAL_LAYOUT, _TENSOR_LAYOUT, _FROZEN_MAPPING,
+    _POINTS, _COEFFICIENTS, _INDEX_SET_KEY,
 )
 
 

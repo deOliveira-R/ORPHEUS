@@ -11,9 +11,9 @@ indices), origin ``Declared(NODAL, form)``, and refusals on a rank-2 axis, a ``M
 "sorted ascending and unique") and on a dense parent (a declared edge tagged ``SCOPE-BOUNDARY[guard]``); a restricted axis and a ``Declared`` axis of equal
 content compare unequal.
 
-G03i. ``Axis.of_quadrature(q, "angular", face_axis=k)`` has form ``Diag(abs(cosine) * w + 0.0)`` for ``k = 0, 1, 2`` with zeros exactly where the cosine is
-``0.0``, an identity different from the bulk axis, ``face_axis=3`` refused with the accessor's own error, and on a 1-D rule ``face_axis=1`` is an all-kernel
-form by design.
+G03i (re-spelled at N12 C2 of #794: the face is the summand's key, ``face_axis=`` is retired). The angular axis of the face ``xmin``, ``ymin``, ``zmin`` of the trace
+of ``product(2, 4)`` has form ``Diag(abs(cosine) * w + 0.0)`` with zeros exactly where the cosine is ``0.0``, an identity different from the bulk axis; a key naming
+no coordinate and the face of a 1-D rule along ``y`` (an all-kernel form, minted by the retired keyword) are refused.
 
 Exact on any host (each comparison is of a computation with the computation it must equal; the counts are exact). First red at ``ff305e0f``: G03d is
 behavioural (a ``weights=`` equal to the measure's is accepted: red against ``TypeError``; a disagreeing one is a ``ValueError``; the ``form=`` call is
@@ -165,23 +165,35 @@ def test_the_dense_parent_edge_is_tagged() -> None:
 
 
 def test_face_weighted_quadrature_axis() -> None:
+    r"""G03i, re-spelled at N12 C2 (#794): the face is the key of the summand, so the face form is read off the trace mint's angular axis."""
+    import numpy as np  # noqa: F811
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.quadrature.directional import Quadrature
+    from orpheus.numerics.trace import FaceSpec, trace_space
+    from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+
+    def face_axis(q, key):
+        positions = np.zeros((1, 3))
+        return trace_space((FaceSpec(key, (1,), np.ones(1), positions),), q, g.hand_energy_factor(1)).summand(key).axis("angular")
 
     q = Quadrature.product(2, 4)
     w = np.asarray(q.measure.weights)
-    for k in range(3):
+    for k, key in enumerate(("xmin", "ymin", "zmin")):
         c = np.asarray(q.mean_axis_cosine(k))
-        a = Axis.of_quadrature(q, "angular", face_axis=k)
+        a = face_axis(q, key)
         fw = np.asarray(a.form.weights)
-        _require(np.array_equal(fw, np.abs(c) * w + 0.0), f"face_axis={k}: the form is not abs(cosine) * w")
-        _require(bool(np.array_equal(c == 0.0, fw == 0.0)), f"face_axis={k}: the zeros of the form are not the zeros of the cosine")
-    _require(Axis.of_quadrature(q, "angular", face_axis=0) != Axis.of_quadrature(q), "the face-weighted axis has the identity of the bulk axis")
+        _require(np.array_equal(fw, np.abs(c) * w + 0.0), f"face {key}: the form is not abs(cosine) * w")
+        _require(bool(np.array_equal(c == 0.0, fw == 0.0)), f"face {key}: the zeros of the form are not the zeros of the cosine")
+    _require(face_axis(q, "xmin") != Axis.of_quadrature(q), "the face-weighted axis has the identity of the bulk axis")
     try:
-        Axis.of_quadrature(q, "angular", face_axis=3)
+        face_axis(q, "wmin")
     except ValueError:
         pass
     else:
-        pytest.fail("face_axis=3 was accepted")
-    z = Axis.of_quadrature(Quadrature.gauss_legendre(4), "angular", face_axis=1)
-    _require(bool((np.asarray(z.form.weights) == 0.0).all()), "a suppressed axis (face_axis=1 on a 1-D rule) is not an all-kernel form")
+        pytest.fail("a face key naming no coordinate was accepted")
+    try:
+        face_axis(Quadrature.gauss_legendre(4), "ymin")
+    except ValueError as e:
+        _require("genuine mu_y cosines" in str(e), f"the face of a 1-D rule along y is refused for another reason: {e}")
+    else:
+        pytest.fail("the all-kernel face of a 1-D rule along y was minted")

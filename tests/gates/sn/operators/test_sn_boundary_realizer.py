@@ -53,7 +53,7 @@ from tests._harness.float_bounds import gamma
 from tests._harness.references import mirror_partner_indices
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.trace import face_form_weights
-from tests.gates.sn._test_helpers import face_method_space, face_trace, method_space_over
+from tests.gates.sn._test_helpers import face_method_space, face_trace
 from tests.gates.numerics._euclidean_pairing import pair
 
 
@@ -340,7 +340,7 @@ class TestRealizeWhite:
         r"""A ``z`` face on a 1-D Gauss-Legendre rule is a RANK MISMATCH between the face and the cubature, and says so where the
         trace is built (the face-angular factor of ``trace_space``, which reads the face's direction cosines), before any realizer runs."""
         with pytest.raises(ValueError, match="requires genuine mu_z"):
-            face_method_space(Quadrature.gauss_legendre(8), faces=("zmin", "zmax"))
+            face_method_space(Quadrature.gauss_legendre(8), faces=("zmin", "zmax")).trace
 
     def test_every_face_of_a_box_realizes_over_its_own_outflow(self):
         r"""Positive control for the retired orientation guard: each of the four 2-D faces realizes the Lambertian, and the kernel's
@@ -590,6 +590,17 @@ def _packed(quad, order):
     return DirectSumSpace.of_pairs(tuple((face, canonical.summand(face)) for face in order))
 
 
+def _packed_method(quad, order):
+    r"""The method space of ``quad`` over the faces ``order`` whose trace is packed in exactly that order.
+
+    The method space mints its own trace and the mint packs in the canonical order of the keys, so a permuted packing has no spelling through the door; the
+    derived trace (a ``cached_property``, so a slot in the instance's ``__dict__``) is seeded with the re-ordered sum, the one place this gate reaches under the door.
+    """
+    method = face_method_space(quad, tuple(sorted(order)))
+    method.__dict__["trace"] = _packed(quad, order)
+    return method
+
+
 @pytest.mark.l0
 class TestFacePackingOrderIsBookkeeping:
     r"""⭐ G6.5's acceptance gate: permute the face packing order, bit-identity.
@@ -624,7 +635,7 @@ class TestFacePackingOrderIsBookkeeping:
         trace_a, trace_b = _packed(quad, forward), _packed(quad, reversed_)
         offsets_a = {f: trace_a.slice_of(f).start for f in forward}
         offsets_b = {f: trace_b.slice_of(f).start for f in forward}
-        method_a, method_b = method_space_over(quad, trace_a), method_space_over(quad, trace_b)
+        method_a, method_b = _packed_method(quad, forward), _packed_method(quad, reversed_)
         assert offsets_a != offsets_b, "the two orderings packed every face identically: the fixture is vacuous"
         for face in forward:
             assert method_a.outflow(face) == method_b.outflow(face)
@@ -638,7 +649,7 @@ class TestFacePackingOrderIsBookkeeping:
         arithmetic changed, so any drift at all is a packing dependence leaking into the math."""
         factory, forward, reversed_ = self._QUADS[quad_name]
         quad = factory()
-        op_a, op_b = (_realize(self._DECLARED[key](), _On(method_space_over(quad, _packed(quad, faces)), "xmax")) for faces in (forward, reversed_))
+        op_a, op_b = (_realize(self._DECLARED[key](), _On(_packed_method(quad, faces), "xmax")) for faces in (forward, reversed_))
         rng = np.random.default_rng(20260807)
         x = rng.standard_normal(op_a.domain.shape)
         y = rng.standard_normal(op_a.codomain.shape)

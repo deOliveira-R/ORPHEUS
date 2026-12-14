@@ -266,12 +266,12 @@ def test_the_face_moment_refusal_has_a_witness_on_both_paths() -> None:
     from orpheus.sn.operators.loss_kernel_gauge import _balance_weights
     from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
     from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
-    from tests.gates.sn._test_helpers import method_space_over
+    from orpheus.sn.mesh.method_space import SNMethodSpace
     from tests.gates.sn.operators import test_loss_kernel_gauge as gauge_rows
 
     mesh, q = g.cart2d(), g.rule("level_symmetric(4)")
     faces, ld = g.build_trace(mesh, q, "LD")
     with pytest.raises(NotImplementedError, match=_FRAGMENT):
-        method_space_over(q, ld).net_current(faces[0].key)
+        SNMethodSpace(mesh, q, faces, g.scheme("LD")).net_current(faces[0].key)
     with pytest.raises(NotImplementedError, match=_FRAGMENT):
         _balance_weights(gauge_rows._mesh((3, 4), [(gauge_rows._R, gauge_rows._R)] * 2, scheme=LinearDiscontinuous()))
