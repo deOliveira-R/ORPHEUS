@@ -64,7 +64,7 @@ from functools import lru_cache
 import numpy as np
 
 from ..exactness import UNIFORM_ON_SPHERE, ExactnessClaim
-from ..measure import DiscreteMeasure
+from ..measure import DiscreteMeasure, PolarInvariant
 from orpheus.geometry.manifold import SPHERE
 from orpheus.geometry.symmetry import SubgroupOfO3
 
@@ -142,31 +142,6 @@ def lebedev_sphere(order: int) -> DiscreteMeasure:
 # ---------------------------------------------------------------------------
 # Level-symmetric S_N quadrature
 # ---------------------------------------------------------------------------
-
-
-class PolarInvariant(Enum):  # concept: quadrature | role: component | kind: element
-    r"""Which invariant a quadrature's levels are the fibers OF.
-
-    A level is a **fiber of an invariant**, not an orbit, and the two
-    shipped producers fiber over *different* invariants — which the
-    single ``LevelStructure`` type used to erase.
-
-    * :attr:`SIGNED_MU_Z` — :func:`product_mu_phi`. Each Gauss-Legendre
-      polar node is its own level, so the levels run over the whole
-      range :math:`\mu_z \in [-1, 1]` and the fiber over a level is a
-      full circle.
-    * :attr:`ABS_MU_Z` — :func:`level_symmetric_sn`. Levels are indexed
-      by :math:`|\mu_z|`, so each carries BOTH hemispheres and the
-      fiber is two circles.
-
-    Consequence, and the reason this has to be on the type: "the
-    ordinates of level :math:`p`" means a different set in the two
-    cases, so any consumer that reads ``level_indices`` without knowing
-    the invariant is reading an ambiguous object.
-    """
-
-    SIGNED_MU_Z = "signed_mu_z"
-    ABS_MU_Z = "abs_mu_z"
 
 
 @dataclass(frozen=True)
@@ -361,6 +336,58 @@ class LevelStructure:  # concept: quadrature | role: weld | kind: set | welded: 
             polar_invariant=polar_invariant,
             azimuth=azimuth,
             hemisphere=hemisphere,
+        )
+
+    def differences(self, other: LevelStructure) -> tuple[str, ...]:
+        r"""The names of the fields in which two structures differ in what production reads (exactly: the arrays bit for bit); empty when they agree."""
+        # ``azimuth`` is not compared: no production value reads it (it is the sort key inside ``from_level_membership`` and the carry of ``quotient``),
+        # and a producer's arithmetic for it may differ from the derived arctan2 by 1e-17 (3 of 38 producer structures, by at most 5.55e-17).
+        same_indices = len(self.level_indices) == len(other.level_indices) and all(
+            np.array_equal(a, b) for a, b in zip(self.level_indices, other.level_indices)
+        )
+        return tuple(
+            name
+            for name, equal in (
+                ("n_levels", self.n_levels == other.n_levels),
+                ("level_indices", same_indices),
+                ("level_mu", np.array_equal(self.level_mu, other.level_mu)),
+                ("polar_invariant", self.polar_invariant is other.polar_invariant),
+                ("hemisphere", np.array_equal(self.hemisphere, other.hemisphere)),
+            )
+            if not equal
+        )
+
+    @classmethod
+    def derive(cls, nodes: np.ndarray, fibration: "PolarInvariant") -> LevelStructure:
+        r"""The level structure a node set has under ``fibration``: a function of the nodes and the declared invariant, never stored.
+
+        The invariant of each node is :math:`\mu_z` (:attr:`PolarInvariant.SIGNED_MU_Z`) or :math:`|\mu_z|` (:attr:`PolarInvariant.ABS_MU_Z`);
+        the levels are its distinct values (exact float equality, no tolerance), ``level_mu`` the values, the membership of level :math:`p`
+        the nodes whose invariant equals ``level_mu[p]``, ``azimuth`` :math:`\varphi = \operatorname{atan2}(\mu_y, \mu_x) \bmod 2\pi` and
+        ``hemisphere`` :math:`\operatorname{sign}\mu_z`; the order inside a level is :meth:`from_level_membership`'s.
+
+        Raises
+        ------
+        ValueError
+            If ``nodes`` is not an ``(N, 3)`` array of direction cosines.
+        TypeError
+            If ``fibration`` is not a :class:`PolarInvariant`.
+        """
+        nodes = np.asarray(nodes, dtype=float)
+        if nodes.ndim != 2 or nodes.shape[1] != 3:
+            raise ValueError(f"LevelStructure.derive needs (N, 3) direction cosines; got nodes of shape {nodes.shape}")
+        if not isinstance(fibration, PolarInvariant):
+            raise TypeError(f"LevelStructure.derive: the fibration must be a PolarInvariant, got {fibration!r}")
+        mu_x, mu_y, mu_z = nodes[:, 0], nodes[:, 1], nodes[:, 2]
+        invariant = mu_z if fibration is PolarInvariant.SIGNED_MU_Z else np.abs(mu_z)
+        level_mu = np.unique(invariant)
+        return cls.from_level_membership(
+            [np.flatnonzero(invariant == mu) for mu in level_mu],
+            nodes=nodes,
+            level_mu=level_mu,
+            polar_invariant=fibration,
+            azimuth=np.mod(np.arctan2(mu_y, mu_x), 2.0 * np.pi),
+            hemisphere=np.sign(mu_z).astype(np.int64),
         )
 
     def quotient(

@@ -53,7 +53,6 @@ def test_a_whole_subquotient_on_a_singular_face_form_is_refused_at_construction(
 
 
 def test_a_zero_weight_on_a_non_tangential_ordinate_is_in_the_kernel_and_a_view_that_keeps_it_is_refused() -> None:
-    import dataclasses
 
     from orpheus.numerics.trace import outflow
     from orpheus.numerics.quadrature import Quadrature
@@ -62,7 +61,10 @@ def test_a_zero_weight_on_a_non_tangential_ordinate_is_in_the_kernel_and_a_view_
     weights = np.asarray(q.weights).copy()
     outflow_row = g.hand_outflow(q, "xmin")[0]
     weights[outflow_row] = 0.0
-    synthetic = dataclasses.replace(q, measure=dataclasses.replace(q.measure, weights=weights)) if hasattr(q, "measure") else q
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    measure = DiscreteMeasure(q.nodes, weights, q.support, q.invariance_group, q.exactness)
+    synthetic = Quadrature(measure=measure, level_structure=q.level_structure, folded_by=q.folded_by)
     if not isinstance(synthetic, Quadrature) or g.hand_tangential(synthetic, 0) == g.hand_tangential(q, 0):
         pytest.fail("the synthetic rule's zero set does not differ from the shipped rule's: the control is inert")
     faces, trace = g.build_trace(g.cart2d(), synthetic)

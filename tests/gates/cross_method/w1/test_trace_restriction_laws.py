@@ -160,13 +160,16 @@ def test_the_index_constructor_refuses_a_view_cut_from_another_angular_axis_with
     scaled by 1.01, so the face form ``|c| w`` differs) is refused with the sentence naming "another angular axis". The honest pair constructs (the positive control) and the rows
     comparison, which this pair passes, does not fire: the only difference is the parent. The comparison reads the angular axis alone, so it does not claim to tell two faces
     apart (they are told apart by ``onto``'s whole-summand comparison, ``test_onto_refuses_the_view_of_another_face_with_the_same_indices``)."""
-    from dataclasses import replace
 
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
     q = _rule(rule_name)
     summand, outflow, view = _xmin(q)
-    other = replace(q, measure=replace(q.measure, weights=np.asarray(q.measure.weights) * 1.01))
+    from orpheus.numerics.measure import DiscreteMeasure
+    from orpheus.numerics.quadrature import Quadrature
+
+    scaled = DiscreteMeasure(q.nodes, np.asarray(q.weights) * 1.01, q.support, q.invariance_group, q.exactness)
+    other = Quadrature(measure=scaled, level_structure=q.level_structure, folded_by=q.folded_by)
     _, other_outflow, other_view = _xmin(other)
     if tuple(other_outflow) != tuple(outflow):
         pytest.fail("the scaled rule changed the outflow rows: the pair would be refused by the rows comparison")

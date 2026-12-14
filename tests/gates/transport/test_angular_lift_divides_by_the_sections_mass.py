@@ -37,7 +37,6 @@ a leg (it stores ``self._section.mass`` already; a gate on it is green before an
 """
 from __future__ import annotations
 
-import dataclasses
 import math
 
 import numpy as np
@@ -47,6 +46,7 @@ from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.axis_marginal import AxisSectionOperator
+from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.fields import AngularSourceSink, ScalarSourceSink
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -73,8 +73,9 @@ def _mesh() -> MaterialMesh:
 def _permuted(quadrature: Quadrature) -> Quadrature:
     """The same rule enumerated in order of increasing weight (nodes and weights permuted together)."""
     order = np.argsort(np.asarray(quadrature.weights), kind="stable")
-    measure = dataclasses.replace(
-        quadrature.measure, nodes=np.asarray(quadrature.nodes)[order], weights=np.asarray(quadrature.weights)[order],
+    measure = DiscreteMeasure(
+        np.asarray(quadrature.nodes)[order], np.asarray(quadrature.weights)[order],
+        quadrature.support, quadrature.invariance_group, quadrature.exactness,
     )
     return Quadrature(measure=measure)
 

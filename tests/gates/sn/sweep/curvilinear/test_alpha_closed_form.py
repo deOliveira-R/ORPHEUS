@@ -26,10 +26,11 @@ and the Dirichlet kernel closes that sum EXACTLY:
     kappa   = d_omega / (2 sin(d_omega/2)) = 1 + d_omega**2/24 + ...
 
 The rows that carry ``verifies("alpha-cylindrical")`` drive the PRODUCTION
-producer :func:`~orpheus.sn.mesh.reduced_operator.cylindrical_streaming`
-(``reduced_operator.py``, the ``alpha[m+1] = alpha[m] - w[m]*eta[m]`` loop) —
-they are not a local re-implementation of it.  The ordering is supplied as an
-INPUT via :func:`~tests.gates.sn._test_helpers.product_level_ordering`.
+producer :func:`~orpheus.sn.angular.redistribution.angular_redistribution`
+(the ``alpha[m+1] = alpha[m] - w[m]*eta[m]`` recursion) — they are not a local
+re-implementation of it.  The azimuthal ordering is supplied as an INPUT of the
+producer (a duck-typed view of the rule), since a quadrature's level order is
+derived from its nodes and the azimuthal order is not the derived one.
 
 WHAT THIS FILE IS BLIND TO
 --------------------------
@@ -64,39 +65,47 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from types import SimpleNamespace
+
 from orpheus.geometry import CoordSystem
+from orpheus.sn.angular.redistribution import angular_redistribution
 from orpheus.sn.mesh.reduced_operator import cylindrical_streaming
 from orpheus.numerics.quadrature import Quadrature
 
-from tests.gates.sn._test_helpers import (
-    curvilinear_homogeneous_mesh,
-    product_level_ordering,
-)
+from tests.gates.sn._test_helpers import curvilinear_homogeneous_mesh
 
 
 # ── production alpha, with the level ordering as a controllable input ───
 
-def _production_alpha_per_level(n_mu: int, n_phi: int, *, ordering: str | None):
-    """Return ``(alpha_per_level, quad)`` from the PRODUCTION factory.
-
-    ``ordering=None`` means production's own ordering (no patch).  Anything
-    else is one of :data:`~tests.gates.sn._test_helpers.PRODUCT_LEVEL_ORDERINGS`.
-    """
+def _production_alpha_per_level(n_mu: int, n_phi: int):
+    """Return ``(alpha_per_level, quad)`` from the PRODUCTION factory and the production recursion."""
     mesh = curvilinear_homogeneous_mesh(
         4, 2.0, coord=CoordSystem.CYLINDRICAL
     )
-    if ordering is None:
-        quad = Quadrature.product(n_mu=n_mu, n_phi=n_phi)
-    else:
-        with product_level_ordering(ordering):
-            quad = Quadrature.product(n_mu=n_mu, n_phi=n_phi)
+    quad = Quadrature.product(n_mu=n_mu, n_phi=n_phi)
     reduced = cylindrical_streaming(mesh, quad)
     return list(reduced.angular.alpha_per_level), quad
 
 
-def _level_geometry(quad: Quadrature, p: int):
-    """``(eta, xi, w_gl, sin_theta)`` for level ``p``, in level order."""
-    level = np.asarray(quad.level_indices[p])
+def _azimuthal_view(n_mu: int, n_phi: int):
+    """The production product rule with each level re-ordered by ``omega = mod(atan2(mu_y, mu_x), 2 pi)`` ascending, as the
+    duck-typed view ``angular_redistribution`` reads. The order is an INPUT of the producer, not a property of a quadrature
+    (a quadrature's level order is derived from its nodes, and the azimuthal order is not the derived one)."""
+    quad = Quadrature.product(n_mu=n_mu, n_phi=n_phi)
+    d_omega = 2.0 * np.pi / n_phi
+    levels = []
+    for level in map(np.asarray, quad.level_indices):
+        omega = np.mod(np.arctan2(quad.mu_y[level], quad.mu_x[level]), 2.0 * np.pi)
+        # the premise, as its own loud leg: a drift of the production azimuths must not read as a closed-form failure
+        np.testing.assert_allclose(np.sort(omega), np.arange(n_phi) * d_omega, rtol=0, atol=1e-14)
+        levels.append(level[np.argsort(omega, kind="stable")])
+    view = SimpleNamespace(mu_x=quad.mu_x, mu_y=quad.mu_y, mu_z=quad.mu_z, weights=quad.weights, level_indices=levels)
+    return quad, view
+
+
+def _level_geometry(quad: Quadrature, p: int, level=None):
+    """``(eta, xi, w_gl, sin_theta)`` for level ``p``, in level order (``level`` overrides the quadrature's own order)."""
+    level = np.asarray(quad.level_indices[p] if level is None else level)
     sin_theta = float(np.sqrt(1.0 - quad.mu_z[level[0]] ** 2))
     n_phi = level.size
     w_gl = float(quad.weights[level[0]]) / (2.0 * np.pi / n_phi)
@@ -134,14 +143,13 @@ def test_production_alpha_equals_xi_at_the_half_angle_boundaries(n_mu, n_phi):
     The structurally-independent ground is Hebert 2009 Eq. 3.399 (alpha IS the
     tangential cosine at a real half-angle boundary); the numerical identity is
     the Dirichlet kernel.  Driven through the production
-    :func:`cylindrical_streaming` recursion with the AZIMUTHAL ordering, under
+    :func:`angular_redistribution` recursion (the one producer of the dome) on the AZIMUTHAL ordering supplied as its input, under
     which the level's half-angle boundaries really are contiguous in ``omega``.
     """
-    alphas, quad = _production_alpha_per_level(
-        n_mu, n_phi, ordering="azimuthal"
-    )
+    quad, view = _azimuthal_view(n_mu, n_phi)
+    alphas = angular_redistribution(view, CoordSystem.CYLINDRICAL).alpha_per_level
     for p, alpha in enumerate(alphas):
-        _eta, _xi, w_gl, sin_theta = _level_geometry(quad, p)
+        _eta, _xi, w_gl, sin_theta = _level_geometry(quad, p, view.level_indices[p])
         want = _alpha_closed_form(n_phi, w_gl, sin_theta)
         err = float(np.max(np.abs(alpha - want)))
         scale = max(float(np.max(np.abs(want))), 1e-300)
@@ -188,7 +196,7 @@ def test_alpha_is_NOT_the_omega_closed_form_under_production_ordering(n_phi):
     half-circles), not a quadrature error.  Characterisation only: no
     ``verifies`` edge, because a negative result verifies no equation.
     """
-    alphas, quad = _production_alpha_per_level(4, n_phi, ordering=None)
+    alphas, quad = _production_alpha_per_level(4, n_phi)
     rels = []
     for p, alpha in enumerate(alphas):
         _eta, _xi, w_gl, sin_theta = _level_geometry(quad, p)
@@ -214,7 +222,7 @@ def test_production_alpha_is_a_non_negative_closing_dome(n_mu, n_phi):
     ``alpha = -w * cumsum(eta)`` is a non-negative dome closing at both ends.
     It is an if-and-only-if — the azimuthal companion below goes negative.
     """
-    alphas, _quad = _production_alpha_per_level(n_mu, n_phi, ordering=None)
+    alphas, _quad = _production_alpha_per_level(n_mu, n_phi)
     for p, alpha in enumerate(alphas):
         assert alpha.min() > -1e-14, f"level {p}: alpha dome negative {alpha}"
         assert abs(alpha[0]) < 1e-14 and abs(alpha[-1]) < 1e-13, (
@@ -231,17 +239,17 @@ def test_azimuthal_ordering_breaks_the_alpha_dome_positivity(n_phi):
     midpoints of CONSECUTIVE ordinates bracketed by ``-sin_theta`` and
     ``+sin_theta``, and ``cylindrical_streaming`` publishes
     ``mu_start_per_level = -sin_theta``; both presume a monotone ascending
-    ``eta`` march.  The azimuthal ordering violates that premise, which is why
-    the closed-form criterion cannot simply be adopted.
+    ``eta`` march. The azimuthal ordering violates that premise (the tau side refusal is pinned by
+    ``test_mms_ordering_blindness.py::test_the_full_circle_double_cover_is_REFUSED_by_the_cell_partition``); this row asserts the alpha
+    side only, with a PAIRED CONTROL on the same levels: the same cosines and weights in the derived order give a non-negative dome,
+    so a recursion that were non-negative everywhere, or one with its sign flipped, reddens one arm.
     """
-    alphas, _quad = _production_alpha_per_level(
-        4, n_phi, ordering="azimuthal"
-    )
-    for p, alpha in enumerate(alphas):
-        assert alpha.min() < -1e-3, (
-            f"level {p}: expected the omega ordering to break dome "
-            f"positivity, got alpha={alpha}"
-        )
+    quad, view = _azimuthal_view(4, n_phi)
+    a_az = angular_redistribution(view, CoordSystem.CYLINDRICAL).alpha_per_level
+    a_prd = angular_redistribution(quad, CoordSystem.CYLINDRICAL).alpha_per_level
+    for p in range(len(a_az)):
+        assert a_az[p].min() < -1e-3, f"level {p}: expected the omega ordering to break dome positivity, got alpha={a_az[p]}"
+        assert a_prd[p].min() > -1e-14, f"level {p}: the control (the derived order) is not a non-negative dome: {a_prd[p]}"
 
 
 # ── C. on the HALF range the two criteria COINCIDE ──────────────────────

@@ -737,37 +737,13 @@ def _scale_decoy(quad):
     (ruling 71, #631 pair 2) the atoms are content, so the space SEES the
     decoy, and the route legs below stand on their own.
     """
-    import dataclasses as _dc
+    from orpheus.numerics.measure import Points
 
-    dm = quad.measure
-    decoy_m = _dc.replace(dm, nodes=(np.asarray(dm.nodes) * 0.9).copy())
     return Quadrature(
-        measure=decoy_m,
-        level_structure=quad.level_structure,
-        folded_by=quad.folded_by,
-    )
-
-
-def _level_roll_decoy(quad):
-    """K2's isolator: SAME measure, level list rolled by one.
-
-    Moves only what the ``level_indices`` read resolves — ``mu_x`` is
-    untouched — so it separates the ``:517`` read from the ``:528`` read
-    (vv #17's per-arm discipline; the scale decoy moves both together).
-    """
-    import dataclasses as _dc
-
-    ls = quad.level_structure
-    assert ls is not None
-    rolled = _dc.replace(
-        ls,
-        level_indices=tuple(
-            ls.level_indices[(k - 1) % len(ls.level_indices)]
-            for k in range(len(ls.level_indices))
-        ),
-    )
-    return Quadrature(
-        measure=quad.measure, level_structure=rolled, folded_by=quad.folded_by
+        index_set=Points((np.asarray(quad.nodes) * 0.9).copy(), quad.support, quad.index_set.fibration),
+        form=quad.form,
+        invariance_group=quad.invariance_group,
+        exactness=quad.exactness,
     )
 
 
@@ -970,53 +946,6 @@ class TestP4RemTheProducerBindsTheAxis:
                 f"{coord.name}: only {moved} packets moved under the decoy "
                 f"(expected >= {moved_min}) — the producer did not read "
                 f"through the axis"
-            )
-
-    @pytest.mark.foundation
-    def test_K2_the_cylinder_index_read_is_a_separate_route(self):
-        """KEYSTONE K2 — the level-roll decoy isolates the ``level_indices``
-        read from the ``mu_x`` read (same measure, rolled level list —
-        ``mu_x`` untouched). The scale decoy moves both reads together,
-        so without this row a partial re-point is indistinguishable from
-        a complete one.
-
-        [M] 2026-08-29, this gate's own fixture: **4 of 12** packets move
-        on fp(4,6) — the level |µ| sequence is a PALINDROME ([A,B,B,A]),
-        so roll-1 fixes half the levels, and each level's degenerate
-        0-|µ| member never moves (the L43e palindrome family, partially
-        biting the roll as it fully bites the reversal). 4 > 0 with
-        ``mu_x`` untouched is exactly the isolation this row needs.
-        """
-        quad = Quadrature.folded_product(4, 6)
-        geometry = StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=1)
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
-        ar_true = angular_redistribution(quad, CoordSystem.CYLINDRICAL)
-        decoy = _level_roll_decoy(quad)
-        assert Axis.of_quadrature(quad) == Axis.of_quadrature(decoy)  # same measure ⟹ invisible
-
-        op_true = ReducedStreamingOperator(
-            mesh=mesh, angular=ar_true, angular_axis=Axis.of_quadrature(quad)
-        )
-        op_decoy = ReducedStreamingOperator(
-            mesh=mesh, angular=ar_true, angular_axis=Axis.of_quadrature(decoy)
-        )
-        ls = quad.level_structure
-        assert ls is not None
-
-        def _packets(op):
-            return np.asarray([
-                op.streaming_terms(1, d_idx, mu_level_idx=p_idx).abs_mu
-                for p_idx, level in enumerate(ls.level_indices)
-                for d_idx in range(len(level))
-            ])
-
-        moved = int(np.sum(~np.isclose(_packets(op_decoy), _packets(op_true))))
-        if moved < 4:
-            pytest.fail(
-                f"only {moved} packets moved under the level-roll decoy "
-                f"(expected >= 4, the measured floor on this palindromic "
-                f"rule) — the level_indices read did not go through the "
-                f"axis"
             )
 
 

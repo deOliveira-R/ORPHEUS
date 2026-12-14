@@ -25,7 +25,6 @@ nudged representative row; see the unit's report for the red lines.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Callable
 
 import numpy as np
@@ -33,6 +32,7 @@ import pytest
 
 from orpheus.geometry import StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
+from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.sweep.cache import StreamingCoefficientCache
@@ -58,7 +58,8 @@ def _nudged() -> Quadrature:
     shipped = _shipped()
     nodes = np.array(shipped.measure.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = NUDGE
-    return replace(shipped, measure=replace(shipped.measure, nodes=nodes))
+    measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
+    return Quadrature(measure=measure, level_structure=shipped.level_structure, folded_by=shipped.folded_by)
 
 
 def _cylinder(quad: Quadrature) -> SNProblem:

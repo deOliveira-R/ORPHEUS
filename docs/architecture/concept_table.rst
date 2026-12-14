@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 684
+     - 688
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -105,11 +105,11 @@ Summary
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
-     - 79
+     - 78
    * - classes by role: ``part``
      - 130
    * - classes by role: ``component``
-     - 59
+     - 64
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 137
    * - classes by kind: ``set``
-     - 82
+     - 86
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -514,7 +514,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, weld 1, component 8
+     - head 1, arm 1, component 11
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -723,7 +723,7 @@ The concepts
      - W8a
      - O23
      - ``DiscreteMeasure`` (``orpheus/numerics/measure.py``)
-     - head 1, weld 1, part 2, component 1, twin 1
+     - head 1, weld 1, part 2, component 4, twin 1
      - - ``orpheus.numerics.measure.DiscreteMeasure.relabelling_to`` (``orpheus/numerics/measure.py``)
        - :eq:`discrete-measure-definition`
        - :eq:`discrete-measure-g-invariance`
@@ -939,7 +939,7 @@ The concepts
      - W8a
      - O23
      - ``Quadrature`` (``orpheus/numerics/quadrature/directional.py``)
-     - head 1, weld 1, part 1, component 1, interface 2, twin 1, annex 6
+     - head 1, weld 1, part 1, interface 2, twin 1, annex 6
      -
    * - :ref:`question <concept-question>`
      - Question
@@ -1787,18 +1787,17 @@ factor
 
 - ``EnergyAxis`` (``orpheus/numerics/axis.py``) ``space``
 
-.. rubric:: weld
-
-- ``Axis`` (``orpheus/numerics/axis.py``) ``space`` [welded: factor, fmetric]
-
 .. rubric:: component
 
+- ``Axis`` (``orpheus/numerics/axis.py``) ``space``
 - ``BasisKind`` (``orpheus/numerics/axis.py``) ``element``
+- ``Coefficients`` (``orpheus/numerics/axis.py``) ``set``
 - ``Declared`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromBasis`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromFrame`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromMeasure`` (``orpheus/numerics/axis.py``) ``element``
 - ``FromQuadrature`` (``orpheus/numerics/axis.py``) ``element``
+- ``IndexSetKey`` (``orpheus/numerics/axis.py``) ``set``
 - ``Modal`` (``orpheus/numerics/axis.py``) ``element``
 - ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
 
@@ -2180,6 +2179,9 @@ measure
 .. rubric:: component
 
 - ``DiscreteMeasurePartition`` (``orpheus/numerics/measure.py``) ``measure``
+- ``FormedIndexSet`` (``orpheus/numerics/measure.py``) ``set``
+- ``Points`` (``orpheus/numerics/measure.py``) ``set``
+- ``PolarInvariant`` (``orpheus/numerics/measure.py``) ``element``
 
 .. rubric:: twin
 
@@ -2602,10 +2604,6 @@ quadrature
 .. rubric:: part
 
 - ``QuadratureSpec`` (``orpheus/numerics/quadrature/registry.py``) ``element``
-
-.. rubric:: component
-
-- ``PolarInvariant`` (``orpheus/numerics/quadrature/rules_sphere.py``) ``element``
 
 .. rubric:: interface
 

@@ -931,6 +931,11 @@ _g22b_INCOMMENSURATE = (1.0, float(np.sqrt(2.0)), float(np.e), 2.5, float(np.sqr
 
 # G12 — tests/gates/numerics/test_registry.py
 # =============================================================================
+def _unfibred_measure_of_a_rule(q: Quadrature) -> DiscreteMeasure:
+    r"""The rule's nodes, weights, group and claim as a plain measure with no fibration: what ``q.measure`` was before a quadrature was its own measure."""
+    return DiscreteMeasure(q.nodes, q.weights, q.support, q.invariance_group, q.exactness)
+
+
 @pytest.mark.catches("ERR-081")
 class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
     r"""(vii) Stage 0 through the arrow, and the coverage test.
@@ -990,7 +995,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         that a LATTICE verdict rather than a spelling coincidence — and the
         σ_y fold, ``σ_y ⊄ σ_z·{e}``, is refused for cartesian2d by the same
         leg (the D1 witness)."""
-        zfold = Quadrature.product(4, 8).measure.quotient(SubgroupOfO3.Mirror("z"))
+        zfold = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(SubgroupOfO3.Mirror("z"))
         assert zfold.support == SPHERE.quotient(SubgroupOfO3.Mirror("z"))
         yfold = Quadrature.folded_product(4, 8).measure
         for geometry in ("cylinder", "cartesian2d"):

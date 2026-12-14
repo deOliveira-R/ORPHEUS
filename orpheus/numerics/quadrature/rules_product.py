@@ -114,7 +114,8 @@ from orpheus.geometry.manifold import CIRCLE, COSINE_INTERVAL, archimedes
 from orpheus.geometry.symmetry import SubgroupOfO3
 from .rules_1d import gauss_legendre_on_mu
 from .rules_circle import NODE_ALIGNED, periodic_trapezoid
-from .rules_sphere import LevelStructure, PolarInvariant
+from ..measure import PolarInvariant
+from .rules_sphere import LevelStructure
 
 
 def spherical_product_claim(
@@ -374,7 +375,7 @@ def spherical_product(
       :func:`_derived_product_group`) — measured, not declared;
     * the :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`
       from the construction itself (each polar node is its own level,
-      :attr:`~orpheus.numerics.quadrature.rules_sphere.PolarInvariant.SIGNED_MU_Z`);
+      :attr:`~orpheus.numerics.measure.PolarInvariant.SIGNED_MU_Z`);
       :math:`\Sigma` needs nothing stored — it is a query
       (:meth:`~orpheus.numerics.measure.DiscreteMeasure.singular_set_under`) downstream of
       the nodes.

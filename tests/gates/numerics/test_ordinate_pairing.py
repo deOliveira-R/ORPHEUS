@@ -408,9 +408,7 @@ def test_the_three_errors_keep_their_teeth(table_id: str) -> None:
 @pytest.mark.l1
 @pytest.mark.catches("ERR-042", "ERR-044", "ERR-045")
 @pytest.mark.parametrize("table_id", ["weight_class_mispairing", "self_map_identity", "mirror_after_same_class_swap"])
-def test_a_poisoned_quadrature_pairing_reddens_at_use_time(
-    table_id: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_poisoned_quadrature_pairing_reddens_at_use_time(table_id: str) -> None:
     r"""The realize-time fixture of the geometry gate (a real ``Quadrature``
     whose ``ordinate_permutation`` is poisoned) reddens ``ordinate_pairing``
     itself with the same classes: the certification is a production read of the
@@ -418,9 +416,16 @@ def test_a_poisoned_quadrature_pairing_reddens_at_use_time(
     not exist at the base tip."""
     module = _errors()
     row = _broken_rows()[table_id]
-    quad = row[1]()
-    table = row[2](quad)
-    monkeypatch.setattr(quad, "ordinate_permutation", lambda motion: Permutation(table))
+    real = row[1]()
+    table = row[2](real)
+
+    class _PoisonedQuadrature(type(real)):
+        """The same rule whose ``ordinate_permutation`` answers the poisoned table (a quadrature is frozen: the defect is built, not assigned)."""
+
+        def ordinate_permutation(self, motion):  # noqa: ARG002
+            return Permutation(table)
+
+    quad = _PoisonedQuadrature(measure=real, level_structure=real.level_structure, folded_by=real.folded_by)
     expected = getattr(module, _EXPECTED[table_id][0])
     with pytest.raises(expected) as info:
         _pairing()(quad, _mirror("x"))

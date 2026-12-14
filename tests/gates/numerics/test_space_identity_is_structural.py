@@ -62,6 +62,8 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.axis import Declared, Axis, BasisKind, EnergyAxis, FromMeasure
+from orpheus.numerics.measure import DiscreteMeasure
+from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.factor import Factor, Kind, Variance
@@ -282,38 +284,50 @@ def test_g1_4_comparing_spaces_that_differ_only_in_dense_weights_does_not_raise(
 # G1.5 — the REASON identity may not move onto measure content
 # ═════════════════════════════════════════════════════════════════════════
 
-def test_g1_5_a_discrete_measure_cannot_be_compared_but_an_axis_can():
-    r"""``DiscreteMeasure.__eq__`` RAISES; ``Axis.__eq__`` does not.
+def test_g1_5_a_discrete_measure_compares_by_content_and_the_axis_excludes_its_generator():
+    r"""``DiscreteMeasure`` is equal by CONTENT (nodes, weights, support, claims), and ``Axis`` excludes its generator.
 
-    ``Axis.content_parts`` deliberately excludes ``generator`` and gives the
-    weights to the one content encoder as an array (a hand-written
-    ``_identity_key`` encoding them as ``.tobytes()`` until #405 P1 step 5),
-    so a structural space identity spelled through
-    ``Axis`` never reaches measure equality.  This row pins that REASON — it
-    is what makes "the carve does not need ``DiscreteMeasure.__eq__`` fixed"
-    a checkable statement rather than an assumption (lesson L65b: check
-    whether a doctrinal exclusion is also MANDATORY; here it is).
+    This row is the one home of the measure-equality law. It was the reason identity might not move onto measure content (the
+    dataclass ``__eq__`` over ndarrays raised); N12 moved it, and the axis now stores the measure itself. Four legs:
+
+    1. equal content is one value: ``==`` is a ``bool`` (never an array), the hash agrees, a set holds one member;
+    2. it can say no (a content equality that cannot is no evidence): ONE weight or ONE node advanced by one ULP is unequal, and
+       a foreign type is ``NotImplemented``;
+    3. provenance is not identity: two axes minted from two equal measure objects are equal with equal hashes, and store the two
+       distinct objects (the control);
+    4. recorded, not pinned: a ``Quadrature`` and a ``DiscreteMeasure`` of the same content are NOT equal (equality is type-strict);
+       a later ruling may move that.
+
+    If the content-identity roster gains an entry for ``DiscreteMeasure`` (the C6 ledger pin), legs 1-2 duplicate S5.2 and S5.3:
+    retire them then and keep leg 3.
     """
-    measure = gauss_legendre_on_mu(4)
-    with pytest.raises(ValueError, match="truth value of an array"):
-        _ = measure == gauss_legendre_on_mu(4)
-
-    a = Axis(
-        label="mu", shape=(4,),
-        origin=FromMeasure(measure),
-    )
-    b = Axis(
-        label="mu", shape=(4,),
-        origin=FromMeasure(gauss_legendre_on_mu(4)),
-    )
-    if a.origin.measure is b.origin.measure:
-        pytest.fail("CONTROL INVALID: both axes carry the SAME measure object")
-    if not (a == b):
-        pytest.fail(
-            "two axes with equal content but DIFFERENT generator objects "
-            "compared unequal — provenance has leaked into identity"
-        )
+    a, b = gauss_legendre_on_mu(4), gauss_legendre_on_mu(4)
+    if a is b:
+        pytest.fail("CONTROL INVALID: both measures are the SAME object")
+    assert (a == b) is True
     assert hash(a) == hash(b)
+    assert len({a, b}) == 1
+
+    nodes, weights = np.asarray(a.nodes, float).copy(), np.asarray(a.weights, float).copy()
+    heavier = weights.copy()
+    heavier[1] = np.nextafter(heavier[1], np.inf)
+    moved = nodes.copy()
+    moved[1] = np.nextafter(moved[1], np.inf)
+    assert DiscreteMeasure(nodes, weights, a.support) == DiscreteMeasure(nodes.copy(), weights.copy(), a.support), "the rebuilt measure must equal"
+    assert DiscreteMeasure(nodes, heavier, a.support) != DiscreteMeasure(nodes, weights, a.support), "one ULP of ONE weight must be seen"
+    assert DiscreteMeasure(moved, weights, a.support) != DiscreteMeasure(nodes, weights, a.support), "one ULP of ONE node must be seen"
+    assert a.__eq__(42) is NotImplemented
+
+    ax_a, ax_b = Axis.of_measure(a, "mu"), Axis.of_measure(b, "mu")
+    if ax_a.formed is ax_b.formed:
+        pytest.fail("CONTROL INVALID: both axes store the SAME measure object")
+    if not (ax_a == ax_b):
+        pytest.fail("two axes with equal content but DIFFERENT generator objects compared unequal — provenance has leaked into identity")
+    assert hash(ax_a) == hash(ax_b)
+
+    q = Quadrature.gauss_legendre(4)
+    plain = DiscreteMeasure(np.asarray(q.nodes).copy(), np.asarray(q.weights).copy(), q.support, q.invariance_group, q.exactness)
+    assert (q == plain) is False   # recorded: equality is type-strict
 
 
 # ═════════════════════════════════════════════════════════════════════════

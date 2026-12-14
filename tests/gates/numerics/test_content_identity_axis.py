@@ -33,12 +33,12 @@ from typing import Any
 import numpy as np
 import pytest
 
-from orpheus.numerics.axis import Axis, BasisKind, Declared, EnergyAxis, FromMeasure, Modal, Restriction
+from orpheus.numerics.axis import Axis, BasisKind, Coefficients, Declared, EnergyAxis, FromMeasure, Modal, Restriction, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout, HarmonicLayout, LegendreLayout, ModeLayout, PolynomialLayout, TensorLayout
 from orpheus.values.content import FrozenMapping
 from orpheus.geometry.manifold import RealSpace
-from orpheus.numerics.measure import DiscreteMeasure
-from orpheus.numerics.metric import DiagonalMetric
+from orpheus.numerics.measure import DiscreteMeasure, FormedIndexSet
+from orpheus.numerics.metric import DiagonalMetric, NoForm
 from tests.gates._content_identity_helpers import (
     Entry,
     check_equal_pair,
@@ -92,6 +92,11 @@ def _forged(value, name: str, part):
     return value
 
 
+def _coefficients_formed(*, layout=None, kind=BasisKind.NODAL, support=None, form=None) -> FormedIndexSet:
+    """The stored object of a coefficient head with the named views: the one object an axis stores, from which its kind, support and layout are read."""
+    return FormedIndexSet(Coefficients(layout, kind, support, VarianceChart.DENSITY), DiagonalMetric(_W.copy()) if form is None else form)
+
+
 def _origin_legs(build) -> dict:
     """The legs of the two parts the origin derives beside the kind (ruling 71).
     The support leg mints the axis lawfully from a measure, which brings the
@@ -102,7 +107,7 @@ def _origin_legs(build) -> dict:
         "nodes": (leg("atoms forged", lambda: _forged(build(), "nodes", _read_only(np.array([0.25, 0.75])))),),
         # No lawful two-index sampled or declared axis carries a layout (only a
         # basis's coefficient axis does); the leg forges it.
-        "layout": (leg("layout forged", lambda: _forged(build(), "layout", LegendreLayout(1))),),
+        "layout": (leg("layout constructed", lambda: Axis("spatial", (2,), formed=_coefficients_formed(layout=LegendreLayout(1)))),),
     }
 
 
@@ -142,7 +147,7 @@ def _base_legs(build) -> dict:
 _PARTS = ("label", "shape", "restriction", "form", "kind", "support", "nodes", "layout")
 
 _AXIS = Entry(
-    cls=Axis, base=_axis, parts=_PARTS,
+    cls=Axis, base=_axis, parts=_PARTS, fields_are_parts=False,
     perturb=_base_legs(_axis),
     pairs=(
         ("two builds", _axis, _axis),
@@ -156,7 +161,7 @@ _AXIS = Entry(
 )
 
 _ENERGY = Entry(
-    cls=EnergyAxis, base=_energy, parts=_PARTS + ("edges",),
+    cls=EnergyAxis, base=_energy, parts=_PARTS + ("edges",), fields_are_parts=False,
     perturb={
         "label": (leg("another role", lambda: _energy(label="other")),),
         "shape": (leg("another shape", lambda: _energy(shape=(3,), edges=np.array([1.0, 2.0, 3.0, 4.0])), "edges"),),
@@ -165,12 +170,12 @@ _ENERGY = Entry(
         # ``support`` or ``nodes``; the legs
         # forge the field on a built instance to witness that the encoder
         # still reads the part (it is content, inherited from Axis).
-        "kind": (leg("kind forged", lambda: _forged(_energy(), "kind", Modal(np.array([1.0, 0.0])))),),
+        "kind": (leg("kind forged", lambda: _forged(_energy(), "formed", _coefficients_formed(kind=Modal(np.array([1.0, 0.0])), form=NoForm()))),),
         "form": (leg("form forged", lambda: _forged(_energy(), "form", DiagonalMetric(np.array([0.5, 1.5])))),),
         "restriction": (leg("a restriction", lambda: _energy(restriction=Restriction(b"parent", (0, 1)))),),
-        "support": (leg("support forged", lambda: _forged(_energy(), "support", RealSpace(1))),),
+        "support": (leg("support forged", lambda: _forged(_energy(), "formed", _coefficients_formed(support=RealSpace(1), form=NoForm()))),),
         "nodes": (leg("atoms forged", lambda: _forged(_energy(), "nodes", _read_only(np.array([0.25, 0.75])))),),
-        "layout": (leg("layout forged", lambda: _forged(_energy(), "layout", LegendreLayout(1))),),
+        "layout": (leg("layout forged", lambda: _forged(_energy(), "formed", _coefficients_formed(layout=LegendreLayout(1), form=NoForm()))),),
         "edges": (leg("a group edge", lambda: _energy(edges=np.array([1.0, 2.5, 3.0]))),),
     },
     pairs=(("two builds", _energy, _energy),),

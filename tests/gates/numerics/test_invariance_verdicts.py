@@ -1290,13 +1290,13 @@ def test_the_downward_closure_law_actually_EXERCISES_the_new_member() -> None:
 # =============================================================================
 
 
-def _g22b_trivially_quotiented_product() -> DiscreteMeasure:
-    from dataclasses import replace
+def _unfibred_measure_of_a_rule(q: Quadrature, support=None) -> DiscreteMeasure:
+    r"""The rule's nodes, weights, group and claim as a plain measure with no fibration (the object ``q.measure`` was before a quadrature was its own measure)."""
+    return DiscreteMeasure(q.nodes, q.weights, q.support if support is None else support, q.invariance_group, q.exactness)
 
-    return replace(
-        Quadrature.product(4, 8).measure,
-        support=SPHERE.quotient(SubgroupOfO3.Trivial),
-    )
+
+def _g22b_trivially_quotiented_product() -> DiscreteMeasure:
+    return _unfibred_measure_of_a_rule(Quadrature.product(4, 8), support=SPHERE.quotient(SubgroupOfO3.Trivial))
 
 
 # =============================================================================
@@ -1327,19 +1327,17 @@ class TestTheTrivialQuotientAnswersExactlyLikeTheBareSphere:
     @pytest.mark.parametrize(
         "name,factory",
         [
-            ("product(4,8)", lambda: Quadrature.product(4, 8).measure),
-            ("product(2,4)", lambda: Quadrature.product(2, 4).measure),
-            ("level_symmetric(4)", lambda: Quadrature.level_symmetric(4).measure),
-            ("lebedev(5)", lambda: Quadrature.lebedev(5).measure),
-            ("lebedev(11)", lambda: Quadrature.lebedev(11).measure),
+            ("product(4,8)", lambda: _unfibred_measure_of_a_rule(Quadrature.product(4, 8))),
+            ("product(2,4)", lambda: _unfibred_measure_of_a_rule(Quadrature.product(2, 4))),
+            ("level_symmetric(4)", lambda: _unfibred_measure_of_a_rule(Quadrature.level_symmetric(4))),
+            ("lebedev(5)", lambda: _unfibred_measure_of_a_rule(Quadrature.lebedev(5))),
+            ("lebedev(11)", lambda: _unfibred_measure_of_a_rule(Quadrature.lebedev(11))),
         ],
     )
     def test_every_candidate_group_answers_identically(self, name, factory):
-        from dataclasses import replace
-
         bare = factory()
         assert bare.support == SPHERE
-        trivial = replace(bare, support=SPHERE.quotient(SubgroupOfO3.Trivial))
+        trivial = _unfibred_measure_of_a_rule(bare, support=SPHERE.quotient(SubgroupOfO3.Trivial))
         assert isinstance(trivial.support, Quotient)
         checked = 0
         for g in _every_spellable_group():

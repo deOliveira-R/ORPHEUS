@@ -113,14 +113,16 @@ def test_a_negative_gram_diagonal_takes_the_dense_verdict_and_is_refused_by_the_
     isolates the diagonal test: the negated ``lebedev(13)`` rule at L = 0 has the one-mode Gram ``[-4 pi]``, no off-diagonal at all, so only the negative
     diagonal entry routes it DENSE. Every such frame is refused by ``frame_kernel`` naming the Krein arm and #706. Mutation: drop the diagonal test of the
     verdict (leg two reads DIAGONAL and reddens)."""
-    from dataclasses import replace
 
     from orpheus.numerics.basis.base import GramStructure
     from orpheus.numerics.frame import frame_kernel
     from orpheus.numerics.frame_faces import angular_frame
     from orpheus.numerics.quadrature.directional import Quadrature
 
-    negated = Quadrature(measure=replace(Quadrature.lebedev(13).measure, weights=-np.asarray(Quadrature.lebedev(13).measure.weights)))
+    from orpheus.numerics.measure import DiscreteMeasure
+
+    lebedev = Quadrature.lebedev(13)
+    negated = Quadrature(measure=DiscreteMeasure(lebedev.nodes, -np.asarray(lebedev.weights), lebedev.support, lebedev.invariance_group, lebedev.exactness))
     cases = [(f"lebedev(13) L={L}", Quadrature.lebedev(13), L) for L in range(7, 16)]
     cases += [(f"lebedev(27) L={L}", Quadrature.lebedev(27), L) for L in (14, 15)]
     cases += [("negated lebedev(13) L=0", negated, 0)]

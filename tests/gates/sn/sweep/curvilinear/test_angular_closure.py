@@ -642,13 +642,12 @@ def _scale_decoy(quad):
     move. Weight-preserving ⟹ axis identity (and every space name) is
     untouched.
     """
-    import dataclasses as _dc
-
+    from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
     dm = quad.measure
     return Quadrature(
-        measure=_dc.replace(dm, nodes=(np.asarray(dm.nodes) * 0.9).copy()),
+        measure=DiscreteMeasure((np.asarray(dm.nodes) * 0.9).copy(), dm.weights, dm.support, dm.invariance_group, dm.exactness),
         level_structure=quad.level_structure,
         folded_by=quad.folded_by,
     )
@@ -668,13 +667,12 @@ def _weight_scale_decoy(quad):
     below asserts that premise as its own row; if the tiny fixture ever
     grows, this decoy must be re-posed, not the assertion relaxed.
     """
-    import dataclasses as _dc
-
+    from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
     dm = quad.measure
     return Quadrature(
-        measure=_dc.replace(dm, weights=(np.asarray(dm.weights) * 0.9).copy()),
+        measure=DiscreteMeasure(dm.nodes, (np.asarray(dm.weights) * 0.9).copy(), dm.support, dm.invariance_group, dm.exactness),
         level_structure=quad.level_structure,
         folded_by=quad.folded_by,
     )

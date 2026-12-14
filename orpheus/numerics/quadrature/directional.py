@@ -90,13 +90,15 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition
+from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition, Points
 from orpheus.numerics.measure import WEIGHT_ATOL
 from orpheus.geometry.symmetry import SubgroupOfO3
 from orpheus.numerics.tangential import half_range
 
 if TYPE_CHECKING:
     from orpheus.geometry.transformation import Permutation, RigidMotion
+    from orpheus.numerics.exactness import ExactnessClaim
+    from orpheus.numerics.metric import DiagonalMetric
 
 from .rules_1d import gauss_legendre_on_mu, gauss_legendre_on_polar_orbit
 from .rules_circle import STAGGERED, periodic_trapezoid
@@ -120,10 +122,12 @@ _DIRECTION_AMBIENT_DIM = 3
 # ═══════════════════════════════════════════════════════════════════════
 
 
-@dataclass(eq=False)
-class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: quadrature, schedule, orbit, value
-    r"""Directional quadrature: a :class:`DiscreteMeasure` on the
-    sphere or polar interval, with cached SN-derived data.
+@dataclass(frozen=True, init=False, eq=False)
+class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: measure | welded: quadrature, schedule, orbit, value
+    r"""Directional quadrature: a :class:`DiscreteMeasure` on the sphere or polar interval, with the direction vocabulary the SN sweep reads.
+
+    A quadrature IS a measure on directions, :math:`\mu = \sum_i w_i \delta_{\Omega_i}`: it holds none. It adds the vocabulary of directions
+    (cosines, octants, ordinate permutations, the level structure its points declare) and no field.
 
     Construction is via the named classmethod factories:
 
@@ -136,64 +140,103 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
       :math:`\times` equispaced :math:`(\phi)` (cylindrical SN
       compatible).
 
-    Direct construction (``Quadrature(measure=..., ...)``) is
-    permitted for cases where a custom :class:`DiscreteMeasure` is
-    being wrapped (e.g. derived measures from
-    :meth:`DiscreteMeasure.restrict` or
-    :meth:`DiscreteMeasure.pushforward`).
-
-    Attributes
-    ----------
-    measure : DiscreteMeasure
-        The canonical mathematical data. Carries ``nodes``,
-        ``weights``, ``space`` (``"[-1,1]"`` or ``"S^2"``), and
-        polynomial-exactness metadata. **Single source of truth** —
-        every other attribute on :class:`Quadrature` derives from
-        this.
-    level_structure : LevelStructure | None
-        Per-level metadata for the cylindrical SN sweep. ``None``
-        for slab / 2-D quadratures.
+    The pair spelling ``Quadrature(index_set=, form=)`` is the measure's own. The spelling ``Quadrature(measure=, level_structure=, folded_by=)``
+    is a CONVERTING spelling kept inside unit N12 (#794) and retired in its commit C5: it rebuilds ``measure`` over :class:`Points` that declare
+    the level structure's polar invariant as their fibration. The level structure is then a function of the points
+    (:attr:`Quadrature.levels`), and the fold a function of the support
+    (:attr:`~orpheus.numerics.measure.Points.fold`): a passed ``level_structure`` contributes its polar invariant only, and a passed ``folded_by``
+    is checked against the support.
     """
 
-    measure: DiscreteMeasure
-    level_structure: LevelStructure | None = None
-    #: The symmetry subgroup this rule was QUOTIENTED by, or ``None`` for
-    #: an unfolded rule.  Set by :meth:`quotient`.  PROVENANCE since
-    #: 2026-09-02 (#429): the harmonic machinery binds its basis off the
-    #: MEASURE'S SUPPORT (:func:`~orpheus.numerics.frame_faces.angular_frame` reads
-    #: the orbit space and :class:`~orpheus.numerics.basis.descent.Descent`'s
-    #: discriminator), not
-    #: off this tag — the same fact lives on
-    #: :attr:`DiscreteMeasure.quotient_group
-    #: <orpheus.numerics.measure.DiscreteMeasure.quotient_group>`.
-    folded_by: "SubgroupOfO3 | None" = None
+    def __init__(
+        self,
+        measure: DiscreteMeasure | None = None,
+        level_structure: "LevelStructure | None" = None,
+        folded_by: "SubgroupOfO3 | None" = None,
+        *,
+        index_set: Points | None = None,
+        form: "DiagonalMetric | None" = None,
+        invariance_group: "SubgroupOfO3 | None" = None,
+        exactness: "ExactnessClaim | None" = None,
+    ) -> None:
+        if measure is None:
+            if level_structure is not None or folded_by is not None:
+                raise TypeError("Quadrature: level_structure and folded_by are given with the measure they describe")
+        else:
+            if index_set is not None or form is not None or invariance_group is not None or exactness is not None:
+                raise TypeError("Quadrature: give a measure (with its level structure and fold), or index_set and form, not both")
+            if not isinstance(measure, DiscreteMeasure):
+                raise TypeError(f"Quadrature: measure must be a DiscreteMeasure, got {type(measure).__name__}")
+            points_fibration = measure.index_set.fibration
+            if level_structure is None:
+                fibration = points_fibration
+            else:
+                fibration = level_structure.polar_invariant
+                if points_fibration is not None and fibration is not points_fibration:
+                    raise ValueError(
+                        f"Quadrature: the measure's points fibre over {points_fibration.name}, the level structure over {fibration.name}"
+                    )
+            if folded_by is not None and folded_by != measure.index_set.fold:
+                raise ValueError(
+                    f"Quadrature: folded_by={folded_by!r} is not the group the measure's support was folded by ({measure.index_set.fold!r}); the fold is derived from the support"
+                )
+            index_set = Points(measure.index_set.given, measure.support, fibration)
+            if level_structure is not None:
+                invariant = level_structure.polar_invariant
+                unequal = level_structure.differences(LevelStructure.derive(index_set.nodes, invariant))
+                if unequal:
+                    raise ValueError(
+                        f"Quadrature: the level structure given is not the one the nodes have under {invariant.name} ({', '.join(unequal)} differ from "
+                        f"LevelStructure.derive(nodes, {invariant.name})); a level order is derived from the nodes, it is not a second input "
+                        "(the converting spelling retires in C5)"
+                    )
+            form, invariance_group, exactness = measure.form, measure.invariance_group, measure.exactness
+        super().__init__(index_set=index_set, form=form, invariance_group=invariance_group, exactness=exactness)
+
+    @cached_property
+    def levels(self) -> "LevelStructure | None":
+        r"""The level structure the nodes have under the declared fibration (``None`` where none is declared): DERIVED, never stored.
+
+        The direction vocabulary a quadrature adds to a measure: a function of ``(nodes, fibration)``, read at this rank because
+        :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure` is.
+        """
+        fibration = self.index_set.fibration
+        return None if fibration is None else LevelStructure.derive(self.nodes, fibration)
+
+    #: A converting alias of :attr:`levels`, kept for the readers N12 re-spells in C2 to C5 (retires with the field, C5).
+    @property
+    def level_structure(self) -> "LevelStructure | None":
+        return self.levels
+
+    #: The group the support was folded by, derived from the support. A converting alias of ``index_set.fold`` (retires with the field, C5).
+    @property
+    def folded_by(self) -> "SubgroupOfO3 | None":
+        return self.index_set.fold
+
+    #: A quadrature is its own measure. A converting alias (Q18, retired in C5 with row G7): ``q.measure is q``.
+    @property
+    def measure(self) -> "Quadrature":
+        return self
 
     # ── identity: CONTENT (consumers campaign step 1, R-cc3, 2026-09-12) ──
     # A quadrature is a generating datum of every SN Problem, so two rules
     # carrying the same nodes, weights, support, invariance group, exactness
-    # claim, level structure and folding compare ``==`` and hash equal
-    # whatever objects they are. ⚠ There is no rule NAME to fall back on —
-    # the content IS the identity. The angular frames built on a rule live in
-    # the rule's private ``"_frame_faces"`` slot (``frame_faces.angular_frame``),
-    # outside the fields and excluded (provenance is not identity — the Axis
-    # precedent). Computed
-    # once: the measure and the level structure are frozen dataclasses, so
-    # nothing can move the data after construction.
+    # claim and fibration compare ``==`` and hash equal whatever objects they
+    # are (the level structure and the fold are functions of those). ⚠ There
+    # is no rule NAME to fall back on — the content IS the identity. The
+    # angular frames built on a rule live in the rule's private
+    # ``"_frame_faces"`` slot (``frame_faces.angular_frame``), outside the
+    # fields and excluded (provenance is not identity — the Axis precedent).
+    # Computed once: the points and the form are frozen, so nothing can move
+    # the data after construction.
     @cached_property
     def _identity_key(self) -> tuple:
-        m = self.measure
-        ls = self.level_structure
-        level_key = None if ls is None else (
-            int(ls.n_levels),
-            tuple(np.ascontiguousarray(ix).tobytes() for ix in ls.level_indices),
-            np.ascontiguousarray(ls.level_mu).tobytes(),
-            ls.polar_invariant,
-        )
+        fibration = self.index_set.fibration
         return (
-            m.nodes.shape, np.ascontiguousarray(m.nodes).tobytes(),
-            np.ascontiguousarray(m.weights).tobytes(),
-            m.support, m.invariance_group, m.exactness,
-            level_key, self.folded_by,
+            self.nodes.shape, np.ascontiguousarray(self.nodes).tobytes(),
+            np.ascontiguousarray(self.weights).tobytes(),
+            self.support, self.invariance_group, self.exactness,
+            None if fibration is None else fibration.name,
         )
 
     def __eq__(self, other: object) -> bool:
@@ -211,25 +254,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
     @property
     def n_ordinates(self) -> int:
         """Number of ordinates :math:`N`."""
-        return self.measure.n_points
-
-    @property
-    def weights(self) -> np.ndarray:
-        r"""Per-ordinate quadrature weights, shape ``(N,)``."""
-        return self.measure.weights
-
-    @property
-    def nodes(self) -> np.ndarray:
-        r"""Per-ordinate direction components, shape ``(N,)`` (1-D
-        slab) or ``(N, d)`` (multi-dim sphere)."""
-        return self.measure.nodes
-
-    @property
-    def dim(self) -> int:
-        r"""Direction-space dimensionality :math:`d`. Returns ``1``
-        for slab quadratures (1-D scalar nodes), ``3`` for sphere
-        cubatures."""
-        return self.measure.dim
+        return self.n_points
 
     def axis_cosines(self, axis_index: int) -> np.ndarray:
         r"""Direction cosines along axis :math:`i` (dim-agnostic).
@@ -249,7 +274,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         :attr:`mu_z` properties are views over
         :meth:`mean_axis_cosine`, not over this method — see there.
         """
-        nodes = self.measure.nodes
+        nodes = self.nodes
         dim = 1 if nodes.ndim == 1 else nodes.shape[1]
         if not 0 <= axis_index < dim:
             raise ValueError(
@@ -304,7 +329,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         is a coordinate question and belongs to :meth:`axis_cosines`, which
         refuses rather than inventing a representative.
         """
-        nodes = self.measure.nodes
+        nodes = self.nodes
         dim = 1 if nodes.ndim == 1 else nodes.shape[1]
         if not 0 <= axis_index < _DIRECTION_AMBIENT_DIM:
             raise ValueError(
@@ -316,7 +341,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
                 f"rule has quotiented away, and its orbit mean is 0."
             )
         if axis_index >= dim:
-            return np.zeros(self.measure.n_points)
+            return np.zeros(self.n_points)
         return self.axis_cosines(axis_index)
 
     # ────────────────────────────────────────────────────────────
@@ -482,7 +507,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         motion3 = (
             motion if motion.dimension == 3 else motion.embedded_in(3)
         )
-        return self.measure.permutation_under(motion3.linear_part)
+        return self.permutation_under(motion3.linear_part)
 
     # ────────────────────────────────────────────────────────────
     # The fold — quotient by a symmetry subgroup (Q5.6)
@@ -518,18 +543,17 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         fold requires (T25) so the incoherent NODE_ALIGNED-plus-fold
         combination is not spellable.
         """
-        folded_measure = self.measure.quotient(group, atol=atol)
-        folded_structure = (
-            self.level_structure.quotient(
-                parent=self.measure, onto=folded_measure
-            )
-            if self.level_structure is not None
-            else None
-        )
+        folded_measure = DiscreteMeasure.quotient(self, group, atol=atol)
+        levels = self.levels
+        if levels is not None:
+            # The CERTIFICATE of the fold, kept as a check on the pair (this rule's derived levels, the folded rule): a level-merging fold is
+            # refused. The structure it descends is not used: the folded rule's levels are derived from its own points and the same fibration.
+            levels.quotient(parent=self, onto=folded_measure)
         return Quadrature(
-            measure=folded_measure,
-            level_structure=folded_structure,
-            folded_by=group,
+            index_set=Points(folded_measure.index_set.given, folded_measure.support, self.index_set.fibration),
+            form=folded_measure.form,
+            invariance_group=folded_measure.invariance_group,
+            exactness=folded_measure.exactness,
         )
 
     # ────────────────────────────────────────────────────────────
@@ -557,7 +581,7 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         """
         signs = [half_range(self, i).sign() for i in range(self.dim)]
         labels = signs[0] if self.dim == 1 else np.stack(signs, axis=1)
-        return self.measure.partition_by_labels(labels)
+        return self.partition_by_labels(labels)
 
     # ────────────────────────────────────────────────────────────
     # Level-structure passthroughs (cylindrical SN)
@@ -572,9 +596,10 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         (level-symmetric, product) returns
         :attr:`LevelStructure.n_levels`.
         """
-        if self.level_structure is None:
+        levels = self.levels
+        if levels is None:
             return 1
-        return self.level_structure.n_levels
+        return levels.n_levels
 
     @property
     def level_indices(self) -> list[np.ndarray]:
@@ -584,9 +609,10 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         cylindrical-compatible cubatures returns
         :attr:`LevelStructure.level_indices`.
         """
-        if self.level_structure is None:
-            return [np.arange(self.measure.n_points)]
-        return self.level_structure.level_indices
+        levels = self.levels
+        if levels is None:
+            return [np.arange(self.n_points)]
+        return levels.level_indices
 
     @property
     def level_mu(self) -> np.ndarray:
@@ -596,9 +622,10 @@ class Quadrature:  # concept: quadrature | role: head | kind: measure | welded: 
         cylindrical-compatible cubatures returns
         :attr:`LevelStructure.level_mu`.
         """
-        if self.level_structure is None:
+        levels = self.levels
+        if levels is None:
             return np.array([0.0])
-        return self.level_structure.level_mu
+        return levels.level_mu
 
     # ────────────────────────────────────────────────────────────
     # Classmethod factories

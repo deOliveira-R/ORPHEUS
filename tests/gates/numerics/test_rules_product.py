@@ -323,9 +323,11 @@ def test_e4_the_level_order_tie_break_is_NAMED_not_round_off(
     ``tests/gates/numerics/test_rules_sphere.py::
     test_the_azimuth_component_of_the_key_is_LOAD_BEARING_not_decorative``.
     """
-    _, structure = product_mu_phi(2, n_phi)
+    quadrature = Quadrature.product(2, n_phi)
+    structure = quadrature.levels   # the DERIVATION, not a record of it
+    assert structure is not None
     level = structure.level_indices[0]
-    eta = product_mu_phi(2, n_phi)[0].nodes[level, 0]
+    eta = quadrature.nodes[level, 0]
 
     assert len(np.unique(eta)) == n_phi // 2 + 1  # the ties are REAL
     assert np.all(np.diff(eta) >= 0.0)            # ...and still sorted

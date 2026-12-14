@@ -1167,7 +1167,7 @@ def _counting_factor(f: Factor) -> Factor:
     literally, so the map :attr:`FormlessVariance.kind` and :attr:`FormlessVariance.chart` define is written out here, not read).
     """
     shape = f.axis.shape
-    axis = Axis(f.axis.label, shape, origin=Declared(BasisKind.NODAL, DiagonalMetric.counting(shape)))
+    axis = f.axis.with_form(DiagonalMetric.counting(shape))
     whole = Subquotient.whole(int(np.prod(shape)))
     if isinstance(f.variance, FormlessVariance):
         if f.variance is FormlessVariance.FUNCTION:

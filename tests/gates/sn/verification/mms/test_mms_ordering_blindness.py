@@ -16,58 +16,40 @@ claim cannot decay silently.
 
 THE SITUATION
 -------------
-``rules_product.py`` orders each mu-level by ``np.argsort(mu_x, kind="stable")``.
-``eta = mu_x = sin(theta) cos(phi)`` is 2-to-1 over ``phi`` in ``[0, 2*pi)``:
-the azimuthal mirror pair ``(phi, 2*pi - phi)`` shares it.  The level was never
-totally ordered, and the tie-break moves a heterogeneous cylindrical solve by
-0.6 %-7.2 %.
-
-UPDATED 2026-08-02 — the tie-break used to be decided BY ROUNDING NOISE.  The
-azimuths are now roots of unity (#325's generator half, landed with the
-exactness carve), so the ties are exact and the tie-break is a named rule:
-``kind="stable"``, eta ascending with ties broken by increasing phi.  ``[M]``
-What that substitution actually moved, isotropic cylindrical MMS at
-``nx=40, n_mu=4, n_phi=8``::
-
-    MMS L2 error   5.389276744519e-04 -> 5.389276744525e-04   (1.2e-12)
-    scalar flux    max rel diff 6.7e-16
-    per-ordinate   max rel diff 3.0e-05
-
-i.e. machine-level in the scalar flux, solver-tolerance in the ladder, and
-real but small per-ordinate — exactly the sector this file proves the MMS is
-blind to, and in which ``test_azimuthal_mirror_symmetry.py`` measures the
-defect magnitude to be ordering-INVARIANT.  So the substitution did not make
-the solver more or less correct; it replaced a noise-decided label with a
-named one.
+``rules_product.py`` derives each mu-level's order from the nodes
+(:meth:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure.derive`):
+``eta = mu_x = sin(theta) cos(phi)`` ascending, ties broken by increasing phi.
+``eta`` is 2-to-1 over ``phi`` in ``[0, 2*pi)``: the azimuthal mirror pair
+``(phi, 2*pi - phi)`` shares it. The azimuths are roots of unity, so the ties are
+exact and the tie-break is a named rule, pinned by
+``tests/gates/numerics/test_rules_product.py::test_e4_the_level_order_tie_break_is_NAMED_not_round_off``.
+A quadrature's level order is DERIVED from its nodes and is not a second input
+(a structure that is not the derived one is refused), so there is one order and
+no tie-break to swap: this file no longer compares orderings.
 
 WHAT THIS FILE PROVES
 ---------------------
-1. ``alpha`` and ``tau`` are BIT-IDENTICAL across tie-breaks.  ``alpha`` is a
-   partial sum of ``w_m * eta_m`` and ``w`` is constant within a product-rule
-   level, so permuting equal ``eta`` cannot move any partial sum; ``tau`` reads
-   only the sorted ``eta`` sequence.  The tie-break moves ONLY which ordinate
-   sits at which position — i.e. which member of each mirror pair receives
-   ``tau = 1`` and which the clamped ``tau = 1/2``.
+1. The cell partition refuses the full-circle double cover
+   (``test_the_full_circle_double_cover_is_REFUSED_by_the_cell_partition``).
 
 2. **BOTH production cylindrical MMS ansatzes are functions of ``eta_n`` and
    ``xi_n**2`` ONLY** (``mms/sn.py``: ``psi_n = (A + B*eta_n)/W``;
    ``Q_n = eta A' + eta**2 B' + xi**2 B/r + (SigT-SigS) A + SigT eta B``).  The
-   mirror pair shares ``eta`` — that IS the sort-key degeneracy — and shares
-   ``xi**2``.  So it carries identical ``psi_ref``, identical ``Q``, identical
-   ``w``: swapping it is a PURE RELABELING of two ordinates carrying identical
-   data, and ``phi = sum_n w_n psi_n`` is invariant.
+   mirror pair shares ``eta`` and shares ``xi**2``.  So it carries identical
+   ``psi_ref``, identical ``Q``, identical ``w``: swapping it is a PURE
+   RELABELING of two ordinates carrying identical data, and
+   ``phi = sum_n w_n psi_n`` is invariant.
 
    **Therefore the curvilinear MMS is structurally blind to the entire
-   ``xi``-ODD sector**, of which the ordering degeneracy is one instance.  That
-   is ``vv-principles`` Mode 12 in exact form — the measured functional's
-   invariance group CONTAINS the mutation class.  No tolerance, no mesh
-   refinement, no quadrature order can expose it through these ansatzes.
+   ``xi``-ODD sector.**  That is ``vv-principles`` Mode 12 in exact form: the
+   measured functional's invariance group CONTAINS the mutation class.  No
+   tolerance, no mesh refinement, no quadrature order can expose it through
+   these ansatzes.
 
 3. A ``xi``-ODD companion ansatz ``psi_n = (A(r) + B(r) xi_n)/W`` leaves the
-   symmetric sector and DOES see the tie-break (20.6 % apart at nx=10) — but it
-   does NOT adjudicate: both orderings converge to the SAME angular floor from
-   opposite sides (0.28 % apart at nx=80) at zero spatial order.  There is no
-   "right" ordering to find; the closure itself is what is under-determined.
+   symmetric sector and sees the mirror-pair swap, but it does NOT
+   adjudicate: there is no "right" labelling to find; the closure itself is
+   what is under-determined.
 
 WHAT THIS FILE IS BLIND TO
 --------------------------
@@ -77,19 +59,6 @@ property of an MMS case object, a blindness measurement), which is what
 ``foundation`` means.  The criterion that DOES bite the underlying defect is
 the geometric ``xi``-mirror symmetry —
 ``tests/gates/sn/sweep/curvilinear/test_azimuthal_mirror_symmetry.py``.
-
-MEASURED 2026-08-01 (branch ``refactor/operator-strategy-layers``)
-------------------------------------------------------------------
-Isotropic cylindrical MMS, nx [20,40,80,160], the production gate's ladder::
-
-    lexsort  [2.160863081428e-03 5.389276744521e-04 1.346506256551e-04 3.365754646309e-05]
-    stable   [2.160863081428e-03 5.389276744522e-04 1.346506256550e-04 3.365754646321e-05]
-    max rel diff 3.4e-12, orders identical [2.0034 2.0009 2.0002]
-
-Anisotropic cylindrical MMS, nx [10,20,40,80]::
-
-    both orderings  [0.022096038325 0.019504300884 0.019116118385 0.019037806484]
-    max rel diff 8.6e-15
 """
 
 from __future__ import annotations
@@ -132,7 +101,7 @@ def _xi_mirror_pairing(quad: Quadrature) -> np.ndarray:
     assert pi is not None, "every fixture here is σ_y-closed (k = 0 plane)"
     return pi.indices
 
-from tests.gates.sn._test_helpers import product_level_ordering, volume_weighted_l2
+from tests.gates.sn._test_helpers import volume_weighted_l2
 
 # Every claim here is about test design / quadrature algebra, not about a
 # transport equation — so the whole module is `foundation` and NOTHING carries
@@ -140,144 +109,7 @@ from tests.gates.sn._test_helpers import product_level_ordering, volume_weighted
 pytestmark = pytest.mark.foundation
 
 
-# ── 0. the swap is NON-VACUOUS (control legs) ───────────────────────────
-
-def test_the_two_tie_breaks_really_order_the_level_differently():
-    """Control: without this the invariance results below prove nothing."""
-    got = {}
-    for tie_break in ("lexsort", "stable"):
-        with product_level_ordering(tie_break):
-            got[tie_break] = [
-                list(map(int, a))
-                for a in Quadrature.product(n_mu=4, n_phi=8).level_indices
-            ]
-    print(f"level0 lexsort={got['lexsort'][0]}  stable={got['stable'][0]}")
-    assert got["lexsort"] != got["stable"], (
-        f"the two tie-breaks produced the SAME ordering {got} — the "
-        f"blindness measurements below would be vacuous"
-    )
-
-
-def test_trig_nodes_hide_the_tie_break_behind_rounding_noise():
-    """#325 <-> #326 coupling — HALF OF THIS RESOLVED 2026-08-02.
-
-    With ``np.cos(np.linspace(0, 2pi, n_phi, endpoint=False))`` the mirror
-    pair's ``eta`` differ by ~1 ULP, so EVERY sort rule agrees and the
-    degeneracy is invisible.  That half is unchanged and is asserted below
-    against the ``exact_nodes=False`` arm, which is now a HISTORICAL control
-    rather than a description of production.
-
-    Production moved: ``rules_product`` builds its azimuths with
-    ``periodic_trapezoid`` (roots of unity, #325's generator half), so the
-    ties are now EXACT and the tie-break IS the decision.  The companion
-    ``test_production_now_has_exact_ties_and_a_NAMED_tie_break`` is the
-    other half of this pair.
-
-    On "#326 blocks #325": the blocking condition was that exact nodes hand
-    the ordering decision to a tie-break rule, so one has to be CHOSEN
-    rather than inherited from noise.  It was — ``kind="stable"``, i.e. eta
-    ascending with ties broken by increasing phi — so the condition is
-    discharged, not violated.  Choosing is not the same as *ranking*: this
-    file's own headline result stands, that no ordering is more correct
-    than another, and Q5.3 may yet re-pose it as the azimuthal march.
-    """
-    got = {}
-    for tie_break in ("lexsort", "stable"):
-        with product_level_ordering(tie_break, exact_nodes=False):
-            got[tie_break] = [
-                list(map(int, a))
-                for a in Quadrature.product(n_mu=4, n_phi=8).level_indices
-            ]
-    assert got["lexsort"] == got["stable"], (
-        f"trig-evaluated nodes unexpectedly left a REACHABLE tie: {got}"
-    )
-
-
-def test_production_now_has_exact_ties_and_a_NAMED_tie_break():
-    r"""The inversion of the row above, and the reason it is a pair.
-
-    ``eta = sin(theta) cos(phi)`` and ``cos(phi_m) == cos(phi_{n-m})``
-    bit-exactly for roots of unity, so a production level carries only
-    ``n_phi//2 + 1`` distinct eta among ``n_phi`` ordinates and the
-    interior gaps are EXACTLY zero — where they used to be ~1 ULP of
-    rounding noise standing in for a tie.
-
-    Keeping both rows is the point: the historical claim is what makes
-    the present one legible, and a lone "gaps are zero" assertion would
-    read as an unremarkable property rather than as a defect removed.
-    """
-    production = Quadrature.product(n_mu=4, n_phi=8)
-    level = np.asarray(production.level_indices[0])
-    eta = production.eta[level]
-    gaps = np.abs(np.diff(eta))
-    tie_gaps = gaps[gaps < 1e-12]
-    print(f"production eta gaps at the mirror pairs: {tie_gaps}")
-    assert tie_gaps.size > 0, "no near-ties at all — fixture stopped working"
-    assert np.all(tie_gaps == 0.0), (
-        f"expected EXACT ties on roots-of-unity azimuths, got {tie_gaps}"
-    )
-    assert len(np.unique(eta)) == 8 // 2 + 1
-
-    # The tie-break is now reachable, which is the whole consequence.
-    got = {}
-    for tie_break in ("lexsort", "stable"):
-        with product_level_ordering(tie_break, exact_nodes=True):
-            got[tie_break] = [
-                list(map(int, a))
-                for a in Quadrature.product(n_mu=4, n_phi=8).level_indices
-            ]
-    assert got["lexsort"] != got["stable"], (
-        f"exact nodes left the tie-break UNREACHABLE: {got}"
-    )
-
-
-# ── 1. the tie-break cannot move alpha or tau ───────────────────────────
-
-def test_alpha_and_tau_are_bit_identical_across_tie_breaks():
-    r"""The geometry coefficients do not see the tie-break at all.
-
-    ⛔ **Narrowed at Q5.6.4 (2026-08-11).** The τ half used to compare two
-    τ ARRAYS on this full-circle fixture.  The cell partition is now the
-    ω-midpoint, and a full-circle level has no angular cells, so there is
-    no τ array to compare — the producer refuses.  The claim survives in
-    the form that is still meaningful and is arguably sharper: **the
-    REFUSAL is itself tie-break-invariant**.  If a tie-break could turn a
-    refusal into an acceptance (or vice versa), the ordering would be
-    reaching the closure, which is exactly what this file exists to deny.
-
-    α is unaffected and still compared bit-for-bit — it is computed
-    inline here from ``(eta, w)``, needs no cell partition, and is the
-    coefficient the tie-break could most plausibly move.
-    """
-    from orpheus.sn.angular.closure import morel_montry_tau_per_level
-
-    def coefficients(tie_break):
-        with product_level_ordering(tie_break):
-            quad = Quadrature.product(n_mu=4, n_phi=8)
-            alphas = []
-            for level in quad.level_indices:
-                eta, w = quad.mu_x[level], quad.weights[level]
-                alpha = np.zeros(len(level) + 1)
-                for m in range(len(level)):
-                    alpha[m + 1] = alpha[m] - w[m] * eta[m]
-                alphas.append(alpha)
-            try:
-                morel_montry_tau_per_level(quad, CoordSystem.CYLINDRICAL)
-                tau_verdict = "accepted"
-            except ValueError as exc:
-                tau_verdict = f"refused: {'monotone arc' in str(exc)}"
-        return np.array(alphas), tau_verdict
-
-    alpha_lex, tau_lex = coefficients("lexsort")
-    alpha_stable, tau_stable = coefficients("stable")
-    np.testing.assert_array_equal(alpha_lex, alpha_stable)   # bit-identical
-    assert tau_lex == tau_stable == "refused: True", (
-        f"the cell partition's verdict is tie-break DEPENDENT — lexsort "
-        f"gave {tau_lex!r}, stable gave {tau_stable!r}. The per-level "
-        f"ordering must not be able to decide whether a level has angular "
-        f"cells."
-    )
-
+# ── 1. the cell partition refuses the full-circle double cover ─────────
 
 def test_the_full_circle_double_cover_is_REFUSED_by_the_cell_partition():
     r"""The full-circle level has no angular cells, and saying so is the fix.
@@ -455,31 +287,6 @@ def _ladder(case, n_cells):
             case.phi_exact(mesh.centers), mesh.volumes,
         ))
     return np.asarray(errors)
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize(
-    "builder,n_cells",
-    [
-        (build_cylindrical_mms_case, [20, 40, 80]),
-        (build_cylindrical_anisotropic_mms_case, [10, 20, 40]),
-    ],
-    ids=["isotropic", "anisotropic"],
-)
-def test_curvilinear_mms_ladder_is_blind_to_the_tie_break(builder, n_cells):
-    """The production MMS gate cannot adjudicate issue #326's ordering."""
-    got = {}
-    for tie_break in ("lexsort", "stable"):
-        with product_level_ordering(tie_break):
-            got[tie_break] = _ladder(builder(), n_cells)
-    rel = float(np.max(np.abs(got["lexsort"] - got["stable"])
-                       / np.abs(got["lexsort"])))
-    print(f"lexsort={got['lexsort']}\nstable ={got['stable']}\nrel={rel:.3e}")
-    assert rel < 1e-9, (
-        f"the curvilinear MMS unexpectedly SEES the tie-break (rel {rel:.3e}) "
-        f"— the Mode-7 blindness declaration this module exists to pin is no "
-        f"longer true; re-adjudicate #326 against it"
-    )
 
 
 # ── 4. the xi-ODD companion: sees it, but still cannot adjudicate ───────

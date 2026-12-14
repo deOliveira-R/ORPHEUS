@@ -77,9 +77,12 @@ metadata-propagation table, structural connections to
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Callable, Literal, Protocol, runtime_checkable
+from enum import Enum
+from functools import cached_property
+from typing import TYPE_CHECKING, Callable, Literal, Protocol, overload, runtime_checkable
 
 import numpy as np
+from numpy.typing import NDArray
 
 # ⭐ Module-scope imports, safe by the LAYERING rather than by luck: ``symmetry``
 # imports only ``geometry.transformation`` and the numpy-only
@@ -114,6 +117,8 @@ from orpheus.geometry.manifold import (
 )
 from orpheus.numerics.coordinate_space import leading_coordinates
 from orpheus.numerics.index_set import EnergyGroups, IndexSet
+from orpheus.numerics.metric import DiagonalMetric, Form
+from orpheus.values.content import ContentIdentity
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -220,8 +225,125 @@ def _as_columns(points: np.ndarray) -> np.ndarray:
     return arr if arr.ndim == 2 else arr[:, None]
 
 
-@dataclass(frozen=True)
-class DiscreteMeasure:  # concept: measure | role: head | kind: measure | welded: measure, factor, quadrature
+class PolarInvariant(Enum):  # concept: measure | role: component | kind: element
+    r"""Which invariant a quadrature's levels are the fibers OF.
+
+    A level is a **fiber of an invariant**, not an orbit, and the two
+    shipped producers fiber over *different* invariants — which the
+    single ``LevelStructure`` type used to erase.
+
+    * :attr:`SIGNED_MU_Z` — :func:`product_mu_phi`. Each Gauss-Legendre
+      polar node is its own level, so the levels run over the whole
+      range :math:`\mu_z \in [-1, 1]` and the fiber over a level is a
+      full circle.
+    * :attr:`ABS_MU_Z` — :func:`level_symmetric_sn`. Levels are indexed
+      by :math:`|\mu_z|`, so each carries BOTH hemispheres and the
+      fiber is two circles.
+
+    Consequence, and the reason this has to be on the type: "the
+    ordinates of level :math:`p`" means a different set in the two
+    cases, so any consumer that reads ``level_indices`` without knowing
+    the invariant is reading an ambiguous object.
+    """
+
+    SIGNED_MU_Z = "signed_mu_z"
+    ABS_MU_Z = "abs_mu_z"
+
+
+@dataclass(frozen=True, eq=False)
+class Points(ContentIdentity):  # concept: measure | role: component | kind: set
+    r"""The nodes of a discrete measure and what they are nodes OF: the index set of a point-evaluation axis.
+
+    No weight, no exactness claim, no invariance group (a group is a claim about nodes and weights together: 106 of 145 face measures
+    :math:`|c| w` are not certified by the rule's group). ``given`` holds the nodes of a rule or of a cut, and is ``None`` exactly when the nodes
+    are ``arange(n)`` on a finite support (an :class:`~orpheus.numerics.index_set.IndexSet` or :class:`~orpheus.numerics.index_set.EnergyGroups`
+    with its count), where :attr:`nodes` derives them. ``fibration`` is the one declaration of a rule, which invariant its levels fibre over;
+    the level structure (:attr:`~orpheus.numerics.quadrature.directional.Quadrature.levels`) is a function of ``(nodes, fibration)`` and :attr:`fold` of the support, never stored.
+    """  # sources: scratch/ontology/w1/open/794/review/elegance_design.md
+
+    given: NDArray | None
+    support: Manifold
+    fibration: PolarInvariant | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.support, Manifold):
+            raise TypeError(f"Points: the support must be a Manifold, got {type(self.support).__name__}")
+        if self.given is None:
+            count = self.support.n if isinstance(self.support, IndexSet) else self.support.ng if isinstance(self.support, EnergyGroups) else None
+            if count is None:
+                raise ValueError(
+                    f"Points: the nodes may be left to the support only on a finite support with its count (IndexSet(label, n), EnergyGroups(ng)); got {self.support!r}"
+                )
+        else:
+            given = np.asarray(self.given)
+            if given.ndim not in (1, 2):
+                raise ValueError(f"Points: nodes must be 1-D (N,) or 2-D (N, d), got shape {given.shape}")
+            object.__setattr__(self, "given", given)
+        if self.fibration is not None:
+            if not isinstance(self.fibration, PolarInvariant):
+                raise TypeError(f"Points: the fibration must be a PolarInvariant or None, got {self.fibration!r}")
+            if self.given is None or np.ndim(self.given) != 2 or np.shape(self.given)[1] != 3:
+                raise ValueError("Points: a fibration is declared on (N, 3) direction cosines, which this point set does not hold")
+
+    @cached_property
+    def nodes(self) -> NDArray:
+        r"""The nodes: the given array, or on a finite support ``arange(n)`` as a column (derived from the support: one copy of the extent less)."""
+        if self.given is not None:
+            return self.given
+        support = self.support
+        n = support.n if isinstance(support, IndexSet) else support.ng if isinstance(support, EnergyGroups) else None
+        if n is None:
+            raise ValueError(f"Points: no nodes given and the support {support!r} is not a finite set with its count")
+        return np.arange(n, dtype=float)[:, None]
+
+    @property
+    def fold(self) -> "SubgroupOfO3 | None":
+        r"""The group the support was folded BY (:attr:`Quotient.by`), or ``None``: derived from the support."""
+        return self.support.by if isinstance(self.support, Quotient) else None
+
+    def content_parts(self) -> tuple[tuple[str, object], ...]:
+        nodes = self.nodes.view()
+        nodes.flags.writeable = False
+        parts = (("nodes", nodes), ("support", self.support))
+        return parts if self.fibration is None else parts + (("fibration", self.fibration.name),)
+
+
+@dataclass(frozen=True, eq=False)
+class FormedIndexSet[I]:  # concept: measure | role: component | kind: set
+    r"""An index set with a form on it: the one object an axis stores.
+
+    The index set names the degrees of freedom (:class:`Points`, or the weightless ``Coefficients`` of a basis: the sum is spelt where it is closed, in ``axis``); the
+    form is the metric on them (the existing :data:`~orpheus.numerics.metric.Form` sum: a diagonal mass vector, a Gram, or none). Points with a
+    diagonal form are a :class:`DiscreteMeasure`: build that pair with :meth:`of`, the one constructor.
+    """
+
+    index_set: I
+    form: Form
+
+    def __post_init__(self) -> None:
+        if __debug__ and type(self) is FormedIndexSet and isinstance(self.index_set, Points) and isinstance(self.form, DiagonalMetric):
+            raise TypeError("points with a diagonal form are a DiscreteMeasure: build them with FormedIndexSet.of")
+
+    @overload
+    @staticmethod
+    def of(index_set: Points, form: DiagonalMetric) -> "DiscreteMeasure": ...
+    @overload
+    @staticmethod
+    def of[J](index_set: J, form: Form) -> "FormedIndexSet[J]": ...
+    @staticmethod
+    def of(index_set: object, form: Form) -> "FormedIndexSet":
+        r"""A :class:`DiscreteMeasure` for exactly the pair (:class:`Points`, :class:`~orpheus.numerics.metric.DiagonalMetric`), a plain :class:`FormedIndexSet` otherwise."""
+        if isinstance(index_set, Points) and isinstance(form, DiagonalMetric):
+            return DiscreteMeasure(index_set=index_set, form=form)
+        return FormedIndexSet(index_set, form)
+
+    def with_form(self, form: Form) -> "FormedIndexSet[I]":
+        r"""The completion's one verb: the SAME index set object under a new form."""
+        return FormedIndexSet.of(self.index_set, form)
+
+
+@dataclass(frozen=True, init=False)
+class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head | kind: measure | welded: measure, factor, quadrature
     r"""A finite weighted point measure on a measurable space.
 
     Algebraic shape: :math:`\mu = \sum_i w_i \, \delta_{x_i}`.
@@ -356,15 +478,43 @@ class DiscreteMeasure:  # concept: measure | role: head | kind: measure | welded
       rest. Weights of kept atoms are preserved.
     """
 
-    nodes: np.ndarray
-    weights: np.ndarray
-    support: Manifold
-    invariance_group: "SubgroupOfO3 | None" = None
-    exactness: "ExactnessClaim | None" = None
+    index_set: Points
+    form: DiagonalMetric
+    invariance_group: "SubgroupOfO3 | None"
+    exactness: "ExactnessClaim | None"
+
+    def __init__(
+        self,
+        nodes: np.ndarray | None = None,
+        weights: np.ndarray | None = None,
+        support: Manifold | None = None,
+        invariance_group: "SubgroupOfO3 | None" = None,
+        exactness: "ExactnessClaim | None" = None,
+        *,
+        index_set: Points | None = None,
+        form: DiagonalMetric | None = None,
+    ) -> None:
+        # Two spellings of one object: the raw ``DiscreteMeasure(nodes, weights, support)`` (a legitimate raw constructor) and the pair
+        # ``DiscreteMeasure(index_set=, form=)``. A mixture is refused: half of each has no meaning.
+        if index_set is None and form is None:
+            if nodes is None or weights is None or support is None:
+                raise TypeError("DiscreteMeasure: give nodes, weights and support, or index_set and form")
+            index_set, form = Points(np.asarray(nodes), support), DiagonalMetric(np.asarray(weights))
+        elif index_set is None or form is None or nodes is not None or weights is not None or support is not None:
+            raise TypeError("DiscreteMeasure: index_set and form are given together, and without nodes, weights or support")
+        object.__setattr__(self, "index_set", index_set)
+        object.__setattr__(self, "form", form)
+        object.__setattr__(self, "invariance_group", invariance_group)
+        object.__setattr__(self, "exactness", exactness)
+        self.__post_init__()
 
     def __post_init__(self) -> None:  # pragma: no cover - guard
         # Invariants enforced at construction. Frozen dataclasses
         # forbid attribute mutation, so we never re-check.
+        if not isinstance(self.index_set, Points):
+            raise TypeError(f"a DiscreteMeasure lives on Points, got {type(self.index_set).__name__}")
+        if not isinstance(self.form, DiagonalMetric):
+            raise TypeError(f"a DiscreteMeasure is weighed by a DiagonalMetric, got {type(self.form).__name__}")
         if self.weights.ndim != 1:
             raise ValueError(
                 f"weights must be 1-D, got shape {self.weights.shape}"
@@ -379,6 +529,18 @@ class DiscreteMeasure:  # concept: measure | role: head | kind: measure | welded
                 f"nodes must be 1-D (N,) or 2-D (N, d), got shape "
                 f"{self.nodes.shape}"
             )
+
+    @property
+    def nodes(self) -> np.ndarray:
+        return self.index_set.nodes
+
+    @property
+    def weights(self) -> np.ndarray:
+        return self.form.weights
+
+    @property
+    def support(self) -> Manifold:
+        return self.index_set.support
 
     # ------------------------------------------------------------------
     # Properties
@@ -613,11 +775,11 @@ class DiscreteMeasure:  # concept: measure | role: head | kind: measure | welded
     def __repr__(self) -> str:
         if self.invariance_group is None:
             return (
-                f"DiscreteMeasure(support={self.support.name!r}, "
+                f"{type(self).__name__}(support={self.support.name!r}, "
                 f"n_points={self.n_points})"
             )
         return (
-            f"DiscreteMeasure(support={self.support.name!r}, "
+            f"{type(self).__name__}(support={self.support.name!r}, "
             f"n_points={self.n_points}, "
             f"invariance_group={self.invariance_group!r})"
         )
@@ -1043,7 +1205,7 @@ class DiscreteMeasure:  # concept: measure | role: head | kind: measure | welded
                 f"orbit space whose CHART it was built on; to fold a rule on "
                 f"the base manifold, use quotient()."
             )
-        return replace(self, support=orbit_space, invariance_group=None)
+        return DiscreteMeasure(index_set=Points(self.index_set.given, orbit_space, self.index_set.fibration), form=self.form, exactness=self.exactness)
 
     # ── Invariance — the measure's question, answered on its support ──
     # S5 of the numerics untangling (2026-10-19, rulings 42-47): every verb is a
@@ -1841,8 +2003,11 @@ class BundleMeasure:  # concept: measure | role: twin | kind: measure
 
 
 __all__ = [
+    "PolarInvariant",
     "BundleMeasure",
     "DiscreteMeasure",
     "DiscreteMeasurePartition",
+    "FormedIndexSet",
+    "Points",
     "WEIGHT_ATOL",
 ]

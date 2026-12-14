@@ -55,12 +55,12 @@ they cannot see the flip in principle. Credit the convention to
 
 from __future__ import annotations
 
-from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from orpheus.geometry.faces import face_opposite
+from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.tangential import half_range
 from orpheus.numerics.trace import FaceSpec, current, inflow, outflow, trace_space
@@ -344,7 +344,8 @@ class TestTheDomainIsGammaPlus:
         shipped = Quadrature.product(n_mu=2, n_phi=4)
         nodes = np.array(shipped.measure.nodes, copy=True)
         nodes[nodes[:, 0] == 0.0, 0] = eps
-        quad = replace(shipped, measure=replace(shipped.measure, nodes=nodes))
+        measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
+        quad = Quadrature(measure=measure, level_structure=shipped.level_structure, folded_by=shipped.folded_by)
 
         odn = _signed_projection(quad, "xmax")
         nudged = np.flatnonzero((odn > 0.0) & (odn < 4.0 * eps))

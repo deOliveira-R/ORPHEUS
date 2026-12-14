@@ -83,6 +83,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 
 from numpy.typing import NDArray
 
+from orpheus.geometry.manifold import Quotient, Sphere
 from orpheus.numerics.basis.base import Basis, TruncatedBasis
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.measure import DiscreteMeasure
@@ -410,8 +411,8 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         r"""THE blessed frame chain (CS4c §14.4) — the one spelling every
         consumer uses to reach the shared angular frame from a space.
 
-        ``angular_space → leading (angular) axis → its origin``
-        :class:`~orpheus.numerics.axis.FromQuadrature` ``(quadrature) →``
+        ``angular_space → leading (angular) axis → its stored measure``
+        (a measure on the sphere or a quotient of it; a quadrature is one) ``→``
         :func:`angular_frame
         <orpheus.numerics.frame_faces.angular_frame>`
         ``(L) →`` :meth:`from_galerkin` — every hop single-sourced, both
@@ -428,14 +429,17 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         L : int
             The spherical-harmonic truncation order of the wanted frame.
         """
-        from orpheus.numerics.axis import FromQuadrature, quadrature_refusal
-
         axes = angular_space.axes
-        match axes[0].origin:
-            case FromQuadrature(quadrature):
-                return cls.from_galerkin(frame_faces.angular_frame(quadrature, L))
-            case _:
-                raise quadrature_refusal(axes[0], "HarmonicFrame.for_space")
+        measure = axes[0].formed
+        # A direction set is told by its support's type (the question ``DiscreteMeasure.phase``'s ``angular`` arm answers): a measure on
+        # a finite set (a cell set, a counting set) is no direction set. The frame is cached on the measure object the axis stores.
+        if isinstance(measure, DiscreteMeasure) and isinstance(measure.support, (Sphere, Quotient)):
+            return cls.from_galerkin(frame_faces.angular_frame(measure, L))
+        raise ValueError(
+            f"axis '{axes[0].label}': HarmonicFrame.for_space needs a direction measure (a measure whose support is the sphere or a "
+            f"quotient of it), but this axis holds a {type(measure).__name__} over {type(getattr(measure, 'support', None)).__name__}. "
+            f"Mint the axis from a Quadrature or from a measure on the sphere."
+        )
 
     # ── the moment-codomain derivation (the PUBLIC single source) ─────
 

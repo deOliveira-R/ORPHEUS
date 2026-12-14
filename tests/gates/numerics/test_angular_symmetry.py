@@ -427,6 +427,11 @@ class TestR3CoverageIsASubsetOfAProduct:
 _BASELINE = NUMERICS_DATA / "r3_stage_baseline.json"
 
 
+def _unfibred_measure_of_a_rule(q: Quadrature) -> DiscreteMeasure:
+    r"""The rule's nodes, weights, group and claim as a plain measure with no fibration: what ``q.measure`` was before a quadrature was its own measure."""
+    return DiscreteMeasure(q.nodes, q.weights, q.support, q.invariance_group, q.exactness)
+
+
 def _baseline_measures() -> list[tuple[str, DiscreteMeasure | str]]:
     """The 15 shipped rules of the #429 exit instrument + 7 MANUFACTURED folds.
 
@@ -452,7 +457,7 @@ def _baseline_measures() -> list[tuple[str, DiscreteMeasure | str]]:
         ("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8)),
     ]
     out: list[tuple[str, DiscreteMeasure | str]] = [(n, f().measure) for n, f in rules]
-    base = Quadrature.product(4, 8).measure
+    base = _unfibred_measure_of_a_rule(Quadrature.product(4, 8))
     folds = [(f"product(4,8)/sigma_{a}", S.Mirror(a)) for a in "xyz"]
     folds += [("product(4,8)/Cn2", S.Cn(2)), ("product(4,8)/D1h", S.Dnh(1)),
               ("product(4,8)/D2h", S.Dnh(2)), ("product(4,8)/O2x", S.O2("x"))]
@@ -619,7 +624,7 @@ class TestR3TheFoldConsequenceIsTheSweepQuadrant:
 
     @pytest.mark.foundation
     def test_c4_the_licensed_fold_keeps_all_four_sweep_quadrants(self) -> None:
-        base = Quadrature.product(4, 8).measure
+        base = _unfibred_measure_of_a_rule(Quadrature.product(4, 8))
         z_fold = base.quotient(S.Mirror("z"))
         assert len(self._quadrants(base.nodes)) == 4
         assert len(self._quadrants(z_fold.nodes)) == 4

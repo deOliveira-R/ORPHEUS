@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import ast
 import re
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
@@ -64,12 +63,14 @@ Q1_RULES = ("gl4", "gl16", "leb5", "leb17", "ls4", "ls8", "prod4x4", "prod8x8", 
 
 def nudged_product(value: float):
     r"""The shipped ``product(2, 4)`` with its exactly-zero ``mu_x`` replaced by ``value``, through the measure's nodes."""
+    from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature import Quadrature
 
     shipped = Quadrature.product(n_mu=2, n_phi=4)
     nodes = np.array(shipped.measure.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = value
-    return replace(shipped, measure=replace(shipped.measure, nodes=nodes))
+    measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
+    return Quadrature(measure=measure, level_structure=shipped.level_structure, folded_by=shipped.folded_by)
 
 
 def octant_labels(quad) -> np.ndarray:

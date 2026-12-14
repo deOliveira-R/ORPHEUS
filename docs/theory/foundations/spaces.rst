@@ -1911,7 +1911,7 @@ quadrature IS the object the consumer used to receive. The instrument that
 discriminates is a **decoy**: an axis minted from a quadrature that carries
 different angular data, so that any movement of the produced value can only
 come from a read that went through the axis to its origin. Two decoys serve
-two reads, and since S7 they differ in what space identity sees:
+two reads (the second is refused by construction, below), and since S7 space identity sees the first:
 
 - the **node-scale** decoy (nodes :math:`\times\,0.9`, weights kept) moves
   ``mu_x``. Since S7 its axis is UNEQUAL to the true one, because the atoms
@@ -1928,17 +1928,13 @@ two reads, and since S7 they differ in what space identity sees:
   later by the Morel–Montry closure's membership guard
   (:math:`\tau_m \in [0,1]`,
   :func:`~orpheus.sn.angular.closure.morel_montry_tau_per_level`).
-- the **level-roll** decoy (the same measure, the level list rolled by one)
-  leaves ``mu_x`` untouched and moves only the ``level_indices`` read. It is
-  still invisible to space identity, because the level structure is a side
-  channel and not content. `[M]` 2026-08-29: 4 of 12 packets move on
-  ``folded_product(4, 6)``; the floor is 4 because the per-level radial
-  cosines are a palindrome (:math:`0.440, 0.814, 0.814, 0.440`), so a roll
-  of one fixes half the levels.
+- a **level-roll** decoy (the same nodes, the level list rolled by one) is not spellable: a quadrature's level order is derived from
+  its nodes, so a structure that is not the derived one is refused at construction
+  (``tests/gates/numerics/w1/test_levels_are_derived.py``). The ``level_indices`` read is held by the value row
+  ``test_cylindrical_abs_mu_per_level`` and by the cylinder arm of the scale decoy above, whose levels are derived from the scaled nodes.
 
 Gates: ``tests/gates/sn/mesh/test_reduced_operator.py``
-``::…::test_K1_the_packet_reads_THROUGH_the_axis`` (per chart) and
-``::…::test_K2_the_cylinder_index_read_is_a_separate_route``;
+``::…::test_K1_the_packet_reads_THROUGH_the_axis`` (per chart);
 ``tests/gates/sn/sweep/curvilinear/test_angular_closure.py``
 ``::TestP4RemTheClosureMintReadsThroughTheAxis``, where a weight decoy
 witnesses the :math:`\Delta A/w` read. A weight decoy's admissibility

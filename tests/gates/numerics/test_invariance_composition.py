@@ -160,10 +160,15 @@ def _built(label: str):
     if kind == "mirror_fold":
         builder, params, by = rest
         q = getattr(Quadrature, builder)(**_params(params))
-        return q.measure.quotient(SubgroupOfO3.Mirror(by.removeprefix("by=sigma_"))), None
+        return _unfibred_measure_of_a_rule(q).quotient(SubgroupOfO3.Mirror(by.removeprefix("by=sigma_"))), None
     if kind == "chart_mu":
         return gauss_legendre_on_mu(_params(rest[0])["n"]), None
     raise KeyError(label)
+
+
+def _unfibred_measure_of_a_rule(q: Quadrature) -> DiscreteMeasure:
+    r"""The rule's nodes, weights, group and claim as a plain measure with no fibration: what ``q.measure`` was before a quadrature was its own measure."""
+    return DiscreteMeasure(q.nodes, q.weights, q.support, q.invariance_group, q.exactness)
 
 
 class _GroupsByName(dict):

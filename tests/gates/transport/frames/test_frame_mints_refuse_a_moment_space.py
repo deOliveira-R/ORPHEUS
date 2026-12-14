@@ -44,7 +44,7 @@ def test_P6_both_doors_refuse_a_moment_space_naming_the_missing_quadrature(geome
     assert moment.axes is not None, "the moment space IS axis-built — the old axes-less refusal cannot catch it"
     with pytest.raises(ValueError, match="HarmonicFrame.moment_space_on needs the generating Quadrature"):
         frame.moment_space_on(moment)
-    with pytest.raises(ValueError, match="HarmonicFrame.for_space needs the generating Quadrature"):
+    with pytest.raises(ValueError, match="HarmonicFrame.for_space"):
         HarmonicFrame.for_space(moment, L)
     # the positive leg: the angular space passes the frame's door, and the frame is interned per (space, L)
     assert HarmonicFrame.for_space(bulk, L) is frame

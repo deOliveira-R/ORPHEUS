@@ -43,11 +43,11 @@ other old spellings do not exist.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.numerics.axis import Axis, FromFrame
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.basis.base import Basis, GramStructure
 from orpheus.numerics.basis.descent import Descent
 from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
@@ -60,7 +60,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric, NoForm
 from orpheus.numerics.operator import LinearOperator, NotInvertible
 from orpheus.numerics.projection import AnalysisOperator, ReconstructionOperator
-from orpheus.numerics.quadrature import Quadrature
+from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.space import FunctionSpace, Member, TensorSpace
 
 
@@ -115,8 +115,8 @@ def _harmonic_basis(support: Manifold, L: int) -> Basis:
     )
 
 
-def angular_frame(quadrature: Quadrature, L: int) -> GalerkinFrame:
-    r"""The degree-:math:`L` spherical-harmonic :class:`~orpheus.numerics.frame.GalerkinFrame` on ``quadrature``.
+def angular_frame(measure: DiscreteMeasure, L: int) -> GalerkinFrame:
+    r"""The degree-:math:`L` spherical-harmonic :class:`~orpheus.numerics.frame.GalerkinFrame` on ``measure``, a rule or any measure on directions.
 
     Binds the basis the rule's orbit space admits (``_harmonic_basis``: the full
     harmonics on a sphere rule, the Legendre basis on a 1-D rule's
@@ -158,10 +158,10 @@ def angular_frame(quadrature: Quadrature, L: int) -> GalerkinFrame:
     a SIGNATURE change, and must NOT rename the function.
     """
     return cached_on(
-        quadrature,
+        measure,
         _SLOT,
         ("angular_frame", L),
-        lambda: GalerkinFrame(_harmonic_basis(quadrature.measure.support, L), quadrature.measure),
+        lambda: GalerkinFrame(_harmonic_basis(measure.support, L), measure),
     )
 
 
@@ -400,7 +400,7 @@ def _parseval_dressed(frame: FrameBase) -> TensorSpace:
     form with its face flipped on the DENSE verdict, the dual metric of the diagonal on the DIAGONAL verdict, which applies as ``x / w`` and is
     exactly zero where the weight is (see :attr:`Factor.form`).
     """
-    axis = replace(Axis.of_basis(frame.basis), origin=FromFrame(frame))
+    axis = Axis.of_frame(frame)
     form = axis.form
     assert not isinstance(form, NoForm)  # narrowing only: the origin is the frame, whose form is a Gram
     sk = Subquotient(form.kernel.ann(), Coord(int(np.prod(axis.shape)), ()))

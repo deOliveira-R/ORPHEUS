@@ -349,7 +349,7 @@ def test_the_two_producers_fiber_over_different_invariants() -> None:
     A consumer reading ``level_indices`` without knowing which is
     reading an ambiguous object.
     """
-    from orpheus.numerics.quadrature.rules_sphere import PolarInvariant
+    from orpheus.numerics.measure import PolarInvariant
 
     _, prod = product_mu_phi(n_mu=4, n_phi=8)
     _, lsn = level_symmetric_sn(8)

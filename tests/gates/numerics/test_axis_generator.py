@@ -31,6 +31,7 @@ import pytest
 
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis, BasisKind, Declared, FromMeasure, FromQuadrature, quadrature_refusal
+from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Factor, Kind
@@ -123,27 +124,20 @@ class TestG1GeneratorIsProvenanceNotIdentity:
         )
         _require(not (minted == bare), "an atomless axis must not pass for the sampled one")
 
-    def test_the_exclusion_is_a_RULING_and_the_measure_leg_still_bites(self):
-        """G1c ⭐ — WHY the generator stays out of the key, restated 2026-09-12.
+    def test_the_exclusion_is_a_RULING(self):
+        """G1c ⭐ — WHY the generator stays out of the key, restated for N12.
 
-        Until the consumers campaign's S1b a ``Quadrature`` was UNHASHABLE
-        (``frozen=False`` dataclass with ``eq=True``), so an identity key
-        containing the generator would have made ``hash(Axis)`` RAISE — the
-        exclusion was a necessity. S1b gave ``Quadrature`` CONTENT identity
-        (R-cc3: it is a generating datum of every SN problem), so that leg
-        INVERTED: two rules of equal content now hash equal. The exclusion
-        survives as a RULING — provenance is not identity (G1a/G1b above
-        are its gates: an axis re-weighted through one generator equals
-        the same weights minted through another) — and the second leg
-        still bites: a ``DiscreteMeasure`` (frozen ``eq=True`` over ndarrays)
-        raises the truth-value ambiguity on ``==``, so a key holding the
-        MEASURE rather than its bytes would still make ``Axis.__eq__`` raise.
+        Until the consumers campaign's S1b a ``Quadrature`` was UNHASHABLE, so an identity key containing the generator would have made
+        ``hash(Axis)`` RAISE: the exclusion was a necessity. S1b gave ``Quadrature`` CONTENT identity (R-cc3: it is a generating
+        datum of every SN problem), and a ``DiscreteMeasure`` compares by content too (the law has one home:
+        ``test_space_identity_is_structural.py::test_g1_5_...``). The exclusion now rests on the RULING alone: provenance is not
+        identity (G1a/G1b above are its gates: an axis re-weighted through one generator equals the same weights minted through
+        another). This row pins only what it can: two rules of equal content are one quadrature. A mutation that put the origin in
+        ``Axis.content_parts`` reddens G1a, not this row; one that restored identity equality on ``Quadrature`` reddens this row.
         """
         q1, q2 = Quadrature.gauss_legendre(4), Quadrature.gauss_legendre(4)
         _require(q1 is not q2 and q1 == q2 and hash(q1) == hash(q2),
                  "S1b: two rules of equal content are one quadrature (content identity)")
-        with pytest.raises(ValueError, match="ambiguous"):
-            _ = q1.measure == q2.measure
 
 
 class TestG3MintFidelity:
@@ -268,19 +262,20 @@ class TestG4TheFourNamesAnswerThroughTheSpace:
     def test_the_bare_measure_cannot_answer_the_fourth_name(self):
         """The refutation leg — do NOT weaken the done-when to three.
 
-        A ``DiscreteMeasure``-generated axis answers three of four; the
-        fourth is the whole reason ``Axis.of_quadrature`` exists. If a
-        measure starts answering ``level_indices``, this design must be
-        re-ruled — that is a signal, not a convenience.
+        A quadrature IS a measure (``q.measure is q``), so the refutation is stated of a measure that is NOT one: a ``DiscreteMeasure``
+        with no declared fibration answers three of four names; the level structure is a ``Quadrature``-rank derivation of points that
+        declare a fibration, and the bare measure declares none. The consumer door that needs the fourth name
+        (``test_a_declared_axis_is_refused_with_both_names``'s family) keeps its own row; this row holds the type law, which survives the
+        retirement of ``origin``.
+        If a bare measure starts answering ``level_indices``, this design must be re-ruled — that is a signal, not a convenience.
         """
         q = Quadrature.level_symmetric(4)
-        measure_axis = Axis.of_measure(q.measure, "angular")
+        bare = DiscreteMeasure(np.asarray(q.nodes).copy(), np.asarray(q.weights).copy(), q.support)
+        axis = Axis.of_measure(bare, "angular")
         _require(
-            isinstance(measure_axis.origin, FromMeasure)
-            and not hasattr(measure_axis.origin.measure, "level_indices"),
-            "a DiscreteMeasure must NOT answer level_indices — if it "
-            "starts to, Axis.of_quadrature's raison d'etre changed and this "
-            "design must be re-ruled",
+            type(axis.formed) is DiscreteMeasure and not hasattr(axis.formed, "level_indices"),
+            "a bare DiscreteMeasure must NOT answer level_indices — if it starts to, Axis.of_quadrature's raison d'etre changed "
+            "and this design must be re-ruled",
         )
 
 

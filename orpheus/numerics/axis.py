@@ -130,6 +130,7 @@ concept order and are read only through their attributes.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from enum import Enum, unique
@@ -141,25 +142,28 @@ from numpy.typing import NDArray
 from .coefficient_layout import CellLayout, CoefficientLayout, HarmonicLayout, LegendreLayout, ModeLayout, PolynomialLayout, TensorLayout
 from orpheus.values.content import ContentIdentity
 
+from .index_set import EnergyGroups, IndexSet
+from .measure import DiscreteMeasure, FormedIndexSet, Points
 from .metric import DenseMetric, DiagonalMetric, Face, Form, NoForm
 
 if TYPE_CHECKING:
     from orpheus.numerics.basis.base import Basis, TruncatedBasis
     from orpheus.numerics.frame import FrameBase
     from orpheus.geometry.manifold import Manifold
-    from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
 __all__ = [
     "Axis",
     "AxisKind",
     "BasisKind",
+    "Coefficients",
     "Declared",
     "EnergyAxis",
     "FromBasis",
     "FromFrame",
     "FromMeasure",
     "FromQuadrature",
+    "IndexSetKey",
     "Modal",
     "Origin",
     "Restriction",
@@ -257,16 +261,43 @@ AxisKind = BasisKind | Modal
 
 
 # ---------------------------------------------------------------------------
-# The origin — what minted an axis (ruling 64)
+# The index set of an axis that is not points: the coefficients of a basis or a frame
 # ---------------------------------------------------------------------------
-#
-# Each arm answers the reads an axis derives its content from (kind, support,
-# nodes, layout) and ``form``, the form the arm fixes or
-# ``None``.
-# An arm holding a generating object compares that object by IDENTITY
-# (``eq=False``): the arm is provenance, and the content it answers is
-# compared on the axis, where it is copied and read-only. ``Declared`` holds
-# only a kind, so it is a value.
+
+
+@dataclass(frozen=True, eq=False)
+class Coefficients(ContentIdentity):  # concept: factor | role: component | kind: set
+    r"""The index set of a basis's or a frame's coefficients: a layout and the weightless structure of the generating basis.
+
+    No weight, no Gram and no generating object (a basis and a frame each carry a Gram, which is the axis's FORM, and a ``Coefficients`` that kept
+    its generator could reach the old Gram after a completion). ``kind`` is the factor's kind, ``BasisKind.NODAL`` or ``Modal(unit)`` (the head's
+    unit defines its coordinates), ``unit_chart`` the chart that unit is written in (DENSITY on a basis head, INTEGRATED on a frame head),
+    ``structure`` the per-factor counts of a tensor-product basis, ``()`` otherwise.
+
+    ``layout`` and ``support`` are ``None`` on the head a test declares by its kind and its form alone (``Declared(Modal(unit), form)``), the one
+    transitional case of unit N12 (#794) that retires with the ``Declared`` spelling in its commit C5.
+    """
+
+    layout: CoefficientLayout | None
+    kind: AxisKind
+    support: "Manifold | None"
+    unit_chart: VarianceChart
+    structure: tuple[int, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, (BasisKind, Modal)):
+            raise TypeError(f"Coefficients: the kind must be BasisKind.NODAL or Modal(unit), got {self.kind!r}")
+        if not isinstance(self.unit_chart, VarianceChart):
+            raise TypeError(f"Coefficients: unit_chart must be a VarianceChart, got {self.unit_chart!r}")
+        object.__setattr__(self, "structure", tuple(int(n) for n in self.structure))
+
+
+def _flat(form: Form) -> Form:
+    r"""A diagonal form stored on points as its mass vector over the flattened index set, shape ``(N,)``: the weights of a rank-``r`` axis are the
+    atoms in C order (the law of the pairing, :meth:`FromMeasure.form_over`), and a measure's weights are one-dimensional."""
+    if isinstance(form, DiagonalMetric) and np.ndim(form.weights) != 1:
+        return DiagonalMetric(np.reshape(form.weights, (-1,)))
+    return form
 
 
 def _read_only(array: NDArray) -> NDArray:
@@ -275,14 +306,24 @@ def _read_only(array: NDArray) -> NDArray:
     return out
 
 
+# ---------------------------------------------------------------------------
+# The origin — what minted an axis (ruling 64): CONVERTING SPECS of unit N12 (#794)
+# ---------------------------------------------------------------------------
+#
+# Each arm below is a spelling that answers ``formed(label, shape)``, the :class:`FormedIndexSet` the axis stores, so that every construction
+# ``Axis(label, shape, origin=...)`` of ``tests/`` still answers while the axis is re-founded on one stored object. The five arms RETIRE in commit C5
+# of the unit with ``Axis.origin``; until then the axis keeps the spec it was minted through as provenance (``compare=False``), which the readers
+# that commit C2 re-spells still match on.
+
+
 @dataclass(frozen=True, eq=False)
 class Declared:  # concept: factor | role: component | kind: element
     r"""The origin of an axis no generating object minted: the kind and the form are declared.
 
     Used where the content is complete without atoms — the energy axes
     (their edges are their content, their form :class:`NoForm`), the homogeneous one-point axis and the
-    multi-dimensional bulk spatial arm (contract G6b: the pairing of a measure with an axis of any rank exists, ``FromMeasure.form_over``,
-    and the bulk arm has not been re-minted on it). ``form=None`` is the counting form over the axis's shape, spelled once in :meth:`form_over`.
+    multi-dimensional bulk spatial arm. ``form=None`` is the counting form over the axis's shape. CONVERTING SPELLING of unit N12: it stores
+    points on the finite support the label names (:meth:`Axis.on_finite_set`), or, for a ``Modal`` kind, coefficients.
     """
 
     declared: AxisKind
@@ -297,9 +338,16 @@ class Declared:  # concept: factor | role: component | kind: element
         if self.form is not None and not isinstance(self.form, (DiagonalMetric, DenseMetric, NoForm)):
             raise TypeError(f"Declared: the form must be a DiagonalMetric, a DenseMetric, a NoForm or None, got {type(self.form).__name__}")
 
-    def form_over(self, shape: tuple[int, ...]) -> Form:
-        r"""The declared form, or the counting form over ``shape`` where none was declared (the one place the counting default is spelled)."""
-        return DiagonalMetric.counting(shape) if self.form is None else self.form
+    def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
+        form = DiagonalMetric.counting(shape) if self.form is None else self.form
+        if isinstance(form, DiagonalMetric) and np.shape(form.weights) != shape:
+            raise ValueError(
+                f"axis form must live over exactly the axis shape: "
+                f"weights shape {np.shape(form.weights)} != axis shape {shape}"
+            )
+        if isinstance(self.declared, Modal):
+            return FormedIndexSet.of(Coefficients(None, self.declared, None, VarianceChart.DENSITY), form)
+        return FormedIndexSet.of(_finite_points(label, shape), _flat(form))
 
     @property
     def kind(self) -> AxisKind:
@@ -323,11 +371,16 @@ class Declared:  # concept: factor | role: component | kind: element
         return None
 
 
+def _finite_points(label: str, shape: tuple[int, ...]) -> Points:
+    r"""The points of an axis no generating object minted, on the existing finite support: the energy groups for the label ``energy``, the index set named by the label otherwise."""
+    n = int(np.prod(shape, dtype=np.int64))
+    return Points(None, EnergyGroups(n) if label == "energy" else IndexSet(label, n))
+
 
 @dataclass(frozen=True, eq=False)
 class FromMeasure:  # concept: factor | role: component | kind: element
     r"""The origin of the axis a discrete measure samples: ``NODAL``, on the
-    measure's support, at its atoms."""
+    measure's support, at its atoms. CONVERTING SPELLING of unit N12: the axis stores the measure object itself."""
 
     measure: DiscreteMeasure
 
@@ -346,6 +399,10 @@ class FromMeasure:  # concept: factor | role: component | kind: element
                 f"({int(np.prod(shape, dtype=np.int64))} slots)"
             )
         return DiagonalMetric(np.reshape(weights, shape))
+
+    def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
+        self.form_over(shape)  # the law of the pairing: the atoms tile the axis
+        return self.measure
 
     @property
     def kind(self) -> AxisKind:
@@ -369,32 +426,25 @@ class FromMeasure:  # concept: factor | role: component | kind: element
         return None
 
 
-
 @dataclass(frozen=True, eq=False)
 class FromQuadrature:  # concept: factor | role: component | kind: element
     r"""The origin of the angular axis a directional quadrature samples.
 
-    The content is the rule's measure's (``NODAL``, its support, its
-    atoms), so ``FromQuadrature(q)`` and ``FromMeasure(q.measure)`` mint one
-    axis. The arm exists because the measure alone does not answer what the
-    angular consumers recover through the space: the direction cosines and
-    the level fibration (``level_indices``) live on the quadrature.
-    ⚠ A LIVE REFERENCE: ``Quadrature`` is a mutable dataclass; the axis's
-    own copies of the weights and atoms are the authoritative content.
+    CONVERTING SPELLING of unit N12: a quadrature IS a measure, so the axis stores the rule itself (``axis.formed is quadrature``), or, with a
+    ``face_axis``, a measure over the rule's own points whose form is the rule's weights times the absolute direction cosine along that axis
+    (the weight of the half-range face), exactly zero where the cosine is exactly zero. ⚠ A LIVE REFERENCE until C2 re-spells the readers
+    that match this arm.
     """
 
     quadrature: Quadrature
-    #: When given, the form is the rule's weights times the absolute direction cosine along this axis (the weight of the half-range
-    #: face); exactly zero where the cosine is exactly zero. The constructor reads the cosine from the quadrature itself.
     face_axis: int | None = None
 
-    def form_over(self, shape: tuple[int, ...]) -> Form:
-        r"""The rule's weights as a diagonal form (``shape`` is the axis's, ``(n,)``), face-weighted when ``face_axis`` is given."""
-        weights = np.asarray(self.quadrature.measure.weights, dtype=float)
+    def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
+        quadrature = self.quadrature
         if self.face_axis is None:
-            return DiagonalMetric(weights)
-        cosine = np.asarray(self.quadrature.mean_axis_cosine(self.face_axis), dtype=float)
-        return DiagonalMetric(np.abs(cosine) * weights)
+            return quadrature
+        cosine = np.asarray(quadrature.mean_axis_cosine(self.face_axis), dtype=float)
+        return DiscreteMeasure(index_set=quadrature.index_set, form=DiagonalMetric(np.abs(cosine) * np.asarray(quadrature.weights, dtype=float)))
 
     @property
     def kind(self) -> AxisKind:
@@ -407,22 +457,21 @@ class FromQuadrature:  # concept: factor | role: component | kind: element
 
     @property
     def support(self) -> Manifold:
-        return self.quadrature.measure.support
+        return self.quadrature.support
 
     @property
     def nodes(self) -> NDArray:
-        return self.quadrature.measure.nodes
+        return self.quadrature.nodes
 
     @property
     def layout(self) -> None:
         return None
 
 
-
 @dataclass(frozen=True, eq=False)
 class FromBasis:  # concept: factor | role: component | kind: element
     r"""The origin of a basis's continuum coefficient axis, on the basis's
-    domain, indexed by its layout (ruling 81).
+    domain, indexed by its layout (ruling 81). CONVERTING SPELLING of unit N12: the axis stores the coefficients and the basis's Gram.
 
     The kind is the layout's to say, one ``match``: a cell layout indexes
     cell values (``NODAL``, a coordinate cone, unit ones); a degree, a mode,
@@ -431,11 +480,6 @@ class FromBasis:  # concept: factor | role: component | kind: element
     """
 
     basis: Basis | TruncatedBasis
-
-    def form_over(self, shape: tuple[int, ...]) -> Form:
-        r"""The basis's coefficient weights as a diagonal form over the layout's shape; :class:`NoForm` where the family has none."""
-        weights = self.basis.coefficient_weights
-        return NoForm() if weights is None else DiagonalMetric(np.reshape(weights, self.basis.layout.shape))
 
     @property
     def kind(self) -> AxisKind:
@@ -450,6 +494,14 @@ class FromBasis:  # concept: factor | role: component | kind: element
                     f"{type(layout).__name__}, which is not a coefficient "
                     f"layout (orpheus.numerics.coefficient_layout)"
                 )
+
+    def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
+        basis = self.basis
+        layout = basis.layout
+        weights = basis.coefficient_weights  # the coefficient weights as a diagonal form over the layout's shape; NoForm where the family has none
+        form = NoForm() if weights is None else DiagonalMetric(np.reshape(weights, layout.shape))
+        structure = layout.factor_shape if isinstance(layout, TensorLayout) else ()
+        return FormedIndexSet.of(Coefficients(layout, self.kind, basis.domain, VarianceChart.DENSITY, structure), form)
 
     @property
     def unit_chart(self) -> VarianceChart:
@@ -469,10 +521,9 @@ class FromBasis:  # concept: factor | role: component | kind: element
         return self.basis.layout
 
 
-
 @dataclass(frozen=True, eq=False)
 class FromFrame:  # concept: factor | role: component | kind: element
-    r"""The origin of a moment head a frame has dressed with its Parseval metric.
+    r"""The origin of a moment head a frame has dressed with its Parseval metric. CONVERTING SPELLING of unit N12: see :meth:`Axis.of_frame`.
 
     The head holds COVARIANT moments :math:`\varphi = \Phi^{\mathsf T} W
     \psi`, so the coordinates of the constant function there are its
@@ -485,10 +536,6 @@ class FromFrame:  # concept: factor | role: component | kind: element
     """
 
     frame: FrameBase
-
-    def form_over(self, shape: tuple[int, ...]) -> Form:
-        r"""The frame's Gram form (``shape`` is the axis's, the layout's)."""
-        return self._gram_form
 
     @cached_property
     def _gram_form(self) -> Form:
@@ -515,6 +562,11 @@ class FromFrame:  # concept: factor | role: component | kind: element
             case _:
                 return Modal(np.asarray(f.basis.analyze(np.ones(f.measure.n_points), f.table, f.measure.weights)))
 
+    def formed(self, label: str, shape: tuple[int, ...]) -> FormedIndexSet:
+        layout = self.frame.basis.layout
+        structure = layout.factor_shape if isinstance(layout, TensorLayout) else ()
+        return FormedIndexSet.of(Coefficients(layout, self.kind, self.frame.basis.domain, VarianceChart.INTEGRATED, structure), self._gram_form)
+
     @property
     def unit_chart(self) -> VarianceChart:
         r"""The chart this origin writes the axis's unit in: the moments :math:`\Phi^{\mathsf T} w\,1` of the constant function, the
@@ -532,7 +584,6 @@ class FromFrame:  # concept: factor | role: component | kind: element
     @property
     def layout(self) -> CoefficientLayout:
         return self.frame.basis.layout
-
 
 
 @dataclass(frozen=True, eq=False)
@@ -575,13 +626,20 @@ class Restriction(ContentIdentity):  # concept: factor | role: component | kind:
         return np.searchsorted(kept, g)
 
 
-#: What minted an axis, the closed sum of its five arms (ruling 64).
+#: What minted an axis, the closed sum of its five arms (ruling 64): the converting specs of unit N12.
 Origin = FromMeasure | FromQuadrature | FromBasis | FromFrame | Declared
 
 
 @dataclass(frozen=True, eq=False)
-class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | welded: factor, fmetric
-    r"""One tensor factor of a function space — a frozen value object.
+class IndexSetKey(ContentIdentity):  # concept: factor | role: component | kind: set
+    r"""The identity of an axis's index set: the content parts of the axis but its form. What was kept, not how it was weighed."""
+
+    parts: tuple[tuple[str, object], ...]
+
+
+@dataclass(frozen=True, eq=False, init=False)
+class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
+    r"""One tensor factor of a function space — a frozen value object: a label, a shape and ONE stored :class:`~orpheus.numerics.measure.FormedIndexSet`.
 
     Parameters
     ----------
@@ -591,75 +649,130 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         different axes.
     shape : tuple[int, ...]
         The factor's index shape, rank ≥ 0 (rank 0 is one point).
+    formed : FormedIndexSet
+        Keyword-only. The index set with its form: :class:`~orpheus.numerics.measure.Points` with a diagonal form is a
+        :class:`~orpheus.numerics.measure.DiscreteMeasure` (a rule, a face density, a cell set, a counting set), a basis head or a frame head is a
+        :class:`FormedIndexSet` on :class:`Coefficients`. The kind, the support, the atoms and the layout are its views; the form is its form. A
+        completion changes the form and nothing else (:meth:`with_form`).
     restriction : Restriction | None, default None
         Keyword-only. The record of the parent axis a restricted axis was cut from (:meth:`restricted`); part of the identity.
-    origin : Origin
-        Keyword-only, no default: what minted the axis (the module
-        docstring's table). The kind, the support and the atoms are read
-        from it, so the basis character is spelled at every mint and
-        cannot disagree with the generator. NOT part of the identity.
-        Prefer the generator mints (``Axis.of_measure(measure, label)`` /
-        ``Axis.of_quadrature(quad)``); spell ``origin=Declared(kind, form)`` only
-        where no generating object exists. The :attr:`form` is not a parameter: it is derived from the origin (``init=False``),
-        so a form that disagrees with the measure that minted the axis is unspellable (a ``TypeError`` on every arm). Signed
-        diagonal weights are legal on an axis (quadrature families need them); non-finite weights are refused.
+    origin : Origin | None
+        Keyword-only, CONVERTING SPELLING of unit N12 (#794), retired in its commit C5. ``Axis(label, shape, origin=Declared(...))`` and the other four
+        specs convert to ``formed`` and are kept as provenance (``compare=False``) for the readers commit C2 re-spells; a given ``origin`` wins over a
+        given ``formed``, as ``dataclasses.replace(axis, origin=...)`` always re-derived the content. Prefer the mints (``Axis.of_measure``,
+        ``Axis.of_quadrature``, ``Axis.of_basis``, ``Axis.of_frame``, ``Axis.on_finite_set``).
 
     Notes
     -----
     Frozen and hashable with **structural equality per subclass**:
     ``__eq__``/``__hash__`` read the content digest of ``(type, label,
-    shape, restriction, form, kind, support, nodes)``
+    shape, restriction, form, kind, support, nodes, layout)``
     (:class:`~orpheus.values.content.ContentIdentity`); subclasses extend
     the content by declaring fields. The class check keeps an
     ``EnergyAxis`` and a field-identical generic ``Axis`` unequal.
-    ``dataclasses.replace(axis, origin=...)`` re-derives the kind, support
-    and atoms, so a re-dressing cannot keep a stale kind.
+    TRANSITIONAL (unit N12, commits C1 and C2, removed in C3): points on a finite support whose nodes are derived report ``support=None`` and
+    ``nodes=None`` to the identity, and the digest carries no ``fibration`` part, so that the 610 recorded digests do not move before the commit
+    that moves them together.
     """
 
     label: str
     shape: tuple[int, ...]
     # Provenance is not identity: ``compare=False`` is the content encoder's
     # one spelling of "not content" (#405 P1 step 5).
-    origin: Origin = field(kw_only=True, repr=False, compare=False)
+    origin: Origin | None = field(default=None, kw_only=True, repr=False, compare=False)
+    formed: FormedIndexSet = field(kw_only=True)
     restriction: Restriction | None = field(default=None, kw_only=True)
-    form: Form = field(init=False)
-    kind: AxisKind = field(init=False)
-    support: Manifold | None = field(init=False, repr=False)
-    nodes: NDArray | None = field(init=False, repr=False)
-    layout: CoefficientLayout | None = field(init=False, repr=False)
+
+    def __init__(
+        self,
+        label: str,
+        shape: tuple[int, ...],
+        *,
+        origin: Origin | None = None,
+        formed: FormedIndexSet | None = None,
+        restriction: Restriction | None = None,
+    ) -> None:
+        shape = tuple(int(n) for n in shape)
+        if origin is not None:
+            if not isinstance(origin, (FromMeasure, FromQuadrature, FromBasis, FromFrame, Declared)):
+                raise TypeError(
+                    f"axis '{label}': origin must be one of FromMeasure, "
+                    f"FromQuadrature, FromBasis, FromFrame, Declared; got {origin!r}"
+                )
+            formed = origin.formed(label, shape)
+        elif formed is None:
+            raise TypeError(f"axis '{label}': an axis is minted with the FormedIndexSet it stores (formed=)")
+        object.__setattr__(self, "label", label)
+        object.__setattr__(self, "shape", shape)
+        object.__setattr__(self, "origin", origin)
+        object.__setattr__(self, "formed", formed)
+        object.__setattr__(self, "restriction", restriction)
+        self.__post_init__()
+
+    # The views of the stored object: ONE definition of each quantity, the stored object's.
+    index_set = property(lambda self: self.formed.index_set)
+
+    @cached_property
+    def form(self) -> Form:
+        r"""The form over the axis's shape. A mass vector on points is stored flat (a measure's weights are one-dimensional), so on an axis of another
+        rank it is read back over ``shape``, atoms in C order; every other form is the stored one."""
+        formed = self.formed
+        if isinstance(formed, DiscreteMeasure) and np.shape(formed.weights) != self.shape:
+            return DiagonalMetric(np.reshape(formed.weights, self.shape))
+        return formed.form
+
+    @property
+    def kind(self) -> AxisKind:
+        return self.index_set.kind if isinstance(self.index_set, Coefficients) else BasisKind.NODAL
+
+    @property
+    def support(self) -> "Manifold | None":
+        # TRANSITIONAL (N12, removed in C3): points whose nodes are derived (a bare finite set) report no support to the identity.
+        index_set = self.index_set
+        return None if isinstance(index_set, Points) and index_set.given is None else index_set.support
+
+    @cached_property
+    def nodes(self) -> NDArray | None:
+        index_set = self.index_set
+        return _read_only(index_set.given) if isinstance(index_set, Points) and index_set.given is not None else None
+
+    @property
+    def layout(self) -> CoefficientLayout | None:
+        return self.index_set.layout if isinstance(self.index_set, Coefficients) else None
 
     def __post_init__(self) -> None:
         shape = tuple(int(n) for n in self.shape)
         object.__setattr__(self, "shape", shape)
-        if not isinstance(self.origin, Origin):
-            raise TypeError(
-                f"axis '{self.label}': origin must be one of FromMeasure, "
-                f"FromQuadrature, FromBasis, FromFrame, Declared; got {self.origin!r}"
-            )
-        kind = self.origin.kind
-        kind.unit_over(shape)  # a modal unit over another shape is refused
-        object.__setattr__(self, "kind", kind)
-        object.__setattr__(self, "support", self.origin.support)
-        layout = self.origin.layout
+        formed = self.formed
+        if not isinstance(formed, FormedIndexSet):
+            raise TypeError(f"axis '{self.label}': formed must be a FormedIndexSet, got {type(formed).__name__}")
+        index_set = self.index_set
+        if not isinstance(index_set, (Points, Coefficients)):
+            raise TypeError(f"axis '{self.label}': the index set must be Points or Coefficients, got {type(index_set).__name__}")
+        self.kind.unit_over(shape)  # a modal unit over another shape is refused
+        layout = self.layout
         if layout is not None and layout.shape != shape:
             raise ValueError(
                 f"axis '{self.label}': the basis's layout indexes shape "
                 f"{layout.shape}, not the axis shape {shape}"
             )
-        object.__setattr__(self, "layout", layout)
-        nodes = self.origin.nodes
+        nodes = index_set.given if isinstance(index_set, Points) else None
         if nodes is not None and np.shape(nodes)[0] != int(np.prod(shape)):
             raise ValueError(
                 f"axis '{self.label}': a sampled axis has one atom per index; "
                 f"{np.shape(nodes)[0]} atoms against shape {shape}"
             )
-        object.__setattr__(self, "nodes", None if nodes is None else _read_only(nodes))
         if self.restriction is not None and (len(shape) != 1 or len(self.restriction.indices) != shape[0]):
             raise ValueError(
                 f"axis '{self.label}': a restriction keeps one index per coordinate of the rank-1 axis; "
                 f"{len(self.restriction.indices)} kept indices against shape {shape}"
             )
-        form = self.origin.form_over(shape)
+        if isinstance(formed, DiscreteMeasure) and np.size(formed.weights) != int(np.prod(shape, dtype=np.int64)):
+            raise ValueError(
+                f"axis form must live over exactly the axis shape: "
+                f"weights shape {np.shape(formed.weights)} != axis shape {shape}"
+            )
+        form = self.form
         if isinstance(form, DiagonalMetric):
             if np.shape(form.weights) != shape:
                 raise ValueError(
@@ -670,7 +783,28 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
                 raise ValueError(f"axis form weights must be finite (a factor measure has finite weights); got {form.weights!r}")
         if not isinstance(form, NoForm):
             form.validate_for(shape)
-        object.__setattr__(self, "form", form)
+
+    def with_form(self, form: Form) -> "Axis":
+        r"""The completion of this axis: the SAME index set under ``form``, nothing else changed (the restriction, the layout, the kind are kept).
+
+        A mass vector on points over an axis of another rank is stored flat (:func:`_flat`). Re-running the constructor checks the shape and the
+        finiteness; the origin spec, if any, is dropped (the form it declared is no longer the axis's).
+        """
+        stored = _flat(form) if isinstance(self.formed, DiscreteMeasure) else form
+        return dataclasses.replace(self, formed=self.formed.with_form(stored), origin=None)
+
+    def content_parts(self) -> tuple[tuple[str, object], ...]:
+        # The eight parts of today, in today's order and under today's names, so the schema tag is byte-identical.
+        # TRANSITIONAL (N12, removed in C3): no ``fibration`` part yet (C3 appends it where a rule declares one).
+        return (
+            ("label", self.label), ("shape", self.shape), ("restriction", self.restriction), ("form", self.form),
+            ("kind", self.kind), ("support", self.support), ("nodes", self.nodes), ("layout", self.layout),
+        )
+
+    @property
+    def index_set_key(self) -> IndexSetKey:
+        r"""The key of this axis's index set: its content parts but the form."""
+        return IndexSetKey(tuple(part for part in self.content_parts() if part[0] != "form"))
 
     def restricted(self, indices: tuple[int, ...]) -> "Axis":
         r"""A NEW axis on the kept ``indices`` of this rank-1 axis: shape ``(len(indices),)``, origin ``Declared(NODAL, form)`` with
@@ -694,6 +828,7 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         if not isinstance(self.form, DiagonalMetric):
             raise ValueError(f"Axis.restricted admits a DiagonalMetric parent only, got {type(self.form).__name__}")
         sub = DiagonalMetric(np.asarray(self.form.weights)[list(kept)])
+        # TRANSITIONAL (N12, removed in C3): the cut is still declared (a bare finite set); C3 keeps the parent's index set and nodes.
         return Axis(
             self.label, (len(kept),), origin=Declared(BasisKind.NODAL, sub),
             restriction=self.restriction_at(kept),
@@ -713,31 +848,27 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
 
     @property
     def unit_chart(self) -> VarianceChart:
-        r"""The chart :attr:`unit` is written in, which the origin states: INTEGRATED on a frame head, DENSITY on every other origin."""
-        return self.origin.unit_chart
+        r"""The chart :attr:`unit` is written in, which the index set states: INTEGRATED on a frame head, DENSITY on every other."""
+        return getattr(self.index_set, "unit_chart", VarianceChart.DENSITY)
 
     @classmethod
     def of_measure(cls, measure: DiscreteMeasure, label: str) -> Axis:
-        r"""The space-factor axis a discrete measure samples.
+        r"""The space-factor axis a discrete measure samples: the measure object ITSELF is what the axis stores.
 
         A nodal axis is the image of a discrete measure: its weights are the
         measure's, and its content keeps the support and the atoms (ruling
         71), so two measures with equal weights and different atoms, or the
-        same atoms on two manifolds, mint two axes. The measure itself rides
-        in :class:`FromMeasure` as provenance.
+        same atoms on two manifolds, mint two axes.
 
         ``kind`` is NOT a parameter: a discrete measure's samples are point
-        values with a coordinate cone, so the origin implies
-        :attr:`BasisKind.NODAL`. This reads only the measure's attributes,
-        so the module takes no runtime import of
-        :mod:`orpheus.numerics.measure`.
+        values with a coordinate cone, so the stored object implies
+        :attr:`BasisKind.NODAL`.
         """
         return Axis(label, (measure.n_points,), origin=FromMeasure(measure))
 
     @classmethod
     def of_quadrature(cls, quadrature: Quadrature, label: str = "angular", *, face_axis: int | None = None) -> Axis:
-        r"""The angular space-factor axis a directional quadrature samples,
-        with THAT rule as its origin.
+        r"""The angular space-factor axis a directional quadrature samples: the rule ITSELF is what the axis stores (a quadrature is a measure).
 
         The label DEFAULTS: a directional quadrature is the angular
         generator, so its axis's role is intrinsic, and defaulting the
@@ -745,19 +876,10 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         P4-remainder's second-mint hazard). Pass a label only for a
         deliberately re-labelled factor.
 
-        The content is the rule's measure's, so this is the axis
-        ``of_measure(quadrature.measure, label)`` mints; the origin is the
-        quadrature because the measure alone does not answer everything the
-        axis forgot: ``level_indices`` lives on the
-        :class:`~orpheus.numerics.quadrature.directional.LevelStructure`
-        side-channel, carried by the quadrature. A consumer recovering the
-        angular geometry through the space matches
-        ``case FromQuadrature(quadrature)`` and gets the whole rule, not a
-        projection of it ([M] 2026-08-29, CS5 ground memo section L).
+        ``face_axis`` is a CONVERTING SPELLING of unit N12 (retired in C2, where the face is the summand's key): a measure over the rule's points
+        weighted by the rule's weights times the absolute direction cosine along that axis.
         """
-        measure = quadrature.measure
-        return Axis(label, (measure.n_points,), origin=FromQuadrature(quadrature, face_axis))
-
+        return Axis(label, (quadrature.n_points,), origin=FromQuadrature(quadrature, face_axis))
 
     @classmethod
     def of_basis(cls, basis: Basis | TruncatedBasis) -> Axis:
@@ -771,6 +893,21 @@ class Axis(ContentIdentity):  # concept: factor | role: weld | kind: space | wel
         layout = basis.layout
         return Axis(layout.label, layout.shape, origin=FromBasis(basis))
 
+    @classmethod
+    def of_frame(cls, frame: FrameBase) -> Axis:
+        r"""The moment head a frame has dressed: the basis's coefficients with the frame's Gram as the form, in the INTEGRATED chart, whose unit
+        is the moments :math:`\Phi^{\mathsf T} w\,1` of the constant function (ruling 37)."""
+        layout = frame.basis.layout
+        return Axis(layout.label, layout.shape, origin=FromFrame(frame))
+
+    @classmethod
+    def on_finite_set(cls, label: str, shape: tuple[int, ...], form: Form, support: "Manifold | None" = None) -> Axis:
+        r"""The axis of a finite set no generating object minted: points on the existing finite support (:class:`~orpheus.numerics.index_set.EnergyGroups`
+        for ``energy``, the :class:`~orpheus.numerics.index_set.IndexSet` the label names otherwise, or ``support``), under ``form``."""
+        shape = tuple(int(n) for n in shape)
+        points = _finite_points(label, shape) if support is None else Points(None, support)
+        return cls(label, shape, formed=FormedIndexSet.of(points, _flat(form)))
+
 
 def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
     r"""The refusal a consumer raises when it needs the generating quadrature
@@ -782,9 +919,10 @@ def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
     their other arm, so the message names both the axis and the asker and a
     refusal is diagnosable from the text alone (P4-remainder G5).
     """
+    minted = type(axis.origin if axis.origin is not None else axis.formed).__name__
     return ValueError(
         f"axis '{axis.label}': {consumer} needs the generating Quadrature, "
-        f"but this axis was minted through {type(axis.origin).__name__}, not "
+        f"but this axis was minted through {minted}, not "
         f"FromQuadrature. Mint the axis via Axis.of_quadrature(quad) so "
         f"consumers can recover what the axis forgot."
     )
@@ -843,15 +981,20 @@ class EnergyAxis(Axis):  # concept: factor | role: arm | kind: space
     edges: NDArray | None = field(default=None, kw_only=True, repr=False)
     #: Fixed, not a parameter: groups are the CELLS of a 1-D energy mesh, so
     #: the factor is NODAL with no atoms (its edges are its content; ruling 82).
-    origin: Origin = field(default=Declared(BasisKind.NODAL, NoForm()), init=False, repr=False, compare=False)
+    origin: Origin | None = field(default=Declared(BasisKind.NODAL, NoForm()), init=False, repr=False, compare=False)
+    #: Fixed, not a parameter: the points of the ``ng`` groups with NO form (the groups are counted, never weighed). ``init=False``, so
+    #: ``dataclasses.replace(axis, formed=...)`` refuses it, by the mechanism that refuses the form.
+    formed: FormedIndexSet = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        super().__post_init__()
-        if len(self.shape) != 1:
+        shape = tuple(int(n) for n in self.shape)
+        if len(shape) != 1:
             raise ValueError(
                 f"an EnergyAxis is rank 1 (groups index a 1-D energy "
-                f"mesh); got shape {self.shape}"
+                f"mesh); got shape {shape}"
             )
+        object.__setattr__(self, "formed", FormedIndexSet(Points(None, EnergyGroups(shape[0])), NoForm()))
+        super().__post_init__()
         if self.edges is not None:
             edges = np.ascontiguousarray(self.edges, dtype=float) + 0.0
             edges.setflags(write=False)
@@ -863,6 +1006,14 @@ class EnergyAxis(Axis):  # concept: factor | role: arm | kind: space
                     f"boundaries of its {ng} groups; got shape "
                     f"{edges.shape}"
                 )
+
+    def with_form(self, form: Form) -> Axis:
+        r"""The completion of the energy factor: a generic :class:`Axis` over the same groups under ``form`` (today's behaviour: the edges, the
+        class and the formless character are dropped; follow-up D4 of unit N12)."""
+        return Axis(self.label, self.shape, formed=self.formed.with_form(_flat(form)), restriction=self.restriction)
+
+    def content_parts(self) -> tuple[tuple[str, object], ...]:
+        return super().content_parts() + (("edges", self.edges),)
 
     @classmethod
     def of_edges(cls, edges: NDArray) -> "EnergyAxis":

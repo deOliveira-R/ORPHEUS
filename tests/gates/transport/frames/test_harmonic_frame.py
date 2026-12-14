@@ -553,13 +553,50 @@ class TestMomentSpaceOnIsTheSingleSource:
 # ── moved here by the layer DAG Phase 2 refresh (specs_2r §5) ──
 
 
-@pytest.mark.parametrize("arm", ["declared", "from_measure"])
-def test_O4_for_space_refuses_a_non_quadrature_axis_naming_itself(arm):
-    """The per-consumer refusal, widened to every non-FromQuadrature arm (improves
-    test_frame_mints_refuse_a_moment_space.py, which builds the generator-less arm only)."""
+@pytest.mark.parametrize("arm", ["declared", "finite_support"])
+def test_O4_for_space_refuses_an_axis_that_is_not_a_direction_measure(arm):
+    """The per-consumer refusal, widened to every axis that holds no direction measure (improves
+    test_frame_mints_refuse_a_moment_space.py, which builds the moment-space arm only): a declared axis (no stored measure) and a
+    measure over a FINITE set. What is refused is the support, not the Python class: a measure on the sphere is admitted
+    (``test_O4b``). The fragment pinned is the shortest distinctive one, so the message may be reworded without reddening."""
+    from orpheus.numerics.index_set import IndexSet
     from orpheus.transport.frames import HarmonicFrame
-    q = Quadrature.gauss_legendre(4)
-    ax = (Axis("angular", (q.n_ordinates,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))))
-          if arm == "declared" else Axis.of_measure(q.measure, "angular"))
-    with pytest.raises(ValueError, match="HarmonicFrame.for_space needs the generating Quadrature"):
+    if arm == "declared":
+        q = Quadrature.gauss_legendre(4)
+        ax = Axis("angular", (q.n_ordinates,), origin=Declared(BasisKind.NODAL, DiagonalMetric(np.asarray(q.weights, float))))
+    else:
+        ax = Axis.of_measure(DiscreteMeasure(np.arange(4.0).reshape(4, 1), np.ones(4), IndexSet("g", 4)), "angular")
+    with pytest.raises(ValueError, match="HarmonicFrame.for_space"):
         HarmonicFrame.for_space(TensorSpace.of_axes(Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)), 1)
+
+
+def test_O4b_for_space_admits_a_bare_direction_measure_axis():
+    """A measure on the sphere that is no Quadrature (no fibration, no claims) is a direction set: ``for_space`` answers it. The
+    independent anchor is the sphere's own integrals (Lebedev order 7 integrates degree 2 exactly): the frame's metric reproduces
+    :math:`\\int d\\Omega = 4\\pi` and :math:`\\int \\mu_i\\mu_j d\\Omega = (4\\pi/3)\\delta_{ij}` on the bare measure."""
+    from orpheus.transport.frames import HarmonicFrame
+    leb = Quadrature.lebedev(7)
+    bare = DiscreteMeasure(np.asarray(leb.nodes).copy(), np.asarray(leb.weights).copy(), leb.support)
+    assert type(bare) is DiscreteMeasure
+    ax = Axis.of_measure(bare, "angular")
+    frame = HarmonicFrame.for_space(TensorSpace.of_axes(Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)), 1)
+    assert frame.measure is bare   # the frame is bound to the measure object the axis stores
+    w, x = np.asarray(bare.weights, float), np.asarray(bare.nodes, float)
+    np.testing.assert_allclose(w.sum(), 4.0 * np.pi, rtol=1e-13)
+    np.testing.assert_allclose(x.T @ (w[:, None] * x), 4.0 * np.pi / 3.0 * np.eye(3), atol=1e-12)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=ValueError,
+    reason="moment_space_on still matches the FromQuadrature origin; it is re-spelled on the support in C2 of #794",
+)
+def test_O4c_moment_space_on_admits_what_for_space_admits():
+    """The two doors of one frame follow ONE law, the measure's support: ``moment_space_on`` admits the bare direction measure
+    that ``for_space`` admits. Red by design until C2 of #794 re-spells it (the strict xfail flips there)."""
+    from orpheus.transport.frames import HarmonicFrame
+    leb = Quadrature.lebedev(7)
+    bare = DiscreteMeasure(np.asarray(leb.nodes).copy(), np.asarray(leb.weights).copy(), leb.support)
+    space = TensorSpace.of_axes(Factor.whole_on(Axis.of_measure(bare, "angular"), Kind.MEASURE, VarianceChart.DENSITY))
+    frame = HarmonicFrame.for_space(space, 1)
+    frame.moment_space_on(space)

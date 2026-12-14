@@ -1,6 +1,6 @@
 r"""N12 (#794), levels are a function of the identity and the fold of the support: G18 (spec 7.12-c, Q15).
 
-``Points.levels`` is derived from ``(nodes, fibration)`` and ``Points.fold`` from the support, never stored. The reference is ``levels_794.json``, the level structure the 61 rules STORED at the base of the unit (integers exact, the floats
+``Quadrature.levels`` is derived from ``(nodes, fibration)`` (read at the quadrature rank, Q25: ``LevelStructure`` lives there, so ``Points`` carries no ``levels``) and ``Points.fold`` from the support, never stored. The reference is ``levels_794.json``, the level structure the 61 rules STORED at the base of the unit (integers exact, the floats
 ``level_mu`` and ``azimuth`` within an absolute 1e-15, which no host difference reaches: the values are the correctly rounded Gauss nodes and ``arctan2`` of table nodes), so the derivation is held to the generator's own structure and
 not to a second spelling of itself.
 
@@ -58,9 +58,9 @@ def _matches(levels: Any, rec: Any) -> str | None:
 
 
 def test_levels_and_fold_are_functions_of_the_identity() -> None:
-    """G18. On the 61 rules: ``Points.levels`` equals the structure the base stored (``n_levels``, ``level_indices``, ``hemisphere`` exactly; ``level_mu`` and ``azimuth`` within 1e-15) on the 38 levelled rules and is ``None`` on the 23
-    others; two ``Points`` equal in content (the eight parts and the fibration) have equal ``levels`` (61 x 61 pairs of two builds, none equal with different levels); ``Points.fold is support.by`` for every rule with a ``Quotient`` support
-    (14) and ``None`` for the others; ``Points`` has no ``levels`` or ``fold`` FIELD; a level-merging fold (the polar mirror) is refused by the quotient's certificate."""
+    """G18. On the 61 rules: ``Quadrature.levels`` equals the structure the base stored (``n_levels``, ``level_indices``, ``hemisphere`` exactly; ``level_mu`` and ``azimuth`` within 1e-15) on the 38 levelled rules and is ``None`` on the 23
+    others; two quadratures equal in identity have equal ``levels`` (61 x 61 pairs of two builds, none equal with different levels), and ``levels`` equals ``LevelStructure.derive(nodes, fibration)`` on the fields production reads; ``Points.fold is support.by`` for every rule with a ``Quotient`` support
+    (14) and ``None`` for the others; ``Points`` has no ``levels`` attribute and no ``levels`` or ``fold`` FIELD, and ``Quadrature.levels`` is no field; a level-merging fold (the polar mirror) is refused by the quotient's certificate."""
     from orpheus.geometry.manifold import Quotient
     from orpheus.geometry.symmetry import SubgroupOfO3
     from orpheus.numerics.quadrature.directional import Quadrature
@@ -77,19 +77,26 @@ def test_levels_and_fold_are_functions_of_the_identity() -> None:
     rules = [(name, build) for name, build in pop._rules()]
     if len(rules) != N_RULES:
         problems.append(f"the population holds {len(rules)} rules, expected {N_RULES}")
-    keyed: list[tuple[bytes, Any]] = []
-    keyed_second: list[tuple[bytes, Any]] = []
+    keyed: list[tuple[Any, Any]] = []
+    keyed_second: list[tuple[Any, Any]] = []
     wrong: list[str] = []
     levelled = quotient = fold_wrong = 0
     for name, build in rules:
         q, q2 = build(), build()
         points, points2 = q.index_set, q2.index_set
-        reason = _matches(points.levels, RECORD[name])
+        levels = q.levels
+        reason = _matches(levels, RECORD[name])
         if reason is not None:
             wrong.append(f"{name}: {reason}")
-        levelled += points.levels is not None
-        keyed.append((points.content_digest, _key(points.levels)))
-        keyed_second.append((points2.content_digest, _key(points2.levels)))
+        levelled += levels is not None
+        if levels is not None:
+            from orpheus.numerics.quadrature.rules_sphere import LevelStructure
+
+            not_derived = levels.differences(LevelStructure.derive(q.nodes, points.fibration))
+            if not_derived:
+                wrong.append(f"{name}: levels differ from derive(nodes, fibration) in {not_derived}")
+        keyed.append((q, _key(levels)))
+        keyed_second.append((q2, _key(q2.levels)))
         support = points.support
         if isinstance(support, Quotient):
             quotient += 1
@@ -105,17 +112,84 @@ def test_levels_and_fold_are_functions_of_the_identity() -> None:
     if fold_wrong:
         problems.append(f"{fold_wrong} of {len(rules)} rules: fold is not the support's own group (or None)")
     equal_pairs = contradictions = 0
-    for digest_a, key_a in keyed:
-        for digest_b, key_b in keyed_second:
-            if digest_a == digest_b:
+    for quad_a, key_a in keyed:
+        for quad_b, key_b in keyed_second:
+            if quad_a == quad_b:
                 equal_pairs += 1
                 contradictions += key_a != key_b
     if equal_pairs < N_RULES:
         problems.append(f"{equal_pairs} equal pairs among the 61 x 61 of two builds, expected at least {N_RULES} (the control is vacuous)")
     if contradictions:
-        problems.append(f"{contradictions} pairs equal in content have different levels")
+        problems.append(f"{contradictions} pairs equal in identity have different levels")
     field_names = {f.name for f in dataclasses.fields(Points)}
     if {"levels", "fold"} & field_names:
         problems.append(f"Points has the fields {sorted({'levels', 'fold'} & field_names)}")
+    if hasattr(Points, "levels"):
+        problems.append("Points has a levels attribute: the derivation is read at the quadrature rank")
+    if "levels" in {f.name for f in dataclasses.fields(Quadrature)}:
+        problems.append("Quadrature stores a levels field: the structure is derived, never stored")
     if problems:
         pytest.fail("\n".join(problems))
+
+
+def test_a_level_order_that_is_not_derived_is_refused() -> None:
+    r"""The transitional spelling ``Quadrature(measure=, level_structure=)`` refuses a level structure that is not the one the nodes have.
+
+    A level order is DERIVED from the nodes, not a second input; single-sourcing it made this guard load-bearing, and it is the one
+    witness of the refusal. Control (accepted): the derived structure itself, and the same structure with ``azimuth`` moved by 1e-9
+    (``azimuth`` is outside the comparison, Q29: no value reader exists, and the producers' staggered structure differs from the
+    derivation there by at most 5.6e-17; adding it to the comparison turns this control red on purpose). Refused, one arm per field the
+    comparison reads, each with a premise leg that the arm DIFFERS from the derived structure in the stated field (else the arm is
+    vacuous): ``lexsort_ties`` (the other tie-break: eta then xi), ``azimuthal`` (the omega order), ``rolled`` (the level list rolled by
+    one), ``level_mu_1ulp`` (one entry one ULP up), ``hemisphere_flip`` (one sign). Not reached by this row, said plainly: ``n_levels``
+    (no arm's verdict depends on it) and ``polar_invariant`` (refused earlier, by the fibration check, with another message).
+
+    Shelf life: pins the TRANSITIONAL spelling and retires with it in C5, where the row that the parameter is gone replaces it.
+    Mutations (read in process, one field dropped from ``LevelStructure.differences`` at a time): without ``level_indices`` the first
+    three arms are accepted; without ``level_mu`` the fourth; without ``hemisphere`` the fifth; ``differences -> ()`` accepts all five.
+    """
+    from orpheus.numerics.quadrature.directional import Quadrature
+
+    q = Quadrature.product(4, 8)
+    ls = q.levels
+    assert ls is not None
+    nodes = np.asarray(q.nodes)
+    levels = [np.asarray(level) for level in ls.level_indices]
+
+    def with_indices(per_level: list[np.ndarray]) -> Any:
+        return dataclasses.replace(ls, level_indices=type(ls.level_indices)(per_level))
+
+    flipped = np.asarray(ls.hemisphere).copy()
+    flipped[0] = -flipped[0]
+    level_mu = np.asarray(ls.level_mu, dtype=float).copy()
+    level_mu[1] = np.nextafter(level_mu[1], np.inf)
+    arms: dict[str, tuple[Any, str]] = {
+        "lexsort_ties": (with_indices([lv[np.lexsort((nodes[lv, 1], nodes[lv, 0]))] for lv in levels]), "level_indices"),
+        "azimuthal": (
+            with_indices([lv[np.argsort(np.mod(np.arctan2(nodes[lv, 1], nodes[lv, 0]), 2.0 * np.pi), kind="stable")] for lv in levels]),
+            "level_indices",
+        ),
+        "rolled": (with_indices(levels[-1:] + levels[:-1]), "level_indices"),
+        "level_mu_1ulp": (dataclasses.replace(ls, level_mu=level_mu), "level_mu"),
+        "hemisphere_flip": (dataclasses.replace(ls, hemisphere=flipped), "hemisphere"),
+    }
+
+    # the controls: accepted
+    Quadrature(measure=q, level_structure=ls)
+    Quadrature(measure=q, level_structure=dataclasses.replace(ls, azimuth=np.asarray(ls.azimuth) + 1e-9))
+
+    def differs_in(candidate: Any) -> tuple[str, ...]:
+        """The premise leg, read straight off the arrays (not through ``differences``, which is the guard under test)."""
+        same_indices = all(np.array_equal(a, b) for a, b in zip(candidate.level_indices, ls.level_indices))
+        return tuple(
+            field for field, same in (
+                ("level_indices", same_indices),
+                ("level_mu", np.array_equal(candidate.level_mu, ls.level_mu)),
+                ("hemisphere", np.array_equal(candidate.hemisphere, ls.hemisphere)),
+            ) if not same
+        )
+
+    for name, (candidate, field) in arms.items():
+        assert differs_in(candidate) == (field,), f"{name}: the arm does not differ from the derived structure in {field} alone"
+        with pytest.raises(ValueError, match="not the one the nodes have"):
+            Quadrature(measure=q, level_structure=candidate)
