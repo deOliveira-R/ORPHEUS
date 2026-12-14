@@ -4,8 +4,8 @@ The digest of each of the 610 axes of ``_n12_population.population_610`` equals 
 supports, a cut keyed on its parent's index-set digest, the ``fibration`` part): a record taken on the built tree would bake in whatever the tree produces, a left-in transitional clause included. The moves it records are
 442 of 610: bare energy 116, hemispheric 6, other bare 36, restricted tiers 74, fibration 210. ``FromMeasure`` axes (80) and the 38 axes of the 84-axis inventory that are rule or measure axes are not among the Q17 moves.
 
-Host: a digest is the content digest of this project's own convention (``ContentIdentity``); the nodes of a rule enter it as float bytes, so the row is read on the host the record was taken on (macOS arm64) and is listed in
-CI with that caveat (the Gauss rules are correctly rounded, the Lebedev and level-symmetric tables are literals; the rows' reading on the Linux runner is the build's first CI read).
+Host: this file compares only quantities computed in one process (a part list, an equality of two axes, the partition of the 610 occurrences by digest), so it reads the same on any host and is listed in CI. The comparison of the digest
+BYTES with the record is ``test_axis_digest_record_794.py`` (host-keyed: the nodes of a rule enter a digest as float bytes), not listed.
 
 Mutations: the support of a bare axis dropped (red 158 of 610); the ``fibration`` part added unconditionally (red on the 88 ``FromQuadrature`` axes that declare none, 298 minus 210); the clause restored in a copy (a finite-support
 ``Points`` reporting ``None`` to the identity), red 158 of 158.
@@ -26,7 +26,7 @@ pytestmark = pytest.mark.foundation
 
 RECORD = json.loads((Path(__file__).parent / "axis_digests_794.json").read_text())
 EIGHT = ("label", "shape", "restriction", "form", "kind", "support", "nodes", "layout")
-N_AXES, N_MOVED, N_FIBRATION, N_BARE = 610, 442, 210, 158
+N_FIBRATION, N_BARE = 210, 158
 
 
 def _fail(lines: list[str]) -> None:
@@ -57,8 +57,7 @@ def _expected_names(axis: Any) -> tuple[str, ...]:
 
 
 def test_the_digests_are_the_recorded_ones_and_the_kind_separates() -> None:
-    """G5. (a) The digest of each of the 610 axes equals the record's (442 differ at the base: the fibration part adds 210, the bare and restricted classes 232), and the 13 production space names equal the record's (13 of 13
-    differ at the base: every space has a bare energy axis); (b) the typed hemispheric axis is equal neither to a two-point ``cells`` axis nor to a hand-declared two-point axis of the same label with a ones form, and its support is
+    """G5, the host-independent clauses (the byte comparison (a) is ``test_axis_digest_record_794.py``, host-keyed and not listed in CI): (b) the typed hemispheric axis is equal neither to a two-point ``cells`` axis nor to a hand-declared two-point axis of the same label with a ones form, and its support is
     ``IndexSet("hemispheres", 2)``; (c) the part list is the eight names of today (plus ``edges`` on an energy axis) and ``fibration`` only where a rule declares one, on exactly 210 axes; (d) is
     ``test_the_roster_attribution_declares_the_co_moved_parts``."""
     from orpheus.numerics.index_set import IndexSet
@@ -66,16 +65,8 @@ def test_the_digests_are_the_recorded_ones_and_the_kind_separates() -> None:
 
     problems: list[str] = []
     axes = pop12.population_610()
-    record = RECORD["axes"]
-    if list(axes) != list(record):
-        problems.append(f"the population's keys are not the record's: {len(axes)} against {len(record)}")
-    differ = [k for k, a in axes.items() if _digest(a) != record.get(k)]
-    if differ:
-        problems.append(f"{len(differ)} of {len(axes)} axis digests differ from the record taken on the variant (expected moves {N_MOVED}): {differ[:3]}")
-    names = {n: V.name for n, V in pop12.spaces13().items()}
-    moved_names = [n for n in names if names[n] != RECORD["spaces"].get(n)]
-    if moved_names:
-        problems.append(f"{len(moved_names)} of {len(names)} space names differ from the record")
+    if list(axes) != list(RECORD["axes"]):
+        problems.append(f"the population's keys are not the record's: {len(axes)} against {len(RECORD['axes'])}")
     # (b) the typed hemispheric axis
     scalar = next(S for name, family, S in pop12.fp.face_sums() if family == "scalar")
     hemispheric = scalar.summands[0][1].axis("angular")
@@ -144,4 +135,30 @@ def test_the_roster_attribution_declares_the_co_moved_parts() -> None:
         problems.append(f"a change of label moved {sorted(moved_label)}, expected label and support")
     if not {"shape", "support", "nodes"} <= moved_shape:
         problems.append(f"a change of shape moved {sorted(moved_shape)}, expected shape, support and nodes (and form)")
+    _fail(problems)
+
+
+def _partition(digests: dict[str, str]) -> set[frozenset[str]]:
+    groups: dict[str, list[str]] = {}
+    for key, digest in digests.items():
+        groups.setdefault(digest, []).append(key)
+    return {frozenset(v) for v in groups.values()}
+
+
+def test_the_digests_partition_the_610_occurrences_as_the_record_does() -> None:
+    """The host-independent shadow of G5(a): which of the 610 occurrences share a digest is a partition, and the partition of the built tree equals the record's (285 classes). The moves of the unit (the support of a bare
+    axis, the cut's key, the fibration part) rename digest classes without merging or splitting them, so the relation holds before and after: it is a GUARD (green at the base; the byte record, red at the base, is the other file),
+    and it reds on a merge (two occurrences that should differ now equal) or a split. The control: forcing two classes of the record equal changes the partition."""
+    axes = pop12.population_610()
+    built = _partition({k: _digest(a) for k, a in axes.items()})
+    recorded = _partition(RECORD["axes"])
+    problems = []
+    if len(recorded) != 285:
+        problems.append(f"the record has {len(recorded)} classes, expected 285")
+    if built != recorded:
+        problems.append(f"the partition of the built tree differs from the record's: {len(built - recorded)} classes only built, {len(recorded - built)} only recorded")
+    two = sorted({v for v in RECORD["axes"].values()})[:2]
+    merged = {k: (two[0] if v == two[1] else v) for k, v in RECORD["axes"].items()}
+    if _partition(merged) == recorded:
+        problems.append("the control is vacuous: merging two classes of the record did not change the partition")
     _fail(problems)

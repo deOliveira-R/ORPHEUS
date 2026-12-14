@@ -7,7 +7,7 @@ running), adding ``tests/gates/transport/fields/test_scalar_boundary_flux.py`` (
 Arithmetic of the population. At the opening the four literal lists hold 13 + 3 + 7 + 120 = 143 paths. Unit N12's gates phase adds its 12 new gate files to the W1 step by name, so the lists written at the build hold
 143 + 12 = 155 distinct paths: the 12 are ``test_axis_index_set.py``, ``test_axis_identity_parts.py``, ``test_levels_are_derived.py``, ``test_debug_blocks_have_witnesses.py`` (``tests/gates/numerics/w1/``),
 ``test_one_door_law.py``, ``test_axis_quadrature_objects.py``, ``test_axis_bytes.py``, ``test_cut_of_another_face.py``, ``test_coupled_field_labels_door.py`` (``tests/gates/cross_method/w1/``),
-``test_closure_refuses_a_counting_axis.py`` (``tests/gates/sn/angular/``), ``test_method_space_door.py`` (``tests/gates/sn/mesh/``) and this file (``tests/gates/tools/``).
+``test_closure_refuses_a_counting_axis.py`` (``tests/gates/sn/angular/``), ``test_method_space_door.py`` (``tests/gates/sn/mesh/``) and this file (``tests/gates/tools/``). A 13th file, the host-keyed ``tests/gates/numerics/w1/test_axis_digest_record_794.py``, is written and NOT listed, so the count stays 143 + 12.
 
 First red at the base: the four list files do not exist and the YAML carries the paths literally (``scratch/ontology/w1/open/794/m2_p1_ci_lists.py``) and has no plain job.
 Mutation (``test_the_check_reads_red_on_a_mutated_workflow``, on a synthetic workflow text): a path duplicated into the YAML reds; the plain job given ``-O`` reds.
