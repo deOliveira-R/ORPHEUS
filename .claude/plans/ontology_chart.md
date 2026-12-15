@@ -870,6 +870,16 @@ What passes 2 and 2b changed in the design:
 
 **The `[R]` note carried from W0** (a second structural check of the specification pays more than a third build review) rests on unreviewed labels; it changes nothing in the procedure O13 ruled until a checker has reviewed those labels.
 
+### ⏸ Pause point, 2026-12-15 (the session moves to another terminal)
+
+State, each line checkable against git (`git log --oneline -4 refactor/ontology`):
+
+- **W1 is integrated on `refactor/ontology` through N12** (#794). The tip is `66298e579`, the re-pose of three rows of `tests/gates/cross_method/w1/test_face_carrier.py` that built a role leaf on a dual space. The one door law refuses that construction in the plain interpreter and `-O` strips the refusal, so CI's plain job was red on those three rows (run 49540786628) while every unit run, all under `-O`, was green. Production is unchanged (ruling O794-U2).
+- **The process gap this exposed, not yet closed:** a unit's close-out ran the gates under `-O` only. Owed: a plain-interpreter pass over the four CI lists (`tools/ci/gate_lists/`) in the verify stage of `build-units` and on the workflows page. One row is plain-red by design and CI deselects it: `test_frame_measure_sign.py::test_a_frame_refuses_an_indefinite_gram`.
+- **A plain sweep of five gate directories** (`transport`, `sn`, `diffusion`, `numerics`, `cross_method`, not slow) was started by the test-architect in the worktree `.claude/worktrees/w1-n11-a5`; its log is `scratch/ontology/w1/open/794/plain/dirs_plain.log` inside that worktree. It is information, not a gate of the fix: read its tail for plain-only reds before W6 builds on the tree.
+- **W6 (geometry) is specified, not built:** `.claude/plans/ontology_w6_spec.md` (commit `576dee14d`), amended on 58 of 58 verified findings. Owed before wave A (units U1, U3, U4): one check-only run of `spec-check` on the amended text; the drafter's six "Not sourced" items; the user's answers on #581 (option (c) applied, option (a) recommended) and on O18's wording inside `derivations/`.
+- **Also owed:** a `.job-profiles` file with a `gate` profile whose command chains `gate compare`, so a cloud gate's exit code is the comparison's; the follow-ups #778, #776 item 2, #770; removal of the worktrees `cloud-gate` and `w1-n11-a5` with their branches once the sweep above is read.
+
 ## Open questions for the user
 
 `[REMEDIED 2026-11-20]` Questions 1 to 5 below are answered by rulings O13 to O15; none is open.
