@@ -1,11 +1,14 @@
 r"""N12 (#794), G11: the Morel-Montry closure refuses a stored measure that is not the posed quadrature.
 
 ``MorelMontryAngularSweep.__init__`` reads the quadrature's ordinates, levels and weights from its angular axis. On the axis of ``V.counting()`` the stored measure is a measure on ONES over the same points, not the posed rule, so
-the closure refuses it (``ValueError`` naming the axis): a mixture of the posed rule's ``alpha`` and ``tau`` with ones is unspellable. Built on the posed axis, the closure's constants are the ones the formulas give:
+the closure refuses it (``ValueError`` naming the axis): a mixture of the posed rule's ``alpha`` and ``tau`` with ones is unspellable. RE-POSED at the N12 amendment (Q36): the closure narrows the stored measure by CONTENT (``Quadrature.of``: a measure on a direction set is a quadrature), so the counting axis is no longer refused for its class; it is
+refused because the dome ``alpha`` of the redistribution (a function of the posed weights) is not the dome of the axis's weights (``_require_dome_of_weights``). The spherical rule is Gauss-Legendre 4: at order 2 the
+posed weights ARE ones, the counting axis equals the posed axis in content, and a closure on it is the posed closure.
+Built on the posed axis, the closure's constants are the ones the formulas give:
 ``_dAw_per_level`` is the cell-area factor over the posed weights per level, ``_c_in_per_level`` is ``(1 - tau) / tau * alpha_out + alpha_in`` from the redistribution's ``alpha`` and the rule's ``tau`` (``morel_montry_tau_per_level``), not from the closure's stored copies.
 
 GUARD, green at the base: the closure on a counting axis already refuses by ``quadrature_refusal`` (``closure.py``, the ``case _:`` arm, not under ``__debug__``, so ``-O`` reads it). Its evidence of teeth is its mutation: the
-refusal replaced by reading the stored measure as a quadrature (a source patch of ``__init__`` in process) constructs on the counting axis and reds this row. Closures: spherical and cylindrical.
+refusal dropped (``_require_dome_of_weights`` not called in ``__init__``, a source patch in process) constructs on the counting axis and reds this row. Closures: spherical and cylindrical.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ pytestmark = pytest.mark.foundation
 def _spherical():
     from tests.gates.sn._test_helpers import make_tiny_spherical_sn_mesh
 
-    return make_tiny_spherical_sn_mesh()
+    return make_tiny_spherical_sn_mesh(sn_order=4)
 
 
 def _cylindrical():

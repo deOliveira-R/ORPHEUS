@@ -91,7 +91,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition, Points
+from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition, FormedIndexSet, Points, direction_refusal
 from orpheus.numerics.measure import WEIGHT_ATOL
 from orpheus.geometry.symmetry import SubgroupOfO3
 from orpheus.numerics.tangential import half_range
@@ -145,6 +145,20 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
     is a function of the points (:attr:`Quadrature.levels`, under the fibration the points declare), and the fold a function of the support
     (:attr:`~orpheus.numerics.measure.Points.fold`).
     """
+
+    @classmethod
+    def of(cls, measure: "FormedIndexSet", *, label: str, consumer: str) -> "Quadrature":  # type: ignore[override]  # the ruled name (Q36); not the inherited constructor
+        r"""The quadrature a stored measure IS, decided by its CONTENT: ``measure`` itself where it is a :class:`Quadrature`, the :class:`Quadrature` on the same index set, form, invariance group and exactness
+        where it is a discrete measure whose points lie on a direction set (:attr:`~orpheus.geometry.manifold.Manifold.is_direction_set`), and a refusal otherwise (:func:`~orpheus.numerics.measure.direction_refusal`,
+        naming the axis ``label`` and the asker ``consumer``).
+
+        A quadrature adds no field to a measure, so the class of a stored object carries no content and must decide nothing: two equal axes get one answer whichever of the two classes they store.
+        """
+        if isinstance(measure, cls):
+            return measure
+        if isinstance(measure, DiscreteMeasure) and measure.support.is_direction_set:
+            return cls(index_set=measure.index_set, form=measure.form, invariance_group=measure.invariance_group, exactness=measure.exactness)
+        raise direction_refusal(label, measure, consumer)
 
     @classmethod
     def _on_fibration(cls, measure: DiscreteMeasure, structure: "LevelStructure | None" = None) -> "Quadrature":

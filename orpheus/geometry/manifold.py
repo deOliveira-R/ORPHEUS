@@ -161,6 +161,15 @@ class Manifold(ABC):  # concept: manifold | role: head | kind: set
     """
 
     @property
+    def is_direction_set(self) -> bool:
+        r"""Whether the points of this manifold are directions: the sphere, and an orbit space of the sphere (:class:`Sphere`, :class:`Quotient`); no other support is.
+
+        The one predicate of "the points lie on a direction set". Every reader that asks it (the angular readers of the sweep, the trace's door, the harmonic frame, the phase of a measure) calls
+        this property and none re-spells it as a test on the support's class.
+        """
+        return False
+
+    @property
     @abstractmethod
     def dim(self) -> int:
         """Topological dimension of the manifold."""
@@ -479,6 +488,10 @@ def _origin_refusal(manifold: Manifold, motion: "RigidMotion") -> DoesNotMap | N
 @dataclass(frozen=True)
 class Sphere(GSpace):  # concept: manifold | role: arm | kind: set
     r""":math:`S^2 = \{\Omega \in \mathbb{R}^3 : \|\Omega\| = 1\}`."""
+
+    @property
+    def is_direction_set(self) -> bool:
+        return True
 
     @property
     def dim(self) -> int:
@@ -1095,6 +1108,10 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
                 f"{self.realization.name!r} on {self.base.name}'s generic points; "
                 f"a chart of an orbit space maps the base ONTO its realization."
             )
+
+    @property
+    def is_direction_set(self) -> bool:
+        return isinstance(self.base, Sphere)
 
     @property
     def dim(self) -> int:

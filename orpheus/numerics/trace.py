@@ -29,7 +29,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.geometry.faces import AXIS_NAMES, face_normal
-from orpheus.geometry.manifold import Quotient, RealSpace, Sphere
+from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
@@ -392,8 +392,9 @@ def _is_face(key: str) -> bool:
 
 
 def _directional(axis: Axis) -> bool:
-    r"""The axis lives on a direction set: the support's type decides (a sphere or a quotient of it), as :meth:`DiscreteMeasure.phase`'s ``angular`` arm does."""
-    return isinstance(axis.support, (Sphere, Quotient))
+    r"""The axis lives on a direction set: the one predicate of the support (:attr:`~orpheus.geometry.manifold.Manifold.is_direction_set`), as :meth:`DiscreteMeasure.phase`'s ``angular`` arm asks it."""
+    support = axis.support
+    return support is not None and support.is_direction_set
 
 
 def _hemispheres(axis: Axis) -> bool:

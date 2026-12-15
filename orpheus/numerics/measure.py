@@ -113,7 +113,6 @@ from orpheus.geometry.manifold import (
     OutOfDimension,
     Quotient,
     RealSpace,
-    Sphere,
 )
 from orpheus.numerics.coordinate_space import leading_coordinates
 from orpheus.numerics.index_set import EnergyGroups, IndexSet
@@ -530,6 +529,13 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
                 f"{self.nodes.shape}"
             )
 
+    def with_form(self, form: Form) -> "FormedIndexSet[Points]":
+        r"""The SAME points under a new form, of the receiver's own class (a :class:`~orpheus.numerics.quadrature.directional.Quadrature` stays one): the claims (invariance group, exactness) are about the pair
+        the receiver was made for and are not carried. A form that is not diagonal leaves the measures: the pair is a plain :class:`FormedIndexSet`."""
+        if isinstance(form, DiagonalMetric):
+            return type(self)(index_set=self.index_set, form=form)
+        return FormedIndexSet.of(self.index_set, form)
+
     @property
     def nodes(self) -> np.ndarray:
         return self.index_set.nodes
@@ -660,7 +666,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
             # S²/σ_y with ``invariance_group=None`` (the mirror was quotiented
             # AWAY, so the measure is not invariant under it), and before this
             # arm existed asking it for its phase RAISED.
-            case Sphere() | Quotient(base=Sphere()):
+            case support if support.is_direction_set:
                 return "angular"
             case EnergyGroups():
                 return "energy"
@@ -1205,7 +1211,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
                 f"orbit space whose CHART it was built on; to fold a rule on "
                 f"the base manifold, use quotient()."
             )
-        return DiscreteMeasure(index_set=Points(self.index_set.given, orbit_space, self.index_set.fibration), form=self.form, exactness=self.exactness)
+        return type(self)(index_set=Points(self.index_set.given, orbit_space, self.index_set.fibration), form=self.form, exactness=self.exactness)
 
     # ── Invariance — the measure's question, answered on its support ──
     # S5 of the numerics untangling (2026-10-19, rulings 42-47): every verb is a
@@ -1654,7 +1660,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
                 f"predicate must return a boolean array of shape "
                 f"({self.n_points},), got shape {mask.shape}"
             )
-        return DiscreteMeasure(
+        return type(self)(
             nodes=self.nodes[mask],
             weights=self.weights[mask],
             support=self.support,
@@ -1792,7 +1798,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         result = []
         for label, mask in zip(label_tuples, masks):
             indices = np.where(mask)[0]
-            measure = DiscreteMeasure(
+            measure = type(self)(
                 nodes=self.nodes[indices],
                 weights=self.weights[indices],
                 support=self.support,
@@ -1997,12 +2003,25 @@ class BundleMeasure:  # concept: measure | role: twin | kind: measure
         return np.asarray(total)
 
 
+def direction_refusal(label: str, stored: object, consumer: str) -> ValueError:
+    r"""The one spelling of the refusal of a consumer that needs a measure on a direction set (:meth:`Quadrature.of
+    <orpheus.numerics.quadrature.directional.Quadrature.of>`) and is handed another object: the message names the axis, the asker and what the axis stores (its class and, where it has one, its support)."""
+    support = getattr(stored, "support", None)
+    over = "" if support is None else f" over {support.name}"
+    return ValueError(
+        f"axis '{label}': {consumer} needs a discrete measure on a direction set (the sphere or an orbit space of it), "
+        f"but the object this axis stores, minted through Axis.of_*, is a {type(stored).__name__}{over}. "
+        f"Mint the axis via Axis.of_quadrature(quad) or Axis.of_measure(<a measure on the sphere>) so consumers can recover what the axis forgot."
+    )
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
 
 __all__ = [
+    "direction_refusal",
     "PolarInvariant",
     "BundleMeasure",
     "DiscreteMeasure",

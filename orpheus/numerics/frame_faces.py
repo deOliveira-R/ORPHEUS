@@ -53,7 +53,7 @@ from orpheus.numerics.basis.descent import Descent
 from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
 from orpheus.numerics.frame import FrameBase, GalerkinFrame
 from orpheus.numerics.instance_cache import cached_on
-from orpheus.geometry.manifold import Manifold, Quotient, Sphere
+from orpheus.geometry.manifold import Manifold, Quotient
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -104,15 +104,16 @@ def _harmonic_basis(support: Manifold, L: int) -> Basis:
     knew nothing of the 1-D case: a 1-D rule got the full harmonics on a
     measure forged onto :math:`S^2`, which is the whole of ERR-080.
     """
-    if isinstance(support, Sphere):
-        return SphericalHarmonicBasis(L=L)
-    if isinstance(support, Quotient) and isinstance(support.base, Sphere):
+    if not support.is_direction_set:
+        raise NotImplementedError(
+            f"harmonic machinery on a rule whose measure lives on "
+            f"{support.name}: only the sphere and its catalogued orbit "
+            f"spaces carry a shipped angular basis."
+        )
+    # The two arms of a direction set: the sphere itself, and an orbit space of it (``Manifold.is_direction_set`` is true of no other support).
+    if isinstance(support, Quotient):
         return Descent.for_entry(support, L).frame_basis
-    raise NotImplementedError(
-        f"harmonic machinery on a rule whose measure lives on "
-        f"{support.name}: only the sphere and its catalogued orbit "
-        f"spaces carry a shipped angular basis."
-    )
+    return SphericalHarmonicBasis(L=L)
 
 
 def angular_frame(measure: DiscreteMeasure, L: int) -> GalerkinFrame:

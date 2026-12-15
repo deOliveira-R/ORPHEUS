@@ -175,11 +175,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.manifold import Quotient, Sphere
 from orpheus.numerics.axis import quadrature_refusal
 from orpheus.numerics.measure import Points
 from orpheus.numerics.quadrature.directional import Quadrature
-from orpheus.sn.angular.redistribution import AngularRedistribution
+from orpheus.sn.angular.redistribution import AngularRedistribution, alpha_dome
 from orpheus.numerics.registry import RegistryMixin
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -197,6 +196,30 @@ if TYPE_CHECKING:  # pragma: no cover
 # ``tau_mm`` argument) are the record's story:
 # curvilinear_one_group.rst §sn-pole-angular-closure-protocol.
 
+
+
+def _require_dome_of_weights(angular: AngularRedistribution, quad: "Quadrature", label: str, who: str) -> None:
+    r"""Refuse a measure whose weights are not the ones the redistribution's dome :math:`\alpha` was built on.
+
+    The closure reads :math:`\alpha` from ``angular`` and the weights from the axis's measure, and the dome is a function of the weights
+    (:func:`~orpheus.sn.angular.redistribution.alpha_dome`: :math:`\alpha_{m+1/2} = \alpha_{m-1/2} - w_m\mu_m`, per level). A measure on the SAME directions
+    with other weights (the counting measure of ``V.counting()``, ones) is a measure on a direction set and is admitted by content
+    (:meth:`~orpheus.numerics.quadrature.directional.Quadrature.of`), but the pair (this dome, those weights) is a mixture of two rules that no
+    cell balance is consistent with, so it is refused here, by content: the dome recomputed from the axis's own weights must be the redistribution's. A Cartesian
+    chart has the neutral zero dome and nothing to compare.
+    """
+    if angular.coord is CoordSystem.CARTESIAN:
+        return
+    mu, w = np.asarray(quad.mu_x), np.asarray(quad.weights)
+    levels = (np.arange(mu.size),) if angular.coord is CoordSystem.SPHERICAL else tuple(np.asarray(lvl) for lvl in quad.level_indices)
+    if len(levels) != len(angular.alpha_per_level) or any(
+        not np.array_equal(alpha_dome(mu[idx], w[idx]), alpha) for idx, alpha in zip(levels, angular.alpha_per_level, strict=True)
+    ):
+        raise ValueError(
+            f"axis '{label}': {who} reads the angular dome alpha from the redistribution and the weights from this axis, and the dome of this axis's weights "
+            f"is not the redistribution's: the axis stores a measure on the posed directions with other weights (a counting measure, for one), so the pair is a mixture of two rules. "
+            f"Mint the axis via Axis.of_quadrature(quad) of the quadrature the redistribution was built on."
+        )
 
 
 def _require_single_moment_pairing(pairing: np.ndarray, who: str) -> None:
@@ -1605,9 +1628,8 @@ class MorelMontryAngularSweep(
         # stored-but-unread field is dead weight, not provenance.)
 
         coord = angular.coord
-        quad = angular_axis.formed
-        if not isinstance(quad, Quadrature):
-            raise quadrature_refusal(angular_axis, "MorelMontryAngularSweep")
+        quad = Quadrature.of(angular_axis.formed, label=angular_axis.label, consumer="MorelMontryAngularSweep")
+        _require_dome_of_weights(angular, quad, angular_axis.label, "MorelMontryAngularSweep")
         N = int(np.asarray(quad.mu_x).size)
         # The single-moment contraction: today's per-cell spatial factor
         # is the one entry of a (1, 1) pairing — ΔA_i.
@@ -2166,7 +2188,7 @@ class IdentityAngularClosure(AngularClosureBase, key="identity_angular_closure")
         _require_single_moment_pairing(pairing, type(self).__name__)
         self._angular = angular   # provenance; read through ``angular``
         match angular_axis.index_set:
-            case Points(support=Sphere() | Quotient()) as directions:
+            case Points(support=support) as directions if support.is_direction_set:
                 self._N: int = int(np.asarray(directions.nodes).shape[0])
             case _:
                 raise quadrature_refusal(angular_axis, "IdentityAngularClosure")

@@ -135,7 +135,7 @@ from .coefficient_layout import CellLayout, CoefficientLayout, HarmonicLayout, L
 from orpheus.values.content import ContentIdentity
 
 from .index_set import EnergyGroups, IndexSet
-from .measure import DiscreteMeasure, FormedIndexSet, Points
+from .measure import DiscreteMeasure, FormedIndexSet, Points, direction_refusal
 from .metric import DenseMetric, DiagonalMetric, Face, Form, NoForm
 
 if TYPE_CHECKING:
@@ -659,18 +659,14 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
 
 
 def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
-    r"""The refusal a consumer raises when it needs the generating quadrature and the object ``axis`` stores is not one.
+    r"""The refusal a consumer raises when it needs a measure on a direction set (a quadrature, or any discrete measure whose support is the sphere or an orbit space of it) and the object ``axis`` stores is not one.
 
-    The consumers that recover the angular geometry through the space (the direction cosines, the level fibration) read ``axis.formed`` and
-    ask it to be a :class:`~orpheus.numerics.quadrature.Quadrature`; this is the one spelling of their other arm, so the message names both the
-    axis and the asker and a refusal is diagnosable from the text alone (P4-remainder G5). A counting axis, a face axis and a basis head each
-    store a stored object that is not the posed rule.
+    The consumers that recover the angular geometry through the space (the direction cosines, the level fibration) ask :meth:`Quadrature.of
+    <orpheus.numerics.quadrature.directional.Quadrature.of>` of ``axis.formed``, which decides by the CONTENT of the stored object (its support), never by its class; this is the one spelling of their other
+    arm (:func:`~orpheus.numerics.measure.direction_refusal`), so the message names both the axis and the asker and a refusal is diagnosable from the text alone. A counting axis on a finite set, a basis head
+    and a spatial axis each store an object that is not on a direction set.
     """
-    return ValueError(
-        f"axis '{axis.label}': {consumer} needs the generating Quadrature, "
-        f"but the object this axis stores, minted through Axis.of_*, is a {type(axis.formed).__name__}, not a Quadrature. "
-        f"Mint the axis via Axis.of_quadrature(quad) so consumers can recover what the axis forgot."
-    )
+    return direction_refusal(axis.label, axis.formed, consumer)
 
 
 @dataclass(frozen=True, eq=False)

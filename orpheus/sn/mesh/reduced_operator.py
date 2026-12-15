@@ -205,7 +205,7 @@ import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.mesh import Mesh1D
-from orpheus.numerics.axis import Axis, quadrature_refusal
+from orpheus.numerics.axis import Axis
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.sn.angular.redistribution import (
@@ -314,8 +314,8 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     from the quadrature they are handed (``Axis.of_quadrature(quadrature)``), so
     the object it stores IS that :class:`~orpheus.numerics.quadrature.Quadrature` and
     :meth:`streaming_terms` recovers the direction cosines and the level
-    fibration THROUGH it (``axis.formed``, any other stored object refused by name through
-    :func:`~orpheus.numerics.axis.quadrature_refusal`)
+    fibration THROUGH it (``axis.formed``, narrowed by its content through
+    :meth:`~orpheus.numerics.quadrature.directional.Quadrature.of`; a stored object whose points are not on a direction set is refused by name)
     instead of through a courier field on the
     angular factor. The retired courier
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
@@ -513,9 +513,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         # The binding read (P4-remainder): the angular geometry comes
         # THROUGH the space factor — one typed narrow per packet, both
         # reads off the recovered generator.
-        quad = self.angular_axis.formed
-        if not isinstance(quad, Quadrature):
-            raise quadrature_refusal(self.angular_axis, "streaming_terms")
+        quad = Quadrature.of(self.angular_axis.formed, label=self.angular_axis.label, consumer="streaming_terms")
         if self.mesh.coord is CoordSystem.CYLINDRICAL:
             if mu_level_idx is None:
                 raise ValueError(

@@ -83,7 +83,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 
 from numpy.typing import NDArray
 
-from orpheus.geometry.manifold import Quotient, Sphere
 from orpheus.numerics.basis.base import Basis, TruncatedBasis
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.measure import DiscreteMeasure
@@ -433,7 +432,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         measure = axes[0].formed
         # A direction set is told by its support's type (the question ``DiscreteMeasure.phase``'s ``angular`` arm answers): a measure on
         # a finite set (a cell set, a counting set) is no direction set. The frame is cached on the measure object the axis stores.
-        if isinstance(measure, DiscreteMeasure) and isinstance(measure.support, (Sphere, Quotient)):
+        if isinstance(measure, DiscreteMeasure) and measure.support.is_direction_set:
             return cls.from_galerkin(frame_faces.angular_frame(measure, L))
         raise ValueError(
             f"axis '{axes[0].label}': HarmonicFrame.for_space needs a direction measure (a measure whose support is the sphere or a "
@@ -471,7 +470,7 @@ class HarmonicFrame(GalerkinFrame):  # concept: frame | role: arm | kind: morphi
         # finite set (a cell set, a counting set) is no direction set; this check refuses both by name (hazard H-6: a guard must not
         # silently lose its subject).
         match axes[0].index_set:
-            case Points(support=Sphere() | Quotient()):
+            case Points(support=support) if support.is_direction_set:
                 pass
             case _:
                 raise quadrature_refusal(axes[0], "HarmonicFrame.moment_space_on")

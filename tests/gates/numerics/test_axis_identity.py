@@ -257,8 +257,9 @@ def test_O3_the_direction_reads_are_the_declared_sites():
 
     * the CASE spelling, ``case FromQuadrature(...)``: the consumers that recovered the generating quadrature from the axis's origin. RETIRED at C2 of
       #794 (the consumers read ``axis.formed``): the set is empty, with its control that the same walk finds the spelling in a planted source;
-    * the DOOR spellings by which a direction set is told by its support's type: ``isinstance(<x>, (Sphere, Quotient))`` and
-      ``case Points(support=Sphere() | Quotient())`` (the re-spelled readers of the closure and of ``moment_space_on``).
+    * the DOOR spellings by which a direction set was told by its support's class: ``isinstance(<x>, (Sphere, Quotient))`` and
+      ``case Points(support=Sphere() | Quotient())``. RETIRED at the N12 amendment (Q36): the set is empty, and the question is asked at the 7 declared
+      sites of the ONE predicate, ``Manifold.is_direction_set`` (an attribute read, so a second spelling of the test cannot hide in a ``match``).
 
     C5 fate (N12): the case half is subsumed by G7 (retire it there, in the same commit).
     """
@@ -267,6 +268,7 @@ def test_O3_the_direction_reads_are_the_declared_sites():
     root = pathlib.Path(orpheus.__file__).parent
     case_sites: set[tuple[str, str]] = set()
     door_sites: set[tuple[str, str]] = set()
+    predicate_sites: set[tuple[str, str]] = set()
     parsed = 0
 
     def _is_case_spelling(n) -> bool:
@@ -301,18 +303,28 @@ def test_O3_the_direction_reads_are_the_declared_sites():
                 if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and len(n.args) == 2
                         and _names(n.args[1]) == {"Sphere", "Quotient"}):
                     door_sites.add(where)
+                if isinstance(n, ast.Attribute) and n.attr == "is_direction_set":
+                    predicate_sites.add(where)
     declared_case: set[tuple[str, str]] = set()
-    declared_door = {
+    declared_door: set[tuple[str, str]] = set()
+    declared_predicate = {
         ("orpheus/transport/frames/harmonic_frame.py", "for_space"),
         ("orpheus/transport/frames/harmonic_frame.py", "moment_space_on"),
         ("orpheus/sn/angular/closure.py", "__init__"),
         ("orpheus/numerics/trace.py", "_directional"),
+        ("orpheus/numerics/measure.py", "phase"),
+        ("orpheus/numerics/frame_faces.py", "_harmonic_basis"),
+        ("orpheus/numerics/quadrature/directional.py", "of"),
     }
     planted = ast.parse("def f(x):\n    match x:\n        case FromQuadrature(q):\n            pass\n")
     assert any(_is_case_spelling(n) for n in ast.walk(planted)), "CENSUS BROKEN: the case spelling is blind to a planted member"
     assert parsed > 0, "CENSUS BROKEN: no source file was parsed"
-    assert door_sites, "CENSUS BROKEN: no direction door anywhere"
-    assert ("orpheus/transport/frames/harmonic_frame.py", "for_space") in door_sites, "CENSUS BROKEN: the door spelling is blind to a known member"
+    planted_door = ast.parse("def f(m):\n    return isinstance(m.support, (Sphere, Quotient))\n")
+    assert any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and _names(n.args[1]) == {"Sphere", "Quotient"} for n in ast.walk(planted_door)), \
+        "CENSUS BROKEN: the door spelling is blind to a planted member"
+    assert predicate_sites, "CENSUS BROKEN: no reader of the direction-set predicate anywhere"
+    assert ("orpheus/transport/frames/harmonic_frame.py", "for_space") in predicate_sites, "CENSUS BROKEN: the predicate census is blind to a known member"
+    assert predicate_sites == declared_predicate, f"predicate: extra {sorted(predicate_sites - declared_predicate)}; missing {sorted(declared_predicate - predicate_sites)}"
     assert case_sites == declared_case, f"case: extra {sorted(case_sites - declared_case)}; missing {sorted(declared_case - case_sites)}"
     assert door_sites == declared_door, f"door: extra {sorted(door_sites - declared_door)}; missing {sorted(declared_door - door_sites)}"
 
