@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 688
+     - 683
    * - concepts
      - 88
    * - classes by role: ``head``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 130
    * - classes by role: ``component``
-     - 64
+     - 59
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 199
+     - 194
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -514,7 +514,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, component 11
+     - head 1, arm 1, component 6
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -1792,11 +1792,6 @@ factor
 - ``Axis`` (``orpheus/numerics/axis.py``) ``space``
 - ``BasisKind`` (``orpheus/numerics/axis.py``) ``element``
 - ``Coefficients`` (``orpheus/numerics/axis.py``) ``set``
-- ``Declared`` (``orpheus/numerics/axis.py``) ``element``
-- ``FromBasis`` (``orpheus/numerics/axis.py``) ``element``
-- ``FromFrame`` (``orpheus/numerics/axis.py``) ``element``
-- ``FromMeasure`` (``orpheus/numerics/axis.py``) ``element``
-- ``FromQuadrature`` (``orpheus/numerics/axis.py``) ``element``
 - ``IndexSetKey`` (``orpheus/numerics/axis.py``) ``set``
 - ``Modal`` (``orpheus/numerics/axis.py``) ``element``
 - ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
@@ -3190,8 +3185,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 61
      - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 89
-     - W1 2, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
+     - 88
+     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
    * - ``role_test``
      - 5
      - W1 2, W6 3

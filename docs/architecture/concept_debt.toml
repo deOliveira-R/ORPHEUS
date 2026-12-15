@@ -277,9 +277,6 @@ class = "orpheus/moc/geometry.py::MOCMesh"
 class = "orpheus/moc/geometry.py::Track"
 
 [[weld]]
-class = "orpheus/numerics/axis.py::Axis"
-
-[[weld]]
 class = "orpheus/numerics/basis/base.py::Basis"
 
 [[weld]]

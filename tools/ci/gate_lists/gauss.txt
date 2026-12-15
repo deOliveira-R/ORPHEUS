@@ -1,0 +1,3 @@
+tests/gates/numerics/test_gauss_rule_fingerprint.py
+tests/gates/numerics/test_gauss_rules_correctly_rounded.py
+tests/gates/numerics/test_generating_measure.py

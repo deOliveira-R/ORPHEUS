@@ -464,9 +464,9 @@ def test_g2_g3_control_4_modal_axis_edges_and_components():
     """The concept half of reference-pass control 4: the alias expansion is what gives these readers a core reader."""
     m, w = ct(), world()
     names = {(e.src.qualname, e.dst.qualname, e.kind) for e in w.edges}
-    assert {("Axis", "Modal", "top"), ("Axis", "FromFrame", "top"), ("InflowTerms", "FaceFrameInflow", "top")} <= names
+    assert {("Axis", "Modal", "top"), ("InflowTerms", "FaceFrameInflow", "top")} <= names
     failing = {r.key.qualname for r in m.checks.check_roles(w.pop, w.edges, w.concepts, w.sources)}
-    assert not failing & {"Modal", "FromFrame", "FaceFrameInflow"}
+    assert not failing & {"Modal", "FaceFrameInflow"}
 
 
 # --- the report -------------------------------------------------------------------------------------------------

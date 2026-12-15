@@ -1,0 +1,7 @@
+tests/gates/values/test_content_identity.py
+tests/gates/values/test_digest_convention.py
+tests/gates/test_content_identity_census.py
+tests/gates/numerics/test_content_identity_axis.py
+tests/gates/data/test_content_identity_data.py
+tests/gates/geometry/test_content_identity_geometry.py
+tests/gates/mesh/test_content_identity_mesh.py

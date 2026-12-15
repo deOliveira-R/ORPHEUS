@@ -269,7 +269,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 684  # 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 683  # N12 (#794) C5 retired the five origin classes of the axis (Declared and the four From*) and the index-set types entered; 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:
@@ -437,9 +437,9 @@ def test_page_is_in_the_toctree_after_the_conceptual_view() -> None:
 
 
 def test_gate_runs_in_the_gates_workflow() -> None:
-    """The ``gates`` workflow step that runs ``test_concept_table.py`` also runs this file."""
-    lines = [x for x in (ROOT / ".github/workflows/gates.yml").read_text().split("\n") if "tests/gates/test_concept_table.py" in x]
-    assert len(lines) == 1 and "tests/gates/test_concept_table_page.py" in lines[0]
+    """The gate list that names ``test_concept_table.py`` (``tools/ci/gate_lists/``, read by both jobs of ``gates.yml``) also names this file."""
+    lists = [x for x in sorted((ROOT / "tools/ci/gate_lists").glob("*.txt")) if "tests/gates/test_concept_table.py" in x.read_text().split()]
+    assert len(lists) == 1 and "tests/gates/test_concept_table_page.py" in lists[0].read_text().split()
 
 
 def test_hand_written_table_is_replaced_by_a_pointer() -> None:
