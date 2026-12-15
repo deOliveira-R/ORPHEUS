@@ -2079,9 +2079,9 @@ The within-cell spatial-moment factor: a first-class DG moment carrier (S3-A0)
      the scheme's cell basis,
      ``Axis.of_basis(scheme.cell_basis(d))`` (:meth:`cell_basis
      <orpheus.transport.spatial.scheme.DiscretizationSchemeBase.cell_basis>`,
-     the tensor product of :math:`d` interval Legendre factors), with origin
-     :class:`~orpheus.numerics.axis.FromBasis`, where it had been
-     ``Declared(Modal(e_0))`` with typed :math:`\theta` weights. Its weights
+     the tensor product of :math:`d` interval Legendre factors), where it had been
+     the ``Declared(Modal(e_0))`` origin arm with typed :math:`\theta` weights (both origin arms are retired since unit N12 of
+     wave 1 of the ontology chart: the axis stores ``Coefficients`` under the cell basis's Gram). Its weights
      and unit are bitwise unchanged; its identity gained the reference cell
      as support and the tensor layout. :math:`\theta` is now read from the
      interval basis's Gram, and the counting functions of the layout module

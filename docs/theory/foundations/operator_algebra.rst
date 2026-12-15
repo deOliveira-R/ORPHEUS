@@ -4649,7 +4649,7 @@ through one body, at one order, into one interned frame.  The blessed chain is o
 .. code-block:: text
 
    composite space → .summand("bulk") → axes[0]
-                   → case FromQuadrature(quad): axis.origin  (the origin channel)
+                   → axis.formed, asked to be a Quadrature  (the stored object)
                    → frame_faces.angular_frame(Quadrature, L)        (interned per (rule, L))
                    → HarmonicFrame.from_galerkin(...)   (interned on the upstream frame)
 
@@ -11297,8 +11297,8 @@ the cheapest tell.
        one key** (package S7 of the numerics untangling, halves S7a and
        S7b, landed as one merge; rulings 58, 63, 64, 71, 81 to 88).
        S7a: ``Axis.generator`` and its narrowing accessor
-       ``generator_as`` became :attr:`Axis.origin
-       <orpheus.numerics.axis.Axis.origin>`, the closed sum
+       ``generator_as`` became ``Axis.origin`` (retired at unit N12 of
+       wave 1 of the ontology chart, :ref:`spaces-development-history`), the closed sum
        ``FromMeasure | FromQuadrature | FromBasis | FromFrame |
        Declared`` read by exhaustive ``match``, from which the axis
        derives its kind, its support, its atoms and its coefficient

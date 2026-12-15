@@ -4754,9 +4754,9 @@ What that changes, stated as the tree now reads:
        the discrete Gram is dense
    * - who owns the head
      - the basis (``basis.space`` until S7, ``TensorSpace.of_basis(basis, variance)`` now)
-     - the FRAME (``basis_space``) — and the frame is the head axis's
-       origin, ``FromFrame(frame)``, the object that can re-dress it at
-       another order
+     - the FRAME (``basis_space``): the head stores ``Coefficients`` under the frame's Gram, and a head at
+       another order is the head of the frame minted at that order (until unit N12 the frame was recorded as the head axis's
+       origin, ``FromFrame(frame)``)
    * - hub vs. face codomain
      - ``==`` (metric-blind), metric-different
      - ``==`` and metric-IDENTICAL — one space, two owners (ruling O-5);
@@ -4791,10 +4791,10 @@ space by testing ``axes is None`` — which happened to catch a MOMENT space
 too, because a moment space was axes-less. Once the head is axis-built a
 moment space HAS axes, so the old guard silently lost its subject: `[M]`
 handed one, it returned a plausible-looking product instead of raising.
-The refusal is keyed on the axis's origin — the leading axis must match
-``case FromQuadrature()``, and any other arm raises
+The refusal is keyed on the axis's stored object — the leading axis must store a
+``Quadrature`` (``axis.formed``), and any other object raises
 :func:`~orpheus.numerics.axis.quadrature_refusal` — so it names its
-subject again. This is the standing lesson that a guard
+subject again (until unit N12 the key was the origin arm, ``case FromQuadrature()``). This is the standing lesson that a guard
 must be re-derived, not merely re-read, when the thing it inspects changes
 shape.
 
@@ -4839,7 +4839,7 @@ as an axis MEASURE, "the same family one order down" stops being a pure
 function of :math:`L`: the metric belongs to whichever object DRESSED the
 head, and only that object can re-derive it at the new order. A ``FromBasis``
 origin of a :class:`~orpheus.numerics.basis.base.TruncatedBasis` re-spanned the
-continuum family and hands back ITS ``of_basis`` space; a ``FromFrame`` origin of a
+continuum family and handed back ITS ``of_basis`` space; a ``FromFrame`` origin of a
 :class:`~orpheus.numerics.frame.GalerkinFrame` re-posed itself through
 ``GalerkinFrame.at_order`` (retired 2026-11-21) and handed back its
 dressed space at that order. ⚠ And a *slice* of the parent's dressing is
@@ -4958,7 +4958,7 @@ admitted at both (see
 :doc:`/theory/foundations/manifolds`,
 :ref:`manifold-gamma-slot`). Nothing on the FRAME side moved: `[M]`
 2026-09-02, ``GalerkinFrame(LegendreBasis(L), folded_product(4, 8).measure)``
-still constructs at :math:`L \in \{0, 2, 4, 6\}` with a
+(the rule read as its measure then; a rule is its own measure since unit N12) still constructs at :math:`L \in \{0, 2, 4, 6\}` with a
 :math:`(16, L+1)` table, exactly as it did before.
 
 ⭐ **This subsumes the containment the pairing was first stated as, and
@@ -5357,8 +5357,8 @@ A frame could re-pose itself at another order (retired)
 returned THIS frame over the same measure with its trial family cut at
 ``L_new``: same class, same measure, the trial basis's own
 ``TruncatedBasis.at_order`` (retired with it). It existed
-because the frame is the head axis's origin, ``FromFrame(frame)``
-(:ref:`frame-the-one-moment-space`)
+because the frame was the head axis's origin, ``FromFrame(frame)``
+(retired at unit N12; :ref:`frame-the-one-moment-space`)
 and a head must be re-dressable at every order — the metric is the frame's
 to install, and the discrete Gram's verdict can change with :math:`L`
 (:ref:`frame-moment-space-single-home`, the truncation paragraph). It

@@ -1007,8 +1007,8 @@ Three readings, and each is a design decision made visible:
    :attr:`~orpheus.sn.problem.SNProblem.angular_bulk_space`
    carries its own :class:`~orpheus.numerics.quadrature.directional.Quadrature`
    as its provenance (the ``generator`` slot then, the origin
-   ``FromQuadrature(quad)`` since S7, :attr:`Axis.origin
-   <orpheus.numerics.axis.Axis.origin>`), and two twin
+   ``FromQuadrature(quad)`` since S7; since unit N12 of wave 1 of the ontology chart the rule is the axis's
+   stored object and there is no provenance slot), and two twin
    carriers hold **different rule instances** (`[M]` ``a.quad is not
    b.quad``). *(Written 2026-08-29, and preserved:)* "Had provenance
    been admitted to the axis identity key, the top row would have
@@ -1025,9 +1025,9 @@ Three readings, and each is a design decision made visible:
    same *by content*, which is the F2 doctrine above enforced one layer
    down — *compare space CONTENT, never provenance* — rather than
    because an alternative would have crashed. The exclusion itself
-   survives as a ruling, and its one surviving structural leg is a
+   survived as a ruling, and its one surviving structural leg was a
    :class:`~orpheus.numerics.measure.DiscreteMeasure` generator, which
-   still raises. `[M]` re-measured after CS5 on the same fixture, the
+   then raised on ``==`` (a measure compares by content now, and no provenance is stored). `[M]` re-measured after CS5 on the same fixture, the
    twin row still reads ``True`` on both space columns with equal
    hashes, and the moved-edge row still reads ``False``. See
    :ref:`spaces-generator-identity-exclusion`.

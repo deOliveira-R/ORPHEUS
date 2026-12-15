@@ -1,8 +1,9 @@
 r"""Canonical directional :class:`Quadrature` for SN transport.
 
-ONE class — :class:`Quadrature` — wrapping a :class:`DiscreteMeasure`
-(the mathematical primitive) with the SN-side derived data used by
-the sweep, the BC realisers, and the harmonic-moment field:
+ONE class — :class:`Quadrature` — which IS a :class:`DiscreteMeasure`
+(the mathematical primitive; a quadrature is a discrete measure on a
+direction set) and adds the SN-side derived data used by the sweep, the
+BC realisers, and the harmonic-moment field:
 
 * **Ordinate permutations** — :meth:`Quadrature.ordinate_permutation`
   answers "which permutation does a rigid motion induce on this rule's

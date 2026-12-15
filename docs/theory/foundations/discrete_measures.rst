@@ -112,17 +112,18 @@ Key Facts
 - A measure **generates space factors, not only whole spaces**:
   :meth:`Axis.of_measure(μ, label) <orpheus.numerics.axis.Axis.of_measure>`
   is the axis-composed sibling of ``μ.space``, minting one
-  :class:`~orpheus.numerics.axis.Axis` that keeps the weights as its form, drops
-  the nodes, and records ``μ`` itself as its generator so the
-  forgetting is recoverable.
+  :class:`~orpheus.numerics.axis.Axis` that STORES ``μ`` itself
+  (``axis.formed is μ``): its points are the index set and its weights the form, so
+  nothing is dropped and nothing needs recovering.
   :meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`
-  is the angular sibling and records the RULE, because
-  ``level_indices`` lives on the
-  :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`
-  side-channel and not among the measure's five fields. The doctrine, the identity
-  exclusion and the seams live on
+  is the angular sibling and stores the RULE, which is a
+  :class:`~orpheus.numerics.measure.DiscreteMeasure` (a quadrature IS a discrete
+  measure, :ref:`discrete-measures-quadrature-axis`); its ``level_indices`` is a
+  function of its points and the polar invariant it declares
+  (:ref:`discrete-measures-levels-derived`), not a side channel. The doctrine, the identity
+  and the seams live on
   :ref:`the space layer's page <spaces-axis-generator>`; ``kind`` is
-  never a parameter of either mint — the generator's TYPE implies it.
+  never a parameter of either mint — the stored object implies it.
 - **Every Gauss rule is correctly rounded**: each node and weight is the
   float64 nearest its exact value (an exact tie to the even neighbour), computed by Newton on the orthonormal
   recurrence in arbitrary precision (seeded by the float Golub–Welsch
@@ -262,7 +263,7 @@ mirror). Since 2026-09-02 that retraction is a typed
 :class:`~orpheus.geometry.manifold.ManifoldMap` out of ``μ.support``
 and onto ``μ.support.quotient(G)``, so the fold's target is the
 catalogue's own orbit space **by identity** rather than a name minted
-here — `[M]` ``folded_product(4, 8).measure.support is
+here — `[M]` ``folded_product(4, 8).support is
 SPHERE.quotient(SubgroupOfO3.Mirror("y"))`` on 5 of 5 shipped
 configurations. Its image stays in the *base's* coordinates, which is
 the quotient's section coordinate system
@@ -1368,7 +1369,7 @@ coordinate to rotate"* **until 2026-09-01, and that is exactly the
 reading the axis parameter refutes.** It is not trivial and it is not
 free: a 1-D measure's nodes are *embedded* before the predicate runs,
 and the axis they land on decides the answer. `[M]` on
-``Quadrature.gauss_legendre(8).measure``, whose support declares
+``Quadrature.gauss_legendre(8)``, whose support declares
 :math:`S^2/O(2)_x`, ``is_invariant_under(SO2('x'))`` is **True** while
 ``SO2('y')`` and ``SO2('z')`` are **False** — and `[M]` 2026-09-02 the
 stabilisers answer identically, ``O2('x')`` **True** / ``O2('y')``,
@@ -3081,15 +3082,15 @@ already has, not a second one. Each :class:`~orpheus.numerics.quadrature.registr
 structure rides with it; the old ``build`` unpacked ``(measure, LevelStructure)``
 to a bare measure and dropped the structure); the selector, which returned
 ``(Quadrature, SelectionLog)``, retired on 2026-11-20. A consumer reads
-``quadrature.measure`` where it asks the domain, symmetry and exactness
-questions. The Gauss-Legendre
+``quadrature`` itself where it asks the domain, symmetry and exactness
+questions (the rule is the measure). The Gauss-Legendre
 parameter is spelled ``n_ordinates`` in the spec, as in the classmethod
 (it was ``n``).
 
 ``[M]`` 2026-10-19, ``tests/gates/numerics/test_registry_rule_list.py``: for each of the four
 entries over every parameter set the degree inversion returns for targets
 0 to 21 (plus the buildable orders it never picks), the classmethod's
-``.measure`` equals the measure the module rule function it wraps builds,
+value equals the measure the module rule function it wraps builds,
 bit for bit (``np.array_equal`` on nodes and weights; ``==`` on support,
 invariance group and exactness claim), and the inversion is the cheapest
 set that meets the target (the built rule's ``degree_of_exactness`` is at
@@ -3102,7 +3103,7 @@ over-promises each turn it red (in-process mutations, 2026-10-19).
 derive its degree inversion from the built rule, and `[M]` the built rule
 carries no degree: for every ``(n_mu, n_phi)`` in
 ``{1,2,3,4,8} x {2,4,6,8,16}``, ``Quadrature.folded_product(n_mu,
-n_phi).measure.exactness`` is ``None``, because ``DiscreteMeasure.quotient``
+n_phi).exactness`` is ``None``, because ``DiscreteMeasure.quotient``
 drops the claim when the quotient's reference measure (Lebesgue on
 ``S^2/sigma_y``) has no ``ReferenceMeasure`` realization. A registered spec
 would carry no exactness claim for its inverter to invert (the retired selector refused it for that reason, "the rule carries no exactness claim", on every
@@ -3308,7 +3309,8 @@ rule:
      representative was produced.
 
 * The single :class:`~orpheus.numerics.quadrature.Quadrature` class
-  wraps a :class:`DiscreteMeasure` and exposes named classmethod
+  IS a :class:`DiscreteMeasure` (a subclass that holds no field of its own)
+  and exposes named classmethod
   factories — :meth:`Quadrature.gauss_legendre(n)
   <orpheus.numerics.quadrature.Quadrature.gauss_legendre>`,
   :meth:`Quadrature.lebedev(order)
@@ -3317,9 +3319,9 @@ rule:
   <orpheus.numerics.quadrature.Quadrature.level_symmetric>`,
   :meth:`Quadrature.product(n_mu, n_phi)
   <orpheus.numerics.quadrature.Quadrature.product>` — each returning
-  a ``Quadrature`` around the canonical measure produced by the rule
+  the ``Quadrature`` whose points and weights are the canonical measure produced by the rule
   function above, plus the SN-side derived data (octant partition,
-  level structure) cached at construction.  Reflection partners are
+  level structure) derived from those points and cached.  Reflection partners are
   no longer precomputed: the ``reflection_index`` table was retired
   (§7d.3), and a motion's ordinate permutation is derived on demand
   by :meth:`Quadrature.ordinate_permutation
@@ -3327,9 +3329,9 @@ rule:
   a certified match (bijection, equal weights, no bare
   nearest-neighbour) returning a typed permutation.  The legacy
   ``mu_x`` / ``mu_y`` / ``mu_z`` / ``weights`` / ``N`` surface
-  survives as ``@property`` views over the underlying
-  ``measure.nodes`` / ``measure.weights``, so the ~50 consumer sites
-  see no API change.
+  survives as ``@property`` views over the rule's own
+  ``nodes`` / ``weights``, so the ~50 consumer sites
+  saw no API change.
 
 .. note::
 
@@ -3344,13 +3346,15 @@ rule:
    the single :class:`Quadrature` class. The Pattern-7 hazard of the
    old design (four parallel adapter classes each with their own
    denormalised storage) is closed by construction: there is now
-   exactly one producer of the ordinate data — the ``measure`` — and
+   exactly one producer of the ordinate data — the rule's points and weights — and
    the named accessors are derived views with no separate storage.
 
 The named accessors keep the same :math:`O(1)` cost as the old
-cached fields. The underlying :class:`DiscreteMeasure` is exposed as
-``quad.measure`` for callers that want the structurally-richer
-object — composability via
+cached fields. Until unit N12 of wave 1 of the ontology chart the
+:class:`DiscreteMeasure` was held inside the rule and exposed as
+``quad``; the rule is the measure now, so the measure's own verbs are the
+rule's and ``quad`` is not spelled. A caller that wants the
+structurally-richer object — composability via
 :meth:`~DiscreteMeasure.__mul__` /
 :meth:`~DiscreteMeasure.pushforward` /
 :meth:`~DiscreteMeasure.restrict`, plus the ``invariance_group``
@@ -3364,55 +3368,105 @@ automated rule selection, before the selector retired on 2026-11-20.
 ``Axis.of_quadrature(quad, label)`` — the rule as a space factor
 ----------------------------------------------------------------
 
-Beside the ordinate accessors sat one mint, added at campaign-1 phase
+Beside the ordinate accessors sits one mint, added at campaign-1 phase
 CS5 (2026-08-29) as a method of the rule; since the numerics untangling
-(package M4b, ruling 11) it is a classmethod of the axis, because the
-axis is the forgetful image of its generator and so lies downstream of
-it:
+(package M4b, ruling 11) it is a classmethod of the axis:
 :meth:`Axis.of_quadrature(quad, label)
 <orpheus.numerics.axis.Axis.of_quadrature>` returns the
-angular :class:`~orpheus.numerics.axis.Axis` — the space factor whose
-measure is this rule's weights and whose content keeps the rule's
-directions and its support (ruling 71) — carrying **this rule** as its
-origin, ``FromQuadrature(quad)`` (:attr:`Axis.origin
-<orpheus.numerics.axis.Axis.origin>`).
+angular :class:`~orpheus.numerics.axis.Axis` whose ONE stored object is
+**this rule** (``axis.formed is quad``): its points are the index set (with
+the support and the fibration the rule declares) and its weights are the form
+(ruling 71 keeps the directions and the support as content).
 
-Three properties of the accessor are decisions rather than details, and
+Three properties of the mint are decisions rather than details, and
 each one is load-bearing:
 
-#. **Its content is the measure's; only the provenance differs.**
-   ``Axis.of_quadrature(q)`` and :meth:`Axis.of_measure(q.measure,
-   "angular") <orpheus.numerics.axis.Axis.of_measure>` mint one axis:
-   both pass the measure's shape and weights to the one constructor, and
-   the kind, support and atoms are read off the origin, whose
-   ``FromQuadrature`` and ``FromMeasure`` arms answer them from the same
-   measure. The constructor's ``__post_init__`` holds every invariant:
-   the all-ones collapse, the :math:`-0.0` normalization and the
-   read-only weights and atoms.
-#. **The origin is the rule, not the wrapped measure** — and that
-   is the opposite of what the layering instinct suggests. The measure is the lower object, but it is also the
-   quadrature *minus its side-channels*: ``level_indices`` is carried by
-   :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`,
-   which is not one of the measure's five fields. A measure-typed
-   generator would answer three of the four names a curvilinear consumer
-   needs. The refutation is developed at
+#. **A quadrature IS a discrete measure.** ``Quadrature`` is a frozen
+   subclass of :class:`~orpheus.numerics.measure.DiscreteMeasure` and holds no
+   field of its own (``dataclasses.fields`` reads the measure's four: the index set, the form and the
+   two claims); what it adds is vocabulary of directions (cosines, octants, ordinate permutations) and
+   the level structure its points declare (:ref:`discrete-measures-levels-derived`). Until unit N12 of wave 1 of the
+   ontology chart it HELD a measure and the axis recorded the rule beside the measure, because the measure was the rule
+   *minus its side-channels*; the refutation of that shape, and of the alternatives, is at
    :ref:`spaces-generator-why-quadrature`.
+#. **Its content is the rule's, and there is no other.**
+   ``Axis.of_quadrature(q)`` and :meth:`Axis.of_measure(q,
+   "angular") <orpheus.numerics.axis.Axis.of_measure>` mint one axis,
+   because both store the same object. The constructor's
+   ``__post_init__`` holds every invariant: the all-ones collapse, the :math:`-0.0` normalization and the
+   read-only weights and atoms.
 #. ``kind`` **is not a parameter.** A quadrature's components are point
-   values on the sphere, so the ``FromQuadrature`` arm implies ``NODAL``
-   and an axis claiming another kind beside its origin cannot be spelled.
+   values on the sphere, so its index set is nodal and an axis claiming another
+   kind beside its stored object cannot be spelled.
 
 The consumer-facing consequence is that a caller holding an
-axis-composed space no longer needs the rule handed to it separately:
-``match space.axis("angular").origin`` with ``case
-FromQuadrature(quad)`` recovers ``mu_x`` / ``eta`` / ``mu_z`` /
-``level_indices`` and the rest of the ordinate surface, and any other arm
-is refused through :func:`~orpheus.numerics.axis.quadrature_refusal`.
-⚠ The rule inside the origin is a **live reference** — a
-:class:`~orpheus.numerics.quadrature.directional.Quadrature` is a
-mutable dataclass — whereas the axis's own ``form`` and ``nodes`` are
-read-only defensive copies. Read the origin for what the axis does not
-keep (the level fibration); read the axis for the factor measure and the
-atoms of record (:ref:`spaces-axis-origin`).
+axis-composed space does not need the rule handed to it separately:
+``axis.formed`` is the rule, and ``mu_x`` / ``eta`` / ``mu_z`` /
+``level_indices`` and the rest of the ordinate surface are read from it; an axis that stores
+anything else is refused through :func:`~orpheus.numerics.axis.quadrature_refusal`.
+⚠ The rule's own ``nodes`` array is writeable, whereas the axis's ``nodes`` is a
+read-only copy and its form's weights are read-only: write into neither, and read
+``axis.nodes`` and ``axis.form.weights`` for the atoms and the factor measure of record
+(:ref:`spaces-axis-origin`).
+
+.. _discrete-measures-levels-derived:
+
+The level structure is derived from the points and the declared polar invariant
+-------------------------------------------------------------------------------
+
+A rule that has polar levels (the level-symmetric rules, the products) answers ``level_indices`` and
+the three other names a curvilinear consumer needs from a
+:class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`. The structure is not stored on the rule: ``Quadrature.levels`` is
+``LevelStructure.derive(nodes, fibration)``, cached, and ``level_structure`` (its old name) and
+``folded_by`` (the group of the ``Quotient`` support, ``Points.fold``) are read-only views of derived data.
+
+**The derivation.** Write :math:`\mu_{z,i}` for the :math:`z`-cosine of ordinate :math:`i` and
+:math:`v_i = \mu_{z,i}` for the invariant ``SIGNED_MU_Z`` and :math:`v_i = |\mu_{z,i}|` for ``ABS_MU_Z``
+(the ``PolarInvariant`` the rule's ``Points`` declares as ``fibration``). The levels are the
+distinct values of :math:`v` under exact float equality, with no tolerance, so
+``level_mu`` holds those values and level :math:`p` holds the ordinates whose :math:`v` equals ``level_mu[p]``.
+``hemisphere`` is :math:`\operatorname{sign}\mu_{z,i}` and ``azimuth`` is
+:math:`\varphi_i = \operatorname{atan2}(\mu_{y,i}, \mu_{x,i}) \bmod 2\pi`; the order of the ordinates inside a level is the order
+``LevelStructure.from_level_membership`` gives. A tolerance would merge two levels that differ by less than it, which is a
+different rule (a gate mutation, below), and exact equality is safe because the producers copy a level's value bitwise to its
+level-mates (the eight-octant sign replication is exact group action).
+
+`[M]` ``tests/gates/numerics/w1/test_levels_are_derived.py`` (spec 7.12-c G18), over the 61 rules of
+``tests/gates/cross_method/w1/_axis_form_population._rules`` (8 Gauss-Legendre, 15 Lebedev, 8 level-symmetric and the 30 products of
+four polar orders against six azimuthal): 38 of 61 carry a level structure (30 with ``SIGNED_MU_Z`` and 8 with ``ABS_MU_Z``)
+and 23 carry none (the 8 Gauss-Legendre and the 15 Lebedev rules). The derived ``n_levels``, ``level_indices``, ``hemisphere``
+and ``level_mu`` equal the structure the rules stored before the unit on 38 of 38 (``azimuth`` within 1e-15: the derivation differs
+from the producers' staggered value by at most 5.6e-17 on three folded rules, a difference of the derivation and not of a host;
+no production code reads it beyond the equality table and its carry in ``LevelStructure.quotient``).
+
+**What is not a function of the nodes: the fibration.** The 15 Lebedev rules derive a level structure under BOTH invariants
+(`[M]` ``scratch/ontology/w1/open/794/m4_p1_levels_fold.py``, the probe of the unit), so "this rule carries levels" is a
+declaration about the pair (nodes, invariant) and not a predicate of the nodes. The declaration is the value of ``fibration`` in
+``{None, SIGNED_MU_Z, ABS_MU_Z}`` (23, 30 and 8 of the 61 rules, read in the pass that wrote this section). On the ``Sphere`` support (47 rules) the three
+values occur 15, 24 and 8 times, so it is not a function of the support; on each ``Quotient`` support (14 rules) it is constant (``SIGNED_MU_Z`` on the six rules
+on ``Mirror(y)``, ``None`` on the eight on ``O2(x)``). It is therefore an identity part, present only where declared
+(:ref:`spaces-axis-identity`); no two of the 61 rules agree on nodes and support, so it separates none of them, and it moves the digests of
+210 of the 610 axes of the digest record (:ref:`spaces-axis-digest-record`). `[HYPOTHESIS]` The declared value may be the largest invariant
+under which the node set has the structure the angular closure needs, which would make the part derived; unmeasured.
+
+.. _discrete-measures-levels-host:
+
+**The level values of the level-symmetric rule depend on the host.** `[M]` ruling Q34 of unit N12: on one host the derived ``level_mu`` of the
+eight level-symmetric orders :math:`S_2` to :math:`S_{16}` equals the builder's bitwise, and on the host that took the record (macOS arm64) it
+equals the record; on x86-64 Linux it differs from the record by 0, 2, 40, 92, 1561, 3378, 17418 and 11589 units in the last place for
+:math:`S_2, S_4, S_6, S_8, S_{10}, S_{12}, S_{14}, S_{16}`. The derivation is not the cause: on x86-64 Linux 8 of 8 orders have the recorded level count and
+membership partition, level-mates are bitwise copies, and ``level_mu`` equals the builder's bitwise. The builder is the cause:
+``_moment_matched_mu1_sq`` solves one ill-conditioned root-find for the representative level value, and platform libraries round it differently (#550). The gate is therefore
+posed in three arms, each with its own assertion and its own in-process red (``test_each_arm_has_its_red``):
+
+#. the STRUCTURE against the record (level count, membership partition, hemisphere signs, the order inside a level), on every host, exact, reading no float;
+#. the derived ``level_mu`` against the builder's, bitwise, on the host that runs it (the claim "derived, never stored", which is host independent);
+#. the VALUES against the record (``level_mu`` bitwise, ``azimuth`` within 1e-15) only on the host the record's ``host`` key names, and skipped elsewhere with the key named.
+
+No tolerance is placed on ``level_mu``: a tolerance wide enough for 17418 ulp would admit a different rule. The first version of the gate held the derived
+values to the laptop record within 1e-15 on every host, on the sentence that no host difference reaches 1e-15; the x86-64 run refuted it (``vv-principles``
+anti-pattern: never pin the bits of a platform library's float output). Mutations of the gate: ``fibration`` left out of the identity (two rules that differ only in
+it become equal while their levels differ), and a derivation that groups with a tolerance (red on a rule whose levels differ by less than it).
 
 The bit-identical contract
 --------------------------

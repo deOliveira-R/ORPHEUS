@@ -2418,7 +2418,7 @@ landed as step 5 of the first phase of the reference-solution campaign
 
 The axis of a function space uses the same encoder: an
 :class:`~orpheus.numerics.axis.Axis` is a content-identity value whose
-parts exclude its generator, and every derived space name is a digest
+parts are the content of its stored index set and form (no generator is stored), and every derived space name is a digest
 of its content (:ref:`spaces-identity-bridge`,
 :ref:`spaces-generator-identity-exclusion`).
 
@@ -2867,11 +2867,9 @@ joined it.) The table lists the classes whose parts this page states:
    * - ``CellEdges``
      - ``edges``
    * - ``Axis``, ``EnergyAxis``
-     - their dataclass fields: ``label``, ``shape``, ``weights``,
-       ``kind``, ``support``, ``nodes``, ``layout`` (the last four derived
-       from the origin; ruling 71); ``EnergyAxis`` adds ``edges``. The
-       ``origin`` is declared ``field(compare=False)``: provenance, not
-       content (:ref:`spaces-generator-identity-exclusion`). Until S7 of
+     - ``label``, ``shape``, ``restriction``, ``form``, ``kind``, ``support``, ``nodes``, ``layout`` (the last five read from the one stored
+       index set with its form, ruling 71), and the fibration where a rule declares one; ``EnergyAxis`` adds ``edges``. The
+       axis stores nothing that minted it, so no provenance is left to exclude (:ref:`spaces-generator-identity-exclusion`). Until S7 of
        the numerics untangling two family subclasses, ``HarmonicAxis`` and
        ``LegendreAxis`` (with ``spent_axis``), stood here; the layout part
        replaced them

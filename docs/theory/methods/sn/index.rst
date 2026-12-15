@@ -1524,9 +1524,10 @@ generator::
 
    The P4-remainder (2026-08-29) made the streaming *producer* reach the
    angular geometry **through its bound space factor** — the quadrature
-   is the generator of
+   was the generator of
    :attr:`ReducedStreamingOperator.angular_axis
-   <orpheus.sn.mesh.reduced_operator.ReducedStreamingOperator.angular_axis>`,
+   <orpheus.sn.mesh.reduced_operator.ReducedStreamingOperator.angular_axis>`
+   (the axis's stored object since unit N12 of wave 1 of the ontology chart),
    recovered by a typed narrow, and the courier field it used to read
    through is gone (:ref:`spaces-generator-route-gate`).  It did **not**
    re-point the walk.  `[M]` there were 19 ``.quad`` reads across

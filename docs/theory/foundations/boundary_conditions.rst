@@ -6385,8 +6385,9 @@ one summand per face, labelled by the face's key (``"xmin"``, ``"xmax"``, ``"ymi
 ``(angular, spatial, energy)`` is a different space). A factor is an axis with its form, its variance and its subquotient
 (:doc:`/theory/foundations/spaces`).
 
-* **The angular factor** :math:`V_\Omega / K` is the quadrature's own axis
-  (:meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`) with the face form :math:`|\Omega_n\cdot\hat n_f|\,w_n`,
+* **The angular factor** :math:`V_\Omega / K` is the axis on the rule's points (the index set of
+  :meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`) under the face form :math:`|\Omega_n\cdot\hat n_f|\,w_n`,
+  a form the trace builder mints once (the stored object is a new measure over the rule's own ``Points`` with no exactness claim and no invariance group, not the rule),
   that is :math:`|\mu_a|\,w_n` for a face on axis :math:`a`, of variance ``(MEASURE, DENSITY)``. The subquotient is the quotient by
   the kernel :math:`K` of that form, the exact zero set of :math:`|\mu_a|\,w`: the tangential ordinates carry no partial current
   and are quotiented away, and :math:`K` equals the tangential set of the face's half-range (`[M]` the gate
@@ -6396,7 +6397,7 @@ one summand per face, labelled by the face's key (``"xmin"``, ``"xmax"``, ``"ymi
 * **The face-spatial factor** is the axis ``"spatial"`` minted from the discrete measure on the face's cells: the atoms of the
   measure are the face-cell positions and the label is common to every face. The law of the pairing of a measure with an axis of
   shape :math:`s` is that the measure has :math:`N = \prod s` atoms and the atom of slot :math:`k` is the :math:`k`-th atom in C order
-  over :math:`s` (:meth:`FromMeasure.form_over <orpheus.numerics.axis.FromMeasure.form_over>`); the face-cell positions of a face are
+  over :math:`s` (:meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>` reshapes the flat atom list to the axis shape); the face-cell positions of a face are
   listed in the same C order over its cell shape, which is also the order of the area array. A rank-0 face (the slab's point) has one
   atom and a face-spatial slot of shape ``()``. The weights are the face-cell measure on the angular trace and on the scalar trace (N10c: the angular trace was counting before).
 * **The moments factor**, last, exists where the scheme has a face tail (the linear-discontinuous closure): the factor is declared
@@ -6511,28 +6512,78 @@ the summand restricted at the view's own indices, so a view of another face is r
 
 **Gotchas of the new objects.**
 
-1. The method space has one field, the trace; its quadrature and the half-range of each face are derived from the trace (the rule and the face axis of each
-   summand's angular origin, the sign of the face's label), so a half-range of the wrong sign, of another face, a missing one and a rule that differs from the trace's
-   have no spelling. What stays a trust point is the pairing of a label with its summand, made at :func:`~orpheus.numerics.trace.trace_space`: the face form
+1. The method space has four fields, the inputs of the trace (the mesh, the rule, the faces and the scheme), and mints its own trace
+   (``SNMethodSpace.trace``); the half-range of each face is derived from the rule and the
+   outward normal the face's key names (``face_normal``), and the face is the key of the summand and not a field of its axis, so a half-range of the wrong sign, of another face, a missing one,
+   a rule that differs from the trace's and a trace of another face list or of a scalar family have no spelling. What stays a trust point is the pairing of a label with its summand, made at :func:`~orpheus.numerics.trace.trace_space`: the face form
    :math:`|c|\,w` does not see the sign, so a trace built by hand with two opposite faces' summands under each other's labels is accepted (and on summands whose
    face-spatial atoms are equal the two are equal spaces). A parse under ``if __debug__:`` refuses a label on another axis than the summand's, two rules and
-   another family (``tests/gates/sn/primitives/test_method_space.py``, both modes).
+   another family (``tests/gates/sn/primitives/test_method_space.py``, both modes). The method space builds its trace through the one builder, so
+   it is not subject to this trust point.
 2. ``has_coordinate_cone`` of the trace answered ``None`` while the trace was a leaf and answers ``True`` now, as any tensor space does
    (`[M]` 2026-11-29: ``True`` on the trace of the 2-D box above); its one consumer in ``orpheus/numerics/field.py`` branches only on
    ``False``, so no value moved (`[M]` 2026-11-27, measured on the leaf trace before it was replaced: its answer was ``None``).
 3. Under ``python -O`` the checks of the four field families (an angular trace, a hemispheric trace, a radial interior sum, a radial
    boundary sum: :func:`~orpheus.numerics.trace.is_angular_trace`, :func:`~orpheus.numerics.trace.is_hemispheric_trace`,
    :func:`~orpheus.numerics.trace.is_radial_interior`, :func:`~orpheus.numerics.trace.is_radial_boundary`) are not run: each is a
-   raw-constructor misuse check under ``if __debug__:``, tagged ``SCOPE-BOUNDARY[guard]``. The gate
+   raw-constructor misuse check under ``if __debug__:``, tagged ``SCOPE-BOUNDARY[guard]`` with revisit W3 (the machinery that would remove it, the role class following its
+   space, is not built). A gate that reads a door therefore runs a PLAIN child interpreter, and the plain-interpreter CI job (``gates-plain``, the list
+   ``tools/ci/gate_lists/space_algebra.txt``) runs the gate files that need the doors live. The gate
    ``tests/gates/cross_method/w1/test_family_doors.py`` runs the refusal rows in a subprocess without ``-O``, so they run in the canonical
-   ``-O`` invocation, and its control row runs the same code under ``-O`` and sees all four wrong spaces accepted.
+   ``-O`` invocation, and its control row runs the same code under ``-O`` and sees all four wrong spaces accepted. The law the four predicates are instances of is the
+   next section (:ref:`the one door law <bc-one-door-law>`).
 4. The radial characteristic spaces are direct sums built the same way,
    ``radial_interior_space`` and
    ``radial_boundary_space``: one summand per leg ``(level, sign)`` of the walk,
    labelled by ``leg_label`` and never parsed back; the levels are a datum of the
    problem (``radial_characteristic_levels``), and an operator that addresses a leg is given them.
-5. Only the face-spatial axes are minted from a measure at every rank. The bulk spatial axis of a mesh of two or more axes stays a
-   declared axis, so the bulk and a face of one mesh are not minted by one route.
+5. Only the face-spatial axes are minted from a measure at every rank. The bulk spatial axis of a mesh of two or more axes stays an
+   axis on a finite set (``Axis.on_finite_set``), so the bulk and a face of one mesh are not minted by one route.
+
+.. _bc-one-door-law:
+
+**One door law for the four boundary families.** A role class of the field layer (the angular, the scalar-hemispheric, the radial-interior and the radial-boundary
+flux) admits a space at its raw constructor through one question, :func:`~orpheus.numerics.trace.carries`: *is every leg of the direct sum the family's own
+content, and is the space primal?* A leg is a tensor space keyed by a face (the angular and the hemispheric family) or by a ray-march leg (the radial two). *Primal* is
+the second clause: every slot of every leg is of kind ``MEASURE``, so the space is a space of measures, neither a dual nor a space of functions, and the role's own carrier
+mints the role there. The four predicates are instances of the one law, each only a different ``holds`` for a leg:
+
+.. list-table:: What each family's door asks of a leg (``holds``)
+   :header-rows: 1
+   :widths: 22 78
+
+   * - family
+     - the content of a leg
+   * - angular trace (:func:`~orpheus.numerics.trace.is_angular_trace`)
+     - the key names a face, the labels begin ``(angular, energy, spatial)``, and the angular axis stores a discrete measure on a direction set (its support is a sphere or a quotient of one)
+   * - hemispheric trace (:func:`~orpheus.numerics.trace.is_hemispheric_trace`)
+     - the key names a face, the labels are exactly ``(angular, energy, spatial)``, the angular axis is points on the typed support ``IndexSet("hemispheres", 2)``, and its variance is ``(MEASURE, INTEGRATED)``
+   * - radial interior (:func:`~orpheus.numerics.trace.is_radial_interior`)
+     - the labels are ``(energy, cells)``
+   * - radial boundary (:func:`~orpheus.numerics.trace.is_radial_boundary`)
+     - the labels are ``(energy, corner)``
+
+**The law reads content and never provenance.** A door that read how a space was made would answer two equal spaces differently. Until unit N12 of wave 1 of the ontology chart the angular door read the class of the stored object
+(an interim reading admitted a discrete measure that is not a ``Quadrature``, the rule itself being the bulk's object and the face measure its own), and `[M]` the gate that pins the law
+(G16, ``tests/gates/cross_method/w1/test_one_door_law.py::test_equal_spaces_are_answered_alike``) found the base answering the angular trace and its hand-built ``Axis.of_measure`` twin, 25 equal pairs, differently on
+25 of 25. The law asks what a leg HOLDS: the key, the labels and a discrete measure on a direction set (the support's type decides, as ``HarmonicFrame.for_space`` asks). Equal spaces are therefore answered alike
+(25 of 25 pairs, in the class constructor and in the predicate), and the hemispheric trace, whose angular axis is a typed two-point support, differs in identity and in answer from a bare two-point axis of the same label and a ones form.
+What the door does not ask is the face form: `[M]` it admits the 25 sums under face keys whose angular axis carries the bulk's rule weights and not the face form :math:`|c|\,w`, which the gate records in prose. The
+guarantee that such a sum is not built is the next paragraph's, a property of where face sums are minted and not of the door.
+
+**The twenty-one cells.** Each family has five images of a space under the verbs of the space algebra: the sum itself ``S``, ``euclidean()``, ``counting()`` (the completions that keep the measure kind, the form changing),
+``dual()`` and ``functions()`` (the kind changing). The law admits the first three and refuses the last two. `[M]` gate G6 of the unit
+(``tests/gates/cross_method/w1/test_one_door_law.py::test_the_one_door_law_on_the_twenty_cells_and_the_twenty_first``), run in a plain child interpreter because
+the doors are ``if __debug__:`` blocks: the four role classes, constructed raw on the 40 face sums of the population and their images, agree with the law on 20 of 20 cells (4 families times 5 images) and on
+40 of 40 sums; the foreign column (each class offered the other families' 40 sums) refuses 120 of 120 offers; and the twenty-first cell, the scalar class offered the two-ordinate angular face trace, refuses, by the typed
+hemispheric support. At the base of the unit 7 of the 20 cells disagreed with the law (the angular ``dual``, ``counting`` and ``functions``, and the radial interior and boundary ``dual`` and ``functions``) and
+the twenty-first cell admitted. Mutations: ``_is_primal`` dropped from ``carries`` makes ``dual()`` and ``functions()`` admit (red on 8 of 20); the support check of the hemispheric axis dropped makes the twenty-first cell admit.
+
+**The one face-sum mint.** A face sum is minted in one place: the trace builder, which mints the face form :math:`|c|\,w` and the face measure once, labelling each summand by its face's key; the face appears in no axis.
+`[M]` gate G12 (``test_the_trace_builder_is_the_only_face_sum_mint``), an ``ast`` pass over the files of ``orpheus/`` (411 at the unit's opening, the pass refusing to run on fewer than 400): ``DirectSumSpace.of_pairs`` is
+called with face keys (the ``.key`` of a ``FaceSpec``) at exactly 1 site, ``_sum_of`` in ``orpheus/numerics/trace.py``, and ``trace_space`` and ``hemispheric_trace`` are called at exactly 2 production sites, both in
+``orpheus/transport/phase_spaces.py``. The positive control (``test_the_census_reads_a_planted_site``) plants a second ``of_pairs`` keyed by face keys and a second mint in a copy of ``sn/problem.py`` and sees the census find
+each, moving each count by one.
 
 **The trace factory is geometry-blind.** :func:`~orpheus.numerics.trace.trace_space` takes the face records, the angular quadrature
 and the energy factor, and reads every datum from them: the outward normal of a face is read from its key
@@ -8113,16 +8164,15 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
 .. code-block:: python
 
    import numpy as np
+   from scipy.sparse import csr_matrix
 
-   from orpheus.geometry import CoordSystem
-   from orpheus.numerics.axis import Axis, BasisKind, Declared
-   from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
-   from orpheus.numerics.metric import NoForm
+   from orpheus.data.macro_xs.mixture import Mixture
+   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.trace import FaceSpec, trace_space
    from orpheus.sn.boundary.realizer import SN_REALIZERS
-   from orpheus.sn.mesh.method_space import SNMethodSpace
-   from orpheus.transport.boundary_conditions import FaceSite, WallCondition
+   from orpheus.sn.problem import SNProblem
+   from orpheus.transport.boundary_conditions import BoundaryConditions, FaceSite, WallCondition
 
    # Declare: the Marshak wall is a point of the cone; nothing is realized yet.
    marshak = 0.3 * WallCondition.specular(1.0) + 0.7 * WallCondition.white(1.0)
@@ -8130,11 +8180,16 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    print(marshak == WallCondition.specular(0.3) + WallCondition.white(0.7))
    print(hasattr(marshak, "apply"))       # a declaration is not callable
 
-   # Realize it on the face xmax of a slab, through the SN table.
+   # Realize it on the face xmax of a slab problem, through the SN table: the problem's own
+   # method space mints the trace from the mesh, the rule, the faces and the scheme.
+   mixture = Mixture(SigT=np.array([1.0]), SigC=np.array([0.2]), SigL=np.zeros(1), SigF=np.zeros(1), SigP=np.zeros(1),
+                     SigS=[csr_matrix(np.array([[0.8]]))], Sig2=[csr_matrix(np.zeros((1, 1)))], chi=np.zeros(1))
    quad = Quadrature.lebedev(17)
-   energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
-   faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
-   space = SNMethodSpace(trace_space(faces, quad, energy))
+   geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
+   mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
+   conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
+   problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
+   space = problem.method_space
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
    op = SN_REALIZERS.realize(marshak, site, space)
    print(type(op).__name__, [(type(t).__name__, t.return_fraction) for t in op.terms])
@@ -8158,7 +8213,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
                          SN_REALIZERS.realize(b + a, site, space).apply(psi_out))
    print((a + b) == (b + a), same)
 
-`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output of 2026-10-24, tip ``471c4737``, differed only in the shapes, ``(49,)`` for the ``(49, 1)`` of the group axis the face slot now carries): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
+`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output of 2026-10-24, tip ``471c4737``, differed only in the shapes, ``(49,)`` for the ``(49, 1)`` of the group axis the face slot now carries), and re-read at unit N12 of wave 1 of the ontology chart, which re-posed the block on a slab ``SNProblem`` (the method space mints its own trace, so the block no longer builds a trace by hand): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), under both ``python`` and ``python -O``, its output pasted and identical to the earlier one line for line:
 
 .. code-block:: text
 
@@ -8297,22 +8352,26 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
 
 .. code-block:: python
 
-   from orpheus.diffusion.zero_flux import ZeroFluxCondition
-   from orpheus.geometry import CoordSystem
-   from orpheus.geometry.deck import MirrorDeck
-   from orpheus.numerics.axis import Axis, BasisKind, Declared
-   from orpheus.numerics.factor import Factor, FormlessVariance, Subquotient
-   from orpheus.numerics.metric import NoForm
-   from orpheus.numerics.quadrature import Quadrature
-   from orpheus.numerics.trace import FaceSpec, trace_space
-   from orpheus.sn.boundary.realizer import SN_REALIZERS
-   from orpheus.sn.mesh.method_space import SNMethodSpace
-   from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, WallCondition
+   import numpy as np
+   from scipy.sparse import csr_matrix
 
+   from orpheus.data.macro_xs.mixture import Mixture
+   from orpheus.diffusion.zero_flux import ZeroFluxCondition
+   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry.deck import MirrorDeck
+   from orpheus.mesh import CellsByCount, Mesher
+   from orpheus.numerics.quadrature import Quadrature
+   from orpheus.sn.boundary.realizer import SN_REALIZERS
+   from orpheus.sn.problem import SNProblem
+   from orpheus.transport.boundary_conditions import BoundaryConditions, BoundaryRefused, FaceSite, WallCondition
+
+   mixture = Mixture(SigT=np.array([1.0]), SigC=np.array([0.2]), SigL=np.zeros(1), SigF=np.zeros(1), SigP=np.zeros(1),
+                     SigS=[csr_matrix(np.array([[0.8]]))], Sig2=[csr_matrix(np.zeros((1, 1)))], chi=np.zeros(1))
    quad = Quadrature.lebedev(17)
-   energy = Factor(Axis("energy", (1,), origin=Declared(BasisKind.NODAL, NoForm())), FormlessVariance.MEASURE, Subquotient.whole(1))
-   faces = tuple(FaceSpec(key=k, cell_shape=(), measure=np.ones(()), positions=np.array([[x]])) for k, x in (("xmin", 0.0), ("xmax", 1.0)))
-   space = SNMethodSpace(trace_space(faces, quad, energy))
+   geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
+   mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
+   conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
+   space = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions).method_space
    site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
 
    # A right-kind declaration the method does not realize: a refusal that names its axis.
@@ -8337,7 +8396,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    except TypeError as err:
        print("TypeError:", err)
 
-`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output is that of 2026-10-24, tip ``471c4737``, unchanged): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
+`[M]` 2026-11-29 on the tree of commit ``4a0f8cdb4`` (the output is that of 2026-10-24, tip ``471c4737``, unchanged, and unchanged again when unit N12 of wave 1 of the ontology chart re-posed the block on a slab ``SNProblem``, run under both ``python`` and ``python -O``): the block above run as ``PYTHONPATH=<worktree root> python`` from outside the repository (``orpheus.__file__`` resolved into the worktree), its output pasted:
 
 .. code-block:: text
 

@@ -490,8 +490,8 @@ the two factors.**  The **spatial** one is
 :math:`1/w_n`, the measure's own weight, recovered through the operator's
 bound angular axis —
 :attr:`~orpheus.sn.mesh.reduced_operator.ReducedStreamingOperator.angular_axis`,
-whose origin is the quadrature, ``FromQuadrature(quad)``
-(:attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>`).
+whose stored object is the quadrature (``angular_axis.formed``, a
+``Quadrature`` and so a discrete measure).
 (The ``AngularRedistribution.quadrature`` courier that used to carry it
 retired at the P4-remainder, 2026-08-29 — the angular factor is pure
 α data now.)

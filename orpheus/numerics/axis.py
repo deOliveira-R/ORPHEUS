@@ -389,7 +389,6 @@ class Restriction(ContentIdentity):  # concept: factor | role: component | kind:
         return np.searchsorted(kept, g)
 
 
-#: What minted an axis, the closed sum of its five arms (ruling 64): the converting specs of unit N12.
 @dataclass(frozen=True, eq=False)
 class IndexSetKey(ContentIdentity):  # concept: factor | role: component | kind: set
     r"""The identity of an axis's index set: the content parts of the axis but its form. What was kept, not how it was weighed."""

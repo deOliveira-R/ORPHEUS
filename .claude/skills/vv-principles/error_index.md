@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**130 entries · 410 catching tests · 3 uncaught · 5 dormant.**
+**131 entries · 410 catching tests · 4 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -20,8 +20,8 @@ prefix.
 
 ## Adding an entry
 
-Append a `.. error-entry:: ERR-131` block to `docs/theory/verification/error_catalog.rst` (next free id),
-then tag its regression test `@pytest.mark.catches("ERR-131")`.
+Append a `.. error-entry:: ERR-132` block to `docs/theory/verification/error_catalog.rst` (next free id),
+then tag its regression test `@pytest.mark.catches("ERR-132")`.
 A marker naming an id with no entry warns and resolves to nothing; a
 `-W` build refuses it.
 
@@ -32,6 +32,7 @@ A catalogued defect nothing pins is an unguarded regression.
 - **ERR-103** — The characteristic reference's direction rules were graded toward grazing and not toward the no…
 - **ERR-110** — CPSolver.compute_keff divides production by net removal with no leakage term, a premise ("L str…
 - **ERR-118** — The quadrature registry typed "positive weights" on the Lebedev family, and the selector return…
+- **ERR-131** — A completion re-declared a formed axis from its shape alone, so it lost the index set the axis…
 
 ## Dormant — every catcher is withdrawn
 
@@ -180,3 +181,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-128 | 23 |  | An axis writes its unit in one chart and the code read it as if every axis wrote it in the dens… |
 | ERR-129 | 3 |  | One dense bilinear form had two spellings of its action (a BLAS matmul in the whole-element ver… |
 | ERR-130 | 13 |  | The SN angular trace carried the counting measure and not the boundary measure the volume measu… |
+| ERR-131 | 0 |  | A completion re-declared a formed axis from its shape alone, so it lost the index set the axis… |

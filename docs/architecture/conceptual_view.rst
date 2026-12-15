@@ -42,9 +42,10 @@ with labelled axes**, and nothing fundamental requires a mesh object. A
 space is the ordered product of its axes (:eq:`spaces-axis-product`,
 :ref:`spaces-the-axis`); an axis is identified by what fixes its
 factor's space, *(label, shape, factor measure, kind, support, atoms,
-coefficient layout)*, all of it derived from its **origin**, the closed
-sum ``FromMeasure | FromQuadrature | FromBasis | FromFrame | Declared``
-that records what minted it and is provenance, never identity
+coefficient layout)*, all of it read from the **one object the axis stores**,
+an index set with a form (the closed sum ``Points | Coefficients`` under
+``DiagonalMetric | DenseMetric | NoForm``); nothing records what minted it, so
+no provenance is left to keep out of the identity
 (:ref:`spaces-axis-generator`). A space's identity is one key,
 :meth:`~orpheus.numerics.space.FunctionSpace.identity_key`, read off its
 axes (and any dense form positioned over them) or off its members
@@ -631,7 +632,7 @@ guard is the same debt in another spelling. Measured 2026-09-21 on
   (#310), whose issue is closed.
 - **Restriction siblings share no base** by ruling ("no consumer treats
   any restriction generically yet"); the rank-d spatial axis is
-  ``Declared`` and carries no atoms (a gated contract, G6b); there is no ``Cone`` class, no
+  an axis on a finite set and carries no atoms of its own (a gated contract, G6b); there is no ``Cone`` class, no
   embedding operator and no affine operator, each by ruling and so not
   debt.
 - **The operator algebra's carrier is a bare array** (#664). Membership

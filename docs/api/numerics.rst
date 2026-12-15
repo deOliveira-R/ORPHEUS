@@ -146,7 +146,7 @@ consumers landed May 2026):
   ``DiagonalOperator(coefficient, *, shape, spans)``; every operand is
   parsed at the exact ``shape`` (:ref:`spaces-membership`). The
   ``AngularWeightMatrix`` :math:`W` of Grand Report v3 §9 is
-  ``DiagonalOperator(quad.measure.weights, shape=psi.shape, spans=(0,))``,
+  ``DiagonalOperator(quad.weights, shape=psi.shape, spans=(0,))``,
   the one-position placement ``spans=(0,)``.
 * :class:`~orpheus.numerics.operator.TensorProductOperator` —
   per-axis tensor product :math:`A \otimes B \otimes \cdots`. Built
@@ -573,6 +573,12 @@ API Reference
    :undoc-members:
    :show-inheritance:
 
+The stored object of an axis is defined in ``orpheus.numerics.measure``: the index set (``Points`` there and
+:class:`~orpheus.numerics.axis.Coefficients` above), the form it is paired with, and the one pair (``FormedIndexSet``, whose smart constructor
+``FormedIndexSet.of`` returns a ``DiscreteMeasure`` for exactly points under a diagonal form). A ``Quadrature`` is a discrete measure; the polar
+invariant its points declare (``PolarInvariant``) is the one input of its derived level structure. The theory is :ref:`spaces-axis-origin` and
+:ref:`discrete-measures-levels-derived`.
+
 The factor — :mod:`orpheus.numerics.factor`, an axis with its variance (:class:`~orpheus.numerics.factor.Variance` on a
 formed axis, :class:`~orpheus.numerics.factor.FormlessVariance` on a formless one) and the subquotient
 (:class:`~orpheus.numerics.factor.Subquotient`) it spans; the theory is :ref:`spaces-factor`.
@@ -970,6 +976,8 @@ The three classes that the trace's pages cross-reference are rendered here, clas
 .. autofunction:: orpheus.numerics.trace.oriented_current_covector
 
 .. autofunction:: orpheus.numerics.trace.face_form_weights
+
+.. autofunction:: orpheus.numerics.trace.carries
 
 .. autofunction:: orpheus.numerics.trace.is_angular_trace
 

@@ -2089,9 +2089,10 @@ them.  Trust ``git``, not this column.
        one frame and one cached table.
        ⛔ dated: S7a (``47e7bfaa``) retired
        ``generator_as``
-       into :attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>`; the
-       chain now reads ``case FromQuadrature(quadrature)`` on the leading
-       axis's origin, then ``angular_frame(quadrature, L)``, then
+       into ``Axis.origin``; the
+       chain then read ``case FromQuadrature(quadrature)`` on the leading
+       axis's origin (the leading axis's stored object since unit N12 of
+       wave 1 of the ontology chart), then ``angular_frame(quadrature, L)``, then
        ``from_galerkin``.  The tier-2 classmethod mints
        the faces and forgets the frame; the ``frame`` accessor is
        PROVENANCE riding on a retained face (zero extra state).  The

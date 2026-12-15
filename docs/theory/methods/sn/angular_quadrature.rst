@@ -469,7 +469,7 @@ can carry. Since 2026-09-02 (#429's fused commit, the
 :doc:`ERR-080 </theory/verification/error_catalog>` repair)
 :func:`frame_faces.angular_frame(Quadrature, L)
 <orpheus.numerics.frame_faces.angular_frame>` reads
-``measure.support`` and derives the basis — it never chooses one, and
+the rule's ``support`` and derives the basis — it never chooses one, and
 it no longer dispatches on the ``folded_by`` tag:
 
 .. list-table:: What each shipped family binds at degree :math:`L`
@@ -477,7 +477,7 @@ it no longer dispatches on the ``folded_by`` tag:
    :widths: 26 24 24 26
 
    * - Rule
-     - ``measure.support``
+     - ``support``
      - Basis bound
      - Coefficient head
    * - ``gauss_legendre(n)``
@@ -494,8 +494,8 @@ it no longer dispatches on the ``folded_by`` tag:
      - :math:`(L+1,\ 2L+1)`, :math:`\sigma`-odd columns zeroed
 
 `[M]` 2026-09-02 over the twelve shipped constructions: the family is
-as tabulated, and ``frame.measure is q.measure`` on **12 of 12** — the
-frame is handed the rule's own measure, never a rebuilt one.
+as tabulated, and ``frame.measure is q`` on **12 of 12** — the
+frame is handed the rule's own object (a quadrature is a measure), never a rebuilt one.
 
 ⛔ **Why this is a repair.** A 1-D rule samples the **orbit space**
 :math:`S^2/O(2)_x`, not the sphere: one of its nodes is a whole circle

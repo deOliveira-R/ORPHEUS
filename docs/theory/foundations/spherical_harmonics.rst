@@ -758,7 +758,7 @@ measure of the basis's one coefficient axis. It equals
       i"*, and ``axis_cosines`` now **refuses** a suppressed axis. None
       of that changed the flux: the fabrication still happened on every
       slab solve. ✅ The method itself was **deleted** on 2026-09-02 and
-      `[M]` ``frame.measure is q.measure`` on **12 of 12** rules.
+      `[M]` ``frame.measure is q`` on **12 of 12** rules.
 
       ⭐ Since 2026-09-02 (tracker 2.3) the tree also has the
       vocabulary to say what the padding *is*. The map
@@ -918,7 +918,7 @@ A one-dimensional angular quadrature does not sample the sphere; it
 samples the **orbit space** :math:`S^2/O(2)_a` — a point of it is a
 whole circle of directions at fixed :math:`\mu = \Omega\cdot\hat e_a`,
 and the rule declares exactly that
-(`[M]` ``gauss_legendre(8).measure.support.name == 'S^2/O2_x'``). A
+(`[M]` ``gauss_legendre(8).support.name == 'S^2/O2_x'``). A
 real spherical harmonic eats a **point of** :math:`S^2`, so it is not a
 function on that space at all, and handing it the orbit's barycentre
 :math:`(\mu, 0, 0)` — which is what the tree did until 2026-09-02 — is
@@ -1141,7 +1141,7 @@ angular measure"* until 2026-09-02, and the unqualified *"the SH
 basis"* was the whole of ERR-080. Since #429's fused commit
 ``angular_frame`` binds **the basis the rule's own orbit space
 admits**, and it binds it to the rule's own measure (`[M]`
-``frame.measure is q.measure`` on 12 of 12 shipped rules).
+``frame.measure is q`` on 12 of 12 shipped rules).
 
 The complete data flow:
 
@@ -1149,13 +1149,13 @@ The complete data flow:
 
    Quadrature
         │   frame_faces.angular_frame(quadrature, L)
-        │   .measure.support decides the family (never `folded_by`):
+        │   the rule's support decides the family (never `folded_by`):
         │
         ├─ S²                 → SphericalHarmonicBasis(L)      (N, L+1, 2L+1)
         ├─ S²/σ_a             → MirrorEvenSphericalHarmonicBasis (odd cols 0)
         └─ S²/O(2)_a          → LegendreBasis(L, axis=a)       (N, L+1)  ← 1-D
         ▼
-   GalerkinFrame(basis, quadrature.measure)        ← the rule's OWN measure
+   GalerkinFrame(basis, quadrature)        ← the rule's OWN measure
         │   G0 at construction: quotient_onto(measure.support, basis.domain)
         │
         │   .table = basis.evaluate(descent(measure.nodes))

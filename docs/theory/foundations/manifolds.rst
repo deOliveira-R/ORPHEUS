@@ -89,12 +89,19 @@ polynomial three times over.
 
    ⚠ ``support`` is nonetheless a **misnomer of a different kind**, and
    the corpus already says so: `[M]`
-   ``gauss_legendre(8).measure.support`` is ``'[-1,1]'`` while
+   ``gauss_legendre(8).support`` is ``'[-1,1]'`` while
    :math:`\operatorname{supp}(\mu)` is 8 points. The tag names the
    ambient manifold, not the support of the measure. Renaming it is
    tracked with the migration (:ref:`manifold-seams`); this page uses
    *manifold* for the object and quotes ``support`` when it means the
    slot.
+
+.. note::
+
+   **A dated reading that spells** ``.measure`` **on a rule.** Until unit N12 of wave 1 of the ontology chart a ``Quadrature`` held its discrete measure and
+   exposed it as ``<rule>.measure``; a rule IS a discrete measure now (:ref:`discrete-measures-quadrature-axis`), so ``<rule>.measure`` is not spelled and the
+   rule is read in its place. The readings of this page that are dated before 2026-12-14 keep the spelling they were taken with, and each reads the same value
+   on the rule itself (``frame.measure is q`` on 12 of 12 shipped rules).
 
 .. admonition:: Key Facts (the point-set layer)
    :class: tip
@@ -189,7 +196,7 @@ polynomial three times over.
      now ADMITTED: the entry is named by its stabiliser
      :math:`O(2)_a`, so ``invariance_group`` is the FULL group and
      :math:`\sigma_y \in O(2)_x` gives the induced arrow. `[M]`
-     ``GalerkinFrame(LegendreBasis(L), folded_product(4,8).measure)``
+     ``GalerkinFrame(LegendreBasis(L), folded_product(4,8))``
      constructs with a :math:`(16, L{+}1)` table
      (:ref:`manifold-orbit-space-stabiliser`).
      ⭐ Why an arrow and not the containment: the containment IS the
@@ -586,7 +593,7 @@ not of :math:`S^2`.
    shipped rules routed, 2 did not. It lived in
    ``Quadrature._harmonic_frame_measure`` with its retirement trigger written
    beside it, and that trigger fired: the method is **deleted**, and `[M]`
-   ``frame.measure is q.measure`` on **12 of 12** shipped rules.
+   ``frame.measure is q`` on **12 of 12** shipped rules.
 
    ⭐ The repair also reversed two losses this page did not record, because
    they are not what the forgery is *about*: the rebuilt measure carried three
@@ -1949,7 +1956,7 @@ reading ``domain.by`` (:ref:`manifold-basis-invariance-group`) — be the
    * - ``LegendreBasis(3).space.name``
      - ``'legendre_space(S^2/SO2_x)'``
      - ``'legendre_space(S^2/O2_x)'``
-   * - ``gauss_legendre(8).measure.support.name`` / ``.space.name``
+   * - ``gauss_legendre(8).support.name`` / ``.space.name``
      - ``'S^2/SO2_x'`` / ``'L2[S^2/SO2_x]'``
      - ``'S^2/O2_x'`` / ``'L2[S^2/O2_x]'``
    * - ``GEOMETRY_ANGULAR_SYMMETRY['slab'].spent``
@@ -2042,7 +2049,7 @@ shipped rule whose orbit space *is* :math:`S^2/O(2)_x` reported that it
 was **not** invariant under the group it had been quotiented by. The
 campaign plan for #429 records this as its "Part IV obstacle 1". With
 the axis named, the same criterion is exact *and* discriminating: `[M]`
-on ``Quadrature.gauss_legendre(8).measure``, ``SO2('x')`` is **True**
+on ``Quadrature.gauss_legendre(8)``, ``SO2('x')`` is **True**
 while ``SO2('y')`` and ``SO2('z')`` are **False** — and `[M]` 2026-09-02
 the stabilisers answer identically, ``O2('x')`` **True** /
 ``O2('y')``, ``O2('z')`` **False**, because a point ON the axis is fixed
@@ -3146,10 +3153,10 @@ measured facts hid the fork instead:
    to put in a second slot even had one existed. That is the normal
    situation for a positive-dimensional group.
 2. **The tree's** :math:`SO(2)` **data is already in chart
-   coordinates.** `[M]` ``gauss_legendre(8).measure.nodes`` has shape
+   coordinates.** `[M]` ``gauss_legendre(8).nodes`` has shape
    :math:`(8,)` and holds the invariant :math:`\mu` itself, so the
    realization and the data speak the same language and nobody had to
-   choose. `[M]` ``folded_product(4,8).measure.nodes`` has shape
+   choose. `[M]` ``folded_product(4,8).nodes`` has shape
    :math:`(16,3)` — the base's ambient columns — so for the second
    entry the same slot cannot even *see* the tree's own nodes.
 
@@ -3420,10 +3427,10 @@ because the failure mode is putting the right object in the wrong slot:
        closed hemisphere, named ``S^2|y>=0``
    * - Who produces data in it
      - a rule *born* in the chart, e.g.
-       ``gauss_legendre(8).measure.nodes``, shape :math:`(8,)`
+       ``gauss_legendre(8).nodes``, shape :math:`(8,)`
      - :meth:`DiscreteMeasure.quotient
        <orpheus.numerics.measure.DiscreteMeasure.quotient>`, **always** —
-       e.g. ``folded_product(4,8).measure.nodes``, shape :math:`(16,3)`
+       e.g. ``folded_product(4,8).nodes``, shape :math:`(16,3)`
    * - Can it see the ERR-080 forgery?
      - ⛔ **no** — Mode-12 blind, measured below
      - ✅ yes — the forged rows are not on :math:`S^2`
@@ -4822,7 +4829,7 @@ better answer expressible.
       ``measure.support == self.support``. `[M]` the cylinder declares
       ``S^2`` (a :class:`~orpheus.geometry.manifold.Sphere`) while the
       shipped cylindrical rule carries
-      ``folded_product(4,8).measure.support == S^2/sigma_y`` (a
+      ``folded_product(4,8).support == S^2/sigma_y`` (a
       :class:`~orpheus.geometry.manifold.Quotient`), so
       ``GEOMETRY_ANGULAR_SYMMETRY["cylinder"].admits_domain(...)`` is
       **False** — stage 0 would still reject the tree's own fold.
@@ -4851,7 +4858,7 @@ better answer expressible.
    four specs ship — so nothing in the SELECTOR exercises the new arm
    yet; what changed is that the gate no longer refuses the rule when it
    is asked directly. Registration is still blocked, now on stage 2
-   rather than stage 0: `[M]` ``folded_product(4, 8).measure.exactness``
+   rather than stage 0: `[M]` ``folded_product(4, 8).exactness``
    is ``None`` (`GitHub #370
    <https://github.com/deOliveira-R/ORPHEUS/issues/370>`_, gap 1).
 
@@ -6942,7 +6949,7 @@ docstring says so.
 load-bearing.** *In the base* is where the fold's node set fails to be
 closed; on the ORBIT SPACE :math:`\sigma_y` acts trivially and every
 orbit is its own image, so `[M]` since tracker 2.2b
-``folded_product(4, 8).measure.is_invariant_under(SubgroupOfO3.Mirror("y"))``
+``folded_product(4, 8).is_invariant_under(SubgroupOfO3.Mirror("y"))``
 is **True** where it was ``False``
 (:ref:`manifold-one-invariance-kernel`). The stored slot did NOT move —
 `[M]` ``invariance_group`` is still ``None`` on that rule — because it
@@ -7208,7 +7215,7 @@ other.
    ``frame_faces.angular_frame(Quadrature.gauss_legendre(8), 2).measure.support.name``
    is still ``'S^2'`` (the surviving 1-D forgery,
    :ref:`manifold-err-080`) while
-   ``Quadrature.gauss_legendre(8).measure.support.name`` is
+   ``Quadrature.gauss_legendre(8).support.name`` is
    ``'S^2/O2_x'``. That is why the gate below reads the verdict off the
    **quadrature's** measure — the object that knows what it spent — and
    why the negative leg is a *measurement made spellable*, not a
@@ -8369,7 +8376,7 @@ ships labelled as such, with the teeth in
 
 ⭐ **One answer DOES move, and it is a strengthening.** The reference
 harness ``tests/_harness/references.py`` builds a mirror partner map by
-negating a column of ``_embedded_nodes(quad.measure)`` (since S5,
+negating a column of ``_embedded_nodes(quad)`` (since S5,
 ``support.ambient_points(nodes)``, the same array). On a fold, that
 array is now the barycentres, whose :math:`y` column is identically
 zero, so :math:`\sigma_y` maps the set to itself and the harness returns
@@ -9591,7 +9598,7 @@ that ``ValueError`` for :math:`g = \sigma_y` and falls through to the
 catalogue's own ``NotImplementedError`` for :math:`g = \sigma_x`
 (*"no catalogue entry for S^2/sigma_y/sigma_x"*). The refusal reaches
 the measure-level verb too:
-``folded_product(4,8).measure.quotient(Mirror("y"))`` raises the door's
+``folded_product(4,8).quotient(Mirror("y"))`` raises the door's
 message where it used to raise ``certificate_under``'s
 *"this measure is not sigma_y-invariant"* — which was the AMBIENT
 reading, and is exactly the sentence 2.2b made false.
@@ -9644,7 +9651,7 @@ one that rots loudest.
 
 ⚠ **A brief for this step reported that a second fold by** :math:`\sigma_x`
 **"works today and stays".** `[M]` it does not, on either tree: both
-before and after, ``folded_product(4,8).measure.quotient(Mirror("x"))``
+before and after, ``folded_product(4,8).quotient(Mirror("x"))``
 raises ``NotImplementedError`` because the catalogue has no
 :math:`S^2/\sigma_y/\sigma_x` entry. What 2.2b changed on that verb is
 only the :math:`\sigma_y` row, and it changed the REASON, not the
@@ -9774,7 +9781,7 @@ pre-change tree, one probe per row.
        the noise of a loaded machine; no cost claim is made either way
 
 ⚠ **The declaration and the computation now answer differently about a
-fold, deliberately.** ``folded_product(4, 8).measure.invariance_group``
+fold, deliberately.** ``folded_product(4, 8).invariance_group``
 is still ``None`` — the STORED tag is a statement about the
 representatives, and folding really does destroy having
 :math:`\sigma_y` as a symmetry OF THE SECTION — while
@@ -10370,11 +10377,11 @@ description of a capability rather than of a repair.
        remains two producers, deliberately.
    * - The ``support`` tag's own vocabulary split
      - ✅ **DONE at trackers 2.0c + 2.4.** `[M]` today
-       ``gauss_legendre(8).measure.support.name`` is ``'S^2/O2_x'``
-       and ``folded_product(4,8).measure.support.name`` is
+       ``gauss_legendre(8).support.name`` is ``'S^2/O2_x'``
+       and ``folded_product(4,8).support.name`` is
        ``'S^2/sigma_y'`` — **both** the quotient's name, both typed
        :class:`~orpheus.geometry.manifold.Quotient` values. ⛔ This row
-       read *"``gauss_legendre(8).measure.support`` is ``'[-1,1]'`` —
+       read *"``gauss_legendre(8).support`` is ``'[-1,1]'`` —
        the realization's name … the registry's stage-0 gate compares it
        by string equality"*. The register split is closed and the gate
        is a value comparison. ⛔ This row then read *"What SURVIVES is
@@ -10582,7 +10589,7 @@ Seven groups, and what each is for:
    * - ⭐ The :math:`\sigma_y` fold, on production data
      - The load-bearing gate of the two-slot ruling carries **three**
        legs on the shipped
-       ``Quadrature.folded_product(4, 8).measure.nodes``: the section
+       ``Quadrature.folded_product(4, 8).nodes``: the section
        ADMITS them, and REFUSES both wrong inputs — the orbit twins
        (which ``realization = SPHERE`` would have admitted) and the
        ERR-080 forgery. A single-leg gate could not tell those two
@@ -11293,7 +11300,7 @@ for merge status.**
        verb, :meth:`on_orbit_space
        <orpheus.numerics.measure.DiscreteMeasure.on_orbit_space>` — same
        atoms, new support — so `[M]`
-       ``gauss_legendre(8).measure.support.name`` is ``'S^2/O2_x'`` and
+       ``gauss_legendre(8).support.name`` is ``'S^2/O2_x'`` and
        an 8-node angular space no longer compares equal to an 8-node
        spatial rule on the same interval, which it did before
        (:ref:`manifold-orbit-space-declaration`). ⭐ That collapsed the

@@ -22,10 +22,10 @@ Function Spaces: Axes, Measure, and the Collapse Doctrine
 
       module: numerics
       concept: function_spaces
-      role: "the space layer — a function space as the ordered product of its AXES (label, index shape, factor measure, kind, support, atoms and coefficient layout, all derived from the axis's ORIGIN, which is provenance and excluded from identity), one identity key per space, the counting-measure theorem on the energy axis, and the collapse doctrine that decides which axes survive a degeneracy and why"
+      role: "the space layer — a function space as the ordered product of its AXES (label, index shape, and one stored object, an index set with a form, from which the kind, the support, the atoms and the coefficient layout are read; nothing records what minted it), one identity key per space, the counting-measure theorem on the energy axis, and the collapse doctrine that decides which axes survive a degeneracy and why"
       depends_on: [field_algebra, frame]
       related: [manifolds, discrete_measures, operator_algebra, operator_adjoint]
-      status: "seeded at campaign-1 CS1 (the Energy axis); the generator slot landed at CS5 (2026-08-29); the densifying half of the `*` product retired at CS4c step 6 item 6.2a (2026-09-07); the metric became a DERIVED object over the axes, with a dense form positioned on it as an overlay, at item 6.2c-i (2026-09-08); the Harmonic and Legendre axis subclasses landed at item 6.2c-ii (2026-09-08), so both moment heads are axis-built; the spatial-moment tail became the discretization scheme's own MODAL moment axis at item 6.2c-iii (2026-09-08), so every space that carries a tail is axis-built too; the Spatial / Quadrature subclasses stay CS2 and unscheduled; the axis gained its unit, and the marginal over a MODAL head became an integral, at S1 of the numerics untangling (2026-10-19); at S7 (2026-10-22) the generator slot became the Origin closed sum, the axis content gained support, atoms and layout, a space's identity became one key, the two head classes and the two family axis subclasses retired onto one generic coefficient axis carrying the basis's layout, and every basis's coefficient space became axis-built (FunctionSpace.of_basis); at the moment-basis carve (2026-10-25) the spatial-moment axis became the FromBasis head of the scheme's cell basis (the interval Legendre basis and its tensor product)"
+      status: "seeded at campaign-1 CS1 (the Energy axis); the generator slot landed at CS5 (2026-08-29); the densifying half of the `*` product retired at CS4c step 6 item 6.2a (2026-09-07); the metric became a DERIVED object over the axes, with a dense form positioned on it as an overlay, at item 6.2c-i (2026-09-08); the Harmonic and Legendre axis subclasses landed at item 6.2c-ii (2026-09-08), so both moment heads are axis-built; the spatial-moment tail became the discretization scheme's own MODAL moment axis at item 6.2c-iii (2026-09-08), so every space that carries a tail is axis-built too; the Spatial / Quadrature subclasses stay CS2 and unscheduled; the axis gained its unit, and the marginal over a MODAL head became an integral, at S1 of the numerics untangling (2026-10-19); at S7 (2026-10-22) the generator slot became the Origin closed sum, the axis content gained support, atoms and layout, a space's identity became one key, the two head classes and the two family axis subclasses retired onto one generic coefficient axis carrying the basis's layout, and every basis's coefficient space became axis-built (FunctionSpace.of_basis); at the moment-basis carve (2026-10-25) the spatial-moment axis became the FromBasis head of the scheme's cell basis (the interval Legendre basis and its tensor product); at unit N12 of wave 1 of the ontology chart (2026-12-14, in development) the axis stored one object, an index set with a form, and the Origin sum, its five arms and the converting spellings retired"
 
 
 This page develops the **space layer**: what a discrete function space
@@ -52,13 +52,15 @@ the same space" is a claim this corpus has **overturned**.
 
 .. warning::
 
-   **Two things are easy to run together: what an axis IS and what
-   MINTED it.** The axis's content is typed per subclass (an
+   **An axis is its stored object, and nothing records what minted it.**
+   The axis's content is typed per subclass (an
    :class:`~orpheus.numerics.axis.EnergyAxis` is not a generic
-   :class:`~orpheus.numerics.axis.Axis`) and holds everything its origin
-   implies about the factor's space: the kind, the support, the atoms,
-   the layout. The origin itself, the INSTANCE that minted the axis, is
-   provenance and is never identity (:ref:`spaces-axis-origin`).
+   :class:`~orpheus.numerics.axis.Axis`) and is the content of the one
+   index set with a form that the axis stores: the kind, the support, the
+   atoms and the layout are read from it. The five mints
+   (``of_measure``, ``of_quadrature``, ``of_basis``, ``of_frame``,
+   ``on_finite_set``) build that stored object and leave no trace of
+   themselves on the axis (:ref:`spaces-axis-origin`).
 
 .. note::
 
@@ -69,8 +71,8 @@ the same space" is a claim this corpus has **overturned**.
      :class:`~orpheus.numerics.axis.EnergyAxis`) — *this page's*
      subject. One tensor factor of a function space; it carries a
      measure, a kind, and, for a factor sampled from a measure, the
-     atoms and the manifold they lie on. The rank-1 spatial factor's
-     origin is the carrier's volume measure, so its atoms are the cell
+     atoms and the manifold they lie on. The rank-1 spatial factor stores
+     the carrier's volume measure, so its atoms are the cell
      centres: the cell positions are part of the space (since S7,
      ruling 71), while the mesh's edges, faces and coordinate system are
      not (:ref:`spaces-axis-origin`).
@@ -147,13 +149,15 @@ the same space" is a claim this corpus has **overturned**.
      bare ``str`` until 2026-08-31 and now has its own type and its own
      page: :doc:`/theory/foundations/manifolds`.
    - **An axis is identified by its content** *(label, shape, restriction,
-     form, kind, support, nodes, layout)*; the kind, the support, the atoms,
-     the layout and the form are read off its origin, never passed
+     form, kind, support, nodes, layout)*, plus the fibration of a rule that
+     declares one; the kind, the support, the atoms, the layout and the form
+     are read off the one stored index set with its form, never passed
      (:ref:`spaces-axis-identity`).
-     The form is the closed sum ``DiagonalMetric | DenseMetric | NoForm``; a
-     ``Declared`` origin with no form carries the counting form, and a
-     ``form=`` or ``weights=`` keyword is a ``TypeError`` on every arm, so a form
-     that disagrees with the measure that minted the axis is unspellable. An axis
+     The form is the closed sum ``DiagonalMetric | DenseMetric | NoForm``; an
+     axis on a finite set (``Axis.on_finite_set``) carries the counting form
+     unless one is given, and a
+     ``form=`` or ``weights=`` keyword is a ``TypeError`` on every arm that does not take one, so a form
+     that disagrees with the measure the axis stores is unspellable. An axis
      has no "unbound" state, and no space has a weights slot whose emptiness
      could be read as Euclidean (the metric fact below).
    - **The metric is an OBJECT, and a space stores none of its own.** A
@@ -182,25 +186,26 @@ the same space" is a claim this corpus has **overturned**.
      of an energy binding is refused by arm, not by a flag
      (``tests/gates/numerics/w1/test_doors_answer_for_both_arms.py``).
 
-   - **An axis records its ORIGIN, a closed sum, and the mint is a
-     section.** :attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>` is
-     one of ``FromMeasure``, ``FromQuadrature``, ``FromBasis``,
-     ``FromFrame`` or ``Declared`` (ruling 64), read by an exhaustive
-     ``match``; re-minting from the recorded object gives the axis back
-     (:eq:`spaces-axis-generator-section`), so a consumer holding the
-     SPACE recovers ``mu_x`` / ``eta`` / ``mu_z`` / ``level_indices``
-     through ``case FromQuadrature(quad)`` without being handed the
+   - **An axis stores ONE object, an index set with a form, and a quadrature
+     IS a discrete measure.** ``Axis.formed`` is a ``FormedIndexSet``: the
+     index set is the closed sum ``Points | Coefficients`` and the form is the
+     existing ``DiagonalMetric | DenseMetric | NoForm``; points under a
+     diagonal form are a ``DiscreteMeasure``. The mint of a measure or a rule
+     stores that object itself (:eq:`spaces-axis-generator-section`), so a
+     consumer holding the SPACE recovers ``mu_x`` / ``eta`` / ``mu_z`` /
+     ``level_indices`` from ``axis.formed`` without being handed the
      quadrature separately, and one refusal,
      :func:`~orpheus.numerics.axis.quadrature_refusal`, names the axis, the
-     asker and the arm when the origin is another (:ref:`spaces-axis-origin`).
-   - ⛔ **The origin is provenance and stays out of identity — a
-     RULING.** *Two axes with the same content are the same axis whatever
-     object minted them*: ``origin`` is declared ``field(compare=False)``,
-     the content encoder's one spelling of "not content"
-     (:ref:`structured-geometry-content-identity`), while everything the
-     origin implies (kind, support, atoms, layout) is stored on the axis
-     and compared. ``Axis.of_quadrature(q)`` and
-     ``Axis.of_measure(q.measure, "angular")`` are one axis
+     asker and the class of the stored object when it is not a rule
+     (:ref:`spaces-axis-origin`).
+   - ⛔ **Nothing is excluded from identity, because nothing but content is
+     stored — a RULING.** *Two axes with the same content are the same axis*:
+     the identity is the digest of the eight content parts
+     (plus the fibration a rule declares), all read from the stored object; the
+     slot that once recorded what minted an axis, declared ``field(compare=False)``
+     (the content encoder's one spelling of "not content",
+     :ref:`structured-geometry-content-identity`), is retired. ``Axis.of_quadrature(q)`` and
+     ``Axis.of_measure(q, "angular")`` are one axis
      (:ref:`spaces-generator-identity-exclusion`).
    - **The two one-line discriminators of the collapse doctrine.**
      *(i)* **Can the admissible fields be integrated over the collapsed
@@ -306,13 +311,13 @@ The axis: its slots, and what each one decides
 ==============================================
 
 An **axis** is one tensor factor of a function space — the value object
-recording what fixes that factor's coordinate space, together with its
-**origin**, the object that minted it. It is the unit the composition
+recording what fixes that factor's coordinate space: a label, a shape and ONE stored
+index set with a form. It is the unit the composition
 machinery reasons about: partitions, collapses, frames and (later)
 :math:`\oplus`-lifts act **per axis**, never on an anonymous position of a
-monolithic shape tuple. Three slots are passed (``label``, ``shape``,
-``restriction``), one is passed and is provenance (``origin``), and five are
-read off the origin at construction (``form``, ``kind``, ``support``, ``nodes``,
+monolithic shape tuple. Four slots are passed (``label``, ``shape``,
+``restriction`` and the stored object ``formed``), and six are read off the stored
+object (``index_set``, ``form``, ``kind``, ``support``, ``nodes``,
 ``layout``); the unit is a property of the kind.
 
 .. list-table:: The slots of :class:`~orpheus.numerics.axis.Axis`
@@ -334,29 +339,26 @@ read off the origin at construction (``form``, ``kind``, ``support``, ``nodes``,
        deliberate: a spherical-harmonic head is :math:`(L+1, 2L+1)`, and
        a rank-:math:`d` spatial axis is a legal CS2 design choice. Rank
        0 is one point (the face-spatial factor of a 1-D face).
+   * - ``formed``
+     - ``FormedIndexSet``, keyword-only, no default
+     - The ONE stored object: an index set (``Points`` or ``Coefficients``) with a
+       form. Points under a diagonal form are a ``DiscreteMeasure``, and a
+       ``Quadrature`` is one. Nothing records what minted it;
+       :ref:`spaces-axis-origin` develops it.
    * - ``form``
-     - ``DiagonalMetric | DenseMetric | NoForm``, derived from ``origin``
-     - The **form** of the factor, ``init=False`` on every arm. A
+     - ``DiagonalMetric | DenseMetric | NoForm``, the form of ``formed``
+     - The **form** of the factor, read from the stored object and never passed. A
        ``DiagonalMetric`` is the factor measure the pairing consumes (the
        counting form is all ones); a ``DenseMetric`` is a Gram; ``NoForm``
        is the absence of a form. A raw partition head carries
        ``NoForm`` because a partition is measure-free until a frame binds a
        fine measure (ruling 88, :ref:`spaces-collapse-pair-frame`).
-   * - ``origin``
-     - ``FromMeasure | FromQuadrature | FromBasis | FromFrame | Declared``,
-       keyword-only, no default
-     - **Provenance, never identity** (ruling 64): the object that minted
-       the factor, read by exhaustive ``match``. A consumer recovers through
-       it what the axis does not keep (a quadrature's level fibration, the
-       frame that can re-dress a head). :ref:`spaces-axis-origin` develops
-       it.
    * - ``kind``
      - ``BasisKind.NODAL`` or :class:`Modal(unit) <orpheus.numerics.axis.Modal>`,
-       a closed sum; read from the origin
+       a closed sum; read from the stored index set
      - ``NODAL`` ⟹ the factor carries a **coordinate cone**; the modal
        arm ⟹ it does not, and it CARRIES the factor's unit. Not a
-       constructor parameter: ``Axis(kind=NODAL, generator=basis)`` cannot
-       be spelled.
+       constructor parameter: an ``Axis`` takes no ``kind`` beside its stored object.
    * - ``unit``
      - ``NDArray`` over exactly ``shape``, read-only; a property read from
        the kind (``kind.unit_over(shape)``)
@@ -373,17 +375,18 @@ read off the origin at construction (``form``, ``kind``, ``support``, ``nodes``,
        own chart; :ref:`spaces-axis-unit`, :ref:`spaces-axis-unit-chart`).
    * - ``support``
      - a :class:`~orpheus.geometry.manifold.Manifold`, or ``None``; read
-       from the origin
+       from the stored index set
      - The manifold the factor's coordinates live on: a measure's support
-       (:math:`S^2`, the orbit space :math:`S^2/O(2)_x`, a real line), a
-       basis's domain. ``None`` on a ``Declared`` axis. Content (ruling 71).
+       (:math:`S^2`, the orbit space :math:`S^2/O(2)_x`, a real line, or the finite
+       support of a cell set, a counting set, the energy groups), a
+       basis's domain. Content (ruling 71).
    * - ``nodes``
-     - read-only ``NDArray`` or ``None``; read from the origin
+     - read-only ``NDArray`` or ``None``; read from the stored index set
      - The **atoms** a nodal factor samples (a quadrature's directions, a
-       carrier's cell centres). ``None`` on a coefficient or ``Declared``
-       axis. Content (ruling 71).
+       carrier's cell centres, or the derived ``arange(n)`` of a finite
+       support). ``None`` on a coefficient axis. Content (ruling 71).
    * - ``layout``
-     - a coefficient layout or ``None``; read from the origin
+     - a coefficient layout or ``None``; read from the stored index set
      - How a basis indexes its coefficients
        (:mod:`orpheus.numerics.coefficient_layout`): the rectangular
        :class:`~orpheus.numerics.coefficient_layout.HarmonicLayout`, the
@@ -391,14 +394,15 @@ read off the origin at construction (``form``, ``kind``, ``support``, ``nodes``,
        the partition's :class:`~orpheus.numerics.coefficient_layout.CellLayout`
        (its edges are content), or a basis computed from data's
        :class:`~orpheus.numerics.coefficient_layout.ModeLayout`. ``None`` on
-       a sampled or declared axis. Content (ruling 81); an axis refuses a
+       a points axis. Content (ruling 81); an axis refuses a
        layout whose shape is not its own.
    * - identity
      - structural, **per subclass**
      - :math:`(\text{type}, \text{label}, \text{shape}, \text{restriction},
-       \text{form}, \text{kind}, \text{support}, \text{nodes}, \text{layout})` plus each
+       \text{form}, \text{kind}, \text{support}, \text{nodes}, \text{layout})` plus the
+       fibration a rule declares and each
        subclass's own fields (an ``EnergyAxis``'s edges), digested by the
-       one content encoder; never the origin. :ref:`spaces-axis-identity`
+       one content encoder. :ref:`spaces-axis-identity`
        states what each part decides and the collisions it removed.
 
 .. _spaces-tensor-of-factors:
@@ -435,11 +439,11 @@ A formless slot is skipped by the walk and counts in the inner product, and a co
 with one. ``euclidean()`` and ``counting()`` are the two calls of one completion, ``completed(on=labels)``, which replaces
 the forms of the slots in ``labels`` by the counting form.
 
-**The form of a head.** A frame's moment head is a factor on an axis whose origin is the frame: ``(MEASURE, INTEGRATED)``
+**The form of a head.** A frame's moment head is a factor on an axis that a frame dressed: ``(MEASURE, INTEGRATED)``
 over the subquotient whole modulo the kernel of the Gram. Its form on the integrated end is the inverse face of the Gram: on the
 dense verdict the dense form with its face flipped, on the diagonal verdict the dual metric of the Gram's diagonal. The diagonal
-verdict has no spelling of its own. Every diagonal factor, whatever the origin of its axis (a frame, a quadrature, a measure, a
-declared form), carries its diagonal form on the density end and the dual metric of that form on the integrated end, and the dual of
+verdict has no spelling of its own. Every diagonal factor, whatever minted its axis (a frame, a quadrature, a measure, a
+given form), carries its diagonal form on the density end and the dual metric of that form on the integrated end, and the dual of
 a diagonal head reads the two ends the other way round (equation :eq:`spaces-diagonal-ends`).
 
 .. math::
@@ -581,8 +585,7 @@ enforced where the form is built or read
 
 #. **The counting form has ONE spelling.** It is
    :meth:`DiagonalMetric.counting <orpheus.numerics.metric.DiagonalMetric.counting>`
-   (all-ones weights over the shape), the form a ``Declared`` origin with no form
-   carries, and two axes with the counting form compare equal and hash equal by
+   (all-ones weights over the shape), the form ``Axis.on_finite_set`` carries when it is given none, and two axes with the counting form compare equal and hash equal by
    digest, however it was spelled.
 #. **Weights are canonicalized as** ``w + 0.0`` **and stored
    read-only, in** :class:`~orpheus.numerics.metric.DiagonalMetric`.
@@ -599,7 +602,7 @@ legally carry signed weights (the Lebedev rules of orders 13, 25 and 27
 carry negative weights and are real, shipped objects: 3 of the 489 rules
 the factories build across their supported orders, `[M]` 2026-11-24), and the axis is the wrong layer to
 outlaw them. `[M]` ``Axis("x", (2,),
-origin=Declared(BasisKind.NODAL, DiagonalMetric([-1.0, 2.0])))`` constructs, and its form reads the signature
+formed=...)`` over points with ``DiagonalMetric([-1.0, 2.0])`` (``Axis.on_finite_set("x", (2,), DiagonalMetric([-1.0, 2.0]))``) constructs, and its form reads the signature
 ``(1, 0, 1)`` exactly. :class:`~orpheus.numerics.metric.DiagonalMetric` admits signed weights and reads its signature; a factor on it is built where the induced form is invertible (a negative weight is admitted); of the 5 verbs that need positivity, 3 refuse a signed form (``norm`` on a space, the weighted orthonormalisation and the frame's formal door) (the list of the verbs, with the ones that do not refuse, is in :ref:`the paragraph on signed diagonal weights <spaces-signed-weights>`; the door refuses an under-resolved Gram).
 
 .. _spaces-axis-identity:
@@ -609,7 +612,8 @@ An axis is identified by what fixes its space (ruling 71)
 
 Equality and hashing read the structural content, never object identity
 and never a subset of the fields: the digest of *(type, label, shape,
-restriction, form, kind, support, nodes, layout)* plus each subclass's own fields,
+restriction, form, kind, support, nodes, layout)* plus the fibration of a rule that declares one
+(:ref:`spaces-generator-why-quadrature`) and each subclass's own fields,
 through the one content encoder
 (:class:`~orpheus.values.content.ContentIdentity`). Each part is there
 because some pair of factors differs in it and nothing else, and each such
@@ -639,19 +643,19 @@ pair is two spaces:
   ``EnergyAxis.of_edges(edges_2g)``: same index set, no partition data, a
   different axis.
 
-The **origin is not a part** (:ref:`spaces-generator-identity-exclusion`):
-``Axis.of_quadrature(q)`` and ``Axis.of_measure(q.measure, "angular")`` are
+**Nothing that minted the axis is a part, because nothing is stored** (:ref:`spaces-generator-identity-exclusion`):
+``Axis.of_quadrature(q)`` and ``Axis.of_measure(q, "angular")`` are
 one axis, and two content-equal rule instances mint one axis.
 
 **A unit cell and the quotient point are distinct spaces; collapse is a
 map** (ruling 85, the user, 2026-10-21). The homogeneous pose's spatial
-factor is a ``Declared`` one-point counting axis with no atom; a one-cell
-mesh of unit width is a ``FromMeasure`` axis whose atom is its cell centre
-on :math:`\mathbb{R}`. `[M]` 2026-10-22 (``Axis("spatial", (1,),
-origin=Declared(NODAL))`` against ``Axis.of_measure`` of a one-atom
+factor is a one-point counting axis on a finite set with no atom of its own (the derived node ``0``); a one-cell
+mesh of unit width is a measure axis whose atom is its cell centre
+on :math:`\mathbb{R}`. `[M]` 2026-10-22, re-read at unit N12 of wave 1 of the ontology chart
+(``Axis.on_finite_set("spatial", (1,))`` against ``Axis.of_measure`` of a one-atom
 measure at :math:`0.5` with weight :math:`1`): both carry the counting
 form (``DiagonalMetric.counting((1,))``, one spelling by digest), and they
-compare unequal, through the atom. They are isometric, and the collapse
+compare unequal, through the support and the atom. They are isometric, and the collapse
 :math:`\mathbb{R} \to \{*\}` that relates them is a pushforward, an
 operator, never an identity of spaces (:ref:`spaces-collapse-doctrine`).
 The bridge gate that compares the two asserts exactly that: they share
@@ -1125,7 +1129,7 @@ spread over each degree's live columns, zero on the padding).
 is the one coefficient-space mint: one generic axis over
 :meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`, labelled and
 shaped by the layout, measured by ``coefficient_weights``, on the basis's
-domain, with origin ``FromBasis(basis)``. The frame re-dresses that space
+domain, as a ``FormedIndexSet`` on ``Coefficients`` (the basis itself is not stored). The frame re-dresses that space
 with the **discrete** Parseval metric (:ref:`frame-parseval-metric`), and
 the dressed space, not the basis's, is the moment space the tree binds
 (:ref:`frame-moment-space-single-home`). An indicator basis is
@@ -1244,13 +1248,13 @@ indicator-like basis, so a coordinate cone exists and a sign test on the
 coefficients is a sign test on the function), ``MODAL`` when it is an
 **expansion coefficient** (a positive function can have negative ones,
 :ref:`spaces-nodal-modal`). A basis enters that slot through its layout:
-``FromBasis(basis).kind`` is one exhaustive ``match`` on
-``basis.layout``, ``NODAL`` for a cell layout (unit ones) and
+the stored index set's kind is one exhaustive ``match`` on
+the basis's layout (:meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`), ``NODAL`` for a cell layout (unit ones) and
 ``Modal(layout.unit)`` for a degree, mode, polynomial or tensor layout. So
 every one of the 9 members has a kind on its coefficient axis: the three
 indicator members ``NODAL``, the three harmonic members, the two cell-basis
 members and the loss-kernel basis modal. The kind of a frame-dressed head is the frame's to say
-(``FromFrame``): a dressed head holds moments, so it is
+(:meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>`): a dressed head holds moments, so it is
 ``Modal`` with unit :math:`\Phi^{\mathsf T} w`, and the dressed
 indicator head is ``Modal(masses)`` until S6c (ruling 83, #633).
 
@@ -1559,8 +1563,8 @@ average-only metric mis-weights the slope degrees of freedom and makes ``.H``
 the wrong adjoint on the slope rows).
 
 So the axis is the basis's **continuum head**,
-:meth:`Axis.of_basis(cell_basis) <orpheus.numerics.axis.Axis.of_basis>`, origin
-:class:`~orpheus.numerics.axis.FromBasis`: weights :math:`G`, unit
+:meth:`Axis.of_basis(cell_basis) <orpheus.numerics.axis.Axis.of_basis>`, stored as
+``Coefficients`` under the Gram: weights :math:`G`, unit
 :math:`e_0`, kind ``Modal`` (a positive function has legally signed slope
 coefficients, so the factor has no coordinate cone), support the reference cell
 (``Interval(-1, 1)`` or the nested ``Product`` of them), layout the tensor
@@ -1584,16 +1588,16 @@ reasons rule out the frame:
   8 points at :math:`d = 1 / 2 / 3`, and the analysed unit
   :math:`\Phi^{\mathsf T} w` is off :math:`e_0` by up to :math:`2.3\times10^{-15}`
   (8 points, :math:`d = 3`). The continuum head's weights and unit are bitwise
-  those of the axis it replaced (a ``Declared(Modal(e_0))`` axis whose weights
+  those of the axis it replaced (a ``Modal(e_0)`` axis on a declared index set, whose weights
   were the scheme's typed :math:`\theta` products): ``[M]`` the same probe, for
   :math:`d = 1, 2, 3` against the Kronecker products of ``[1.0, 1.0/3.0]``.
 
-The new origin adds the support and the layout to the axis's content, so every
+The head adds the support and the layout to the axis's content, so every
 LD-widened space has a new content identity, by design; ``[M]`` the S0 spec
 §1: 0 of 1262 rows over the 43 test files that reach the LD scheme turned red
 under the new identity, and the traced memos were invalidated by the numerics
 module skeletons, not by the LD identity (the skeleton pin was retired by the cone
-store's B2, #689, for the import-time statements a run observes). The first red of the origin is
+store's B2, #689, for the import-time statements a run observes). The first red of that carve is
 ``tests/gates/transport/spatial/test_cell_basis_head.py``
 ``::test_the_ld_moment_axis_is_the_cell_basis_head``, red on the tree before
 the carve with "the LD moment axis is still Declared".
@@ -1643,281 +1647,232 @@ face-drop row, because on the LD basis every factor is the same.
 
 .. _spaces-axis-origin:
 
-The origin: what minted an axis, and what its content keeps
------------------------------------------------------------
+The stored object: an index set with a form
+-------------------------------------------
 
-Every axis records the object that minted it, in one slot,
-:attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>`. The slot's type is
-a closed sum of five arms (ruling 64 of the numerics untangling,
-:mod:`orpheus.numerics.axis`):
+An axis stores ONE object, ``Axis.formed``: a ``FormedIndexSet``, an **index set** and a **form** on it. It stores nothing
+about what minted it. Until unit N12 of wave 1 of the ontology chart (#794) an axis also carried a slot ``origin``, a closed sum of five
+arms (``FromMeasure``, ``FromQuadrature``, ``FromBasis``, ``FromFrame``, ``Declared``), from which it read its kind, support,
+atoms and layout; that slot and its five classes are retired (:ref:`spaces-development-history`), and the five mints
+(:meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>`, :meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`,
+:meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`, :meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>`,
+:meth:`Axis.on_finite_set <orpheus.numerics.axis.Axis.on_finite_set>`) are the only ways to an axis: the constructor takes the stored object and
+nothing converts into it (``Axis(label, shape, formed=...)`` without ``formed`` is a ``TypeError``).
 
-.. math::
+**The two halves.** The two halves of the stored object are different concepts, and the axis keeps them apart.
 
-   \texttt{Origin} \;=\; \texttt{FromMeasure}(\mu)
-   \;\mid\; \texttt{FromQuadrature}(q)
-   \;\mid\; \texttt{FromBasis}(b)
-   \;\mid\; \texttt{FromFrame}(f)
-   \;\mid\; \texttt{Declared}(\kappa) .
+- The **index set** names the degrees of freedom and what they are indices OF. It is finite and ordered, and it carries NO weight, NO exactness
+  claim and NO invariance group. It is a closed sum of two classes.
 
-The axis does not take its kind, its support, its atoms or its coefficient
-layout as constructor arguments. It reads all four off its origin, so the
-generating object and the axis cannot disagree about them:
+  - ``Points`` (in ``orpheus.numerics.measure``): nodes on a support manifold. Its fields are ``given`` (the nodes of a rule or of a
+    cut, ``None`` exactly when the nodes are ``arange(n)`` on a finite support), ``support`` (a sphere, an interval, a quotient, or the
+    finite supports ``IndexSet(label, n)`` and ``EnergyGroups(ng)``, which ``orpheus.numerics.index_set`` defines) and ``fibration``
+    (the one declaration of a rule: which polar invariant its levels fibre over, ``None`` where none is declared). A cell set, a counting set, the energy groups
+    and the two hemispheres of a face are ``Points`` on a finite support; a bare axis is not a third kind of index set.
+  - :class:`~orpheus.numerics.axis.Coefficients`: the coefficients of a basis head or a frame head. It holds a layout, the factor's kind
+    (``NODAL`` or ``Modal(unit)``), the manifold the basis lives on, the chart its unit is written in (INTEGRATED on a frame head, DENSITY on
+    every other) and the per-factor counts of a tensor-product layout. It holds no weight, no Gram and no generating object: a head that
+    kept its basis or its frame could reach the old Gram after a completion.
 
-.. list-table:: The five arms (the module docstring of :mod:`orpheus.numerics.axis` is the source)
+- The **form** on the index set is the existing closed sum ``DiagonalMetric | DenseMetric | NoForm`` of :mod:`orpheus.numerics.metric`
+  (a mass vector, a Gram, or none); the unit builds no second sum. Points with a ``DiagonalMetric`` form are a ``DiscreteMeasure``: **a
+  discrete measure is the pair (points, mass vector) with the claims about that pair** (its exactness and its invariance group), and the one
+  constructor ``FormedIndexSet.of(index_set, form)`` returns a ``DiscreteMeasure`` for exactly that pair and a plain ``FormedIndexSet``
+  otherwise. The raw constructor of ``FormedIndexSet`` refuses the pair (points, diagonal form) under ``if __debug__:``, because two
+  content-equal objects of two classes would be answered differently by the consumers that ask for a measure (the frame cache and
+  ``HarmonicFrame.for_space`` read the measure object) and the answer would depend on provenance.
+
+``Axis.kind``, ``Axis.support``, ``Axis.nodes``, ``Axis.layout`` and ``Axis.form`` are views of the stored object, never passed
+(:ref:`spaces-the-axis`). The five mints store the following.
+
+.. list-table:: What each mint stores (the module docstring of :mod:`orpheus.numerics.axis` is the source)
    :header-rows: 1
-   :widths: 22 20 20 16 22
+   :widths: 24 22 22 32
 
-   * - arm, and the object it carries
-     - kind it implies
-     - support (content)
-     - atoms (content)
-     - coefficient layout (content)
-   * - :class:`~orpheus.numerics.axis.FromMeasure` — a discrete measure :math:`\mu`
-     - ``NODAL``
-     - :math:`\mu`'s support
-     - :math:`\mu`'s nodes
-     - none
-   * - :class:`~orpheus.numerics.axis.FromQuadrature` — a directional quadrature :math:`q`
-     - ``NODAL``
-     - the support of :math:`q`'s measure
-     - the nodes of :math:`q`'s measure
-     - none
-   * - :class:`~orpheus.numerics.axis.FromBasis` — a basis :math:`b`
-     - the layout's: ``NODAL`` for a cell layout, :class:`Modal(unit)
-       <orpheus.numerics.axis.Modal>` for a degree, mode, polynomial or tensor
-       layout
-     - :math:`b`'s domain
-     - none
-     - :math:`b`'s layout
-   * - :class:`~orpheus.numerics.axis.FromFrame` — a frame :math:`f`
-     - ``Modal``, unit :math:`\Phi^{\mathsf T} w` (a mode basis's
-       declared unit instead)
-     - the domain of :math:`f`'s trial basis
-     - none
-     - the trial basis's layout
-   * - :class:`~orpheus.numerics.axis.Declared` — a kind :math:`\kappa`
-     - :math:`\kappa`
-     - none
-     - none
-     - none
+   * - mint
+     - stored object
+     - index set
+     - form
+   * - :meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>` (a discrete measure :math:`\mu`)
+     - :math:`\mu` itself (``axis.formed is mu``)
+     - :math:`\mu`'s points
+     - :math:`\mu`'s mass vector, ``DiagonalMetric``
+   * - :meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>` (a rule :math:`q`)
+     - :math:`q` itself (``axis.formed is q``): a quadrature is a discrete measure
+     - :math:`q`'s points, with the fibration the rule declares
+     - :math:`q`'s weights, ``DiagonalMetric``
+   * - :meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>` (a basis :math:`b`)
+     - ``FormedIndexSet`` on ``Coefficients``
+     - the layout; kind ``NODAL`` for a cell layout and ``Modal(unit)`` for a degree, mode, polynomial or tensor layout; chart DENSITY
+     - the continuum Gram of :math:`b` (``NoForm`` where the family has none)
+   * - :meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>` (a frame :math:`f`)
+     - ``FormedIndexSet`` on ``Coefficients``
+     - the trial basis's layout; kind ``Modal`` with unit :math:`\Phi^{\mathsf T} w` (a mode basis's declared unit instead); chart INTEGRATED
+     - the Gram of :math:`f`: ``DenseMetric`` on the dense verdict, the diagonal on the diagonal verdict
+   * - :meth:`Axis.on_finite_set <orpheus.numerics.axis.Axis.on_finite_set>` (a label, a shape)
+     - ``Points`` on the finite support the label names, as a ``DiscreteMeasure``
+     - ``EnergyGroups(n)`` for ``energy``, ``IndexSet(label, n)`` otherwise (or the support given); nodes ``arange(n)``, derived
+     - the form given, the counting form by default (``DiagonalMetric.counting(shape)``)
 
-``Axis(kind=NODAL, generator=basis)``, a nodal axis claiming a spectral
-generator, was spellable before S7 and is not now: there is no ``kind``
-parameter, and ``FromBasis(b).kind`` is one exhaustive ``match`` on
-``b.layout`` that raises on a value that is not a coefficient layout.
-``dataclasses.replace(axis, origin=...)`` re-runs ``__post_init__``, which
-re-derives the kind, the support, the atoms and the layout, so a
-re-dressed axis cannot keep a stale kind.
+The two mints that read a generating object, ``of_basis`` and ``of_frame``, keep none of it. What was the basis's or the frame's
+identity is the identity of the head they mint, so a consumer that needs the frame of a dressed head builds the frame, as the frame
+page does (:ref:`frame-the-one-moment-space`). The mints that read a measure (``of_measure``, ``of_quadrature``) store it, so the
+quadrature a consumer recovers through the space is the object it was posed with (:ref:`spaces-generator-why-quadrature`).
+``EnergyAxis`` stores the points of its ``ng`` groups under ``NoForm``, fixed at construction (an ``EnergyAxis`` carries no weights, so a
+``weights=`` or ``form=`` keyword is a ``TypeError``); its boundary energies are the content that the axis class adds
+(:ref:`spaces-counting-measure-theorem`).
 
-**Which arm each shipped axis takes.** Each row is pinned by a named gate,
-cited rather than copied:
-
-- the angular axis of every :math:`S_N` problem is ``FromQuadrature``
-  (:meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`;
-  ``tests/gates/numerics/test_axis_generator.py::TestG3MintFidelity``);
-- the rank-1 spatial axis of a carrier is ``FromMeasure`` over the
-  carrier's own volume measure (cell centres as atoms, volumes as weights;
-  ``tests/gates/transport/test_material_mesh.py``
-  ``::test_the_spatial_axis_is_minted_through_the_carriers_own_measure``,
-  whose centres and volumes are derived by hand from the edge list);
-- a basis's continuum coefficient axis is ``FromBasis``
-  (:meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`), and the
-  moment head a frame dresses is ``FromFrame``
-  (:func:`~orpheus.numerics.frame_faces.basis_space`;
-  ``tests/gates/numerics/test_heads_on_the_axis.py`` H0c, H2c);
-- the linear-discontinuous scheme's spatial-moment axis is ``FromBasis``
-  too, the continuum head of the scheme's cell basis, with weights the Gram
-  and unit :math:`e_0` (:ref:`spaces-cell-basis`;
-  ``tests/gates/transport/spatial/test_cell_basis_head.py``
-  ``::test_the_ld_moment_axis_is_the_cell_basis_head``). It was ``Declared``
-  ``Modal(e_0)`` until 2026-10-25 (#423), when numerics had no basis for it
-  to point at;
-- three axes are ``Declared`` because no generating object exists, or none
-  may be imported into the numerics layer (ruling 82): every
-  :class:`~orpheus.numerics.axis.EnergyAxis` (its content is its edges), the
-  homogeneous pose's one-point counting axis, and the rank-:math:`d` spatial
-  axis of a :math:`d \ge 2` carrier
-  (``tests/gates/numerics/test_axis_generator.py``
-  ``::TestG5TheQuadratureRefusalIsOneSpelling::test_G5_6a_the_shipped_atomless_axes_are_Declared``,
-  ``tests/gates/transport/test_material_mesh.py``
-  ``::test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT``, posed on a
-  2-D material mesh since layer DAG Phase 4).
-
-The rank-:math:`d` arm is ``Declared`` by contract (G6b): a
-:class:`~orpheus.numerics.measure.DiscreteMeasure` is a flat atom list,
-nodes :math:`(N, d)` and weights :math:`(N,)`, so
-:meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>` mints at
-rank 1, and a rank-:math:`d` spatial axis has shape
-:math:`(n_x, n_y, n_z)`. Minting it flat would be a different space for
-every :math:`d \ge 2` carrier. The day a rank-:math:`d` measure-to-axis
-pairing exists, the contract row is inverted deliberately. A consequence
-the S7 review recorded (ruling 85): a 1-D slab shifted rigidly is a
-different space, because its atoms move, while the same shift of a 2-D
-mesh leaves the space equal, because the rank-:math:`d` arm carries no
-atoms.
-
-**The forgetful map, and what it forgets.** Write :math:`g` for a
-measure-presenting origin (a measure, or the measure of a quadrature),
-:math:`\mu_g = \sum_{i=1}^{n} w_i\,\delta_{x_i}` on a manifold
-:math:`M_g`. The axis it mints keeps
+**The views.** The axis built on a measure :math:`g = \sum_{i=1}^{n} w_i\,\delta_{x_i}` on a manifold :math:`M_g` reads, of the stored object,
 
 .. math::
    :label: spaces-axis-forgetful-map
 
    \mu_g \;=\; \sum_{i=1}^{n} w_i\,\delta_{x_i},
    \qquad
-   \mathcal{F}_\ell(g) \;=\;
+   \mathcal{V}_\ell(g) \;=\;
    \bigl(\,\ell,\ (n,),\ w,\ \texttt{NODAL},\ M_g,\ x\,\bigr) ,
 
 .. (vv-status rationale) Structural/representational identity: it STATES
-   what ``Axis.of_measure`` / ``Axis.of_quadrature`` construct from a
-   measure — the label, the rank-1 index shape ``(n_points,)``, the weight
-   vector, the NODAL kind implied by the origin's arm, the support and the
-   atoms (ruling 71, S7). Not a solver claim — no flux, no eigenvalue, no
-   discretization error. The verifiable content is
-   ``tests/gates/numerics/test_axis_generator.py`` G3 (the mint-fidelity
-   roster over all five shipped ``Quadrature`` factories) and the S7 rows
-   ``tests/gates/numerics/test_axis_identity.py`` I1, I1b, I2, I2b (the
-   weights, the atoms and the support each separate two axes).
+   what ``Axis.of_measure`` / ``Axis.of_quadrature`` read off the measure they store — the label, the rank-1 index shape ``(n_points,)``,
+   the weight vector, the NODAL kind implied by the points, the support and the atoms (ruling 71, S7). Not a solver claim — no flux, no
+   eigenvalue, no discretization error. The verifiable content is
+   ``tests/gates/numerics/test_axis_generator.py`` G3 (the mint-fidelity roster over all five shipped ``Quadrature`` factories) and the S7 rows
+   ``tests/gates/numerics/test_axis_identity.py`` I1, I1b, I2, I2b (the weights, the atoms and the support each separate two axes).
 .. vv-status: spaces-axis-forgetful-map documented
 
-where :math:`\ell` is the factor's label. Until S7 the content stopped at
-the kind: the axis kept the weights and dropped the atoms and the
-manifold. Since S7 (ruling 71) it keeps both, because they fix the factor's
-space (:ref:`spaces-axis-identity`). What :math:`\mathcal{F}_\ell` still
-forgets is only what is not a property of the space: the side channels the
-generating object carries beside its measure. For a quadrature that is the
-polar-level fibration (``level_indices``, carried by its
-:class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`) and the
-folding record; for a frame it is the frame itself, the one object that can
-re-dress a moment head at another order. ``NODAL`` is not a parameter: a
-discrete measure's components are point values with a coordinate cone
-(:ref:`spaces-nodal-modal`), so the arm implies it.
+where :math:`\ell` is the factor's label. Before unit N12 this map forgot the side channels of the generating object (a quadrature's
+level structure and fold, and the object itself) and an axis was the "forgetful image" of its generator. It forgets nothing now, because the
+axis stores the generator: what a quadrature adds to a measure is a function of what the stored points declare
+(:ref:`spaces-generator-why-quadrature`), and ``NODAL`` is not a parameter, since the components of a discrete measure are point
+values with a coordinate cone (:ref:`spaces-nodal-modal`).
 
-**The section law.** The mint records its own input in the origin, and the
-projection :math:`p(a)`, the object inside ``a.origin``, reads it back:
+**The mint is a section, and the projection is the stored object.** Write :math:`p(a)` for the stored object ``a.formed``:
 
 .. math::
    :label: spaces-axis-generator-section
 
-   p\bigl(m_\ell(g)\bigr) \;=\; g \quad\text{for every generator } g,
+   p\bigl(m_\ell(g)\bigr) \;=\; g \quad\text{for every discrete measure and every rule } g,
    \qquad
-   m_{\ell(a)}\bigl(p(a)\bigr) \;=\; a \quad\text{for every minted axis } a ,
+   m_{\ell(a)}\bigl(p(a)\bigr) \;=\; a \quad\text{for every axis } a \text{ minted by } m ,
 
-.. (vv-status rationale) Structural identity (the SECTION law): it STATES
-   that the origin-minted axis and the origin projection are a two-sided
-   inverse pair — the mint records its own input (``a.origin.quadrature is
-   g`` / ``a.origin.measure is g``, identity checks) and re-minting from the
-   recorded object reproduces the axis (``Axis.of_quadrature(g, a.label) ==
-   a``, a structural-equality check). Not a solver claim. The verifiable
-   content is ``tests/gates/numerics/test_axis_generator.py`` G8
-   (``TestG8TheMintIsASectionOfTheForgetfulMap``, the angular roster plus
-   the measure leg) and the spatial leg in
+.. (vv-status rationale) Structural identity (the SECTION law): it STATES that the mint stores its input (``Axis.of_quadrature(g).formed is g``
+   and ``Axis.of_measure(g, label).formed is g``, identity checks) and that re-minting from the stored object reproduces the axis
+   (``Axis.of_quadrature(g, a.label) == a``, a structural-equality check). Not a solver claim. The verifiable content is
+   ``tests/gates/cross_method/w1/test_axis_quadrature_objects.py::test_the_axis_holds_the_quadratures_own_object`` (the stored object is the
+   rule, on the rule roster), ``tests/gates/numerics/test_axis_generator.py`` G8
+   (``TestG8TheMintIsASectionOfTheForgetfulMap``, the angular roster plus the measure leg) and the spatial leg in
    ``tests/gates/numerics/test_space_of_axes.py``.
 .. vv-status: spaces-axis-generator-section documented
 
-with :math:`m_\ell` one of :meth:`Axis.of_measure
-<orpheus.numerics.axis.Axis.of_measure>` or :meth:`Axis.of_quadrature
-<orpheus.numerics.axis.Axis.of_quadrature>`. The law's domain is the
-measure- and quadrature-minted axes. A ``FromBasis`` axis satisfies the
-same law through :meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`
-(:ref:`spaces-moment-head-axis-built`); a ``Declared`` axis is outside the
-domain, not a counterexample, because it has no generating object. A
-consumer holding only the space therefore recovers ``mu_x``, ``eta``,
-``mu_z`` and ``level_indices`` without being handed the quadrature
-separately, and a consumer that needs the frame of a dressed head gets it
-from ``FromFrame``.
+with :math:`m_\ell` one of :meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>` or :meth:`Axis.of_quadrature
+<orpheus.numerics.axis.Axis.of_quadrature>`. Before unit N12 the law held through a recorded ``origin``; it now holds because the stored object IS the
+generator, which is also why it is an identity and not a convention that a re-mint could drift from. A basis head and a frame head satisfy
+the weaker statement that the mint is a function of the basis or the frame (:ref:`spaces-moment-head-axis-built`); an axis on a
+finite support has no generator to be a section of. A consumer holding only the space recovers ``mu_x``, ``eta``, ``mu_z`` and
+``level_indices`` from ``axis.formed``, without being handed the quadrature separately.
+
+**Which stored object each shipped axis has.** Each row is pinned by a named gate, cited rather than copied:
+
+- the angular axis of every :math:`S_N` problem stores its rule (:meth:`Axis.of_quadrature <orpheus.numerics.axis.Axis.of_quadrature>`;
+  ``tests/gates/numerics/test_axis_generator.py::TestG3MintFidelity``, and the identity of the stored object in
+  ``tests/gates/cross_method/w1/test_axis_quadrature_objects.py``);
+- the rank-1 spatial axis of a carrier stores the carrier's own volume measure (cell centres as atoms, volumes as weights;
+  ``tests/gates/transport/test_material_mesh.py::test_the_spatial_axis_is_minted_through_the_carriers_own_measure``,
+  whose centres and volumes are derived by hand from the edge list);
+- a basis's continuum coefficient axis stores a ``FormedIndexSet`` on ``Coefficients`` (:meth:`Axis.of_basis
+  <orpheus.numerics.axis.Axis.of_basis>`), and the moment head a frame dresses the same with the INTEGRATED chart and the frame's Gram
+  (:func:`~orpheus.numerics.frame_faces.basis_space`; ``tests/gates/numerics/test_heads_on_the_axis.py`` H0c, H2c);
+- the linear-discontinuous scheme's spatial-moment axis is the continuum head of the scheme's cell basis, with weights the Gram and unit
+  :math:`e_0` (:ref:`spaces-cell-basis`;
+  ``tests/gates/transport/spatial/test_cell_basis_head.py::test_the_ld_moment_axis_is_the_cell_basis_head``);
+- three axes are points on a finite support because no generating object exists, or none may be imported into the numerics layer
+  (ruling 82): every :class:`~orpheus.numerics.axis.EnergyAxis` (its content is its edges), the homogeneous pose's one-point counting axis,
+  and the rank-:math:`d` spatial axis of a :math:`d \ge 2` carrier
+  (``tests/gates/numerics/test_axis_generator.py::TestG5TheQuadratureRefusalIsOneSpelling::test_G5_6a_the_shipped_atomless_axes_are_Declared``,
+  whose name keeps the retired word and whose body asserts a finite support with the derived nodes;
+  ``tests/gates/transport/test_material_mesh.py::test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT``, posed on a 2-D material mesh since layer DAG Phase 4).
+
+The rank-:math:`d` arm is minted on a finite support by contract (G6b): a ``DiscreteMeasure`` is a flat atom list, nodes :math:`(N, d)`
+and weights :math:`(N,)`, so :meth:`Axis.of_measure <orpheus.numerics.axis.Axis.of_measure>` mints at rank 1, and a rank-:math:`d` spatial axis
+has shape :math:`(n_x, n_y, n_z)`. Minting it flat would be a different space for every :math:`d \ge 2` carrier. The day a rank-:math:`d`
+measure-to-axis pairing exists, the contract row is inverted deliberately. A consequence the S7 review recorded (ruling 85): a 1-D slab
+shifted rigidly is a different space, because its atoms move, while the same shift of a 2-D mesh leaves the space equal, because the
+finite support of the rank-:math:`d` arm derives its nodes from the count and carries no atoms.
 
 .. _spaces-generator-why-quadrature:
 
-Why the angular arm is the QUADRATURE and not its measure
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Why a quadrature IS a discrete measure
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``FromQuadrature(q)`` and ``FromMeasure(q.measure)`` mint one axis: the
-content is the measure's, and the arm is provenance. The angular arm exists
-because the measure does not answer everything the angular consumers read
-through the space. They read four names, and a bare measure answers three:
+``Quadrature`` is a subclass of ``DiscreteMeasure`` that adds the vocabulary of directions (cosines, octants, ordinate permutations,
+the level structure its points declare) and holds no field of its own. It is a frozen dataclass (``dataclasses.fields`` is the measure's
+four: the index set, the form and the two claims), and a rule is posed through the one door ``Quadrature._on_fibration(measure, structure)``,
+which checks the level structure a builder computed against the one the nodes have. The question that decided this shape was what the angular consumers
+read through the space. They read four names, and the table says where each one lives now.
 
-.. list-table:: What each candidate generator can answer
+.. list-table:: What a stored measure answers, and what a rule adds
    :header-rows: 1
    :widths: 22 30 48
 
    * - Name
-     - On a ``DiscreteMeasure``?
-     - Where it actually lives
+     - On a plain ``DiscreteMeasure``?
+     - Where it lives
    * - ``mu_x`` / ``mu_z``
      - the data is there
-     - columns of ``measure.nodes`` (shape :math:`(N, d)`), read by
-       :meth:`Quadrature.axis_cosines
+     - columns of the nodes (shape :math:`(N, d)`), read by :meth:`Quadrature.axis_cosines
        <orpheus.numerics.quadrature.directional.Quadrature.axis_cosines>`.
-       `[M]` 2026-08-29, ``q.mu_x`` is bit-equal to ``measure.nodes[:, 0]``
-       and ``q.mu_z`` to ``measure.nodes[:, 2]``.
    * - ``eta``
      - the data is there
-     - the same column 0 under its cylindrical-frame name
-       (:math:`\eta = \hat\Omega\cdot\hat r`), an alias, not a second
-       array.
+     - the same column 0 under its cylindrical-frame name (:math:`\eta = \hat\Omega\cdot\hat r`), an alias, not a second array.
    * - ``level_indices``
-     - **no**
-     - the :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`
-       side channel, carried by the ``Quadrature``. A ``DiscreteMeasure``'s
-       fields are ``nodes``, ``weights``, ``support``,
-       ``invariance_group`` and ``exactness``.
+     - **no**, on a measure whose points declare no fibration
+     - ``Quadrature.levels``, a ``LevelStructure`` DERIVED from ``(nodes, fibration)`` by ``LevelStructure.derive`` and cached, never stored.
+       ``level_structure`` is the old name for the same read, and ``folded_by`` is ``Points.fold``, the group of the ``Quotient``
+       support, so neither is a field.
 
-The level fibration is structure the atom list does not contain: the
-polar-level partition of the ordinate set is a datum the curvilinear
-:math:`\alpha`-recursion needs. Recording the measure would have shipped a
-provenance that answers three of the four names. The general lesson is to
-choose a provenance type by what the consumer reads, not by which object
-ranks lower: when the lower object is a projection of the higher one, the
-layer argument narrows the contract silently. The refutation leg is gated:
-``tests/gates/numerics/test_axis_generator.py``
-``::TestG4TheFourNamesAnswerThroughTheSpace::test_the_bare_measure_cannot_answer_the_fourth_name``.
+**The level structure, the fibration and the platform finding.** The levels are DERIVED from the nodes and the declared polar invariant (``Quadrature.levels``), and what is not a function of the nodes is one declaration, the fibration, an identity part where a rule makes it. The derivation, its census over the 61 rules, the Lebedev counter-example and the platform finding of ruling Q34 (the level values of the level-symmetric rule differ between hosts by up to 17418 units in the last place, and the gates are posed in three arms because of it) are developed at :ref:`discrete-measures-levels-derived`; this section holds the refutations below.
+
+**What was tried and refused, with the structural reason (each refuted FOR the question named).**
+
+- *A quadrature that HOLDS a measure* (``Quadrature(measure=...)``, the shape of the unit before N12). Refuted for "what is a quadrature":
+  the has-a split is the only reason two objects existed per rule, and so the only reason a registry was needed to make ``frame.measure is q``
+  hold (a registry written into a frozen value from the constructor of another object, first registration winning, so two measures over
+  the same points with different claims made the answer a function of construction order). The fact it establishes: the frame is a function of the measure
+  OBJECT, so the axis stores that object; ``frame.measure is q`` on 12 of 12 shipped rules (``test_q8_4``).
+- ``levels`` and ``fold`` as stored ``compare=False`` fields of the points. Refuted for "what the levels are": two equal axes could carry
+  different levels while a reader (``streaming_terms``, the closure) reads them, behaviour driven by non-identity data, which is the provenance pattern the unit retires.
+  The fact: ``levels`` is a function of ``(nodes, fibration)`` on 38 of 38 levelled rules, and ``fold`` of the support on 61 of 61 (14 of 61 rules carry a ``Quotient`` support and so
+  a fold; the eight Gauss-Legendre rules among them had ``folded_by`` ``None`` at the base and have the group now, and no reader reads it).
+- *An origin arm for the rule beside an arm for the measure* (the five-arm sum). Refuted for "the shape of the axis's generator": the
+  measure is the quadrature minus its side channels only while the level structure is a stored side channel; once it is derived there is
+  nothing for the second arm to carry, and the arm that exists to carry it is the provenance the identity excludes.
+- *The level-merging fold of a quadrature.* ``Quadrature.quotient`` keeps the per-level mass certificate and refuses a fold that
+  merges levels (the polar mirror of a ``SIGNED_MU_Z`` rule); the plain ``DiscreteMeasure.quotient`` does not, and goes through
+  ``pushforward(...).consolidate()`` with no fibration. With levels derived, the fold has a well-defined derived structure on the orbit
+  space, so the refusal may now be refusing a capability (#800).
 
 .. _spaces-generator-route-gate:
 
-Reading the origin: one ``match``, one refusal
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Reading the stored object: one refusal, and the decoy that proves the read goes through the axis
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A consumer reads the origin by an exhaustive ``match``, never through a
-narrowing accessor. `[M]` 2026-10-22, ``git grep "case FromQuadrature"``
-over ``orpheus/``: five production match sites, in four functions, recover
-the angular geometry through the space: the two angular closures in
-:mod:`orpheus.sn.angular.closure`
-(``MorelMontryAngularSweep``, ``IdentityAngularClosure``), the streaming
-terms of :class:`~orpheus.sn.mesh.reduced_operator.ReducedStreamingOperator`,
-and :meth:`HarmonicFrame.for_space
-<orpheus.transport.frames.harmonic_frame.HarmonicFrame.for_space>` and
-:meth:`~orpheus.transport.frames.harmonic_frame.HarmonicFrame.moment_space_on`
-(the second a presence guard). Each matches ``case FromQuadrature(quad)``
-and, on any other arm, raises
-:func:`~orpheus.numerics.axis.quadrature_refusal`, the one spelling of the
-message. It names the axis, the asking consumer and the arm the axis was
-minted through, so a refusal is diagnosable from its text alone. The match
-is a type claim, not a ``None`` check: a measure-minted axis handed to a
-consumer that needs a quadrature refuses, naming ``FromMeasure``. One more
-``match`` site reads another arm: the axis marginal refuses a raw cell head
-through ``FromBasis`` (:ref:`spaces-collapse-pair-frame`). Until 2026-11-20 the
-function ``truncated_head`` was a further site, re-minting a head through
-``FromFrame`` or ``FromBasis`` (:ref:`spaces-moment-head-axis-built`); it
-retired with its only caller, and the two verbs it read, ``GalerkinFrame.at_order`` and
-``TruncatedBasis.at_order``, retired after it on 2026-11-21. The census of the ``FromQuadrature`` sites is
-gated: ``tests/gates/numerics/test_axis_identity.py`` O3.
+A consumer that needs the generating quadrature reads ``axis.formed`` and asks it to be a ``Quadrature``; on any other stored object it
+raises :func:`~orpheus.numerics.axis.quadrature_refusal`, the one spelling of the message, which names the axis, the asking consumer and the
+class of the object the axis stores, so a refusal is diagnosable from its text alone. `[M]` ``git grep quadrature_refusal -- orpheus``: four
+consumers raise it, ``MorelMontryAngularSweep``, ``IdentityAngularClosure``, the streaming terms of
+:class:`~orpheus.sn.mesh.reduced_operator.ReducedStreamingOperator` and ``HarmonicFrame.moment_space_on``. The consumers that only need to know that an axis lives on a direction
+set read the type of the support instead (``isinstance(axis.support, (Sphere, Quotient))``, ``case Points(support=Sphere() | Quotient())``): the one
+law of the support that :meth:`HarmonicFrame.for_space <orpheus.transport.frames.harmonic_frame.HarmonicFrame.for_space>` already read.
+The census of the two spellings is ``tests/gates/numerics/test_axis_identity.py::test_O3_the_direction_reads_are_the_declared_sites``, and
+the absence of a third, the match on a retired arm, is ``test_no_origin_and_no_shim_survives`` (spec 7.12-c G7).
 
-**Proving that a consumer reads through the axis.** When a re-point changes
-where a consumer gets a datum and leaves the datum alone, every
-before-and-after value gate compares :math:`X` with :math:`X`: the bound
-quadrature IS the object the consumer used to receive. The instrument that
-discriminates is a **decoy**: an axis minted from a quadrature that carries
-different angular data, so that any movement of the produced value can only
-come from a read that went through the axis to its origin. Two decoys serve
-two reads (the second is refused by construction, below), and since S7 space identity sees the first:
+**Proving that a consumer reads through the axis.** When a re-point changes where a consumer gets a datum and leaves the datum alone,
+every before-and-after value gate compares :math:`X` with :math:`X`: the bound quadrature IS the object the consumer used to receive. The
+instrument that discriminates is a **decoy**: an axis minted from a quadrature that carries different angular data, so that any movement of
+the produced value can only come from a read that went through the axis to its stored object. Two decoys served two reads, and since S7 space identity sees the first:
 
-- the **node-scale** decoy (nodes :math:`\times\,0.9`, weights kept) moves
-  ``mu_x``. Since S7 its axis is UNEQUAL to the true one, because the atoms
-  are content (#631 pair 2); until S7 it was identity-equal, and that
-  invisibility was a leg of the gate. The gate's route legs stand without
-  it. `[M]` 2026-08-29: it moves 4 of 4 packets on a 4-cell slab, 4 of 4 on
+- the **node-scale** decoy (nodes :math:`\times\,0.9`, weights kept) moves ``mu_x``. Its axis is UNEQUAL to the true one, because the atoms
+  are content (#631 pair 2). `[M]` 2026-08-29: it moves 4 of 4 packets on a 4-cell slab, 4 of 4 on
   the sphere and 8 of 12 on the cylinder; the four cylinder packets that do
   not move are the :math:`\eta = 0` member of each :math:`\mu`-level, and
   :math:`0.9 \times 0 = 0`. It is the only node decoy both admission tiers
@@ -1958,7 +1913,8 @@ rule, which still answers ``level_indices`` with one degenerate level. The
 member is declared and read directly because a defaulted
 ``getattr(x, "level_structure", None)`` inside a guard does not raise the
 day the attribute is renamed: it takes the ``None`` branch and the
-admission check disappears silently (``vv-principles`` #28). The label
+admission check disappears silently (``vv-principles`` #28). On a ``Quadrature``
+the member is the derived read ``Quadrature.levels`` under its old name. The label
 defaults at the quadrature because a directional quadrature IS the angular
 generator, so the literal ``"angular"`` appears at no mint site and a
 label twin across mint sites cannot be spelled. Gate:
@@ -1969,61 +1925,123 @@ label twin across mint sites cannot be spelled. Gate:
 
 .. _spaces-generator-identity-third-answer:
 
-The origin is provenance; its content is identity
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+What is stored is the content: there is no provenance to exclude
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``origin`` is declared ``field(compare=False)`` on
-:class:`~orpheus.numerics.axis.Axis`, the content encoder's one spelling of
-"not content" (:ref:`structured-geometry-content-identity`), so equality,
-hash and the ``of_axes`` name digest ignore it. What the origin implies
-(the kind, the support, the atoms, the layout) is stored on the axis as
-fields and IS content. The doctrine in one sentence: **two axes with the
-same content are the same axis whatever object minted them**; the origin
-records where the axis came from, the content records what it is.
+The identity of an axis is the content digest of the eight parts that the axis has always compared, computed from the stored object,
+plus one ninth part, ``fibration``, present only where a rule declares one:
+:math:`(\text{label}, \text{shape}, \text{restriction}, \text{form}, \text{kind}, \text{support}, \text{nodes}, \text{layout})`
+(:ref:`spaces-axis-identity`). Before unit N12 the axis also carried the object that minted it, in a field declared ``compare=False``,
+the content encoder's one spelling of "not content" (:ref:`structured-geometry-content-identity`), and the doctrine was that *two axes with
+the same content are the same axis whatever object minted them*. The doctrine stands and its exclusion is gone, because nothing is
+excluded: the stored object IS the content, and an axis built on a rule and the same axis built on that rule as a measure are one axis by
+construction (``Axis.of_quadrature(q) == Axis.of_measure(q, "angular")``, row I1d of ``tests/gates/numerics/test_axis_identity.py``), and two
+content-equal rule instances mint one axis.
 
-Three facts keep the exclusion. First, it is the doctrine: an axis
-re-weighted through a quadrature and the same content minted through that
-quadrature's measure are one axis
-(``tests/gates/numerics/test_axis_generator.py`` G1a, G1b), and the name
-digest is blind to the arm (``tests/gates/numerics/test_space_of_axes.py``
-``::test_of_axes_name_is_BLIND_to_the_generator``). Second, two carriers
-built from equal inputs hold distinct rule instances, and their spaces are
-equal because the instance is not content (issue #403's hazard never
-reaches axis identity). Third, the arms that hold an object have no content
-encoding of their own: a :class:`~orpheus.numerics.quadrature.directional.Quadrature`
-is a mutable dataclass and a
-:class:`~orpheus.numerics.measure.DiscreteMeasure` holds writeable arrays,
-so admitting either as a part would make equality fall back to identity,
-make ``hash`` raise ``TypeError`` and make the name mint raise
-:class:`~orpheus.values.content.ContentlessError` (`[M]` 2026-10-02). The
-ruling does not rest on the third fact: an origin with a content encoding
-would still be excluded.
+The necessity that first forced the exclusion is gone as well: until the consumers campaign's step S1b a ``Quadrature`` was unhashable, and an
+identity key holding it would have made ``hash(Axis)`` raise (`[M]` 2026-10-02). Both a ``DiscreteMeasure`` and a ``Quadrature`` now compare by content (all
+four fields of the dataclass compare, and `[M]` this pass, two builds of ``level_symmetric(4)`` are ``==``), so nothing about the stored object is left out of the identity for
+being unable to enter it. G1c of ``tests/gates/numerics/test_axis_generator.py`` pins that two rules of equal content are one quadrature.
 
 .. warning::
 
-   **The origin's object is a LIVE REFERENCE; the axis's own copies are the
-   authority.** A ``Quadrature`` is mutable, so the arrays of
-   ``axis.origin.quadrature`` can in principle change after the axis was
-   minted. The axis's ``form`` and ``nodes`` cannot: the form's weights are
-   stored as ``w + 0.0`` and the atoms the same way, read-only and defensively
-   copied. The factor measure and the atoms of record are ``axis.form.weights``
-   and ``axis.nodes``; read the origin for what the axis does not keep (the
-   level fibration, the frame).
+   **The rule's own node array is writeable; the axis's views are not.** The weights of a rule are stored as ``w + 0.0`` and read-only, and
+   ``Axis.nodes`` is a read-only copy, so mutating the axis's atoms cannot move its hash. The nodes of the rule itself (``q.nodes``,
+   the ``given`` array of its ``Points``) are not marked read-only: `[M]` probe of this pass on ``level_symmetric(4)``, ``q.nodes.flags.writeable``
+   is ``True`` and ``Axis.of_quadrature(q).nodes.flags.writeable`` is ``False``, and writing into ``q.nodes`` does not reach the axis's copy. The factor measure and the atoms of
+   record are ``axis.form.weights`` and ``axis.nodes``; a consumer that needs the fibration or the frame reads ``axis.formed``.
+
+.. _spaces-axis-completion:
+
+A completion changes the form and keeps the index set
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The completion of an axis (the verb behind ``counting()``, ``euclidean()`` and ``completed(on=...)``, :ref:`spaces-completion`) is
+``Axis.with_form(form)``: the SAME index set under a new form, nothing else changed. For a discrete measure it builds a NEW measure object
+over the SAME ``Points`` object with the new mass vector and no claims (``DiscreteMeasure.with_form``); the restriction, the layout, the kind and the fibration are kept.
+Two statements follow, and each is a predicate of the tree.
+
+- **The completion keeps the nodes.** A completion that re-declared the axis from its shape alone, which is what the completion did before the unit
+  (a nodal axis of the counting form over ``shape``), lost the index set: the completions of two rules with equal shapes and different nodes
+  were one space. `[M]` at the base of the unit (the probe of the opening, ``m2_draft_base``): 112 of 158 axes of the 13 production spaces and the restricted
+  tiers of the 25 angular sums lost their index set under ``counting()``, and ``counting(S_x) == counting(S_z)`` for the polar rule about :math:`x`
+  and about :math:`z`. Gates: ``test_a_completion_keeps_the_index_set`` (spec 7.12-c G2: over the 158 axes and a modal head, the completion's index set
+  is the original's, ``is`` for a points axis, the form is counting, the stored object is a new object and holds no claim; at least 38 axes carry
+  rule points) and ``test_counting_does_not_forget_which_nodes_it_counts`` (G4), both in ``tests/gates/numerics/w1/test_axis_index_set.py``; the
+  entry is ERR-131 (ERR-131).
+- **The completion drops the claims.** An exactness claim or an invariance group is a claim about the nodes and the weights together, so a measure that
+  keeps the nodes and takes other weights keeps neither. G2 asserts that the completed stored object has ``exactness is None`` and
+  ``invariance_group is None``, and `[M]` ``tests/gates/cross_method/w1/test_axis_quadrature_objects.py::test_no_attribute_path_from_a_counting_axis_reaches_the_rules_weights`` asserts that no
+  attribute path from a counting axis reaches the rule's weights (the property the wrapper design of the opening, which kept the generating
+  quadrature beside the counting form, lacked: refuted FOR "how a completion keeps the index set", because it kept the weights too, so only an AST row stood between a reader
+  and the old weights).
+
+On the 163 (rule, face) pairs of the face traces, where a direction cosine of the face is zero (73 of 163) the face factor's live dimension is :math:`n - |K|`
+(:math:`K` the exact zero set of the face form, the quotiented tangential ordinates) and the live dimension of its completion is :math:`n`; where none is
+(90 of 163) both are :math:`n` (`[M]` G2's last clause, green at the base and required to stay so).
+A modal head's completion keeps its kind and its layout (``counting()`` of an ``IntervalLegendreBasis(3)`` head had no layout at the base,
+G2's modal leg). ``EnergyAxis.with_form`` returns a generic ``Axis`` over the same groups under the form given, and drops the edges and the class, which the
+unit records as follow-up D4 of N12.
+
+.. _spaces-axis-restriction:
+
+A restriction is keyed on its parent's index set
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A **restricted** axis (:meth:`Axis.restricted <orpheus.numerics.axis.Axis.restricted>`) is the inclusion of the kept indices :math:`J` into the parent's
+index set: its nodes are ``parent.nodes[J]``, its support is the parent's, it declares no fibration (a subset of a rule is not a rule) and makes no
+claim, and its form is the principal sub-form of the parent's diagonal. It records its parent in ``Axis.restriction``, a
+:class:`~orpheus.numerics.axis.Restriction`: the kept indices and the parent's **index-set key**, ``Axis.index_set_key``, the content digest of
+an ``IndexSetKey`` over the parent's parts but its form (:class:`~orpheus.numerics.axis.IndexSetKey`). The key names what was kept and not how it
+was weighed. Restriction and completion commute because the pullback of the counting form is the counting form: ``restricted(A).with_form(counting) ==
+restricted(A.with_form(counting))``, on 74 of 74 restricted tiers of the 25 angular face sums (``test_restriction_and_completion_commute``, G3;
+with the key the full content digest of the parent, 0 of 74 commuted, because the parent's form is in the digest and the completion changes it).
+
+A cut of one face offered to another face's domain is refused by ``TraceRestrictionOperator.onto``, which requires the view to equal the
+summand restricted at the view's own indices (`[M]` ``test_a_cut_is_refused_on_another_faces_domain``, G20: on a 2-D box at the four tangential rules
+with diamond difference, for each of the 12 ordered pairs of distinct faces and each of the two tiers, 96 of 96 offers refused, 48 by the whole-summand comparison and 48 by the factor's own
+kernel refusal where the cut's rows meet the other face's zero cosine). The raw constructor's own check of the parent key, which compared a weighted
+digest and so refused the 64 of 96 offers whose faces differ, admits all 96 under the index-set key: the refusal of another face's weighting is ``onto``'s, and
+the debt that owns it is ``ELEGANCE-DEBT[guard] #761`` on ``TraceRestrictionOperator.onto``. A mutation that removes ``onto``'s comparison admits 48 of 96.
+
+.. _spaces-axis-digest-record:
+
+What moved in the digests, and how it is gated
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Four changes of unit N12 move the content digest of an axis: a bare axis is points on its finite support (and so carries a support and nodes
+it did not report), the hemispheric axis of a diffusion face is points on the typed support ``IndexSet("hemispheres", 2)``, a restricted axis is
+keyed on its parent's index set, and a rule that declares a fibration carries it as a ninth part. `[M]` over the 610-axis population (the 536 axes of
+the 13 production spaces and the 25 angular sums, and the 74 restricted tiers), the digests of the pre-build variant against the digests of the base: **442 of 610
+occurrences move**, by group: the fibration 210 (the axes whose index set declares one, 210 of 610, `[M]` counted on the built tree), bare energy 116 (116 of 116, the 116 axes whose stored object is a ``FormedIndexSet`` and no measure), restricted tiers 74 (74 of 74),
+other bare 36 (the cell set and the corner set, 18 of 18 each) and hemispheric 6 (6 of 6); **13 of 13** space names move, because every space has a bare energy axis. The ruling O794-U3 was
+posed on 80 moved digests, the variant that kept the bare arm; the 442 is the price of the two later rulings that removed it (Q17) and that made the declaration an identity part (Q15) (ruling Q22 of the
+unit records the sizing), and no computed value moves. Which of the 610 occurrences share a digest (285 classes) is unchanged by the unit: the host-independent shadow below.
+
+The instrument is a RECORD, ``tests/gates/numerics/w1/axis_digests_794.json``: the digest of each of the 610 axes and the 13 space names, taken from the pre-build
+variant and not from the built tree (a record taken on the built tree would bake in whatever the tree produces, a left-in transitional clause included). The 74
+restricted entries were regenerated from the variant with the one change the built key needs (the parent key a content digest of the parts but the form, ruling Q35): 536 of 536 non-restricted entries
+unchanged bitwise, 74 of 74 restricted entries changed and equal to the built tree, and the old key patched into the built tree read 0 of 610 differing, so the key's encoding
+was the sole difference. Two gates read it. ``tests/gates/numerics/w1/test_axis_digest_record_794.py`` is **host-keyed** (the record's ``host`` key, macOS arm64): the
+keys read on every host, the digest values only on the recording host, because the nodes of a level-symmetric rule differ between hosts (:ref:`the level values <discrete-measures-levels-host>`);
+``tests/gates/numerics/w1/test_axis_identity_parts.py::test_the_digests_partition_the_610_occurrences_as_the_record_does`` is the host-independent shadow, the partition of the 610
+occurrences by digest. The mutation of the first (the support of a bare axis dropped) reddens it on 158 of 610. The typed hemispheric axis is not equal to a two-point ``cells`` axis nor
+to a two-point axis of the same label and a ones form (``test_the_digests_are_the_recorded_ones_and_the_kind_separates``).
 
 .. _spaces-generator-not-a-reverse-accessor:
 
-What the origin is NOT: an axis-to-measure accessor
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+What the stored object is NOT: an axis-to-measure accessor that manufactures
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 CS4b phase S6.0b refused giving :class:`~orpheus.numerics.axis.Axis` a public
-accessor that produces a :class:`~orpheus.numerics.measure.DiscreteMeasure`
+accessor that produces a ``DiscreteMeasure`` for every axis
 (:ref:`spaces-collapse-pair-refuted`), and the refusal stands. Such an
 accessor points axis to measure and must manufacture its output for every
-axis that was not minted from one (a ``Declared`` axis, a coefficient head).
-The origin points generator to axis and manufactures nothing: it records the
-real object at the one moment it is in scope, the mint. The axis marginal
-builds no measure either: it reads the unit :math:`u` and the metric block
-:math:`G_k` the axis and its space carry (:ref:`spaces-axis-unit`).
+axis that does not store one (a coefficient head, an energy axis under ``NoForm``). ``Axis.formed``
+is not that accessor: it is the stored object, whatever it is (a ``DiscreteMeasure`` on a points axis with a diagonal form, a
+``FormedIndexSet`` on a coefficient head or under a dense form), and it manufactures nothing; a consumer that needs a quadrature asks the
+stored object to be one and otherwise refuses (:func:`~orpheus.numerics.axis.quadrature_refusal`). The axis marginal builds no measure either: it reads
+the unit :math:`u` and the metric block :math:`G_k` the axis and its space carry (:ref:`spaces-axis-unit`).
 
 .. _spaces-generator-none-inventory:
 
@@ -2043,22 +2061,20 @@ Cite these rather than copying their numbers; each re-measures itself.
    * - Claim
      - Gate
      - What a mutation does to it
-   * - the origin is provenance, the atoms are content
+   * - the stored object is the content, no provenance is excluded
      - ``tests/gates/numerics/test_axis_generator.py``
-       ``::TestG1GeneratorIsProvenanceNotIdentity``
-     - ``G1a``: two content-equal rules mint one axis. ``G1b`` (re-posed
-       at S7): ``FromQuadrature(q)`` and ``FromMeasure(q.measure)`` mint
-       one axis, and the same weights ``Declared`` with no atoms are
-       another axis. ``G1c``: a ``DiscreteMeasure`` still raises on ``==``.
-   * - the digest is blind to the arm
+       ``::TestG1GeneratorIsProvenanceNotIdentity`` (the class keeps its retired name)
+     - ``G1a``: two content-equal rules mint one axis. ``G1b``: the quadrature axis and the measure axis of one rule are
+       one axis, and the same weights on a finite support with no atoms are another axis. ``G1c``: two rules of equal content are one quadrature.
+   * - the digest does not depend on how the axis was minted
      - ``tests/gates/numerics/test_space_of_axes.py``
        ``::test_of_axes_name_is_BLIND_to_the_generator``
-     - admitting the origin into the content moves the derived name.
+     - a mint-dependent part in the content moves the derived name.
    * - the mint reproduces the literal
      - ``tests/gates/numerics/test_axis_generator.py``
        ``::TestG3MintFidelity``
      - pins the threading and the canonicalization; the two sides share
-       the weight values (both read ``measure.weights``).
+       the weight values (both read the measure's weights).
    * - the four names answer through the space
      - ``tests/gates/numerics/test_axis_generator.py``
        ``::TestG4TheFourNamesAnswerThroughTheSpace``
@@ -2068,29 +2084,42 @@ Cite these rather than copying their numbers; each re-measures itself.
        bare measure does not answer ``level_indices``.
    * - the mint is a section
      - ``tests/gates/numerics/test_axis_generator.py``
-       ``::TestG8TheMintIsASectionOfTheForgetfulMap``
+       ``::TestG8TheMintIsASectionOfTheForgetfulMap``;
+       ``tests/gates/cross_method/w1/test_axis_quadrature_objects.py``
      - minting at another shape, or from an object that did not produce
-       the axis, reds it.
+       the axis, reds it; the axis stores the rule's own object.
    * - the one refusal
      - ``tests/gates/numerics/test_axis_generator.py``
        ``::TestG5TheQuadratureRefusalIsOneSpelling``
-     - the message carries the axis label, the asker, ``"minted through"``
-       and the arm; its fragments are disjoint from the neighbouring
-       ``"axis lookup:"`` refusal; the atomless shipped axes are
-       ``Declared``.
-   * - each arm implies its kind and exposes its content; no ``kind``
-       beside an origin
+     - the message carries the axis label, the asker and the class of the stored
+       object; its fragments are disjoint from the neighbouring
+       ``"axis lookup:"`` refusal; the atomless shipped axes are points on a finite support.
+   * - an axis takes no ``kind`` beside its stored object, and each mint implies its kind
      - ``tests/gates/numerics/test_axis_identity.py`` O1, O2, O5
-     - an axis constructor accepting a ``kind``, or an arm reporting
+     - an axis constructor accepting a ``kind``, or a mint reporting
        another kind, reds.
-   * - the ``FromQuadrature`` consumers are the declared ones
+   * - the reads of the angular geometry are the declared sites; no origin and no converting spelling survives
      - ``tests/gates/numerics/test_axis_identity.py`` O3;
+       ``tests/gates/numerics/w1/test_axis_index_set.py::test_no_origin_and_no_shim_survives`` (G7);
        ``tests/gates/transport/frames/test_harmonic_frame.py`` O4
-     - O3 is an AST census of the functions holding a
-       ``case FromQuadrature`` pattern against the declared four; a new
-       site reds it. O4: ``HarmonicFrame.for_space`` refuses a
-       ``Declared`` and a ``FromMeasure`` axis, naming itself (a
-       transport row, since ``HarmonicFrame`` is transport's).
+     - O3 is an AST census of the two spellings (the retired ``case`` on an origin arm, which must be empty, and the support-type reads);
+       G7 reads ``dataclasses.fields`` and ``inspect.signature`` of ``Axis`` (not ``hasattr``: ``origin`` was a field with no default, so
+       the class never had the attribute) and the names in every file of ``orpheus/`` outside ``orpheus/memo/``, whose ``Origin`` is an unrelated alias of the traced memo. O4: ``HarmonicFrame.for_space`` refuses an axis whose
+       stored object is not a direction measure, naming itself.
+   * - a completion keeps the index set
+     - ``tests/gates/numerics/w1/test_axis_index_set.py``
+       ``::test_a_completion_keeps_the_index_set`` (G2) and ``::test_counting_does_not_forget_which_nodes_it_counts`` (G4)
+     - ``_counting_factor`` restored to re-declaring the axis from its shape: G2 red on 112 of 158, G4 red.
+   * - restriction and completion commute; the cut is keyed on the index set
+     - ``::test_restriction_and_completion_commute`` (G3);
+       ``tests/gates/cross_method/w1/test_cut_of_another_face.py`` (G20)
+     - the key restored to the full content digest: G3 red on 74 of 74; ``onto`` without its comparison: G20 admits 48 of 96.
+   * - levels are derived; the platform record is read by arms
+     - ``tests/gates/numerics/w1/test_levels_are_derived.py`` (G18)
+     - ``fibration`` left out of the content, or a derivation that groups with a tolerance, reds it; each arm has its in-process red.
+   * - the digest record
+     - ``tests/gates/numerics/w1/test_axis_digest_record_794.py`` (host-keyed) and ``::test_axis_identity_parts.py``
+     - the support of a bare axis dropped: red on 158 of 610.
    * - the spatial chain, anchored independently
      - ``tests/gates/numerics/test_space_of_axes.py``
        ``::test_the_spatial_axis_is_minted_through_the_carriers_own_measure``
@@ -2101,8 +2130,8 @@ Cite these rather than copying their numbers; each re-measures itself.
        ``::test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT``
      - the contract row; inverting it is a deliberate act.
    * - the consumers read through the axis
-     - the K1 and K2 keystones and the closure-mint class named in
-       :ref:`spaces-generator-route-gate`
+     - the K1 keystone and the closure-mint class named in
+       :ref:`spaces-generator-route-gate` (the K2 row, which read the level index through a second route, retired with the stored level structure)
      - a consumer that reads its datum by another path stays green on the
        true axis and fails to move under the decoy.
    * - the angular contract
@@ -2114,8 +2143,9 @@ The design record of the provenance slot before S7 (the ``generator``
 field, its narrowing accessor ``generator_as``, the three answers to the
 identity exclusion, the honest-``None`` inventory and the decoy catalogue)
 is this page's text at ``main`` commit ``dd17f678``, lines 1002 to 2033
-(``git show dd17f678:docs/theory/foundations/spaces.rst``); the milestone
-is a row of :ref:`spaces-development-history`.
+(``git show dd17f678:docs/theory/foundations/spaces.rst``); the design of the five-arm ``origin`` and its section law is this page's text before
+unit N12 (``git log -S"spaces-axis-origin" -- docs/theory/foundations/spaces.rst``); the milestones are rows of
+:ref:`spaces-development-history`.
 
 .. _spaces-counting-measure-theorem:
 
@@ -2247,7 +2277,7 @@ Construction enforces it
 
 The theorem is not left as prose for a future contributor to violate.
 :class:`~orpheus.numerics.axis.EnergyAxis` **carries no weights at
-construction**: its origin is fixed to ``Declared(NODAL, NoForm())``, so a
+construction**: it stores the points of its groups under ``NoForm``, fixed at construction, so a
 ``weights=`` or ``form=`` keyword is a ``TypeError``; a deliberately
 non-physical weighted toy must use a generic
 :class:`~orpheus.numerics.axis.Axis`, which is exactly what the
@@ -2317,7 +2347,7 @@ second source. The predicate is read from ``Axis.kind``, a closed sum,
 and needs no new field. Production is unaffected: the production dressing
 of a dense-Gram frame (``frame_faces._parseval_dressed``, reached through
 :func:`~orpheus.numerics.frame_faces.basis_space`) makes the head axis
-``FromFrame``, whose kind is Modal (:ref:`spaces-moment-head-axis-built`).
+a frame head (:meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>`), whose kind is Modal (:ref:`spaces-moment-head-axis-built`).
 On the U2 tip the leak's construction raises ``ValueError`` naming the
 counting measure (the same probe, run with and without ``-O``: the check
 is a construction guard, not a ``__debug__`` one).
@@ -2357,8 +2387,9 @@ production. Two predicates were rejected, each for a structural reason:
 refusing a form on ``EnergyAxis`` alone closes the observed leak and
 leaves every other counting axis open to the same two-source defect (1 of
 the 22); refusing every form whose axis is not ``FromFrame`` (29 of 137)
-makes provenance decide admissibility, while an axis's ``origin`` is
-deliberately excluded from its identity (:ref:`spaces-axis-identity`).
+makes provenance decide admissibility, while an axis's ``origin`` was
+deliberately excluded from its identity (:ref:`spaces-axis-identity`; the
+census is dated, and the ``origin`` slot and its arms it names are retired).
 The 20 Declared-NODAL fixtures were re-posed on a declared Modal axis
 with unit :math:`e_0` (a synthetic coefficient head, which is what they
 modelled); ``test_space_of_axes.py``'s three-source row inverted its
@@ -2563,7 +2594,7 @@ fields from being occupied together had no constructible witness on any space. A
 factor (the flip by label, the axis verbs) had to refuse it by a branch of its own. The metric over every slot of a tensor space is now
 ``TensorSpace._whole_metric``, the typed :class:`~orpheus.numerics.metric.FactoredMetric` of the factors, which is what ``_resolved_metric`` returned
 on a tensor space. Until N04 an axis-built space was a further source, with a positioned overlay of forms beside its axes; the factor now carries the
-stated form of its axis (a dense form on a ``Declared`` axis included), so the overlay, and the identity key that listed it, were gone before the leaf was.
+stated form of its axis (a dense form on an axis of a declared index set included), so the overlay, and the identity key that listed it, were gone before the leaf was.
 
 **Exclusivity was a construction guard with three pairwise arms**
 (``axes``/``weights``, ``axes``/``metric``, ``weights``/``metric``), and
@@ -2876,12 +2907,12 @@ rather than merely untested.
 The factor: the form an axis carries, the face a dense form is stated at, and the two variances
 -----------------------------------------------------------------------------------------------
 
-An :class:`~orpheus.numerics.axis.Axis` carries one **form**, derived from the origin that minted it
+An :class:`~orpheus.numerics.axis.Axis` carries one **form**, the form of its stored object
 (:attr:`Axis.form <orpheus.numerics.axis.Axis.form>`): a :class:`~orpheus.numerics.metric.DiagonalMetric` (the measure of a
 measure or quadrature axis, the coefficient weights of a basis, the diagonal of a diagonal frame's Gram), a
 :class:`~orpheus.numerics.metric.DenseMetric` (the Gram of a dense frame) or :class:`~orpheus.numerics.metric.NoForm` (the
 energy axes, and a basis family with no coefficient weights). The form is never passed: ``Axis(..., form=...)`` and
-``Axis(..., weights=...)`` are ``TypeError`` on every arm, so a form that disagrees with the measure that minted the axis
+``Axis(..., weights=...)`` are ``TypeError`` on every arm, so a form that disagrees with the measure the axis stores
 cannot be spelled.
 
 **The stated face of a dense form is content.** A dense form is handed one matrix, ``stated``, and the face it is,
@@ -2987,7 +3018,7 @@ signature :math:`(n_+, 0, n_-)` of the induced form on :math:`S/K`, with :math:`
 induced form is invertible; the metric arms' own signature is on the stored index set, with the kernel in :math:`n_0`), exact on a diagonal form
 and declared as :math:`(\dim, 0, 0)` on a dense one, and ``Factor.positive`` is the induced form's ``HilbertMetric.positive``, the one predicate;
 both report the declared value as fact on every dense route (the whole space, a ``Spanned`` or ``Ann`` subspace, the
-``Coord``-pair Schur complement and a raw matrix under ``python -O``), and the scope-boundary tag stands there with issue #706. A ``Declared`` axis holding a ``DenseMetric`` is carried by its factor as the form of the slot (unit N04), so a space can now read a stated dense form.
+``Coord``-pair Schur complement and a raw matrix under ``python -O``), and the scope-boundary tag stands there with issue #706. An axis on a declared index set holding a ``DenseMetric`` is carried by its factor as the form of the slot (unit N04), so a space can now read a stated dense form.
 The scope boundary of the declared signature stands with issue #706: an indefinite dense form that reaches a factor under ``python -O`` (the formal path
 refuses it without ``-O``) constructs, reports its declared signature :math:`(\dim, 0, 0)`, and is caught by the one exact check left in
 :meth:`~orpheus.numerics.space.FunctionSpace.norm`, a negative :math:`\langle x, x\rangle`, which raises with the issue #706 message and never returns ``nan``.
@@ -3467,7 +3498,7 @@ does not know about, contracted with unit weights. The pairing is now
 posed explicitly on ``V * P``, the axis-built tensor product
 (:eq:`spaces-axis-product`), with :math:`P` built from its own axes; for
 a bare batch,
-``TensorSpace.of_axes(Factor.whole_on(Axis("payload", shape, origin=Declared(BasisKind.NODAL)), Kind.MEASURE, VarianceChart.DENSITY))``,
+``TensorSpace.of_axes(Factor.whole_on(Axis.on_finite_set("payload", shape), Kind.MEASURE, VarianceChart.DENSITY))``,
 whose form is the counting measure. `[M]` 2026-10-30, the
 probe above: on a :math:`(2, 3, 5)` element over :math:`V` and a counting
 :math:`P` of 5, ``(V * P).inner_product(x, x)`` equals
@@ -5153,9 +5184,9 @@ whole identity of the head:
    * -
      - the basis's continuum head, ``TensorSpace.of_basis(basis, variance)``
      - the frame-dressed head, ``basis_space(frame)``
-   * - origin
-     - ``FromBasis(basis)``
-     - ``FromFrame(frame)``
+   * - stored object
+     - ``Coefficients`` under the continuum Gram (:meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`)
+     - ``Coefficients`` under the frame's Gram, INTEGRATED chart (:meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>`)
    * - ``label``, ``shape``, ``layout``
      - the layout's (``"harmonic"`` or ``"legendre"``)
      - the frame's trial basis's layout's
@@ -5194,16 +5225,17 @@ choice of WHICH metric the one moment space carries. That choice was
 ruled Parseval; the full account, with both ends priced, is
 :ref:`frame-the-one-moment-space`.
 
-⭐ **Provenance is the object that spans the head.** ``FromBasis`` carries
-the basis that was passed to ``of_basis`` and ``FromFrame`` the frame that
-dressed it, never a fresh family instance built from the order: a
-σ-even restriction's head must record the σ-even basis, or the origin
-answers a question about some other object. `[M]` 2026-09-08, a first
+⭐ **A head stores its content and not the object that spans it.** Until unit N12 of wave 1 of the
+ontology chart a head recorded the basis that was passed to ``of_basis`` (an origin arm ``FromBasis``) or the frame that
+dressed it (``FromFrame``), never a fresh family instance built from the order: a
+σ-even restriction's head had to record the σ-even basis, or the record
+answered a question about some other object. `[M]` 2026-09-08, a first
 spelling that minted a fresh ``SphericalHarmonicBasis(L=L)`` as the
-provenance reddened 48 gate rows asserting that the head's recorded
-object is ``frame.basis``.
+record reddened 48 gate rows asserting that the head's recorded
+object is ``frame.basis``. The record is retired: the head stores ``Coefficients`` (a layout, a kind, a support,
+a unit and its chart) under the Gram, and the frame that needs to re-dress it is built from the frame's own data (:ref:`frame-the-one-moment-space`).
 
-**Truncation re-mints through the origin.**
+**Truncation re-minted through the recorded object.**
 Until 2026-11-20 the function ``truncated_head`` lowered a head to ``L_new``
 by matching its axis's origin, and retired with its only caller. What it
 read were two verbs, which retired after it on 2026-11-21 (no production
@@ -5296,7 +5328,7 @@ contracted wrongly. The frame-side account is :ref:`frame-g0-descent-arrow`.
 The spatial-moment TAIL of a widened moment space (LD,
 ``spatial_moments > 1``) is the discretization scheme's own :meth:`moment_axis
 <orpheus.transport.spatial.scheme.DiscretizationSchemeBase.moment_axis>`, the
-``FromBasis`` head of its cell basis since 2026-10-25 and a ``Declared``
+continuum head of its cell basis since 2026-10-25 and a declared
 ``Modal(e_0)`` axis before (:ref:`spaces-cell-basis`;
 :ref:`the account in the SN chapter <spatial-moment-space>`). `[M]`
 2026-09-08, 1-D LD under ``gauss_legendre(2)``: the widened product's
@@ -6066,7 +6098,7 @@ e_0 = B_{00} = \Sigma w` in exact arithmetic, and to rounding in the code
 without its unit cannot be spelled. What remains to refuse is refused at
 construction: a kind that is neither arm (``TypeError``, *"kind must be
 BasisKind.NODAL or Modal(unit)"*; since S7 the kind is read off the
-origin, so this arm is reached only through ``Declared``), a unit that is
+stored index set, so this arm is reached only by a hand-built ``Coefficients``), a unit that is
 not finite (``ValueError``, *"a modal unit must be finite"*, in
 ``Modal``), and a unit over another shape than the axis's (``ValueError``,
 *"must live over exactly the axis shape"*). So a modal factor that cannot
@@ -6080,7 +6112,7 @@ is round-off of the AXIS's scale (at most :math:`64\,\varepsilon` times
 :ref:`spaces-axis-unit-chart-zero-mass`), so a section never divides by a
 round-off mass; the refusal is raised where the mass is read, in
 ``AxisSectionOperator.mass``. The one
-refusal the marginal itself makes on the origin is the raw partition head,
+refusal the marginal itself makes on the stored index set is the raw partition head,
 which is measure-free (ruling 88, :ref:`spaces-collapse-pair-frame`). A planned refusal for a basis
 that cannot represent the constant was dropped: `[M]` (the S1
 specification, by reading the families) 0 of the 5 shipped
@@ -6132,33 +6164,32 @@ not. The pseudo-inverse of a diagonal head is not ``flipped()``. The inverse fac
 the form the integrated slot carries, and
 on a frame head it is the :math:`B^{+}` of :ref:`spaces-axis-unit`.
 
-**Which chart the unit is in.** The axis's origin answers it
-(:attr:`Axis.unit_chart <orpheus.numerics.axis.Axis.unit_chart>`, derived from
-the origin and never stored, so no content digest depends on it):
+**Which chart the unit is in.** The stored index set states it
+(:attr:`Axis.unit_chart <orpheus.numerics.axis.Axis.unit_chart>`: ``Coefficients.unit_chart`` on a coefficient axis, ``DENSITY`` on a points axis,
+read and not stored on the axis, so no content digest depends on it beyond the index set's own):
 
-.. list-table:: The chart of the unit, per origin arm
+.. list-table:: The chart of the unit, per stored index set
    :header-rows: 1
    :widths: 24 26 50
 
-   * - Origin
+   * - Stored index set
      - ``unit_chart``
      - What the unit is
-   * - ``FromFrame`` (a head a frame has dressed)
+   * - ``Coefficients`` of a head a frame has dressed (:meth:`Axis.of_frame <orpheus.numerics.axis.Axis.of_frame>`)
      - ``INTEGRATED``
      - the moments of :math:`1`, :math:`u = \Phi^{\mathsf T} w = B\,e_0`
-   * - ``FromMeasure``, ``FromQuadrature``
+   * - ``Points`` (a measure, a rule, a finite set)
      - ``DENSITY``
      - the point values of :math:`1`, all ones
-   * - ``FromBasis``
+   * - ``Coefficients`` of a basis head (:meth:`Axis.of_basis <orpheus.numerics.axis.Axis.of_basis>`)
      - ``DENSITY``
      - the coefficients of :math:`1` in the basis, :math:`e_0`
-   * - ``Declared``
+   * - ``Coefficients`` declared with a ``Modal`` kind and no generator
      - ``DENSITY``
-     - the declared convention of ``Modal``: coefficients, or point values on
-       a nodal axis
+     - the declared convention of ``Modal``: coefficients
 
-A sixth origin arm reddens the census row of the gate (below), so the table
-cannot silently lose an arm.
+A third class of index set would redden the census row of the gate (below), so the table
+cannot silently lose a class.
 
 **Law 1: the unit in the other chart.** Write :math:`u_D` and :math:`u_I` for
 the coordinates of :math:`1` in the two charts. Because :math:`G_D` carries a
@@ -6595,7 +6626,7 @@ kernel of each slot from an ``eigh`` and its dimension equal to the declared ker
 ``legendre`` (66 of 66 slots of the measurement above), and the 32 production moment spaces (4 problem kinds, L0 to
 L3, both builders) carry no ``"angular"`` label at all (0 of 32; the control is that each of the 32 has exactly one frame head, labelled ``legendre`` on 16 and
 ``harmonic`` on 16). The three sites that pass the problem's ``angular_bulk_space`` (``dsa.py``,
-``radial_characteristic.py``, ``solver.py``) address an axis that is ``FromQuadrature``, a nodal axis, on 4 of 4
+``radial_characteristic.py``, ``solver.py``) address an axis that stores a ``Quadrature``, a nodal axis, on 4 of 4
 problem kinds (slab, box, sphere, cylinder); the other two take their space as an argument. So no production
 section or pullback site addresses a head slot whose representative is a choice: 0 of 5. The reach that is not production is the trial and test pair
 (:ref:`spaces-trial-test`): ``S.dual()`` has a singular head form on the 12 spaces above, and each of the 96
@@ -6734,7 +6765,7 @@ carried the repair and its first gates, and 0 of the 5 682 other tests of
 -p no:cacheprovider --color=no -m "not slow" tests/gates/numerics`` with an in-process
 plugin that replaces the two ``Factor`` reads: 24 failed, 5 690 passed, 5 xfailed;
 the unmutated run of the file reads 0 failed; the mutated reads ran 462 times). The 13 rows
-that stay green are the ones that do not read either mutated method: the origin census, the
+that stay green are the ones that do not read either mutated method: the census of the index-set classes, the
 three per-arm unit rows, the zero unit, the density slot's mass, the two formless rows, the
 zero-mass refusal, the enum's home, the synthesis row (it reads ``unit_in`` itself), the
 read-only row, and the DENSITY row of the nodal function slot (its charts agree, so the old
@@ -7643,7 +7674,7 @@ minted, by whatever mints it (ruling 37 of the numerics-untangling plan):
   (the axis fills it in at construction);
 - a **basis** spans a continuum head, and its layout carries the
   coefficients of :math:`1` in that basis, :math:`e_0` for the harmonic
-  and Legendre layouts (``FromBasis(basis).kind`` is
+  and Legendre layouts (the stored kind of a basis head is
   ``Modal(basis.layout.unit)``; :meth:`TensorSpace.of_basis <orpheus.numerics.space.TensorSpace.of_basis>`); a partition's cell
   layout is ``NODAL``, unit ones, and a mode basis declares its unit,
   zero for the loss-kernel gauge (rulings 86 and 87);
@@ -7656,8 +7687,8 @@ minted, by whatever mints it (ruling 37 of the numerics-untangling plan):
   axis (``DiscretizationSchemeBase.moment_axis``).
 
 The axis keeps the induced datum as content, and the object that minted
-it stays provenance (:attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>`).
-The marginal reads the origin in one place only: a ``FromBasis`` axis
+it is not kept.
+The marginal reads the stored index set in one place only: a ``Coefficients`` axis
 whose layout is a :class:`~orpheus.numerics.coefficient_layout.CellLayout`
 is a partition's raw coefficient head, which is **measure-free**, so the
 marginal over it refuses with a ``TypeError`` naming the frame that would
@@ -7945,10 +7976,9 @@ synthesise was the index set (``nodes = arange(n)``): a synthetic
 measure under a name readers would take for the generating one. The
 mint built that measure with a local helper instead. Since S1 the mint
 builds no measure at all; it reads the unit and the metric block. The
-refusal stands, and the :attr:`~orpheus.numerics.axis.Axis.origin`
-slot does not overturn it, because the origin points **generator → axis** and
-manufactures nothing: it records the real object at the one moment it
-is in scope (:ref:`spaces-generator-not-a-reverse-accessor`).
+refusal stands, and the ``origin`` slot that followed it (retired at unit N12 of wave 1 of the ontology chart) did not overturn it, because the origin pointed **generator → axis** and
+manufactured nothing: it recorded the real object at the one moment it
+was in scope. The stored object that replaced it is that object itself, and manufactures nothing either (:ref:`spaces-generator-not-a-reverse-accessor`).
 
 **Caching the marginal on the** ``Axis``, **refused.** The marginal is
 not a function of the axis alone: its domain is the whole product and
@@ -9387,9 +9417,11 @@ The completion: both arms, one carrier
 ``euclidean_norm`` is concrete on the base. ``euclidean()`` is memoised as ``dual()`` is, one ``cached_property`` on the base (``_euclidean``) that each arm fills through its ``_make_euclidean``, so
 ``V.euclidean() is V.euclidean()`` and ``V.euclidean().euclidean() is V.euclidean()`` (a completion has no formless slot left); `[M]` ``archivist_probe2.py``, 3 of 3 production bulk spaces for both.
 
-**A completion changes forms and nothing else, so it keeps the carrier.** The carrier of a space is the section of its coordinate chart (:ref:`spaces-direct-sum`): a completion that dropped it
+**A completion changes the form of each slot and nothing else, so it keeps each axis's index set and the carrier.** The carrier of a space is the section of its coordinate chart (:ref:`spaces-direct-sum`): a completion that dropped it
 would mint no member, and ``zeros()`` would raise on a completed sum. The tensor arm's ``completed`` already kept it; the sum builds its three completions with
-``carrier=self.carrier``, and a completion that changes no summand is the sum itself.
+``carrier=self.carrier``, and a completion that changes no summand is the sum itself. What a completion keeps of an axis, its nodes, its support, its kind and its layout, and
+what it drops, the claims of a measure, is :ref:`spaces-axis-completion`; that a completion which re-declared an axis from its shape alone minted a carrier that its own door refuses is ERR-131
+(:doc:`/theory/verification/error_catalog`).
 
 .. math::
    :label: spaces-sum-completion
@@ -10476,8 +10508,8 @@ taken.
        :attr:`MaterialMesh.bulk_space
        <orpheus.transport.mesh.material_mesh.MaterialMesh.bulk_space>` is
        a generic :class:`~orpheus.numerics.axis.Axis` labelled
-       ``"spatial"``, and the quotient point is a generic ``Declared``
-       instance.
+       ``"spatial"``, and the quotient point is a generic ``Axis`` on a finite
+       set (``Axis.on_finite_set``).
    * - Axis-built COMPOSITE and TRACE spaces
      - ✅ **No fence remains (N05 to N07).** The composite and the trace are
        direct sums of tensor spaces, so every space is a
@@ -10512,7 +10544,7 @@ taken.
        <orpheus.numerics.axis.Axis.of_measure>` mints at rank 1;
        the rank-:math:`d` arm of :attr:`MaterialMesh.bulk_space
        <orpheus.transport.mesh.material_mesh.MaterialMesh.bulk_space>`
-       therefore is ``Declared``, with no atoms, **by contract** (G6b),
+       therefore is an axis on a finite set (``Axis.on_finite_set``), with no atoms of its own, **by contract** (G6b),
        gated as such. Inverting that row is a deliberate CS2 act. Until
        then a rigid shift of a :math:`d \ge 2` mesh is the same space
        while a shifted 1-D slab is not (ruling 85,
@@ -10722,6 +10754,20 @@ status.
      - Architectural milestone
      - Issue
      - Where
+   * - 2026-12-14
+     - **An axis stores one object, an index set with a form, and nothing records what minted it (N12 of wave 1 of the ontology chart).**
+       The closed sum ``Axis.origin`` (``FromMeasure``, ``FromQuadrature``, ``FromBasis``, ``FromFrame``, ``Declared``) and the slot that held it are retired; ``Axis.formed`` is a ``FormedIndexSet``, the index set the closed sum
+       ``Points | Coefficients`` and the form the existing ``DiagonalMetric | DenseMetric | NoForm``, and points under a diagonal form are a ``DiscreteMeasure`` (:ref:`spaces-axis-origin`). A ``Quadrature`` IS a
+       discrete measure, its level structure is derived from its nodes and the polar invariant it declares, and the declaration, the ``fibration``, is the one identity part added to the eight (:ref:`spaces-generator-why-quadrature`,
+       :ref:`discrete-measures-levels-derived`). A completion changes the form and keeps the index set, and a restriction is keyed on its parent's index-set key (:ref:`spaces-axis-completion`, :ref:`spaces-axis-restriction`;
+       the defect the old completion carried is ERR-131). The four boundary families are admitted by one law, ``trace.carries`` (:ref:`the one door law <bc-one-door-law>`). Why: the five arms of the origin sum were one object seen five times
+       (the measure was the rule minus its side channels, the rule's levels a function of its nodes and a declaration), so provenance was stored beside content that already said it, and a converting spelling had
+       to forget the difference at every reader. What moved: 442 of 610 axis digests and 13 of 13 space names (the support of a bare axis, the typed hemispheric support, the restriction key, the fibration), no computed value
+       (:ref:`spaces-axis-digest-record`); the level values of the level-symmetric rule differ between hosts by up to 17418 units in the last place, one ill-conditioned root-find (#550), so the gates read structure on every host
+       and values on the recording host (:ref:`the level values by host <discrete-measures-levels-host>`). Refuted: the held measure, stored ``levels`` and ``fold``, a second origin arm for the rule, the wrapper that kept the rule beside the counting form
+       (:ref:`spaces-generator-why-quadrature`). Open: the level-merging fold (#800), ``EnergyAxis.with_form`` dropping the edges (follow-up D4 of the unit), the cut's refusal owned by ``TraceRestrictionOperator.onto`` (#761).
+     - #794
+     - ``refactor/ontology-w1-794`` (in development: trust ``git`` for merge status)
    * - 2026-12-11
      - **Production declares the trial/test pair, and the energy window closes (N11a of wave 1 of the ontology chart).**
        ``FunctionSpace.functions`` is the one verb of the nodal test space, ``TrialTest.nodal`` the one door that derives the pair, and the three hubs declare ``four_spaces`` with the labels they test at nodes
@@ -10786,9 +10832,9 @@ status.
      - ``refactor/ontology-w1-n08`` (in development: trust ``git`` for merge status)
    * - 2026-12-07
      - **The unit states the chart it is written in, and the covector, the section and the pullback are read from it
-       (#774).** Every origin arm answers
+       (#774).** Every origin arm of the time answered
        :attr:`Axis.unit_chart <orpheus.numerics.axis.Axis.unit_chart>` (``FromFrame``: ``INTEGRATED``; the other four:
-       ``DENSITY``); :meth:`Factor.unit_in <orpheus.numerics.factor.Factor.unit_in>` returns the constant function's
+       ``DENSITY``; the index set states it since unit N12); :meth:`Factor.unit_in <orpheus.numerics.factor.Factor.unit_in>` returns the constant function's
        coordinates in a requested chart, with the two named reads
        :meth:`~orpheus.numerics.factor.Factor.integration_covector` (the chart opposite to the slot's) and
        :meth:`~orpheus.numerics.factor.Factor.embedded_constant` (the slot's own). The retraction's covector, the
@@ -11165,8 +11211,8 @@ status.
        ⛔ dated: S7a (``47e7bfaa``, ``refactor(numerics): S7a, an axis is
        identified by what fixes its space``) retired
        ``generator_as``
-       into :attr:`Axis.origin <orpheus.numerics.axis.Axis.origin>`; the
-       recovery above now reads ``case FromQuadrature(quad)`` on the origin.
+       into ``Axis.origin``; the
+       recovery above then read ``case FromQuadrature(quad)`` on the origin (retired at unit N12 for ``axis.formed``).
        The angular-closure family's construction contract widens to
        ``cls(angular, pairing, angular_axis)``, so both concrete members
        mint through the same narrow. In the other direction the
@@ -11181,8 +11227,8 @@ status.
        supporting single-source moves: ``Axis.of_quadrature``'s label
        **defaults**, making a label twin across mint sites unspellable,
        and the cylinder admission probe's defaulted ``getattr`` on
-       ``level_structure`` hardens to a direct read now that the contract
-       declares the member. Every value comparison over this re-point is
+       ``level_structure`` hardened to a direct read once the contract
+       declared the member. Every value comparison over this re-point is
        ``X == X``, so the acceptance evidence is a **route** gate with a
        decoy generator, not a value gate
        (:ref:`spaces-generator-route-gate`).
