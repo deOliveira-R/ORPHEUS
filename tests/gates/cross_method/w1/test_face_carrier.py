@@ -16,7 +16,7 @@ Mutations (in process, restored in a ``finally``; none on disk): B1, ``with_bloc
 an operand accumulated twice; B9, the bare arm restored; B11, ``Covector.evaluate`` contracting ``x.values`` unchecked.
 
 The plain re-pose (#794, ruling O794-U2: one door law, a dual is refused, its member being a ``Covector``): B1, B12 and B15 built role leaves on duals, which the doors refuse in the plain interpreter and ``-O`` strips. Their mutations, in process,
-plain (``scratch/ontology/w1/open/794/plain/mutations.py``): ``_is_primal`` returning True reddens B1 and B15; ``FaceField._require_door`` a no-op reddens B1 and B15; ``TensorSpace.member`` minting a plain ``Member`` reddens B1;
+plain: ``_is_primal`` returning True reddens B1 and B15; ``FaceField._require_door`` a no-op reddens B1 and B15; ``TensorSpace.member`` minting a plain ``Member`` reddens B1;
 ``DirectSumSpace._cut`` without the composite member's identity leg reddens B12 on a face-field probe; ``leading_coordinates_of`` without the identity leg reddens B12 on a ``Covector`` probe; ``_block_cut`` admitting a block by its
 space reddens B12 and B15.
 
@@ -55,7 +55,7 @@ def _family_of(leaf: type) -> str:
     return ""
 
 
-#: The (leaf, primal space) pairs: every leaf on every face sum of its family (117 = 25 x 3 angular + 6 x 3 radial interior + 6 x 3 radial boundary + 3 x 2 scalar).
+#: The (leaf, primal space) pairs measured at N12 (#794): every leaf on every face sum of its family (117 = 25 x 3 angular + 6 x 3 radial interior + 6 x 3 radial boundary + 3 x 2 scalar). A floor: the leaves are walked at run time (R12).
 N_PAIRS = 117
 
 
@@ -100,7 +100,7 @@ def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
     unmapped = sorted(c.__name__ for c in found if not _family_of(c))
     _require(not unmapped, f"leaves of no family in the population helper: {unmapped}")
     pairs = _pairs()
-    _require(len(pairs) == N_PAIRS, f"the population holds {len(pairs)} (leaf, space) pairs, expected {N_PAIRS}")
+    _require(len(pairs) >= N_PAIRS, f"the population holds {len(pairs)} (leaf, space) pairs, expected at least {N_PAIRS}")
     refused = accepted = 0
     for name, leaf, space in pairs:
         dual = space.dual()
@@ -116,7 +116,7 @@ def test_every_face_field_leaf_is_a_carrier_of_its_sum() -> None:
         else:
             _require(_field(leaf, dual).space == dual, f"{where}: under -O the stripped door's construction is not on the dual")
             accepted += 1
-    _require((refused, accepted) == ((N_PAIRS, 0) if __debug__ else (0, N_PAIRS)), f"the dual half read {refused} refusals and {accepted} acceptances of {N_PAIRS}")
+    _require((refused, accepted) == ((len(pairs), 0) if __debug__ else (0, len(pairs))), f"the dual half read {refused} refusals and {accepted} acceptances of {len(pairs)}")
     for name, leaf, space in pairs:
         field = _field(leaf, space)
         where = f"{leaf.__name__} on {name}"
@@ -437,7 +437,7 @@ FOREIGN_MINTS = {"the space's own member": 4 * 40, "a face field": 4 * 37, "a pl
 
 
 def _foreign_probe(on: Any, leaf: type, door: Callable[[Any], bool], minted: collections.Counter[str]) -> Any:
-    """An element of the foreign space ``on``, minted through the space (ruling O794-U2): its own ``member`` where it has a carrier; else the family's flux class where the family's door admits ``on`` (a face field: a composite
+    """An element of the foreign space ``on``: minted through the space (ruling O794-U2) where it has a carrier (its own ``member``); a Riesz image has none, so there the probe is minted by class: the family's flux class where the family's door admits ``on`` (a face field: a composite
     ``Member``, admitted by the sum's door through the composite arm); else a plain ``Member`` on ``on`` (admitted through the coordinate arm). The predicate decides, never ``__debug__``, so the population is the same in both interpreters."""
     from orpheus.numerics.space import Member
 
@@ -456,7 +456,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
     """B12 (the amendment of EL 1, sized). The base refused a face field (a ``Member``) handed to a sum whose space it is not on, by the identity leg, and admitted a composite on another space (the hole the ``#666`` tag of ``_blocks_of`` marks, which the
     adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) An element of another space, the DUAL of a face sum or a Riesz image of its first
     formed slot (or, for the completion verbs, the completion of either), is refused (``ValueError``, ``is not a member of``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (40 dual cases and 40 Riesz cases).
-    The probe is minted through the foreign space (``_foreign_probe``, ruling O794-U2): until N12 it was the family's flux class on every foreign space, which the one door law refuses on a dual (the dual's member is a ``Covector``); the composite
+    The probe is minted through the foreign space where it has a carrier (``_foreign_probe``, ruling O794-U2; a Riesz image has none, and is minted by class): until N12 it was the family's flux class on every foreign space, which the one door law refuses on a dual (the dual's member is a ``Covector``); the composite
     arm of the sum's door (a face field) and its coordinate arm (a ``Covector``, a plain ``Member``) each keep a population (``FOREIGN_MINTS``). (b) The adjoint's call, the DUAL sum applied
     to a composite of the primal space, is admitted on 33 of 33 composites by the four verbs, and the face-field blocks it hands down to the dual trace sum (a mismatched ``Member`` that is NOT refused) number more than 0: the exemption is the composite and its blocks, nothing else.
     (c) The source of ``numerics/operator.py`` holds that call."""
