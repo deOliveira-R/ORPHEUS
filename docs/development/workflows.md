@@ -19,7 +19,7 @@ contract below.
 | P2 build | **method-implementer**, or the main agent for a surgical carve | explorer, literature-researcher, numerics-investigator when a probe is needed; cross-domain-attacker after the first pass | scope suite green; the spec's gates land with the code | the implementer fixes; a second probe is a new dispatch, not a re-brief |
 | P3 review, in parallel | **qa** and **elegance-enforcer**, dispatched by the parent on the artefact | explorer | qa: the implementation attacked in hindsight, each landed attack classed NUMERICAL, ARCHITECTURAL or BOTH; elegance: structure, and the illegal states the types still let it spell; every violation with its three legs (what, which pattern, the remedy). The parent merges: qa's ARCHITECTURAL findings resume the elegance-enforcer by name for the type that closes each; the enforcer's constructed illegal states go to qa or the test-architect as boundaries to test | any red resumes the implementer by name with the findings |
 | P4 documentation | **archivist** | explorer | theory page, derivations, changelog; `sphinx -W` clean; `dead_references` 0 | archivist iterates |
-| P5 close-out | orchestrator | — | issues closed or filed; retirement audit run; one commit per landed unit | — |
+| P5 close-out | orchestrator | — | the four lists of `tools/ci/gate_lists/` green in both interpreters, `-O` and plain, before the branch is integrated (a refusal under `if __debug__:` is stripped by `-O` and raised in CI's plain job; measured 2026-12-15, unit N12 of #794: every `-O` run green, three rows red in CI); issues closed or filed; retirement audit run; one commit per landed unit | — |
 
 ## W2 — Wrong answer
 
