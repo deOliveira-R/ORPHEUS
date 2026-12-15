@@ -79,6 +79,7 @@ def _kept_everything(axis: Any, counted: Any) -> bool:
     )
 
 
+@pytest.mark.catches("ERR-131")
 def test_a_completion_keeps_the_index_set() -> None:
     """G2. Over every axis of the 13 production spaces and the restricted tiers of the 25 angular sums (158) and a modal head (``IntervalLegendreBasis(3)``): ``counting()``'s axis keeps the original's index set (kind, support, node
     bytes, layout, restriction record; after the unit the index-set OBJECT, ``is``, for a points axis), carries the counting form, and its stored object is not the original's and holds no claims. At least 38 axes carry rule points.
@@ -170,6 +171,7 @@ def test_restriction_and_completion_commute() -> None:
     _fail(problems)
 
 
+@pytest.mark.catches("ERR-131")
 def test_counting_does_not_forget_which_nodes_it_counts() -> None:
     """G4. Two angular spaces over rules of the same shape and different nodes (the polar rule about x and about z) have different counting spaces."""
     from orpheus.numerics.axis import Axis

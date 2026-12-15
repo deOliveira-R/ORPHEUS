@@ -117,6 +117,7 @@ def _child() -> dict:
     return json.loads(r.stdout.strip().splitlines()[-1])
 
 
+@pytest.mark.catches("ERR-131")
 def test_the_one_door_law_on_the_twenty_cells_and_the_twenty_first() -> None:
     """G6. In a plain child the four role flux classes, constructed raw on the 40 face sums and their images: ``S``, ``euclidean()`` and ``counting()`` are admitted, ``dual()`` and ``functions()`` are refused, in 20 of 20
     cells and on 40 of 40 sums; the foreign column refuses 120 of 120 offers; the 21st cell (the scalar class offered the two-ordinate angular face trace) refuses."""
@@ -156,19 +157,56 @@ def test_equal_spaces_are_answered_alike() -> None:
         pytest.fail("\n".join(problems))
 
 
-def _chain_ends_in_key(expr: ast.AST, variables: set[str]) -> bool:
-    return any(isinstance(n, ast.Attribute) and n.attr == "key" and isinstance(n.value, ast.Name) and n.value.id in variables for n in ast.walk(expr))
+#: The production calls that build a direct sum, by ``(file, function, callee)``: the ONE mint of a face-keyed sum is ``numerics/trace.py::_sum_of``; the others key their legs by constants of the sum's own labels (``BULK``, ``TRACE``,
+#: ``INTERIOR``, ``BOUNDARY``, the system labels, the radial leg keys) or re-mint a sum's own summands inside the sum algebra (``direct_sum.py``) or in a coupled system. A call in any OTHER function is a second mint,
+#: whatever spelling its keys take (a comprehension over ``.key``, a literal, labels zipped from a trace, a list built in a loop, a trace's summands re-keyed, ``with_summand``).
+DECLARED_SUM_BUILDERS = frozenset({
+    ("diffusion/augmented_mesh.py", "full_field_space", "of_pairs"),
+    ("numerics/coupled_system.py", "space", "of_pairs"),
+    ("numerics/coupled_system.py", "__init__._zero_primal", "with_summand"),
+    ("numerics/coupled_system.py", "__init__", "of_pairs"),
+    ("numerics/direct_sum.py", "of", "of_pairs"),
+    ("numerics/direct_sum.py", "of_pairs", "DirectSumSpace"),
+    ("numerics/direct_sum.py", "with_carrier", "DirectSumSpace"),
+    ("numerics/direct_sum.py", "with_summand", "of_pairs"),
+    ("numerics/direct_sum.py", "_make_dual", "of_pairs"),
+    ("numerics/direct_sum.py", "_flip", "of_pairs"),
+    ("numerics/direct_sum.py", "_completion", "of_pairs"),
+    ("numerics/spaces/radial_characteristic_space.py", "_radial_sum", "of_pairs"),
+    ("numerics/trace.py", "_sum_of", "of_pairs"),
+    ("sn/coupled_system.py", "build_within_group_system", "of_pairs"),
+    ("sn/operators/windowing.py", "__init__", "of_pairs"),
+    ("sn/problem.py", "radial_characteristic_field_space", "of_pairs"),
+    ("sn/problem.py", "full_field_space", "of_pairs"),
+    ("transport/full_field.py", "space", "of_pairs"),
+    ("transport/operators/angular_lift.py", "on_moment_domain", "of_pairs"),
+})
 
 
-def of_pairs_face_key_sites(sources: dict[str, str]) -> list[tuple[str, int]]:
-    """The calls ``….of_pairs(<comprehension>)`` whose first argument is keyed by the ``.key`` of a comprehension variable (a ``FaceSpec``'s key): ``(file, line)``."""
-    out = []
+def sum_build_sites(sources: dict[str, str]) -> set[tuple[str, str, str]]:
+    """Every call that builds a direct sum, in EVERY spelling: ``…of_pairs(…)``, ``DirectSumSpace(…)`` and ``….with_summand(…)``, as ``(file, enclosing function path, callee)`` (module level is ``<module>``)."""
+    out: set[tuple[str, str, str]] = set()
+
+    class Walk(ast.NodeVisitor):
+        def __init__(self, name: str) -> None:
+            self.name, self.stack = name, []
+
+        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+            self.stack.append(node.name)
+            self.generic_visit(node)
+            self.stack.pop()
+
+        visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
+
+        def visit_Call(self, node: ast.Call) -> None:
+            f = node.func
+            called = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
+            if called in ("of_pairs", "DirectSumSpace", "with_summand"):
+                out.add((self.name, ".".join(self.stack) or "<module>", called))
+            self.generic_visit(node)
+
     for name, text in sources.items():
-        for node in ast.walk(ast.parse(text)):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "of_pairs" and node.args:
-                variables = {t.id for comp in ast.walk(node.args[0]) if isinstance(comp, ast.comprehension) for t in ast.walk(comp.target) if isinstance(t, ast.Name)}
-                if variables and _chain_ends_in_key(node.args[0], variables):
-                    out.append((name, node.lineno))
+        Walk(name).visit(ast.parse(text))
     return out
 
 
@@ -190,28 +228,42 @@ def _sources() -> dict[str, str]:
 
 
 def test_the_trace_builder_is_the_only_face_sum_mint() -> None:
-    """G12. An ``ast`` pass over ``orpheus/`` (411 files): ``DirectSumSpace.of_pairs`` is called with face keys (the ``.key`` of a ``FaceSpec`` comprehension variable) at exactly 1 site, ``numerics/trace.py``'s ``_sum_of``, and
-    ``trace_space`` and ``hemispheric_trace`` are called at exactly 2 production sites, both in ``transport/phase_spaces.py``. The 25 bulk-weighted sums the door admits are recorded in prose, not asserted green."""
+    """G12, repaired at the amendment (Q37). An ``ast`` pass over ``orpheus/`` (411 files): every call that builds a direct sum (``of_pairs``, ``DirectSumSpace(``, ``with_summand``) is in one of the 19 declared
+    ``(file, function, callee)`` builders, of which ``numerics/trace.py::_sum_of`` is the one that keys a sum by faces, and ``trace_space`` and ``hemispheric_trace`` are called at exactly 2 production sites, both in
+    ``transport/phase_spaces.py``. The census read ONE spelling of a face-keyed mint (a comprehension over ``.key``) and missed 4 of 4 others and ``with_summand``; it now reads the callee, whatever the keys."""
     sources = _sources()
-    keyed, mints = of_pairs_face_key_sites(sources), face_mint_sites(sources)
+    sites, mints = sum_build_sites(sources), face_mint_sites(sources)
     problems: list[str] = []
     if len(sources) < 400:
         problems.append(f"the pass read {len(sources)} files, expected the 411 of orpheus/ (the census is vacuous)")
-    if [f for f, _ in keyed] != ["numerics/trace.py"]:
-        problems.append(f"of_pairs is called with face keys at {len(keyed)} sites, expected 1 in numerics/trace.py: {keyed}")
+    if sites != DECLARED_SUM_BUILDERS:
+        problems.append(f"direct sums are built outside the declared builders: extra {sorted(sites - DECLARED_SUM_BUILDERS)}; missing {sorted(DECLARED_SUM_BUILDERS - sites)}")
     if len(mints) != 2 or {f for f, _ in mints} != {"transport/phase_spaces.py"}:
         problems.append(f"trace_space and hemispheric_trace are called at {len(mints)} sites, expected 2 in transport/phase_spaces.py: {mints}")
     if problems:
         pytest.fail("\n".join(problems))
 
 
-def test_the_census_reads_a_planted_site() -> None:
-    """The positive control of G12 (X1), the mutation read on a copy: a copy of ``sn/problem.py`` with a second ``of_pairs`` keyed by face keys and a second mint is read by the census, named."""
+PLANTED_SPELLINGS = {
+    "comprehension": "def _p(faces, ss):\n    return DirectSumSpace.of_pairs(tuple((face.key, s) for face, s in zip(faces, ss)))\n",
+    "loop-built list": "def _p(faces, ss):\n    pairs = []\n    for face, s in zip(faces, ss):\n        pairs.append((face.key, s))\n    return DirectSumSpace.of_pairs(tuple(pairs))\n",
+    "literal face key": "def _p(s):\n    return DirectSumSpace.of_pairs(((\"xmin\", s),))\n",
+    "keys from a trace": "def _p(trace, ss):\n    return DirectSumSpace.of_pairs(tuple(zip(trace.summand_labels, ss)))\n",
+    "summands of a trace re-keyed": "def _p(trace, f):\n    return DirectSumSpace.of_pairs(tuple((key, f(s)) for key, s in trace.summands))\n",
+    "with_summand": "def _p(trace, s):\n    return trace.with_summand(\"xmin\", s)\n",
+    "direct constructor": "def _p(pairs):\n    return DirectSumSpace(summands=tuple(pairs))\n",
+}
+
+
+@pytest.mark.parametrize("spelling", list(PLANTED_SPELLINGS))
+def test_the_census_reads_a_planted_site(spelling: str) -> None:
+    """The positive control of G12 (X1), the mutation read on a copy: a copy of ``sn/problem.py`` with a second sum built in each of the 7 spellings (the 4 the first census missed among them) is read by the census, named,
+    and a second ``trace_space`` mint is read by the mint census."""
     sources = _sources()
     planted = dict(sources)
-    planted["sn/problem.py"] = sources["sn/problem.py"] + "\n\ndef _planted(faces, summands):\n    return DirectSumSpace.of_pairs(tuple((face.key, s) for face, s in zip(faces, summands)))\n\n\ndef _planted_mint(faces, q, e):\n    return trace_space(faces, q, e)\n"
-    keyed, mints = of_pairs_face_key_sites(planted), face_mint_sites(planted)
-    if ("sn/problem.py") not in {f for f, _ in keyed} or "sn/problem.py" not in {f for f, _ in mints}:
-        pytest.fail(f"the planted sites were not found: {keyed}, {mints}")
-    if len(keyed) != len(of_pairs_face_key_sites(sources)) + 1 or len(mints) != len(face_mint_sites(sources)) + 1:
-        pytest.fail("the planted sites moved the counts by other than one each")
+    planted["sn/problem.py"] = sources["sn/problem.py"] + "\n\n" + PLANTED_SPELLINGS[spelling] + "\n\ndef _planted_mint(faces, q, e):\n    return trace_space(faces, q, e)\n"
+    extra = sum_build_sites(planted) - sum_build_sites(sources)
+    if len(extra) != 1 or next(iter(extra))[:2] != ("sn/problem.py", "_p"):
+        pytest.fail(f"the planted '{spelling}' was not found exactly once: {sorted(extra)}")
+    if len(face_mint_sites(planted)) != len(face_mint_sites(sources)) + 1:
+        pytest.fail("the planted mint moved the count by other than one")

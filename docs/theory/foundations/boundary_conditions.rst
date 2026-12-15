@@ -6555,7 +6555,7 @@ mints the role there. The four predicates are instances of the one law, each onl
    * - family
      - the content of a leg
    * - angular trace (:func:`~orpheus.numerics.trace.is_angular_trace`)
-     - the key names a face, the labels begin ``(angular, energy, spatial)``, and the angular axis stores a discrete measure on a direction set (its support is a sphere or a quotient of one)
+     - the key names a face, the labels begin ``(angular, energy, spatial)``, the angular axis stores a discrete measure on a direction set (``Manifold.is_direction_set``: the sphere, or an orbit space of it), and the legs are the face forms of ONE rule (the three conjuncts of :func:`~orpheus.numerics.trace.is_angular_trace`, below)
    * - hemispheric trace (:func:`~orpheus.numerics.trace.is_hemispheric_trace`)
      - the key names a face, the labels are exactly ``(angular, energy, spatial)``, the angular axis is points on the typed support ``IndexSet("hemispheres", 2)``, and its variance is ``(MEASURE, INTEGRATED)``
    * - radial interior (:func:`~orpheus.numerics.trace.is_radial_interior`)
@@ -6566,10 +6566,29 @@ mints the role there. The four predicates are instances of the one law, each onl
 **The law reads content and never provenance.** A door that read how a space was made would answer two equal spaces differently. Until unit N12 of wave 1 of the ontology chart the angular door read the class of the stored object
 (an interim reading admitted a discrete measure that is not a ``Quadrature``, the rule itself being the bulk's object and the face measure its own), and `[M]` the gate that pins the law
 (G16, ``tests/gates/cross_method/w1/test_one_door_law.py::test_equal_spaces_are_answered_alike``) found the base answering the angular trace and its hand-built ``Axis.of_measure`` twin, 25 equal pairs, differently on
-25 of 25. The law asks what a leg HOLDS: the key, the labels and a discrete measure on a direction set (the support's type decides, as ``HarmonicFrame.for_space`` asks). Equal spaces are therefore answered alike
-(25 of 25 pairs, in the class constructor and in the predicate), and the hemispheric trace, whose angular axis is a typed two-point support, differs in identity and in answer from a bare two-point axis of the same label and a ones form.
-What the door does not ask is the face form: `[M]` it admits the 25 sums under face keys whose angular axis carries the bulk's rule weights and not the face form :math:`|c|\,w`, which the gate records in prose. The
-guarantee that such a sum is not built is the next paragraph's, a property of where face sums are minted and not of the door.
+25 of 25. The law asks what a leg HOLDS: the key, the labels and a discrete measure on a direction set, which is one predicate of the support (``Manifold.is_direction_set``), read at 7 sites and spelled as a test on the support's class at none
+(``tests/gates/numerics/test_axis_identity.py::test_O3_the_direction_reads_are_the_declared_sites``). A ``Quadrature`` adds no field to a measure, so the readers that need the rule's vocabulary narrow a stored measure by its content
+(``Quadrature.of``) and not by its class: the axis of a quadrature and the equal axis of a plain measure get one answer from the closure, the streaming terms, the identity closure and the harmonic frame
+(``tests/gates/cross_method/w1/test_equal_axes_one_answer.py``, 3 rules). The hemispheric trace, whose angular axis is a typed two-point support, differs in identity and in answer from a bare two-point axis of the same label and a ones form.
+
+**What the angular door decides about the face forms.** The face is the key of a leg and the face form :math:`|c|\,w` is computed once, by the trace builder, so a sum can be spelled that the builder would never mint: a leg weighted by the bulk weights
+:math:`w`, a leg keyed by another face than the one it was weighed for, a sum of legs of two rules. The base refused the last two (``SNMethodSpace(trace)`` parsed the trace under ``__debug__``); the unit removed that parse, and the door admitted all three
+(`[M]` the qa review's probes ``p6`` and ``p13``, 10 of 10 spellings admitted at ``9181a511d``: ``of_pairs`` with literal keys, with labels zipped from a trace, a list built in a loop, a trace's summands re-keyed, and the public verb ``with_summand``).
+:func:`~orpheus.numerics.trace.is_angular_trace` now refuses them from the content of the legs, in the plain interpreter and under ``-O`` (the predicate is not an ``if __debug__:`` block; the role class that calls it is, and refuses in the plain interpreter):
+
+1. the legs have the same points (the same support and the same nodes), which refuses a sum of two rules;
+2. the form of a leg vanishes wherever the cosine of its key's normal does, which refuses a leg keyed by another face (on a rule with a zero cosine) and a bulk-weighted leg (where a cosine is zero);
+3. across legs, :math:`f/|c|` is one weight vector where two cosines are non-zero (to a relative :math:`10^{-12}`), which refuses a bulk-weighted leg beside an honest one.
+
+A leg under the counting form is the completion of a leg of the rule, which changes the form and nothing else, so it keeps (1) and is exempt from (2) and (3), and ``counting()`` of a face sum is admitted.
+`[M]` ``tests/gates/cross_method/w1/test_angular_door_misuse.py``: 10 of 10 misuses refused by the predicate in the plain interpreter and under ``-O``, 10 of 10 refused by the role class in the plain interpreter, the two honest traces admitted;
+dropping the three conjuncts in a copy reads red on both interpreters.
+
+*What the door does not decide, and why that is not a gap.* A sum all of whose legs carry the same form :math:`f` on a rule whose cosines are all non-zero IS, by content, the face trace of the rule with the weights :math:`f/|c|`. It is a legitimate other
+rule, and it is the same object under two descriptions: `[M]` ``test_the_all_bulk_sum_is_the_honest_trace_of_the_rescaled_rule`` builds, on the slab Gauss-Legendre rule, the sum whose legs carry the bulk weights of a rule :math:`q''` and the honest
+trace of the rule :math:`q'` with :math:`w' = W/|\mu|`, and reads them equal, hash-equal, with one content digest and the same keys. A door reads content and never provenance (ruling Q11), so it admits them both, by the law and not by a missing check.
+`[M]` over the 25 angular sums (74 legs): the 25 honest sums are admitted; replacing one leg by its bulk-weighted twin is refused on 66 of 74 legs, the 8 admitted being the 8 sums with a single leg (a sphere or a cylinder has one face, so the
+sum is the trace of the rescaled rule); replacing every leg is admitted on 16 of 25 (the 8 single-leg sums, 4 two-face slab sums whose faces share one axis, and 4 four-face sums whose axes carry cosines of one modulus, each the trace of a rescaled rule) and refused on 9 of 25 (the box and gauge sums whose legs lie on axes with different cosines, whose ratios :math:`f/|c|` therefore differ).
 
 **The twenty-one cells.** Each family has five images of a space under the verbs of the space algebra: the sum itself ``S``, ``euclidean()``, ``counting()`` (the completions that keep the measure kind, the form changing),
 ``dual()`` and ``functions()`` (the kind changing). The law admits the first three and refuses the last two. `[M]` gate G6 of the unit
@@ -6580,10 +6599,11 @@ hemispheric support. At the base of the unit 7 of the 20 cells disagreed with th
 the twenty-first cell admitted. Mutations: ``_is_primal`` dropped from ``carries`` makes ``dual()`` and ``functions()`` admit (red on 8 of 20); the support check of the hemispheric axis dropped makes the twenty-first cell admit.
 
 **The one face-sum mint.** A face sum is minted in one place: the trace builder, which mints the face form :math:`|c|\,w` and the face measure once, labelling each summand by its face's key; the face appears in no axis.
-`[M]` gate G12 (``test_the_trace_builder_is_the_only_face_sum_mint``), an ``ast`` pass over the files of ``orpheus/`` (411 at the unit's opening, the pass refusing to run on fewer than 400): ``DirectSumSpace.of_pairs`` is
-called with face keys (the ``.key`` of a ``FaceSpec``) at exactly 1 site, ``_sum_of`` in ``orpheus/numerics/trace.py``, and ``trace_space`` and ``hemispheric_trace`` are called at exactly 2 production sites, both in
-``orpheus/transport/phase_spaces.py``. The positive control (``test_the_census_reads_a_planted_site``) plants a second ``of_pairs`` keyed by face keys and a second mint in a copy of ``sn/problem.py`` and sees the census find
-each, moving each count by one.
+`[M]` gate G12 (``test_the_trace_builder_is_the_only_face_sum_mint``), an ``ast`` pass over the files of ``orpheus/`` (411 at the unit's opening, the pass refusing to run on fewer than 400): every call that builds a direct sum, in every spelling of its keys
+(``of_pairs``, ``DirectSumSpace(`` and ``with_summand``), is one of 19 declared ``(file, function, callee)`` builders, of which ``_sum_of`` in ``orpheus/numerics/trace.py`` is the one that keys a sum by faces, and ``trace_space`` and
+``hemispheric_trace`` are called at exactly 2 production sites, both in ``orpheus/transport/phase_spaces.py``. The first census read one spelling (a comprehension over a ``.key``) and found none of the 4 other spellings the qa review planted (a loop-built list, a literal key,
+labels zipped from a trace, a trace's summands re-keyed) nor ``with_summand``; the positive control now plants each of 7 spellings in a copy of ``sn/problem.py`` and sees the census find it. That the builder is the only mint is a fact about the production tree,
+not a guarantee of the type: the door above is what refuses a sum minted elsewhere.
 
 **The trace factory is geometry-blind.** :func:`~orpheus.numerics.trace.trace_space` takes the face records, the angular quadrature
 and the energy factor, and reads every datum from them: the outward normal of a face is read from its key

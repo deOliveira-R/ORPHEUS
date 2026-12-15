@@ -358,14 +358,15 @@ def oriented_current_covector(current: LinearOperator) -> Covector:
     return integral_pullback_covector(current)
 
 
-def _every_summand(space: SpaceArms, holds: Callable[[str, TensorSpace], bool]) -> bool:
-    r"""Whether ``space`` is a direct sum whose every ``(key, summand)`` leg is a tensor space satisfying ``holds(key, summand)``: the one fold of the leg predicates.
+def _every_summand(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], together: Callable[[Sequence[tuple[str, TensorSpace]]], bool] = lambda legs: True) -> bool:
+    r"""Whether ``space`` is a direct sum whose every ``(key, summand)`` leg is a tensor space satisfying ``holds(key, summand)`` and whose legs, taken together, satisfy ``together``: the one fold of the leg predicates.
 
-    A tensor space is not a sum and answers ``False``; a summand that is not a tensor space (a nested sum) answers ``False``, so the walk does not recurse.
+    A tensor space is not a sum and answers ``False``; a summand that is not a tensor space (a nested sum) answers ``False``, so the walk does not recurse. ``together`` reads only legs that ``holds`` has admitted.
     """
     match space:
         case DirectSumSpace():
-            return all(isinstance(summand, TensorSpace) and holds(key, summand) for key, summand in space.summands)
+            legs = [(key, summand) for key, summand in space.summands if isinstance(summand, TensorSpace)]
+            return len(legs) == len(space.summands) and all(holds(key, summand) for key, summand in legs) and together(legs)
         case TensorSpace():
             return False
         case _:
@@ -377,9 +378,9 @@ def _is_primal(space: SpaceArms) -> bool:
     return _every_summand(space, lambda _key, summand: all(factor.variance.kind is Kind.MEASURE for factor in summand.factors))
 
 
-def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool]) -> bool:
-    r"""THE door law of the four boundary families: every leg has the family's content (``holds``) and the space is primal."""
-    return _every_summand(space, holds) and _is_primal(space)
+def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], together: Callable[[Sequence[tuple[str, TensorSpace]]], bool] = lambda legs: True) -> bool:
+    r"""THE door law of the four boundary families: every leg has the family's content (``holds``), the legs together are one family's (``together``, which reads admitted legs only), and the space is primal."""
+    return _every_summand(space, holds, together) and _is_primal(space)
 
 
 def _is_face(key: str) -> bool:
@@ -402,14 +403,73 @@ def _hemispheres(axis: Axis) -> bool:
     return isinstance(axis.support, IndexSet) and axis.support.label == "hemispheres" and axis.shape == (2,)
 
 
+def _face_cosine(nodes: NDArray, axis_index: int) -> NDArray:
+    r"""The orbit-mean cosine of the points along the axis ``axis_index``: the column of the nodes, zero on an axis the rule has quotiented away (the reading of :meth:`Quadrature.mean_axis_cosine
+    <orpheus.numerics.quadrature.directional.Quadrature.mean_axis_cosine>`, which this module may not import)."""
+    nodes = np.asarray(nodes, dtype=float)
+    dim = 1 if nodes.ndim == 1 else nodes.shape[1]
+    if axis_index >= dim:
+        return np.zeros(nodes.shape[0])
+    return nodes if nodes.ndim == 1 else nodes[:, axis_index]
+
+
+def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
+    r"""The legs of a face-keyed sum are the legs of ONE rule weighed by the face form :math:`|c|\,w`: three conjuncts, each of the CONTENT of the legs and none of how they were made.
+
+    (a) every leg's angular axis has the same points (the same support and the same nodes), so a sum of two rules is refused; (b) the form of a leg vanishes wherever the cosine
+    :math:`c` of its key's normal does, so a leg keyed by another face than the one it was weighed for, and a leg weighed by the bulk weights where :math:`c = 0`, are refused; (c) across legs
+    :math:`f / |c|` is one weight vector where two cosines are both non-zero (to :data:`_WEIGHT_RTOL`, the rounding of a product and a quotient), so a bulk-weighted leg beside an honest one is refused.
+
+    A leg under the counting form (every weight one) is the completion of a leg of the rule, which changes the form and nothing else: it keeps (a) and is exempt from (b) and (c), so
+    ``counting()`` of a face sum is admitted (the completion of a bulk-weighted leg is the completion of an honest one: one space).
+
+    What the conjuncts cannot tell apart is a sum all of whose legs carry the same form :math:`f` on a rule whose cosines are all non-zero: by content that sum IS the trace of the rule with the weights :math:`f / |c|`, a legitimate
+    other rule (``bc-one-door-law``). The door reads content and never provenance.
+    """
+    points = None
+    weight = None
+    for key, summand in legs:
+        axis = summand.axis("angular")
+        nodes = np.asarray(axis.nodes)
+        if points is None:
+            points = (axis.support, nodes)
+        elif axis.support != points[0] or nodes.shape != points[1].shape or not np.array_equal(nodes, points[1]):
+            return False
+        if not isinstance(axis.form, DiagonalMetric):
+            return False
+        form = np.asarray(axis.form.weights, dtype=float).reshape(-1)
+        if bool(np.all(form == 1.0)):
+            continue  # the counting completion of a leg: the same points under the counting form, which the rule's weights do not enter (conjuncts b and c read none)
+        cosine = np.abs(_face_cosine(nodes, face_normal(key)[0]))
+        live = cosine != 0.0
+        if bool(np.any(form[~live] != 0.0)):
+            return False
+        ratio = np.full(cosine.shape, np.nan)
+        ratio[live] = form[live] / cosine[live]
+        if weight is None:
+            weight = ratio
+            continue
+        both = live & ~np.isnan(weight)
+        if not np.allclose(ratio[both], weight[both], rtol=_WEIGHT_RTOL, atol=0.0):
+            return False
+        weight = np.where(np.isnan(weight), ratio, weight)
+    return True
+
+
+#: The relative agreement of the weight vector :math:`f / |c|` read off two legs of a trace: both are the rule's weights through one product and one quotient.
+_WEIGHT_RTOL = 1e-12
+
+
 def is_angular_trace(space: SpaceArms) -> bool:
-    r"""The door of the angular boundary family: a primal direct sum whose every leg is keyed by a face and has ``(angular, energy, spatial, ...)`` factors with a discrete measure on a direction set as its angular axis."""
+    r"""The door of the angular boundary family: a primal direct sum whose every leg is keyed by a face and has ``(angular, energy, spatial, ...)`` factors with a discrete measure on a direction set as its angular axis,
+    and whose legs are the face forms of one rule (:func:`_faces_are_weighed`)."""
     return carries(
         space,
         lambda key, summand: _is_face(key)
         and summand.labels[:3] == ("angular", "energy", "spatial")
         and isinstance(summand.axis("angular").formed, DiscreteMeasure)
         and _directional(summand.axis("angular")),
+        _faces_are_weighed,
     )
 
 
