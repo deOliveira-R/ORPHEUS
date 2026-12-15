@@ -60,7 +60,8 @@ def make_run(tmp: pathlib.Path, name: str, *, collected: Iterable[str] = EVERYTH
              missing: Iterable[str] = (), unexpected: Iterable[str] = (), codes: dict[str, int] | None = None,
              timed_out: Iterable[str] = (), unstarted: Iterable[str] = (), host: dict[str, str] | None = host_of(CPU_A),
              marker: str = "not slow", targets: Sequence[str] = ("tests/gates",), shard: int = 1, shards: int = 1,
-             whole: Iterable[str] | None = None, commit: str = "a" * 40) -> pathlib.Path:
+             whole: Iterable[str] | None = None, commit: str = "a" * 40,
+             interpreter: str | None = None) -> pathlib.Path:
     """A run directory as ``main`` writes it: one batch per test file, its JUnit file, ``summary.json``.
 
     ``red`` are the failing cases; ``missing`` are collected ids left out of the JUnit file; ``unexpected``
@@ -112,15 +113,21 @@ def make_run(tmp: pathlib.Path, name: str, *, collected: Iterable[str] = EVERYTH
                "workers": 1, "wall_seconds": 1.0, "cpu_seconds": 1.0, "batches": batches}
     if host is not None:
         summary["host"] = host
+    if interpreter is not None:  # a summary made before the field existed has none, and is "optimised"
+        summary["interpreter"] = interpreter
     (out / "summary.json").write_text(json.dumps(summary))
     return out
 
 
 def baseline_file(path: pathlib.Path, *, red: Iterable[str], unstable: Iterable[str] = (), cpu: str = CPU_A,
-                  marker: str = "not slow", targets: Sequence[str] = ("tests/gates",)) -> pathlib.Path:
-    path.write_text(json.dumps({"about": "synthetic", "host": host_of(cpu), "commit": "b" * 40, "marker": marker,
-                                "targets": list(targets), "collected_count": len(EVERYTHING), "red": sorted(red),
-                                "unstable": sorted(unstable)}))
+                  marker: str = "not slow", targets: Sequence[str] = ("tests/gates",),
+                  interpreter: str | None = None) -> pathlib.Path:
+    body = {"about": "synthetic", "host": host_of(cpu), "commit": "b" * 40, "marker": marker,
+            "targets": list(targets), "collected_count": len(EVERYTHING), "red": sorted(red),
+            "unstable": sorted(unstable)}
+    if interpreter is not None:
+        body["interpreter"] = interpreter
+    path.write_text(json.dumps(body))
     return path
 
 
@@ -359,7 +366,8 @@ def test_baseline_records_the_red_set_of_one_complete_run(tmp_path: pathlib.Path
         raise AssertionError(text)
     got = json.loads(out.read_text())
     want = {"about": "a synthetic run", "host": host_of(CPU_A), "commit": "a" * 40, "marker": "not slow",
-            "targets": ["tests/gates"], "collected_count": 5, "red": sorted([A, C]), "unstable": sorted([B, U])}
+            "targets": ["tests/gates"], "collected_count": 5, "red": sorted([A, C]), "unstable": sorted([B, U]),
+            "interpreter": "optimised"}
     if got != want:
         raise AssertionError((got, want))
     code, text, report = compare(capsys, tmp_path, [run], out)
@@ -445,3 +453,57 @@ def test_the_tracked_baseline_parses_and_its_red_ids_are_unique_and_sorted() -> 
             raise AssertionError(f"{name} is not unique and sorted")
     if not got["red"] or got["collected_count"] <= len(got["red"]) or not set(got["unstable"]) <= set(got["red"]) | set(got["unstable"]):
         raise AssertionError((len(got["red"]), got["collected_count"]))
+
+
+# --------------------------------------------------------------------------- 4: the interpreter
+
+
+def test_merge_refuses_shards_of_two_interpreters_and_names_both(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A shard run under ``-O`` and a shard run plain are not one run: exit 1, both interpreters named. A shard with
+    no field is ``optimised``, so it merges with one that says so. Mutation: leave the field out of the join."""
+    for name in ("same", "mixed"):
+        (tmp_path / name).mkdir()
+    first, second = two_shards(tmp_path / "same", (host_of(CPU_A), host_of(CPU_A)))
+    s2 = json.loads((second / "summary.json").read_text())
+    s2["interpreter"] = "optimised"
+    (second / "summary.json").write_text(json.dumps(s2))
+    code, text = drive(capsys, "merge", first, second, "--out", tmp_path / "merged")
+    if code != 0:
+        raise AssertionError(text)
+    mixed = two_shards(tmp_path / "mixed", (host_of(CPU_A), host_of(CPU_A)))
+    s2 = json.loads((mixed[1] / "summary.json").read_text())
+    s2["interpreter"] = "plain"
+    (mixed[1] / "summary.json").write_text(json.dumps(s2))
+    code, text = drive(capsys, "merge", *mixed, "--out", tmp_path / "merged2")
+    if code != 1 or "optimised" not in text or "plain" not in text:
+        raise AssertionError((code, text))
+
+
+def test_compare_refuses_another_interpreter_than_the_baselines_with_exit_2_and_names_both(
+        tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A baseline without the field is ``optimised``: a run without it compares (control), a ``plain`` run is refused
+    with exit 2 naming both, with or without ``--any-host``; a ``plain`` baseline refuses an ``optimised`` run.
+    Mutation: omit the check, or default the missing field to ``plain``."""
+    legacy = baseline_file(tmp_path / "legacy.json", red=[A])
+    if compare(capsys, tmp_path, [make_run(tmp_path, "control", red=[A])], legacy)[0] != 0:
+        raise AssertionError("the control run was refused")
+    plain_run = make_run(tmp_path, "plain", red=[A], interpreter="plain")
+    for flags in ((), ("--any-host",)):
+        code, text, report = compare(capsys, tmp_path, [plain_run], legacy, *flags)
+        if code != 2 or "optimised" not in text or "plain" not in text or report:
+            raise AssertionError((flags, code, text))
+    plain_base = baseline_file(tmp_path / "plain.json", red=[A], interpreter="plain")
+    if compare(capsys, tmp_path, [plain_run], plain_base)[0] != 0:
+        raise AssertionError("a plain run against a plain baseline was refused")
+    code, text, _ = compare(capsys, tmp_path, [make_run(tmp_path, "opt", red=[A], interpreter="optimised")], plain_base)
+    if code != 2 or "optimised" not in text or "plain" not in text:
+        raise AssertionError((code, text))
+
+
+def test_baseline_copies_the_interpreter_of_the_run(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A ``plain`` run makes a ``plain`` baseline, a run without the field an ``optimised`` one."""
+    for name, field, want in (("a", "plain", "plain"), ("b", None, "optimised")):
+        out = tmp_path / f"{name}.json"
+        code, text = drive(capsys, "baseline", make_run(tmp_path, name, red=[A], interpreter=field), "--out", out)
+        if code != 0 or json.loads(out.read_text())["interpreter"] != want:
+            raise AssertionError((name, code, text))

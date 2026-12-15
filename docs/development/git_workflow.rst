@@ -306,9 +306,16 @@ in ``summary.json``. ``--out`` must be absent or empty. ``--shard K/N`` runs
 the K-th of N balanced shards of the files (1-based), so several runtimes
 split the tree, and ``gate merge <shard dirs> --out <dir>`` joins their
 output directories into one verdict: it demands that the shards agree on N,
-on the commit and tree stamps, on the marker expression, the targets and the
-durations file, that every shard appears once, and that the union of the
-collected ids is the whole collection. ``--durations`` reads a
+on the commit and tree stamps, on the interpreter, on the marker expression,
+the targets and the durations file, that every shard appears once, and that the union of the
+collected ids is the whole collection. ``--plain`` runs the collection and
+every batch under the plain interpreter instead of ``-O`` (one function,
+:func:`tools.jobs.gate.pytest_command`, decides both command lines), because
+the role classes refuse a misuse only under ``if __debug__:`` and an ``-O``
+run cannot see a refusal that the plain interpreter raises; ``summary.json``
+records the choice as ``interpreter`` (``optimised`` or ``plain``), and a
+summary or baseline without the field was made before it existed and is
+``optimised``. ``--durations`` reads a
 ``durations.json`` of an earlier run to order and balance by;
 ``tools/jobs/durations_colab.json`` is the one built from the first
 whole-tree run on a Colab runtime (587 files). The balance is in CPU seconds
@@ -357,7 +364,32 @@ ancestor is enough)::
 
    JOB_OWNER=orpheus job submit --worktree . --name <name> --array <N> --retry --high-mem --time-cap <minutes> --checkpoint 10 --data orpheus-micro-xs-h5:src/orpheus/data/micro_xs --setup 'uv python install 3.14' --setup 'uv venv --python 3.14 .venv' --setup 'uv pip install --python .venv/bin/python -e ".[dev]" "pytest==9.0.2"' -- '.venv/bin/python -m tools.jobs gate --shard $JOB_TASK/$JOB_TASKS --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; rc=$?; tail -3 $JOB_OUT/gate.log; exit $rc'
 
-The parts, in order:
+The submit line above spells every option out and is the Colab shard form.
+The repository root holds a ``.job-profiles`` file whose ``[gate]`` profile
+stands for the options of the pinned host (``--backend gce --machine
+c3-highcpu-22 --retry --time-cap 90 --checkpoint 10``, the ``--data`` and the
+three ``--setup`` steps below), so one run on it, with the comparison chained
+so that the job's exit code is the comparison's, is::
+
+   JOB_OWNER=orpheus job submit --profile gate --worktree . --name <name> --fetch <folder> -- '.venv/bin/python -m tools.jobs gate --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; tail -3 $JOB_OUT/gate.log; .venv/bin/python -m tools.jobs gate compare $JOB_OUT/gate --baseline tools/jobs/baselines/c3_not_slow.json'
+
+The gate's own exit code is dropped on purpose: a red set is expected on this
+platform, and the exit code of the last command, ``gate compare``, is 0 when
+no red is new and no gap is open, 1 for a new red or an incomplete run and 2
+for a refusal. ``job submit`` reads ``.job-profiles`` from the ``--worktree``
+(``job profiles`` prints what it parsed); an option given after ``--profile``
+wins, and the file holds options only, no command and no other profile.
+
+The same line with ``--plain`` after ``tools.jobs gate`` (and
+``--out $JOB_OUT/gate`` unchanged) runs the tree under the plain
+interpreter, the one the CI plain job uses. It has no baseline yet:
+``gate compare`` refuses a plain run against ``c3_not_slow.json``, which
+records no interpreter and so is read as ``optimised`` (it was an ``-O`` run),
+naming both interpreters. The first plain run on the pinned
+host mints the plain baseline with ``gate baseline`` (which copies the run's
+``interpreter`` into the file), and the line then compares against it.
+
+The parts of the long form, in order:
 
 - ``JOB_OWNER=orpheus`` names the owner of the run, so ``job ls --mine`` and
   ``job cancel`` can tell it from another project's.

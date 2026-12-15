@@ -1064,3 +1064,62 @@ def test_merge_names_a_directory_without_a_summary_and_the_digest_is_over_the_se
     done, _, text = merge_runs(tmp_path, shard_runs["one"][1], empty)
     assert done.returncode != 0 and "traceback" not in text and str(empty).lower() in text and "summary.json" in text, text[-600:]
     assert gate._digest(["b", "a", "a"]) == gate._digest({"a", "b"}) != gate._digest({"a"})
+
+
+# --------------------------------------------------------------------------- the interpreter (``--plain``)
+FLAGS_PROJECT = """
+    import json, os, sys
+
+    with open(os.environ["GATE_FLAGS_OUT"], "a") as handle:
+        handle.write(json.dumps({"session": "collect" if "--collect-only" in sys.argv else "run",
+                                 "optimize": sys.flags.optimize, "debug": __debug__}) + "\\n")
+
+    def test_x():
+        pass
+"""
+
+
+def flag_lines(tmp: pathlib.Path) -> list[dict]:
+    return [json.loads(line) for line in (tmp / "flags.jsonl").read_text().splitlines()]
+
+
+@pytest.mark.parametrize("plain", [False, True])
+def test_the_collection_and_the_batches_run_under_one_interpreter_and_the_summary_names_it(
+        tmp_path: pathlib.Path, plain: bool) -> None:
+    """Without ``--plain`` the collection session and the batch both run under ``-O`` (``__debug__`` False in
+    the child), with it neither does (``__debug__`` True in a real child); ``summary.json['interpreter']`` is
+    ``optimised`` or ``plain``. Mutations: ``-O`` kept in the collection only, or in the batches only."""
+    project = mini_project(tmp_path, {"test_f.py": FLAGS_PROJECT})
+    done, out = run_main(tmp_path, project, *(("--plain",) if plain else ()),
+                         env_extra={"GATE_FLAGS_OUT": str(tmp_path / "flags.jsonl")})
+    if done.returncode != 0:
+        raise AssertionError((done.returncode, done.stdout[-600:], done.stderr[-600:]))
+    lines = flag_lines(tmp_path)
+    want = {"optimize": 0, "debug": True} if plain else {"optimize": 1, "debug": False}
+    if {line["session"] for line in lines} != {"collect", "run"}:
+        raise AssertionError(lines)
+    if any({"optimize": line["optimize"], "debug": line["debug"]} != want for line in lines):
+        raise AssertionError((plain, lines))
+    if summary_of(out)["interpreter"] != ("plain" if plain else "optimised"):
+        raise AssertionError(summary_of(out))
+
+
+def test_a_summary_without_the_field_is_optimised() -> None:
+    """One function reads the field and defaults to ``optimised``; another value is refused by name."""
+    gate = launcher()
+    if gate.interpreter_of({}) != "optimised" or gate.interpreter_of({"interpreter": "plain"}) != "plain":
+        raise AssertionError("the default or the field is not read")
+    with pytest.raises(ValueError, match="turbo"):
+        gate.interpreter_of({"interpreter": "turbo"})
+
+
+@pytest.mark.rests_on(MERGE_OK)
+def test_merge_refuses_shards_of_two_interpreters_and_names_both(tmp_path: pathlib.Path, shard_runs: dict) -> None:
+    """Shard 2's copy records ``plain`` while shard 1 records ``optimised``: refused, both named."""
+    one, two = copy_of(shard_runs["one"][1], tmp_path, "one"), copy_of(shard_runs["two"][1], tmp_path, "two")
+    s2 = summary_of(two)
+    s2["interpreter"] = "plain"
+    (two / "summary.json").write_text(json.dumps(s2))
+    done, _, text = merge_runs(tmp_path, one, two)
+    if done.returncode == 0 or "optimised" not in text or "plain" not in text:
+        raise AssertionError((done.returncode, text[-600:]))

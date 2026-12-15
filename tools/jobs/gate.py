@@ -350,11 +350,31 @@ def _relative(path: pathlib.Path) -> str:
     return str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path)
 
 
+INTERPRETERS = ("optimised", "plain")
+
+
+def interpreter_of(summary: Mapping[str, Any]) -> str:
+    """The interpreter a run or baseline records; one made before the field existed ran under ``-O``."""
+    found = summary.get("interpreter", "optimised")
+    if found not in INTERPRETERS:
+        raise ValueError(f"the interpreter {found!r} is neither of {list(INTERPRETERS)}")
+    return str(found)
+
+
+def pytest_command(*, plain: bool, root: pathlib.Path, args: Sequence[str]) -> list[str]:
+    """The one definition of a pytest child's command line: ``-O`` unless ``plain`` (``--plain``).
+
+    The role classes refuse a misuse only under ``if __debug__:``, so a run under ``-O`` cannot see a
+    refusal that the plain interpreter raises; the collection and every batch take the same prefix.
+    """
+    return [sys.executable, *([] if plain else ["-O"]), "-m", "pytest", "-p", "no:cacheprovider", "--color=no",
+            f"--rootdir={root}", *args]
+
+
 def _collect(targets: Sequence[pathlib.Path], root: pathlib.Path, marker: str,
-             environ: Mapping[str, str]) -> tuple[int, list[str]]:
+             environ: Mapping[str, str], *, plain: bool = False) -> tuple[int, list[str]]:
     """One ``--collect-only -q`` session: its exit code and the node ids it listed."""
-    done = subprocess.run([sys.executable, "-O", "-m", "pytest", "-p", "no:cacheprovider", "--color=no",
-                           f"--rootdir={root}", "--collect-only", "-q", *map(str, targets), "-m", marker],
+    done = subprocess.run(pytest_command(plain=plain, root=root, args=["--collect-only", "-q", *map(str, targets), "-m", marker]),
                           capture_output=True, text=True, env=dict(environ), check=False)
     if done.returncode not in OK_CODES:
         print(done.stdout[-2000:] + done.stderr[-2000:], file=sys.stderr)
@@ -462,6 +482,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                              "any pytest session does, and size --workers for what the machine can bear")
     parser.add_argument("--batch-timeout", type=float, metavar="SECONDS",
                         help="kill a batch (with its process group) that runs longer; it fails, named as a timeout")
+    parser.add_argument("--plain", action="store_true",
+                        help="run the collection and every batch under the plain interpreter, without -O "
+                             "(the role classes refuse a misuse only when __debug__ is true)")
     parser.add_argument("--allow-empty", action="store_true", help="accept a selection of zero tests as complete")
     args = parser.parse_args(arguments)
     workers = _workers(args.workers)
@@ -481,7 +504,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     held = slot.acquire("tests", width=args.slots, command="gate " + " ".join(map(str, targets)))
     try:
         environ = child_environment(os.environ)  # after acquire: it carries the token
-        code, collected_list = _collect(targets, root, args.marker, environ)
+        code, collected_list = _collect(targets, root, args.marker, environ, plain=args.plain)
         if code not in OK_CODES:
             print(f"gate: collection failed (pytest exit {code})", file=sys.stderr)
             return 2
@@ -493,9 +516,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                                threshold=args.threshold)
 
         def command_for(batch: Batch, index: int) -> list[str]:
-            return [sys.executable, "-O", "-m", "pytest", "-p", "no:cacheprovider", "--color=no",
-                    f"--rootdir={root}", *(str(root / f) for f in batch.files), "-m", args.marker, "-q", "-rfE",
-                    f"--junitxml={out}/batch-{index}.xml"]
+            return pytest_command(plain=args.plain, root=root, args=[
+                *(str(root / f) for f in batch.files), "-m", args.marker, "-q", "-rfE",
+                f"--junitxml={out}/batch-{index}.xml"])
 
         floor = _peak_rss_bytes(resource.getrusage(resource.RUSAGE_SELF))
         begun = time.monotonic()
@@ -518,7 +541,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verdict": "ok" if ok else "failed", "empty_selection": empty,
         "shard": shard, "shards": shards, "root": "." if root == REPO_ROOT else str(root), "files": files,
         "collected": sorted(collected), "collection_digest": _digest(collected_list), "marker": args.marker,
-        "targets": [_relative(t) for t in targets], "durations_digest": durations_digest,
+        "interpreter": "plain" if args.plain else "optimised", "targets": [_relative(t) for t in targets], "durations_digest": durations_digest,
         "failed_batches": list(final.failed), "unstarted_batches": [r.index for r in results if not r.ran],
         "failed_cases": list(final.failed_cases), "missing": list(final.missing), "unexpected": list(final.unexpected),
         "runner": runner, "host": host_block(), "workers": workers, "wall_seconds": wall, "cpu_seconds": cpu,
@@ -571,7 +594,10 @@ def _read_summaries(dirs: Sequence[pathlib.Path]) -> list[dict[str, Any]]:
     if lacking:
         raise InputRefused("\n".join(f"{d} holds no summary.json: not a finished shard run" for d in lacking))
     try:
-        return [json.loads((d / "summary.json").read_text()) for d in dirs]
+        found = [json.loads((d / "summary.json").read_text()) for d in dirs]
+        for summary in found:
+            interpreter_of(summary)
+        return found
     except (OSError, ValueError) as error:
         raise InputRefused(f"a summary.json is unreadable: {error}") from error
 
@@ -579,7 +605,7 @@ def _read_summaries(dirs: Sequence[pathlib.Path]) -> list[dict[str, Any]]:
 def _join(dirs: Sequence[pathlib.Path], summaries: Sequence[dict[str, Any]]) -> Joined:
     """The checks that make shard directories one run (``merge``, ``baseline`` and ``compare`` all make them).
 
-    The shards must agree on N, the commit and tree stamps (never ``local``), the host, the marker
+    The shards must agree on N, the commit and tree stamps (never ``local``), the host, the interpreter, the marker
     expression, the targets, the durations file and the digest of the whole collection; shards 1..N each
     appear once; no node id is collected by two shards; the union of the collected ids hashes to the whole
     collection's digest; and every ``batch-*.xml`` is readable. The shard's own verdict is not read here:
@@ -606,6 +632,9 @@ def _join(dirs: Sequence[pathlib.Path], summaries: Sequence[dict[str, Any]]) -> 
         problems.append("the shards ran different trees (a different patch or untracked file)")
     if len({json.dumps(s.get("host"), sort_keys=True) for s in summaries}) > 1:
         problems.append("the shards ran on different hosts (the host blocks differ)")
+    interpreters = sorted({interpreter_of(s) for s in summaries})
+    if len(interpreters) > 1:
+        problems.append(f"the shards ran under different interpreters: {', '.join(interpreters)}")
     for field, name in (("marker", "marker expression"), ("targets", "targets"),
                         ("durations_digest", "durations file"), ("collection_digest", "collection")):
         if len({json.dumps(s[field]) for s in summaries}) > 1:
@@ -657,7 +686,7 @@ def merge(argv: Sequence[str]) -> int:
     (args.out / "summary.json").write_text(json.dumps({
         "verdict": "failed" if problems else "ok", "shards": joined.count, "problems": problems,
         "runner": summaries[0]["runner"], "host": summaries[0].get("host"),
-        "files": sorted(f for s in summaries for f in s["files"]),
+        "interpreter": interpreter_of(summaries[0]), "files": sorted(f for s in summaries for f in s["files"]),
         "collected": sorted(joined.owner), "collection_digest": summaries[0]["collection_digest"],
         "wall_seconds": max(s["wall_seconds"] for s in summaries),  # the shards run in parallel
         "cpu_seconds": sum(s["cpu_seconds"] for s in summaries),
@@ -682,6 +711,7 @@ class RunRead:
     host: Mapping[str, str] | None
     commit: str
     marker: str
+    interpreter: str
     targets: tuple[str, ...]
     runner: Mapping[str, str]
     collected: frozenset[str]
@@ -710,7 +740,7 @@ def read_run(dirs: Sequence[pathlib.Path]) -> RunRead:
                     how = "timed out" if batch["timed_out"] else f"exited {batch['returncode']}"
                     incomplete.add(f"{where} {index} {how} with no failed case ({', '.join(batch['files'])})")
         first = summaries[0]
-        return RunRead(first.get("host"), first["runner"]["commit"], first["marker"], tuple(first["targets"]),
+        return RunRead(first.get("host"), first["runner"]["commit"], first["marker"], interpreter_of(first), tuple(first["targets"]),
                        first["runner"], frozenset(joined.owner), red, tuple(sorted(incomplete)))
     except (KeyError, TypeError, IndexError) as error:
         raise InputRefused(f"not a run directory of this launcher: {type(error).__name__}: {error}") from error
@@ -754,7 +784,8 @@ def baseline(argv: Sequence[str]) -> int:
     host.setdefault("machine", run.runner.get("machine", UNKNOWN))
     host.setdefault("system", run.runner.get("runner_os", UNKNOWN))
     args.out.write_text(json.dumps({
-        "about": args.about, "host": host, "commit": run.commit, "marker": run.marker, "targets": list(run.targets),
+        "about": args.about, "host": host, "commit": run.commit, "marker": run.marker, "interpreter": run.interpreter,
+        "targets": list(run.targets),
         "collected_count": len(run.collected), "red": sorted(run.red), "unstable": sorted(set(args.unstable)),
     }, indent=1) + "\n")
     print(f"gate baseline: {len(run.red)} red of {len(run.collected)} collected, host {cpu}, written to {args.out}")
@@ -785,7 +816,7 @@ def compare(argv: Sequence[str]) -> int:
     declared unstable ids as the run read them. ``absent``: in the baseline's ``red`` and not collected
     (a removed or renamed test). ``incomplete``: the run's own gaps (see :class:`RunRead`). Exit 0 when
     ``new`` and ``incomplete`` are empty, 1 when either is not, 2 for a refusal: another CPU model than
-    the baseline's (``--any-host`` admits that), another marker or targets, or an unreadable input.
+    the baseline's (``--any-host`` admits that), another interpreter (``-O`` or plain), another marker or targets, or an unreadable input.
     ``gone`` and ``absent`` are reported and never fail the verdict.
     """
     parser = argparse.ArgumentParser(prog="python -m tools.jobs gate compare", description=compare.__doc__)
@@ -805,6 +836,13 @@ def compare(argv: Sequence[str]) -> int:
         run = read_run(args.runs)
         if run.marker != base["marker"]:
             raise InputRefused(f"the run's marker expression {run.marker!r} is not the baseline's {base['marker']!r}")
+        try:
+            base_interpreter = interpreter_of(base)
+        except ValueError as error:
+            raise InputRefused(f"{args.baseline} is not a baseline file ({error})") from error
+        if run.interpreter != base_interpreter:
+            raise InputRefused(f"the run's interpreter is {run.interpreter!r} and the baseline's is {base_interpreter!r}: "
+                               "a refusal under `if __debug__:` is seen by one and not the other")
         if list(run.targets) != list(base["targets"]):
             raise InputRefused(f"the run's targets {list(run.targets)} are not the baseline's {list(base['targets'])}")
         run_cpu = _cpu_of(run.host)
@@ -819,7 +857,7 @@ def compare(argv: Sequence[str]) -> int:
     if args.out:
         args.out.write_text(json.dumps({
             "verdict": "ok" if ok else "failed", "baseline": str(args.baseline), "baseline_red": len(base["red"]),
-            "host": run.host, "baseline_host": base["host"], "runner": dict(run.runner),
+            "interpreter": run.interpreter, "host": run.host, "baseline_host": base["host"], "runner": dict(run.runner),
             **{name: {"count": len(sets[name]), "ids": sets[name]} for name in _SETS}}, indent=1) + "\n")
     gaps = f", {len(sets['incomplete'])} incomplete" if sets["incomplete"] else ""
     print(f"gate compare: {len(sets['new'])} new red, {len(sets['gone'])} gone, {len(sets['absent'])} absent{gaps} "

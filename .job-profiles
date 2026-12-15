@@ -1,0 +1,6 @@
+[gate]
+--backend gce --machine c3-highcpu-22 --retry --time-cap 90 --checkpoint 10
+--data orpheus-micro-xs-h5:src/orpheus/data/micro_xs
+--setup 'uv python install 3.14'
+--setup 'uv venv --python 3.14 .venv'
+--setup 'uv pip install --python .venv/bin/python -e ".[dev]" "pytest==9.0.2"'
