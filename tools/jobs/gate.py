@@ -8,6 +8,8 @@ serial ``pytest`` session in its own process group. The launcher holds the ``tes
 run (every slot by default, ``--slots N`` fewer), so its children inherit the token and take none
 (``slot.py`` is unchanged). ``--shard K/N`` runs one balanced shard of the files, so several machines
 split the tree; ``gate merge`` joins their output directories into one verdict.
+``gate baseline`` records the red set of one complete run and ``gate compare`` reads a run as a difference against it
+(``summary.json`` carries a ``host`` block, since a baseline is valid for one CPU model).
 
 The verdict is complete or failed. It is ok only when every batch ended with pytest's code 0 or 5
 (nothing selected), no JUnit case failed, the node ids in the JUnit files equal the collected set, and
@@ -39,6 +41,7 @@ import json
 import math
 import os
 import pathlib
+import platform
 import resource
 import signal
 import statistics
@@ -403,10 +406,46 @@ def _width(text: str) -> int:
     return width
 
 
+def cpu_model_from_cpuinfo(text: str) -> str | None:
+    """The first ``model name`` of a Linux ``/proc/cpuinfo``, or ``None`` when it names none (arm64 does not)."""
+    for line in text.splitlines():
+        key, _, value = line.partition(":")
+        if key.strip() == "model name" and value.strip():
+            return value.strip()
+    return None
+
+
+UNKNOWN = "unknown"
+
+
+def cpu_model() -> str:
+    """The CPU model a run's last-bit results depend on: Linux ``/proc/cpuinfo``, macOS ``sysctl``, else ``unknown``."""
+    try:
+        if sys.platform.startswith("linux"):
+            return cpu_model_from_cpuinfo(pathlib.Path("/proc/cpuinfo").read_text()) or UNKNOWN
+        if sys.platform == "darwin":
+            done = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, check=True)
+            return done.stdout.strip() or UNKNOWN
+    except (OSError, subprocess.CalledProcessError):
+        return UNKNOWN
+    return UNKNOWN
+
+
+def host_block() -> dict[str, str]:
+    """The machine a run read: a baseline is valid only for the ``cpu_model`` it was read on (issue #799)."""
+    return {"cpu_model": cpu_model(), "machine": platform.machine(), "system": platform.system()}
+
+
+def failing_cases(cases: Iterable[test_durations.CaseTiming]) -> list[str]:
+    """The sorted node ids of the cases that neither passed nor were skipped."""
+    return sorted(c.node_id for c in cases if c.outcome not in ("passed", "skipped"))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
-    if arguments[:1] == ["merge"]:
-        return merge(arguments[1:])
+    verbs = {"merge": merge, "baseline": baseline, "compare": compare}
+    if arguments[:1] and arguments[0] in verbs:
+        return verbs[arguments[0]](arguments[1:])
     parser = argparse.ArgumentParser(prog="python -m tools.jobs gate", description=__doc__)
     parser.add_argument("targets", nargs="*", type=pathlib.Path, default=[DEFAULT_TARGET],
                         help="files or directories to run (default tests/gates)")
@@ -468,7 +507,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             held.release()
 
     cases, _ = _read_cases((out / f"batch-{r.index}.xml" for r in results if (out / f"batch-{r.index}.xml").exists()), root)
-    failing = sorted(c.node_id for c in cases if c.outcome not in ("passed", "skipped"))
+    failing = failing_cases(cases)
     final = verdict(results, collected=collected, reported={case.node_id for case in cases}, failed_cases=failing)
     empty = not collected_list and not args.allow_empty
     ok = final.ok and not empty
@@ -482,7 +521,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "targets": [_relative(t) for t in targets], "durations_digest": durations_digest,
         "failed_batches": list(final.failed), "unstarted_batches": [r.index for r in results if not r.ran],
         "failed_cases": list(final.failed_cases), "missing": list(final.missing), "unexpected": list(final.unexpected),
-        "runner": runner, "workers": workers, "wall_seconds": wall, "cpu_seconds": cpu,
+        "runner": runner, "host": host_block(), "workers": workers, "wall_seconds": wall, "cpu_seconds": cpu,
         "utilisation": cpu / (workers * wall) if wall > 0 else 0.0, "peak_rss_floor_bytes": floor,
         "batches": [{"index": r.index, "files": list(r.batch.files), "weight": r.batch.weight,
                      "estimate": None if math.isinf(r.batch.estimate) else r.batch.estimate,
@@ -506,26 +545,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if ok else 1
 
 
-def merge(argv: Sequence[str]) -> int:
-    """``gate merge DIR... --out DIR``: the shards' run directories as one verdict, complete or refused.
 
-    The merge is ok only when the shards agree on N, the commit and tree stamps (never ``local``), the
-    marker expression, the targets, the durations file and the digest of the whole collection; shards
-    1..N each appear once; every shard's own verdict is ok; no node id is collected by two shards; the
-    union of the shards' collected ids hashes to the whole collection's digest; and the ids in each
-    directory's ``batch-*.xml`` equal that union. Every cause found is printed; ``--out`` (absent or
-    empty) receives ``summary.json`` and ``durations.json`` in either case.
-    """
-    parser = argparse.ArgumentParser(prog="python -m tools.jobs gate merge", description=merge.__doc__)
-    parser.add_argument("dirs", nargs="+", type=pathlib.Path, help="the --out directory of each shard")
-    parser.add_argument("--out", type=pathlib.Path, required=True)
-    args = parser.parse_args(list(argv))
-    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
-        parser.exit(2, f"gate merge: {args.out} is not empty: a merge needs a fresh --out\n")
-    lacking = [d for d in args.dirs if not (d / "summary.json").is_file()]
+
+class InputRefused(Exception):
+    """A run directory or baseline that cannot be read as what the verb needs; the verb exits 2 with the message."""
+
+
+@dataclass(frozen=True)
+class Joined:
+    """The shards of one run read together: the ``problems`` of the join (a disagreement between shards, an
+    unreadable JUnit file), the ``owner`` shard of each collected node id, the JUnit ``cases`` of every shard,
+    the collected ids no JUnit file reports and the reported ids that were never collected."""
+
+    count: int
+    problems: tuple[str, ...]
+    owner: Mapping[str, int]
+    cases: tuple[test_durations.CaseTiming, ...]
+    unreported: tuple[str, ...]
+    unexpected: tuple[str, ...]
+
+
+def _read_summaries(dirs: Sequence[pathlib.Path]) -> list[dict[str, Any]]:
+    """Each directory's ``summary.json``; ``InputRefused`` for a directory without a readable one."""
+    lacking = [d for d in dirs if not (d / "summary.json").is_file()]
     if lacking:
-        parser.exit(2, "".join(f"gate merge: {d} holds no summary.json: not a finished shard run\n" for d in lacking))
-    summaries = [json.loads((d / "summary.json").read_text()) for d in args.dirs]
+        raise InputRefused("\n".join(f"{d} holds no summary.json: not a finished shard run" for d in lacking))
+    try:
+        return [json.loads((d / "summary.json").read_text()) for d in dirs]
+    except (OSError, ValueError) as error:
+        raise InputRefused(f"a summary.json is unreadable: {error}") from error
+
+
+def _join(dirs: Sequence[pathlib.Path], summaries: Sequence[dict[str, Any]]) -> Joined:
+    """The checks that make shard directories one run (``merge``, ``baseline`` and ``compare`` all make them).
+
+    The shards must agree on N, the commit and tree stamps (never ``local``), the host, the marker
+    expression, the targets, the durations file and the digest of the whole collection; shards 1..N each
+    appear once; no node id is collected by two shards; the union of the collected ids hashes to the whole
+    collection's digest; and every ``batch-*.xml`` is readable. The shard's own verdict is not read here:
+    a run with red cases is a legitimate input to ``baseline`` and ``compare``.
+    """
     problems: list[str] = []
     counts = {s["shards"] for s in summaries}
     if len(counts) > 1:
@@ -545,11 +604,12 @@ def merge(argv: Sequence[str]) -> int:
         problems.append("the tree stamp is 'none' (no checkout): the shards cannot be told to share a tree")
     if len({s["runner"].get("tree") for s in summaries}) > 1:
         problems.append("the shards ran different trees (a different patch or untracked file)")
+    if len({json.dumps(s.get("host"), sort_keys=True) for s in summaries}) > 1:
+        problems.append("the shards ran on different hosts (the host blocks differ)")
     for field, name in (("marker", "marker expression"), ("targets", "targets"),
                         ("durations_digest", "durations file"), ("collection_digest", "collection")):
         if len({json.dumps(s[field]) for s in summaries}) > 1:
             problems.append(f"the shards disagree on the {name}")
-    problems += [f"shard {s['shard']} failed: its own verdict is {s['verdict']}" for s in summaries if s["verdict"] != "ok"]
     owner: dict[str, int] = {}
     for s in summaries:
         for node in s["collected"]:
@@ -559,26 +619,214 @@ def merge(argv: Sequence[str]) -> int:
     if any(s["collection_digest"] != _digest(owner) for s in summaries):
         problems.append("the union of the shards' collected ids is not the whole collection (its digest differs)")
     cases: list[test_durations.CaseTiming] = []
-    for directory, s in zip(args.dirs, summaries, strict=True):
+    for directory, s in zip(dirs, summaries, strict=True):
         root = REPO_ROOT / s["root"]  # an absolute ``root`` replaces the repository
         found, unreadable = _read_cases(sorted(directory.glob("batch-*.xml")), root)
         cases += found
         problems += [f"{xml} is unreadable" for xml in unreadable]
     reported = {case.node_id for case in cases}
-    problems += [f"unreported: {node}" for node in sorted(set(owner) - reported)[:50]]
-    problems += [f"unexpected: {node}" for node in sorted(reported - set(owner))[:50]]
+    return Joined(count, tuple(problems), owner, tuple(cases), tuple(sorted(set(owner) - reported)),
+                  tuple(sorted(reported - set(owner))))
+
+
+def merge(argv: Sequence[str]) -> int:
+    """``gate merge DIR... --out DIR``: the shards' run directories as one verdict, complete or refused.
+
+    The merge is ok only when the shards pass the checks of :func:`_join`, every shard's own verdict is ok
+    and the ids in each directory's ``batch-*.xml`` equal the union of the collected ids. Every cause found
+    is printed; ``--out`` (absent or empty) receives ``summary.json`` and ``durations.json`` in either case.
+    """
+    parser = argparse.ArgumentParser(prog="python -m tools.jobs gate merge", description=merge.__doc__)
+    parser.add_argument("dirs", nargs="+", type=pathlib.Path, help="the --out directory of each shard")
+    parser.add_argument("--out", type=pathlib.Path, required=True)
+    args = parser.parse_args(list(argv))
+    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+        parser.exit(2, f"gate merge: {args.out} is not empty: a merge needs a fresh --out\n")
+    try:
+        summaries = _read_summaries(args.dirs)
+    except InputRefused as refused:
+        parser.exit(2, "".join(f"gate merge: {line}\n" for line in str(refused).splitlines()))
+    joined = _join(args.dirs, summaries)
+    problems = list(joined.problems)
+    problems += [f"shard {s['shard']} failed: its own verdict is {s['verdict']}" for s in summaries if s["verdict"] != "ok"]
+    problems += [f"unreported: {node}" for node in joined.unreported[:50]]
+    problems += [f"unexpected: {node}" for node in joined.unexpected[:50]]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "durations.json").write_text(json.dumps(
-        {"runner": summaries[0]["runner"], "seconds": test_durations.seconds_per_file(cases)}, indent=1))
+        {"runner": summaries[0]["runner"], "seconds": test_durations.seconds_per_file(list(joined.cases))}, indent=1))
     (args.out / "summary.json").write_text(json.dumps({
-        "verdict": "failed" if problems else "ok", "shards": count, "problems": problems,
-        "runner": summaries[0]["runner"], "files": sorted(f for s in summaries for f in s["files"]),
-        "collected": sorted(owner), "collection_digest": summaries[0]["collection_digest"],
+        "verdict": "failed" if problems else "ok", "shards": joined.count, "problems": problems,
+        "runner": summaries[0]["runner"], "host": summaries[0].get("host"),
+        "files": sorted(f for s in summaries for f in s["files"]),
+        "collected": sorted(joined.owner), "collection_digest": summaries[0]["collection_digest"],
         "wall_seconds": max(s["wall_seconds"] for s in summaries),  # the shards run in parallel
         "cpu_seconds": sum(s["cpu_seconds"] for s in summaries),
     }, indent=1))
     for problem in problems:
         print(f"gate merge: {problem}")
-    print(f"gate merge: {'ok' if not problems else 'FAILED'}: {len(args.dirs)} of {count} shards, "
-          f"{len(owner)} node ids collected, {len(reported)} reported")
+    print(f"gate merge: {'ok' if not problems else 'FAILED'}: {len(args.dirs)} of {joined.count} shards, "
+          f"{len(joined.owner)} node ids collected, {len(joined.cases)} reported")
     return 1 if problems else 0
+
+
+@dataclass(frozen=True)
+class RunRead:
+    """One run (one directory, or the shard directories of one run) as ``baseline`` and ``compare`` read it.
+
+    ``red`` is the failing JUnit cases; ``incomplete`` names every way the run does not account for its
+    collection (a collected id never reported, a reported id never collected, a batch that never started, a
+    batch that failed with no failed case in its files, such as a timeout or a killed session): a run with
+    any of them has no trustworthy red set.
+    """
+
+    host: Mapping[str, str] | None
+    commit: str
+    marker: str
+    targets: tuple[str, ...]
+    runner: Mapping[str, str]
+    collected: frozenset[str]
+    red: frozenset[str]
+    incomplete: tuple[str, ...]
+
+
+def read_run(dirs: Sequence[pathlib.Path]) -> RunRead:
+    """The run in ``dirs``; ``InputRefused`` when the directories are not one readable run (the join's checks)."""
+    try:
+        summaries = _read_summaries(dirs)
+        joined = _join(dirs, summaries)
+        if joined.problems:
+            raise InputRefused("; ".join(joined.problems))
+        red = frozenset(failing_cases(joined.cases))
+        incomplete: set[str] = {f"missing: {n}" for n in joined.unreported}
+        incomplete |= {f"unexpected: {n}" for n in joined.unexpected}
+        for s in summaries:
+            incomplete |= {f"missing: {n}" for n in s["missing"]} | {f"unexpected: {n}" for n in s["unexpected"]}
+            where = f"shard {s['shard']} of {s['shards']}, batch"
+            incomplete |= {f"{where} {index} never started" for index in s["unstarted_batches"]}
+            for index in s["failed_batches"]:
+                batch = s["batches"][index]
+                files = set(batch["files"])
+                if index not in s["unstarted_batches"] and not any(test_durations.file_of(n) in files for n in red):
+                    how = "timed out" if batch["timed_out"] else f"exited {batch['returncode']}"
+                    incomplete.add(f"{where} {index} {how} with no failed case ({', '.join(batch['files'])})")
+        first = summaries[0]
+        return RunRead(first.get("host"), first["runner"]["commit"], first["marker"], tuple(first["targets"]),
+                       first["runner"], frozenset(joined.owner), red, tuple(sorted(incomplete)))
+    except (KeyError, TypeError, IndexError) as error:
+        raise InputRefused(f"not a run directory of this launcher: {type(error).__name__}: {error}") from error
+
+
+def _cpu_of(host: Mapping[str, str] | None) -> str:
+    return host.get("cpu_model", UNKNOWN) if host else UNKNOWN
+
+
+def baseline(argv: Sequence[str]) -> int:
+    """``gate baseline RUN... --out FILE``: the red set of one complete run, recorded for ``gate compare``.
+
+    The directories must pass the checks ``merge`` makes (except that red cases are allowed), and the run
+    must account for its whole collection: a run with a missing or unexpected node id, an unstarted batch
+    or a batch that failed with no failed case (a timeout, a killed session) is refused, because its red
+    set is partial. ``--unstable`` declares the ids that flip between runs on one host. ``--cpu-model``
+    supplies the model for a run recorded before the host block existed, and is refused when the run
+    records another one. Exit 0 written, 2 refused.
+    """
+    parser = argparse.ArgumentParser(prog="python -m tools.jobs gate baseline", description=baseline.__doc__)
+    parser.add_argument("runs", nargs="+", type=pathlib.Path, help="the run directory, or the shard directories of one run")
+    parser.add_argument("--out", type=pathlib.Path, required=True)
+    parser.add_argument("--unstable", action="append", default=[], metavar="NODEID", help="a node id that flips between runs (repeatable)")
+    parser.add_argument("--cpu-model", help="the CPU model of a run recorded without a host block")
+    parser.add_argument("--about", default="", help="one sentence: the run, the machine type and the date")
+    args = parser.parse_args(list(argv))
+    try:
+        run = read_run(args.runs)
+        if run.incomplete:
+            raise InputRefused("the run is incomplete, so its red set is partial:\n  " + "\n  ".join(run.incomplete[:20]))
+        recorded = _cpu_of(run.host)
+        if args.cpu_model and recorded != UNKNOWN and recorded != args.cpu_model:
+            raise InputRefused(f"--cpu-model {args.cpu_model!r} contradicts the model the run recorded: {recorded!r}")
+        cpu = args.cpu_model if recorded == UNKNOWN and args.cpu_model else recorded
+        if cpu == UNKNOWN:
+            raise InputRefused("the run records no CPU model: pass --cpu-model, the model it was read on")
+    except InputRefused as refused:
+        print(f"gate baseline: refused: {refused}", file=sys.stderr)
+        return 2
+    host = {**(run.host or {}), "cpu_model": cpu}
+    host.setdefault("machine", run.runner.get("machine", UNKNOWN))
+    host.setdefault("system", run.runner.get("runner_os", UNKNOWN))
+    args.out.write_text(json.dumps({
+        "about": args.about, "host": host, "commit": run.commit, "marker": run.marker, "targets": list(run.targets),
+        "collected_count": len(run.collected), "red": sorted(run.red), "unstable": sorted(set(args.unstable)),
+    }, indent=1) + "\n")
+    print(f"gate baseline: {len(run.red)} red of {len(run.collected)} collected, host {cpu}, written to {args.out}")
+    return 0
+
+
+_SETS = ("new", "gone", "unstable_red", "unstable_green", "absent", "incomplete")
+
+
+def compare_to_baseline(run: RunRead, base: Mapping[str, Any]) -> dict[str, list[str]]:
+    """The sets of a run read against a baseline (the vocabulary is that of :func:`compare`)."""
+    recorded, unstable = set(base["red"]), set(base["unstable"])
+    return {
+        "new": sorted(run.red - recorded - unstable),
+        "gone": sorted((recorded & run.collected) - run.red - unstable),
+        "unstable_red": sorted(unstable & run.red),
+        "unstable_green": sorted((unstable & run.collected) - run.red),
+        "absent": sorted(recorded - run.collected),
+        "incomplete": list(run.incomplete),
+    }
+
+
+def compare(argv: Sequence[str]) -> int:
+    """``gate compare RUN... --baseline FILE``: a run read as a difference against a recorded baseline.
+
+    ``new``: red in the run, not in the baseline's ``red``, not ``unstable``. ``gone``: in the baseline's
+    ``red``, collected by the run, green, not ``unstable``. ``unstable_red`` and ``unstable_green``: the
+    declared unstable ids as the run read them. ``absent``: in the baseline's ``red`` and not collected
+    (a removed or renamed test). ``incomplete``: the run's own gaps (see :class:`RunRead`). Exit 0 when
+    ``new`` and ``incomplete`` are empty, 1 when either is not, 2 for a refusal: another CPU model than
+    the baseline's (``--any-host`` admits that), another marker or targets, or an unreadable input.
+    ``gone`` and ``absent`` are reported and never fail the verdict.
+    """
+    parser = argparse.ArgumentParser(prog="python -m tools.jobs gate compare", description=compare.__doc__)
+    parser.add_argument("runs", nargs="+", type=pathlib.Path, help="the run directory, or the shard directories of one run")
+    parser.add_argument("--baseline", type=pathlib.Path, required=True)
+    parser.add_argument("--out", type=pathlib.Path, help="write the verdict as JSON here")
+    parser.add_argument("--any-host", action="store_true", help="admit a run read on another CPU model than the baseline's")
+    args = parser.parse_args(list(argv))
+    try:
+        try:
+            base = json.loads(args.baseline.read_text())
+            base_cpu = _cpu_of(base["host"])
+            for key in ("marker", "targets", "red", "unstable"):
+                base[key]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise InputRefused(f"{args.baseline} is not a baseline file ({type(error).__name__}: {error})") from error
+        run = read_run(args.runs)
+        if run.marker != base["marker"]:
+            raise InputRefused(f"the run's marker expression {run.marker!r} is not the baseline's {base['marker']!r}")
+        if list(run.targets) != list(base["targets"]):
+            raise InputRefused(f"the run's targets {list(run.targets)} are not the baseline's {list(base['targets'])}")
+        run_cpu = _cpu_of(run.host)
+        if (run_cpu != base_cpu or run_cpu == UNKNOWN) and not args.any_host:
+            raise InputRefused(f"the run's CPU model is {run_cpu!r} and the baseline was read on {base_cpu!r}: the red "
+                               "set depends on the model at the last bit (--any-host compares anyway)")
+    except InputRefused as refused:
+        print(f"gate compare: refused: {refused}", file=sys.stderr)
+        return 2
+    sets = compare_to_baseline(run, base)
+    ok = not sets["new"] and not sets["incomplete"]
+    if args.out:
+        args.out.write_text(json.dumps({
+            "verdict": "ok" if ok else "failed", "baseline": str(args.baseline), "baseline_red": len(base["red"]),
+            "host": run.host, "baseline_host": base["host"], "runner": dict(run.runner),
+            **{name: {"count": len(sets[name]), "ids": sets[name]} for name in _SETS}}, indent=1) + "\n")
+    gaps = f", {len(sets['incomplete'])} incomplete" if sets["incomplete"] else ""
+    print(f"gate compare: {len(sets['new'])} new red, {len(sets['gone'])} gone, {len(sets['absent'])} absent{gaps} "
+          f"against baseline {args.baseline} ({len(base['red'])} red, host {base_cpu})")
+    for name in _SETS:
+        for node in sets[name][:100]:
+            print(f"  {name}: {node}")
+        if len(sets[name]) > 100:
+            print(f"  {name}: ... and {len(sets[name]) - 100} more (see --out)")
+    return 0 if ok else 1

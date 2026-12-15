@@ -405,26 +405,86 @@ cause it finds and writes ``summary.json`` in either case.
 ``job status <id>`` and ``job log <id>`` read a run in progress.
 
 **What a cloud red means.** The runtime is x86-64 Linux and the laptop is
-arm64 macOS, so a red set from a runtime is read as a difference against the
-recorded Linux baseline, never as an absolute. The baseline of 2026-12-14 is
-183 red node ids of 22574 collected on the not-slow tree (run
+arm64 macOS, so a red set from a runtime is read as a difference against a
+recorded baseline, never as an absolute. About 182 node ids of 22574 are red
+on the not-slow tree for platform reasons. The Colab baseline of 2026-12-14
+was 183 red node ids of 22574 collected (run
 ``20261214-134909-orpheus-gate-pinned-049de48e``, two shards, 0 missing, 0
-unexpected). Pinning numpy 2.4.4 and scipy 1.17.1, the laptop's versions,
-moved 0 of them (the setup log of both shards prints ``2.4.4 1.17.1``; the
-unpinned run, three shards, 22570 ids, read 185, and the 2 that left were
-launcher defects fixed since), so numpy and scipy are ruled out. No other
-dependency is locked, so the platform is the leading explanation and not a
-proven one: last-bit differences at the seams issue #550 names (a
-platform's libm or LAPACK; for example ``np.cbrt`` in
-``orpheus/geometry/coord.py``, 13.7 ulp against a stated band of 11),
-records keyed on the host with no Linux entry, 24 tests of
-``data/test_n2n_yield_convention`` that need GENDF tapes a clone lacks (Git
-LFS pointers), and 6 cone-store gates under ``tests/gates/tools`` that read
-the route ``fresh`` where they expect ``fork`` or find no stored share
-(issue #802; this is not the pytest 9.2 cause of #801, since the run pinned
-pytest 9.0.2). The per-cause classification
-and the node ids are in the comments of issue #799; a new run is compared
-with that list, and only a node id outside it is news.
+unexpected); it holds only for the AMD EPYC runtimes it was read on, because
+the red set depends on the CPU model at the last bit (a Colab AMD EPYC run and
+a Compute Engine Xeon Platinum 8481C run of the same tree differ by 4 new and
+5 gone). Pinning numpy 2.4.4 and scipy 1.17.1, the laptop's versions, moved 0
+of them (the setup log of both shards prints ``2.4.4 1.17.1``; the unpinned
+run, three shards, 22570 ids, read 185, and the 2 that left were launcher
+defects fixed since), so numpy and scipy are ruled out. No other dependency is
+locked, so the platform is the leading explanation and not a proven one:
+last-bit differences at the seams issue #550 names (a platform's libm or
+LAPACK; for example ``np.cbrt`` in ``orpheus/geometry/coord.py``, 13.7 ulp
+against a stated band of 11), records keyed on the host with no Linux entry,
+24 tests of ``data/test_n2n_yield_convention`` that need GENDF tapes a clone
+lacks (Git LFS pointers), and 6 cone-store gates under ``tests/gates/tools``
+that read the route ``fresh`` where they expect ``fork`` or find no stored
+share (issue #802; this is not the pytest 9.2 cause of #801, since the run
+pinned pytest 9.0.2). The per-cause classification of that list is in the
+comments of issue #799.
+
+**The pinned host and the baseline.** The pinned host is the Compute Engine
+``c3`` family (Intel Xeon Platinum 8481C), asked for with ``--backend gce
+--machine c3-highcpu-22`` on a spot instance; it is used only on the
+maintainer's word, since it spends credit that is scarce. The first run on it,
+``20261215-005927-orpheus-gate-c3hc22-fa3add5b`` (commit ``fa3add5ba``, 11
+workers), took 1274 s of gate wall and cost $0.13 (``[M]`` 2026-12-15). Its
+red set is the tracked baseline ``tools/jobs/baselines/c3_not_slow.json``: 182
+red node ids of 22574 collected, written by ``gate baseline``.
+
+**Comparing a run.** After ``job fetch <id> <dest>``::
+
+   python -m tools.jobs gate compare <dest>/<id>/out/gate --baseline tools/jobs/baselines/c3_not_slow.json --out verdict.json
+
+With shards, give every shard's ``gate`` directory: they must pass the checks
+``gate merge`` makes (the same commit and tree, the host, the marker, the
+targets, each shard once, the union of the collected ids equal to the whole
+collection), except that red cases are allowed. The first printed line is the
+verdict as a sentence, for example ``gate compare: 3 new red, 1 gone, 0 absent
+against baseline <file> (182 red, host <cpu>)``, and each node id follows under
+its set's name. The sets, each also in ``--out`` as a count and sorted ids:
+
+- ``new``: red in the run, not in the baseline's ``red``, not declared
+  ``unstable``. This is the news.
+- ``gone``: in the baseline's ``red``, collected by the run, not red in it,
+  not ``unstable``. Reported, never a failure: a fix, or a flip to read.
+- ``unstable_red`` and ``unstable_green``: the baseline's declared unstable ids
+  as the run read them. One id is declared,
+  ``tests/gates/memo/test_traced_memo_validation.py::test_m2_3i_a_data_file_and_a_listing_changed_between_two_validations_are_reasons``,
+  which flipped between runs on one host.
+- ``absent``: in the baseline's ``red`` but not collected by the run (a test
+  removed or renamed since the baseline's commit). Reported, never a failure.
+- ``incomplete``: the run's own gaps: a collected id never reported, a
+  reported id never collected, a batch that never started, a batch that failed
+  with no failed case (a timeout or a killed session).
+
+The exit code is 0 when ``new`` and ``incomplete`` are empty, 1 when either is
+not, and 2 for a refusal: another CPU model than the baseline's, another
+marker expression or targets, or an unreadable input. A node id's identity is
+the string pytest reports, parametrisation included. A run recorded before the
+launcher wrote the ``host`` block (``summary.json['host']``: ``cpu_model``,
+``machine``, ``system``) has no model and is refused; ``--any-host`` compares
+it anyway and says nothing of its host.
+
+**A baseline belongs to one CPU model.** ``gate compare`` refuses a run read
+on another model, because the red set moves at the last bit. The pinned
+``c3`` host exists so that the model stays one. A Colab run is compared only
+with a Colab baseline of its own model, never with the c3 file.
+
+**Refreshing the baseline** is a deliberate act: run the gate on the pinned
+host from the integration branch's tip, then
+``python -m tools.jobs gate baseline <run dirs> --out tools/jobs/baselines/c3_not_slow.json --unstable <id> ... --about "<run id, machine type, date>"``
+and commit the file with the reason. ``gate baseline`` refuses a run with a
+missing or unexpected node id, a batch that never started, or a batch that
+failed with no failed case, because its red set is partial; ``--unstable``
+declares an id that flips between runs on one host, and ``--cpu-model``
+supplies the model of a run recorded before the host block existed (and is
+refused when the run records another).
 
 **Limits measured.**
 
