@@ -1,7 +1,7 @@
 r"""The LD spatial-moment axis is the cell basis's continuum head (S3, #423).
 
 Ruling (the user, 2026-10-25, option (b)): the scheme's spatial-moment axis is
-``Axis.of_basis(spatial_moment_basis(p, d))``, origin ``FromBasis``. Its weights
+``Axis.of_basis(spatial_moment_basis(p, d))``, a head of coefficients on the basis's cell layout. Its weights
 are the basis's ``coefficient_weights``, the continuum Gram
 :math:`G = \bigotimes_a \mathrm{diag}(1, 1/3)`, because the LD moments are
 expansion COEFFICIENTS (:math:`\psi \approx \bar\psi + \xi\hat\psi`,

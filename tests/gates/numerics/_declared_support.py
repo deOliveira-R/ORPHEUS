@@ -73,15 +73,19 @@ def head_end_violations(head: TensorSpace, *, diagonal: bool) -> list[str]:
 
 
 def declared_axis(label: str, shape: tuple[int, ...], kind: Any, form: Any = None) -> Axis:
-    """The axis of an index set no generating object minted, by its kind and its form alone: points on the finite support the label names (``BasisKind.NODAL``), or a coefficient head with no layout (``Modal(unit)``).
+    """The axis of an index set no generating object minted, by its kind and its form alone: points on the finite support the label names (``BasisKind.NODAL``), or a coefficient head (``Modal(unit)``) on the layout and the support a head always has: a ``ModeLayout`` that declares the unit (flat, over the ``prod(shape)`` coefficients) and the finite support the label names.
 
     ``form=None`` is the counting form over ``shape``. The spelling the retired ``Axis(label, shape, origin=Declared(kind, form))`` answered."""
     from orpheus.numerics.axis import Coefficients, Modal, VarianceChart
+    from orpheus.numerics.coefficient_layout import ModeLayout
+    from orpheus.numerics.index_set import IndexSet
     from orpheus.numerics.measure import FormedIndexSet
 
     shape = tuple(int(n) for n in shape)
     if isinstance(kind, Modal):
-        return Axis(label, shape, formed=FormedIndexSet.of(Coefficients(None, kind, None, VarianceChart.DENSITY), DiagonalMetric.counting(shape) if form is None else form))
+        layout = ModeLayout(np.asarray(kind.unit, dtype=float).reshape(-1), label)
+        head = Coefficients(layout, kind, IndexSet(label, int(np.prod(shape, dtype=np.int64))), VarianceChart.DENSITY)
+        return Axis(label, shape, formed=FormedIndexSet.of(head, DiagonalMetric.counting(shape) if form is None else form))
     if kind is not BasisKind.NODAL:
         raise TypeError(f"declared_axis: the kind must be BasisKind.NODAL or Modal(unit), got {kind!r}")
     return Axis.on_finite_set(label, shape, form)

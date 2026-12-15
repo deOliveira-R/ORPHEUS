@@ -176,8 +176,8 @@ def test_the_folded_rule_reports_its_phase_and_its_spent_group() -> None:
     assert folded.quotient_group == SubgroupOfO3.Mirror("y")   # what it spent
 
     # `quotient_group` is DERIVED, and this is a second, independent record of
-    # the same fact: `Quadrature.folded_by` is stored on the rule, not read off
-    # the measure's support.
+    # the same fact: `Quadrature.folded_by` is derived from the rule's support (`Points.fold`),
+    # and this reads that property rather than `quotient_group`.
     assert folded.quotient_group == Quadrature.folded_product(
         n_mu=4, n_phi=8).folded_by
 

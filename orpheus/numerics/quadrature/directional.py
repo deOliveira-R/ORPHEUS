@@ -164,7 +164,11 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
     def _on_fibration(cls, measure: DiscreteMeasure, structure: "LevelStructure | None" = None) -> "Quadrature":
         r"""The rule a builder posed: ``measure`` over :class:`Points` that declare the polar invariant of ``structure`` as their fibration (the points of ``measure`` itself where
         ``structure`` is ``None``). The level structure the builder computed is checked against the one the nodes have under that invariant: a level order is derived from the
-        nodes, it is not a second input."""
+        nodes, it is not a second input.
+
+        ELEGANCE-DEBT[guard] #800: the two refusals below compare a second implementation of the level structure (the producers') with the derivation, because the producers still compute and return it.
+        They retire when the producers declare the fibration and return the measure only, the producers' structure moving to a test as the fuller-view oracle.
+        """
         points = measure.index_set
         if structure is not None:
             invariant = structure.polar_invariant

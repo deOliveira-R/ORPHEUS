@@ -11,9 +11,12 @@ unit (a chain of the response network) into a
 * :attr:`faces` -- the traced faces (:class:`~orpheus.numerics.trace.FaceSpec`);
 * :attr:`scheme` -- the discretization scheme, whose within-cell basis is the trace's face-moment tail.
 
-The method space MINTS its own trace (:attr:`trace`, :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces`, built once on the first read),
-so a rule that is foreign to the trace, a trace of another face list and a scalar family cannot be passed: there is no argument that could disagree
-with it. Everything else a realizer reads is a function of the trace and of the key:
+The method space MINTS its own trace (:attr:`trace`, :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces`), once, AT CONSTRUCTION: the guarantee
+that the four inputs make a trace is the constructor's and not the first reader's. A trace of another rule than the one given, and a scalar family, cannot be passed: there is no argument that could
+disagree with the trace. The four inputs themselves are parsed at construction (a quadrature that lacks its weights, an empty face list, a mesh or a scheme that
+lacks what the trace reads are ``TypeError``s naming the field), and a rule foreign to its mesh is refused: where the mesh poses a rule (an :class:`~orpheus.sn.problem.SNProblem` does, as ``quad``) the
+quadrature is that rule. A face list other than the mesh's own remains spellable (the mesh-less test holder passes point faces; ``ELEGANCE-DEBT`` on the guard below names what retires it).
+Everything else a realizer reads is a function of the trace and of the key:
 
 * the face keys are :attr:`trace.summand_labels <orpheus.numerics.direct_sum.DirectSumSpace.summand_labels>`;
 * the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of a face is the partition of the rule's ordinates by the sign of
@@ -22,7 +25,7 @@ with it. Everything else a realizer reads is a function of the trace and of the 
   reads one by the face's key.
 
 A half-range of the wrong sign, of another face, a missing one, a face set that differs from the trace's and a rule that differs from the
-trace's are therefore not refused: there is no argument to pass. The pair (summand, half-range) of a face is made in ONE place, here: the doors
+trace's are therefore not refused: there is no argument to pass them by. The pair (summand, half-range) of a face is made in ONE place, here: the doors
 :meth:`~SNMethodSpace.full`, :meth:`~SNMethodSpace.outflow`, :meth:`~SNMethodSpace.inflow`, :meth:`~SNMethodSpace.current`, :meth:`~SNMethodSpace.net_current` each read the face's summand with its half-range through the functions of
 :mod:`orpheus.numerics.trace`, and :meth:`~SNMethodSpace.restriction` returns the restriction of a face's summand onto one of its two
 half-traces, built once per face and tier by :meth:`TraceRestrictionOperator.onto
@@ -33,7 +36,7 @@ The pairing of a label with its summand is made at the one production door, :fun
 :class:`~orpheus.numerics.trace.FaceSpec` with its own key; the method space calls it with the faces it holds, so the keys and the summands
 agree by construction.
 
-The space is held by the problem and compared by identity (``eq=False``): it is built once per problem and holds the cache of the restrictions in one place.
+The space is held by the problem and compared by identity (``eq=False``): it is built once per problem, mints its trace in its constructor and holds the cache of the restrictions in one place.
 The face a realization acts on is the :class:`~orpheus.transport.boundary_conditions.FaceSite`
 the realizer receives beside the space, so there is exactly one face value per realization. The ERR-041 invariant itself, that ``inflow(face)`` holds exactly the ordinates with
 :math:`\Omega\cdot n_f < 0`, is witnessed on the realizer
@@ -71,8 +74,12 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     r"""The method space of an SN face realization: the problem's inputs, and what is derived from them.
 
     See the module docstring for what is derived. The canonical construction site is ``SNProblem.__init__``,
-    ``SNMethodSpace(self, self.quad, self.faces, self.scheme)``, built once per problem. The derived readings (:attr:`trace`, the half-ranges and the
-    cache of the restrictions) are :func:`~functools.cached_property`\ s, so they are no fields.
+    ``SNMethodSpace(self, self.quad, self.faces, self.scheme)``, built once per problem. The trace is minted in the constructor (it is no field); the half-ranges
+    and the cache of the restrictions are :func:`~functools.cached_property`\ s, derived from it on the first read.
+
+    ELEGANCE-DEBT[guard] #794: the four inputs are independent fields, so a rule foreign to its mesh is spellable and is refused here (:meth:`__post_init__`), and a face list other than the mesh's own
+    is not. It retires when the space is built from the problem alone (``SNMethodSpace.of(problem)``, whose faces, rule and scheme are the problem's own attributes) and the mesh-less test holder builds a
+    problem-shaped holder whose faces are its own.
     """
 
     mesh: "MaterialMesh"
@@ -80,20 +87,34 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     faces: "tuple[FaceSpec, ...]"
     scheme: "DiscretizationSchemeBase"
 
-    @property
-    def trace(self) -> "DirectSumSpace[TensorSpace]":
-        r"""The angular boundary trace of the problem's rule over its faces: the one builder, so a foreign rule, a trace of another face list or of a scalar family cannot be passed.
-
-        Built once, on the first read (:attr:`_trace`). A property over the cached value, because the method space meets the protocol
-        :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularTierDoors` through this member and pyright 1.1.410 does not read a
-        ``cached_property`` as the property of a protocol."""
-        return self._trace
-
-    @cached_property
-    def _trace(self) -> "DirectSumSpace[TensorSpace]":
+    def __post_init__(self) -> None:
+        from orpheus.numerics.trace import FaceSpec
         from orpheus.transport.phase_spaces import angular_trace_over_faces
 
-        return angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)
+        if not hasattr(self.quadrature, "weights") or not hasattr(self.quadrature, "n_ordinates"):
+            raise TypeError(f"SNMethodSpace: the quadrature must be a rule (weights, n_ordinates), got {type(self.quadrature).__name__}")
+        if not (isinstance(self.faces, tuple) and self.faces and all(isinstance(face, FaceSpec) for face in self.faces)):
+            raise TypeError(f"SNMethodSpace: the faces must be a non-empty tuple of FaceSpec, got {self.faces!r}")
+        for field, value, needs in (("mesh", self.mesh, ("bulk_space", "ndim")), ("scheme", self.scheme, ("cell_basis",))):
+            missing = [name for name in needs if not hasattr(value, name)]
+            if missing:
+                raise TypeError(f"SNMethodSpace: the {field} must provide {missing} (the trace is built from them), got {type(value).__name__}")
+        posed = getattr(self.mesh, "quad", None)
+        if posed is not None and posed != self.quadrature:
+            raise ValueError(
+                f"SNMethodSpace: the quadrature of {self.quadrature.n_ordinates} ordinates is foreign to its mesh, which poses a rule of {posed.n_ordinates} ordinates; "
+                f"the method space is built over the rule the mesh poses"
+            )
+        self.__dict__["_trace"] = angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)
+
+    @property
+    def trace(self) -> "DirectSumSpace[TensorSpace]":
+        r"""The angular boundary trace of the problem's rule over its faces, minted by the constructor with the one builder, so a trace of another rule or of a scalar family cannot be passed.
+
+        A property over the stored value, because the method space meets the protocol
+        :class:`~orpheus.transport.fields.angular_boundary_source_sink.AngularTierDoors` through this member and pyright 1.1.410 does not read a
+        ``cached_property`` as the property of a protocol."""
+        return self.__dict__["_trace"]
 
     @cached_property
     def _half_ranges(self) -> "dict[str, HalfRange]":

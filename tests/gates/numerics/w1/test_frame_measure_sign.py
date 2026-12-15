@@ -2,7 +2,7 @@ r"""G03r: a frame refuses an under-resolved basis, the Gram of which is indefini
 
 In this gate's own process, run under ``python -O`` (so that a bare ``assert`` could not carry it and a refusal under ``if __debug__:`` is not read):
 ``angular_frame(Quadrature.lebedev(13), 7)`` and ``lebedev(27), 14`` raise ``ValueError`` at the frame's mint (``basis_space``, which reads
-``FromFrame.form``), the message naming the Krein arm, #706 and the count of negative kept directions; ``lebedev(13)`` at L = 6, ``lebedev(11)`` at L = 7 and
+the frame head's form), the message naming the Krein arm, #706 and the count of negative kept directions; ``lebedev(13)`` at L = 6, ``lebedev(11)`` at L = 7 and
 ``lebedev(25)`` at L = 13 build and ``basis_space`` reads their forms without a refusal; ``Axis.of_quadrature(Quadrature.lebedev(13))`` builds (the same rule as
 a diagonal axis, signature ``(66, 0, 8)``); ``numerics/frame.py`` carries the ``SCOPE-BOUNDARY[guard]`` tag with its three fields (the ledger's own predicate)
 and names #706, and has ONE ``svd`` call (the private body that counts the rank and reads the signs).

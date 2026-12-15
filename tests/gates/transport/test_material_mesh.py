@@ -257,12 +257,12 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
 def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     """G6b (CS5) — the multi-dimensional BULK arm, pinned as a CONTRACT.
 
-    The measure→axis pairing exists at every rank (``FromMeasure.form_over``: the atoms tile the axis in C order, and the trace's
+    The measure→axis pairing exists at every rank (``Axis.of_measure``: the atoms tile the axis in C order, and the trace's
     face axes are minted on it), and the bulk spatial arm of a mesh of two or more axes has not been re-minted on it: it stays
-    ``Declared`` and this row pins that arm. [M] minting it flat would change every
+    an axis on a finite set (``Axis.on_finite_set``) and this row pins that arm. [M] minting it flat would change every
     d≥2 space name (``spatial(12,)#3712…`` vs ``spatial(3, 4)#1dcb…`` —
     verification plan R1), so the rank-d arm deliberately stays
-    ``Declared``. ⛔ The day the bulk arm is re-minted on the pairing, THIS row
+    an axis on a finite set. ⛔ The day the bulk arm is re-minted on the pairing, THIS row
     must be inverted DELIBERATELY — it is the seam's witness, not a
     permanent truth.
     """
@@ -280,13 +280,13 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     _require(sp_ax.shape == (2, 3), f"fixture rank moved: {sp_ax.shape}")
     _require(
         isinstance(sp_ax.index_set, Points) and isinstance(sp_ax.support, IndexSet),
-        "the bulk arm stays Declared until it is re-minted on the "
+        "the bulk arm stays an axis on a finite set until it is re-minted on the "
         "measure→axis pairing (inverting this is a deliberate act)",
     )
     # N12 Q17 (spec 6.12-c): an axis with no node data is points on the counting support; its nodes are the indices, not a measure's atoms.
     _require(
         sp_ax.nodes is not None and np.array_equal(sp_ax.nodes, np.arange(6.0)[:, None]),
-        f"the Declared arm's nodes are the counting indices (Q17): {sp_ax.nodes}",
+        f"the finite-set arm's nodes are the counting indices (Q17): {sp_ax.nodes}",
     )
 
 

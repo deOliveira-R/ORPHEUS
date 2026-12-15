@@ -1,6 +1,6 @@
 r"""The factor: one slot of a tensor product, typed by its axis, its variance and the subquotient it spans.
 
-A :class:`Factor` is an :class:`~orpheus.numerics.axis.Axis` (the index set, its form and its origin) together with a
+A :class:`Factor` is an :class:`~orpheus.numerics.axis.Axis` (an index set with its form: the one stored object) together with a
 **variance** (how the slot transforms: a function or a measure, a density or an integrated chart) and a
 **subquotient** :math:`S/K` (the subspace of the axis's flattened coordinates :math:`\mathbb{R}^n` the slot ranges over, modulo the
 kernel :math:`K` it is quotiented by). Every construction states its variance and its subquotient; there is no default.

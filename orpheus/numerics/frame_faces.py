@@ -125,8 +125,8 @@ def angular_frame(measure: DiscreteMeasure, L: int) -> GalerkinFrame:
     quadrature's own measure**, always. Until 2026-09-02 a 1-D rule's measure
     was rebuilt here by padding :math:`\mu` to :math:`(\mu, 0, 0)` and calling
     the result :math:`S^2`, ERR-080's construction, retired with #429's fused
-    commit; the route gate ``test_q8_4`` pins ``frame.measure is q.measure`` on
-    12 of 12 shipped rules. The weights are the analysis metric. The frame is a
+    commit; the route gate ``test_q8_4`` pins ``frame.measure is q`` on
+    12 of 12 shipped rules (a quadrature IS its measure). The weights are the analysis metric. The frame is a
     pure-Galerkin frame (test IS trial: the basis is its own test basis); its
     :meth:`~orpheus.numerics.frame_faces.FrameAnalysis.of` face is the
     :math:`Y^* W` moment projection :math:`M` and its

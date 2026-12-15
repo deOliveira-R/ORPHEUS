@@ -665,10 +665,9 @@ def product_mu_phi(
     See Also
     --------
     :meth:`orpheus.numerics.quadrature.Quadrature.product` — the named
-    factory SN consumers call. It wraps this measure and holds the
-    returned
+    factory SN consumers call. It is a :class:`Quadrature` on this measure's points, which declare the fibration, and reads the
     :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`
-    on its ``level_structure`` field for hot-path access. There is no
+    as ``Quadrature.levels`` (derived from the nodes, cached). There is no
     per-family adapter class: the SN-side wrapper this docstring used
     to point at (``orpheus.sn.quadrature.ProductQuadrature``) was
     retired into a classmethod factory on the one ``Quadrature`` type.

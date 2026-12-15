@@ -19,8 +19,8 @@ The level-symmetric rule additionally returns a
 carrying the per-level metadata the cylindrical SN sweep needs for
 azimuthal redistribution.
 :meth:`Quadrature.level_symmetric
-<orpheus.numerics.quadrature.Quadrature.level_symmetric>` stores it on
-the ``level_structure`` field, so the sweep reads it in :math:`O(1)`.
+<orpheus.numerics.quadrature.Quadrature.level_symmetric>` checks it against the structure the nodes have under the declared fibration
+(:meth:`LevelStructure.derive`) and keeps the fibration, the structure itself being a derived reading of the quadrature (``Quadrature.levels``, cached), so the sweep reads it in :math:`O(1)`.
 There is no per-family adapter class: the four SN-side wrappers this
 docstring used to point at (``LevelSymmetricSN`` and its siblings)
 were retired into classmethod factories on the one ``Quadrature``
@@ -1127,9 +1127,8 @@ def level_symmetric_sn(
     See Also
     --------
     :meth:`orpheus.numerics.quadrature.Quadrature.level_symmetric` —
-    the named factory SN consumers call. It wraps this measure and
-    holds the :class:`LevelStructure` on its ``level_structure`` field
-    for hot-path access. There is no per-family adapter class: the
+    the named factory SN consumers call. It is a :class:`Quadrature` on this measure's points,
+    which declare the fibration, and reads the :class:`LevelStructure` as ``Quadrature.levels`` (derived from the nodes, cached). There is no per-family adapter class: the
     SN-side wrapper this docstring used to point at
     (``orpheus.sn.quadrature.LevelSymmetricSN``) was retired into a
     classmethod factory on the one ``Quadrature`` type.

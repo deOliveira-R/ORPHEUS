@@ -323,7 +323,7 @@ fingerprint = "blake2b:07b0d823c471f1c3ac6dbfb02d5c35444f846cc786ad5de926dbfcb7c
 
 [[seed]]
 class = "orpheus/sn/angular/closure.py::MorelMontryAngularSweep"
-fingerprint = "blake2b:79045b4670c5b29294ba479628c3895d4e1133dd3916f5d921aa560add2be6c4"
+fingerprint = "blake2b:c003bdd39e6a9cf4a9e4bf14bdd535c9ed1af92db5d8cbcfc81ca3c116b31e83"
 
 [[seed]]
 class = "orpheus/sn/boundary/angular.py::IsotropicEmissionOperator"
@@ -415,7 +415,7 @@ fingerprint = "blake2b:725ea045dfae6e88464431dcbd7f312612b20de7a5948495107f0c4ca
 
 [[seed]]
 class = "orpheus/sn/problem.py::SNProblem"
-fingerprint = "blake2b:8476cba4babec90fd9c6420ff33fa7eed3725cb5b2ed67d612be011429950937"
+fingerprint = "blake2b:9696a8801deaa4623750057d0e3775256c4ce669fc45454377b9d38503f3b3ef"
 
 [[seed]]
 class = "orpheus/sn/solution.py::Solution"

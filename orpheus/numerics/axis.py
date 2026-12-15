@@ -260,19 +260,22 @@ class Coefficients(ContentIdentity):  # concept: factor | role: component | kind
     unit defines its coordinates), ``unit_chart`` the chart that unit is written in (DENSITY on a basis head, INTEGRATED on a frame head),
     ``structure`` the per-factor counts of a tensor-product basis, ``()`` otherwise.
 
-    ``layout`` and ``support`` are ``None`` on the head a test declares by its kind and its form alone (``Coefficients(None, Modal(unit), None, DENSITY)`` under a form), the one
-    case a test states without a generating basis.
+    ``layout`` and ``support`` are required: a head of coefficients is a basis's or a frame's, which has both (production builds it at two sites, :func:`_basis_formed` and
+    :func:`_frame_formed`, each with the basis's layout and domain). A head declared by its kind alone is spelled with a layout of its own (a ``ModeLayout`` carries a declared unit) and the support the
+    label names.
     """
 
-    layout: CoefficientLayout | None
+    layout: CoefficientLayout
     kind: AxisKind
-    support: "Manifold | None"
+    support: "Manifold"
     unit_chart: VarianceChart
     structure: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.kind, (BasisKind, Modal)):
             raise TypeError(f"Coefficients: the kind must be BasisKind.NODAL or Modal(unit), got {self.kind!r}")
+        if self.layout is None or self.support is None:
+            raise TypeError(f"Coefficients: a head of coefficients has the layout of its basis and the support of its domain, got layout={self.layout!r}, support={self.support!r}")
         if not isinstance(self.unit_chart, VarianceChart):
             raise TypeError(f"Coefficients: unit_chart must be a VarianceChart, got {self.unit_chart!r}")
         object.__setattr__(self, "structure", tuple(int(n) for n in self.structure))
@@ -424,8 +427,12 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
     the content by declaring fields. The class check keeps an
     ``EnergyAxis`` and a field-identical generic ``Axis`` unequal.
     Points on a finite support (a cell set, a counting set, the energy groups, the two hemispheres) report that support and their derived nodes
-    (``arange(n)``) to the identity, and a rule that declares a ``fibration`` carries it as a part: the identity of an axis is the identity of the
-    index set it stores (unit N12, commit C3, #794).
+    (``arange(n)``) to the identity, and a rule that declares a ``fibration`` carries it as a part (unit N12, commit C3, #794).
+
+    The identity is the eight parts :meth:`content_parts` lists, read from the stored index set, and NOT the identity of the index set itself: it omits
+    ``Coefficients.unit_chart`` and ``Coefficients.structure``, so two heads of coefficients that differ only in those two are equal and hash-equal, and it omits
+    the class and the claims (exactness, invariance group) of the stored measure, which the form does not carry either. `[M]` no production pair collides (0 of 18
+    angular head pairs, the review's probe ``elegN12_p5``); the omission is a debt of the identity wave, which moves digests and is the user's to rule.
     """
 
     label: str
@@ -438,12 +445,10 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         label: str,
         shape: tuple[int, ...],
         *,
-        formed: FormedIndexSet | None = None,
+        formed: FormedIndexSet,
         restriction: Restriction | None = None,
     ) -> None:
         shape = tuple(int(n) for n in shape)
-        if formed is None:
-            raise TypeError(f"axis '{label}': an axis is minted with the FormedIndexSet it stores (formed=)")
         object.__setattr__(self, "label", label)
         object.__setattr__(self, "shape", shape)
         object.__setattr__(self, "formed", formed)
@@ -490,16 +495,17 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
             raise TypeError(f"axis '{self.label}': the index set must be Points or Coefficients, got {type(index_set).__name__}")
         self.kind.unit_over(shape)  # a modal unit over another shape is refused
         layout = self.layout
-        if layout is not None and layout.shape != shape:
+        if layout is not None and int(np.prod(layout.shape, dtype=np.int64)) != int(np.prod(shape, dtype=np.int64)):
             raise ValueError(
-                f"axis '{self.label}': the basis's layout indexes shape "
-                f"{layout.shape}, not the axis shape {shape}"
+                f"axis '{self.label}': the basis's layout indexes {int(np.prod(layout.shape, dtype=np.int64))} coefficients "
+                f"(shape {layout.shape}), not the axis shape {shape}"
             )
-        nodes = index_set.given if isinstance(index_set, Points) else None
-        if nodes is not None and np.shape(nodes)[0] != int(np.prod(shape)):
+        # The atoms are the DERIVED nodes (a finite support derives its own), so an axis on a count that is not its shape is refused whether the nodes were given or not.
+        atoms = int(index_set.nodes.shape[0]) if isinstance(index_set, Points) else None
+        if atoms is not None and atoms != int(np.prod(shape, dtype=np.int64)):
             raise ValueError(
                 f"axis '{self.label}': a sampled axis has one atom per index; "
-                f"{np.shape(nodes)[0]} atoms against shape {shape}"
+                f"{atoms} atoms against shape {shape}"
             )
         if self.restriction is not None and (len(shape) != 1 or len(self.restriction.indices) != shape[0]):
             raise ValueError(
@@ -533,8 +539,11 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         return dataclasses.replace(self, formed=self.formed.with_form(stored))
 
     def content_parts(self) -> tuple[tuple[str, object], ...]:
-        # The eight parts of today, in today's order and under today's names; the fibration is appended only where the index set declares one
-        # (Q15: the declaration enters the content only where it is made).
+        r"""The parts of the identity: the eight of today, in today's order and under today's names, and the fibration where the index set declares one.
+
+        This is NOT the identity of the stored index set: ``Coefficients.unit_chart`` and ``Coefficients.structure`` are not parts, and neither are the class and the claims of the stored measure.
+        """
+        # The fibration is appended only where the index set declares one (Q15: the declaration enters the content only where it is made).
         parts = (
             ("label", self.label), ("shape", self.shape), ("restriction", self.restriction), ("form", self.form),
             ("kind", self.kind), ("support", self.support), ("nodes", self.nodes), ("layout", self.layout),
@@ -551,7 +560,7 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         r"""A NEW axis on the kept ``indices`` of this rank-1 axis: shape ``(len(indices),)``, the points of its parent cut at the kept indices with
         the principal sub-form, and the record of its parent in :attr:`restriction`.
 
-        Only a :class:`DiagonalMetric` parent is admitted. Refused on a rank other than 1, on a modal parent, on an unsorted,
+        Only a :class:`DiagonalMetric` parent is admitted. Refused on a rank other than 1, on a modal parent or any head of coefficients, on an unsorted,
         repeated or empty index set.
 
         SCOPE-BOUNDARY[guard] a dense parent is refused: the only consumer is the face-angular axis, which is diagonal.
@@ -570,8 +579,7 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
             raise ValueError(f"Axis.restricted admits a DiagonalMetric parent only, got {type(self.form).__name__}")
         sub = DiagonalMetric(np.asarray(self.form.weights)[list(kept)])
         if not isinstance(self.index_set, Points):
-            # A nodal head that is no point set (a declared coefficient axis) keeps no points to cut: its cut is the declared head of the sub-form.
-            return Axis(self.label, (len(kept),), formed=FormedIndexSet.of(_finite_points(self.label, (len(kept),)), sub), restriction=self.restriction_at(kept))
+            raise ValueError(f"Axis.restricted: a head of coefficients has no point subset to keep, and a cut is a subset of its parent's index set (axis '{self.label}')")
         # A cut keeps its parent's nodes and support (F9); it declares no fibration (a subset of a rule is not a rule) and makes no claim.
         cut = DiscreteMeasure(index_set=Points(np.asarray(self.index_set.nodes)[list(kept)], self.index_set.support), form=sub)
         return Axis(self.label, (len(kept),), formed=cut, restriction=self.restriction_at(kept))

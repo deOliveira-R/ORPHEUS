@@ -3,13 +3,13 @@ r"""CS5 — an axis can name the object that minted it (the provenance doctrine)
 One doctrine, one file (the ``test_space_of_axes.py`` file-level-doctrine
 precedent): since CS5 (2026-08-29) the mint routes THROUGH the generating
 object (``Axis.of_measure(measure, label)`` / ``Axis.of_quadrature(quad,
-label)``), which records itself on the axis: provenance, **never identity**.
-Since S7 of the numerics untangling (ruling 64) the record is
-``Axis.origin``, a closed sum (``FromMeasure``, ``FromQuadrature``,
-``FromBasis``, ``FromFrame``, ``Declared``) read by ``match``, and the axis
-keeps its support and atoms as content (ruling 71), so an axis is no longer
-a forgetful image of its measure: what the origin adds is only what the
-measure cannot answer (the level fibration).
+label)``), which the axis STORES (``Axis.formed``): provenance, **never identity**.
+Since N12 of wave 1 (#794) the axis is an index set with a form, and the five-arm
+origin sum of S7 (ruling 64: ``FromMeasure``, ``FromQuadrature``, ``FromBasis``,
+``FromFrame``, ``Declared``) is retired; the axis keeps its support and atoms as
+content (ruling 71), so an axis is no longer a forgetful image of its measure, and
+what the stored object adds is only what the measure cannot answer (the level
+fibration, derived from the declared fibration of its points).
 
 The gates here are the landed machinery's ONLY witnesses — ``[M]`` a
 three-arm in-process mutation battery over the 184-test anchor set found
@@ -115,7 +115,7 @@ class TestG1GeneratorIsProvenanceNotIdentity:
         through_measure = Axis.of_measure(q, "angular")
         _require(
             minted == through_measure and hash(minted) == hash(through_measure),
-            "FromQuadrature(q) and FromMeasure(q.measure) must mint one axis",
+            "Axis.of_quadrature(q) and Axis.of_measure(q) must mint one axis",
         )
         _require(len({minted, through_measure}) == 1, "one axis, one set member")
         bare = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
@@ -353,8 +353,8 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
         _require("axis lookup:" not in str(quadrature_refusal(bare, "x")), "fragments must be disjoint")
 
     def test_G5_6a_the_shipped_atomless_axes_are_Declared(self):
-        """The inventory row: the counting point and every EnergyAxis are
-        ``Declared`` (ruling 82), so a quadrature consumer handed one refuses."""
+        """The inventory row: the counting point and every EnergyAxis are points on a
+        finite support (ruling 82), not on a direction set, so a quadrature consumer handed one refuses."""
         from orpheus.numerics.axis import EnergyAxis
         from orpheus.numerics.index_set import EnergyGroups, IndexSet
 

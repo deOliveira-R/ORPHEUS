@@ -315,7 +315,7 @@ class QuadratureSpec:  # concept: quadrature | role: part | kind: element
         the keyword parameters its signature names (the keys
         :attr:`degree_of_exactness_for` returns) and returns a
         :class:`~orpheus.numerics.quadrature.directional.Quadrature`,
-        whose ``level_structure`` rides with the measure, so the
+        whose level structure is derived from its points (``Quadrature.levels``), so the
         :func:`level_symmetric_sn` and :func:`product_mu_phi` pairing
         of a measure with a
         :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`

@@ -1,14 +1,14 @@
 r"""Issue #774: the unit of an axis states the chart it is written in, and the covector of integration reads it.
 
-``Axis.unit`` is the coordinates of the constant function 1 in ONE chart that depends on the axis's origin: the INTEGRATED chart
-on a frame head (the moments :math:`\Phi^{\mathsf T} w\,1`), the DENSITY chart on every other origin (point values, or the
+``Axis.unit`` is the coordinates of the constant function 1 in ONE chart that depends on the axis's index set: the INTEGRATED chart
+on a frame head (the moments :math:`\Phi^{\mathsf T} w\,1`), the DENSITY chart on every other index set (point values, or the
 coefficients of 1). In a slot of chart :math:`c` the covector of integration is the coordinates of 1 in the chart OPPOSITE to
 :math:`c`: the slot's form applied to the unit where the slot's chart is the unit's own chart, the unit itself where it is not.
 This file states the law by hand computations (sums with explicit weights) and calls production for the value.
 
-Rows: (1) per origin arm, the unit is the coordinates of 1 in the chart ``Axis.unit_chart`` names, and the five arms are the
+Rows: (1) per kind of index set, the unit is the coordinates of 1 in the chart ``Axis.unit_chart`` names, and the kinds are the
 census; (2) the reproducer of #774 on a nodal axis with a non-identity diagonal form and its sibling on a frame head re-charted
-to DENSITY; (3) the same law on a ``FromBasis`` Legendre head and on a spherical-harmonic head on its kernel quotient; (4)
+to DENSITY; (3) the same law on a basis's Legendre head and on a spherical-harmonic head on its kernel quotient; (4)
 ``FunctionSpace.integral`` with one slot off the unit's chart, on a tensor space and on a direct sum; (5) a deficient head
 (Gauss-Legendre 4 points, degree 5) and the zero unit; (6) the section's mass and the pullback's constant in the SLOT's chart on a nodal INTEGRATED slot,
 and a singular head, where a frame head re-charted to DENSITY builds the section and the pullback with the representative orthogonal to the kernel as it builds the retraction; (7) a full-rank
@@ -201,7 +201,7 @@ def test_frame_head_recharted_to_density_integrates():
         np.testing.assert_allclose(recharted, truth * np.ones(3), rtol=1e-12)
 
 
-# ---------------------------------------------------------------- row 3: FromBasis heads
+# ---------------------------------------------------------------- row 3: a basis's heads
 
 
 @pytest.mark.l0
@@ -453,7 +453,7 @@ def test_a_full_rank_head_in_the_density_chart_embeds_the_coefficients_of_one(n_
 @pytest.mark.verifies("spaces-unit-chart-mass")
 @pytest.mark.parametrize("kind_name", ["MEASURE", "FUNCTION"])
 def test_a_legendre_head_in_the_integrated_slot_has_the_mass_of_the_sphere(kind_name):
-    r"""The Legendre head of ``FromBasis`` in the INTEGRATED chart (the coordinates are the masses ``G c``).
+    r"""The Legendre head of a basis in the INTEGRATED chart (the coordinates are the masses ``G c``).
 
     Hand derivation. The unit is ``e_0`` (the coefficients of 1) in the DENSITY chart; the Gram is ``G = diag(4 pi / (2 j + 1))`` (the Legendre
     modes on the sphere, ``|P_j|^2 = 4 pi / (2 j + 1)``). The constant function in the INTEGRATED chart is the masses ``G e_0 = (4 pi, 0, 0, 0)``. The

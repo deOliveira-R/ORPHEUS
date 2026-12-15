@@ -54,3 +54,38 @@ def test_the_method_space_mints_its_trace() -> None:
             pass
     if problems:
         pytest.fail("\n".join(problems))
+
+
+def test_the_inputs_are_parsed_and_a_rule_foreign_to_its_mesh_is_refused_at_construction() -> None:
+    """Q38 (qa m9, elegance C4): ``SNMethodSpace(None, None, None, None)`` is a ``TypeError`` at construction (it constructed and failed at the first read of ``.trace`` with an ``AttributeError``); the method space of a problem
+    over a rule of another size than the problem's (``GL(8)`` beside the problem's 4 ordinates) is a ``ValueError`` at construction (it constructed and minted a consistent trace of 8 ordinates beside the problem's 4); the
+    trace is minted in the constructor (a method space holds it before any read); and ``SNProblem.__init__`` forces nothing by a bare expression statement."""
+    import ast
+    from pathlib import Path
+
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.mesh.method_space import SNMethodSpace
+
+    problem = next(iter(pop12.angular_problems().values()))
+    problems = []
+    try:
+        SNMethodSpace(None, None, None, None)  # type: ignore[arg-type]
+        problems.append("SNMethodSpace(None, None, None, None) constructs")
+    except TypeError:
+        pass
+    other = Quadrature.gauss_legendre(8 if problem.quad.n_ordinates != 8 else 4)
+    try:
+        SNMethodSpace(problem, other, problem.faces, problem.scheme)
+        problems.append(f"a method space of a rule of {other.n_ordinates} ordinates over a problem of {problem.quad.n_ordinates} constructs")
+    except ValueError as error:
+        if "foreign" not in str(error):
+            problems.append(f"the refusal does not say the rule is foreign to its mesh: {error}")
+    held = SNMethodSpace(problem, problem.quad, problem.faces, problem.scheme)
+    if "_trace" not in vars(held):
+        problems.append("the trace is not minted by the constructor")
+    source = (Path(__file__).resolve().parents[4] / "orpheus" / "sn" / "problem.py").read_text()
+    bare = [n.lineno for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Attribute)]
+    if bare:
+        problems.append(f"sn/problem.py has bare attribute statements at lines {bare}")
+    if problems:
+        pytest.fail("\n".join(problems))

@@ -4,10 +4,10 @@ r"""The moment-head AXIS — one generic coefficient axis since S7 (ruling 81),
 subclasses, ``HarmonicAxis`` and ``LegendreAxis``).
 
 A moment head is an axis-built space with ONE MODAL axis whose measure is the
-head's metric and whose origin is the object that minted it —
-``FromBasis(basis)`` for the continuum head
+head's metric and whose index set is the coefficients of the basis that minted it —
+``Axis.of_basis(basis)`` for the continuum head
 (:meth:`TensorSpace.of_basis <orpheus.numerics.space.TensorSpace.of_basis>`),
-``FromFrame(frame)`` for the Parseval-dressed one (``basis_space(frame)``). Two
+``Axis.of_frame(frame)`` for the Parseval-dressed one (``basis_space(frame)``). Two
 things this file pins:
 
 * **P2 — the domain is part of the Legendre head's IDENTITY.** `[M]` (the

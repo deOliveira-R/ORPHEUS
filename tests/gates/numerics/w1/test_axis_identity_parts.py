@@ -2,12 +2,12 @@ r"""N12 (#794), the identity of an axis: G5 and G21 (spec 7.12-c), and the roste
 
 The digest of each of the 610 axes of ``_n12_population.population_610`` equals a record file, ``axis_digests_794.json``, taken from the PRE-BUILD variant measurement of the unit (the bare axes as points on their finite
 supports, a cut keyed on its parent's index-set digest, the ``fibration`` part): a record taken on the built tree would bake in whatever the tree produces, a left-in transitional clause included. The moves it records are
-442 of 610: bare energy 116, hemispheric 6, other bare 36, restricted tiers 74, fibration 210. ``FromMeasure`` axes (80) and the 38 axes of the 84-axis inventory that are rule or measure axes are not among the Q17 moves.
+442 of 610: bare energy 116, hemispheric 6, other bare 36, restricted tiers 74, fibration 210. The 80 measure axes and the 38 axes of the 84-axis inventory that are rule or measure axes are not among the Q17 moves.
 
 Host: this file compares only quantities computed in one process (a part list, an equality of two axes, the partition of the 610 occurrences by digest), so it reads the same on any host and is listed in CI. The comparison of the digest
 BYTES with the record is ``test_axis_digest_record_794.py`` (host-keyed: the nodes of a rule enter a digest as float bytes), not listed.
 
-Mutations: the support of a bare axis dropped (red 158 of 610); the ``fibration`` part added unconditionally (red on the 88 ``FromQuadrature`` axes that declare none, 298 minus 210); the clause restored in a copy (a finite-support
+Mutations: the support of a bare axis dropped (red 158 of 610); the ``fibration`` part added unconditionally (red on the 88 rule axes (the retired ``FromQuadrature``) that declare none, 298 minus 210); the clause restored in a copy (a finite-support
 ``Points`` reporting ``None`` to the identity), red 158 of 158.
 """
 

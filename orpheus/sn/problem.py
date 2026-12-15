@@ -383,9 +383,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # (geometry-blind: quadrature + face names); built HERE, in the
         # construction body, as phase-space substrate — not inside BC
         # resolution.
-        # The method space holds the four inputs of the trace and mints it (once, here: eager, as before).
+        # The method space holds the four inputs of the trace and mints it in its constructor (once, here: eager).
         self._method_space = SNMethodSpace(self, self.quad, self.faces, self.scheme)
-        self._method_space.trace
 
         # Bind the declared exterior conditions to THIS carrier's faces (its ``face_roles`` and its colouring ``symmetry``, read
         # inside ``bind`` once, so a binding checked against another carrier's group is unspellable), then realize the binding
@@ -864,7 +863,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     @property
     def method_space(self) -> SNMethodSpace:
-        r"""The method space of this problem: its boundary trace, from which its quadrature and its half-ranges are derived.
+        r"""The method space of this problem: the problem's own four inputs (mesh, quadrature, faces, scheme), from which its boundary trace and its half-ranges are derived.
 
         Built once (:attr:`_method_space`); :meth:`realize_boundary_role` and every reader that reaches the faces' views through the problem
         read this one object, so the restriction cache of the method space has one holder. A property over the cached value, because

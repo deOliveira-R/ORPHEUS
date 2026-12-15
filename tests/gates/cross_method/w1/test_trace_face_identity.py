@@ -4,7 +4,7 @@ The spaces of two different faces are different spaces on all four tiers (full, 
 box of ``test_keff_estimator_gate.py``. On the slab ``outflow(xmin) != inflow(xmax)`` while their angular FACTORS are equal. ``E(g) @ C(f)`` (the production ``PartialCurrentOperator`` and
 ``IsotropicEmissionOperator``) is refused for every ordered pair of distinct faces and ``E(f) @ C(f)`` composes; the legitimate cross-face map composes. A transposed slot (the summand
 ordered ``<angular, spatial, energy>``) changes the trace's identity (#684). The same atoms of a rank-2 face listed in Fortran order mint an unequal axis. The two faces of ``hemispheric_trace``
-of the diffusion slab (equal areas) are unequal. The rank-0 face-spatial axis is minted through ``FromMeasure.form_over(shape)`` (form shape ``()``, weight 1.0).
+of the diffusion slab (equal areas) are unequal. The rank-0 face-spatial axis is minted through ``Axis.of_measure(measure, label, shape)`` (form shape ``()``, weight 1.0).
 
 First reds on the base: the rank-0 row (step (1), behavioural) is ``ValueError: axis form must live over exactly the axis shape: weights shape (1,) != axis shape ()`` at ``axis.py:583``;
 every other row (step (2)) is import only (``numerics.trace``), with the behavioural red that on the generic ``Declared`` spatial factor the full and current tiers of ``xmin`` and ``xmax`` compare

@@ -105,7 +105,7 @@ def test_H0b_each_basis_carries_its_layout():
 
 
 def test_H0c_the_origin_kind_is_one_match_on_the_layout():
-    """FromBasis: CellLayout → NODAL; a degree layout → Modal(layout.unit). Axis.layout is read from the origin."""
+    """A basis head: CellLayout → NODAL; a degree layout → Modal(layout.unit). Axis.layout is read from the stored index set."""
     from orpheus.numerics.axis import Axis, BasisKind, Modal
     sh = Axis.of_basis(_sh(2))
     assert isinstance(sh.kind, Modal)

@@ -10,16 +10,16 @@ Two instruments, both able to fail:
 
 * **Bit-for-bit.** For every registered spec and every parameter set its degree
   inversion can return (targets ``0 .. _TARGET_CAP``), the classmethod's
-  ``.measure`` equals the measure the module rule function it wraps builds:
+  quadrature (which IS the measure) equals the measure the module rule function it wraps builds:
   nodes, weights, support, invariance group and exactness claim, with
   ``np.array_equal`` and ``==``, never ``allclose``. The module rule functions
   are spelled out in ``_RULE_FUNCTION`` below so the equality is pinned rather
   than claimed; a classmethod that adds a keyword the rule function lacks, or
   reorders its arguments, reddens it. This is a WIRING pin: each classmethod's
-  body is ``cls(measure=<rule function>(...), level_structure=...)``, so both
+  body builds a quadrature on the measure of ``<rule function>(...)`` (``Quadrature._on_fibration``), so both
   sides call the same rule function, and the row says nothing about whether
   the rule is right (the rules' own gates say that). It also pins that the
-  level structure rides with the built rule, which the selector's
+  level structure is derived from the built rule's points (``Quadrature.levels``), which the selector's
   ``level_structured`` flag now reads off it (ERR-118).
 * **The table asserts itself.** The registry's degree table is an INVERSION
   (``degree_of_exactness_for``), and nothing used to check it against the

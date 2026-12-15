@@ -274,9 +274,10 @@ class Points(ContentIdentity):  # concept: measure | role: component | kind: set
                     f"Points: the nodes may be left to the support only on a finite support with its count (IndexSet(label, n), EnergyGroups(ng)); got {self.support!r}"
                 )
         else:
-            given = np.asarray(self.given)
+            given = np.array(self.given)  # a COPY: the points keep no alias of the caller's array, so a write by the caller cannot move the digest of an axis built on them
             if given.ndim not in (1, 2):
                 raise ValueError(f"Points: nodes must be 1-D (N,) or 2-D (N, d), got shape {given.shape}")
+            given.setflags(write=False)
             object.__setattr__(self, "given", given)
         if self.fibration is not None:
             if not isinstance(self.fibration, PolarInvariant):
@@ -320,6 +321,8 @@ class FormedIndexSet[I]:  # concept: measure | role: component | kind: set
     form: Form
 
     def __post_init__(self) -> None:
+        # ELEGANCE-DEBT[guard] #794: points with a diagonal form are a DiscreteMeasure, and the one constructor (``of``) says so; the raw constructor still spells the plain pair, so it is refused here under
+        # ``__debug__``. It retires when the class of a stored measure is a function of content at ``of`` (Q36 refused promotion in the measure module, against the concept order) or the raw constructor is private.
         if __debug__ and type(self) is FormedIndexSet and isinstance(self.index_set, Points) and isinstance(self.form, DiagonalMetric):
             raise TypeError("points with a diagonal form are a DiscreteMeasure: build them with FormedIndexSet.of")
 

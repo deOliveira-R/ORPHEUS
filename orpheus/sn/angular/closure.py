@@ -198,6 +198,16 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 
+def _is_positive_multiple(target: np.ndarray, vector: np.ndarray) -> bool:
+    """Whether ``target == s * vector`` for one ``s > 0`` (relative tolerance ``1e-12``); two zero vectors are multiples."""
+    target, vector = np.asarray(target, dtype=float), np.asarray(vector, dtype=float)
+    norm = float(vector @ vector)
+    if norm == 0.0:
+        return bool(np.all(target == 0.0))
+    scale = float(target @ vector) / norm
+    return scale > 0.0 and bool(np.allclose(scale * vector, target, rtol=1e-12, atol=1e-12 * float(np.max(np.abs(target), initial=0.0))))
+
+
 def _require_dome_of_weights(angular: AngularRedistribution, quad: "Quadrature", label: str, who: str) -> None:
     r"""Refuse a measure whose weights are not the ones the redistribution's dome :math:`\alpha` was built on.
 
@@ -205,15 +215,17 @@ def _require_dome_of_weights(angular: AngularRedistribution, quad: "Quadrature",
     (:func:`~orpheus.sn.angular.redistribution.alpha_dome`: :math:`\alpha_{m+1/2} = \alpha_{m-1/2} - w_m\mu_m`, per level). A measure on the SAME directions
     with other weights (the counting measure of ``V.counting()``, ones) is a measure on a direction set and is admitted by content
     (:meth:`~orpheus.numerics.quadrature.directional.Quadrature.of`), but the pair (this dome, those weights) is a mixture of two rules that no
-    cell balance is consistent with, so it is refused here, by content: the dome recomputed from the axis's own weights must be the redistribution's. A Cartesian
+    cell balance is consistent with, so it is refused here, by content: the dome recomputed from the axis's own weights must be the redistribution's up to ONE positive factor across all the levels
+    (the dome is linear in the weights, so a rescaled rule is the same shape of dome and the closure's own dome guard reads it). A Cartesian
     chart has the neutral zero dome and nothing to compare.
     """
     if angular.coord is CoordSystem.CARTESIAN:
         return
     mu, w = np.asarray(quad.mu_x), np.asarray(quad.weights)
     levels = (np.arange(mu.size),) if angular.coord is CoordSystem.SPHERICAL else tuple(np.asarray(lvl) for lvl in quad.level_indices)
-    if len(levels) != len(angular.alpha_per_level) or any(
-        not np.array_equal(alpha_dome(mu[idx], w[idx]), alpha) for idx, alpha in zip(levels, angular.alpha_per_level, strict=True)
+    if len(levels) != len(angular.alpha_per_level) or not _is_positive_multiple(
+        np.concatenate([np.asarray(alpha, dtype=float) for alpha in angular.alpha_per_level]),
+        np.concatenate([alpha_dome(mu[idx], w[idx]) for idx in levels]),
     ):
         raise ValueError(
             f"axis '{label}': {who} reads the angular dome alpha from the redistribution and the weights from this axis, and the dome of this axis's weights "

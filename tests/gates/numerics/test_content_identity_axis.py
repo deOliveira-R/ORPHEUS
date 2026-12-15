@@ -94,7 +94,7 @@ def _forged(value, name: str, part):
     return value
 
 
-def _coefficients_formed(*, layout=None, kind=BasisKind.NODAL, support=None, form=None) -> FormedIndexSet:
+def _coefficients_formed(*, layout=LegendreLayout(1), kind=BasisKind.NODAL, support=RealSpace(1), form=None) -> FormedIndexSet:
     """The stored object of a coefficient head with the named views: the one object an axis stores, from which its kind, support and layout are read."""
     return FormedIndexSet(Coefficients(layout, kind, support, VarianceChart.DENSITY), DiagonalMetric(_W.copy()) if form is None else form)
 
@@ -123,7 +123,7 @@ def _base_legs(build) -> dict:
         return {
             "label": (leg("another role", lambda: build(label="other"), "support"),),  # a finite set's support is named by its label (IndexSet(label, n))
             "shape": (leg("another shape", lambda: build(shape=(3,), weights=np.array([0.5, 1.5, 2.0])), "form", "support", "nodes"),),  # and counted by its shape
-            "kind": (leg("the other kind", lambda: build(kind=Modal(_E0)), "support", "nodes"),),  # a modal head is no point set: no support, no nodes
+            "kind": (leg("the other kind", lambda: build(kind=Modal(_E0)), "support", "nodes", "layout"),),  # a modal head is no point set (no nodes, another support) and has the layout of its basis (a nodal axis has none)
             "form": (leg("one weight", lambda: build(weights=np.array([0.5, 2.5]))),),
             "restriction": (leg("a restriction", lambda: build(restriction=Restriction(b"parent", (0, 1)))),),
         } | _origin_legs(build)
@@ -172,10 +172,10 @@ _ENERGY = Entry(
         # ``support`` or ``nodes``; the legs
         # forge the field on a built instance to witness that the encoder
         # still reads the part (it is content, inherited from Axis).
-        "kind": (leg("kind forged", lambda: _forged(_energy(), "formed", _coefficients_formed(kind=Modal(np.array([1.0, 0.0])), form=NoForm())), "support", "nodes"),),
+        "kind": (leg("kind forged", lambda: _forged(_energy(), "formed", _coefficients_formed(kind=Modal(np.array([1.0, 0.0])), form=NoForm())), "support", "nodes", "layout"),),
         "form": (leg("form forged", lambda: _forged(_energy(), "form", DiagonalMetric(np.array([0.5, 1.5])))),),
         "restriction": (leg("a restriction", lambda: _energy(restriction=Restriction(b"parent", (0, 1)))),),
-        "support": (leg("support forged", lambda: _forged(_energy(), "formed", _coefficients_formed(support=RealSpace(1), form=NoForm())), "nodes"),),
+        "support": (leg("support forged", lambda: _forged(_energy(), "formed", _coefficients_formed(support=RealSpace(1), form=NoForm())), "nodes", "layout"),),
         "nodes": (leg("atoms forged", lambda: _forged(_energy(), "nodes", _read_only(np.array([0.25, 0.75])))),),
         "layout": (leg("layout forged", lambda: _forged(_energy(), "formed", _coefficients_formed(layout=LegendreLayout(1), form=NoForm())), "support", "nodes"),),
         "edges": (leg("a group edge", lambda: _energy(edges=np.array([1.0, 2.5, 3.0]))),),

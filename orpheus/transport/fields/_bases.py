@@ -1221,8 +1221,8 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
         if __debug__:
             if not is_angular_trace(self.space):
                 raise TypeError(
-                    f"{type(self).__name__} requires the angular boundary trace (a direct sum of tensor spaces with an angular "
-                    f"factor minted from a quadrature); got space={self.space!r}. Build via {type(self).__name__}.from_face_arrays, "
+                    f"{type(self).__name__} requires the angular boundary trace (a primal direct sum of face legs <angular, energy, spatial, ...> whose "
+                    f"angular axis is a discrete measure on a direction set, the legs being the face forms of one rule); got space={self.space!r}. Build via {type(self).__name__}.from_face_arrays, "
                     f"or pass mesh.angular_trace as the space."
                 )
         super().__post_init__()

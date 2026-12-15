@@ -232,7 +232,7 @@ def test_levels_and_fold_are_functions_of_the_identity() -> None:
 
 
 def test_a_level_order_that_is_not_derived_is_refused() -> None:
-    r"""The transitional spelling ``Quadrature(measure=, level_structure=)`` refuses a level structure that is not the one the nodes have.
+    r"""The producers' spelling (``Quadrature._on_fibration(measure, structure)``) refuses a level structure that is not the one the nodes have.
 
     A level order is DERIVED from the nodes, not a second input; single-sourcing it made this guard load-bearing, and it is the one
     witness of the refusal. Control (accepted): the derived structure itself, and the same structure with ``azimuth`` moved by 1e-9
