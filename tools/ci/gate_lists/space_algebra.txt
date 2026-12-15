@@ -130,3 +130,7 @@ tests/gates/cross_method/w1/test_coupled_field_labels_door.py
 tests/gates/sn/angular/test_closure_refuses_a_counting_axis.py
 tests/gates/sn/mesh/test_method_space_door.py
 tests/gates/tools/test_gate_lists.py
+tests/gates/cross_method/w1/test_angular_door_misuse.py
+tests/gates/cross_method/w1/test_equal_axes_one_answer.py
+tests/gates/numerics/w1/test_axis_amendment_q38.py
+tests/gates/numerics/w1/test_axis_digest_record_794.py
