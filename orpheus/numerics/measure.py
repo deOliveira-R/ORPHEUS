@@ -224,7 +224,7 @@ def _as_columns(points: np.ndarray) -> np.ndarray:
     return arr if arr.ndim == 2 else arr[:, None]
 
 
-class PolarInvariant(Enum):  # concept: measure | role: component | kind: element
+class PolarInvariant(Enum):  # concept: quadrature | role: component | kind: element
     r"""Which invariant a quadrature's levels are the fibers OF.
 
     A level is a **fiber of an invariant**, not an orbit, and the two

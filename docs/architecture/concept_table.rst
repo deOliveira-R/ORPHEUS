@@ -99,9 +99,9 @@ Summary
    * - classes
      - 683
    * - concepts
-     - 88
+     - 89
    * - classes by role: ``head``
-     - 63
+     - 64
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 130
    * - classes by role: ``component``
-     - 59
+     - 58
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -131,7 +131,7 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 63
+     - 64
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
@@ -310,6 +310,17 @@ The concepts
      - arm 9, weld 8, part 18, interface 2, annex 2
      - - ``orpheus.numerics.eigenvalue.power_iteration`` (``orpheus/numerics/eigenvalue.py``)
        - :ref:`green-realisations <green-realisations>`
+   * - :ref:`axis <concept-axis>`
+     - Axis
+     - a formed index set with its label and the kind of its basis: the object a factor is built from
+     - space
+     - structure
+     - numerics
+     - W1
+     - O23
+     - ``Axis`` (``orpheus/numerics/axis.py``)
+     - head 1, arm 1, component 5
+     -
    * - :ref:`basis <concept-basis>`
      - Basis
      - a synthesis map `ℝ^I → F(X)` (a function family)
@@ -514,7 +525,7 @@ The concepts
      - W1
      - O23
      - ``Factor`` (``orpheus/numerics/factor.py``)
-     - head 1, arm 1, component 6
+     - head 1
      - - ``orpheus.numerics.axis.Axis.unit`` (``orpheus/numerics/axis.py``)
        - :ref:`spaces-the-axis <spaces-the-axis>`
        - :ref:`spaces-axis-origin <spaces-axis-origin>`
@@ -723,7 +734,7 @@ The concepts
      - W8a
      - O23
      - ``DiscreteMeasure`` (``orpheus/numerics/measure.py``)
-     - head 1, weld 1, part 2, component 4, twin 1
+     - head 1, weld 1, part 2, component 3, twin 1
      - - ``orpheus.numerics.measure.DiscreteMeasure.relabelling_to`` (``orpheus/numerics/measure.py``)
        - :eq:`discrete-measure-definition`
        - :eq:`discrete-measure-g-invariance`
@@ -939,7 +950,7 @@ The concepts
      - W8a
      - O23
      - ``Quadrature`` (``orpheus/numerics/quadrature/directional.py``)
-     - head 1, weld 1, part 1, interface 2, twin 1, annex 6
+     - head 1, weld 1, part 1, component 1, interface 2, twin 1, annex 6
      -
    * - :ref:`question <concept-question>`
      - Question
@@ -1490,6 +1501,27 @@ algorithm
 - ``Compatibility`` (``orpheus/sn/loss_representation/__init__.py``) ``record``
 - ``IncompatibleRepresentation`` (``orpheus/sn/loss_representation/__init__.py``) ``record``
 
+.. _concept-axis:
+
+axis
+~~~~
+
+.. rubric:: head
+
+- ``Axis`` (``orpheus/numerics/axis.py``) ``space``
+
+.. rubric:: arm
+
+- ``EnergyAxis`` (``orpheus/numerics/axis.py``) ``space``
+
+.. rubric:: component
+
+- ``BasisKind`` (``orpheus/numerics/axis.py``) ``element``
+- ``Coefficients`` (``orpheus/numerics/axis.py``) ``set``
+- ``IndexSetKey`` (``orpheus/numerics/axis.py``) ``set``
+- ``Modal`` (``orpheus/numerics/axis.py``) ``element``
+- ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
+
 .. _concept-basis:
 
 basis
@@ -1782,19 +1814,6 @@ factor
 .. rubric:: head
 
 - ``Factor`` (``orpheus/numerics/factor.py``) ``space``
-
-.. rubric:: arm
-
-- ``EnergyAxis`` (``orpheus/numerics/axis.py``) ``space``
-
-.. rubric:: component
-
-- ``Axis`` (``orpheus/numerics/axis.py``) ``space``
-- ``BasisKind`` (``orpheus/numerics/axis.py``) ``element``
-- ``Coefficients`` (``orpheus/numerics/axis.py``) ``set``
-- ``IndexSetKey`` (``orpheus/numerics/axis.py``) ``set``
-- ``Modal`` (``orpheus/numerics/axis.py``) ``element``
-- ``Restriction`` (``orpheus/numerics/axis.py``) ``set``
 
 .. _concept-fission:
 
@@ -2176,7 +2195,6 @@ measure
 - ``DiscreteMeasurePartition`` (``orpheus/numerics/measure.py``) ``measure``
 - ``FormedIndexSet`` (``orpheus/numerics/measure.py``) ``set``
 - ``Points`` (``orpheus/numerics/measure.py``) ``set``
-- ``PolarInvariant`` (``orpheus/numerics/measure.py``) ``element``
 
 .. rubric:: twin
 
@@ -2599,6 +2617,10 @@ quadrature
 .. rubric:: part
 
 - ``QuadratureSpec`` (``orpheus/numerics/quadrature/registry.py``) ``element``
+
+.. rubric:: component
+
+- ``PolarInvariant`` (``orpheus/numerics/measure.py``) ``element``
 
 .. rubric:: interface
 
@@ -3285,7 +3307,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, axis, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

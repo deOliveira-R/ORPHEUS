@@ -254,6 +254,16 @@ wave = "W5"
 ruling = "O23"
 
 [[concept]]
+id = "axis"
+name = "Axis"
+definition = "a formed index set with its label and the kind of its basis: the object a factor is built from"
+kind = "space"
+phase = "structure"
+layer = "numerics"
+wave = "W1"
+ruling = "O23"
+
+[[concept]]
 id = "dual"
 name = "Dual"
 definition = "the variance of a factor: the pair (kind, chart) with the dual and Riesz involutions"

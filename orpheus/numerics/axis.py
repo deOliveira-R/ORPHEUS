@@ -171,7 +171,7 @@ class VarianceChart(Enum):  # concept: dual | role: component | kind: set
 
 
 @unique
-class BasisKind(Enum):  # concept: factor | role: component | kind: element
+class BasisKind(Enum):  # concept: axis | role: component | kind: element
     """The NODAL arm of a space factor's kind (the other arm is :class:`Modal`).
 
     ``NODAL`` — components are point/cell VALUES (indicator-like basis):
@@ -193,7 +193,7 @@ class BasisKind(Enum):  # concept: factor | role: component | kind: element
 
 
 @dataclass(frozen=True, eq=False)
-class Modal(ContentIdentity):  # concept: factor | role: component | kind: element
+class Modal(ContentIdentity):  # concept: axis | role: component | kind: element
     r"""The MODAL arm of a space factor's kind, carrying the factor's unit.
 
     Components are expansion COEFFICIENTS (a spectral basis): no coordinate
@@ -252,7 +252,7 @@ AxisKind = BasisKind | Modal
 
 
 @dataclass(frozen=True, eq=False)
-class Coefficients(ContentIdentity):  # concept: factor | role: component | kind: set
+class Coefficients(ContentIdentity):  # concept: axis | role: component | kind: set
     r"""The index set of a basis's or a frame's coefficients: a layout and the weightless structure of the generating basis.
 
     No weight, no Gram and no generating object (a basis and a frame each carry a Gram, which is the axis's FORM, and a ``Coefficients`` that kept
@@ -353,7 +353,7 @@ def _frame_formed(frame: "FrameBase") -> FormedIndexSet:
 
 
 @dataclass(frozen=True, eq=False)
-class Restriction(ContentIdentity):  # concept: factor | role: component | kind: set
+class Restriction(ContentIdentity):  # concept: axis | role: component | kind: set
     r"""A restricted axis's record of its parent: the parent's index-set key (its content but its form) and the kept indices (sorted, unique, non-negative)."""
 
     parent_key: bytes
@@ -393,14 +393,14 @@ class Restriction(ContentIdentity):  # concept: factor | role: component | kind:
 
 
 @dataclass(frozen=True, eq=False)
-class IndexSetKey(ContentIdentity):  # concept: factor | role: component | kind: set
+class IndexSetKey(ContentIdentity):  # concept: axis | role: component | kind: set
     r"""The identity of an axis's index set: the content parts of the axis but its form. What was kept, not how it was weighed."""
 
     parts: tuple[tuple[str, object], ...]
 
 
 @dataclass(frozen=True, eq=False, init=False)
-class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
+class Axis(ContentIdentity):  # concept: axis | role: head | kind: space
     r"""One tensor factor of a function space — a frozen value object: a label, a shape and ONE stored :class:`~orpheus.numerics.measure.FormedIndexSet`.
 
     Parameters
@@ -680,7 +680,7 @@ def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
 
 
 @dataclass(frozen=True, eq=False)
-class EnergyAxis(Axis):  # concept: factor | role: arm | kind: space
+class EnergyAxis(Axis):  # concept: axis | role: arm | kind: space
     r"""The multigroup energy factor — a 1-D mesh in energy.
 
     **The faces reading.** A multigroup group structure (the data layer's
