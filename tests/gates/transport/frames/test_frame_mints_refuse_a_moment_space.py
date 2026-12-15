@@ -6,7 +6,7 @@ through its *"must be axis-built"* check — a guard that silently lost its
 subject the moment the head became axis-built (`[M]` the 6.2c verification
 round: an axis-built moment space was ACCEPTED and returned a plausible-looking
 product). Both doors now refuse through the same channel the blessed frame
-chain reads — the leading axis's generator must be the QUADRATURE — so the
+chain reads — the leading axis must store a discrete measure on a direction set — so the
 refusal's TYPE and MESSAGE are the ones asserted here, on the shipped moment
 space of every ledger carrier.
 
@@ -42,7 +42,7 @@ def test_P6_both_doors_refuse_a_moment_space_naming_the_missing_quadrature(geome
     frame = HarmonicFrame.for_space(bulk, L)
     moment = frame.moment_space_on(bulk)
     assert moment.axes is not None, "the moment space IS axis-built — the old axes-less refusal cannot catch it"
-    with pytest.raises(ValueError, match="HarmonicFrame.moment_space_on needs the generating Quadrature"):
+    with pytest.raises(ValueError, match="HarmonicFrame.moment_space_on needs a discrete measure on a direction set"):
         frame.moment_space_on(moment)
     with pytest.raises(ValueError, match="HarmonicFrame.for_space"):
         HarmonicFrame.for_space(moment, L)

@@ -138,6 +138,8 @@ TAGGED = (
 
 
 def test_the_guards_the_review_found_untagged_are_tagged_or_gone() -> None:
+    from orpheus.numerics.axis import Axis
+
     problems = []
     for rel, path, token in TAGGED:
         text = (ROOT / rel).read_text()
@@ -153,7 +155,7 @@ def test_the_guards_the_review_found_untagged_are_tagged_or_gone() -> None:
             problems.append(f"{path} not found in {rel}")
         elif token not in found:
             problems.append(f"{path} carries no {token}")
-    axis_init = inspect.getsource(__import__("orpheus.numerics.axis", fromlist=["Axis"]).Axis.__init__)
+    axis_init = inspect.getsource(Axis.__init__)
     if "raise" in axis_init:
         problems.append("Axis.__init__ still refuses by hand (the required keyword makes the refusal unspellable)")
     _fail(problems)
