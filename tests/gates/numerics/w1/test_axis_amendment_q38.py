@@ -132,8 +132,17 @@ def _docstring_and_comment_text(node_text: str) -> str:
 
 #: ``(file, function or method path, the token that must stand in its docstring or in the comment lines above its first ``raise``/``if __debug__``)``: the four guards the elegance review found untagged.
 TAGGED = (
-    ("orpheus/numerics/measure.py", "FormedIndexSet.__post_init__", "ELEGANCE-DEBT[guard]"),
-    ("orpheus/numerics/quadrature/directional.py", "Quadrature._on_fibration", "ELEGANCE-DEBT[guard]"),
+    ("orpheus/numerics/measure.py", "FormedIndexSet.__post_init__", "ELEGANCE-DEBT[guard] #803"),
+    ("orpheus/numerics/quadrature/directional.py", "Quadrature._on_fibration", "ELEGANCE-DEBT[guard] #804"),
+)
+
+#: ``(file, token)``: the tags that are not on a method of a class (a class docstring, a module function, a docstring line), found by the text.
+TAGGED_BY_TEXT = (
+    ("orpheus/sn/mesh/method_space.py", "ELEGANCE-DEBT[guard] #805"),
+    ("orpheus/sn/angular/closure.py", "ELEGANCE-DEBT[guard] #806"),
+    ("orpheus/numerics/axis.py", "(#807)"),
+    ("orpheus/numerics/axis.py", "SCOPE-BOUNDARY[guard] a head of coefficients is refused"),
+    ("orpheus/numerics/trace.py", "SCOPE-BOUNDARY[guard] the door answers"),
 )
 
 
@@ -155,6 +164,9 @@ def test_the_guards_the_review_found_untagged_are_tagged_or_gone() -> None:
             problems.append(f"{path} not found in {rel}")
         elif token not in found:
             problems.append(f"{path} carries no {token}")
+    for rel, token in TAGGED_BY_TEXT:
+        if token not in (ROOT / rel).read_text():
+            problems.append(f"{rel} carries no {token!r}")
     axis_init = inspect.getsource(Axis.__init__)
     if "raise" in axis_init:
         problems.append("Axis.__init__ still refuses by hand (the required keyword makes the refusal unspellable)")
@@ -210,4 +222,28 @@ def test_the_index_set_key_tells_two_labels_apart_on_any_host() -> None:
         problems.append("two labels, one index-set key")
     if first.restricted((0, 2)).index_set_key == second.restricted((0, 2)).index_set_key:
         problems.append("two labels, one index-set key after a cut")
+    _fail(problems)
+
+
+def test_the_aliases_are_retired_the_narrowing_has_its_own_name_and_the_four_doors_refuse_in_one_voice() -> None:
+    """Elegance item g and Q36 clause e, C5: ``Quadrature.level_structure`` and ``folded_by`` were aliases of ``levels`` and ``index_set.fold`` (0 and 4 readers outside the aliases' own tests, all re-pointed) and are gone;
+    ``Quadrature.of`` is the INHERITED constructor of ``FormedIndexSet`` and the narrowing is ``Quadrature.reading_of``; the four family doors of ``_bases.py`` refuse through the one ``FaceField._require_door``; the
+    ``"hemispheres"`` literal is spelled once in ``numerics/trace.py``."""
+    from orpheus.numerics.measure import FormedIndexSet
+    from orpheus.numerics.quadrature.directional import Quadrature
+
+    problems = []
+    for alias in ("level_structure", "folded_by"):
+        if hasattr(Quadrature, alias):
+            problems.append(f"Quadrature.{alias} is still an alias")
+    if Quadrature.of is not FormedIndexSet.of or not hasattr(Quadrature, "reading_of"):
+        problems.append("Quadrature.of is not the inherited constructor, or Quadrature.reading_of is missing")
+    bases = (ROOT / "orpheus/transport/fields/_bases.py").read_text()
+    if bases.count("self._require_door(") != 4 or bases.count("def _require_door(") != 1:
+        problems.append(f"the four doors do not refuse through FaceField._require_door ({bases.count('self._require_door(')} calls)")
+    trace = (ROOT / "orpheus/numerics/trace.py").read_text()
+    if len(re.findall(r'"hemispheres"', trace)) != 1:
+        problems.append(f"the literal \"hemispheres\" is spelled {len(re.findall(chr(34) + 'hemispheres' + chr(34), trace))} times in numerics/trace.py")
+    if "shape == (2,)" in trace:
+        problems.append("the redundant shape == (2,) is still asked by the hemispheres door")
     _fail(problems)

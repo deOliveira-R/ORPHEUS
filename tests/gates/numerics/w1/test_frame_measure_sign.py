@@ -107,7 +107,7 @@ def test_the_site_is_tagged_and_reads_one_decomposition() -> None:
 
 def test_a_negative_gram_diagonal_takes_the_dense_verdict_and_is_refused_by_the_kernel_door() -> None:
     """The diagonal verdict needs no refusal of its own: ``FrameBase.discrete_gram_structure`` returns DENSE when any entry of the Gram's diagonal is
-    negative (its first test, ``np.any(diag < 0.0)``), so no frame with a negative diagonal reaches the diagonal arm of ``FromFrame.form``. Real
+    negative (its first test, ``np.any(diag < 0.0)``), so no frame with a negative diagonal reaches the diagonal arm of the frame head's form (``Axis.of_frame``). Real
     ``GalerkinFrame`` instances. Leg one: ``lebedev(13)`` at L = 7 to 15 and ``lebedev(27)`` at L = 14, 15 have a negative Gram diagonal entry (11 of the
     48 frames of ``lebedev`` 13, 25, 27 at L = 0 to 15 with one; their off-diagonals are large, so the rank rule alone would also route them DENSE). Leg two
     isolates the diagonal test: the negated ``lebedev(13)`` rule at L = 0 has the one-mode Gram ``[-4 pi]``, no off-diagonal at all, so only the negative

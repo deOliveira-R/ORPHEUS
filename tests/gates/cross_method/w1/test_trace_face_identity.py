@@ -7,10 +7,10 @@ ordered ``<angular, spatial, energy>``) changes the trace's identity (#684). The
 of the diffusion slab (equal areas) are unequal. The rank-0 face-spatial axis is minted through ``Axis.of_measure(measure, label, shape)`` (form shape ``()``, weight 1.0).
 
 First reds on the base: the rank-0 row (step (1), behavioural) is ``ValueError: axis form must live over exactly the axis shape: weights shape (1,) != axis shape ()`` at ``axis.py:583``;
-every other row (step (2)) is import only (``numerics.trace``), with the behavioural red that on the generic ``Declared`` spatial factor the full and current tiers of ``xmin`` and ``xmax`` compare
-equal and the cross-face chain composes. Mutations: build the spatial factor as a generic ``Declared`` ``"spatial"`` axis (reds the tier, chain and diffusion rows); order the summand
+every other row (step (2)) is import only (``numerics.trace``), with the behavioural red that on the generic finite-set spatial factor (``Axis.on_finite_set``) the full and current tiers of ``xmin`` and ``xmax`` compare
+equal and the cross-face chain composes. Mutations: build the spatial factor as a generic ``"spatial"`` axis on a finite set (reds the tier, chain and diffusion rows); order the summand
 ``<angular, spatial, energy>`` (reds the transposed-slot row alone, the byte arms cannot see it); list the atoms in Fortran order (reds the order row); remove the reshape from
-``FromMeasure.form_over`` (reds the rank-0 row). Exact on any host (equality of constructed spaces and composition refusals).
+the rank-0 mint of ``Axis.of_measure`` (reds the rank-0 row). Exact on any host (equality of constructed spaces and composition refusals).
 """
 
 from __future__ import annotations

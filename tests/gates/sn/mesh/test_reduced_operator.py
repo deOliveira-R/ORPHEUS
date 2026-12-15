@@ -915,7 +915,7 @@ class TestP4RemTheProducerBindsTheAxis:
         def _packets(op):
             out = []
             if coord is CoordSystem.CYLINDRICAL:
-                ls = quad.level_structure
+                ls = quad.levels
                 assert ls is not None
                 for p_idx, level in enumerate(ls.level_indices):
                     for d_idx in range(len(level)):

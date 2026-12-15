@@ -140,11 +140,11 @@ def test_the_classmethod_measure_is_the_rule_function_measure_bit_for_bit(name):
         assert new.exactness == old.exactness, f"{name}{params}: exactness"
         assert new.exactness is not None, f"{name}{params}: no claim to compare"
         levels = _LEVEL_STRUCTURE[name](params)
-        assert (built.level_structure is None) == (levels is None), f"{name}{params}: level structure dropped or invented"
+        assert (built.levels is None) == (levels is None), f"{name}{params}: level structure dropped or invented"
         if levels is not None:
-            assert built.level_structure is not None
-            assert built.level_structure.n_levels == levels.n_levels, f"{name}{params}: level count"
-            assert np.array_equal(built.level_structure.level_mu, levels.level_mu), f"{name}{params}: level cosines"
+            assert built.levels is not None
+            assert built.levels.n_levels == levels.n_levels, f"{name}{params}: level count"
+            assert np.array_equal(built.levels.level_mu, levels.level_mu), f"{name}{params}: level cosines"
 
 
 def _one_step_smaller(name: str, params: dict) -> list[dict]:

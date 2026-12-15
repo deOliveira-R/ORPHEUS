@@ -1,7 +1,7 @@
 r"""N12 (#794), G11: the Morel-Montry closure refuses a stored measure that is not the posed quadrature.
 
 ``MorelMontryAngularSweep.__init__`` reads the quadrature's ordinates, levels and weights from its angular axis. On the axis of ``V.counting()`` the stored measure is a measure on ONES over the same points, not the posed rule, so
-the closure refuses it (``ValueError`` naming the axis): a mixture of the posed rule's ``alpha`` and ``tau`` with ones is unspellable. RE-POSED at the N12 amendment (Q36): the closure narrows the stored measure by CONTENT (``Quadrature.of``: a measure on a direction set is a quadrature), so the counting axis is no longer refused for its class; it is
+the closure refuses it (``ValueError`` naming the axis): a mixture of the posed rule's ``alpha`` and ``tau`` with ones is unspellable. RE-POSED at the N12 amendment (Q36): the closure narrows the stored measure by CONTENT (``Quadrature.reading_of``: a measure on a direction set is a quadrature), so the counting axis is no longer refused for its class; it is
 refused because the dome ``alpha`` of the redistribution (a function of the posed weights) is not the dome of the axis's weights (``_require_dome_of_weights``). The spherical rule is Gauss-Legendre 4: at order 2 the
 posed weights ARE ones, the counting axis equals the posed axis in content, and a closure on it is the posed closure.
 Built on the posed axis, the closure's constants are the ones the formulas give:
@@ -69,6 +69,8 @@ def closure_checks(problem) -> list[str]:
     except ValueError as error:
         if axis.label not in str(error):
             problems.append(f"the refusal does not name the axis: {error}")
+        if "the dome of this axis's weights" not in str(error):
+            problems.append(f"the refusal is not the dome check's (the tau guard refuses the spherical counting axis too, for another reason): {error}")
     return problems
 
 

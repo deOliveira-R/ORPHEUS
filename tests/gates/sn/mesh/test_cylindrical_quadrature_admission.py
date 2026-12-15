@@ -119,20 +119,20 @@ def test_a_hand_built_sigma_y_quotient_constructs_without_the_factory_tag():
             weights=np.array(ref.weights, copy=True),
             support=SPHERE,
         ), LevelStructure(
-            n_levels=ref.level_structure.n_levels,
+            n_levels=ref.levels.n_levels,
             level_indices=[
                 np.array(li, copy=True)
-                for li in ref.level_structure.level_indices
+                for li in ref.levels.level_indices
             ],
-            level_mu=np.array(ref.level_structure.level_mu, copy=True),
-            polar_invariant=ref.level_structure.polar_invariant,
-            azimuth=np.array(ref.level_structure.azimuth, copy=True),
-            hemisphere=np.array(ref.level_structure.hemisphere, copy=True),
+            level_mu=np.array(ref.levels.level_mu, copy=True),
+            polar_invariant=ref.levels.polar_invariant,
+            azimuth=np.array(ref.levels.azimuth, copy=True),
+            hemisphere=np.array(ref.levels.hemisphere, copy=True),
         ))
     # The control's precondition, asserted explicitly (lessons L2): the
     # hand rule must genuinely lack the tag, or this row silently
     # degenerates into a duplicate of A-P1.
-    if hand.folded_by is not None:
+    if hand.index_set.fold is not None:
         pytest.fail("the hand-built rule carries a folded_by tag — the "
                     "structure-vs-provenance control is invalid.")
     np.testing.assert_array_equal(hand.nodes, ref.nodes)
@@ -208,7 +208,7 @@ def test_a_folded_node_aligned_quotient_refuses_despite_carrying_the_fold_tag():
     ordinate — REFUSED.  With A-P2 this pins admission-by-structure from
     both sides (mutation MA7 reds exactly this pair)."""
     quad = _full_product(4, 8, NODE_ALIGNED).quotient(SubgroupOfO3.Mirror("y"))
-    if quad.folded_by is None:
+    if quad.index_set.fold is None:
         pytest.fail("the quotient lost its folded_by tag — the pincer's "
                     "tagged-but-non-carrying jaw is invalid.")
     with pytest.raises(ValueError) as exc:

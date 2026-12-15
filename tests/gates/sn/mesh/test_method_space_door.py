@@ -80,6 +80,18 @@ def test_the_inputs_are_parsed_and_a_rule_foreign_to_its_mesh_is_refused_at_cons
     except ValueError as error:
         if "foreign" not in str(error):
             problems.append(f"the refusal does not say the rule is foreign to its mesh: {error}")
+    # a foreign rule of the SAME ordinate count (the problem's points under other weights): refused by content, not by size
+    import numpy as np
+
+    from orpheus.numerics.metric import DiagonalMetric
+
+    twin = Quadrature(index_set=problem.quad.index_set, form=DiagonalMetric(np.asarray(problem.quad.weights, dtype=float) * 0.9))
+    try:
+        SNMethodSpace(problem, twin, problem.faces, problem.scheme)
+        problems.append("a method space of the problem's own points under other weights (same ordinate count) constructs")
+    except ValueError as error:
+        if "foreign" not in str(error):
+            problems.append(f"the same-count refusal does not say the rule is foreign to its mesh: {error}")
     held = SNMethodSpace(problem, problem.quad, problem.faces, problem.scheme)
     if "_trace" not in vars(held):
         problems.append("the trace is not minted by the constructor")

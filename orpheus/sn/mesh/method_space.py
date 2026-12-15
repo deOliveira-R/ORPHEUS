@@ -77,7 +77,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
     ``SNMethodSpace(self, self.quad, self.faces, self.scheme)``, built once per problem. The trace is minted in the constructor (it is no field); the half-ranges
     and the cache of the restrictions are :func:`~functools.cached_property`\ s, derived from it on the first read.
 
-    ELEGANCE-DEBT[guard] #794: the four inputs are independent fields, so a rule foreign to its mesh is spellable and is refused here (:meth:`__post_init__`), and a face list other than the mesh's own
+    ELEGANCE-DEBT[guard] #805: the four inputs are independent fields, so a rule foreign to its mesh is spellable and is refused here (:meth:`__post_init__`), and a face list other than the mesh's own
     is not. It retires when the space is built from the problem alone (``SNMethodSpace.of(problem)``, whose faces, rule and scheme are the problem's own attributes) and the mesh-less test holder builds a
     problem-shaped holder whose faces are its own.
     """

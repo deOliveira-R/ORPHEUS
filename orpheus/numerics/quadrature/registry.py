@@ -92,8 +92,8 @@ closure :math:`R` still **owed** to a reflecting face.
        :math:`\sigma_y`. Owed is :math:`D_{2h}`, the coordinate-plane
        mirrors. The cylindrical SN sweep additionally requires
        per-:math:`\mu` polar-level structure for the azimuthal
-       redistribution coefficients; the rule carries it as its
-       ``level_structure`` (:class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`).
+       redistribution coefficients; the rule derives it from its points as
+       ``levels`` (:class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure`).
    * - ``"cartesian2d"``
      - trivial
      - :math:`S^2`

@@ -21,8 +21,8 @@ things this file pins:
   the measures ``array_equal`` on both sides.
 * **P3 — the axis's slots.** ``MODAL``; the layout is the basis's; the measure
   IS the head's metric (the continuum Gram on the basis-minted head, the
-  Parseval inverse on the frame-dressed one); the origin holds the basis or the
-  frame.
+  Parseval inverse on the frame-dressed one); the stored index set holds the basis's
+  layout and domain.
 
 Foundation mark: software invariants of the axis doctrine; no physics claim.
 """
@@ -97,7 +97,7 @@ def test_a_family_generic_axis_would_collapse_the_two_poles() -> None:
 
 
 # ═════════════════════════════════════════════════════════════════════════
-# P3 — the axis's slots: MODAL, the layout, the head's measure, the origin
+# P3 — the axis's slots: MODAL, the layout, the head's measure, the stored index set
 # ═════════════════════════════════════════════════════════════════════════
 
 @pytest.mark.parametrize("L", [0, 2])

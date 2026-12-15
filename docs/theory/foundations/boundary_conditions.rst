@@ -6568,7 +6568,7 @@ mints the role there. The four predicates are instances of the one law, each onl
 (G16, ``tests/gates/cross_method/w1/test_one_door_law.py::test_equal_spaces_are_answered_alike``) found the base answering the angular trace and its hand-built ``Axis.of_measure`` twin, 25 equal pairs, differently on
 25 of 25. The law asks what a leg HOLDS: the key, the labels and a discrete measure on a direction set, which is one predicate of the support (``Manifold.is_direction_set``), read at 7 sites and spelled as a test on the support's class at none
 (``tests/gates/numerics/test_axis_identity.py::test_O3_the_direction_reads_are_the_declared_sites``). A ``Quadrature`` adds no field to a measure, so the readers that need the rule's vocabulary narrow a stored measure by its content
-(``Quadrature.of``) and not by its class: the axis of a quadrature and the equal axis of a plain measure get one answer from the closure, the streaming terms, the identity closure and the harmonic frame
+(``Quadrature.reading_of``) and not by its class: the axis of a quadrature and the equal axis of a plain measure get one answer from the closure, the streaming terms, the identity closure and the harmonic frame
 (``tests/gates/cross_method/w1/test_equal_axes_one_answer.py``, 3 rules). The hemispheric trace, whose angular axis is a typed two-point support, differs in identity and in answer from a bare two-point axis of the same label and a ones form.
 
 **What the angular door decides about the face forms.** The face is the key of a leg and the face form :math:`|c|\,w` is computed once, by the trace builder, so a sum can be spelled that the builder would never mint: a leg weighted by the bulk weights
@@ -6580,7 +6580,7 @@ mints the role there. The four predicates are instances of the one law, each onl
 2. the form of a leg vanishes wherever the cosine of its key's normal does, which refuses a leg keyed by another face (on a rule with a zero cosine) and a bulk-weighted leg (where a cosine is zero);
 3. across legs, :math:`f/|c|` is one weight vector where two cosines are non-zero (to a relative :math:`10^{-12}`), which refuses a bulk-weighted leg beside an honest one.
 
-A leg under the counting form is the completion of a leg of the rule, which changes the form and nothing else, so it keeps (1) and is exempt from (2) and (3), and ``counting()`` of a face sum is admitted.
+A sum EVERY leg of which is under the counting form is the completion of a face sum, which changes the form and nothing else, so it keeps (1) and is exempt from (2) and (3), and ``counting()`` of a face sum is admitted. The exemption is all or none: one counting leg beside a face-weighted leg, and a bulk-weighted leg on a rule whose bulk weights are all one (``gauss_legendre(2)``, the only such rule of the 61), are no completion and are read by (2) and (3) like any leg (13 misuses refused, ``test_angular_door_misuse.py``).
 `[M]` ``tests/gates/cross_method/w1/test_angular_door_misuse.py``: 10 of 10 misuses refused by the predicate in the plain interpreter and under ``-O``, 10 of 10 refused by the role class in the plain interpreter, the two honest traces admitted;
 dropping the three conjuncts in a copy reads red on both interpreters.
 

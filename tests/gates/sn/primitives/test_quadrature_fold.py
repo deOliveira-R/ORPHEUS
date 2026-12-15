@@ -67,7 +67,7 @@ class TestQuotientLift:
         np.testing.assert_array_equal(
             lifted.weights, folded_measure.weights
         )
-        assert lifted.level_structure is not None
+        assert lifted.levels is not None
         for lifted_level, expected_level in zip(
             lifted.level_indices,
             folded_structure.level_indices,
@@ -84,7 +84,7 @@ class TestQuotientLift:
         """
         full = Quadrature.lebedev(17)
         folded = full.quotient(_MIRROR_Y)
-        assert folded.level_structure is None
+        assert folded.levels is None
         assert folded.n_ordinates < full.n_ordinates
         np.testing.assert_allclose(
             folded.weights.sum(), 4.0 * np.pi, rtol=1e-14

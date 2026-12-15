@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22940**
+Total tests collected: **22946**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3011, 13.1%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17437, 76.0%
+   foundation, 17443, 76.0%
    unmarked, 91, 0.4%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22770
+   explicit, 22776
    class-name, 46
    func-name, 0
    case, 33
@@ -160,7 +160,7 @@ Module × level grid
    curvilinear/test_alpha_closed_form, 0, 20, 0, 0, 15, 0
    curvilinear/test_alpha_defect_normalization, 0, 0, 0, 0, 8, 0
    curvilinear/test_angular_beta_identity, 0, 0, 0, 0, 14, 0
-   curvilinear/test_angular_closure, 0, 0, 0, 0, 26, 0
+   curvilinear/test_angular_closure, 0, 0, 0, 0, 27, 0
    curvilinear/test_angular_closure_is_single_object, 0, 0, 0, 0, 2, 0
    curvilinear/test_angular_endpoint_defect, 0, 0, 0, 0, 6, 0
    curvilinear/test_apply_matvec_cylinder_invariants, 24, 0, 0, 0, 0, 0
@@ -861,7 +861,7 @@ Module × level grid
    values/test_digest_convention, 0, 0, 0, 0, 13, 0
    values/test_one_real_parser, 0, 0, 0, 0, 16, 0
    w1/test_angular_door_misuse, 0, 0, 0, 0, 3, 0
-   w1/test_axis_amendment_q38, 0, 0, 0, 0, 7, 0
+   w1/test_axis_amendment_q38, 0, 0, 0, 0, 8, 0
    w1/test_axis_bytes, 0, 0, 0, 0, 1, 0
    w1/test_axis_digest_record_794, 0, 0, 0, 0, 2, 0
    w1/test_axis_form_bytes, 0, 0, 0, 0, 2, 0
@@ -899,7 +899,7 @@ Module × level grid
    w1/test_direct_sum_on_problems, 0, 0, 0, 0, 19, 0
    w1/test_doors_answer_for_both_arms, 0, 0, 0, 0, 6, 0
    w1/test_dual_of_a_head_is_today, 0, 0, 0, 0, 1, 0
-   w1/test_equal_axes_one_answer, 0, 0, 0, 0, 9, 0
+   w1/test_equal_axes_one_answer, 0, 0, 0, 0, 10, 0
    w1/test_face_angular_axis, 0, 0, 0, 0, 4, 0
    w1/test_face_carrier, 0, 0, 0, 0, 16, 0
    w1/test_factor_dense_admission_table, 0, 0, 0, 0, 1, 0
@@ -929,7 +929,7 @@ Module × level grid
    w1/test_no_cutoff_symbols, 0, 0, 0, 0, 4, 0
    w1/test_one_contraction_body, 0, 0, 0, 0, 2, 0
    w1/test_one_contraction_production, 0, 0, 0, 0, 5, 0
-   w1/test_one_door_law, 0, 0, 0, 0, 10, 0
+   w1/test_one_door_law, 0, 0, 0, 0, 13, 0
    w1/test_one_metric_home, 0, 0, 0, 0, 11, 0
    w1/test_one_spelling_of_the_contraction, 0, 0, 0, 0, 2, 0
    w1/test_one_tensor_type, 0, 0, 0, 0, 3, 0

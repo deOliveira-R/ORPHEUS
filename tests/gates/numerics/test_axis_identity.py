@@ -274,19 +274,20 @@ def test_O3_the_direction_reads_are_the_declared_sites():
     def _is_case_spelling(n) -> bool:
         return isinstance(n, ast.MatchClass) and getattr(n.cls, "id", getattr(n.cls, "attr", "")) == "FromQuadrature"
 
-    def _is_points_door(n) -> bool:
-        if not (isinstance(n, ast.MatchClass) and getattr(n.cls, "id", "") == "Points"):
-            return False
-        for kw, pat in zip(n.kwd_attrs, n.kwd_patterns):
-            if kw == "support" and isinstance(pat, ast.MatchOr):
-                names = {getattr(p.cls, "id", "") for p in pat.patterns if isinstance(p, ast.MatchClass)}
-                if names == {"Sphere", "Quotient"}:
-                    return True
-        return False
+    def _tested_class_names(fn) -> set[str]:
+        """The class names a function tests: every ``case Cls(...)`` pattern (nested in an or-pattern or a keyword pattern as well) and every class of an ``isinstance`` spec."""
+        out: set[str] = set()
+        for n in ast.walk(fn):
+            if isinstance(n, ast.MatchClass):
+                out.add(getattr(n.cls, "id", getattr(n.cls, "attr", "")))
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and len(n.args) == 2:
+                spec = n.args[1]
+                out.update(getattr(e, "id", getattr(e, "attr", "")) for e in (spec.elts if isinstance(spec, ast.Tuple) else [spec]))
+        return out
 
-    def _names(node) -> set[str]:
-        elts = node.elts if isinstance(node, ast.Tuple) else [node]
-        return {getattr(e, "id", getattr(e, "attr", "")) for e in elts}
+    def _is_door_function(fn) -> bool:
+        """A function that tests BOTH ``Sphere`` and ``Quotient`` by class, in any spelling: one ``isinstance`` over the pair, two separate ``isinstance`` calls, ``case Sphere() | Quotient(base=Sphere())``."""
+        return {"Sphere", "Quotient"} <= _tested_class_names(fn)
 
     for f in root.rglob("*.py"):
         tree = ast.parse(f.read_text())
@@ -295,18 +296,16 @@ def test_O3_the_direction_reads_are_the_declared_sites():
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             where = (str(f.relative_to(root.parent)), fn.name)
+            if _is_door_function(fn):
+                door_sites.add(where)
             for n in ast.walk(fn):
                 if _is_case_spelling(n):
                     case_sites.add(where)
-                if _is_points_door(n):
-                    door_sites.add(where)
-                if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and len(n.args) == 2
-                        and _names(n.args[1]) == {"Sphere", "Quotient"}):
-                    door_sites.add(where)
                 if isinstance(n, ast.Attribute) and n.attr == "is_direction_set":
                     predicate_sites.add(where)
     declared_case: set[tuple[str, str]] = set()
-    declared_door: set[tuple[str, str]] = set()
+    # The one admitted function that tests both classes: ``Basis.invariance_group`` maps the support to its SYMMETRY GROUP (a different question from "is a direction set"), so it matches the partition for the group it reads.
+    declared_door = {("orpheus/numerics/basis/base.py", "invariance_group")}
     declared_predicate = {
         ("orpheus/transport/frames/harmonic_frame.py", "for_space"),
         ("orpheus/transport/frames/harmonic_frame.py", "moment_space_on"),
@@ -314,14 +313,25 @@ def test_O3_the_direction_reads_are_the_declared_sites():
         ("orpheus/numerics/trace.py", "_directional"),
         ("orpheus/numerics/measure.py", "phase"),
         ("orpheus/numerics/frame_faces.py", "_harmonic_basis"),
-        ("orpheus/numerics/quadrature/directional.py", "of"),
+        ("orpheus/numerics/quadrature/directional.py", "reading_of"),
     }
     planted = ast.parse("def f(x):\n    match x:\n        case FromQuadrature(q):\n            pass\n")
     assert any(_is_case_spelling(n) for n in ast.walk(planted)), "CENSUS BROKEN: the case spelling is blind to a planted member"
     assert parsed > 0, "CENSUS BROKEN: no source file was parsed"
-    planted_door = ast.parse("def f(m):\n    return isinstance(m.support, (Sphere, Quotient))\n")
-    assert any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" and _names(n.args[1]) == {"Sphere", "Quotient"} for n in ast.walk(planted_door)), \
-        "CENSUS BROKEN: the door spelling is blind to a planted member"
+    # the door walker, run on the SIX spellings the base had (each planted in its own function), finds all six; ``phase`` and ``frame_faces`` were the two the earlier walker missed
+    spellings = {
+        "isinstance over the pair": "def f(m):\n    return isinstance(m.support, (Sphere, Quotient))\n",
+        "case Points(support=Sphere() | Quotient())": "def f(m):\n    match m:\n        case Points(support=Sphere() | Quotient()):\n            pass\n",
+        "case Sphere() | Quotient(base=Sphere())": "def f(m):\n    match m.support:\n        case Sphere() | Quotient(base=Sphere()):\n            pass\n",
+        "two separate isinstance calls": "def f(m):\n    if isinstance(m, Sphere):\n        return 1\n    if isinstance(m, Quotient):\n        return 2\n",
+        "case Quotient(base=Sphere()) beside isinstance Sphere": "def f(m):\n    if isinstance(m, Sphere):\n        return 1\n    match m:\n        case Quotient(base=Sphere()):\n            return 2\n",
+        "isinstance over a tuple and a case": "def f(m):\n    match m:\n        case Sphere():\n            pass\n    return isinstance(m, (Quotient,))\n",
+    }
+    blind = [name for name, src in spellings.items() if not any(_is_door_function(fn) for fn in ast.walk(ast.parse(src)) if isinstance(fn, ast.FunctionDef))]
+    assert not blind, f"CENSUS BROKEN: the door walker is blind to the planted spellings {blind}"
+    assert not _is_door_function(next(fn for fn in ast.walk(ast.parse("def f(m):\n    return isinstance(m, Sphere)\n")) if isinstance(fn, ast.FunctionDef))), "CENSUS BROKEN: a lone Sphere test is no door"
+    assert ("orpheus/numerics/basis/base.py", "invariance_group") in door_sites, "CENSUS BROKEN: the door walker is blind to a known member"
+    assert parsed > 0, "CENSUS BROKEN: no source file was parsed"
     assert predicate_sites, "CENSUS BROKEN: no reader of the direction-set predicate anywhere"
     assert ("orpheus/transport/frames/harmonic_frame.py", "for_space") in predicate_sites, "CENSUS BROKEN: the predicate census is blind to a known member"
     assert predicate_sites == declared_predicate, f"predicate: extra {sorted(predicate_sites - declared_predicate)}; missing {sorted(declared_predicate - predicate_sites)}"

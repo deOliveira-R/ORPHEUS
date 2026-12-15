@@ -70,7 +70,7 @@ def nudged_product(value: float):
     nodes = np.array(shipped.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = value
     measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
-    return Quadrature._on_fibration(measure, shipped.level_structure)
+    return Quadrature._on_fibration(measure, shipped.levels)
 
 
 def octant_labels(quad) -> np.ndarray:

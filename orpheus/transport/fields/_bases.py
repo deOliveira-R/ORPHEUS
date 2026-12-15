@@ -108,6 +108,9 @@ from orpheus.numerics.trace import is_angular_trace, is_hemispheric_trace, is_ra
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from orpheus.numerics.direct_sum import SpaceArms
     from orpheus.numerics.coefficient_layout import DegreeLayout
     from orpheus.numerics.coproduct_layout import CoproductLayout
     from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -1042,6 +1045,13 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
                     f"factory); got space={self.space!r}. Construct on the problem's own face space (its angular trace, its scalar trace or its radial sums)."
                 )
 
+    def _require_door(self, holds: "Callable[[SpaceArms], bool]", requires: str, how: str = "") -> None:
+        r"""The one refusal of the four family doors (``is_angular_trace``, ``is_hemispheric_trace``, ``is_radial_interior``, ``is_radial_boundary``): ``holds(self.space)`` or a ``TypeError`` naming the class, what
+        it requires (``requires``) and the space it got. The four doors are one law (:func:`~orpheus.numerics.trace.carries`) over four contents, so they refuse in one voice; each role class keeps its own
+        ``if __debug__:`` block, which calls this and passes its predicate and its description."""
+        if not holds(self.space):
+            raise TypeError(f"{type(self).__name__} requires {requires}; got space={self.space!r}.{how}")
+
     # ── Algebra extension (over Field) ───────────────────────────────
 
     def _check_partner(self, other: Field) -> Self:
@@ -1219,12 +1229,12 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
 
     def __post_init__(self) -> None:
         if __debug__:
-            if not is_angular_trace(self.space):
-                raise TypeError(
-                    f"{type(self).__name__} requires the angular boundary trace (a primal direct sum of face legs <angular, energy, spatial, ...> whose "
-                    f"angular axis is a discrete measure on a direction set, the legs being the face forms of one rule); got space={self.space!r}. Build via {type(self).__name__}.from_face_arrays, "
-                    f"or pass mesh.angular_trace as the space."
-                )
+            self._require_door(
+                is_angular_trace,
+                "the angular boundary trace (a primal direct sum of face legs <angular, energy, spatial, ...> whose angular axis is a discrete measure on a direction set, "
+                "the legs being the face forms of one rule)",
+                f" Build via {type(self).__name__}.from_face_arrays, or pass mesh.angular_trace as the space.",
+            )
         super().__post_init__()
 
     # ── The angular trace-space source (``mesh.angular_trace``) ──────────────
@@ -1283,14 +1293,11 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
         # message fires for the common misuse (the angular trace or
         # a bare FunctionSpace passed where the scalar trace belongs).
         if __debug__:
-            if not is_hemispheric_trace(self.space):
-                raise TypeError(
-                    f"{type(self).__name__} requires the hemispheric trace (a direct sum of tensor spaces "
-                    f"<angular_2, energy, spatial>, the (J⁺, J⁻) partial-current trace); got space="
-                    f"{self.space!r}. Build via "
-                    f"{type(self).__name__}.from_face_arrays, or pass "
-                    f"mesh.scalar_trace as the space."
-                )
+            self._require_door(
+                is_hemispheric_trace,
+                "the hemispheric trace (a direct sum of tensor spaces <angular_2, energy, spatial>, the (J⁺, J⁻) partial-current trace)",
+                f" Build via {type(self).__name__}.from_face_arrays, or pass mesh.scalar_trace as the space.",
+            )
         super().__post_init__()
 
     # ── The scalar trace-space source (``mesh.scalar_trace``) ─────────
@@ -1362,11 +1369,10 @@ class RadialCharacteristicInteriorField(FaceField[str]):  # concept: member | ro
 
     def __post_init__(self) -> None:
         if __debug__:
-            if not is_radial_interior(self.space):
-                raise TypeError(
-                    f"{type(self).__name__} requires the radial interior sum (one tensor space <energy, cells> per leg, read off "
-                    f"mesh.radial_characteristic_interior_space); got space={self.space!r}."
-                )
+            self._require_door(
+                is_radial_interior,
+                "the radial interior sum (one tensor space <energy, cells> per leg, read off mesh.radial_characteristic_interior_space)",
+            )
         super().__post_init__()  # FaceField: Field shape + the direct-sum floor.
 
     @classmethod
@@ -1423,11 +1429,10 @@ class RadialCharacteristicBoundaryField(FaceField[str]):  # concept: member | ro
 
     def __post_init__(self) -> None:
         if __debug__:
-            if not is_radial_boundary(self.space):
-                raise TypeError(
-                    f"{type(self).__name__} requires the radial boundary sum (one tensor space <energy, corner> per leg, read off "
-                    f"mesh.radial_characteristic_boundary_space); got space={self.space!r}."
-                )
+            self._require_door(
+                is_radial_boundary,
+                "the radial boundary sum (one tensor space <energy, corner> per leg, read off mesh.radial_characteristic_boundary_space)",
+            )
         super().__post_init__()  # FaceField: Field shape + the direct-sum floor.
 
     @classmethod

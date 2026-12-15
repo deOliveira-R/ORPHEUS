@@ -279,16 +279,9 @@ class AngularMeasure(Protocol):  # concept: quadrature | role: interface | kind:
         ...
 
     @property
-    def level_structure(self) -> "LevelStructure | None":
-        """The per-level side-channel (``None`` for slab / 2-D rules).
-
-        Declared here since CS5 (2026-08-29): the cylinder factory was
-        already reading it past the contract via
-        ``getattr(angular_measure, "level_structure", None)`` — the
-        Protocol under-declared what its consumer needs. The tolerant
-        ``getattr`` at the probe survives (structural conformers may
-        predate this declaration); the CONTRACT now tells the truth.
-        """
+    def levels(self) -> "LevelStructure | None":
+        """The per-level side-channel (``None`` for slab / 2-D rules): the level structure the nodes have under the declared fibration, derived and never stored
+        (:attr:`~orpheus.numerics.quadrature.directional.Quadrature.levels`; the retired alias ``level_structure`` is gone, N12 amendment)."""
         ...
 
 

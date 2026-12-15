@@ -274,7 +274,7 @@ def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpa
     """
     parsed = _parsed_faces(faces)
     angular = Factor(
-        Axis.on_finite_set("angular", (2,), DiagonalMetric(np.ones(2)), support=IndexSet("hemispheres", 2)),
+        Axis.on_finite_set("angular", (2,), DiagonalMetric(np.ones(2)), support=_HEMISPHERES),
         Variance(Kind.MEASURE, VarianceChart.INTEGRATED), Subquotient.whole(2),
     )
     summands = [_face_summand(face, angular, energy, face.measure) for face in parsed]
@@ -379,7 +379,13 @@ def _is_primal(space: SpaceArms) -> bool:
 
 
 def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], together: Callable[[Sequence[tuple[str, TensorSpace]]], bool] = lambda legs: True) -> bool:
-    r"""THE door law of the four boundary families: every leg has the family's content (``holds``), the legs together are one family's (``together``, which reads admitted legs only), and the space is primal."""
+    r"""THE door law of the four boundary families: every leg has the family's content (``holds``), the legs together are one family's (``together``, which reads admitted legs only), and the space is primal.
+
+    SCOPE-BOUNDARY[guard] the door answers by the CONTENT of the space, and the role classes of ``transport/fields/_bases.py`` consult it under ``__debug__`` (the one refusal, ``FaceField._require_door``).
+    machinery: the typed boundary members, whose class follows their space (W3)
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "The doors (D5)"
+    revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
+    """
     return _every_summand(space, holds, together) and _is_primal(space)
 
 
@@ -398,9 +404,13 @@ def _directional(axis: Axis) -> bool:
     return support is not None and support.is_direction_set
 
 
+#: The two cells of a face's sphere (outflow ``{0}``, inflow ``{1}``): the one finite support the hemispheric trace and its door both name.
+_HEMISPHERES = IndexSet("hemispheres", 2)
+
+
 def _hemispheres(axis: Axis) -> bool:
-    r"""The axis is the two cells of a face's sphere: points on the finite support ``IndexSet("hemispheres", 2)``."""
-    return isinstance(axis.support, IndexSet) and axis.support.label == "hemispheres" and axis.shape == (2,)
+    r"""The axis is the two cells of a face's sphere: points on the finite support :data:`_HEMISPHERES` (its size is the support's, so the shape is not asked again)."""
+    return axis.support == _HEMISPHERES
 
 
 def _face_cosine(nodes: NDArray, axis_index: int) -> NDArray:
@@ -420,15 +430,17 @@ def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
     :math:`c` of its key's normal does, so a leg keyed by another face than the one it was weighed for, and a leg weighed by the bulk weights where :math:`c = 0`, are refused; (c) across legs
     :math:`f / |c|` is one weight vector where two cosines are both non-zero (to :data:`_WEIGHT_RTOL`, the rounding of a product and a quotient), so a bulk-weighted leg beside an honest one is refused.
 
-    A leg under the counting form (every weight one) is the completion of a leg of the rule, which changes the form and nothing else: it keeps (a) and is exempt from (b) and (c), so
-    ``counting()`` of a face sum is admitted (the completion of a bulk-weighted leg is the completion of an honest one: one space).
+    A sum EVERY leg of which is under the counting form (every weight one) is the completion of a face sum, which changes the form and nothing else: it keeps (a) and is exempt from (b) and (c), so
+    ``counting()`` of a face sum is admitted. The exemption is all or none: one counting leg beside a face-weighted leg, or a bulk-weighted leg on a rule whose bulk weights are all one
+    (``gauss_legendre(2)``), is no completion and is read by (b) and (c) like any leg.
 
     What the conjuncts cannot tell apart is a sum all of whose legs carry the same form :math:`f` on a rule whose cosines are all non-zero: by content that sum IS the trace of the rule with the weights :math:`f / |c|`, a legitimate
     other rule (``bc-one-door-law``). The door reads content and never provenance.
     """
     points = None
     weight = None
-    for key, summand in legs:
+    forms = []
+    for _key, summand in legs:
         axis = summand.axis("angular")
         nodes = np.asarray(axis.nodes)
         if points is None:
@@ -437,9 +449,11 @@ def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
             return False
         if not isinstance(axis.form, DiagonalMetric):
             return False
-        form = np.asarray(axis.form.weights, dtype=float).reshape(-1)
-        if bool(np.all(form == 1.0)):
-            continue  # the counting completion of a leg: the same points under the counting form, which the rule's weights do not enter (conjuncts b and c read none)
+        forms.append(np.asarray(axis.form.weights, dtype=float).reshape(-1))
+    if all(bool(np.all(form == 1.0)) for form in forms):
+        return True  # the counting completion of a whole sum: the same points under the counting form, which the rule's weights do not enter (conjuncts b and c read none)
+    for (key, summand), form in zip(legs, forms, strict=True):
+        nodes = np.asarray(summand.axis("angular").nodes)
         cosine = np.abs(_face_cosine(nodes, face_normal(key)[0]))
         live = cosine != 0.0
         if bool(np.any(form[~live] != 0.0)):

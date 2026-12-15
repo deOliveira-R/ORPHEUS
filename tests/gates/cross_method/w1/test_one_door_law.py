@@ -15,6 +15,7 @@ G12, an ``of_pairs`` with face keys added in a copy of another module (``test_th
 from __future__ import annotations
 
 import ast
+import collections
 import functools
 import json
 import os
@@ -160,32 +161,33 @@ def test_equal_spaces_are_answered_alike() -> None:
 #: The production calls that build a direct sum, by ``(file, function, callee)``: the ONE mint of a face-keyed sum is ``numerics/trace.py::_sum_of``; the others key their legs by constants of the sum's own labels (``BULK``, ``TRACE``,
 #: ``INTERIOR``, ``BOUNDARY``, the system labels, the radial leg keys) or re-mint a sum's own summands inside the sum algebra (``direct_sum.py``) or in a coupled system. A call in any OTHER function is a second mint,
 #: whatever spelling its keys take (a comprehension over ``.key``, a literal, labels zipped from a trace, a list built in a loop, a trace's summands re-keyed, ``with_summand``).
-DECLARED_SUM_BUILDERS = frozenset({
-    ("diffusion/augmented_mesh.py", "full_field_space", "of_pairs"),
-    ("numerics/coupled_system.py", "space", "of_pairs"),
-    ("numerics/coupled_system.py", "__init__._zero_primal", "with_summand"),
-    ("numerics/coupled_system.py", "__init__", "of_pairs"),
-    ("numerics/direct_sum.py", "of", "of_pairs"),
-    ("numerics/direct_sum.py", "of_pairs", "DirectSumSpace"),
-    ("numerics/direct_sum.py", "with_carrier", "DirectSumSpace"),
-    ("numerics/direct_sum.py", "with_summand", "of_pairs"),
-    ("numerics/direct_sum.py", "_make_dual", "of_pairs"),
-    ("numerics/direct_sum.py", "_flip", "of_pairs"),
-    ("numerics/direct_sum.py", "_completion", "of_pairs"),
-    ("numerics/spaces/radial_characteristic_space.py", "_radial_sum", "of_pairs"),
-    ("numerics/trace.py", "_sum_of", "of_pairs"),
-    ("sn/coupled_system.py", "build_within_group_system", "of_pairs"),
-    ("sn/operators/windowing.py", "__init__", "of_pairs"),
-    ("sn/problem.py", "radial_characteristic_field_space", "of_pairs"),
-    ("sn/problem.py", "full_field_space", "of_pairs"),
-    ("transport/full_field.py", "space", "of_pairs"),
-    ("transport/operators/angular_lift.py", "on_moment_domain", "of_pairs"),
+DECLARED_SUM_BUILDERS = collections.Counter({
+    ("diffusion/augmented_mesh.py", "full_field_space", "of_pairs"): 1,
+    ("numerics/coupled_system.py", "space", "of_pairs"): 1,
+    ("numerics/coupled_system.py", "__init__._zero_primal", "with_summand"): 1,
+    ("numerics/coupled_system.py", "__init__", "of_pairs"): 1,
+    ("numerics/direct_sum.py", "of", "of_pairs"): 1,
+    ("numerics/direct_sum.py", "of_pairs", "DirectSumSpace"): 1,
+    ("numerics/direct_sum.py", "with_carrier", "DirectSumSpace"): 1,
+    ("numerics/direct_sum.py", "with_summand", "of_pairs"): 1,
+    ("numerics/direct_sum.py", "_make_dual", "of_pairs"): 1,
+    ("numerics/direct_sum.py", "_flip", "of_pairs"): 1,
+    ("numerics/direct_sum.py", "_completion", "of_pairs"): 1,
+    ("numerics/spaces/radial_characteristic_space.py", "_radial_sum", "of_pairs"): 1,
+    ("numerics/trace.py", "_sum_of", "of_pairs"): 1,
+    ("sn/coupled_system.py", "build_within_group_system", "of_pairs"): 2,  # two sums of one system, one call each
+    ("sn/operators/windowing.py", "__init__", "of_pairs"): 1,
+    ("sn/problem.py", "radial_characteristic_field_space", "of_pairs"): 1,
+    ("sn/problem.py", "full_field_space", "of_pairs"): 1,
+    ("transport/full_field.py", "space", "of_pairs"): 1,
+    ("transport/operators/angular_lift.py", "on_moment_domain", "of_pairs"): 1,
 })
 
 
-def sum_build_sites(sources: dict[str, str]) -> set[tuple[str, str, str]]:
-    """Every call that builds a direct sum, in EVERY spelling: ``…of_pairs(…)``, ``DirectSumSpace(…)`` and ``….with_summand(…)``, as ``(file, enclosing function path, callee)`` (module level is ``<module>``)."""
-    out: set[tuple[str, str, str]] = set()
+def sum_build_sites(sources: dict[str, str]) -> collections.Counter[tuple[str, str, str]]:
+    """Every call that builds a direct sum, in EVERY spelling, as ``(file, enclosing function path, callee)`` with its MULTIPLICITY (module level is ``<module>``): ``…of_pairs(…)``, ``DirectSumSpace(…)``,
+    ``DirectSumSpace.of(…)``, ``….with_summand(…)`` and ``dataclasses.replace(x, summands=…)``. A second call inside an already declared builder raises its count and is a site."""
+    out: collections.Counter[tuple[str, str, str]] = collections.Counter()
 
     class Walk(ast.NodeVisitor):
         def __init__(self, name: str) -> None:
@@ -201,8 +203,12 @@ def sum_build_sites(sources: dict[str, str]) -> set[tuple[str, str, str]]:
         def visit_Call(self, node: ast.Call) -> None:
             f = node.func
             called = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else None
-            if called in ("of_pairs", "DirectSumSpace", "with_summand"):
-                out.add((self.name, ".".join(self.stack) or "<module>", called))
+            if called == "of" and isinstance(f, ast.Attribute) and getattr(f.value, "id", "") == "DirectSumSpace":
+                called = "DirectSumSpace.of"
+            if called == "replace" and any(kw.arg == "summands" for kw in node.keywords):
+                called = "replace(summands=)"
+            if called in ("of_pairs", "DirectSumSpace", "DirectSumSpace.of", "with_summand", "replace(summands=)"):
+                out[(self.name, ".".join(self.stack) or "<module>", called)] += 1
             self.generic_visit(node)
 
     for name, text in sources.items():
@@ -252,12 +258,14 @@ PLANTED_SPELLINGS = {
     "summands of a trace re-keyed": "def _p(trace, f):\n    return DirectSumSpace.of_pairs(tuple((key, f(s)) for key, s in trace.summands))\n",
     "with_summand": "def _p(trace, s):\n    return trace.with_summand(\"xmin\", s)\n",
     "direct constructor": "def _p(pairs):\n    return DirectSumSpace(summands=tuple(pairs))\n",
+    "dataclasses.replace of the summands": "def _p(trace, pairs):\n    return dataclasses.replace(trace, summands=tuple(pairs))\n",
+    "DirectSumSpace.of by keyword": "def _p(s):\n    return DirectSumSpace.of(xmin=s)\n",
 }
 
 
 @pytest.mark.parametrize("spelling", list(PLANTED_SPELLINGS))
 def test_the_census_reads_a_planted_site(spelling: str) -> None:
-    """The positive control of G12 (X1), the mutation read on a copy: a copy of ``sn/problem.py`` with a second sum built in each of the 7 spellings (the 4 the first census missed among them) is read by the census, named,
+    """The positive control of G12 (X1), the mutation read on a copy: a copy of ``sn/problem.py`` with a second sum built in each of the 9 spellings (the 3 the amended census still missed, ``dataclasses.replace(trace, summands=)`` and ``DirectSumSpace.of(xmin=s)``, among them) is read by the census, named,
     and a second ``trace_space`` mint is read by the mint census."""
     sources = _sources()
     planted = dict(sources)
@@ -267,3 +275,17 @@ def test_the_census_reads_a_planted_site(spelling: str) -> None:
         pytest.fail(f"the planted '{spelling}' was not found exactly once: {sorted(extra)}")
     if len(face_mint_sites(planted)) != len(face_mint_sites(sources)) + 1:
         pytest.fail("the planted mint moved the count by other than one")
+
+
+def test_the_census_reads_a_second_call_inside_a_declared_builder() -> None:
+    """The third spelling the census missed: a second ``of_pairs`` inside an already declared builder (``numerics/trace.py::_sum_of``) raises that builder's count from 1 to 2, so it is a site (a set of
+    ``(file, function, callee)`` collapsed it)."""
+    sources = _sources()
+    planted = dict(sources)
+    old = "    return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))\n"
+    if old not in sources["numerics/trace.py"]:
+        pytest.fail("CENSUS BROKEN: the body of _sum_of moved, the plant cannot be placed")
+    planted["numerics/trace.py"] = sources["numerics/trace.py"].replace(old, "    _second = DirectSumSpace.of_pairs(())\n" + old, 1)
+    extra = sum_build_sites(planted) - sum_build_sites(sources)
+    if dict(extra) != {("numerics/trace.py", "_sum_of", "of_pairs"): 1}:
+        pytest.fail(f"the second call inside the declared builder was not found as one extra: {dict(extra)}")

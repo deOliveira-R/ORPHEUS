@@ -633,41 +633,29 @@ class TestMintedScanConstants:
 # P4-remainder (2026-08-29): the closure MINT reads through the axis
 # ═══════════════════════════════════════════════════════════════════════
 
-def _scale_decoy(quad):
-    """nodes x 0.9, weights preserved — the two-tier-admissible decoy.
+def _moment_preserving_decoy(quad, k=1.05):
+    """nodes / k, weights x k: every product ``w * mu`` is kept, so the dome of the redistribution is the decoy's own dome and the exact dome check ADMITS it, while the nodes, the weights
+    and every constant minted from them move (tau, mu_x and dA/w).
 
-    [M] verification plan §5.2: the α-dome guard REFUSES rolled /
-    negated / reversed nodes on curvilinear charts (Σ w·µ must vanish);
-    scaling preserves it, so the mint ADMITS the decoy while τ and µ_x
-    move. Weight-preserving ⟹ axis identity (and every space name) is
-    untouched.
+    [M] verify_N12 item a: the decoys of the earlier rows (nodes x 0.9 with the weights kept, weights x 0.9 with the nodes kept) are each a MIXTURE of the redistribution's dome with other
+    rule data, the family the dome check refuses; this one is the family no dome check can see (``ELEGANCE-DEBT[guard] #806``: the redistribution does not carry its rule).
     """
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
     dm = quad
-    return Quadrature._on_fibration(DiscreteMeasure((np.asarray(dm.nodes) * 0.9).copy(), dm.weights, dm.support, dm.invariance_group, dm.exactness), quad.level_structure)
+    return Quadrature._on_fibration(
+        DiscreteMeasure((np.asarray(dm.nodes) / k).copy(), (np.asarray(dm.weights) * k).copy(), dm.support, dm.invariance_group, dm.exactness), quad.levels
+    )
 
 
-def _weight_scale_decoy(quad):
-    """weights x 0.9 — the dAw-read's decoy (Q4 ruling: a row, not a
-    disclaimer). Scaling ALL weights preserves Σ w·µ = 0 (the dome still
-    closes) while every ΔA/w moves. ⚠ It MOVES axis identity (the
-    weights are the axis's bytes) — acceptable at the ctor tier, where
-    no space sits between the mint and the read.
-
-    ⚠ [M] ORDER-DEPENDENT admissibility (archivist re-measure
-    2026-08-29): the M-M τ escapes [0, 1] under a uniform weight scale
-    at gauss_legendre(4)/(6)/(8) (τ = 1.195/1.047/1.059) — the decoy is
-    ADMITTED only at the N = 2 tier this row's fixture uses. The gate
-    below asserts that premise as its own row; if the tiny fixture ever
-    grows, this decoy must be re-posed, not the assertion relaxed.
-    """
+def _mixture_decoy(quad):
+    """nodes x 0.9, weights kept: the dome of the redistribution is NOT this rule's dome (the products move by 0.9), so the closure refuses it."""
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature.directional import Quadrature
 
     dm = quad
-    return Quadrature._on_fibration(DiscreteMeasure(dm.nodes, (np.asarray(dm.weights) * 0.9).copy(), dm.support, dm.invariance_group, dm.exactness), quad.level_structure)
+    return Quadrature._on_fibration(DiscreteMeasure((np.asarray(dm.nodes) * 0.9).copy(), dm.weights, dm.support, dm.invariance_group, dm.exactness), quad.levels)
 
 
 class TestP4RemTheClosureMintReadsThroughTheAxis:
@@ -685,7 +673,7 @@ class TestP4RemTheClosureMintReadsThroughTheAxis:
         sn = make_tiny_spherical_sn_mesh()
         reduced = sn.reduced
         assert reduced is not None
-        decoy = _scale_decoy(sn.quad)
+        decoy = _moment_preserving_decoy(sn.quad)
         true_c = MorelMontryAngularSweep(
             reduced.angular, reduced.redistribution_pairing, Axis.of_quadrature(sn.quad)
         )
@@ -702,17 +690,35 @@ class TestP4RemTheClosureMintReadsThroughTheAxis:
             pytest.fail("µ_x did not move — the mint did not read the axis")
 
     @pytest.mark.foundation
-    def test_K3_a_weight_decoy_axis_moves_dAw(self):
-        """The ``quad.weights`` mint read's own row (Q4: gate it, do not
-        disclaim it). [M] weights x 0.9 keeps the dome closed and moves
-        every ΔA/w entry by 1/0.9."""
+    def test_K3_a_mixture_decoy_is_refused_by_the_dome_check(self):
+        """The decoys of the earlier rows (nodes x 0.9 with the weights kept; weights x 0.9 with the nodes kept) are a mixture of the redistribution's dome with other rule data:
+        the closure refuses each at its construction, by content (``_require_dome_of_weights`` at ``rtol = 1e-12``, no free scale)."""
+        from orpheus.numerics.measure import DiscreteMeasure
+        from orpheus.numerics.quadrature.directional import Quadrature
+
         sn = make_tiny_spherical_sn_mesh()
         reduced = sn.reduced
         assert reduced is not None
-        # the decoy's admissibility premise (see _weight_scale_decoy's
-        # order-dependence note) — asserted, not assumed:
-        assert sn.quad.n_ordinates == 2, "the weight decoy is only dome+tau-admissible at N=2"
-        decoy = _weight_scale_decoy(sn.quad)
+        q = sn.quad
+        weights_only = Quadrature._on_fibration(
+            DiscreteMeasure(q.nodes, (np.asarray(q.weights) * 0.9).copy(), q.support, q.invariance_group, q.exactness), q.levels
+        )
+        for name, decoy in (("nodes x 0.9", _mixture_decoy(q)), ("weights x 0.9", weights_only)):
+            try:
+                MorelMontryAngularSweep(reduced.angular, reduced.redistribution_pairing, Axis.of_quadrature(decoy))
+            except ValueError:
+                continue
+            pytest.fail(f"the closure admits the mixture decoy {name}")
+
+    @pytest.mark.foundation
+    def test_K3_a_weight_decoy_axis_moves_dAw(self):
+        """The ``quad.weights`` mint read's own row (Q4: gate it, do not
+        disclaim it). [M] the moment-preserving decoy (nodes / k, weights x k) keeps the dome
+        and moves every ΔA/w entry by 1/k."""
+        sn = make_tiny_spherical_sn_mesh()
+        reduced = sn.reduced
+        assert reduced is not None
+        decoy = _moment_preserving_decoy(sn.quad)
         true_c = MorelMontryAngularSweep(
             reduced.angular, reduced.redistribution_pairing, Axis.of_quadrature(sn.quad)
         )

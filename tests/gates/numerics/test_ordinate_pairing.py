@@ -426,7 +426,7 @@ def test_a_poisoned_quadrature_pairing_reddens_at_use_time(table_id: str) -> Non
         def ordinate_permutation(self, motion):  # noqa: ARG002
             return Permutation(table)
 
-    quad = _PoisonedQuadrature._on_fibration(real, real.level_structure)
+    quad = _PoisonedQuadrature._on_fibration(real, real.levels)
     expected = getattr(module, _EXPECTED[table_id][0])
     with pytest.raises(expected) as info:
         _pairing()(quad, _mirror("x"))

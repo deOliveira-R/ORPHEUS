@@ -85,9 +85,9 @@ def effective_starting_cosine(solution, quad) -> np.ndarray:
     mu_radial = np.asarray(quad.mu_x, dtype=float)
     interior = solution.radial_characteristic.interior
     level = sorted(solution.problem.angular_closure._carrying_levels)[0]
-    idx = (np.arange(psi.shape[0]) if quad.level_structure is None
+    idx = (np.arange(psi.shape[0]) if quad.levels is None
            else np.asarray(quad.level_indices[level]))
-    sin_theta = (1.0 if quad.level_structure is None
+    sin_theta = (1.0 if quad.levels is None
                  else float(np.sqrt(1.0 - float(quad.level_mu[level]) ** 2)))
     cosine = mu_radial[idx] / sin_theta
     w_level = weights[idx]

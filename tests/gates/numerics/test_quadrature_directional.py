@@ -62,7 +62,7 @@ def test_q0_1_gauss_legendre_factory() -> None:
     assert q.dim == 1
     # GL weights on [-1, 1] sum to 2.
     assert np.isclose(q.weights.sum(), 2.0)
-    assert q.level_structure is None
+    assert q.levels is None
 
 
 def test_q0_2_lebedev_factory() -> None:
@@ -72,7 +72,7 @@ def test_q0_2_lebedev_factory() -> None:
     assert q.nodes.shape[1] == 3
     assert q.dim == 3
     assert np.isclose(q.weights.sum(), 4 * np.pi)
-    assert q.level_structure is None
+    assert q.levels is None
 
 
 def test_q0_3_level_symmetric_factory() -> None:
@@ -81,9 +81,9 @@ def test_q0_3_level_symmetric_factory() -> None:
     q = Quadrature.level_symmetric(4)
     assert q.nodes.shape[1] == 3
     assert np.isclose(q.weights.sum(), 4 * np.pi)
-    assert q.level_structure is not None
-    assert isinstance(q.level_structure, LevelStructure)
-    assert q.n_levels == q.level_structure.n_levels
+    assert q.levels is not None
+    assert isinstance(q.levels, LevelStructure)
+    assert q.n_levels == q.levels.n_levels
 
 
 def test_q0_4_product_factory() -> None:
@@ -92,8 +92,8 @@ def test_q0_4_product_factory() -> None:
     q = Quadrature.product(n_mu=4, n_phi=4)
     assert q.nodes.shape == (16, 3)
     assert np.isclose(q.weights.sum(), 4 * np.pi)
-    assert q.level_structure is not None
-    assert q.n_levels == q.level_structure.n_levels
+    assert q.levels is not None
+    assert q.n_levels == q.levels.n_levels
 
 
 # ─── Q1: Canonical accessors ────────────────────────────────────────────
@@ -446,14 +446,14 @@ def test_q6_2_octants_preserve_total_mass() -> None:
 
 def test_q7_1_level_structure_present_for_ls_and_product() -> None:
     """Cylindrical-compatible cubatures carry level_structure."""
-    assert Quadrature.level_symmetric(4).level_structure is not None
-    assert Quadrature.product(n_mu=4, n_phi=4).level_structure is not None
+    assert Quadrature.level_symmetric(4).levels is not None
+    assert Quadrature.product(n_mu=4, n_phi=4).levels is not None
 
 
 def test_q7_2_level_structure_absent_for_slab_and_lebedev() -> None:
     """Slab and pure-sphere cubatures carry no level_structure."""
-    assert Quadrature.gauss_legendre(8).level_structure is None
-    assert Quadrature.lebedev(17).level_structure is None
+    assert Quadrature.gauss_legendre(8).levels is None
+    assert Quadrature.lebedev(17).levels is None
 
 
 def test_q7_3_level_passthroughs_default_for_no_structure() -> None:
@@ -470,7 +470,7 @@ def test_q7_4_level_passthroughs_match_underlying_structure() -> None:
     """When level_structure is present, the passthroughs return
     its fields verbatim."""
     q = Quadrature.level_symmetric(4)
-    structure = q.level_structure
+    structure = q.levels
     assert structure is not None
     assert q.n_levels == structure.n_levels
     assert len(q.level_indices) == q.n_levels

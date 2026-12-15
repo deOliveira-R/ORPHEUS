@@ -59,7 +59,7 @@ def _nudged() -> Quadrature:
     nodes = np.array(shipped.nodes, copy=True)
     nodes[nodes[:, 0] == 0.0, 0] = NUDGE
     measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
-    return Quadrature._on_fibration(measure, shipped.level_structure)
+    return Quadrature._on_fibration(measure, shipped.levels)
 
 
 def _cylinder(quad: Quadrature) -> SNProblem:

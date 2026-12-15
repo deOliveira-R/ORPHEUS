@@ -2,7 +2,7 @@ r"""N12 (#794), G14: every ``if __debug__:`` block of ``orpheus/`` has a witness
 
 ``python -O`` strips the block, so a test that reads it must run in a plain child or in process under the plain interpreter; the canonical run reads none of them in process, the plain CI job (``gates-plain``) reads the rest.
 The census is an ``ast`` pass over every file of ``orpheus/`` (411 at the opening) that finds each ``if __debug__:`` statement; a literal table maps each block, by file and ordinal within the file, to the fragment of its message and
-to the test file that carries that fragment (the shortest distinctive one, so a reworded message reds both). The table is complete (0 unmapped blocks, 0 stale rows) and each row is checked against the block (the fragment is in
+to the test file that carries that fragment (the shortest distinctive one, so a reworded message reds both). The four family blocks of ``_bases.py`` (ordinals 1 to 4) refuse through the one helper ``FaceField._require_door``, which says "requires" once, so their block fragment is the description they pass and the witness carries the whole message. The table is complete (0 unmapped blocks, 0 stale rows) and each row is checked against the block (the fragment is in
 a string constant of the block's own ``raise``) and against the witness (the file exists and its text carries the fragment).
 
 At the opening the census reads 10 blocks in 6 files; ``SNMethodSpace.__post_init__`` (``sn/mesh/method_space.py``) retires with the unit (its three claims are true by construction), leaving 9 in 5 files, and the one block with
@@ -30,10 +30,10 @@ TABLE: dict[tuple[str, int], tuple[str, str, str]] = {
     ("numerics/spaces/radial_characteristic_space.py", 0): ("address the legs", "tests/gates/cross_method/w1/test_radial_levels_routes.py", 'refused: " + type(error).__name__'),
     ("numerics/trace.py", 0): ("every face-cell measure must be positive", "tests/gates/transport/fields/test_scalar_boundary_flux.py", "every face-cell measure must be positive"),
     ("transport/fields/_bases.py", 0): ("requires a face space that is a direct sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires a face space that is a direct sum"),
-    ("transport/fields/_bases.py", 1): ("requires the angular boundary trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the angular boundary trace"),
-    ("transport/fields/_bases.py", 2): ("requires the hemispheric trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the hemispheric trace"),
-    ("transport/fields/_bases.py", 3): ("requires the radial interior sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires the radial interior sum"),
-    ("transport/fields/_bases.py", 4): ("requires the radial boundary sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires the radial boundary sum"),
+    ("transport/fields/_bases.py", 1): ("the angular boundary trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the angular boundary trace"),
+    ("transport/fields/_bases.py", 2): ("the hemispheric trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the hemispheric trace"),
+    ("transport/fields/_bases.py", 3): ("the radial interior sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires the radial interior sum"),
+    ("transport/fields/_bases.py", 4): ("the radial boundary sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires the radial boundary sum"),
 }
 
 

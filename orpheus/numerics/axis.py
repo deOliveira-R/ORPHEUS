@@ -432,7 +432,7 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
     The identity is the eight parts :meth:`content_parts` lists, read from the stored index set, and NOT the identity of the index set itself: it omits
     ``Coefficients.unit_chart`` and ``Coefficients.structure``, so two heads of coefficients that differ only in those two are equal and hash-equal, and it omits
     the class and the claims (exactness, invariance group) of the stored measure, which the form does not carry either. `[M]` no production pair collides (0 of 18
-    angular head pairs, the review's probe ``elegN12_p5``); the omission is a debt of the identity wave, which moves digests and is the user's to rule.
+    angular head pairs, the review's probe ``elegN12_p5``); the omission is a debt of the identity wave (#807), which moves digests and is the user's to rule.
     """
 
     label: str
@@ -495,11 +495,8 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
             raise TypeError(f"axis '{self.label}': the index set must be Points or Coefficients, got {type(index_set).__name__}")
         self.kind.unit_over(shape)  # a modal unit over another shape is refused
         layout = self.layout
-        if layout is not None and int(np.prod(layout.shape, dtype=np.int64)) != int(np.prod(shape, dtype=np.int64)):
-            raise ValueError(
-                f"axis '{self.label}': the basis's layout indexes {int(np.prod(layout.shape, dtype=np.int64))} coefficients "
-                f"(shape {layout.shape}), not the axis shape {shape}"
-            )
+        if layout is not None and layout.shape != shape:
+            raise ValueError(f"axis '{self.label}': the basis's layout indexes shape {layout.shape}, not the axis shape {shape}")
         # The atoms are the DERIVED nodes (a finite support derives its own), so an axis on a count that is not its shape is refused whether the nodes were given or not.
         atoms = int(index_set.nodes.shape[0]) if isinstance(index_set, Points) else None
         if atoms is not None and atoms != int(np.prod(shape, dtype=np.int64)):
@@ -566,6 +563,11 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
         SCOPE-BOUNDARY[guard] a dense parent is refused: the only consumer is the face-angular axis, which is diagonal.
         machinery: a numerical kernel of a principal submatrix, which ``orpheus/`` may not compute
         ruling: check 2 elegance N03 F6 (``scratch/ontology/w1/open/N03/rulings.md``)
+        revisit: W8a, which types the generators
+
+        SCOPE-BOUNDARY[guard] a head of coefficients is refused (a cut is a subset of its parent's POINTS; the retired arm built a points axis that was no subset of the head's index set).
+        machinery: an axis typed by its index set, so that the cut exists on the points axis alone
+        ruling: N12 amendment, Q38 and verify_N12 item d (``scratch/ontology/w1/open/794/check/verify_N12.md``): 0 of 868 calls at base reached the retired arm
         revisit: W8a, which types the generators
         """
         kept = tuple(int(i) for i in indices)
@@ -669,8 +671,8 @@ class Axis(ContentIdentity):  # concept: factor | role: component | kind: space
 def quadrature_refusal(axis: Axis, consumer: str) -> ValueError:
     r"""The refusal a consumer raises when it needs a measure on a direction set (a quadrature, or any discrete measure whose support is the sphere or an orbit space of it) and the object ``axis`` stores is not one.
 
-    The consumers that recover the angular geometry through the space (the direction cosines, the level fibration) ask :meth:`Quadrature.of
-    <orpheus.numerics.quadrature.directional.Quadrature.of>` of ``axis.formed``, which decides by the CONTENT of the stored object (its support), never by its class; this is the one spelling of their other
+    The consumers that recover the angular geometry through the space (the direction cosines, the level fibration) ask :meth:`Quadrature.reading_of
+    <orpheus.numerics.quadrature.directional.Quadrature.reading_of>` of ``axis.formed``, which decides by the CONTENT of the stored object (its support), never by its class; this is the one spelling of their other
     arm (:func:`~orpheus.numerics.measure.direction_refusal`), so the message names both the axis and the asker and a refusal is diagnosable from the text alone. A counting axis on a finite set, a basis head
     and a spatial axis each store an object that is not on a direction set.
     """

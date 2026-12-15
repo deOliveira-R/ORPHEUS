@@ -345,7 +345,7 @@ class TestTheDomainIsGammaPlus:
         nodes = np.array(shipped.nodes, copy=True)
         nodes[nodes[:, 0] == 0.0, 0] = eps
         measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
-        quad = Quadrature._on_fibration(measure, shipped.level_structure)
+        quad = Quadrature._on_fibration(measure, shipped.levels)
 
         odn = _signed_projection(quad, "xmax")
         nudged = np.flatnonzero((odn > 0.0) & (odn < 4.0 * eps))

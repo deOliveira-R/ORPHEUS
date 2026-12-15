@@ -72,6 +72,19 @@ def head_end_violations(head: TensorSpace, *, diagonal: bool) -> list[str]:
     return out
 
 
+def _layout_of_shape(label: str, shape: tuple[int, ...], unit: Any) -> Any:
+    """The coefficient layout whose shape IS ``shape``: a flat ``ModeLayout`` of the declared unit on a rank-1 shape, the harmonic ``(l, m)`` table on the rank-2 shape ``(L + 1, 2 L + 1)``.
+
+    A layout is compared with the axis by SHAPE (the production mints the axis shape from ``layout.shape``), so a fixture states a layout of its shape; it raises on a shape no layout here has."""
+    from orpheus.numerics.coefficient_layout import HarmonicLayout, ModeLayout
+
+    if len(shape) == 1:
+        return ModeLayout(unit.reshape(-1), label)
+    if len(shape) == 2 and shape[1] == 2 * shape[0] - 1:
+        return HarmonicLayout(shape[0] - 1)
+    raise ValueError(f"declared_axis: no coefficient layout of shape {shape} (a rank-1 flat layout or the harmonic (l, m) table)")
+
+
 def declared_axis(label: str, shape: tuple[int, ...], kind: Any, form: Any = None) -> Axis:
     """The axis of an index set no generating object minted, by its kind and its form alone: points on the finite support the label names (``BasisKind.NODAL``), or a coefficient head (``Modal(unit)``) on the layout and the support a head always has: a ``ModeLayout`` that declares the unit (flat, over the ``prod(shape)`` coefficients) and the finite support the label names.
 
@@ -83,7 +96,7 @@ def declared_axis(label: str, shape: tuple[int, ...], kind: Any, form: Any = Non
 
     shape = tuple(int(n) for n in shape)
     if isinstance(kind, Modal):
-        layout = ModeLayout(np.asarray(kind.unit, dtype=float).reshape(-1), label)
+        layout = _layout_of_shape(label, shape, np.asarray(kind.unit, dtype=float))
         head = Coefficients(layout, kind, IndexSet(label, int(np.prod(shape, dtype=np.int64))), VarianceChart.DENSITY)
         return Axis(label, shape, formed=FormedIndexSet.of(head, DiagonalMetric.counting(shape) if form is None else form))
     if kind is not BasisKind.NODAL:

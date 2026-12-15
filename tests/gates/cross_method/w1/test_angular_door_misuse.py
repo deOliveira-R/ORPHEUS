@@ -12,7 +12,7 @@ The misuses are spelled every way the review found (census spellings of the seco
 trace re-assigned over its summands, and the public algebra verb ``trace.with_summand``. The predicate answers in a PLAIN child and in a ``-O`` child; the role class (``AngularBoundaryFlux``) refuses in the plain child only
 (its door is an ``if __debug__:`` block, the standing rule).
 
-Mutations (read on a copy of the tree): the cross-leg and zero-set conjuncts of ``is_angular_trace`` dropped (every misuse of (b) and (c) admits); the shared-points conjunct dropped (the two-rule sum admits).
+Mutations (read on a copy of the tree): the cross-leg and zero-set conjuncts of ``is_angular_trace`` dropped (every misuse of (b) and (c) admits); the shared-points conjunct dropped (the two-rule sum admits); only the ``array_equal`` arm of the shared-points conjunct dropped (the same-node-count row admits); the counting exemption made per leg (the two counting rows admit).
 First reds at ``9181a511d``: every misuse reads ``is_angular_trace == True``, plain and ``-O``.
 """
 
@@ -86,6 +86,12 @@ for k, s in honest_slab.summands:
     pairs.append((k, b_slab if k == sk else s))
 mis["bulk/loop-built list"] = DirectSumSpace.of_pairs(tuple(pairs))
 mis["bulk/lebedev leg"] = honest_leb.with_summand("xmin", bulk_leg(honest_leb.summand("xmin"), leb))
+# the bulk weights of gauss_legendre(2) are all one: that leg is the counting leg of the rule, and beside an honest leg it is no completion (the exemption is all or none)
+gl2 = Quadrature.gauss_legendre(2)
+honest_gl2 = face_trace(gl2, ("xmin", "xmax"))
+mis["bulk/gauss_legendre(2) leg"] = honest_gl2.with_summand("xmin", bulk_leg(honest_gl2.summand("xmin"), gl2))
+# one counting leg beside face-weighted legs
+mis["counting leg/beside honest legs"] = honest_leb.with_summand("xmin", honest_leb.summand("xmin").counting())
 # (2) a leg re-keyed to another face
 x = honest_leb.summand("xmin")
 mis["rekey/single leg"] = DirectSumSpace.of_pairs((("ymin", x),))
@@ -95,6 +101,10 @@ mis["rekey/trace.summands re-assigned"] = DirectSumSpace.of_pairs(tuple(zip(("ym
 # (3) a sum mixing two rules
 mis["two rules/of_pairs"] = DirectSumSpace.of_pairs((("xmin", honest_leb.summand("xmin")), ("xmax", face_trace(leb13, ("xmax",)).summand("xmax"))))
 mis["two rules/with_summand"] = honest_leb.with_summand("xmax", face_trace(leb13, ("xmax",)).summand("xmax"))
+# two rules with the SAME node count on the same support (the shared-points conjunct reads the nodes, not the count)
+l3, p23 = Quadrature.lebedev(3), Quadrature.product(2, 3)
+mis["two rules/same node count"] = face_trace(l3, ("xmin", "xmax")).with_summand("xmax", face_trace(p23, ("xmax",)).summand("xmax"))
+out["same_count"] = [int(l3.n_points), int(p23.n_points)]
 for name, S in cases["honest"].items():
     out["honest"][name] = {"door": door(S), "field": field(S)}
 for name, S in mis.items():
@@ -119,12 +129,14 @@ def _child(optimised: bool) -> dict:
 
 @pytest.mark.parametrize("optimised", [False, True], ids=["plain", "-O"])
 def test_the_door_refuses_the_three_misuses_in_every_spelling(optimised: bool) -> None:
-    """Q37: ``is_angular_trace`` answers False on each of the 10 misuses (a bulk-weighted leg in 4 spellings, a leg re-keyed to another face in 4, a sum of two rules in 2), plain and ``-O``; the two
+    """Q37: ``is_angular_trace`` answers False on each of the 13 misuses (a bulk-weighted leg in 5 spellings, one of them on gauss_legendre(2), a counting leg beside honest legs, a leg re-keyed to another face in 4, a sum of two rules in 3, one of them with the same node count), plain and ``-O``; the two
     honest traces are admitted by it (the control: a door that refuses everything is no door). In the plain child the role class refuses the same sums."""
     out = _child(optimised)
     problems: list[str] = []
-    if len(out["misuse"]) != 10 or len(out["honest"]) != 2:
-        problems.append(f"the population holds {len(out['misuse'])} misuses and {len(out['honest'])} honest sums, expected 10 and 2")
+    if out["same_count"][0] != out["same_count"][1]:
+        problems.append(f"the same-count witness has {out['same_count']} points")
+    if len(out["misuse"]) != 13 or len(out["honest"]) != 2:
+        problems.append(f"the population holds {len(out['misuse'])} misuses and {len(out['honest'])} honest sums, expected 13 and 2")
     for name, answer in out["honest"].items():
         if answer["door"] is not True or answer["field"] not in ("admit", "stripped"):
             problems.append(f"the honest trace '{name}' is refused: {answer}")
@@ -174,7 +186,9 @@ def test_the_all_bulk_sum_is_the_honest_trace_of_the_rescaled_rule() -> None:
         problems.append("the keys differ")
     if all_bulk != honest or hash(all_bulk) != hash(honest):
         problems.append("the all-bulk sum is not equal (and hash-equal) to the honest trace of the rescaled rule")
-    if getattr(all_bulk, "content_digest", None) != getattr(honest, "content_digest", None):
-        problems.append("the content digests differ")
+    if [leg.axis("angular").content_digest for _, leg in all_bulk.summands] != [leg.axis("angular").content_digest for _, leg in honest.summands]:
+        problems.append("the content digests of the angular axes differ")
+    if all_bulk.name != honest.name:
+        problems.append(f"the space names (they carry the content digest) differ: {all_bulk.name} against {honest.name}")
     if problems:
         pytest.fail("\n".join(problems))

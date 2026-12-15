@@ -315,7 +315,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     the object it stores IS that :class:`~orpheus.numerics.quadrature.Quadrature` and
     :meth:`streaming_terms` recovers the direction cosines and the level
     fibration THROUGH it (``axis.formed``, narrowed by its content through
-    :meth:`~orpheus.numerics.quadrature.directional.Quadrature.of`; a stored object whose points are not on a direction set is refused by name)
+    :meth:`~orpheus.numerics.quadrature.directional.Quadrature.reading_of`; a stored object whose points are not on a direction set is refused by name)
     instead of through a courier field on the
     angular factor. The retired courier
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
@@ -513,7 +513,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         # The binding read (P4-remainder): the angular geometry comes
         # THROUGH the space factor — one typed narrow per packet, both
         # reads off the recovered generator.
-        quad = Quadrature.of(self.angular_axis.formed, label=self.angular_axis.label, consumer="streaming_terms")
+        quad = Quadrature.reading_of(self.angular_axis.formed, label=self.angular_axis.label, consumer="streaming_terms")
         if self.mesh.coord is CoordSystem.CYLINDRICAL:
             if mu_level_idx is None:
                 raise ValueError(
@@ -681,7 +681,7 @@ def cylindrical_streaming(
 
     Requires ``angular_measure`` to carry per-:math:`\mu`-level
     structure: the guard below rejects a quadrature whose
-    ``level_structure`` is ``None``, and the math then reads
+    ``levels`` is ``None``, and the math then reads
     ``level_indices`` (a list of index arrays, one per level).
     ⛔ **This paragraph used to name** :meth:`Quadrature.level_symmetric`
     **and** :meth:`Quadrature.product` **as "the two cylindrical-compatible
@@ -718,9 +718,9 @@ def cylindrical_streaming(
             f"cylindrical_streaming requires CYLINDRICAL mesh, "
             f"got {mesh.coord!r}"
         )
-    # A direct read: the factory takes a ``Quadrature``, which declares
-    # ``level_structure`` (None on a rule without polar levels).
-    if angular_measure.level_structure is None:
+    # A direct read: the factory takes a ``Quadrature``, whose ``levels`` are
+    # derived from its points (None on a rule without polar levels).
+    if angular_measure.levels is None:
         raise ValueError(
             "Cylindrical streaming requires a quadrature with level "
             "structure (e.g. Quadrature.folded_product); "

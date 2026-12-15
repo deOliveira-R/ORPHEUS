@@ -321,7 +321,7 @@ class FormedIndexSet[I]:  # concept: measure | role: component | kind: set
     form: Form
 
     def __post_init__(self) -> None:
-        # ELEGANCE-DEBT[guard] #794: points with a diagonal form are a DiscreteMeasure, and the one constructor (``of``) says so; the raw constructor still spells the plain pair, so it is refused here under
+        # ELEGANCE-DEBT[guard] #803: points with a diagonal form are a DiscreteMeasure, and the one constructor (``of``) says so; the raw constructor still spells the plain pair, so it is refused here under
         # ``__debug__``. It retires when the class of a stored measure is a function of content at ``of`` (Q36 refused promotion in the measure module, against the concept order) or the raw constructor is private.
         if __debug__ and type(self) is FormedIndexSet and isinstance(self.index_set, Points) and isinstance(self.form, DiagonalMetric):
             raise TypeError("points with a diagonal form are a DiscreteMeasure: build them with FormedIndexSet.of")
@@ -2007,8 +2007,8 @@ class BundleMeasure:  # concept: measure | role: twin | kind: measure
 
 
 def direction_refusal(label: str, stored: object, consumer: str) -> ValueError:
-    r"""The one spelling of the refusal of a consumer that needs a measure on a direction set (:meth:`Quadrature.of
-    <orpheus.numerics.quadrature.directional.Quadrature.of>`) and is handed another object: the message names the axis, the asker and what the axis stores (its class and, where it has one, its support)."""
+    r"""The one spelling of the refusal of a consumer that needs a measure on a direction set (:meth:`Quadrature.reading_of
+    <orpheus.numerics.quadrature.directional.Quadrature.reading_of>`) and is handed another object: the message names the axis, the asker and what the axis stores (its class and, where it has one, its support)."""
     support = getattr(stored, "support", None)
     over = "" if support is None else f" over {support.name}"
     return ValueError(

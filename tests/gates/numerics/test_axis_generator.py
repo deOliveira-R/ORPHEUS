@@ -247,7 +247,7 @@ class TestG4TheFourNamesAnswerThroughTheSpace:
         _require(g.n_ordinates == q.n_ordinates, f"{name}: N")
         npt.assert_array_equal(g.weights, q.weights, err_msg=f"{name}: weights")
         _require(
-            g.level_structure is q.level_structure,
+            g.levels is q.levels,
             f"{name}: level_structure must be the rule's own side-channel "
             f"(None on slab/2-D rules is the honest reading)",
         )
@@ -313,14 +313,14 @@ class TestG8TheMintIsASectionOfTheForgetfulMap:
 
 
 class TestG5TheQuadratureRefusalIsOneSpelling:
-    """P4-remainder G5, re-posed at S7: each consumer that needs the generating
-    quadrature matches ``case FromQuadrature(quadrature)`` itself, and its other
-    arm raises :func:`~orpheus.numerics.axis.quadrature_refusal`, the one
-    spelling of the message, naming the axis, the asker and the origin it got.
+    """P4-remainder G5, re-posed at S7 and again at N12 (#794): each consumer that needs
+    the quadrature asks ``Quadrature.reading_of(axis.formed, ...)``, which decides by the
+    CONTENT of the stored object, and its refusal is :func:`~orpheus.numerics.axis.quadrature_refusal`, the one
+    spelling of the message, naming the axis, the asker and the object it got.
     Per-consumer refusal rows live beside their consumers
     (``tests/gates/sn/mesh/test_reduced_operator.py``,
     ``tests/gates/sn/sweep/curvilinear/test_angular_closure.py``); the census of
-    the ``case FromQuadrature`` sites is ``test_axis_identity.py`` O3 (it
+    the sites that ask whether the points lie on a direction set is ``test_axis_identity.py`` O3 (it
     replaced G5_6b's ``generator_as`` call-site census).
     """
 
@@ -352,7 +352,7 @@ class TestG5TheQuadratureRefusalIsOneSpelling:
         bare = Axis.on_finite_set("angular", (q.n_ordinates,), DiagonalMetric(np.asarray(q.weights, float)))
         _require("axis lookup:" not in str(quadrature_refusal(bare, "x")), "fragments must be disjoint")
 
-    def test_G5_6a_the_shipped_atomless_axes_are_Declared(self):
+    def test_G5_6a_the_shipped_atomless_axes_are_points_on_a_finite_support(self):
         """The inventory row: the counting point and every EnergyAxis are points on a
         finite support (ruling 82), not on a direction set, so a quadrature consumer handed one refuses."""
         from orpheus.numerics.axis import EnergyAxis

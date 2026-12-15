@@ -147,12 +147,17 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
     """
 
     @classmethod
-    def of(cls, measure: "FormedIndexSet", *, label: str, consumer: str) -> "Quadrature":  # type: ignore[override]  # the ruled name (Q36); not the inherited constructor
+    def reading_of(cls, measure: "FormedIndexSet", *, label: str, consumer: str) -> "Quadrature":
         r"""The quadrature a stored measure IS, decided by its CONTENT: ``measure`` itself where it is a :class:`Quadrature`, the :class:`Quadrature` on the same index set, form, invariance group and exactness
         where it is a discrete measure whose points lie on a direction set (:attr:`~orpheus.geometry.manifold.Manifold.is_direction_set`), and a refusal otherwise (:func:`~orpheus.numerics.measure.direction_refusal`,
         naming the axis ``label`` and the asker ``consumer``).
 
         A quadrature adds no field to a measure, so the class of a stored object carries no content and must decide nothing: two equal axes get one answer whichever of the two classes they store.
+
+        The reading is equal to its input (equal, with equal hash, axis digest, levels and claims) where the input carries the claims of the rule, the invariance group and the exactness: measured on 61 of 61 registry rules.
+        An input without the claims (a plain measure on the same points and weights, which is an EQUAL AXIS, since the axis identity omits the claims) reads as a quadrature WITHOUT them, equal to the registry rule
+        on 6 of 61 only: the readers of this verb (the sweep, the streaming operator) read the nodes, the weights and the levels, never the claims. The name is not ``of``: ``FormedIndexSet.of`` is the constructor
+        from an index set and a form, and a classmethod of that name with another signature would break the substitution of a quadrature for its parent.
         """
         if isinstance(measure, cls):
             return measure
@@ -166,7 +171,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         ``structure`` is ``None``). The level structure the builder computed is checked against the one the nodes have under that invariant: a level order is derived from the
         nodes, it is not a second input.
 
-        ELEGANCE-DEBT[guard] #800: the two refusals below compare a second implementation of the level structure (the producers') with the derivation, because the producers still compute and return it.
+        ELEGANCE-DEBT[guard] #804: the two refusals below compare a second implementation of the level structure (the producers') with the derivation, because the producers still compute and return it.
         They retire when the producers declare the fibration and return the measure only, the producers' structure moving to a test as the fuller-view oracle.
         """
         points = measure.index_set
@@ -183,25 +188,22 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
                 )
         return cls(index_set=points, form=measure.form, invariance_group=measure.invariance_group, exactness=measure.exactness)
 
-    @cached_property
+    @property
     def levels(self) -> "LevelStructure | None":
-        r"""The level structure the nodes have under the declared fibration (``None`` where none is declared): DERIVED, never stored.
+        r"""The level structure the nodes have under the declared fibration (``None`` where none is declared): DERIVED, never stored; computed once (:attr:`_levels`).
+
+        A property over the cached value, because the quadrature meets the protocol :class:`~orpheus.sn.angular.redistribution.AngularMeasure` through this member and pyright 1.1.410 does not read a
+        ``cached_property`` as the property of a protocol.
 
         The direction vocabulary a quadrature adds to a measure: a function of ``(nodes, fibration)``, read at this rank because
         :class:`~orpheus.numerics.quadrature.rules_sphere.LevelStructure` is.
         """
+        return self._levels
+
+    @cached_property
+    def _levels(self) -> "LevelStructure | None":
         fibration = self.index_set.fibration
         return None if fibration is None else LevelStructure.derive(self.nodes, fibration)
-
-    #: The level structure of the points, under the name its readers use: :attr:`levels`.
-    @property
-    def level_structure(self) -> "LevelStructure | None":
-        return self.levels
-
-    #: The group the support was folded by, derived from the support: ``index_set.fold``.
-    @property
-    def folded_by(self) -> "SubgroupOfO3 | None":
-        return self.index_set.fold
 
     # ── identity: CONTENT (consumers campaign step 1, R-cc3, 2026-09-12) ──
     # A quadrature is a generating datum of every SN Problem, so two rules
