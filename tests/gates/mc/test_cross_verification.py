@@ -115,8 +115,8 @@ def test_mc_vs_cp_slab():
     # ── MC solve (full cell: mod|fuel|mod for periodic BCs) ──────────
     pitch = 2.0 * (t_fuel + t_mod)  # full cell
     geom = SlabPinCell(
-        boundaries=[t_mod, t_mod + 2 * t_fuel, t_mod + 2 * t_fuel + t_mod],
-        mat_ids=[0, 2, 0, 0],  # mod | fuel | mod | (remainder = mod)
+        boundaries=[t_mod, t_mod + 2 * t_fuel],  # the two interfaces; the pitch is the cell's edge, not a cut
+        mat_ids=[0, 2, 0],  # mod | fuel | mod
         pitch=pitch,
     )
     mc_params = MCParams(
