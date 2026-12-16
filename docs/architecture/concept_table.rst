@@ -97,11 +97,11 @@ Summary
    * - quantity
      - count
    * - classes
-     - 683
+     - 684
    * - concepts
      - 89
    * - classes by role: ``head``
-     - 64
+     - 65
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 137
    * - classes by kind: ``set``
-     - 86
+     - 87
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -131,13 +131,13 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 64
+     - 65
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
      - 2
    * - concepts with head status ``missing``
-     - 15
+     - 14
 
 The concepts
 ------------
@@ -495,14 +495,14 @@ The concepts
        - :ref:`bound-operator <bound-operator>`
    * - :ref:`face <concept-face>`
      - Face
-     - a typed face of a region (axis, sign, normal, partner)
+     - a face of an axis-aligned box: the axis of its outward normal in the section and that normal's sign
      - set
      - structure
      - geometry
      - W6
      - O23
-     - missing
-     - component 1, twin 2
+     - ``Face`` (``orpheus/geometry/face.py``)
+     - head 1, component 1, twin 2
      -
    * - :ref:`faces <concept-faces>`
      - Frame faces
@@ -555,7 +555,7 @@ The concepts
      -
    * - :ref:`fmetric <concept-fmetric>`
      - Factor metric
-     - the metric of a factor
+     - the metric of a factor, a form whose dense arm states one matrix at a MetricSide
      - morphism
      - structure
      - numerics
@@ -1774,6 +1774,10 @@ ends
 face
 ~~~~
 
+.. rubric:: head
+
+- ``Face`` (``orpheus/geometry/face.py``) ``set``
+
 .. rubric:: component
 
 - ``SiteClass`` (``orpheus/transport/boundary_conditions/admission.py``) ``set``
@@ -1883,7 +1887,7 @@ fmetric
 
 .. rubric:: component
 
-- ``Face`` (``orpheus/numerics/metric.py``) ``set``
+- ``MetricSide`` (``orpheus/numerics/metric.py``) ``set``
 - ``NoForm`` (``orpheus/numerics/metric.py``) ``element``
 
 .. _concept-four:

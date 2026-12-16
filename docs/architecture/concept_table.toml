@@ -288,13 +288,12 @@ theory = ["ref:cs4c-ends-select-the-body", "ref:bound-operator"]
 [[concept]]
 id = "face"
 name = "Face"
-definition = "a typed face of a region (axis, sign, normal, partner)"
+definition = "a face of an axis-aligned box: the axis of its outward normal in the section and that normal's sign"
 kind = "set"
 phase = "structure"
 layer = "geometry"
 wave = "W6"
 ruling = "O23"
-missing = true
 
 [[concept]]
 id = "faces"
@@ -345,7 +344,7 @@ missing = true
 [[concept]]
 id = "fmetric"
 name = "Factor metric"
-definition = "the metric of a factor"
+definition = "the metric of a factor, a form whose dense arm states one matrix at a MetricSide"
 kind = "morphism"
 phase = "structure"
 layer = "numerics"

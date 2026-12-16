@@ -17,8 +17,9 @@
 * :mod:`~orpheus.geometry.deck`: the decks (how a domain continues across a face), a closed sum of
   :class:`MirrorDeck` and :class:`TranslationDeck`; :mod:`~orpheus.geometry.colouring`: the stabiliser of a
   layered geometry's fundamental domain.
-* :mod:`~orpheus.geometry.faces`: the axis letters and the boundary-face
-  naming bijection.
+* :mod:`~orpheus.geometry.face`: the typed :class:`~orpheus.geometry.face.Face`, an axis index and an
+  outward sign; :mod:`~orpheus.geometry.faces`: the boundary-face naming bijection, delegating to it
+  (the axis letters themselves live in :mod:`~orpheus.geometry.coord`).
 
 The last three moved down from :mod:`orpheus.numerics` at layer DAG WP-B
 (2026-10-22): numerics imports the points and the group action, never the

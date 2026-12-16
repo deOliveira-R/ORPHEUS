@@ -330,6 +330,19 @@ equal roles.
    :members:
    :show-inheritance:
 
+The typed face
+--------------
+
+:class:`~orpheus.geometry.face.Face` is a face of an axis-aligned box, an
+axis index and an outward sign, compared by value. Its axis indexes the
+section's coordinates and is never a column of :math:`\mathbb{R}^3` (the frame
+law is on :doc:`/theory/foundations/domain`). The axis letters it names its
+faces by are ``orpheus.geometry.coord.AXIS_NAMES``.
+
+.. automodule:: orpheus.geometry.face
+   :members:
+   :show-inheritance:
+
 Rigid motions and permutations
 ------------------------------
 
