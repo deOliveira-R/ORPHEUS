@@ -1,4 +1,4 @@
-r"""DW12 on the real tree: no production module names ``SubgroupOfO3``, and every read of a quotient's group calls a verb of the group head.
+r"""DW12 on the real tree: no production module names ``SubgroupOfO3``, every read of a quotient's group calls a verb of the group head, and no production module outside ``orpheus/geometry/symmetry.py`` loads a stored part of the group.
 
 The reading is the done-when script's own predicate (``scan_dw12`` and ``target_dw12`` of
 ``tools/ontology/w6_donewhen.py``), not a census of this file's. A read is a load of ``.by``, each use of a name bound
@@ -9,8 +9,10 @@ verbs when the attribute it calls is not one of the group head's verbs; the thir
 An instrument reads otherwise only if some realizable state changes its reading (X1), so the planted controls come
 first: a ``match`` pattern with ``by=b`` and an alias ``by = self.entry.by`` followed by ``by.mirror_axis`` are each
 one read; a read of an attribute that is no verb is one outside the verbs; a source that annotates a field with
-``SubgroupOfO3`` is one file. The real-tree test then asserts the reads are not zero (a scan that finds no read
-reads the same zero as a clean tree).
+``SubgroupOfO3`` is one file; a load of ``component``, ``finite`` or ``lattice`` off a parameter, a local or a chain is
+one stored-part load outside the group's module and none inside it. The real-tree test then asserts the reads are not zero
+and that the stored-part scan reads the group's own module as positive (a scan that finds nothing reads the same zero as
+a clean tree).
 
 First red at the tree where the group head is a separate class: 26 production reads, 1 outside the verbs
 (``Quotient.__post_init__`` reads ``.by.dim``) and 13 files naming ``SubgroupOfO3``, so the target is not met.
@@ -62,14 +64,38 @@ def test_a_read_of_a_stored_part_of_the_group_is_outside_the_verbs():
             assert [m.number for m in reading.members if m.kind == "outside the verbs"] == [1], source
 
 
+def test_a_stored_part_loaded_through_any_receiver_is_found_outside_the_group_module():
+    """A group is asked, never opened, whatever names it: each stored part loaded off a parameter, a local or a chain is
+    one load outside the group's module, and the same source in ``orpheus/geometry/symmetry.py`` is none.  The scan of
+    ``.by`` alone read 0 of the 4 such loads in ``orpheus/geometry/spatial_group.py`` (``group.component.rotation``,
+    ``group.finite`` twice, ``group.lattice.axes.axes``) on the tree before this test."""
+    sources = {
+        "component": "def f(group: Realization):\n    return group.component.rotation\n",
+        "finite": "def f(group):\n    g = group\n    return isinstance(g.finite, NamedPointGroup)\n",
+        "lattice": "def f(section):\n    return section.weyl.lattice.axes.axes\n",
+    }
+    assert set(sources) == dw.BY_PARTS
+    for part, source in sources.items():
+        reading = _read(source, "orpheus/geometry/spatial_group.py")
+        assert not dw.target_dw12(reading), source
+        assert [(m.qualname, m.number) for m in reading.members if m.kind == "stored part"] == [(part, 2 + (part == "finite"))], source
+        inside = _read(source, dw.GROUP_MODULE)
+        assert dw.target_dw12(inside) and not [m for m in inside.members if m.kind == "stored part"], source
+    assert dw.target_dw12(_read("def f(group):\n    return group.rotation_subgroup\n", "orpheus/geometry/spatial_group.py"))
+
+
 @pytest.mark.rests_on(
     "tests/gates/cross_method/test_group_head_reads.py::test_the_scan_finds_each_shape_of_read_in_a_planted_source",
     "tests/gates/cross_method/test_group_head_reads.py::test_the_scan_finds_a_read_outside_the_verbs_and_a_file_naming_the_old_head",
     "tests/gates/cross_method/test_group_head_reads.py::test_a_read_of_a_stored_part_of_the_group_is_outside_the_verbs",
+    "tests/gates/cross_method/test_group_head_reads.py::test_a_stored_part_loaded_through_any_receiver_is_found_outside_the_group_module",
 )
 def test_no_production_module_names_the_old_head_and_every_read_calls_a_verb():
     reading = dw.scan_dw12(dw.load_tree(REPO_ROOT))
     reads = sum(m.number for m in reading.members if m.kind == "read")
     assert reads > 0, "the scan found no read of .by at all: a zero below would mean nothing"
-    offenders = [str(m) for m in reading.members if m.kind in ("outside the verbs", "SubgroupOfO3")]
+    tree = dw.load_tree(REPO_ROOT)
+    assert len(dw.stored_part_loads("orpheus/geometry/_control.py", tree[dw.GROUP_MODULE].syntax)) > 0, (
+        "the stored-part scan reads no load in the module that defines the parts: a zero below would mean nothing")
+    offenders = [str(m) for m in reading.members if m.kind in ("outside the verbs", "stored part", "SubgroupOfO3")]
     assert dw.target_dw12(reading), offenders

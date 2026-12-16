@@ -1,7 +1,8 @@
 r"""The quotients of the sphere are admitted by the law that admits the quotients of :math:`\mathbb{R}^3`.
 
-One admission law serves both bases: a group is admitted when it is its own orbit stabiliser and :meth:`Section.of
-<orpheus.geometry.spatial_group.Section.of>` answers; on the sphere it must also have no translation, lattice or shift.
+One admission law serves both bases: a group is admitted when the base answers that each of its generators maps it onto
+itself (the sphere refuses a motion that moves its centre), it is its own orbit stabiliser and :meth:`Section.of
+<orpheus.geometry.spatial_group.Section.of>` answers.
 The population is generated (``_orbit_population.translation_free_groups``: every subgroup of the 48 signed permutations
 times the five rotation kinds, and the named families), and the admitted set is held to the hand count of the
 classification (8 mirror groups, 6 axial groups, :math:`O(3)`), which is written from the groups and not from the law.
@@ -19,15 +20,21 @@ rotation part), never the section's derived data:
 - on an axial group the chart keeps the rotation axis (the axial coordinate) on every axis;
 - every non-trivial entry has a wall, so the unit norm determines the column the chart drops;
 - the realization's label is its walls.
+
+Two more read the law's refusals and its convention: every refusal of the population is a ``ValueError`` with its reason
+(none a ``NotImplementedError``), and the dropped column is equivariant under the permutations of the axes except on the
+13 pairs of the finite groups with several walls, where it is a declared convention.
 """
 
 from __future__ import annotations
+
+import collections
 
 import numpy as np
 import pytest
 
 from orpheus.geometry.manifold import SPHERE, Quotient
-from orpheus.geometry.symmetry import AxisRotation, FullRotation, Realization
+from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from orpheus.geometry.transformation import RigidMotion
 from tests.gates.geometry._orbit_population import sphere_hand_count, translation_free_groups
 
@@ -70,7 +77,7 @@ def _sphere_points(n: int, seed: int) -> np.ndarray:
 
 def _invariant(group: Realization, z: np.ndarray) -> tuple:
     """The orbit invariant of ``z`` under the identity component alone, read from the rotation part."""
-    rotation = group.component.rotation
+    rotation = group.rotation_subgroup
     if isinstance(rotation, FullRotation):
         return (round(float(np.linalg.norm(z)), 10),)
     if isinstance(rotation, AxisRotation):
@@ -86,7 +93,7 @@ def _same_orbit(group: Realization, x: np.ndarray, y: np.ndarray) -> bool:
 
 
 def _sampled_linears(group: Realization, rng: np.random.Generator, n: int = 6) -> "list[np.ndarray]":
-    rotation, out = group.component.rotation, []
+    rotation, out = group.rotation_subgroup, []
     for m in group.representatives:
         for _ in range(n):
             Q = m.linear
@@ -192,7 +199,7 @@ def test_an_axial_chart_keeps_its_rotation_axis(entries: "dict[str, Quotient]") 
     determines the orbit circle's radius, the wall that is not the rotation axis."""
     bad = []
     for name, q in entries.items():
-        rotation = q.by.component.rotation
+        rotation = q.by.rotation_subgroup
         if isinstance(rotation, AxisRotation) and q._chart_columns != (rotation.axis,):
             bad.append((name, q._chart_columns))
     _fail(bad)
@@ -211,3 +218,78 @@ def test_the_realization_is_labelled_by_its_walls(entries: "dict[str, Quotient]"
     bad = [(name, q.realization.name) for name, q in entries.items()
            if SHAPE[name][2] is not None and q.realization.name != SHAPE[name][2]]
     _fail(bad)
+
+
+def _refusal_kind(group: Realization) -> str:
+    """How the sphere answers ``group``: admitted, refused as not its own stabiliser, refused by a tagged boundary of the
+    section, or ``"not implemented"``, which no translation-free group should meet."""
+    try:
+        SPHERE.quotient(group)
+    except NotImplementedError:
+        return "not implemented"
+    except ValueError as err:
+        if "An orbit space is named by its stabiliser" in str(err):
+            return "stabiliser"
+        if "SCOPE-BOUNDARY[" in str(err):
+            return "section"
+        return "other"
+    return "admitted"
+
+
+def test_every_refusal_on_the_sphere_is_a_value_error_with_its_reason() -> None:
+    """Over the 122 translation-free groups the sphere answers each with its reason, told apart by type: 15 admitted, 10
+    refused as not their own stabiliser (:math:`SO(2)_a`, :math:`SO(3)`, and :math:`C_{\\infty h}` and :math:`D_\\infty`
+    about each axis, whose orbits are those of :math:`D_{\\infty h}` about it), 97 by a tagged boundary of the section, and
+    none by a ``NotImplementedError`` (until the stabiliser of the six was spelled, they met "not spelled; no shipped
+    member reaches this")."""
+    population = translation_free_groups()
+    kinds = collections.Counter(_refusal_kind(g) for g in population)
+    assert dict(kinds) == {"admitted": 15, "stabiliser": 10, "section": 97}, dict(kinds)
+    flipped = [g for g in population if isinstance(g.rotation_subgroup, AxisRotation) and g.orbit_stabiliser != g
+               and any(m.linear[g.rotation_subgroup.axis, g.rotation_subgroup.axis] < 0.0 for m in g.representatives)]
+    assert len(flipped) == 6, [g.name for g in flipped]
+    for g in flipped:
+        letter = "xyz"[g.rotation_subgroup.axis]
+        assert g.orbit_stabiliser == Realization.dinfh(letter), g.name
+        with pytest.raises(ValueError, match=f"is the orbit space S\\^2/{g.orbit_stabiliser.name}:"):
+            SPHERE.quotient(g)
+
+
+def _conjugate(group: Realization, P: np.ndarray) -> Realization:
+    """:math:`P G P^T` for a permutation matrix :math:`P`, built from the conjugated representatives and generators."""
+    from orpheus.geometry.symmetry import CoordinateSubspace, Lattice
+
+    return Realization.generated_by(
+        tuple(RigidMotion(P @ m.linear @ P.T) for m in group.representatives),
+        tuple((P @ W @ P.T, np.zeros(3)) for W in group.rotation_generators),
+        Lattice(CoordinateSubspace(3, ()), ()),
+    )
+
+
+def test_the_dropped_column_is_equivariant_except_on_the_finite_groups_with_several_walls(
+        entries: "dict[str, Quotient]") -> None:
+    """The dropped column is a theorem on the axial and full rotation groups and a declared convention on a finite group
+    (the first wall): over the 15 entries and the 6 permutations of the axes (90 pairs), the conjugate entry
+    :math:`P G P^T` keeps the image under :math:`P` of the columns :math:`G` keeps on 77 pairs, and on 13 it does not,
+    all 13 on the finite groups with several walls (``sigma_xy``, ``sigma_xz``, ``sigma_yz``, ``sigma_xyz``), where only a
+    permutation of the group's own walls would avoid it."""
+    import itertools
+
+    by_group = {q.by: name for name, q in entries.items()}
+    pairs, moved = 0, []
+    for name, q in entries.items():
+        for perm in itertools.permutations(range(3)):
+            P = np.eye(3)[list(perm)]
+            conjugate = _conjugate(q.by, P)
+            assert conjugate in by_group, (name, perm)
+            pairs += 1
+            if q.by.is_trivial or q.realization.dim == 0:
+                continue
+            image = sorted(int(np.flatnonzero(P[:, c])[0]) for c in q._chart_columns)
+            if image != sorted(entries[by_group[conjugate]]._chart_columns):
+                moved.append((name, perm))
+    assert pairs == 90
+    assert len(moved) == 13, moved
+    assert {name for name, _ in moved} == {"sigma_xy", "sigma_xz", "sigma_yz", "sigma_xyz"}, moved
+    assert all(isinstance(entries[name].by.rotation_subgroup, NoRotation) and len(entries[name].section.chamber) >= 2
+               for name, _ in moved)

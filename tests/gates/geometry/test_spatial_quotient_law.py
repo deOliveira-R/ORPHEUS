@@ -241,25 +241,37 @@ def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
     A scaled point is read only where the double ``s * x`` has the direction of :math:`\lambda x`: no coordinate underflows
     to zero, and no two nonzero coordinates are subnormal-rounded against each other (at 5e-324 the generic point's 0.45
     and 0.3 round to 0, and the double is then a point on a wall, whose isotropy is rightly larger).  The unit point on the
-    section's first axis keeps its direction at every scale, so every scale is read on at least one point of every group."""
+    section's first axis keeps its direction at every scale, so every scale is read on at least one point of every group.
+
+    Beside each point on a wall, the two points :math:`10^{-13}` of the point's size off that wall, on either side, are
+    read at the same twelve scales: within the membership tolerance they are the wall point, so their isotropy is the
+    wall point's at every scale, and the entry check, which reads the walls, admits the one outside the chamber at every
+    scale too (an absolute wall tolerance admitted it at 1 and refused it at 1e6)."""
     bad, read = [], collections.Counter()
     for g in law:
         q = E3.quotient(g)
         S = q.section
         generic = np.array([0.7, 0.45, 0.3][: S.dimension])
-        points = [generic, np.eye(S.dimension)[0]]
+        points = [(S.lift(generic), None), (S.lift(np.eye(S.dimension)[0]), None)]
         for j, (column, _) in enumerate(S.chamber):
             p = generic.copy()
             p[S.subspace.axes.index(column)] = 0.0
-            points.append(p)
+            on_wall = S.lift(p)
+            points.append((on_wall, None))
+            for side in (-1.0, 1.0):
+                near = on_wall.copy()
+                near[column] = side * 1e-13 * float(np.abs(on_wall).max())
+                points.append((near, on_wall))
         if S.chamber:
             p = generic.copy()
             for column, _ in S.chamber:
                 p[S.subspace.axes.index(column)] = 0.0
-            points.append(p)
-        for c in points:
-            x = S.lift(c)
+            points.append((S.lift(p), None))
+        for x, wall_point in points:
+            c = x
             here = q.isotropy(x)
+            if wall_point is not None and here != q.isotropy(wall_point):
+                bad.append((g.name[:30], c.tolist(), 1.0, "off the wall point", here.name[:30]))
             for s in SCALES:
                 y = s * x
                 if not np.array_equal(y == 0, x == 0) or (np.count_nonzero(x) > 1 and np.abs(y[x != 0]).min() < _TINY):

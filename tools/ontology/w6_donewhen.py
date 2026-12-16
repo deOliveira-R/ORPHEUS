@@ -82,16 +82,22 @@ FRAME_READERS = frozenset({"mean_axis_cosine", "_face_cosine", "half_range"})
 #: the list (the planted controls of ``tests/gates/cross_method/test_group_head_reads.py`` redden if one is admitted),
 #: as does ``elements``, defined on a finite group only.  The questions a later reader needed are added here, each a
 #: public question of the head: ``dimension``, ``representatives`` and ``is_finite`` (already public), and
-#: ``translation_axes``, ``rotation_axes``, ``axial_rotation_axis``, ``is_compact`` and ``fixed_axes`` (minted when the
-#: quotient's verbs stopped opening the group).
+#: ``translation_axes``, ``rotation_subgroup`` (the closed classification of the identity component's rotations),
+#: ``rotation_generators``, ``component_elements``, ``generators``, ``is_compact``, ``fixed_axes``,
+#: ``principal_normal_axes``, ``is_signed_permutation_group`` and ``is_linear_modulo_translations`` (minted when the
+#: quotient's verbs and the section stopped opening the group).
 BY_VERBS = frozenset({
     "name", "contains_element", "contains", "is_trivial", "lie_dimension", "generic_images",
     "generic_orbit_dimension", "is_normalised_by", "normalises", "linear_part", "is_subset_of_product",
     "orbit_stabiliser", "mirror_axis", "rotation_axis",
     "dimension", "representatives", "is_finite",
-    "translation_axes", "rotation_axes", "axial_rotation_axis", "is_compact", "fixed_axes"})
-#: The stored parts of the group head, never a verb.
+    "translation_axes", "rotation_subgroup", "rotation_generators", "component_elements", "generators", "is_compact",
+    "fixed_axes", "principal_normal_axes", "is_signed_permutation_group", "is_linear_modulo_translations"})
+#: The stored parts of the group head, never a verb: outside :data:`GROUP_MODULE` no production module loads an
+#: attribute of these names, whatever its receiver (a quotient's ``.by``, a parameter, a local).
 BY_PARTS = frozenset({"component", "finite", "lattice"})
+#: The module that defines the group head and alone reads its stored parts.
+GROUP_MODULE = "orpheus/geometry/symmetry.py"
 
 # The planted controls: one source per row, each arm of the predicate held by one member.
 DOMAIN_CLASS = "orpheus/geometry/domain.py::Domain"
@@ -273,6 +279,8 @@ class Member:
                 return f"isinstance site ({self.path})"
             case "load" | "store":
                 return f"{self.path}:{self.number} {self.kind}"
+            case "stored part":
+                return f"stored part {self.qualname} at {self.path}:{self.number}"
         raise ValueError(f"unknown member kind {self.kind!r}")
 
 
@@ -754,11 +762,21 @@ def by_reads(fn: ast.AST) -> tuple[int, int]:
     return reads, outside
 
 
+def stored_part_loads(rel: str, syntax: ast.Module) -> list[Member]:
+    """Every load of an attribute named for a stored part of the group (:data:`BY_PARTS`) in the module ``rel``, whatever
+    its receiver, one member per load at its line; none in :data:`GROUP_MODULE`, which defines them."""
+    if rel == GROUP_MODULE:
+        return []
+    return [Member(rel, node.attr, "stored part", number=node.lineno) for node in ast.walk(syntax)
+            if isinstance(node, ast.Attribute) and node.attr in BY_PARTS and isinstance(node.ctx, ast.Load)]
+
+
 def scan_dw12(tree: Tree) -> Reading:
-    """The reads of ``.by`` (counted), the reads outside the verb list and the files naming ``SubgroupOfO3``
-    (members). The count is reads plus files, as the row writes it."""
+    """The reads of ``.by`` (counted), the reads outside the verb list, the loads of a stored part of the group outside
+    its module and the files naming ``SubgroupOfO3`` (members). The count is reads plus files, as the row writes it."""
     found, subgroup_files, count = [], set(), 0
     for rel, mod in production(tree):
+        found += stored_part_loads(rel, mod.syntax)
         if rel != CERTIFICATE_MODULE:
             for qual, fn in functions(mod.syntax):
                 reads, outside = by_reads(fn)
@@ -775,7 +793,7 @@ def scan_dw12(tree: Tree) -> Reading:
 
 
 def target_dw12(reading: Reading) -> bool:
-    return not any(m.kind in ("outside the verbs", "SubgroupOfO3") for m in reading.members)
+    return not any(m.kind in ("outside the verbs", "stored part", "SubgroupOfO3") for m in reading.members)
 
 
 # ---- DW1: the runtime row ----------------------------------------------------------------------------------

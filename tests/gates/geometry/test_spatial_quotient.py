@@ -13,7 +13,6 @@ from __future__ import annotations
 import ast
 import dataclasses
 import inspect
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -269,11 +268,18 @@ def test_G3i_the_cylinder_spelled_with_SO2_is_refused() -> None:
 
 
 def test_G3h_a_group_of_another_dimension_than_the_base_is_refused() -> None:
-    """The one defence against a group acting on R^1 quotienting R^3 (the law's population is all of dimension 3)."""
+    """The one defence against a group acting on R^1 quotienting R^3 (the law's population is all of dimension 3): the base
+    answers that a generator is a motion of another dimension, on the flat base and on the sphere alike, before the
+    stabiliser is asked (a continuous group of the plane would otherwise meet the stabiliser's refusal first)."""
     mirror_1d = Realization.generated_by((RigidMotion(np.array([[-1.0]])),), (), Lattice(CoordinateSubspace(1, ()), ()))
     assert mirror_1d.dimension == 1  # the positive control: the group is legal where it acts
-    with pytest.raises(ValueError, match="acts on R"):
+    with pytest.raises(ValueError, match=r"is a motion of R\^1"):
         E3.quotient(mirror_1d)
+    o2_plane = Realization.generated_by(
+        (RigidMotion(np.diag([-1.0, 1.0])),), ((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)),),
+        Lattice(CoordinateSubspace(2, ()), ()))
+    with pytest.raises(ValueError, match=r"is a motion of R\^2"):
+        SPHERE.quotient(o2_plane)
 
 
 def test_G3c_two_representatives_of_a_point_have_one_coordinate_on_a_line() -> None:
@@ -301,21 +307,24 @@ def test_G3c_a_chart_point_outside_the_chart_is_the_orbit_coordinate_of_no_orbit
         SPHERE.quotient(Realization.mirror("z")).section_lift(np.array([[2.0, 0.0]]))
 
 
-def test_G3j_a_sphere_admits_no_shift() -> None:
-    """The shift clause of the sphere refusal, pinned by its words: a mirror about x = 1/2 does not map the sphere onto
-    itself."""
-    shifted = Realization.generated_by(
-        (RigidMotion(np.diag([-1.0, 1.0, 1.0]), np.array([1.0, 0.0, 0.0])),), (), NONE
-    )
-    with pytest.raises(ValueError, match="shift"):
-        SPHERE.quotient(shifted)
+def _sphere_movers() -> "dict[str, Realization]":
+    """One group per kind of motion that moves the sphere's centre: a continuous translation, a shift, a lattice."""
+    return {
+        "translation": group_of(CoordSystem.CARTESIAN, 2),
+        "shift": Realization.generated_by((RigidMotion(np.diag([-1.0, 1.0, 1.0]), np.array([1.0, 0.0, 0.0])),), (), NONE),
+        "lattice": Realization.generated_by((), (), Lattice(CoordinateSubspace(3, (2,)), (1.0,))),
+    }
 
 
-def test_G3j_a_sphere_admits_no_translation() -> None:
-    """A PIN of the refusal's message (the admission law's sphere arm): a translation does not map the sphere onto
-    itself, and the message says so in those words."""
-    with pytest.raises(ValueError, match="no translation"):
-        SPHERE.quotient(group_of(CoordSystem.CARTESIAN, 2))
+@pytest.mark.parametrize("kind", ["translation", "shift", "lattice"])
+def test_G3j_a_sphere_admits_no_motion_that_moves_its_centre(kind: str) -> None:
+    """The sphere answers that a generator of the group moves its centre, for each kind of such motion, and the admission
+    re-raises that answer with the orbit space's name: the sphere's reason, not the stabiliser's ("not spelled", which a
+    lattice would otherwise meet) nor the affine Weyl group's (which a shifted mirror would otherwise meet)."""
+    group = _sphere_movers()[kind]
+    assert all(E3.refusal(m) is None for m in group.generators)  # the control: the flat base refuses no generator
+    with pytest.raises(ValueError, match=r"does not act on S\^2: .* does not map S\^2 onto itself: it moves the centre"):
+        SPHERE.quotient(group)
 
 
 # -- G3k the sphere fibres and the isotropy -----------------------------------------------------------------------------
@@ -386,20 +395,15 @@ def test_G3m_the_presentation_is_not_a_field() -> None:
 # -- the translation axes are the group's ---------------------------------------------------------------------------------
 
 def test_the_translation_axes_are_a_property_of_the_group() -> None:
-    """``Realization.translation_axes`` is the axes of the continuous translations U, and no production reader outside the
-    group's own module spells them through the component's subspace (``.component.translations.axes``)."""
+    """``Realization.translation_axes`` is the axes of the continuous translations U, read against the group's membership:
+    an axis is in U iff the group holds the translation by an arbitrary step along it (0.37, no lattice length).  No
+    production module outside the group's own reads the component it is stored in: that is the stored-part scan of
+    ``tests/gates/cross_method/test_group_head_reads.py``."""
+    seen = set()
     for name in ROWS:
         g = group_of(*ROWS[name])
-        assert g.translation_axes == g.component.translations.axes, name
-    assert group_of(CoordSystem.CARTESIAN, 1).translation_axes == (1, 2)  # the control: a group with translations
-    root = Path(__file__).resolve().parents[3] / "orpheus"
-    spelled = []
-    for path in sorted(root.rglob("*.py")):
-        if path.name == "symmetry.py" and path.parent.name == "geometry":
-            continue
-        for node in ast.walk(ast.parse(path.read_text())):
-            if (isinstance(node, ast.Attribute) and node.attr == "axes" and isinstance(node.value, ast.Attribute)
-                    and node.value.attr == "translations" and isinstance(node.value.value, ast.Attribute)
-                    and node.value.value.attr == "component"):
-                spelled.append(f"{path.relative_to(root.parent)}:{node.lineno}")
-    assert not spelled, spelled
+        d = g.dimension
+        held = tuple(i for i in range(d) if g.contains_element(RigidMotion.translation_by(0.37 * np.eye(d)[i])))
+        assert g.translation_axes == held, name
+        seen.add(held)
+    assert {(1, 2), (2,), ()} <= seen  # the control: rows with a plane, a line and no translations
