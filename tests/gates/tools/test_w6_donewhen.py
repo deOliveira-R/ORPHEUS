@@ -214,9 +214,9 @@ def test_each_rows_target_reads_true_at_a_planted_target_tree_and_false_off_it()
     assert not verdict("DW3b", tree_of('x = "xmin"\n'))
     assert verdict("DW3c", tree_of("face_normal(1)\n", mod.PARSER_MODULE))
     assert not verdict("DW3c", tree_of("face_normal(1)\n"))
-    # DW4: the one locator and the named non-locators are exempt, a docstring mention is not a scan.
+    # DW4: the one search (``LevelCuts._search``) and the named non-locators are exempt, a docstring mention is not a scan.
     search = "def interval_of(x, e):\n    return searchsorted(e, x)\n"
-    home = "class LevelCuts:\n    def interval_of(self, x, e):\n        return searchsorted(e, x)\n"
+    home = "class LevelCuts:\n    def _search(self, x, e):\n        return searchsorted(e, x)\n"
     assert verdict("DW4", tree_of(home, "orpheus/geometry/region_partition.py"))
     assert not verdict("DW4", tree_of(home, "orpheus/geometry/other.py"))
     assert verdict("DW4", tree_of('def f():\n    "searchsorted"\n'))
@@ -394,3 +394,26 @@ def test_the_script_imports_nothing_a_geometry_unit_deletes() -> None:
     top = module_level_imports(source)
     assert top, "the control for the module-level reader: the script imports something at module level"
     assert all(m.split(".")[0] in sys.stdlib_module_names for m, _ in top), top
+
+
+def test_dw4_the_home_is_the_one_search_and_a_second_search_beside_it_reads() -> None:
+    """The witness of DW4's home (the point form of the partition, which gives ``interval_of`` and ``interval_at`` one shared
+    ``LevelCuts._search``). The home is ``LevelCuts._search``: a planted ``LevelCuts`` whose ``_search`` holds the
+    ``searchsorted`` reads 0, one whose ``interval_of`` holds its own ``searchsorted`` beside ``_search`` reads exactly 1, and the
+    member is ``LevelCuts.interval_of``; the same module with the search moved back into ``interval_of`` reads 1 (the old home
+    is no longer exempt).
+    Named red input (X1): ``LOCATOR_HOME`` names ``LevelCuts.interval_of`` today, so the first plant reads 1 (its ``_search`` is
+    counted) and the second reads the member ``LevelCuts._search`` as well as ``LevelCuts.interval_of``.
+    Mutation for the reviewers: leave ``LOCATOR_HOME`` at ``interval_of``; both plants redden.
+    """
+    mod = script()
+    path = "orpheus/geometry/region_partition.py"
+    one = "class LevelCuts:\n    def _search(self, v):\n        return searchsorted(self.cuts, v)\n    def interval_of(self, v):\n        return self._search(v)\n"
+    two = ("class LevelCuts:\n    def _search(self, v):\n        return searchsorted(self.cuts, v)\n"
+           "    def interval_of(self, v):\n        return searchsorted(self.cuts, v, side='left')\n")
+    moved_back = "class LevelCuts:\n    def interval_of(self, v):\n        return searchsorted(self.cuts, v)\n"
+    assert mod.LOCATOR_HOME == path + "::LevelCuts._search"
+    assert reading_at("DW4", tree_of(one, path)).count == 0
+    second = reading_at("DW4", tree_of(two, path))
+    assert second.count == 1 and [m.qualname for m in second.members] == ["LevelCuts.interval_of"]
+    assert reading_at("DW4", tree_of(moved_back, path)).count == 1

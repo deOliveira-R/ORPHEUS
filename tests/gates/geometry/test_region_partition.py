@@ -399,3 +399,127 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
         LevelCuts(Level.radial((0,), (0.0,)), (1.0,), Bounded(-2.0), Unbounded())
     flush = RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(3.6)),), box)
     assert flush.count == 2
+
+
+# ── The point form (G5g): one point asked of the same body ──────────────────
+
+def _ulps(value: float) -> tuple[float, float, float]:
+    return float(np.nextafter(value, -np.inf)), float(value), float(np.nextafter(value, np.inf))
+
+
+def _cut_rows(partition: object) -> np.ndarray:
+    """Points on every cut of every factor and one ulp to each side (an axis level moves its coordinate, a radial level moves
+    the first coordinate of its axes to ``centre - r``), at the centre of the box on the other coordinates."""
+    box = partition.box  # type: ignore[attr-defined]
+    middle = 0.5 * (np.asarray(box.lower) + np.asarray(box.upper))
+    rows = []
+    for factor in partition.factors:  # type: ignore[attr-defined]
+        for cut in factor.cuts:
+            for v in _ulps(cut):
+                point = middle.copy()
+                if factor.level.is_axis:
+                    point[factor.level.axes[0]] = v
+                else:
+                    point[factor.level.axes[0]] = factor.level.centre[0] - v
+                    point[factor.level.axes[1]] = factor.level.centre[1]
+                rows.append(point)
+    return np.array(rows).reshape(-1, len(middle))
+
+
+def _point_form_cases() -> list[tuple[str, object, np.ndarray]]:
+    """The partitions of G4a, G4c, G4d and G5a, each with its drawn points (inside and outside the box), its cut rows, its
+    corners and the points outside the box by a margin."""
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+
+    def axis(a: int, cuts: tuple[float, ...], lo: float, hi: float, bounded: bool = True) -> LevelCuts:
+        return LevelCuts(Level.axis(a), cuts, Bounded(lo) if bounded else Unbounded(), Bounded(hi) if bounded else Unbounded())
+
+    pitch = 3.6
+    centre = (pitch / 2.0, pitch / 2.0)
+    box36 = Box((0.0, 0.0), (pitch, pitch))
+    parts: list[tuple[str, RegionPartition]] = [
+        ("g4a pin cell", RegionPartition.shells((0, 1), centre, (0.9, 1.1), box36)),
+        ("g4c product", RegionPartition((axis(0, (1.0,), 0.0, 2.0), axis(1, (1.0, 2.0), 0.0, 3.0)), Box((0.0, 0.0), (2.0, 3.0)))),
+        ("g4d square", RegionPartition((axis(0, (1.0,), 0.0, 2.0), axis(1, (1.0,), 0.0, 2.0)), Box((0.0, 0.0), (2.0, 2.0)))),
+        ("g4d cube", RegionPartition(tuple(axis(a, (1.0,), 0.0, 2.0) for a in range(3)), Box((0.0,) * 3, (2.0,) * 3))),
+        ("g4d two pins", RegionPartition(tuple(LevelCuts(Level.radial((0, 1), (c, 1.0)), (0.5,), Bounded(0.0), Unbounded())
+                                               for c in (1.0, 3.0)), Box((0.0, 0.0), (4.0, 2.0)))),
+        ("g4d slab", RegionPartition((axis(0, (1.0, 3.0), 0.0, 4.0),), Box((0.0,), (4.0,)))),
+        ("g5a slab", RegionPartition((axis(0, (0.7, 0.9, 2.7, 2.9), 0.0, pitch, bounded=False),), box36)),
+        ("g5a mesh", RegionPartition((axis(0, (0.5,), 0.0, 1.0, bounded=False),), Box((0.0, 0.0), (2.0, 2.0)))),
+        ("hole", RegionPartition((LevelCuts(Level.radial((0, 1), centre), (1.1,), Bounded(0.5), Unbounded()),), box36)),
+    ]
+    cases = []
+    for name, part in parts:
+        lo, hi = np.asarray(part.box.lower), np.asarray(part.box.upper)
+        span = hi - lo
+        drawn = np.random.default_rng(6).uniform(lo - 0.25 * span, hi + 0.25 * span, (500, len(lo)))
+        corners = np.array([[(lo if bit == 0 else hi)[a] for a, bit in enumerate(bits)]
+                            for bits in np.ndindex(*(2,) * len(lo))])
+        outside = np.array([lo - 1.0, hi + 1.0])
+        cases.append((name, part, np.vstack([drawn, _cut_rows(part), corners, outside, 0.5 * (lo + hi)[None, :]])))
+    return cases
+
+
+def test_g5g_the_point_form_of_the_partition_reads_the_array_form() -> None:
+    """G5g, the product leg: ``locate_point(p) == locate(p)`` for every point of nine partitions (the pin cell of G4a, the
+    products of G4c and G4d, the three MC locators of G5a, and a hole), on 500 drawn points per partition (a quarter of the span
+    outside the box on every side), on every cut and one ulp to each side, on the box corners and on points outside it; and
+    the value read at a point and the box test agree with their array spellings (``Level.value_at`` against ``Level.values``,
+    ``Box.contains_point`` against ``Box.contains``). A non-finite coordinate raises ``ValueError`` in both forms.
+    Named red input (X1): ``locate_point`` does not exist today (import-only red).
+    Mutations for the reviewers: ``locate_point`` takes the factors in reverse order (the products read differently on their
+    cuts and interiors); ``interval_at`` reads a value equal to a bounded lower end as ``below`` (the pin cell, whose lower end 0
+    is met at its centre, and the hole).
+    """
+    cases = _point_form_cases()
+    assert len(cases) == 9
+    total = exterior = 0
+    for name, part, points in cases:
+        assert np.isfinite(points).all()
+        array_form = part.locate(points)
+        point_form = np.array([part.locate_point(tuple(float(c) for c in p)) for p in points])
+        assert point_form.dtype.kind == "i" and point_form.tobytes() == array_form.astype(point_form.dtype).tobytes(), (
+            name, int((point_form != array_form).sum()))
+        exterior += int((array_form == part.outside).sum())
+        in_box = part.box.contains(points)
+        assert [part.box.contains_point(tuple(float(c) for c in p)) for p in points] == in_box.tolist(), name
+        for factor in part.factors:
+            by_point = [factor.level.value_at(tuple(float(c) for c in p)) for p in points]
+            assert np.array(by_point).tobytes() == np.asarray(factor.level.values(points), dtype=float).tobytes(), name
+        total += len(points)
+        for bad in (float("nan"), float("inf")):
+            point = list(points[-1])
+            point[0] = bad
+            with pytest.raises(ValueError, match="non-finite"):
+                part.locate_point(tuple(point))
+            with pytest.raises(ValueError, match="non-finite"):
+                part.locate(np.array([point]))
+    assert total > 4500 and exterior > 20, "control: the exterior code is met on the bounded products and on the hole"
+
+
+def test_g5g_the_level_leg_the_interval_at_a_value_is_the_interval_of_a_value() -> None:
+    """G5g, the level leg: ``interval_at(v) == interval_of(v)`` on 14 values per level: the cuts, one ulp to each side of each
+    cut, the two bounded ends, one ulp to each side of each end, and values beyond both ends; on a level bounded at both ends
+    (``LevelCuts(Level.axis(0), (1.0, 3.0), Bounded(0.0), Bounded(4.0))``) and on one unbounded at both (the same cuts). A
+    non-finite value raises ``ValueError`` in both forms.
+    Named red input (X1): ``interval_at`` does not exist today (import-only red).
+    Mutations for the reviewers: ``interval_at`` returns ``below`` above the upper end (the bounded level reads 4.5 as 3 and not 4); ``interval_at`` reads a value equal to a bounded lower end as ``below`` (the value 0.0).
+    """
+    from orpheus.geometry.region_partition import Bounded, Level, LevelCuts, Unbounded
+
+    bounded = LevelCuts(Level.axis(0), (1.0, 3.0), Bounded(0.0), Bounded(4.0))
+    open_both = LevelCuts(Level.axis(0), (1.0, 3.0), Unbounded(), Unbounded())
+    values = [*_ulps(1.0), *_ulps(3.0), *_ulps(0.0), *_ulps(4.0), -2.0, 7.0]
+    assert len(values) == 14 == len(set(values))
+    for level in (bounded, open_both):
+        by_array = level.interval_of(np.array(values))
+        by_value = np.array([level.interval_at(v) for v in values])
+        assert by_value.dtype.kind == "i" and by_value.tobytes() == by_array.astype(by_value.dtype).tobytes(), (level, by_value, by_array)
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with pytest.raises(ValueError, match="non-finite"):
+                level.interval_at(bad)
+            with pytest.raises(ValueError, match="non-finite"):
+                level.interval_of(np.array([bad]))
+    assert [bounded.interval_at(v) for v in (0.0, 4.0, 4.5, -0.5, 1.0, 3.0)] == [0, 2, 4, 3, 0, 1], "inner-owns; below = 3, beyond = 4"
+    assert [open_both.interval_at(v) for v in (-9.0, 9.0)] == [0, 2], "an unbounded end has no code"

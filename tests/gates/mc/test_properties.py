@@ -151,10 +151,10 @@ def test_mcmesh_cartesian_lookup():
     assert mc.material_id_at(0.75, 0.5) == 0  # cell 1
     # y should not matter for Cartesian
     assert mc.material_id_at(0.25, 1.9) == 2
-    # At boundary: searchsorted("right") at x=0.5 returns 2, idx=1 → mat 0 (cell 1)
-    assert mc.material_id_at(0.5, 0.5) == 0
-    # Just below boundary → cell 0
+    # Interior points on either side of the interface; the interface point itself belongs to the inner region and is
+    # gated by the record of test_locator_one_home.py (G5a).
     assert mc.material_id_at(0.4999, 0.5) == 2
+    assert mc.material_id_at(0.5001, 0.5) == 0
 
 
 @pytest.mark.xfail(strict=True, raises=BoundaryRefused, reason=_REASON_547)
