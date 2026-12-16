@@ -1831,6 +1831,46 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
             return int(np.flatnonzero(diagonal == -1.0)[0])
         return None
 
+    @property
+    def translation_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes of the continuous translations :math:`U \subseteq G^0`, ascending (``()`` for a group with
+        none).  A lattice is not a continuous translation and is not among them (:attr:`is_compact` asks for both)."""
+        return self.component.translations.axes
+
+    @property
+    def rotation_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes of the rotation generators of :math:`\mathfrak g`, one per generator: the one axis of a
+        group whose continuous rotations turn about one axis, every axis of a group containing :math:`SO(3)`, none for a
+        group with no continuous rotation (:meth:`IdentityComponent.rotation_axes`, the one place they are read)."""
+        return self.component.rotation_axes
+
+    @property
+    def axial_rotation_axis(self) -> "int | None":
+        r"""The coordinate axis about which the group's continuous rotations turn, when they turn about one axis of space
+        (:math:`SO(2)_a \subseteq G^0`, with or without a pitch), else ``None`` (no continuous rotation, or every rotation).
+
+        Not :attr:`rotation_axis`, which asks for the axis every ELEMENT fixes pointwise: :math:`D_{\infty h}` turns about
+        :math:`z` and flips it, so its axial rotation axis is 2 and its rotation axis is ``None``.  Not
+        :attr:`rotation_axes` either, whose one entry also names the single generator of the plane's :math:`SO(2)`."""
+        kind = self.component.rotation
+        return kind.axis if isinstance(kind, AxisRotation) else None
+
+    @property
+    def is_compact(self) -> bool:
+        r"""``True`` for a group with no continuous translation and no lattice: a closed subgroup of :math:`E(d)` whose
+        orbits are bounded (it fixes a point; a finite affine group with a shift is compact)."""
+        return not self.component.translations.axes and not self.lattice.axes.axes
+
+    @property
+    def fixed_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes :math:`e_i` every element of the group's linear part fixes, ascending: each representative's
+        linear part fixes :math:`e_i`, and so does the identity component's rotation: none moves no axis, the rotations
+        about :math:`e_a` fix :math:`e_a` alone, and every rotation of the space or of the plane fixes none.  A translation
+        changes no linear part, so a group with translations answers the axes its linear part fixes."""
+        d, kind = self.dimension, self.component.rotation
+        unmoved = range(d) if isinstance(kind, NoRotation) else (kind.axis,) if isinstance(kind, AxisRotation) else ()
+        return tuple(i for i in unmoved if all(np.array_equal(m.linear[:, i], np.eye(d)[i]) for m in self.representatives))
+
     # -- membership and the laws ------------------------------------------------------------------------------------
 
     def _stack(self) -> "tuple[np.ndarray, np.ndarray]":

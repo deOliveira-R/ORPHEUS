@@ -69,7 +69,7 @@ def _section_axes(group: Realization) -> tuple[int, ...]:
     """
     d = group.dimension
     rotation = group.component.rotation
-    free = [a for a in range(d) if a not in group.component.translations.axes]
+    free = [a for a in range(d) if a not in group.translation_axes]
     if isinstance(rotation, AxisRotation):
         a = rotation.axis
         if rotation.pitch != 0 and a in free:
@@ -78,7 +78,7 @@ def _section_axes(group: Realization) -> tuple[int, ...]:
         if b in free and c in free:
             free.remove(c)
     elif isinstance(rotation, FullRotation):
-        free = [0] if not group.component.translations.axes else []
+        free = [0] if not group.translation_axes else []
     return tuple(sorted(free))
 
 

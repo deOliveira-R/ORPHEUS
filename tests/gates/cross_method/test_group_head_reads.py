@@ -50,9 +50,22 @@ def test_the_scan_finds_a_read_outside_the_verbs_and_a_file_naming_the_old_head(
     assert dw.target_dw12(_read("def f(q):\n    return q.by.contains_element(1)\n"))
 
 
+def test_a_read_of_a_stored_part_of_the_group_is_outside_the_verbs():
+    """A group is asked, never opened (build rule 20): each stored part, ``component``, ``finite`` and ``lattice``, read
+    through ``.by`` directly and through an alias, is one read outside the verbs; the control of a part reddens if that
+    part is admitted to the verb list."""
+    assert dw.BY_PARTS == {"component", "finite", "lattice"} and not dw.BY_PARTS & dw.BY_VERBS
+    for part in sorted(dw.BY_PARTS):
+        for source in (f"def f(q):\n    return q.by.{part}\n", f"def f(self):\n    g = self.by\n    return g.{part}.axes\n"):
+            reading = _read(source)
+            assert not dw.target_dw12(reading), source
+            assert [m.number for m in reading.members if m.kind == "outside the verbs"] == [1], source
+
+
 @pytest.mark.rests_on(
     "tests/gates/cross_method/test_group_head_reads.py::test_the_scan_finds_each_shape_of_read_in_a_planted_source",
     "tests/gates/cross_method/test_group_head_reads.py::test_the_scan_finds_a_read_outside_the_verbs_and_a_file_naming_the_old_head",
+    "tests/gates/cross_method/test_group_head_reads.py::test_a_read_of_a_stored_part_of_the_group_is_outside_the_verbs",
 )
 def test_no_production_module_names_the_old_head_and_every_read_calls_a_verb():
     reading = dw.scan_dw12(dw.load_tree(REPO_ROOT))

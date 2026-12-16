@@ -76,10 +76,22 @@ MATERIAL_ID_NAMES = frozenset({"mat_ids", "mat_map", "region_materials", "_mat_i
 MESH_CLASSES = frozenset({"Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"})
 SECOND_HEADS = frozenset({"Chart", "DirectionDomain", "LineDomain", "DirectionShape", "LineShape"})
 FRAME_READERS = frozenset({"mean_axis_cosine", "_face_cosine", "half_range"})
+#: The public questions of the group head that a read of ``.by`` may call.  The first rows were the inventory of the
+#: readers of their day; a group is asked, never opened (build rule 20): outside ``geometry/symmetry.py`` it is read
+#: through these questions and never through its stored parts ``component``, ``finite``, ``lattice``, which stay out of
+#: the list (the planted controls of ``tests/gates/cross_method/test_group_head_reads.py`` redden if one is admitted),
+#: as does ``elements``, defined on a finite group only.  The questions a later reader needed are added here, each a
+#: public question of the head: ``dimension``, ``representatives`` and ``is_finite`` (already public), and
+#: ``translation_axes``, ``rotation_axes``, ``axial_rotation_axis``, ``is_compact`` and ``fixed_axes`` (minted when the
+#: quotient's verbs stopped opening the group).
 BY_VERBS = frozenset({
     "name", "contains_element", "contains", "is_trivial", "lie_dimension", "generic_images",
     "generic_orbit_dimension", "is_normalised_by", "normalises", "linear_part", "is_subset_of_product",
-    "orbit_stabiliser", "mirror_axis", "rotation_axis"})
+    "orbit_stabiliser", "mirror_axis", "rotation_axis",
+    "dimension", "representatives", "is_finite",
+    "translation_axes", "rotation_axes", "axial_rotation_axis", "is_compact", "fixed_axes"})
+#: The stored parts of the group head, never a verb.
+BY_PARTS = frozenset({"component", "finite", "lattice"})
 
 # The planted controls: one source per row, each arm of the predicate held by one member.
 DOMAIN_CLASS = "orpheus/geometry/domain.py::Domain"

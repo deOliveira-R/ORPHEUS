@@ -108,9 +108,7 @@ from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.geometry.coord import AngularChart
 from orpheus.geometry.spatial_group import Section
 from orpheus.geometry.symmetry import (
-    AxisRotation,
     CoordinateSubspace,
-    FullRotation,
     Lattice,
     Realization,
     _skew,
@@ -1047,17 +1045,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         """The coordinate columns every element of the group's linear part fixes, or ``None`` when the group has a
         translation or a lattice (its orbits are not compact and have no mean)."""
         g = self.by
-        if g.component.translations.axes or g.lattice.axes.axes:
-            return None
-        rotation = g.component.rotation
-        columns = []
-        for i in range(g.dimension):
-            e = np.eye(g.dimension)[i]
-            if isinstance(rotation, FullRotation) or (isinstance(rotation, AxisRotation) and rotation.axis != i):
-                continue
-            if all(np.array_equal(m.linear @ e, e) for m in g.representatives):
-                columns.append(i)
-        return tuple(columns)
+        return g.fixed_axes if g.is_compact else None
 
     def _require_barycentre(self) -> "tuple[int, ...]":
         fixed = self._fixed_columns
@@ -1124,7 +1112,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         if not isinstance(self.base, RealSpace):
             raise NotImplementedError(f"{self.name}: the orbit volume is derived on a flat base")
         g = self.by
-        rank = len(g.component.translations.axes)
+        rank = len(g.translation_axes)
         orbit = 0 if g.lie_dimension == 0 else g.generic_orbit_dimension(_generic_points(self.base))
         p = 1 + orbit - rank
         return OrbitVolume(p, len(self.section.weyl.elements), rank)
@@ -1135,9 +1123,9 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         section's axis in the plane of the rotation (an axial group), the section's one axis (a full rotation group), else
         its first axis."""
         section = self.section
-        rotation = self.by.component.rotation
-        if isinstance(rotation, AxisRotation):
-            in_plane = _in_plane_axis(section, rotation.axis)
+        axis = self.by.axial_rotation_axis
+        if axis is not None:
+            in_plane = _in_plane_axis(section, axis)
             if in_plane is not None:
                 return in_plane
         return section.direction(0)
@@ -1160,7 +1148,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         span: set[int] = set()
         for m in self.by.representatives:
             v = m.linear @ e
-            images = [v] + [_skew(np.eye(3)[a]) @ v for a in self.by.component.rotation_axes]
+            images = [v] + [_skew(np.eye(3)[a]) @ v for a in self.by.rotation_axes]
             for w in images:
                 span |= {i for i in range(3) if w[i] != 0.0}
         outside = [i for i in range(3) if i not in span]
@@ -1180,7 +1168,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         fixes the origin."""
         x = np.asarray(point, dtype=float).reshape(-1)
         g = self.by
-        U = list(g.component.translations.axes)
+        U = list(g.translation_axes)
         on_section = x.copy()
         on_section[U] = 0.0
         if x.shape != (self.base.ambient_dim,) or not self.fundamental_domain.contains(on_section[None, :]):
@@ -1197,7 +1185,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
 
         tol = _MEMBERSHIP_ATOL * float(np.abs(on_section).max())
         twists = []
-        axes = g.component.rotation_axes
+        axes = g.rotation_axes
         for a in axes:
             W = _skew(np.eye(3)[a])
             if np.abs(mod_u(W @ x)).max() <= tol:
@@ -1791,18 +1779,18 @@ def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
     point about the rotation axis onto the section's axis in the rotation plane (or onto the radial ray, for a full rotation
     group), then reflect into the chamber."""
     p = np.array(points, dtype=float)
-    U = group.component.translations.axes
+    U = group.translation_axes
     if U:
         p[:, list(U)] = 0.0
-    rotation = group.component.rotation
+    axis = group.axial_rotation_axis
     axes = section.subspace.axes
-    if isinstance(rotation, AxisRotation):
-        b = _in_plane_axis(section, rotation.axis)
-        c = next((i for i in range(3) if i not in (rotation.axis, b)), None)
+    if axis is not None:
+        b = _in_plane_axis(section, axis)
+        c = next((i for i in range(3) if i not in (axis, b)), None)
         if b is not None and c not in axes:
             p[:, b] = np.hypot(p[:, b], p[:, c])
             p[:, c] = 0.0
-    elif isinstance(rotation, FullRotation):
+    elif group.rotation_axes:  # every rotation of the space or of the plane
         p[:, axes[0]] = np.linalg.norm(p, axis=1)
         p[:, [i for i in range(p.shape[1]) if i != axes[0]]] = 0.0
     for column, _ in section.chamber:
@@ -1845,8 +1833,7 @@ def _admit(q: "Quotient") -> None:
         return
     if isinstance(base, Sphere):
         if (
-            group.component.translations.axes
-            or group.lattice.axes.axes
+            not group.is_compact
             or any(np.abs(m.translation).max() > 0.0 for m in group.representatives)
         ):
             raise ValueError(

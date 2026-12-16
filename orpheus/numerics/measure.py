@@ -2043,8 +2043,8 @@ def _identity_component_generators(group: Realization) -> "list[RigidMotion]":
     the unit step along each translation axis (:meth:`DiscreteMeasure.is_invariant_under`, step 2)."""
     d = group.dimension
     out = [RigidMotion.rotation_about_axis(axis=tuple(np.eye(d)[a]), angle=float(np.sqrt(2.0)))
-           for a in group.component.rotation_axes]
-    out += [RigidMotion(np.eye(d), np.eye(d)[a]) for a in group.component.translations.axes]
+           for a in group.rotation_axes]
+    out += [RigidMotion(np.eye(d), np.eye(d)[a]) for a in group.translation_axes]
     return out
 
 
@@ -2054,5 +2054,5 @@ def _unfolded_points(support: GSpace, nodes: np.ndarray) -> np.ndarray:
     barycentres (a circle's finite carrier is its centre on the axis); on a bare G-space, the nodes."""
     if isinstance(support, Quotient) and support.by.is_finite and not support.by.is_trivial:
         lifted = np.asarray(support.section_lift(support.coordinates(nodes)), dtype=float)
-        return np.concatenate([m.on_points(lifted) for m in support.by.elements])
+        return np.concatenate(support.by.generic_images(lifted))
     return support.ambient_points(nodes)
