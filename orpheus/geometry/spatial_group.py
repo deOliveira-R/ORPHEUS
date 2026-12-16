@@ -106,7 +106,7 @@ def _weyl_matrices(group: Realization, axes: tuple[int, ...]) -> "list[np.ndarra
 
 
 @dataclass(frozen=True)
-class Section:  # concept: group | role: component | kind: element
+class Section:  # concept: orbit | role: component | kind: element
     r"""A flat orthogonal section :math:`\Sigma` of a group acting on space, with its Weyl group and its closed chamber.
 
     ``subspace`` is :math:`\Sigma`, an axis-aligned coordinate subspace of the ambient space (every section of the six

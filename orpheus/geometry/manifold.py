@@ -113,6 +113,7 @@ from orpheus.geometry.symmetry import (
     FullRotation,
     Lattice,
     Realization,
+    _skew,
 )
 
 if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
@@ -923,6 +924,19 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             raise TypeError(f"the group of a quotient is a Realization, got {type(self.by).__name__}")
         _admit(self)
 
+    def __reduce__(self) -> "tuple[Callable[..., Quotient], tuple[GSpace, Realization]]":
+        """A quotient crosses a pickle as its key, ``(base, by)``, so the laws of :meth:`__post_init__` run again on load and
+        none of the cached derived data (the section, the realization, the chart columns) travels with it."""
+        return (Quotient, (self.base, self.by))
+
+    def __setstate__(self, state: "dict[str, Any]") -> None:
+        """A pickle written before the quotient was its key carries the retired stored fields: it is refused, never loaded
+        with them shadowing the derived data."""
+        raise TypeError(
+            f"a quotient is its key (base, by) and is rebuilt from it; this pickle carries a state of {sorted(state)}, "
+            f"written by a layout that stored derived data"
+        )
+
     # -- the derived data ---------------------------------------------------------------------------------------------
 
     @functools.cached_property
@@ -972,20 +986,24 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             return tuple(c for c in section.subspace.axes if c != dropped)
         return section.subspace.axes
 
-    def orbit_coordinates(self, points: ArrayLike) -> NDArray:
-        r"""The orbit coordinate of base points: project onto the section, fold into the closed chamber, read the chart's
-        columns.  One column returns ``(n,)``, none ``(n, 0)`` (whatever the input's width: a map onto a point is constant)."""
-        if self.by.is_trivial:
-            return np.asarray(points)
-        columns = self._chart_columns
-        if not columns:
-            return np.empty((np.asarray(points).shape[0], 0))
-        arr = np.asarray(points, dtype=float)
+    def _base_points(self, arr: NDArray) -> NDArray:
+        """``arr`` when it is an ``(n, ambient_dim)`` array of points of the base, else the refusal that says so."""
         if arr.ndim != 2 or arr.shape[1] != self.base.ambient_dim:
             raise ValueError(
                 f"{self.name}: the orbit coordinate reads points of the base ({self.base.ambient_dim} columns), got shape "
                 f"{arr.shape}"
             )
+        return arr
+
+    def orbit_coordinates(self, points: ArrayLike) -> NDArray:
+        r"""The orbit coordinate of base points: project onto the section, fold into the closed chamber, read the chart's
+        columns.  One column returns ``(n,)``, none ``(n, 0)`` (whatever the input's width: a map onto a point is constant)."""
+        if self.by.is_trivial:
+            return self._base_points(np.asarray(points))
+        columns = self._chart_columns
+        if not columns:
+            return np.empty((np.asarray(points).shape[0], 0))
+        arr = self._base_points(np.asarray(points, dtype=float))
         folded = _fold(self.by, self.section, arr)
         return folded[:, columns[0]] if len(columns) == 1 else folded[:, list(columns)]
 
@@ -999,6 +1017,11 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         arr = arr.reshape(-1, 1) if k == 1 else np.atleast_2d(arr)
         if arr.shape[1] != k:
             raise ValueError(f"{self.name}: chart points have {k} columns, got shape {np.asarray(chart).shape}")
+        if not self.realization.contains(arr):
+            raise ValueError(
+                f"{self.name}: a chart point lies outside the orbit space's chart ({self.realization.name}), so it is the "
+                f"orbit coordinate of no orbit"
+            )
         out = np.zeros((arr.shape[0], self.base.ambient_dim))
         out[:, list(columns)] = arr
         section = self.section
@@ -1006,14 +1029,11 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             dropped = _dropped_column(section)
             if k == 1:
                 u = arr[:, 0]
-                out[:, dropped] = np.sqrt((1.0 - u) * (1.0 + u))
+                out[:, dropped] = np.sqrt(np.maximum((1.0 - u) * (1.0 + u), 0.0))
             elif k == 0:
                 out[:, dropped] = 1.0
             else:
                 out[:, dropped] = np.sqrt(np.maximum(1.0 - (arr * arr).sum(axis=1), 0.0))
-        for column, sign in section.chamber:
-            if np.any(sign * out[:, column] < 0.0):
-                raise ValueError(f"{self.name}: a chart point lies outside the closed chamber (wall {sign:+d}*x[{column}] >= 0)")
         return out
 
     @property
@@ -1089,9 +1109,10 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             return _mod_trivial(base, group)
         builder = _sphere_table().get(group) if isinstance(base, Sphere) else None
         if builder is None:
+            derived = sorted(f"{base.name}/{g.name}" for g, build in _sphere_table().items() if build is not None)
             raise NotImplementedError(
-                f"no invariant presentation is derived for {self.name}: the derived presentations are the eight sphere "
-                f"entries S^2/O2_a, S^2/sigma_a, S^2/O3 and the trivial quotient."
+                f"no invariant presentation is derived for {self.name}: the derived presentations are the {len(derived)} "
+                f"sphere entries {derived}."
             )
         return builder(base, group)
 
@@ -1116,9 +1137,9 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         section = self.section
         rotation = self.by.component.rotation
         if isinstance(rotation, AxisRotation):
-            in_plane = [c for c in section.subspace.axes if c != rotation.axis]
-            if in_plane:
-                return in_plane[0]
+            in_plane = _in_plane_axis(section, rotation.axis)
+            if in_plane is not None:
+                return in_plane
         return section.direction(0)
 
     @property
@@ -1136,15 +1157,10 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             raise NotImplementedError(f"{self.name}: the angular chart is derived on R^3")
         polar = self.radial_column
         e = np.eye(3)[polar]
-        rotation = self.by.component.rotation
         span: set[int] = set()
         for m in self.by.representatives:
             v = m.linear @ e
-            images = [v]
-            if isinstance(rotation, AxisRotation):
-                images.append(_skew_of(rotation.axis) @ v)
-            elif isinstance(rotation, FullRotation):
-                images += [_skew_of(a) @ v for a in range(3)]
+            images = [v] + [_skew(np.eye(3)[a]) @ v for a in self.by.component.rotation_axes]
             for w in images:
                 span |= {i for i in range(3) if w[i] != 0.0}
         outside = [i for i in range(3) if i not in span]
@@ -1174,11 +1190,11 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             return v
 
         twists = []
-        rotation = g.component.rotation
-        axes = [rotation.axis] if isinstance(rotation, AxisRotation) else (list(range(3)) if isinstance(rotation, FullRotation) else [])
+        axes = g.component.rotation_axes
         for a in axes:
-            if np.abs(mod_u(_skew_of(a) @ x)).max() <= _MEMBERSHIP_ATOL:
-                twists.append((_skew_of(a), np.zeros(d)))
+            W = _skew(np.eye(3)[a])
+            if np.abs(mod_u(W @ x)).max() <= _MEMBERSHIP_ATOL:
+                twists.append((W, np.zeros(d)))
         motions = []
         for m in g.linear_part().representatives:
             Q = m.linear
@@ -1236,8 +1252,8 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
 
         Derived, not stored, for the reason
         :attr:`~orpheus.numerics.basis.base.Basis.invariance_group` is:
-        the arrow is a function of fields the entry already carries
-        (:attr:`base`, itself, :attr:`orbit_coordinates`), and a stored
+        the arrow is a function of data derived from ``base`` and ``by``
+        (:attr:`base`, itself, :meth:`orbit_coordinates`), and a stored
         copy would be one more thing able to disagree with them.  `[M]`
         2026-09-02: :math:`\pi_a \circ \varphi_a = \mathrm{pr}_1`
         bit-exactly on 12 of 12 (three axes × four Gauss orders) and
@@ -1314,7 +1330,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         if self.by.is_trivial:
             return arr
         if arr.ndim == 1 and self.realization.ambient_dim == 1:
-            return arr
+            return np.asarray(self._chart_of(arr[:, None]), dtype=float)
         return np.asarray(self._chart_of(np.atleast_2d(arr) if arr.ndim == 1 else arr), dtype=float)
 
     def ambient_points(self, points: ArrayLike) -> NDArray:
@@ -1741,16 +1757,8 @@ def _interned_quotient(base: GSpace, group: Realization) -> Quotient:
 
 #: SCOPE-BOUNDARY[barycentre] machinery: an equivariant injective embedding of the orbit space (the invariant polynomials
 #: as coordinates); ruling: the orchestrator, 2026-12-15, reported to the maintainer (ontology_w6_spec section 10.5);
-#: revisit: when a measure on an orbit space the predicate refuses is minted (no producer exists).
+#: revisit: when a reader of the barycentre asks it on an orbit space the predicate refuses (S^2/D_1h is one).
 _BARYCENTRE_BOUNDARY = "SCOPE-BOUNDARY[barycentre]"
-
-
-def _skew_of(a: int) -> NDArray:
-    """The rotation generator about the coordinate axis ``a`` of R^3, a skew matrix with ``W e_b = e_c`` (b, c cyclic)."""
-    W = np.zeros((3, 3))
-    b, c = (a + 1) % 3, (a + 2) % 3
-    W[c, b], W[b, c] = 1.0, -1.0
-    return W
 
 
 def _rigid(Q: NDArray) -> "RigidMotion":
@@ -1765,6 +1773,12 @@ def _rigid_rotation(a: int, angle: float) -> NDArray:
     return RigidMotion.rotation_about_axis(axis=tuple(np.eye(3)[a]), angle=angle).linear
 
 
+def _in_plane_axis(section: Section, axis: int) -> "int | None":
+    """The first axis of the section other than the rotation axis ``axis``, the one the section keeps in the plane of the
+    rotation (``None`` when the section is the rotation axis alone)."""
+    return next((c for c in section.subspace.axes if c != axis), None)
+
+
 def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
     """Project base points onto the section and fold them into its closed chamber: drop the translations, turn each
     point about the rotation axis onto the section's axis in the rotation plane (or onto the radial ray, for a full rotation
@@ -1776,9 +1790,9 @@ def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
     rotation = group.component.rotation
     axes = section.subspace.axes
     if isinstance(rotation, AxisRotation):
-        a = rotation.axis
-        b, c = (a + 1) % 3, (a + 2) % 3
-        if b in axes and c not in axes:
+        b = _in_plane_axis(section, rotation.axis)
+        c = next((i for i in range(3) if i not in (rotation.axis, b)), None)
+        if b is not None and c not in axes:
             p[:, b] = np.hypot(p[:, b], p[:, c])
             p[:, c] = 0.0
     elif isinstance(rotation, FullRotation):
@@ -1864,8 +1878,8 @@ def _sphere_mod_o2(base: GSpace, group: Realization) -> InvariantPresentation:
     this ONE derivation is the orbit space of both.  **The entry is named
     by the stabiliser** — the largest group with these orbits, which is
     :math:`O(2)_a = \{g : g\hat e_a = \hat e_a\}` — and asking for the
-    quotient by :math:`SO(2)_a` is refused with that theorem, at the
-    interning door and at :class:`Quotient`'s construction, both reading
+    quotient by :math:`SO(2)_a` is refused with that theorem, at
+    :class:`Quotient`'s construction (:func:`_admit`), reading
     :attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`
     (:func:`_assert_named_by_stabiliser`; this builder is a pure
     derivation and trusts ``group``), so one
@@ -2157,12 +2171,9 @@ def _assert_named_by_stabiliser(base: Manifold, group: Realization) -> None:
     has the same invariant ring, hence the same orbits, hence the same
     orbit space: a second SPELLING of one entry, which is the defect class
     ERR-080 belongs to (one orbit space, two unequal objects).  Refused
-    with the theorem and the spelling to use, at BOTH doors — construction
-    (:meth:`Quotient.__post_init__`) and the interning door
-    (:func:`_interned_quotient`) — so the message is never "no orbit space
-    is derived" for one that exists (#432, 2026-09-02).  The group arrives
-    as an argument, so the read is duck-typed and this module imports
-    nothing for it (module docstring).
+    with the theorem and the spelling to use, at the one door, the admission
+    (:func:`_admit`, run by :meth:`Quotient.__post_init__`), so the message is
+    never "no orbit space is derived" for one that exists (#432, 2026-09-02).
     """
     stabiliser = group.orbit_stabiliser
     if group == stabiliser:

@@ -137,6 +137,21 @@ def test_G3b_a_quotient_is_its_key_and_encodes_exactly() -> None:
         dataclasses.replace(entries[0], section=None)
 
 
+def test_G3b_a_quotient_crosses_a_pickle_as_its_key() -> None:
+    """Plain pickle carries the key and nothing derived: the derived data is rebuilt (the laws run again), so the bytes
+    name neither the section nor the chart columns, and a pickle of the retired layout is refused."""
+    import pickle
+
+    q = _row("slab")
+    q.section, q.realization  # the derived data is cached on the instance before it is dumped
+    blob = pickle.dumps(q)
+    assert pickle.loads(blob) == q
+    assert b"section" not in blob and b"_chart_columns" not in blob
+    stale = Quotient.__new__(Quotient)
+    with pytest.raises(TypeError, match="is its key"):
+        stale.__setstate__({"base": E3, "by": q.by, "section": q.section})
+
+
 # -- G3c the section lift and the barycentre ---------------------------------------------------------------------------
 
 def _realization_points(q: Quotient, n: int) -> np.ndarray:
@@ -253,6 +268,49 @@ def test_G3i_the_cylinder_spelled_with_SO2_is_refused() -> None:
         E3.quotient(so2)
 
 
+def test_G3h_a_group_of_another_dimension_than_the_base_is_refused() -> None:
+    """The one defence against a group acting on R^1 quotienting R^3 (the law's population is all of dimension 3)."""
+    mirror_1d = Realization.generated_by((RigidMotion(np.array([[-1.0]])),), (), Lattice(CoordinateSubspace(1, ()), ()))
+    assert mirror_1d.dimension == 1  # the positive control: the group is legal where it acts
+    with pytest.raises(ValueError, match="acts on R"):
+        E3.quotient(mirror_1d)
+
+
+def test_G3c_two_representatives_of_a_point_have_one_coordinate_on_a_line() -> None:
+    """On :math:`\\mathbb{R}^1/\\{\\pm 1\\}` the base and the chart are both one column wide, and a 1-D array of scalar points
+    must fold exactly as the same points laid out as a column: the base's width wins (the fold is the identity on the
+    chamber)."""
+    mirror_1d = Realization.generated_by((RigidMotion(np.array([[-1.0]])),), (), Lattice(CoordinateSubspace(1, ()), ()))
+    line = RealSpace(1).quotient(mirror_1d)
+    flat = np.array([-0.5, 0.3, -0.7])
+    assert np.array_equal(line.coordinates(flat), np.abs(flat))
+    assert np.array_equal(line.coordinates(flat[:, None]), np.abs(flat))
+
+
+def test_G3c_a_chart_point_outside_the_chart_is_the_orbit_coordinate_of_no_orbit() -> None:
+    """The section lift refuses a chart point the realization does not contain: below the chamber's wall on a flat base,
+    beyond the cosine's interval and beyond the disk on a sphere (where the unit norm would otherwise give NaN, or a point
+    off the sphere)."""
+    ball = E3.quotient(Realization.o3())
+    assert ball.section_lift(np.array([0.5]))[0, 0] == 0.5  # inside the chart: the control
+    with pytest.raises(ValueError, match="outside the orbit space's chart"):
+        ball.section_lift(np.array([-0.5]))
+    with pytest.raises(ValueError, match="outside the orbit space's chart"):
+        SPHERE.quotient(Realization.o2("z")).section_lift(np.array([1.5]))
+    with pytest.raises(ValueError, match="outside the orbit space's chart"):
+        SPHERE.quotient(Realization.mirror("z")).section_lift(np.array([[2.0, 0.0]]))
+
+
+def test_G3j_a_sphere_admits_no_shift() -> None:
+    """The shift clause of the sphere refusal, pinned by its words: a mirror about x = 1/2 does not map the sphere onto
+    itself."""
+    shifted = Realization.generated_by(
+        (RigidMotion(np.diag([-1.0, 1.0, 1.0]), np.array([1.0, 0.0, 0.0])),), (), NONE
+    )
+    with pytest.raises(ValueError, match="shift"):
+        SPHERE.quotient(shifted)
+
+
 def test_G3j_a_sphere_admits_no_translation() -> None:
     """A PIN of the refusal's message (the admission law's sphere arm): a translation does not map the sphere onto
     itself, and the message says so in those words."""
@@ -309,6 +367,13 @@ def test_G3k_the_isotropy_at_a_section_point(name: str, point: tuple, expected: 
 def test_G3l_the_angular_chart_reads_the_coordinate_words_literals() -> None:
     got = {n: (_row(n).angular_chart.polar_axis, _row(n).angular_chart.azimuth_reference) for n in ("slab", "cylinder", "rz", "sphere")}
     assert got == {"slab": (0, 2), "cylinder": (0, 2), "rz": (0, 2), "sphere": (0, None)}
+
+
+@pytest.mark.parametrize("name", list(ROWS))
+def test_G3l_the_quotient_chart_equals_the_coordinate_words_over_all_six_rows(name: str) -> None:
+    """Two spellings of one chart until the coordinate word's table retires (its angular chart is read from the quotient
+    then): every row, the two Cartesian ones of two and three dimensions included, which rest on the declared convention."""
+    assert _row(name).angular_chart == ROWS[name][0].angular_chart
 
 
 def test_G3m_the_presentation_is_not_a_field() -> None:

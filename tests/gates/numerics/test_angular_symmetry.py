@@ -511,6 +511,18 @@ _RULED_CONSTRUCTIBLE = {
 }
 
 
+def test_the_symmetry_of_a_fold_by_D1h_is_read_on_the_unfolded_points() -> None:
+    r"""The symmetry of ``product(4,8)/D_1h`` is :math:`D_{2h}`: the measure's atoms are orbits of a FINITE group, so its
+    candidates are read from the unfolded support (every image of every node's section lift) and not from the orbit
+    barycentres, which :math:`S^2/D_{1h}` does not admit (the barycentre refuses there).  The first leg is the verdict, the
+    second the mirror :math:`\sigma_x` acting on the atoms, which :math:`D_{2h}` contains and :math:`D_{1h}` does not."""
+    from orpheus.geometry.deck import mirror_motion
+
+    folded = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(S.dnh(1))
+    assert folded.symmetry_groups() == (S.dnh(2),)
+    assert folded.permutation_under(mirror_motion("x", 3)) is not None
+
+
 class TestR3StageZeroBaselineIsUnchangedExceptWhereRuled:
     r"""**B1** — the carve's whole behaviour delta, against a table frozen BEFORE it.
 

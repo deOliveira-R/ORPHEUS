@@ -107,9 +107,9 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 132
+     - 131
    * - classes by role: ``component``
-     - 72
+     - 73
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -636,7 +636,7 @@ The concepts
      - W6
      - O23
      - ``Realization`` (``orpheus/geometry/symmetry.py``)
-     - head 1, weld 1, part 10, component 10, twin 1, annex 3
+     - head 1, weld 1, part 9, component 10, twin 1, annex 3
      - - ``orpheus.geometry.colouring.colouring_symmetry`` (``orpheus/geometry/colouring.py``)
        - ``orpheus.geometry.spatial_group.group_of`` (``orpheus/geometry/spatial_group.py``)
        - ``orpheus.geometry.spatial_group.coord_of`` (``orpheus/geometry/spatial_group.py``)
@@ -849,7 +849,7 @@ The concepts
      - W6
      - O23
      - ``Quotient`` (``orpheus/geometry/manifold.py``)
-     - head 1, weld 3, part 4, component 5, annex 1
+     - head 1, weld 3, part 4, component 6, annex 1
      - - ``orpheus.geometry.chart.Chart.measure_density`` (``orpheus/geometry/chart.py``)
        - ``orpheus.geometry.chart.Chart.beam_density`` (``orpheus/geometry/chart.py``)
        - ``orpheus.geometry.chart.Chart.line_domain`` (``orpheus/geometry/chart.py``)
@@ -1994,7 +1994,6 @@ group
 - ``Dnh`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``IdentityComponent`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``Mirror`` (``orpheus/geometry/symmetry.py``) ``set``
-- ``NoRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``O2`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``SO2`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``_CosetRules`` (``orpheus/geometry/symmetry.py``) ``element``
@@ -2004,13 +2003,13 @@ group
 .. rubric:: component
 
 - ``FaceIsometry`` (``orpheus/geometry/colouring.py``) ``element``
-- ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
 - ``AxisRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``CoordinateSubspace`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``CosetMotions`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``FullRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Lattice`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``NamedPointGroup`` (``orpheus/geometry/symmetry.py``) ``element``
+- ``NoRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Permutation`` (``orpheus/geometry/transformation.py``) ``element``
 - ``RigidMotion`` (``orpheus/geometry/transformation.py``) ``element``
 
@@ -2517,6 +2516,7 @@ orbit
 - ``Line`` (``orpheus/geometry/line.py``) ``element``
 - ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``
+- ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
 
 .. rubric:: annex
 

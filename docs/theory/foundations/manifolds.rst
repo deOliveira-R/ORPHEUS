@@ -2912,8 +2912,10 @@ of which 63 are their own stabiliser and 36 have a section. A hand-written table
 and refuse the thirty others for no reason in the mathematics; the law admits all 36, and a gate checks, group by group,
 every datum below against an oracle that reads only the group's elements.
 
-**The derived data.** All are properties of the instance, computed once on first use and kept in its ``__dict__`` (equality,
-hash, pickling and the digest never read them):
+**The derived data.** All are properties of the instance, computed once on first use and kept in its ``__dict__``. Equality,
+hash and the digest never read them, and a pickle carries the key ``(base, by)`` and nothing else (:meth:`Quotient.__reduce__
+<orpheus.geometry.manifold.Quotient.__reduce__>` rebuilds the instance from it, so the laws of the constructor run again on
+load; a pickle of the retired layout, which stored the derived data, is refused by ``__setstate__``):
 
 * the **section** :math:`\Sigma` with its Weyl group :math:`W = N(\Sigma)/Z(\Sigma)` and the closed chamber :math:`C`
   (:attr:`~orpheus.geometry.manifold.Quotient.section`);
@@ -2944,6 +2946,9 @@ different maps.
 
 * :math:`s : M/H \to M` sends chart coordinates to the point of :math:`\Sigma \cap C \cap M` whose orbit coordinate they are.
   It is a right inverse of :math:`\pi` on every entry: :math:`\pi \circ s = \mathrm{id}`, bitwise.
+  A chart point the realization does not contain (below the chamber's wall on a flat base, beyond :math:`[-1,1]` or the
+  disk on a sphere) is the orbit coordinate of no orbit and is refused: without the refusal :math:`\pi(s(c)) \ne c` for
+  :math:`c = -\tfrac12` on :math:`\mathbb{R}^3/O(3)`, and the unit norm gives a NaN or a point off the sphere.
 * :math:`b : M/H \to D^d` sends them to the mean of the orbit (the Reynolds projector applied to the section lift). It is
   *equivariant*, which is what the invariance readers need, but it is a right inverse only where the orbit mean identifies
   the orbit: the group has no translation and its fixed subspace has at least the orbit space's dimension. It raises
@@ -3174,13 +3179,16 @@ construction. It was catalogued on 2026-10-26, realized on the
 quotient directly on a borrowed one-element ``IndexSet``
 (:ref:`manifold-third-entry-before`).
 
-⭐ **It is a construction invariant, not a remark.** Since 2026-09-03
-(#434 R4) :meth:`Quotient.__post_init__
-<orpheus.geometry.manifold.Quotient>` evaluates
-:eq:`manifold-orbit-dimension-law` and refuses a mismatch, so a chart
-REALIZES an orbit space's dimension rather than declaring one, and
-``dataclasses.replace`` re-runs the check like every other invariant on
-this type. The rank is read off the group's own realization
+⭐ **It was a construction invariant, and is now a theorem of the derivation.** From 2026-09-03
+(#434 R4) until U3b, :meth:`Quotient.__post_init__
+<orpheus.geometry.manifold.Quotient>` evaluated
+:eq:`manifold-orbit-dimension-law` and refused a mismatch, because a stored chart could declare a dimension that was
+not the orbit space's. Since U3b the realization is DERIVED from the section's chamber and the base, so no quotient can
+state a dimension of its own, and the law is a property of the derivation that a gate reads
+(``test_G3h_the_dimension_law_is_a_theorem_of_the_derivation``, over the sixteen entries, and ``test_spatial_quotient_law.py``,
+over every group the law admits). The one dimension refusal left at construction is the base's: a group that acts on
+:math:`\mathbb{R}^k` quotients no :math:`\mathbb{R}^d` with :math:`k \ne d` (``_admit``, pinned by
+``test_G3h_a_group_of_another_dimension_than_the_base_is_refused``). The rank is read off the group's own realization
 (:ref:`manifold-realization`) — its identity component's skew generators
 applied to a generic point of the base — so the law is computed from
 what the group IS, and #434 R1's new
@@ -3194,8 +3202,9 @@ DISK and a **forged** :math:`S^2/\sigma_x` realized on
 :math:`[-1,1]` both CONSTRUCTED, and each compared unequal to the
 catalogue entry it claims to be — ERR-080's defect class (one orbit
 space, two objects, one of them lying about where its points live)
-reopened one field over from the one #432 closed. Both are refused now,
-naming the law:
+reopened one field over from the one #432 closed. Both were refused,
+naming the law (the messages below are those of the check U3b retired; the forgeries are now unspellable, since there is no
+field left to forge):
 
 .. code-block:: text
 
@@ -3208,10 +3217,10 @@ naming the law:
    its dimension; check the elimination against S^2's own ideal.
 
 ⭐ **FOUR clauses, in this order, each with an input only IT rejects** —
-which is what stops the later ones being decoration certified by an
+which is what stopped the later ones being decoration certified by an
 earlier one's witness (``vv-principles`` #17's per-arm rule: a guard has
 as many claims as it has early returns).
-:meth:`~orpheus.geometry.manifold.Quotient.__post_init__` asks, in turn:
+Until U3b :meth:`~orpheus.geometry.manifold.Quotient.__post_init__` asked, in turn:
 is ``by`` the orbits' full stabiliser
 (:ref:`manifold-orbit-space-stabiliser`); does the realization have the
 dimension :eq:`manifold-orbit-dimension-law` forces; does the lift land
@@ -3247,7 +3256,15 @@ per clause, each run against the live tree:
      - *"the fundamental domain … has dim 1 but the realization 'D^2'
        has dim 2"*
 
-⭐ **Clause 3 is the one the lift's own field made necessary, and it is
+⭐ **What stands now.** Since U3b ``_admit`` asks two things of a group, and the base's dimension: is the group its own
+stabiliser (clause 1, unchanged and pinned by ``test_G3i_the_cylinder_spelled_with_SO2_is_refused``), and does a section
+exist (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, else its tagged refusal propagates).
+Clauses 2 to 4 have no input to reject: the realization, the lift and the fundamental domain are derived from the key, so
+the dimension, the lift's codomain and the domain agree because one derivation produced them (read, not enforced, by
+``test_G3h_every_entry_derives_its_section_and_domain`` and ``test_G3c_*``). The three paragraphs below describe the
+retired clauses.
+
+⭐ **Clause 3 was the one the lift's own field made necessary, and it was
 about a CONSUMER rather than about geometry.** :func:`_act_through`
 hands the lift's output straight to
 :meth:`RigidMotion.on_points
@@ -3263,8 +3280,9 @@ excluded ``dataclasses.replace(entry, lift_codomain=SPHERE)`` compared
 memoised on the entry, whichever of the two was asked first answered for
 both. Two orbit spaces disagreeing about where their lift lands are two
 objects, and the field that exists to refuse ERR-080 had re-minted it.
-`[M]` today that ``replace`` compares **unequal**, and the width gate
-refuses it outright.
+`[M]` 2026-09-03 that ``replace`` compared **unequal**, and the width gate
+refused it outright; since U3b ``dataclasses.replace(entry, section=...)`` of any derived name is a ``TypeError``, the
+field being gone.
 
 ⚠ **The fd clause's discriminating input MOVED when the dimension
 clause landed**, and this is exactly the trap of ordering guards.  Until
@@ -3288,9 +3306,9 @@ only witness is another arm's input is certified by nothing.
    theorem of Lie group actions, transcribed here so the catalogue's
    construction invariant has a name and its two counter-examples have a
    home. It makes no solver claim — no flux, no eigenvalue, no
-   convergence order. What IS verifiable is the invariant it induces on
-   Quotient.__post_init__ (every shipped entry satisfies it; the two
-   forgeries above are refused), gated by
+   convergence order. What IS verifiable is the theorem it induces on
+   the derivation (every shipped entry satisfies it; the two forgeries
+   above were refused by a check U3b retired, and are now unspellable), gated by
    tests/gates/geometry/test_manifold.py::TestR4AnOrbitSpacesDimensionIsATheorem,
    whose rows carry @pytest.mark.foundation and deliberately NO
    verifies(...) per vv-principles' foundation-tier rule.
@@ -4065,9 +4083,9 @@ declares ``None``.
 
    ⚠ Declaring a section for :math:`O(2)_a` would also be a **choice**,
    not a derivation — the :math:`\varphi = 0` half-meridian is one of a
-   continuum — so it belongs to the step that makes a slab declare its
-   quotient, not to the derivation. The shipped entry therefore carries
-   ``fundamental_domain=None`` on purpose.
+   continuum — so it belonged to the step that makes a slab declare its
+   quotient, not to the derivation. The shipped entry therefore carried
+   ``fundamental_domain=None`` on purpose, until U3b derived the section from the group.
 
 .. _manifold-chart-section-asymmetry:
 
@@ -4118,9 +4136,9 @@ correct; what could not serve both was the *type*.
      - ``'S^2/sigma_y'`` — the *quotient's* name
 
 ⟹ **For a positive-dimensional group the chart is strictly cheaper and
-no section is canonical, so the chart wins and the tree ships it. For a
+no section is canonical, so the chart wins and the tree shipped it. For a
 finite reflection the chart is no cheaper and the section IS canonical,
-so the section wins and the tree ships that.** Neither branch was
+so the section won and the tree shipped that (until U3b, which derives both for every entry).** Neither branch was
 wrong; the single-slot type was.
 
 .. warning::
@@ -4138,7 +4156,9 @@ wrong; the single-slot type was.
    boundary and is *not* homeomorphic to the orbit space. A
    fundamental-domain slot filled for a :math:`C_n` entry would be
    stating something false, and the type cannot catch it — the ``dim``
-   gate would pass.
+   gate would pass. Since U3b the question does not arise: a group whose Weyl group is not generated by reflections
+   (a lone :math:`C_n`) has no strict fundamental domain, :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>`
+   refuses it, and no quotient is built with a ``None`` domain to fill wrongly.
 
 .. note::
 
@@ -5562,10 +5582,10 @@ What a section will have to choose, in the axis's language
 
 :ref:`manifold-err-080-is-a-section` establishes that ERR-080's level-1
 half is a fabricated **section** of :math:`S^2 \to S^2/O(2)_x`, and that
-``fundamental_domain=None`` is the honest entry because no section is
-canonical. Tracker 2.4 does not change that — it changes the *language*
-the eventual choice has to be made in, and that is worth writing down
-before someone makes it.
+``fundamental_domain=None`` was the honest entry (until U3b) because no section was
+canonical. Tracker 2.4 did not change that — it changed the *language*
+the eventual choice had to be made in, and that was worth writing down
+before someone made it.
 
 Now that the axis is a parameter, the :math:`\varphi = 0` half-meridian
 has an axis-general spelling. Writing :math:`a` for the rotation axis
@@ -5585,10 +5605,11 @@ have norms :math:`|\mu| < 1` rather than :math:`1`.
 ⚠ **It is still a CHOICE.** Every half-meridian is a section;
 :math:`\varphi = 0` merely names one, and which one you pick is a
 convention about where azimuth zero sits, not a derivation. The shipped
-catalogue entry therefore keeps ``fundamental_domain=None`` on purpose,
-and the choice belongs to whichever step declares a section — not to
-the orbit-space derivation, which would then be smuggling a convention
-into a theorem.
+catalogue entry therefore kept ``fundamental_domain=None`` on purpose,
+and the choice belonged to whichever step declared a section — not to
+the orbit-space derivation, which would then have been smuggling a convention
+into a theorem. U3b declared it: the group's section (:meth:`Section.of
+<orpheus.geometry.spatial_group.Section.of>`) fixes the chamber once, and the convention is written there.
 
 .. note::
 
@@ -6023,10 +6044,12 @@ those axes. That span *is* :math:`(\mathbb{R}^3)^H`, so
    \underbrace{\lambda}_{\text{embed}} \circ
    \underbrace{\pi}_{\text{select}} \;=\; P_H .
 
-One helper spells the pair —
-``_coordinate_chart(columns, ambient) -> (select, embed)`` — and the three
-sphere builders call it with their invariant columns, so an entry cannot
-carry a chart and a lift that disagree.
+One derivation spells the pair: :attr:`Quotient.orbit_coordinates
+<orpheus.geometry.manifold.Quotient.orbit_coordinates>` reads the section's columns and :attr:`Quotient.section_lift
+<orpheus.geometry.manifold.Quotient.section_lift>` scatters them back into a zero vector, both from the one
+``_chart_columns`` of the key, so a quotient cannot carry a chart and a lift that disagree. (Until U3b a helper
+``_coordinate_chart(columns, ambient) -> (select, embed)`` spelled the pair for the three sphere builders; it retired with
+the stored fields.)
 
 .. list-table:: `[M]` 2026-09-03, the :math:`O(3)` row 2026-10-26 — :math:`P_H` on the nine entries the tree constructs
    :header-rows: 1
@@ -6134,9 +6157,9 @@ statement: :math:`P_H p \in M` iff the orbit of :math:`p` is a single
 point.
 
 ⭐ For a positive-dimensional group no representative is canonical at
-all, which is why every :math:`S^2/O(2)_a` entry carries
-``fundamental_domain=None`` on purpose
-(:ref:`manifold-err-080-is-a-section`). The barycentre is canonical
+all, which is why every :math:`S^2/O(2)_a` entry carried
+``fundamental_domain=None`` on purpose until U3b
+(:ref:`manifold-err-080-is-a-section`), where the section is now a derived convention of the group. The barycentre is canonical
 *precisely because it is not a representative*: an orbit has exactly one
 mean, and a section has as many spellings as there are half-meridians.
 
@@ -6486,17 +6509,17 @@ arrows above is either of them:
        coordinates, which is the section's coordinate system, but it
        is not a section: it is the quotient map with a chosen
        representative per *realized* orbit.
-   * - :math:`\beta_a`, ``Quotient.lift``
+   * - :math:`\beta_a`, ``Quotient.lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`)
      - :math:`S^2/O(2)_a \to D^3`
      - a map **out of** the orbit space, landing off :math:`S^2`. A
        section is a map **into** the base. See above.
 
-⟹ ``fundamental_domain=None`` on every :math:`S^2/O(2)_a` entry is
-still the honest answer, and :attr:`Quotient.fundamental_domain
-<orpheus.geometry.manifold.Quotient.fundamental_domain>` still has
-`[M]` **zero production readers**. The section remains a *choice*
-(:ref:`manifold-the-axis-convention-for-a-section`), and 2.3 declined
-to make it.
+⟹ At the time of 2.3, ``fundamental_domain=None`` on every :math:`S^2/O(2)_a` entry was the honest answer, and
+:attr:`Quotient.fundamental_domain <orpheus.geometry.manifold.Quotient.fundamental_domain>` had `[M]` **zero production
+readers**. The section was a *choice* (:ref:`manifold-the-axis-convention-for-a-section`), and 2.3 declined to make it.
+Since U3b the section is derived from the group (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` picks the
+chamber once, by the same convention), so :attr:`Quotient.fundamental_domain` is derived on every entry and is never
+``None`` (`[M]` ``test_G3h_every_entry_derives_its_section_and_domain``: 16 of 16 entries derive their section).
 
 ⭐ **What 3.1 shipped instead, and why the table above is the argument
 for it.** The entry's arrow is a *fourth* map — a map **into** the
@@ -6504,8 +6527,8 @@ orbit space, out of the base, depending only on :math:`(M, H)`. Read
 the three rows as a set of exclusions and that is exactly the gap they
 leave: :math:`\varphi_a` is out of a product and into the base;
 :math:`\rho` is into the orbit space but built per *measure*;
-:math:`\beta_a` is out of the orbit space. Only the fourth is a field
-of an entry, and it is the one the derivation already computes
+:math:`\beta_a` is out of the orbit space. Only the fourth was a field
+of an entry (since U3b a property derived from the key), and it is the one the derivation already computed
 (:ref:`manifold-quotient-map`).
 
 **(2) The pushforward reference measure is deferred to tracker 3.1 —
@@ -7143,11 +7166,12 @@ the base's Lebesgue measure is a fact about measures, so the edge
 (``tests/gates/numerics/test_concept_order.py``).
 
 The function is a ``match`` on the (base, group) pair with an explicit
-default that raises, so an orbit space outside the catalogued families is
-refused rather than read as "no reference". The orbit catalogue is the
-only door that mints a :class:`Quotient` (`[M]` 2026-10-19: the three
-``Quotient(...)`` constructions in ``orpheus/`` were the three derivation
-functions; `[M]` 2026-10-26 they are four, the point entry's
+default that raises, so an orbit space outside the covered families is
+refused rather than read as "no reference". The orbit-space admission
+(``manifold._admit``, run by :class:`Quotient`'s constructor) is the
+only door that mints a :class:`Quotient`. Until U3b the door was a catalogue
+(`[M]` 2026-10-19: the three ``Quotient(...)`` constructions in ``orpheus/`` were
+the three derivation functions; `[M]` 2026-10-26 they were four, the point entry's
 ``_sphere_mod_o3`` added, and the function gained the arm for an orbit
 space realized on the point).
 
@@ -8528,15 +8552,17 @@ the gap is ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Q
 quotient map — :math:`\pi \circ \lambda = \mathrm{id}` on the
 :attr:`~orpheus.geometry.manifold.Quotient.realization`.
 
-⭐ **It is a FIELD, for the reason** ``orbit_coordinates`` **is one: the
-derivation emits it.** Since 2026-09-03 (#434 R4) an entry carries
+⭐ **It was a FIELD, for the reason** ``orbit_coordinates`` **was one: the
+derivation emitted it.** From 2026-09-03 (#434 R4) until U3b an entry carried
 ``lift_coordinates`` (retired: derived) — the
 lift's action on chart coordinates — beside
 ``lift_codomain`` (retired: derived), the manifold
-it lands on, and ``lift`` assembles the typed arrow on top of them
+it lands on, and ``lift`` assembled the typed arrow on top of them
 exactly as :attr:`~orpheus.geometry.manifold.Quotient.quotient_map`
-does. Both fields are **required**, so a seventh entry cannot forget the
-lift. The MAP is ``field(compare=False, repr=False)`` — a function has no
+does. Both fields were **required**, so a seventh entry could not forget the
+lift. Since U3b neither is stored: the section lift and the barycentre are derived from the key
+``(base, by)`` (:attr:`Quotient.section_lift <orpheus.geometry.manifold.Quotient.section_lift>`,
+:attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`), and their codomains with them. The MAP is ``field(compare=False, repr=False)`` — a function has no
 value equality — while the CODOMAIN is compared like every other
 :class:`Manifold`-valued slot, for a measured reason
 (:ref:`manifold-dimension-drop`): with it excluded,
@@ -8575,21 +8601,24 @@ the catalogue entry, and the retired ``barycentre``'s memo then answered for bot
 Every row is the same map: :math:`P_H`, the Reynolds projector onto
 :math:`H`'s fixed subspace, read from the chart's side
 (:eq:`manifold-reynolds-projector`). Where a family used to supply its
-own arm, ``_coordinate_chart(columns, ambient)`` now returns the chart
-and its lift **as a pair**, and the three sphere builders call it with
-their invariant columns — so the entry's two coordinate maps are spelled
+own arm, ``_coordinate_chart(columns, ambient)`` returned the chart
+and its lift **as a pair** (until U3b), and the three sphere builders called it with
+their invariant columns. Now the section's columns, read once from the key, give the
+chart and the lift both, so the quotient's two coordinate maps are spelled
 once each and cannot disagree.
 
-⭐ **Every arm's DOMAIN is the entry, and the codomain is a field.** A
+⭐ **Every arm's DOMAIN is the entry, and the codomain is derived.** A
 lift consumes chart coordinates, so its domain is the orbit space itself
 rather than the :attr:`~orpheus.geometry.manifold.Quotient.realization`
 the chart coordinates are *valued in* — the same ruling that made
 :attr:`~orpheus.geometry.manifold.Quotient.quotient_map`'s codomain the
 entry and never the interval (:ref:`manifold-quotient-map`). What
-changed at R4 is that the codomain stopped being a per-arm literal and
-became ``lift_codomain`` (retired: derived), which
+changed at R4 was that the codomain stopped being a per-arm literal and
+became the field ``lift_codomain`` (retired: derived), which
 a consumer READS to learn which it was handed: :math:`D^3` for both
-sphere families, the base itself where the lift is the identity.
+sphere families, the base itself where the lift is the identity. Since U3b it is
+derived from the key: the section lift's codomain is the base, and the barycentre's is the ball :math:`D^d` on a sphere and the base on
+a flat space.
 
 .. note::
 
@@ -11216,15 +11245,15 @@ for merge status.**
        invariant. (1) ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`) was a three-arm branch
        on the group's tag whose fall-through said *"add the entry's
        section … to* ``Quotient.lift``\ *"* — a second dispatch over the
-       key the catalogue had already used to choose the builder. It is
-       now assembled from
+       key the catalogue had already used to choose the builder. It was
+       then assembled from
        ``lift_coordinates`` (retired: derived) and
        ``lift_codomain`` (retired: derived), both
-       REQUIRED, and every catalogued entry's lift is ONE formula: the
+       REQUIRED, and every catalogued entry's lift was ONE formula: the
        **Reynolds projector** :math:`P_H = \int_H \rho(g)\,dg` onto
        :math:`H`'s fixed subspace, read from the chart's side
        (:eq:`manifold-reynolds-projector`). ``_coordinate_chart(columns,
-       ambient)`` returns the chart and its lift as a pair, so
+       ambient)`` returned the chart and its lift as a pair (retired at U3b), so
        ``embed ∘ select = P_H`` by construction —
        `[M]` ``np.array_equal`` against an SVD reference built from the
        group's realized matrices on **8 of 8** constructible entries ×

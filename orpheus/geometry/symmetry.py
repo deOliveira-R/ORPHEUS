@@ -704,7 +704,7 @@ def _in_float_span(rows: "list[np.ndarray]", vec: np.ndarray, atol: float) -> bo
 
 
 @dataclass(frozen=True)
-class NoRotation:  # concept: group | role: part | kind: element
+class NoRotation:  # concept: group | role: component | kind: element
     r"""The rotation part of a component that does not rotate: a finite group, translations only."""
 
     @property
@@ -916,6 +916,19 @@ class IdentityComponent:  # concept: group | role: part | kind: set
             W.flags.writeable = v.flags.writeable = False
             out.append((W, v))
         return tuple(out)
+
+    @property
+    def rotation_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes of the rotation generators of :math:`\mathfrak g`, one per generator: the one axis of an
+        :class:`AxisRotation`, every axis of a :class:`FullRotation` in space, none for a :class:`NoRotation`.  The generator
+        about axis ``a`` is :math:`[e_a]_\times`, the skew matrix of :func:`_skew`; this property is the one place the rotation
+        part is read as its generator axes."""
+        rotation = self.rotation
+        if isinstance(rotation, AxisRotation):
+            return (rotation.axis,)
+        if isinstance(rotation, FullRotation):
+            return tuple(range(_rotation_count(self.ambient)))
+        return ()
 
     @staticmethod
     def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> Rotation:
@@ -1709,7 +1722,7 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     # -- the data ---------------------------------------------------------------------------------------------------
 
     def content_parts(self) -> "tuple[tuple[str, object], ...]":
-        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
+        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (its pitch an
         exact rational), the lattice (sorted ``(axis, length)`` pairs, each length an exact rational) and the finite part."""
         c = self.component
         lattice = tuple(sorted((a, Fraction(x)) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))

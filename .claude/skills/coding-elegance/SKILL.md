@@ -175,7 +175,7 @@ remains stands where the machinery to derive its property does not exist, and
 that machinery is always NAMED: when it is in scope the guard is debt, owed a
 retirement; when a user ruling has decided not to build it yet, the guard is a
 **scope boundary** (`SCOPE-BOUNDARY[guard]`, `coding-standards`), the declared
-edge of what the code derives. The model is the orbit catalogue: a dozen
+edge of what the code derives. The model is the sphere table of `_admit`: ten
 quotients read from a table at one door, because a Gröbner-basis engine to
 derive them has no consumer yet. Inelegance lives on both sides: at debt the
 question is *why could I spell this?*; at a boundary it is *is the edge

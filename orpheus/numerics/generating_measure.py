@@ -980,9 +980,8 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
             return None
         case _:
             raise NotImplementedError(
-                f"no pushforward reference is catalogued for the orbit space "
-                f"{orbit_space.name}: the shipped quotients are S^2/O(2)_a "
-                "(LEGENDRE), S^2/sigma_a, S^2/O3 and M/{e} (None)."
+                f"no pushforward reference is derived for the orbit space {orbit_space.name}: the orbit spaces the law admits "
+                "are those of the sphere table (LEGENDRE for S^2/O(2)_a, None for the rest) and of a flat base (None)."
             )
 
 

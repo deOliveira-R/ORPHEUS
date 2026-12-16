@@ -203,12 +203,12 @@ def test_the_boundary_predicate_flags_a_tag_missing_a_field():
 
 
 def test_every_scope_boundary_names_its_machinery_ruling_and_revisit_condition():
-    """The boundary ledger: ≥ 1 declared boundary in ``orpheus/`` (the orbit
-    catalogue's door, non-vacuity), and every one names the machinery that
+    """The boundary ledger: ≥ 1 declared boundary in ``orpheus/`` (the orbit-space
+    admission's door, non-vacuity), and every one names the machinery that
     would derive the refused property, the ruling, and what would overturn it."""
     sites, violations = _boundary_guards()
     if not any("geometry/manifold.py" in s for s in sites):
-        pytest.fail("the orbit catalogue's door carries no SCOPE-BOUNDARY[guard] token; the ledger's known member is missing")
+        pytest.fail("the orbit-space admission's door carries no SCOPE-BOUNDARY[guard] token; the ledger's known member is missing")
     if violations:
         pytest.fail("SCOPE-BOUNDARY[guard] ledger violations:\n  " + "\n  ".join(violations))
 
