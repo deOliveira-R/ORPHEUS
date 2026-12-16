@@ -16,14 +16,14 @@ from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis, Modal
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics._declared_support import declared_axis
 
 pytestmark = pytest.mark.l0
 
-_GRAM = DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
+_GRAM = DenseMetric.of(np.array([[2.0, 0.5], [0.5, 1.0]]), kernel=Coord(2, ()), side=MetricSide.METRIC)
 
 
 @pytest.mark.catches("ERR-121")

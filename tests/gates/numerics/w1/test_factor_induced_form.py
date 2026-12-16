@@ -44,16 +44,16 @@ def _spd(n: int, seed: int = 5) -> np.ndarray:
 def _dense_axis_of(g: np.ndarray) -> object:
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     n = g.shape[0]
-    return Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=Coord(n, ()), face=Face.METRIC))
+    return Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=Coord(n, ()), side=MetricSide.METRIC))
 
 
 def test_subquotient_normal_form_and_induced_form() -> None:
     from orpheus.numerics import factor as F
     from orpheus.numerics.declaration import Ann, Coord, Spanned
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
     from orpheus.values.content import content_digest
 
     # normal forms
@@ -85,7 +85,7 @@ def test_subquotient_normal_form_and_induced_form() -> None:
     _require(float(np.max(np.abs(have - want))) <= 1e-12, f"the integrated form is off (G_SS)^-1 by {np.max(np.abs(have - want)):.2e}")
     _require(float(np.max(np.abs(np.linalg.inv(g)[np.ix_(live, live)] - want))) > 1e-1, "the (G^-1)_SS contrast is inert")
     flipped = dens.form.flipped()
-    _require(content_digest(img.form) == content_digest(flipped) and flipped.face is Face.GRAM, "the integrated form is not the density form with its face flipped")
+    _require(content_digest(img.form) == content_digest(flipped) and flipped.side is MetricSide.GRAM, "the integrated form is not the density form with its face flipped")
     # undecided K ⊆ S raises
     try:
         F.Subquotient(Coord(4, (0, 1)), Spanned(4, ("j", 2), 1))
@@ -97,12 +97,12 @@ def test_subquotient_normal_form_and_induced_form() -> None:
     _require(isinstance(d.ann(), Ann), "the annihilator of a Spanned is not an Ann")
     # the exact Coord admission
     try:
-        DenseMetric.of(np.diag([1.0, 2.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
+        DenseMetric.of(np.diag([1.0, 2.0]), kernel=Coord(2, (1,)), side=MetricSide.METRIC)
     except ValueError as e:
         _require("kernel is not declared by a spanned subspace" in str(e), f"the refusal has another message: {e}")
     else:
         pytest.fail("a Coord kernel on a matrix with a nonzero row was admitted")
-    m = DenseMetric.of(np.diag([1.0, 0.0]), kernel=Coord(2, (1,)), face=Face.METRIC)
+    m = DenseMetric.of(np.diag([1.0, 0.0]), kernel=Coord(2, (1,)), side=MetricSide.METRIC)
     _require(m.kernel == Coord(2, (1,)), "the exact Coord kernel did not build")
 
 

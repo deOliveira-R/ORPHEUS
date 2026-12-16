@@ -136,7 +136,7 @@ from orpheus.values.content import ContentIdentity
 
 from .index_set import EnergyGroups, IndexSet
 from .measure import DiscreteMeasure, FormedIndexSet, Points, direction_refusal
-from .metric import DenseMetric, DiagonalMetric, Face, Form, NoForm
+from .metric import DenseMetric, DiagonalMetric, Form, MetricSide, NoForm
 
 if TYPE_CHECKING:
     from orpheus.numerics.basis.base import Basis, TruncatedBasis
@@ -325,7 +325,7 @@ def _basis_formed(basis: "Basis | TruncatedBasis") -> FormedIndexSet:
 
 
 def _frame_gram_form(frame: "FrameBase") -> Form:
-    r"""The frame's Gram on the coefficient side: a :class:`DenseMetric` stating the symmetrised Gram at ``Face.METRIC`` with the frame's declared kernel on the DENSE verdict, the
+    r"""The frame's Gram on the coefficient side: a :class:`DenseMetric` stating the symmetrised Gram at ``MetricSide.METRIC`` with the frame's declared kernel on the DENSE verdict, the
     diagonal of the Gram as a :class:`DiagonalMetric` on the DIAGONAL verdict. The head's integrated metric is this form with its face flipped."""
     from orpheus.numerics.basis.base import GramStructure
     from orpheus.numerics.frame import frame_kernel
@@ -333,7 +333,7 @@ def _frame_gram_form(frame: "FrameBase") -> Form:
     gram = frame.discrete_gram
     if frame.discrete_gram_structure is GramStructure.DIAGONAL:
         return DiagonalMetric(np.diagonal(gram).reshape(frame.basis.layout.shape))
-    return DenseMetric.of(DenseMetric.symmetrised(gram), kernel=frame_kernel(frame), face=Face.METRIC)
+    return DenseMetric.of(DenseMetric.symmetrised(gram), kernel=frame_kernel(frame), side=MetricSide.METRIC)
 
 
 def _frame_formed(frame: "FrameBase") -> FormedIndexSet:

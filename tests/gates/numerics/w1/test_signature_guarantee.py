@@ -33,14 +33,14 @@ import numpy as np
 import orpheus
 print("file: " + orpheus.__file__)
 from orpheus.numerics.declaration import Coord, Spanned
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 for m, k in (
     (np.diag([1.0, -1.0]), Coord(2, ())),
     (np.diag([1.0, 0.0]), Coord(2, ())),
     (np.diag([1.0, 0.0]), Spanned(2, ("k",), 1)),
 ):
     try:
-        d = DenseMetric.of(m, kernel=k, face=Face.METRIC)
+        d = DenseMetric.of(m, kernel=k, side=MetricSide.METRIC)
     except ValueError as e:
         print("refused: " + str(e))
     else:
@@ -117,10 +117,10 @@ def test_the_raw_path_check_is_not_a_rank_detector(door: str) -> None:
     read as caught (ruling of 2026-10-30). The witness is exact on any host: the matrix is diagonal with entries that are powers of
     ten far apart, so the decomposition is the matrix itself."""
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     g = np.diag([1.0, 1e-20])
-    form = DenseMetric.of(g, kernel=Coord(2, ()), face=Face.METRIC) if door == "bare" else DenseMetric.of(DenseMetric.symmetrised(g), kernel=Coord(2, ()), face=Face.GRAM)
+    form = DenseMetric.of(g, kernel=Coord(2, ()), side=MetricSide.METRIC) if door == "bare" else DenseMetric.of(DenseMetric.symmetrised(g), kernel=Coord(2, ()), side=MetricSide.GRAM)
     inverse = form.inverse_matrix if door == "bare" else form.matrix
     _require(form.rank((2,)) == 2, f"[{door}] the declared rank is 2, read {form.rank((2,))}")
     _require(float(np.max(np.abs(inverse))) == 1.0 / 1e-20, f"[{door}] the inverse of the kept 1e-20 is not its reciprocal: {inverse}")

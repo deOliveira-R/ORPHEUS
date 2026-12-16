@@ -183,11 +183,11 @@ def _dense_gram() -> np.ndarray:
 def _dense_space(kind: object, chart: object) -> object:
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
     from orpheus.numerics.factor import Factor, Subquotient, Variance
     from orpheus.numerics.space import TensorSpace
 
-    axis = Axis.on_finite_set("d", (3,), DenseMetric.of(DenseMetric.symmetrised(_dense_gram()), kernel=Coord(3, ()), face=Face.METRIC))
+    axis = Axis.on_finite_set("d", (3,), DenseMetric.of(DenseMetric.symmetrised(_dense_gram()), kernel=Coord(3, ()), side=MetricSide.METRIC))
     return TensorSpace.of_axes(Factor(axis, Variance(kind, chart), Subquotient.whole(3)))  # type: ignore[arg-type]
 
 

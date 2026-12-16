@@ -42,7 +42,7 @@ def test_form_kernel_and_signature() -> None:
     from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
     from orpheus.numerics.declaration import Coord, Spanned
-    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
+    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, MetricSide
 
     k = DiagonalMetric(np.array([1.0, 0.0, 2.0]))
     _require(k.kernel == Coord(3, (1,)), f"kernel {k.kernel}")
@@ -51,7 +51,7 @@ def test_form_kernel_and_signature() -> None:
     _require(signed.signature == (2, 0, 1), f"a signed diagonal form reads signature {signed.signature}, expected (2, 0, 1)")
     _require(np.array_equal(DiagonalMetric.counting((2, 3)).weights, np.ones((2, 3))), "counting((2, 3)) is not ones((2, 3))")
     g = np.diag([1.0, 1.0, 0.0])
-    dense = DenseMetric.of(g, kernel=Spanned(3, ("k", 1), 1), face=Face.METRIC)
+    dense = DenseMetric.of(g, kernel=Spanned(3, ("k", 1), 1), side=MetricSide.METRIC)
     _require(dense.signature == (2, 1, 0), f"a dense form with a Spanned kernel of dimension 1 reads signature {dense.signature}")
     ax = P.diag_axis([1.0, -1.0, 2.0])
     v = F.Variance(F.Kind.MEASURE, VarianceChart.DENSITY)

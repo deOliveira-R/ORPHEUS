@@ -94,7 +94,7 @@ def test_a_flip_reads_the_inverse_the_form_already_holds(monkeypatch):
 
     from orpheus.numerics import metric
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     inverse = metric._inverse_on_live_block
     runs = [0]
@@ -111,14 +111,14 @@ def test_a_flip_reads_the_inverse_the_form_already_holds(monkeypatch):
     stated = DenseMetric.symmetrised(a @ a.T + 5 * np.eye(5))
     for kind in (DenseMetric, _Sub):
         runs[0] = 0
-        form = kind.of(stated, kernel=Coord(5, ()), face=Face.METRIC)
+        form = kind.of(stated, kernel=Coord(5, ()), side=MetricSide.METRIC)
         _require(runs[0] == 1, f"{kind.__name__}: constructing a form ran the pseudo-inverse {runs[0]} times, expected 1: the spy does not see it")
         twin = form.flipped()
         back = twin.flipped()
         copy = dataclasses.replace(form)
         _require(runs[0] == 1, f"{kind.__name__}: flipping and replace ran the pseudo-inverse {runs[0] - 1} more times, expected 0")
         _require(type(twin) is kind and type(back) is kind and type(copy) is kind, f"{kind.__name__}: a flip or a replace changed the class to {type(twin).__name__}")
-        _require(twin.face is Face.GRAM and twin.matrix is form.inverse_matrix and twin.inverse_matrix is form.matrix, f"{kind.__name__}: the flipped twin does not carry the form's own faces, swapped")
+        _require(twin.side is MetricSide.GRAM and twin.matrix is form.inverse_matrix and twin.inverse_matrix is form.matrix, f"{kind.__name__}: the flipped twin does not carry the form's own faces, swapped")
         _require(back == form and back.matrix is form.matrix and back.inverse_matrix is form.inverse_matrix, f"{kind.__name__}: flipped().flipped() is not the form's content with the form's arrays")
         _require(copy == form and copy.matrix is form.matrix and copy.inverse_matrix is form.inverse_matrix, f"{kind.__name__}: replace of the form does not carry its arrays")
 
@@ -126,13 +126,13 @@ def test_a_flip_reads_the_inverse_the_form_already_holds(monkeypatch):
 @pytest.mark.catches("ERR-129")
 def test_the_whole_element_verb_is_the_block_verb_at_start_zero():
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     rng = np.random.default_rng(7)
     probes = 0
     for k in (3, 6, 15):
         a = rng.standard_normal((k, k))
-        form = DenseMetric.of(DenseMetric.symmetrised(a @ a.T + k * np.eye(k)), kernel=Coord(k, ()), face=Face.METRIC)
+        form = DenseMetric.of(DenseMetric.symmetrised(a @ a.T + k * np.eye(k)), kernel=Coord(k, ()), side=MetricSide.METRIC)
         for trail in (1, 4):
             for _ in range(10):
                 x = rng.standard_normal((k, trail))

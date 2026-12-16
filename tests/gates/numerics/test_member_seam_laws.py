@@ -40,7 +40,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.measure import DiscreteMeasure
 from tests.gates._dense import declared_kernel
-from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, FactoredMetric
+from orpheus.numerics.metric import DenseMetric, MetricSide, DiagonalMetric, FactoredMetric
 from orpheus.numerics.space import Covector, FunctionSpace, Member
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates.numerics._axis_marginal_lift_support import zero_weight_nodal
@@ -81,7 +81,7 @@ def _diag(name: str, weights) -> FunctionSpace:
 
 
 def _dense_singular(name: str) -> FunctionSpace:
-    return declared_mod_kernel(name, (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), face=Face.METRIC))
+    return declared_mod_kernel(name, (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), side=MetricSide.METRIC))
 
 
 def _dense_near_cutoff(name: str) -> FunctionSpace:
@@ -91,11 +91,11 @@ def _dense_near_cutoff(name: str) -> FunctionSpace:
     of :math:`G` stay at rounding."""
     q, _ = np.linalg.qr(np.random.default_rng(29).standard_normal((6, 6)))
     gram = q @ np.diag([1.0, 0.5, 0.2, 0.1, 1e-8, 0.0]) @ q.T
-    return declared_mod_kernel(name, (6,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of((gram + gram.T) / 2.0, kernel=declared_kernel((gram + gram.T) / 2.0, 1), face=Face.METRIC))
+    return declared_mod_kernel(name, (6,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of((gram + gram.T) / 2.0, kernel=declared_kernel((gram + gram.T) / 2.0, 1), side=MetricSide.METRIC))
 
 
 def _dense_full(name: str) -> FunctionSpace:
-    return TensorSpace.declared(name, (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]]), kernel=Coord(3, ()), face=Face.METRIC))
+    return TensorSpace.declared(name, (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]]), kernel=Coord(3, ()), side=MetricSide.METRIC))
 
 
 def _mixed_factored() -> FunctionSpace:
@@ -106,7 +106,7 @@ def _mixed_factored() -> FunctionSpace:
     diagonal ⊗ diagonal, where the second term is a set of unit vectors like the first).
     """
     diagonal = Axis.on_finite_set("kb_mixed_diag", (3,), DiagonalMetric(np.array([1.0, 0.0, 2.0])))
-    dense = Axis.on_finite_set("kb_mixed_dense", (3,), DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), face=Face.METRIC))
+    dense = Axis.on_finite_set("kb_mixed_dense", (3,), DenseMetric.of(_B @ _B.T, kernel=declared_kernel(_B @ _B.T, 1), side=MetricSide.METRIC))
     return TensorSpace.of_axes(factor_mod_kernel(diagonal, Variance(Kind.FUNCTION, VarianceChart.DENSITY)), factor_mod_kernel(dense, Variance(Kind.FUNCTION, VarianceChart.DENSITY)))
 
 

@@ -434,7 +434,7 @@ class TestThreeSourceExclusivity:
         and its metric ACTS (the matching realization, read through the
         public verb rather than a private attribute)."""
         from orpheus.numerics.declaration import Coord
-        from orpheus.numerics.metric import DenseMetric, Face
+        from orpheus.numerics.metric import DenseMetric, MetricSide
 
         x = np.array([1.0, 2.0])
         ax = Axis.on_finite_set("a", (2,), DiagonalMetric(np.array([2.0, 4.0])))
@@ -448,7 +448,7 @@ class TestThreeSourceExclusivity:
             bool(np.array_equal(by_weights.apply_metric(x), [2.0, 8.0])),
             "the dense-weights source must act as the Hadamard metric",
         )
-        by_object = TensorSpace.declared("m", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5], [0.5, 4.0]]), kernel=Coord(2, ()), face=Face.METRIC))
+        by_object = TensorSpace.declared("m", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(np.array([[2.0, 0.5], [0.5, 4.0]]), kernel=Coord(2, ()), side=MetricSide.METRIC))
         _require(
             bool(np.array_equal(by_object.apply_metric(x), [3.0, 8.5])),
             "the metric object must act as the dense form",
@@ -459,9 +459,9 @@ class TestThreeSourceExclusivity:
         factors, so an object, a weights array or a stored shape is a ``TypeError`` at construction; a dense form is carried by the axis (Modal or nodal) as
         its form, and the factor on it is the one place the space reads it."""
         from orpheus.numerics.declaration import Coord
-        from orpheus.numerics.metric import DenseMetric, Face
+        from orpheus.numerics.metric import DenseMetric, MetricSide
 
-        dense = DenseMetric.of(np.array([[1.0, 0.0], [0.0, 1.0]]), kernel=Coord(2, ()), face=Face.METRIC)
+        dense = DenseMetric.of(np.array([[1.0, 0.0], [0.0, 1.0]]), kernel=Coord(2, ()), side=MetricSide.METRIC)
         ax = Axis.on_finite_set("a", (2,), DiagonalMetric(np.array([2.0, 4.0])))
         f = Factor.whole_on(ax, Kind.MEASURE, VarianceChart.DENSITY)
         with pytest.raises(TypeError):

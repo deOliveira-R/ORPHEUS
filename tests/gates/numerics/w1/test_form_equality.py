@@ -43,12 +43,12 @@ def _hash(a: object, what: str) -> int:
 def _forms() -> dict[str, tuple[object, object, object]]:
     """``{arm: (a, equal copy of a, different)}``."""
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, Face, FactoredMetric, NoForm
+    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, DualMetric, MetricSide, FactoredMetric, NoForm
 
     g = np.array([[2.0, 0.5], [0.5, 3.0]])
     k = Coord(2, ())
     diag = (DiagonalMetric(np.array([1.0, 2.0, 3.0])), DiagonalMetric(np.array([1.0, 2.0, 3.0])), DiagonalMetric(np.array([1.0, 2.0, 3.5])))
-    dense = (DenseMetric.of(g, kernel=k, face=Face.METRIC), DenseMetric.of(g.copy(), kernel=k, face=Face.METRIC), DenseMetric.of(g, kernel=k, face=Face.GRAM))
+    dense = (DenseMetric.of(g, kernel=k, side=MetricSide.METRIC), DenseMetric.of(g.copy(), kernel=k, side=MetricSide.METRIC), DenseMetric.of(g, kernel=k, side=MetricSide.GRAM))
     dual = (DualMetric(diag[0]), DualMetric(DiagonalMetric(np.array([1.0, 2.0, 3.0]))), DualMetric(diag[2]))
     fac = (
         FactoredMetric(entries=(((3,), diag[0]), ((2,), NoForm()))),

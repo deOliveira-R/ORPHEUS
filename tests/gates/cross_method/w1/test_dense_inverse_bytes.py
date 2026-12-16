@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 from tests.gates.cross_method.w1 import _snapshot as snap
 from tests.gates.numerics.w1 import _stored_grams as sg
 
@@ -51,7 +51,7 @@ def test_bare_path_equals_the_stored_metric(family: str) -> None:
     _require_stamped_host()
     e = sg.stored(family)
     kernel = sg.declared_for(e)
-    m = DenseMetric.of(e.g_sym, kernel=kernel, face=Face.METRIC)
+    m = DenseMetric.of(e.g_sym, kernel=kernel, side=MetricSide.METRIC)
     live = np.asarray(m.inverse_matrix)
     _require(live.shape == e.metric.shape and live.dtype == e.metric.dtype, f"[{family}] shape/dtype {live.shape}/{live.dtype} against stored {e.metric.shape}/{e.metric.dtype}")
     _require(

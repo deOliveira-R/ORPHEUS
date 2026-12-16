@@ -64,7 +64,7 @@ from orpheus.values.content import ContentIdentity
 
 from .axis import Axis, VarianceChart
 from .declaration import Ann, Coord, Declaration, Spanned, contains, intersect
-from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, Face, HilbertMetric, NoForm
+from .metric import DenseMetric, DiagonalMetric, DualMetric, Entry, HilbertMetric, MetricSide, NoForm
 
 __all__ = ["Factor", "FormlessVariance", "Kind", "Subquotient", "Variance", "VarianceArms"]
 
@@ -326,7 +326,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
                     block = block - coupling @ np.linalg.solve(gram[np.ix_(quotiented, quotiented)], coupling.T)
                 out[np.ix_(live, live)] = block
             dead = tuple(sorted(set(sk.K.indices) | (set(range(sk.n)) - set(sk.S.indices))))
-            return DenseMetric.of(out, kernel=Coord(sk.n, dead), face=Face.METRIC)
+            return DenseMetric.of(out, kernel=Coord(sk.n, dead), side=MetricSide.METRIC)
         if isinstance(axis_form, DenseMetric) and isinstance(sk.S, Ann):
             kernel = axis_form.kernel
             if not (isinstance(kernel, Spanned) and sk.S == kernel.ann()):

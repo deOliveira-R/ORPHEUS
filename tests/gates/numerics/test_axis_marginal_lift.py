@@ -348,13 +348,13 @@ class TestG3Reciprocity:
         and refused by the by-label resolver."""
         from orpheus.numerics.axis import Axis, BasisKind
         from orpheus.numerics.declaration import Coord
-        from orpheus.numerics.metric import DenseMetric, Face
+        from orpheus.numerics.metric import DenseMetric, MetricSide
         from orpheus.numerics.space import FunctionSpace
 
         a = Axis.on_finite_set("angular", (2,), DiagonalMetric(np.array([0.5, 1.5])))
         b = Axis.on_finite_set("spatial", (3,))
         with pytest.raises(TypeError):  # a metric object beside the factors is unspellable: the space is its factors
-            TensorSpace(factors=(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY)), metric=DenseMetric.of(np.eye(6) + 0.1, kernel=Coord(6, ()), face=Face.METRIC))  # type: ignore[call-arg]
+            TensorSpace(factors=(Factor.whole_on(a, Kind.MEASURE, VarianceChart.DENSITY), Factor.whole_on(b, Kind.MEASURE, VarianceChart.DENSITY)), metric=DenseMetric.of(np.eye(6) + 0.1, kernel=Coord(6, ()), side=MetricSide.METRIC))  # type: ignore[call-arg]
 
 
 # ═══ G4 — the section laws ════════════════════════════════════════════════════

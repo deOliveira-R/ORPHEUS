@@ -150,7 +150,7 @@ __all__ = [
     "HilbertMetric",
     "DiagonalMetric",
     "DenseMetric",
-    "Face",
+    "MetricSide",
     "Form",
     "NoForm",
     "DualMetric",
@@ -550,8 +550,8 @@ class DiagonalMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role
 
 
 @unique
-class Face(Enum):  # concept: fmetric | role: component | kind: set
-    r"""Which face of a dense form its stated matrix is: the ``metric`` (the matrix ``apply`` multiplies by) or the ``gram``
+class MetricSide(Enum):  # concept: fmetric | role: component | kind: set
+    r"""Which side of a dense form its stated matrix is: the ``metric`` (the matrix ``apply`` multiplies by) or the ``gram``
     (the matrix ``apply_inverse`` multiplies by, the inverse's role)."""
 
     METRIC = "metric"
@@ -594,18 +594,18 @@ class _DenseForm(ContentIdentity):  # concept: fmetric | role: part | kind: elem
 class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: arm | kind: morphism
     r"""A dense symmetric matrix metric on the flattened leading block.
 
-    :meth:`of` is the one constructor: ``DenseMetric.of(stated, kernel=..., face=...)``. ``stated`` is the matrix the form is handed and ``face``
-    says which face it is, ``(K, K)`` with ``K`` the row-major flattening of the metric's block, the same layout as
+    :meth:`of` is the one constructor: ``DenseMetric.of(stated, kernel=..., side=...)``. ``stated`` is the matrix the form is handed and ``side``
+    says which side it is, ``(K, K)`` with ``K`` the row-major flattening of the metric's block, the same layout as
     :attr:`~orpheus.numerics.frame.FrameBase.discrete_gram` (``table.reshape(N, K)`` order), so a frame's Gram algebra and this realization agree
     on what "slot :math:`k`" means by construction. Elements with extra **trailing** axes are handled leading-aligned, like every metric in the
     tree: every verb reshapes the element to ``(lead, K, trail)`` and acts on the middle axis through :func:`_dense_block_action` (``lead`` is 1
     for :meth:`apply` and :meth:`apply_inverse`), then reshapes back.
 
     The fields are ``form``, the stated matrix with its declared kernel and the inverse computed once (a private :class:`_DenseForm`), and
-    ``face``. The two faces are functions of them: ``matrix`` (the ``metric`` face, what ``apply`` multiplies by) is ``stated`` when ``face`` is
-    :attr:`Face.METRIC` and the exact-count inverse of ``stated`` when it is :attr:`Face.GRAM`; ``inverse_matrix`` (the ``gram`` face) is the other
-    way. :meth:`flipped` is :func:`dataclasses.replace` of the face, so it carries every field and the inverse is never computed twice. The content
-    is ``(stated, kernel, face)`` (:meth:`content_parts`): a form stated as :math:`G^{+}` at ``METRIC`` and the same form stated as :math:`G` at
+    ``side``. The two faces are functions of them: ``matrix`` (the ``metric`` face, what ``apply`` multiplies by) is ``stated`` when ``side`` is
+    :attr:`MetricSide.METRIC` and the exact-count inverse of ``stated`` when it is :attr:`MetricSide.GRAM`; ``inverse_matrix`` (the ``gram`` face) is the other
+    way. :meth:`flipped` is :func:`dataclasses.replace` of the side, so it carries every field and the inverse is never computed twice. The content
+    is ``(stated, kernel, side)`` (:meth:`content_parts`): a form stated as :math:`G^{+}` at ``METRIC`` and the same form stated as :math:`G` at
     ``GRAM`` are two values. A raw, unsymmetrised matrix is taken as stored at either face; :meth:`symmetrised` is the one spelling of the exact
     symmetrisation a producer hands in.
 
@@ -620,26 +620,26 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
     """
 
     form: _DenseForm
-    face: Face = field(kw_only=True)
+    side: MetricSide = field(kw_only=True)
 
     def __post_init__(self) -> None:
         if not isinstance(self.form, _DenseForm):
             raise TypeError(f"DenseMetric form must be the pair DenseMetric.of builds, got {type(self.form).__name__}")
-        if not isinstance(self.face, Face):
-            raise TypeError(f"DenseMetric face must be a Face, got {type(self.face).__name__}")
+        if not isinstance(self.side, MetricSide):
+            raise TypeError(f"DenseMetric side must be a MetricSide, got {type(self.side).__name__}")
 
     @classmethod
-    def of(cls, stated: NDArray, *, kernel: Declaration, face: Face) -> Self:
-        r"""The form stating ``stated`` at ``face`` with the declared ``kernel``: the one constructor (the laws are :class:`_DenseForm`'s)."""
-        return cls(_DenseForm(stated, kernel), face=face)
+    def of(cls, stated: NDArray, *, kernel: Declaration, side: MetricSide) -> Self:
+        r"""The form stating ``stated`` at ``side`` with the declared ``kernel``: the one constructor (the laws are :class:`_DenseForm`'s)."""
+        return cls(_DenseForm(stated, kernel), side=side)
 
     def content_parts(self) -> tuple[tuple[str, Any], ...]:
-        r"""``(stated, kernel, face)``: the stated matrix, its declared kernel and the face it is stated as. The inverse is derived."""
-        return (*self.form.content_parts(), ("face", self.face))
+        r"""``(stated, kernel, side)``: the stated matrix, its declared kernel and the side it is stated as. The inverse is derived."""
+        return (*self.form.content_parts(), ("side", self.side))
 
     @property
     def stated(self) -> NDArray:
-        r"""The matrix the form was handed, read-only, at the face :attr:`face` names."""
+        r"""The matrix the form was handed, read-only, at the side :attr:`side` names."""
         return self.form.stated
 
     @property
@@ -649,13 +649,13 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
 
     @property
     def matrix(self) -> NDArray:
-        r"""The ``metric`` face, what :meth:`apply` multiplies by: ``stated`` at :attr:`Face.METRIC`, its inverse at :attr:`Face.GRAM`."""
-        return self.form.stated if self.face is Face.METRIC else self.form.inverse
+        r"""The ``metric`` face, what :meth:`apply` multiplies by: ``stated`` at :attr:`MetricSide.METRIC`, its inverse at :attr:`MetricSide.GRAM`."""
+        return self.form.stated if self.side is MetricSide.METRIC else self.form.inverse
 
     @property
     def inverse_matrix(self) -> NDArray:
         r"""The ``gram`` face, what :meth:`apply_inverse` multiplies by: the other face of :attr:`matrix`."""
-        return self.form.inverse if self.face is Face.METRIC else self.form.stated
+        return self.form.inverse if self.side is MetricSide.METRIC else self.form.stated
 
     @staticmethod
     def symmetrised(gram: NDArray) -> NDArray:
@@ -667,10 +667,10 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
     def flipped(self) -> Self:
         r"""The same stated matrix read as the other face: the chart change of a dense form.
 
-        :func:`dataclasses.replace` of the face, so every field is carried (the pair, with its one inverse, and any field a later carve adds), a
+        :func:`dataclasses.replace` of the side, so every field is carried (the pair, with its one inverse, and any field a later carve adds), a
         subclass stays its class, and ``flipped().flipped()`` has this form's content and arrays.
         """
-        return dataclasses.replace(self, face=Face.GRAM if self.face is Face.METRIC else Face.METRIC)
+        return dataclasses.replace(self, side=MetricSide.GRAM if self.side is MetricSide.METRIC else MetricSide.METRIC)
 
     @property
     def dim(self) -> int:

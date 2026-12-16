@@ -994,7 +994,7 @@ def test_the_gram_row_sum_probe_survives_a_dense_dressed_test_space():
     """
 
     from orpheus.numerics.frame_faces import CrossGramInverse
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     ob = OverlapBasis(
         edges_per_axis=(np.array([-0.5, 0.5, 1.5]),),

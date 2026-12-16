@@ -64,7 +64,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.axis import Axis, BasisKind
-from orpheus.numerics.metric import DenseMetric, Face, FactoredMetric, NoForm
+from orpheus.numerics.metric import DenseMetric, MetricSide, FactoredMetric, NoForm
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.coefficient_layout import HarmonicLayout, LegendreLayout
@@ -395,7 +395,7 @@ def test_a_dense_gram_lives_positioned_on_the_axis_built_heads_own_object() -> N
     the object for a counting axis silently changes the value.
     """
     G = np.eye(3) + 0.25
-    dense = DenseMetric.of(DenseMetric.symmetrised(G), kernel=Coord(3, ()), face=Face.GRAM)
+    dense = DenseMetric.of(DenseMetric.symmetrised(G), kernel=Coord(3, ()), side=MetricSide.GRAM)
     axis = declared_axis(_HARMONIC_AXIS_LABEL, (3,), Modal(np.eye(3)[0]), dense)
     head = TensorSpace.of_axes(Factor.whole_on(axis, Kind.MEASURE, VarianceChart.DENSITY))
     x = np.array([1.0, 2.0, 3.0])

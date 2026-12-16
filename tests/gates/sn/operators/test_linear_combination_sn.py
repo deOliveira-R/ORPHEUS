@@ -3,7 +3,7 @@
 from __future__ import annotations
 import numpy as np
 import pytest
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.operator import InverseOperator, LinearOperator, NotInvertible, OperatorProduct, OperatorSum
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Kind, Variance
@@ -50,7 +50,7 @@ V = V2
 _G = np.array([[2.0, 0.5, 0.0], [0.5, 1.0, 0.25], [0.0, 0.25, 4.0]])
 
 
-VD = TensorSpace.declared("s2_dense3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), face=Face.METRIC))
+VD = TensorSpace.declared("s2_dense3", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DenseMetric.of(_G, kernel=Coord(3, ()), side=MetricSide.METRIC))
 
 
 class Mat(LinearOperator):

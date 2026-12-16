@@ -130,12 +130,12 @@ def _spd(n, seed):
 def dense_form_spaces():
     """D1, D2, D3 of tests/gates/numerics/test_retraction_adjoint_is_the_pullback.py, verbatim."""
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     ang = Axis.on_finite_set("angular", (4,), DiagonalMetric(np.array([0.3, 0.9, 0.5, 0.3])))
     spa = Axis.on_finite_set("spatial", (5,), DiagonalMetric(np.array([1.0, 2.0, 0.5, 0.25, 3.0])))
     def dense(n: int, seed: int, label: str) -> Axis:
-        return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC))
+        return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), side=MetricSide.METRIC))
 
     md = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 

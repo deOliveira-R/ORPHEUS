@@ -33,6 +33,27 @@ from enum import Enum
 
 import numpy as np
 
+#: The letters of :math:`\mathbb{R}^3`'s coordinate axes, positional-by-axis:
+#: the single table of the axis↔letter crosswalk. Two conventions key on it.
+#: The face names ``"{axis}min"`` / ``"{axis}max"`` that
+#: :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`, the trace space,
+#: :attr:`SNProblem.bc <orpheus.sn.problem.SNProblem.bc>` and the sweep
+#: schedule key on render through it, and no consumer hand-lists
+#: ``("x", ...), ("y", ...)`` pairs (every face-name derivation,
+#: :attr:`FaceLabel.face_name <orpheus.mesh.axis.FaceLabel.face_name>`, the
+#: walk's in/outflow faces, the schedule's outgoing faces, the trace's
+#: outward-normal table, renders through this tuple). The point groups of
+#: :mod:`orpheus.geometry.symmetry` name an axis by its letter, every
+#: realization built in this frame (principal axis along z, vertex on x); the
+#: mirror family names its plane by the NORMAL, so ``AXIS_INDEX["x"]`` selects
+#: the normal of :math:`\sigma_x` as well as the axis of :math:`SO(2)_x` and
+#: :math:`O(2)_x`.
+AXIS_NAMES: tuple[str, str, str] = ("x", "y", "z")
+
+#: The inverse, ``AXIS_INDEX[AXIS_NAMES[i]] == i``, DERIVED from the letters so
+#: the two directions cannot disagree.
+AXIS_INDEX: dict[str, int] = {a: i for i, a in enumerate(AXIS_NAMES)}
+
 
 @dataclass(frozen=True)
 class MeasureCoordinate:  # concept: coord | role: component | kind: morphism

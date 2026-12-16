@@ -44,14 +44,14 @@ def dense_axis(n: int = 4, seed: int = 3, deficient: bool = True) -> tuple[Any, 
     """``(axis, kernel, G)``: a dense symmetric positive semi-definite ``G`` of rank ``n - 1`` (or full rank), stated as the metric face."""
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord, Spanned
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     rng = np.random.default_rng(seed)
     c = rng.standard_normal((n, n - 1 if deficient else n))
     g = c @ c.T
     g = (g + g.T) / 2
     kernel = Spanned(n, ("test-gram-kernel", seed), 1) if deficient else Coord(n, ())
-    axis = Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=kernel, face=Face.METRIC))
+    axis = Axis.on_finite_set("h", (n,), DenseMetric.of(g, kernel=kernel, side=MetricSide.METRIC))
     return axis, kernel, g
 
 
@@ -60,11 +60,11 @@ def dense_coord_axis() -> tuple[Any, Any, np.ndarray]:
     declared kernel is the non-empty ``Coord(4, (2,))`` (the exact ``Coord`` admission)."""
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
     g = np.array([[2.0, 0.5, 0.0, 1.0], [0.5, 3.0, 0.0, 0.25], [0.0, 0.0, 0.0, 0.0], [1.0, 0.25, 0.0, 4.0]])
     kernel = Coord(4, (2,))
-    return Axis.on_finite_set("h", (4,), DenseMetric.of(g, kernel=kernel, face=Face.METRIC)), kernel, g
+    return Axis.on_finite_set("h", (4,), DenseMetric.of(g, kernel=kernel, side=MetricSide.METRIC)), kernel, g
 
 
 def density(axis: Any, sk: Any) -> Any:

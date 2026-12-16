@@ -61,9 +61,9 @@ def _require(cond: object, msg: str) -> None:
 def _dense_axis(matrix: list[list[float]]) -> Any:
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
-    return Axis.on_finite_set("h", (4,), DenseMetric.of(np.array(matrix), kernel=Coord(4, (_KERNEL_INDEX,)), face=Face.METRIC))
+    return Axis.on_finite_set("h", (4,), DenseMetric.of(np.array(matrix), kernel=Coord(4, (_KERNEL_INDEX,)), side=MetricSide.METRIC))
 
 
 def _readings(matrix: list[list[float]]) -> dict[str, Any]:

@@ -1,11 +1,11 @@
-"""One table of the axis letters in production: :data:`orpheus.geometry.faces.AXIS_NAMES`.
+"""One table of the axis letters in production: :data:`orpheus.geometry.coord.AXIS_NAMES`.
 
 Until layer DAG WP-B (2026-10-22) the point groups held a transcription of the
 face naming's axis table (``AXIS_LETTER`` in the symmetry module, equal by
 hand), and three of their constructors and one basis re-spelled the literal
 inline. Two spellings of one convention agree only by transcription (X4 of the
 instrument doctrine), so WP-B left one. This gate keeps it one: no module under
-``orpheus/`` other than ``geometry/faces.py`` spells the letters as a sequence
+``orpheus/`` other than ``geometry/coord.py`` spells the letters as a sequence
 literal. Tests are outside its population on purpose: a test listing the three
 axes is an independent oracle, not a second production table.
 """
@@ -17,7 +17,7 @@ import re
 
 import pytest
 
-from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
+from orpheus.geometry.coord import AXIS_INDEX, AXIS_NAMES
 
 ORPHEUS = pathlib.Path(__file__).resolve().parents[3] / "orpheus"
 
@@ -46,7 +46,7 @@ def test_the_pattern_finds_each_literal_shape() -> None:
 @pytest.mark.foundation
 def test_production_spells_the_axis_letters_once() -> None:
     spellings = _spellings(ORPHEUS)
-    assert [s.split(":")[0] for s in spellings] == ["geometry/faces.py"], spellings
+    assert [s.split(":")[0] for s in spellings] == ["geometry/coord.py"], spellings
 
 
 @pytest.mark.foundation

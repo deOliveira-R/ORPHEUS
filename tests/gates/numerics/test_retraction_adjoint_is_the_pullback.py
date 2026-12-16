@@ -42,7 +42,7 @@ import numpy.testing as npt
 import pytest
 
 from orpheus.numerics.axis import Axis, BasisKind, Modal
-from orpheus.numerics.metric import DenseMetric, Face, FactoredMetric, NoForm
+from orpheus.numerics.metric import DenseMetric, MetricSide, FactoredMetric, NoForm
 from orpheus.numerics.axis_marginal import AxisPullbackOperator, AxisRetractionOperator
 from orpheus.numerics.operator import AdjointOperator
 from orpheus.numerics.quadrature import Quadrature
@@ -75,7 +75,7 @@ _MD = Variance(Kind.MEASURE, VarianceChart.DENSITY)
 
 def _dense(n: int, seed: int, label: str) -> Axis:
     """A coefficient (Modal, unit e_0) axis whose form is a dense SPD Gram."""
-    return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), face=Face.METRIC))
+    return declared_axis(label, (n,), Modal(np.eye(n)[0]), DenseMetric.of(_spd(n, seed), kernel=Coord(n, ()), side=MetricSide.METRIC))
 
 
 def _whole(axis: Axis) -> Factor:

@@ -123,7 +123,7 @@ def test_the_retired_guard_and_its_properties_are_gone() -> None:
 
 def test_axis_restricted() -> None:
     from orpheus.numerics.axis import Axis, BasisKind, Modal
-    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, Face
+    from orpheus.numerics.metric import DenseMetric, DiagonalMetric, MetricSide
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.quadrature.directional import Quadrature
     ax = Axis.of_quadrature(Quadrature.gauss_legendre(4))
@@ -142,7 +142,7 @@ def test_axis_restricted() -> None:
         ("modal", lambda: declared_axis("m", (3,), Modal(np.ones(3))).restricted((0,))),
         (
             "dense parent",
-            lambda: Axis.on_finite_set("d", (3,), DenseMetric.of(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), face=Face.METRIC)).restricted((0, 1)),
+            lambda: Axis.on_finite_set("d", (3,), DenseMetric.of(np.diag([1.0, 2.0, 3.0]), kernel=Coord(3, ()), side=MetricSide.METRIC)).restricted((0, 1)),
         ),
     )
     for label, call in refusals:

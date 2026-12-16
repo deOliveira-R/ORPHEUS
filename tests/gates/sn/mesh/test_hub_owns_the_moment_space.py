@@ -36,7 +36,7 @@ import pytest
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.space import FunctionSpace
 from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.transport.fields.harmonic_moment_flux import HarmonicMomentFlux
@@ -243,7 +243,7 @@ def test_g2_5_the_densified_counter_measures_the_form_not_the_size() -> None:
         pytest.fail("the counter fires on a correct (4,) x (1,) product of two diagonal slots")
     dense = TensorSpace.declared(
         "dense", (4,), Variance(Kind.MEASURE, VarianceChart.DENSITY),
-        form=DenseMetric.of(np.diag([1.0, 2.0, 3.0, 4.0]), kernel=Coord(4, ()), face=Face.METRIC),
+        form=DenseMetric.of(np.diag([1.0, 2.0, 3.0, 4.0]), kernel=Coord(4, ()), side=MetricSide.METRIC),
     )
     if not _densified(four, one, dense):
         pytest.fail("the counter misses a product that stores a DenseMetric although both operands are diagonal")

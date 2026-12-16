@@ -45,7 +45,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
-from orpheus.numerics.metric import DenseMetric, Face, DiagonalMetric, FactoredMetric, NoForm
+from orpheus.numerics.metric import DenseMetric, MetricSide, DiagonalMetric, FactoredMetric, NoForm
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.axis import Modal
 from orpheus.numerics.quadrature import Quadrature
@@ -199,7 +199,7 @@ def _dense_gram_on_the_head() -> tuple[tuple[Axis, ...], np.ndarray]:
 
 def _dense_head_axis(axes, gram):
     """The head axis of ``axes`` re-minted with the dense form ``gram`` as its form (a coefficient axis, Modal)."""
-    return declared_axis(axes[0].label, axes[0].shape, axes[0].kind, DenseMetric.of(gram, kernel=Coord(6, ()), face=Face.METRIC))
+    return declared_axis(axes[0].label, axes[0].shape, axes[0].kind, DenseMetric.of(gram, kernel=Coord(6, ()), side=MetricSide.METRIC))
 
 
 def test_a_positioned_dense_block_is_admitted_and_applied():

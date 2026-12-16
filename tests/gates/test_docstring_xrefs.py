@@ -317,7 +317,7 @@ class TestTheEmptyNamespacePackageIsNotAModule:
 class TestTheTwoHalvesOfTheInterlock:
     """``#:`` scanning and ``self.X: T`` resolution are one change, not two.
 
-    ``orpheus/geometry/faces.py`` (the ``AXIS_NAMES`` block; ``numerics/coproduct_layout.py``
+    ``orpheus/geometry/coord.py`` (the ``AXIS_NAMES`` block; ``numerics/coproduct_layout.py``
     until layer DAG WP-B, 2026-10-22) cites
     ``:attr:`SNProblem.bc <…augmented_mesh.SNProblem.bc>``` from inside a ``#:``
     attribute-comment block, and ``SNProblem`` sets ``self.bc: dict[...] = ...``
@@ -331,13 +331,13 @@ class TestTheTwoHalvesOfTheInterlock:
 
     def test_the_attribute_comment_block_is_scanned_at_all(self) -> None:
         """Half one: ``ast`` discards comments, so this needs ``tokenize``."""
-        path = REPO_ROOT / "orpheus" / "geometry" / "faces.py"
+        path = REPO_ROOT / "orpheus" / "geometry" / "coord.py"
         carrying = [b for b in iter_text_blocks(path) if self.CITATION in b.text]
         assert carrying, (
             "the `#:` block citing SNProblem.bc is not being scanned — "
             "168 roles of attribute-comment prose have gone un-gated again."
         )
-        assert carrying[0].namespaces == ("orpheus.geometry.faces",)
+        assert carrying[0].namespaces == ("orpheus.geometry.coord",)
 
     def test_a_self_annotation_resolves(self) -> None:
         """Half two, and the reason it cannot be left to ``getattr``."""

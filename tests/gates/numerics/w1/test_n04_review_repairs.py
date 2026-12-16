@@ -86,9 +86,9 @@ import numpy as np
 import orpheus
 print("file: " + orpheus.__file__)
 from orpheus.numerics.declaration import Coord
-from orpheus.numerics.metric import DenseMetric, Face
+from orpheus.numerics.metric import DenseMetric, MetricSide
 try:
-    DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
+    DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), side=MetricSide.GRAM)
 except ValueError as e:
     print("refused: " + str(e))
 else:
@@ -112,9 +112,9 @@ def test_a_debug_build_refuses_an_indefinite_dense_form_at_the_constructor() -> 
 def test_norm_of_an_indefinite_dense_form_raises_under_optimize() -> None:
     """Under ``python -O`` the constructor accepts the indefinite matrix and ``norm`` refuses the negative ``<x, x>`` naming issue #706."""
     from orpheus.numerics.declaration import Coord
-    from orpheus.numerics.metric import DenseMetric, Face
+    from orpheus.numerics.metric import DenseMetric, MetricSide
 
-    form = DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), face=Face.GRAM)
+    form = DenseMetric.of(np.array([[1.0, 2.0], [2.0, 1.0]]), kernel=Coord(2, ()), side=MetricSide.GRAM)
     space = T.tensor_space().declared("d", (2,), _density(), form=form)
     with pytest.raises(ValueError, match="#706"):
         space.norm(np.array([1.0, -1.0]))
