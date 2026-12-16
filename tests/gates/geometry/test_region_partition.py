@@ -11,7 +11,7 @@ The ladder, by the gate ids of the unit's specification, each rung resting on th
 * G4c, G4f: the foundations (the interval body and the product; the closed box and the partition's own box).
 * G4e: the interface convention, on the cuts of the four partitions of G4b.
 * G4b: the delegate against ``REGION_CONTAINING`` (a RECORD of the tree before the delegation, captured by
-  ``_tables/capture_u4.py``; its kind is a record, the law it stands beside is G4e's).
+  ``_tables/capture_u4.py``, deleted at W6 U6, in the git history; its kind is a record, the law it stands beside is G4e's).
 * G4a: the pin cell, a radial level in a box, against the mesh's own material map.
 * G4d: equivariance of the partition's permutation under a mirror, against the chord's ``region_entered``, and under every
   automorphism of a product (the mirrors of each axis, the exchange of two axis factors), ``outside`` fixed.
@@ -89,7 +89,8 @@ def test_g4b_the_delegate_keeps_the_bytes_of_the_interval_body_it_replaced(monke
     Reddened by: ``side="right"`` in ``interval_of`` (the interior breakpoints, and the points one ulp either side); the
     old interval body inside ``region_containing`` (the call count).
     """
-    from orpheus.geometry.chart import Chart
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.geometry.spatial_group import group_of
     from orpheus.geometry.chord import ConcentricPartition
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
@@ -102,7 +103,7 @@ def test_g4b_the_delegate_keeps_the_bytes_of_the_interval_body_it_replaced(monke
         return original(self, values)
 
     monkeypatch.setattr(LevelCuts, "interval_of", counting)
-    probe = ConcentricPartition(Chart(CoordSystem.CARTESIAN), (-1.0, 0.5, 2.0))
+    probe = ConcentricPartition.of(CoordSystem.CARTESIAN, (-1.0, 0.5, 2.0))
     assert probe.region_containing(np.array([0.25, 1.0])).tolist() == [0, 1]
     assert len(calls) == 1, "region_containing places its values through the one interval body"
     monkeypatch.undo()
@@ -111,7 +112,7 @@ def test_g4b_the_delegate_keeps_the_bytes_of_the_interval_body_it_replaced(monke
     for coord_name, breakpoints, points, regions in REGION_CONTAINING:
         x = np.asarray(points, dtype=float)
         expected = np.asarray(regions)
-        part = ConcentricPartition(Chart(CoordSystem[coord_name]), breakpoints)
+        part = ConcentricPartition.of(CoordSystem[coord_name], breakpoints)
         np.testing.assert_array_equal(part.region_containing(x), expected, err_msg=f"{coord_name} {breakpoints}")
         factor = LevelCuts(Level.axis(0), breakpoints[1:-1], Bounded(breakpoints[0]), Bounded(breakpoints[-1]))
         np.testing.assert_array_equal(factor.interval_of(x), expected, err_msg=f"{coord_name} {breakpoints} (the body itself)")
@@ -182,12 +183,13 @@ def test_g4e_an_interface_value_belongs_to_the_lower_interval() -> None:
     and G4b's recorded table is what pins the convention.
     Reddened by: ``side="right"`` (every cut reads the upper interval).
     """
-    from orpheus.geometry.chart import Chart
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.geometry.spatial_group import group_of
     from orpheus.geometry.chord import ConcentricPartition
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
 
-    home = ConcentricPartition(Chart(CoordSystem.CARTESIAN), (-1.0, 0.5, 2.0))
+    home = ConcentricPartition.of(CoordSystem.CARTESIAN, (-1.0, 0.5, 2.0))
     assert home.region_containing(np.array([0.5])).tolist() == [0], "the premise: the home owns an interface to the inner region"
     seen = 0
     for _, breakpoints, _, _ in REGION_CONTAINING:
@@ -217,7 +219,8 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     Reddened by: ``permutation`` returning its inverse (the quarter turn alone sees it); returning the identity; ``permutation`` without the exchange of two axis factors; without
     the check that the motion maps the box onto itself (the eighth turn about the centre of the pin cell reads fixed).
     """
-    from orpheus.geometry.chart import Chart
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.geometry.spatial_group import group_of
     from orpheus.geometry.chord import ConcentricPartition
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.line import Line
@@ -339,7 +342,7 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     with pytest.raises(ValueError, match="cuts"):
         unequal.permutation(swap_xy)  # the box is fixed, the factors are not exchanged onto each other
 
-    part = ConcentricPartition(Chart(CoordSystem.CARTESIAN), (0.0, 1.0, 3.0, 4.0))
+    part = ConcentricPartition.of(CoordSystem.CARTESIAN, (0.0, 1.0, 3.0, 4.0))
     g3 = RigidMotion.reflection(normal=(1.0, 0.0, 0.0), offset=2.0)
     agreeing = 0
     moved = 0

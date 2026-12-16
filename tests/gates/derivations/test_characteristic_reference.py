@@ -38,6 +38,7 @@ battery arm (``scratch/characteristic_architecture/p1_step_b5/ta/battery/``).
 from __future__ import annotations
 
 import pickle
+from dataclasses import replace
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
@@ -59,7 +60,7 @@ from orpheus.derivations.continuous.characteristic import reference as reference
 from orpheus.derivations.continuous.characteristic.assembly import LineRule
 from orpheus.derivations.continuous.sood_registry import sood2003 as sood
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, PointValue, Ratio
@@ -174,7 +175,7 @@ def _symbolic_constant(values) -> Symbolic:
 
 @lru_cache(maxsize=None)
 def _basis(chart: str, breakpoints, degree: int = 3, layers: int = 2, ratio: float = 0.4) -> PanelBasis:
-    return PanelBasis.of(ConcentricPartition(Chart(_COORD[chart]), tuple(breakpoints)), degree, layers, ratio)
+    return PanelBasis.of(BodyForms(_COORD[chart]), tuple(breakpoints), degree, layers, ratio)
 
 
 def _panel_of(basis: PanelBasis, c: np.ndarray) -> np.ndarray:
@@ -537,7 +538,7 @@ def _volume_integral(basis: PanelBasis, flux: np.ndarray, weight: Callable[[np.n
     nodes, weights = np.polynomial.legendre.leggauss(24)
     total = 0.0
     density = {CoordSystem.SPHERICAL: lambda c: 4.0 * np.pi * c**2, CoordSystem.CYLINDRICAL: lambda c: 2.0 * np.pi * c,
-               CoordSystem.CARTESIAN: lambda c: np.ones_like(c)}[basis.regions.chart.coord]
+               CoordSystem.CARTESIAN: lambda c: np.ones_like(c)}[basis.forms.coord]
     for a, b in zip(ends[:-1], ends[1:]):
         c = 0.5 * (b - a) * nodes + 0.5 * (a + b)
         total += float(np.sum(_reconstruct(basis, flux, c) * weight(c) * (0.5 * (b - a) * weights * density(c))))
@@ -1195,32 +1196,31 @@ def _resolution_with(**changes: Any) -> Resolution:
 
 # ── C1 (#405 P3 step 2c): paste into tests/gates/derivations/test_characteristic_reference.py ─────────────────
 # The PanelBasis entry joins ROSTER; the two rows follow the C1 rows of the roster. Imports to add: pickle;
-# from orpheus.values.content import content_digest, encode_exact; from orpheus.geometry.chart import Chart;
-# from orpheus.geometry.chord import ConcentricPartition; from orpheus.geometry.transformation import RigidMotion.
+# from orpheus.values.content import content_digest, encode_exact; from orpheus.derivations.common.body_forms import BodyForms.
 
 _PB_REGIONS = (0.0, 0.5, 1.5, 2.0)
 
 
 def _panel_basis(regions=_PB_REGIONS, extra: tuple[float, ...] = (), degree: int = 3) -> PanelBasis:
     """A basis built by its constructor: the body's partition, its panel ends (the regions plus ``extra``), a degree."""
-    chart = Chart(CoordSystem.SPHERICAL)
-    ends = tuple(sorted(set(_PB_REGIONS) | set(extra)))
-    return PanelBasis(ConcentricPartition(chart, tuple(regions)), ConcentricPartition(chart, ends), degree)
+    ends = tuple(sorted(set(regions) | set(_PB_REGIONS) | set(extra)))
+    return PanelBasis(BodyForms(CoordSystem.SPHERICAL), tuple(regions), ends, degree)
 
 
 _PANEL_BASIS = Entry(
     cls=PanelBasis,
     base=lambda: _panel_basis(extra=(1.0,)),
-    parts=("regions", "partition", "degree"),
+    parts=("forms", "breakpoints", "ends", "degree"),
     perturb={
-        "regions": (leg("a coarser body", lambda: _panel_basis(regions=(0.0, 1.5, 2.0), extra=(1.0,))),),
-        "partition": (leg("another panel end", lambda: _panel_basis(extra=(1.0, 1.75))),),
+        "forms": (leg("a cylinder", lambda: replace(_panel_basis(extra=(1.0,)), forms=BodyForms(CoordSystem.CYLINDRICAL))),),
+        "breakpoints": (leg("a coarser body", lambda: _panel_basis(regions=(0.0, 1.5, 2.0), extra=(0.5, 1.0))),),
+        "ends": (leg("another panel end", lambda: _panel_basis(extra=(1.0, 1.75))),),
         "degree": (leg("another degree", lambda: _panel_basis(extra=(1.0,), degree=2)),),
     },
     pairs=(
         ("two builds", lambda: _panel_basis(extra=(1.0,)), lambda: _panel_basis(extra=(1.0,))),
-        ("of() built twice", lambda: PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), _PB_REGIONS), 3, 2, 0.4),
-         lambda: PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0, 0.5, 1.5, 2)), 3, 2, 0.4)),
+        ("of() built twice", lambda: PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), _PB_REGIONS, 3, 2, 0.4),
+         lambda: PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), (0, 0.5, 1.5, 2), 3, 2, 0.4)),
     ),
 )
 
@@ -1595,7 +1595,7 @@ def test_c1_a_basis_derived_state_is_not_content_and_a_pickle_re_runs_the_laws()
     assert encode_exact(used) == encode_exact(fresh)
     assert pickle.dumps(used) == pickle.dumps(fresh)
     broken = _panel_basis(extra=(1.0,))
-    object.__setattr__(broken, "regions", ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0.0, 0.7, 2.0)))
+    object.__setattr__(broken, "breakpoints", (0.0, 0.7, 2.0))
     with pytest.raises(ValueError, match="refine the body's breakpoints"):
         pickle.loads(pickle.dumps(broken))
 

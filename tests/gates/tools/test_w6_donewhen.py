@@ -35,6 +35,8 @@ from typing import Any
 
 import pytest
 
+from tests.gates._retired import _controls
+
 pytestmark = pytest.mark.foundation
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -377,7 +379,7 @@ def test_the_script_imports_nothing_a_geometry_unit_deletes() -> None:
         "from orpheus.geometry.symmetry import SubgroupOfO3\n",
         "def f():\n    from orpheus.geometry.faces import face_normal\n",
         "import orpheus.mesh.structured\n",
-        "from orpheus.geometry.chart import Chart\n",
+        _controls.PLANTED_CHART_IMPORT,
         "import numpy\n",
     ]
     planted_good = [

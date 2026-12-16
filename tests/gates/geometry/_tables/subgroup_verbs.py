@@ -1,6 +1,6 @@
 """``SUBGROUP_VERBS``: the verbs of ``SubgroupOfO3`` on its 27 named groups, before the class gave way to ``Realization``.
 
-Captured by ``capture_u2.py`` beside this file (read its docstring for the arguments of each verb). The key is the
+Captured by ``capture_u2.py`` (deleted at W6 U6, in the git history; read its docstring there for the arguments of each verb). The key is the
 group's constructor as written in the script; a refusal is the name of the exception class.
 """
 from __future__ import annotations

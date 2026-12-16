@@ -270,7 +270,7 @@ def test_no_forbidden_imports(module_path: pathlib.Path) -> None:
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize("target", ["orpheus.numerics.space", "orpheus.geometry.chart", "orpheus.plotting"])
+@pytest.mark.parametrize("target", ["orpheus.numerics.space", "orpheus.geometry.chord", "orpheus.plotting"])
 def test_values_imports_nothing_from_orpheus(target: str) -> None:
     """Ruling 6: ``values`` is the bottom of the package graph. A values module importing any other
     orpheus package or module is a violation; the row reads it on a synthetic source, so the gate's
@@ -1283,7 +1283,7 @@ def test_every_package_module_graph_is_acyclic_but_the_listed_cycles() -> None:
 _MEMO_FORBIDDEN_LEGS = [
     ("memo/x.py", "from orpheus.numerics.measure import M\n", "memo → numerics"),
     ("memo/x.py", "def f():\n    from orpheus.numerics import space\n", "memo → numerics"),
-    ("memo/x.py", "from orpheus.geometry.chart import C\n", "memo → geometry"),
+    ("memo/x.py", "from orpheus.geometry.chord import C\n", "memo → geometry"),
     ("geometry/x.py", "from orpheus.memo.traced_memo import traced_memo\n", "geometry → memo"),
     ("geometry/x.py", "from orpheus import memo\n", "geometry → memo"),
     ("values/x.py", "from orpheus.memo import traced_memo\n", "values → memo"),

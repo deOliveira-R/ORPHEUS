@@ -1,11 +1,11 @@
-"""Test-side oracles of the geometry layer: the four methods that left production in wave W0, unit ``dead``.
+"""Test-side oracles of the geometry layer: three of the four methods that left production in wave W0, unit ``dead`` (the fourth,
+``tangencies``, moved to ``tests/gates/derivations/_direction_oracles.py`` at W6 U6, with the direction box it reads).
 
 Rows 6, 32, 33 and 36 of the dead census had no production reader; each is a closed-form or enumeration oracle the geometry gates
 read, and each is a free function of its former receiver (decision D2: the object is the first argument, a property becomes a
-function of the object). The helpers a moved body calls (``_sine``, ``_realize``, ``permutation_between``) stay in production and are
+function of the object). The helpers a moved body calls (``_realize``, ``permutation_between``) stay in production and are
 imported from it.
 
-* :func:`tangencies` (was ``DirectionDomain.tangencies``): the closed-form break set of a direction domain at a level.
 * :func:`_group_elements` (was ``symmetry._group_elements``): every element of a finite tag's group, ``None`` for a continuous one.
 * :func:`stabilizer_order` (was the property ``OrbitCertificate.stabilizer_order``): the orbit-stabilizer oracle.
 * :func:`permutes` (was ``RigidMotion.permutes``): the permutation a motion induces on a point set, or ``None``.
@@ -13,44 +13,15 @@ imported from it.
 
 from __future__ import annotations
 
-from math import pi
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.geometry.chart import DirectionDomain, DirectionShape, _sine
 from orpheus.geometry.symmetry import AxisRotation, IdentityComponent, NoRotation, OrbitCertificate, _realize
 from orpheus.geometry.transformation import Permutation, RigidMotion, permutation_between
 
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
-
-
-def tangencies(direction_domain: DirectionDomain, level: float) -> np.ndarray:
-    r"""The values of the first axis where the line through ``direction_domain.point`` is tangent to :math:`c` = ``level``.
-
-    Defined where the chart's group acts on the kept space, for
-    :math:`0 < \ell \le c`, where :math:`b = \ell` has solutions:
-    :math:`\Omega_x = \pm\sqrt{(1 - \ell/c)(1 + \ell/c)}` on the sphere,
-    :math:`\alpha = \arcsin(\ell/c)` and :math:`\pi - \arcsin(\ell/c)` on
-    the cylinder, one value (the grazing direction) at :math:`\ell = c`.
-    Sorted; empty elsewhere, on the slab and on a stratum.
-    """
-    r, l = direction_domain.orbit_coordinate, float(level)
-    if not direction_domain.chart.acts_on_kept_space or not 0.0 < l <= r:
-        return np.empty(0)
-    ratio = l / r
-    match direction_domain.shape:
-        case DirectionShape.COSINE:
-            m = float(_sine(np.asarray(ratio)))
-            return np.unique([-m, m])
-        case DirectionShape.ANGLE_AXIAL:
-            a = float(np.arcsin(ratio))
-            return np.unique([a, pi - a])
-        case DirectionShape.WHOLE | DirectionShape.AXIAL_COSINE:
-            return np.empty(0)
-        case unreachable:
-            assert_never(unreachable)
 
 
 def _group_elements(group) -> "list[RigidMotion] | None":

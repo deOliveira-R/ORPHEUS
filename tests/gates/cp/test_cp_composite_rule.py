@@ -30,8 +30,8 @@ import types
 import numpy as np
 import pytest
 
+from orpheus.geometry.region_partition import LevelCuts
 from orpheus.geometry.chord import ConcentricPartition
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.manifold import Interval
 from orpheus.numerics.generating_measure import LEGENDRE
@@ -42,13 +42,13 @@ _KINK = 0.4
 
 def _breakpoints() -> tuple[float, ...]:
     """The edges through the partition, as ``CPMesh`` hands them to the helper (the one parse)."""
-    return ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _EDGES).breakpoints
+    return ConcentricPartition.of(CoordSystem.CYLINDRICAL, _EDGES).breakpoints
 
 
 def _helper(breakpoints: tuple[float, ...], n: int):
     from orpheus.cp import solver
 
-    partition = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _EDGES)
+    partition = ConcentricPartition.of(CoordSystem.CYLINDRICAL, _EDGES)
     assert partition.breakpoints == breakpoints
     return solver._composite_gauss_legendre(partition, n)
 
@@ -152,17 +152,16 @@ def test_the_laws_redden_on_each_mutant_of_the_rule(arm: str) -> None:
 @pytest.mark.foundation
 @pytest.mark.parametrize("edges", [(0.0,), (0.0, 0.5, 0.5)], ids=["one-breakpoint", "not-increasing"])
 def test_a_malformed_partition_is_refused_by_the_geometry_type(edges: tuple[float, ...]) -> None:
-    r"""Law (a): the helper makes no check of its own; the refusals are ``ConcentricPartition``'s (``ValueError``, fragments
-    ``strictly increasing`` and ``at least two``). Mutation: a ``monkeypatch`` of ``ConcentricPartition.__post_init__`` that skips the
-    check makes these rows read no error (the next test); the rows pin the geometry law and are not a witness for the CP input boundary."""
-    with pytest.raises(ValueError, match="strictly increasing"):
-        ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), edges)
+    r"""Law (a): the helper makes no check of its own; the refusals are the geometry's (``ValueError``): fewer than two breakpoints is
+    ``ConcentricPartition.of``'s (fragment ``at least two``), the order is the level cut's own law (``LevelCuts``, fragment ``strictly
+    above the cuts``; since W6 U6 the partition holds a ``LevelCuts`` and no second spelling of its law). Mutation: a ``monkeypatch`` of
+    ``LevelCuts.__post_init__`` that skips the check makes the order row read no error (the next test); the rows pin the geometry law and
+    are not a witness for the CP input boundary."""
+    with pytest.raises(ValueError, match="at least two|strictly above the cuts"):
+        ConcentricPartition.of(CoordSystem.CYLINDRICAL, edges)
 
 
 @pytest.mark.foundation
 def test_the_partition_refusal_row_reddens_when_the_check_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
-    def skipped(self: ConcentricPartition) -> None:
-        object.__setattr__(self, "breakpoints", tuple(self.breakpoints))
-
-    monkeypatch.setattr(ConcentricPartition, "__post_init__", skipped)
-    ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), (0.0, 0.5, 0.5))  # accepted: the refusal row above would read red
+    monkeypatch.setattr(LevelCuts, "__post_init__", lambda self: None)
+    ConcentricPartition.of(CoordSystem.CYLINDRICAL, (0.0, 0.5, 0.5))  # accepted: the refusal row above would read red

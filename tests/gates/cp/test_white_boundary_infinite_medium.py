@@ -68,7 +68,7 @@ construction, so it carries C1 and C3 and not C2.
 
 #509, closed by #578 (2026-10-10). Until then the CP sphere's line density
 over the impact parameter was spelled ``y`` with a literal 2 where the
-measure is ``2 pi y`` (``Chart.beam_density``), so its first-collision
+measure is ``2 pi y`` (``LineQuotient.beam_density``), so its first-collision
 probabilities read ``1/pi`` of the closed form and the white cell was not
 flat at large optical radius (``k/k_inf - 1 = 4.7e-2`` at R = 10, 2G;
 flatness deviation 4.8e-2 at 1G). The three sphere cells that were strict
@@ -315,7 +315,7 @@ def test_the_1g_sphere_at_ten_mean_free_paths_is_flat() -> None:
     ``k = k_inf`` whatever the shape, so only the shape can see a wrong line density.
 
     Until #578 this row was the RECORD of #509 (green while the deviation stayed above 1e-3; measured 4.8e-2 on
-    2026-09-25). `[M]` 2026-10-10 after the density was read from ``Chart.beam_density``: 5.6e-16. First red: the
+    2026-09-25). `[M]` 2026-10-10 after the density was read from ``LineQuotient.beam_density``: 5.6e-16. First red: the
     sphere's y-weights divided by pi (the spelling before #578), deviation 4.8e-2.
     """
     cell = WhiteCell(CoordSystem.SPHERICAL, 10.0, "uniform", 10, "1g")

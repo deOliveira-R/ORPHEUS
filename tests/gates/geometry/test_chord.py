@@ -27,17 +27,24 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart
-from orpheus.geometry.chart import RadialImage
+from orpheus.geometry.chord import RadialImage
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.transformation import RigidMotion
 
+
+def _orbit(quotient, points):
+    """The orbit coordinate of points of any leading shape ``(..., 3)``: the quotient's map reads ``(n, 3)``
+    (``Quotient.orbit_coordinates``; the retired ``Chart.orbit_coordinate`` broadcast over leading axes)."""
+    x = np.asarray(points, dtype=float)
+    return quotient.orbit_coordinates(x.reshape(-1, 3)).reshape(x.shape[:-1])
+
+
 _EPS = np.finfo(float).eps
 _HERE = "tests/gates/geometry/test_chord.py::"
 _LINE = "tests/gates/geometry/test_line.py::"
-_CHART = "tests/gates/geometry/test_chart.py::"
+_CHART = "tests/gates/geometry/test_quotient_rows.py::"
 
 _SPH_BP = (0.0, 0.3, 1.1, 2.0)
 _SPH_H_BP = (0.4, 1.1, 2.0)
@@ -46,8 +53,8 @@ _SLB_BP = (-0.7, 0.3, 1.1, 2.0)
 
 def _partition(coord: CoordSystem, breakpoints, pose: RigidMotion | None = None) -> ConcentricPartition:
     if pose is None:
-        return ConcentricPartition(Chart(coord), breakpoints)
-    return ConcentricPartition(Chart(coord), breakpoints, pose)
+        return ConcentricPartition.of(coord, breakpoints)
+    return ConcentricPartition.of(coord, breakpoints, pose)
 
 
 SPH = _partition(CoordSystem.SPHERICAL, _SPH_BP)
@@ -273,11 +280,11 @@ def test_every_crossing_lies_on_its_surface_and_moves_the_way_its_sense_says(coo
     back = pose.inverse()
     rk = np.asarray(bp)[k]
     scale = np.linalg.norm(sub.foot, axis=1) + np.abs(t) + 4.0
-    radial = part.chart.orbit_coordinate(back.on_points(sub.at(t)))
+    radial = _orbit(part.quotient, back.on_points(sub.at(t)))
     assert np.all(np.abs(radial - rk) <= _SURFACE_C * _EPS * scale / ch.projected_speed[rows])
     d = 1e-6
-    ahead = part.chart.orbit_coordinate(back.on_points(sub.at(t + d)))
-    behind = part.chart.orbit_coordinate(back.on_points(sub.at(t - d)))
+    ahead = _orbit(part.quotient, back.on_points(sub.at(t + d)))
+    behind = _orbit(part.quotient, back.on_points(sub.at(t - d)))
     np.testing.assert_array_equal(np.sign(ahead - behind), sense)
     np.testing.assert_array_equal(part.region_containing(ahead), entered)
 
@@ -308,7 +315,7 @@ def test_the_orbit_coordinate_along_a_chord_is_the_charts(coord: CoordSystem) ->
     t = rng.uniform(-4, 4, (400, 5))
     got = ch.orbit_coordinate_at(t)
     pts = line.foot[:, None, :] + t[..., None] * line.direction[:, None, :]
-    expected = part.chart.orbit_coordinate(pose.inverse().on_points(pts))
+    expected = _orbit(part.quotient, pose.inverse().on_points(pts))
     band = 16 * _EPS * (np.linalg.norm(line.foot, axis=1)[:, None] + np.abs(t) + 4.0)
     assert np.all(np.abs(got - expected)[keep] <= band[keep])
     present = np.broadcast_to(ch.crossings.present, ch.crossings.parameter.shape)
@@ -768,7 +775,7 @@ def test_the_chord_is_invariant_under_the_symmetry_group(coord: CoordSystem, mot
     cylinder's including z.
     """
     part = _partition(coord, _SLB_BP if coord is CoordSystem.CARTESIAN else _SPH_BP)
-    assert part.chart.contains(motion) is member
+    assert part.quotient.by.contains_element(motion) is member
     line, p = _invariance_lines(part)
     assert line.shape[0] >= 500, line.shape
     before = part.chord(line)
@@ -806,11 +813,11 @@ def test_the_chord_is_unchanged_when_the_line_and_the_partition_move_together(co
     assert np.all(drift <= _INVARIANCE_C * _EPS * _scale(before, p))
     assert np.max(np.abs(posed.chord(line).slot_length - before.slot_length)) > 1e-6
     x = np.random.default_rng(20261005).uniform(-2.5, 2.5, (200, 3))
-    c = canonical.chart.orbit_coordinate(x)
+    c = _orbit(canonical.quotient, x)
     away = np.abs(c[:, None] - np.asarray(bp)).min(axis=1) > 1e-9        # no point within rounding of a surface
     assert away.sum() >= 190
-    np.testing.assert_array_equal(posed.region_containing(posed.chart.orbit_coordinate(posed.pose.inverse().on_points(M.on_points(x[away])))),
-        canonical.region_containing(canonical.chart.orbit_coordinate(canonical.pose.inverse().on_points(x[away]))),
+    np.testing.assert_array_equal(posed.region_containing(_orbit(posed.quotient, posed.pose.inverse().on_points(M.on_points(x[away])))),
+        canonical.region_containing(_orbit(canonical.quotient, canonical.pose.inverse().on_points(x[away]))),
     )
 
 
@@ -848,7 +855,7 @@ def test_the_bare_locator_is_inner_owns_on_the_closed_domain(coord: CoordSystem)
                 axes = ((value, 0.0, -3.7), (0.0, value, 1e3)) if coord is CoordSystem.CYLINDRICAL else (
                     (value, 0.0, 0.0), (0.0, value, 0.0), (0.0, 0.0, -value))
                 for x in axes:
-                    np.testing.assert_array_equal(part.region_containing(part.chart.orbit_coordinate(part.pose.inverse().on_points(np.array(x)))), e)
+                    np.testing.assert_array_equal(part.region_containing(_orbit(part.quotient, part.pose.inverse().on_points(np.array(x)))), e)
 
 
 @pytest.mark.foundation
@@ -857,7 +864,7 @@ def test_the_slab_bare_locator_is_inner_owns_on_the_closed_domain() -> None:
     for v, exp in ((-0.7, [I3, 0, 0]), (0.3, [0, 0, 1]), (1.1, [1, 1, 2]), (2.0, [2, 2, O3])):
         for value, e in zip(_bracket(v), exp):
             np.testing.assert_array_equal(SLB.region_containing(np.array(value)), e)
-            np.testing.assert_array_equal(SLB.region_containing(SLB.chart.orbit_coordinate(SLB.pose.inverse().on_points(np.array([value, 9.0, -9.0])))), e)
+            np.testing.assert_array_equal(SLB.region_containing(_orbit(SLB.quotient, SLB.pose.inverse().on_points(np.array([value, 9.0, -9.0])))), e)
     np.testing.assert_array_equal(SLB.region_containing(np.array([-5.0, -0.3])), [I3, 0])    # the slab admits negatives
 
 
@@ -973,7 +980,7 @@ def test_every_crossings_field_has_the_batch_shape(part: ConcentricPartition) ->
     at the consumer.
     """
     rng = np.random.default_rng(20261005)
-    m = 2 * part.n_regions + 2 if part.chart.acts_on_kept_space else part.n_regions + 1
+    m = 2 * part.n_regions + 2 if (not part.quotient.section.weyl.is_trivial) else part.n_regions + 1
     for shape in ((), (4,), (2, 3)):
         om = rng.normal(size=(*shape, 3))
         om /= np.linalg.norm(om, axis=-1, keepdims=True)
@@ -993,7 +1000,7 @@ def test_a_subnormal_projected_speed_lifts_to_infinite_lengths_never_nan(omega_x
     untraversed slot NaN); the closest approach as ``t* = -(foot . P Omega)/|P Omega|^2``
     then ``foot + t* P Omega`` (1e-310: ``-inf * 0``, b NaN; the archivist's input).
     """
-    part = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), (0.0, 1.0, 2.0))
+    part = ConcentricPartition.of(CoordSystem.CYLINDRICAL, (0.0, 1.0, 2.0))
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         chord = part.chord(Line.through(np.array([0.5, 0.0, 0.0]), np.array([omega_x, 0.0, 1.0])))

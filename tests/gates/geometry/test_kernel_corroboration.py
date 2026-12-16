@@ -1,7 +1,7 @@
 """L4 corroboration: the geometric kernel against today's independent spellings, during the migration.
 
 **What this is.** Code-to-code agreement (``vv-principles``: L4, no correctness
-content). The kernel's correctness is ``test_chart.py``, ``test_line.py``,
+content). The kernel's correctness is ``test_oriented_lines.py``, ``test_line.py``,
 ``test_chord.py`` and ``test_line_measure.py``. This file's value is migration
 safety: when a consumer moves onto the kernel, the pair (its old spelling, the
 kernel) at its own inputs shows whether the move changed an answer. Ruled
@@ -14,7 +14,7 @@ foundation only).
 that the old spelling's module does not import the kernel, and, at run time,
 that evaluating the old spelling makes 0 calls into the kernel's entry points
 (``ConcentricPartition.chord``, ``ConcentricPartition.region_containing``,
-``Chart.image``, ``Chart.orbit_coordinate``). Both legs live in
+``Quotient.orbit_coordinates``; the line image is the module function ``chord.line_image``). Both legs live in
 ``tests/gates/_corroboration.py``, shared, until step (e2), with the characteristic reference's
 corroboration file (deleted with the old family). When this file landed the AST leg read direct imports in 6
 of 6 shapes and missed indirect ones in 4 of 4 (qa ``p5.py``: a helper module,
@@ -38,7 +38,7 @@ from collections.abc import Iterator
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart, RadialImage
+from orpheus.geometry.chord import RadialImage
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
@@ -47,12 +47,11 @@ from tests.gates import _corroboration as corroboration
 _EPS = np.finfo(float).eps
 #: The kernel, and the entry points the runtime leg counts (``tests/gates/_corroboration.py`` holds both legs).
 KERNEL = corroboration.NewSide(
-    modules=("orpheus.geometry.chord", "orpheus.geometry.line", "orpheus.geometry.chart", "orpheus.geometry.region_partition"),
+    modules=("orpheus.geometry.chord", "orpheus.geometry.line", "orpheus.geometry.manifold", "orpheus.geometry.region_partition"),
     entry_points=(
         "ConcentricPartition.chord",
         "ConcentricPartition.region_containing",
-        "Chart.image",
-        "Chart.orbit_coordinate",
+        "Quotient.orbit_coordinates",
     ),
     label="the kernel",
 )
@@ -72,7 +71,7 @@ def _assert_independent(module_name: str) -> None:
 def test_the_independence_precondition_sees_a_kernel_import() -> None:
     """Positive control for the AST precondition (X1), one per import shape: absolute, and relative.
 
-    ``orpheus.geometry.chord`` imports the line and the chart absolutely; a
+    ``orpheus.geometry.chord`` imports the line and the manifold absolutely; a
     module written with ``from .chord import ...`` is the relative shape,
     checked on a synthetic source through the same leg.
     """
@@ -107,7 +106,7 @@ def test_the_runtime_independence_leg_sees_a_kernel_call(kernel_calls: dict[str,
     import orpheus.geometry.chord as chord_module
 
     def routed_old_spelling(R: float, r: float, mu: float) -> float:
-        part = chord_module.ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0.0, R))
+        part = chord_module.ConcentricPartition.of(CoordSystem.SPHERICAL, (0.0, R))
         return float(np.sum(part.chord(Line.through(np.array([r, 0.0, 0.0]), np.array([-mu, np.sqrt(1 - mu * mu), 0.0]))).slot_length))
 
     with pytest.raises(AssertionError, match="the old spelling called the kernel"):
@@ -130,7 +129,7 @@ def _kernel_exit_distance(R: float, r: float, mu: float) -> tuple[float, float]:
     """The backward first leg from ``(r, 0, 0)`` with ``r(s)^2 = r^2 - 2 r s mu + s^2``, and its half-chord ``h``."""
     p = np.array([r, 0.0, 0.0])
     line = Line.through(p, np.array([-mu, np.sqrt(1.0 - mu * mu), 0.0]))
-    ch = ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0.0, R)).chord(line)
+    ch = ConcentricPartition.of(CoordSystem.SPHERICAL, (0.0, R)).chord(line)
     if not isinstance(ch.image, RadialImage):
         pytest.fail("a sphere's chord has a radial image")
     b = float(ch.image.impact_parameter)

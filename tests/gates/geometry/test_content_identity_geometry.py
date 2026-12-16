@@ -15,7 +15,8 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, StructuredGeometry
-from orpheus.geometry.chart import Chart
+from orpheus.geometry.manifold import RealSpace
+from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.colouring import ColouringSymmetry, FaceIsometry, UncomputedSymmetries
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
@@ -81,7 +82,7 @@ _GEOMETRY = Entry(
 )
 
 # ── C1 (#405 P3 step 2c): paste into tests/gates/geometry/test_content_identity_geometry.py ──────────────────────
-# Imports to add: from orpheus.geometry.chart import Chart; from orpheus.geometry.chord import ConcentricPartition;
+# Imports to add: from orpheus.geometry.manifold import RealSpace; from orpheus.geometry.chord import ConcentricPartition;
 #                 from orpheus.geometry.transformation import RigidMotion; from orpheus.values.content import encode_exact
 # and the two entries appended to ROSTER: (..., _GEOMETRY, _RIGID_MOTION, _PARTITION).
 
@@ -118,16 +119,19 @@ _RIGID_MOTION = Entry(
 
 
 def _partition(**over) -> ConcentricPartition:
-    kw = dict(chart=Chart(_SPH), breakpoints=(0.0, 0.5, 1.5, 2.0), pose=RigidMotion.translation_by(np.array([0.0, 0.0, 1.0])))
+    """The base partition through its one door ``of`` (U6: the fields are the orbit space, the level cut and the pose; the
+    door poses the coordinate word as the orbit space, so a perturbation of the word is a perturbation of ``quotient``,
+    and ``breakpoints`` is read off the level cut, so a perturbation of the breakpoints is a perturbation of ``levels``)."""
+    kw = dict(coord=_SPH, breakpoints=(0.0, 0.5, 1.5, 2.0), pose=RigidMotion.translation_by(np.array([0.0, 0.0, 1.0])))
     kw.update(over)
-    return ConcentricPartition(**kw)  # type: ignore[arg-type]  # kwargs assembled for the perturbation table
+    return ConcentricPartition.of(kw["coord"], kw["breakpoints"], kw["pose"])  # type: ignore[arg-type]
 
 
 _PARTITION = Entry(
-    cls=ConcentricPartition, base=_partition, parts=("chart", "breakpoints", "pose"),
+    cls=ConcentricPartition, base=_partition, parts=("quotient", "levels", "pose"),
     perturb={
-        "chart": (leg("cylinder", lambda: _partition(chart=Chart(_CYL))),),
-        "breakpoints": (
+        "quotient": (leg("cylinder", lambda: _partition(coord=_CYL)),),
+        "levels": (
             leg("an interior breakpoint", lambda: _partition(breakpoints=(0.0, 0.6, 1.5, 2.0))),
             leg("the outer breakpoint one ulp", lambda: _partition(breakpoints=(0.0, 0.5, 1.5, float(np.nextafter(2.0, 3.0))))),
         ),
@@ -137,10 +141,10 @@ _PARTITION = Entry(
         ("two builds", _partition, _partition),
         ("int breakpoints", _partition, lambda: _partition(breakpoints=(0, 0.5, 1.5, 2))),
         ("a list of breakpoints", _partition, lambda: _partition(breakpoints=[0.0, 0.5, 1.5, 2.0])),
-        ("the default pose is the identity", lambda: ConcentricPartition(Chart(_SPH), (0.0, 1.0)),
-         lambda: ConcentricPartition(Chart(_SPH), (0.0, 1.0), RigidMotion.identity(3))),
-        ("of a geometry vs built", lambda: ConcentricPartition.of(_geometry()),
-         lambda: ConcentricPartition(Chart(_SPH), (0.5, 1.0, 2.0))),
+        ("the default pose is the identity", lambda: ConcentricPartition.of(_SPH, (0.0, 1.0)),
+         lambda: ConcentricPartition.of(_SPH, (0.0, 1.0), RigidMotion.identity(3))),
+        ("of a geometry vs built", lambda: ConcentricPartition.of(_geometry().coord, _geometry().breakpoints),
+         lambda: ConcentricPartition.of(_SPH, (0.5, 1.0, 2.0))),
     ),
 )
 

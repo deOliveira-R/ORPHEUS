@@ -41,10 +41,10 @@ import mpmath as mp
 import numpy as np
 import pytest
 
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.derivations.continuous.characteristic import Walls
 from orpheus.derivations.continuous.characteristic.basis import PanelBasis
 from tests.gates.derivations import _posed_walls as walls_of
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.structured_geometry import StructuredGeometry
@@ -97,7 +97,7 @@ def _chart_name(name: str) -> str:
 
 
 def _basis(geometry: StructuredGeometry, degree: int, layers: int, ratio: float) -> PanelBasis:
-    return PanelBasis.of(ConcentricPartition.of(geometry), degree, layers, ratio)
+    return PanelBasis.of(BodyForms(geometry.coord), geometry.breakpoints, degree, layers, ratio)
 
 
 def _cases():
@@ -149,7 +149,7 @@ def test_every_breakpoint_is_a_panel_end_and_each_panel_lies_in_one_region(name,
     missing = [v for v in r if v not in ends]
     assert not missing, f"breakpoints {missing} are not panel ends: {ends}"
     assert ends[0] == r[0] and ends[-1] == r[-1]
-    assert basis.partition.chart == Chart(geometry.coord)
+    assert basis.forms == BodyForms(geometry.coord)
     owner = basis.region_of_panel
     assert owner.shape == (len(ends) - 1,)
     for panel, (a, b) in enumerate(zip(ends[:-1], ends[1:])):
@@ -358,7 +358,7 @@ def test_the_volume_density_is_the_charts_by_hand(name) -> None:
     """[P6] The basis's chart's ``measure_density(c)`` = 1, 2 pi c, 4 pi c^2 (slab, cylinder per unit height, sphere), written here; 4 ulp.
 
     Re-pointed 2026-10-06 (rung 3, the spec's RB3): ``PanelBasis.volume_density``
-    retired onto the kernel's ``Chart.measure_density`` (the derivative of the
+    retired onto the references' ``BodyForms.measure_density`` (the derivative of the
     one measure, gated in ``tests/gates/geometry/test_measure_density.py``);
     the mass reads it through the basis's own chart, which this row reads, and
     the retirement's route (no second density on the basis) is
@@ -369,7 +369,7 @@ def test_the_volume_density_is_the_charts_by_hand(name) -> None:
     basis = _basis(_BODIES[name], 2, 1, 0.5)
     c = np.array([0.0, 0.37, 1.1, 1.9])
     want = np.array([float(R.density(_chart_name(name), R.mpf(v))) for v in c])
-    np.testing.assert_allclose(basis.regions.chart.measure_density(c), want, rtol=4 * _EPS, atol=0.0)
+    np.testing.assert_allclose(basis.forms.measure_density(c), want, rtol=4 * _EPS, atol=0.0)
 
 
 def _mass_reference(chart: str, a: float, b: float, degree: int) -> np.ndarray:
@@ -424,7 +424,7 @@ def test_the_mass_matrix_is_the_volume_integral_of_each_product(name, degree, la
 @pytest.mark.parametrize(("name", "degree", "layers", "ratio"), _ARGS, ids=_IDS)
 @pytest.mark.rests_on(_HERE + "test_the_functions_are_cardinal_at_the_nodes_and_sum_to_one")
 def test_each_panels_mass_is_its_chart_measure(name, degree, layers, ratio) -> None:
-    """[P8] sum_ij W_ij over a panel's block is Chart.measure of the panel (the one definition), and the total is the body's.
+    """[P8] sum_ij W_ij over a panel's block is the orbit space's ``orbit_volume.cell_measures`` of the panel (production's one definition), and the total is the body's.
 
     The functions sum to 1, so the block's sum is the panel's volume: the basis's
     derived density integrates to the chart's measure. Also against the closed
@@ -437,14 +437,14 @@ def test_each_panels_mass_is_its_chart_measure(name, degree, layers, ratio) -> N
     W = np.asarray(basis.mass)
     p1 = degree + 1
     ends = np.asarray(basis.partition.breakpoints)
-    chart = Chart(geometry.coord)
-    measure = chart.measure(ends)
+    chart = ConcentricPartition.of(geometry.coord, geometry.breakpoints).quotient.orbit_volume
+    measure = chart.cell_measures(ends)
     tol = 16 * p1 * p1 * _EPS
     for p in range(len(ends) - 1):
         total = W[p * p1:(p + 1) * p1, p * p1:(p + 1) * p1].sum()
         np.testing.assert_allclose(total, measure[p], rtol=tol, atol=0.0, err_msg=f"panel {p}")
         np.testing.assert_allclose(total, float(R.volume(_chart_name(name), ends[p], ends[p + 1])), rtol=tol, atol=0.0)
-    np.testing.assert_allclose(W.sum(), chart.measure(np.asarray(geometry.breakpoints)).sum(), rtol=tol, atol=0.0)
+    np.testing.assert_allclose(W.sum(), chart.cell_measures(np.asarray(geometry.breakpoints)).sum(), rtol=tol, atol=0.0)
 
 
 # ── EB1-EB3: the even panel at a singular stratum (rung 3) ─────────────────
@@ -464,7 +464,7 @@ def test_the_even_panel_is_the_one_touching_a_singular_stratum(name, degree, lay
     """[EB1] ``even`` is true exactly on panel 0 of a solid sphere or cylinder; on no panel of a hollow body or a slab.
 
     Written from the body (its first breakpoint and its chart), not from
-    ``singular_strata``. First red: ``even`` keyed on the first breakpoint being
+    the references' ``BodyForms.strata``. First red: ``even`` keyed on the first breakpoint being
     0 whatever the chart (true on the slab, whose x = 0 is a face).
     """
     geometry = _BODIES[name]
@@ -568,25 +568,25 @@ def test_the_basis_reads_only_the_bodys_partition_and_the_resolution() -> None:
 
 @pytest.mark.foundation
 def test_a_basis_refuses_a_partition_that_does_not_refine_the_body_with_its_ends() -> None:
-    """A directly built basis refuses panel ends missing a breakpoint, with other ends, or on another chart.
+    """A directly built basis refuses panel ends missing a breakpoint, or with other ends.
 
     Each refusal keyed to its own fragment. First reds: the refinement check
     deleted (a panel straddling an interface is then constructible).
     """
-    regions = ConcentricPartition.of(walls_of.sphere(_MR3, (0, 1, 2), outer=_spec(0.6)).geometry)
-    good = PanelBasis.of(regions, 2, 1, 0.5)
-    sphere = regions.chart
+    geometry = walls_of.sphere(_MR3, (0, 1, 2), outer=_spec(0.6)).geometry
+    forms = BodyForms(geometry.coord)
+    good = PanelBasis.of(forms, geometry.breakpoints, 2, 1, 0.5)
 
-    def panels(ends, chart=sphere):
-        return PanelBasis(regions, ConcentricPartition(chart, tuple(ends)), 2)
+    def panels(ends):
+        return PanelBasis(forms, good.breakpoints, tuple(ends), 2)
 
-    assert panels(good.partition.breakpoints).partition.breakpoints == good.partition.breakpoints
+    assert panels(good.ends).partition.breakpoints == good.partition.breakpoints
     with pytest.raises(ValueError, match="refine the body's breakpoints"):
         panels((0.0, 0.3, 1.0, 1.7, 2.0))                    # 0.5 and 1.5 missing: panels straddle
     with pytest.raises(ValueError, match="refine the body's breakpoints"):
         panels((0.0, 0.5, 1.5, 2.0, 2.4))                    # another outer end
-    with pytest.raises(ValueError, match="posed on one chart"):
-        panels(regions.breakpoints, chart=Chart(CoordSystem.CYLINDRICAL))
+    # The third row (panels on another chart, "posed on one chart") retired at W6 U6 with its check: the basis holds
+    # the coordinate word once and derives both partitions from it, so two charts cannot be spelled.
 
 
 # ── W1, W2: the walls re-keyed onto the panel partition ──────────────────
@@ -649,6 +649,6 @@ def test_walls_refuse_a_partition_on_another_chart() -> None:
     refusal is the panel basis's (``test_a_basis_refuses_a_partition_that_does_not_refine_the_body_with_its_ends``).
     """
     geometry = walls_of.sphere(_MR3, (0, 1, 2), outer=_spec(0.6))
-    cylinder = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _MR3)
+    cylinder = ConcentricPartition.of(CoordSystem.CYLINDRICAL, _MR3)
     with pytest.raises(ValueError, match="are not re-keyed onto a"):
         Walls.of(*geometry).on(cylinder)

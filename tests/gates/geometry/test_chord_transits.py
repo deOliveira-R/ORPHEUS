@@ -33,7 +33,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart, RadialImage
+from orpheus.geometry.chord import RadialImage
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
@@ -45,11 +45,11 @@ _SPH_BP = (0.0, 0.3, 1.1, 2.0)
 _SPH_H_BP = (0.4, 1.1, 2.0)
 _SLB_BP = (-0.7, 0.3, 1.1, 2.0)
 
-SPH = ConcentricPartition(Chart(CoordSystem.SPHERICAL), _SPH_BP)
-SPH_H = ConcentricPartition(Chart(CoordSystem.SPHERICAL), _SPH_H_BP)
-CYL = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _SPH_BP)
-CYL_H = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _SPH_H_BP)
-SLB = ConcentricPartition(Chart(CoordSystem.CARTESIAN), _SLB_BP)
+SPH = ConcentricPartition.of(CoordSystem.SPHERICAL, _SPH_BP)
+SPH_H = ConcentricPartition.of(CoordSystem.SPHERICAL, _SPH_H_BP)
+CYL = ConcentricPartition.of(CoordSystem.CYLINDRICAL, _SPH_BP)
+CYL_H = ConcentricPartition.of(CoordSystem.CYLINDRICAL, _SPH_H_BP)
+SLB = ConcentricPartition.of(CoordSystem.CARTESIAN, _SLB_BP)
 
 _BELOW_R0 = float(np.nextafter(0.4, 0.0))       # one ulp inside the cavity's radius
 _BELOW_R = float(np.nextafter(2.0, 0.0))        # one ulp inside the outer surface
@@ -204,7 +204,7 @@ def test_the_transits_match_the_hand_counted_walls(part: ConcentricPartition, p,
     absent slot code ``n + 1`` (slot 4 of 7 on ``SPH``, a real slot).
     """
     ch = part.chord(_line(p, omega))
-    if part.chart.acts_on_kept_space and not bool(ch.parallel):
+    if (not part.quotient.section.weyl.is_trivial) and not bool(ch.parallel):
         expected = _expected_at(part, _radial_b(ch.image), p[0], expected)
     _assert_transits(ch.transits, expected, part.n_regions, ch.slot_region.shape[-1], "single line")
 
@@ -241,7 +241,7 @@ def test_a_batch_of_mixed_lines_reads_each_line_as_it_reads_alone(part: Concentr
     flat = np.ndindex(*line.shape)
     points = [r[1] for r in rows]
     for index, exp, p in zip(flat, expected, points, strict=True):
-        if part.chart.acts_on_kept_space and not bool(ch.parallel[index]):
+        if (not part.quotient.section.weyl.is_trivial) and not bool(ch.parallel[index]):
             exp = _expected_at(part, _radial_b(ch.image, index), p[0], exp)
         sub = type(tr)(*(getattr(tr, f)[index] for f in ("first_slot", "stop_slot", "entry_wall", "exit_wall", "present")))
         _assert_transits(sub, exp, part.n_regions, ch.slot_region.shape[-1], f"batch element {index}")
@@ -290,8 +290,8 @@ def test_the_transits_are_the_maximal_runs_of_traversed_interior_slots(part: Con
     rng = np.random.default_rng(20261006)
     feet = rng.uniform(-2.5, 2.5, (1500, 3))
     om = rng.normal(size=(1500, 3))
-    if part.chart.kept_columns < 3:                     # a sphere has no parallel direction
-        om[::5, : part.chart.kept_columns] = 0.0
+    if part.quotient.orbit_volume.exponent < 3:                     # a sphere has no parallel direction
+        om[::5, : part.quotient.orbit_volume.exponent] = 0.0
     om /= np.linalg.norm(om, axis=1, keepdims=True)
     ch = part.chord(Line.through(feet, om))
     tr = ch.transits
@@ -307,7 +307,7 @@ def test_the_transits_are_the_maximal_runs_of_traversed_interior_slots(part: Con
             assert entry in (0, n) and exit_ in (0, n), f"line {i}: a wall at an interior breakpoint"
         counts[len(expected)] += 1
     assert counts[0] > 0 and counts[1] > 0, f"population {counts}"
-    if part.chart.acts_on_kept_space and part.breakpoints[0] > 0.0:
+    if (not part.quotient.section.weyl.is_trivial) and part.breakpoints[0] > 0.0:
         assert counts[2] > 0, f"no through-cavity line drawn on a hollow body: {counts}"
     else:
         assert counts[2] == 0, f"two transits without a cavity: {counts}"

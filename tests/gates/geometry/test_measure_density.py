@@ -1,4 +1,4 @@
-"""Gates for the density of the one measure: :meth:`MeasureCoordinate.derivative`, :meth:`CoordSystem.measure_density`, :meth:`Chart.measure_density`.
+"""Gates for the density of the one measure: :meth:`MeasureCoordinate.derivative`, :meth:`CoordSystem.measure_density`, the orbit space's ``orbit_volume.at`` (was ``Chart.measure_density``).
 
 P1 step (b), third rung, of the characteristic-reference campaign
 (``.claude/plans/characteristic_reference_architecture.md``, "P1 step (b), third
@@ -34,7 +34,8 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart
+from orpheus.geometry.manifold import ORIENTED_LINES, RealSpace
+from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.coord import CoordSystem, MeasureCoordinate
 
 _EPS = float(np.finfo(float).eps)
@@ -60,13 +61,13 @@ def test_the_measure_density_is_each_charts_level_set_area(coord, by_hand, _c, p
 
     The densities are typed here per chart (not from ``measure_constant``). 4 ulp
     relative (one power, two products). First reds: ``derivative`` returning
-    p r^p (one power too many); the factor p dropped; ``Chart.measure_density``
+    p r^p (one power too many); the factor p dropped; ``orbit_volume.at``
     re-derived instead of delegating (its leg is ``array_equal``).
     """
     np.testing.assert_allclose(MeasureCoordinate(p).derivative(_R), p * _R ** (p - 1), rtol=2 * _EPS, atol=0.0)
     got = coord.measure_density(_R)
     np.testing.assert_allclose(got, by_hand(_R), rtol=4 * _EPS, atol=0.0)
-    np.testing.assert_array_equal(Chart(coord).measure_density(_R), got)
+    np.testing.assert_array_equal(RealSpace(3).quotient(group_of(coord, 1)).orbit_volume.at(_R), got)
     assert got.shape == _R.shape
 
 
@@ -78,7 +79,7 @@ def test_the_density_integrates_to_the_one_measure(coord, _by_hand, c, p) -> Non
     """[MD2] Two-point Gauss-Legendre of ``measure_density`` on [a, b] equals c (b^p - a^p), 2000 seeded intervals.
 
     Against mpmath at 40 digits: 4 (1 + kappa) ulp (`[M]` 2026-10-06 on the
-    spec's prototype, 1.1 (1 + kappa)); against ``Chart.measure([a, b])``, the
+    spec's prototype, 1.1 (1 + kappa)); against ``orbit_volume.cell_measures([a, b])``, the
     production definition: 8 (1 + kappa) ulp. The two-point rule is exact for a
     polynomial of degree <= 3, so the gap is rounding only. First reds: the
     density's exponent p instead of p - 1 (O(1)); the constant c dropped.
@@ -94,5 +95,5 @@ def test_the_density_integrates_to_the_one_measure(coord, _by_hand, c, p) -> Non
         exact = np.array([float(c * (mp.mpf(hi) ** p - mp.mpf(lo) ** p)) for lo, hi in ends])
     worst = np.max(np.abs(got - exact) / np.abs(exact) / (1.0 + kappa))
     assert worst <= 4 * _EPS, f"{worst / _EPS:.1f} ulp over (1 + kappa)"
-    measure = np.array([Chart(coord).measure(np.array([lo, hi]))[0] for lo, hi in ends])
+    measure = np.array([RealSpace(3).quotient(group_of(coord, 1)).orbit_volume.cell_measures(np.array([lo, hi]))[0] for lo, hi in ends])
     assert np.max(np.abs(got - measure) / np.abs(measure) / (1.0 + kappa)) <= 8 * _EPS

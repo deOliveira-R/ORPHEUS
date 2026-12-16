@@ -81,13 +81,12 @@ _SEED_SCRIPT = textwrap.dedent(
     from orpheus.numerics.axis import VarianceChart
     from orpheus.numerics.space import TensorSpace
 
+    from orpheus.derivations.common.body_forms import BodyForms
     from orpheus.derivations.continuous.characteristic import PanelBasis
-    from orpheus.geometry.chart import Chart
-    from orpheus.geometry.chord import ConcentricPartition
 
     print("FILE", orpheus.__file__)
     values = {
-        "panel basis": PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0.0, 0.5, 2.0)), 3, 2, 0.4),
+        "panel basis": PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), (0.0, 0.5, 2.0), 3, 2, 0.4),
         "mixture A 4g": get_mixture("A", "4g"),
         "materials": Materials({0: get_mixture("A", "2g"), 3: get_mixture("B", "2g")}),
         "hollow sphere": StructuredGeometry(

@@ -16,7 +16,8 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart
+from orpheus.geometry.manifold import RealSpace
+from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition, region_half_lengths
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
@@ -107,12 +108,12 @@ def test_the_run_to_the_first_wall_and_the_wall_are_the_oracles(coord: CoordSyst
     transit); ``wall`` read from the transit's entry wall.
     """
     rng = np.random.default_rng(578)
-    part = ConcentricPartition(Chart(coord), bps)
+    part = ConcentricPartition.of(coord, bps)
     n = part.n_regions
     for c in _points(bps):
         omega = _directions(coord, rng, 40)
         rays = part.rays_from(np.full(40, c), omega)
-        speed = np.maximum(Chart(coord).projected_speed(omega), 1e-300)
+        speed = np.maximum(RealSpace(3).quotient(group_of(coord, 1)).projected_speed(omega), 1e-300)
         for i in range(40):
             pieces, exit_, wall = _walk_mp(coord, bps, c, omega[i])
             band = 64 * _EPS * (abs(bps[-1]) + 1.0) / speed[i]
@@ -136,7 +137,7 @@ def test_a_point_on_a_wall_sits_on_its_crossing(coord: CoordSystem, bps) -> None
     `[M]` 2026-10-10, before the parameter was formed from the level: a 1-ulp cavity slot ahead of an observer on
     the cavity wall looking outward. First red: the point's parameter from ``line.parameter_of``.
     """
-    part = ConcentricPartition(Chart(coord), bps)
+    part = ConcentricPartition.of(coord, bps)
     n = part.n_regions
     for k, r in enumerate(bps):
         if coord is not CoordSystem.CARTESIAN and r == 0.0:
@@ -176,7 +177,7 @@ def test_a_slab_point_on_a_face_sits_on_its_crossing() -> None:
     ``wall = no_interface``; fixed the same day (``AxialImage.parameter_origin``). First red: the point's parameter
     formed through ``line.parameter_of`` (the curvilinear twin of this arm reds its row above)."""
     rng = np.random.default_rng(1)
-    part = ConcentricPartition(Chart(CoordSystem.CARTESIAN), _SLAB)
+    part = ConcentricPartition.of(CoordSystem.CARTESIAN, _SLAB)
     for k, c in enumerate(_SLAB):
         omega = _directions(CoordSystem.CARTESIAN, rng, 2000)
         rays = part.rays_from(np.full(2000, c), omega)
@@ -198,7 +199,7 @@ def test_the_orbit_coordinate_at_the_point_is_the_points(coord: CoordSystem, bps
     First red: the coordinate read through the parameter, ``chord.orbit_coordinate_at(start + l)``.
     """
     rng = np.random.default_rng(579)
-    part = ConcentricPartition(Chart(coord), bps)
+    part = ConcentricPartition.of(coord, bps)
     for c in _points(bps):
         omega = _directions(coord, rng, 200)
         rays = part.rays_from(np.full(200, c), omega)
@@ -220,7 +221,7 @@ def test_a_per_region_field_of_the_wrong_shape_is_refused() -> None:
     one long (it would fill the cavity) and a column ``(n, 1)`` are refused with "one value per region".
     First red: the shape check removed (`[M]` the elegance review, before the verb: one short read 2.856 for 5.914).
     """
-    part = ConcentricPartition(Chart(CoordSystem.SPHERICAL), _HOLLOW)
+    part = ConcentricPartition.of(CoordSystem.SPHERICAL, _HOLLOW)
     rays = part.rays_from(np.array([1.0]), np.array([[-0.6, 0.8, 0.0]]))
     for bad in (np.ones(2), np.ones(4), np.ones((3, 1))):
         with pytest.raises(ValueError, match="one value per region"):
@@ -238,7 +239,7 @@ def test_the_line_integral_is_the_oracles_and_broadcasts_over_runs() -> None:
     rng = np.random.default_rng(580)
     f = np.array([0.7, 3.1, 0.2])
     for coord in (CoordSystem.SPHERICAL, CoordSystem.CYLINDRICAL):
-        part = ConcentricPartition(Chart(coord), _HOLLOW)
+        part = ConcentricPartition.of(coord, _HOLLOW)
         omega = _directions(coord, rng, 30)
         rays = part.rays_from(np.full(30, 1.0), omega)
         got = rays.chord.line_integral(f, rays.ahead)
@@ -276,7 +277,7 @@ def test_a_void_slot_of_infinite_length_adds_nothing() -> None:
     is 0 there is exactly 0 (never ``0 * inf = nan``), and of one that is not, +inf.
     First red: the product formed unmasked (``(length * value).sum()``).
     """
-    part = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), _SOLID)
+    part = ConcentricPartition.of(CoordSystem.CYLINDRICAL, _SOLID)
     line = Line.through(np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0]))        # region 1, parallel
     chord = part.chord(line)
     assert np.isinf(chord.slot_length).any()
@@ -298,7 +299,7 @@ def test_the_cosine_at_a_surface_is_the_angle_to_its_normal(coord: CoordSystem) 
     First reds: the cosine without the projected speed (``h / r``, right only at ``|P Omega| = 1``); the sine ``b / r``.
     """
     rng = np.random.default_rng(581)
-    part = ConcentricPartition(Chart(coord), _SLAB if coord is CoordSystem.CARTESIAN else _SOLID)
+    part = ConcentricPartition.of(coord, _SLAB if coord is CoordSystem.CARTESIAN else _SOLID)
     omega = _directions(coord, rng, 200)
     rays = part.rays_from(np.full(200, 1.0), omega)
     radius = 1.3

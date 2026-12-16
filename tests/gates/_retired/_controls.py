@@ -12,6 +12,9 @@ reviewers' copy-based mutations read these constants.
 * ``BULK_FIELD_CONTAINS``: ``BulkField.CONTAINS`` and ``BulkField.__add__`` of ``orpheus/transport/fields/_bases.py``, verbatim.
 * ``PLANTED_BULK_FIELD_CONTAINS``: the one-line plant of the engine mutation (insert after the end of the ``BulkField`` class
   docstring; the ``BulkField.CONTAINS`` row must be in the red set of the walk on that root).
+* ``PLANTED_CHART_IMPORT``: an import of the retired ``Chart`` (W6 U6), the X1 control of G6c
+  (``tests/gates/geometry/test_chart_retired.py``) and of G0c (``tests/gates/tools/test_w6_donewhen.py``): read by a gate,
+  unlike the constants above, and kept here for the same reason (it spells a retired name the engine would see).
 
 Each constant is the base text of the file it was cut from (it occurs exactly once there, measured at the base tip by slicing the two
 files and comparing the slices byte for byte); after the unit lands the text is gone from the tree, which is the point of a plant.
@@ -87,3 +90,5 @@ BULK_FIELD_CONTAINS = r'''    # ── Algebra extension (over Field) ───�
 '''
 
 PLANTED_BULK_FIELD_CONTAINS = "    CONTAINS = ()\n"
+
+PLANTED_CHART_IMPORT = "from orpheus.geometry.chart import Chart\nx = Chart\n"

@@ -51,7 +51,7 @@ def cavity_walls(geometry, r_obs: float, cos_omega: float) -> tuple[float | None
     """
     rays = _rays(geometry, r_obs, cos_omega, [_FAR])
     partition = rays.chord.partition
-    if not (partition.chart.acts_on_kept_space and partition.breakpoints[0] > 0.0):
+    if not (geometry.forms.radial and partition.breakpoints[0] > 0.0):
         return None, None
     cavity = rays.chord.slot_region[0] == partition.inner_exterior
     ahead_in_cavity = float(np.sum(rays.ahead[0][cavity]))

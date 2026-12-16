@@ -19,7 +19,6 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 
 _BODIES = {
@@ -31,7 +30,7 @@ _COORDS = list(_BODIES)
 
 
 def _partition(coord: CoordSystem, breakpoints=None) -> ConcentricPartition:
-    return ConcentricPartition(Chart(coord), tuple(_BODIES[coord] if breakpoints is None else breakpoints))
+    return ConcentricPartition.of(coord, tuple(_BODIES[coord] if breakpoints is None else breakpoints))
 
 
 def _by_hand(fine: tuple[float, ...], coarse: tuple[float, ...]) -> list[int]:
@@ -55,7 +54,7 @@ def test_a_refinement_inserts_the_level_and_keeps_the_chart_the_pose_and_the_end
     for c in (0.77, float(np.nextafter(ends[1], np.inf))):
         refined = partition.refined_at(c)
         assert refined.breakpoints == tuple(sorted((*ends, c)))
-        assert refined.chart == partition.chart and refined.pose == partition.pose
+        assert refined.quotient == partition.quotient and refined.pose == partition.pose
         assert (refined.breakpoints[0], refined.breakpoints[-1]) == (ends[0], ends[-1])
     for c in ends:
         assert partition.refined_at(c) is partition
@@ -100,7 +99,7 @@ def test_a_partition_coarsens_only_onto_one_it_refines(coord) -> None:
     fine = coarse.refined_at(0.77)
     other = next(c for c in _COORDS if c is not coord)
     wrong = [
-        ConcentricPartition(Chart(other), coarse.breakpoints),
+        ConcentricPartition.of(other, coarse.breakpoints),
         _partition(coord, (*coarse.breakpoints[:-1], coarse.breakpoints[-1] + 0.5)),
         _partition(coord, (coarse.breakpoints[0], 1.0, coarse.breakpoints[-1])),
     ]

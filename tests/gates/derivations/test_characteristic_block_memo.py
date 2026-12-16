@@ -29,7 +29,7 @@ from orpheus.derivations.continuous.characteristic import LineRule, PanelBasis, 
 from orpheus.derivations.continuous.characteristic import assembly as assembly_module
 from orpheus.derivations.continuous.characteristic import system as system_module
 from orpheus.derivations.continuous.characteristic.assembly import group_transport
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.specification.exterior import WallAmplitudes
@@ -58,13 +58,13 @@ def _require(cond: object, msg: str) -> None:
 
 
 def _basis(chart: str, breakpoints, degree: int = 3, layers: int = 2) -> PanelBasis:
-    return PanelBasis.of(ConcentricPartition(Chart(_COORD[chart]), tuple(breakpoints)), degree, layers, 0.4)
+    return PanelBasis.of(BodyForms(_COORD[chart]), tuple(breakpoints), degree, layers, 0.4)
 
 
 def _walls(chart: str, breakpoints, laws) -> Walls:
     n = len(breakpoints) - 1
     ends = (n,) if chart != "slab" and breakpoints[0] == 0.0 else (0, n)
-    return Walls(tuple(Wall(k, WallAmplitudes(*law), k) for k, law in zip(ends, laws, strict=True)), n, Chart(_COORD[chart]))
+    return Walls(tuple(Wall(k, WallAmplitudes(*law), k) for k, law in zip(ends, laws, strict=True)), n, BodyForms(_COORD[chart]))
 
 
 def _emitting(sigma_t) -> np.ndarray:
@@ -154,7 +154,7 @@ _SPELLINGS = {
     "walls-built-again": lambda b, w: (b, _walls("sphere", _MR3, (_WHITE,)), _SIG, _R4, _EMIT),
     # a wall's amplitudes as integers (``Wall`` parses them as reals) and its indices as numpy integers
     "walls-of-integer-amplitudes": lambda b, w: (
-        b, Walls((Wall(np.int64(3), WallAmplitudes(0, 1), np.int64(3)),), 3, Chart(_COORD["sphere"])),  # pyright: ignore[reportArgumentType]
+        b, Walls((Wall(np.int64(3), WallAmplitudes(0, 1), np.int64(3)),), 3, BodyForms(_COORD["sphere"])),  # pyright: ignore[reportArgumentType]
         _SIG, _R4, _EMIT),
 }
 #: One leg per PARAMETER of ``group_transport``: each moves that argument alone, and the key must move.
@@ -510,15 +510,15 @@ def test_b5_a_real_manifest_is_the_same_from_a_cold_and_a_warm_index(tmp_path, m
 
     from orpheus.derivations.continuous.characteristic import PanelBasis, TransportResolution, Wall, Walls
     from orpheus.derivations.continuous.characteristic.assembly import group_transport
-    from orpheus.geometry.chart import Chart
+    from orpheus.derivations.common.body_forms import BodyForms
     from orpheus.geometry.chord import ConcentricPartition
     from orpheus.geometry.coord import CoordSystem
     from orpheus.specification.exterior import WallAmplitudes
 
     sphere = CoordSystem.SPHERICAL
-    walls = lambda n: Walls((Wall(n, WallAmplitudes.WHITE, n),), n, Chart(sphere))  # noqa: E731
-    cases = [(PanelBasis.of(ConcentricPartition(Chart(sphere), (0.0, 1.0)), 3, 2, 0.4), walls(1), (0.7 + 0.01 * k,), TransportResolution(4)) for k in range(3)]
-    cases += [(PanelBasis.of(ConcentricPartition(Chart(sphere), (0.0, 0.5, 1.5, 2.0)), 3, 2, 0.4), walls(3), (0.6 + 0.01 * k, 1.3, 0.45), TransportResolution(4)) for k in range(2)]
+    walls = lambda n: Walls((Wall(n, WallAmplitudes.WHITE, n),), n, BodyForms(sphere))  # noqa: E731
+    cases = [(PanelBasis.of(BodyForms(sphere), (0.0, 1.0), 3, 2, 0.4), walls(1), (0.7 + 0.01 * k,), TransportResolution(4)) for k in range(3)]
+    cases += [(PanelBasis.of(BodyForms(sphere), (0.0, 0.5, 1.5, 2.0), 3, 2, 0.4), walls(3), (0.6 + 0.01 * k, 1.3, 0.45), TransportResolution(4)) for k in range(2)]
     recording = boot.Recording().start()
     try:
         with api.bypass():

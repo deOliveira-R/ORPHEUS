@@ -59,6 +59,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.manifold import (
+    ORIENTED_LINES,
     POINT,
     Point,
     CIRCLE,
@@ -130,6 +131,7 @@ _ALL: tuple[Manifold, ...] = (
     Ball(2),
     FundamentalDomain(SPHERE, ((0.0, 1.0, 0.0),), "y>=0"),
     POINT,
+    ORIENTED_LINES,  # the space of oriented lines of R^3 (W6 U6): dim 4, six columns (Omega, p)
 )
 
 

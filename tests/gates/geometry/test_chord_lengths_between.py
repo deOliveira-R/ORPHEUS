@@ -24,7 +24,6 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
@@ -38,7 +37,7 @@ _HOLLOW = (0.4, 1.1, 2.0)
 
 
 def _partition(coord: CoordSystem, breakpoints) -> ConcentricPartition:
-    return ConcentricPartition(Chart(coord), breakpoints)
+    return ConcentricPartition.of(coord, breakpoints)
 
 
 def _kept(coord: CoordSystem) -> int:

@@ -51,7 +51,7 @@ from orpheus.derivations.continuous.characteristic import (
     GalerkinSystem, PanelBasis, RegionCrossSections, TransportResolution, Wall, Walls,
 )
 from orpheus.derivations.continuous.sood_registry import sood2003 as sood
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.specification.exterior import WallAmplitudes
@@ -147,12 +147,12 @@ def _walls(chart: str, breakpoints, laws) -> Walls:
     ends = (n,) if chart != "slab" and breakpoints[0] == 0.0 else (0, n)
     walls = tuple(Wall(k, WallAmplitudes.MIRROR, n - k) if law == "P" else Wall(k, WallAmplitudes(*law), k)
                   for k, law in zip(ends, laws, strict=True))
-    return Walls(walls, n, Chart(_COORD[chart]))
+    return Walls(walls, n, BodyForms(_COORD[chart]))
 
 
 @lru_cache(maxsize=None)
 def _basis(chart: str, breakpoints, degree: int, layers: int, ratio: float) -> PanelBasis:
-    return PanelBasis.of(ConcentricPartition(Chart(_COORD[chart]), tuple(breakpoints)), degree, layers, ratio)
+    return PanelBasis.of(BodyForms(_COORD[chart]), tuple(breakpoints), degree, layers, ratio)
 
 
 @lru_cache(maxsize=None)

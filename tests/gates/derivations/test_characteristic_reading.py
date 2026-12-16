@@ -43,7 +43,7 @@ from orpheus.derivations.continuous.characteristic import (
 from orpheus.derivations.continuous.characteristic import reference as reference_module
 from orpheus.derivations.continuous.characteristic.lines import Lines, OpticalScale, polar_rule
 from orpheus.derivations.continuous.characteristic.reading import PointRule
-from orpheus.geometry.chart import RadialImage
+from orpheus.geometry.chord import RadialImage, line_image
 from orpheus.numerics.mesh_free_function import RegionwiseConstant
 from orpheus.numerics.observable import FluxIntegral, PointValue, Ratio
 from orpheus.numerics.question import Eigen, FixedSource, Nearest, Response
@@ -51,7 +51,7 @@ from orpheus.reference.reading import Uncertified
 from orpheus.specification.specification import GeometrySpecification
 from tests.gates._corroboration import references_in
 from tests.gates.derivations import _characteristic_point_mp as mpref
-from tests.gates.geometry._geometry_oracles import tangencies
+from tests.gates.derivations._direction_oracles import tangencies
 from tests.gates.derivations import _posed_walls as walls_of
 from tests.gates.derivations._characteristic_mp import specular_sphere_total
 from tests.gates.derivations.test_characteristic_assembly import (
@@ -243,10 +243,9 @@ def _rule_geometry(chart, breakpoints, laws, x):
     """The point rule at x for group 0, its lines' directions ``(L, 3)`` and the points on them ``(L, q, 3)``."""
     basis = _basis(chart, breakpoints, 3, 2, 0.4)
     rule = PointRule.of(basis, _walls(chart, breakpoints, laws), np.asarray(_SIGMA[0]), x, 8)
-    chart_object = basis.regions.chart
     coordinates, weights, levels = _product(rule.lines)
-    lines = chart_object.line_domain().lines(coordinates)
-    image = chart_object.image(lines)
+    lines = basis.forms.line_box.lines(coordinates)
+    image = line_image(basis.regions.quotient, lines)
     if levels is not None and isinstance(image, RadialImage):
         image = image.at_level(*levels)
     t = image.parameters_at(np.array([x]), rule.side)                                    # (L, q)
@@ -988,7 +987,7 @@ def test_the_angular_flux_integrated_over_the_box_is_the_reading(chart, breakpoi
     """
     system = _absorbing(chart, breakpoints, laws)
     emission = _emission(system, _Q)
-    domain = system.basis.regions.chart.directions_at(x)
+    domain = system.basis.forms.directions_at(x)
     ends = np.asarray(system.basis.partition.breakpoints)
     # psi has an exponential layer e^{-tau/|mu|} at mu -> 0 for every optical depth tau to a panel end: grade toward
     # it. ON a radial wall the level now reads every direction, so the old floor goes; the SLAB refuses |mu| below sqrt(eps)

@@ -26,7 +26,6 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.common.kernels import chord_half_lengths
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
@@ -62,7 +61,7 @@ def test_the_hollow_function_level_leg(chart: str) -> None:
     seven values of ``y`` in ``[0.1, 0.5]`` the outbound slots of the partition's chord equal ``chord_half_lengths(breakpoints[1:], y)``
     bit for bit (the equality needs ``y >= r_0``, and the y-rule starts at ``edges[0]``). Green at the base tip (X4); pins the slot choice."""
     breakpoints = (0.1, 0.3, 0.5)
-    partition = ConcentricPartition(Chart(_COORD[chart]), breakpoints)
+    partition = ConcentricPartition.of(_COORD[chart], breakpoints)
     y = np.linspace(0.1, 0.5, 7)
     n = partition.n_regions
     points = np.stack([y, np.zeros_like(y), np.zeros_like(y)], axis=-1)
@@ -92,7 +91,7 @@ def test_the_slot_choice_reddens_when_the_inbound_slots_are_read(monkeypatch: py
     from orpheus.geometry import chord as chord_module
 
     breakpoints = (0.1, 0.3, 0.5)
-    partition = ConcentricPartition(Chart(CoordSystem.CYLINDRICAL), breakpoints)
+    partition = ConcentricPartition.of(CoordSystem.CYLINDRICAL, breakpoints)
     y = np.linspace(0.1, 0.5, 7)
     points = np.stack([y, np.zeros_like(y), np.zeros_like(y)], axis=-1)
     line = Line.through(points, np.broadcast_to(np.array([0.0, 1.0, 0.0]), points.shape))

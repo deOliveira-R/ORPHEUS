@@ -8,7 +8,7 @@ distribution), never in production.
 The ladder, by the gate ids of the unit's specification, each rung resting on the ones below it:
 
 * G2a: membership of 26 motions in four groups, against ``CHART_CONTAINS`` (a RECORD of the retiring chart, captured by
-  ``_tables/capture_u2.py``) and the hand predicate of the fourth column. The foundation: every other rung reads membership.
+  ``_tables/capture_u2.py``, deleted at W6 U6, in the git history) and the hand predicate of the fourth column. The foundation: every other rung reads membership.
 * G2f: closure on E(2), the invariant that keeps a shift consistent with its linear part.
 * G2b: polar admission on the twelve rows, against the gate's own Frobenius oracle (a THEOREM-grade independent route).
 * G2c: the whole-motion normaliser, against the linear-part-only answer the retiring class gives (which a translation fools).
@@ -115,7 +115,7 @@ def _frobenius_residual(twists, x: np.ndarray) -> float:
 def test_g2a_membership_of_26_motions_in_the_four_groups() -> None:
     """The 26 motions read the membership of ``CHART_CONTAINS`` in the slab, the 1-D cylinder, the sphere and 2-D Cartesian.
 
-    The first three columns are what the retiring ``Chart(c).contains`` answered (a RECORD; ``capture_u2.py``), the fourth the
+    The first three columns are what the retiring ``Chart(c).contains`` answered (a RECORD; ``capture_u2.py``, deleted at W6 U6, in the git history), the fourth the
     hand predicate "linear part the identity or the mirror about z, translation along e_z". The table's literals equal the
     strings written beside the motions, so the record and the law are one reading (26 of 26).
     Reddened by: testing the linear part only (the slab column and the cylinder column redden on +e_x).

@@ -154,16 +154,16 @@ def test_a_directly_built_walls_keeps_its_structural_guards_on_the_new_wall() ->
     The re-posed ``test_a_directly_built_walls_refuses_what_walls_of_refuses``: the same five constructions on the new
     ``Wall(breakpoint, WallAmplitudes, partner)`` signature, with its last line (the out-of-bounds amplitude) moved to
     ``test_walls_of_reads_decks_and_amplitudes.py`` (R-8b). The guards are live (a ``Walls`` is public and can be built
-    without the geometry), so NOT DEAD. Mutation: drop the ``acts_on_kept_space`` refusal or the partner check from
+    without the geometry), so NOT DEAD. Mutation: drop the ``forms.radial`` refusal or the partner check from
     ``Walls.__post_init__``: the radial and the unpaired legs redden. Red at base: ``Wall`` takes four floats."""
     from orpheus.derivations.continuous.characteristic import Wall, Walls
-    from orpheus.geometry.chart import Chart
+    from orpheus.derivations.common.body_forms import BodyForms
     from orpheus.geometry.coord import CoordSystem
     from orpheus.specification.exterior import WallAmplitudes
 
     mirror = WallAmplitudes.MIRROR
     vacuum = WallAmplitudes.VACUUM
-    slab, sphere = Chart(CoordSystem.CARTESIAN), Chart(CoordSystem.SPHERICAL)
+    slab, sphere = BodyForms(CoordSystem.CARTESIAN), BodyForms(CoordSystem.SPHERICAL)
     with pytest.raises(ValueError, match="walls sit at distinct breakpoints"):
         Walls((Wall(1, vacuum, 1),), 3, slab)
     with pytest.raises(ValueError, match="walls sit at distinct breakpoints"):

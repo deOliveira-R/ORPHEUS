@@ -1,6 +1,6 @@
 """``REGION_CONTAINING``: the regions ``ConcentricPartition.region_containing`` returned on the tree before it became a delegate.
 
-Captured by ``capture_u4.py`` beside this file (read its docstring for the points and the exclusion). Each row is
+Captured by ``capture_u4.py`` (deleted at W6 U6 with the module it read, under the ruling of 2026-10-24; it is in the git history) (read its docstring for the points and the exclusion). Each row is
 ``(coordinate system name, breakpoints, points, regions)``; the points are exact ``repr`` floats.
 """
 from __future__ import annotations

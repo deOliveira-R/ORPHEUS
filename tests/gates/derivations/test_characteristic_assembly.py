@@ -15,7 +15,7 @@ update R alpha (I - T alpha)^-1 U^T (``WallCoupling``).
 The ladder, bottom up (``rests_on`` on each row):
 
 1. the kernel: the one measure and its density, the line domain
-   (``tests/gates/geometry/test_measure_density.py``, ``test_line_domain.py``);
+   (``tests/gates/geometry/test_measure_density.py``, ``tests/gates/geometry/test_oriented_lines.py``);
    the basis, with its even panel (``test_characteristic_basis.py``); the
    period and its inflow, with an arriving flux (``test_characteristic_closure.py``);
    the line transport (``test_characteristic_transport.py``);
@@ -75,7 +75,7 @@ from orpheus.memo.traced_memo import bypass
 from orpheus.derivations.continuous.characteristic.lines import Lines, OpticalScale, impact_rule, polar_rule
 from orpheus.derivations.common.quadrature import composite_gauss_legendre, gauss_legendre
 from orpheus.derivations.continuous.characteristic.grading import graded_ends
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem, MeasureCoordinate
 from orpheus.specification.exterior import WallAmplitudes
@@ -89,7 +89,7 @@ _HERE = "tests/gates/derivations/test_characteristic_assembly.py::"
 _BASIS = "tests/gates/derivations/test_characteristic_basis.py::"
 _CLOSURE = "tests/gates/derivations/test_characteristic_closure.py::"
 _TRANS = "tests/gates/derivations/test_characteristic_transport.py::"
-_LINES = "tests/gates/geometry/test_line_domain.py::"
+_LINES = "tests/gates/derivations/test_body_forms_lines.py::"
 _DENSITY = "tests/gates/geometry/test_measure_density.py::"
 
 _COORD = {"sphere": CoordSystem.SPHERICAL, "cylinder": CoordSystem.CYLINDRICAL, "slab": CoordSystem.CARTESIAN}
@@ -115,12 +115,12 @@ def _walls(chart: str, breakpoints, laws) -> Walls:
     n = len(breakpoints) - 1
     ends = (n,) if chart != "slab" and breakpoints[0] == 0.0 else (0, n)
     walls = tuple(Wall(k, WallAmplitudes.MIRROR, n - k) if law == "P" else Wall(k, WallAmplitudes(*law), k) for k, law in zip(ends, laws, strict=True))
-    return Walls(walls, n, Chart(_COORD[chart]))
+    return Walls(walls, n, BodyForms(_COORD[chart]))
 
 
 @lru_cache(maxsize=None)
 def _basis(chart: str, breakpoints, resolution=_RES) -> PanelBasis:
-    return PanelBasis.of(ConcentricPartition(Chart(_COORD[chart]), tuple(breakpoints)), *resolution)
+    return PanelBasis.of(BodyForms(_COORD[chart]), tuple(breakpoints), *resolution)
 
 
 @lru_cache(maxsize=None)
@@ -165,7 +165,7 @@ def test_the_mass_and_the_wall_area_read_the_one_density(monkeypatch: pytest.Mon
     laws = (_WHITE,)
 
     def build():
-        basis = PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), _MR3), *_RES)
+        basis = PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), _MR3, *_RES)
         g = group_transport(basis, _walls("sphere", _MR3, laws), np.asarray(_SIGMA["g0"]), TransportResolution(4),
                             np.asarray(_SIGMA["g0"]) > 0.0)
         return basis.mass, g.coupling
@@ -208,7 +208,7 @@ def test_the_cylinders_direction_rule_is_gauss_in_the_polar_angle() -> None:
     order = np.argsort(theta)
     plain = gauss_legendre(0.0, math.pi / 2, 8)
     np.testing.assert_allclose(theta[order], plain.pts, rtol=8 * _EPS, atol=0.0)
-    domain = Chart(CoordSystem.CYLINDRICAL).line_domain()
+    domain = BodyForms(CoordSystem.CYLINDRICAL).line_box
     b = lines.coordinates[:, 0]
     # the product (theta_j, b_l): weights (V, L) over the domain's density at (b_l, theta_j) over 4 pi
     product = np.stack(np.broadcast_arrays(b[None, :], theta[:, None]), axis=-1)       # (V, L, 2)
@@ -534,7 +534,7 @@ def _homogeneous(chart: str, tau: float, points: int):
     bps = (0.0, _HOM)
     laws = (_WHITE,) if chart != "slab" else (_WHITE, _WHITE)
     g = _transport(chart, bps, laws, (tau / _HOM,), points)
-    volume = float(np.sum(Chart(_COORD[chart]).measure(np.asarray(bps))))
+    volume = float(np.sum(ConcentricPartition.of(_COORD[chart], bps).quotient.orbit_volume.cell_measures(np.asarray(bps))))
     return _basis(chart, bps), g, volume
 
 
@@ -644,14 +644,14 @@ _RECIPROCAL = [("sphere", _MR3H, "g0", 16), ("sphere", _MR3H, "void", 16), ("sla
 def test_the_transmission_is_reciprocal_in_the_wall_areas(chart, breakpoints, group, points) -> None:
     """[WC3; planned l1] diag(A_w)^-1 T_w is symmetric (S_i P_ij = S_j P_ji), both walls white; 8 eps of max.
 
-    A_w is ``Chart.measure_density`` at the wall, read here. `[M]` the spec's
+    A_w is the references' ``BodyForms.measure_density`` at the wall, read here. `[M]` the spec's
     prototype: 0.5 eps (hollow sphere), 1.6 eps (slab). Declared stabiliser: a
     common scale of T_w passes; WC2 pins the scale. First red: the arriving flux
     normalised by the exit wall's area.
     """
     sigma = (0.0, 0.0, 0.0) if group == "void" else _SIGMA[group]
     g = _transport(chart, breakpoints, (_WHITE, _WHITE), sigma, points)
-    area = Chart(_COORD[chart]).measure_density(np.array([breakpoints[0], breakpoints[-1]]))
+    area = BodyForms(_COORD[chart]).measure_density(np.array([breakpoints[0], breakpoints[-1]]))
     S = g.coupling.transmission / area[:, None]
     assert abs(S[0, 1] - S[1, 0]) <= 8 * _EPS * np.max(np.abs(S)), (S[0, 1] - S[1, 0]) / np.max(np.abs(S)) / _EPS
 
@@ -676,7 +676,7 @@ def test_the_walls_response_is_the_escape_over_the_quarter_area(chart, breakpoin
     """
     g = _transport(chart, breakpoints, laws, _SIGMA["g0"], points)
     walls = [w for w in _walls(chart, breakpoints, laws).walls if w.diffuse > 0.0]
-    area = Chart(_COORD[chart]).measure_density(np.array([breakpoints[0] if w.breakpoint == 0 else breakpoints[-1]
+    area = BodyForms(_COORD[chart]).measure_density(np.array([breakpoints[0] if w.breakpoint == 0 else breakpoints[-1]
                                                           for w in walls]))
     response = g.coupling.response[g.support]
     want = g.coupling.escape * (4.0 / area)[None, :]
@@ -938,7 +938,7 @@ def test_an_interface_between_equal_materials_is_invisible_on_a_cylinder() -> No
     resolution, points = (2, 1, 0.4), 8
 
     def transfer(bps, sigma):
-        basis = PanelBasis.of(ConcentricPartition(Chart(_COORD["cylinder"]), bps), *resolution)
+        basis = PanelBasis.of(BodyForms(_COORD["cylinder"]), bps, *resolution)
         g = _on_emitting(LineRule.of(basis, _walls("cylinder", bps, ((0.6, 0.0),)), np.asarray(sigma), points))
         Q = np.stack([(basis.region == k).astype(float) for k in range(basis.regions.n_regions)], axis=-1)
         return Q.T @ g.block @ Q[g.support]
@@ -1051,9 +1051,9 @@ def test_the_centre_impact_piece_converges_geometrically() -> None:
     claim is the rate. First red: the odd panel at the centre.
     """
     bps = (0.0, 0.5, 1.0)
-    basis = PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), bps), 3, 0, 0.5)
+    basis = PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), bps, 3, 0, 0.5)
     walls = _walls("sphere", bps, (_MIRROR,))
-    domain = Chart(CoordSystem.SPHERICAL).line_domain()
+    domain = BodyForms(CoordSystem.SPHERICAL).line_box
     ones = np.ones(basis.size)
 
     def k_one(n: int) -> np.ndarray:
@@ -1094,7 +1094,7 @@ def _slab_rule_with_fixed_halvings(breakpoints, laws, sigma, points: int, halvin
     half = composite_gauss_legendre([0.0, *graded_ends(0.0, 1.0, True, False, halvings, 0.5), 1.0], points)
     mu = np.concatenate([-half.pts[::-1], half.pts])[:, None]
     w = np.concatenate([half.wts[::-1], half.wts])
-    domain = Chart(CoordSystem.CARTESIAN).line_domain()
+    domain = BodyForms(CoordSystem.CARTESIAN).line_box
     return LineRule(Lines(basis=basis, walls=_walls("slab", breakpoints, laws), sigma_t=np.asarray(sigma), coordinates=mu,
                           speeds=np.ones(1), weights=(w * domain.density(mu) / (4.0 * math.pi))[None, :], levels=None,
                           partition=basis.partition, chunk=512, budget=1024))
@@ -1183,7 +1183,7 @@ def test_thin_graded_panels_set_the_slabs_grazing_depth(sigma) -> None:
     red: 12 fixed halvings (arm A18; qa's ``p14``).
     """
     bps, L = (0.0, 0.9, 2.3), 2.3
-    basis = PanelBasis.of(ConcentricPartition(Chart(CoordSystem.CARTESIAN), bps), 3, 10, 0.4)
+    basis = PanelBasis.of(BodyForms(CoordSystem.CARTESIAN), bps, 3, 10, 0.4)
     assert np.diff(basis.partition.breakpoints).min() < 1e-4
     rule = LineRule.of(basis, _walls("slab", bps, ((0.0, 0.0), (0.0, 0.0))), np.asarray((sigma, sigma)), 8)
     g = _on_emitting(rule)
@@ -1211,7 +1211,7 @@ def test_every_block_entry_of_a_thin_panel_slab_is_resolved_at_eight_points() ->
     ``VANISHING_DEPTH`` -> 1).
     """
     bps, sigma = (0.0, 0.9, 2.3), 0.01
-    basis = PanelBasis.of(ConcentricPartition(Chart(CoordSystem.CARTESIAN), bps), 3, 6, 0.4)
+    basis = PanelBasis.of(BodyForms(CoordSystem.CARTESIAN), bps, 3, 6, 0.4)
     walls = _walls("slab", bps, ((0.0, 0.0), (0.0, 0.0)))
     honest = _on_emitting(LineRule.of(basis, walls, np.asarray((sigma, sigma)), 8)).block
     thinnest = float(np.min(sigma * np.diff(basis.partition.breakpoints)))
@@ -1219,7 +1219,7 @@ def test_every_block_entry_of_a_thin_panel_slab_is_resolved_at_eight_points() ->
     half = composite_gauss_legendre([0.0, *graded_ends(0.0, 1.0, True, False, deep, 0.5), 1.0], 16)
     mu = np.concatenate([-half.pts[::-1], half.pts])[:, None]
     w = np.concatenate([half.wts[::-1], half.wts])
-    domain = Chart(CoordSystem.CARTESIAN).line_domain()
+    domain = BodyForms(CoordSystem.CARTESIAN).line_box
     reference = _on_emitting(LineRule(Lines(basis=basis, walls=walls, sigma_t=np.asarray((sigma, sigma)), coordinates=mu,
                                speeds=np.ones(1), weights=(w * domain.density(mu) / (4.0 * math.pi))[None, :], levels=None,
                                partition=basis.partition, chunk=512, budget=1024))).block
@@ -1269,7 +1269,7 @@ def test_a_wide_panel_before_a_thin_one_conserves_at_eight_points() -> None:
     the first-region row above is blind to it.
     """
     bps, sigma = (0.2, 0.3, 1.0), np.asarray(_SIGMA["g0"][:2])
-    basis = PanelBasis.of(ConcentricPartition(Chart(CoordSystem.SPHERICAL), bps), 3, 10, 0.4)
+    basis = PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), bps, 3, 10, 0.4)
     g = _on_emitting(LineRule.of(basis, _walls("sphere", bps, (_MIRROR, _WHITE)), sigma, 8))
     lhs = g.block @ sigma[basis.region][g.support]
     rhs = basis.mass @ np.ones(basis.size)
@@ -1325,7 +1325,7 @@ def test_the_impact_rules_inverse_map_keeps_its_digits_at_a_tiny_inner_radius(ra
     half-chord at ``r_k`` of the level ``(y, span)``, ``half_chord(lo, y, span)``, algebraically equal and rejected for
     its cancellation: 2.5e5 eps at 1e-3, 0.134 relative at 1e-12 (`[M]`); no other row sees it by value.
     """
-    from orpheus.geometry.chart import half_chord
+    from orpheus.geometry.chord import half_chord
 
     rule = impact_rule(np.array([0.0, ratio, 1.0]), np.array([1.0, 1.0]), 8, np.array([1.0, 1.0]))
     span = float(half_chord(1.0, ratio, 0.0))

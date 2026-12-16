@@ -13,14 +13,14 @@ Claims, with layer and kind:
 * gate 9, ``test_one_agreement_convention``: a STRUCTURE gate (X4: one definition per quantity), plus the
   convention's own value rows.
 
-Like ``test_deck.py`` this module reads the production modules at run time (``colouring``, ``chart``), so the red
+Like ``test_deck.py`` this module reads the production modules at run time (``colouring``, ``chord``), so the red
 of each row is its own.
 
 The calling convention the rows use, and the one question it leaves to the build (it is in this unit's NEEDS):
 ``colouring_symmetry(coord, ends, breaks, ids, role_low, role_high)`` with ``breaks`` the full ``b_0 .. b_n`` (the
 ends included) and ``ends == (b_0, b_n)``.
 
-Mutations (each on a COPY of ``colouring.py`` or ``chart.py``):
+Mutations (each on a COPY of ``colouring.py`` or ``chord.py``):
 
 * gate 7: three mutants, each caught by a named row: the exact comparison (refused: the ``(0, .1, .2, .3)``
   rows), ``k * eps * (b - a)`` (refused: ``offset 1e6``), an absolute ``1e-9`` band (accepted: the
@@ -42,7 +42,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, chart, colouring, deck
+from orpheus.geometry import CoordSystem, chord, colouring, deck
 from orpheus.values.content import content_digest
 from tests.gates._content_identity_helpers import require
 
@@ -233,7 +233,7 @@ def test_colouring_symmetry_is_independent_of_the_cell_partition() -> None:
 def _geometry_sources() -> dict[Path, str]:
     # 14 files at WF2.4 (the 15 modules of the retired boundary package are gone; was 29 before): the floor is the measured population
     paths = sorted((_ROOT / "orpheus" / "geometry").rglob("*.py"))
-    require(len(paths) >= 14 and (_ROOT / "orpheus/geometry/chart.py") in paths, f"the scan read {len(paths)} files")
+    require(len(paths) >= 14 and (_ROOT / "orpheus/geometry/chord.py") in paths, f"the scan read {len(paths)} files")
     return {p: p.read_text(encoding="utf-8") for p in paths}
 
 
@@ -283,28 +283,33 @@ def test_one_agreement_convention() -> None:
     constant = [(p, a) for p, t in names.items() for a in _assignments_of(t, "COORDINATE_AGREEMENT_ULPS")]
     require(len(constant) == 1, f"{len(constant)} assignments of COORDINATE_AGREEMENT_ULPS, expected 1")
     path, node = constant[0]
-    require(path.name == "chart.py", f"the constant is defined in {path.name}, not chart.py")
+    require(path.name == "colouring.py", f"the constant is defined in {path.name}, not colouring.py")
     value = node.value if isinstance(node, ast.Assign | ast.AnnAssign) else None
     require(isinstance(value, ast.Constant) and value.value == 64.0 and isinstance(value.value, float), "the constant is 64.0")
 
     definitions = [(p, n) for p, t in names.items() for n in ast.walk(t) if isinstance(n, ast.FunctionDef) and n.name == "coordinates_agree"]
-    require(len(definitions) == 1 and definitions[0][0].name == "chart.py", f"coordinates_agree defined at {[str(p) for p, _ in definitions]}")
+    require(len(definitions) == 1 and definitions[0][0].name == "colouring.py", f"coordinates_agree defined at {[str(p) for p, _ in definitions]}")
 
-    chart_tree = names[_ROOT / "orpheus/geometry/chart.py"]
-    at_level = [n for n in ast.walk(chart_tree) if isinstance(n, ast.FunctionDef) and n.name == "at_level"]
+    chord_tree = names[_ROOT / "orpheus/geometry/chord.py"]
+    at_level = [n for n in ast.walk(chord_tree) if isinstance(n, ast.FunctionDef) and n.name == "at_level"]
     require(len(at_level) == 1, "RadialImage.at_level exists once")
     require(len(_calls(at_level[0], "coordinates_agree")) == 1, "the chord check calls coordinates_agree once")
     require(not _spells_the_convention(at_level[0]), f"the chord check spells the convention itself: {_spells_the_convention(at_level[0])}")
 
     colouring_tree = names[_ROOT / "orpheus/geometry/colouring.py"]
-    require(len(_calls(colouring_tree, "coordinates_agree")) >= 1, "colouring.py never calls coordinates_agree")
-    require(not _spells_the_convention(colouring_tree), f"colouring.py spells the convention itself: {_spells_the_convention(colouring_tree)}")
+    require(sum(len(_calls(n, "coordinates_agree")) for n in colouring_tree.body if not (isinstance(n, ast.FunctionDef) and n.name == "coordinates_agree")) >= 1,
+            "colouring.py never calls coordinates_agree")
+    # Since W6 U6 colouring.py is also the definition site: its readers are every top-level node but the constant's
+    # assignment and the function's definition.
+    readers = [n for n in colouring_tree.body if n is not node and not (isinstance(n, ast.FunctionDef) and n.name == "coordinates_agree")]
+    spelled = [hit for n in readers for hit in _spells_the_convention(n)]
+    require(not spelled, f"colouring.py spells the convention itself outside its definition: {spelled}")
 
-    require(colouring.coordinates_agree is chart.coordinates_agree, "colouring holds a second coordinates_agree")
-    require(chart.COORDINATE_AGREEMENT_ULPS == 64.0, "the constant")
-    require(not hasattr(colouring, "COORDINATE_AGREEMENT_ULPS"), "colouring holds a second address of the constant")
+    require(chord.coordinates_agree is colouring.coordinates_agree, "chord holds a second coordinates_agree")
+    require(colouring.COORDINATE_AGREEMENT_ULPS == 64.0, "the constant")
+    require(not hasattr(chord, "COORDINATE_AGREEMENT_ULPS"), "chord holds a second address of the constant")
     for name in ("COORDINATE_AGREEMENT_ULPS", "coordinates_agree"):
-        require(name in chart.__all__ and name not in colouring.__all__, f"{name}: one public address, chart's")
+        require(name in colouring.__all__ and name not in chord.__all__, f"{name}: one public address, colouring's")
 
 
 @pytest.mark.rests_on(_HERE + "::test_one_agreement_convention")
@@ -315,7 +320,7 @@ def test_the_agreement_convention_is_elementwise_and_scale_dependent() -> None:
     Reddens on: a copy that is scalar-only (the array row), a copy that ignores ``scale`` (the two scale rows
     disagree), ``<`` for ``<=`` (the edge row), a copy dividing by the scale (relative, not ulp).
     """
-    agree = chart.coordinates_agree
+    agree = colouring.coordinates_agree
     eps1 = np.spacing(1.0)
     require(bool(agree(1.0, 1.0 + 64 * eps1, scale=1.0)), "the edge: exactly 64 ulp agrees")
     require(not bool(agree(1.0, 1.0 + 65 * eps1, scale=1.0)), "65 ulp does not")
@@ -385,5 +390,5 @@ def test_the_colouring_values_state_their_invariants() -> None:
         colouring.ColouringSymmetry(())
     with pytest.raises(ValueError):
         colouring.ColouringSymmetry((colouring.FaceIsometry(RigidMotion.identity(1), swapped),))
-    require(not bool(chart.coordinates_agree(-1.0, -1.0 - 1e-3, scale=-1.0)), "and still refuses a real difference")
-    require(bool(chart.coordinates_agree(-1.0, -1.0, scale=-1.0)), "a negative scale is its magnitude (np.spacing of a negative is negative)")
+    require(not bool(colouring.coordinates_agree(-1.0, -1.0 - 1e-3, scale=-1.0)), "and still refuses a real difference")
+    require(bool(colouring.coordinates_agree(-1.0, -1.0, scale=-1.0)), "a negative scale is its magnitude (np.spacing of a negative is negative)")

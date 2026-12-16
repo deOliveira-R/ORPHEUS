@@ -6,7 +6,8 @@ member of row 73 (3.0 item 3), and 11 ``Moved`` rows, each with its concrete hom
 rows the unit does not touch (the 25 geometry and measure rows, and rows 134 to 137, the four inverters kept as catalogue data for
 W8a, 3.0 item 2), asserted still defined, so that a builder cannot retire a kept symbol by accident.
 
-Every row is defined on the base tree, so each ``Retired`` and ``Moved`` row is red until the unit lands; ``KEPT`` is green on both.
+The five ``KEPT`` rows of ``orpheus/geometry/chart.py`` (rows 3, 4, 5, 7, 8) left in W6 U6, which retired the module;
+their successors are the rows of ``rows_w6_u6.py``. Every row is defined on the base tree, so each ``Retired`` and ``Moved`` row is red until the unit lands; ``KEPT`` is green on both.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from __future__ import annotations
 from tests.gates._retired import Kept, Moved, Retired, Row
 
 ROWS: tuple[Row, ...] = (
-    Moved('orpheus/geometry/chart.py', 'DirectionDomain.tangencies', 'tests/gates/geometry/_geometry_oracles.py', 'tangencies'),  # row 6; free function tangencies(direction_domain, level)
+    Moved('orpheus/geometry/chart.py', 'DirectionDomain.tangencies', 'tests/gates/derivations/_direction_oracles.py', 'tangencies'),  # row 6; free function tangencies(direction_domain, level)
     Retired('orpheus/geometry/chord.py', 'Chord.slot_start'),
     Retired('orpheus/geometry/chord.py', 'ConcentricPartition.region_at'),
     Retired('orpheus/geometry/coord.py', 'compute_volumes_1d'),
@@ -43,11 +44,6 @@ ROWS: tuple[Row, ...] = (
 )
 
 KEPT: tuple[Kept, ...] = (  # Kept(file, qualname, keeper): the keeper is the wave or the consumer that keeps the row; asserted still defined
-    Kept('orpheus/geometry/chart.py', 'Chart.measure_density', 'derivations/ (A2): characteristic/basis.py:285, closure.py:284'),  # row 3
-    Kept('orpheus/geometry/chart.py', 'Chart.directions_at', 'derivations/ (A2): characteristic/reading.py:176,202,276'),  # row 4
-    Kept('orpheus/geometry/chart.py', 'Chart.line_domain', 'derivations/ (A2): characteristic/assembly.py, lines.py, reading.py'),  # row 5
-    Kept('orpheus/geometry/chart.py', 'RadialImage.orbit_coordinate_at', 'derivations/ (A2) via Chord/Rays.orbit_coordinate_at'),  # row 7
-    Kept('orpheus/geometry/chart.py', 'AxialImage.orbit_coordinate_at', 'as row 7'),  # row 8
     Kept('orpheus/geometry/chord.py', 'ConcentricPartition.refined_at', 'derivations/ (A2): characteristic/reading.py:204,280'),  # row 10
     Kept('orpheus/geometry/chord.py', 'ConcentricPartition.coarsening', 'derivations/ (A2): characteristic/basis.py:143, reading.py:206, transport.py:679'),  # row 11
     Kept('orpheus/geometry/chord.py', 'ConcentricPartition.rays_from', 'derivations/ (A2): peierls geometry.py, fn sphere, characteristic'),  # row 12

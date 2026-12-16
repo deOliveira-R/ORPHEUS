@@ -1,6 +1,6 @@
 """``CHART_CONTAINS``: the membership the retiring chart answered for the 26 motions of ``motions_u2.py``.
 
-Captured by ``capture_u2.py`` beside this file. Each row is ``(motion name, four-letter membership)``; the letters are the
+Captured by ``capture_u2.py`` (deleted at W6 U6 with the module it read, under the ruling of 2026-10-24 that a frozen capture script goes once its fixture exists; it is in the git history). Each row is ``(motion name, four-letter membership)``; the letters are the
 slab, the 1-D cylinder, the sphere and the 2-D Cartesian group.
 """
 from __future__ import annotations

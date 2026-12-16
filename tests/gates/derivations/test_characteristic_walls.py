@@ -163,10 +163,10 @@ def test_an_unphysical_amplitude_is_refused_before_a_wall_exists(specular: float
 @pytest.mark.foundation
 def test_a_directly_built_walls_refuses_what_walls_of_refuses() -> None:
     """The invariants live on ``Walls`` itself: a wall off the ends, a repeated wall, an unpaired or radial wrap."""
-    from orpheus.geometry.chart import Chart
+    from orpheus.derivations.common.body_forms import BodyForms
     from orpheus.geometry.coord import CoordSystem
 
-    slab, sphere = Chart(CoordSystem.CARTESIAN), Chart(CoordSystem.SPHERICAL)
+    slab, sphere = BodyForms(CoordSystem.CARTESIAN), BodyForms(CoordSystem.SPHERICAL)
     vacuum, mirror = WallAmplitudes.VACUUM, WallAmplitudes.MIRROR
     with pytest.raises(ValueError, match="walls sit at distinct breakpoints"):
         Walls((Wall(1, vacuum, 1),), 3, slab)

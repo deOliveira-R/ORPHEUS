@@ -35,6 +35,7 @@ import mpmath as mp
 import numpy as np
 import pytest
 
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.derivations.continuous.characteristic import PanelBasis, Walls
 from orpheus.derivations.continuous.characteristic import reading as reading_module
 from orpheus.derivations.continuous.characteristic.grading import DYADIC, VANISHING_DEPTH, ExponentialGrading, exponential_ends
@@ -75,7 +76,7 @@ class _Family:
         self.body = body
         posed = T._geometry(body)
         self.geometry = posed.geometry
-        self.basis = PanelBasis.of(ConcentricPartition.of(self.geometry), *resolution)
+        self.basis = PanelBasis.of(BodyForms(self.geometry.coord), self.geometry.breakpoints, *resolution)
         self.walls = Walls.of(*posed)
         self.sigma_t = np.asarray(sigma_t, dtype=float)
         self.b = b
@@ -344,7 +345,7 @@ def _fold_errors(points: int) -> tuple[float, float, float]:
     from tests.gates.derivations import _posed_walls as walls_of
 
     body = walls_of.cylinder((0.0, _FOLD_R), (0,), outer=walls_of.partial(_FOLD_A))
-    basis = PanelBasis.of(ConcentricPartition.of(body.geometry), *T._RES)
+    basis = PanelBasis.of(BodyForms(body.geometry.coord), body.geometry.breakpoints, *T._RES)
     polar = polar_rule(OpticalScale.of(np.array([0.0, _FOLD_R]), np.array([_FOLD_SIGMA])), points)
     sine = np.sin(polar.pts)
     line = Line.through(np.array([_FOLD_B, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]))

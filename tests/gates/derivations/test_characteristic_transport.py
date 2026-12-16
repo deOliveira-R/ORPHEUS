@@ -54,6 +54,7 @@ import mpmath as mp
 import numpy as np
 import pytest
 
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.derivations.continuous.characteristic import LinePeriod, Walls
 from orpheus.derivations.continuous.characteristic.basis import PanelBasis
 from orpheus.derivations.continuous.characteristic.transport import TraversalRule
@@ -141,7 +142,7 @@ class _Case:
         self.body = body
         posed = geometry or _geometry(body)
         self.geometry, self.exterior = posed
-        self.basis = PanelBasis.of(ConcentricPartition.of(self.geometry), *resolution)
+        self.basis = PanelBasis.of(BodyForms(self.geometry.coord), self.geometry.breakpoints, *resolution)
         self.line = Line.through(np.asarray(point, dtype=float), np.asarray(direction, dtype=float))
         self.walls = Walls.of(self.geometry, self.exterior)
         self.sigma_t = np.asarray(sigma_t, dtype=float)
@@ -215,7 +216,7 @@ def test_the_panel_chord_unfolds_into_the_hand_counted_period(body, point, direc
     got = [(int(period.transit[k]), bool(period.reversed[k]), int(period.exit_wall[k])) for k in range(m)]
     want = [(t, r, 0 if end == "first" else P) for t, r, end in expected]
     assert got == want
-    coarse = LinePeriod.of(ConcentricPartition.of(case.geometry).chord(
+    coarse = LinePeriod.of(ConcentricPartition.of(case.geometry.coord, case.geometry.breakpoints).chord(
         Line.through(np.asarray(point, dtype=float), np.asarray(direction, dtype=float))), Walls.of(case.geometry, case.exterior))
     np.testing.assert_allclose(case.rule.optical_depth, coarse.optical_depth(case.sigma_t), rtol=16 * _EPS, atol=0.0)
 
@@ -679,7 +680,7 @@ def test_the_triangle_of_a_batch_is_the_weighted_sum_of_its_lines() -> None:
     points = np.array([(0.7, 0.0, 0.0), (0.7, 0.0, 0.0), (0.0, 0.0, 0.0), (1.2, 0.0, 0.0)])
     directions = np.array([(0.0, 0.0, 1.0), (0.0, 0.6, 0.8), (0.0, 1.0, 0.0), (0.0, 0.8, -0.6)])
     weights = np.array([2.5, 0.3, 1.7, 0.0])
-    basis = PanelBasis.of(ConcentricPartition.of(posed.geometry), *_RES)
+    basis = PanelBasis.of(BodyForms(posed.geometry.coord), posed.geometry.breakpoints, *_RES)
     walls = Walls.of(*posed)
 
     def rule(p, d):
@@ -1041,9 +1042,9 @@ def test_a_speed_is_a_scalar_or_one_family_shared_by_every_line() -> None:
     removed (a ``(F, 1)`` speed read as per-line, told apart by shape alone); F speeds on F lines read per line (the
     family leg)."""
     posed = _geometry("cylinder_solid")
-    basis = PanelBasis.of(ConcentricPartition.of(posed.geometry), *_RES)
+    basis = PanelBasis.of(BodyForms(posed.geometry.coord), posed.geometry.breakpoints, *_RES)
     walls = Walls.of(*posed)
-    domain = basis.regions.chart.line_domain()
+    domain = basis.forms.line_box
     lines = domain.lines(np.array([[0.3, np.pi / 2], [0.7, np.pi / 2], [1.6, np.pi / 2]]))
     speeds = np.array([1.0, 1.25, 10.0])
     family = TraversalRule.of(lines, basis, walls, np.asarray(_SIGMA[0]), speed=speeds).outflow()
@@ -1067,8 +1068,8 @@ def test_a_rule_reads_only_a_chord_through_a_refinement_of_its_basis() -> None:
     panels = case.basis.partition
     refined = panels.refined_at(1.1)
     TraversalRule.on_chord(refined.chord(case.line), case.basis, case.walls, case.sigma_t)
-    coarser = ConcentricPartition(panels.chart, (panels.breakpoints[0], *panels.breakpoints[2:]))
-    longer = ConcentricPartition(panels.chart, (*panels.breakpoints, panels.breakpoints[-1] + 1.0))
+    coarser = ConcentricPartition.of(case.basis.forms.coord, (panels.breakpoints[0], *panels.breakpoints[2:]))
+    longer = ConcentricPartition.of(case.basis.forms.coord, (*panels.breakpoints, panels.breakpoints[-1] + 1.0))
     for foreign in (coarser, longer):
         with pytest.raises(ValueError, match="coarsens only onto one it refines"):
             TraversalRule.on_chord(foreign.chord(case.line), case.basis, case.walls, case.sigma_t)
@@ -1102,7 +1103,7 @@ _PP_LINES = [
 def _pp_rule(chart, breakpoints, point, direction, speed, sigma=_PP_SIGMA, degree: int = 3):
     laws = {"outer": walls_of.VACUUM} | ({"inner": walls_of.VACUUM} if breakpoints[0] > 0 else {})
     geometry = getattr(walls_of, chart)(breakpoints, (0, 1, 2), **laws)
-    basis = PanelBasis.of(ConcentricPartition.of(geometry.geometry), degree, 2, 0.5)
+    basis = PanelBasis.of(BodyForms(geometry.geometry.coord), geometry.geometry.breakpoints, degree, 2, 0.5)
     line = Line.through(np.array([point], dtype=float), np.array([direction], dtype=float))
     return TraversalRule.of(line, basis, Walls.of(*geometry), np.asarray(sigma, dtype=float),
                             speed=np.asarray(speed, dtype=float) if np.ndim(speed) else float(speed))
@@ -1247,7 +1248,7 @@ def test_an_unbatched_line_is_the_same_line_in_a_batch_of_one(which: str) -> Non
     _, chart, breakpoints, point, direction, speed = next(r for r in _PP_LINES if r[0] == which)
     laws = {"outer": walls_of.VACUUM} | ({"inner": walls_of.VACUUM} if breakpoints[0] > 0 else {})
     geometry = getattr(walls_of, chart)(breakpoints, (0, 1, 2), **laws)
-    basis = PanelBasis.of(ConcentricPartition.of(geometry.geometry), 3, 2, 0.5)
+    basis = PanelBasis.of(BodyForms(geometry.geometry.coord), geometry.geometry.breakpoints, 3, 2, 0.5)
     sp = np.asarray(speed, dtype=float) if np.ndim(speed) else float(speed)
 
     def rule(line):

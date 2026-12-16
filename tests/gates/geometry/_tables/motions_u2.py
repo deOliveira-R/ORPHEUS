@@ -1,8 +1,8 @@
 """The 26 rigid motions of the membership gate G2a, with the membership each one has in the four groups it reads.
 
 The columns are ``group_of(CARTESIAN, 1)`` (the slab), ``group_of(CYLINDRICAL, 1)``, ``group_of(SPHERICAL, 1)`` and
-``group_of(CARTESIAN, 2)``; ``T`` is member and ``F`` is not. The first three columns are what ``Chart(c).contains`` answers
-(``capture_u2.py`` re-reads them on the tree that still holds ``Chart``); the fourth is the hand predicate "the linear part is
+``group_of(CARTESIAN, 2)``; ``T`` is member and ``F`` is not. The first three columns are what ``Chart(c).contains`` answered
+(captured by ``capture_u2.py`` on the tree that still held ``Chart``; deleted at W6 U6, in the git history); the fourth is the hand predicate "the linear part is
 the identity or the mirror about z, and the translation lies along e_z".
 """
 from __future__ import annotations
