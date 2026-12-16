@@ -11,6 +11,8 @@ in the level and in nothing else.
 to the inner region). A *bounded* end of a factor has an exterior code: a value below the lower end reads ``below``, the
 number :math:`n` of intervals, and a value above the upper end reads ``beyond``, :math:`n + 1`. An *unbounded* end has no
 code: every value past the outermost cut reads the outermost interval. A non-finite value is in no interval and is refused.
+A level has two ends and so two exterior codes; a product of factors has no two ends, and a :class:`RegionPartition` has
+the one exterior code :attr:`RegionPartition.outside`, the number of regions, read wherever any factor reads one of its own.
 
 **The box is closed** (:meth:`Box.contains` reads ``lower <= x <= upper``), because the periodic wrap of a point just below
 zero, ``(-1e-17) % 3.6``, is exactly ``3.6``: an open box would refuse a point that a Monte Carlo flight produces.
@@ -251,14 +253,14 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
 
 
 @dataclass(frozen=True, eq=False)
-class RegionPartition(ContentIdentity):  # concept: regions | role: component | kind: set
+class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind: set
     r"""A finite cover of a box by regions: the product of the factors' intervals, in C order.
 
     For interval indices :math:`(k_1, \dots, k_m)` of factors with :math:`(n_1, \dots, n_m)` intervals the region is the
     row-major flat index (the last factor varies fastest), so a :math:`2 \times 3` product puts :math:`(1, 2)` at
     :math:`1 \cdot 3 + 2 = 5` of :attr:`count` = 6 regions. **The partition owns its box**: the bounded end of an axis
     factor is the box's edge on that axis; an unbounded end is legal and reads every point past the last cut as the last
-    interval.
+    interval. A point outside, where any factor reads one of its exterior codes, is in the one class :attr:`outside`.
 
     Attributes
     ----------
@@ -308,39 +310,42 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
             flat = flat * f.count + k
         return flat
 
+    @classmethod
+    def shells(cls, axes: tuple[int, ...], centre: tuple[float, ...], cuts: tuple[float, ...], box: Box) -> "RegionPartition":
+        """Concentric shells: one radial factor about ``centre`` in the coordinates ``axes``, cut at ``cuts``, in ``box``.
+
+        The lower end is ``Bounded(0.0)`` (a distance is never negative, so no value reads ``below``) and the upper end is
+        ``Unbounded()``, so every point past the last cut, a corner of the box included, reads the outermost shell.
+        """
+        return cls((LevelCuts(Level.radial(axes, centre), cuts, Bounded(0.0), Unbounded()),), box)
+
     @property
-    def below(self) -> int:
-        """The exterior code below a bounded lower end: ``count``."""
+    def outside(self) -> int:
+        """The one exterior code of a product, ``count``: read where any factor reads one of its own exterior codes."""
         return self.count
 
-    @property
-    def beyond(self) -> int:
-        """The exterior code above a bounded upper end: ``count + 1``."""
-        return self.count + 1
-
     def locate(self, points: object) -> np.ndarray:
-        """The region of each point ``(..., d)``, inner-owns; the code ``below`` or ``beyond`` where a factor reads an exterior.
+        """The region of each point ``(..., d)``, inner-owns; ``outside`` where any factor reads an exterior code.
 
-        When several factors read an exterior code, the first of them in C order decides. A non-finite point raises.
+        A non-finite point raises.
         """
         p = _finite_points(points, self.box.dimension, "points of the partition")
-        exterior = np.full(p.shape[:-1], -1, dtype=np.intp)
+        exterior = np.zeros(p.shape[:-1], dtype=bool)
         intervals = []
         for f in self.factors:
             k = f.interval_of(f.level.values(p))
             intervals.append(k)
-            undecided = exterior < 0
-            exterior = np.where(undecided & (k == f.below), self.below, exterior)
-            exterior = np.where(undecided & (k == f.beyond), self.beyond, exterior)
-        return np.where(exterior >= 0, exterior, self._flat(intervals))
+            exterior |= (k == f.below) | (k == f.beyond)
+        return np.where(exterior, self.outside, self._flat(intervals))
 
     def permutation(self, motion: Any) -> tuple[int, ...]:
-        r"""The image of every code of :meth:`locate` under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count + 2)``.
+        r"""The image of every region under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count)``.
 
-        The first ``count`` entries are the regions, then the images of ``below`` and ``beyond``. A reflection that folds
-        a partition bounded at both ends onto itself reverses its regions and swaps the two codes. Raises ``ValueError``
-        unless the motion maps the box onto itself, each factor onto itself, and acts on the exterior codes as one
-        permutation (the same swap at every factor that has a bounded end).
+        ``outside`` is fixed by every automorphism, so ``locate(g x) = (sigma, count)[locate(x)]`` for ``sigma`` the value
+        returned. A reflection that folds a partition bounded at both ends onto itself reverses its regions; the exchange of
+        two axis factors with the same cuts and ends exchanges their intervals. Raises ``ValueError`` only when the motion is
+        not an automorphism: it does not map the box onto itself, a radial factor onto itself, or an axis factor onto an axis
+        factor with the cuts and the kinds of ends it maps to.
         """
         q = np.asarray(motion.linear, dtype=float)
         t = np.asarray(motion.translation, dtype=float)
@@ -349,21 +354,15 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
             raise ValueError(f"a motion of the partition acts on R^{d}; got a linear part of shape {q.shape}")
         self._require_box_fixed(q, t)
         images: list[np.ndarray] = []
-        swaps: set[bool] = set()
-        for f in self.factors:
-            reverse = self._factor_image(f, q, t)
+        sources: list[int] = []
+        for i, f in enumerate(self.factors):
+            source, reverse = self._factor_image(i, q, t)
             n = f.count
             images.append(np.arange(n)[::-1] if reverse else np.arange(n))
-            if isinstance(f.lower, Bounded) or isinstance(f.upper, Bounded):
-                swaps.add(reverse)
-        if len(swaps) > 1:
-            raise ValueError("the motion swaps the exterior codes of some factors and not of others: no permutation of the codes")
-        regions = np.arange(self.count)
-        per_factor = np.unravel_index(regions, self.shape)
-        image = self._flat([m[k] for m, k in zip(images, per_factor)])
-        swapped = swaps == {True}
-        codes = (self.beyond, self.below) if swapped else (self.below, self.beyond)
-        return (*(int(r) for r in image), *codes)
+            sources.append(source)
+        per_factor = np.unravel_index(np.arange(self.count), self.shape)
+        image = self._flat([m[per_factor[s]] for m, s in zip(images, sources)])
+        return tuple(int(r) for r in image)
 
     def _require_box_fixed(self, q: np.ndarray, t: np.ndarray) -> None:
         lower, upper = np.asarray(self.box.lower), np.asarray(self.box.upper)
@@ -373,9 +372,14 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
             if not np.any(np.all(np.abs(corners - image) <= _ATOL * scale, axis=1)):
                 raise ValueError(f"the motion does not map the box onto itself: the corner image {image.tolist()!r} is no corner")
 
-    @staticmethod
-    def _factor_image(f: LevelCuts, q: np.ndarray, t: np.ndarray) -> bool:
-        """Whether the motion maps the factor onto itself, and if so whether it reverses its intervals (a ``ValueError`` otherwise)."""
+    def _factor_image(self, index: int, q: np.ndarray, t: np.ndarray) -> tuple[int, bool]:
+        """The factor the motion carries onto factor ``index``, and whether it reverses the intervals (a ``ValueError`` if none).
+
+        A radial factor must be carried onto itself with its centre fixed. An axis factor on axis ``a`` is the image of the
+        axis factor on the one axis ``b`` that row ``a`` of the linear part reads (with the sign ``s``): its cuts must be
+        ``s * cuts_b + t_a`` and its ends of the kinds of the ends of that factor, swapped when ``s`` is negative.
+        """
+        f = self.factors[index]
         axes = list(f.level.axes)
         others = [i for i in range(q.shape[0]) if i not in axes]
         if f.level.centre is not None:
@@ -383,20 +387,27 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
             centre = np.asarray(f.level.centre)
             if not decoupled or not np.allclose(q[np.ix_(axes, axes)] @ centre + t[axes], centre, atol=_ATOL, rtol=0.0):
                 raise ValueError(f"the motion does not fix the centre of the radial level on the axes {tuple(axes)!r}")
-            return False
+            return index, False
         (a,) = axes
+        b = int(np.argmax(np.abs(q[a])))
+        sign = 1.0 if q[a, b] > 0.0 else -1.0
         row = np.zeros(q.shape[0])
-        sign = 1.0 if q[a, a] > 0.0 else -1.0
-        row[a] = sign
+        row[b] = sign
         if not np.allclose(q[a], row, atol=_ATOL, rtol=0.0):
-            raise ValueError(f"the motion does not map the axis {a} onto itself")
+            raise ValueError(f"the motion does not map one axis onto the axis {a}")
+        source = next((j for j, g in enumerate(self.factors) if g.level.is_axis and g.level.axes == (b,)), None)
+        if source is None:
+            raise ValueError(f"the motion maps the axis {b}, which no factor reads, onto the axis {a}, which a factor reads")
+        g = self.factors[source]
         cuts = np.asarray(f.cuts)
-        if not np.allclose(np.sort(sign * cuts + t[a]), cuts, atol=_ATOL * max(1.0, float(np.max(np.abs(cuts), initial=0.0))), rtol=0.0):
-            raise ValueError(f"the motion does not map the cuts {f.cuts!r} of the axis {a} onto themselves")
+        carried = np.sort(sign * np.asarray(g.cuts) + t[a])
+        scale = _ATOL * max(1.0, float(np.max(np.abs(cuts), initial=0.0)))
+        if carried.shape != cuts.shape or not np.allclose(carried, cuts, atol=scale, rtol=0.0):
+            raise ValueError(f"the motion does not map the cuts {g.cuts!r} of the axis {b} onto the cuts {f.cuts!r} of the axis {a}")
         reverse = sign < 0.0
         # The value of a bounded end needs no check: an axis factor's bounded end is the box edge (a constructor invariant of
         # the partition) and the motion maps the box onto itself, so it maps an edge onto an edge.
-        for end_from, end_to in ((f.lower, f.upper), (f.upper, f.lower)) if reverse else ((f.lower, f.lower), (f.upper, f.upper)):
+        for end_to, end_from in ((f.lower, g.upper), (f.upper, g.lower)) if reverse else ((f.lower, g.lower), (f.upper, g.upper)):
             if type(end_from) is not type(end_to):
                 raise ValueError(f"the motion swaps a bounded end of the axis {a} with an unbounded one")
-        return reverse
+        return source, reverse

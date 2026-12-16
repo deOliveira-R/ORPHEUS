@@ -2,7 +2,8 @@
 
 A region partition cuts levels (real functions on the points of the section) at interior cut values and takes the products
 of the intervals in C order. The interval body is ``LevelCuts.interval_of``: inner-owns (an interface value belongs to the
-lower interval), two exterior codes ``below`` and ``beyond`` at a bounded end, and a refusal of a non-finite value.
+lower interval), two exterior codes ``below`` and ``beyond`` on a level at a bounded end, and a refusal of a non-finite
+value. A product of factors has one exterior code, ``outside`` = N.
 ``ConcentricPartition.region_containing`` is its delegate and keeps the bytes it returned before.
 
 The ladder, by the gate ids of the unit's specification, each rung resting on the ones below it:
@@ -12,7 +13,8 @@ The ladder, by the gate ids of the unit's specification, each rung resting on th
 * G4b: the delegate against ``REGION_CONTAINING`` (a RECORD of the tree before the delegation, captured by
   ``_tables/capture_u4.py``; its kind is a record, the law it stands beside is G4e's).
 * G4a: the pin cell, a radial level in a box, against the mesh's own material map.
-* G4d: equivariance of the partition's permutation under a mirror, against the chord's ``region_entered``.
+* G4d: equivariance of the partition's permutation under a mirror, against the chord's ``region_entered``, and under every
+  automorphism of a product (the mirrors of each axis, the exchange of two axis factors), ``outside`` fixed.
 
 Every refusal here is an unconditional ``raise``, so each gate reads the same under ``python -O`` and without it.
 """
@@ -34,7 +36,10 @@ def test_g4a_the_pin_cell_is_one_radial_level_with_an_unbounded_outer_end() -> N
 
     The upper end is unbounded, so the 68 cells whose centre lies beyond r = 1.1, the four corners among them, read the
     outer region (material 0) and not an exterior code. Of the 100 cells, 32 straddle a cut.
-    Reddened by: ``locate`` reading an ``Unbounded()`` upper end as ``beyond`` (68 cells redden).
+    The partition is built through ``RegionPartition.shells``, the one radial factor with the ends ``Bounded(0.0)`` and
+    ``Unbounded()``, and equals the factor written out by hand.
+    Reddened by: ``locate`` reading an ``Unbounded()`` upper end as an exterior code (68 cells redden); ``shells`` with a
+    lower end ``Unbounded()`` (it differs from the factor written out).
     """
     from orpheus.geometry.deck import TranslationDeck
     from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
@@ -47,7 +52,9 @@ def test_g4a_the_pin_cell_is_one_radial_level_with_an_unbounded_outer_end() -> N
     cx, cy = 0.5 * (ex[:-1] + ex[1:]), 0.5 * (ey[:-1] + ey[1:])
     gx, gy = np.meshgrid(cx, cy, indexing="ij")
     centres = np.stack([gx, gy], axis=-1)
-    partition = RegionPartition((LevelCuts(Level.radial((0, 1), centre), (0.9, 1.1), Bounded(0.0), Unbounded()),), box)
+    partition = RegionPartition.shells((0, 1), centre, (0.9, 1.1), box)
+    by_hand = RegionPartition((LevelCuts(Level.radial((0, 1), centre), (0.9, 1.1), Bounded(0.0), Unbounded()),), box)
+    assert partition == by_hand and partition.factors[0].lower == Bounded(0.0) and partition.factors[0].upper == Unbounded()
 
     regions = partition.locate(centres)
     assert regions.shape == np.asarray(mesh.mat_map).shape == (10, 10)
@@ -112,10 +119,10 @@ def test_g4c_the_exterior_codes_and_the_c_order_product() -> None:
     On cuts (1.0,) with the ends 0.5 and 2.0 the values 0.3, 0.7, 1.5, 2.5 read 2 (``below``), 0, 1, 3 (``beyond``);
     ``nan`` is refused; the upper end unbounded reads 2.5 as 1; non-increasing cuts, an end inside the cuts, and
     ``breakpoints`` of an unbounded end raise. The 2 x 3 product in ``Box((0, 0), (2, 3))`` puts (1.5, 2.5) at
-    1 * 3 + 2 = 5, (1.5, 0.5) at 3, and the two outside points at ``below`` = 6 and ``beyond`` = 7.
-    The point (-1, 4) is below in the first factor and beyond in the second, and reads ``below`` = 6: the first exterior
-    factor in C order decides.
-    Reddened by: Fortran order in ``locate`` ((1.5, 0.5) reads 1); the last exterior factor deciding ((-1, 4) reads 7).
+    1 * 3 + 2 = 5, (1.5, 0.5) at 3, and every point outside, (-1, 2.5), (1.5, 4.0) and (-1, 4), at the one code
+    ``outside`` = 6: a product has no two ends, so it has one exterior class, and ``below`` and ``beyond`` are the two
+    codes of a level only.
+    Reddened by: Fortran order in ``locate`` ((1.5, 0.5) reads 1); ``outside`` = N + 1 (the three outside points).
     """
     from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 
@@ -152,8 +159,10 @@ def test_g4c_the_exterior_codes_and_the_c_order_product() -> None:
         Box((0.0, 0.0), (2.0, 3.0)),
     )
     got = product.locate(np.array([[1.5, 2.5], [1.5, 0.5], [-1.0, 2.5], [1.5, 4.0], [-1.0, 4.0]]))
-    assert got.tolist() == [5, 3, 6, 7, 6]
-    assert (product.count, product.below, product.beyond) == (6, 6, 7)
+    assert got.tolist() == [5, 3, 6, 6, 6]
+    assert (product.count, product.outside) == (6, 6)
+    assert not hasattr(product, "below") and not hasattr(product, "beyond"), "a product has one exterior code"
+    assert product.locate(np.array([[-1.0, 2.5]])).tolist() == product.locate(np.array([[1.5, 4.0]])).tolist() == [product.outside]
     every = product.locate(np.array([[x, y] for x in (0.5, 1.5) for y in (0.5, 1.5, 2.5)]))
     assert every.tolist() == list(range(6)), "the last factor varies fastest"
 
@@ -188,13 +197,18 @@ def test_g4e_an_interface_value_belongs_to_the_lower_interval() -> None:
 
 @pytest.mark.rests_on(_C)
 def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders() -> None:
-    """A mirror automorphism permutes ``range(N + 2)``, and the chord's entered regions follow it, 8 of 8.
+    """The permutation of an automorphism is one permutation of ``range(N)``, and the chord's entered regions follow it, 8 of 8.
 
-    ``p`` cuts (1, 3) in [0, 4]; the mirror x -> 4 - x reverses the regions and swaps ``below`` and ``beyond``, so
-    ``permutation`` is (2, 1, 0, 4, 3), a bijection on the value. The region entered by the chord of the mirrored line equals
-    the permuted region entered by the chord of the line, read through ``Crossings.region_entered``, for two base points and
-    four directions. A translation is no automorphism of ``p``: refused.
-    Reddened by: ``permutation`` returning the identity.
+    ``p`` cuts (1, 3) in [0, 4]; the mirror x -> 4 - x reverses the regions, so ``permutation`` is (2, 1, 0), a bijection on
+    the value (``outside`` is fixed and is not in it). The region entered by the chord of the mirrored line equals the
+    permuted region entered by the chord of the line, read through ``Crossings.region_entered`` (the chord reads the level's
+    own codes, whose ``below`` = 3 and ``beyond`` = 4 swap, written by hand as (2, 1, 0, 4, 3)), for two base points and four
+    directions. A translation is no automorphism of ``p``: refused. On a product every automorphism satisfies
+    ``locate(g x) == (sigma, N)[locate(x)]`` on 2000 points inside and outside the box: on a 2 x 3 product the mirror of y,
+    the mirror of x and their product; on a square 2 x 2 product the exchange of x and y. A product bounded on both axes
+    has its mirrors admitted (the two exterior codes it once had were refused for it).
+    Reddened by: ``permutation`` returning the identity; ``permutation`` without the exchange of two axis factors; without
+    the check that the motion maps the box onto itself (the eighth turn about the centre of the pin cell reads fixed).
     """
     from orpheus.geometry.chart import Chart
     from orpheus.geometry.chord import ConcentricPartition
@@ -204,18 +218,20 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     from orpheus.geometry.transformation import RigidMotion
 
     p = RegionPartition((LevelCuts(Level.axis(0), (1.0, 3.0), Bounded(0.0), Bounded(4.0)),), Box((0.0,), (4.0,)))
-    assert (p.count, p.below, p.beyond) == (3, 3, 4)
+    assert (p.count, p.outside) == (3, 3)
+    assert (p.factors[0].below, p.factors[0].beyond) == (3, 4), "the level keeps its two codes"
     mirror_1d = RigidMotion.reflection(normal=(1.0,), offset=2.0)
     sigma = p.permutation(mirror_1d)
-    assert sigma == (2, 1, 0, 4, 3)
-    assert sorted(sigma) == list(range(p.count + 2)), "one permutation of the regions and the two exterior codes"
-    assert p.permutation(RigidMotion.identity(1)) == (0, 1, 2, 3, 4)
+    assert sigma == (2, 1, 0)
+    assert sorted(sigma) == list(range(p.count)), "one permutation of the regions; outside is fixed by every automorphism"
+    level_image = (2, 1, 0, 4, 3)  # the chord's own codes: the regions reversed, the level's below and beyond swapped
+    assert p.permutation(RigidMotion.identity(1)) == (0, 1, 2)
     with pytest.raises(ValueError):
         p.permutation(RigidMotion.translation_by((1.0,)))
 
     # The refusals the translation does not reach (each arm of ``permutation`` has its own witness).
     asymmetric = RegionPartition((LevelCuts(Level.axis(0), (1.0, 2.0), Bounded(0.0), Bounded(4.0)),), Box((0.0,), (4.0,)))
-    assert asymmetric.permutation(RigidMotion.identity(1)) == (0, 1, 2, 3, 4)
+    assert asymmetric.permutation(RigidMotion.identity(1)) == (0, 1, 2)
     with pytest.raises(ValueError, match="cuts"):
         asymmetric.permutation(mirror_1d)  # the box is fixed, the cuts (1, 2) go to (3, 2)
     half_open = RegionPartition((LevelCuts(Level.axis(0), (2.0,), Bounded(0.0), Unbounded()),), Box((0.0,), (4.0,)))
@@ -224,40 +240,61 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     box = Box((0.0, 0.0), (3.6, 3.6))
     quarter_turn = RigidMotion.rotation(plane=((1.0, 0.0), (0.0, 1.0)), angle=np.pi / 2).seated_at((1.8, 1.8))
     pin = RegionPartition((LevelCuts(Level.radial((0, 1), (1.8, 1.8)), (0.9, 1.1), Bounded(0.0), Unbounded()),), box)
-    assert pin.permutation(quarter_turn) == (0, 1, 2, 3, 4), "a rotation about the cell centre fixes every shell"
+    assert pin.permutation(quarter_turn) == (0, 1, 2), "a rotation about the cell centre fixes every shell"
     off_centre = RegionPartition((LevelCuts(Level.radial((0, 1), (1.0, 1.8)), (0.9, 1.1), Bounded(0.0), Unbounded()),), box)
     with pytest.raises(ValueError, match="centre"):
         off_centre.permutation(quarter_turn)  # the box is fixed, the centre (1, 1.8) is not
     eighth_turn = RigidMotion.rotation(plane=((1.0, 0.0), (0.0, 1.0)), angle=np.pi / 4).seated_at((1.8, 1.8))
     with pytest.raises(ValueError, match="box"):
         pin.permutation(eighth_turn)  # a radial level alone is fixed, the box is not
-    mixed = RegionPartition(
+    # A product of two axis factors bounded on both axes: every automorphism is admitted, with one exterior code.
+    q = RegionPartition(
         (
             LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(2.0)),
-            LevelCuts(Level.axis(1), (1.5,), Bounded(0.0), Bounded(3.0)),
+            LevelCuts(Level.axis(1), (1.0, 2.0), Bounded(0.0), Bounded(3.0)),
         ),
         Box((0.0, 0.0), (2.0, 3.0)),
     )
-    with pytest.raises(ValueError, match="swaps the exterior codes"):
-        mixed.permutation(RigidMotion.reflection(normal=(1.0, 0.0), offset=1.0))  # x folds, y does not
-
-    # The product: the permutation follows the point, on a 2 x 3 product under the y mirror (the C order of both bodies);
-    # the y factor is unbounded, so the mirror swaps no exterior code (with both bounded it would swap the y codes and not the x codes).
-    product = RegionPartition(
+    mirror_y = RigidMotion(np.diag([1.0, -1.0]), np.array([0.0, 3.0]))
+    mirror_x = RigidMotion(np.diag([-1.0, 1.0]), np.array([2.0, 0.0]))
+    half_turn = RigidMotion(np.diag([-1.0, -1.0]), np.array([2.0, 3.0]))
+    points = np.random.default_rng(6).uniform(-1.0, 4.0, (2000, 2))
+    assert int(q.box.contains(points).sum()) == 491
+    expected = {"mirror_y": (2, 1, 0, 5, 4, 3), "mirror_x": (3, 4, 5, 0, 1, 2), "half_turn": (5, 4, 3, 2, 1, 0)}
+    for name, g in (("mirror_y", mirror_y), ("mirror_x", mirror_x), ("half_turn", half_turn)):
+        tau = q.permutation(g)
+        assert tau == expected[name], name
+        assert sorted(tau) == list(range(q.count))
+        table = np.array([*tau, q.outside])
+        np.testing.assert_array_equal(q.locate(g.on_points(points)), table[q.locate(points)], err_msg=name)
+    with pytest.raises(ValueError):
+        q.permutation(RigidMotion.translation_by((1.0, 0.0)))
+    # The exchange of two axis factors on the square 2 x 2 product.
+    square = RegionPartition(
         (
             LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(2.0)),
-            LevelCuts(Level.axis(1), (1.0, 2.0), Unbounded(), Unbounded()),
+            LevelCuts(Level.axis(1), (1.0,), Bounded(0.0), Bounded(2.0)),
         ),
-        Box((0.0, 0.0), (2.0, 3.0)),
+        Box((0.0, 0.0), (2.0, 2.0)),
     )
-    fold_y = RigidMotion.reflection(normal=(0.0, 1.0), offset=1.5)  # y -> 3 - y
-    tau = product.permutation(fold_y)
-    assert sorted(tau) == list(range(product.count + 2))
-    sample = np.array([[0.5, 0.5], [0.5, 1.5], [0.5, 2.5], [1.5, 0.5], [1.5, 1.5], [1.5, 2.5], [-1.0, 1.0], [3.0, 1.0], [0.5, -2.0], [0.5, 5.0]])
-    before = product.locate(sample)
-    after = product.locate(fold_y.on_points(sample))
-    assert after.tolist() == [tau[int(r)] for r in before], "perm[locate(x)] == locate(g x), the multi-factor layout"
-    assert tau[:6] == (2, 1, 0, 5, 4, 3) and tau[6:] == (6, 7), "the fold of the second factor only"
+    swap_xy = RigidMotion(np.array([[0.0, 1.0], [1.0, 0.0]]), np.array([0.0, 0.0]))
+    square_points = np.random.default_rng(6).uniform(-1.0, 3.0, (2000, 2))
+    rho = square.permutation(swap_xy)
+    assert rho == (0, 2, 1, 3)
+    table = np.array([*rho, square.outside])
+    np.testing.assert_array_equal(square.locate(swap_xy.on_points(square_points)), table[square.locate(square_points)])
+    assert int((square.locate(square_points) == square.outside).sum()) > 0 and int((table[square.locate(square_points)] != square.locate(square_points)).sum()) > 0
+    with pytest.raises(ValueError):
+        q.permutation(swap_xy)  # the 2 x 3 box is not mapped onto itself by the exchange
+    unequal = RegionPartition(
+        (
+            LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(2.0)),
+            LevelCuts(Level.axis(1), (0.5,), Bounded(0.0), Bounded(2.0)),
+        ),
+        Box((0.0, 0.0), (2.0, 2.0)),
+    )
+    with pytest.raises(ValueError, match="cuts"):
+        unequal.permutation(swap_xy)  # the box is fixed, the factors are not exchanged onto each other
 
     part = ConcentricPartition(Chart(CoordSystem.CARTESIAN), (0.0, 1.0, 3.0, 4.0))
     g3 = RigidMotion.reflection(normal=(1.0, 0.0, 0.0), offset=2.0)
@@ -271,7 +308,7 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
             entered = np.asarray(before.region_entered)[np.asarray(before.present)]
             mirrored = np.asarray(after.region_entered)[np.asarray(after.present)]
             assert entered.size > 0
-            agreeing += int(np.array_equal(mirrored, np.array([sigma[int(e)] for e in entered])))
+            agreeing += int(np.array_equal(mirrored, np.array([level_image[int(e)] for e in entered])))
             moved += int(not np.array_equal(mirrored, entered))
     assert agreeing == 8
     assert moved > 0, "the identity permutation would not agree on every line"
@@ -283,7 +320,8 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
 
     ``(-1e-17) % 3.6`` is 3.6 (a periodic wrap of a point just below 0 lands on the upper edge), and it is in the box.
     Two factors on one axis, and a negative cut or end of a distance, are refused.
-    Reddened by: an open box (the wrapped point reads outside).
+    Reddened by: an open box (the wrapped point reads outside); the constructor's check that a bounded end is the box's edge
+    removed (the four ``match`` rows).
     """
     from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 
@@ -297,10 +335,14 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
         Box((0.0, 0.0), (1.0,))
     with pytest.raises(ValueError):
         Box((1.0,), (1.0,))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="lower end 0.5 .* is not the box edge 0.0"):
         RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.5), Bounded(3.6)),), box)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="upper end 3.0 .* is not the box edge 3.6"):
         RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(3.0)),), box)
+    box_2d = Box((0.0, 1.0), (2.0, 4.0))  # the edge read is that of the factor's own axis
+    with pytest.raises(ValueError, match="axis 1 is not the box edge 1.0"):
+        RegionPartition((LevelCuts(Level.axis(1), (2.0,), Bounded(0.0), Bounded(4.0)),), box_2d)
+    assert RegionPartition((LevelCuts(Level.axis(1), (2.0,), Bounded(1.0), Bounded(4.0)),), box_2d).count == 2
     unbounded = RegionPartition((LevelCuts(Level.axis(0), (1.0,), Unbounded(), Unbounded()),), box)
     assert unbounded.locate(np.array([[5.0], [-5.0]])).tolist() == [1, 0], "an unbounded end reads every point beyond the last cut"
     with pytest.raises(ValueError, match="same axis"):

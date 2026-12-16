@@ -15,7 +15,7 @@ The region partition — one product of level cuts in a closed box
 
       module: geometry
       concept: region partition, level cuts, closed box, exterior codes
-      role: "the one form of a finite cover of a box by regions: a product of level cuts, each factor cutting one real function of the points at interior values into intervals, with the interface convention (inner-owns), the two exterior codes at a bounded end, the closed box, and the permutation of the codes under a rigid motion"
+      role: "the one form of a finite cover of a box by regions: a product of level cuts, each factor cutting one real function of the points at interior values into intervals, with the interface convention (inner-owns), the two exterior codes of a level at a bounded end and the one exterior code of a product, the closed box, and the permutation of the regions under a rigid motion"
       code: [orpheus.geometry.region_partition]
       depends_on: [chart_and_chord]
       related: [structured_geometry]
@@ -32,9 +32,10 @@ Key facts
   :meth:`LevelCuts.interval_of <orpheus.geometry.region_partition.LevelCuts.interval_of>`:
   ``searchsorted(cuts, v, side="left")``. A value on a cut belongs to the lower
   (inner) interval.
-- **A bounded end has an exterior code and an unbounded end has none.** The
-  codes are ``below`` (the number :math:`n` of intervals) and ``beyond``
-  (:math:`n + 1`).
+- **A bounded end of a level has an exterior code and an unbounded end has none.**
+  The codes of a level are ``below`` (the number :math:`n` of intervals) and
+  ``beyond`` (:math:`n + 1`). A product of factors has no two ends, so it has
+  **one** exterior code, ``outside`` (:math:`N`, the number of regions).
 - **The box is closed.** ``Box.contains`` reads :math:`\ell \le x \le u`.
 - **The regions are numbered in C order**: the last factor varies fastest.
 
@@ -67,7 +68,9 @@ A partition (:class:`~orpheus.geometry.region_partition.RegionPartition`) is a
 tuple of factors and the closed
 :class:`~orpheus.geometry.region_partition.Box` it covers. **The partition owns
 its box**: the bounded end of an axis factor must equal the box's edge on that
-axis. An unbounded end is legal in a box.
+axis, which is refused at construction otherwise. An unbounded end is legal in a
+box. Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
+box)``: one radial factor with the ends ``Bounded(0.0)`` and ``Unbounded()``.
 
 
 The interface convention
@@ -103,12 +106,21 @@ For one factor with ends 0.5 and 2.0 and a cut at 1.0, the values 0.3, 0.7, 1.5
 and 2.5 read 2 (``below``), 0, 1 and 3 (``beyond``). With the upper end
 unbounded, 2.5 reads 1. A non-finite value is in no interval and is refused.
 
-For a product, when some factor reads an exterior code the partition returns
-``below`` or ``beyond`` (:math:`N` and :math:`N + 1`, with :math:`N` regions),
-as decided by the first such factor in C order. On the :math:`2 \times 3`
-product of the C-order section, the point :math:`(-1, 4)` is below in the first
-factor and beyond in the second, and reads ``below`` = 6; the gate fixes this
-point.
+For a product, when any factor reads an exterior code the partition returns the
+one code ``outside`` = :math:`N`, with :math:`N` regions. A level has two ends and
+so two codes; a product of factors has no two ends, and its exterior is one
+class, so the point :math:`(-1, 2.5)` and the point :math:`(1.5, 4)` of the
+:math:`2 \times 3` product of the C-order section both read ``outside`` = 6, as
+does :math:`(-1, 4)`. No reader of a product tells two exterior codes apart:
+``Domain.material_at`` raises on ``outside``, and a materials tuple has :math:`N`
+entries.
+
+*What this replaces.* A product once had two exterior codes, ``below`` = :math:`N`
+and ``beyond`` = :math:`N + 1`, the first factor in C order that read an exterior
+deciding which. They were retired because the mirror of one axis of a product
+bounded on both axes had no permutation of the two codes and was refused, though
+it is an automorphism of the partition, and a two-dimensional mesh's cells are
+exactly such a product.
 
 **The pin cell shows why an end is sometimes unbounded.** The pin cell of the
 :math:`10 \times 10` mesh is one radial factor about the cell centre with cuts
@@ -154,17 +166,37 @@ of :math:`N = 6`. The last factor varies fastest. The Fortran order puts
 The permutation under a rigid motion
 ====================================
 
-``RegionPartition.permutation(motion)`` returns one tuple of length
-:math:`N + 2`: the image of every code ``locate`` can return, the :math:`N`
-regions and then ``below`` and ``beyond``, so that its bijectivity is a fact
-about the value. It raises unless the motion maps the box onto itself, each
-factor onto itself, and acts on the two exterior codes as one permutation.
+``RegionPartition.permutation(motion)`` returns one tuple, the permutation
+:math:`\sigma` of ``range(N)``, the regions only, so that its bijectivity is a
+fact about the value. ``outside`` is fixed by every automorphism, so for every
+motion :math:`g` that maps the box and the set of factors onto themselves,
+
+.. math::
+
+   \mathrm{locate}(g x) = (\sigma_g, N)[\mathrm{locate}(x)],
+
+and the exchange of two axis factors with the same cuts and the same kinds of
+ends is among them. The method raises only when the motion is not an
+automorphism: it does not map the box onto itself, does not fix the centre of a
+radial factor, or does not carry an axis factor onto an axis factor with the cuts
+and the kinds of ends it maps to.
 
 For the slab with cuts (1, 3) in :math:`[0, 4]` and the mirror
-:math:`x \mapsto 4 - x`, the regions :math:`(0, 1, 2)` go to :math:`(2, 1, 0)`
-and ``below`` = 3 and ``beyond`` = 4 swap: the permutation is
-:math:`(2, 1, 0, 4, 3)`. A translation is no automorphism of a partition bounded
-at both ends, and is refused.
+:math:`x \mapsto 4 - x`, the regions :math:`(0, 1, 2)` go to :math:`(2, 1, 0)`:
+the permutation is :math:`(2, 1, 0)`. On the :math:`2 \times 3` product the mirror
+of :math:`y` is :math:`(2, 1, 0, 5, 4, 3)`, the mirror of :math:`x` is
+:math:`(3, 4, 5, 0, 1, 2)` and their product is :math:`(5, 4, 3, 2, 1, 0)`; on
+the square :math:`2 \times 2` product the exchange of :math:`x` and :math:`y` is
+:math:`(0, 2, 1, 3)`. The law holds on 2000 of 2000 points inside and outside the
+box for each. A translation is no automorphism of a partition bounded at both
+ends, and is refused.
+
+The one level of the slab keeps its own two codes, ``below`` = 3 and ``beyond`` =
+4, which the mirror swaps; the chord reads those, and the gate writes the swapped
+codes :math:`(2, 1, 0, 4, 3)` by hand for the chord's side of the law.
+
+The flat index of a region is computed by one body, ``_flat``, shared by
+``locate`` and ``permutation``.
 
 The equivariance law this states: for :math:`g` an automorphism of the partition
 and :math:`\sigma_g` its permutation, the region entered by the chord of the
