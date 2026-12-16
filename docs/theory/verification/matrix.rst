@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **23320**
+Total tests collected: **23394**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 3011, 12.9%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17597, 75.5%
-   unmarked, 312, 1.3%
+   foundation, 17593, 75.2%
+   unmarked, 390, 1.7%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22929
+   explicit, 22925
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 312
+   unmarked, 390
 
 Module × level grid
 -------------------
@@ -385,14 +385,17 @@ Module × level grid
    geometry/test_line, 0, 0, 0, 0, 9, 0
    geometry/test_line_domain, 3, 5, 0, 0, 22, 0
    geometry/test_line_measure, 0, 12, 0, 0, 0, 0
-   geometry/test_manifold, 0, 0, 0, 0, 244, 0
+   geometry/test_manifold, 0, 0, 0, 0, 221, 0
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
    geometry/test_orbit_stabiliser_translations, 0, 0, 0, 0, 0, 22
+   geometry/test_orbit_volume_invariants, 0, 0, 0, 0, 18, 0
    geometry/test_rays, 16, 0, 0, 0, 7, 0
    geometry/test_region_partition, 0, 0, 0, 0, 0, 8
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
    geometry/test_spatial_group, 0, 0, 0, 0, 0, 14
+   geometry/test_spatial_quotient, 0, 0, 0, 0, 0, 66
+   geometry/test_spatial_quotient_law, 0, 0, 0, 0, 0, 6
    geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
    geometry/test_symmetry, 0, 0, 0, 0, 123, 2
    geometry/test_transformation, 0, 0, 0, 0, 96, 0
@@ -495,7 +498,7 @@ Module × level grid
    moc/test_verification, 27, 15, 6, 0, 0, 0
    numerics/test_adjointability_is_honest, 0, 0, 0, 0, 15, 0
    numerics/test_advertised_degree_is_measured, 0, 0, 0, 0, 41, 0
-   numerics/test_angular_symmetry, 0, 0, 0, 0, 39, 0
+   numerics/test_angular_symmetry, 0, 0, 0, 0, 39, 1
    numerics/test_assembled_operator, 0, 0, 0, 0, 21, 0
    numerics/test_assembly_functor, 0, 0, 0, 0, 36, 0
    numerics/test_axis, 0, 0, 0, 0, 18, 0
@@ -598,6 +601,7 @@ Module × level grid
    numerics/test_space_identity_is_structural, 0, 0, 0, 0, 15, 0
    numerics/test_space_membership, 9, 0, 0, 0, 0, 0
    numerics/test_space_of_axes, 0, 0, 0, 0, 19, 0
+   numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 5
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
@@ -793,7 +797,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 589, 0
+   test_layer_imports, 0, 0, 0, 0, 590, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -1446,12 +1450,13 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
 Orphan equations
 ----------------
 
-Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **6** of the testable equations found on theory pages are orphan.
+Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding labels explicitly marked ``.. vv-status: <label> documented`` and labels held by a withdrawal. **7** of the testable equations found on theory pages are orphan.
 
 - ``characteristic-attenuation-rule``
 - ``characteristic-axial-lift``
 - ``characteristic-branch-walk``
 - ``characteristic-node-law``
+- ``manifold-orbit-volume``
 - ``quadrature-sphere-monomial``
 - ``sn-exit-balance-defect``
 
@@ -2110,7 +2115,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**312 tests** have no V&V level marker.
+**390 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2123,6 +2128,7 @@ taxonomy.
    :widths: 60, 10
 
    ``tests/gates/geometry/test_group_encoding.py``, 94
+   ``tests/gates/geometry/test_spatial_quotient.py``, 66
    ``tests/gates/cross_method/test_group_memo_round_trip.py``, 40
    ``tests/gates/geometry/test_orbit_stabiliser_translations.py``, 22
    ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
@@ -2134,8 +2140,10 @@ taxonomy.
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
+   ``tests/gates/geometry/test_spatial_quotient_law.py``, 6
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
    ``tests/gates/numerics/test_frame.py``, 5
+   ``tests/gates/numerics/test_spatial_quotient_measures.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
    ``tests/gates/numerics/test_iteration_record.py``, 4
    ``tests/gates/cross_method/test_group_head_reads.py``, 3
@@ -2146,6 +2154,7 @@ taxonomy.
    ``tests/gates/sn/sweep/core/test_cache.py``, 2
    ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 1
    ``tests/gates/derivations/test_characteristic_reference.py``, 1
+   ``tests/gates/numerics/test_angular_symmetry.py``, 1
    ``tests/gates/numerics/test_registry_rule_list.py``, 1
    ``tests/gates/sn/angular/test_redistribution.py``, 1
 
