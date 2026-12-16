@@ -2482,12 +2482,9 @@ def _impact_frame(omega: NDArray, translations: "tuple[int, ...]", rotation: "No
     candidates = [a for a in least_aligned if a in translations]
     if isinstance(rotation, AxisRotation):
         candidates.append(rotation.axis)
-    for a in candidates + least_aligned:
-        along = np.eye(3)[a] - omega * omega[a]
-        size = float(scaled_norm(along))
-        if size > _MEMBERSHIP_ATOL:
-            break
-    e2 = along / size
+    along = next(v for v in (np.eye(3)[a] - omega * omega[a] for a in candidates + least_aligned)
+                 if float(scaled_norm(v)) > _MEMBERSHIP_ATOL)  # two coordinate axes never both lie along a unit Omega
+    e2 = along / scaled_norm(along)
     e1 = np.cross(e2, omega)
     return np.stack([e1 / scaled_norm(e1), e2], axis=1)
 

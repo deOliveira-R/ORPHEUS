@@ -3,7 +3,7 @@
 
 [[seed]]
 class = "orpheus/cp/solver.py::CPMesh"
-fingerprint = "blake2b:f5303728d3d50abf7f0c182a92db0b87116f46a8aecb23cf809bd77b4b1004bc"
+fingerprint = "blake2b:c695f7ef594c42892dc3543c8a49501810c1847434259622fc77ee6d4d425497"
 
 [[seed]]
 class = "orpheus/cp/solver.py::CPParams"
@@ -255,7 +255,7 @@ fingerprint = "blake2b:aecee0786361d944f970c91c8624c86ada30d9b9a252da31951519e83
 
 [[seed]]
 class = "orpheus/numerics/measure.py::DiscreteMeasure"
-fingerprint = "blake2b:add69cec410143d74cf6fc2d8967f37651f08e96e3f5110bbcf892417f149f39"
+fingerprint = "blake2b:03a8148c23a9509727c47f57b974738b9c2908c9f3ace2c99ccac7df9f5f4921"
 
 [[seed]]
 class = "orpheus/numerics/operator.py::FusedAtom"

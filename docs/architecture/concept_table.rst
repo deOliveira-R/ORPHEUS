@@ -97,19 +97,19 @@ Summary
    * - quantity
      - count
    * - classes
-     - 699
+     - 701
    * - concepts
      - 89
    * - classes by role: ``head``
      - 65
    * - classes by role: ``arm``
-     - 126
+     - 127
    * - classes by role: ``weld``
      - 75
    * - classes by role: ``part``
      - 128
    * - classes by role: ``component``
-     - 74
+     - 75
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 87
+     - 89
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -725,7 +725,7 @@ The concepts
      - W6
      - O23
      - ``Manifold`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 11, component 1, annex 4
+     - head 1, arm 12, component 1, annex 4
      - - ``orpheus.geometry.manifold.GSpace.action`` (``orpheus/geometry/manifold.py``)
        - :ref:`manifold-three-levels <manifold-three-levels>`
        - :ref:`manifold-gspace <manifold-gspace>`
@@ -849,10 +849,10 @@ The concepts
      - W6
      - O23
      - ``OrbitSpace`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 2, part 1, component 4, annex 1
+     - head 1, arm 2, part 1, component 5, annex 1
      - - ``orpheus.geometry.orbit_volume.OrbitVolume.at`` (``orpheus/geometry/orbit_volume.py``)
-       - ``orpheus.geometry.manifold.LineQuotient.beam_density`` (``orpheus/geometry/manifold.py``)
-       - ``orpheus.geometry.manifold.LineQuotient.density`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.LineQuotient.over`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.LineFibre.density`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.orbit_volume`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.angular_chart`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.invariant_presentation`` (``orpheus/geometry/manifold.py``)
@@ -2183,6 +2183,7 @@ manifold
 - ``Interval`` (``orpheus/geometry/manifold.py``) ``set``
 - ``OrientedLines`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Point`` (``orpheus/geometry/manifold.py``) ``set``
+- ``PointSpace`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Product`` (``orpheus/geometry/manifold.py``) ``set``
 - ``RealSpace`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Sphere`` (``orpheus/geometry/manifold.py``) ``set``
@@ -2515,6 +2516,7 @@ orbit
 
 - ``Line`` (``orpheus/geometry/line.py``) ``element``
 - ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
+- ``LineFibre`` (``orpheus/geometry/manifold.py``) ``set``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``
 - ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
 
