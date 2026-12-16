@@ -214,18 +214,6 @@ class = "orpheus/diffusion/solver.py::DiffusionSolver"
 class = "orpheus/fuel/solver.py::FuelRodGeometry"
 
 [[weld]]
-class = "orpheus/geometry/chart.py::Chart"
-
-[[weld]]
-class = "orpheus/geometry/chart.py::DirectionDomain"
-
-[[weld]]
-class = "orpheus/geometry/chart.py::LineDomain"
-
-[[weld]]
-class = "orpheus/geometry/chord.py::ConcentricPartition"
-
-[[weld]]
 class = "orpheus/geometry/coord.py::CoordSystem"
 
 [[weld]]

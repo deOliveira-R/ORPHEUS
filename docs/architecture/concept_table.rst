@@ -97,19 +97,19 @@ Summary
    * - quantity
      - count
    * - classes
-     - 702
+     - 699
    * - concepts
      - 89
    * - classes by role: ``head``
      - 65
    * - classes by role: ``arm``
-     - 123
+     - 126
    * - classes by role: ``weld``
-     - 79
+     - 75
    * - classes by role: ``part``
-     - 131
+     - 128
    * - classes by role: ``component``
-     - 73
+     - 74
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 90
+     - 87
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -706,7 +706,7 @@ The concepts
      - W6
      - O23
      - ``Chord`` (``orpheus/geometry/chord.py``)
-     - head 1, weld 4, part 4, interface 1
+     - head 1, weld 3, part 4, component 3, interface 1
      - - ``orpheus.geometry.region_partition.LevelCuts.interval_of`` (``orpheus/geometry/region_partition.py``)
        - ``orpheus.geometry.region_partition.RegionPartition.locate`` (``orpheus/geometry/region_partition.py``)
        - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
@@ -725,7 +725,7 @@ The concepts
      - W6
      - O23
      - ``Manifold`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 10, component 1, annex 4
+     - head 1, arm 11, component 1, annex 4
      - - ``orpheus.geometry.manifold.GSpace.action`` (``orpheus/geometry/manifold.py``)
        - :ref:`manifold-three-levels <manifold-three-levels>`
        - :ref:`manifold-gspace <manifold-gspace>`
@@ -848,11 +848,11 @@ The concepts
      - geometry
      - W6
      - O23
-     - ``Quotient`` (``orpheus/geometry/manifold.py``)
-     - head 1, weld 3, part 4, component 6, annex 1
-     - - ``orpheus.geometry.chart.Chart.measure_density`` (``orpheus/geometry/chart.py``)
-       - ``orpheus.geometry.chart.Chart.beam_density`` (``orpheus/geometry/chart.py``)
-       - ``orpheus.geometry.chart.Chart.line_domain`` (``orpheus/geometry/chart.py``)
+     - ``OrbitSpace`` (``orpheus/geometry/manifold.py``)
+     - head 1, arm 2, part 1, component 4, annex 1
+     - - ``orpheus.geometry.orbit_volume.OrbitVolume.at`` (``orpheus/geometry/orbit_volume.py``)
+       - ``orpheus.geometry.manifold.LineQuotient.beam_density`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.LineQuotient.density`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.orbit_volume`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.angular_chart`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.invariant_presentation`` (``orpheus/geometry/manifold.py``)
@@ -2145,7 +2145,6 @@ locate
 
 .. rubric:: weld
 
-- ``ConcentricPartition`` (``orpheus/geometry/chord.py``) ``set`` [welded: locate, regions]
 - ``ConcentricPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
 - ``SlabPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
 - ``Track`` (``orpheus/moc/geometry.py``) ``set`` [welded: locate, realized]
@@ -2156,6 +2155,12 @@ locate
 - ``Rays`` (``orpheus/geometry/chord.py``) ``set``
 - ``Transits`` (``orpheus/geometry/chord.py``) ``set``
 - ``Segment`` (``orpheus/moc/geometry.py``) ``set``
+
+.. rubric:: component
+
+- ``AxialImage`` (``orpheus/geometry/chord.py``) ``morphism``
+- ``ConcentricPartition`` (``orpheus/geometry/chord.py``) ``set``
+- ``RadialImage`` (``orpheus/geometry/chord.py``) ``morphism``
 
 .. rubric:: interface
 
@@ -2176,6 +2181,7 @@ manifold
 - ``Circle`` (``orpheus/geometry/manifold.py``) ``set``
 - ``GSpace`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Interval`` (``orpheus/geometry/manifold.py``) ``set``
+- ``OrientedLines`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Point`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Product`` (``orpheus/geometry/manifold.py``) ``set``
 - ``RealSpace`` (``orpheus/geometry/manifold.py``) ``set``
@@ -2494,25 +2500,19 @@ orbit
 
 .. rubric:: head
 
+- ``OrbitSpace`` (``orpheus/geometry/manifold.py``) ``set``
+
+.. rubric:: arm
+
+- ``LineQuotient`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Quotient`` (``orpheus/geometry/manifold.py``) ``set``
-
-.. rubric:: weld
-
-- ``Chart`` (``orpheus/geometry/chart.py``) ``set`` [welded: orbit, coord, group]
-- ``DirectionDomain`` (``orpheus/geometry/chart.py``) ``set`` [welded: orbit, refmeasure]
-- ``LineDomain`` (``orpheus/geometry/chart.py``) ``set`` [welded: orbit, refmeasure]
 
 .. rubric:: part
 
-- ``DirectionShape`` (``orpheus/geometry/chart.py``) ``set``
-- ``LineShape`` (``orpheus/geometry/chart.py``) ``set``
-- ``SingularStratum`` (``orpheus/geometry/chart.py``) ``set``
 - ``FundamentalDomain`` (``orpheus/geometry/manifold.py``) ``set``
 
 .. rubric:: component
 
-- ``AxialImage`` (``orpheus/geometry/chart.py``) ``morphism``
-- ``RadialImage`` (``orpheus/geometry/chart.py``) ``morphism``
 - ``Line`` (``orpheus/geometry/line.py``) ``element``
 - ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``
@@ -3244,8 +3244,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 61
      - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 88
-     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 14, W7 5, W8a 6
+     - 84
+     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 10, W7 5, W8a 6
    * - ``role_test``
      - 5
      - W1 2, W6 3

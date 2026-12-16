@@ -3,7 +3,7 @@
 
 [[seed]]
 class = "orpheus/cp/solver.py::CPMesh"
-fingerprint = "blake2b:8e0aaaeb3b6c6b5e91add50b74f9a8333c11920db535ec3ea6ed4ffc54e5def8"
+fingerprint = "blake2b:f5303728d3d50abf7f0c182a92db0b87116f46a8aecb23cf809bd77b4b1004bc"
 
 [[seed]]
 class = "orpheus/cp/solver.py::CPParams"
@@ -64,18 +64,6 @@ fingerprint = "blake2b:e8b68d08645f7bbc355baf492db683d4eddfa784eec42459e3d096b2b
 [[seed]]
 class = "orpheus/fuel/solver.py::FuelRodGeometry"
 fingerprint = "blake2b:168b39e2017995a590628c06e3f253b15dec4b4b963446cf9c9dd6ce2040be4c"
-
-[[seed]]
-class = "orpheus/geometry/chart.py::Chart"
-fingerprint = "blake2b:da30f68cfbc178dd5e7b160057aa6ea19edc134282971a9998d6cce537d850d7"
-
-[[seed]]
-class = "orpheus/geometry/chart.py::DirectionDomain"
-fingerprint = "blake2b:322ed81da2fd9d33a6fdaaccc3df0740e8e4955f44d845316f434e01c13b56d0"
-
-[[seed]]
-class = "orpheus/geometry/chart.py::LineDomain"
-fingerprint = "blake2b:2632716679288c32fb732ca7477087187d0aa84286e78b6e2a5c52f8d5fa6f5e"
 
 [[seed]]
 class = "orpheus/geometry/chord.py::ConcentricPartition"
