@@ -296,6 +296,10 @@ the theory page resolve to links.
    :show-inheritance:
    :exclude-members: shape
 
+.. automodule:: orpheus.geometry.region_partition
+   :members:
+   :show-inheritance:
+
 .. automodule:: orpheus.geometry.chord
    :members:
    :show-inheritance:

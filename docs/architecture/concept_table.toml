@@ -482,6 +482,7 @@ phase = "structure"
 layer = "geometry"
 wave = "W6"
 ruling = "O23"
+functions = ["orpheus.geometry.region_partition.LevelCuts.interval_of", "orpheus.geometry.region_partition.RegionPartition.locate"]
 theory = ["ref:chart-and-chord-chord", "eq:geometry-line-crossing-law", "eq:geometry-crossing-order", "eq:geometry-chord-segment-lengths", "eq:geometry-cylinder-axial-factor", "ref:chart-and-chord-location", "eq:geometry-cauchy-mean-chord"]
 
 [[concept]]

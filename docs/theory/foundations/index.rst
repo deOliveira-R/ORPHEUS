@@ -136,6 +136,8 @@ represented — not what collision, scattering, and fission *are*.
      - The **face** of a box (an axis and an outward sign, a value) and the
        frame law that reads a face's axis as a section coordinate, with the
        measured defect of reading it as a column of :math:`\mathbb{R}^3`.
+   * - :doc:`/theory/foundations/region_partition`
+     - The one partition form: a product of level cuts in a closed box, inner-owns, one exterior code and the C order.
    * - :doc:`/theory/foundations/chart_and_chord`
      - The **geometric kernel** of a 1-D geometry: the coordinate map of a
        coordinate system as the quotient by its symmetry group
@@ -172,4 +174,5 @@ represented — not what collision, scattering, and fission *are*.
    structured_geometry
    domain
    chart_and_chord
+   region_partition
    infinite_medium

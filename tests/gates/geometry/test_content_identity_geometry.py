@@ -19,6 +19,7 @@ from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.colouring import ColouringSymmetry, FaceIsometry, UncomputedSymmetries
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
+from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import FrozenMapping, content_digest, encode_exact
 from tests.gates._content_identity_helpers import (
@@ -217,8 +218,81 @@ _UNCOMPUTED_SYMMETRIES = Entry(
 )
 
 
+# ── The region partition (``geometry/region_partition.py``) ─────────────────────────────────────────────────────────
+
+def _box(**over) -> Box:
+    kw = dict(lower=(0.0, 0.0), upper=(2.0, 3.0))
+    kw.update(over)
+    return Box(**kw)  # type: ignore[arg-type]
+
+
+def _level(**over) -> Level:
+    kw = dict(axes=(0, 1), centre=(1.0, 1.5))
+    kw.update(over)
+    return Level(**kw)  # type: ignore[arg-type]
+
+
+def _cuts(**over) -> LevelCuts:
+    kw = dict(level=Level.axis(0), cuts=(0.5, 1.0), lower=Bounded(0.0), upper=Bounded(2.0))
+    kw.update(over)
+    return LevelCuts(**kw)  # type: ignore[arg-type]
+
+
+def _region_partition(**over) -> RegionPartition:
+    kw = dict(factors=(_cuts(), LevelCuts(Level.axis(1), (1.0,), Unbounded(), Unbounded())), box=_box())
+    kw.update(over)
+    return RegionPartition(**kw)  # type: ignore[arg-type]
+
+
+_BOX = Entry(
+    cls=Box, base=_box, parts=("lower", "upper"),
+    perturb={
+        "lower": (leg("a lower corner", lambda: _box(lower=(0.5, 0.0))),),
+        "upper": (leg("an upper corner", lambda: _box(upper=(2.0, 3.5))),),
+    },
+    pairs=(("two builds", _box, _box), ("lists of corners", _box, lambda: _box(lower=[0, 0], upper=[2, 3]))),
+)
+_LEVEL = Entry(
+    cls=Level, base=_level, parts=("axes", "centre"),
+    perturb={
+        "axes": (leg("the axes", lambda: _level(axes=(0, 2))),),
+        "centre": (leg("the centre", lambda: _level(centre=(1.0, 1.6))),),
+    },
+    pairs=(("two builds", _level, _level), ("radial against its constructor", _level, lambda: Level.radial((0, 1), (1.0, 1.5)))),
+)
+_BOUNDED = Entry(
+    cls=Bounded, base=lambda: Bounded(1.0), parts=("value",),
+    perturb={"value": (leg("the value", lambda: Bounded(1.5)), leg("one ulp", lambda: Bounded(float(np.nextafter(1.0, 2.0)))))},
+    pairs=(("an int", lambda: Bounded(1.0), lambda: Bounded(1)),),
+)
+_UNBOUNDED = Entry(
+    cls=Unbounded, base=Unbounded, parts=(), perturb={},
+    pairs=(("two builds", Unbounded, Unbounded),),
+)
+_LEVEL_CUTS = Entry(
+    cls=LevelCuts, base=_cuts, parts=("level", "cuts", "lower", "upper"),
+    perturb={
+        "level": (leg("another axis", lambda: _cuts(level=Level.axis(1))),),
+        "cuts": (leg("a cut", lambda: _cuts(cuts=(0.5, 1.5))),),
+        "lower": (leg("an unbounded end", lambda: _cuts(lower=Unbounded())), leg("another value", lambda: _cuts(lower=Bounded(-1.0)))),
+        "upper": (leg("an unbounded end", lambda: _cuts(upper=Unbounded())), leg("another value", lambda: _cuts(upper=Bounded(3.0)))),
+    },
+    pairs=(("two builds", _cuts, _cuts), ("a list of cuts", _cuts, lambda: _cuts(cuts=[0.5, 1.0]))),
+)
+_REGION_PARTITION = Entry(
+    cls=RegionPartition, base=_region_partition, parts=("factors", "box"),
+    perturb={
+        "factors": (leg("a cut of the second factor", lambda: _region_partition(
+            factors=(_cuts(), LevelCuts(Level.axis(1), (1.5,), Unbounded(), Unbounded())))),),
+        "box": (leg("a wider box on the unbounded axis", lambda: _region_partition(box=_box(upper=(2.0, 4.0)))),),
+    },
+    pairs=(("two builds", _region_partition, _region_partition),),
+)
+
+
 ROSTER: tuple[Entry, ...] = (
     _GEOMETRY, _RIGID_MOTION, _PARTITION,
+    _BOX, _LEVEL, _BOUNDED, _UNBOUNDED, _LEVEL_CUTS, _REGION_PARTITION,
     _MIRROR_DECK, _TRANSLATION_DECK, _FACE_ISOMETRY, _COLOURING_SYMMETRY, _UNCOMPUTED_SYMMETRIES,
 )
 

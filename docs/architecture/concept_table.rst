@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 684
+     - 690
    * - concepts
      - 89
    * - classes by role: ``head``
@@ -105,11 +105,11 @@ Summary
    * - classes by role: ``arm``
      - 123
    * - classes by role: ``weld``
-     - 78
+     - 79
    * - classes by role: ``part``
      - 130
    * - classes by role: ``component``
-     - 58
+     - 63
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,13 +117,13 @@ Summary
    * - classes by role: ``annex``
      - 137
    * - classes by kind: ``set``
-     - 87
+     - 91
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 194
+     - 196
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -705,7 +705,9 @@ The concepts
      - O23
      - ``Chord`` (``orpheus/geometry/chord.py``)
      - head 1, weld 4, part 4, interface 1
-     - - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
+     - - ``orpheus.geometry.region_partition.LevelCuts.interval_of`` (``orpheus/geometry/region_partition.py``)
+       - ``orpheus.geometry.region_partition.RegionPartition.locate`` (``orpheus/geometry/region_partition.py``)
+       - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
        - :eq:`geometry-line-crossing-law`
        - :eq:`geometry-crossing-order`
        - :eq:`geometry-chord-segment-lengths`
@@ -1043,8 +1045,8 @@ The concepts
      - geometry
      - W6
      - O23
-     - ``StructuredGeometry`` (``orpheus/geometry/structured_geometry.py``)
-     - head 1
+     - ``RegionPartition`` (``orpheus/geometry/region_partition.py``)
+     - head 1, weld 1, component 5
      -
    * - :ref:`restrict <concept-restrict>`
      - Pullback pair
@@ -2829,7 +2831,19 @@ regions
 
 .. rubric:: head
 
+- ``RegionPartition`` (``orpheus/geometry/region_partition.py``) ``set``
+
+.. rubric:: weld
+
 - ``StructuredGeometry`` (``orpheus/geometry/structured_geometry.py``) ``set`` [welded: regions, coord, role]
+
+.. rubric:: component
+
+- ``Bounded`` (``orpheus/geometry/region_partition.py``) ``element``
+- ``Box`` (``orpheus/geometry/region_partition.py``) ``set``
+- ``Level`` (``orpheus/geometry/region_partition.py``) ``set``
+- ``LevelCuts`` (``orpheus/geometry/region_partition.py``) ``set``
+- ``Unbounded`` (``orpheus/geometry/region_partition.py``) ``element``
 
 .. _concept-restrict:
 

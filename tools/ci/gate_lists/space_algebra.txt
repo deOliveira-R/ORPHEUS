@@ -136,3 +136,4 @@ tests/gates/numerics/w1/test_axis_amendment_q38.py
 tests/gates/numerics/w1/test_axis_digest_record_794.py
 tests/gates/geometry/test_face.py
 tests/gates/numerics/test_metric_side.py
+tests/gates/geometry/test_region_partition.py

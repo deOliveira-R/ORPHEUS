@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **22977**
+Total tests collected: **23065**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2316, 10.1%
+   L0, 2316, 10.0%
    L1, 3011, 13.1%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17474, 76.0%
-   unmarked, 91, 0.4%
+   foundation, 17556, 76.1%
+   unmarked, 97, 0.4%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22807
+   explicit, 22889
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 91
+   unmarked, 97
 
 Module × level grid
 -------------------
@@ -368,9 +368,10 @@ Module × level grid
    geometry/test_chord_refinement, 0, 0, 0, 0, 12, 0
    geometry/test_chord_transits, 88, 0, 0, 0, 1, 0
    geometry/test_colouring_symmetry, 0, 0, 0, 0, 22, 0
-   geometry/test_content_identity_geometry, 0, 0, 0, 0, 57, 0
+   geometry/test_content_identity_geometry, 0, 0, 0, 0, 92, 0
    geometry/test_coord, 0, 0, 0, 0, 14, 0
    geometry/test_deck, 0, 0, 0, 0, 7, 0
+   geometry/test_face, 0, 0, 0, 0, 29, 0
    geometry/test_face_roles, 0, 0, 0, 0, 38, 0
    geometry/test_geometry, 0, 0, 0, 0, 14, 0
    geometry/test_geometry_extent, 0, 0, 0, 0, 8, 0
@@ -383,6 +384,7 @@ Module × level grid
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
    geometry/test_rays, 16, 0, 0, 0, 7, 0
+   geometry/test_region_partition, 0, 0, 0, 0, 0, 6
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
    geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
    geometry/test_symmetry, 0, 0, 0, 0, 123, 2
@@ -554,6 +556,7 @@ Module × level grid
    numerics/test_member_seam_laws, 0, 0, 0, 0, 32, 0
    numerics/test_mesh_free_depends_on, 0, 0, 0, 0, 14, 0
    numerics/test_mesh_free_function, 0, 0, 0, 0, 54, 0
+   numerics/test_metric_side, 0, 0, 0, 0, 7, 0
    numerics/test_moment_head_axis_built_premise, 0, 0, 0, 0, 70, 0
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
@@ -782,7 +785,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 586, 0
+   test_layer_imports, 0, 0, 0, 0, 588, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -815,6 +818,7 @@ Module × level grid
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
+   tools/test_w6_donewhen, 0, 0, 0, 0, 9, 0
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
    transport/test_absorbing_chain_predictor, 15, 0, 0, 0, 0, 0
    transport/test_admission_matrix, 0, 0, 0, 0, 25, 0
@@ -2097,7 +2101,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**91 tests** have no V&V level marker.
+**97 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2114,6 +2118,7 @@ taxonomy.
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
+   ``tests/gates/geometry/test_region_partition.py``, 6
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4

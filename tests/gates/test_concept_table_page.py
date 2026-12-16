@@ -60,7 +60,7 @@ MODULE = "tools.concept_table.page"
 # The 107 occurrences of the replaced table, 5 of them repeats, are conserved by the builder's one-time check.
 THEORY_TARGETS_CARRIED = 102
 # 42 since 2026-12-05: the `trace` row lists its three views as head functions (the user's ruling on the role law).
-FUNCTIONS_ENTRIES = 42
+FUNCTIONS_ENTRIES = 44
 BULLET = re.compile(r"^- ``(?P<qualname>[^`]+)`` \(``(?P<file>[^`]+\.py)``\) ``(?P<kind>[a-z.]+)``(?: \[welded: (?P<welded>[^\]]*)\])?$")
 PYTHON_ROLES = re.compile(r":(?:py:)?(?:class|func|meth|mod|attr|obj|data|exc):`")
 
@@ -269,7 +269,7 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 684  # 683 until W6-U1 added geometry.face.Face; N12 (#794) C5 retired the five origin classes of the axis (Declared and the four From*) and the index-set types entered; 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 690  # W6-U4 added the six classes of region_partition.py; 684 until then: W6-U1 added geometry.face.Face; 683 before it; N12 (#794) C5 retired the five origin classes of the axis (Declared and the four From*) and the index-set types entered; 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:

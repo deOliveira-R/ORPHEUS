@@ -79,7 +79,7 @@ fingerprint = "blake2b:2632716679288c32fb732ca7477087187d0aa84286e78b6e2a5c52f8d
 
 [[seed]]
 class = "orpheus/geometry/chord.py::ConcentricPartition"
-fingerprint = "blake2b:f0c6865bfc807a28168662690af5c11b640f4d828ae10f4ae05f205deac1d946"
+fingerprint = "blake2b:d2072127b1fefd3ff1640f881e84b40447cf2381775bea938647cad2b0221843"
 
 [[seed]]
 class = "orpheus/geometry/colouring.py::ColouringSymmetry"
