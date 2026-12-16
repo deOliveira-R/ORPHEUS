@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import functools
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Protocol, assert_never, runtime_checkable
 
@@ -113,26 +113,30 @@ class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: l
         Regions outside the outermost radius get the last material ID.
     pitch : side length of the square unit cell (cm).
 
-    The cell is immutable: its partition of the pitch box is read from ``radii`` and ``pitch`` once, so a field changed afterwards
-    would leave two sources of truth.
+    The cell is immutable and stores its two sequences as tuples: its partition of the pitch box is read from ``radii`` and
+    ``pitch`` once, so a field changed afterwards would leave two sources of truth. The radii increase strictly from a positive
+    first one (the partition refuses others with a ``ValueError``, at construction).
     """
 
-    radii: list[float]
-    mat_ids: list[int]
+    radii: Sequence[float]
+    mat_ids: Sequence[int]
     pitch: float
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "radii", tuple(self.radii))
+        object.__setattr__(self, "mat_ids", tuple(self.mat_ids))
         if len(self.radii) != len(self.mat_ids):
             raise ValueError(
                 f"a pin cell has one material per annulus: {len(self.radii)} radii and {len(self.mat_ids)} material ids"
             )
+        self._partition  # built here, so that a cell that cannot be partitioned is refused at construction
 
     @functools.cached_property
     def _partition(self) -> RegionPartition:
         """The pitch box cut into annuli about its centre; the last radius is not a cut (it is the box), so a corner beyond it
         reads the outermost region."""
         centre = self.pitch / 2.0
-        return RegionPartition.shells((0, 1), (centre, centre), tuple(self.radii[:-1]), _pitch_box(self.pitch))
+        return RegionPartition.shells((0, 1), (centre, centre), tuple(float(r) for r in self.radii[:-1]), _pitch_box(self.pitch))
 
     def material_id_at(self, x: float, y: float) -> int:
         """Return material ID at (x, y) based on distance from pin center (an interface point reads the inner region).
@@ -170,26 +174,30 @@ class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate,
         mat_ids[0] is for x <= boundaries[0], mat_ids[-1] for x > boundaries[-1].
     pitch : unit cell side length (cm).
 
-    The cell is immutable: its partition of the pitch box is read from ``boundaries`` and ``pitch`` once, so a field changed
-    afterwards would leave two sources of truth.
+    The cell is immutable and stores its two sequences as tuples: its partition of the pitch box is read from ``boundaries`` and
+    ``pitch`` once, so a field changed afterwards would leave two sources of truth. The boundaries increase strictly (the
+    partition refuses others with a ``ValueError``, at construction).
     """
 
-    boundaries: list[float]
-    mat_ids: list[int]
+    boundaries: Sequence[float]
+    mat_ids: Sequence[int]
     pitch: float
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "boundaries", tuple(self.boundaries))
+        object.__setattr__(self, "mat_ids", tuple(self.mat_ids))
         if len(self.mat_ids) != len(self.boundaries) + 1:
             raise ValueError(
                 f"a slab has one material per region, one more than its boundaries: "
                 f"{len(self.boundaries)} boundaries and {len(self.mat_ids)} material ids"
             )
+        self._partition  # built here, so that a cell that cannot be partitioned is refused at construction
 
     @functools.cached_property
     def _partition(self) -> RegionPartition:
         """The pitch box cut along x at the boundaries, both ends unbounded."""
         return RegionPartition(
-            (LevelCuts(Level.axis(0), tuple(self.boundaries), Unbounded(), Unbounded()),), _pitch_box(self.pitch),
+            (LevelCuts(Level.axis(0), tuple(float(b) for b in self.boundaries), Unbounded(), Unbounded()),), _pitch_box(self.pitch),
         )
 
     def material_id_at(self, x: float, y: float) -> int:

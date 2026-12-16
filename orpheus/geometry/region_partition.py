@@ -96,7 +96,10 @@ class Box(ContentIdentity):  # concept: regions | role: component | kind: set
 
     def contains_point(self, point: tuple[float, ...]) -> bool:
         """Whether one point, given as floats, lies in the closed box: the float spelling of :meth:`contains`."""
-        return all(low <= x <= up for low, x, up in zip(self.lower, point, self.upper))
+        for low, x, up in zip(self.lower, point, self.upper):
+            if not low <= x <= up:
+                return False
+        return True
 
 
 @dataclass(frozen=True, eq=False)
@@ -159,7 +162,11 @@ class Level(ContentIdentity):  # concept: regions | role: component | kind: set
         :meth:`values` and :meth:`value_at` share."""
         if self.centre is None:
             raise ValueError("an axis level reads one coordinate and has no centre, so it has no squared distance")
-        return sum((x - c) * (x - c) for x, c in zip(coords, self.centre, strict=True))
+        total: Any = 0.0
+        for x, c in zip(coords, self.centre, strict=True):
+            offset = x - c
+            total = total + offset * offset
+        return total
 
     def value_at(self, point: tuple[float, ...]) -> float:
         """The level at one point given as floats: the float spelling of :meth:`values`."""
@@ -348,12 +355,13 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         """The interval counts of the factors, in C order."""
         return tuple(f.count for f in self.factors)
 
-    def _flat(self, intervals: "list[np.ndarray] | tuple[np.ndarray, ...]") -> np.ndarray:
-        """The region of the interval indices, one array per factor: the one row-major layout, shared by :meth:`locate` and :meth:`permutation`."""
+    def _flat(self, intervals: "list[Any] | tuple[Any, ...]") -> Any:
+        """The region of the interval indices, one integer or one integer array per factor: the one row-major layout, shared by
+        :meth:`locate`, :meth:`locate_point` and :meth:`permutation`."""
         flat: Any = 0
         for f, k in zip(self.factors, intervals):
             flat = flat * f.count + k
-        return np.asarray(flat, dtype=np.intp)
+        return flat
 
     @classmethod
     def shells(cls, axes: tuple[int, ...], centre: tuple[float, ...], cuts: tuple[float, ...], box: Box) -> "RegionPartition":
@@ -388,15 +396,18 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
 
         ``outside`` where any factor reads an exterior code; a non-finite coordinate raises.
         """
-        if len(point) != self.box.dimension or not all(math.isfinite(x) for x in point):
+        finite = len(point) == len(self.box.lower)
+        for x in point:
+            finite = finite and math.isfinite(x)
+        if not finite:
             raise ValueError(f"a point of {self.box.dimension} finite coordinate(s) is located; a non-finite value is in no interval; got {point!r}")
         intervals = []
         for f in self.factors:
             k = f.interval_at(f.level.value_at(point))
-            if k == f.below or k == f.beyond:
+            if k >= f.count:  # an exterior code: both lie past the last interval
                 return self.outside
             intervals.append(k)
-        return int(self._flat(intervals))
+        return self._flat(intervals)
 
     def permutation(self, motion: Any) -> tuple[int, ...]:
         r"""The image of every region under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count)``.

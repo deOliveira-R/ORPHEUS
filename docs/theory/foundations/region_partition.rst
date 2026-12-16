@@ -250,7 +250,9 @@ and the refusal of a non-finite value and the exterior-to-``outside`` rule of th
 ``locate_point``). ``interval_at`` does not call ``interval_of`` because the array form pays for ``asarray``,
 ``isfinite`` and two ``where`` on one float: on a radial level of two cuts with a bounded lower end, ``interval_at`` takes
 0.71 microseconds and ``interval_of`` 5.2 (min of 15 repeats of 200000 calls, 2026-12-15, laptop,
-``python -O``), about seven times. The gate reads the two forms equal on the cuts, one ulp to each side of
+``python -O``), about seven times. A whole Monte Carlo solve takes 1.24 times (slab) and 1.25 times (concentric cell) what it
+took with the hand-written comparisons the partition replaced, with the eigenvalue bit-identical (min of 9 interleaved solves,
+100 neutrons, 20 inactive and 60 active cycles, seed 1, 2026-12-15, the same laptop). The gate reads the two forms equal on the cuts, one ulp to each side of
 them and of the ends, and on points outside the box.
 
 The three Monte Carlo ``material_id_at`` call ``locate_point`` and the MoC ``_identify_region`` calls ``interval_at`` on

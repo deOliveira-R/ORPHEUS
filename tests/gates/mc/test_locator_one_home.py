@@ -234,7 +234,8 @@ def test_a_material_list_that_does_not_match_the_partition_is_refused_at_constru
 
 def test_a_pin_cell_is_immutable() -> None:
     """A field changed after construction would leave the cached partition and the field as two sources of truth, so the cell is
-    frozen (``dataclasses.FrozenInstanceError``)."""
+    frozen (``dataclasses.FrozenInstanceError``) and holds tuples: the list it was given may change, the cell does not.
+    Mutation for the reviewers: delete a ``tuple`` conversion of ``__post_init__``; the last two assertions redden."""
     import dataclasses
 
     from orpheus.mc.solver import ConcentricPinCell, SlabPinCell
@@ -242,3 +243,41 @@ def test_a_pin_cell_is_immutable() -> None:
     for cell in (ConcentricPinCell.default_pwr(), SlabPinCell.default_pwr()):
         with pytest.raises(dataclasses.FrozenInstanceError):
             cell.pitch = 1.0  # type: ignore[misc]
+    radii, boundaries = [0.9, 1.1, 2.0], [0.7, 0.9]
+    pin = ConcentricPinCell(radii=radii, mat_ids=[2, 1, 0], pitch=3.6)
+    slab = SlabPinCell(boundaries=boundaries, mat_ids=[0, 1, 2], pitch=3.6)
+    radii[0] = boundaries[0] = 0.1
+    assert pin.radii == (0.9, 1.1, 2.0) and hash(pin) == hash(ConcentricPinCell((0.9, 1.1, 2.0), (2, 1, 0), 3.6))
+    assert slab.boundaries == (0.7, 0.9)
+
+
+@pytest.mark.parametrize("make", [
+    lambda c: c.ConcentricPinCell(radii=[1.1, 0.9, 2.0], mat_ids=[2, 1, 0], pitch=3.6),
+    lambda c: c.ConcentricPinCell(radii=[0.0, 0.9, 2.0], mat_ids=[2, 1, 0], pitch=3.6),
+    lambda c: c.SlabPinCell(boundaries=[0.9, 0.7], mat_ids=[0, 1, 2], pitch=3.6),
+    lambda c: c.SlabPinCell(boundaries=[0.7, 0.7], mat_ids=[0, 1, 2], pitch=3.6),
+], ids=["pin-cell-descending", "pin-cell-zero-radius", "slab-descending", "slab-repeated"])
+def test_a_cell_that_cannot_be_partitioned_is_refused_at_construction(make: Any) -> None:
+    """Interfaces that do not increase strictly, or a first radius at the centre, cut no region, and the cell says so when it is built
+    and not at the first flight.
+    Mutation for the reviewers: delete the read of ``_partition`` in ``__post_init__``; the class's rows redden.
+    """
+    import orpheus.mc.solver as solver
+
+    with pytest.raises(ValueError):
+        make(solver)
+
+
+def test_a_mesh_with_another_number_of_materials_than_cells_is_refused() -> None:
+    """``MCMesh`` refuses a mesh whose material list does not match its partition, as the two cells do."""
+    import types
+
+    import orpheus.mc.solver as solver
+    from orpheus.geometry import CoordSystem
+
+    routine = _routines()["mesh"]
+    short = types.SimpleNamespace(coord=CoordSystem.CYLINDRICAL, edges=np.array([0.0, 0.9, 1.1, 2.0]), mat_ids=np.array([2, 1]))
+    built = object.__new__(solver.MCMesh)
+    built._bind_and_realize = lambda mesh, conditions: None  # type: ignore[method-assign]
+    with pytest.raises(ValueError, match="one material per cell"):
+        solver.MCMesh.__init__(built, short, routine.pitch)  # type: ignore[arg-type]
