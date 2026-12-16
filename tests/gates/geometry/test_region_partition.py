@@ -207,7 +207,9 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     ``locate(g x) == (sigma, N)[locate(x)]`` on 2000 points inside and outside the box: on a 2 x 3 product the mirror of y,
     the mirror of x and their product; on a square 2 x 2 product the exchange of x and y. A product bounded on both axes
     has its mirrors admitted (the two exterior codes it once had were refused for it).
-    Reddened by: ``permutation`` returning the identity; ``permutation`` without the exchange of two axis factors; without
+    A quarter turn is the one motion here that is not its own inverse, and the mirror of two equal pins carries a radial
+    factor onto another.
+    Reddened by: ``permutation`` returning its inverse (the quarter turn alone sees it); returning the identity; ``permutation`` without the exchange of two axis factors; without
     the check that the motion maps the box onto itself (the eighth turn about the centre of the pin cell reads fixed).
     """
     from orpheus.geometry.chart import Chart
@@ -286,6 +288,42 @@ def test_g4d_the_permutation_of_a_mirror_automorphism_and_the_chord_it_reorders(
     assert int((square.locate(square_points) == square.outside).sum()) > 0 and int((table[square.locate(square_points)] != square.locate(square_points)).sum()) > 0
     with pytest.raises(ValueError):
         q.permutation(swap_xy)  # the 2 x 3 box is not mapped onto itself by the exchange
+    # A quarter turn, (x, y) -> (2 - y, x): no involution, so it tells sigma from its inverse (1, 3, 0, 2). By hand,
+    # (kx, ky) -> (1 - ky, kx).
+    quarter = RigidMotion(np.array([[0.0, -1.0], [1.0, 0.0]]), np.array([2.0, 0.0]))
+    assert square.permutation(quarter) == (2, 0, 3, 1)
+    table = np.array([2, 0, 3, 1, square.outside])
+    np.testing.assert_array_equal(square.locate(quarter.on_points(square_points)), table[square.locate(square_points)])
+    # The cycle (x, y, z) -> (z, x, y) of a cube: the axis a factor is read from (a row of Q) is not the axis it goes to (a
+    # column), which no signed exchange of two axes can tell. By hand, (kx, ky, kz) -> (kz, kx, ky).
+    cube = RegionPartition(tuple(LevelCuts(Level.axis(a), (1.0,), Bounded(0.0), Bounded(2.0)) for a in range(3)), Box((0.0,) * 3, (2.0,) * 3))
+    cycle = RigidMotion(np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), np.zeros(3))
+    assert cube.permutation(cycle) == (0, 4, 1, 5, 2, 6, 3, 7)
+    cube_points = np.random.default_rng(6).uniform(-0.5, 2.5, (2000, 3))
+    table = np.array([0, 4, 1, 5, 2, 6, 3, 7, cube.outside])
+    np.testing.assert_array_equal(cube.locate(cycle.on_points(cube_points)), table[cube.locate(cube_points)])
+    # Two equal pins in one box, exchanged by the mirror x -> 4 - x; unequal pins are not.
+    def two_pins(right: float) -> RegionPartition:
+        return RegionPartition(
+            tuple(LevelCuts(Level.radial((0, 1), (c, 1.0)), (r,), Bounded(0.0), Unbounded()) for c, r in ((1.0, 0.5), (3.0, right))),
+            Box((0.0, 0.0), (4.0, 2.0)),
+        )
+    exchange = RigidMotion(np.diag([-1.0, 1.0]), np.array([4.0, 0.0]))
+    pins = two_pins(0.5)
+    assert pins.permutation(exchange) == (0, 2, 1, 3)
+    pin_points = np.random.default_rng(6).uniform((-1.0, -1.0), (5.0, 3.0), (2000, 2))
+    table = np.array([0, 2, 1, 3, pins.outside])
+    read = pins.locate(pin_points)
+    assert set(read.tolist()) == {1, 2, 3}, "control: each pin and the moderator are met (region 0, in both pins, is empty)"
+    np.testing.assert_array_equal(pins.locate(exchange.on_points(pin_points)), table[read])
+    with pytest.raises(ValueError, match="one radial level onto"):
+        two_pins(0.7).permutation(exchange)
+    # A linear part that is not orthogonal is no rigid motion.
+    class Shear:
+        linear = np.array([[1.0, 0.5], [0.0, 1.0]])
+        translation = np.zeros(2)
+    with pytest.raises(ValueError, match="orthogonal"):
+        square.permutation(Shear())
     unequal = RegionPartition(
         (
             LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(2.0)),
@@ -345,6 +383,11 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
     assert RegionPartition((LevelCuts(Level.axis(1), (2.0,), Bounded(1.0), Bounded(4.0)),), box_2d).count == 2
     unbounded = RegionPartition((LevelCuts(Level.axis(0), (1.0,), Unbounded(), Unbounded()),), box)
     assert unbounded.locate(np.array([[5.0], [-5.0]])).tolist() == [1, 0], "an unbounded end reads every point beyond the last cut"
+    with pytest.raises(ValueError, match="same distance"):
+        RegionPartition(
+            tuple(LevelCuts(Level.radial(axes, (1.0, 1.0)), (r,), Bounded(0.0), Unbounded()) for axes, r in (((0, 1), 0.5), ((1, 0), 0.7))),
+            Box((0.0, 0.0), (2.0, 2.0)),
+        )
     with pytest.raises(ValueError, match="same axis"):
         RegionPartition(
             (LevelCuts(Level.axis(0), (1.0,), Unbounded(), Unbounded()), LevelCuts(Level.axis(0), (2.0,), Unbounded(), Unbounded())),

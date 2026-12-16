@@ -128,7 +128,7 @@ exactly such a product.
 regions, the fuel, the clad and the moderator. Of the 100 cell centres, 32
 straddle a cut and 68 lie beyond :math:`r = 1.1`, the four corners among them.
 The corners are in the box and read the moderator; they are not exterior. A
-bounded upper end would read all 68 as ``beyond``, which is the mutation that
+bounded upper end would read all 68 as ``outside``, which is the mutation that
 reddens the gate. The same holds for a Monte Carlo collision: a point beyond
 the last radius and inside the pitch box is a legal collision in a corner
 (`[M]` 9.007 % of 200 000 uniform points of the default cell, seed 0, from the
@@ -173,13 +173,26 @@ motion :math:`g` that maps the box and the set of factors onto themselves,
 
 .. math::
 
-   \mathrm{locate}(g x) = (\sigma_g, N)[\mathrm{locate}(x)],
+   \mathrm{locate}(g x) = (\sigma_g, N)[\mathrm{locate}(x)]
+   \qquad\text{for every } x \text{ on no cut whose sides } g \text{ reverses},
 
-and the exchange of two axis factors with the same cuts and the same kinds of
-ends is among them. The method raises only when the motion is not an
-automorphism: it does not map the box onto itself, does not fix the centre of a
-radial factor, or does not carry an axis factor onto an axis factor with the cuts
-and the kinds of ends it maps to.
+and :math:`\sigma_g(j)` is the region that region :math:`j` is carried onto, not
+the region it comes from. The exception is the one stated above: a reflection
+exchanges the two sides of a cut and inner-owns does not, so the law fails on the
+cuts of a reversed factor, a set of measure zero. Motions that carry one factor
+onto another are among these: the exchange of two axis factors with the same cuts
+and the same kinds of ends, and the mirror that exchanges two equal pins. The
+method raises unless the motion is rigid, maps the box onto itself, and carries
+every factor onto a factor of its own kind, a radial factor onto one with its
+centre at the image of the centre and the same cuts and ends, an axis factor onto
+one with the cuts and the kinds of ends it maps to.
+
+A quarter turn is the smallest motion that tells :math:`\sigma_g` from its
+inverse, since a mirror, an exchange and a half turn are their own inverses. On the
+square product with one cut at 1 on each axis of :math:`[0, 2]^2`, the turn
+:math:`(x, y) \mapsto (2 - y, x)` carries the interval pair :math:`(k_x, k_y)` to
+:math:`(1 - k_y, k_x)`, so :math:`\sigma_g = (2, 0, 3, 1)`, whose inverse is
+:math:`(1, 3, 0, 2)`.
 
 For the slab with cuts (1, 3) in :math:`[0, 4]` and the mirror
 :math:`x \mapsto 4 - x`, the regions :math:`(0, 1, 2)` go to :math:`(2, 1, 0)`:

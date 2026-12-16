@@ -282,6 +282,9 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         read = [f.level.axes[0] for f in factors if f.level.is_axis]
         if len(set(read)) != len(read):
             raise ValueError(f"two factors read the same axis, and their product holds empty regions; got the axes {read!r}")
+        shells = [tuple(sorted(zip(f.level.axes, f.level.centre))) for f in factors if f.level.centre is not None]
+        if len(set(shells)) != len(shells):
+            raise ValueError(f"two factors read the same distance, and their product holds empty regions; got (axis, centre) {shells!r}")
         for f in factors:
             if max(f.level.axes) >= self.box.dimension:
                 raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
@@ -341,17 +344,20 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
     def permutation(self, motion: Any) -> tuple[int, ...]:
         r"""The image of every region under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count)``.
 
-        ``outside`` is fixed by every automorphism, so ``locate(g x) = (sigma, count)[locate(x)]`` for ``sigma`` the value
-        returned. A reflection that folds a partition bounded at both ends onto itself reverses its regions; the exchange of
-        two axis factors with the same cuts and ends exchanges their intervals. Raises ``ValueError`` only when the motion is
-        not an automorphism: it does not map the box onto itself, a radial factor onto itself, or an axis factor onto an axis
-        factor with the cuts and the kinds of ends it maps to.
+        ``sigma[j]`` is the region that region ``j`` is carried onto, and ``outside`` is fixed, so ``locate(g x) = (sigma,
+        count)[locate(x)]`` for every ``x`` on no cut that ``g`` reverses the sides of. On such a cut the law fails, because
+        :meth:`locate` gives a cut to the interval below it on both sides of a reflection. A reflection that folds a partition
+        bounded at both ends onto itself reverses its regions; a motion that carries one factor onto another carries its
+        intervals with it. Raises ``ValueError`` unless the motion is rigid, maps the box onto itself, and carries every factor
+        onto a factor of the same kind, with the cuts and the ends that go with it.
         """
         q = np.asarray(motion.linear, dtype=float)
         t = np.asarray(motion.translation, dtype=float)
         d = self.box.dimension
         if q.shape != (d, d) or t.shape != (d,):
             raise ValueError(f"a motion of the partition acts on R^{d}; got a linear part of shape {q.shape}")
+        if not np.allclose(q @ q.T, np.eye(d), atol=_ATOL, rtol=0.0):
+            raise ValueError("a rigid motion has an orthogonal linear part")
         self._require_box_fixed(q, t)
         images: list[np.ndarray] = []
         sources: list[int] = []
@@ -375,20 +381,22 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
     def _factor_image(self, index: int, q: np.ndarray, t: np.ndarray) -> tuple[int, bool]:
         """The factor the motion carries onto factor ``index``, and whether it reverses the intervals (a ``ValueError`` if none).
 
-        A radial factor must be carried onto itself with its centre fixed. An axis factor on axis ``a`` is the image of the
-        axis factor on the one axis ``b`` that row ``a`` of the linear part reads (with the sign ``s``): its cuts must be
-        ``s * cuts_b + t_a`` and its ends of the kinds of the ends of that factor, swapped when ``s`` is negative.
+        A radial factor is the image of the radial factor whose axes the rows of its own axes read and whose centre goes to its
+        centre: a distance is kept by the motion, so the cuts and the ends of the two are equal. An axis factor on axis ``a``
+        is the image of the axis factor on the one axis ``b`` that row ``a`` of the linear part reads (with the sign ``s``): its
+        cuts must be ``s * cuts_b + t_a`` and its ends of the kinds of the ends of that factor, swapped when ``s`` is negative.
+        The source is unique because no two factors read the same level.
         """
         f = self.factors[index]
-        axes = list(f.level.axes)
-        others = [i for i in range(q.shape[0]) if i not in axes]
         if f.level.centre is not None:
-            decoupled = bool(np.all(np.abs(q[np.ix_(axes, others)]) <= _ATOL)) if others else True
-            centre = np.asarray(f.level.centre)
-            if not decoupled or not np.allclose(q[np.ix_(axes, axes)] @ centre + t[axes], centre, atol=_ATOL, rtol=0.0):
-                raise ValueError(f"the motion does not fix the centre of the radial level on the axes {tuple(axes)!r}")
-            return index, False
-        (a,) = axes
+            source = next((j for j, g in enumerate(self.factors) if _carries_distance(g.level, f.level, q, t)), None)
+            if source is None:
+                raise ValueError(f"the motion carries no radial level onto the one on the axes {f.level.axes!r} with the centre {f.level.centre!r}")
+            g = self.factors[source]
+            if (g.cuts, g.lower, g.upper) != (f.cuts, f.lower, f.upper):
+                raise ValueError(f"the motion does not map the cuts {g.cuts!r} of one radial level onto the cuts {f.cuts!r} of another, with their ends")
+            return source, False
+        (a,) = f.level.axes
         b = int(np.argmax(np.abs(q[a])))
         sign = 1.0 if q[a, b] > 0.0 else -1.0
         row = np.zeros(q.shape[0])
@@ -411,3 +419,14 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
             if type(end_from) is not type(end_to):
                 raise ValueError(f"the motion swaps a bounded end of the axis {a} with an unbounded one")
         return source, reverse
+
+
+def _carries_distance(source: Level, image: Level, q: np.ndarray, t: np.ndarray) -> bool:
+    """Whether ``image(Qx + t) == source(x)`` for two radial levels: the rows of the image's axes read the source's axes alone, and centre goes to centre."""
+    if source.centre is None or image.centre is None or len(source.axes) != len(image.axes):
+        return False
+    rows, read = list(image.axes), list(source.axes)
+    unread = [i for i in range(q.shape[0]) if i not in read]
+    if np.any(np.abs(q[np.ix_(rows, unread)]) > _ATOL):
+        return False
+    return np.allclose(q[np.ix_(rows, read)] @ np.asarray(source.centre) + t[rows], np.asarray(image.centre), atol=_ATOL, rtol=0.0)
