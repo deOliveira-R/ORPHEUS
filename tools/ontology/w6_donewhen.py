@@ -216,7 +216,8 @@ def f(q):
 '''
 
 FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
-SCOPE_NODES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
+NAMED_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)  # a scope that can carry a tag of its own
+SCOPE_NODES = (*NAMED_SCOPES, ast.Lambda)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -405,7 +406,7 @@ def is_tagged(module: ParsedModule, fn: ast.FunctionDef | ast.AsyncFunctionDef) 
     """A function is tagged when a comment in its own source lines holds ``ELEGANCE-DEBT[`` or ``SCOPE-BOUNDARY[``.
     The lines of a nested function or class are not its own: a tag inside a helper does not tag the function
     around it, which would read an untagged branch as covered."""
-    nested = [(n.lineno, n.end_lineno or n.lineno) for n in ast.walk(fn) if n is not fn and isinstance(n, SCOPE_NODES)]
+    nested = [(n.lineno, n.end_lineno or n.lineno) for n in ast.walk(fn) if n is not fn and isinstance(n, NAMED_SCOPES)]
     end = fn.end_lineno if fn.end_lineno is not None else fn.lineno
     return any(fn.lineno <= line <= end and not any(a <= line <= b for a, b in nested) for line in module.tag_lines)
 

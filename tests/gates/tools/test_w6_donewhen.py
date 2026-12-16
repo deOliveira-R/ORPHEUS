@@ -6,10 +6,10 @@ control is not found. A reading is evidence only if the instrument that gave it 
 gates here test the instrument and not the tree: they never read a tree member and never depend on how far
 the geometry wave has got.
 
-Interface points the gates read (the script's design): ``ROWS``, a tuple of ``Row(id, scan, target,
-control)``; ``Row.scan(tree)`` returns a ``Reading(count, members)``, where ``tree`` maps each repository
-path under ``orpheus/`` to its parsed ``ast.Module``; ``Row.control`` is a source string (a planted module
-for DW1); ``main(tree, rows=ROWS, dw1_module=..., space=...)`` takes a ``pathlib.Path`` and returns the exit
+Interface points the gates read (the script's design): ``ROWS``, a tuple of ``StaticRow`` and one
+``RuntimeRow`` (DW1), each with an id, a target and a planted control; a static row scans a tree, which maps
+each repository path under ``orpheus/`` to a ``ParsedModule`` (the syntax and the lines that carry a tag),
+into a ``Reading`` of a count and its members; ``main(tree, rows=ROWS, dw1_module=..., space=...)`` takes a ``pathlib.Path`` and returns the exit
 code, printing one line per row that starts with the row id and ends in ``GREEN``, ``RED`` or
 ``ABSENT <name>``. Every test imports the script inside its body, so with the script absent each gate is
 red for its own reason (``ModuleNotFoundError``) and not as one collection error.
@@ -279,6 +279,8 @@ def test_the_tag_reader_reads_a_planted_tag_and_only_the_functions_own_lines() -
     assert [m.tagged for m in reading_at("DW2a", tree_of(UNTAGGED)).members] == [False]
     assert [m.tagged for m in reading_at("DW2a", tree_of(UNTAGGED.replace("return", "# SCOPE-BOUNDARY[g]\n    return"))).members] == [True]
     assert [(m.qualname, m.tagged) for m in reading_at("DW2a", tree_of(HELPER_TAGGED)).members] == [("outer", False)]
+    on_a_lambda = UNTAGGED.replace("return", "key = lambda v: v  # SCOPE-BOUNDARY[g]\n    return")  # a lambda carries no tag of its own
+    assert [m.tagged for m in reading_at("DW2a", tree_of(on_a_lambda)).members] == [True]
     assert mod.parse_source(TAGGED).tag_lines == frozenset({2})
 
 

@@ -25,8 +25,8 @@ pytestmark = pytest.mark.foundation
 ROOT = Path(__file__).resolve().parents[3]
 LIST_DIR = ROOT / "tools" / "ci" / "gate_lists"
 LISTS = ("generators", "gauss", "digests", "space_algebra")
-SIZES = {"generators": 15, "gauss": 3, "digests": 7, "space_algebra": 136}
-N_PATHS = 161  # 15 (13, and test_gate_launcher.py and test_gate_compare.py of #799) + 3 + 7 + (120 + 16 new gate files of unit N12: 12 of its gates phase, 4 of its review)
+SIZES = {"generators": 16, "gauss": 3, "digests": 7, "space_algebra": 136}
+N_PATHS = 162  # 16 (13, test_gate_launcher.py and test_gate_compare.py of #799, and test_w6_donewhen.py of W6) + 3 + 7 + (120 + 16 new gate files of unit N12: 12 of its gates phase, 4 of its review)
 DESELECT = "tests/gates/numerics/w1/test_frame_measure_sign.py::test_a_frame_refuses_an_indefinite_gram"
 ADDED = "tests/gates/transport/fields/test_scalar_boundary_flux.py"
 PATH = re.compile(r"tests/[\w/]+\.py")
@@ -102,7 +102,7 @@ def check(workflow: str, lists: dict[str, list[str]], root: Path) -> list[str]:
 
 
 def test_the_four_lists_are_written_once_and_the_plain_job_runs_them() -> None:
-    """G13. The four list files exist and name 161 distinct, existing paths (143 at the opening, the two gate files of #799, and the 16 gate files of the unit); ``gates.yml`` has 0 literal ``tests/`` paths in the pytest lines of the four list
+    """G13. The four list files exist and name 162 distinct, existing paths (143 at the opening, the two gate files of #799, the 16 gate files of the unit N12, and one of W6's U0); ``gates.yml`` has 0 literal ``tests/`` paths in the pytest lines of the four list
     steps; both jobs ``cat`` the same four files; ``gates-plain`` has no ``-O``, deselects the one ``-O``-only test by node id and adds ``test_scalar_boundary_flux.py``."""
     problems = check((ROOT / ".github" / "workflows" / "gates.yml").read_text(), read_lists(LIST_DIR), ROOT)
     if problems:

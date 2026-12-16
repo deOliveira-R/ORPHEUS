@@ -13,3 +13,4 @@ tests/gates/test_error_catalogue_reconciles.py
 tests/gates/test_elegance_debt_is_tagged.py
 tests/gates/test_vv_harness_audit.py
 tests/gates/tools/test_gate_compare.py
+tests/gates/tools/test_w6_donewhen.py
