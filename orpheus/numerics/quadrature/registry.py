@@ -773,7 +773,7 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
         **unweighted**, so the reference is Lebesgue measure on whatever
         angular domain the dimensional reduction left behind — the
         pushforward of :math:`d\Omega` along the quotient map of the spent
-        group, which is a derivation OUTPUT of the catalogue entry
+        group, which is a derivation OUTPUT of the orbit space
         (:func:`~orpheus.numerics.generating_measure.pushforward_reference`,
         the measure layer's answer for the orbit space). Like
         :attr:`support`, it is a function of the spent group alone: the
@@ -835,7 +835,7 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
             return reference
         # The bare sphere: a geometry that spends nothing integrates
         # against Lebesgue on S^2 itself, and the sphere is the base, not
-        # a catalogue entry.
+        # an orbit space.
         return UNIFORM_ON_SPHERE
 
     def admits_domain(self, measure: DiscreteMeasure) -> bool:
@@ -954,7 +954,7 @@ GEOMETRY_ANGULAR_SYMMETRY: dict[str, AngularSymmetry] = {
     # unspent (a slab solution is not even in mu); the owed closure is the
     # end face's sigma_x.  Under SO(2)_x the unspent group would be a
     # Klein four-group; the orbit space is the same either way, and its
-    # catalogue entry is named by the stabiliser.
+    # orbit space is named by the stabiliser.
     "slab": AngularSymmetry(
         spent=Realization.o2("x"),
         unspent=Realization.trivial(),

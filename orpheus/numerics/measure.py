@@ -1379,8 +1379,10 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
            the identity component :math:`G^0` has connected orbits, and a
            connected orbit inside a finite set is a point, so :math:`G^0` must
            FIX every node's ORBIT: each one-parameter generator of :math:`G^0`,
-           taken at the irrational angle :math:`\sqrt 2` (a unit step for a
-           translation), must induce the identity permutation of the atoms,
+           taken at the irrational step :math:`\sqrt 2`
+           (:meth:`Realization.component_elements
+           <orpheus.geometry.symmetry.Realization.component_elements>`, which
+           carries a screw's pitch), must induce the identity permutation of the atoms,
            read through the support's orbit coordinate
            (:meth:`permutation_under`).  Exact: the motions of :math:`G^0` that
            carry an orbit onto itself form a closed subgroup (``G`` normalises
@@ -1412,7 +1414,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         realization = group
         if not realization.is_finite and not all(
             (pi := self.permutation_under(g, atol=atol)) is not None and pi == Permutation.identity(self.n_points)
-            for g in _identity_component_generators(realization)
+            for g in realization.component_elements(float(np.sqrt(2.0)))
         ):
             return False
         return all(
@@ -1613,7 +1615,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
 
         # ⭐ The orbit retraction is a MAP, typed: out of this measure's
         # support, onto the ORBIT SPACE that ``GSpace.quotient`` builds —
-        # the same catalogue entry a geometry consults, not a second spelling
+        # the same orbit space a geometry consults, not a second spelling
         # of its name. Its image stays in the BASE's coordinates (the
         # representative is a node of the parent), which is the quotient's
         # section coordinate system (``Quotient.contains`` accepts both).
@@ -2036,16 +2038,6 @@ __all__ = [
     "Points",
     "WEIGHT_ATOL",
 ]
-
-
-def _identity_component_generators(group: Realization) -> "list[RigidMotion]":
-    r"""One element per one-parameter generator of :math:`G^0`: the rotation by :math:`\sqrt 2` about each rotation axis,
-    the unit step along each translation axis (:meth:`DiscreteMeasure.is_invariant_under`, step 2)."""
-    d = group.dimension
-    out = [RigidMotion.rotation_about_axis(axis=tuple(np.eye(d)[a]), angle=float(np.sqrt(2.0)))
-           for a in group.rotation_axes]
-    out += [RigidMotion(np.eye(d), np.eye(d)[a]) for a in group.translation_axes]
-    return out
 
 
 def _unfolded_points(support: GSpace, nodes: np.ndarray) -> np.ndarray:

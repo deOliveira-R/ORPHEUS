@@ -140,7 +140,7 @@ class LegendreBasis(Basis):  # concept: basis | role: arm | kind: morphism
     Notes
     -----
     Frozen dataclass — equality and hashing are by ``(L, axis)``. Its
-    :attr:`domain` is the catalogue ENTRY :math:`S^2/O(2)_a`, so
+    :attr:`domain` is the orbit space :math:`S^2/O(2)_a`, so
     :attr:`~orpheus.numerics.basis.base.Basis.invariance_group` answers
     ``O2(axis)`` by derivation (tracker 2.1b) — the FULL group these
     functions have, since a mirror through the polar axis does not move
@@ -261,7 +261,7 @@ class LegendreBasis(Basis):  # concept: basis | role: arm | kind: morphism
 
     @property
     def domain(self) -> "Quotient":
-        r"""The catalogue entry :math:`S^2/O(2)_a` — a Legendre polynomial eats an ORBIT of the axis's stabiliser, a constant-:math:`\mu` circle."""
+        r"""The orbit space :math:`S^2/O(2)_a` — a Legendre polynomial eats an ORBIT of the axis's stabiliser, a constant-:math:`\mu` circle."""
         from orpheus.geometry.manifold import SPHERE
         from orpheus.geometry.symmetry import Realization
 

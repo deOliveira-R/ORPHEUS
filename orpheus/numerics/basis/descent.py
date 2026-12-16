@@ -73,7 +73,7 @@ class Descent:  # concept: basis | role: weld | kind: morphism | welded: basis, 
     Parameters
     ----------
     entry : Quotient
-        The catalogue entry :math:`M/H` (carrying its quotient map and its
+        The orbit space :math:`M/H` (carrying its quotient map and its
         pushforward reference).
     parent : Basis
         A basis on ``entry.base`` — the full real harmonics for every

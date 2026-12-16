@@ -22,11 +22,8 @@ import numpy as np
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.face import Face
 from orpheus.geometry.symmetry import (
-    AxisRotation,
     CoordinateSubspace,
-    FullRotation,
     Lattice,
-    NamedPointGroup,
     Realization,
     _signed_permutations,
     _skew,
@@ -59,29 +56,6 @@ _AFFINE_WEYL = "SCOPE-BOUNDARY[affine-weyl]"
 _POINT_SECTION = "SCOPE-BOUNDARY[point-section]"
 
 
-def _section_axes(group: Realization) -> tuple[int, ...]:
-    """The coordinate axes of the section :math:`\\Sigma` of ``group``: the axes the translations do not move along, cut by the
-    rotation part to one orbit coordinate per orbit direction.
-
-    For a rotation about the axis :math:`a` the plane is the span of :math:`e_a` and :math:`e_{a+1}` (indices mod 3, the cyclic
-    successor); for every rotation of the space or of the plane it is the first axis (a ray); a screw whose translations are
-    the plane normal to its axis, and a full rotation group with translations, are transitive.
-    """
-    d = group.dimension
-    rotation = group.component.rotation
-    free = [a for a in range(d) if a not in group.translation_axes]
-    if isinstance(rotation, AxisRotation):
-        a = rotation.axis
-        if rotation.pitch != 0 and a in free:
-            free.remove(a)
-        b, c = (a + 1) % 3, (a + 2) % 3
-        if b in free and c in free:
-            free.remove(c)
-    elif isinstance(rotation, FullRotation):
-        free = [0] if not group.translation_axes else []
-    return tuple(sorted(free))
-
-
 def _weyl_matrices(group: Realization, axes: tuple[int, ...]) -> "list[np.ndarray]":
     """The restrictions to :math:`\\Sigma` of the linear parts of the elements of ``group`` that carry :math:`\\Sigma` onto
     itself, each once: the matrices of :math:`W = N_G(\\Sigma)/Z_G(\\Sigma)` in :math:`\\Sigma`'s own coordinates.
@@ -91,7 +65,7 @@ def _weyl_matrices(group: Realization, axes: tuple[int, ...]) -> "list[np.ndarra
     """
     d = group.dimension
     outside = [i for i in range(d) if i not in axes]
-    if isinstance(group.finite, NamedPointGroup):
+    if not group.is_signed_permutation_group:
         candidates = [m.linear for m in group.representatives]
     else:
         candidates = [np.array(A, dtype=float).reshape(d, d) for A in _signed_permutations(d)
@@ -153,14 +127,13 @@ class Section:  # concept: orbit | role: component | kind: element
         if not isinstance(group, Realization):
             raise TypeError(f"the section of a Realization, got {type(group).__name__}")
         d = group.dimension
-        axes = _section_axes(group)
+        axes = group.principal_normal_axes
         if not axes:
             raise ValueError(
                 f"{_POINT_SECTION}: the section of a transitive group is a point, and its Weyl group would be a group in dimension 0"
             )
         subspace = CoordinateSubspace(d, axes)
-        shifted = group.lattice.axes.axes or any(np.abs(m.translation).max() > 0.0 for m in group.representatives)
-        if shifted:
+        if not group.is_linear_modulo_translations:
             raise ValueError(f"{_AFFINE_WEYL}: the group has a lattice or a shift, so its Weyl group has walls off the origin")
         k = subspace.dimension
         elements = _weyl_matrices(group, axes)
@@ -188,7 +161,7 @@ class Section:  # concept: orbit | role: component | kind: element
             if np.abs(R - np.diag(diagonal)).max() > _ATOL or int((np.abs(diagonal + 1.0) <= _ATOL).sum()) != 1:
                 raise ValueError(f"{_OBLIQUE_SECTION}: a wall of the chamber is not a coordinate hyperplane of the section")
             walls.append((axes[int(np.flatnonzero(np.abs(diagonal + 1.0) <= _ATOL)[0])], 1))
-        if isinstance(group.finite, NamedPointGroup):
+        if not group.is_signed_permutation_group:
             raise ValueError(f"{_OBLIQUE_SECTION}: the elements of a named point group are not coordinate signed permutations")
         weyl = Realization.generated_by(
             tuple(RigidMotion(A) for A in elements), (), Lattice(CoordinateSubspace(k, ()), ())

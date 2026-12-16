@@ -108,10 +108,13 @@ from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.geometry.coord import AngularChart
 from orpheus.geometry.spatial_group import Section
 from orpheus.geometry.symmetry import (
+    AxisRotation,
     CoordinateSubspace,
+    FullRotation,
     Lattice,
+    NoRotation,
     Realization,
-    _skew,
+    _exp_twist,
 )
 
 if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
@@ -340,13 +343,14 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
 
         An orbit space is its base and its group: every datum it answers is
         derived from the pair (:class:`Quotient`).  One law admits a group on
-        a flat base :math:`\mathbb{R}^d` and on the sphere alike: the group is
-        its own stabiliser and has a section (:meth:`Section.of
-        <orpheus.geometry.spatial_group.Section.of>` answers); on the sphere
-        it also has no translation, lattice or shift.  The sphere's 15 orbit
-        spaces are the law's; what stays hand-written is the invariant
-        presentation of 7 of them, and the engine that would derive the rest
-        is **deferred, not refused**.
+        a flat base :math:`\mathbb{R}^d` and on the sphere alike: the base
+        maps itself onto itself under each of the group's generators (the
+        sphere refuses a motion that moves its centre), the group is its own
+        stabiliser and has a section (:meth:`Section.of
+        <orpheus.geometry.spatial_group.Section.of>` answers).  The sphere's
+        15 orbit spaces with a coordinate section are the law's; what stays
+        hand-written is the invariant presentation of 7 of them, and the
+        engine that would derive the rest is **deferred, not refused**.
 
         Raises
         ------
@@ -860,7 +864,10 @@ class FundamentalDomain(Manifold):  # concept: orbit | role: part | kind: set
     def name(self) -> str:
         return f"{self.base.name}|{self.label}"
 
-    def contains(self, points: ArrayLike) -> bool:
+    def contains(self, points: ArrayLike, *, scale: float = 1.0) -> bool:
+        """The points lie in the base and on the inner side of every wall, each wall read at the tolerance
+        ``_MEMBERSHIP_ATOL * scale``: the walls are hyperplanes through the origin, so a point ``scale`` times the size of
+        another is read at a tolerance ``scale`` times the other's (the isotropy passes the point's size)."""
         arr = self._as_points(points, self.base.ambient_dim)
         if not self.base.contains(arr):
             return False
@@ -868,7 +875,7 @@ class FundamentalDomain(Manifold):  # concept: orbit | role: part | kind: set
         # this may not be strict.
         return bool(
             all(
-                np.all(arr @ np.asarray(n, dtype=float) >= -_MEMBERSHIP_ATOL)
+                np.all(arr @ np.asarray(n, dtype=float) >= -_MEMBERSHIP_ATOL * scale)
                 for n in self.normals
             )
         )
@@ -914,11 +921,12 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
 
     The group is the orbit space's **stabiliser**, the largest group with its orbits: a smaller orbit-equivalent group
     names the same point set and is refused at construction with the stabiliser's name (#432).  One law admits the group
-    on a flat base :math:`\mathbb{R}^d` and on the sphere: it is its own stabiliser and has a section (:meth:`Section.of
-    <orpheus.geometry.spatial_group.Section.of>` answers); on the sphere it also has no translation, lattice or shift
-    (:func:`_admit`).  The sphere's chart is the section's coordinates less the one the unit norm determines, so it is
-    nonlinear only in the lift's square root, and its 15 orbit spaces (8 mirror groups, 6 axial groups, :math:`O(3)`) are
-    the law's, not a table's.  What stays hand-written is the invariant presentation (:attr:`invariant_presentation`),
+    on a flat base :math:`\mathbb{R}^d` and on the sphere: it acts on the base (the base answers for each of its
+    generators; the sphere refuses a motion that moves its centre), it is its own stabiliser and it has a section
+    (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers; :func:`_admit`).  The sphere's chart is the
+    section's coordinates less the one the unit norm determines, so it is nonlinear only in the lift's square root, and
+    its 15 orbit spaces with a coordinate section (8 mirror groups, 6 axial groups, :math:`O(3)`) are the law's, not a
+    table's.  What stays hand-written is the invariant presentation (:attr:`invariant_presentation`),
     derived for 7 of them.
     """
 
@@ -1135,11 +1143,13 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         section's axis in the plane of the rotation (an axial group), the section's one axis (a full rotation group), else
         its first axis."""
         section = self.section
-        axis = self.by.axial_rotation_axis
-        if axis is not None:
-            in_plane = _in_plane_axis(section, axis)
-            if in_plane is not None:
-                return in_plane
+        match self.by.rotation_subgroup:
+            case AxisRotation(axis=axis):
+                in_plane = _in_plane_axis(section, axis)
+                if in_plane is not None:
+                    return in_plane
+            case NoRotation() | FullRotation():
+                pass
         return section.direction(0)
 
     @property
@@ -1160,7 +1170,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         span: set[int] = set()
         for m in self.by.representatives:
             v = m.linear @ e
-            images = [v] + [_skew(np.eye(3)[a]) @ v for a in self.by.rotation_axes]
+            images = [v] + [W @ v for W in self.by.rotation_generators]
             for w in images:
                 span |= {i for i in range(3) if w[i] != 0.0}
         outside = [i for i in range(3) if i not in span]
@@ -1173,17 +1183,20 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         pass its section representative ``section_lift(coordinates(x))``. Returned as a :class:`Realization` with no
         translations.
 
-        The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`, and each membership is decided
-        against a tolerance relative to the point's size, :math:`10^{-12} \max_i |(x \bmod U)_i|`: an absolute floor read a
-        point :math:`10^{-12}` from the centre as the centre and one at :math:`10^6` as generic (16 of 36 rows-by-scales
-        held the law).  At the centre the tolerance is zero and the comparison exact, which is right there: every element
-        fixes the origin."""
+        The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`, and the group is read at the
+        point scaled to unit size, :math:`z = (x \bmod U) / \max_i |(x \bmod U)_i|`, at the absolute tolerance
+        :math:`10^{-12}`: an absolute floor on :math:`x` itself read a point :math:`10^{-12}` from the centre as the centre
+        and one at :math:`10^6` as generic (16 of 36 rows-by-scales held the law).  The linear parts and the rotations of
+        :math:`G` normalise :math:`U`, so :math:`(I - Q)x \in U` iff :math:`(I - Q)(x \bmod U) \in U`.  The entry check
+        reads the walls at the same relative tolerance.  At the centre the comparison is exact, which is right there: every
+        element fixes the origin."""
         x = np.asarray(point, dtype=float).reshape(-1)
         g = self.by
         U = list(g.translation_axes)
         on_section = x.copy()
         on_section[U] = 0.0
-        if x.shape != (self.base.ambient_dim,) or not self.fundamental_domain.contains(on_section[None, :]):
+        size = float(np.abs(on_section).max()) if x.size else 0.0
+        if x.shape != (self.base.ambient_dim,) or not self.fundamental_domain.contains(on_section[None, :], scale=size):
             raise ValueError(
                 f"{self.name}: the isotropy is asked at a point of the section's image plus the translations "
                 f"({self.fundamental_domain.name}, translations along {[AXIS_NAMES[a] for a in U]}); got {x.tolist()}"
@@ -1195,25 +1208,26 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             v[U] = 0.0
             return v
 
-        tol = _MEMBERSHIP_ATOL * float(np.abs(on_section).max())
+        z = on_section / size if size else on_section
+        tol = _MEMBERSHIP_ATOL if size else 0.0
         twists = []
-        axes = g.rotation_axes
-        for a in axes:
-            W = _skew(np.eye(3)[a])
-            if np.abs(mod_u(W @ x)).max() <= tol:
+        generators = g.rotation_generators
+        for W in generators:
+            if np.abs(mod_u(W @ z)).max() <= tol:
                 twists.append((W, np.zeros(d)))
         motions = []
         for m in g.linear_part().representatives:
             Q = m.linear
-            if np.abs(mod_u(x - Q @ x)).max() <= tol:
+            if np.abs(mod_u(z - Q @ z)).max() <= tol:
                 motions.append(_rigid(Q))
                 continue
-            for a in axes:
-                y = Q.T @ x
-                b, c = (a + 1) % 3, (a + 2) % 3
-                angle = np.arctan2(y[c], y[b]) - np.arctan2(x[c], x[b])
-                Qk = Q @ _rigid_rotation(a, angle)
-                if np.abs(mod_u(x - Qk @ x)).max() <= tol:
+            for W in generators:
+                # the turn about W carrying z to y = Q^T z, read in W's plane: z's in-plane part is -W^2 z, and W z is it
+                # turned a quarter
+                y = Q.T @ z
+                angle = np.arctan2(float(y @ (W @ z)), float(y @ (-(W @ (W @ z)))))
+                Qk = Q @ _exp_twist(W, np.zeros(d), angle).linear
+                if np.abs(mod_u(z - Qk @ z)).max() <= tol:
                     motions.append(_rigid(Qk))
                     break
         return Realization.generated_by(tuple(motions), tuple(twists), Lattice(CoordinateSubspace(d, ()), ()))
@@ -1774,12 +1788,6 @@ def _rigid(Q: NDArray) -> "RigidMotion":
     return RigidMotion(Q)
 
 
-def _rigid_rotation(a: int, angle: float) -> NDArray:
-    from orpheus.geometry.transformation import RigidMotion
-
-    return RigidMotion.rotation_about_axis(axis=tuple(np.eye(3)[a]), angle=angle).linear
-
-
 def _in_plane_axis(section: Section, axis: int) -> "int | None":
     """The first axis of the section other than the rotation axis ``axis``, the one the section keeps in the plane of the
     rotation (``None`` when the section is the rotation axis alone)."""
@@ -1794,48 +1802,58 @@ def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
     U = group.translation_axes
     if U:
         p[:, list(U)] = 0.0
-    axis = group.axial_rotation_axis
     axes = section.subspace.axes
-    if axis is not None:
-        b = _in_plane_axis(section, axis)
-        c = next((i for i in range(3) if i not in (axis, b)), None)
-        if b is not None and c not in axes:
-            p[:, b] = np.hypot(p[:, b], p[:, c])
-            p[:, c] = 0.0
-    elif group.rotation_axes:  # every rotation of the space or of the plane
-        p[:, axes[0]] = np.linalg.norm(p, axis=1)
-        p[:, [i for i in range(p.shape[1]) if i != axes[0]]] = 0.0
+    match group.rotation_subgroup:
+        case AxisRotation(axis=axis):
+            b = _in_plane_axis(section, axis)
+            c = next((i for i in range(3) if i not in (axis, b)), None)
+            if b is not None and c not in axes:
+                p[:, b] = np.hypot(p[:, b], p[:, c])
+                p[:, c] = 0.0
+        case FullRotation():  # every rotation of the space or of the plane
+            p[:, axes[0]] = np.linalg.norm(p, axis=1)
+            p[:, [i for i in range(p.shape[1]) if i != axes[0]]] = 0.0
+        case NoRotation():
+            pass
     for column, _ in section.chamber:
         p[:, column] = np.abs(p[:, column])
     return p
 
 
 def _dropped_column(group: Realization, section: Section) -> int:
-    r"""On a sphere base, the section column the unit norm determines, its sign fixed by a wall of the chamber: the first
-    wall that is not the axis of the group's continuous rotations.
+    r"""On a sphere base, the section column the unit norm determines, its sign fixed by a wall of the chamber.
 
-    On an axial group the orbit circle's radius is the in-plane wall's coordinate, which the unit norm determines, so the
-    chart keeps the axial coordinate on every axis (:math:`|\Omega_a|` on :math:`D_{\infty h}`): with the chamber's first
-    wall the chart of :math:`S^2/D_{\infty h, x}` read :math:`|\Omega_y|`, the radius, while :math:`S^2/D_{\infty h, z}`
-    read :math:`|\Omega_z|`, two charts of one orbit space conjugate by a permutation.  On a finite group the walls are
-    exchanged by no rotation and the first wall is a declared convention; conjugate groups then drop columns in different
-    places of their walls (13 of the 90 conjugate pairs of the population, all finite with several walls), which the
-    convention cannot avoid, since only a permutation of the groups' own walls would.
+    On an axial group it is the orbit circle's radius, the section's axis in the plane of the rotation
+    (:func:`_in_plane_axis`, the column :func:`_fold` turns each point onto), which the unit norm determines: the chart
+    keeps the axial coordinate on every axis (:math:`|\Omega_a|` on :math:`D_{\infty h}`), and the radius is a wall,
+    since the stabiliser's rotation by :math:`\pi` about :math:`e_a` reflects it.  On a full rotation group it is the
+    section's one axis, which the Weyl group of :math:`O(3)` reflects.  On a finite group no rotation exchanges the walls,
+    and the column is the first wall, a declared convention: conjugate groups then drop columns in different places of
+    their walls, which no rule could avoid, since only a permutation of the groups' own walls would
+    (``test_the_dropped_column_is_equivariant_except_on_the_finite_groups_with_several_walls`` counts the pairs).
 
-    Every non-trivial group the law admits on the sphere has such a wall: a continuous rotation about :math:`e_a` brings
-    the stabiliser's rotation by :math:`\pi`, a reflection of the section's in-plane axis; a full rotation group's
-    stabiliser is :math:`O(3)`, whose Weyl group reflects its one axis; a finite group with a coordinate section is its own
-    Weyl group, generated by reflections (else :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` refuses), and
-    not trivial."""
-    axis = group.axial_rotation_axis
-    return next(column for column, _ in section.chamber if column != axis)
+    Every non-trivial group the law admits on the sphere has such a column: a finite group with a coordinate section is
+    its own Weyl group, generated by reflections (else :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>`
+    refuses), and not trivial.  A group with none is refused by name."""
+    match group.rotation_subgroup:
+        case AxisRotation(axis=axis):
+            column = _in_plane_axis(section, axis)
+        case NoRotation() | FullRotation():
+            column = next((c for c, _ in section.chamber), None)
+    if column is None or column not in {c for c, _ in section.chamber}:
+        raise ValueError(
+            f"S^2/{group.name}: the chart of an orbit space of the sphere drops the section column the unit norm "
+            f"determines, whose sign a wall fixes, and the section {section.subspace.axes} of {group.name} has no such "
+            f"column (walls {[c for c, _ in section.chamber]})"
+        )
+    return column
 
 
 @functools.cache
 def _sphere_presentations() -> "dict[Realization, Callable[[GSpace, Realization], InvariantPresentation]]":
     r"""The orbit spaces of the sphere whose invariant presentation is derived by hand: each group, with the derivation.
 
-    The 15 orbit spaces of the sphere are the admission law's (:func:`_admit`), not this table's; their charts, section lifts,
+    The 15 orbit spaces of the sphere with a coordinate section are the admission law's (:func:`_admit`), not this table's; their charts, section lifts,
     fundamental domains and realizations are derived from the section.  What a section does not give is the invariant ring's
     presentation (generators, syzygies, the Procesi-Schwarz matrix), written here for 7 of them; the trivial quotient's is
     :func:`_mod_trivial`, on every base.
@@ -1853,14 +1871,17 @@ def _sphere_presentations() -> "dict[Realization, Callable[[GSpace, Realization]
 def _admit(q: "Quotient") -> None:
     """The admission law of an orbit space, refused where the quotient is written: one law for the flat base and the sphere.
 
-    The trivial group is admitted on every G-space (:math:`M/\\{e\\} = M`).  Otherwise, on a flat base :math:`\\mathbb{R}^d`
-    and on the sphere :math:`S^2 \\subset \\mathbb{R}^3` alike, the group must be its own stabiliser
-    (:func:`_assert_named_by_stabiliser`), act on the base's ambient space, and have a section (:meth:`Section.of
-    <orpheus.geometry.spatial_group.Section.of>` answers; its tagged refusal is re-raised with the orbit space's name).  On
-    the sphere it must also have no translation, lattice or shift, the motions that do not map the sphere onto itself.
+    The trivial group is admitted on every G-space (:math:`M/\\{e\\} = M`).  Otherwise the group must act on the base:
+    the base answers whether each of the group's generators (:attr:`~orpheus.geometry.symmetry.Realization.generators`)
+    maps it onto itself (:meth:`GSpace.refusal`), which refuses a group acting on another dimension on every base and, on
+    the sphere, a translation, a lattice, a shift or a pitch (the motions that move the centre).  Then, on a flat base
+    :math:`\\mathbb{R}^d` and on the sphere :math:`S^2 \\subset \\mathbb{R}^3` alike, the group must be its own stabiliser
+    (:func:`_assert_named_by_stabiliser`) and have a section (:meth:`Section.of
+    <orpheus.geometry.spatial_group.Section.of>` answers; its tagged refusal is re-raised with the orbit space's name).
     The sphere's chart is then the section's columns less the one the unit norm determines (:func:`_dropped_column`), so
-    the law admits exactly the 15 orbit spaces of the classification (8 mirror groups, 6 axial groups, :math:`O(3)`;
-    `[M]` over the 122 translation-free groups of ``tests/gates/geometry/_orbit_population.py``).
+    of the translation-free groups the law admits on the sphere exactly the 15 with a coordinate section (8 mirror groups,
+    6 axial groups, :math:`O(3)`; `[M]` over the 122 translation-free groups of
+    ``tests/gates/geometry/_orbit_population.py``).
 
     **SCOPE-BOUNDARY[guard]** — machinery: the orbit-space engine for a base that is neither flat nor a sphere (an orbit
     space of an orbit space, a circle, an interval, a ball), which would derive the quotient from the invariant ring
@@ -1869,20 +1890,12 @@ def _admit(q: "Quotient") -> None:
     base, group = q.base, q.by
     if group.is_trivial:
         return
-    if isinstance(base, Sphere):
-        if (
-            not group.is_compact
-            or any(np.abs(m.translation).max() > 0.0 for m in group.representatives)
-        ):
-            raise ValueError(
-                f"{base.name}/{group.name}: a sphere base admits no translation, lattice or shift (a translation does not "
-                f"map the sphere onto itself)"
-            )
+    for motion in group.generators:
+        refusal = base.refusal(motion)
+        if refusal is not None:
+            raise ValueError(f"{base.name}/{group.name}: the group does not act on {base.name}: {refusal.message}")
     _assert_named_by_stabiliser(base, group)
     if isinstance(base, (RealSpace, Sphere)):
-        ambient = base.ambient_dim
-        if group.dimension != ambient:
-            raise ValueError(f"{base.name}/{group.name}: the group acts on R^{group.dimension}, the base lies in R^{ambient}")
         try:
             q.section  # the answer stays cached on the quotient
         except ValueError as refusal:
@@ -1890,10 +1903,9 @@ def _admit(q: "Quotient") -> None:
         return
     raise NotImplementedError(
         f"no orbit space is derived for {base.name}/{group.name}: one law admits a group on a flat base and on the sphere "
-        f"(its own stabiliser, with a section; on the sphere with no translation, lattice or shift), and {base.name} is "
-        f"neither. Derive it once (minimal invariants p_1..p_k of R[x]^H; syzygy ideal I by elimination; Procesi-Schwarz "
-        f"P_ij = <grad p_i, grad p_j> with P >= 0; intersect with the ideal of {base.name}), or implement the orbit-space "
-        f"engine for such a base."
+        f"(a group acting on the base, its own stabiliser, with a section), and {base.name} is neither. Derive it once "
+        f"(minimal invariants p_1..p_k of R[x]^H; syzygy ideal I by elimination; Procesi-Schwarz P_ij = <grad p_i, grad "
+        f"p_j> with P >= 0; intersect with the ideal of {base.name}), or implement the orbit-space engine for such a base."
     )
 
 

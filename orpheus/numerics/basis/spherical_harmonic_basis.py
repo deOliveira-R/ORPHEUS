@@ -455,7 +455,7 @@ class MirrorEvenSphericalHarmonicBasis(SphericalHarmonicBasis):  # concept: basi
     def even_slot_mask(self) -> NDArray:
         r"""``(L+1, 2L+1)`` float mask — 1.0 on σ-even slots, 0.0 on σ-odd.
 
-        READ off the fold's catalogue entry — the slots of the parent
+        READ off the fold's orbit space — the slots of the parent
         harmonics that DESCEND to :math:`S^2/\sigma_a` (constant on the
         fibres of its quotient map; :meth:`Quotient.descending_slots
         <orpheus.geometry.manifold.Quotient.descending_slots>`). Padding

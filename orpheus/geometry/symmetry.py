@@ -405,11 +405,11 @@ class O2:  # concept: group | role: part | kind: set
               \;=\; \mathbb{R}[\,x_a,\; x_b^2 + x_c^2\,],
 
     the orbit-space derivation is one procedure with one output, and the
-    catalogue entry :math:`S^2/O(2)_a` records THIS group
+    orbit space :math:`S^2/O(2)_a` is named by THIS group
     (``manifold._sphere_mod_o2``; asking for the quotient by
-    :math:`SO(2)_a` is refused with the theorem, at the catalogue door and
-    at :class:`~orpheus.geometry.manifold.Quotient`'s construction, both
-    reading :attr:`Realization.orbit_stabiliser`). A basis on that
+    :math:`SO(2)_a` is refused with the theorem, at
+    :class:`~orpheus.geometry.manifold.Quotient`'s construction, which
+    reads :attr:`Realization.orbit_stabiliser`). A basis on that
     entry — the Legendre polynomials :math:`P_\ell(\mu)` — therefore
     declares the FULL group its functions have, and the frame's lattice
     gate admits it on a :math:`\sigma_b`-folded rule (:math:`b \ne a`)
@@ -516,6 +516,18 @@ def _skew(vector: np.ndarray) -> np.ndarray:
     return np.array(
         [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]
     )
+
+
+def _exp_twist(omega: np.ndarray, v: np.ndarray, t: float) -> RigidMotion:
+    r"""The element :math:`\exp(t\,(\omega, v))` of a twist of the reduced basis of :math:`\mathfrak g`.
+
+    A rotation row's :math:`\omega` is a unit coordinate generator (:math:`\omega^3 = -\omega`: :math:`[e_a]_\times` in
+    space, the plane's one generator in two dimensions), so Rodrigues' formula :math:`I + \sin t\,\omega + (1 - \cos t)
+    \,\omega^2` is its exponential; its :math:`v` is the pitch along the axis, in the kernel of :math:`\omega`, so the
+    translation is :math:`t v`.  A translation row has :math:`\omega = 0` and is the translation by :math:`t v`."""
+    d = len(v)
+    linear = np.eye(d) + np.sin(t) * omega + (1.0 - np.cos(t)) * (omega @ omega)
+    return RigidMotion(linear, t * np.asarray(v, dtype=float))
 
 
 def _axis_of(generator: np.ndarray) -> np.ndarray:
@@ -916,19 +928,6 @@ class IdentityComponent:  # concept: group | role: part | kind: set
             W.flags.writeable = v.flags.writeable = False
             out.append((W, v))
         return tuple(out)
-
-    @property
-    def rotation_axes(self) -> "tuple[int, ...]":
-        r"""The coordinate axes of the rotation generators of :math:`\mathfrak g`, one per generator: the one axis of an
-        :class:`AxisRotation`, every axis of a :class:`FullRotation` in space, none for a :class:`NoRotation`.  The generator
-        about axis ``a`` is :math:`[e_a]_\times`, the skew matrix of :func:`_skew`; this property is the one place the rotation
-        part is read as its generator axes."""
-        rotation = self.rotation
-        if isinstance(rotation, AxisRotation):
-            return (rotation.axis,)
-        if isinstance(rotation, FullRotation):
-            return tuple(range(_rotation_count(self.ambient)))
-        return ()
 
     @staticmethod
     def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> Rotation:
@@ -1680,11 +1679,13 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
-    def dinfh(cls) -> "Realization":
-        r""":math:`D_{\infty h}` about z: the rotations, :math:`\sigma_h` and the vertical mirrors."""
+    def dinfh(cls, axis: str = "z") -> "Realization":
+        r""":math:`D_{\infty h}` about ``axis`` (z when none is given): the rotations, :math:`\sigma_h` and the vertical
+        mirrors, the stabiliser of the axis as a line."""
+        axis = _checked_axis(axis)
         return cls.generated_by(
-            (RigidMotion.reflection(normal=_axis_vector("z")), RigidMotion.reflection(normal=_axis_vector("x"))),
-            ((_skew(_axis_vector("z")), np.zeros(3)),),
+            (RigidMotion.reflection(normal=_axis_vector(axis)), RigidMotion.reflection(normal=_axis_vector(_perpendicular_letter(axis)))),
+            ((_skew(_axis_vector(axis)), np.zeros(3)),),
             cls._no_lattice(),
         )
 
@@ -1789,7 +1790,7 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         canonical form that prints all five content parts, so two different groups have two names.
         """
         U = self.component.translations.axes
-        if U and not self.lattice.axes.axes and not self._has_shift_or_pitch():
+        if U and self.is_linear_modulo_translations:
             return f"T_{''.join(AXIS_NAMES[i] for i in U)}:{self.linear_part().name}"
         if isinstance(self.finite, NamedPointGroup):
             tag = self.finite.tag
@@ -1797,25 +1798,48 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         for tag, group in _named_groups():
             if group == self:
                 return _tag_name(tag)
+        derived = self._derived_name()
+        if derived is not None:
+            return derived[0]
         return "Realization" + "".join(f"[{label}={value!r}]" for label, value in self.content_parts())
+
+    def _derived_name(self) -> "tuple[str, str | None] | None":
+        r"""The name and the constructor spelling of a conjugate of a named group that the 26 do not hold: :math:`D_{\infty h}`
+        about x or y (``Dinfh_x``, ``Realization.dinfh('x')``), and a group in space generated by two coordinate mirrors
+        that is not :math:`D_{1h}` (``sigma_xy``, the letters the mirrors' normals; no constructor spells it, so its
+        spelling is ``None`` and its ``repr`` is its name), else ``None``."""
+        if self.dimension != 3 or not self.is_compact or not self.is_signed_permutation_group:
+            return None
+        for a in AXIS_NAMES[:2]:
+            if self == Realization.dinfh(a):
+                return f"Dinfh_{a}", f"Realization.dinfh({a!r})"
+        if not self.is_finite:
+            return None
+        normals = [a for a in AXIS_NAMES if self.contains_element(_reflections(a)[0])]
+        if len(normals) == 2 and len(self.representatives) == 4 and all(
+            np.array_equal(m.linear, np.diag(np.diag(m.linear))) for m in self.representatives
+        ):
+            return "sigma_" + "".join(normals), None
+        return None
 
     def __repr__(self) -> str:
         for tag, group in _named_groups():
             if group == self:
                 return _spelling(tag)
+        derived = self._derived_name()
+        if derived is not None and derived[1] is not None:
+            return derived[1]
         return self.name
 
     @property
     def rotation_axis(self) -> "int | None":
         r"""The coordinate index of the axis every element of an AXIAL group in space fixes pointwise, else ``None``
         (:math:`D_{\infty h}` flips its axis, :math:`SO(3)` and :math:`O(3)` move it, a finite group has none)."""
-        kind = self.component.rotation
-        if self.dimension != 3 or not isinstance(kind, AxisRotation):
-            return None
-        a = kind.axis
-        if all(np.array_equal(m.linear[:, a], np.eye(3)[a]) for m in self.representatives):
-            return a
-        return None
+        match self.rotation_subgroup:
+            case AxisRotation(axis=a):
+                return a if a in self.fixed_axes else None
+            case NoRotation() | FullRotation():
+                return None
 
     @property
     def mirror_axis(self) -> "int | None":
@@ -1838,22 +1862,81 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         return self.component.translations.axes
 
     @property
-    def rotation_axes(self) -> "tuple[int, ...]":
-        r"""The coordinate axes of the rotation generators of :math:`\mathfrak g`, one per generator: the one axis of a
-        group whose continuous rotations turn about one axis, every axis of a group containing :math:`SO(3)`, none for a
-        group with no continuous rotation (:meth:`IdentityComponent.rotation_axes`, the one place they are read)."""
-        return self.component.rotation_axes
+    def rotation_subgroup(self) -> Rotation:
+        r"""The rotation subgroup of the identity component, a closed classification: :class:`NoRotation` (a finite linear
+        part over :math:`U`), :class:`AxisRotation` (:math:`SO(2)_a`, with the pitch of a screw) or :class:`FullRotation`
+        (every rotation of the space or of the plane).  A fact about the group, not a way of storing it: a consumer
+        matches on the three cases exhaustively."""
+        return self.component.rotation
 
     @property
-    def axial_rotation_axis(self) -> "int | None":
-        r"""The coordinate axis about which the group's continuous rotations turn, when they turn about one axis of space
-        (:math:`SO(2)_a \subseteq G^0`, with or without a pitch), else ``None`` (no continuous rotation, or every rotation).
+    def rotation_generators(self) -> "tuple[np.ndarray, ...]":
+        r"""The skew matrices :math:`\omega` of the rotation generators of :math:`\mathfrak g`, read-only, one per rotation
+        row of its reduced basis: none for a group with no continuous rotation, :math:`[e_a]_\times` for the rotations
+        about :math:`e_a`, the three coordinate generators of :math:`\mathfrak{so}(3)`, the plane's one generator in two
+        dimensions.  The rotation part of a screw's twist is its :math:`\omega`; its pitch is a translation and is not here
+        (:meth:`component_elements` carries it)."""
+        return tuple(W for W, _ in self.component._twist_floats if W.any())
 
-        Not :attr:`rotation_axis`, which asks for the axis every ELEMENT fixes pointwise: :math:`D_{\infty h}` turns about
-        :math:`z` and flips it, so its axial rotation axis is 2 and its rotation axis is ``None``.  Not
-        :attr:`rotation_axes` either, whose one entry also names the single generator of the plane's :math:`SO(2)`."""
-        kind = self.component.rotation
-        return kind.axis if isinstance(kind, AxisRotation) else None
+    def component_elements(self, t: float) -> "tuple[RigidMotion, ...]":
+        r"""One element of the identity component per twist :math:`\xi = (\omega, v)` of the reduced basis of
+        :math:`\mathfrak g`: :math:`\exp(t\,\xi)`, the rotation by ``t`` about each rotation generator (a screw's with its
+        pitch) and the translation by ``t`` along each translation axis.  At an irrational ``t`` each generates a dense
+        subgroup of its one-parameter subgroup."""
+        return tuple(_exp_twist(W, v, t) for W, v in self.component._twist_floats)
+
+    @property
+    def generators(self) -> "tuple[RigidMotion, ...]":
+        r"""A set of elements that generates a dense subgroup of :math:`G`: the coset representatives, one element
+        :math:`\exp(\sqrt 2\,\xi)` per twist of the identity component (:meth:`component_elements`; a closed subgroup of a
+        one-parameter subgroup holding an irrational step is the whole of it) and the lattice translations.  A motion maps
+        a set onto itself for every element of :math:`G` iff it does for these, so a law of the group's action is asked
+        of them."""
+        return (*self.representatives, *self.component_elements(_GENERIC_STEP), *self._lattice_translations())
+
+    @property
+    def principal_normal_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes of the normal space of a principal orbit of the identity component through the section,
+        a section of the polar action: the axes the translations do not move along, less the axis a screw moves along, cut
+        by the rotation part to one orbit coordinate per orbit direction.
+
+        For a rotation about the axis :math:`a` the plane is the span of :math:`e_a` and :math:`e_{a+1}` (indices mod 3,
+        the cyclic successor); for every rotation of the space or of the plane it is the first axis (a ray); a screw whose
+        translations are the plane normal to its axis, and a full rotation group with translations, are transitive
+        (``()``)."""
+        d, U = self.dimension, self.translation_axes
+        free = [a for a in range(d) if a not in U]
+        match self.rotation_subgroup:
+            case AxisRotation(axis=a, pitch=pitch):
+                if pitch != 0 and a in free:
+                    free.remove(a)
+                b, c = (a + 1) % 3, (a + 2) % 3
+                if b in free and c in free:
+                    free.remove(c)
+            case FullRotation():
+                free = [0] if not U else []
+            case NoRotation():
+                pass
+        return tuple(sorted(free))
+
+    @property
+    def is_signed_permutation_group(self) -> bool:
+        r"""``True`` when the linear part of every coset representative is a coordinate signed permutation (it lies in the
+        hyperoctahedral group :math:`B_d`); ``False`` for :math:`C_n` and :math:`D_{nh}` about :math:`z` with :math:`n`
+        other than 1, 2 and 4, and :math:`I_h`, whose elements are not coordinate-aligned."""
+        return isinstance(self.finite, CosetMotions)
+
+    @property
+    def is_linear_modulo_translations(self) -> bool:
+        r"""``True`` when the orbit of the origin is :math:`U`: :math:`G = U \rtimes \mathrm{lin}(G)`, with no lattice, no
+        shift on a coset representative and no pitch on a rotation.  A lattice or a shift moves the origin off :math:`U`
+        by a discrete step, a pitch along a rotation axis outside :math:`U`."""
+        if self.lattice.axes.axes:
+            return False
+        rot = self.component.rotation
+        if isinstance(rot, AxisRotation) and rot.pitch != 0:
+            return False
+        return not (isinstance(self.finite, CosetMotions) and any(x != 0 for t in self.finite.shifts for x in t))
 
     @property
     def is_compact(self) -> bool:
@@ -1867,8 +1950,14 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         linear part fixes :math:`e_i`, and so does the identity component's rotation: none moves no axis, the rotations
         about :math:`e_a` fix :math:`e_a` alone, and every rotation of the space or of the plane fixes none.  A translation
         changes no linear part, so a group with translations answers the axes its linear part fixes."""
-        d, kind = self.dimension, self.component.rotation
-        unmoved = range(d) if isinstance(kind, NoRotation) else (kind.axis,) if isinstance(kind, AxisRotation) else ()
+        d = self.dimension
+        match self.rotation_subgroup:
+            case NoRotation():
+                unmoved: "tuple[int, ...] | range" = range(d)
+            case AxisRotation(axis=a):
+                unmoved = (a,)
+            case FullRotation():
+                unmoved = ()
         return tuple(i for i in unmoved if all(np.array_equal(m.linear[:, i], np.eye(d)[i]) for m in self.representatives))
 
     # -- membership and the laws ------------------------------------------------------------------------------------
@@ -2016,46 +2105,38 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         r"""The largest group with this group's orbits: the group an orbit space is NAMED BY (a property: the isotropy at a
         point is :meth:`Quotient.isotropy`, a different verb).
 
-        A finite group is its own; :math:`SO(3)` gives :math:`O(3)`; a torus gives :math:`O(2)_a` when :math:`O(2)_a`
-        contains it and itself when it contains :math:`O(2)_a` (the stabiliser of the axis as a line,
-        :math:`D_{\infty h}`).  A group with continuous translations :math:`U` and no lattice, shift or pitch gives
-        :math:`U \rtimes (O(U) \times \mathrm{Stab}(K'))` (:meth:`_stabiliser_with_translations`); when its linear part
-        on :math:`U^\perp` is a cyclic group :math:`C_n` (:math:`n \ge 3`) about the axis of :math:`U`, the stabiliser is
-        :math:`C_{nh}`, of order :math:`2n`, which is neither a signed-permutation group nor a member of the two named
-        families, so the construction refuses it with a ``ValueError`` that names the order and the oblique group.
-        A lattice, a shift or a pitch is not spelled.
+        A finite group is its own; :math:`SO(3)` gives :math:`O(3)`.  A compact group whose identity component is
+        :math:`SO(2)_a` has the circles about :math:`e_a` for the orbits of its identity component, and its coset
+        representatives normalise :math:`SO(2)_a`, so each carries :math:`e_a` to :math:`\pm e_a`: when none flips the axis
+        the orbits are the circles of constant :math:`x_a`, those of :math:`O(2)_a`, the stabiliser of the axis; when one
+        does, they are the pairs of circles at :math:`\pm x_a`, those of :math:`D_{\infty h}` about :math:`e_a`, the
+        stabiliser of the axis as a line (:math:`C_{\infty h}` and :math:`D_\infty` about :math:`e_a` are of the second
+        kind and are not their own).  A group with continuous translations :math:`U` that is linear modulo them
+        (:attr:`is_linear_modulo_translations`) gives :math:`U \rtimes (O(U) \times \mathrm{Stab}(K'))`
+        (:meth:`_stabiliser_with_translations`); when its linear part on :math:`U^\perp` is a cyclic group :math:`C_n`
+        (:math:`n \ge 3`) about the axis of :math:`U`, the stabiliser is :math:`C_{nh}`, of order :math:`2n`, which is
+        neither a signed-permutation group nor a member of the two named families, so the construction refuses it with a
+        ``ValueError`` that names the order and the oblique group.  A lattice, a shift or a pitch is not spelled.
         """
         if self.is_finite:
             return self
-        if self.lattice.axes.axes or self._has_shift_or_pitch():
+        if not self.is_linear_modulo_translations:
             raise NotImplementedError(
                 f"the orbit stabiliser of {self.name} — a group with a lattice, a shift or a pitch — is not spelled; no shipped member reaches this."
             )
-        if self.component.translations.axes:
+        if self.translation_axes:
             return self._stabiliser_with_translations()
         if self.dimension != 3:
             raise NotImplementedError(f"the orbit stabiliser of {self.name} in dimension {self.dimension} is not spelled.")
-        rotation = self.component.rotation
-        if isinstance(rotation, FullRotation):
-            return Realization.o3()
-        if not isinstance(rotation, AxisRotation):
-            raise ValueError(f"{self.name} is not finite, so it has translations or a rotation part, and it has neither")
-        axial = Realization.o2(AXIS_NAMES[rotation.axis])
-        if axial.contains(self):
-            return axial
-        if self.contains(axial):
-            return self
-        raise NotImplementedError(
-            f"the orbit stabiliser of {self.name} — a group with a torus component neither inside nor containing "
-            f"{axial.name} — is not spelled; no shipped member reaches this."
-        )
-
-    def _has_shift_or_pitch(self) -> bool:
-        """A finite element with a nonzero exact shift, or a rotation with a nonzero pitch."""
-        rot = self.component.rotation
-        if isinstance(rot, AxisRotation) and rot.pitch != 0:
-            return True
-        return isinstance(self.finite, CosetMotions) and any(x != 0 for t in self.finite.shifts for x in t)
+        match self.rotation_subgroup:
+            case FullRotation():
+                return Realization.o3()
+            case AxisRotation(axis=a):
+                letter = AXIS_NAMES[a]
+                flips = any(m.linear[a, a] < 0.0 for m in self.representatives)
+                return Realization.dinfh(letter) if flips else Realization.o2(letter)
+            case NoRotation():
+                raise ValueError(f"{self.name} is not finite, so it has translations or a rotation part, and it has neither")
 
     def _stabiliser_with_translations(self) -> "Realization":
         r"""The largest group with this group's orbits when it has continuous translations :math:`U` and no lattice, shift
@@ -2217,6 +2298,10 @@ def _realize(tag) -> Realization:
         return named[tag]()
     raise ValueError(f"{tag!r} is not a member of the lattice; a tag with no arm here would otherwise read as CONTINUOUS.")
 
+
+#: The step at which :attr:`Realization.generators` takes each one-parameter subgroup of the identity component: an
+#: irrational multiple of a full turn and of a unit translation.
+_GENERIC_STEP: float = float(np.sqrt(2.0))
 
 _INCOMMENSURATE_ANGLES: tuple[float, ...] = (
     1.0, float(np.sqrt(2.0)), float(np.e), 2.5, float(np.sqrt(7.0)),
