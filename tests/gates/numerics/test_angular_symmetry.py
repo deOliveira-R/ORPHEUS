@@ -41,7 +41,7 @@ from orpheus.numerics.quadrature.registry import (
     GEOMETRY_ANGULAR_SYMMETRY,
     AngularSymmetry,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from tests.gates.numerics import NUMERICS_DATA
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
@@ -50,7 +50,7 @@ from tests.gates.numerics import NUMERICS_DATA
 
 ORPHEUS_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
-S = SubgroupOfO3
+S = Realization
 _I3 = np.eye(3)
 _E = {"x": np.array([1.0, 0.0, 0.0]),
       "y": np.array([0.0, 1.0, 0.0]),
@@ -157,19 +157,19 @@ def _reference_covered(h_elements, gamma_elements, in_kappa) -> bool:
     return all(any(in_kappa(g.T @ h) for g in gamma_elements) for h in h_elements)
 
 
-_FINITE_TAGS: dict[_Tag, SubgroupOfO3] = {
-    _Tag("Trivial"): S.Trivial,
-    _Tag("Mirror", axis="x"): S.Mirror("x"),
-    _Tag("Mirror", axis="y"): S.Mirror("y"),
-    _Tag("Mirror", axis="z"): S.Mirror("z"),
-    _Tag("Cn", order=2): S.Cn(2),
-    _Tag("Cn", order=3): S.Cn(3),
-    _Tag("Cn", order=4): S.Cn(4),
-    _Tag("Dnh", order=1): S.Dnh(1),
-    _Tag("Dnh", order=2): S.Dnh(2),
+_FINITE_TAGS: dict[_Tag, Realization] = {
+    _Tag("Trivial"): S.trivial(),
+    _Tag("Mirror", axis="x"): S.mirror("x"),
+    _Tag("Mirror", axis="y"): S.mirror("y"),
+    _Tag("Mirror", axis="z"): S.mirror("z"),
+    _Tag("Cn", order=2): S.cn(2),
+    _Tag("Cn", order=3): S.cn(3),
+    _Tag("Cn", order=4): S.cn(4),
+    _Tag("Dnh", order=1): S.dnh(1),
+    _Tag("Dnh", order=2): S.dnh(2),
 }
-_KAPPA_TAGS: dict[_Tag, SubgroupOfO3] = dict(_FINITE_TAGS) | {
-    _Tag("O2", axis="x"): S.O2("x"), _Tag("O2", axis="z"): S.O2("z"),
+_KAPPA_TAGS: dict[_Tag, Realization] = dict(_FINITE_TAGS) | {
+    _Tag("O2", axis="x"): S.o2("x"), _Tag("O2", axis="z"): S.o2("z"),
 }
 
 
@@ -235,12 +235,12 @@ class TestR3CoverageAgreesWithAnIndependentConstruction:
         ``O(2)_x`` over a finite ``K``, and ``O(2)_z`` is not covered over ``O(2)_x``
         however large ``Γ`` is — ``ΓK`` is a finite union of cosets of ``K⁰``, so a
         1-parameter ``H⁰`` outside ``K⁰`` cannot fit in it."""
-        for gamma in (S.Trivial, S.Mirror("x"), S.Dnh(2), S.Cn(4)):
-            assert not S.O2("x").is_subset_of_product(gamma=gamma, kappa=S.Trivial)
-            assert not S.O2("x").is_subset_of_product(gamma=gamma, kappa=S.Mirror("x"))
-            assert not S.O2("z").is_subset_of_product(gamma=gamma, kappa=S.O2("x"))
+        for gamma in (S.trivial(), S.mirror("x"), S.dnh(2), S.cn(4)):
+            assert not S.o2("x").is_subset_of_product(gamma=gamma, kappa=S.trivial())
+            assert not S.o2("x").is_subset_of_product(gamma=gamma, kappa=S.mirror("x"))
+            assert not S.o2("z").is_subset_of_product(gamma=gamma, kappa=S.o2("x"))
             # the matching axis IS covered, so the row above is not "always False"
-            assert S.O2("x").is_subset_of_product(gamma=gamma, kappa=S.O2("x"))
+            assert S.o2("x").is_subset_of_product(gamma=gamma, kappa=S.o2("x"))
 
 
 class TestR3CoverageIsASubsetOfAProduct:
@@ -258,10 +258,10 @@ class TestR3CoverageIsASubsetOfAProduct:
     @pytest.mark.parametrize(
         "label,h,gamma,kappa,component,reps,verdict",
         [
-            ("component fails", S.O2("x"), S.Mirror("x"), S.Trivial, False, False, False),
-            ("a rep fails", S.Mirror("y"), S.Mirror("z"), S.Trivial, True, False, False),
-            ("both pass", S.Mirror("z"), S.Mirror("z"), S.Trivial, True, True, True),
-            ("component alone", S.Cn(2), S.Trivial, S.O2("x"), True, False, False),
+            ("component fails", S.o2("x"), S.mirror("x"), S.trivial(), False, False, False),
+            ("a rep fails", S.mirror("y"), S.mirror("z"), S.trivial(), True, False, False),
+            ("both pass", S.mirror("z"), S.mirror("z"), S.trivial(), True, True, True),
+            ("component alone", S.cn(2), S.trivial(), S.o2("x"), True, False, False),
         ],
     )
     def test_a2_each_conjunct_has_a_discriminating_row(
@@ -272,11 +272,11 @@ class TestR3CoverageIsASubsetOfAProduct:
         one.  ``component alone`` is the row that matters most — ``C_2`` (about z)
         has the trivial identity component, so the FIRST conjunct passes, and only
         the representative search refuses it."""
-        got_component = kappa.realization.component.contains(h.realization.component)
+        got_component = kappa.component.contains(h.component)
         got_reps = all(
-            any(kappa.realization.contains_element(g.inverse() @ r)
-                for g in gamma.realization.elements)
-            for r in h.realization.representatives
+            any(kappa.contains_element(g.inverse() @ r)
+                for g in gamma.elements)
+            for r in h.representatives
         )
         assert (got_component, got_reps) == (component, reps), label
         assert h.is_subset_of_product(gamma=gamma, kappa=kappa) is verdict, label
@@ -289,24 +289,24 @@ class TestR3CoverageIsASubsetOfAProduct:
         ``unspent`` is finite by ``AngularSymmetry.__post_init__`` — so the witness
         is MANUFACTURED (`plan-authoring` §6c: the gate lands with the case it
         catches, and the case is built here)."""
-        with pytest.raises(ValueError, match="must be finite"):
-            S.Mirror("x").is_subset_of_product(gamma=S.O2("x"), kappa=S.Trivial)
-        with pytest.raises(ValueError, match=r"O2_x is continuous"):
-            S.Mirror("x").is_subset_of_product(gamma=S.O2("x"), kappa=S.Trivial)
+        with pytest.raises(ValueError, match="the left factor of a product of groups is finite"):
+            S.mirror("x").is_subset_of_product(gamma=S.o2("x"), kappa=S.trivial())
+        with pytest.raises(ValueError, match=r"got O2_x"):
+            S.mirror("x").is_subset_of_product(gamma=S.o2("x"), kappa=S.trivial())
         # positive control: the same call with a FINITE Gamma answers
-        assert S.Mirror("x").is_subset_of_product(gamma=S.Mirror("x"), kappa=S.Trivial) is True
+        assert S.mirror("x").is_subset_of_product(gamma=S.mirror("x"), kappa=S.trivial()) is True
         # ... and a continuous K is fine — only the enumerated factor must be finite
-        assert S.Mirror("y").is_subset_of_product(gamma=S.Trivial, kappa=S.O2("x")) is True
+        assert S.mirror("y").is_subset_of_product(gamma=S.trivial(), kappa=S.o2("x")) is True
 
     # --- A4: the genuine product -------------------------------------------
     @pytest.mark.foundation
     @pytest.mark.parametrize(
         "h,gamma,kappa",
         [
-            (S.Mirror("x"), S.Mirror("x"), S.Mirror("y")),
-            (S.Mirror("x"), S.Mirror("x"), S.O2("x")),
-            (S.Mirror("x"), S.Cn(2), S.Mirror("y")),
-            (S.Cn(2), S.Mirror("x"), S.O2("x")),
+            (S.mirror("x"), S.mirror("x"), S.mirror("y")),
+            (S.mirror("x"), S.mirror("x"), S.o2("x")),
+            (S.mirror("x"), S.cn(2), S.mirror("y")),
+            (S.cn(2), S.mirror("x"), S.o2("x")),
         ],
     )
     def test_a4_gamma_is_load_bearing_on_a_genuine_product(self, h, gamma, kappa) -> None:
@@ -317,7 +317,7 @@ class TestR3CoverageIsASubsetOfAProduct:
         reachable in the spellable vocabulary: `[M]` **137** ``(H, Γ, K)`` triples
         are covered WITH ``Γ`` and refused WITHOUT it.  Four of them ship here."""
         assert h.is_subset_of_product(gamma=gamma, kappa=kappa) is True
-        assert h.is_subset_of_product(gamma=S.Trivial, kappa=kappa) is False, (
+        assert h.is_subset_of_product(gamma=S.trivial(), kappa=kappa) is False, (
             "Gamma is not load-bearing on this row — it is not a genuine product"
         )
 
@@ -325,7 +325,7 @@ class TestR3CoverageIsASubsetOfAProduct:
     @pytest.mark.foundation
     def test_a5_a_trivial_gamma_reduces_to_containment(self) -> None:
         r"""``H ⊆ {e}·K ⟺ K ⊇ H`` — the new predicate and the shipped lattice
-        (:meth:`SubgroupOfO3.contains`) must agree wherever both are defined
+        (:meth:`Realization.contains`) must agree wherever both are defined
         (`vv-principles` #15: ship an order relation AND a predicate that must
         respect it, gate the compatibility law).  `[M]` 99 pairs; neither half can
         be wrong alone without this reddening."""
@@ -334,7 +334,7 @@ class TestR3CoverageIsASubsetOfAProduct:
             for kappa in _KAPPA_TAGS.values():
                 rows += 1
                 agreements += int(
-                    h.is_subset_of_product(gamma=S.Trivial, kappa=kappa) == kappa.contains(h)
+                    h.is_subset_of_product(gamma=S.trivial(), kappa=kappa) == kappa.contains(h)
                 )
         assert agreements == rows, f"{rows - agreements} of {rows} pairs disagree"
         assert rows == 121
@@ -344,13 +344,13 @@ class TestR3CoverageIsASubsetOfAProduct:
         r"""``Γ ⊆ Γ'`` ⟹ ``H ⊆ ΓK`` implies ``H ⊆ Γ'K`` — the fold licence can only
         WIDEN when the unspent symmetry does.  `[M]` the shipped instance:
         ``D_1h ⊇ σ_z``, and the cylinder admits every fold cartesian2d does."""
-        assert S.Dnh(1).contains(S.Mirror("z"))
-        for h in (S.Mirror("z"), S.Mirror("y"), S.Trivial, S.Cn(2)):
-            if h.is_subset_of_product(gamma=S.Mirror("z"), kappa=S.Trivial):
-                assert h.is_subset_of_product(gamma=S.Dnh(1), kappa=S.Trivial), h.name
+        assert S.dnh(1).contains(S.mirror("z"))
+        for h in (S.mirror("z"), S.mirror("y"), S.trivial(), S.cn(2)):
+            if h.is_subset_of_product(gamma=S.mirror("z"), kappa=S.trivial()):
+                assert h.is_subset_of_product(gamma=S.dnh(1), kappa=S.trivial()), h.name
         # and the widening is STRICT on sigma_y — the cylinder/cartesian2d split
-        assert S.Mirror("y").is_subset_of_product(gamma=S.Dnh(1), kappa=S.Trivial)
-        assert not S.Mirror("y").is_subset_of_product(gamma=S.Mirror("z"), kappa=S.Trivial)
+        assert S.mirror("y").is_subset_of_product(gamma=S.dnh(1), kappa=S.trivial())
+        assert not S.mirror("y").is_subset_of_product(gamma=S.mirror("z"), kappa=S.trivial())
 
     # --- A6: the DECLARED-BLIND directions ---------------------------------
     @pytest.mark.foundation
@@ -372,24 +372,24 @@ class TestR3CoverageIsASubsetOfAProduct:
             for gamma in _FINITE_TAGS.values():
                 for kappa in _KAPPA_TAGS.values():
                     left = all(
-                        any(kappa.realization.contains_element(g.inverse() @ r)
-                            for g in gamma.realization.elements)
-                        for r in h.realization.representatives
+                        any(kappa.contains_element(g.inverse() @ r)
+                            for g in gamma.elements)
+                        for r in h.representatives
                     )
                     right = all(
-                        any(kappa.realization.contains_element(g @ r)
-                            for g in gamma.realization.elements)
-                        for r in h.realization.representatives
+                        any(kappa.contains_element(g @ r)
+                            for g in gamma.elements)
+                        for r in h.representatives
                     )
                     disagreements += int(left != right)
         assert disagreements == 0
         # the theorem's premise, gated so the day it stops holding the suite says WHICH
         # claim it lost (`lessons` L73a's premise-gating shape)
         for gamma in _FINITE_TAGS.values():
-            inverses = [g.inverse() for g in gamma.realization.elements]
+            inverses = [g.inverse() for g in gamma.elements]
             for inv in inverses:
                 assert any(np.abs(inv.linear - g.linear).max() <= 1e-12
-                           for g in gamma.realization.elements), gamma.name
+                           for g in gamma.elements), gamma.name
 
     @pytest.mark.foundation
     def test_a6b_the_SIDE_of_the_product_is_unwitnessable_in_this_vocabulary(self) -> None:
@@ -399,7 +399,7 @@ class TestR3CoverageIsASubsetOfAProduct:
         with the shipped vocabulary, ``ΓK == KΓ`` as SETS on **all 81** — every
         member is built from coordinate-axis rotations and coordinate-plane
         mirrors, and those products commute setwise.  A 45-degree mirror would
-        separate them and :meth:`SubgroupOfO3.Mirror` admits only ``x``/``y``/``z``.
+        separate them and :meth:`Realization.mirror` admits only ``x``/``y``/``z``.
 
         ⟹ a "left coset instead of right coset" battery arm is a MEASURED null, not
         a blind gate.  Recorded here so nobody credits a green there as coverage."""
@@ -407,11 +407,11 @@ class TestR3CoverageIsASubsetOfAProduct:
         for gamma in _FINITE_TAGS.values():
             for kappa in _FINITE_TAGS.values():
                 gk = {np.round(g.linear @ k.linear, 12).tobytes()
-                      for g in gamma.realization.elements
-                      for k in kappa.realization.elements}
+                      for g in gamma.elements
+                      for k in kappa.elements}
                 kg = {np.round(k.linear @ g.linear, 12).tobytes()
-                      for g in gamma.realization.elements
-                      for k in kappa.realization.elements}
+                      for g in gamma.elements
+                      for k in kappa.elements}
                 differ += int(gk != kg)
         assert differ == 0, (
             f"{differ} of 81 pairs now separate the two sides — the SIDE of the "
@@ -458,16 +458,16 @@ def _baseline_measures() -> list[tuple[str, DiscreteMeasure | str]]:
     ]
     out: list[tuple[str, DiscreteMeasure | str]] = [(n, f()) for n, f in rules]
     base = _unfibred_measure_of_a_rule(Quadrature.product(4, 8))
-    folds = [(f"product(4,8)/sigma_{a}", S.Mirror(a)) for a in "xyz"]
-    folds += [("product(4,8)/Cn2", S.Cn(2)), ("product(4,8)/D1h", S.Dnh(1)),
-              ("product(4,8)/D2h", S.Dnh(2)), ("product(4,8)/O2x", S.O2("x"))]
+    folds = [(f"product(4,8)/sigma_{a}", S.mirror(a)) for a in "xyz"]
+    folds += [("product(4,8)/Cn2", S.cn(2)), ("product(4,8)/D1h", S.dnh(1)),
+              ("product(4,8)/D2h", S.dnh(2)), ("product(4,8)/O2x", S.o2("x"))]
     for name, group in folds:
         try:
             out.append((name, base.quotient(group)))
         except Exception as exc:
             out.append((name, f"UNCONSTRUCTIBLE {type(exc).__name__}: {exc}"))
     gl8 = Quadrature.gauss_legendre(8)
-    for tag, group in (("sigma_x", S.Mirror("x")), ("Dinfh", S.Dinfh), ("O3", S.O3)):
+    for tag, group in (("sigma_x", S.mirror("x")), ("Dinfh", S.dinfh()), ("O3", S.o3())):
         try:
             out.append((f"gauss_legendre(8)/{tag}", gl8.quotient(group)))
         except Exception as exc:
@@ -625,7 +625,7 @@ class TestR3TheFoldConsequenceIsTheSweepQuadrant:
     @pytest.mark.foundation
     def test_c4_the_licensed_fold_keeps_all_four_sweep_quadrants(self) -> None:
         base = _unfibred_measure_of_a_rule(Quadrature.product(4, 8))
-        z_fold = base.quotient(S.Mirror("z"))
+        z_fold = base.quotient(S.mirror("z"))
         assert len(self._quadrants(base.nodes)) == 4
         assert len(self._quadrants(z_fold.nodes)) == 4
         assert GEOMETRY_ANGULAR_SYMMETRY["cartesian2d"].admits_domain(z_fold)
@@ -635,7 +635,7 @@ class TestR3TheFoldConsequenceIsTheSweepQuadrant:
         "label,build",
         [("folded_product(4,8)", lambda: Quadrature.folded_product(4, 8)),
          ("product(4,8)/sigma_y",
-          lambda: Quadrature.product(4, 8).quotient(S.Mirror("y")))],
+          lambda: Quadrature.product(4, 8).quotient(S.mirror("y")))],
     )
     def test_c4b_the_refused_fold_empties_two_of_them(self, label, build) -> None:
         fold = build()
@@ -665,23 +665,23 @@ class TestR3TheLedgerRefusesAContinuousFiniteRole:
     @pytest.mark.foundation
     def test_d1_a_continuous_unspent_is_refused_naming_that_role(self) -> None:
         with pytest.raises(ValueError, match=r"AngularSymmetry\.unspent must be a finite"):
-            AngularSymmetry(spent=S.Trivial, unspent=S.O2("x"), owed=S.Mirror("x"))
+            AngularSymmetry(spent=S.trivial(), unspent=S.o2("x"), owed=S.mirror("x"))
 
     @pytest.mark.foundation
     def test_d1b_a_continuous_owed_is_refused_naming_THAT_role(self) -> None:
         """The second arm — reachable only with a finite ``unspent``, so a
         whole-guard mutation would have certified it through the first."""
         with pytest.raises(ValueError, match=r"AngularSymmetry\.owed must be a finite"):
-            AngularSymmetry(spent=S.Trivial, unspent=S.Trivial, owed=S.O2("x"))
+            AngularSymmetry(spent=S.trivial(), unspent=S.trivial(), owed=S.o2("x"))
 
     @pytest.mark.foundation
     def test_d1c_control_a_continuous_SPENT_is_accepted(self) -> None:
         """The positive control, and the row that keeps the guard from widening:
         ``spent`` is NOT enumerated (it is asked ``contains_element``), and the
         slab's own row spends the continuous ``O(2)_x``."""
-        row = AngularSymmetry(spent=S.O2("x"), unspent=S.Trivial, owed=S.Mirror("x"))
+        row = AngularSymmetry(spent=S.o2("x"), unspent=S.trivial(), owed=S.mirror("x"))
         assert row == GEOMETRY_ANGULAR_SYMMETRY["slab"]
-        assert not row.spent.realization.is_finite
+        assert not row.spent.is_finite
 
 
 # ===========================================================================

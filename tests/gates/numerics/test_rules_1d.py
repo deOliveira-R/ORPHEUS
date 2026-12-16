@@ -27,7 +27,7 @@ from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.geometry.manifold import COSINE_INTERVAL
 from orpheus.numerics.quadrature import gauss_legendre_on_mu
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 # ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ def test_gauss_legendre_returns_discrete_measure(n: int) -> None:
     assert m.nodes.shape == (n,)
     assert m.weights.shape == (n,)
     assert m.support == COSINE_INTERVAL
-    assert m.invariance_group == SubgroupOfO3.Mirror("x")
+    assert m.invariance_group == Realization.mirror("x")
     assert m.degree_of_exactness == 2 * n - 1
 
 

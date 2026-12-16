@@ -264,7 +264,7 @@ mirror). Since 2026-09-02 that retraction is a typed
 and onto ``μ.support.quotient(G)``, so the fold's target is the
 catalogue's own orbit space **by identity** rather than a name minted
 here — `[M]` ``folded_product(4, 8).support is
-SPHERE.quotient(SubgroupOfO3.Mirror("y"))`` on 5 of 5 shipped
+SPHERE.quotient(Realization.mirror("y"))`` on 5 of 5 shipped
 configurations. Its image stays in the *base's* coordinates, which is
 the quotient's section coordinate system
 (:ref:`manifold-two-coordinate-systems`). The summed weights are the
@@ -1143,7 +1143,7 @@ The groups themselves carry an order relation — containment in the
 The "if and only if" is the standard set-theoretic definition of a
 subgroup; what it buys is a *decidable* order over the named entries
 and the parameterised families, implemented by the single verb
-:meth:`~orpheus.geometry.symmetry.SubgroupOfO3.contains` — a
+:meth:`~orpheus.geometry.symmetry.Realization.contains` — a
 computation on the two groups' realizations
 (:ref:`manifold-realization`), not a lookup.
 
@@ -1187,7 +1187,7 @@ ORPHEUS's relevant sub-lattice of :math:`O(3)` is **finite and
 small**. Slab, sphere, 1-D / 2-D Cartesian geometries combined with
 the four shipped quadrature families (Gauss-Legendre, Lebedev,
 level-symmetric, product) span the `[M]` **six** named entries encoded
-in :class:`~orpheus.geometry.symmetry.SubgroupOfO3` — ``Trivial``,
+in :class:`~orpheus.geometry.symmetry.Realization` — ``Trivial``,
 :math:`D_{\infty h}`, ``O_h``, ``I_h``, ``SO(3)``, ``O(3)`` — plus
 `[M]` **five** parameterised families :math:`C_n`, :math:`D_{nh}`,
 :math:`\sigma_a`, :math:`SO(2)_a` and :math:`O(2)_a`. ⛔ That last
@@ -1428,7 +1428,7 @@ measure already had, its pushforward and its support's action, through one
 group-free verb.
 
 **A group carries a realization and nothing else.** Since #434 R1 a
-:class:`~orpheus.geometry.symmetry.SubgroupOfO3` *is* its identity
+:class:`~orpheus.geometry.symmetry.Realization` *is* its identity
 component plus one representative per connected component
 (:ref:`manifold-realization`); that is enough to answer every question
 about the group, and it is enough to answer no question about a point
@@ -1564,7 +1564,7 @@ test of the contract could see it. The shipped verb is
        An empty array is the *free* action, which is the fold's
        well-posedness condition.
    * - :meth:`~orpheus.numerics.measure.DiscreteMeasure.symmetry_groups`
-     - ``tuple[SubgroupOfO3, ...]``
+     - ``tuple[Realization, ...]``
      - The maximal expressible groups leaving the measure invariant. Never
        empty: the trivial group always survives.
 
@@ -2554,7 +2554,7 @@ anything else raises :exc:`NotImplementedError`.
 ⛔ **The PREDICATE moved on 2026-09-02, and the sentence that named it
 is history.** This paragraph continued *"⭐ Note the predicate: since
 2026-09-01 the reference arm keys on* :attr:`rotation_axis
-<orpheus.geometry.symmetry.SubgroupOfO3.rotation_axis>` *being
+<orpheus.geometry.symmetry.Realization.rotation_axis>` *being
 non-*``None``\ *, not on equality with one group"*. True when written;
 repealed hours later by #429 tracker 3.1, which collapsed the twin the
 way tracker 2.4 collapsed ``support``. The property now keys on
@@ -2930,7 +2930,7 @@ Two evenness statements follow, and together they generate
   :math:`\lvert\eta\rvert = \sqrt{1-\mu^2}` — an even function.
 
 :math:`\langle \sigma_y, \sigma_z\rangle` is a Klein four-group, and
-`[M]` 2026-09-03 ``SubgroupOfO3.Dnh(1).realization`` has exactly the
+`[M]` 2026-09-03 ``Realization.dnh(1)`` has exactly the
 four elements :math:`\{e,\ \sigma_y,\ \sigma_z,\ C_2^x\}` — the
 :math:`D_{1h}` the table records, about the radial axis.
 

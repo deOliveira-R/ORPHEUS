@@ -58,7 +58,7 @@ from orpheus.numerics.quadrature import (
     periodic_trapezoid,
     spherical_product,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.sn.angular.closure import morel_montry_tau_per_level
 from tests.gates.sn._test_helpers import seam_quad
 
@@ -71,7 +71,7 @@ pytestmark = pytest.mark.foundation
 # mutation must red BOTH mechanism legs together.
 _FOLD_SHIFT = STAGGERED
 
-_MIRROR_Y = SubgroupOfO3.Mirror("y")
+_MIRROR_Y = Realization.mirror("y")
 
 # n_φ sweep for the mechanism gates: min τ_raw falls monotonically
 # toward 1/5, so the largest supported size is the most-activating row.

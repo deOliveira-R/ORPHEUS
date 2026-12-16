@@ -48,7 +48,7 @@ from orpheus.numerics.basis.spherical_harmonic_basis import (
     MirrorEvenSphericalHarmonicBasis,
 )
 from orpheus.geometry.manifold import COSINE_INTERVAL, SPHERE, RealSpace
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.frame import FrameBase, GalerkinFrame, PetrovGalerkinFrame
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.frame import FRAME_GRAM_RANK_RTOL, frame_gram_kernel
@@ -673,7 +673,7 @@ def _equispaced_legendre_frame(L: int, n: int = 8):
     return frame_faces.angular_frame(Quadrature._on_fibration(DiscreteMeasure(
             nodes=mu,
             weights=weights,
-            support=SPHERE.quotient(SubgroupOfO3.O2("x")),
+            support=SPHERE.quotient(Realization.o2("x")),
         )), L)
 
 
@@ -1396,7 +1396,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
             GalerkinFrame(LegendreBasis(L=2), on_chart)
         on_entry = DiscreteMeasure(
             nodes=rule.nodes, weights=rule.weights,
-            support=SPHERE.quotient(SubgroupOfO3.O2("x")),
+            support=SPHERE.quotient(Realization.o2("x")),
         )
         frame = GalerkinFrame(LegendreBasis(L=2), on_entry)
         assert frame.table.shape == (8, 3)
@@ -1480,7 +1480,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         # and the mirror that FLIPS the axis is still outside O(2)_x: the
         # Legendre basis about x on an x-FOLDED rule is refused, while the
         # same basis about z (sigma_x fixes the z-axis) is admitted.
-        x_fold = Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("x"))
+        x_fold = Quadrature.product(4, 8).quotient(Realization.mirror("x"))
         with pytest.raises(ValueError, match="no quotient map"):
             GalerkinFrame(LegendreBasis(L=2, axis="x"), x_fold)
         GalerkinFrame(LegendreBasis(L=2, axis="z"), x_fold)
@@ -1524,7 +1524,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         must REFUSE, rather than silently broadcasting three columns into a
         width the basis would accept.
         """
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         for build in (
             lambda: Quadrature.level_symmetric(4),
             lambda: Quadrature.lebedev(11),
@@ -1549,7 +1549,7 @@ class TestG0TheFrameBindsAlongAQuotientMap:
     def test_g0_respects_the_subgroup_order_relation(self) -> None:
         r"""``vv-principles`` #15 — the predicate and the lattice cross-check each other.
 
-        G0 is a predicate on a pair of orbit spaces and ``SubgroupOfO3.contains``
+        G0 is a predicate on a pair of orbit spaces and ``Realization.contains``
         is the order relation it must respect. Gated over every edge among the
         shipped angular groups, neither half can be wrong alone without this
         reddening — which is what makes it worth more than either a
@@ -1565,18 +1565,18 @@ class TestG0TheFrameBindsAlongAQuotientMap:
         # ``None`` although the two spaces are isomorphic. Unreachable from any
         # shipped producer, so it is recorded rather than gated.
         supports = {
-            SubgroupOfO3.Trivial: SPHERE,
-            SubgroupOfO3.O2("x"): SPHERE.quotient(SubgroupOfO3.O2("x")),
-            SubgroupOfO3.Mirror("y"): SPHERE.quotient(SubgroupOfO3.Mirror("y")),
+            Realization.trivial(): SPHERE,
+            Realization.o2("x"): SPHERE.quotient(Realization.o2("x")),
+            Realization.mirror("y"): SPHERE.quotient(Realization.mirror("y")),
         }
         checked = 0
         for spent, support in supports.items():
             measure = DiscreteMeasure(nodes=nodes, weights=weights, support=support)
             for has, basis in (
-                (SubgroupOfO3.Trivial, SphericalHarmonicBasis(L=2)),
-                (SubgroupOfO3.O2("x"), LegendreBasis(L=2)),
+                (Realization.trivial(), SphericalHarmonicBasis(L=2)),
+                (Realization.o2("x"), LegendreBasis(L=2)),
                 (
-                    SubgroupOfO3.Mirror("y"),
+                    Realization.mirror("y"),
                     MirrorEvenSphericalHarmonicBasis(L=2, mirror_axis=1),
                 ),
             ):
@@ -1634,12 +1634,12 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         nodes = np.column_stack([rule.mu_x, rule.mu_y, rule.mu_z])
         upper = nodes[:, 2] >= 0.0
         return {
-            "x": rule.quotient(SubgroupOfO3.Mirror("x")),   # SHIPPED
-            "y": rule.quotient(SubgroupOfO3.Mirror("y")),   # SHIPPED
+            "x": rule.quotient(Realization.mirror("x")),   # SHIPPED
+            "y": rule.quotient(Realization.mirror("y")),   # SHIPPED
             "z": DiscreteMeasure(                                   # CONSTRUCTED
                 nodes=nodes[upper],
                 weights=2.0 * rule.weights[upper],
-                support=SPHERE.quotient(SubgroupOfO3.Mirror("z")),
+                support=SPHERE.quotient(Realization.mirror("z")),
             ),
         }
 
@@ -1652,7 +1652,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         `[M]` 2026-09-02: every admitted frame tabulates ``(n_points, L+1)``
         and its descent runs ``S^2/sigma_b -> S^2/O2_a``; every refused one
         raises ``ValueError`` naming *"no quotient map"*. The verdict is
-        compared against ``SubgroupOfO3.O2(a).contains(Mirror(b))`` computed
+        compared against ``Realization.o2(a).contains(Mirror(b))`` computed
         in the same loop, so the frame tier and the lattice tier cross-check
         each other (``vv-principles`` #15) rather than the test restating a
         table.
@@ -1663,8 +1663,8 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
             assert measure.support.name == f"S^2/sigma_{fold_axis}"
             for basis_axis in ("x", "y", "z"):
                 basis = LegendreBasis(L=2, axis=basis_axis)
-                edge = SubgroupOfO3.O2(basis_axis).contains(
-                    SubgroupOfO3.Mirror(fold_axis)
+                edge = Realization.o2(basis_axis).contains(
+                    Realization.mirror(fold_axis)
                 )
                 assert edge is (basis_axis != fold_axis)
                 if edge:
@@ -1707,7 +1707,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         :math:`\ell \ge 1` leg vacuously.
         """
         fold = Quadrature.folded_product(n_mu=4, n_phi=8)
-        assert fold.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        assert fold.support == SPHERE.quotient(Realization.mirror("y"))
 
         frame = GalerkinFrame(LegendreBasis(L=L), fold)
         moments = frame_faces.FrameAnalysis.of(frame).apply(np.ones(fold.n_points))
@@ -1724,7 +1724,7 @@ class TestTheStabiliserDecidesAdmissionOnAMirrorFold:
         something was rejected.
         """
         x_fold = Quadrature.product(n_mu=4, n_phi=8).quotient(
-            SubgroupOfO3.Mirror("x")
+            Realization.mirror("x")
         )
         with pytest.raises(ValueError) as excinfo:
             GalerkinFrame(LegendreBasis(L=2, axis="x"), x_fold)

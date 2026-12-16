@@ -35,7 +35,7 @@ from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from tests.gates.geometry._geometry_oracles import tangencies
 
 _EPS = np.finfo(float).eps
@@ -47,14 +47,14 @@ _SLAB, _CYL, _SPH = (Chart(c) for c in (CoordSystem.CARTESIAN, CoordSystem.CYLIN
 
 # (id, chart, orbit coordinate, axes, bounds, stabiliser, its name in this file): the domain table, by hand.
 _TABLE = [
-    ("sphere_r1.5", _SPH, 1.5, ("cosine",), ((-1.0, 1.0),), SubgroupOfO3.O2("x"), "O2x"),
-    ("sphere_centre", _SPH, 0.0, (), (), SubgroupOfO3.O3, "O3"),
+    ("sphere_r1.5", _SPH, 1.5, ("cosine",), ((-1.0, 1.0),), Realization.o2("x"), "O2x"),
+    ("sphere_centre", _SPH, 0.0, (), (), Realization.o3(), "O3"),
     ("cylinder_r1.5", _CYL, 1.5, ("angle", "axial_cosine"), ((0.0, math.pi), (0.0, 1.0)),
-     SubgroupOfO3.Dnh(1), "D1h"),
-    ("cylinder_axis", _CYL, 0.0, ("axial_cosine",), ((0.0, 1.0),), SubgroupOfO3.Dinfh, "Dinfh"),
-    ("slab_r0.5", _SLAB, 0.5, ("cosine",), ((-1.0, 1.0),), SubgroupOfO3.O2("x"), "O2x"),
-    ("slab_r-0.7", _SLAB, -0.7, ("cosine",), ((-1.0, 1.0),), SubgroupOfO3.O2("x"), "O2x"),
-    ("slab_r0", _SLAB, 0.0, ("cosine",), ((-1.0, 1.0),), SubgroupOfO3.O2("x"), "O2x"),
+     Realization.dnh(1), "D1h"),
+    ("cylinder_axis", _CYL, 0.0, ("axial_cosine",), ((0.0, 1.0),), Realization.dinfh(), "Dinfh"),
+    ("slab_r0.5", _SLAB, 0.5, ("cosine",), ((-1.0, 1.0),), Realization.o2("x"), "O2x"),
+    ("slab_r-0.7", _SLAB, -0.7, ("cosine",), ((-1.0, 1.0),), Realization.o2("x"), "O2x"),
+    ("slab_r0", _SLAB, 0.0, ("cosine",), ((-1.0, 1.0),), Realization.o2("x"), "O2x"),
 ]
 _IDS = [t[0] for t in _TABLE]
 _POINTS = [(t[1], t[2], t[6]) for t in _TABLE]
@@ -289,7 +289,7 @@ def test_the_domain_meets_every_orbit_of_the_stabiliser_once(chart: Chart, r: fl
     axes = dom.axes
     elements = _ELEMENTS[name]
     for g in elements:
-        assert dom.stabiliser.realization.contains_element(RigidMotion(g, np.zeros(3))), (
+        assert dom.stabiliser.contains_element(RigidMotion(g, np.zeros(3))), (
             f"an element of {name} built here is not in the domain's stabiliser {dom.stabiliser!r}"
         )
     rep = dom.direction(_interior_samples(dom, 300, 11)) if axes else dom.direction(np.empty((1, 0)))
@@ -593,7 +593,7 @@ def test_the_stabiliser_is_the_isotropy_of_the_point(chart: Chart, r: float) -> 
     for Q in _CANDIDATES:
         motion = RigidMotion(Q, np.zeros(3))
         expected = chart.contains(motion) and bool(np.allclose(Q @ x, x, rtol=0, atol=1e-12))
-        assert dom.stabiliser.realization.contains_element(motion) is expected, (
+        assert dom.stabiliser.contains_element(motion) is expected, (
             f"{dom.stabiliser!r} at c = {r}: membership of\n{Q}\nis not {expected}"
         )
 

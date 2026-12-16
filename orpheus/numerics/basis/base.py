@@ -83,7 +83,7 @@ from numpy.typing import NDArray
 from orpheus.numerics.coordinate_space import leading_coordinates
 
 from orpheus.geometry.manifold import Manifold, Quotient, Sphere
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 if TYPE_CHECKING:
     from orpheus.numerics.coefficient_layout import CoefficientLayout, DegreeLayout
@@ -381,7 +381,7 @@ class Basis(ABC):  # concept: basis | role: head | kind: morphism | welded: basi
     # ── The symmetry the basis functions HAVE — read off the domain ───────
     @property
     @final
-    def invariance_group(self) -> SubgroupOfO3 | None:
+    def invariance_group(self) -> Realization | None:
         r"""The subgroup of :math:`O(3)` every one of these functions is invariant under.
 
         ⭐ **Derived, never stored, and ``@final``** — the basis-side twin of
@@ -408,7 +408,7 @@ class Basis(ABC):  # concept: basis | role: head | kind: morphism | welded: basi
           :math:`S^2/O(2)_a` (tracker 3.4) answers ``O2(a)`` — the FULL
           stabiliser, since the entry is named by it (#432).
         * the :class:`~orpheus.geometry.manifold.Sphere` itself —
-          :attr:`SubgroupOfO3.Trivial <orpheus.geometry.symmetry.SubgroupOfO3.Trivial>`.
+          :attr:`Realization.trivial() <orpheus.geometry.symmetry.Realization.trivial()>`.
           :math:`O(3)` acts on the domain and the basis has spent none of it:
           the full degree-:math:`L` real harmonics have no common symmetry.
         * anything else — ``None``. No subgroup of :math:`O(3)` acts on a
@@ -455,7 +455,7 @@ class Basis(ABC):  # concept: basis | role: head | kind: morphism | welded: basi
             case Quotient(base=Sphere(), by=group):
                 return group
             case Sphere():
-                return SubgroupOfO3.Trivial
+                return Realization.trivial()
             case _:
                 return None
 

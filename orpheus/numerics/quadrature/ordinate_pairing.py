@@ -62,7 +62,7 @@ import numpy as np
 
 from orpheus.geometry.faces import AXIS_NAMES
 from orpheus.geometry.manifold import Quotient
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.tangential import half_range
 
 if TYPE_CHECKING:
@@ -215,7 +215,7 @@ def ordinate_pairing(quadrature: "Quadrature", motion: "RigidMotion") -> "Permut
         # the support's type and the group's containment predicate.
         support = quadrature.support
         folded = isinstance(support, Quotient) and support.by.contains(
-            SubgroupOfO3.Mirror(axis)
+            Realization.mirror(axis)
         )
         cause = (
             f"the rule lives on the orbit space {support.name}, which SPENT "

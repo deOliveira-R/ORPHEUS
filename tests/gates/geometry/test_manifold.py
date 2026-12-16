@@ -83,7 +83,8 @@ from orpheus.geometry.manifold import (
 from tests.gates.geometry._manifold_fixtures import UNIT_INTERVAL
 from orpheus.numerics.index_set import EnergyGroups, IndexSet
 from tests.gates.numerics._measure_fixtures import ENERGY
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
+from tests.gates.geometry._geometry_oracles import _rotation_generators
 
 # 2.2b gates (test-architect, 2026-09-02) — the draft's imports, verbatim
 import numpy as np
@@ -102,7 +103,7 @@ from orpheus.numerics.quadrature.rules_1d import (
     gauss_legendre_on_mu,
     gauss_legendre_on_polar_orbit,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 from tests.gates.geometry._lattice_fixtures import (
     _g22b_AXES,
@@ -344,7 +345,7 @@ class TestQuotient:
 
     @pytest.fixture(scope="class")
     def s2_mod_so2(self) -> Quotient:
-        return SPHERE.quotient(SubgroupOfO3.O2("x"))
+        return SPHERE.quotient(Realization.o2("x"))
 
     def test_the_realization_is_the_cosine_interval(self, s2_mod_so2):
         r""":math:`S^2/O(2)_x \cong [-1,1]`, with :math:`\mu = \hat\Omega \cdot \hat x` — the slab\'s axis."""
@@ -449,7 +450,7 @@ class TestQuotient:
         machinery**: the procedure reproduces a known answer.
         """
         sp = pytest.importorskip("sympy")
-        q = base.quotient(SubgroupOfO3.Trivial)
+        q = base.quotient(Realization.trivial())
 
         assert q.realization == base
         assert sp.simplify(q.det_gram - 1) == 0
@@ -464,7 +465,7 @@ class TestQuotient:
         can act on it without reading this plan.
         """
         with pytest.raises(NotImplementedError) as exc:
-            SPHERE.quotient(SubgroupOfO3.OctahedralOh)
+            SPHERE.quotient(Realization.oh())
         msg = str(exc.value)
         assert "S^2/Oh" in msg
         assert "Procesi-Schwarz" in msg
@@ -492,7 +493,7 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
 
     @pytest.fixture(scope="class")
     def fold(self):
-        return SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        return SPHERE.quotient(Realization.mirror("y"))
 
     def test_the_derivation_reproduces_procesi_schwarz(self, fold):
         """``P = diag(1, 1, 4 p_3)``, ``det P = 4 p_3``, empty syzygy.
@@ -615,7 +616,7 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
         }
         assert len(builders) == 1
         for a, ax in zip("xyz", range(3)):
-            q = SPHERE.quotient(SubgroupOfO3.Mirror(a))
+            q = SPHERE.quotient(Realization.mirror(a))
             fd = q.fundamental_domain
             assert isinstance(fd, FundamentalDomain)   # narrows, and IS a claim
             normal = fd.normals[0]
@@ -658,7 +659,7 @@ class TestTheTwoCoordinateSystemsMustAgree:
         with pytest.raises(ValueError, match="must describe the same"):
             Quotient(
                 base=SPHERE,
-                by=SubgroupOfO3.Mirror("y"),
+                by=Realization.mirror("y"),
                 realization=Ball(2),
                 orbit_coordinates=chart,
                 lift_coordinates=lift,
@@ -670,9 +671,9 @@ class TestTheTwoCoordinateSystemsMustAgree:
         """The positive leg — without it the raise above is only evidence
         that the method raises when told to (``vv-principles`` #11)."""
         for q in (
-            SPHERE.quotient(SubgroupOfO3.Mirror("y")),
-            SPHERE.quotient(SubgroupOfO3.Trivial),
-            SPHERE.quotient(SubgroupOfO3.O2("x")),
+            SPHERE.quotient(Realization.mirror("y")),
+            SPHERE.quotient(Realization.trivial()),
+            SPHERE.quotient(Realization.o2("x")),
         ):
             if q.fundamental_domain is not None:
                 assert q.fundamental_domain.dim == q.realization.dim
@@ -754,7 +755,7 @@ def test_ambient_dimension_is_defined_for_every_variant():
     for m in _ALL:
         assert m.ambient_dim >= (0 if isinstance(m, Point) else 1)
     assert POINT.ambient_dim == 0
-    assert SPHERE.quotient(SubgroupOfO3.O2("x")).ambient_dim == 1
+    assert SPHERE.quotient(Realization.o2("x")).ambient_dim == 1
     assert (SPHERE * CIRCLE).ambient_dim == 5
 
 
@@ -810,11 +811,11 @@ class TestAmbientDimensionLaws:
 
     def test_a_quotient_answers_its_realizations_columns(self) -> None:
         # the catalogued sphere quotients: the axial stabilisers and the mirrors
-        for group in (SubgroupOfO3.O2("x"), SubgroupOfO3.O2("z"), SubgroupOfO3.Mirror("y")):
+        for group in (Realization.o2("x"), Realization.o2("z"), Realization.mirror("y")):
             q = SPHERE.quotient(group)
             assert q.ambient_dim == q.realization.ambient_dim
             assert q.acting_dimension == SPHERE.ambient_dim  # the motions act through the base
-        assert SPHERE.quotient(SubgroupOfO3.O2("x")).ambient_dim == 1
+        assert SPHERE.quotient(Realization.o2("x")).ambient_dim == 1
 
     def test_a_member_without_the_property_cannot_be_instantiated(self) -> None:
         """Positive control for the abstractness: a member that answers every other
@@ -946,7 +947,7 @@ class TestManifoldMap:
     ) -> None:
         from orpheus.geometry.faces import AXIS_INDEX
 
-        orbit_space = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        orbit_space = SPHERE.quotient(Realization.o2(axis))
         centre = orbit_space.lift
         assert centre.domain is orbit_space
         assert centre.codomain == Ball(3)
@@ -1038,7 +1039,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         distinction tracker 2.4 made refusable, now carried by the map."""
         from orpheus.geometry.manifold import ManifoldMap
 
-        q = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        q = SPHERE.quotient(Realization.o2(axis))
         pi = q.quotient_map
         assert isinstance(pi, ManifoldMap)
         assert pi.domain is SPHERE
@@ -1129,7 +1130,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.geometry.manifold import archimedes
         from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
 
-        q = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        q = SPHERE.quotient(Realization.o2(axis))
         composite = q.quotient_map @ archimedes(axis)
         assert composite.domain == COSINE_INTERVAL * CIRCLE
         assert composite.codomain is q
@@ -1147,7 +1148,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         spelling: a point of the ball, on the sphere only at the poles."""
         from orpheus.geometry.faces import AXIS_INDEX
 
-        q = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        q = SPHERE.quotient(Realization.o2(axis))
         composite = q.lift @ q.quotient_map
         assert composite.domain is SPHERE and composite.codomain == Ball(3)
         omega = _random_directions(256, seed=4)
@@ -1167,7 +1168,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
 
         from orpheus.numerics.generating_measure import pushforward_reference
 
-        q = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        q = SPHERE.quotient(Realization.o2("x"))
         twin = dataclasses.replace(q, orbit_coordinates=lambda points: points[:, 0])
         assert twin == q and hash(twin) == hash(q)
         assert twin.quotient_map.codomain is twin
@@ -1280,7 +1281,7 @@ class TestDescendingSlots:
 
         for L in (1, 2, 3, 4, 5):
             basis = SphericalHarmonicBasis(L=L)
-            mask = SPHERE.quotient(SubgroupOfO3.O2("x")).descending_slots(basis)
+            mask = SPHERE.quotient(Realization.o2("x")).descending_slots(basis)
             real = mask & basis.live_slot_mask
 
             expected = np.zeros_like(real)
@@ -1305,7 +1306,7 @@ class TestDescendingSlots:
 
         L = 4
         basis = SphericalHarmonicBasis(L=L)
-        mask = SPHERE.quotient(SubgroupOfO3.O2("x")).descending_slots(basis)
+        mask = SPHERE.quotient(Realization.o2("x")).descending_slots(basis)
 
         assert mask.shape == (L + 1, 2 * L + 1)
         assert mask.size == 45
@@ -1356,7 +1357,7 @@ class TestDescendingSlots:
             SphericalHarmonicBasis,
         )
 
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
 
         def live_count(L: int) -> int:
             basis = SphericalHarmonicBasis(L=L)
@@ -1387,7 +1388,7 @@ class TestDescendingSlots:
             SphericalHarmonicBasis,
         )
 
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match="not on the\n?\\s*base|not on the base"):
             entry.descending_slots(
                 SphericalHarmonicBasis(L=1), probe=np.array([[0.3, 0.4, 0.5]])
@@ -1403,26 +1404,26 @@ class TestDescendingSlots:
         )
 
         with pytest.raises(NotImplementedError, match="no default probe"):
-            CIRCLE.quotient(SubgroupOfO3.Trivial).descending_slots(  # S5: quotient is GSpace's
+            CIRCLE.quotient(Realization.trivial()).descending_slots(  # S5: quotient is GSpace's
                 SphericalHarmonicBasis(L=1)
             )
 
     def test_a_continuous_group_with_no_rotation_axis_refuses_generic_images(self) -> None:
         r"""The probe's group surface refuses what it cannot sample honestly, rather than sampling badly."""
         points = _generic_unit_directions()
-        for group in (SubgroupOfO3.SO3, SubgroupOfO3.O3):
+        for group in (Realization.so3(), Realization.o3()):
             with pytest.raises(NotImplementedError, match="no rotation axis"):
                 group.generic_images(points)
         # D_inf_h HAS an axis (z) and four components: since R1 of #434
         # (2026-09-02) its realization samples the torus about z composed with
         # each coset representative — 6 angles x 4 components.
-        assert len(SubgroupOfO3.Dinfh.generic_images(points)) == 24
+        assert len(Realization.dinfh().generic_images(points)) == 24
 
         # positive legs, one per branch: a finite group yields every element,
         # an SO(2) yields the incommensurate rotations.
-        finite = SubgroupOfO3.Mirror("y").generic_images(points)
+        finite = Realization.mirror("y").generic_images(points)
         assert len(finite) >= 2 and all(im.shape == points.shape for im in finite)
-        rotations = SubgroupOfO3.SO2("x").generic_images(points)
+        rotations = Realization.so2("x").generic_images(points)
         assert len(rotations) == 6
         for image in rotations:
             np.testing.assert_allclose(
@@ -1449,7 +1450,7 @@ class TestQuotientOnto:
 
     def test_equality_is_the_identity_arrow(self) -> None:
         r"""``source == target`` — the special case :math:`K = H` (the slab rule with the Legendre basis)."""
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         arrow = quotient_onto(entry, entry)
         assert arrow is not None
         assert arrow.domain == entry and arrow.codomain == entry
@@ -1467,7 +1468,7 @@ class TestQuotientOnto:
         Lebedev or level-symmetric rule, and the arrow that makes it
         well-posed is the entry's own quotient map.
         """
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         arrow = quotient_onto(SPHERE, entry)
         assert arrow is not None
         assert arrow.domain == SPHERE and arrow.codomain == entry
@@ -1478,9 +1479,9 @@ class TestQuotientOnto:
 
     def test_a_finer_orbit_space_maps_onto_a_coarser_one(self) -> None:
         r"""Both sides quotients of one base with :math:`K \subseteq H` — the induced :math:`M/K \to M/H`."""
-        fine = SPHERE.quotient(SubgroupOfO3.Trivial)
-        coarse = SPHERE.quotient(SubgroupOfO3.O2("x"))
-        assert SubgroupOfO3.SO2("x").contains(SubgroupOfO3.Trivial)
+        fine = SPHERE.quotient(Realization.trivial())
+        coarse = SPHERE.quotient(Realization.o2("x"))
+        assert Realization.so2("x").contains(Realization.trivial())
 
         arrow = quotient_onto(fine, coarse)
         assert arrow is not None
@@ -1495,8 +1496,8 @@ class TestQuotientOnto:
         a finer one, which is exactly the direction ERR-080's forged nodes
         pretended to travel.
         """
-        slab_entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
-        fold_entry = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        slab_entry = SPHERE.quotient(Realization.o2("x"))
+        fold_entry = SPHERE.quotient(Realization.mirror("y"))
 
         assert quotient_onto(slab_entry, SPHERE) is None
         assert quotient_onto(fold_entry, SPHERE) is None
@@ -1504,23 +1505,23 @@ class TestQuotientOnto:
         assert quotient_onto(SPHERE, ENERGY) is None
 
         # the lattice fact the refusal reads
-        assert not SubgroupOfO3.Trivial.contains(SubgroupOfO3.SO2("x"))
-        assert not SubgroupOfO3.SO2("x").contains(SubgroupOfO3.Mirror("y"))
+        assert not Realization.trivial().contains(Realization.so2("x"))
+        assert not Realization.so2("x").contains(Realization.mirror("y"))
 
     def test_the_arrow_respects_the_subgroup_ORDER_relation(self) -> None:
         r"""``vv-principles`` #15 — a predicate that must respect an order relation gets the compatibility law.
 
         :math:`K \subseteq H` and an arrow onto :math:`M/H` implies an arrow
         onto :math:`M/K`'s coarsening: over every lattice edge among the
-        shipped angular groups, ``quotient_onto`` and ``SubgroupOfO3.contains``
+        shipped angular groups, ``quotient_onto`` and ``Realization.contains``
         agree — neither half can be wrong alone without this reddening.
         """
         groups = (
-            SubgroupOfO3.Trivial,
-            SubgroupOfO3.O2("x"),
-            SubgroupOfO3.O2("y"),
-            SubgroupOfO3.Mirror("x"),
-            SubgroupOfO3.Mirror("y"),
+            Realization.trivial(),
+            Realization.o2("x"),
+            Realization.o2("y"),
+            Realization.mirror("x"),
+            Realization.mirror("y"),
         )
         checked = 0
         for spent in groups:
@@ -1573,7 +1574,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         from orpheus.numerics.generating_measure import LEGENDRE, pushforward_reference
         from orpheus.geometry.faces import AXIS_INDEX
 
-        stabiliser = SubgroupOfO3.O2(axis)
+        stabiliser = Realization.o2(axis)
         entry = SPHERE.quotient(stabiliser)
         assert entry.by == stabiliser
         assert entry.name == f"S^2/O2_{axis}"
@@ -1586,7 +1587,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
             entry.orbit_coordinates(directions), directions[:, AXIS_INDEX[axis]]
         )
         # three axes, three DIFFERENT entries — same numbers, different maps
-        others = [SPHERE.quotient(SubgroupOfO3.O2(b)) for b in "xyz" if b != axis]
+        others = [SPHERE.quotient(Realization.o2(b)) for b in "xyz" if b != axis]
         assert all(entry != other for other in others)
 
     @pytest.mark.parametrize("axis", ["x", "y", "z"])
@@ -1614,7 +1615,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         the theorem — so a check placed AFTER the catalogue lookup, or a key
         merely deleted from the table, reddens here.
         """
-        rotation_half = SubgroupOfO3.SO2(axis)
+        rotation_half = Realization.so2(axis)
         with pytest.raises(ValueError) as excinfo:
             SPHERE.quotient(rotation_half)
         message = str(excinfo.value)
@@ -1651,20 +1652,20 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         asserted, so the exclusion cannot silently widen.
         """
         entries = (
-            [SubgroupOfO3.O2(a) for a in "xyz"]
-            + [SubgroupOfO3.Mirror(a) for a in "xyz"]
-            + [SubgroupOfO3.Trivial]
+            [Realization.o2(a) for a in "xyz"]
+            + [Realization.mirror(a) for a in "xyz"]
+            + [Realization.trivial()]
         )
         groups = (
             [
-                SubgroupOfO3.Trivial, SubgroupOfO3.OctahedralOh,
-                SubgroupOfO3.IcosahedralIh,
+                Realization.trivial(), Realization.oh(),
+                Realization.ih(),
             ]
-            + [SubgroupOfO3.Mirror(a) for a in "xyz"]
-            + [SubgroupOfO3.SO2(a) for a in "xyz"]
-            + [SubgroupOfO3.O2(a) for a in "xyz"]
-            + [SubgroupOfO3.Cn(n) for n in (1, 2, 3, 4)]
-            + [SubgroupOfO3.Dnh(n) for n in (1, 2, 3, 4)]
+            + [Realization.mirror(a) for a in "xyz"]
+            + [Realization.so2(a) for a in "xyz"]
+            + [Realization.o2(a) for a in "xyz"]
+            + [Realization.cn(n) for n in (1, 2, 3, 4)]
+            + [Realization.dnh(n) for n in (1, 2, 3, 4)]
         )
         assert len(entries) == 7 and len(groups) == 20
 
@@ -1692,7 +1693,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         assert inside == 33 and outside == 107, (inside, outside)
 
         # the three excluded groups, asserted rather than assumed
-        for axis_free in (SubgroupOfO3.SO3, SubgroupOfO3.O3):
+        for axis_free in (Realization.so3(), Realization.o3()):
             with pytest.raises(NotImplementedError, match="no rotation axis"):
                 axis_free.generic_images(points)
 
@@ -1715,20 +1716,20 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         """
         groups = (
             [
-                SubgroupOfO3.Trivial, SubgroupOfO3.OctahedralOh,
-                SubgroupOfO3.IcosahedralIh,
+                Realization.trivial(), Realization.oh(),
+                Realization.ih(),
             ]
-            + [SubgroupOfO3.Mirror(a) for a in "xyz"]
-            + [SubgroupOfO3.SO2(a) for a in "xyz"]
-            + [SubgroupOfO3.O2(a) for a in "xyz"]
-            + [SubgroupOfO3.Cn(n) for n in (1, 2, 3, 4)]
-            + [SubgroupOfO3.Dnh(n) for n in (1, 2, 3, 4)]
+            + [Realization.mirror(a) for a in "xyz"]
+            + [Realization.so2(a) for a in "xyz"]
+            + [Realization.o2(a) for a in "xyz"]
+            + [Realization.cn(n) for n in (1, 2, 3, 4)]
+            + [Realization.dnh(n) for n in (1, 2, 3, 4)]
         )
         stabiliser_side = {
-            g.name for g in groups if SubgroupOfO3.O2("x").contains(g)
+            g.name for g in groups if Realization.o2("x").contains(g)
         }
         rotation_side = {
-            g.name for g in groups if SubgroupOfO3.SO2("x").contains(g)
+            g.name for g in groups if Realization.so2("x").contains(g)
         }
         # C_1 IS Trivial since 2026-09-02 (R1 of #434), so it is not a second name here.
         assert stabiliser_side == {
@@ -1754,9 +1755,9 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         """
         from dataclasses import replace
 
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match=r"is the orbit space S\^2/O2_x"):
-            replace(entry, by=SubgroupOfO3.SO2("x"))
+            replace(entry, by=Realization.so2("x"))
 
     def test_the_door_names_the_spelling_and_SO3_is_refused_the_same_way(
         self,
@@ -1765,10 +1766,10 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         refuses the other connected group: :math:`S^2/SO(3)` is the point
         :math:`S^2/O(3)` (``orbit_stabiliser`` is one rule, not an axial
         special case)."""
-        with pytest.raises(ValueError, match=r"spell SubgroupOfO3\.O2\('y'\)"):
-            SPHERE.quotient(SubgroupOfO3.SO2("y"))
+        with pytest.raises(ValueError, match=r"spell Realization\.o2\('y'\)"):
+            SPHERE.quotient(Realization.so2("y"))
         with pytest.raises(ValueError, match=r"S\^2/SO3 is the orbit space S\^2/O3"):
-            SPHERE.quotient(SubgroupOfO3.SO3)
+            SPHERE.quotient(Realization.so3())
 
     def test_every_catalogue_key_is_OBTAINABLE(self) -> None:
         r"""The door's "catalogued today" listing is exactly what can be
@@ -1782,7 +1783,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         names = sorted(g for _, g in _ORBIT_CATALOGUE)
         assert names == ["O2_x", "O2_y", "O2_z", "O3", "sigma_x", "sigma_y", "sigma_z"]
         with pytest.raises(NotImplementedError) as excinfo:
-            SPHERE.quotient(SubgroupOfO3.Cn(4))
+            SPHERE.quotient(Realization.cn(4))
         for name in names:
             assert f"Sphere/{name}" in str(excinfo.value)
         assert "SO2" not in str(excinfo.value)
@@ -1828,7 +1829,7 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
     @pytest.mark.foundation
     @pytest.mark.parametrize("axis", _g22b_AXES)
     def test_the_axial_entrys_lift_is_the_barycentre_and_pi_undoes_it(self, axis):
-        entry = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        entry = SPHERE.quotient(Realization.o2(axis))
         mu = np.linspace(-1.0, 1.0, 201).reshape(-1, 1)
         lifted = np.asarray(entry.lift(mu), dtype=float)
         # the barycentre μ ê_a — the orbit's MEAN, inside the ball
@@ -1848,7 +1849,7 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
 
     @pytest.mark.foundation
     def test_the_trivial_entrys_lift_is_the_identity(self):
-        entry = SPHERE.quotient(SubgroupOfO3.Trivial)
+        entry = SPHERE.quotient(Realization.trivial())
         rng = np.random.default_rng(7)
         pts = rng.normal(size=(200, 3))
         pts /= np.linalg.norm(pts, axis=1)[:, None]
@@ -1866,10 +1867,10 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
         would be false; that argument is REPEALED: only the trivial entry's
         lift is a section now).  The ERR-080 discriminator is unchanged: a map
         into the ball declared as a map into the sphere is the forgery."""
-        axial = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        axial = SPHERE.quotient(Realization.o2("x"))
         assert isinstance(axial.lift.codomain, Ball)
-        assert isinstance(SPHERE.quotient(SubgroupOfO3.Mirror("y")).lift.codomain, Ball)
-        trivial = SPHERE.quotient(SubgroupOfO3.Trivial)
+        assert isinstance(SPHERE.quotient(Realization.mirror("y")).lift.codomain, Ball)
+        trivial = SPHERE.quotient(Realization.trivial())
         assert trivial.lift.codomain == trivial.base
         # and the axial image really is off the sphere away from the poles
         img = np.asarray(axial.lift(np.array([[0.3]])), dtype=float)
@@ -1889,7 +1890,7 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
     ⛔ **§6c note, and the coordinator must read it before crediting this
     gate.**  The refusal is provably UNREACHABLE from
     :meth:`~orpheus.numerics.measure.DiscreteMeasure.is_invariant_under`
-    (``SubgroupOfO3.is_invariant`` until R2 of #434): the orbit-space kernel asks
+    (``Realization.is_invariant`` until R2 of #434): the orbit-space kernel asks
     ``G.normalises(H)`` at step 1 and only then applies the orbit space's ``action`` to
     elements of ``G``, every one of which normalises ``H`` because ``G``
     does.  So its only witness is a DIRECT call — which is what this class
@@ -1898,7 +1899,7 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
 
     @pytest.mark.foundation
     def test_a_motion_that_does_not_normalise_the_group_is_REFUSED(self):
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         c4z = _g22b_rot("z", np.pi / 2.0)
         # `[M]` C_4 about z conjugates sigma_y to sigma_x — measured, the
         # conjugated linear part is diag(-1, +1, +1) to 2.2e-16.
@@ -1909,7 +1910,7 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
 
     @pytest.mark.foundation
     def test_a_rotation_about_another_axis_does_not_descend_to_an_AXIAL_entry(self):
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match="normalise"):
             entry.action(_g22b_rot("y", 1.0))
         # the positive control: about its OWN axis it descends, and is the
@@ -1920,7 +1921,7 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
 
     @pytest.mark.foundation
     def test_sigma_x_on_the_sigma_y_fold_is_the_disks_x_flip(self):
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         rng = np.random.default_rng(11)
         rho = np.sqrt(rng.uniform(0.0, 1.0, 64))
         phi = rng.uniform(0.0, 2.0 * np.pi, 64)
@@ -1936,7 +1937,7 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
     @pytest.mark.foundation
     @pytest.mark.parametrize("axis", _g22b_AXES)
     def test_the_axis_flipping_mirror_is_mu_to_minus_mu_THROUGH_the_barycentre(self, axis):
-        entry = SPHERE.quotient(SubgroupOfO3.O2(axis))
+        entry = SPHERE.quotient(Realization.o2(axis))
         mu = np.linspace(-1.0, 1.0, 41).reshape(-1, 1)
         got = np.asarray(entry.action(_g22b_mirror(axis))(mu), dtype=float)
         assert np.array_equal(got.reshape(-1), -mu[:, 0])
@@ -1952,10 +1953,10 @@ class TestTheInducedActionIsWellDefinedAndActsAsTheTheoremSays:
         selection; a fold's chart image and its chart nodes are then bit-equal
         rather than merely close.
         """
-        elements = _closed(SubgroupOfO3.Dnh(2))
+        elements = _closed(Realization.dnh(2))
         for entry, chart in (
-            (SPHERE.quotient(SubgroupOfO3.Mirror("y")), _disk_points()),
-            (SPHERE.quotient(SubgroupOfO3.O2("x")), np.linspace(-1, 1, 17).reshape(-1, 1)),
+            (SPHERE.quotient(Realization.mirror("y")), _disk_points()),
+            (SPHERE.quotient(Realization.o2("x")), np.linspace(-1, 1, 17).reshape(-1, 1)),
         ):
             for g in elements:
                 for h in elements:
@@ -1974,10 +1975,10 @@ def _disk_points() -> np.ndarray:
     return np.column_stack([rho * np.cos(phi), rho * np.sin(phi)])
 
 
-def _closed(group: SubgroupOfO3) -> list[RigidMotion]:
+def _closed(group: Realization) -> list[RigidMotion]:
     from tests.gates.geometry._geometry_oracles import _group_elements
 
-    elems = _group_elements(group._tag)
+    elems = _group_elements(group)
     assert elems is not None
     return list(elems)
 
@@ -2065,7 +2066,7 @@ _R4_O1 = 0.1                    # C2: the negative leg's floor (measured >= 5.5e
 # ─────────────────────────────────────────────────────────────────────
 
 
-def _r4_reynolds_projector(group: SubgroupOfO3) -> np.ndarray:
+def _r4_reynolds_projector(group: Realization) -> np.ndarray:
     r"""``P_H``, the orthogonal projector of :math:`\mathbb{R}^3` onto the
     fixed subspace :math:`(\mathbb{R}^3)^H` — the INDEPENDENT reference.
 
@@ -2079,8 +2080,8 @@ def _r4_reynolds_projector(group: SubgroupOfO3) -> np.ndarray:
     It reads NO column index, which is what makes it independent of
     ``_coordinate_chart`` (see the module docstring).
     """
-    realization = group.realization
-    rows = [np.asarray(X, dtype=float) for X in realization.component.generators]
+    realization = group
+    rows = [np.asarray(X, dtype=float) for X in _rotation_generators(realization.component)]
     rows += [np.asarray(m.linear, dtype=float) - _R4_I3
              for m in realization.representatives]
     stacked = np.vstack(rows) if rows else np.zeros((0, 3))
@@ -2092,7 +2093,7 @@ def _r4_reynolds_projector(group: SubgroupOfO3) -> np.ndarray:
     return basis @ basis.T
 
 
-def _r4_orbit_dim(group: SubgroupOfO3, point: np.ndarray) -> int:
+def _r4_orbit_dim(group: Realization, point: np.ndarray) -> int:
     r"""``dim(H·p) = rank[X p : X ∈ 𝔤]`` — the INDEPENDENT reference for the
     dimension law.
 
@@ -2100,14 +2101,14 @@ def _r4_orbit_dim(group: SubgroupOfO3, point: np.ndarray) -> int:
     tangent space at ``p`` is spanned by ``{X p}`` over a basis of the algebra.
     A finite group has no algebra, so the rank is 0 whatever the point.
     """
-    generators = group.realization.component.generators
+    generators = _rotation_generators(group.component)
     if not generators:
         return 0
     stacked = np.stack([np.asarray(X, dtype=float) @ point for X in generators])
     return int(np.linalg.matrix_rank(stacked, tol=1e-9))
 
 
-def _r4_group_mean(group: SubgroupOfO3, points: np.ndarray) -> np.ndarray:
+def _r4_group_mean(group: Realization, points: np.ndarray) -> np.ndarray:
     """``(1/|H|) Σ_{g∈H} g p`` — the Reynolds average, over the group's OWN
     element list, with no manifold code in the room.
 
@@ -2120,7 +2121,7 @@ def _r4_group_mean(group: SubgroupOfO3, points: np.ndarray) -> np.ndarray:
     """
     stacked = np.stack([
         points @ np.asarray(m.linear, dtype=float).T
-        for m in group.realization.elements
+        for m in group.elements
     ])
     return stacked.mean(axis=0)
 
@@ -2169,12 +2170,12 @@ _R4_FOLDS = ((2, 4), (4, 6), (4, 8), (8, 8))
 def _r4_entry(label: str) -> Quotient:
     """The orbit space named by ``label`` — built in the test body."""
     if label == "S2/Trivial":
-        return SPHERE.quotient(SubgroupOfO3.Trivial)
+        return SPHERE.quotient(Realization.trivial())
     if label == "R3/Trivial":
-        return RealSpace(3).quotient(SubgroupOfO3.Trivial)
+        return RealSpace(3).quotient(Realization.trivial())
     family, axis = label.split("_")
-    group = (SubgroupOfO3.O2(axis) if family == "O2"
-             else SubgroupOfO3.Mirror(axis))
+    group = (Realization.o2(axis) if family == "O2"
+             else Realization.mirror(axis))
     return SPHERE.quotient(group)
 
 
@@ -2218,10 +2219,10 @@ def _r4_forged(kind: str) -> dict:
     """
     if kind == "axial_on_a_disk":
         # S^2/O(2)_z: 2 - 1 = 1, offered a 2-dimensional realization.
-        group, realization, columns = SubgroupOfO3.O2("z"), Ball(2), [0, 1]
+        group, realization, columns = Realization.o2("z"), Ball(2), [0, 1]
     else:
         # S^2/sigma_x: 2 - 0 = 2, offered a 1-dimensional realization.
-        group, realization, columns = SubgroupOfO3.Mirror("x"), COSINE_INTERVAL, 1
+        group, realization, columns = Realization.mirror("x"), COSINE_INTERVAL, 1
     select, embed = _coordinate_chart(columns, SPHERE.ambient_dim)
     return {
         "base": SPHERE, "by": group, "realization": realization,
@@ -2243,7 +2244,7 @@ def _r4_hand_built_octahedral() -> dict:
     """
     select, embed = _coordinate_chart([0, 1], SPHERE.ambient_dim)
     return {
-        "base": SPHERE, "by": SubgroupOfO3.OctahedralOh, "realization": Ball(2),
+        "base": SPHERE, "by": Realization.oh(), "realization": Ball(2),
         "orbit_coordinates": select,
         "lift_coordinates": embed, "lift_codomain": Ball(3),
     }
@@ -2552,7 +2553,7 @@ class TestR4TheLiftIsEquivariantUnderTheNormaliserAndOnlyThere:
         BIT half, which is the one a future non-signed-permutation motion
         cannot silently weaken.
         """
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         projector = _r4_reynolds_projector(fold.by)
         nodes = np.asarray(
             Quadrature.folded_product(n_mu=4, n_phi=8).nodes, dtype=float,
@@ -2560,7 +2561,7 @@ class TestR4TheLiftIsEquivariantUnderTheNormaliserAndOnlyThere:
         exact_rows = near_rows = 0
         worst_near = 0.0
         for group in _r4_every_member():
-            for motion in group.realization.representatives:
+            for motion in group.representatives:
                 if not fold.by.is_normalised_by(motion):
                     continue
                 linear = np.asarray(motion.linear, dtype=float)
@@ -2600,17 +2601,17 @@ def _r4_probe_motions() -> list[tuple[str, RigidMotion]]:
     ]
 
 
-def _r4_every_member() -> list[SubgroupOfO3]:
+def _r4_every_member() -> list[Realization]:
     """Every expressible member — 31 spellings, 30 distinct groups.  The FINITE
     roster, probed whole (``vv-principles`` #31's finite-roster corollary)."""
-    members = [SubgroupOfO3.Trivial, SubgroupOfO3.Dinfh,
-               SubgroupOfO3.OctahedralOh, SubgroupOfO3.IcosahedralIh,
-               SubgroupOfO3.SO3, SubgroupOfO3.O3]
-    members += [SubgroupOfO3.Mirror(a) for a in "xyz"]
-    members += [SubgroupOfO3.SO2(a) for a in "xyz"]
-    members += [SubgroupOfO3.O2(a) for a in "xyz"]
-    members += [SubgroupOfO3.Cn(n) for n in range(1, 9)]
-    members += [SubgroupOfO3.Dnh(n) for n in range(1, 9)]
+    members = [Realization.trivial(), Realization.dinfh(),
+               Realization.oh(), Realization.ih(),
+               Realization.so3(), Realization.o3()]
+    members += [Realization.mirror(a) for a in "xyz"]
+    members += [Realization.so2(a) for a in "xyz"]
+    members += [Realization.o2(a) for a in "xyz"]
+    members += [Realization.cn(n) for n in range(1, 9)]
+    members += [Realization.dnh(n) for n in range(1, 9)]
     return members
 
 
@@ -2684,19 +2685,19 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
         )
         in_space = np.array([0.3, -0.7, 1.1])
 
-        assert _r4_orbit_dim(SubgroupOfO3.O3, on_sphere) == 2      # 2 − 2 = 0
-        assert SubgroupOfO3.O3.dim == 3                            # 2 − 3 = −1 ✗
-        assert _r4_orbit_dim(SubgroupOfO3.SO3, in_space) == 2      # 3 − 2 = 1
-        assert SubgroupOfO3.SO3.dim == 3                           # 3 − 3 = 0 ✗
+        assert _r4_orbit_dim(Realization.o3(), on_sphere) == 2      # 2 − 2 = 0
+        assert Realization.o3().lie_dimension == 3                   # 2 − 3 = −1 ✗
+        assert _r4_orbit_dim(Realization.so3(), in_space) == 2      # 3 − 2 = 1
+        assert Realization.so3().lie_dimension == 3                  # 3 − 3 = 0 ✗
         # the coincidence row
-        assert _r4_orbit_dim(SubgroupOfO3.Dinfh, on_sphere) == 1
-        assert SubgroupOfO3.Dinfh.dim == 1
+        assert _r4_orbit_dim(Realization.dinfh(), on_sphere) == 1
+        assert Realization.dinfh().lie_dimension == 1
 
         # and the GENERIC-point premise: at a POLE the axial rank collapses and
         # the law would refuse all three shipped axial entries.
         pole = np.array([1.0, 0.0, 0.0])
-        assert _r4_orbit_dim(SubgroupOfO3.O2("x"), on_sphere) == 1
-        assert _r4_orbit_dim(SubgroupOfO3.O2("x"), pole) == 0
+        assert _r4_orbit_dim(Realization.o2("x"), on_sphere) == 1
+        assert _r4_orbit_dim(Realization.o2("x"), pole) == 0
 
     @pytest.mark.foundation
     def test_the_dimension_law_and_the_fundamental_domain_gate_are_DISTINCT(
@@ -2727,7 +2728,7 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
         assert half_meridian.dim == 1 and Ball(2).dim == 2
         with pytest.raises(ValueError, match="must describe the same") as only_fd:
             Quotient(
-                base=SPHERE, by=SubgroupOfO3.Mirror("y"), realization=Ball(2),
+                base=SPHERE, by=Realization.mirror("y"), realization=Ball(2),
                 orbit_coordinates=select, lift_coordinates=embed,
                 lift_codomain=Ball(3), fundamental_domain=half_meridian,
             )
@@ -2738,7 +2739,7 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
         select1, embed1 = _coordinate_chart(1, SPHERE.ambient_dim)
         with pytest.raises(ValueError) as both:
             Quotient(
-                base=SPHERE, by=SubgroupOfO3.Mirror("y"),
+                base=SPHERE, by=Realization.mirror("y"),
                 realization=COSINE_INTERVAL,
                 orbit_coordinates=select1, lift_coordinates=embed1,
                 lift_codomain=Ball(3), fundamental_domain=hemisphere,
@@ -2798,7 +2799,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
         R4 the answer is :math:`P_H p`, OFF :math:`S^2` and inside the ball.
         Without this row the rename is a pure re-labelling with no witness.
         """
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         nodes = np.asarray(
             Quadrature.folded_product(n_mu=4, n_phi=8).nodes, dtype=float,
         )
@@ -2849,7 +2850,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
     def test_a_width_in_neither_system_is_refused_BY_NAME(self) -> None:
         """Re-keys the retired ``test_a_width_in_neither_system_is_refused_by_name``:
         the method's name changed, the refusal did not."""
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         with pytest.raises(ValueError, match="neither"):
             fold.orbit_barycentres(np.zeros((4, 7)))
 
@@ -2885,7 +2886,7 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
         select, _ = _coordinate_chart(0, SPHERE.ambient_dim)
         with pytest.raises(TypeError):
             Quotient(  # type: ignore[call-arg]
-                base=SPHERE, by=SubgroupOfO3.O2("x"),
+                base=SPHERE, by=Realization.o2("x"),
                 realization=COSINE_INTERVAL, orbit_coordinates=select,
             )
 
@@ -3021,7 +3022,7 @@ class TestR4TheHemisphereSectionIsRetiredAndItsRefusalHasAHome:
         strict inequality here would refuse a direction production marches
         from.
         """
-        entry = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        entry = SPHERE.quotient(Realization.mirror("y"))
         assert not entry.contains(np.array([[0.9, 0.9]]))
         assert entry.contains(np.array([[1.0, 0.0]]))       # the mirror circle
         assert entry.contains(_r4_disk_points())            # the positive leg
@@ -3050,7 +3051,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
         """Identity, not equality: the catalogue memoises, so the one object is
         the assertion.  ``[M]`` pre-carve ``is`` is False and ``==`` is False."""
         entry = _r4_entry(label)
-        assert entry.quotient(SubgroupOfO3.Trivial) is entry
+        assert entry.quotient(Realization.trivial()) is entry
 
     @pytest.mark.foundation
     @pytest.mark.parametrize("label", ("S2", "CIRCLE", "COSINE_INTERVAL"))
@@ -3061,7 +3062,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
         the base is already an orbit space."""
         base = {"S2": SPHERE, "CIRCLE": CIRCLE,
                 "COSINE_INTERVAL": COSINE_INTERVAL}[label]
-        entry = base.quotient(SubgroupOfO3.Trivial)
+        entry = base.quotient(Realization.trivial())
         assert isinstance(entry, Quotient)
         assert entry is not base
         assert entry.realization == base
@@ -3094,7 +3095,7 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
         assert [g.name for g in trivial] == ["Trivial", "Trivial"]
         assert len(set(trivial)) == 1
         for group in members:
-            assert group.is_trivial == (group == SubgroupOfO3.Trivial), group.name
+            assert group.is_trivial == (group == Realization.trivial()), group.name
 
     @pytest.mark.foundation
     def test_it_agrees_with_a_STRUCTURAL_reference_off_the_realization(
@@ -3105,8 +3106,8 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
         the realization, which the property need not consult.  ``[M]`` the two
         answers agree on 31 of 31."""
         for group in _r4_every_member():
-            realization = group.realization
-            structural = (realization.component.dim == 0
+            realization = group
+            structural = (realization.component.rotation.rank == 0
                           and len(realization.representatives) == 1)
             assert group.is_trivial is structural, group.name
 
@@ -3119,7 +3120,7 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
             SphericalHarmonicBasis,
         )
 
-        entry = SPHERE.quotient(SubgroupOfO3.Trivial)
+        entry = SPHERE.quotient(Realization.trivial())
         descent = Descent.for_entry(entry, 3)
         assert isinstance(descent.frame_basis, SphericalHarmonicBasis)   # :127
         assert isinstance(descent.upstairs, SphericalHarmonicBasis)      # :149
@@ -3131,7 +3132,7 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
 
         # :1510 — the door admits the trivial group on every base, including
         # one that is already an orbit space (class H).
-        assert isinstance(CIRCLE.quotient(SubgroupOfO3.Trivial), Quotient)
+        assert isinstance(CIRCLE.quotient(Realization.trivial()), Quotient)
         # ⚠ item 4 (barycentre widened to every entry) is a DIFFERENT subject
         # and lives in its own row — a mixed-subject assertion here would make
         # its red unattributable.  See
@@ -3153,7 +3154,7 @@ class TestR4TheLiftCodomainIsComparedAndGated:
 
     @pytest.mark.foundation
     def test_a_different_codomain_is_a_different_entry(self) -> None:
-        entry = SPHERE.quotient(SubgroupOfO3.O2("z"))
+        entry = SPHERE.quotient(Realization.o2("z"))
         forged = dataclasses.replace(entry, lift_codomain=SPHERE)
         assert forged != entry
         assert hash(forged) != hash(entry)
@@ -3163,7 +3164,7 @@ class TestR4TheLiftCodomainIsComparedAndGated:
 
     @pytest.mark.foundation
     def test_a_codomain_of_the_wrong_width_is_refused(self) -> None:
-        entry = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        entry = SPHERE.quotient(Realization.mirror("y"))
         with pytest.raises(ValueError, match="ambient space"):
             dataclasses.replace(entry, lift_codomain=Ball(2))
 
@@ -3188,12 +3189,12 @@ class TestR4TheDimensionLawIsAMaximumOverTheProbeSet:
         monkeypatch.setattr(mod, "_GENERIC_SPHERE_PROBE", poisoned)
         mod._catalogued_quotient.cache_clear()
         try:
-            entry = SPHERE.quotient(SubgroupOfO3.O2("z"))  # must still construct
+            entry = SPHERE.quotient(Realization.o2("z"))  # must still construct
             assert entry.realization.dim == 1
             chart, lift = _coordinate_chart([0, 1], 3)
             with pytest.raises(ValueError, match="realizes its dimension"):
                 Quotient(
-                    base=SPHERE, by=SubgroupOfO3.O2("z"), realization=Ball(2),
+                    base=SPHERE, by=Realization.o2("z"), realization=Ball(2),
                     orbit_coordinates=chart, lift_coordinates=lift, lift_codomain=Ball(3),
                 )
         finally:
@@ -3202,11 +3203,11 @@ class TestR4TheDimensionLawIsAMaximumOverTheProbeSet:
     @pytest.mark.foundation
     def test_the_group_answers_the_orbit_dimension_and_fixes_is_its_zero(self) -> None:
         probe = np.asarray(_r4_sphere_points(), dtype=float)
-        assert SubgroupOfO3.O2("x").generic_orbit_dimension(probe) == 1
-        assert SubgroupOfO3.SO3.generic_orbit_dimension(probe) == 2
-        assert SubgroupOfO3.Dnh(4).generic_orbit_dimension(probe) == 0
+        assert Realization.o2("x").generic_orbit_dimension(probe) == 1
+        assert Realization.so3().generic_orbit_dimension(probe) == 2
+        assert Realization.dnh(4).generic_orbit_dimension(probe) == 0
         on_axis = np.array([[1.0, 0.0, 0.0], [-0.3, 0.0, 0.0]])
-        component = SubgroupOfO3.O2("x").realization.component
+        component = Realization.o2("x").component
         assert component.fixes(on_axis, atol=1e-12)
         assert component.orbit_dimension(on_axis) == 0
 
@@ -3252,7 +3253,7 @@ def test_the_law_subtracts_the_ORBITS_dimension_not_dim_H(case: str) -> None:
         base, realization, codomain = RealSpace(3), HALF_LINE, RealSpace(3)
         chart = _radius
     entry = Quotient(
-        base=base, by=SubgroupOfO3.O3, realization=realization,
+        base=base, by=Realization.o3(), realization=realization,
         orbit_coordinates=chart, lift_coordinates=_all_coordinates,
         lift_codomain=codomain,
     )
@@ -3260,7 +3261,7 @@ def test_the_law_subtracts_the_ORBITS_dimension_not_dim_H(case: str) -> None:
         f"{entry.name}: a generic O(3)-orbit is 2-dimensional on both bases, "
         f"so the orbit space is {base.dim - 2}-dimensional"
     )
-    assert SubgroupOfO3.O3.dim == 3, (
+    assert Realization.o3().lie_dimension == 3, (
         "dim H = 3 here, so a law written as dim M − dim H would refuse this "
         "entry — which is the whole reason the law is stated on the ORBIT"
     )
@@ -3276,7 +3277,7 @@ class TestTheSphereModO3IsAPoint:
 
     @pytest.fixture(scope="class")
     def entry(self):
-        return SPHERE.quotient(SubgroupOfO3.O3)
+        return SPHERE.quotient(Realization.o3())
 
     @pytest.mark.foundation
     def test_the_orbit_space_is_the_point(self, entry) -> None:
@@ -3287,7 +3288,7 @@ class TestTheSphereModO3IsAPoint:
         # lands in the ball; and the entry is a hand derivation.
         assert entry.lift_codomain == Ball(3)
         assert entry.derived_by == "hand"
-        assert entry is SPHERE.quotient(SubgroupOfO3.O3), "the catalogue memoises one entry"
+        assert entry is SPHERE.quotient(Realization.o3()), "the catalogue memoises one entry"
 
     @pytest.mark.foundation
     def test_the_procesi_schwarz_matrix_matches_the_hand_derivation(self, entry) -> None:
@@ -3319,7 +3320,7 @@ class TestTheSphereModO3IsAPoint:
         chart = entry.orbit_coordinates(directions)
         assert chart.shape == (3, 0)
         assert entry.contains(chart)
-        elements = SubgroupOfO3.OctahedralOh.realization.representatives
+        elements = Realization.oh().representatives
         reynolds = np.array([np.mean([g.on_points(d[None])[0] for g in elements], axis=0) for d in directions])
         np.testing.assert_allclose(entry.lift_coordinates(chart), reynolds, atol=1e-15)
 
@@ -3331,7 +3332,7 @@ class TestTheSphereModO3IsAPoint:
         ``IndexError`` on the slab rule's ``(8,)`` nodes."""
         from orpheus.geometry.manifold import quotient_onto
 
-        arrow = quotient_onto(SPHERE.quotient(SubgroupOfO3.O2("x")), entry)
+        arrow = quotient_onto(SPHERE.quotient(Realization.o2("x")), entry)
         assert arrow is not None
         assert arrow(np.linspace(-1.0, 1.0, 8)).shape == (8, 0)
 
@@ -3341,11 +3342,11 @@ class TestTheSphereModO3IsAPoint:
         it does not land in is refused where the entry is written. `[M]` 2026-10-26
         (elegance review): both forgeries below constructed before the clause."""
         with pytest.raises(ValueError, match="does not land in the realization"):
-            dataclasses.replace(SPHERE.quotient(SubgroupOfO3.O2("x")), realization=UNIT_INTERVAL)
+            dataclasses.replace(SPHERE.quotient(Realization.o2("x")), realization=UNIT_INTERVAL)
         with pytest.raises(ValueError, match="realization must be the base"):
-            dataclasses.replace(SPHERE.quotient(SubgroupOfO3.Trivial), realization=Ball(2))
+            dataclasses.replace(SPHERE.quotient(Realization.trivial()), realization=Ball(2))
         with pytest.raises(ValueError, match="BASE's coordinates"):
-            dataclasses.replace(SPHERE.quotient(SubgroupOfO3.Mirror("y")), fundamental_domain=POINT)
+            dataclasses.replace(SPHERE.quotient(Realization.mirror("y")), fundamental_domain=POINT)
 
     @pytest.mark.foundation
     def test_a_point_is_zero_coordinates(self) -> None:

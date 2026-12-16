@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.geometry.transformation import RigidMotion
 
 
@@ -24,29 +24,29 @@ def _g22b_mirror(axis: str) -> RigidMotion:
     return RigidMotion.reflection(normal=np.eye(3)["xyz".index(axis)])
 
 
-def _every_spellable_group() -> list[SubgroupOfO3]:
+def _every_spellable_group() -> list[Realization]:
     named = [
-        SubgroupOfO3.Trivial,
-        SubgroupOfO3.Dinfh,
-        SubgroupOfO3.OctahedralOh,
-        SubgroupOfO3.IcosahedralIh,
-        SubgroupOfO3.SO3,
-        SubgroupOfO3.O3,
+        Realization.trivial(),
+        Realization.dinfh(),
+        Realization.oh(),
+        Realization.ih(),
+        Realization.so3(),
+        Realization.o3(),
     ]
-    named += [SubgroupOfO3.Mirror(a) for a in _g22b_AXES]
-    named += [SubgroupOfO3.SO2(a) for a in _g22b_AXES]
-    named += [SubgroupOfO3.O2(a) for a in _g22b_AXES]
-    named += [SubgroupOfO3.Cn(n) for n in (1, 2, 3, 4)]
-    named += [SubgroupOfO3.Dnh(n) for n in (1, 2, 3, 4)]
+    named += [Realization.mirror(a) for a in _g22b_AXES]
+    named += [Realization.so2(a) for a in _g22b_AXES]
+    named += [Realization.o2(a) for a in _g22b_AXES]
+    named += [Realization.cn(n) for n in (1, 2, 3, 4)]
+    named += [Realization.dnh(n) for n in (1, 2, 3, 4)]
     return named
 
 
 #: Every shipped orbit space of the sphere: the six catalogue keys plus the
 #: derived identity quotient.  A universal below is a universal over THIS.
 _ROSTER = [
-    SubgroupOfO3.O2("x"), SubgroupOfO3.O2("y"), SubgroupOfO3.O2("z"),
-    SubgroupOfO3.Mirror("x"), SubgroupOfO3.Mirror("y"), SubgroupOfO3.Mirror("z"),
-    SubgroupOfO3.Trivial,
+    Realization.o2("x"), Realization.o2("y"), Realization.o2("z"),
+    Realization.mirror("x"), Realization.mirror("y"), Realization.mirror("z"),
+    Realization.trivial(),
 ]
 
 

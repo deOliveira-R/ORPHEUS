@@ -22,6 +22,8 @@ is a claim about a numerics object and lives in
 
 from __future__ import annotations
 
+from tests.gates.geometry._geometry_oracles import _tag_of
+
 import dataclasses
 import itertools
 import numpy as np
@@ -30,8 +32,8 @@ import pytest
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.geometry.manifold import SPHERE
 from orpheus.geometry.roots_of_unity import roots_of_unity
-from orpheus.geometry.symmetry import IdentityComponent, Realization, SubgroupOfO3, _ELEMENT_ATOL
-from tests.gates.geometry._geometry_oracles import permutes
+from orpheus.geometry.symmetry import IdentityComponent, Realization, _ELEMENT_ATOL
+from tests.gates.geometry._geometry_oracles import _rotation_generators, permutes
 
 from tests.gates.geometry._lattice_fixtures import _g22b_AXES, _g22b_mirror, _every_spellable_group
 
@@ -42,48 +44,48 @@ from tests.gates.geometry._lattice_fixtures import _g22b_AXES, _g22b_mirror, _ev
 
 
 _NAMED = [
-    SubgroupOfO3.Trivial,
-    SubgroupOfO3.Mirror("z"),
-    SubgroupOfO3.SO2("z"),
-    SubgroupOfO3.Dinfh,
-    SubgroupOfO3.OctahedralOh,
-    SubgroupOfO3.IcosahedralIh,
-    SubgroupOfO3.SO3,
-    SubgroupOfO3.O3,
+    Realization.trivial(),
+    Realization.mirror("z"),
+    Realization.so2("z"),
+    Realization.dinfh(),
+    Realization.oh(),
+    Realization.ih(),
+    Realization.so3(),
+    Realization.o3(),
 ]
 
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("G", _NAMED, ids=lambda g: g.name)
-def test_named_reflexivity(G: SubgroupOfO3) -> None:
+def test_named_reflexivity(G: Realization) -> None:
     """Every named subgroup contains itself."""
     assert G.contains(G)
 
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("G", _NAMED, ids=lambda g: g.name)
-def test_trivial_inside_every_named_group(G: SubgroupOfO3) -> None:
+def test_trivial_inside_every_named_group(G: Realization) -> None:
     """The trivial group sits at the bottom of the lattice."""
-    assert G.contains(SubgroupOfO3.Trivial)
+    assert G.contains(Realization.trivial())
 
 
 @pytest.mark.foundation
 @pytest.mark.parametrize(
     "G",
     [
-        SubgroupOfO3.Mirror("z"),
-        SubgroupOfO3.SO2("x"),
-        SubgroupOfO3.SO2("z"),
-        SubgroupOfO3.Dinfh,
-        SubgroupOfO3.OctahedralOh,
-        SubgroupOfO3.IcosahedralIh,
-        SubgroupOfO3.SO3,
+        Realization.mirror("z"),
+        Realization.so2("x"),
+        Realization.so2("z"),
+        Realization.dinfh(),
+        Realization.oh(),
+        Realization.ih(),
+        Realization.so3(),
     ],
     ids=lambda g: g.name,
 )
-def test_o3_contains_every_proper_subgroup(G: SubgroupOfO3) -> None:
+def test_o3_contains_every_proper_subgroup(G: Realization) -> None:
     """The orthogonal group sits at the top of the lattice."""
-    assert SubgroupOfO3.O3.contains(G)
+    assert Realization.o3().contains(G)
 
 
 @pytest.mark.foundation
@@ -93,21 +95,21 @@ def test_so2_chain() -> None:
     other axis the middle link breaks and the outer one holds: a rotation
     about :math:`x` is a proper rotation (so it is in :math:`O(3)`) that does
     not preserve the :math:`z`-axis (so it is not in :math:`D_{\infty h}`)."""
-    assert SubgroupOfO3.Dinfh.contains(SubgroupOfO3.SO2("z"))
-    assert SubgroupOfO3.O3.contains(SubgroupOfO3.Dinfh)
-    assert SubgroupOfO3.O3.contains(SubgroupOfO3.SO2("z"))  # transitive
+    assert Realization.dinfh().contains(Realization.so2("z"))
+    assert Realization.o3().contains(Realization.dinfh())
+    assert Realization.o3().contains(Realization.so2("z"))  # transitive
     for other in ("x", "y"):
-        assert not SubgroupOfO3.Dinfh.contains(SubgroupOfO3.SO2(other))
-        assert SubgroupOfO3.O3.contains(SubgroupOfO3.SO2(other))
-        assert SubgroupOfO3.SO3.contains(SubgroupOfO3.SO2(other))
+        assert not Realization.dinfh().contains(Realization.so2(other))
+        assert Realization.o3().contains(Realization.so2(other))
+        assert Realization.so3().contains(Realization.so2(other))
 
 
 @pytest.mark.foundation
 def test_mirror_chain_via_octahedral() -> None:
     r""":math:`\sigma_z \subset O_h \subset O(3)` — the Cartesian tower."""
-    assert SubgroupOfO3.OctahedralOh.contains(SubgroupOfO3.Mirror("z"))
-    assert SubgroupOfO3.O3.contains(SubgroupOfO3.OctahedralOh)
-    assert SubgroupOfO3.O3.contains(SubgroupOfO3.Mirror("z"))
+    assert Realization.oh().contains(Realization.mirror("z"))
+    assert Realization.o3().contains(Realization.oh())
+    assert Realization.o3().contains(Realization.mirror("z"))
 
 
 @pytest.mark.foundation
@@ -119,23 +121,23 @@ def test_octahedral_not_in_so3() -> None:
     project's quadratures (Lebedev grids carry the full :math:`O_h`,
     not just the chiral subgroup :math:`O`).
     """
-    assert not SubgroupOfO3.SO3.contains(SubgroupOfO3.OctahedralOh)
+    assert not Realization.so3().contains(Realization.oh())
 
 
 @pytest.mark.foundation
 def test_icosahedral_not_in_so3() -> None:
     """Same reasoning as above — :math:`I_h` includes inversion."""
-    assert not SubgroupOfO3.SO3.contains(SubgroupOfO3.IcosahedralIh)
+    assert not Realization.so3().contains(Realization.ih())
 
 
 @pytest.mark.foundation
 def test_so3_in_o3_only() -> None:
     """``SO(3)`` is contained only in ``O(3)`` (and itself)."""
     for G in _NAMED:
-        if G in (SubgroupOfO3.SO3, SubgroupOfO3.O3):
-            assert G.contains(SubgroupOfO3.SO3), G
+        if G in (Realization.so3(), Realization.o3()):
+            assert G.contains(Realization.so3()), G
         else:
-            assert not G.contains(SubgroupOfO3.SO3), G
+            assert not G.contains(Realization.so3()), G
 
 
 # ============================================================================
@@ -147,7 +149,7 @@ def test_so3_in_o3_only() -> None:
 @pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 8])
 def test_cn_reflexivity(n: int) -> None:
     """``C_n ⊃ C_n`` for every ``n``."""
-    G = SubgroupOfO3.Cn(n)
+    G = Realization.cn(n)
     assert G.contains(G)
 
 
@@ -169,7 +171,7 @@ def test_cyclic_containment_by_divisibility(
 ) -> None:
     """``C_n ⊆ C_m`` iff ``n ∣ m``."""
     assert (
-        SubgroupOfO3.Cn(outer_n).contains(SubgroupOfO3.Cn(inner_n))
+        Realization.cn(outer_n).contains(Realization.cn(inner_n))
     ) is expected
 
 
@@ -187,11 +189,11 @@ def test_cn_in_so2(n: int) -> None:
     disagree with itself (#432).  The ``n = 1`` row is therefore a
     ``Trivial``-containment row since R1 (``Cn(1)`` IS ``Trivial``); that is
     the merge, not a gap."""
-    assert SubgroupOfO3.SO2("z").contains(SubgroupOfO3.Cn(n))
-    assert SubgroupOfO3.O2("z").contains(SubgroupOfO3.Cn(n))
+    assert Realization.so2("z").contains(Realization.cn(n))
+    assert Realization.o2("z").contains(Realization.cn(n))
     for other in ("x", "y"):
-        assert SubgroupOfO3.SO2(other).contains(SubgroupOfO3.Cn(n)) is (n == 1)
-        assert SubgroupOfO3.O2(other).contains(SubgroupOfO3.Cn(n)) is (n == 1)
+        assert Realization.so2(other).contains(Realization.cn(n)) is (n == 1)
+        assert Realization.o2(other).contains(Realization.cn(n)) is (n == 1)
 
 
 @pytest.mark.foundation
@@ -199,7 +201,7 @@ def test_cn_in_so2(n: int) -> None:
 def test_cn_in_dnh_principal_axis(n: int) -> None:
     """``C_n ⊆ D_{nh}`` — principal-axis rotations sit inside the
     dihedral group."""
-    assert SubgroupOfO3.Dnh(n).contains(SubgroupOfO3.Cn(n))
+    assert Realization.dnh(n).contains(Realization.cn(n))
 
 
 @pytest.mark.foundation
@@ -220,8 +222,8 @@ def test_dnh_contains_sigma_h_at_every_n_but_sigma_x_only_at_EVEN_n() -> None:
     orders this test was parametrized over answer False.
     """
     for n in (1, 2, 3, 4, 6):
-        assert SubgroupOfO3.Dnh(n).contains(SubgroupOfO3.Mirror("z")), n
-        assert SubgroupOfO3.Dnh(n).contains(SubgroupOfO3.Mirror("x")) == (
+        assert Realization.dnh(n).contains(Realization.mirror("z")), n
+        assert Realization.dnh(n).contains(Realization.mirror("x")) == (
             n % 2 == 0
         ), n
 
@@ -240,11 +242,11 @@ def test_dnh_in_o3() -> None:
     assertion correct rather than deleting it.
     """
     for n in (1, 2, 3, 4, 6):
-        assert SubgroupOfO3.O3.contains(SubgroupOfO3.Dnh(n))
-        assert SubgroupOfO3.Dinfh.contains(SubgroupOfO3.Dnh(n))
+        assert Realization.o3().contains(Realization.dnh(n))
+        assert Realization.dinfh().contains(Realization.dnh(n))
         # Not in SO(2)/SO(3) — D_nh contains improper rotations.
-        assert not SubgroupOfO3.SO2("z").contains(SubgroupOfO3.Dnh(n))
-        assert not SubgroupOfO3.SO3.contains(SubgroupOfO3.Dnh(n))
+        assert not Realization.so2("z").contains(Realization.dnh(n))
+        assert not Realization.so3().contains(Realization.dnh(n))
 
 
 # ============================================================================
@@ -256,20 +258,20 @@ def test_dnh_in_o3() -> None:
 def test_repr_and_equality() -> None:
     """Singleton named entries compare equal to themselves; the
     parameterised families compare by their ``n``."""
-    assert SubgroupOfO3.Mirror("z") == SubgroupOfO3.Mirror("z")
-    assert SubgroupOfO3.Mirror("x") != SubgroupOfO3.Mirror("z")
-    assert SubgroupOfO3.Cn(6) == SubgroupOfO3.Cn(6)
-    assert SubgroupOfO3.Cn(4) != SubgroupOfO3.Cn(6)
-    assert SubgroupOfO3.Dnh(4) != SubgroupOfO3.Dnh(6)
+    assert Realization.mirror("z") == Realization.mirror("z")
+    assert Realization.mirror("x") != Realization.mirror("z")
+    assert Realization.cn(6) == Realization.cn(6)
+    assert Realization.cn(4) != Realization.cn(6)
+    assert Realization.dnh(4) != Realization.dnh(6)
     # Repr should not raise and should mention the group name.
     # The repr MUST carry the axis: it is what a reader sees in a failure
     # message, and the three mirrors are three groups.  (Until R1 of #434
     # the lattice walk keyed `visited` and a `_GROUP_CACHE` on it; both now
     # key on the VALUE, whose dataclass `__eq__`/`__hash__` read the tag.)
-    assert "Mirror('z')" in repr(SubgroupOfO3.Mirror("z"))
-    assert repr(SubgroupOfO3.Mirror("x")) != repr(SubgroupOfO3.Mirror("z"))
-    assert "Cn(6)" in repr(SubgroupOfO3.Cn(6))
-    assert "Dnh(4)" in repr(SubgroupOfO3.Dnh(4))
+    assert repr(Realization.mirror("z")) == "Realization.mirror('z')"
+    assert repr(Realization.mirror("x")) != repr(Realization.mirror("z"))
+    assert repr(Realization.cn(6)) == "Realization.cn(6)"
+    assert repr(Realization.dnh(4)) == "Realization.dnh(4)"
 
 
 # ============================================================================
@@ -299,18 +301,18 @@ def test_realized_group_orders_are_textbook() -> None:
     from orpheus.geometry.symmetry import _close_group, _realized_ops
 
     expected = {
-        "Trivial": (SubgroupOfO3.Trivial, 1),
-        "sigma_z": (SubgroupOfO3.Mirror("z"), 2),
-        "C_3": (SubgroupOfO3.Cn(3), 3),
-        "C_4": (SubgroupOfO3.Cn(4), 4),
-        "D_2h": (SubgroupOfO3.Dnh(2), 8),
-        "D_3h": (SubgroupOfO3.Dnh(3), 12),
-        "D_4h": (SubgroupOfO3.Dnh(4), 16),
-        "O_h": (SubgroupOfO3.OctahedralOh, 48),
-        "I_h": (SubgroupOfO3.IcosahedralIh, 120),
+        "Trivial": (Realization.trivial(), 1),
+        "sigma_z": (Realization.mirror("z"), 2),
+        "C_3": (Realization.cn(3), 3),
+        "C_4": (Realization.cn(4), 4),
+        "D_2h": (Realization.dnh(2), 8),
+        "D_3h": (Realization.dnh(3), 12),
+        "D_4h": (Realization.dnh(4), 16),
+        "O_h": (Realization.oh(), 48),
+        "I_h": (Realization.ih(), 120),
     }
     for label, (tag, order) in expected.items():
-        ops = _realized_ops(tag._tag)
+        ops = _realized_ops(_tag_of(tag))
         assert ops is not None, f"{label} has no finite realization"
         assert len(_close_group(ops)) == order, (
             f"|{label}| computed as {len(_close_group(ops))}, expected {order}"
@@ -333,12 +335,12 @@ def test_octahedral_contains_exactly_its_z_axis_subgroups() -> None:
     as ``n in {1,2,3,4,6}``.
     """
     for n in (1, 2, 4):
-        assert SubgroupOfO3.OctahedralOh.contains(SubgroupOfO3.Cn(n)), f"C_{n}"
-        assert SubgroupOfO3.OctahedralOh.contains(SubgroupOfO3.Dnh(n)), f"D_{n}h"
+        assert Realization.oh().contains(Realization.cn(n)), f"C_{n}"
+        assert Realization.oh().contains(Realization.dnh(n)), f"D_{n}h"
     for n in (3, 5, 6):
-        assert not SubgroupOfO3.OctahedralOh.contains(SubgroupOfO3.Cn(n)), f"C_{n}"
+        assert not Realization.oh().contains(Realization.cn(n)), f"C_{n}"
     for n in (3, 6):
-        assert not SubgroupOfO3.OctahedralOh.contains(SubgroupOfO3.Dnh(n)), f"D_{n}h"
+        assert not Realization.oh().contains(Realization.dnh(n)), f"D_{n}h"
 
 
 @pytest.mark.foundation
@@ -351,17 +353,17 @@ def test_computed_containment_obeys_the_order_relation_laws() -> None:
     from orpheus.geometry.symmetry import _close_group, _realized_ops
 
     finite = [
-        SubgroupOfO3.Trivial, SubgroupOfO3.Mirror("z"),
-        SubgroupOfO3.Cn(2), SubgroupOfO3.Cn(3),
-        SubgroupOfO3.Cn(4), SubgroupOfO3.Dnh(1), SubgroupOfO3.Dnh(2),
-        SubgroupOfO3.Dnh(4), SubgroupOfO3.OctahedralOh,
+        Realization.trivial(), Realization.mirror("z"),
+        Realization.cn(2), Realization.cn(3),
+        Realization.cn(4), Realization.dnh(1), Realization.dnh(2),
+        Realization.dnh(4), Realization.oh(),
     ]
     # Nine DISTINCT groups: `Cn(1)` IS `Trivial` since R1 of #434, and a
     # roster listing one group twice would run the laws over a dict that
     # silently holds one key fewer than the list (vv-principles #20).
     assert len(set(finite)) == len(finite) == 9
     order = {
-        g: len(_close_group(_realized_ops(g._tag)))  # type: ignore[arg-type]
+        g: len(_close_group(_realized_ops(_tag_of(g))))  # type: ignore[arg-type]
         for g in finite
     }
 
@@ -414,16 +416,16 @@ def test_a_mirror_is_improper_so_it_is_not_inside_the_rotation_groups() -> None:
 
     dets = [
         M.determinant
-        for M in _close_group(_realized_ops(SubgroupOfO3.Mirror("z")._tag))  # type: ignore[arg-type]
+        for M in _close_group(_realized_ops(_tag_of(Realization.mirror("z"))))  # type: ignore[arg-type]
     ]
     assert sorted(round(d) for d in dets) == [-1, 1], dets
 
-    assert not SubgroupOfO3.SO3.contains(SubgroupOfO3.Mirror("z"))
-    assert not SubgroupOfO3.SO2("z").contains(SubgroupOfO3.Mirror("z"))
-    assert SubgroupOfO3.O3.contains(SubgroupOfO3.Mirror("z"))
+    assert not Realization.so3().contains(Realization.mirror("z"))
+    assert not Realization.so2("z").contains(Realization.mirror("z"))
+    assert Realization.o3().contains(Realization.mirror("z"))
     # The proper sibling behaves oppositely.
-    assert SubgroupOfO3.SO3.contains(SubgroupOfO3.Cn(2))
-    assert SubgroupOfO3.SO2("z").contains(SubgroupOfO3.Cn(2))
+    assert Realization.so3().contains(Realization.cn(2))
+    assert Realization.so2("z").contains(Realization.cn(2))
 
 
 # ============================================================================
@@ -454,13 +456,13 @@ def test_a_mirror_reaches_a_REAL_arm_for_every_continuous_outer_group(
     ones that fall through to the table, and the table is typed
     enum-to-enum so a parameterised tag can never be in it.
     """
-    sigma = SubgroupOfO3.Mirror(axis)
+    sigma = Realization.mirror(axis)
     # Improper (det = -1) ⇒ inside the full groups, outside the proper ones.
-    assert SubgroupOfO3.O3.contains(sigma)
-    assert SubgroupOfO3.Dinfh.contains(sigma)
-    assert not SubgroupOfO3.SO3.contains(sigma)
+    assert Realization.o3().contains(sigma)
+    assert Realization.dinfh().contains(sigma)
+    assert not Realization.so3().contains(sigma)
     for rot_axis in ("x", "y", "z"):
-        assert not SubgroupOfO3.SO2(rot_axis).contains(sigma)
+        assert not Realization.so2(rot_axis).contains(sigma)
 
 
 @pytest.mark.foundation
@@ -468,14 +470,14 @@ def test_a_mirror_reaches_a_REAL_arm_for_every_continuous_outer_group(
 def test_a_mirror_has_exactly_two_subgroups(axis: str) -> None:
     """:math:`\\{e, \\sigma\\}` has order 2, so its only proper subgroup is
     the trivial one — and no other mirror is inside it."""
-    sigma = SubgroupOfO3.Mirror(axis)
-    assert sigma.contains(SubgroupOfO3.Trivial)
+    sigma = Realization.mirror(axis)
+    assert sigma.contains(Realization.trivial())
     assert sigma.contains(sigma)
     for other in ("x", "y", "z"):
         if other != axis:
-            assert not sigma.contains(SubgroupOfO3.Mirror(other))
+            assert not sigma.contains(Realization.mirror(other))
     for rot_axis in ("x", "y", "z"):
-        assert not sigma.contains(SubgroupOfO3.SO2(rot_axis))
+        assert not sigma.contains(Realization.so2(rot_axis))
 
 
 @pytest.mark.foundation
@@ -483,13 +485,13 @@ def test_the_rotation_axis_is_validated_at_CONSTRUCTION() -> None:
     """There is no unnamed axial rotation group — which is what the retired
     bare ``SO2`` entry pretended there was (tracker 2.4, 2026-09-01)."""
     for axis in ("x", "y", "z"):
-        g = SubgroupOfO3.SO2(axis)
+        g = Realization.so2(axis)
         assert g.name == f"SO2_{axis}"
-        assert repr(g) == f"SubgroupOfO3.SO2({axis!r})"
-    with pytest.raises(ValueError, match="axis in x/y/z"):
-        SubgroupOfO3.SO2("w")
-    with pytest.raises(ValueError, match="unnamed axial rotation"):
-        SubgroupOfO3.SO2("")
+        assert repr(g) == f"Realization.so2({axis!r})"
+    with pytest.raises(ValueError, match="axis must be one of"):
+        Realization.so2("w")  # message: "axis must be one of"
+    with pytest.raises(ValueError, match="axis must be one of"):
+        Realization.so2("")
 
 
 @pytest.mark.foundation
@@ -501,14 +503,14 @@ def test_so2_axes_are_three_incomparable_groups() -> None:
     axes = ("x", "y", "z")
     for a in axes:
         for b in axes:
-            g, h = SubgroupOfO3.SO2(a), SubgroupOfO3.SO2(b)
+            g, h = Realization.so2(a), Realization.so2(b)
             assert g.contains(h) is (a == b)
             assert (g == h) is (a == b)
             assert (hash(g) == hash(h)) is (a == b)
         # The only finite subgroup of any of them is the trivial one.
-        assert SubgroupOfO3.SO2(a).contains(SubgroupOfO3.Trivial)
+        assert Realization.so2(a).contains(Realization.trivial())
         for n in (1, 2, 3, 4):
-            assert not SubgroupOfO3.SO2(a).contains(SubgroupOfO3.Dnh(n))
+            assert not Realization.so2(a).contains(Realization.dnh(n))
 
 
 @pytest.mark.foundation
@@ -518,12 +520,12 @@ def test_rotation_axis_is_the_continuous_dual_of_mirror_axis() -> None:
     derivation can read the invariant coordinate off the group and nothing
     that merely CONTAINS axial rotations answers by accident."""
     for axis, index in (("x", 0), ("y", 1), ("z", 2)):
-        assert SubgroupOfO3.SO2(axis).rotation_axis == index
-        assert SubgroupOfO3.SO2(axis).mirror_axis is None
-        assert SubgroupOfO3.Mirror(axis).rotation_axis is None
+        assert Realization.so2(axis).rotation_axis == index
+        assert Realization.so2(axis).mirror_axis is None
+        assert Realization.mirror(axis).rotation_axis is None
     for contains_rotations in (
-        SubgroupOfO3.Dinfh, SubgroupOfO3.SO3, SubgroupOfO3.O3,
-        SubgroupOfO3.Cn(4), SubgroupOfO3.Dnh(2), SubgroupOfO3.Trivial,
+        Realization.dinfh(), Realization.so3(), Realization.o3(),
+        Realization.cn(4), Realization.dnh(2), Realization.trivial(),
     ):
         assert contains_rotations.rotation_axis is None
 
@@ -532,8 +534,8 @@ def test_rotation_axis_is_the_continuous_dual_of_mirror_axis() -> None:
 def test_the_axis_is_validated_at_CONSTRUCTION() -> None:
     """There is no unnamed reflection — which is what the retired tag
     pretended there was."""
-    with pytest.raises(ValueError, match="axis in x/y/z"):
-        SubgroupOfO3.Mirror("w")
+    with pytest.raises(ValueError, match="axis must be one of"):
+        Realization.mirror("w")
 
 
 # ============================================================================
@@ -561,14 +563,14 @@ def test_the_axis_is_validated_at_CONSTRUCTION() -> None:
 #: SO(2), three O(2), C_1..C_4, D_1h..D_4h.
 _SPELLABLE = (
     [
-        SubgroupOfO3.Trivial, SubgroupOfO3.Dinfh, SubgroupOfO3.OctahedralOh,
-        SubgroupOfO3.IcosahedralIh, SubgroupOfO3.SO3, SubgroupOfO3.O3,
+        Realization.trivial(), Realization.dinfh(), Realization.oh(),
+        Realization.ih(), Realization.so3(), Realization.o3(),
     ]
-    + [SubgroupOfO3.Mirror(a) for a in ("x", "y", "z")]
-    + [SubgroupOfO3.SO2(a) for a in ("x", "y", "z")]
-    + [SubgroupOfO3.O2(a) for a in ("x", "y", "z")]
-    + [SubgroupOfO3.Cn(n) for n in (2, 3, 4)]  # C_1 IS Trivial (R1 of #434)
-    + [SubgroupOfO3.Dnh(n) for n in (1, 2, 3, 4)]
+    + [Realization.mirror(a) for a in ("x", "y", "z")]
+    + [Realization.so2(a) for a in ("x", "y", "z")]
+    + [Realization.o2(a) for a in ("x", "y", "z")]
+    + [Realization.cn(n) for n in (2, 3, 4)]  # C_1 IS Trivial (R1 of #434)
+    + [Realization.dnh(n) for n in (1, 2, 3, 4)]
 )
 
 
@@ -578,24 +580,24 @@ def test_the_O2_axis_is_validated_at_CONSTRUCTION() -> None:
     axial ROTATION group (tracker 2.4) and no unnamed reflection (2026-08-02).
 
     The name and the ``repr`` both carry the axis, and both are load-bearing
-    rather than cosmetic: :attr:`SubgroupOfO3.name` keys the orbit-space
+    rather than cosmetic: :attr:`Realization.name` keys the orbit-space
     catalogue (``S^2/O2_x``), and the VALUE — whose dataclass ``__eq__`` /
     ``__hash__`` read the tag — keys the realization cache and the lattice
     walk's ``visited`` set (R1 of #434; until then ``repr`` keyed both), so
     an axis-blind spelling would silently merge three groups into one entry.
     """
     for axis in ("x", "y", "z"):
-        g = SubgroupOfO3.O2(axis)
+        g = Realization.o2(axis)
         assert g.name == f"O2_{axis}"
-        assert repr(g) == f"SubgroupOfO3.O2({axis!r})"
+        assert repr(g) == f"Realization.o2({axis!r})"
     # three names, three reprs — the collapse the cache would suffer.
-    assert len({SubgroupOfO3.O2(a).name for a in ("x", "y", "z")}) == 3
-    assert len({repr(SubgroupOfO3.O2(a)) for a in ("x", "y", "z")}) == 3
+    assert len({Realization.o2(a).name for a in ("x", "y", "z")}) == 3
+    assert len({repr(Realization.o2(a)) for a in ("x", "y", "z")}) == 3
 
-    with pytest.raises(ValueError, match="axis in x/y/z"):
-        SubgroupOfO3.O2("w")
-    with pytest.raises(ValueError, match="unnamed axial group"):
-        SubgroupOfO3.O2("")
+    with pytest.raises(ValueError, match="axis must be one of"):
+        Realization.o2("w")
+    with pytest.raises(ValueError, match="axis must be one of"):
+        Realization.o2("")
 
 
 @pytest.mark.foundation
@@ -621,17 +623,17 @@ def test_rotation_axis_answers_for_the_STABILISER_too_and_mirror_axis_does_not()
     rotations may answer.
     """
     for axis, index in (("x", 0), ("y", 1), ("z", 2)):
-        assert SubgroupOfO3.O2(axis).rotation_axis == index
-        assert SubgroupOfO3.O2(axis).mirror_axis is None
+        assert Realization.o2(axis).rotation_axis == index
+        assert Realization.o2(axis).mirror_axis is None
     # NEGATIVE: D_∞h contains every rotation about z and answers None,
     # because sigma_h FLIPS the axis — the discriminating case, since a
     # naive "does it contain the rotations?" reading would answer 2.
-    assert SubgroupOfO3.Dinfh.contains(SubgroupOfO3.SO2("z"))
-    assert SubgroupOfO3.Dinfh.rotation_axis is None
+    assert Realization.dinfh().contains(Realization.so2("z"))
+    assert Realization.dinfh().rotation_axis is None
     for other in (
-        SubgroupOfO3.SO3, SubgroupOfO3.O3, SubgroupOfO3.Cn(4),
-        SubgroupOfO3.Dnh(2), SubgroupOfO3.Trivial,
-        SubgroupOfO3.Mirror("x"), SubgroupOfO3.OctahedralOh,
+        Realization.so3(), Realization.o3(), Realization.cn(4),
+        Realization.dnh(2), Realization.trivial(),
+        Realization.mirror("x"), Realization.oh(),
     ):
         assert other.rotation_axis is None, other.name
 
@@ -651,7 +653,7 @@ def test_the_stabiliser_sits_strictly_above_its_rotation_half(axis: str) -> None
     ``IdentityComponent.contains_element`` (the proper/improper distinction,
     one body since R1 of #434) must redden.
     """
-    rot, stab = SubgroupOfO3.SO2(axis), SubgroupOfO3.O2(axis)
+    rot, stab = Realization.so2(axis), Realization.o2(axis)
 
     assert stab.contains(rot)
     assert not rot.contains(stab)
@@ -664,20 +666,20 @@ def test_the_stabiliser_sits_strictly_above_its_rotation_half(axis: str) -> None
     # ``other.__class__ is self.__class__`` — so dicts and sets are correct
     # and this is a collision, not a bug. The property that matters is the
     # one asserted here.
-    assert len({stab, rot, SubgroupOfO3.Mirror(axis)}) == 3
+    assert len({stab, rot, Realization.mirror(axis)}) == 3
 
-    assert SubgroupOfO3.O3.contains(stab)
-    assert SubgroupOfO3.O3.contains(rot)
+    assert Realization.o3().contains(stab)
+    assert Realization.o3().contains(rot)
     # the discriminating pair: O(2)_a carries reflections, SO(2)_a does not.
-    assert not SubgroupOfO3.SO3.contains(stab)
-    assert SubgroupOfO3.SO3.contains(rot)
+    assert not Realization.so3().contains(stab)
+    assert Realization.so3().contains(rot)
 
     # D_∞h = O(2)_z × {e, σ_h} is realized about z, so it contains BOTH
     # axial families about z and NEITHER about any other axis.
-    assert SubgroupOfO3.Dinfh.contains(stab) is (axis == "z")
-    assert SubgroupOfO3.Dinfh.contains(rot) is (axis == "z")
+    assert Realization.dinfh().contains(stab) is (axis == "z")
+    assert Realization.dinfh().contains(rot) is (axis == "z")
     # ... and no axial group contains D_∞h, SO(3) or O(3): none fixes an axis.
-    for continuous in (SubgroupOfO3.Dinfh, SubgroupOfO3.SO3, SubgroupOfO3.O3):
+    for continuous in (Realization.dinfh(), Realization.so3(), Realization.o3()):
         assert not stab.contains(continuous)
         assert not rot.contains(continuous)
 
@@ -696,13 +698,13 @@ def test_O2_axes_are_three_incomparable_groups() -> None:
     axes = ("x", "y", "z")
     for a in axes:
         for b in axes:
-            g, h = SubgroupOfO3.O2(a), SubgroupOfO3.O2(b)
+            g, h = Realization.o2(a), Realization.o2(b)
             assert g.contains(h) is (a == b)
             assert (g == h) is (a == b)
             assert (hash(g) == hash(h)) is (a == b)
             # cross-family: O(2)_a ⊇ SO(2)_b iff a == b, never conversely.
-            assert g.contains(SubgroupOfO3.SO2(b)) is (a == b)
-            assert SubgroupOfO3.SO2(b).contains(g) is False
+            assert g.contains(Realization.so2(b)) is (a == b)
+            assert Realization.so2(b).contains(g) is False
 
 
 @pytest.mark.foundation
@@ -725,15 +727,15 @@ def test_exactly_the_mirrors_THROUGH_the_axis_lie_in_its_stabiliser(
     The rotation half admits NO mirror on any axis (``det = -1``), which is
     the leg that keeps this from reading as "any reflection is fine".
     """
-    stab, rot = SubgroupOfO3.O2(axis), SubgroupOfO3.SO2(axis)
+    stab, rot = Realization.o2(axis), Realization.so2(axis)
     for plane in ("x", "y", "z"):
-        assert stab.contains(SubgroupOfO3.Mirror(plane)) is (plane != axis), (
+        assert stab.contains(Realization.mirror(plane)) is (plane != axis), (
             f"O2({axis}) vs sigma_{plane}"
         )
-        assert not rot.contains(SubgroupOfO3.Mirror(plane))
+        assert not rot.contains(Realization.mirror(plane))
     # exactly two of the three coordinate mirrors, never three, never one.
     assert sum(
-        stab.contains(SubgroupOfO3.Mirror(p)) for p in ("x", "y", "z")
+        stab.contains(Realization.mirror(p)) for p in ("x", "y", "z")
     ) == 2
 
 
@@ -763,25 +765,25 @@ def test_the_finite_relations_of_the_stabiliser_are_COMPUTED_from_realizations()
     on two of three axes. Only the computed relation gets both right.
     """
     for n in (1, 2, 3, 4, 6):
-        assert SubgroupOfO3.O2("z").contains(SubgroupOfO3.Cn(n)), n
+        assert Realization.o2("z").contains(Realization.cn(n)), n
         for other in ("x", "y"):
-            assert SubgroupOfO3.O2(other).contains(SubgroupOfO3.Cn(n)) is (n == 1)
+            assert Realization.o2(other).contains(Realization.cn(n)) is (n == 1)
 
     for axis in ("x", "y", "z"):
-        assert SubgroupOfO3.O2(axis).contains(SubgroupOfO3.Dnh(1)) is (axis == "x")
+        assert Realization.o2(axis).contains(Realization.dnh(1)) is (axis == "x")
         for n in (2, 3, 4, 6):
-            assert not SubgroupOfO3.O2(axis).contains(SubgroupOfO3.Dnh(n)), (axis, n)
+            assert not Realization.o2(axis).contains(Realization.dnh(n)), (axis, n)
         for polyhedral in (
-            SubgroupOfO3.OctahedralOh, SubgroupOfO3.IcosahedralIh,
+            Realization.oh(), Realization.ih(),
         ):
-            assert not SubgroupOfO3.O2(axis).contains(polyhedral)
-            assert not polyhedral.contains(SubgroupOfO3.O2(axis))
+            assert not Realization.o2(axis).contains(polyhedral)
+            assert not polyhedral.contains(Realization.o2(axis))
         # ... and the trivial group is inside every one of them — under ONE
         # spelling: since R1 of #434 `Cn(1)` IS `Trivial` (the normalisation
         # is the fact; asserting containment of both would be one assertion
         # written twice — see `test_cn_in_so2`'s history note).
-        assert SubgroupOfO3.Cn(1) == SubgroupOfO3.Trivial
-        assert SubgroupOfO3.O2(axis).contains(SubgroupOfO3.Trivial)
+        assert Realization.cn(1) == Realization.trivial()
+        assert Realization.o2(axis).contains(Realization.trivial())
 
 
 @pytest.mark.foundation
@@ -823,7 +825,7 @@ def test_the_whole_spellable_lattice_obeys_the_order_relation_laws() -> None:
     assert n == 22, f"the spellable set moved: {n} members"
     assert len(set(_SPELLABLE)) == n, "the spellable set lists one group twice"
     below = [[a.contains(b) for b in _SPELLABLE] for a in _SPELLABLE]
-    elements = [_group_elements(g._tag) for g in _SPELLABLE]
+    elements = [_group_elements(g) for g in _SPELLABLE]
     order = [None if e is None else len(e) for e in elements]
 
     for i, g in enumerate(_SPELLABLE):
@@ -903,8 +905,8 @@ def test_generic_images_of_the_stabiliser_carry_BOTH_components(
 
     points = _generic_directions()
     m = len(_INCOMMENSURATE_ANGLES)
-    rotations = SubgroupOfO3.SO2(axis).generic_images(points)
-    both = SubgroupOfO3.O2(axis).generic_images(points)
+    rotations = Realization.so2(axis).generic_images(points)
+    both = Realization.o2(axis).generic_images(points)
     assert len(rotations) == m
     assert len(both) == 2 * m
 
@@ -943,20 +945,20 @@ def test_every_generic_image_of_the_stabiliser_FIXES_THE_AXIS(axis: str) -> None
     from orpheus.geometry.symmetry import _axis_vector
 
     e_a = _axis_vector(axis)
-    images = SubgroupOfO3.O2(axis).generic_images(e_a.reshape(1, 3))
+    images = Realization.o2(axis).generic_images(e_a.reshape(1, 3))
     assert len(images) == 12
     assert max(float(np.max(np.abs(im[0] - e_a))) for im in images) == 0.0
 
     points = _generic_directions()
     gram = points @ points.T
-    for image in SubgroupOfO3.O2(axis).generic_images(points):
+    for image in Realization.o2(axis).generic_images(points):
         np.testing.assert_allclose(image @ image.T, gram, atol=1e-14)
 
     # NEGATIVE control — the horizontal mirror is outside O(2)_a and moves
     # the axis by the full diameter.
     sigma_h = RigidMotion.reflection(normal=e_a)
     assert float(np.max(np.abs(sigma_h.linear @ e_a - e_a))) == 2.0
-    assert not SubgroupOfO3.O2(axis).contains(SubgroupOfO3.Mirror(axis))
+    assert not Realization.o2(axis).contains(Realization.mirror(axis))
 
 
 @pytest.mark.foundation
@@ -1008,8 +1010,8 @@ def test_the_MIRRORED_half_is_inert_for_the_incommensurate_probe_and_that_is_a_T
     for axis in ("x", "y", "z"):
         for L in (1, 2, 3, 4, 5, 6):
             basis = SphericalHarmonicBasis(L=L)
-            both = mask(basis, SubgroupOfO3.O2(axis))
-            proper = mask(basis, SubgroupOfO3.SO2(axis))
+            both = mask(basis, Realization.o2(axis))
+            proper = mask(basis, Realization.so2(axis))
             assert np.array_equal(both, proper), (
                 f"axis {axis}, L={L}: the mirrored half changed the mask — "
                 f"which the invariant-ring theorem forbids"
@@ -1021,7 +1023,7 @@ def test_the_MIRRORED_half_is_inert_for_the_incommensurate_probe_and_that_is_a_T
     # real slot per degree, so the equality above is a real coincidence of
     # two selections rather than of two universal answers.
     basis = SphericalHarmonicBasis(L=4)
-    live = mask(basis, SubgroupOfO3.O2("x")) & basis.live_slot_mask
+    live = mask(basis, Realization.o2("x")) & basis.live_slot_mask
     assert int(live.sum()) == 5 and int(basis.live_slot_mask.sum()) == 25
 
 
@@ -1046,7 +1048,7 @@ def _linear_part(points: np.ndarray, image: np.ndarray) -> np.ndarray:
 
 
 class TestOrbitStabiliser:
-    r"""The defining laws of :attr:`SubgroupOfO3.orbit_stabiliser` — the
+    r"""The defining laws of :attr:`Realization.orbit_stabiliser` — the
     largest subgroup of :math:`O(3)` with this group's orbits (a math concept
     ships with a test of its intrinsic properties, not only of its use).
 
@@ -1058,17 +1060,17 @@ class TestOrbitStabiliser:
     """
 
     @staticmethod
-    def _lattice() -> list[SubgroupOfO3]:
+    def _lattice() -> list[Realization]:
         """Every family the module realizes, one or more members each — the
         DENOMINATOR of the two universals below, written out."""
-        G = SubgroupOfO3
+        G = Realization
         return (
-            [G.Trivial, G.Dinfh, G.OctahedralOh, G.IcosahedralIh, G.SO3, G.O3]
-            + [G.Cn(n) for n in (1, 2, 3, 4, 6)]
-            + [G.Dnh(n) for n in (1, 2, 3, 4)]
-            + [G.Mirror(a) for a in "xyz"]
-            + [G.SO2(a) for a in "xyz"]
-            + [G.O2(a) for a in "xyz"]
+            [G.trivial(), G.dinfh(), G.oh(), G.ih(), G.so3(), G.o3()]
+            + [G.cn(n) for n in (1, 2, 3, 4, 6)]
+            + [G.dnh(n) for n in (1, 2, 3, 4)]
+            + [G.mirror(a) for a in "xyz"]
+            + [G.so2(a) for a in "xyz"]
+            + [G.o2(a) for a in "xyz"]
         )
 
     def test_it_CONTAINS_the_group_and_is_IDEMPOTENT(self) -> None:
@@ -1091,10 +1093,10 @@ class TestOrbitStabiliser:
             if g.orbit_stabiliser != g
         }
         assert grown == {
-            "SubgroupOfO3.SO2('x')": "SubgroupOfO3.O2('x')",
-            "SubgroupOfO3.SO2('y')": "SubgroupOfO3.O2('y')",
-            "SubgroupOfO3.SO2('z')": "SubgroupOfO3.O2('z')",
-            "SubgroupOfO3.SO3": "SubgroupOfO3.O3",
+            "Realization.so2('x')": "Realization.o2('x')",
+            "Realization.so2('y')": "Realization.o2('y')",
+            "Realization.so2('z')": "Realization.o2('z')",
+            "Realization.so3()": "Realization.o3()",
         }
 
 
@@ -1144,7 +1146,7 @@ class TestTheNormaliserCriterionIsEXACTAndAgreesWithBruteConjugation:
     def test_an_axial_group_is_normalised_exactly_by_the_axis_preserving_motions(
         self, axis
     ):
-        for H in (SubgroupOfO3.O2(axis), SubgroupOfO3.SO2(axis)):
+        for H in (Realization.o2(axis), Realization.so2(axis)):
             assert H.is_normalised_by(_g22b_rot(axis, float(np.e)))       # rotation about a
             assert H.is_normalised_by(_g22b_mirror(axis))                 # flips ê_a -> -ê_a
             for other in _g22b_AXES:
@@ -1163,25 +1165,25 @@ class TestTheNormaliserCriterionIsEXACTAndAgreesWithBruteConjugation:
         tilted plane.  That pair is the reason step 1 (normalise) must run
         BEFORE step 2 (contains), and it is the sharpest row here.
         """
-        O2x, SO2x = SubgroupOfO3.O2("x"), SubgroupOfO3.SO2("x")
-        sx, sy, sz = (SubgroupOfO3.Mirror(a) for a in _g22b_AXES)
+        O2x, SO2x = Realization.o2("x"), Realization.so2("x")
+        sx, sy, sz = (Realization.mirror(a) for a in _g22b_AXES)
         assert O2x.contains(sy) and not O2x.normalises(sy)      # <- the sharp row
         assert O2x.normalises(sx) and O2x.normalises(SO2x) and O2x.normalises(O2x)
-        assert O2x.normalises(SubgroupOfO3.Trivial)
-        assert not O2x.normalises(SubgroupOfO3.Cn(4))
-        assert SubgroupOfO3.Dinfh.normalises(SubgroupOfO3.O2("z"))
-        assert SubgroupOfO3.Dinfh.normalises(sz)
-        assert not SubgroupOfO3.Dinfh.normalises(O2x)
-        assert SubgroupOfO3.SO3.normalises(SubgroupOfO3.Trivial)
-        assert not SubgroupOfO3.SO3.normalises(sz)
-        assert not SubgroupOfO3.SO3.normalises(SubgroupOfO3.O2("z"))
+        assert O2x.normalises(Realization.trivial())
+        assert not O2x.normalises(Realization.cn(4))
+        assert Realization.dinfh().normalises(Realization.o2("z"))
+        assert Realization.dinfh().normalises(sz)
+        assert not Realization.dinfh().normalises(O2x)
+        assert Realization.so3().normalises(Realization.trivial())
+        assert not Realization.so3().normalises(sz)
+        assert not Realization.so3().normalises(Realization.o2("z"))
         for a in _g22b_AXES:                       # D_2h normalises each of its mirrors
-            assert SubgroupOfO3.Dnh(2).normalises(SubgroupOfO3.Mirror(a))
-        assert SubgroupOfO3.Dnh(2).normalises(O2x)
-        assert not SubgroupOfO3.Cn(4).normalises(sy)
-        assert SubgroupOfO3.Cn(4).normalises(sz)
-        assert SubgroupOfO3.SO2("y").normalises(sy)
-        assert not SubgroupOfO3.SO2("z").normalises(sy)
+            assert Realization.dnh(2).normalises(Realization.mirror(a))
+        assert Realization.dnh(2).normalises(O2x)
+        assert not Realization.cn(4).normalises(sy)
+        assert Realization.cn(4).normalises(sz)
+        assert Realization.so2("y").normalises(sy)
+        assert not Realization.so2("z").normalises(sy)
 
     @pytest.mark.foundation
     def test_normalisation_is_REFLEXIVE_on_every_spellable_group(self):
@@ -1203,15 +1205,15 @@ class TestTheNormaliserCriterionIsEXACTAndAgreesWithBruteConjugation:
         """``G.normalises(H)`` must be ``all(H.is_normalised_by(g))`` over a
         finite ``G`` — one relation, two entry points, no drift."""
         for G in (
-            SubgroupOfO3.Dnh(2),
-            SubgroupOfO3.Cn(4),
-            SubgroupOfO3.Mirror("x"),
-            SubgroupOfO3.OctahedralOh,
+            Realization.dnh(2),
+            Realization.cn(4),
+            Realization.mirror("x"),
+            Realization.oh(),
         ):
             for H in (
-                SubgroupOfO3.Mirror("y"),
-                SubgroupOfO3.O2("x"),
-                SubgroupOfO3.Trivial,
+                Realization.mirror("y"),
+                Realization.o2("x"),
+                Realization.trivial(),
             ):
                 assert G.normalises(H) is all(
                     H.is_normalised_by(g) for g in _closed(G)
@@ -1224,8 +1226,8 @@ class TestTheNormaliserCriterionIsEXACTAndAgreesWithBruteConjugation:
         certificate may not do but a REFUTATION may — can fail
         ``H.is_normalised_by``."""
         for axis in _g22b_AXES:
-            for G in (SubgroupOfO3.SO2(axis), SubgroupOfO3.O2(axis)):
-                for H in (SubgroupOfO3.O2(axis), SubgroupOfO3.Mirror(axis)):
+            for G in (Realization.so2(axis), Realization.o2(axis)):
+                for H in (Realization.o2(axis), Realization.mirror(axis)):
                     if not G.normalises(H):
                         continue
                     for theta in _g22b_INCOMMENSURATE:
@@ -1237,13 +1239,13 @@ class TestTheNormaliserCriterionIsEXACTAndAgreesWithBruteConjugation:
 # =============================================================================
 
 
-def _closed(group: SubgroupOfO3) -> list[RigidMotion]:
+def _closed(group: Realization) -> list[RigidMotion]:
     """The group's realized ELEMENTS (the closure), for the brute-force
     conjugation controls above — the draft defined it beside the manifold
     gates; the symmetry gates need it too."""
     from tests.gates.geometry._geometry_oracles import _group_elements
 
-    elems = _group_elements(group._tag)
+    elems = _group_elements(group)
     assert elems is not None
     return list(elems)
 
@@ -1415,23 +1417,23 @@ _r1_MEMBERS = (
 )
 
 
-def _r1_group(name: str) -> SubgroupOfO3:
+def _r1_group(name: str) -> Realization:
     """The production group a roster label names."""
-    G = SubgroupOfO3
-    fixed = {"Trivial": G.Trivial, "Dinfh": G.Dinfh, "Oh": G.OctahedralOh,
-             "Ih": G.IcosahedralIh, "SO3": G.SO3, "O3": G.O3}
+    G = Realization
+    fixed = {"Trivial": G.trivial(), "Dinfh": G.dinfh(), "Oh": G.oh(),
+             "Ih": G.ih(), "SO3": G.so3(), "O3": G.o3()}
     if name in fixed:
         return fixed[name]
     if name.startswith("sigma_"):
-        return G.Mirror(name[-1])
+        return G.mirror(name[-1])
     if name.startswith("SO2_"):
-        return G.SO2(name[-1])
+        return G.so2(name[-1])
     if name.startswith("O2_"):
-        return G.O2(name[-1])
+        return G.o2(name[-1])
     if name.startswith("C_"):
-        return G.Cn(int(name[2:]))
+        return G.cn(int(name[2:]))
     if name.startswith("D_") and name.endswith("h"):
-        return G.Dnh(int(name[2:-1]))
+        return G.dnh(int(name[2:-1]))
     raise ValueError(name)  # pragma: no cover - roster guard
 
 
@@ -1630,16 +1632,16 @@ class TestR1TheRealizationIsWhatTheGroupIS:
         seen = {}
         for name in _r1_MEMBERS:
             group = _r1_group(name)
-            realization = group.realization
+            realization = group
             assert isinstance(realization, Realization), name
             assert isinstance(realization.component, IdentityComponent), name
-            n_generators = len(realization.component.generators)
+            n_generators = len(_rotation_generators(realization.component))
             assert n_generators in (0, 1, 3), (
                 f"{name}: so(3) has no {n_generators}-dimensional subalgebra"
             )
-            assert realization.component.dim == n_generators == group.dim, name
-            assert group.dim == _r1_DIM[name], (name, group.dim, _r1_DIM[name])
-            seen[group.dim] = seen.get(group.dim, 0) + 1
+            assert realization.component.rotation.rank == n_generators == group.lie_dimension, name
+            assert group.lie_dimension == _r1_DIM[name], (name, group.lie_dimension, _r1_DIM[name])
+            seen[group.lie_dimension] = seen.get(group.lie_dimension, 0) + 1
         assert seen == {0: 22, 1: 7, 3: 2}, seen
         assert 2 not in seen, "a two-dimensional subalgebra of so(3) is impossible"
 
@@ -1650,7 +1652,7 @@ class TestR1TheRealizationIsWhatTheGroupIS:
         length.  A duplicated generator would pass a length check and fail this.
         """
         for name in _r1_MEMBERS:
-            generators = _r1_group(name).realization.component.generators
+            generators = _rotation_generators(_r1_group(name).component)
             for X in generators:
                 assert X.shape == (3, 3), name
                 np.testing.assert_allclose(X, -X.T, atol=1e-14,
@@ -1674,7 +1676,7 @@ class TestR1TheRealizationIsWhatTheGroupIS:
         """
         identity = RigidMotion.identity(3)
         for name in _r1_MEMBERS:
-            realization = _r1_group(name).realization
+            realization = _r1_group(name)
             representatives = realization.representatives
             assert representatives, name
             assert representatives[0].approximately_equals(identity, atol=_ELEMENT_ATOL), (
@@ -1698,7 +1700,7 @@ class TestR1TheRealizationIsWhatTheGroupIS:
         wearing an element list's name.
         """
         for name in _r1_MEMBERS:
-            realization = _r1_group(name).realization
+            realization = _r1_group(name)
             if not realization.is_finite:
                 with pytest.raises(ValueError, match="continuous"):
                     _ = realization.elements
@@ -1724,8 +1726,8 @@ class TestR1TheRealizationIsWhatTheGroupIS:
         axis the tag NAMES, and it is the kernel of the generator.
         """
         for name in _r1_MEMBERS:
-            component = _r1_group(name).realization.component
-            if component.dim != 1:
+            component = _r1_group(name).component
+            if component.rotation.rank != 1:
                 with pytest.raises(ValueError, match="axis"):
                     _ = component.axis
                 continue
@@ -1733,7 +1735,7 @@ class TestR1TheRealizationIsWhatTheGroupIS:
             axis = component.axis
             np.testing.assert_allclose(np.abs(axis), np.abs(expected), atol=1e-12,
                                        err_msg=f"{name}: axis {axis}")
-            (X,) = component.generators
+            (X,) = _rotation_generators(component)
             np.testing.assert_allclose(X @ axis, np.zeros(3), atol=1e-12,
                                        err_msg=f"{name}: the axis is not ker X")
 
@@ -1787,7 +1789,7 @@ class TestR1TheFiniteRealizationsAreTheTextbookGroups:
         reference = _r1_finite_reference()
         worst = 0.0
         for name, expected in reference.items():
-            realization = _r1_group(name).realization
+            realization = _r1_group(name)
             assert realization.is_finite, name
             realized = np.array([e.linear for e in realization.elements])
             assert len(realized) == len(expected), (name, len(realized), len(expected))
@@ -1980,36 +1982,36 @@ class TestR1TheNormaliserIsExactAndComputed:
         * **component SO(3)** — :math:`\mathrm{Ad}` is transitive on the
           non-central elements, so only :math:`H \subseteq \{e, -I\}` survives.
         """
-        G = SubgroupOfO3
+        G = Realization
         # (1) finite other: C_n and D_nh are realized about z, and the criterion
         #     SEPARATES them — this pair is the case's discriminating content.
         for n in (2, 3, 4, 6):
-            assert G.SO2("z").normalises(G.Cn(n)), n
-            assert not G.SO2("z").normalises(G.Dnh(n)), n
-            assert not G.SO2("x").normalises(G.Cn(n)), n
-        assert not G.SO2("z").normalises(G.Dnh(1))
+            assert G.so2("z").normalises(G.cn(n)), n
+            assert not G.so2("z").normalises(G.dnh(n)), n
+            assert not G.so2("x").normalises(G.cn(n)), n
+        assert not G.so2("z").normalises(G.dnh(1))
         #     the mirror table is the diagonal: sigma_b commutes with [a]_x iff b == a
         for a in _r1_AXES:
             for b in _r1_AXES:
-                assert G.SO2(a).normalises(G.Mirror(b)) is (a == b), (a, b)
+                assert G.so2(a).normalises(G.mirror(b)) is (a == b), (a, b)
         # (2)/(3) axial other, same and different axis.
         for a in _r1_AXES:
-            assert G.SO2(a).normalises(G.O2(a)) and G.SO2(a).normalises(G.SO2(a))
-            assert G.O2(a).normalises(G.SO2(a)) and G.O2(a).normalises(G.O2(a))
+            assert G.so2(a).normalises(G.o2(a)) and G.so2(a).normalises(G.so2(a))
+            assert G.o2(a).normalises(G.so2(a)) and G.o2(a).normalises(G.o2(a))
             for b in _r1_AXES:
                 if b == a:
                     continue
-                assert not G.SO2(a).normalises(G.O2(b)), (a, b)
-                assert not G.SO2(a).normalises(G.SO2(b)), (a, b)
+                assert not G.so2(a).normalises(G.o2(b)), (a, b)
+                assert not G.so2(a).normalises(G.so2(b)), (a, b)
         # (4) D_inf_h other — pinned to z.
-        assert G.SO2("z").normalises(G.Dinfh) and G.Dinfh.normalises(G.Dinfh)
-        assert not G.SO2("x").normalises(G.Dinfh)
-        assert not G.SO2("y").normalises(G.Dinfh)
+        assert G.so2("z").normalises(G.dinfh()) and G.dinfh().normalises(G.dinfh())
+        assert not G.so2("x").normalises(G.dinfh())
+        assert not G.so2("y").normalises(G.dinfh())
         # (5) component SO(3): only the centre {e, -I} survives.
-        assert G.SO3.normalises(G.Trivial) and G.SO3.normalises(G.SO3)
-        assert G.SO3.normalises(G.O3) and G.O3.normalises(G.SO3)
-        for finite in (G.Mirror("z"), G.Cn(2), G.Dnh(2), G.OctahedralOh, G.IcosahedralIh):
-            assert not G.SO3.normalises(finite), finite.name
+        assert G.so3().normalises(G.trivial()) and G.so3().normalises(G.so3())
+        assert G.so3().normalises(G.o3()) and G.o3().normalises(G.so3())
+        for finite in (G.mirror("z"), G.cn(2), G.dnh(2), G.oh(), G.ih()):
+            assert not G.so3().normalises(finite), finite.name
 
     @pytest.mark.foundation
     def test_CONTAINMENT_and_NORMALISATION_are_independent_in_BOTH_directions(self) -> None:
@@ -2036,10 +2038,10 @@ class TestR1TheNormaliserIsExactAndComputed:
         kernel that asked ``contains`` first would answer a question about a
         group that does not act.
         """
-        O2x = SubgroupOfO3.O2("x")
+        O2x = Realization.o2("x")
         expected = {"x": (False, True), "y": (True, False), "z": (True, False)}
         for axis, (contained, normalised) in expected.items():
-            mirror = SubgroupOfO3.Mirror(axis)
+            mirror = Realization.mirror(axis)
             assert O2x.contains(mirror) is contained, axis
             assert O2x.normalises(mirror) is normalised, axis
 
@@ -2071,9 +2073,9 @@ def _r1_product_directions(n_phi: int) -> np.ndarray:
     return np.vstack(rows)
 
 
-def _r1_permuted_by_every_element(points: np.ndarray, group: SubgroupOfO3) -> bool:
+def _r1_permuted_by_every_element(points: np.ndarray, group: Realization) -> bool:
     """Every element of the finite ``group`` maps the point set onto itself (the test-side ``permutes`` oracle)."""
-    realization = group.realization
+    realization = group
     if not realization.is_finite:
         raise ValueError(f"{group.name} is continuous: it has no finite element set to permute by")
     return all(permutes(g, points, atol=1e-13) is not None for g in realization.elements)
@@ -2106,7 +2108,7 @@ class TestR1AConnectedGroupIsDecidedByItsLieAlgebra:
         :math:`\rho = 10^{-6}` down to :math:`\rho = 1` — the refusal is on the
         DISTANCE, so the smallest one that clears the window must already fail.
         """
-        component = SubgroupOfO3.SO2(axis).realization.component
+        component = Realization.so2(axis).component
         e = _r1_axis(axis)
         on_axis = np.array([0.9 * e, -0.3 * e, np.zeros(3), 1.0 * e])
         assert component.fixes(on_axis, atol=1e-13)
@@ -2115,7 +2117,7 @@ class TestR1AConnectedGroupIsDecidedByItsLieAlgebra:
             off_axis = np.vstack([on_axis, (0.2 * e + rho * other)[None, :]])
             assert not component.fixes(off_axis, atol=1e-13), rho
         # the O(2)_a component is the SAME torus — one criterion, two members
-        assert SubgroupOfO3.O2(axis).realization.component.fixes(on_axis, atol=1e-13)
+        assert Realization.o2(axis).component.fixes(on_axis, atol=1e-13)
 
     @pytest.mark.foundation
     @pytest.mark.catches("ERR-072")
@@ -2137,9 +2139,9 @@ class TestR1AConnectedGroupIsDecidedByItsLieAlgebra:
         """
         for n_phi in (3, 4, 5, 6, 8, 12, 16):
             nodes = _r1_product_directions(n_phi)
-            assert _r1_permuted_by_every_element(nodes, SubgroupOfO3.Cn(4)) is (n_phi % 4 == 0), n_phi
+            assert _r1_permuted_by_every_element(nodes, Realization.cn(4)) is (n_phi % 4 == 0), n_phi
             for axis in _r1_AXES:
-                component = SubgroupOfO3.SO2(axis).realization.component
+                component = Realization.so2(axis).component
                 assert not component.fixes(nodes, atol=1e-13), (n_phi, axis)
 
     @pytest.mark.foundation
@@ -2151,13 +2153,13 @@ class TestR1AConnectedGroupIsDecidedByItsLieAlgebra:
         called the answer :math:`SO(3)`, and 60 of those 120 matrices are
         improper, hence not in :math:`SO(3)` at all.
         """
-        component = SubgroupOfO3.SO3.realization.component
-        assert component.dim == 3
+        component = Realization.so3().component
+        assert component.rotation.rank == 3
         assert component.fixes(np.zeros((1, 3)), atol=1e-13)
         assert component.fixes(np.zeros((4, 3)), atol=1e-13)
         assert not component.fixes(_r1_icosahedron(), atol=1e-13)
         assert not component.fixes(np.array([[1e-6, 0.0, 0.0]]), atol=1e-13)
-        assert SubgroupOfO3.O3.realization.component.dim == 3
+        assert Realization.o3().component.rotation.rank == 3
 
     @pytest.mark.foundation
     @pytest.mark.catches("ERR-072")
@@ -2185,9 +2187,9 @@ class TestR1AConnectedGroupIsDecidedByItsLieAlgebra:
             return True
 
         assert sampled_so2_z_invariant(nodes) is True
-        assert SubgroupOfO3.SO2("z").realization.component.fixes(nodes, atol=1e-13) is False
-        assert len(SubgroupOfO3.Dnh(8).realization.elements) == 32
-        assert _r1_permuted_by_every_element(nodes, SubgroupOfO3.Dnh(8)) is True
+        assert Realization.so2("z").component.fixes(nodes, atol=1e-13) is False
+        assert len(Realization.dnh(8).elements) == 32
+        assert _r1_permuted_by_every_element(nodes, Realization.dnh(8)) is True
 
 
 # --------------------------------------------------------------------------
@@ -2209,34 +2211,34 @@ class TestR1TheTrivialGroupHasExactlyOneSpelling:
         r"""``==``, ``hash``, the container, ``name`` and ``repr`` — through the
         classmethod AND through the bare constructor, because
         ``__post_init__`` is what normalises and a factory-only fix would leave
-        ``SubgroupOfO3(Cn(1))`` spelling the old value.
+        ``Realization(Cn(1))`` spelling the old value.
 
         ⚠ **``is`` is deliberately NOT asserted.** `[M]` 2026-09-02
-        ``SubgroupOfO3.Cn(1) is SubgroupOfO3.Trivial`` is **False** — the
+        ``Realization.cn(1) is Realization.trivial()`` is **False** — the
         constructor returns a fresh instance carrying the normalised tag, not
         the pre-instantiated singleton.  The plan's done-when spells the
         predicate with ``is``; that leg would be a FALSE RED against a correct
         implementation, and the claim that matters is value identity.
         """
-        from orpheus.geometry.symmetry import Cn as CnTag
+        from orpheus.geometry.symmetry import CoordinateSubspace, Lattice
 
-        trivial = SubgroupOfO3.Trivial
-        for spelling in (SubgroupOfO3.Cn(1), SubgroupOfO3(CnTag(1))):
+        trivial = Realization.trivial()
+        for spelling in (Realization.cn(1), Realization.generated_by((), (), Lattice(CoordinateSubspace(3, ()), ()))):
             assert spelling == trivial
             assert hash(spelling) == hash(trivial)
             assert spelling.name == trivial.name == "Trivial"
             assert repr(spelling) == repr(trivial)
-            assert spelling.dim == 0 and spelling.orbit_stabiliser == trivial
-        assert len({SubgroupOfO3.Cn(1), SubgroupOfO3(CnTag(1)), trivial}) == 1
+            assert spelling.lie_dimension == 0 and spelling.orbit_stabiliser == trivial
+        assert len({Realization.cn(1), Realization.generated_by((), (), Lattice(CoordinateSubspace(3, ()), ())), trivial}) == 1
         # and the merge must not swallow a real member
-        assert len({SubgroupOfO3.Cn(2), SubgroupOfO3.Cn(1), trivial}) == 2
+        assert len({Realization.cn(2), Realization.cn(1), trivial}) == 2
 
     @pytest.mark.foundation
     def test_the_orbit_space_door_answers_for_the_merged_value(self) -> None:
         """``S^2/C_1`` is ``S^2/{e}`` — the catalogue lookup must find the entry
         it always had, under either spelling, rather than reporting a missing
         derivation for the group every catalogue contains."""
-        assert SPHERE.quotient(SubgroupOfO3.Cn(1)) == SPHERE.quotient(SubgroupOfO3.Trivial)
+        assert SPHERE.quotient(Realization.cn(1)) == SPHERE.quotient(Realization.trivial())
 
 
 class TestR1TheGroupIsAFrozenValue:
@@ -2255,10 +2257,10 @@ class TestR1TheGroupIsAFrozenValue:
         named, so the gate also asserts the class IS a dataclass with exactly
         one field — which is the structural half of "the tag is the identity".
         """
-        assert dataclasses.is_dataclass(SubgroupOfO3)
-        fields = dataclasses.fields(SubgroupOfO3)
-        assert len(fields) == 1, [f.name for f in fields]
-        group = SubgroupOfO3.Cn(4)
+        assert dataclasses.is_dataclass(Realization)
+        fields = dataclasses.fields(Realization)
+        assert [f.name for f in fields] == ["component", "finite", "lattice"], [f.name for f in fields]
+        group = Realization.cn(4)
         with pytest.raises(dataclasses.FrozenInstanceError):
             setattr(group, fields[0].name, None)
 
@@ -2276,9 +2278,9 @@ class TestR1TheGroupIsAFrozenValue:
         members = [_r1_group(name) for name in _r1_MEMBERS]
         # C_1 and Trivial are ONE value by design; every other pair is distinct.
         assert len(set(members)) == len(_r1_MEMBERS) - 1
-        assert len({SubgroupOfO3.Mirror(a) for a in _r1_AXES}) == 3
-        assert len({SubgroupOfO3.SO2("x"), SubgroupOfO3.O2("x"),
-                    SubgroupOfO3.Mirror("x")}) == 3
+        assert len({Realization.mirror(a) for a in _r1_AXES}) == 3
+        assert len({Realization.so2("x"), Realization.o2("x"),
+                    Realization.mirror("x")}) == 3
         lookup = {g: g.name for g in members}
         for g in members:
             assert lookup[g] == g.name
@@ -2460,10 +2462,10 @@ class TestR1TheRealizationRefusesIllegalStates:
         zero = np.zeros(3)
         # positive leg: the three legal ranks construct
         for twists in ((), ((skew_z, zero),), ((skew_x, zero), (skew_z, zero), (skew_y, zero))):
-            assert IdentityComponent.spanned_by(3, twists).dim == len(twists)
+            assert IdentityComponent.spanned_by(3, twists).rotation.rank == len(twists)
         with pytest.raises(ValueError, match="do not close under the bracket"):
             IdentityComponent.spanned_by(3, ((skew_x, zero), (skew_z, zero)))
-        assert IdentityComponent.spanned_by(3, ((skew_z, zero), (skew_z, zero), (skew_z, zero))).dim == 1
+        assert IdentityComponent.spanned_by(3, ((skew_z, zero), (skew_z, zero), (skew_z, zero))).rotation.rank == 1
         with pytest.raises(ValueError, match="skew-symmetric"):
             IdentityComponent.spanned_by(3, ((np.eye(3), zero),))
 

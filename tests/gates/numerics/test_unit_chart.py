@@ -706,14 +706,14 @@ def _equispaced_legendre_frame(degree, n=8):
     r"""The equal-weight rule on ``n`` equispaced nodes of ``(-1, 1)``, declared on the orbit space it lives on: the one full-rank head whose Gram is DENSE
     (``n = 8``, degree 3: off-diagonal 0.222). Built as ``tests/gates/numerics/test_frame.py::_equispaced_legendre_frame``."""
     from orpheus.geometry.manifold import SPHERE
-    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.geometry.symmetry import Realization
     from orpheus.numerics import frame_faces
     from orpheus.numerics.measure import DiscreteMeasure
     from orpheus.numerics.quadrature import Quadrature
 
     mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
     weights = np.full(mu.size, 2.0 / mu.size)
-    return frame_faces.angular_frame(Quadrature._on_fibration(DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x")))), degree)
+    return frame_faces.angular_frame(Quadrature._on_fibration(DiscreteMeasure(nodes=mu, weights=weights, support=SPHERE.quotient(Realization.o2("x")))), degree)
 
 
 @pytest.mark.l0

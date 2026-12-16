@@ -21,7 +21,7 @@ ROWS: tuple[Row, ...] = (
     Moved('orpheus/geometry/manifold.py', 'UNIT_INTERVAL', 'tests/gates/geometry/_manifold_fixtures.py', 'UNIT_INTERVAL'),  # row 27; a value
     Retired('orpheus/geometry/manifold.py', 'barycentre'),
     Retired('orpheus/geometry/structured_geometry.py', 'StructuredGeometry.domain_extent_cm'),
-    Retired('orpheus/geometry/symmetry.py', 'SubgroupOfO3.identity_component'),
+    Retired('orpheus/geometry/symmetry.py', 'Realization.identity_component'),
     Moved('orpheus/geometry/symmetry.py', '_group_elements', 'tests/gates/geometry/_geometry_oracles.py', '_group_elements'),  # row 32; free function _group_elements(tag)
     Moved('orpheus/geometry/symmetry.py', 'OrbitCertificate.stabilizer_order', 'tests/gates/geometry/_geometry_oracles.py', 'stabilizer_order'),  # row 33; free function stabilizer_order(orbit_certificate)  # was a property
     Moved('orpheus/geometry/transformation.py', 'RigidMotion.element_order', 'tests/gates/geometry/test_transformation.py', 'element_order'),  # row 34; free function element_order(rigid_motion, *, atol=1e-9)

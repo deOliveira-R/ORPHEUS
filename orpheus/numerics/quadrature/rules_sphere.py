@@ -12,7 +12,7 @@ Two families:
   Miller §4.2). Returned by :func:`level_symmetric_sn`.
 
 Both families are :math:`O_h`-invariant, so the returned measures
-carry ``invariance_group=SubgroupOfO3.OctahedralOh``.
+carry ``invariance_group=Realization.oh()``.
 
 The level-symmetric rule additionally returns a
 :class:`LevelStructure` *alongside* the measure — a frozen dataclass
@@ -66,7 +66,7 @@ import numpy as np
 from ..exactness import UNIFORM_ON_SPHERE, ExactnessClaim
 from ..measure import DiscreteMeasure, PolarInvariant
 from orpheus.geometry.manifold import SPHERE
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ def lebedev_sphere(order: int) -> DiscreteMeasure:
     -------
     DiscreteMeasure
         Nodes shape ``(N, 3)``, weights shape ``(N,)``, on
-        ``space="S^2"``, with ``invariance_group=SubgroupOfO3.OctahedralOh`` and
+        ``space="S^2"``, with ``invariance_group=Realization.oh()`` and
         ``degree_of_exactness=order``.
 
     See Also
@@ -128,7 +128,7 @@ def lebedev_sphere(order: int) -> DiscreteMeasure:
         nodes=nodes,
         weights=w,
         support=SPHERE,
-        invariance_group=SubgroupOfO3.OctahedralOh,
+        invariance_group=Realization.oh(),
         # SPHERICAL-HARMONIC degree, against Lebesgue measure on S^2 —
         # not an algebraic degree, and not against a weight on an
         # interval. Lebedev's reference generates nothing by
@@ -1088,7 +1088,7 @@ def level_symmetric_sn(
     -------
     DiscreteMeasure
         Nodes shape ``(N_total, 3)``, weights shape ``(N_total,)``,
-        ``invariance_group=SubgroupOfO3.OctahedralOh``. The
+        ``invariance_group=Realization.oh()``. The
         ``degree_of_exactness`` is **build-measured**, not a formula of
         :math:`N` — see the stamp's own comment in the body.
 
@@ -1140,7 +1140,7 @@ def level_symmetric_sn(
         nodes=nodes,
         weights=w,
         support=SPHERE,
-        invariance_group=SubgroupOfO3.OctahedralOh,
+        invariance_group=Realization.oh(),
         # ⭐ BUILD-MEASURED since #337: the achieved degree is not a
         # clean formula of N under the moment-matched seed (`[M]` N+1
         # at 4/6/8/10/14, N-1 at 12/16/18, 3 at S_2), so the stamp is

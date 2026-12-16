@@ -413,7 +413,7 @@ class MirrorEvenSphericalHarmonicBasis(SphericalHarmonicBasis):  # concept: basi
         Maximum harmonic degree (inherited).
     mirror_axis : int
         The coordinate index the fold's mirror negates (0 = x, 1 = y,
-        2 = z); ``SubgroupOfO3.mirror_axis`` supplies it.
+        2 = z); ``Realization.mirror_axis`` supplies it.
     """
 
     mirror_axis: int = 1
@@ -447,9 +447,9 @@ class MirrorEvenSphericalHarmonicBasis(SphericalHarmonicBasis):  # concept: basi
         """
         from orpheus.geometry.manifold import SPHERE
         from orpheus.geometry.faces import AXIS_NAMES
-        from orpheus.geometry.symmetry import SubgroupOfO3
+        from orpheus.geometry.symmetry import Realization
 
-        return SPHERE.quotient(SubgroupOfO3.Mirror(AXIS_NAMES[self.mirror_axis]))
+        return SPHERE.quotient(Realization.mirror(AXIS_NAMES[self.mirror_axis]))
 
     @cached_property
     def even_slot_mask(self) -> NDArray:

@@ -23,6 +23,8 @@ Includes a negative case: Lebedev grids are :math:`O_h`-invariant
 
 from __future__ import annotations
 
+from tests.gates.geometry._geometry_oracles import _tag_of
+
 import numpy as np
 import pytest
 
@@ -31,7 +33,7 @@ from orpheus.geometry.manifold import COSINE_INTERVAL, SPHERE, Ball, Quotient
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.measure import WEIGHT_ATOL, _node_window
 from orpheus.geometry.symmetry import candidate_groups
 
@@ -67,7 +69,7 @@ def _polar_x(nodes, weights) -> DiscreteMeasure:
     return DiscreteMeasure(
         nodes=np.asarray(nodes, dtype=float), weights=np.asarray(weights, dtype=float),
         support=COSINE_INTERVAL,
-    ).on_orbit_space(SPHERE.quotient(SubgroupOfO3.O2("x")))
+    ).on_orbit_space(SPHERE.quotient(Realization.o2("x")))
 
 
 def _measure_from_1d_quad(q) -> DiscreteMeasure:
@@ -100,7 +102,7 @@ def test_lebedev_is_octahedral_invariant(order: int) -> None:
     """
     q = Quadrature.lebedev(order=order)
     mu = _measure_from_sphere_quad(q)
-    assert mu.is_invariant_under(SubgroupOfO3.OctahedralOh)
+    assert mu.is_invariant_under(Realization.oh())
 
 
 @pytest.mark.foundation
@@ -117,7 +119,7 @@ def test_lebedev_is_NOT_icosahedral_invariant() -> None:
     """
     q = Quadrature.lebedev(order=17)
     mu = _measure_from_sphere_quad(q)
-    assert not mu.is_invariant_under(SubgroupOfO3.IcosahedralIh)
+    assert not mu.is_invariant_under(Realization.ih())
 
 
 # ============================================================================
@@ -135,7 +137,7 @@ def test_level_symmetric_is_octahedral_invariant(sn_order: int) -> None:
     """
     q = Quadrature.level_symmetric(sn_order=sn_order)
     mu = _measure_from_sphere_quad(q)
-    assert mu.is_invariant_under(SubgroupOfO3.OctahedralOh)
+    assert mu.is_invariant_under(Realization.oh())
 
 
 # ============================================================================
@@ -184,17 +186,17 @@ def test_a_polar_marginal_is_invariant_under_its_OWN_axial_group_only(
 
     q = Quadrature.gauss_legendre(n_ordinates=n)
     for mu in (q,):  # S5: the chart arm re-posed onto S^2/O2_x IS q.measure
-        assert mu.is_invariant_under(SubgroupOfO3.SO2("x"))
-        assert not mu.is_invariant_under(SubgroupOfO3.SO2("y"))
-        assert not mu.is_invariant_under(SubgroupOfO3.SO2("z"))
+        assert mu.is_invariant_under(Realization.so2("x"))
+        assert not mu.is_invariant_under(Realization.so2("y"))
+        assert not mu.is_invariant_under(Realization.so2("z"))
         # And the property the slab actually owes DOES hold — otherwise
         # this gate would be satisfied by a measure with no symmetry at all.
-        assert mu.is_invariant_under(SubgroupOfO3.Mirror("x"))
+        assert mu.is_invariant_under(Realization.mirror("x"))
 
     about_z = gauss_legendre_on_polar_orbit(n, axis="z")
-    assert about_z.is_invariant_under(SubgroupOfO3.SO2("z"))
-    assert not about_z.is_invariant_under(SubgroupOfO3.SO2("x"))
-    assert about_z.is_invariant_under(SubgroupOfO3.Mirror("z"))
+    assert about_z.is_invariant_under(Realization.so2("z"))
+    assert not about_z.is_invariant_under(Realization.so2("x"))
+    assert about_z.is_invariant_under(Realization.mirror("z"))
 
 
 @pytest.mark.foundation
@@ -212,9 +214,9 @@ def test_gauss_legendre_1d_z2_reflective(n: int) -> None:
     # sigma_z fix the embedded nodes POINTWISE, so they hold trivially —
     # asserted alongside, because a lone True for sigma_x would not show
     # that the plane is the thing being tested.
-    assert mu.is_invariant_under(SubgroupOfO3.Mirror("x"))
-    assert mu.is_invariant_under(SubgroupOfO3.Mirror("y"))
-    assert mu.is_invariant_under(SubgroupOfO3.Mirror("z"))
+    assert mu.is_invariant_under(Realization.mirror("x"))
+    assert mu.is_invariant_under(Realization.mirror("y"))
+    assert mu.is_invariant_under(Realization.mirror("z"))
 
 
 # ============================================================================
@@ -234,7 +236,7 @@ def test_trivial_invariance_is_universal() -> None:
     nodes = np.array([[0.5, 0.3, 0.1], [0.7, -0.2, 0.4]])
     weights = np.array([1.0, 2.0])
     mu = DiscreteMeasure(nodes=nodes, weights=weights, support=SPHERE)
-    assert mu.is_invariant_under(SubgroupOfO3.Trivial)
+    assert mu.is_invariant_under(Realization.trivial())
 
 
 @pytest.mark.foundation
@@ -251,7 +253,7 @@ def test_asymmetric_measure_not_octahedral_invariant() -> None:
     nodes = np.vstack([p1, p2])
     weights = np.array([1.0, 2.0])
     mu = DiscreteMeasure(nodes=nodes, weights=weights, support=SPHERE)
-    assert not mu.is_invariant_under(SubgroupOfO3.OctahedralOh)
+    assert not mu.is_invariant_under(Realization.oh())
 
 
 # ============================================================================
@@ -293,7 +295,7 @@ def test_no_discrete_cubature_is_so2_invariant() -> None:
     for name, q in _production_sphere_rules():
         mu = _measure_from_sphere_quad(q)
         for axis in ("x", "y", "z"):
-            assert not mu.is_invariant_under(SubgroupOfO3.SO2(axis)), (
+            assert not mu.is_invariant_under(Realization.so2(axis)), (
                 f"{name} certified SO(2)_{axis}-invariant, but a finite point "
                 f"set with off-axis nodes has infinite SO(2) orbits and cannot "
                 f"be closed"
@@ -312,7 +314,7 @@ def test_so2_verdict_is_not_a_function_of_n_phi_mod_4() -> None:
     the group. The correct verdict is constant across the family.
     """
     verdicts = {
-        n_phi: _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi)).is_invariant_under(SubgroupOfO3.SO2("z"))
+        n_phi: _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi)).is_invariant_under(Realization.so2("z"))
         for n_phi in (2, 3, 4, 5, 6, 7, 8, 12, 16)
     }
     assert set(verdicts.values()) == {False}, (
@@ -367,14 +369,14 @@ def test_icosahedral_vertex_set_is_not_so3_invariant() -> None:
     )
     # Sanity: the fixture really is the I_h orbit it claims to be.
     assert len(verts) == 12
-    assert ico.is_invariant_under(SubgroupOfO3.IcosahedralIh), (
+    assert ico.is_invariant_under(Realization.ih()), (
         "fixture is not I_h-invariant -- it cannot discriminate the criteria"
     )
-    assert not ico.is_invariant_under(SubgroupOfO3.SO3), (
+    assert not ico.is_invariant_under(Realization.so3()), (
         "the 12 icosahedron vertices certified SO(3)-invariant; a finite set "
         "cannot be, since every SO(3) orbit of a non-origin point is S^2"
     )
-    assert not ico.is_invariant_under(SubgroupOfO3.O3)
+    assert not ico.is_invariant_under(Realization.o3())
 
 
 @pytest.mark.foundation
@@ -389,8 +391,8 @@ def test_no_sphere_cubature_is_so3_or_o3_invariant() -> None:
     """
     for name, q in _production_sphere_rules():
         mu = _measure_from_sphere_quad(q)
-        assert not mu.is_invariant_under(SubgroupOfO3.SO3), f"{name} certified SO(3)"
-        assert not mu.is_invariant_under(SubgroupOfO3.O3), f"{name} certified O(3)"
+        assert not mu.is_invariant_under(Realization.so3()), f"{name} certified SO(3)"
+        assert not mu.is_invariant_under(Realization.o3()), f"{name} certified O(3)"
 
 
 @pytest.mark.foundation
@@ -408,12 +410,12 @@ def test_axis_supported_measure_is_so2_invariant_but_not_so3() -> None:
         weights=np.array([1.0, 1.0]),
         support=SPHERE,
     )
-    assert poles.is_invariant_under(SubgroupOfO3.SO2("z"))
-    assert poles.is_invariant_under(SubgroupOfO3.Dinfh)
-    assert not poles.is_invariant_under(SubgroupOfO3.SO3)
+    assert poles.is_invariant_under(Realization.so2("z"))
+    assert poles.is_invariant_under(Realization.dinfh())
+    assert not poles.is_invariant_under(Realization.so3())
     # The axis discriminates: the z-poles are moved by a rotation about x.
-    assert not poles.is_invariant_under(SubgroupOfO3.SO2("x"))
-    assert not poles.is_invariant_under(SubgroupOfO3.SO2("y"))
+    assert not poles.is_invariant_under(Realization.so2("x"))
+    assert not poles.is_invariant_under(Realization.so2("y"))
 
     # Unequal weights break sigma_h, hence O(2), while SO(2) survives.
     lopsided = DiscreteMeasure(
@@ -421,8 +423,8 @@ def test_axis_supported_measure_is_so2_invariant_but_not_so3() -> None:
         weights=np.array([1.0, 2.0]),
         support=SPHERE,
     )
-    assert lopsided.is_invariant_under(SubgroupOfO3.SO2("z"))
-    assert not lopsided.is_invariant_under(SubgroupOfO3.Dinfh)
+    assert lopsided.is_invariant_under(Realization.so2("z"))
+    assert not lopsided.is_invariant_under(Realization.dinfh())
 
 
 @pytest.mark.foundation
@@ -444,13 +446,13 @@ def test_product_rule_honest_group_is_dnh_of_n_phi() -> None:
     """
     for n_phi in (4, 8, 12, 16):
         mu = _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi))
-        assert mu.is_invariant_under(SubgroupOfO3.Cn(n_phi)), (
+        assert mu.is_invariant_under(Realization.cn(n_phi)), (
             f"product(4,{n_phi}) is not C_{n_phi}-invariant"
         )
-        assert mu.is_invariant_under(SubgroupOfO3.Dnh(n_phi)), (
+        assert mu.is_invariant_under(Realization.dnh(n_phi)), (
             f"product(4,{n_phi}) is not D_{n_phi}h-invariant"
         )
-        assert not mu.is_invariant_under(SubgroupOfO3.Cn(2 * n_phi)), (
+        assert not mu.is_invariant_under(Realization.cn(2 * n_phi)), (
             f"product(4,{n_phi}) certified C_{2 * n_phi}-invariant -- that "
             f"would need a node at every half-spacing"
         )
@@ -495,7 +497,7 @@ def test_duplicated_node_breaks_oh_invariance() -> None:
         "fixture is not actually non-invariant -- pick a node off the mirror"
     )
 
-    assert not duplicated.is_invariant_under(SubgroupOfO3.OctahedralOh), (
+    assert not duplicated.is_invariant_under(Realization.oh()), (
         f"duplicated measure certified O_h-invariant, but mass at p0 is "
         f"{mass_p0!r} against {mass_image!r} at its mirror image"
     )
@@ -511,13 +513,13 @@ def test_bijection_requirement_keeps_every_shipped_rule_certified() -> None:
     """
     for sn_order in (4, 8, 12):
         mu = _measure_from_sphere_quad(Quadrature.level_symmetric(sn_order=sn_order))
-        assert mu.is_invariant_under(SubgroupOfO3.OctahedralOh)
+        assert mu.is_invariant_under(Realization.oh())
     for order in (5, 11, 17):
         mu = _measure_from_sphere_quad(Quadrature.lebedev(order=order))
-        assert mu.is_invariant_under(SubgroupOfO3.OctahedralOh)
+        assert mu.is_invariant_under(Realization.oh())
     for n_phi in (4, 8, 16):
         mu = _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi))
-        assert mu.is_invariant_under(SubgroupOfO3.Dnh(n_phi))
+        assert mu.is_invariant_under(Realization.dnh(n_phi))
 
 
 # ============================================================================
@@ -543,7 +545,7 @@ def test_vertical_mirror_planes_follow_the_dnh_setting() -> None:
     """
     for n_phi in (3, 5, 7):
         mu = _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi))
-        assert mu.is_invariant_under(SubgroupOfO3.Dnh(n_phi)), (
+        assert mu.is_invariant_under(Realization.dnh(n_phi)), (
             f"product(4,{n_phi}) is not D_{n_phi}h-invariant -- the sigma_v "
             f"planes are rotated off the setting"
         )
@@ -614,7 +616,7 @@ def test_computed_symmetry_matches_the_construction() -> None:
     for n_phi in (3, 4, 5, 8, 12):
         mu = _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi))
         got = mu.symmetry_groups()
-        assert [g.name for g in got] == [SubgroupOfO3.Dnh(n_phi).name], (
+        assert [g.name for g in got] == [Realization.dnh(n_phi).name], (
             f"product(4,{n_phi}): expected D_{n_phi}h, got "
             f"{[g.name for g in got]}"
         )
@@ -624,12 +626,12 @@ def test_computed_symmetry_matches_the_construction() -> None:
             Quadrature.level_symmetric(sn_order=sn_order)
         )
         assert [g.name for g in mu.symmetry_groups()] == [
-            SubgroupOfO3.OctahedralOh.name
+            Realization.oh().name
         ]
     for order in (5, 11):
         mu = _measure_from_sphere_quad(Quadrature.lebedev(order=order))
         assert [g.name for g in mu.symmetry_groups()] == [
-            SubgroupOfO3.OctahedralOh.name
+            Realization.oh().name
         ]
 
 
@@ -704,7 +706,7 @@ def test_every_registry_rule_declares_a_symmetry_it_actually_has() -> None:
     ``gauss_legendre_on_mu`` declares* :math:`SO(2)`\ *, the group its domain
     was quotiented BY."* Both halves are now false. `[M]`
     ``gauss_legendre_on_mu(8).invariance_group`` is
-    ``SubgroupOfO3.Mirror('x')`` -- the 2026-08-02 correction that replaced
+    ``Realization.mirror('x')`` -- the 2026-08-02 correction that replaced
     the slab/sphere residual :math:`Z_2` with :math:`\sigma_x` reached the
     rule's declared tag too -- and `[M]` walking
     :meth:`~orpheus.numerics.measure.DiscreteMeasure.symmetry_groups` over all four
@@ -760,11 +762,11 @@ def test_product_declares_the_group_the_walk_computes() -> None:
             Quadrature.product(n_mu=4, n_phi=n_phi)
         )
         computed = mu.symmetry_groups()
-        assert [g.name for g in computed] == [SubgroupOfO3.Dnh(n_phi).name], (
+        assert [g.name for g in computed] == [Realization.dnh(n_phi).name], (
             f"n_phi={n_phi}: walk says {[g.name for g in computed]}"
         )
         for axis in ("x", "y", "z"):
-            assert not mu.is_invariant_under(SubgroupOfO3.SO2(axis)), (
+            assert not mu.is_invariant_under(Realization.so2(axis)), (
                 f"n_phi={n_phi}: no finite point set on S^2 is SO(2)_{axis}-closed"
             )
 
@@ -834,7 +836,7 @@ def test_singular_set_under_d2h_reproduces_the_epsilon_detectors() -> None:
         mu = _measure_from_sphere_quad(q)
         nodes = np.column_stack([q.mu_x, q.mu_y, q.mu_z])
         by_epsilon = np.flatnonzero((np.abs(nodes) < 1e-15).any(axis=1))
-        by_group = mu.singular_set_under(SubgroupOfO3.Dnh(2))
+        by_group = mu.singular_set_under(Realization.dnh(2))
         assert np.array_equal(np.sort(by_group), np.sort(by_epsilon)), (
             f"{name}: Sigma|D_2h has {len(by_group)} points, the epsilon "
             f"detector {len(by_epsilon)}"
@@ -854,7 +856,7 @@ def test_full_group_sigma_sees_diagonal_mirrors_the_epsilons_cannot() -> None:
     """
 
     mu = _measure_from_sphere_quad(Quadrature.level_symmetric(sn_order=8))
-    coordinate_only = mu.singular_set_under(SubgroupOfO3.Dnh(2))
+    coordinate_only = mu.singular_set_under(Realization.dnh(2))
     full = mu.singular_set_under(mu.symmetry_groups()[0])
     assert len(coordinate_only) == 0
     assert len(full) > 0, "expected O_h diagonal mirrors to fix some ordinate"
@@ -866,7 +868,7 @@ def test_full_group_sigma_sees_diagonal_mirrors_the_epsilons_cannot() -> None:
     for n_phi in (4, 8, 16):
         m = _measure_from_sphere_quad(Quadrature.product(n_mu=4, n_phi=n_phi))
         sizes[n_phi] = (
-            len(m.singular_set_under(SubgroupOfO3.Dnh(2))),
+            len(m.singular_set_under(Realization.dnh(2))),
             len(m.singular_set_under(m.symmetry_groups()[0])),
         )
     assert [s[0] for s in sizes.values()] == [16, 16, 16], sizes
@@ -889,7 +891,7 @@ def test_singular_set_requires_an_invariant_measure() -> None:
         support=SPHERE,
     )
     with pytest.raises(ValueError, match="invariant"):
-        lopsided.singular_set_under(SubgroupOfO3.OctahedralOh)
+        lopsided.singular_set_under(Realization.oh())
 
 
 @pytest.mark.foundation
@@ -908,7 +910,7 @@ def test_orbit_stabilizer_theorem_holds_on_every_certificate() -> None:
         group = mu.symmetry_groups()[0]
         cert = mu.certificate_under(group)
         assert cert is not None, name
-        order = len(_close_group(_realized_ops(group._tag)))  # type: ignore[arg-type]
+        order = len(_close_group(_realized_ops(_tag_of(group))))  # type: ignore[arg-type]
         stab = stabilizer_order(cert)
         for orbit in cert.orbits():
             for i in orbit:
@@ -967,8 +969,8 @@ def test_so3_on_a_polar_marginal_requires_reflection_symmetry() -> None:
     # not — and crucially these are NOT vacuous "always False" rows: the
     # sigma_x pair below shows the same fixtures ARE distinguishable.
     for rotational in (
-        SubgroupOfO3.SO2("z"), SubgroupOfO3.SO2("y"),
-        SubgroupOfO3.Cn(3), SubgroupOfO3.SO3,
+        Realization.so2("z"), Realization.so2("y"),
+        Realization.cn(3), Realization.so3(),
     ):
         assert not asymmetric.is_invariant_under(rotational), rotational
         assert not symmetric.is_invariant_under(rotational), rotational
@@ -976,12 +978,12 @@ def test_so3_on_a_polar_marginal_requires_reflection_symmetry() -> None:
     # SO(2)_x acts trivially on the x-axis the marginal embeds along — and
     # it is invariant on the asymmetric fixture too, which is exactly why
     # it cannot be the discriminator: it says nothing about the node set.
-    assert asymmetric.is_invariant_under(SubgroupOfO3.SO2("x"))
-    assert symmetric.is_invariant_under(SubgroupOfO3.SO2("x"))
+    assert asymmetric.is_invariant_under(Realization.so2("x"))
+    assert symmetric.is_invariant_under(Realization.so2("x"))
 
     # The reflection is the discriminator, and it separates the fixtures.
-    assert not asymmetric.is_invariant_under(SubgroupOfO3.Mirror("x"))
-    assert symmetric.is_invariant_under(SubgroupOfO3.Mirror("x"))
+    assert not asymmetric.is_invariant_under(Realization.mirror("x"))
+    assert symmetric.is_invariant_under(Realization.mirror("x"))
 
 
 @pytest.mark.foundation
@@ -998,13 +1000,13 @@ def test_invariance_is_downward_closed_on_polar_marginals() -> None:
         # pointwise — so sigma_x is the only one that can constrain
         # anything here, and listing only sigma_z would leave the
         # reflection family untested on this path.
-        SubgroupOfO3.Mirror("x"), SubgroupOfO3.Mirror("y"),
-        SubgroupOfO3.Trivial, SubgroupOfO3.Mirror("z"),
-        SubgroupOfO3.SO2("x"), SubgroupOfO3.SO2("y"), SubgroupOfO3.SO2("z"),
-        SubgroupOfO3.Dinfh, SubgroupOfO3.OctahedralOh,
-        SubgroupOfO3.IcosahedralIh, SubgroupOfO3.SO3, SubgroupOfO3.O3,
-        SubgroupOfO3.Cn(1), SubgroupOfO3.Cn(2), SubgroupOfO3.Cn(3),
-        SubgroupOfO3.Dnh(1), SubgroupOfO3.Dnh(2), SubgroupOfO3.Dnh(4),
+        Realization.mirror("x"), Realization.mirror("y"),
+        Realization.trivial(), Realization.mirror("z"),
+        Realization.so2("x"), Realization.so2("y"), Realization.so2("z"),
+        Realization.dinfh(), Realization.oh(),
+        Realization.ih(), Realization.so3(), Realization.o3(),
+        Realization.cn(1), Realization.cn(2), Realization.cn(3),
+        Realization.dnh(1), Realization.dnh(2), Realization.dnh(4),
     ]
     measures = {
         "asymmetric": _polar_x(np.array([-0.9, -0.1, 0.3]), np.ones(3)),
@@ -1072,8 +1074,8 @@ def test_candidate_groups_offer_all_three_axial_rotation_groups() -> None:
     # THROUGH the axis are invariant AND inside O2_x, hence not maximal.
     for absorbed in ("SO2_x", "sigma_y", "sigma_z"):
         g = next(c for c in _candidates_of(q) if c.name == absorbed)
-        assert q.is_invariant_under(g) and SubgroupOfO3.O2("x").contains(g)
-    assert not SubgroupOfO3.O2("x").contains(SubgroupOfO3.Mirror("x"))
+        assert q.is_invariant_under(g) and Realization.o2("x").contains(g)
+    assert not Realization.o2("x").contains(Realization.mirror("x"))
 
 
 @pytest.mark.foundation
@@ -1113,7 +1115,7 @@ def test_the_two_invariance_ARMS_agree_on_the_canonical_embedding() -> None:
             weights=weights,
             support=Ball(3),
         )
-        g = SubgroupOfO3.Mirror(axis)
+        g = Realization.mirror(axis)
         return one_d.is_invariant_under(g), embedded.is_invariant_under(g)
 
     asymmetric = np.array([-0.9, -0.3, 0.3, 0.7])   # violates mu -> -mu
@@ -1142,9 +1144,9 @@ def test_a_shipped_rule_already_discriminates_the_planes() -> None:
     answered ``True``.
     """
     measure = Quadrature.product(n_mu=4, n_phi=3)
-    assert not measure.is_invariant_under(SubgroupOfO3.Mirror("x"))
-    assert measure.is_invariant_under(SubgroupOfO3.Mirror("y"))
-    assert measure.is_invariant_under(SubgroupOfO3.Mirror("z"))
+    assert not measure.is_invariant_under(Realization.mirror("x"))
+    assert measure.is_invariant_under(Realization.mirror("y"))
+    assert measure.is_invariant_under(Realization.mirror("z"))
 
 
 # ---------------------------------------------------------------------------
@@ -1178,7 +1180,7 @@ def test_O2_invariance_is_axis_support_and_needs_NO_mu_reflection(
     """
     from orpheus.geometry.manifold import SPHERE
 
-    entry = SPHERE.quotient(SubgroupOfO3.O2(axis))
+    entry = SPHERE.quotient(Realization.o2(axis))
     weights = np.full(4, 0.5)
     asymmetric = np.array([-0.9, -0.3, 0.3, 0.7])   # violates mu -> -mu
     symmetric = np.array([-0.7, -0.3, 0.3, 0.7])
@@ -1186,11 +1188,11 @@ def test_O2_invariance_is_axis_support_and_needs_NO_mu_reflection(
     for mu, mirror_holds in ((asymmetric, False), (symmetric, True)):
         measure = DiscreteMeasure(nodes=mu, weights=weights, support=entry)
         for other in ("x", "y", "z"):
-            assert measure.is_invariant_under(SubgroupOfO3.O2(other)) is (other == axis)
-            assert measure.is_invariant_under(SubgroupOfO3.SO2(other)) is (other == axis)
+            assert measure.is_invariant_under(Realization.o2(other)) is (other == axis)
+            assert measure.is_invariant_under(Realization.so2(other)) is (other == axis)
         # the axis-flipping mirror is a DIFFERENT question, and it separates
         # the two legs — which is what makes the O(2) answer non-vacuous.
-        assert measure.is_invariant_under(SubgroupOfO3.Mirror(axis)) is mirror_holds
+        assert measure.is_invariant_under(Realization.mirror(axis)) is mirror_holds
 
 
 @pytest.mark.foundation
@@ -1219,7 +1221,7 @@ def test_no_shipped_sphere_cubature_is_O2_invariant_on_ANY_axis() -> None:
     for name, measure in rules.items():
         for axis in ("x", "y", "z"):
             verdicts += 1
-            assert not measure.is_invariant_under(SubgroupOfO3.O2(axis)), (
+            assert not measure.is_invariant_under(Realization.o2(axis)), (
                 f"{name} certified O(2)_{axis}-invariant, but a finite point "
                 f"set with off-axis nodes has infinite O(2) orbits"
             )
@@ -1230,7 +1232,7 @@ def test_no_shipped_sphere_cubature_is_O2_invariant_on_ANY_axis() -> None:
 
     for axis in ("x", "y", "z"):
         marginal = gauss_legendre_on_polar_orbit(8, axis=axis)
-        assert marginal.is_invariant_under(SubgroupOfO3.O2(axis))
+        assert marginal.is_invariant_under(Realization.o2(axis))
 
 
 @pytest.mark.foundation
@@ -1296,7 +1298,7 @@ def _unfibred_measure_of_a_rule(q: Quadrature, support=None) -> DiscreteMeasure:
 
 
 def _g22b_trivially_quotiented_product() -> DiscreteMeasure:
-    return _unfibred_measure_of_a_rule(Quadrature.product(4, 8), support=SPHERE.quotient(SubgroupOfO3.Trivial))
+    return _unfibred_measure_of_a_rule(Quadrature.product(4, 8), support=SPHERE.quotient(Realization.trivial()))
 
 
 # =============================================================================
@@ -1337,7 +1339,7 @@ class TestTheTrivialQuotientAnswersExactlyLikeTheBareSphere:
     def test_every_candidate_group_answers_identically(self, name, factory):
         bare = factory()
         assert bare.support == SPHERE
-        trivial = _unfibred_measure_of_a_rule(bare, support=SPHERE.quotient(SubgroupOfO3.Trivial))
+        trivial = _unfibred_measure_of_a_rule(bare, support=SPHERE.quotient(Realization.trivial()))
         assert isinstance(trivial.support, Quotient)
         checked = 0
         for g in _every_spellable_group():
@@ -1411,10 +1413,10 @@ class TestTheSlabAndSphereFamiliesAnswerExactlyAsBeforeTheCarve:
         asym = DiscreteMeasure(
             nodes=np.array([-0.9, -0.3, 0.3, 0.7]),
             weights=np.full(4, 0.5),
-            support=SPHERE.quotient(SubgroupOfO3.O2("z")),
+            support=SPHERE.quotient(Realization.o2("z")),
         )
-        assert asym.is_invariant_under(SubgroupOfO3.O2("z"))
-        assert not asym.is_invariant_under(SubgroupOfO3.Dinfh)
+        assert asym.is_invariant_under(Realization.o2("z"))
+        assert not asym.is_invariant_under(Realization.dinfh())
 
     @pytest.mark.foundation
     @pytest.mark.parametrize("n", [2, 3, 4, 8, 16])
@@ -1422,15 +1424,15 @@ class TestTheSlabAndSphereFamiliesAnswerExactlyAsBeforeTheCarve:
     def test_no_axial_marginal_on_any_axis_moves(self, axis, n):
         """`[M]` 3 axes × 21 groups = 63 rows, 0 changed."""
         m = gauss_legendre_on_polar_orbit(n, axis)
-        assert m.is_invariant_under(SubgroupOfO3.O2(axis))
-        assert m.is_invariant_under(SubgroupOfO3.SO2(axis))
-        assert m.is_invariant_under(SubgroupOfO3.Mirror(axis))   # GL nodes are ±-paired
+        assert m.is_invariant_under(Realization.o2(axis))
+        assert m.is_invariant_under(Realization.so2(axis))
+        assert m.is_invariant_under(Realization.mirror(axis))   # GL nodes are ±-paired
         for other in _g22b_AXES:
             if other == axis:
                 continue
-            assert not m.is_invariant_under(SubgroupOfO3.O2(other))
-            assert not m.is_invariant_under(SubgroupOfO3.SO2(other))
-            assert m.is_invariant_under(SubgroupOfO3.Mirror(other))  # fixes the axis
+            assert not m.is_invariant_under(Realization.o2(other))
+            assert not m.is_invariant_under(Realization.so2(other))
+            assert m.is_invariant_under(Realization.mirror(other))  # fixes the axis
 
 
 # =============================================================================
@@ -1503,11 +1505,11 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
             nodes=nodes[1:], weights=weights[1:], support=m.support
         )
         for broken in (perturbed, dropped):
-            assert not broken.is_invariant_under(SubgroupOfO3.Dnh(2))
-            assert not broken.is_invariant_under(SubgroupOfO3.Cn(2))
-            assert not broken.is_invariant_under(SubgroupOfO3.Mirror("x"))
+            assert not broken.is_invariant_under(Realization.dnh(2))
+            assert not broken.is_invariant_under(Realization.cn(2))
+            assert not broken.is_invariant_under(Realization.mirror("x"))
             # unfalsifiable BY CONSTRUCTION — stated, not hidden
-            assert broken.is_invariant_under(SubgroupOfO3.Mirror("y"))
+            assert broken.is_invariant_under(Realization.mirror("y"))
 
     @pytest.mark.foundation
     def test_a_group_that_does_not_NORMALISE_the_fold_is_refused_whatever_the_nodes(
@@ -1520,10 +1522,10 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
         ``product(4, 8)`` is ``C_4``-invariant; its σ_y fold is not."""
         parent = Quadrature.product(4, 8)
         fold = Quadrature.folded_product(4, 8)
-        assert parent.is_invariant_under(SubgroupOfO3.Cn(4))
-        assert not fold.is_invariant_under(SubgroupOfO3.Cn(4))
-        assert SubgroupOfO3.Dnh(2).normalises(SubgroupOfO3.Mirror("y"))
-        assert not SubgroupOfO3.Cn(4).normalises(SubgroupOfO3.Mirror("y"))
+        assert parent.is_invariant_under(Realization.cn(4))
+        assert not fold.is_invariant_under(Realization.cn(4))
+        assert Realization.dnh(2).normalises(Realization.mirror("y"))
+        assert not Realization.cn(4).normalises(Realization.mirror("y"))
 
 
 # =============================================================================
@@ -1689,7 +1691,7 @@ class TestOrbitCertificateAndInvarianceNowAnswerDifferentQuestions:
         m = Quadrature.folded_product(4, 8)
         checked = 0
         for g in _candidates_of(m):
-            if _realized_ops(g._tag) is None:   # continuous: no realization
+            if _realized_ops(_tag_of(g)) is None:   # continuous: no realization
                 assert m.certificate_under(g) is None
                 continue
             checked += 1
@@ -1698,12 +1700,12 @@ class TestOrbitCertificateAndInvarianceNowAnswerDifferentQuestions:
         assert checked >= 9, checked
         # and the permutations are the induced ones: sigma_y acts TRIVIALLY on
         # S^2/sigma_y, so its chart permutation is the identity.
-        cert = m.certificate_under(SubgroupOfO3.Mirror("y"))
+        cert = m.certificate_under(Realization.mirror("y"))
         assert cert is not None
         for perm in cert.permutations:
             assert perm.indices.tolist() == list(range(m.n_points))
         # the control: sigma_x MOVES the chart, so its permutation is not id
-        cert_x = m.certificate_under(SubgroupOfO3.Mirror("x"))
+        cert_x = m.certificate_under(Realization.mirror("x"))
         assert cert_x is not None
         assert any(
             p.indices.tolist() != list(range(m.n_points)) for p in cert_x.permutations
@@ -1719,7 +1721,7 @@ class TestOrbitCertificateAndInvarianceNowAnswerDifferentQuestions:
         drifts back."""
         m = Quadrature.folded_product(4, 8)
         with pytest.raises(ValueError) as excinfo:
-            m.quotient(SubgroupOfO3.Mirror("y"))
+            m.quotient(Realization.mirror("y"))
         message = str(excinfo.value)
         assert "not sigma_y-invariant" not in message, (
             "the refusal still asserts non-invariance, which tracker 2.2b "

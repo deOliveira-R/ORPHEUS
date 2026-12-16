@@ -51,7 +51,7 @@ from orpheus.numerics.basis.spherical_harmonic_basis import (
 from orpheus.geometry.manifold import CIRCLE, SPHERE
 from tests.gates.numerics._measure_fixtures import ENERGY
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 pytestmark = [pytest.mark.foundation]
 
@@ -90,7 +90,7 @@ def _rule(label: str) -> Quadrature:
 
 
 def _so2(axis: str):
-    return SPHERE.quotient(SubgroupOfO3.O2(axis))
+    return SPHERE.quotient(Realization.o2(axis))
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -259,14 +259,14 @@ def test_the_discriminator_picks_downstairs_iff_the_quotient_has_a_classical_bas
     assert legendre_entry.downstairs == LegendreBasis(L=3, axis="x")
     assert legendre_entry.frame_basis == LegendreBasis(L=3, axis="x")
 
-    mirror_entry = Descent.for_entry(SPHERE.quotient(SubgroupOfO3.Mirror("y")), 3)
+    mirror_entry = Descent.for_entry(SPHERE.quotient(Realization.mirror("y")), 3)
     assert mirror_entry.downstairs is None, (
         "a mirror quotient has NO classical named family — that is what makes "
         "its upstairs face the only spellable realization"
     )
     assert mirror_entry.frame_basis == MirrorEvenSphericalHarmonicBasis(L=3, mirror_axis=1)
 
-    trivial_entry = Descent.for_entry(SPHERE.quotient(SubgroupOfO3.Trivial), 3)
+    trivial_entry = Descent.for_entry(SPHERE.quotient(Realization.trivial()), 3)
     assert trivial_entry.downstairs == SphericalHarmonicBasis(L=3)
     assert trivial_entry.frame_basis == SphericalHarmonicBasis(L=3)
 
@@ -281,7 +281,7 @@ def test_the_discriminator_picks_downstairs_iff_the_quotient_has_a_classical_bas
 def test_max_abs_difference_refuses_an_entry_with_no_downstairs_face() -> None:
     r"""A mirror entry has no downstairs realization, so there is nothing to compare — it says so."""
     nodes = np.asarray(_rule("level_symmetric(4)").nodes, dtype=float)
-    descent = Descent.for_entry(SPHERE.quotient(SubgroupOfO3.Mirror("y")), 2)
+    descent = Descent.for_entry(SPHERE.quotient(Realization.mirror("y")), 2)
     with pytest.raises(NotImplementedError, match="no\n?\\s*downstairs realization|downstairs realization"):
         descent.max_abs_difference(nodes)
 
@@ -294,7 +294,7 @@ def test_max_abs_difference_refuses_an_entry_with_no_downstairs_face() -> None:
 def test_for_entry_refuses_a_quotient_of_anything_but_the_sphere() -> None:
     r"""``for_entry`` supplies the real harmonics as the parent, so only sphere entries have one."""
     # S5 ruling (a): ``quotient`` lives on GSpace, so a non-sphere entry is spelled on S^1.
-    circle_entry = CIRCLE.quotient(SubgroupOfO3.Trivial)
+    circle_entry = CIRCLE.quotient(Realization.trivial())
     with pytest.raises(NotImplementedError, match="only quotients of S\\^2"):
         Descent.for_entry(circle_entry, 2)
 

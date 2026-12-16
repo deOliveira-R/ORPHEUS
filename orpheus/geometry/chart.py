@@ -38,7 +38,7 @@ from the pair:
   of the direction's kept components.
 
 This is the spatial twin of
-:class:`~orpheus.geometry.symmetry.SubgroupOfO3` on directions, and the
+:class:`~orpheus.geometry.symmetry.Realization` on directions, and the
 1-D part of the ``Chart`` of the boundary-law ontology's architecture E
 (#551, the pair (coordinate system, kept coordinates)), pulled forward for
 the geometric kernel seed by the user's rulings of 2026-10-05
@@ -58,7 +58,7 @@ import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 if TYPE_CHECKING:
     from orpheus.geometry.line import Line
@@ -101,7 +101,7 @@ class SingularStratum:  # concept: orbit | role: part | kind: set
     """
 
     orbit_value: float
-    isotropy: SubgroupOfO3
+    isotropy: Realization
 
 
 @dataclass(frozen=True)
@@ -124,15 +124,15 @@ class Chart:  # concept: orbit | role: weld | kind: set | welded: orbit, coord, 
         return self.coord.measure_coordinate.exponent
 
     @property
-    def group(self) -> SubgroupOfO3:
+    def group(self) -> Realization:
         r"""The linear group :math:`L` of :math:`G_c`: what the coordinate system is."""
         match self.coord:
             case CoordSystem.CARTESIAN:
-                return SubgroupOfO3.O2("x")
+                return Realization.o2("x")
             case CoordSystem.CYLINDRICAL:
-                return SubgroupOfO3.Dinfh
+                return Realization.dinfh()
             case CoordSystem.SPHERICAL:
-                return SubgroupOfO3.O3
+                return Realization.o3()
 
     @cached_property
     def acts_on_kept_space(self) -> bool:
@@ -142,7 +142,7 @@ class Chart:  # concept: orbit | role: weld | kind: set | welded: orbit, coord, 
         reflection of the first kept column :math:`\hat e_x` or it fixes the
         kept space pointwise.
         """
-        return self.group.realization.contains_element(RigidMotion.reflection(normal=[1.0, 0.0, 0.0]))
+        return self.group.contains_element(RigidMotion.reflection(normal=[1.0, 0.0, 0.0]))
 
     def orbit_coordinate(self, points: np.ndarray) -> np.ndarray:
         r"""The coordinate map :math:`c` on points ``(..., 3)`` of the canonical frame, ``(...,)``.
@@ -160,7 +160,7 @@ class Chart:  # concept: orbit | role: weld | kind: set | welded: orbit, coord, 
         if motion.dimension != 3:
             raise ValueError(f"a chart's group acts on R^3; the motion acts on R^{motion.dimension}")
         translation_kept = motion.translation[: self.kept_columns]
-        return self.group.realization.contains_element(motion.linear_part) and bool(
+        return self.group.contains_element(motion.linear_part) and bool(
             np.all(np.abs(translation_kept) <= _MEMBERSHIP_ATOL)
         )
 
@@ -363,15 +363,15 @@ class DirectionDomain:  # concept: orbit | role: weld | kind: set | welded: orbi
         return DirectionShape.AXIAL_COSINE if self.on_stratum else DirectionShape.ANGLE_AXIAL
 
     @property
-    def stabiliser(self) -> SubgroupOfO3:
+    def stabiliser(self) -> Realization:
         """The point's linear isotropy in the chart's group: the whole group on the stratum."""
         match self.shape:
             case DirectionShape.WHOLE | DirectionShape.AXIAL_COSINE:
                 return self.chart.group
             case DirectionShape.COSINE:
-                return SubgroupOfO3.O2("x")
+                return Realization.o2("x")
             case DirectionShape.ANGLE_AXIAL:
-                return SubgroupOfO3.Dnh(1)
+                return Realization.dnh(1)
             case unreachable:
                 assert_never(unreachable)
 

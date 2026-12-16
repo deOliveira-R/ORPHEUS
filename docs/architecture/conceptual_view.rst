@@ -386,7 +386,7 @@ Symmetry and quotient
 
 A **symmetry group** is realised, never tabulated
 (:ref:`manifold-realization`;
-:class:`~orpheus.geometry.symmetry.SubgroupOfO3` with its computed
+:class:`~orpheus.geometry.symmetry.Realization` with its computed
 :class:`~orpheus.geometry.symmetry.Realization`, the identity component
 plus one representative per component): containment, the normaliser and
 the connected part's fixed set are each one computation. Whether a

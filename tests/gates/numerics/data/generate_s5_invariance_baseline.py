@@ -67,7 +67,7 @@ from orpheus.numerics.quadrature.rules_circle import (
     STAGGERED,
     periodic_trapezoid,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 COMMIT = "c27830f5"
 OUT = pathlib.Path(__file__).with_name("s5_invariance_baseline.json")
@@ -85,15 +85,15 @@ CHART_MU = (2, 4, 8)
 
 #: Finite groups asked of every rule beside its own ``candidate_groups``.
 NAMED_FINITE = (
-    [SubgroupOfO3.Trivial, SubgroupOfO3.OctahedralOh, SubgroupOfO3.IcosahedralIh]
-    + [SubgroupOfO3.Mirror(a) for a in "xyz"]
-    + [SubgroupOfO3.Cn(n) for n in range(2, 9)]
-    + [SubgroupOfO3.Dnh(n) for n in range(1, 9)]
+    [Realization.trivial(), Realization.oh(), Realization.ih()]
+    + [Realization.mirror(a) for a in "xyz"]
+    + [Realization.cn(n) for n in range(2, 9)]
+    + [Realization.dnh(n) for n in range(1, 9)]
 )
 CONTINUOUS = (
-    [SubgroupOfO3.Dinfh, SubgroupOfO3.SO3, SubgroupOfO3.O3]
-    + [SubgroupOfO3.SO2(a) for a in "xyz"]
-    + [SubgroupOfO3.O2(a) for a in "xyz"]
+    [Realization.dinfh(), Realization.so3(), Realization.o3()]
+    + [Realization.so2(a) for a in "xyz"]
+    + [Realization.o2(a) for a in "xyz"]
 )
 
 
@@ -127,7 +127,7 @@ def quarter_turn_z() -> RigidMotion:
 
 
 def record_measure(measure) -> dict:
-    groups: dict[str, SubgroupOfO3] = {}
+    groups: dict[str, Realization] = {}
     for g in list(inv.candidate_groups(measure)) + NAMED_FINITE + CONTINUOUS:
         groups.setdefault(g.name, g)
     invariant = {}
@@ -136,7 +136,7 @@ def record_measure(measure) -> dict:
     for name in sorted(groups):
         g = groups[name]
         invariant[name] = bool(measure.is_invariant_under(g))
-        if g.realization.is_finite:
+        if g.is_finite:
             cert = measure.certificate_under(g)
             certificates[name] = (
                 None if cert is None
@@ -222,7 +222,7 @@ def main() -> None:
     for builder, params in MIRROR_FOLDS:
         q = getattr(Quadrature, builder)(**params)
         for a in "xyz":
-            g = SubgroupOfO3.Mirror(a)
+            g = Realization.mirror(a)
             if q.certificate_under(g) is None:
                 continue
             label = f"mirror_fold|{builder}|" + ",".join(

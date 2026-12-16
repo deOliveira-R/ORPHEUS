@@ -47,7 +47,7 @@ from orpheus.numerics.quadrature.rules_circle import (
 )
 from orpheus.numerics.quadrature.rules_product import spherical_product
 from orpheus.numerics.quadrature.rules_sphere import LevelStructure
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.angular.closure import (
     MarchStart,
@@ -207,7 +207,7 @@ def test_a_folded_node_aligned_quotient_refuses_despite_carrying_the_fold_tag():
     NODE_ALIGNED product carries the factory tag yet its arcs start ON an
     ordinate — REFUSED.  With A-P2 this pins admission-by-structure from
     both sides (mutation MA7 reds exactly this pair)."""
-    quad = _full_product(4, 8, NODE_ALIGNED).quotient(SubgroupOfO3.Mirror("y"))
+    quad = _full_product(4, 8, NODE_ALIGNED).quotient(Realization.mirror("y"))
     if quad.index_set.fold is None:
         pytest.fail("the quotient lost its folded_by tag — the pincer's "
                     "tagged-but-non-carrying jaw is invalid.")

@@ -6150,9 +6150,9 @@ older entries classify against.
       ``cos θ = mu_x`` while every product rule's polar factor is
       :math:`\mu_z`, and one Gauss–Legendre rule serves both. The
       predicate is now :math:`\rho_a \le \texttt{atol}` for a **named**
-      ``a``, carried by ``SubgroupOfO3.SO2(axis)``.
+      ``a``, carried by ``Realization.so2(axis)``.
    3. **2026-09-02 (#432)** — the same exact predicate answers for the
-      axis's full **stabiliser** ``SubgroupOfO3.O2(axis)``, and adds no
+      axis's full **stabiliser** ``Realization.o2(axis)``, and adds no
       second condition: axis support is already forced by the rotation
       half, and a point *on* the axis is fixed by every vertical mirror.
       ⚠ It therefore does NOT ask for :math:`\mu \to -\mu` symmetry —
@@ -7158,9 +7158,9 @@ older entries classify against.
 
      ✅ **Progress 2026-09-01 (tracker 2.4) — the SPACE is now named, and
      the defect is unchanged.** Two things landed. (a) The axial rotation
-     group carries its **axis**: ``SubgroupOfO3.SO2(axis)`` replaced the
+     group carries its **axis**: ``Realization.so2(axis)`` replaced the
      parameter-free enum member (and, at #432 on 2026-09-02, the ENTRY
-     moved up to the axis's full stabiliser ``SubgroupOfO3.O2(axis)``),
+     moved up to the axis's full stabiliser ``Realization.o2(axis)``),
      for the reason this entry itself
      demonstrates — the tree runs **two poles at once**, `[M]`
      ``_evaluate_real_sh`` takes ``cos θ = mu_x`` while every product
@@ -7607,8 +7607,8 @@ older entries classify against.
    coverage test is
    :math:`H \subseteq \Gamma K` on the group :math:`H` the rule's
    support was folded by
-   (:meth:`SubgroupOfO3.is_subset_of_product
-   <orpheus.geometry.symmetry.SubgroupOfO3.is_subset_of_product>`,
+   (:meth:`Realization.is_subset_of_product
+   <orpheus.geometry.symmetry.Realization.is_subset_of_product>`,
    derived at :ref:`manifold-coverage-by-a-product-section`). `[M]`
    2026-09-03 the cylinder reads :math:`(\{e\},\ D_{1h},\ D_{2h})` and
    the plane :math:`(\{e\},\ \sigma_z,\ D_{2h})`, so the

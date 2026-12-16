@@ -1,4 +1,4 @@
-"""``SUBGROUP_VERBS``: the verbs of ``SubgroupOfO3`` on its 27 named groups, before the class gives way to ``Realization``.
+"""``SUBGROUP_VERBS``: the verbs of ``Realization`` on its 27 named groups, before the class gives way to ``Realization``.
 
 Captured by ``capture_u2.py`` beside this file (read its docstring for the arguments of each verb). The key is the
 group's constructor as written in the script; a refusal is the name of the exception class.

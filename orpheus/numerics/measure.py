@@ -98,7 +98,7 @@ from numpy.typing import NDArray
 from orpheus.geometry.transformation import permutation_between
 from orpheus.geometry.symmetry import (
     OrbitCertificate,
-    SubgroupOfO3,
+    Realization,
     candidate_groups,
     maximal_satisfying,
 )
@@ -297,7 +297,7 @@ class Points(ContentIdentity):  # concept: measure | role: component | kind: set
         return np.arange(n, dtype=float)[:, None]
 
     @property
-    def fold(self) -> "SubgroupOfO3 | None":
+    def fold(self) -> "Realization | None":
         r"""The group the support was folded BY (:attr:`Quotient.by`), or ``None``: derived from the support."""
         return self.support.by if isinstance(self.support, Quotient) else None
 
@@ -388,13 +388,13 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         <orpheus.numerics.space.TensorSpace.of_measure>` (the
         operator-algebra domain) and from the physical :attr:`phase`
         (angular/spatial/energy).
-    invariance_group : SubgroupOfO3 | None, optional
+    invariance_group : Realization | None, optional
         The maximal subgroup of :math:`O(3)` under which the measure is
         invariant (its nodes permute among themselves with weights
         preserved), as a typed
-        :class:`~orpheus.geometry.symmetry.SubgroupOfO3` — e.g.
-        ``SubgroupOfO3.OctahedralOh`` for a Lebedev cubature,
-        ``SubgroupOfO3.Dnh(n_phi)`` for a product rule, ``SubgroupOfO3.Mirror('x')``
+        :class:`~orpheus.geometry.symmetry.Realization` — e.g.
+        ``Realization.oh()`` for a Lebedev cubature,
+        ``Realization.dnh(n_phi)`` for a product rule, ``Realization.mirror('x')``
         for the slab's polar marginal — never a continuous group for a finite
         point set, which is closed under an axial group :math:`O(2)_a` (or
         its rotation half) only on the axis (ERR-072; the slab's rule *spent*
@@ -482,7 +482,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
 
     index_set: Points
     form: DiagonalMetric
-    invariance_group: "SubgroupOfO3 | None"
+    invariance_group: "Realization | None"
     exactness: "ExactnessClaim | None"
 
     def __init__(
@@ -490,7 +490,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         nodes: np.ndarray | None = None,
         weights: np.ndarray | None = None,
         support: Manifold | None = None,
-        invariance_group: "SubgroupOfO3 | None" = None,
+        invariance_group: "Realization | None" = None,
         exactness: "ExactnessClaim | None" = None,
         *,
         index_set: Points | None = None,
@@ -594,7 +594,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         return self.phase
 
     @property
-    def quotient_group(self) -> "SubgroupOfO3 | None":
+    def quotient_group(self) -> "Realization | None":
         r"""The group this measure's support was folded BY, or ``None``.
 
         ⭐ **Derived, never stored** — tracker 2.0d asked for a
@@ -1331,7 +1331,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
                 return None  # g does not act on the support: no symmetry of a measure on it
 
     def certificate_under(
-        self, group: "SubgroupOfO3", *, atol: float = WEIGHT_ATOL,
+        self, group: "Realization", *, atol: float = WEIGHT_ATOL,
     ) -> "OrbitCertificate | None":
         r"""The realized action of ``group`` on this measure — every ELEMENT's
         :meth:`permutation_under` — or ``None``.
@@ -1349,7 +1349,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         polar marginal, the permutations of :math:`\mu`.
         """
         self._acted_on_in(3)
-        realization = group.realization
+        realization = group
         if not realization.is_finite:
             return None
         permutations = []
@@ -1363,7 +1363,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         )
 
     def is_invariant_under(
-        self, group: "SubgroupOfO3", *, atol: float = WEIGHT_ATOL,
+        self, group: "Realization", *, atol: float = WEIGHT_ATOL,
     ) -> bool:
         r"""``True`` iff this measure is invariant under every element of
         ``group``, asked ON its support.
@@ -1373,8 +1373,8 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         1. :math:`G` must NORMALISE :math:`H`, the group the support has spent
            (:attr:`quotient_group`; the trivial group on a bare G-space), else
            it does not act on :math:`M/H` at all
-           (:meth:`SubgroupOfO3.normalises
-           <orpheus.geometry.symmetry.SubgroupOfO3.normalises>`, exact through
+           (:meth:`Realization.normalises
+           <orpheus.geometry.symmetry.Realization.normalises>`, exact through
            the Lie algebra) — ``False``.
         2. A CONTINUOUS :math:`G` is decided exactly through its realization:
            the identity component :math:`G^0` has connected orbits, and a
@@ -1405,9 +1405,9 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
             If the support is not a G-space acted on by :math:`O(3)`.
         """
         support = self._acted_on_in(3)
-        if not group.normalises(self.quotient_group or SubgroupOfO3.Trivial):
+        if not group.normalises(self.quotient_group or Realization.trivial()):
             return False
-        realization = group.realization
+        realization = group
         if not realization.is_finite and not realization.component.fixes(
             support.ambient_points(self.nodes), atol=_node_window(atol)
         ):
@@ -1418,7 +1418,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         )
 
     def singular_set_under(
-        self, group: "SubgroupOfO3", *, atol: float = WEIGHT_ATOL,
+        self, group: "Realization", *, atol: float = WEIGHT_ATOL,
     ) -> np.ndarray:
         r"""The **singular set** :math:`\Sigma` of this measure under ``group``:
         the indices of the nodes fixed by some non-identity element.
@@ -1455,9 +1455,9 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         self,
         *,
         atol: float = WEIGHT_ATOL,
-        candidates: "Iterable[SubgroupOfO3] | None" = None,
+        candidates: "Iterable[Realization] | None" = None,
         method: Literal["walk", "bruteforce"] = "walk",
-    ) -> "tuple[SubgroupOfO3, ...]":
+    ) -> "tuple[Realization, ...]":
         r"""The maximal expressible groups leaving this measure invariant — its
         symmetry, computed from the nodes, never declared.
 
@@ -1486,7 +1486,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
 
     def quotient(
         self,
-        group: "SubgroupOfO3",
+        group: "Realization",
         *,
         atol: float = WEIGHT_ATOL,
     ) -> DiscreteMeasure:
@@ -1567,9 +1567,9 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
 
         Parameters
         ----------
-        group : SubgroupOfO3
+        group : Realization
             The finite symmetry group to quotient by, e.g.
-            ``SubgroupOfO3.Mirror("y")`` for the cylindrical
+            ``Realization.mirror("y")`` for the cylindrical
             :math:`\xi`-fold.
         atol : float, optional
             Node-matching tolerance for building the certificate — the
@@ -1822,7 +1822,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
     def with_metadata(
         self,
         *,
-        invariance_group: "SubgroupOfO3 | None" = None,
+        invariance_group: "Realization | None" = None,
         exactness: "ExactnessClaim | None" = None,
     ) -> DiscreteMeasure:
         """Return a copy with optional metadata fields populated.

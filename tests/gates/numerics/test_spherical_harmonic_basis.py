@@ -31,7 +31,7 @@ from orpheus.numerics.frame import GalerkinFrame
 from orpheus.geometry.manifold import SPHERE
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature, lebedev_sphere
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from tests.gates.geometry._lattice_fixtures import _generic_unit_directions
 
 
@@ -330,7 +330,7 @@ class TestEvenSlotMaskThroughTheEntry:
             for L in (1, 2, 3, 4, 5):
                 basis = MirrorEvenSphericalHarmonicBasis(L=L, mirror_axis=axis_index)
                 through_entry = SPHERE.quotient(
-                    SubgroupOfO3.Mirror(axis_name)
+                    Realization.mirror(axis_name)
                 ).descending_slots(SphericalHarmonicBasis(L=L)).astype(float)
                 assert np.array_equal(basis.even_slot_mask, through_entry), (
                     f"axis {axis_name}, L={L}"

@@ -10,7 +10,7 @@ from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.quadrature.registry import GEOMETRY_ANGULAR_SYMMETRY
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -22,7 +22,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 ORPHEUS_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
-S = SubgroupOfO3
+S = Realization
 
 
 
@@ -185,7 +185,7 @@ class TestR3UnspentIsMeasuredOnTheSolver:
     ) -> None:
         quad, psi = _plane_solution
         plane = GEOMETRY_ANGULAR_SYMMETRY["cartesian2d"]
-        assert plane.unspent == S.Mirror("z")
+        assert plane.unspent == S.mirror("z")
 
         perm = _ordinate_permutation(quad, _MIRRORS["sigma_z"])
         assert perm is not None and int(np.count_nonzero(perm != np.arange(len(perm)))) == 32
@@ -220,14 +220,14 @@ class TestR3UnspentIsMeasuredOnTheSolver:
         honest deliverable, not a green row."""
         quad, psi = _cylinder_solution
         cylinder = GEOMETRY_ANGULAR_SYMMETRY["cylinder"]
-        assert cylinder.unspent == S.Dnh(1)
-        assert cylinder.unspent.contains(S.Mirror("y"))
-        assert cylinder.unspent.contains(S.Mirror("z"))
-        assert not cylinder.unspent.contains(S.Mirror("x"))
+        assert cylinder.unspent == S.dnh(1)
+        assert cylinder.unspent.contains(S.mirror("y"))
+        assert cylinder.unspent.contains(S.mirror("z"))
+        assert not cylinder.unspent.contains(S.mirror("x"))
 
         # the sigma_y half: no permutation exists — the rule already spent it
         assert _ordinate_permutation(quad, _MIRRORS["sigma_y"]) is None
-        assert quad.quotient_group == S.Mirror("y")
+        assert quad.quotient_group == S.mirror("y")
 
         # the sigma_z half: measurable, and EXACT
         perm = _ordinate_permutation(quad, _MIRRORS["sigma_z"])
@@ -247,8 +247,8 @@ class TestR3UnspentIsMeasuredOnTheSolver:
         no information and are asserted VACUOUS rather than read as evenness."""
         quad, psi = _slab_solution
         slab = GEOMETRY_ANGULAR_SYMMETRY["slab"]
-        assert slab.unspent == S.Trivial
-        assert slab.owed == S.Mirror("x")
+        assert slab.unspent == S.trivial()
+        assert slab.owed == S.mirror("x")
 
         perm = _ordinate_permutation(quad, _MIRRORS["sigma_x"])
         assert perm is not None

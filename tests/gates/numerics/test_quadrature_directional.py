@@ -31,7 +31,7 @@ from orpheus.numerics.space import FunctionSpace
 import numpy as np
 import pytest
 
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.basis.legendre_basis import LegendreBasis
 from orpheus.geometry.manifold import COSINE_INTERVAL, SPHERE
 from orpheus.geometry.transformation import RigidMotion
@@ -563,10 +563,10 @@ def test_q8_3_the_fold_keeps_its_quotient_tag_all_the_way_to_the_frame() -> None
     S7 off the measure axis's support, ruling 71, where it had been the name).
     """
     q = Quadrature.folded_product(n_mu=4, n_phi=8)
-    assert q.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
-    assert frame_faces.angular_frame(q, 2).measure.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+    assert q.support == SPHERE.quotient(Realization.mirror("y"))
+    assert frame_faces.angular_frame(q, 2).measure.support == SPHERE.quotient(Realization.mirror("y"))
     folded = frame_faces.measure_space(frame_faces.angular_frame(q, 2)).axes
-    assert folded is not None and folded[0].support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+    assert folded is not None and folded[0].support == SPHERE.quotient(Realization.mirror("y"))
     # …and an UNfolded sibling of the same family still says S^2, so the
     # assertion above is discriminating rather than a tautology on the tag.
     unfolded = frame_faces.measure_space(frame_faces.angular_frame(Quadrature.product(n_mu=4, n_phi=8), 2)).axes
@@ -614,7 +614,7 @@ def test_q8_4_the_1d_rule_ROUTES_its_own_measure_and_binds_the_legendre_basis(
     assert frame.measure is q, (
         "the 1-D frame must ROUTE the rule's own measure, not rebuild one"
     )
-    assert q.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert q.support == SPHERE.quotient(Realization.o2("x"))
     assert q.nodes.ndim == 1
 
     # 2 — the basis the orbit space carries

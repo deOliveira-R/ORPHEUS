@@ -45,7 +45,7 @@ from orpheus.numerics.generating_measure import (
 )
 from tests.gates.numerics._measure_fixtures import HERMITE, laguerre
 from orpheus.geometry.manifold import CIRCLE, COSINE_INTERVAL, SPHERE
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from tests.gates.geometry._lattice_fixtures import _g22b_AXES, _ROSTER
 import orpheus.numerics.recurrence as r
 
@@ -1120,15 +1120,15 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.numerics.generating_measure import LEGENDRE, pushforward_reference
 
         for axis in self._AXES:
-            assert pushforward_reference(SPHERE.quotient(SubgroupOfO3.O2(axis))) is LEGENDRE
+            assert pushforward_reference(SPHERE.quotient(Realization.o2(axis))) is LEGENDRE
         assert LEGENDRE.support == COSINE_INTERVAL
         for axis in self._AXES:
-            assert pushforward_reference(SPHERE.quotient(SubgroupOfO3.Mirror(axis))) is None
-        assert pushforward_reference(SPHERE.quotient(SubgroupOfO3.Trivial)) is None
-        assert pushforward_reference(CIRCLE.quotient(SubgroupOfO3.Trivial)) is None
+            assert pushforward_reference(SPHERE.quotient(Realization.mirror(axis))) is None
+        assert pushforward_reference(SPHERE.quotient(Realization.trivial())) is None
+        assert pushforward_reference(CIRCLE.quotient(Realization.trivial())) is None
         # S^2/O(3) is the point (#440): the pushforward is a point mass of 4 pi, which
         # no shipped reference spells.
-        assert pushforward_reference(SPHERE.quotient(SubgroupOfO3.O3)) is None
+        assert pushforward_reference(SPHERE.quotient(Realization.o3())) is None
         # ⚠ A reference lives on the REALIZATION — the chart codomain, where
         # the quotient map's image lands and where 2 pi d(mu) is written —
         # never on the entry, which would demand a measure carry an axis it

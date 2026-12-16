@@ -48,7 +48,7 @@ from orpheus.numerics.quadrature import (
     gauss_legendre_on_polar_orbit,
 )
 from orpheus.numerics.quadrature.registry import GEOMETRY_ANGULAR_SYMMETRY
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -97,7 +97,7 @@ def test_a1_a_slab_angular_space_is_not_a_spatial_space_on_its_chart(
     assert a_space.shape == s_space.shape == (n,)
     assert a_space != s_space
     assert len({a_space, s_space}) == 2   # separation through the container
-    assert a_space.axes is not None and a_space.axes[0].support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert a_space.axes is not None and a_space.axes[0].support == SPHERE.quotient(Realization.o2("x"))
     assert s_space.axes is not None and s_space.axes[0].support == Interval(-1.0, 1.0)
 
     # positive control: two mints of one spatial rule are one space
@@ -137,11 +137,11 @@ def test_a3_the_slab_answers_from_its_manifold_alone() -> None:
     slab = Quadrature.gauss_legendre(8)
     stripped = replace(slab, invariance_group=None)
     assert stripped.phase == "angular"
-    assert stripped.quotient_group == SubgroupOfO3.O2("x")
-    assert slab.invariance_group == SubgroupOfO3.Mirror("x")
+    assert stripped.quotient_group == Realization.o2("x")
+    assert slab.invariance_group == Realization.mirror("x")
 
     chart = gauss_legendre_on_mu(8)
-    assert chart.invariance_group == SubgroupOfO3.Mirror("x")
+    assert chart.invariance_group == Realization.mirror("x")
     assert chart.phase == "angular"                  # via the fallback arm
     assert chart.quotient_group is None              # it names no axis
     with pytest.raises(NotImplementedError, match="phase is undetermined"):
@@ -165,14 +165,14 @@ def test_b1_the_marginal_is_invariant_under_the_group_it_was_quotiented_by(
     `[M]` the retired bare ``SO2`` answered ``False`` on the slab, because it
     was realized about :math:`z` while the slab embeds along :math:`x`."""
     m = gauss_legendre_on_polar_orbit(8, axis)
-    assert m.quotient_group == SubgroupOfO3.O2(axis)
+    assert m.quotient_group == Realization.o2(axis)
     assert m.quotient_group is not None
     assert m.is_invariant_under(m.quotient_group)
     for other in _AXES:
-        assert m.is_invariant_under(SubgroupOfO3.SO2(other)) is (other == axis)
+        assert m.is_invariant_under(Realization.so2(other)) is (other == axis)
     # the residual the adopter re-tags is the mirror normal to the SAME axis
-    assert m.invariance_group == SubgroupOfO3.Mirror(axis)
-    assert m.is_invariant_under(SubgroupOfO3.Mirror(axis))
+    assert m.invariance_group == Realization.mirror(axis)
+    assert m.is_invariant_under(Realization.mirror(axis))
 
 
 @pytest.mark.foundation
@@ -187,7 +187,7 @@ def test_b2_stage_0_refuses_the_chart_level_rule_and_the_wrong_axis(
     admitted. Before tracker 2.4 the first of these was the registered
     slab rule."""
     symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-    assert symmetry.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert symmetry.support == SPHERE.quotient(Realization.o2("x"))
 
     assert symmetry.admits_domain(Quadrature.gauss_legendre(8))
     assert symmetry.admits_domain(gauss_legendre_on_polar_orbit(8, "x"))
@@ -203,10 +203,10 @@ def test_b3_the_slab_rule_lives_on_the_slab_orbit_space() -> None:
     asks for."""
     quadrature = Quadrature.gauss_legendre(4)
     measure = quadrature
-    assert measure.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert measure.support == SPHERE.quotient(Realization.o2("x"))
     space = TensorSpace.of_measure(measure, measure.axis_label, Variance(Kind.MEASURE, VarianceChart.DENSITY))
     assert space.axes is not None and space.axes[0].label == "angular"
-    assert space.axes[0].support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert space.axes[0].support == SPHERE.quotient(Realization.o2("x"))
     assert measure.exactness is not None
     assert measure.exactness.reference == GEOMETRY_ANGULAR_SYMMETRY["slab"].reference
 
@@ -222,7 +222,7 @@ def test_c1_a_rule_on_the_chart_is_read_on_the_orbit_space() -> None:
     space, the embedding-dependent tag is dropped, the chart-level exactness
     claim is kept."""
     chart = gauss_legendre_on_mu(6)
-    orbit = SPHERE.quotient(SubgroupOfO3.O2("y"))
+    orbit = SPHERE.quotient(Realization.o2("y"))
     read = chart.on_orbit_space(orbit)
 
     assert read.support is orbit
@@ -231,7 +231,7 @@ def test_c1_a_rule_on_the_chart_is_read_on_the_orbit_space() -> None:
     assert read.invariance_group is None
     assert read.exactness == chart.exactness
     assert read.phase == "angular"
-    assert read.quotient_group == SubgroupOfO3.O2("y")
+    assert read.quotient_group == Realization.o2("y")
 
 
 @pytest.mark.foundation
@@ -245,13 +245,13 @@ def test_c2_the_wrong_chart_is_refused_where_the_declaration_is_written() -> Non
         nodes=np.array([0.25, 0.75]), weights=np.array([0.5, 0.5]),
         support=UNIT_INTERVAL,
     )
-    o2_x = SPHERE.quotient(SubgroupOfO3.O2("x"))
+    o2_x = SPHERE.quotient(Realization.o2("x"))
     with pytest.raises(ValueError, match=r"\[0,1\].*S\^2/O2_x.*\[-1,1\]"):
         on_unit.on_orbit_space(o2_x)
 
     on_sphere = Quadrature.lebedev(order=5)
     with pytest.raises(ValueError, match="use quotient\\(\\)"):
-        on_sphere.on_orbit_space(SPHERE.quotient(SubgroupOfO3.Mirror("y")))
+        on_sphere.on_orbit_space(SPHERE.quotient(Realization.mirror("y")))
 
 
 # ============================================================================
@@ -273,11 +273,11 @@ def test_d1_three_axes_three_quotients_one_derivation() -> None:
     p1, p2 = sp.symbols("p1 p2", real=True)
     coord = {"x": x, "y": y, "z": z}
 
-    quotients = {a: SPHERE.quotient(SubgroupOfO3.O2(a)) for a in _AXES}
+    quotients = {a: SPHERE.quotient(Realization.o2(a)) for a in _AXES}
     for a, q in quotients.items():
         assert q.name == f"S^2/O2_{a}"
         assert q.realization == COSINE_INTERVAL
-        assert q.by == SubgroupOfO3.O2(a)
+        assert q.by == Realization.o2(a)
         others = [coord[b] for b in _AXES if b != a]
         assert sp.simplify(q.generators[0] - (p1 - coord[a])) == 0
         assert sp.simplify(
@@ -296,18 +296,18 @@ def test_d2_the_catalogue_memoises_and_the_orbit_space_is_hashable() -> None:
     symbolic derivation per construction would sit on every slab solve's
     path. A frozen value type that cannot be hashed is a contradiction; the
     Gram matrix is immutable so it can."""
-    a = SPHERE.quotient(SubgroupOfO3.O2("x"))
-    b = SPHERE.quotient(SubgroupOfO3.O2("x"))
+    a = SPHERE.quotient(Realization.o2("x"))
+    b = SPHERE.quotient(Realization.o2("x"))
     assert a is b
     assert hash(a) == hash(b)
     # a fresh, un-memoised derivation agrees with the recorded one
     from orpheus.geometry.manifold import _sphere_mod_o2
 
-    fresh = _sphere_mod_o2(SPHERE, SubgroupOfO3.O2("x"))
+    fresh = _sphere_mod_o2(SPHERE, Realization.o2("x"))
     assert fresh is not a and fresh == a and hash(fresh) == hash(a)
     # and the derivation REFUSES the rotation half, naming the stabiliser
     # (#432): S^2/SO(2)_x IS this entry, so it is not a second one.
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
-        _sphere_mod_o2(SPHERE, SubgroupOfO3.SO2("x"))
+        _sphere_mod_o2(SPHERE, Realization.so2("x"))
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
-        SPHERE.quotient(SubgroupOfO3.SO2("x"))
+        SPHERE.quotient(Realization.so2("x"))

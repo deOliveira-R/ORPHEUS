@@ -58,7 +58,7 @@ from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBas
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.geometry.manifold import SPHERE
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -276,7 +276,7 @@ def test_evaluate_accepts_both_honest_coordinate_systems(label: str) -> None:
     """
     quadrature = _rule(label)
     basis = LegendreBasis(L=3)
-    entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+    entry = SPHERE.quotient(Realization.o2("x"))
 
     directions = np.asarray(quadrature.nodes, dtype=float)
     cosines = entry.quotient_map(directions)
@@ -346,8 +346,8 @@ def test_the_basis_states_its_orbit_space_and_its_spent_group() -> None:
     """
     for axis in ("x", "y", "z"):
         basis = LegendreBasis(L=2, axis=axis)
-        assert basis.domain == SPHERE.quotient(SubgroupOfO3.O2(axis))
-        assert basis.invariance_group == SubgroupOfO3.O2(axis)
+        assert basis.domain == SPHERE.quotient(Realization.o2(axis))
+        assert basis.invariance_group == Realization.o2(axis)
         assert TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(basis), Kind.MEASURE, VarianceChart.DENSITY)) == TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(LegendreBasis(L=2, axis=axis)), Kind.MEASURE, VarianceChart.DENSITY))
         assert TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(basis), Kind.MEASURE, VarianceChart.DENSITY)).shape == (3,)
 
@@ -394,7 +394,7 @@ def test_the_descended_column_is_bit_identical_to_the_sh_m0_slot(label: str) -> 
     )
 
     # ── the mutation arms: two "obvious" re-spellings, both must MOVE ──
-    mu = SPHERE.quotient(SubgroupOfO3.O2("x")).quotient_map(directions)
+    mu = SPHERE.quotient(Realization.o2("x")).quotient_map(directions)
     pure_lpmv = np.column_stack([lpmv(0, ell, mu) for ell in range(L + 1)])
     pure_eval = np.column_stack([eval_legendre(ell, mu) for ell in range(L + 1)])
 
@@ -658,7 +658,7 @@ def test_the_space_name_is_READ_off_the_basis_domain_not_spelled_a_second_time()
             # since S7 the head axis carries the domain as its support
             # (ruling 71); until then the space's NAME carried it
             assert space.axes is not None and space.axes[0].support == basis.domain
-            assert space.axes[0].support == SPHERE.quotient(SubgroupOfO3.O2(axis))
+            assert space.axes[0].support == SPHERE.quotient(Realization.o2(axis))
             assert space.shape == (L + 1,)
             assert TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(basis), Kind.MEASURE, VarianceChart.DENSITY)) == space
 
@@ -688,9 +688,9 @@ def test_moving_the_basis_DOMAIN_moves_the_space_name(
     domain".
     """
     honest = TensorSpace.of_axes(whole_on_mod_kernel(Axis.of_basis(LegendreBasis(L=2, axis="x")), Kind.MEASURE, VarianceChart.DENSITY))
-    assert honest.axes is not None and honest.axes[0].support == SPHERE.quotient(SubgroupOfO3.O2("x"))
+    assert honest.axes is not None and honest.axes[0].support == SPHERE.quotient(Realization.o2("x"))
 
-    decoy = SPHERE.quotient(SubgroupOfO3.O2("z"))
+    decoy = SPHERE.quotient(Realization.o2("z"))
     assert decoy.name == "S^2/O2_z"
     monkeypatch.setattr(
         LegendreBasis, "domain", property(lambda self: decoy), raising=True

@@ -38,7 +38,7 @@ from orpheus.geometry.manifold import (
 )
 from tests.gates.geometry._manifold_fixtures import UNIT_INTERVAL
 from orpheus.numerics.index_set import IndexSet
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.quadrature.directional import Quadrature
 from tests.gates.geometry._geometry_oracles import stabilizer_order
 
@@ -323,8 +323,8 @@ def test_pushforward_invertible_map_change_of_variables() -> None:
 def test_pushforward_drops_metadata() -> None:
     """Pushforward drops ``invariance_group`` and
     ``degree_of_exactness`` (φ may not preserve either)."""
-    base = LEGENDRE.gauss(5).with_metadata(invariance_group=SubgroupOfO3.O3)
-    assert base.invariance_group == SubgroupOfO3.O3
+    base = LEGENDRE.gauss(5).with_metadata(invariance_group=Realization.o3())
+    assert base.invariance_group == Realization.o3()
     assert base.degree_of_exactness == 9
     pushed = base.pushforward(
         ManifoldMap(COSINE_INTERVAL, IndexSet(label="img"), lambda x: x ** 3)
@@ -387,7 +387,7 @@ def test_restrict_drops_metadata() -> None:
     """Restriction drops ``invariance_group`` and
     ``degree_of_exactness`` (the restricted rule is not a Gauss
     rule on the cut domain)."""
-    rule = LEGENDRE.gauss(8).with_metadata(invariance_group=SubgroupOfO3.O3)
+    rule = LEGENDRE.gauss(8).with_metadata(invariance_group=Realization.o3())
     half = rule.restrict(lambda x: x >= 0)
     assert half.invariance_group is None
     assert half.degree_of_exactness is None
@@ -429,8 +429,8 @@ def test_with_metadata_returns_new_instance() -> None:
     """``with_metadata`` returns a new frozen instance with selected
     fields updated; the original is unchanged."""
     base = LEGENDRE.gauss(3)
-    tagged = base.with_metadata(invariance_group=SubgroupOfO3.O3)
-    assert tagged.invariance_group == SubgroupOfO3.O3
+    tagged = base.with_metadata(invariance_group=Realization.o3())
+    assert tagged.invariance_group == Realization.o3()
     assert base.invariance_group is None
     assert tagged is not base
 
@@ -637,10 +637,10 @@ def test_repr_smoke() -> None:
 @pytest.mark.foundation
 def test_repr_with_invariance_group() -> None:
     """repr surfaces invariance_group when set."""
-    rule = LEGENDRE.gauss(8).with_metadata(invariance_group=SubgroupOfO3.Mirror("z"))
+    rule = LEGENDRE.gauss(8).with_metadata(invariance_group=Realization.mirror("z"))
     r = repr(rule)
     assert "invariance_group" in r
-    assert "SubgroupOfO3.Mirror('z')" in r  # the typed group's repr, incl. its PLANE
+    assert "Realization.mirror('z')" in r  # the typed group's repr, incl. its PLANE
 
 
 # ============================================================================
@@ -698,18 +698,18 @@ def test_consolidate_preserves_the_claims_pushforward_drops() -> None:
     """
     from orpheus.numerics.exactness import ExactnessClaim
     from orpheus.numerics.generating_measure import LEGENDRE
-    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.geometry.symmetry import Realization
 
     mu = DiscreteMeasure(
         nodes=np.array([-1.0, 0.0, 0.0, 1.0]),
         weights=np.array([1.0, 0.5, 0.5, 1.0]),
         support=COSINE_INTERVAL,
-        invariance_group=SubgroupOfO3.Mirror("z"),
+        invariance_group=Realization.mirror("z"),
         exactness=ExactnessClaim(reference=LEGENDRE, degree=3),
     )
     out = mu.consolidate()
     assert out.n_points == 3
-    assert out.invariance_group == SubgroupOfO3.Mirror("z")
+    assert out.invariance_group == Realization.mirror("z")
     assert out.degree_of_exactness == 3
     assert out.support == mu.support
 
@@ -737,7 +737,7 @@ def test_quotient_is_pushforward_then_consolidate_with_orbifold_weights() -> Non
         return out
 
     folded = mu.pushforward(
-        ManifoldMap(SPHERE, SPHERE.quotient(SubgroupOfO3.Mirror("y")), to_representative),
+        ManifoldMap(SPHERE, SPHERE.quotient(Realization.mirror("y")), to_representative),
     ).consolidate()
 
     n_fixed = int((q.mu_y == 0.0).sum())
@@ -808,14 +808,14 @@ def test_quotient_agrees_with_the_geometric_section_orbit_by_orbit() -> None:
 
     mu = Quadrature.product(n_mu=4, n_phi=8)
 
-    folded = mu.quotient(SubgroupOfO3.Mirror("y"))
+    folded = mu.quotient(Realization.mirror("y"))
 
     reference_nodes = mu.nodes.copy()
     reference_nodes[:, 1] = np.abs(reference_nodes[:, 1])
     reference = mu.pushforward(
         ManifoldMap(
             SPHERE,
-            SPHERE.quotient(SubgroupOfO3.Mirror("y")),
+            SPHERE.quotient(Realization.mirror("y")),
             lambda nodes: reference_nodes,
         )
     ).consolidate()
@@ -847,7 +847,7 @@ def test_quotient_integrates_invariant_functions_like_the_parent() -> None:
     from orpheus.numerics.quadrature import Quadrature
 
     mu = Quadrature.product(n_mu=4, n_phi=8)
-    folded = mu.quotient(SubgroupOfO3.Mirror("y"))
+    folded = mu.quotient(Realization.mirror("y"))
 
     def f_even(x: np.ndarray) -> np.ndarray:  # cosh is even in y
         return np.exp(x[:, 0]) * np.cosh(x[:, 1]) * (1.0 + x[:, 2] ** 2)
@@ -870,7 +870,7 @@ def test_quotient_weights_are_orbit_stabilizer_derived() -> None:
     from orpheus.numerics.quadrature import Quadrature
 
     mu = Quadrature.product(n_mu=4, n_phi=8)
-    group = SubgroupOfO3.Mirror("y")
+    group = Realization.mirror("y")
 
     cert = mu.certificate_under(group)
     assert cert is not None
@@ -902,7 +902,7 @@ def test_a_free_action_folds_to_uniform_double_weights() -> None:
     :math:`w/2w` sum."""
 
     mu = _fold_ring(n_phi=8)
-    group = SubgroupOfO3.Mirror("y")
+    group = Realization.mirror("y")
 
     assert mu.singular_set_under(group).size == 0  # Σ = ∅ — the action is free
     cert = mu.certificate_under(group)
@@ -925,7 +925,7 @@ def test_quotient_refuses_without_a_certificate() -> None:
     continuous group both refuse (the precondition is the invariance
     PROOF, enforced by construction). Positive control: the certified
     fixture folds without raising."""
-    group = SubgroupOfO3.Mirror("y")
+    group = Realization.mirror("y")
 
     lopsided = DiscreteMeasure(
         nodes=np.array([[0.6, 0.8, 0.0], [0.6, 0.5, 0.62449979983984]]),
@@ -936,7 +936,7 @@ def test_quotient_refuses_without_a_certificate() -> None:
         lopsided.quotient(group)
 
     with pytest.raises(ValueError, match="is defined only for a SO3-invariant"):
-        _fold_ring().quotient(SubgroupOfO3.SO3)
+        _fold_ring().quotient(Realization.so3())
 
     assert _fold_ring().quotient(group).n_points == 4  # the honest pair
 
@@ -970,7 +970,7 @@ def test_the_fold_consumes_the_symmetry_idempotent_only_on_a_trivial_action() ->
     the space it is. The honest :math:`\sigma_y`-fixed subset of the sphere is
     the :math:`xz` great circle, and it makes the claim stronger — the nodes
     are genuinely on the manifold whose quotient is being taken."""
-    group = SubgroupOfO3.Mirror("y")
+    group = Realization.mirror("y")
 
     folded = _fold_ring().quotient(group)
     assert folded.invariance_group is None  # the section is not equivariant
@@ -978,7 +978,7 @@ def test_the_fold_consumes_the_symmetry_idempotent_only_on_a_trivial_action() ->
     # refused is a quotient by the group already spent. Until 2026-09-02 the
     # refusal read "not sigma_y-invariant" — the ambient reading of the
     # representatives, which 2.2b retired (#429).
-    assert folded.is_invariant_under(SubgroupOfO3.Mirror("y"))
+    assert folded.is_invariant_under(Realization.mirror("y"))
     with pytest.raises(ValueError, match="lies in the spent group sigma_y"):
         folded.quotient(group)
 
@@ -1020,8 +1020,8 @@ def test_quotient_tags_the_orbifold_support_and_drops_both_claims() -> None:
     mu = Quadrature.product(n_mu=4, n_phi=8)
     assert mu.invariance_group is not None  # the knob the drop is about
 
-    folded = mu.quotient(SubgroupOfO3.Mirror("y"))
-    assert folded.support == SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+    folded = mu.quotient(Realization.mirror("y"))
+    assert folded.support == SPHERE.quotient(Realization.mirror("y"))
     assert folded.invariance_group is None
     assert folded.exactness is None
     assert folded.degree_of_exactness is None
@@ -1262,7 +1262,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
         from orpheus.numerics.quadrature.rules_sphere import level_symmetric_sn
 
-        q = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        q = SPHERE.quotient(Realization.o2("x"))
         rule, _ = level_symmetric_sn(4)
         pushed = rule.pushforward(q.quotient_map)
         assert pushed.support is q
@@ -1293,7 +1293,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
         """``[M]`` pre-carve the 16 nodes land on ``S^2/sigma_y/Trivial``; after
         R4 they land on ``S^2/sigma_y``, which is where they already were."""
         measure = Quadrature.folded_product(n_mu=4, n_phi=8)
-        folded = measure.quotient(SubgroupOfO3.Trivial)
+        folded = measure.quotient(Realization.trivial())
         assert folded.support is measure.support
         assert folded.support.name == "S^2/sigma_y"
         np.testing.assert_array_equal(folded.nodes, measure.nodes)

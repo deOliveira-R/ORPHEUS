@@ -52,7 +52,7 @@ import pytest
 
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.geometry.manifold import COSINE_INTERVAL, SPHERE
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.frames.harmonic_frame import HarmonicFrame
 from orpheus.numerics import frame_faces
@@ -108,7 +108,7 @@ def _equispaced_measure(n: int, *, support: str) -> DiscreteMeasure:
     mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
     w = np.full(mu.size, 2.0 / mu.size)
     declared = (
-        SPHERE.quotient(SubgroupOfO3.O2("x")) if support == "orbit"
+        SPHERE.quotient(Realization.o2("x")) if support == "orbit"
         else COSINE_INTERVAL
     )
     return DiscreteMeasure(nodes=mu, weights=w, support=declared)
@@ -356,7 +356,7 @@ class TestABareIntervalMeasureIsRefused:
         predicate had to be ruled rather than inferred, and why declaring the
         realization was never harmless.
         """
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         assert entry.realization == COSINE_INTERVAL
         assert entry != COSINE_INTERVAL
 

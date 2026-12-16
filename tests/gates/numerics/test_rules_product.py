@@ -20,7 +20,7 @@ from orpheus.geometry.manifold import COSINE_INTERVAL, SPHERE
 from orpheus.numerics.quadrature import product_mu_phi
 from orpheus.numerics.quadrature.rules_sphere import LevelStructure
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 # ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ def test_product_returns_measure_and_structure(n_mu: int, n_phi: int) -> None:
     # D_{n_phi h}, not SO(2): the phi grid is a FINITE set, so no
     # continuous rotation preserves it. The rule carried SO2 until
     # 2026-08-02 — a claim no finite point set on S^2 can satisfy.
-    assert m.invariance_group == SubgroupOfO3.Dnh(n_phi)
+    assert m.invariance_group == Realization.dnh(n_phi)
     assert m.degree_of_exactness == min(2 * n_mu - 1, n_phi - 1)
 
     assert isinstance(s, LevelStructure)
@@ -401,7 +401,7 @@ def test_the_seam_selects_the_staggered_fiber_and_the_fold_composes() -> None:
         spherical_product,
     )
 
-    mirror = SubgroupOfO3.Mirror("y")
+    mirror = Realization.mirror("y")
     polar = gauss_legendre_on_mu(4)
 
     aligned, _ = spherical_product(polar, periodic_trapezoid(8, shift=NODE_ALIGNED))
@@ -445,15 +445,15 @@ def test_the_derived_group_and_the_hasse_walk_verify_each_other() -> None:
                 gauss_legendre_on_mu(n_mu),
                 periodic_trapezoid(n_phi, shift=shift),
             )
-        assert measure.invariance_group == SubgroupOfO3.Dnh(n_phi)
+        assert measure.invariance_group == Realization.dnh(n_phi)
         walk = measure.symmetry_groups()
-        assert SubgroupOfO3.Dnh(n_phi) in walk, (n_mu, n_phi, walk)
+        assert Realization.dnh(n_phi) in walk, (n_mu, n_phi, walk)
 
 
 @pytest.mark.foundation
 def test_a_factor_pair_with_an_unrealized_group_family_is_refused() -> None:
     """An asymmetric polar factor would make the group C_nv, which
-    ``SubgroupOfO3`` does not realize — refused naming the family,
+    ``Realization`` does not realize — refused naming the family,
     never tagged wrong-or-weaker (the field means MAXIMAL). Positive
     control: the symmetric pair constructs."""
     from orpheus.numerics.quadrature import (
@@ -474,7 +474,7 @@ def test_a_factor_pair_with_an_unrealized_group_family_is_refused() -> None:
         spherical_product(lopsided_polar, azimuthal)
 
     measure, _ = spherical_product(gauss_legendre_on_mu(3), azimuthal)
-    assert measure.invariance_group == SubgroupOfO3.Dnh(8)
+    assert measure.invariance_group == Realization.dnh(8)
 
 
 @pytest.mark.foundation
@@ -572,7 +572,7 @@ def test_the_product_rule_is_the_tensor_product_pushed_along_the_archimedes_char
     assert measure.support is SPHERE
     # And the group/claim survive the pushforward (re-attached, since a map
     # need not preserve either).
-    assert measure.invariance_group == SubgroupOfO3.Dnh(n_phi)
+    assert measure.invariance_group == Realization.dnh(n_phi)
     assert measure.degree_of_exactness == min(2 * n_mu - 1, n_phi - 1)
     # Level MEMBERSHIP is the Cartesian block structure of the product.
     for p, level in enumerate(structure.level_indices):

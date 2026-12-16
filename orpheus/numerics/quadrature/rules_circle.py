@@ -223,7 +223,7 @@ def periodic_trapezoid(n: int, *, shift: Fraction) -> DiscreteMeasure:
         ``ExactnessClaim(UNIFORM_ON_CIRCLE, n - 1)``.
 
         ``invariance_group`` is deliberately **not** set. The tag's type
-        is :class:`~orpheus.geometry.symmetry.SubgroupOfO3` and this
+        is :class:`~orpheus.geometry.symmetry.Realization` and this
         measure lives in :math:`\mathbb{R}^2`, so any value would be a
         claim about an embedding this rule has not chosen. The group of
         the embedded set is *computed* where the embedding happens — the

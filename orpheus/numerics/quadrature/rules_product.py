@@ -111,7 +111,7 @@ from ..exactness import (
 )
 from ..measure import DiscreteMeasure
 from orpheus.geometry.manifold import CIRCLE, COSINE_INTERVAL, archimedes
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from .rules_1d import gauss_legendre_on_mu
 from .rules_circle import NODE_ALIGNED, periodic_trapezoid
 from ..measure import PolarInvariant
@@ -237,7 +237,7 @@ def _derived_product_group(
     azimuthal: DiscreteMeasure,
     *,
     atol: float,
-) -> SubgroupOfO3:
+) -> Realization:
     r"""The product measure's invariance group, COMPUTED from the factors.
 
     Three generator checks, each asked of the FACTOR it concerns through the
@@ -279,7 +279,7 @@ def _derived_product_group(
     Raises
     ------
     ValueError
-        If the checks derive a group family ``SubgroupOfO3`` does not
+        If the checks derive a group family ``Realization`` does not
         realize (:math:`C_{nv}` — no :math:`\sigma_h`;
         :math:`C_{nh}` — no vertical mirror; bare :math:`C_n`), or if
         the azimuthal factor is not even :math:`C_{n_\varphi}`-closed.
@@ -305,14 +305,14 @@ def _derived_product_group(
     mirror_ok = azimuthal.permutation_under(vertical_mirror, atol=atol) is not None
     polar_ok = polar.permutation_under(polar_mirror, atol=atol) is not None
     if mirror_ok and polar_ok:
-        return SubgroupOfO3.Dnh(n_phi)
+        return Realization.dnh(n_phi)
 
     missing = (
         f"C_{n_phi}v" if mirror_ok else f"C_{n_phi}h" if polar_ok else f"C_{n_phi}"
     )
     raise ValueError(
         f"the product's invariance group would be {missing}, a family "
-        f"SubgroupOfO3 does not realize (polar mirror-symmetric="
+        f"Realization does not realize (polar mirror-symmetric="
         f"{polar_ok}, azimuthal mirror-symmetric={mirror_ok}). Refusing "
         f"to tag rather than declare a wrong or weaker group — the "
         f"field means MAXIMAL. No shipped factor pair reaches this arm; "
@@ -655,7 +655,7 @@ def product_mu_phi(
     DiscreteMeasure
         Nodes shape ``(n_mu * n_phi, 3)``, weights shape
         ``(n_mu * n_phi,)``, on ``support="S^2"``.
-        ``invariance_group=SubgroupOfO3.Dnh(n_phi)``,
+        ``invariance_group=Realization.dnh(n_phi)``,
         ``degree_of_exactness=min(2*n_mu-1, n_phi-1)`` — both DERIVED
         by :func:`spherical_product` from the two factors.
     LevelStructure

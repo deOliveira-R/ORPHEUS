@@ -1003,13 +1003,13 @@ def seam_quad(n_mu: int, n_phi: int, shift, *, folded: bool):
         periodic_trapezoid,
         spherical_product,
     )
-    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.geometry.symmetry import Realization
 
     measure, structure = spherical_product(
         gauss_legendre_on_mu(n_mu), periodic_trapezoid(n_phi, shift=shift)
     )
     if folded:
-        quotient = measure.quotient(SubgroupOfO3.Mirror("y"))
+        quotient = measure.quotient(Realization.mirror("y"))
         structure = structure.quotient(parent=measure, onto=quotient)
         measure = quotient
     return SimpleNamespace(

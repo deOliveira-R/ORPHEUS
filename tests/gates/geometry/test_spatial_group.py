@@ -13,7 +13,7 @@ The ladder, by the gate ids of the unit's specification, each rung resting on th
 * G2b: polar admission on the twelve rows, against the gate's own Frobenius oracle (a THEOREM-grade independent route).
 * G2c: the whole-motion normaliser, against the linear-part-only answer the retiring class gives (which a translation fools).
 * G2d: one group has one form: equality, digest and rational encoding of shifts, the refusals of what the door does not admit.
-* G2e: the named constructors against ``SUBGROUP_VERBS`` (a RECORD of the retiring ``SubgroupOfO3`` on its 27 groups).
+* G2e: the named constructors against ``SUBGROUP_VERBS`` (a RECORD of the retiring ``Realization`` on its 27 groups).
 * G2g, G2j, G2h, G2i: the section and its chamber, the dimension cap, the parse edge and its inverse.
 
 Every refusal is an unconditional ``raise``, so every gate reads the same under ``python -O`` and without it (class U).
@@ -428,10 +428,8 @@ def test_g2e_a_group_outside_the_27_has_a_name_of_its_own() -> None:
     assert not set(names) & {row["name"] for row in SUBGROUP_VERBS.values()}
 
     # A parametric family is named by its parameter, beyond the 27 (the retiring class renders C_7 and D_8h).
-    from orpheus.geometry.symmetry import SubgroupOfO3 as S
-
-    for made, tag in ((Realization.cn(7), S.Cn(7)), (Realization.dnh(8), S.Dnh(8)), (Realization.cn(12), S.Cn(12))):
-        assert made.name == tag.name
+    for made, name in ((Realization.cn(7), "C_7"), (Realization.dnh(8), "D_8h"), (Realization.cn(12), "C_12")):
+        assert made.name == name
 
 
 # ---------------------------------------------------------------------------------------------------------------------

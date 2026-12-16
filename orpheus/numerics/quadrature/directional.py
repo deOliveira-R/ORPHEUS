@@ -93,7 +93,7 @@ import numpy as np
 
 from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition, FormedIndexSet, Points, direction_refusal
 from orpheus.numerics.measure import WEIGHT_ATOL
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.tangential import half_range
 
 if TYPE_CHECKING:
@@ -501,7 +501,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
     # ────────────────────────────────────────────────────────────
 
     def quotient(
-        self, group: "SubgroupOfO3", *, atol: float = WEIGHT_ATOL
+        self, group: "Realization", *, atol: float = WEIGHT_ATOL
     ) -> "Quadrature":
         r"""The quotient quadrature :math:`\mu / G` — **THE FOLD**, lifted
         to the :class:`Quadrature` tier.
@@ -629,7 +629,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
         hemisphere).
 
         The measure DECLARES its orbit space (tracker 2.4, 2026-09-01):
-        its support is ``SPHERE.quotient(SubgroupOfO3.O2("x"))`` — the
+        its support is ``SPHERE.quotient(Realization.o2("x"))`` — the
         stabiliser of the axis, since #432 — and its sampled axis carries
         that support as content (ruling 71), so it cannot be mistaken for a
         spatial rule on the same interval — see
@@ -768,7 +768,7 @@ class Quadrature(DiscreteMeasure):  # concept: quadrature | role: head | kind: m
             periodic_trapezoid(n_phi, shift=STAGGERED),
         )
         full = cls._on_fibration(measure, structure)
-        return full.quotient(SubgroupOfO3.Mirror("y"))
+        return full.quotient(Realization.mirror("y"))
 
 
 __all__ = ["Quadrature"]

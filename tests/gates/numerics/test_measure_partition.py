@@ -31,7 +31,7 @@ import pytest
 from orpheus.geometry.manifold import REAL_LINE, SPHERE
 from orpheus.numerics.measure import DiscreteMeasure, DiscreteMeasurePartition
 from orpheus.numerics.quadrature import lebedev_sphere
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 @pytest.mark.l0
@@ -233,8 +233,8 @@ class TestPartitionDropsMetadata:
     """
 
     def test_metadata_dropped(self):
-        measure = lebedev_sphere(7).with_metadata(invariance_group=SubgroupOfO3.OctahedralOh)
-        assert measure.invariance_group == SubgroupOfO3.OctahedralOh
+        measure = lebedev_sphere(7).with_metadata(invariance_group=Realization.oh())
+        assert measure.invariance_group == Realization.oh()
         assert measure.degree_of_exactness is not None
         parts = measure.partition_by(
             lambda nodes: np.sign(nodes).astype(int)

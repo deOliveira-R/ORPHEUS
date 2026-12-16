@@ -28,7 +28,7 @@ import pytest
 from orpheus.geometry.chart import Chart
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.transformation import RigidMotion
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 _EPS = np.finfo(float).eps
 _SLAB, _CYL, _SPH = (Chart(c) for c in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL))
@@ -134,18 +134,18 @@ def test_the_singular_strata_and_their_isotropy() -> None:
     (centre,) = _SPH.singular_strata
     (axis,) = _CYL.singular_strata
     assert centre.orbit_value == 0.0 and axis.orbit_value == 0.0
-    assert centre.isotropy == SubgroupOfO3.O3
-    assert axis.isotropy == SubgroupOfO3.Dinfh
+    assert centre.isotropy == Realization.o3()
+    assert axis.isotropy == Realization.dinfh()
     candidates = (
         _rotation((0.0, 0.0, 1.0), _ROOT2), _mirror((1.0, 2.0, 0.0)), _mirror((0.0, 0.0, 1.0)),
         _rotation((1.0, 0.0, 0.0), 0.4), _rotation((1.0, 2.0, -0.5), _ROOT2),
     )
-    in_dinfh = [axis.isotropy.realization.contains_element(g) for g in candidates]
+    in_dinfh = [axis.isotropy.contains_element(g) for g in candidates]
     assert in_dinfh == [True, True, True, False, False]
     for g, inside in zip(candidates, in_dinfh):
         assert _CYL.contains(g) is inside
         assert _SPH.contains(g)              # every linear motion fixes the centre
-        assert centre.isotropy.realization.contains_element(g)
+        assert centre.isotropy.contains_element(g)
 
 
 @pytest.mark.l0
@@ -204,7 +204,7 @@ def test_the_chart_is_derived_from_its_kept_columns_and_its_group() -> None:
     First red: ``acts_on_kept_space`` true on the slab (its coordinate becomes
     ``|x_0|``; ``test_the_orbit_coordinate_of_each_chart`` reds too).
     """
-    rows = ((_SLAB, 1, SubgroupOfO3.O2("x"), False), (_CYL, 2, SubgroupOfO3.Dinfh, True), (_SPH, 3, SubgroupOfO3.O3, True))
+    rows = ((_SLAB, 1, Realization.o2("x"), False), (_CYL, 2, Realization.dinfh(), True), (_SPH, 3, Realization.o3(), True))
     for chart, d, group, acts in rows:
         assert chart.kept_columns == d
         assert chart.group == group

@@ -19,7 +19,7 @@ from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.generating_measure import CHEBYSHEV_T, LEGENDRE
 from orpheus.geometry.manifold import SPHERE, Quotient, RealSpace
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics import frame_faces
 
 
@@ -40,7 +40,7 @@ def test_angular_quadratures_have_angular_phase(make):
     which ``phase == "angular"`` is derived — the symmetry IS the signature."""
     m = make()
     assert m.invariance_group is not None
-    assert isinstance(m.invariance_group, SubgroupOfO3)
+    assert isinstance(m.invariance_group, Realization)
     assert m.phase == "angular"
 
 
@@ -173,7 +173,7 @@ def test_the_folded_rule_reports_its_phase_and_its_spent_group() -> None:
     # ⭐ HAS vs SPENT — the two are complementary here, and conflating them is
     # what made the string dispatch look total.
     assert folded.invariance_group is None          # spent: no longer invariant
-    assert folded.quotient_group == SubgroupOfO3.Mirror("y")   # what it spent
+    assert folded.quotient_group == Realization.mirror("y")   # what it spent
 
     # `quotient_group` is DERIVED, and this is a second, independent record of
     # the same fact: `Points.fold` is derived from the rule's support,

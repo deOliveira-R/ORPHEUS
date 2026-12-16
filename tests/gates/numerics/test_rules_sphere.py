@@ -15,6 +15,8 @@ those classmethod factories in R-1 Phase A detour-C.
 
 from __future__ import annotations
 
+from tests.gates.geometry._geometry_oracles import _tag_of
+
 import numpy as np
 import pytest
 
@@ -32,7 +34,7 @@ from orpheus.numerics.quadrature import (
     spherical_product,
 )
 from orpheus.numerics.quadrature.rules_sphere import LevelStructure
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 # ---------------------------------------------------------------------------
@@ -50,7 +52,7 @@ def test_lebedev_returns_discrete_measure(order: int) -> None:
     assert m.nodes.shape[1] == 3  # (N, 3)
     assert m.weights.shape == (m.n_points,)
     assert m.support == SPHERE
-    assert m.invariance_group == SubgroupOfO3.OctahedralOh
+    assert m.invariance_group == Realization.oh()
     assert m.degree_of_exactness == order
 
 
@@ -128,7 +130,7 @@ def test_level_symmetric_returns_measure_and_structure(sn_order: int) -> None:
     assert m.nodes.ndim == 2
     assert m.nodes.shape[1] == 3
     assert m.support == SPHERE
-    assert m.invariance_group == SubgroupOfO3.OctahedralOh
+    assert m.invariance_group == Realization.oh()
     # BUILD-MEASURED since #337 (no clean formula of N under the
     # moment-matched seed): `[M]` 3 at S2 (single orbit, weight forced
     # by Σw = 4π), N+1 at S4/S6/S8 — the μ_z^N seed condition buys one
@@ -244,9 +246,9 @@ def test_level_symmetric_quadratic_isotropy() -> None:
 
 def _oh_exactness(nodes: "np.ndarray") -> "tuple[float, int, int]":
     """(worst landing distance, #operators exact, #operators) over O_h."""
-    from orpheus.geometry.symmetry import SubgroupOfO3, _realized_ops
+    from orpheus.geometry.symmetry import Realization, _realized_ops
 
-    ops = _realized_ops(SubgroupOfO3.OctahedralOh._tag)
+    ops = _realized_ops(_tag_of(Realization.oh()))
     assert ops is not None and len(ops) == 48
     worst, exact = 0.0, 0
     for g in ops:
@@ -558,7 +560,7 @@ def _folded_pair(n_mu: int, n_phi: int, shift):
     parent, structure = spherical_product(
         gauss_legendre_on_mu(n_mu), periodic_trapezoid(n_phi, shift=shift)
     )
-    folded = parent.quotient(SubgroupOfO3.Mirror("y"))
+    folded = parent.quotient(Realization.mirror("y"))
     descended = structure.quotient(parent=parent, onto=folded)
     return parent, structure, folded, descended
 
@@ -678,7 +680,7 @@ def test_a_level_merging_quotient_is_refused_by_the_structure() -> None:
     parent, structure = spherical_product(
         gauss_legendre_on_mu(4), periodic_trapezoid(8, shift=STAGGERED)
     )
-    folded_z = parent.quotient(SubgroupOfO3.Mirror("z"))
+    folded_z = parent.quotient(Realization.mirror("z"))
     with pytest.raises(ValueError, match="does not act on the fiber"):
         structure.quotient(parent=parent, onto=folded_z)
 

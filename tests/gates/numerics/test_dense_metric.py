@@ -31,7 +31,7 @@ from orpheus.numerics.frame import FRAME_GRAM_RANK_RTOL, frame_gram_kernel
 from orpheus.numerics.quadrature.directional import Quadrature
 from tests.gates._dense import declared_kernel
 from orpheus.numerics.space import FunctionSpace
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics import frame_faces
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -60,7 +60,7 @@ def _equispaced_legendre_gram(*, L: int, n: int = 8) -> np.ndarray:
     mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
     weights = np.full(mu.size, 2.0 / mu.size)
     measure = DiscreteMeasure(
-        nodes=mu, weights=weights, support=SPHERE.quotient(SubgroupOfO3.O2("x"))
+        nodes=mu, weights=weights, support=SPHERE.quotient(Realization.o2("x"))
     )
     return GalerkinFrame(LegendreBasis(L=L), measure).discrete_gram
 

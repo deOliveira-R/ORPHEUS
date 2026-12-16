@@ -408,7 +408,7 @@ theory = ["ref:green-strategy-mints"]
 [[concept]]
 id = "group"
 name = "Group"
-definition = "a subgroup of E(d) and its elements"
+definition = "a subgroup of E(d) and its elements, held as one Realization"
 kind = "set"
 phase = "structure"
 layer = "geometry"

@@ -34,7 +34,7 @@ from orpheus.numerics.quadrature import (
     periodic_trapezoid,
     spherical_product,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.geometry import CoordSystem
 from orpheus.sn.angular.closure import (
     march_start_structure_per_level,
@@ -43,7 +43,7 @@ from orpheus.numerics import frame_faces
 
 pytestmark = pytest.mark.foundation
 
-_MIRROR_Y = SubgroupOfO3.Mirror("y")
+_MIRROR_Y = Realization.mirror("y")
 
 
 class TestQuotientLift:
@@ -117,7 +117,7 @@ class TestQuotientLift:
         with pytest.raises(
             NotImplementedError, match=r"no catalogue entry for S\^2/O2_x/sigma_x",
         ):
-            Quadrature.gauss_legendre(4).quotient(SubgroupOfO3.Mirror("x"))
+            Quadrature.gauss_legendre(4).quotient(Realization.mirror("x"))
 
 
 class TestFoldedProduct:

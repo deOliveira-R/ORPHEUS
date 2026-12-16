@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, assert_never
 import numpy as np
 
 from orpheus.geometry.chart import DirectionDomain, DirectionShape, _sine
-from orpheus.geometry.symmetry import OrbitCertificate, _realize
+from orpheus.geometry.symmetry import AxisRotation, IdentityComponent, NoRotation, OrbitCertificate, _realize
 from orpheus.geometry.transformation import Permutation, RigidMotion, permutation_between
 
 if TYPE_CHECKING:
@@ -53,10 +53,18 @@ def tangencies(direction_domain: DirectionDomain, level: float) -> np.ndarray:
             assert_never(unreachable)
 
 
-def _group_elements(tag) -> "list[RigidMotion] | None":
-    """Every element of a FINITE tag's group (memoised through production's ``_realize``), or ``None`` for a continuous one."""
-    realization = _realize(tag)
-    return list(realization.elements) if realization.is_finite else None
+def _group_elements(group) -> "list[RigidMotion] | None":
+    """Every element of a FINITE group, or ``None`` for a continuous one."""
+    return list(group.elements) if group.is_finite else None
+
+
+def _tag_of(group):
+    """The tag of the named constructor that builds ``group`` (the inverse of the registry), for the oracles that rebuild a generating set from it."""
+    from orpheus.geometry.symmetry import NamedPointGroup, _named_groups
+
+    if isinstance(group.finite, NamedPointGroup):
+        return group.finite.tag
+    return next(t for t, h in _named_groups() if h == group)
 
 
 def stabilizer_order(orbit_certificate: OrbitCertificate) -> np.ndarray:
@@ -83,3 +91,21 @@ def permutes(rigid_motion: RigidMotion, points: "ArrayLike", *, atol: float) -> 
     """
     x = np.asarray(points, dtype=float)
     return permutation_between(x, rigid_motion.on_points(x), atol=atol)
+
+
+def _rotation_generators(component: "IdentityComponent") -> "tuple[np.ndarray, ...]":
+    r"""The rotation part of a component in space as :math:`3 \times 3` skew matrices: none, the one coordinate axis, or the
+    three coordinate rotations. Written here from the component's rotation and the skew matrix of a unit vector, so a gate that
+    reads the algebra does not read it from the production property that once answered it."""
+    if component.ambient != 3:
+        raise ValueError(f"the rotation generators are 3x3 skew matrices, defined for d = 3, not d = {component.ambient}")
+
+    def skew(e: np.ndarray) -> np.ndarray:
+        return np.array([[0.0, -e[2], e[1]], [e[2], 0.0, -e[0]], [-e[1], e[0], 0.0]])
+
+    rotation = component.rotation
+    if isinstance(rotation, NoRotation):
+        return ()
+    if isinstance(rotation, AxisRotation):
+        return (skew(np.eye(3)[rotation.axis]),)
+    return tuple(skew(e) for e in np.eye(3))

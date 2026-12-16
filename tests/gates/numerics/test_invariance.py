@@ -55,7 +55,7 @@ def candidate_groups(measure):
 from orpheus.geometry.manifold import SPHERE, Quotient
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature.directional import Quadrature
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from tests.gates.numerics import NUMERICS_DATA
 
 ORPHEUS_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -100,24 +100,24 @@ def _r2_rule(label: str) -> Quadrature:
     raise ValueError(f"unknown rule label {label!r}")
 
 
-def _r2_groups() -> list[SubgroupOfO3]:
+def _r2_groups() -> list[Realization]:
     """The 31 expressible members — the campaign's own denominator."""
-    G = SubgroupOfO3
-    out = [G.Trivial, G.Dinfh, G.OctahedralOh, G.IcosahedralIh, G.SO3, G.O3]
-    out += [G.Mirror(a) for a in "xyz"]
-    out += [G.SO2(a) for a in "xyz"]
-    out += [G.O2(a) for a in "xyz"]
-    out += [G.Cn(n) for n in range(1, 9)]
-    out += [G.Dnh(n) for n in range(1, 9)]
+    G = Realization
+    out = [G.trivial(), G.dinfh(), G.oh(), G.ih(), G.so3(), G.o3()]
+    out += [G.mirror(a) for a in "xyz"]
+    out += [G.so2(a) for a in "xyz"]
+    out += [G.o2(a) for a in "xyz"]
+    out += [G.cn(n) for n in range(1, 9)]
+    out += [G.dnh(n) for n in range(1, 9)]
     return out
 
 
-def _r2_finite_groups() -> list[SubgroupOfO3]:
-    return [g for g in _r2_groups() if g.realization.is_finite]
+def _r2_finite_groups() -> list[Realization]:
+    return [g for g in _r2_groups() if g.is_finite]
 
 
-def _r2_continuous_groups() -> list[SubgroupOfO3]:
-    return [g for g in _r2_groups() if not g.realization.is_finite]
+def _r2_continuous_groups() -> list[Realization]:
+    return [g for g in _r2_groups() if not g.is_finite]
 
 
 def _r2_chart_spelling(measure: DiscreteMeasure) -> DiscreteMeasure:
@@ -179,7 +179,7 @@ class _R2OrderStub:
 
     ``_maximal`` reads exactly two things off its items: ``!=`` and ``.contains``.  So a
     six-line duck type is its honest unit input, and it is the only way to build the pair
-    the change is about: `[M]` over the 31 EXPRESSIBLE ``SubgroupOfO3`` members there are
+    the change is about: `[M]` over the 31 EXPRESSIBLE ``Realization`` members there are
     **0** distinct pairs that contain each other, so no production value can tell
     ``h != g`` from ``h`` strictly containing ``g`` (`vv` #14 / lessons L43d — split the
     pure predicate so a synthetic input is a two-line test).
@@ -411,7 +411,7 @@ class TestR2ImportGraph:
         # `ReferenceMeasure` is still TYPE_CHECKING-only, legitimately).
         annotation = Quotient.__dataclass_fields__["by"].type
         resolved = eval(annotation, vars(man))
-        assert resolved is SubgroupOfO3, (
+        assert resolved is Realization, (
             f"Quotient.by resolves to {resolved!r}, not the real class — the "
             f"TYPE_CHECKING forward reference is still in force"
         )
@@ -494,7 +494,7 @@ class TestR2OneClosure:
     ) -> None:
         """``permutation_under`` is the one-element reading of ``certificate_under``."""
         measure = _r2_rule(rule_label)
-        group = SubgroupOfO3.Mirror(group_name[-1])
+        group = Realization.mirror(group_name[-1])
         cert = measure.certificate_under(group)
         assert cert is not None, f"{rule_label} is not {group.name}-invariant"
         for motion, perm in zip(cert.operators, cert.permutations):
@@ -532,7 +532,7 @@ class TestR2DeletedStepTwo:
         measure = _r2_rule(rule_label)
         support = measure.support
         stabiliser = (
-            support.by if isinstance(support, Quotient) else SubgroupOfO3.Trivial
+            support.by if isinstance(support, Quotient) else Realization.trivial()
         )
         rows = [
             g for g in _r2_groups()
@@ -569,7 +569,7 @@ class TestR2PositionWindow:
         """`[M]` at HEAD: 1e-14 True, 1e-12 **False**, 1e-10 False.  The middle row is
         the change's only witness; the outer two are its controls."""
         measure = _r2_off_axis_sphere_measure(eps)
-        for axis_group in (SubgroupOfO3.SO2("x"), SubgroupOfO3.O2("x")):
+        for axis_group in (Realization.so2("x"), Realization.o2("x")):
             assert measure.is_invariant_under(axis_group, atol=1e-13) is expected, (
                 f"eps={eps:.0e}: {axis_group.name} admission should be {expected} at "
                 f"the node window 1e-11"
@@ -604,7 +604,7 @@ class TestR2PositionWindow:
 
         monkeypatch.setattr(sym.IdentityComponent, "fixes", spy, raising=True)
         measure = _r2_off_axis_sphere_measure(1e-12)
-        measure.is_invariant_under(SubgroupOfO3.SO2("x"), atol=1e-13)
+        measure.is_invariant_under(Realization.so2("x"), atol=1e-13)
         assert seen, "the position leg never ran — the spy has nothing to report"
         expected = 1e-13 * mea._NODE_WINDOW_FACTOR
         assert all(a == pytest.approx(expected, rel=0, abs=0) for a in seen), (
@@ -726,15 +726,15 @@ class TestR2Candidates:
         assert walk == brute, (walk, brute)
         assert walk == {"O2_x", "D_2h"}, walk
 
-        d2h, o2x = SubgroupOfO3.Dnh(2), SubgroupOfO3.O2("x")
-        sigma_x = SubgroupOfO3.Mirror("x")
+        d2h, o2x = Realization.dnh(2), Realization.o2("x")
+        sigma_x = Realization.mirror("x")
         assert d2h.contains(sigma_x), "D_2h must absorb sigma_x, else the answer is wrong"
         assert not o2x.contains(sigma_x), "sigma_x FLIPS the axis; O(2)_x cannot hold it"
         assert measure.is_invariant_under(sigma_x), "sigma_x is still invariant"
-        assert not measure.is_invariant_under(SubgroupOfO3.Dnh(4)), (
+        assert not measure.is_invariant_under(Realization.dnh(4)), (
             "D_4h's C_4^z does not normalise O(2)_x — it must be refused"
         )
-        assert not measure.is_invariant_under(SubgroupOfO3.Dinfh), (
+        assert not measure.is_invariant_under(Realization.dinfh()), (
             "D_inf-h's rotations about z do not normalise O(2)_x"
         )
 
@@ -832,9 +832,9 @@ class TestR2RetiredNames:
 
     @pytest.mark.foundation
     def test_h1_the_group_no_longer_answers_for_a_measure(self) -> None:
-        assert hasattr(SubgroupOfO3, "contains"), "positive control failed"
-        assert not hasattr(SubgroupOfO3, "is_invariant"), (
-            "SubgroupOfO3.is_invariant survives as a facade; a facade keeps one "
+        assert hasattr(Realization, "contains"), "positive control failed"
+        assert not hasattr(Realization, "is_invariant"), (
+            "Realization.is_invariant survives as a facade; a facade keeps one "
             "deferred import alive and the boundary is not moved"
         )
 
@@ -857,7 +857,7 @@ class TestR2RetiredNames:
     @pytest.mark.foundation
     def test_h2_control_the_group_names_stayed(self) -> None:
         """The control for the eleven absence rows above."""
-        for name in ("SubgroupOfO3", "Realization", "IdentityComponent",
+        for name in ("Realization", "Realization", "IdentityComponent",
                      "_INCOMMENSURATE_ANGLES", "_axis_vector"):
             assert hasattr(sym, name), f"symmetry.{name} vanished — it must not"
 
@@ -894,7 +894,7 @@ class TestR2MeasureVerbs:
             return original(self, group, **kw)
 
         monkeypatch.setattr(DiscreteMeasure, "certificate_under", spy, raising=True)
-        Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("y"))
+        Quadrature.product(4, 8).quotient(Realization.mirror("y"))
         assert seen, (
             "quotient() did not read self.certificate_under — it still resolves the "
             "certificate through its own import"

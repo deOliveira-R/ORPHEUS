@@ -80,7 +80,7 @@ from orpheus.numerics.quadrature.rules_1d import (
     gauss_legendre_on_polar_orbit,
 )
 from orpheus.numerics.quadrature.rules_circle import NODE_ALIGNED, STAGGERED, periodic_trapezoid
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 pytestmark = pytest.mark.foundation
 
@@ -160,7 +160,7 @@ def _built(label: str):
     if kind == "mirror_fold":
         builder, params, by = rest
         q = getattr(Quadrature, builder)(**_params(params))
-        return _unfibred_measure_of_a_rule(q).quotient(SubgroupOfO3.Mirror(by.removeprefix("by=sigma_"))), None
+        return _unfibred_measure_of_a_rule(q).quotient(Realization.mirror(by.removeprefix("by=sigma_"))), None
     if kind == "chart_mu":
         return gauss_legendre_on_mu(_params(rest[0])["n"]), None
     raise KeyError(label)
@@ -172,13 +172,13 @@ def _unfibred_measure_of_a_rule(q: Quadrature) -> DiscreteMeasure:
 
 
 class _GroupsByName(dict):
-    """Name -> SubgroupOfO3, resolving the parametrised families (``C_n``, ``D_nh``) on demand."""
+    """Name -> Realization, resolving the parametrised families (``C_n``, ``D_nh``) on demand."""
 
-    def __missing__(self, name: str) -> SubgroupOfO3:
+    def __missing__(self, name: str) -> Realization:
         m = re.fullmatch(r"C_(\d+)|D_(\d+)h", name)
         if m is None:
             raise KeyError(name)
-        g = SubgroupOfO3.Cn(int(m[1])) if m[1] else SubgroupOfO3.Dnh(int(m[2]))
+        g = Realization.cn(int(m[1])) if m[1] else Realization.dnh(int(m[2]))
         assert g.name == name
         self[name] = g
         return g
@@ -187,11 +187,11 @@ class _GroupsByName(dict):
 @functools.cache
 def _groups() -> _GroupsByName:
     universe = (
-        [SubgroupOfO3.Trivial, SubgroupOfO3.OctahedralOh, SubgroupOfO3.IcosahedralIh,
-         SubgroupOfO3.Dinfh, SubgroupOfO3.SO3, SubgroupOfO3.O3]
-        + [f(a) for f in (SubgroupOfO3.Mirror, SubgroupOfO3.SO2, SubgroupOfO3.O2) for a in "xyz"]
-        + [SubgroupOfO3.Cn(n) for n in range(2, 9)]
-        + [SubgroupOfO3.Dnh(n) for n in range(1, 9)]
+        [Realization.trivial(), Realization.oh(), Realization.ih(),
+         Realization.dinfh(), Realization.so3(), Realization.o3()]
+        + [f(a) for f in (Realization.mirror, Realization.so2, Realization.o2) for a in "xyz"]
+        + [Realization.cn(n) for n in range(2, 9)]
+        + [Realization.dnh(n) for n in range(1, 9)]
     )
     return _GroupsByName({g.name: g for g in universe})
 
@@ -252,10 +252,10 @@ def test_the_refusal_fragments_are_disjoint():
 def _verbs():
     """The five measure verbs, each as an O(3) question, keyed by name."""
     return {
-        "is_invariant_under": lambda m: m.is_invariant_under(SubgroupOfO3.SO2("x")),
-        "certificate_under": lambda m: m.certificate_under(SubgroupOfO3.Mirror("x")),
+        "is_invariant_under": lambda m: m.is_invariant_under(Realization.so2("x")),
+        "certificate_under": lambda m: m.certificate_under(Realization.mirror("x")),
         "permutation_under": lambda m: m.permutation_under(mirror_motion("x", 3)),
-        "singular_set_under": lambda m: m.singular_set_under(SubgroupOfO3.Mirror("x")),
+        "singular_set_under": lambda m: m.singular_set_under(Realization.mirror("x")),
         "symmetry_groups": lambda m: m.symmetry_groups(),
     }
 
@@ -300,15 +300,15 @@ class TestTheChartRuleIsRefused:
             "circle": lambda: periodic_trapezoid(8, shift=NODE_ALIGNED),
         }[case]()
         with pytest.raises(TypeError, match=re.escape(FRAG_NO_O3)) as info:
-            m.is_invariant_under(SubgroupOfO3.Mirror("x"))
+            m.is_invariant_under(Realization.mirror("x"))
         assert m.support.name in str(info.value)
 
     def test_the_control_the_slab_rule_on_its_orbit_space_still_answers(self):
         """The positive leg: the SAME nodes on S^2/O2_x are asked and answer, so the
         refusal above is keyed on the support, not on the nodes."""
         m = Quadrature.gauss_legendre(4)
-        assert m.is_invariant_under(SubgroupOfO3.SO2("x"))
-        assert not m.is_invariant_under(SubgroupOfO3.SO2("y"))
+        assert m.is_invariant_under(Realization.so2("x"))
+        assert not m.is_invariant_under(Realization.so2("y"))
 
 
 class TestTheNonGSpaceSupportsAreRefused:
@@ -324,7 +324,7 @@ class TestTheNonGSpaceSupportsAreRefused:
         if case == "product":
             return gauss_legendre_on_mu(2) * periodic_trapezoid(4, shift=NODE_ALIGNED)
         if case == "fundamental_domain":
-            fd = SPHERE.quotient(SubgroupOfO3.Mirror("y")).fundamental_domain
+            fd = SPHERE.quotient(Realization.mirror("y")).fundamental_domain
             assert fd is not None
             return DiscreteMeasure(
                 nodes=np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]), weights=np.ones(2), support=fd)
@@ -381,7 +381,7 @@ class TestTheGSpaceFamily:
         support = {
             "sphere": SPHERE, "ball": Ball(3), "real_1": RealSpace(1), "real_2": RealSpace(2),
             "real_3": RealSpace(3), "circle": CIRCLE, "interval": COSINE_INTERVAL,
-            "quotient": SPHERE.quotient(SubgroupOfO3.Mirror("y")),
+            "quotient": SPHERE.quotient(Realization.mirror("y")),
         }[member]
         assert isinstance(support, gspace)
 
@@ -468,7 +468,7 @@ class TestTheGSpaceFamily:
     @pytest.mark.rests_on(_MANIFOLD_ROW + "test_sigma_x_on_the_sigma_y_fold_is_the_disks_x_flip")
     def test_the_quotient_action_is_the_renamed_induced_action(self):
         """sigma_x on S^2/sigma_y is the chart's x-flip — a closed form, not the old method."""
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         rng = np.random.default_rng(11)
         rho, phi = np.sqrt(rng.uniform(0, 1, 32)), rng.uniform(0, 2 * np.pi, 32)
         chart = np.column_stack([rho * np.cos(phi), rho * np.sin(phi)])
@@ -479,18 +479,18 @@ class TestTheGSpaceFamily:
         """Boundary B-T on an orbit space: the normaliser test reads the LINEAR part, so
         a wrap 'normalises' O2_x and today's induced action translates the barycentres
         off the ball. The action must refuse it, as the sphere's does."""
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match=FRAG_DOES_NOT_MAP):
             _method(entry, "action")(translation_motion("xmax", 3))
 
     def test_the_quotient_refuses_a_non_normaliser_with_the_pinned_fragment(self):
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         with pytest.raises(ValueError, match=FRAG_NOT_NORMALISE):
             _method(fold, "action")(_motions()["quarter_turn_z"])
 
     def test_induced_action_is_retired(self):
         """One name for one verb across the family (ruling 43)."""
-        _method(SPHERE.quotient(SubgroupOfO3.O2("x")), "action")
+        _method(SPHERE.quotient(Realization.o2("x")), "action")
         assert not hasattr(Quotient, "induced_action")
 
 
@@ -517,7 +517,7 @@ class TestAmbientPoints:
 
     def test_the_barycentre_on_S2_mod_sigma_y(self):
         """A representative p of an orbit {p, sigma_y p} has barycentre (x, 0, z)."""
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         reps = Quadrature.folded_product(4, 8).nodes
         assert np.all(reps[:, 1] != 0)
         want = reps * np.array([1.0, 0.0, 1.0])
@@ -525,7 +525,7 @@ class TestAmbientPoints:
 
     def test_the_barycentre_on_S2_mod_O2x(self):
         """A chart point mu of S^2/O2_x has barycentre (mu, 0, 0), the centre of its circle."""
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         mu = gauss_legendre_on_polar_orbit(4, "x").nodes
         want = np.column_stack([mu, np.zeros(4), np.zeros(4)])
         np.testing.assert_array_equal(np.asarray(_method(entry, "ambient_points")(mu)), want)
@@ -534,7 +534,7 @@ class TestAmbientPoints:
 def test_the_polar_mirror_spelled_twice_agrees():
     """Ruling 47's commuting square (X4): on the chart of S^2/O2_x, the 1-D mirror acting
     on Interval(-1,1) and sigma_x acting on the quotient are one map, bit for bit."""
-    entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+    entry = SPHERE.quotient(Realization.o2("x"))
     mu = gauss_legendre_on_polar_orbit(8, "x").nodes
     on_interval = np.asarray(_method(COSINE_INTERVAL, "action")(_x_mirror(1))(mu)).reshape(-1)
     on_quotient = np.asarray(_method(entry, "action")(mirror_motion("x", 3))(mu)).reshape(-1)
@@ -565,7 +565,7 @@ class TestPointIdentityOnAQuotient:
         np.testing.assert_array_equal(np.asarray(_method(SPHERE, "coordinates")(pts)), pts)
 
     def test_two_representatives_of_one_sigma_y_orbit_are_one_point(self):
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         reps = Quadrature.folded_product(4, 8).nodes
         mirrored = reps * np.array([1.0, -1.0, 1.0])
         coords = _method(fold, "coordinates")
@@ -573,13 +573,13 @@ class TestPointIdentityOnAQuotient:
 
     def test_distinct_orbits_stay_distinct(self):
         """Injectivity on the shipped fold: 16 representatives, 16 distinct coordinates."""
-        fold = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+        fold = SPHERE.quotient(Realization.mirror("y"))
         reps = Quadrature.folded_product(4, 8).nodes
         c = np.asarray(_method(fold, "coordinates")(reps))
         assert len({tuple(row) for row in c.reshape(len(reps), -1)}) == len(reps) == 16
 
     def test_a_point_and_its_rotation_about_the_axis_are_one_point_of_S2_mod_O2x(self):
-        entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+        entry = SPHERE.quotient(Realization.o2("x"))
         p = Quadrature.lebedev(7).nodes
         rotated = p @ _rotation_about("x", 1.1).T
         coords = _method(entry, "coordinates")
@@ -900,7 +900,7 @@ def test_ordinate_permutation_enters_relabelling(relabelling_spy):
 
 
 def test_the_fold_enters_relabelling_once_per_element(relabelling_spy):
-    Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("y"))
+    Quadrature.product(4, 8).quotient(Realization.mirror("y"))
     assert len(relabelling_spy) >= 2
 
 
@@ -933,11 +933,11 @@ def _ls8(perturb: float) -> DiscreteMeasure:
 
 @pytest.mark.parametrize("perturb,invariant", [(0.0, True), (1e-9, False)])
 def test_one_LS8_weight_moved_by_1e_9_breaks_Oh(perturb, invariant):
-    assert _ls8(perturb).is_invariant_under(SubgroupOfO3.OctahedralOh) is invariant
+    assert _ls8(perturb).is_invariant_under(Realization.oh()) is invariant
 
 
 def test_the_control_reaches_the_composition(relabelling_spy):
-    assert not _ls8(1e-9).is_invariant_under(SubgroupOfO3.OctahedralOh)
+    assert not _ls8(1e-9).is_invariant_under(Realization.oh())
     assert len(relabelling_spy) >= 1
 
 
@@ -956,8 +956,8 @@ def test_a_non_normalising_motion_on_a_fold_is_None_not_a_raise():
 
 def test_a_non_normalising_group_is_False_not_a_raise():
     m = Quadrature.folded_product(4, 8)
-    assert m.is_invariant_under(SubgroupOfO3.Cn(4)) is False
-    assert m.certificate_under(SubgroupOfO3.Cn(4)) is None
+    assert m.is_invariant_under(Realization.cn(4)) is False
+    assert m.certificate_under(Realization.cn(4)) is None
 
 
 @pytest.mark.parametrize("rule", ["gauss_legendre_8", "lebedev_7"])
@@ -1009,7 +1009,7 @@ def test_an_internal_error_in_a_familys_law_is_not_read_as_no_symmetry(monkeypat
 _LATTICE = (["Oh", "D_4h", "D_2h", "C_4", "C_2", "sigma_x", "Trivial"])
 
 
-def _independent_maximal(true_names: set[str], cands: list[SubgroupOfO3]) -> set[str]:
+def _independent_maximal(true_names: set[str], cands: list[Realization]) -> set[str]:
     trues = [g for g in cands if g.name in true_names]
     return {g.name for g in trues if not any(h is not g and h.contains(g) and not g.contains(h) for h in trues)}
 

@@ -39,7 +39,7 @@ ideal, and under this shape it cannot be asked for one.
 
 ⚠ **The import direction is** ``manifold -> symmetry`` **, at module scope,
 since R2 of #434 (2026-09-03).**  A :class:`Quotient` is a manifold and a
-group, so this module imports :class:`~orpheus.geometry.symmetry.SubgroupOfO3`
+group, so this module imports :class:`~orpheus.geometry.symmetry.Realization`
 like any other dependency (and, since layer DAG WP-B of 2026-10-22, the axis
 table from :mod:`orpheus.geometry.faces`, its one home); ``symmetry`` imports
 only :mod:`orpheus.geometry.transformation`, the axis table and the roots of
@@ -66,7 +66,7 @@ stable (about a dozen, and every new orbit space is another *instance* of
 The deciding evidence is that all of the derivation fields a catalogued
 quotient carries belong to :class:`Quotient` alone — on a hierarchy they
 would sit on the base returning ``None`` for every non-quotient, which is
-the tax :attr:`SubgroupOfO3.mirror_axis` already pays and which
+the tax :attr:`Realization.mirror_axis` already pays and which
 ``directional.py`` already branches on.
 
 One intermediate layer is real and is typed: :class:`GSpace`, the members a
@@ -103,7 +103,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
     # imports only orpheus.values and symmetry already loads it, so a runtime
@@ -321,7 +321,7 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
       (ruling 46).
     """
 
-    def quotient(self, group: SubgroupOfO3) -> "Quotient":
+    def quotient(self, group: Realization) -> "Quotient":
         r"""The orbit space :math:`M/H`, by catalogue lookup.
 
         On a G-space only (S5, 2026-10-19): an orbit space is the set of
@@ -344,11 +344,11 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
             the gap, so a fresh session can pick it up.
         ValueError
             When ``group`` is not the orbit space's STABILISER
-            (:attr:`~orpheus.geometry.symmetry.SubgroupOfO3.orbit_stabiliser`)
+            (:attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`)
             — the largest subgroup with its orbits.  A smaller orbit-equivalent
             group names the same point set, so it is not a second entry
             but a second spelling, and it is refused with the theorem
-            (`[M]` ``SPHERE.quotient(SubgroupOfO3.SO2("x"))`` is refused
+            (`[M]` ``SPHERE.quotient(Realization.so2("x"))`` is refused
             naming ``O2("x")``; #432, 2026-09-02).  And when ``self`` is
             already an orbit space and ``group`` lies in the group it spent:
             such a group acts TRIVIALLY here, the quotient is the identity,
@@ -890,7 +890,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
     #: entry" (#432, 2026-09-02).  One orbit space, one spelling — which is what lets
     #: :attr:`~orpheus.numerics.basis.base.Basis.invariance_group`, read
     #: off this field, be the FULL group a basis on the entry has.
-    by: SubgroupOfO3
+    by: Realization
     #: The orbit space realized as an honest manifold — what a chart of
     #: ``M/H`` maps ONTO.  For ``S^2/O(2)_a`` this is ``Interval(-1, 1)``.
     #: Its coordinates are the INVARIANTS', the same language as
@@ -1002,8 +1002,8 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         2. **The chart REALIZES the orbit space's dimension**, :math:`\dim
            M/H = \dim M - \dim(H \cdot p)` at a generic :math:`p` — the
            generic ORBIT's dimension, asked of the group over the base's
-           generic points (:meth:`SubgroupOfO3.generic_orbit_dimension
-           <orpheus.geometry.symmetry.SubgroupOfO3.generic_orbit_dimension>`),
+           generic points (:meth:`Realization.generic_orbit_dimension
+           <orpheus.geometry.symmetry.Realization.generic_orbit_dimension>`),
            and NOT :math:`\dim H`: :math:`O(3)` on :math:`S^2` has
            :math:`\dim 3` and 2-dimensional orbits (the sphere is one orbit),
            :math:`SO(3)` on :math:`\mathbb{R}^3` likewise, so a law spelled
@@ -1045,7 +1045,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         # the base's generic points; a finite group has point orbits, so it
         # is asked of no point at all (some bases have none to offer).
         orbit_dimension = (
-            0 if self.by.dim == 0
+            0 if self.by.lie_dimension == 0
             else self.by.generic_orbit_dimension(_generic_points(self.base))
         )
         expected = self.base.dim - orbit_dimension
@@ -1298,8 +1298,8 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         same value at a point and at every image of that point under the
         group. So the entry asks exactly that: tabulate ``basis`` at generic
         base points and at their images under the group's GENERIC elements
-        (:meth:`SubgroupOfO3.generic_images
-        <orpheus.geometry.symmetry.SubgroupOfO3.generic_images>` — every
+        (:meth:`Realization.generic_images
+        <orpheus.geometry.symmetry.Realization.generic_images>` — every
         element of a finite group; for the axial groups :math:`SO(2)_a` /
         :math:`O(2)_a`, rotations by
         INCOMMENSURATE angles, because a sample of right angles generates
@@ -1653,7 +1653,7 @@ def quotient_onto(source: Manifold, target: Manifold) -> ManifoldMap | None:
       level-symmetric rule);
     * both are quotients of one base and the group ``source`` SPENT is
       contained in the group ``target`` was quotiented BY (:math:`K \subseteq H`,
-      :meth:`SubgroupOfO3.contains <orpheus.geometry.symmetry.SubgroupOfO3.contains>`)
+      :meth:`Realization.contains <orpheus.geometry.symmetry.Realization.contains>`)
       — the induced map :math:`M/K \to M/H`, applied to the source's
       representatives (section coordinates: a folded rule's nodes are points
       of the base). ⚠ A source given in its REALIZATION's coordinates against
@@ -1801,7 +1801,7 @@ def _generic_points(base: Manifold) -> NDArray:
 
 
 @functools.cache
-def _catalogued_quotient(base: GSpace, group: SubgroupOfO3) -> Quotient:
+def _catalogued_quotient(base: GSpace, group: Realization) -> Quotient:
     """The memoised body of :meth:`GSpace.quotient` — see its Notes.
 
     **SCOPE-BOUNDARY[guard]** — machinery: the Gröbner-basis orbit-space
@@ -1868,7 +1868,7 @@ def _catalogued_quotient(base: GSpace, group: SubgroupOfO3) -> Quotient:
     return entry(base, group)
 
 
-def _sphere_mod_o2(base: GSpace, group: SubgroupOfO3) -> Quotient:
+def _sphere_mod_o2(base: GSpace, group: Realization) -> Quotient:
     r"""``S^2 / O(2)_a = [-1, 1]``, derived per the standard procedure.
 
     Write :math:`a` for the axis and :math:`b, c` for the other two.
@@ -1885,7 +1885,7 @@ def _sphere_mod_o2(base: GSpace, group: SubgroupOfO3) -> Quotient:
     :math:`O(2)_a = \{g : g\hat e_a = \hat e_a\}` — and asking for the
     quotient by :math:`SO(2)_a` is refused with that theorem, at the
     catalogue door and at :class:`Quotient`'s construction, both reading
-    :attr:`~orpheus.geometry.symmetry.SubgroupOfO3.orbit_stabiliser`
+    :attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`
     (:func:`_assert_named_by_stabiliser`; this builder is a pure
     derivation and trusts ``group``), so one
     orbit space has one spelling (#432, 2026-09-02; until then the entry
@@ -1995,12 +1995,12 @@ def _sphere_mod_o2(base: GSpace, group: SubgroupOfO3) -> Quotient:
     )
 
 
-def _sphere_mod_mirror(base: GSpace, group: SubgroupOfO3) -> Quotient:
+def _sphere_mod_mirror(base: GSpace, group: Realization) -> Quotient:
     r"""``S^2 / <sigma_a> = D^2``, derived per the standard procedure.
 
     The shipped CYLINDRICAL FOLD.  ``[M]``
     :meth:`~orpheus.numerics.quadrature.directional.Quadrature.folded_product`
-    ends in ``full.quotient(SubgroupOfO3.Mirror("y"))``, so this entry is
+    ends in ``full.quotient(Realization.mirror("y"))``, so this entry is
     what makes the fold's support expressible as a typed quotient at all.
 
     Write :math:`a` for the mirrored axis and :math:`b, c` for the other
@@ -2106,7 +2106,7 @@ def _sphere_mod_mirror(base: GSpace, group: SubgroupOfO3) -> Quotient:
     )
 
 
-def _mod_trivial(base: GSpace, group: SubgroupOfO3) -> Quotient:
+def _mod_trivial(base: GSpace, group: Realization) -> Quotient:
     r"""``M/{e} = M`` — the identity quotient, derived not tabulated.
 
     The invariant ring of the trivial group is all of
@@ -2186,7 +2186,7 @@ def _to_the_point(points: NDArray) -> NDArray:
     return np.empty((np.asarray(points).shape[0], 0))
 
 
-def _sphere_mod_o3(base: GSpace, group: SubgroupOfO3) -> Quotient:
+def _sphere_mod_o3(base: GSpace, group: Realization) -> Quotient:
     r"""``S^2 / O(3) = {pt}``, derived per the standard procedure (#440).
 
     The invariant ring :math:`\mathbb{R}[x,y,z]^{O(3)}` is generated by
@@ -2249,7 +2249,7 @@ def _sphere_mod_o3(base: GSpace, group: SubgroupOfO3) -> Quotient:
 #: alone.  About a dozen entries are expected; the engine that would
 #: compute them instead of reading them is deferred, not refused.
 _ORBIT_CATALOGUE: dict[
-    tuple[type, str], Callable[[GSpace, SubgroupOfO3], Quotient]
+    tuple[type, str], Callable[[GSpace, Realization], Quotient]
 ] = {
     # The three axial orbit spaces S^2/O(2)_a share ONE derivation — it
     # reads the axis off the group — so they are three keys, not three
@@ -2276,9 +2276,9 @@ _ORBIT_CATALOGUE: dict[
 # ---------------------------------------------------------------------------
 
 
-def _assert_named_by_stabiliser(base: Manifold, group: SubgroupOfO3) -> None:
+def _assert_named_by_stabiliser(base: Manifold, group: Realization) -> None:
     r"""Refuse a group that is not its own
-    :attr:`~orpheus.geometry.symmetry.SubgroupOfO3.orbit_stabiliser`.
+    :attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`.
 
     An orbit space is named by its stabiliser — the largest subgroup of
     :math:`O(3)` with its orbits.  A smaller orbit-equivalent group

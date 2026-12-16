@@ -263,9 +263,9 @@ class LegendreBasis(Basis):  # concept: basis | role: arm | kind: morphism
     def domain(self) -> "Quotient":
         r"""The catalogue entry :math:`S^2/O(2)_a` — a Legendre polynomial eats an ORBIT of the axis's stabiliser, a constant-:math:`\mu` circle."""
         from orpheus.geometry.manifold import SPHERE
-        from orpheus.geometry.symmetry import SubgroupOfO3
+        from orpheus.geometry.symmetry import Realization
 
-        return SPHERE.quotient(SubgroupOfO3.O2(self.axis))
+        return SPHERE.quotient(Realization.o2(self.axis))
 
     @property
     def layout(self) -> LegendreLayout:

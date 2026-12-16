@@ -180,7 +180,7 @@ from ..exactness import UNIFORM_ON_SPHERE, ReferenceMeasure
 from ..generating_measure import pushforward_reference
 from ..measure import DiscreteMeasure
 from orpheus.geometry.manifold import SPHERE, Manifold, Quotient, quotient_onto
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from .directional import Quadrature
 
 
@@ -699,30 +699,30 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
 
     Attributes
     ----------
-    spent : SubgroupOfO3
+    spent : Realization
         :math:`K`, the stabiliser spent by the reduction.  Determines
         :attr:`support` and :attr:`reference`.  Use
-        :attr:`SubgroupOfO3.Trivial` when the reduction spends nothing (a
+        :attr:`Realization.trivial()` when the reduction spends nothing (a
         2-D or 3-D geometry retains both angular degrees of freedom).
-    unspent : SubgroupOfO3
+    unspent : Realization
         :math:`\Gamma`, the finite symmetry the solution keeps in the local
         frame — the fold licence.  Must be finite (its elements are
         enumerated by the coverage test).
-    owed : SubgroupOfO3
+    owed : Realization
         :math:`R`, the finite reflection closure a quadrature must realize as an
         ordinate permutation for a reflecting face.  Must be finite.
     """
 
-    spent: SubgroupOfO3
-    unspent: SubgroupOfO3
-    owed: SubgroupOfO3
+    spent: Realization
+    unspent: Realization
+    owed: Realization
 
     def __post_init__(self) -> None:
         for role, group, job in (
             ("unspent", self.unspent, "its elements are enumerated by the fold licence"),
             ("owed", self.owed, "it must be realized as an ordinate permutation"),
         ):
-            if not group.realization.is_finite:
+            if not group.is_finite:
                 raise ValueError(
                     f"AngularSymmetry.{role} must be a finite group ({job}); "
                     f"{group.name} is continuous"
@@ -747,7 +747,7 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
         :meth:`admits_domain` compares it against the alias on every rule.
         """
         spent = self.spent
-        if spent == SubgroupOfO3.Trivial:
+        if spent == Realization.trivial():
             # S²/{e} = S² is a theorem, and the sphere is the name every
             # 2-D / 3-D rule declares. The catalogue's derived identity
             # quotient (`_mod_trivial`) spells the same point set
@@ -849,8 +849,8 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
         (:attr:`DiscreteMeasure.quotient_group
         <orpheus.numerics.measure.DiscreteMeasure.quotient_group>`,
         :math:`\{e\}` for a bare rule) must lie in :math:`\Gamma K`
-        (:meth:`SubgroupOfO3.is_subset_of_product
-        <orpheus.geometry.symmetry.SubgroupOfO3.is_subset_of_product>`):
+        (:meth:`Realization.is_subset_of_product
+        <orpheus.geometry.symmetry.Realization.is_subset_of_product>`):
         a fold may spend only what the solution has.  Total — every
         (rule, geometry) pair answers, no arm raises.
 
@@ -889,7 +889,7 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
         # the arrow check ran first (a non-angular support never reaches
         # this line, and on the SPENT side ``None`` may mean "nothing acts").
         folded_by = (
-            SubgroupOfO3.Trivial if measure.quotient_group is None
+            Realization.trivial() if measure.quotient_group is None
             else measure.quotient_group
         )
         if not folded_by.is_subset_of_product(gamma=self.unspent, kappa=self.spent):
@@ -955,14 +955,14 @@ GEOMETRY_ANGULAR_SYMMETRY: dict[str, AngularSymmetry] = {
     # Klein four-group; the orbit space is the same either way, and its
     # catalogue entry is named by the stabiliser.
     "slab": AngularSymmetry(
-        spent=SubgroupOfO3.O2("x"),
-        unspent=SubgroupOfO3.Trivial,
-        owed=SubgroupOfO3.Mirror("x"),
+        spent=Realization.o2("x"),
+        unspent=Realization.trivial(),
+        owed=Realization.mirror("x"),
     ),
     "sphere": AngularSymmetry(
-        spent=SubgroupOfO3.O2("x"),
-        unspent=SubgroupOfO3.Trivial,
-        owed=SubgroupOfO3.Mirror("x"),
+        spent=Realization.o2("x"),
+        unspent=Realization.trivial(),
+        owed=Realization.mirror("x"),
     ),
     # z-uniform (even in the AXIAL cosine mu: sigma_z) AND azimuthally
     # symmetric (even in the azimuthal cosine xi: sigma_y) — D_1h about the
@@ -971,15 +971,15 @@ GEOMETRY_ANGULAR_SYMMETRY: dict[str, AngularSymmetry] = {
     # Mirror('y') alone; the opener refuted it on the plan's own
     # z-uniformity argument for cartesian2d (2026-09-03).
     "cylinder": AngularSymmetry(
-        spent=SubgroupOfO3.Trivial,
-        unspent=SubgroupOfO3.Dnh(1),
-        owed=SubgroupOfO3.Dnh(2),
+        spent=Realization.trivial(),
+        unspent=Realization.dnh(1),
+        owed=Realization.dnh(2),
     ),
     # z-uniform only: even in mu_z, and in nothing else.
     "cartesian2d": AngularSymmetry(
-        spent=SubgroupOfO3.Trivial,
-        unspent=SubgroupOfO3.Mirror("z"),
-        owed=SubgroupOfO3.Dnh(2),
+        spent=Realization.trivial(),
+        unspent=Realization.mirror("z"),
+        owed=Realization.dnh(2),
     ),
 }
 

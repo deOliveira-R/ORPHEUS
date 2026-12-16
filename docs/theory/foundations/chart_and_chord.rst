@@ -225,7 +225,7 @@ centre the origin.
 orbit spaces on the unit sphere of directions,
 :math:`S^2/H` for a closed subgroup :math:`H` of :math:`O(3)`
 (:ref:`manifold-orbit-space`;
-:class:`~orpheus.geometry.symmetry.SubgroupOfO3`,
+:class:`~orpheus.geometry.symmetry.Realization`,
 :class:`~orpheus.geometry.manifold.Quotient`). The chart is their spatial
 twin: the same construction (a group, its orbit map, the strata where the
 isotropy jumps) applied to positions under a subgroup of :math:`E(3)`. The
@@ -249,7 +249,7 @@ group and the boundary laws that read them.
 
 **The import edges.** :mod:`orpheus.geometry.chart` imports
 :mod:`orpheus.geometry.coord`, :mod:`orpheus.geometry.transformation` and
-``orpheus.geometry.symmetry`` (for :class:`~orpheus.geometry.symmetry.SubgroupOfO3`
+``orpheus.geometry.symmetry`` (for :class:`~orpheus.geometry.symmetry.Realization`
 and its realization); :mod:`orpheus.geometry.line` imports the
 transformation module; :mod:`orpheus.geometry.chord` imports the chart,
 the line and the transformation module. ``orpheus.geometry.symmetry``
@@ -314,7 +314,7 @@ discarded columns, and
 
 which is what :meth:`Chart.contains <orpheus.geometry.chart.Chart.contains>`
 computes: :math:`Q \in L` by the group's realization (the same
-:class:`~orpheus.geometry.symmetry.SubgroupOfO3` machinery that decides
+:class:`~orpheus.geometry.symmetry.Realization` machinery that decides
 directional symmetry), the translation by its kept entries. Per chart:
 
 .. list-table:: The three groups and their orbit spaces
@@ -2611,7 +2611,7 @@ stabiliser is the four diagonal sign matrices with first entry 1,
    D_{1h} \;=\; \{\, e,\ \sigma_y,\ \sigma_z,\ C_2(x) \,\}
    \;=\; \{\mathrm{diag}(1, \pm 1, \pm 1)\},
 
-``SubgroupOfO3.Dnh(1)`` in the subgroup lattice. `[M]` 2026-10-06, the
+``Realization.dnh(1)`` in the subgroup lattice. `[M]` 2026-10-06, the
 realization of ``Dnh(1)`` contains :math:`e`, :math:`\sigma_y`,
 :math:`\sigma_z` and :math:`C_2(x)` and refuses :math:`\sigma_x`,
 :math:`C_2(z)`, :math:`C_2(y)`, the inversion and the rotation about

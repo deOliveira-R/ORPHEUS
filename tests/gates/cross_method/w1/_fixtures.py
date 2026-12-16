@@ -272,7 +272,7 @@ def frame_families() -> list[tuple[str, str, Callable[[], np.ndarray]]]:
     explicitly (``syn.equi8.L4_5x5`` is one of them). The synthetic ids start with ``syn.``; four of those are hand-written.
     """
     from orpheus.geometry.manifold import SPHERE, RealSpace
-    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.geometry.symmetry import Realization
     from orpheus.numerics import frame_faces as FF
     from orpheus.numerics.basis import OverlapBasis
     from orpheus.numerics.basis.legendre_basis import LegendreBasis
@@ -287,7 +287,7 @@ def frame_families() -> list[tuple[str, str, Callable[[], np.ndarray]]]:
         def build():
             mu = np.linspace(-1.0, 1.0, n + 2)[1:-1]
             w = np.full(mu.size, 2.0 / mu.size)
-            m = DiscreteMeasure(nodes=mu, weights=w, support=SPHERE.quotient(SubgroupOfO3.O2("x")))
+            m = DiscreteMeasure(nodes=mu, weights=w, support=SPHERE.quotient(Realization.o2("x")))
             return np.asarray(FF.angular_frame(Quadrature._on_fibration(m), L).discrete_gram, float)
         return build
 

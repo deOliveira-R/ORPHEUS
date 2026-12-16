@@ -51,7 +51,7 @@ from orpheus.numerics.quadrature.registry import (
     _product_invert,
     _registry,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 # 2.2b gates (test-architect, 2026-09-02) — the draft's imports, verbatim
 import numpy as np
@@ -72,7 +72,7 @@ from orpheus.numerics.quadrature.rules_1d import (
     gauss_legendre_on_mu,
     gauss_legendre_on_polar_orbit,
 )
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 # ---------------------------------------------------------------------------
@@ -139,27 +139,27 @@ def test_geometry_angular_symmetry_table() -> None:
         # The spent group names the SAME axis as the owed mirror's normal:
         # the polar marginal embeds along x, and a slab spends O(2)_x.
         "slab": AngularSymmetry(
-            spent=SubgroupOfO3.O2("x"),
-            unspent=SubgroupOfO3.Trivial,
-            owed=SubgroupOfO3.Mirror("x"),
+            spent=Realization.o2("x"),
+            unspent=Realization.trivial(),
+            owed=Realization.mirror("x"),
         ),
         "sphere": AngularSymmetry(
-            spent=SubgroupOfO3.O2("x"),
-            unspent=SubgroupOfO3.Trivial,
-            owed=SubgroupOfO3.Mirror("x"),
+            spent=Realization.o2("x"),
+            unspent=Realization.trivial(),
+            owed=Realization.mirror("x"),
         ),
         # z-uniform (even in the axial cosine mu: sigma_z) AND azimuthally
         # symmetric (even in the azimuthal cosine xi: sigma_y) — D_1h.
         "cylinder": AngularSymmetry(
-            spent=SubgroupOfO3.Trivial,
-            unspent=SubgroupOfO3.Dnh(1),
-            owed=SubgroupOfO3.Dnh(2),
+            spent=Realization.trivial(),
+            unspent=Realization.dnh(1),
+            owed=Realization.dnh(2),
         ),
         # z-uniform only: even in mu_z, and in nothing else (D1 of #434).
         "cartesian2d": AngularSymmetry(
-            spent=SubgroupOfO3.Trivial,
-            unspent=SubgroupOfO3.Mirror("z"),
-            owed=SubgroupOfO3.Dnh(2),
+            spent=Realization.trivial(),
+            unspent=Realization.mirror("z"),
+            owed=Realization.dnh(2),
         ),
     }
 
@@ -242,14 +242,14 @@ def test_lebedev_invert_too_high_returns_none() -> None:
 #: since tracker 2.4 (2026-09-01). A chart-level rule on ``[-1,1]`` is
 #: refused there, so every test-local 1-D spec below reads its rule on the
 #: orbit space exactly as the shipped ``GaussLegendre1D`` entry does.
-_SLAB_ORBIT_SPACE = SPHERE.quotient(SubgroupOfO3.O2("x"))
+_SLAB_ORBIT_SPACE = SPHERE.quotient(Realization.o2("x"))
 
 
 def _on_slab(measure: DiscreteMeasure) -> DiscreteMeasure:
     """A 1-D rule on the chart, read on the slab's orbit space (with the
     residual :math:`\\sigma_x` the shipped adopter also re-tags)."""
     return measure.on_orbit_space(_SLAB_ORBIT_SPACE).with_metadata(
-        invariance_group=SubgroupOfO3.Mirror("x"),
+        invariance_group=Realization.mirror("x"),
     )
 
 
@@ -622,24 +622,24 @@ def test_support_is_derived_from_the_spent_group_not_declared() -> None:
     # exactly what a SPATIAL rule on [-1,1] declared.
     for axis in ("x", "y", "z"):
         assert AngularSymmetry(
-            spent=SubgroupOfO3.O2(axis),
-            unspent=SubgroupOfO3.Trivial,
-            owed=SubgroupOfO3.Mirror(axis),
-        ).support == SPHERE.quotient(SubgroupOfO3.O2(axis))
+            spent=Realization.o2(axis),
+            unspent=Realization.trivial(),
+            owed=Realization.mirror(axis),
+        ).support == SPHERE.quotient(Realization.o2(axis))
 
     assert AngularSymmetry(
-        spent=SubgroupOfO3.Trivial,
-        unspent=SubgroupOfO3.Mirror("z"),
-        owed=SubgroupOfO3.Dnh(2),
+        spent=Realization.trivial(),
+        unspent=Realization.mirror("z"),
+        owed=Realization.dnh(2),
     ).support == SPHERE
 
     # An unmapped quotient must refuse loudly rather than guess: a wrong
     # domain silently admits a rule of the wrong dimensionality.
     with pytest.raises(NotImplementedError, match="S\\^2/"):
         _ = AngularSymmetry(
-            spent=SubgroupOfO3.OctahedralOh,
-            unspent=SubgroupOfO3.Trivial,
-            owed=SubgroupOfO3.Mirror("z"),
+            spent=Realization.oh(),
+            unspent=Realization.trivial(),
+            owed=Realization.mirror("z"),
         ).support
 
 
@@ -733,7 +733,7 @@ def test_the_symmetry_leg_asks_the_nodes_not_the_declared_tag() -> None:
     # Weaken the DECLARATION to something true-but-not-maximal. Every
     # measure is Trivial-invariant, so this is not a lie — it is exactly
     # the "true but under-claiming" case a declaration is allowed to be.
-    understated = gl.with_metadata(invariance_group=SubgroupOfO3.Trivial)
+    understated = gl.with_metadata(invariance_group=Realization.trivial())
     # A lattice query against the tag would now REJECT the one rule a slab
     # must accept...
     weakened = understated.invariance_group
@@ -773,11 +773,11 @@ def test_the_reference_is_READ_off_the_catalogue_entry() -> None:
     assert cylinder.reference is UNIFORM_ON_SPHERE
 
     spends_a_mirror = AngularSymmetry(
-        spent=SubgroupOfO3.Mirror("y"),
-        unspent=SubgroupOfO3.Trivial,
-        owed=SubgroupOfO3.Trivial,
+        spent=Realization.mirror("y"),
+        unspent=Realization.trivial(),
+        owed=Realization.trivial(),
     )
-    mirror_entry = SPHERE.quotient(SubgroupOfO3.Mirror("y"))
+    mirror_entry = SPHERE.quotient(Realization.mirror("y"))
     assert spends_a_mirror.support == mirror_entry
     assert pushforward_reference(mirror_entry) is None
     with pytest.raises(NotImplementedError, match="no shipped ReferenceMeasure"):
@@ -812,21 +812,21 @@ def test_the_one_dimensional_geometries_spend_the_STABILISER_not_its_rotation_ha
     """
     for geometry in ("slab", "sphere"):
         symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-        assert symmetry.spent == SubgroupOfO3.O2("x"), geometry
-        assert symmetry.spent != SubgroupOfO3.SO2("x")
-        assert symmetry.owed == SubgroupOfO3.Mirror("x")
+        assert symmetry.spent == Realization.o2("x"), geometry
+        assert symmetry.spent != Realization.so2("x")
+        assert symmetry.owed == Realization.mirror("x")
         # nothing finite is left unspent by a 1-D reduction
-        assert symmetry.unspent == SubgroupOfO3.Trivial
+        assert symmetry.unspent == Realization.trivial()
         # the owed closure is genuinely OUTSIDE the spent group
         assert not symmetry.spent.contains(symmetry.owed)
         # ... and the other two mirrors are INSIDE it, so "outside" is a
         # discriminating statement about sigma_x and not about mirrors.
         for inside in ("y", "z"):
-            assert symmetry.spent.contains(SubgroupOfO3.Mirror(inside))
+            assert symmetry.spent.contains(Realization.mirror(inside))
 
     for geometry in ("cylinder", "cartesian2d"):
         symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-        assert symmetry.spent == SubgroupOfO3.Trivial, geometry
+        assert symmetry.spent == Realization.trivial(), geometry
         assert symmetry.support == SPHERE
 
 
@@ -845,13 +845,13 @@ def test_the_support_is_DERIVED_as_the_stabiliser_orbit_space(geometry: str) -> 
     comparison.
     """
     symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-    entry = SPHERE.quotient(SubgroupOfO3.O2("x"))
+    entry = SPHERE.quotient(Realization.o2("x"))
     support = symmetry.support
     # the narrowing IS part of the claim: ``support`` is typed ``Manifold``,
     # and the row asserts it is specifically a catalogued QUOTIENT.
     assert isinstance(support, Quotient)
     assert support == entry
-    assert support.by == SubgroupOfO3.O2("x")
+    assert support.by == Realization.o2("x")
     assert support.name == "S^2/O2_x"
     assert support.realization == COSINE_INTERVAL
     assert symmetry.reference is LEGENDRE
@@ -882,8 +882,8 @@ def test_the_stabiliser_orbit_space_admits_GaussLegendre1D_and_refuses_the_three
     symmetry = GEOMETRY_ANGULAR_SYMMETRY[geometry]
     measure = Quadrature.gauss_legendre(4)
     assert symmetry.admits_domain(measure)
-    assert measure.support == SPHERE.quotient(SubgroupOfO3.O2("x"))
-    assert measure.invariance_group == SubgroupOfO3.Mirror("x")
+    assert measure.support == SPHERE.quotient(Realization.o2("x"))
+    assert measure.invariance_group == Realization.mirror("x")
 
     for name, rule in (
         ("LebedevSphere", Quadrature.lebedev(5)),
@@ -907,7 +907,7 @@ def _g22b_trivially_quotiented_product() -> DiscreteMeasure:
 
     return replace(
         Quadrature.product(4, 8),
-        support=SPHERE.quotient(SubgroupOfO3.Trivial),
+        support=SPHERE.quotient(Realization.trivial()),
     )
 
 
@@ -953,7 +953,7 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
 
     * the **descent arrow** ``S²/K → X`` must exist — remove it and the slab
       admits a σ_y fold it has no arrow onto;
-    * the **coverage leg** ``H ⊆ Γ·K`` (:meth:`SubgroupOfO3.is_subset_of_product`)
+    * the **coverage leg** ``H ⊆ Γ·K`` (:meth:`Realization.is_subset_of_product`)
       — remove it and the arrow ``S² → S²/O2_x`` admits a 1-D POLAR rule for
       a 2-D geometry, and cartesian2d admits the σ_y fold again.  It is
       TOTAL: the slab's own rule passes it as ``O2_x ⊆ {e}·O2_x``, so there
@@ -995,15 +995,15 @@ class TestStageZeroIsTheDescentArrowPlusTheUnspentSymmetry:
         that a LATTICE verdict rather than a spelling coincidence — and the
         σ_y fold, ``σ_y ⊄ σ_z·{e}``, is refused for cartesian2d by the same
         leg (the D1 witness)."""
-        zfold = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(SubgroupOfO3.Mirror("z"))
-        assert zfold.support == SPHERE.quotient(SubgroupOfO3.Mirror("z"))
+        zfold = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(Realization.mirror("z"))
+        assert zfold.support == SPHERE.quotient(Realization.mirror("z"))
         yfold = Quadrature.folded_product(4, 8)
         for geometry in ("cylinder", "cartesian2d"):
             sym = GEOMETRY_ANGULAR_SYMMETRY[geometry]
-            assert SubgroupOfO3.Mirror("z").is_subset_of_product(gamma=sym.unspent, kappa=sym.spent)
+            assert Realization.mirror("z").is_subset_of_product(gamma=sym.unspent, kappa=sym.spent)
             assert sym.admits_domain(zfold), geometry
         plane = GEOMETRY_ANGULAR_SYMMETRY["cartesian2d"]
-        assert not SubgroupOfO3.Mirror("y").is_subset_of_product(gamma=plane.unspent, kappa=plane.spent)
+        assert not Realization.mirror("y").is_subset_of_product(gamma=plane.unspent, kappa=plane.spent)
         assert not plane.admits_domain(yfold)                      # D1 closed
         assert GEOMETRY_ANGULAR_SYMMETRY["cylinder"].admits_domain(yfold)
         # and the reason names the fold licence, not the arrow (the arrow
@@ -1215,19 +1215,19 @@ class TestQuotient:
         from orpheus.numerics.quadrature.registry import AngularSymmetry
 
         rows = {
-            SubgroupOfO3.O2("x"): COSINE_INTERVAL,
-            SubgroupOfO3.O2("z"): COSINE_INTERVAL,
-            SubgroupOfO3.Trivial: SPHERE,
+            Realization.o2("x"): COSINE_INTERVAL,
+            Realization.o2("z"): COSINE_INTERVAL,
+            Realization.trivial(): SPHERE,
         }
         for group, expected in rows.items():
             derived = SPHERE.quotient(group)
             mine = derived.realization
             theirs = AngularSymmetry(
-                spent=group, unspent=SubgroupOfO3.Trivial, owed=SubgroupOfO3.Trivial,
+                spent=group, unspent=Realization.trivial(), owed=Realization.trivial(),
             ).support
             # (i) the independent pin on the derivation
             assert mine == expected, f"{group.name}: mine gave {mine.name}"
-            if group == SubgroupOfO3.Trivial:
+            if group == Realization.trivial():
                 # (ii) still two producers: an explicit SPHERE vs M/{e}
                 assert theirs == SPHERE and mine == theirs
             else:

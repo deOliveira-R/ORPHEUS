@@ -164,12 +164,12 @@ def test_levels_and_fold_are_functions_of_the_identity() -> None:
     """G18. On the 61 rules: ``Quadrature.levels`` is derived on the 38 levelled rules and is ``None`` on the 23 others (its values and structure against the record and the builders are the arms above); two quadratures equal in identity have equal ``levels`` (61 x 61 pairs of two builds, none equal with different levels), and ``levels`` equals ``LevelStructure.derive(nodes, fibration)`` on the fields production reads; ``Points.fold is support.by`` for every rule with a ``Quotient`` support
     (14) and ``None`` for the others; ``Points`` has no ``levels`` attribute and no ``levels`` or ``fold`` FIELD, and ``Quadrature.levels`` is no field; a level-merging fold (the polar mirror) is refused by the quotient's certificate."""
     from orpheus.geometry.manifold import Quotient
-    from orpheus.geometry.symmetry import SubgroupOfO3
+    from orpheus.geometry.symmetry import Realization
     from orpheus.numerics.quadrature.directional import Quadrature
 
     # the quotient's certificate (green at the base and after the unit)
     with pytest.raises(ValueError, match="does not act on the fiber"):
-        Quadrature.product(4, 8).quotient(SubgroupOfO3.Mirror("z"))
+        Quadrature.product(4, 8).quotient(Realization.mirror("z"))
     problems: list[str] = []
     try:
         from orpheus.numerics.measure import Points

@@ -85,7 +85,7 @@ from orpheus.numerics.frame import GalerkinFrame
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.basis.orthonormal_span_basis import OrthonormalSpanBasis
 from orpheus.numerics import frame_faces
 from orpheus.numerics.factor import Factor, Kind
@@ -294,7 +294,7 @@ def test_d5b_a_mirror_even_harmonic_eats_the_QUOTIENT(axis: int, name: str) -> N
     frame agree by DERIVATION rather than by two tags that happen to match.
     """
     basis = MirrorEvenSphericalHarmonicBasis(L=2, mirror_axis=axis)
-    expected = SPHERE.quotient(SubgroupOfO3.Mirror("xyz"[axis]))
+    expected = SPHERE.quotient(Realization.mirror("xyz"[axis]))
 
     assert basis.domain == expected
     assert basis.domain.name == name
@@ -425,7 +425,7 @@ def test_e1_the_folds_two_halves_read_ONE_group_and_the_slab_now_does_too() -> N
     has = fold_basis.invariance_group
     assert spent is not None and has is not None
     assert has.contains(spent)                             # the lattice verdict
-    assert has == spent == SubgroupOfO3.Mirror("y")
+    assert has == spent == Realization.mirror("y")
     assert has is spent                                    # ONE object, not two agreeing tags...
     assert fold_basis.domain is fold.support       # ...because the manifold is one object
 
@@ -435,7 +435,7 @@ def test_e1_the_folds_two_halves_read_ONE_group_and_the_slab_now_does_too() -> N
     has = slab_basis.invariance_group
     assert spent is not None and has is not None
     assert has.contains(spent)                             # ⭐ was False (ERR-080)
-    assert has == spent == SubgroupOfO3.O2("x")
+    assert has == spent == Realization.o2("x")
     assert has is spent
     assert slab_basis.domain is slab.support
 
@@ -456,7 +456,7 @@ def test_e2_the_full_sphere_harmonics_HAVE_the_trivial_group(L: int) -> None:
     is the lower bound the DOMAIN guarantees, not a computed stabiliser
     (under-declaration is legal and lossy; see the property's docstring).
     """
-    assert SphericalHarmonicBasis(L=L).invariance_group == SubgroupOfO3.Trivial
+    assert SphericalHarmonicBasis(L=L).invariance_group == Realization.trivial()
 
 
 @pytest.mark.parametrize("axis", [0, 1, 2])
@@ -470,7 +470,7 @@ def test_e2b_a_mirror_even_harmonic_HAS_its_mirror_read_off_its_domain(axis: int
     shows the answer moves with the axis rather than being one constant.
     """
     basis = MirrorEvenSphericalHarmonicBasis(L=2, mirror_axis=axis)
-    assert basis.invariance_group == SubgroupOfO3.Mirror("xyz"[axis])
+    assert basis.invariance_group == Realization.mirror("xyz"[axis])
     assert isinstance(basis.domain, Quotient)
     assert basis.invariance_group is basis.domain.by
 
@@ -511,7 +511,7 @@ def test_e3_no_subgroup_of_O3_acts_on_a_mesh_a_group_index_or_a_trace_index() ->
         def domain(self) -> Manifold:
             return SPHERE
 
-    assert _OnSphere().invariance_group == SubgroupOfO3.Trivial   # positive control
+    assert _OnSphere().invariance_group == Realization.trivial()   # positive control
 
 
 def test_e4_the_group_is_decided_by_the_domain_and_by_nothing_else() -> None:
@@ -540,11 +540,11 @@ def test_e4_the_group_is_decided_by_the_domain_and_by_nothing_else() -> None:
     class _OnPolarOrbit(_AbstractStub):
         @property
         def domain(self) -> Manifold:
-            return SPHERE.quotient(SubgroupOfO3.O2("x"))
+            return SPHERE.quotient(Realization.o2("x"))
 
     assert _OnEnergy().invariance_group is None
-    assert _OnSphere().invariance_group == SubgroupOfO3.Trivial
-    assert _OnPolarOrbit().invariance_group == SubgroupOfO3.O2("x")
+    assert _OnSphere().invariance_group == Realization.trivial()
+    assert _OnPolarOrbit().invariance_group == Realization.o2("x")
 
 
 def test_e5_part_IV_lattice_table_runs_on_the_objects_that_ship() -> None:
@@ -569,7 +569,7 @@ def test_e5_part_IV_lattice_table_runs_on_the_objects_that_ship() -> None:
     class _OnPolarOrbit(_AbstractStub):
         @property
         def domain(self) -> Manifold:
-            return SPHERE.quotient(SubgroupOfO3.O2("x"))
+            return SPHERE.quotient(Realization.o2("x"))
 
     slab = Quadrature.gauss_legendre(8)            # spent O2('x')
     sphere = Quadrature.lebedev(17)                # spent nothing
@@ -586,6 +586,6 @@ def test_e5_part_IV_lattice_table_runs_on_the_objects_that_ship() -> None:
     assert legendre_like.contains(slab.quotient_group)
     # row 3 — SO2 vs Trivial (sphere): a smaller space on a full rule is legal
     assert sphere.quotient_group is None
-    assert legendre_like.contains(SubgroupOfO3.Trivial)
+    assert legendre_like.contains(Realization.trivial())
     # row 4 — Mirror(y) vs Mirror(y): the shipped fold
     assert fold_basis.contains(fold.quotient_group)

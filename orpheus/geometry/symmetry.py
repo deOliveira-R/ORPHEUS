@@ -43,10 +43,10 @@ permutations). Containment, the normaliser, the identity component and the quest
 "does the connected part fix these nodes" are each ONE computation on that data, and a
 group has ONE canonical form, built in the rationals at one door
 (:meth:`Realization.generated_by`), so two generating sets of one group are one value.
-The tag of :class:`SubgroupOfO3`, one of :class:`_NamedSubgroup`,
-:class:`Cn`, :class:`Dnh`, :class:`Mirror`, :class:`SO2` and :class:`O2`, is
-the group's name, and :func:`_realize` is the one place it is
-read to build the realization, through the named constructors of :class:`Realization`.
+The tag of a named group, one of :class:`_NamedSubgroup`,
+:class:`Cn`, :class:`Dnh`, :class:`Mirror`, :class:`SO2` and :class:`O2`, names it in
+:func:`_named_groups`, and :func:`_realize` is the one place a tag is read to build its
+group, through the named constructors of :class:`Realization`.
 A hand-written relation TABLE and a
 hand-written dispatch ARM lived here until 2026-09-02, and each shipped a
 false edge before it went (``_NAMED_LATTICE``'s ``D_nh ⊆ O2``, retired
@@ -104,7 +104,7 @@ quadrature invariance" — narrates how invariance ties into the
 quadrature-admission legs of the registry:
 :meth:`AngularSymmetry.admits_domain
 <orpheus.numerics.quadrature.registry.AngularSymmetry.admits_domain>` consults
-:meth:`SubgroupOfO3.contains` and
+:meth:`Realization.contains` and
 :meth:`AngularSymmetry.admits_symmetry
 <orpheus.numerics.quadrature.registry.AngularSymmetry.admits_symmetry>` the
 measure's own nodes.  (This paragraph said "Issue 5 … will install" until
@@ -409,7 +409,7 @@ class O2:  # concept: group | role: part | kind: set
     (``manifold._sphere_mod_o2``; asking for the quotient by
     :math:`SO(2)_a` is refused with the theorem, at the catalogue door and
     at :class:`~orpheus.geometry.manifold.Quotient`'s construction, both
-    reading :attr:`SubgroupOfO3.orbit_stabiliser`). A basis on that
+    reading :attr:`Realization.orbit_stabiliser`). A basis on that
     entry — the Legendre polynomials :math:`P_\ell(\mu)` — therefore
     declares the FULL group its functions have, and the frame's lattice
     gate admits it on a :math:`\sigma_b`-folded rule (:math:`b \ne a`)
@@ -464,513 +464,6 @@ class O2:  # concept: group | role: part | kind: set
 # ---------------------------------------------------------------------------
 
 
-@dataclass(frozen=True, slots=True)
-class SubgroupOfO3:  # concept: group | role: head | kind: set
-    """Subgroup-of-:math:`O(3)` lattice with containment + invariance checks.
-
-    Class attributes (named entries) are pre-instantiated singletons:
-
-    .. code-block:: python
-
-        SubgroupOfO3.Trivial
-        SubgroupOfO3.Dinfh
-        SubgroupOfO3.OctahedralOh
-        SubgroupOfO3.IcosahedralIh
-        SubgroupOfO3.SO3
-        SubgroupOfO3.O3
-
-    Parameterised families are constructors:
-
-    .. code-block:: python
-
-        SubgroupOfO3.Cn(6)        # cyclic order 6
-        SubgroupOfO3.Dnh(6)       # dihedral D_6h (hex lattice)
-        SubgroupOfO3.Mirror('z')  # {e, sigma_z} — the plane is named
-        SubgroupOfO3.SO2('x')     # rotations about x — the axis is named
-        SubgroupOfO3.O2('x')      # rotations about x AND the mirrors through it
-
-    Containment via :meth:`contains` implements
-    :eq:`subgroup-of-o3-containment`, COMPUTED from the two groups'
-    :attr:`realization`.  Whether a measure is invariant under this group is
-    the MEASURE's question — :meth:`DiscreteMeasure.is_invariant_under
-    <orpheus.numerics.measure.DiscreteMeasure.is_invariant_under>` (R2 of
-    #434; until 2026-09-03 an ``is_invariant`` method lived here and dragged
-    the measure module into this one's imports).
-
-    A frozen value type, like every tag it wraps and every
-    :class:`~orpheus.geometry.manifold.Manifold` that carries one as a field:
-    `[M]` 2026-09-02, with a writable slot, ``g._tag = …`` succeeded and moved
-    ``hash(quotient)`` from under three memos keyed on it.
-    """
-
-    #: The tag — the group's IDENTITY and name: a named enum member or a
-    #: parameterised family.  Every question about the group is answered by
-    #: its :attr:`realization`, derived from the tag once and cached.
-    _tag: "_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O2"
-
-    # Pre-instantiated named singletons — assigned at module scope below,
-    # after the class and ``_NamedSubgroup`` are fully defined.  Declared
-    # here as ClassVars so the public ``SubgroupOfO3.Trivial`` / ``.OctahedralOh``
-    # / ... access surface is statically known. ``SO2``, ``O2`` and ``Mirror``
-    # are NOT here: all three are axis-parameterised constructors below.
-    Trivial: ClassVar["SubgroupOfO3"]
-    Dinfh: ClassVar["SubgroupOfO3"]
-    OctahedralOh: ClassVar["SubgroupOfO3"]
-    IcosahedralIh: ClassVar["SubgroupOfO3"]
-    SO3: ClassVar["SubgroupOfO3"]
-    O3: ClassVar["SubgroupOfO3"]
-
-    def __post_init__(self) -> None:
-        # C_1 IS the trivial group: one group, one spelling — #432's naming
-        # law applied to the finite families.  `[M]` 2026-09-02 a second
-        # value for {e} gave a different orbit_stabiliser, a different hash,
-        # and an EMPTY `_maximal` (each spelling "strictly" contained the
-        # other).  Normalised here, on the type, so no constructor can mint
-        # the second spelling.
-        if isinstance(self._tag, Cn) and self._tag.n == 1:
-            object.__setattr__(self, "_tag", _NamedSubgroup.Trivial)
-
-    # --- Constructors ----------------------------------------------------
-
-    @classmethod
-    def _from_named(cls, name: _NamedSubgroup) -> "SubgroupOfO3":
-        return cls(name)
-
-    @classmethod
-    def Cn(cls, n: int) -> "SubgroupOfO3":
-        """Cyclic group :math:`C_n` of :math:`n`-fold proper rotations.
-        ``Cn(1)`` IS :attr:`Trivial` — one group, one spelling."""
-        return cls(Cn(n))
-
-    @classmethod
-    def Dnh(cls, n: int) -> "SubgroupOfO3":
-        """Dihedral group :math:`D_{nh}` of order :math:`4n`."""
-        return cls(Dnh(n))
-
-    @classmethod
-    def Mirror(cls, axis: str) -> "SubgroupOfO3":
-        r"""Reflection group :math:`\{e, \sigma_a\}` about the plane
-        normal to ``axis``. Replaced the parameter-free ``Z2`` on
-        2026-08-02 — see :class:`Mirror` for why the plane is not a
-        convention."""
-        return cls(Mirror(axis))
-
-    @classmethod
-    def SO2(cls, axis: str) -> "SubgroupOfO3":
-        r"""The axial rotation group :math:`C_\infty` about ``axis``.
-        Replaced the parameter-free ``SO2`` entry on 2026-09-01 — see
-        :class:`SO2` for why the axis is not a convention."""
-        return cls(SO2(axis))
-
-    @classmethod
-    def O2(cls, axis: str) -> "SubgroupOfO3":
-        r"""The stabiliser :math:`O(2)_a = C_{\infty v}` of ``axis`` — the
-        rotations about it AND the mirrors through it. The group a
-        :math:`\mu`-orbit space is named by (#432, 2026-09-02) — see
-        :class:`O2`."""
-        return cls(O2(axis))
-
-    @property
-    def rotation_axis(self) -> int | None:
-        r"""The coordinate index of an AXIAL group's axis, else ``None``.
-
-        ``SO2("x") → 0``, ``O2("x") → 0``, ``…("y") → 1``, ``…("z") → 2``:
-        the two families whose every element fixes one coordinate axis
-        pointwise — the proper rotations about it, and (for
-        :math:`O(2)_a`, since 2026-09-02) those together with the mirrors
-        through it. Every other subgroup answers ``None``, including the
-        ones that CONTAIN axial rotations without fixing the axis
-        (:math:`D_{\infty h}` flips it by :math:`\sigma_h`; :math:`SO(3)`
-        and :math:`O(3)` move it) and the finite cyclic groups, which are
-        realized about :math:`z` without naming it. The continuous dual of
-        :attr:`mirror_axis`: it identifies the axis whose polar interval the
-        group's orbit space on :math:`S^2` IS, which is what an orbit-space
-        derivation (``manifold._sphere_mod_o2`` needs the invariant
-        coordinate) and the orbit barycentre of a polar marginal
-        (:meth:`Quotient.ambient_points
-        <orpheus.geometry.manifold.Quotient.ambient_points>` puts :math:`\mu`
-        on THIS axis) read off it.
-        """
-        tag = self._tag
-        if isinstance(tag, (SO2, O2)):
-            return AXIS_INDEX[tag.axis]
-        return None
-
-    @property
-    def is_trivial(self) -> bool:
-        r"""``True`` for :math:`\{e\}` — the one group that acts trivially on
-        every orbit space, admitted on every base by the catalogue door
-        (which reads this, not the NAME — #434 R4)."""
-        return self._tag is _NamedSubgroup.Trivial
-
-    @property
-    def realization(self) -> "Realization":
-        r"""The group as what it IS — its identity component and one
-        representative per connected component (:class:`Realization`),
-        derived from the tag once (:func:`_realize`) and cached.  Every
-        predicate on this class is a computation on it.  ⚠ Not to be confused
-        with :attr:`~orpheus.geometry.manifold.Quotient.realization`, which
-        is the MANIFOLD an orbit space is (``Ball(2)`` for
-        :math:`S^2/\sigma_y`): a group's realization is its structure, an
-        orbit space's is its shape."""
-        return _realize(self._tag)
-
-    @property
-    def dim(self) -> int:
-        r"""The group's dimension as a Lie group — 0 for a finite member, 1 for
-        the axial families and :math:`D_{\infty h}`, 3 for :math:`SO(3)` and
-        :math:`O(3)`.  Read off the identity component, which is the half that
-        has one.  ⚠ **NOT** what an orbit space's dimension law subtracts: that
-        is the generic ORBIT's dimension (:meth:`generic_orbit_dimension`), and
-        ``dim H`` is wrong for :math:`O(3)` on :math:`S^2` (3, orbits 2) and
-        :math:`SO(3)` on :math:`\mathbb{R}^3` — a law spelled ``base.dim -
-        by.dim`` would give −1 and 0 (#434 R4, 2026-09-03)."""
-        return self.realization.component.dim
-
-    def generic_orbit_dimension(self, points: np.ndarray) -> int:
-        r"""The dimension of this group's generic orbit through ``points`` —
-        the largest :math:`G^0`-orbit over the probe set
-        (:meth:`IdentityComponent.orbit_dimension`; the coset representatives
-        move orbits without changing their dimension).  ⚠ NOT :attr:`dim`:
-        :math:`O(3)` has :math:`\dim 3` and 2-dimensional orbits on
-        :math:`S^2`.  The one surface :mod:`~orpheus.geometry.manifold`'s
-        dimension law reads."""
-        return self.realization.component.orbit_dimension(points)
-
-    @property
-    def orbit_stabiliser(self) -> "SubgroupOfO3":
-        r"""The largest subgroup of :math:`O(3)` with this group's orbits —
-        the group an orbit space is NAMED BY.
-
-        Two groups with the same orbits on :math:`S^2` have the same
-        invariant ring, hence ONE orbit space; so a catalogue entry
-        :math:`S^2/H` is keyed on the LARGEST such group, and asking for
-        the quotient by a smaller orbit-equivalent one is refused with this
-        answer — at construction, by
-        :class:`~orpheus.geometry.manifold.Quotient`, and at the catalogue
-        door (#432, 2026-09-02).  Well-defined: the elements of
-        :math:`O(3)` carrying every :math:`H`-orbit onto itself form a group
-        containing :math:`H` with the same orbits, and every group with
-        those orbits lies inside it.
-
-        Exactly two FAMILIES are not their own stabiliser (`[M]` 4 of 26
-        distinct members: :math:`SO(2)_x`, :math:`SO(2)_y`, :math:`SO(2)_z`,
-        :math:`SO(3)`) — the CONNECTED groups, whose improper extension fixes
-        every invariant:
-
-        * :math:`SO(2)_a \to O(2)_a`:
-          :math:`\mathbb{R}[x]^{SO(2)_a} = \mathbb{R}[x]^{O(2)_a} =
-          \mathbb{R}[x_a,\, x_b^2 + x_c^2]` — a vertical mirror carries
-          each constant-:math:`\mu` circle onto itself (:class:`O2`).
-        * :math:`SO(3) \to O(3)`: :math:`\mathbb{R}[x]^{SO(3)} =
-          \mathbb{R}[x]^{O(3)} = \mathbb{R}[\,|x|^2\,]` — the orbits are
-          the spheres, and :math:`S^2/SO(3) = S^2/O(3)` is a point.
-
-        Every other member answers itself.  `[R]` for a FINITE group an
-        isometry that carries every orbit onto itself agrees with one
-        element on an open set of points, hence everywhere — so
-        :math:`\{e\}`, :math:`C_n`, :math:`D_{nh}` (with :math:`D_{1h}`),
-        :math:`\sigma_a`, :math:`O_h`, :math:`I_h` are each their own;
-        :math:`D_{\infty h}`, :math:`O(2)_a` and :math:`O(3)` are the
-        stabilisers of their own orbit families (the latitude-circle pairs
-        about :math:`z`, the circles about :math:`a`, the sphere).
-        `[M]` 2026-09-02 the two non-identity cases are the two whose
-        orbit-space entry the two groups would otherwise DUPLICATE:
-        ``Quotient.descending_slots`` under ``O2(a)`` and under the
-        pre-#432 ``SO2(a)`` entry are ``array_equal`` at every axis and
-        :math:`L \le 4` — the invariant rings realized, not asserted.
-        """
-        realization = self.realization
-        if realization.is_finite:
-            return self
-        if realization.component.dim == 3:
-            return SubgroupOfO3.O3
-        # A torus about a: the orbits are unions of circles about a.  When
-        # the group acts trivially on the circles' heights (G ⊆ O(2)_a) the
-        # partition's stabiliser is O(2)_a; when it pairs ±μ (D_∞h) it is the
-        # stabiliser of the axis as a LINE, D_∞h(a) — the group itself.
-        axial = SubgroupOfO3.O2(_letter_of(realization.component.axis))
-        if axial.contains(self):
-            return axial
-        if self.contains(axial):
-            return self
-        raise NotImplementedError(
-            f"the orbit stabiliser of {self.name} — a group with a torus "
-            f"component neither inside nor containing {axial.name} — is not "
-            f"spelled; no shipped member reaches this."
-        )
-
-    @property
-    def mirror_axis(self) -> int | None:
-        r"""The negated coordinate index for a single-mirror group, else None.
-
-        ``Mirror("x") → 0``, ``Mirror("y") → 1``, ``Mirror("z") → 2``;
-        every other subgroup (including those that CONTAIN mirrors)
-        answers ``None`` — the property identifies the group whose sole
-        non-identity element is one coordinate reflection, which is
-        what a fold-aware consumer (the folded quadrature's σ-even
-        harmonic sub-basis, Q5.6) needs to know.
-        """
-        tag = self._tag
-        if isinstance(tag, Mirror):
-            return AXIS_INDEX[tag.axis]
-        return None
-
-    # --- Repr / name -----------------------------------------------------
-
-    def __repr__(self) -> str:
-        tag = self._tag
-        if isinstance(tag, _NamedSubgroup):
-            return f"SubgroupOfO3.{tag.name}"
-        if isinstance(tag, Cn):
-            return f"SubgroupOfO3.Cn({tag.n})"
-        if isinstance(tag, Dnh):
-            return f"SubgroupOfO3.Dnh({tag.n})"
-        if isinstance(tag, Mirror):
-            return f"SubgroupOfO3.Mirror({tag.axis!r})"
-        if isinstance(tag, SO2):
-            return f"SubgroupOfO3.SO2({tag.axis!r})"
-        if isinstance(tag, O2):
-            return f"SubgroupOfO3.O2({tag.axis!r})"
-        return f"SubgroupOfO3({tag!r})"
-
-    @property
-    def name(self) -> str:
-        """Human-readable name for the group (used in error messages)."""
-        tag = self._tag
-        if isinstance(tag, _NamedSubgroup):
-            return tag.value
-        if isinstance(tag, (Cn, Dnh)):
-            return _family_name(tag)
-        if isinstance(tag, Mirror):
-            return f"sigma_{tag.axis}"
-        if isinstance(tag, SO2):
-            # The orbit-space catalogue keys on this string, so an
-            # axis-blind name would merge three quotients into one entry.
-            return f"SO2_{tag.axis}"
-        if isinstance(tag, O2):
-            # `S^2/O2_x` is the slab's orbit space's name (#432).
-            return f"O2_{tag.axis}"
-        return repr(tag)
-
-    # --- Containment lattice --------------------------------------------
-
-    def is_subset_of_product(self, *, gamma: "SubgroupOfO3", kappa: "SubgroupOfO3") -> bool:
-        r"""``True`` iff ``self ⊆ gamma · kappa`` — every element of this group
-        is :math:`\gamma k` for some :math:`\gamma \in \Gamma`, :math:`k \in K`.
-        Keyword-only, because the two factors play different ROLES — :math:`\Gamma`
-        is enumerated and must be finite, :math:`K` may be continuous — and two
-        same-typed positionals would let them swap silently.  (The ANSWER is
-        symmetric: for a subgroup :math:`H = H^{-1}`, so :math:`H \subseteq
-        \Gamma K \iff H^{-1} \subseteq K^{-1}\Gamma^{-1} = K\Gamma`; and
-        :math:`\gamma^{-1}` ranges over :math:`\Gamma` exactly as :math:`\gamma`
-        does — `[M]` 2026-09-03 the battery arms mutating either are EQUIVALENT
-        mutants, 0 reds on 3297 rows, by these two identities and not by a
-        missing gate.)
-
-        The question a registry's stage 0 asks of a FOLD (R3 of #434,
-        2026-09-03): a rule whose support was quotiented by :math:`H` is
-        admissible for a geometry that SPENT :math:`K` in its dimensional
-        reduction and whose solution still has the finite symmetry
-        :math:`\Gamma` in the local frame iff :math:`H \subseteq \Gamma K` —
-        the fold spent nothing the solution does not have.  :math:`\Gamma K`
-        is a SET, not a group (:math:`\Gamma` need not normalise :math:`K`),
-        and the test is TOTAL: no join, no coset space, no case that raises
-        (the predecessor, ``manifold.spent_group``, raised on the induced
-        arrow between two quotients — the coset arm that coverage decides).
-
-        **Theorem — the two conjuncts, and why they are exact.**
-        :math:`\Gamma K = \bigcup_{\gamma \in \Gamma} \gamma K` is a finite
-        union of closed cosets.  :math:`H^0` is connected and contains
-        :math:`e`, so it lies inside the single coset containing :math:`e` —
-        and :math:`e \in \gamma K \Rightarrow \gamma \in K \Rightarrow \gamma K
-        = K`, so that coset is :math:`K` itself: :math:`H \subseteq \Gamma K
-        \Rightarrow H^0 \subseteq K^0`, the first conjunct, decided on the Lie
-        algebras (:meth:`IdentityComponent.contains`).  Then :math:`H =
-        \bigsqcup_r r H^0` over the coset representatives :math:`r` of
-        :math:`H`, and with :math:`H^0 \subseteq K`: :math:`r H^0 \subseteq
-        r K \subseteq \Gamma K \iff r \in \Gamma K \iff \exists \gamma:
-        \gamma^{-1} r \in K` — the second conjunct, decided by
-        :meth:`Realization.contains_element` over :math:`\Gamma`'s elements.
-        Both implications reverse, so the predicate is the definition, not
-        an approximation of it.  :math:`\Gamma` must be FINITE — its
-        elements are enumerated — and a continuous :math:`\Gamma` is refused.
-
-        `[M]` 2026-09-03 the PRODUCT is not either factor: :math:`O(2)_x
-        \subseteq O_h \cdot SO(2)_x` while neither :math:`O_h` nor
-        :math:`SO(2)_x` contains :math:`O(2)_x` — :math:`O(2)_x = SO(2)_x
-        \sqcup \sigma_z\,SO(2)_x` and :math:`\sigma_z \in O_h` (`[M]` 217
-        such triples over the 21 members ``docs/theory/foundations/manifolds.rst``
-        enumerates; the count moves with the member set, the witness does
-        not).  With :math:`\Gamma = \{e\}` it
-        is :meth:`contains`, bit-equal on 441 of 441 ordered pairs.  The
-        registry's shipped rows are its consumers and live in its docstring.
-        """
-        if not gamma.realization.is_finite:
-            raise ValueError(
-                f"'{self.name} ⊆ {gamma.name}·{kappa.name}' is decided over "
-                f"{gamma.name}'s elements, so that factor must be finite; "
-                f"{gamma.name} is continuous"
-            )
-        return self.realization.is_subset_of_product(
-            gamma=gamma.realization, kappa=kappa.realization
-        )
-
-    def contains(self, other: "SubgroupOfO3") -> bool:
-        r"""``True`` iff ``other ⊆ self`` in the :math:`O(3)` lattice.
-
-        Implements :eq:`subgroup-of-o3-containment` by COMPUTATION on the two
-        realizations (:meth:`Realization.contains`): the other group's
-        identity component must lie in this one's — a torus in a torus iff the
-        axes are parallel, anything in :math:`SO(3)`, :math:`\{e\}` in
-        everything — and every one of the other group's coset representatives
-        must be an ELEMENT of this group (:meth:`Realization.contains_element`,
-        decided by which coset it lands in).  Containment is literal subgroup
-        containment *in the standard setting* (principal axis along
-        :math:`z`, vertex on :math:`x`), which is the question the
-        quadrature-selection gate asks because a rule and its geometry are used
-        in one frame; subconjugacy (:math:`\exists g: gHg^{-1} \le K`) is a
-        different question and would get its own verb.
-
-        The relations this computes, for the record and for the reader who
-        wants the lattice at a glance: :math:`C_n \subseteq C_m` and
-        :math:`D_{nh}` iff :math:`n \mid m`; :math:`C_n \subseteq SO(2)_z
-        \subseteq D_{\infty h}` for every :math:`n`; :math:`D_{nh} \subseteq
-        D_{\infty h}` and :math:`\not\subseteq O(2)_a` (its in-plane
-        :math:`C_2` axes and :math:`\sigma_h` flip the axis); :math:`\sigma_b
-        \subseteq O(2)_a` iff :math:`b \ne a`; :math:`D_{1h} = \{e, C_2^x,
-        \sigma_y, \sigma_z\} \subseteq O(2)_x`; :math:`O_h \supseteq C_4,
-        D_{4h}, C_2, D_{2h}` and the three coordinate mirrors (`[M]` — the
-        comment that once called these "out of scope for the static lattice"
-        was stale the day the finite arm was computed); :math:`O_h, I_h,
-        D_{\infty h}, O(2)_a \not\subseteq SO(3)` (improper elements);
-        :math:`SO(2)_a \subseteq O(2)_a \subseteq O(3)`; :math:`O(2)_z
-        \subseteq D_{\infty h} = O(2)_z \times \{e, \sigma_h\}` and no
-        other axis.  None of these is written down anywhere: each is what the
-        two realizations say.
-
-        Reflexivity (``self.contains(self) == True``) is a THEOREM of the
-        realization — `[M]` 2026-09-03, ``realization.contains(itself)`` is
-        ``True`` on all 31 expressible members — and the equality fast path
-        in :func:`_tags_contain` is a cost memo on top of it (:math:`I_h`
-        reflexivity is otherwise 120 × 120 element comparisons), not the
-        reason it holds.
-
-        Parameters
-        ----------
-        other : SubgroupOfO3
-            The candidate subgroup.
-
-        Returns
-        -------
-        bool
-            ``True`` iff every element of ``other`` is also an element
-            of ``self``.
-        """
-        return _tags_contain(self._tag, other._tag)
-
-    # --- Invariance check -----------------------------------------------
-
-    def is_normalised_by(
-        self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL,
-    ) -> bool:
-        r"""``True`` iff ``motion`` normalises this group, :math:`g H g^{-1}
-        = H` — the condition under which :math:`g` DESCENDS to the orbit
-        space :math:`M/H`.
-
-        An isometry carries :math:`H`-orbits onto :math:`H`-orbits exactly
-        when it normalises :math:`H`; then :math:`[p] \mapsto [g\,p]` is a
-        function of the orbit and :math:`g` acts on :math:`M/H`
-        (:meth:`GSpace.action
-        <orpheus.geometry.manifold.GSpace.action>`). Otherwise
-        the image of an orbit depends on the representative and there is
-        no action to speak of. Decided EXACTLY, family by family:
-
-        * a FINITE group — the conjugated element set equals the element
-          set (:meth:`RigidMotion.conjugated_by
-          <orpheus.geometry.transformation.RigidMotion.conjugated_by>`);
-        * :math:`SO(2)_a` and :math:`O(2)_a` — :math:`g` carries the line
-          of :math:`a` onto itself, :math:`g\hat e_a = \pm\hat e_a`
-          (the rotations about :math:`a` are conjugated to the rotations
-          about :math:`g\hat e_a`, and the mirrors through :math:`a` to the
-          mirrors through :math:`g\hat e_a`);
-        * :math:`D_{\infty h}` — likewise for :math:`z`;
-        * :math:`\{e\}`, :math:`SO(3)`, :math:`O(3)` — normal in
-          :math:`O(3)`, so by everything.
-
-        `[M]` 2026-09-02: :math:`C_4` about :math:`z` does not normalise
-        :math:`\sigma_y` (it conjugates it to :math:`\sigma_x`), so it does
-        not act on :math:`S^2/\sigma_y`; :math:`\sigma_x` does, and acts on
-        the disk as :math:`(x, z) \mapsto (-x, z)`.
-
-        Asked of the motion's LINEAR part: a point group acts on
-        directions, and a translation does not move a direction — the
-        convention :meth:`Quadrature.ordinate_permutation
-        <orpheus.numerics.quadrature.directional.Quadrature.ordinate_permutation>`
-        already states (a wrap's ordinate permutation is the identity), so
-        a translated deck element normalises exactly what its rotation
-        does.  Decided on the realization (:meth:`Realization.is_normalised_by`):
-        :math:`g` must carry the Lie algebra onto itself (a torus: :math:`g\hat
-        a = \pm\hat a`) and conjugate every coset representative into the
-        group — which for a FINITE group is the conjugated element set equalling
-        the element set, and for :math:`O(2)_a` / :math:`D_{\infty h}` the line
-        criterion above, both from one body.
-        """
-        return self.realization.is_normalised_by(motion.linear_part, atol=atol)
-
-    def normalises(
-        self, other: "SubgroupOfO3", *, atol: float = _ELEMENT_ATOL,
-    ) -> bool:
-        r"""``True`` iff every element of ``self`` normalises ``other`` —
-        ``self`` ACTS on the orbit space :math:`M/\text{other}`.
-
-        Decided EXACTLY on the realization (:meth:`Realization.normalises`):
-        the identity component through the Lie algebra — :math:`G^0
-        \subseteq N(H)` iff :math:`[\mathfrak g, \mathfrak h] \subseteq
-        \mathfrak h` and :math:`X - \mathrm{Ad}_s X \in \mathfrak h` for
-        every generator :math:`X` and every coset representative :math:`s` of
-        :math:`H` (:meth:`IdentityComponent.normalises` carries the proof) —
-        and the coset representatives of ``self`` one by one.  On a finite
-        ``other`` the Lie condition reads "every element commutes with the
-        rotation generator :math:`[\hat e_a]_\times`" (conjugation by a
-        connected group into a discrete one is constant); on :math:`O(2)_b` it
-        reads :math:`a = b`; :math:`\{e\}`, :math:`SO(3)` and :math:`O(3)` are
-        normal in everything.  Never sampled (ERR-072).
-        """
-        return self.realization.normalises(other.realization, atol=atol)
-
-    def generic_images(self, points: "np.ndarray") -> list["np.ndarray"]:
-        r"""The images of ``points`` under a GENERIC set of this group's elements.
-
-        The surface an orbit-space entry's isotypic probe needs
-        (:meth:`Quotient.descending_slots
-        <orpheus.geometry.manifold.Quotient.descending_slots>`, #429 tracker
-        3.4): a function is constant on the group's orbits iff it agrees at
-        every point with its value at every image. For a FINITE group the
-        generic set is every element (the memoised closure of the
-        realization). For :math:`SO(2)_a` it is rotations about :math:`a` by
-        INCOMMENSURATE angles, and for :math:`O(2)_a` those rotations
-        together with each composed with one vertical mirror — a generic
-        element of each component: a finite sample of a continuous group
-        generates a finite SUBgroup, and a sample of right angles generates
-        :math:`C_4`, which `[M]` 2026-09-02 falsely admits the
-        :math:`m = \pm 4` real-harmonic slots at :math:`L \ge 4`
-        (``vv-principles`` #13 — this is the trap
-        :meth:`~orpheus.numerics.measure.DiscreteMeasure.is_invariant_under` avoids
-        by deciding continuous groups EXACTLY; a probe of FUNCTIONS cannot,
-        so it samples where no finite subgroup can hide). :math:`D_{\infty h}`
-        has an axis (:math:`z`) and four components, so since 2026-09-02 (R1
-        of #434) its realization samples the torus composed with each coset
-        representative — `[M]` 6 angles × 4 components = 24 images, where the
-        retired tag dispatch refused it as "continuous". :math:`SO(3)` and
-        :math:`O(3)` have no axis to rotate about and still refuse until a
-        consumer needs them (:meth:`Realization.generic_images`).
-
-        ``points`` is ``(N, 3)``; each image is ``(N, 3)``, the linear part
-        of the element applied row-wise (every realized element fixes the
-        origin).
-        """
-        return self.realization.generic_images(points)
 
 
 # ---------------------------------------------------------------------------
@@ -1038,22 +531,6 @@ def _axis_of(generator: np.ndarray) -> np.ndarray:
     return axis / np.linalg.norm(axis)
 
 
-def _letter_of(axis: np.ndarray) -> str:
-    """The coordinate letter of a unit axis along a coordinate direction.
-
-    The realization carries AXES as vectors; the named members carry them as
-    letters.  A group about a non-coordinate axis has no named member yet,
-    and this is where that refusal lives.
-    """
-    for i, letter in enumerate(AXIS_NAMES):
-        if abs(abs(float(axis[i])) - 1.0) <= _ELEMENT_ATOL:
-            return letter
-    raise NotImplementedError(
-        f"no named member of the lattice is about the axis {axis}; the named "
-        f"axial families are about x, y and z."
-    )
-
-
 def _perpendicular_letter(axis: str) -> str:
     r"""The first coordinate axis other than ``axis`` — the normal of the
     vertical mirror representing :math:`O(2)_a`'s improper coset.  Any plane
@@ -1102,13 +579,8 @@ def _exact(value: object, label: str) -> Fraction:
     return Fraction(x)
 
 
-def _pair(x: Fraction) -> "tuple[str, str]":
-    """A rational as the pair of decimal strings the content encoding carries (a double's denominator can exceed 2**53)."""
-    return (str(x.numerator), str(x.denominator))
-
-
 @dataclass(frozen=True, eq=False)
-class CoordinateSubspace(ContentIdentity):  # concept: group | role: part | kind: element
+class CoordinateSubspace(ContentIdentity):  # concept: group | role: component | kind: element
     r"""The subspace of :math:`\mathbb{R}^{\rm ambient}` spanned by named coordinate axes.
 
     It is the continuous translations :math:`U` of a group, the section :math:`\Sigma` of an orbit space, and the axes a
@@ -1138,7 +610,7 @@ class CoordinateSubspace(ContentIdentity):  # concept: group | role: part | kind
 
 
 @dataclass(frozen=True, eq=False)
-class Lattice(ContentIdentity):  # concept: group | role: part | kind: element
+class Lattice(ContentIdentity):  # concept: group | role: component | kind: element
     r"""A discrete group of translations :math:`\Lambda`, one positive length along each coordinate axis of ``axes``."""
 
     axes: CoordinateSubspace
@@ -1302,8 +774,8 @@ class AxisRotation:  # concept: group | role: part | kind: element
         return (np.linalg.det(Q) > 0.0) & (np.abs(Q[:, :, self.axis] - np.eye(d)[self.axis]).max(axis=1) <= atol)
 
     def content(self) -> tuple:
-        """The part of the canonical form that names this rotation, the pitch as a string pair."""
-        return ("axis", self.axis, _pair(self.pitch))
+        """The part of the canonical form that names this rotation, the pitch an exact rational."""
+        return ("axis", self.axis, self.pitch)
 
 
 @dataclass(frozen=True)
@@ -1482,32 +954,15 @@ class IdentityComponent:  # concept: group | role: part | kind: set
     # -- the data -------------------------------------------------------------------------------------------------
 
     @property
-    def dim(self) -> int:
-        """The rank of the rotation part (not :attr:`lie_dimension`, which counts the translations too)."""
-        return self.rotation.rank
-
-    @property
     def lie_dimension(self) -> int:
         """The dimension of the Lie algebra, the translations included."""
         return len(self._rows)
 
     @property
-    def generators(self) -> "tuple[np.ndarray, ...]":
-        """The rotation parts as 3x3 skew matrices (defined for d = 3): none, one axis, or the three coordinate rotations."""
-        if self.ambient != 3:
-            raise ValueError(f"the rotation generators are 3x3 skew matrices, defined for d = 3, not d = {self.ambient}")
-        rotation = self.rotation
-        if isinstance(rotation, NoRotation):
-            return ()
-        if isinstance(rotation, AxisRotation):
-            return (_skew(np.eye(3)[rotation.axis]),)
-        return tuple(_skew(e) for e in np.eye(3))
-
-    @property
     def axis(self) -> np.ndarray:
         """The torus axis, a unit vector.  Only a one-dimensional component of a group in space has one."""
         if not isinstance(self.rotation, AxisRotation):
-            raise ValueError(f"only a torus has an axis; this component has rotation rank {self.dim}.")
+            raise ValueError(f"only a torus has an axis; this component has rotation rank {self.rotation.rank}.")
         return np.eye(3)[self.rotation.axis]
 
     @property
@@ -1896,7 +1351,7 @@ def _coset_key(Q: "tuple[int, ...]") -> "tuple[int, tuple[int, ...]]":
 
 
 @dataclass(frozen=True)
-class CosetMotions:  # concept: group | role: part | kind: element
+class CosetMotions:  # concept: group | role: component | kind: element
     r"""One rigid motion per coset of the continuous part and the lattice, held as its canonical data: each linear part a
     coordinate signed permutation as its integer entries (``linears``, row-major), each translation an exact rational
     (``shifts``).  The motions and their stacked arrays are cached; a shift reduced modulo a lattice length need not be a
@@ -1963,11 +1418,11 @@ def _tag_text(tag: object) -> str:
 
 
 @dataclass(frozen=True)
-class NamedPointGroup:  # concept: group | role: part | kind: element
+class NamedPointGroup:  # concept: group | role: component | kind: element
     r"""A finite family whose linear parts are not coordinate signed permutations: :math:`C_n` and :math:`D_{nh}` about z
     for n other than 1, 2 and 4, and :math:`I_h`.
 
-    The tag is the one :class:`SubgroupOfO3` holds.  Its closure is the family's own theorem, checked on the family at
+    The tag is the one :class:`Realization` holds.  Its closure is the family's own theorem, checked on the family at
     :data:`_ELEMENT_ATOL`; it admits no shift and no lattice (a shifted hexagonal group is refused,
     SCOPE-BOUNDARY[oblique-group] machinery: a canonical form of a group that is not coordinate-aligned; ruling: Q3 (a),
     the orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a geometry whose group is not coordinate-aligned).
@@ -2005,7 +1460,7 @@ def _named_stack(tag: "Cn | Dnh | _NamedSubgroup") -> "tuple[np.ndarray, np.ndar
 
 
 @dataclass(frozen=True, eq=False)
-class Realization(ContentIdentity):  # concept: group | role: part | kind: set
+class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     r"""A closed subgroup of :math:`E(d)`, :math:`d \le 3`, as an extension :math:`1 \to T \to G \to P \to 1`: its
     translations :math:`T` (a continuous part :math:`U` and a lattice :math:`\Lambda`), its rotation algebra and its finite
     part, with a pitch on a rotation generator and a shift on a finite element allowed.
@@ -2167,11 +1622,13 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return Lattice(CoordinateSubspace(3, ()), ())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def trivial(cls) -> "Realization":
         """The group :math:`\\{e\\}` in space."""
         return cls.generated_by((), (), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def cn(cls, n: int) -> "Realization":
         r""":math:`C_n`: the :math:`n` proper rotations about z (``cn(1)`` IS :meth:`trivial`: one group, one spelling)."""
         tag = Cn(_whole(n, "n"))
@@ -2181,6 +1638,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(tag), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def dnh(cls, n: int) -> "Realization":
         r""":math:`D_{nh}` of order :math:`4n`: the prism group about z."""
         tag = Dnh(_whole(n, "n"))
@@ -2190,16 +1648,19 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(tag), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def mirror(cls, axis: str) -> "Realization":
         r""":math:`\{e, \sigma_a\}`, the reflection in the plane NORMAL to ``axis``."""
         return cls.generated_by((_reflections(_checked_axis(axis))[0],), (), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def so2(cls, axis: str) -> "Realization":
         r""":math:`SO(2)_a`, the rotations about ``axis``."""
         return cls.generated_by((), ((_skew(_axis_vector(_checked_axis(axis))), np.zeros(3)),), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def o2(cls, axis: str) -> "Realization":
         r""":math:`O(2)_a`, the rotations about ``axis`` and the mirrors through it."""
         axis = _checked_axis(axis)
@@ -2207,6 +1668,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return cls.generated_by((sigma,), ((_skew(_axis_vector(axis)), np.zeros(3)),), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def dinfh(cls) -> "Realization":
         r""":math:`D_{\infty h}` about z: the rotations, :math:`\sigma_h` and the vertical mirrors."""
         return cls.generated_by(
@@ -2216,11 +1678,13 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         )
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def so3(cls) -> "Realization":
         r""":math:`SO(3)`."""
         return cls.generated_by((), tuple((_skew(e), np.zeros(3)) for e in np.eye(3)), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def o3(cls) -> "Realization":
         r""":math:`O(3)`: :math:`SO(3)` and the inversion."""
         return cls.generated_by(
@@ -2228,6 +1692,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         )
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def oh(cls) -> "Realization":
         r""":math:`O_h`, the 48 signed permutations, from a cyclic permutation, a transposition and a sign flip."""
         generators = (
@@ -2238,6 +1703,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return cls.generated_by(generators, (), cls._no_lattice())
 
     @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def ih(cls) -> "Realization":
         r""":math:`I_h`, the 120 elements of the icosahedral group."""
         return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(_NamedSubgroup.IcosahedralIh), cls._no_lattice())
@@ -2245,13 +1711,13 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     # -- the data ---------------------------------------------------------------------------------------------------
 
     def content_parts(self) -> "tuple[tuple[str, object], ...]":
-        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
-        string pair), the lattice (sorted ``(axis, length)`` pairs, each length a string pair) and the finite part."""
+        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as an
+        exact rational), the lattice (sorted ``(axis, length)`` pairs, each length an exact rational) and the finite part."""
         c = self.component
-        lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
+        lattice = tuple(sorted((a, Fraction(x)) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
         if isinstance(self.finite, CosetMotions):
             finite: tuple = ("cosets", tuple(
-                (L, tuple(_pair(x) for x in t))
+                (L, tuple(t))
                 for L, t in zip(self.finite.linears, self.finite.shifts)
             ))
         else:
@@ -2288,7 +1754,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     def representatives(self) -> "tuple[RigidMotion, ...]":
         """One motion per coset of the continuous part and the lattice, the identity first (every element, for a finite group)."""
         if isinstance(self.finite, CosetMotions):
-            return (_closure_order(self) if self.is_finite else None) or self.finite.motions
+            return self.finite.motions
         return _named_elements(self.finite.tag)
 
     @property
@@ -2309,13 +1775,22 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         constructor's name (the first of the 27 named groups, in the order Trivial first, that it equals); any other group answers a rendering of its canonical form that prints all five content
         parts, so two different groups have two names.
         """
+        U = self.component.translations.axes
+        if U and not self.lattice.axes.axes and not self._has_shift_or_pitch():
+            return f"T_{''.join(AXIS_NAMES[i] for i in U)}:{self.linear_part().name}"
         if isinstance(self.finite, NamedPointGroup):
             tag = self.finite.tag
             return tag.value if isinstance(tag, _NamedSubgroup) else _family_name(tag)
         for tag, group in _named_groups():
             if group == self:
-                return SubgroupOfO3(tag).name
+                return _tag_name(tag)
         return "Realization" + "".join(f"[{label}={value!r}]" for label, value in self.content_parts())
+
+    def __repr__(self) -> str:
+        for tag, group in _named_groups():
+            if group == self:
+                return _spelling(tag)
+        return self.name
 
     @property
     def rotation_axis(self) -> "int | None":
@@ -2388,6 +1863,12 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         )
 
     def contains(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
+        """:math:`H \\subseteq G`, memoised on the two values at the default tolerance."""
+        if atol == _ELEMENT_ATOL:
+            return _contains(self, other)
+        return self._contains_uncached(other, atol=atol)
+
+    def _contains_uncached(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
         r""":math:`H \subseteq G`: :math:`\mathfrak h \subseteq \mathfrak g` (exactly), every representative of :math:`H` and
         every lattice translation of :math:`H` is an element of :math:`G`."""
         if other.dimension != self.dimension:
@@ -2403,8 +1884,10 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     ) -> bool:
         r""":math:`G \subseteq \Gamma K`: :math:`\mathfrak g \subseteq \mathfrak k` and every representative :math:`r` of
         :math:`G` (and every lattice translation) has some :math:`\gamma \in \Gamma` with :math:`\gamma^{-1} r \in K`
-        (the theorem is on :meth:`SubgroupOfO3.is_subset_of_product`, which guards that :math:`\Gamma` is finite before
+        (the theorem is on :meth:`Realization.is_subset_of_product`, which guards that :math:`\Gamma` is finite before
         delegating here).  :meth:`contains` is the :math:`\Gamma = \{e\}` case."""
+        if not gamma.is_finite:
+            raise ValueError(f"the left factor of a product of groups is finite, got {gamma.name}")
         if not kappa.component.contains(self.component):
             return False
         return all(
@@ -2440,9 +1923,14 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         r"""The group of linear parts: the rotation algebra and the finite part with every translation and shift dropped, a
         :class:`Realization` with no translation, no lattice and no shift (the group :math:`P` of the sequence
         :math:`1 \to T \to G \to P \to 1`, as acting on directions)."""
-        if isinstance(self.finite, NamedPointGroup):
-            return self
         d = self.dimension
+        if isinstance(self.finite, NamedPointGroup):
+            rotation = self.component.rotation
+            if isinstance(rotation, AxisRotation):
+                rotation = AxisRotation(rotation.axis, Fraction(0))
+            return Realization(
+                IdentityComponent(CoordinateSubspace(d, ()), rotation), self.finite, Lattice(CoordinateSubspace(d, ()), ())
+            )
         twists = tuple(
             (W, np.zeros(d))
             for (W, _), row in zip(self.component._twist_floats, self.component._rows)
@@ -2471,13 +1959,20 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         """
         if self.is_finite:
             return self
-        if self.component.translations.axes or self.lattice.axes.axes or self.dimension != 3:
+        if self.lattice.axes.axes or self._has_shift_or_pitch():
             raise NotImplementedError(
-                f"the orbit stabiliser of {self.name} — a group with translations or a lattice — is not spelled; no shipped member reaches this."
+                f"the orbit stabiliser of {self.name} — a group with a lattice, a shift or a pitch — is not spelled; no shipped member reaches this."
             )
-        if self.component.dim == 3:
+        if self.component.translations.axes:
+            return self._stabiliser_with_translations()
+        if self.dimension != 3:
+            raise NotImplementedError(f"the orbit stabiliser of {self.name} in dimension {self.dimension} is not spelled.")
+        rotation = self.component.rotation
+        if isinstance(rotation, FullRotation):
             return Realization.o3()
-        axial = Realization.o2(_letter_of(self.component.axis))
+        if not isinstance(rotation, AxisRotation):
+            raise ValueError(f"{self.name} is not finite, so it has translations or a rotation part, and it has neither")
+        axial = Realization.o2(AXIS_NAMES[rotation.axis])
         if axial.contains(self):
             return axial
         if self.contains(axial):
@@ -2486,6 +1981,47 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
             f"the orbit stabiliser of {self.name} — a group with a torus component neither inside nor containing "
             f"{axial.name} — is not spelled; no shipped member reaches this."
         )
+
+    def _has_shift_or_pitch(self) -> bool:
+        """A finite element with a nonzero exact shift, or a rotation with a nonzero pitch."""
+        rot = self.component.rotation
+        if isinstance(rot, AxisRotation) and rot.pitch != 0:
+            return True
+        return isinstance(self.finite, CosetMotions) and any(x != 0 for t in self.finite.shifts for x in t)
+
+    def _stabiliser_with_translations(self) -> "Realization":
+        r"""The largest group with this group's orbits when it has continuous translations :math:`U` and no lattice, shift
+        or pitch: every orbit is a copy of :math:`U` times an orbit of :math:`K'`, the restriction of the linear part to
+        :math:`U^\perp`, so the stabiliser is :math:`U \rtimes (O(U) \times \mathrm{Stab}(K'))`, with
+        :math:`\mathrm{Stab}(K') = K'` when :math:`K'` is finite and :math:`O(2)` when it holds the rotations of a plane."""
+        d = self.dimension
+        U = self.component.translations.axes
+        perp = [i for i in range(d) if i not in U]
+        twists: list = [(np.zeros((d, d)), np.eye(d)[i]) for i in U]
+        motions: list = []
+        # O(U): a reflection along each axis of U, and the rotations of U's plane when U is a plane (or all of space)
+        for i in U:
+            motions.append(RigidMotion(np.diag([-1.0 if j == i else 1.0 for j in range(d)])))
+        if len(U) >= 2 and d == 3:
+            if len(U) == 2:
+                twists.append((_skew(np.eye(3)[perp[0]]), np.zeros(3)))
+            else:
+                twists += [(_skew(e), np.zeros(3)) for e in np.eye(3)]
+        elif len(U) == 2 and d == 2:
+            twists.append((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)))
+        # Stab(K'): O(2) of U-perp when K' holds the rotations of that plane, else K' itself
+        rot = self.component.rotation
+        if len(perp) == 2 and d == 3 and isinstance(rot, AxisRotation) and rot.axis in U:
+            twists.append((_skew(np.eye(3)[rot.axis]), np.zeros(3)))
+            motions.append(RigidMotion(np.diag([-1.0 if j == perp[0] else 1.0 for j in range(d)])))
+        else:
+            for m in self.representatives:
+                Q = np.eye(d)
+                for i in perp:
+                    for j in perp:
+                        Q[i, j] = m.linear[i, j]
+                motions.append(RigidMotion(Q))
+        return Realization.generated_by(tuple(motions), tuple(twists), Lattice(CoordinateSubspace(d, ()), ()))
 
     def generic_images(self, points: np.ndarray) -> "list[np.ndarray]":
         r"""The images of ``points`` under a GENERIC set of the group's elements.
@@ -2517,34 +2053,42 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         return [pts @ (rotation @ r).linear.T for r in reps for rotation in rotations]
 
 
+def _tag_name(tag) -> str:
+    """The name of a named group's tag (the spelling ``Realization.name`` gave until U3)."""
+    if isinstance(tag, _NamedSubgroup):
+        return tag.value
+    if isinstance(tag, (Cn, Dnh)):
+        return _family_name(tag)
+    if isinstance(tag, Mirror):
+        return f"sigma_{tag.axis}"
+    if isinstance(tag, SO2):
+        return f"SO2_{tag.axis}"
+    if isinstance(tag, O2):
+        return f"O2_{tag.axis}"
+    return repr(tag)
+
+
+_CONSTRUCTOR_SPELLING = {
+    "Trivial": "Realization.trivial()", "Dinfh": "Realization.dinfh()", "Oh": "Realization.oh()",
+    "Ih": "Realization.ih()", "SO3": "Realization.so3()", "O3": "Realization.o3()",
+}
+
+
+def _spelling(tag) -> str:
+    """The constructor call that builds a named group (its ``repr``)."""
+    if isinstance(tag, _NamedSubgroup):
+        return _CONSTRUCTOR_SPELLING[tag.value]
+    if isinstance(tag, Cn):
+        return f"Realization.cn({tag.n})"
+    if isinstance(tag, Dnh):
+        return f"Realization.dnh({tag.n})"
+    return f"Realization.{type(tag).__name__.lower()}({tag.axis!r})"
+
+
 @functools.cache
-def _closure_order(group: Realization) -> "tuple[RigidMotion, ...] | None":
-    """The elements of a finite group in the order its generating set closes to when it is one of the named finite groups,
-    else ``None`` (its canonical coset order stands).
-
-    The readers that pair a group's elements with a recorded list (the certificates of a measure's invariance) hold
-    the order in which a named group has always listed them.  The order is a function of the value, so two equal
-    groups list the same elements.
-
-    ELEGANCE-DEBT[element-order] #809: one accessor serves two orders, the canonical coset order and the closure order of 27
-    named groups; this lookup retires with ``SubgroupOfO3``, when the recorded certificates are compared without an order."""
-    for tag, named in _named_groups():
-        if _realized_ops(tag) is not None and named == group:
-            return _named_elements(tag)
-    return None
-
-
-@functools.cache
-def _tags_contain(outer, inner) -> bool:
-    """:meth:`SubgroupOfO3.contains` on the two TAGS — memoised, because a
-    containment answer is a pure function of them and the lattice walk asks
-    :math:`O(n^3)` questions per measure, most of them repeats (`[M]` 420
-    per walk on a slab rule — 203 distinct pairs, 217 cache hits,
-    ``cache_info`` after one ``gauss_legendre(8).measure.symmetry_groups()``,
-    2026-09-03)."""
-    if outer == inner:
-        return True
-    return _realize(outer).contains(_realize(inner))
+def _contains(outer: "Realization", inner: "Realization") -> bool:
+    """:meth:`Realization.contains` memoised on the two values (the lattice walk asks O(n^3) questions, most repeats)."""
+    return outer == inner or outer._contains_uncached(inner)
 
 
 def _checked_axis(axis: str) -> str:
@@ -2556,7 +2100,7 @@ def _checked_axis(axis: str) -> str:
 
 @functools.cache
 def _named_groups() -> "tuple[tuple[_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O2, Realization], ...]":
-    """The 27 named groups of :class:`SubgroupOfO3`, each with its tag, in the order :attr:`Realization.name` matches them
+    """The 27 named groups of :class:`Realization`, each with its tag, in the order :attr:`Realization.name` matches them
     (``Trivial`` before ``Cn(1)``, which is the same group)."""
     tags = (
         _NamedSubgroup.Trivial,
@@ -2574,7 +2118,6 @@ def _named_groups() -> "tuple[tuple[_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O
     return tuple((tag, _realize(tag)) for tag in tags)
 
 
-@functools.cache
 def _realize(tag) -> Realization:
     r"""The realization of a tag — the ONE place the tag is read for structure, through the named constructors of
     :class:`Realization`.
@@ -2582,8 +2125,7 @@ def _realize(tag) -> Realization:
     :math:`SO(2)_a = \exp(\mathbb R[\hat a]_\times)`; :math:`O(2)_a = SO(2)_a \sqcup SO(2)_a\,\sigma_v`; :math:`D_{\infty h} =
     SO(2)_z \sqcup SO(2)_z\sigma_h \sqcup SO(2)_z\sigma_v \sqcup SO(2)_z\sigma_h\sigma_v`; :math:`SO(3) = \exp\mathfrak{so}(3)`;
     :math:`O(3) = SO(3) \sqcup SO(3)(-I)`; the finite members by closing their generating set (:func:`_realized_ops`).
-    Memoised on the tag — an immutable value — because the lattice walk asks :math:`O(n^3)` questions per measure and every
-    one would otherwise re-close the same group (`[M]` a single walk once rebuilt :math:`I_h` 41 times, 9.3 s of a 9.4 s walk).
+    Not memoised here: each named constructor of :class:`Realization` is, so a tag read twice builds its group once.
     """
     if isinstance(tag, SO2):
         return Realization.so2(tag.axis)
@@ -2738,10 +2280,9 @@ def _vertical_mirrors(n: int) -> list[RigidMotion]:
 def _octahedral_ops() -> list[RigidMotion]:
     """Generator set for the full octahedral group :math:`O_h` (48 elements).
 
-    Memoised (2026-09-01): it is a constant, and until the realization
-    was cached (:func:`_realize`, 2026-09-02) every containment question
-    involving :math:`O_h` asked ``_realized_ops`` for it — see
-    :func:`_icosahedral_ops` for the measurement.
+    Memoised: it is a constant, and every group of the named families that
+    is built from its generating set asks :func:`_realized_ops` for it — see
+    :func:`_icosahedral_ops` for the cost of not remembering.
 
     The full group is generated by:
 
@@ -2766,15 +2307,12 @@ def _octahedral_ops() -> list[RigidMotion]:
 def _icosahedral_ops() -> list[RigidMotion]:
     """Generator set for the icosahedral group :math:`I_h` (120 elements).
 
-    ⚠ Memoised (2026-09-01), and it matters: this "generator set" is
-    itself a full 120-element CLOSURE (~0.2 s).  `[M]` before the
-    realization was cached (:func:`_realize`, 2026-09-02) a single
-    ``symmetry_groups`` walk (then ``maximal_invariance_groups``, in this
-    module) over a product rule rebuilt it
-    **41 times** (9.3 s of a 9.4 s walk) once the axial family offered
-    three axes instead of one — the retired containment dispatch asked
-    for the generating set on every question, before any element cache
-    was consulted.
+    Memoised, and it matters: this "generator set" is itself a full
+    120-element CLOSURE (~0.2 s).  `[M]` 2026-09-02 a single ``symmetry_groups``
+    walk over a product rule rebuilt it **41 times** (9.3 s of a 9.4 s walk)
+    when the groups of the walk were not remembered; the named constructors of
+    :class:`Realization` are memoised now (``functools.lru_cache``), and this
+    constant is memoised for the callers that reach it without them.
 
     The icosahedral group is generated by a 5-fold rotation about a
     vertex axis and a 3-fold rotation about a face axis, plus
@@ -2830,13 +2368,7 @@ def _rotation_about_axis(axis: np.ndarray, theta: float) -> RigidMotion:
 # ---------------------------------------------------------------------------
 
 # Pre-instantiated singletons attached to the public class. These are
-# the canonical way users obtain a SubgroupOfO3 for a named entry.
-SubgroupOfO3.Trivial = SubgroupOfO3._from_named(_NamedSubgroup.Trivial)
-SubgroupOfO3.Dinfh = SubgroupOfO3._from_named(_NamedSubgroup.Dinfh)
-SubgroupOfO3.OctahedralOh = SubgroupOfO3._from_named(_NamedSubgroup.OctahedralOh)
-SubgroupOfO3.IcosahedralIh = SubgroupOfO3._from_named(_NamedSubgroup.IcosahedralIh)
-SubgroupOfO3.SO3 = SubgroupOfO3._from_named(_NamedSubgroup.SO3)
-SubgroupOfO3.O3 = SubgroupOfO3._from_named(_NamedSubgroup.O3)
+# the canonical way users obtain a Realization for a named entry.
 
 
 # ---------------------------------------------------------------------------
@@ -2979,7 +2511,7 @@ def _distinct_azimuths(points: np.ndarray, atol: float) -> int:
     return len(distinct)
 
 
-def candidate_groups(points: np.ndarray, *, atol: float) -> tuple[SubgroupOfO3, ...]:
+def candidate_groups(points: np.ndarray, *, atol: float) -> tuple[Realization, ...]:
     r"""The expressible groups worth testing against a point set in
     :math:`\mathbb{R}^3`.
 
@@ -2999,37 +2531,37 @@ def candidate_groups(points: np.ndarray, *, atol: float) -> tuple[SubgroupOfO3, 
     below the measure that owns the node window.
     """
     named = [
-        SubgroupOfO3.Trivial,
-        SubgroupOfO3.Dinfh, SubgroupOfO3.OctahedralOh,
-        SubgroupOfO3.IcosahedralIh, SubgroupOfO3.SO3, SubgroupOfO3.O3,
+        Realization.trivial(),
+        Realization.dinfh(), Realization.oh(),
+        Realization.ih(), Realization.so3(), Realization.o3(),
     ]
     # All three mirrors, always. The parameter set of a reflection family
     # is {x, y, z} — FINITE BY CONSTRUCTION, so unlike Cn/Dnh (which need
     # the distinct-azimuth divisor bound to stay finite) it needs no bound
     # at all, and unlike the retired parameter-free Z2 it offers the walk
     # all three planes instead of silently only sigma_z.
-    named += [SubgroupOfO3.Mirror(a) for a in AXIS_NAMES]
+    named += [Realization.mirror(a) for a in AXIS_NAMES]
     # And all three axial rotation groups, for the same reason: offering
     # only z (what the retired bare SO2 amounted to) made every x-pole
     # rule — the slab's own polar marginal — read as carrying no
     # continuous symmetry at all.
-    named += [SubgroupOfO3.SO2(a) for a in AXIS_NAMES]
+    named += [Realization.so2(a) for a in AXIS_NAMES]
     # And the three stabilisers O(2)_a above them (#432, 2026-09-02).
     # Finite-vs-finite the walk never sees them as equal, and on a polar
     # marginal they are what is MAXIMAL: the slab's rule reports O(2)_x
     # (with its μ → −μ mirror σ_x beside it, since σ_x flips the axis and
     # so lies in neither) where it used to stop at the rotations.
-    named += [SubgroupOfO3.O2(a) for a in AXIS_NAMES]
+    named += [Realization.o2(a) for a in AXIS_NAMES]
     n_az = _distinct_azimuths(np.asarray(points, dtype=float), atol)
-    families: list[SubgroupOfO3] = []
+    families: list[Realization] = []
     for d in (d for d in range(1, n_az + 1) if n_az % d == 0) if n_az else (1,):
         if d > 1:  # C_1 IS Trivial, already in `named`; D_1h is a real group of order 4
-            families.append(SubgroupOfO3.Cn(d))
-        families.append(SubgroupOfO3.Dnh(d))
+            families.append(Realization.cn(d))
+        families.append(Realization.dnh(d))
     return tuple(named + families)
 
 
-def _maximal(groups: Iterable[SubgroupOfO3]) -> tuple[SubgroupOfO3, ...]:
+def _maximal(groups: Iterable[Realization]) -> tuple[Realization, ...]:
     """Those members not STRICTLY contained in another member.
 
     Strict containment — ``h ⊇ g`` and not ``g ⊇ h`` — as the docstring has
@@ -3047,11 +2579,11 @@ def _maximal(groups: Iterable[SubgroupOfO3]) -> tuple[SubgroupOfO3, ...]:
 
 
 def maximal_subgroups(
-    group: SubgroupOfO3, candidates: Iterable[SubgroupOfO3],
-) -> tuple[SubgroupOfO3, ...]:
+    group: Realization, candidates: Iterable[Realization],
+) -> tuple[Realization, ...]:
     """The Hasse edges below ``group`` — its maximal proper subgroups.
 
-    Derived from :meth:`SubgroupOfO3.contains`, never tabulated: a
+    Derived from :meth:`Realization.contains`, never tabulated: a
     hand-drawn Bärnighausen tree would be exactly the unverifiable claim
     the computed lattice exists to eliminate.
     """
@@ -3060,11 +2592,11 @@ def maximal_subgroups(
 
 
 def maximal_satisfying(
-    predicate: Callable[[SubgroupOfO3], bool],
-    candidates: Iterable[SubgroupOfO3],
+    predicate: Callable[[Realization], bool],
+    candidates: Iterable[Realization],
     *,
     method: Literal["walk", "bruteforce"] = "walk",
-) -> tuple[SubgroupOfO3, ...]:
+) -> tuple[Realization, ...]:
     r"""The maximal candidates satisfying ``predicate``.
 
     For a DOWNWARD-CLOSED predicate (if :math:`G` satisfies it and
@@ -3092,8 +2624,8 @@ def maximal_satisfying(
     if method != "walk":
         raise ValueError(f"method must be 'walk' or 'bruteforce', got {method!r}")
 
-    accepted: list[SubgroupOfO3] = []
-    visited: set[SubgroupOfO3] = set()
+    accepted: list[Realization] = []
+    visited: set[Realization] = set()
     stack = list(_maximal(cands))
     while stack:
         group = stack.pop()
@@ -3113,7 +2645,6 @@ __all__ = [
     "IdentityComponent",
     "OrbitCertificate",
     "Realization",
-    "SubgroupOfO3",
     "candidate_groups",
     "maximal_satisfying",
     "maximal_subgroups",

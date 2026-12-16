@@ -59,7 +59,7 @@ from ..measure import (
 )
 from ..generating_measure import LEGENDRE
 from orpheus.geometry.manifold import SPHERE
-from orpheus.geometry.symmetry import SubgroupOfO3
+from orpheus.geometry.symmetry import Realization
 
 
 def gauss_legendre_on_mu(n: int) -> DiscreteMeasure:
@@ -108,7 +108,7 @@ def gauss_legendre_on_mu(n: int) -> DiscreteMeasure:
     DiscreteMeasure
         Nodes shape ``(n,)``, weights shape ``(n,)``, on
         ``support=COSINE_INTERVAL`` — the chart, naming no axis — with
-        ``invariance_group=SubgroupOfO3.Mirror("x")`` and an exactness
+        ``invariance_group=Realization.mirror("x")`` and an exactness
         claim of degree :math:`2n-1` against ``LEGENDRE``.
 
     See Also
@@ -137,7 +137,7 @@ def gauss_legendre_on_mu(n: int) -> DiscreteMeasure:
         # BIT-EXACTLY (see the note above), which is what lets the slab's
         # two sweep senses pair by index rather than by tolerance.
         #
-        # This field used to read `SubgroupOfO3.SO2`, defended as "the tag
+        # This field used to read `Realization.SO2`, defended as "the tag
         # names the group that was INTEGRATED OUT to produce the μ-marginal
         # — the spent half of the geometry's symmetry". That is a true and
         # useful fact, but it is a DIFFERENT fact from the one this field's
@@ -154,7 +154,7 @@ def gauss_legendre_on_mu(n: int) -> DiscreteMeasure:
         # declares the orbit space S²/O(2)_a this rule is read on, and
         # `AngularSymmetry.spent` (registry.py) names the
         # same group for the geometry — the retired selector compared the two.
-        invariance_group=SubgroupOfO3.Mirror("x"),
+        invariance_group=Realization.mirror("x"),
     )
 
 
@@ -201,15 +201,15 @@ def gauss_legendre_on_polar_orbit(n: int, axis: str) -> DiscreteMeasure:
     Returns
     -------
     DiscreteMeasure
-        On ``support=SPHERE.quotient(SubgroupOfO3.O2(axis))``, with
-        ``invariance_group=SubgroupOfO3.Mirror(axis)``; ``phase`` is
+        On ``support=SPHERE.quotient(Realization.o2(axis))``, with
+        ``invariance_group=Realization.mirror(axis)``; ``phase`` is
         ``"angular"`` from the manifold alone and ``quotient_group`` is
         the stabiliser :math:`O(2)_a` (#432: the orbit space is named by
         the largest group with its orbits, not by its rotation half).
     """
-    orbit_space = SPHERE.quotient(SubgroupOfO3.O2(axis))
+    orbit_space = SPHERE.quotient(Realization.o2(axis))
     return gauss_legendre_on_mu(n).on_orbit_space(orbit_space).with_metadata(
-        invariance_group=SubgroupOfO3.Mirror(axis),
+        invariance_group=Realization.mirror(axis),
     )
 
 
