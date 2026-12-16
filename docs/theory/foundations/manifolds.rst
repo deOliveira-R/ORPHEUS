@@ -2893,16 +2893,18 @@ space answers is *derived* from the pair, so none can disagree with another. The
 ``manifold._admit``, applied where a quotient is written:
 
 1. the trivial group is admitted on every base (:math:`M/\{e\} = M`);
-2. any other group must be its own stabiliser (:ref:`manifold-orbit-space-stabiliser`), so an orbit space has one spelling;
-3. on :math:`\mathbb{R}^d` and on the sphere alike, the group must act on the base's ambient space and have a section
-   (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, otherwise its tagged refusal is re-raised with
-   the orbit space's name): the polar groups of :ref:`manifold-group-with-translations` are exactly the groups whose orbits
-   a linear section meets orthogonally;
-4. on a sphere the group must also have no translation, lattice or shift (a translation does not map the sphere onto
-   itself). The sphere's chart is the section's columns less the one the unit norm determines, and the law admits its 15
-   orbit spaces (:ref:`manifold-sphere-one-law`); until 2026-12-16 a table of ten groups stood here. A base that is neither
-   flat nor a sphere is the one declared scope boundary of the law (the orbit-space engine is *deferred, not refused*,
-   :ref:`manifold-seams`).
+2. any other group must act on the base: the base answers whether each of the group's generators
+   (:attr:`~orpheus.geometry.symmetry.Realization.generators`) maps it onto itself (:meth:`GSpace.refusal
+   <orpheus.geometry.manifold.GSpace.refusal>`), which refuses a group acting on another dimension on every base and, on
+   the sphere, a translation, a lattice, a shift or a pitch, the motions that move its centre;
+3. it must be its own stabiliser (:ref:`manifold-orbit-space-stabiliser`), so an orbit space has one spelling;
+4. on :math:`\mathbb{R}^d` and on the sphere alike, it must have a section (:meth:`Section.of
+   <orpheus.geometry.spatial_group.Section.of>` answers, otherwise its tagged refusal is re-raised with the orbit space's
+   name): the polar groups of :ref:`manifold-group-with-translations` are exactly the groups whose orbits a linear section
+   meets orthogonally. The sphere's chart is the section's columns less the one the unit norm determines, and of the
+   translation-free groups the law admits the 15 with a coordinate section (:ref:`manifold-sphere-one-law`); until
+   2026-12-16 a table of ten groups stood here. A base that is neither flat nor a sphere is the one declared scope
+   boundary of the law (the orbit-space engine is *deferred, not refused*, :ref:`manifold-seams`).
 
 **Why a law and not a table.** The orbit spaces of :math:`\mathbb{R}^3` that transport reads are the slab (translations in
 the two directions the slab is uniform in, with the mirror), the two cylinders, the sphere and the Cartesian box. Six
@@ -3031,10 +3033,13 @@ The sphere's quotients, by the same law
 mathematics: the sphere :math:`S^2 \subset \mathbb{R}^3` is invariant under every linear isometry, so a linear group that
 has a section on :math:`\mathbb{R}^3` has one on the sphere, :math:`\Sigma \cap C \cap S^2`, and the orbit coordinate of a
 unit vector is the flat orbit coordinate read with one column fewer. One law now admits a group on both bases
-(``manifold._admit``): the trivial group on every base; otherwise the group is its own stabiliser,
-acts on the base's ambient space and has a section (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>`
-answers, and its tagged refusal is re-raised with the orbit space's name); on the sphere it also has no translation, lattice
-or shift, the motions that do not map the sphere onto itself. A base that is neither flat nor a sphere (an orbit space of
+(``manifold._admit``): the trivial group on every base; otherwise the base answers that each of the group's generators maps
+it onto itself (the sphere's own law, :math:`g(S^2) = S^2` iff :math:`g` fixes the origin, refuses a translation, a lattice,
+a shift or a pitch, and every base refuses a motion of another dimension), the group is its own stabiliser, and it has a
+section (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, and its tagged refusal is re-raised with
+the orbit space's name). The sphere's condition was first written into ``_admit`` as its own clause, "no translation,
+lattice or shift"; it was the sphere's law spelled a second time (`[M]` 0 of 129 groups on which the two disagreed), and
+the admission now asks the base. A base that is neither flat nor a sphere (an orbit space of
 an orbit space, a circle, an interval, a ball) is refused with a ``NotImplementedError`` naming the engine's work
 (:ref:`manifold-refusal-names-the-work`), under a ``SCOPE-BOUNDARY[guard]`` on ``_admit``.
 
@@ -3080,13 +3085,21 @@ the 98 subgroups of the 48 signed permutations of the three axes, each with the 
      - the point
      - none
 
-The 107 refused are refused for a structural reason each (`[M]` the population probe of the same date): 63 have a Weyl
-group not generated by reflections (``SCOPE-BOUNDARY[non-reflection-weyl]``: :math:`C_2`, :math:`C_4`, the inversion), 34
-an oblique section (``SCOPE-BOUNDARY[oblique-section]``: a wall of the chamber is no coordinate plane, as for
-:math:`O_h`), 4 are not their own stabiliser (:math:`SO(2)_a`, :math:`SO(3)`: refused naming the stabiliser), and 6 meet
-the stabiliser's own boundary (a group whose identity component is :math:`SO(2)_a` with a finite part that flips the axis
-and no mirror through it, of type :math:`C_{\infty h}`, for which ``orbit_stabiliser`` raises). The four mirror groups with
-several walls and :math:`D_{\infty h, x}`, :math:`D_{\infty h, y}` are the entries the table refused and the law admits.
+The 107 refused are refused for a structural reason each, every one a ``ValueError`` with that reason, and none a
+``NotImplementedError`` (``test_every_refusal_on_the_sphere_is_a_value_error_with_its_reason``): 63 have a Weyl group not
+generated by reflections (``SCOPE-BOUNDARY[non-reflection-weyl]``: :math:`C_2`, :math:`C_4`, the inversion), 34 an oblique
+section (``SCOPE-BOUNDARY[oblique-section]``: a wall of the chamber is no coordinate plane, as for :math:`O_h`), and 10 are
+not their own stabiliser and are refused naming it: :math:`SO(2)_a` and :math:`SO(3)`, and the six groups
+:math:`C_{\infty h}` and :math:`D_\infty` about each axis, whose identity component is :math:`SO(2)_a` and whose finite part
+flips the axis. Their orbits are pairs of circles at :math:`\pm x_a`, those of :math:`D_{\infty h}` about :math:`e_a`, so
+:attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser` answers :math:`D_{\infty h, a}`: a compact group whose
+identity component is :math:`SO(2)_a` has its coset representatives normalise :math:`SO(2)_a`, so each carries :math:`e_a`
+to :math:`\pm e_a`, and the stabiliser is :math:`O(2)_a` when none flips the axis and :math:`D_{\infty h, a}` when one does.
+Until this was spelled the six met ``NotImplementedError("... not spelled; no shipped member reaches this")``, which the
+population reached. The three mirror groups with several walls other than :math:`D_{1h}` (``sigma_xy``, ``sigma_xz``,
+:math:`D_{2h}`) and :math:`D_{\infty h, x}`, :math:`D_{\infty h, y}` are the five entries the table refused and the law
+admits; the four new ones are named from their structure (``sigma_xy``, ``sigma_xz``, ``Dinfh_x``, ``Dinfh_y``) and no longer by
+a rendering of their canonical form.
 
 **The oracles.** Each of the 15 is held to oracles that read only the group's elements (its coset representatives and its
 rotation part), never the section's derived data (``tests/gates/geometry/test_sphere_quotient_law.py``):
@@ -3108,20 +3121,24 @@ determines, with its sign fixed by a wall: the lift writes it as :math:`\sqrt{1 
 choice, and it is not free. The former rule, the chamber's first wall, dropped the axial coordinate of
 :math:`D_{\infty h, x}` (its walls are :math:`x` and :math:`y`, sorted) and kept the radius :math:`|\Omega_y|`, while
 :math:`D_{\infty h, z}` (walls :math:`x` and :math:`z`) kept :math:`|\Omega_z|`: two charts of conjugate orbit spaces
-that read different invariants. The rule is now the first wall that is not the axis of the group's continuous rotations
-(:attr:`~orpheus.geometry.symmetry.Realization.axial_rotation_axis`): on an axial group the in-plane wall's coordinate is
-the orbit circle's radius, which the unit norm determines, so the chart keeps the axial coordinate on every axis. On a
-finite group no rotation distinguishes a wall, and the first wall is a declared convention. `[M]` over the 90 pairs of
-admitted groups conjugate by a signed permutation, the former rule read different invariants on 25, the present one on 13,
-all finite groups with several walls; no rule can avoid those 13, because only a permutation of the group's own walls
-would. The rule moves the chart of two entries, :math:`D_{\infty h, x}` and :math:`D_{\infty h, y}`, and of no entry of the
-former table.
+that read different invariants. The rule now reads the group's rotation subgroup
+(:attr:`~orpheus.geometry.symmetry.Realization.rotation_subgroup`, matched on its three cases): on an axial group the
+dropped column is the orbit circle's radius, the section's axis in the plane of the rotation, which the unit norm
+determines and which the fold already turns each point onto, so the chart keeps the axial coordinate on every axis; on a
+full rotation group it is the section's one axis; on a finite group no rotation distinguishes a wall, and the first wall
+is a declared convention. Over the 15 entries and the 6 permutations of the axes (90 pairs), the former rule read different
+invariants on 25 pairs `[M]` (the phase-1 probe), the present one on 13, all on the finite groups with several walls, and
+``test_the_dropped_column_is_equivariant_except_on_the_finite_groups_with_several_walls`` holds that count; no rule can
+avoid those 13, because only a permutation of the group's own walls would. The rule moves the chart of two entries,
+:math:`D_{\infty h, x}` and :math:`D_{\infty h, y}`, and of no entry of the former table. Spelled first as "the first wall
+that is not the rotation axis", it was the same column on the six axial groups, named by elimination rather than by what it
+is.
 
-Every non-trivial group the law admits on the sphere has a wall other than its rotation axis, so the rule is total: a
-continuous rotation about :math:`e_a` brings into the stabiliser the rotation by :math:`\pi`, which reflects the
-section's in-plane axis; a full rotation group's stabiliser is :math:`O(3)`, whose Weyl group reflects its one axis; a
-finite group with a coordinate section is its own Weyl group, generated by reflections (else ``Section.of`` refuses),
-and not trivial. `[M]` the control (phase-1 probe, in memory): a rule that drops a section column that is no wall leaves
+Every non-trivial group the law admits on the sphere has such a column, so the rule is total: a continuous rotation about
+:math:`e_a` brings into the stabiliser the rotation by :math:`\pi`, which reflects the radius column; a full rotation
+group's stabiliser is :math:`O(3)`, whose Weyl group reflects its one axis; a finite group with a coordinate section is
+its own Weyl group, generated by reflections (else ``Section.of`` refuses), and not trivial. A group with none, which only
+the trivial group is and which no verb asks, is refused by name. `[M]` the control (phase-1 probe, in memory): a rule that drops a section column that is no wall leaves
 177 to 221 of 412 points unseparated on each of the 9 entries whose section has such a column.
 
 **The label is the walls.** The realization has one body for both bases: a point, an interval, a ball (the sphere's
@@ -3149,27 +3166,58 @@ engine's acceptance suite (:ref:`manifold-tests-are-the-spec`).
 **The isotropy is scale-free.** The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`.
 :meth:`~orpheus.geometry.manifold.Quotient.isotropy` decided each membership against the absolute floor :math:`10^{-12}`,
 so a point :math:`10^{-12}` from the centre read the centre's group and a point at :math:`10^6` read a generic one (`[M]`
-16 of 36 rows times scales held the law, on three one-dimensional rows). The tolerance is now
-:math:`10^{-12}\max_i |(x \bmod U)_i|`, and zero at the centre, where every element fixes the point. The gate reads the
-law on the 36 admitted groups of :math:`\mathbb{R}^3`, at a generic chamber point, on each wall and on every wall, at
-twelve scales from :math:`5\times10^{-324}` to :math:`10^{300}` (`[M]` 23 of 36 groups red under the absolute floor);
-a scaled point is read only where the double keeps the direction (at :math:`5\times10^{-324}` the coordinates
-:math:`0.45` and :math:`0.3` underflow to zero, and the double is then a point on a wall). The neighbouring verbs do not
-need the same change: the fold is exact (an absolute value and a ``hypot``), the admission compares a translation with
-zero exactly, and the sphere's charts have scale 1. ``FundamentalDomain.contains`` and the half-line's membership on an
-unbounded flat chart keep the absolute floor and would admit a point :math:`10^{-13}` below a wall at any scale; no
-reader asks them at a scale where that matters today.
+16 of 36 rows times scales held the law, on three one-dimensional rows). The group is now read at
+the point scaled to unit size, :math:`z = (x \bmod U)/\max_i |(x \bmod U)_i|`, at the absolute :math:`10^{-12}`, and
+exactly at the centre, where every element fixes the point; the linear parts and the rotations of :math:`G` normalise
+:math:`U`, so :math:`(I - Q)x \in U` iff :math:`(I - Q)(x \bmod U) \in U`. A first version kept :math:`x` and scaled the
+tolerance, :math:`10^{-12}\max_i |(x \bmod U)_i|`; it held the law until the turn that carries :math:`x` onto
+:math:`Q^T x` was read from inner products, which underflow at :math:`10^{-300}` (7 of 36 groups red). The entry check,
+which asks whether the point lies in the section's image, read the walls at the absolute :math:`10^{-12}`, so a point
+:math:`10^{-13}` of its size outside a wall was admitted at scale 1 and refused at :math:`10^6` (`[M]` the qa probe
+``p10.py``, on :math:`D_{2h}`); it now reads them at the same relative tolerance (``FundamentalDomain.contains`` takes the
+point's scale). The gate reads the law on the 36 admitted groups of :math:`\mathbb{R}^3`, at a generic chamber point, on
+each wall, on every wall, and :math:`10^{-13}` of the point's size off each wall on either side, at twelve scales from
+:math:`5\times10^{-324}` to :math:`10^{300}` (`[M]` 23 of 36 groups red under the absolute floor); a scaled point is read
+only where the double keeps the direction (at :math:`5\times10^{-324}` the coordinates :math:`0.45` and :math:`0.3`
+underflow to zero, and the double is then a point on a wall). The neighbouring verbs do not need the same change: the
+fold is exact (an absolute value and a ``hypot``), the sphere's refusal of a motion that moves its centre reads the
+translation at the absolute :math:`10^{-12}`, which is the sphere's scale, and the sphere's charts have scale 1. The
+half-line's membership on an unbounded flat chart keeps the absolute floor; no reader asks it at a scale where that
+matters today.
 
-**A group is asked, never opened.** Outside ``geometry/symmetry.py`` the quotient reads its group through the group's own
-questions and never through its stored parts (``component``, ``finite``, ``lattice``): the axes of the continuous
-translations (:attr:`~orpheus.geometry.symmetry.Realization.translation_axes`), the rotation generator axes
-(:attr:`~orpheus.geometry.symmetry.Realization.rotation_axes`), the axis of an axial rotation part
-(:attr:`~orpheus.geometry.symmetry.Realization.axial_rotation_axis`, which is not
-:attr:`~orpheus.geometry.symmetry.Realization.rotation_axis`, the axis every element fixes pointwise, ``None`` on
-:math:`D_{\infty h}`), compactness (:attr:`~orpheus.geometry.symmetry.Realization.is_compact`) and the coordinate axes the
-linear part fixes (:attr:`~orpheus.geometry.symmetry.Realization.fixed_axes`). ``tests/gates/cross_method/test_group_head_reads.py``
-holds the reads of a quotient's ``.by`` to that list, with one planted read of each stored part that reddens if the part is
-admitted.
+**A group is asked, never opened.** Outside ``geometry/symmetry.py`` no production module reads a group's stored parts
+(``component``, ``finite``, ``lattice``); it asks the group's own questions:
+
+* the axes of the continuous translations (:attr:`~orpheus.geometry.symmetry.Realization.translation_axes`);
+* the rotation subgroup of the identity component (:attr:`~orpheus.geometry.symmetry.Realization.rotation_subgroup`), a
+  closed classification, ``NoRotation``, ``AxisRotation`` (with a screw's pitch) or ``FullRotation``, which a consumer
+  matches on exhaustively. It is a fact about the group, not a way of storing it, so returning it is an answer and not an
+  opening;
+* the rotation generators as what they are, the skew matrices :math:`\omega` of the rotation rows of the reduced basis of
+  :math:`\mathfrak g` (:attr:`~orpheus.geometry.symmetry.Realization.rotation_generators`), one element
+  :math:`\exp(t\,\xi)` per twist of that basis (:meth:`~orpheus.geometry.symmetry.Realization.component_elements`, a
+  screw's pitch included), and a set that generates a dense subgroup
+  (:attr:`~orpheus.geometry.symmetry.Realization.generators`: the coset representatives, those elements at
+  :math:`t = \sqrt 2`, and the lattice translations), which the admission asks the base about;
+* compactness (:attr:`~orpheus.geometry.symmetry.Realization.is_compact`), the coordinate axes the linear part fixes
+  (:attr:`~orpheus.geometry.symmetry.Realization.fixed_axes`), and the axis every element fixes pointwise
+  (:attr:`~orpheus.geometry.symmetry.Realization.rotation_axis`, ``None`` on :math:`D_{\infty h}`, now read from the
+  rotation subgroup and the fixed axes);
+* for the section: the normal space of a principal orbit
+  (:attr:`~orpheus.geometry.symmetry.Realization.principal_normal_axes`), whether the linear parts are coordinate signed
+  permutations (:attr:`~orpheus.geometry.symmetry.Realization.is_signed_permutation_group`), and whether the orbit of the
+  origin is the translations :math:`U`, :math:`G = U \rtimes \mathrm{lin}(G)` with no lattice, shift or pitch
+  (:attr:`~orpheus.geometry.symmetry.Realization.is_linear_modulo_translations`, which the orbit stabiliser and the name
+  ask too).
+
+The first spelling published two proxies of the rotation subgroup, the axis of an axial rotation (``axial_rotation_axis``)
+and the coordinate indices of the rotation generators (``rotation_axes``), and three consumers rebuilt
+:math:`[e_a]_\times` from the index; an index is an axis only in three dimensions (the plane's :math:`SO(2)` answered
+``(0,)``), and the measure's one-parameter elements dropped a screw's pitch. Both proxies retired.
+``tests/gates/cross_method/test_group_head_reads.py`` reads every load of an attribute named ``component``, ``finite`` or
+``lattice`` in a production module other than ``geometry/symmetry.py``, whatever its receiver, with a planted load of each
+part through a parameter, a local and a chain; the scan of a quotient's ``.by`` alone had read 0 of the 4 such loads in
+``geometry/spatial_group.py``, which now asks the last three questions above.
 
 **What was refuted on the way**, each for the question it was asked:
 
@@ -5098,12 +5146,12 @@ raises, verbatim:
 .. code-block:: text
 
    no orbit space is derived for S^2/O2_x/sigma_x: one law admits a group
-   on a flat base and on the sphere (its own stabiliser, with a section;
-   on the sphere with no translation, lattice or shift), and S^2/O2_x is
-   neither. Derive it once (minimal invariants p_1..p_k of R[x]^H; syzygy
-   ideal I by elimination; Procesi-Schwarz P_ij = <grad p_i, grad p_j>
-   with P >= 0; intersect with the ideal of S^2/O2_x), or implement the
-   orbit-space engine for such a base.
+   on a flat base and on the sphere (a group acting on the base, its own
+   stabiliser, with a section), and S^2/O2_x is neither. Derive it once
+   (minimal invariants p_1..p_k of R[x]^H; syzygy ideal I by elimination;
+   Procesi-Schwarz P_ij = <grad p_i, grad p_j> with P >= 0; intersect with
+   the ideal of S^2/O2_x), or implement the orbit-space engine for such a
+   base.
 
 and the invariant presentation of an admitted entry no builder derives,
 ``SPHERE.quotient(Realization.dinfh()).invariant_presentation``:
