@@ -2310,14 +2310,12 @@ def _fmt(v: float) -> str:
 
 
 def _move_lines(motion: "RigidMotion", points: NDArray) -> NDArray:
-    r"""``motion`` on oriented lines given as six columns :math:`(\Omega, p)`: :math:`(Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))`,
-    shape kept.  Module-level, partially applied, so the arrow is picklable (as :func:`_apply_motion` is)."""
+    r"""``motion`` on oriented lines given as six columns :math:`(\Omega, p)`, shape kept: the columns read as a
+    :class:`~orpheus.geometry.line.Line`, moved by :meth:`~orpheus.geometry.line.Line.moved_by` (the one spelling of the
+    action on lines) and given back.  Module-level, partially applied, so the arrow is picklable (as
+    :func:`_apply_motion` is)."""
     arr = np.asarray(points, dtype=float)
-    flat = arr.reshape(-1, 6)
-    omega = motion.on_directions(flat[:, :3])
-    moved = motion.on_points(flat[:, 3:])
-    foot = moved - np.sum(moved * omega, axis=-1, keepdims=True) * omega
-    return np.concatenate([omega, foot], axis=-1).reshape(arr.shape)
+    return OrientedLines.columns(OrientedLines.line(arr.reshape(-1, 6)).moved_by(motion)).reshape(arr.shape)
 
 
 @dataclass(frozen=True)
@@ -2327,8 +2325,9 @@ class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
 
     A G-space that is not a :class:`PointSpace`: the rigid motions of :math:`\mathbb{R}^3` act on it, every one of them
     carrying a line onto a line, by :math:`(\Omega, p) \mapsto (Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))` (the image of the
-    foot, projected back onto the impact plane of the image direction: the image line's own foot,
-    :meth:`~orpheus.geometry.line.Line.moved_by`); but a line has no position in :math:`\mathbb{R}^3`, so it answers no
+    foot, projected back onto the impact plane of the image direction: the image line's own foot).  Its elements are the
+    :class:`~orpheus.geometry.line.Line` values, read from the six columns by :meth:`line` and written back by
+    :meth:`columns`, and the action is :meth:`~orpheus.geometry.line.Line.moved_by`, spelled once; but a line has no position in :math:`\mathbb{R}^3`, so it answers no
     ``ambient_points``.  Its orbit space under a group is :meth:`quotient`, a :class:`LineQuotient`: not a
     :class:`Quotient`, because none of a quotient's derived data (a flat section, a fold into a chamber, a realization)
     exists on it.
@@ -2366,6 +2365,19 @@ class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
 
     def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
         return functools.partial(_move_lines, motion)
+
+    @staticmethod
+    def line(points: ArrayLike) -> "Line":
+        """The oriented lines whose six columns are ``points`` ``(..., 6)``: direction, then foot."""
+        from orpheus.geometry.line import Line
+
+        arr = np.asarray(points, dtype=float)
+        return Line.through(arr[..., 3:], arr[..., :3])
+
+    @staticmethod
+    def columns(line: "Line") -> NDArray:
+        """The six columns ``(..., 6)`` of oriented lines: the direction, then the foot (the point closest to the origin)."""
+        return np.concatenate([line.direction, line.foot], axis=-1)
 
     def quotient(self, group: Realization) -> "LineQuotient":
         """The orbit space of oriented lines under ``group`` (:class:`LineQuotient`), memoised."""

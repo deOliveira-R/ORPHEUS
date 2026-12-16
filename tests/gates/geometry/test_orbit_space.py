@@ -12,8 +12,9 @@ bundle over the directions) are its two arms.
 
 - Every G-space class in the closed sum is a ``PointSpace`` or the oriented lines, and none raises on a member its type
   declares, read on an instance of each.
-- The action on lines is a group action: the identity acts as the identity, and the action of a product is the
-  composition of the actions, on seeded motions and lines; and it is ``Line.moved_by``.
+- The action on lines moves each line's point set (two points of a line, moved as points, lie on the image line in the
+  order of its direction), and it is a group action: identity, composition, inverse, on seeded motions and lines. It is
+  spelled once, ``Line.moved_by``, through the space's ``line`` and ``columns``, so it is held to neither spelling.
 - Every ``M.quotient(G)`` answers an ``OrbitSpace``; the name is ``f"{base.name}/{by.name}"``, read from the head on both
   arms; nothing the head declares raises on a line quotient; the head cannot be instantiated.
 - A line quotient is not a ``Quotient`` (it has no section, fold, lift or realization), and ``Quotient(ORIENTED_LINES,
@@ -122,17 +123,38 @@ def _as_points(lines: Line) -> np.ndarray:
     return np.concatenate([lines.direction, lines.foot], axis=-1)
 
 
-def test_the_action_on_lines_is_a_group_action() -> None:
-    """On 32 seeded lines and 6 seeded motions (``default_rng(11)``, orthogonal parts from QR, both determinants): the
-    identity acts as the identity, ``action(g h) == action(g) . action(h)``, and ``action(g)`` is ``Line.moved_by(g)``,
-    to 1e-12."""
+def test_the_action_on_lines_moves_their_point_sets() -> None:
+    """The action is held to what neither of its spellings provides: the line's point set. On 32 seeded lines and 6
+    seeded motions (``default_rng(11)``, orthogonal parts from QR, both determinants), two points of each line at seeded
+    parameters ``s1 < s2`` along its direction, moved as points of R^3 by the motion, lie on the image line within 1e-12
+    (their offset from its foot is parallel to its direction), in the order of its direction; the image is a member of
+    the line space (a unit direction, a foot in its impact plane). The shared upstream is ``RigidMotion.on_points``.
+    First reds (in process): the image direction reversed (the order flips); the foot moved but not projected back (not
+    a member)."""
     rng = np.random.default_rng(11)
     lines = _seeded_lines(32, 3)
     x = _as_points(lines)
+    s = np.sort(rng.uniform(-3.0, 3.0, (32, 2)), axis=1)
+    a, b = x[:, 3:] + s[:, :1] * x[:, :3], x[:, 3:] + s[:, 1:] * x[:, :3]
+    for g in (_seeded_motion(rng) for _ in range(6)):
+        image = ORIENTED_LINES.action(g).apply(x)
+        assert ORIENTED_LINES.contains(image)
+        omega, foot = image[:, :3], image[:, 3:]
+        for point in (g.on_points(a), g.on_points(b)):
+            np.testing.assert_allclose(np.cross(point - foot, omega), 0.0, atol=1e-12)
+        assert np.all(np.sum((g.on_points(b) - g.on_points(a)) * omega, axis=-1) > 0.0)
+
+
+def test_the_action_on_lines_is_a_group_action() -> None:
+    """On 32 seeded lines and 6 seeded motions (``default_rng(12)``): the identity acts as the identity,
+    ``action(g h) == action(g) . action(h)``, and ``action(g^-1) . action(g)`` is the identity, to 1e-12."""
+    rng = np.random.default_rng(12)
+    x = _as_points(_seeded_lines(32, 4))
     np.testing.assert_allclose(ORIENTED_LINES.action(RigidMotion.identity(3)).apply(x), x, atol=1e-15)
     motions = [_seeded_motion(rng) for _ in range(6)]
     for g in motions:
-        np.testing.assert_allclose(ORIENTED_LINES.action(g).apply(x), _as_points(lines.moved_by(g)), atol=1e-12)
+        back = ORIENTED_LINES.action(g.inverse()).apply(ORIENTED_LINES.action(g).apply(x))
+        np.testing.assert_allclose(back, x, atol=1e-12)
         for h in motions:
             composed = ORIENTED_LINES.action(g).apply(ORIENTED_LINES.action(h).apply(x))
             np.testing.assert_allclose(ORIENTED_LINES.action(g @ h).apply(x), composed, atol=1e-12)

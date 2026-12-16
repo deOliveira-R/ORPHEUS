@@ -92,7 +92,8 @@ BY_VERBS = frozenset({
     "orbit_stabiliser", "mirror_axis", "rotation_axis",
     "dimension", "representatives", "is_finite",
     "translation_axes", "rotation_subgroup", "rotation_generators", "component_generators", "generators", "is_compact",
-    "fixed_axes", "principal_normal_axes", "is_signed_permutation_group", "is_linear_modulo_translations"})
+    "fixed_axes", "principal_normal_axes", "is_signed_permutation_group", "is_linear_modulo_translations",
+    "transverse_axes", "projected_speed"})
 #: The stored parts of the group head, never a verb: outside :data:`GROUP_MODULE` no production module loads an
 #: attribute of these names, whatever its receiver (a quotient's ``.by``, a parameter, a local).
 BY_PARTS = frozenset({"component", "finite", "lattice"})

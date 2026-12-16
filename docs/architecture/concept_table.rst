@@ -725,7 +725,7 @@ The concepts
      - W6
      - O23
      - ``Manifold`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 12, component 1, annex 4
+     - head 1, arm 12, component 2, annex 4
      - - ``orpheus.geometry.manifold.GSpace.action`` (``orpheus/geometry/manifold.py``)
        - :ref:`manifold-three-levels <manifold-three-levels>`
        - :ref:`manifold-gspace <manifold-gspace>`
@@ -849,7 +849,7 @@ The concepts
      - W6
      - O23
      - ``OrbitSpace`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 2, part 1, component 5, annex 1
+     - head 1, arm 2, part 1, component 4, annex 1
      - - ``orpheus.geometry.orbit_volume.OrbitVolume.at`` (``orpheus/geometry/orbit_volume.py``)
        - ``orpheus.geometry.manifold.LineQuotient.over`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.LineFibre.density`` (``orpheus/geometry/manifold.py``)
@@ -2192,6 +2192,7 @@ manifold
 
 .. rubric:: component
 
+- ``Line`` (``orpheus/geometry/line.py``) ``element``
 - ``ManifoldMap`` (``orpheus/geometry/manifold.py``) ``morphism``
 
 .. rubric:: annex
@@ -2514,7 +2515,6 @@ orbit
 
 .. rubric:: component
 
-- ``Line`` (``orpheus/geometry/line.py``) ``element``
 - ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
 - ``LineFibre`` (``orpheus/geometry/manifold.py``) ``set``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``

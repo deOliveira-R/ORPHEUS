@@ -2456,11 +2456,26 @@ line,
    \bigl(Q\Omega,\ P_{(Q\Omega)^\perp}(Qp + t)\bigr),
 
 the image of the foot projected back onto the impact plane of the image
-direction (the image line's own foot, as
-:meth:`Line.moved_by <orpheus.geometry.line.Line.moved_by>` computes it).
-This is a group action of :math:`E(3)`, and the gate
-``test_orbit_space.py::test_the_action_on_lines_is_a_group_action``
-checks the identity and the composition law on seeded lines and motions.
+direction (the image line's own foot). The action is spelled once, as
+:meth:`Line.moved_by <orpheus.geometry.line.Line.moved_by>`: a
+:class:`~orpheus.geometry.line.Line` is the element of the line space, and
+the space's image map reads its six columns as a line
+(:meth:`OrientedLines.line <orpheus.geometry.manifold.OrientedLines.line>`),
+moves it and writes the columns back
+(:meth:`OrientedLines.columns <orpheus.geometry.manifold.OrientedLines.columns>`).
+An earlier build carried a second spelling on the columns, which agreed
+with ``moved_by`` on every direction bit and differed on the foot by up to
+:math:`8.9 \times 10^{-15}` (`[M]` 2026-12-16, 64 seeded motions times 256
+seeded lines, ``scratch/ontology/w6/open/U6/pass3/probes/q19_two_spellings.out``);
+``moved_by``'s values stand, since the chord and the references read it.
+Because the action has one spelling, its gates hold it to what neither
+spelling provides:
+``test_orbit_space.py::test_the_action_on_lines_moves_their_point_sets``
+moves two points of each seeded line as points of :math:`\mathbb{R}^3`
+and finds them on the image line in the order of its direction (a reversed
+direction and an unprojected foot each redden it, in process), and
+``test_the_action_on_lines_is_a_group_action`` checks the identity, the
+composition law and the inverse. This is a group action of :math:`E(3)`.
 But a line has no position in :math:`\mathbb{R}^3`: it is not a point of
 the space the motions act on, it has no orbit barycentre, and none of a
 point quotient's derived data (a flat section, a fold into a chamber, the
@@ -3660,7 +3675,7 @@ Which test carries which label is the generated matrix's to say
   direction in :math:`U` and the successors of the retired verbs
   (:ref:`chart-and-chord-measure`, :ref:`chart-and-chord-line-domain`);
 - ``test_orbit_space.py``: the closed sum of the G-spaces (a point space or
-  the lines), the group action on lines, every quotient verb answering an
+  the lines), the action on lines held to the lines' point sets and the group law, every quotient verb answering an
   orbit space named by the head, and the refusal of a ``Quotient`` of the
   lines, foundation gates;
 - ``test_chord.py``: :eq:`geometry-line-crossing-law`,
