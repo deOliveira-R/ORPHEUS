@@ -49,7 +49,7 @@ from scipy.special import expn
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.cell_xs import CellXS, assemble_cell_xs
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.chart import Chart
+from orpheus.geometry.manifold import ORIENTED_LINES
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.geometry.manifold import Interval, ManifoldMap
@@ -261,20 +261,19 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         """Shared: build y-quadrature and chord half-lengths for
         cylindrical or spherical meshes."""
         p = self.params
-        chart = Chart(self.mesh.coord)
-        partition = ConcentricPartition(chart, tuple(self.mesh.edges.tolist()))
+        partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
+        lines = ORIENTED_LINES.quotient(partition.quotient.by)
         rule = _composite_gauss_legendre(partition, p.n_quad_y)
         pts, wts = rule.nodes, rule.weights
         # The measure on lines over the impact parameter y, in the plane
         # (|PΩ| = 1): 2 on the cylinder (the two lines at ±y), 2πy on the
-        # sphere (Chart.beam_density, #578).
+        # sphere (LineQuotient.beam_density, #578).
         in_plane = np.array([0.0, 1.0, 0.0])
         self._y_pts = pts
-        self._y_wts = wts * chart.beam_density(pts, in_plane)
-        # The representative line at impact parameter y of each chart (cylinder: normal to the axis, theta = pi/2).
-        domain = chart.line_domain()
-        coordinates = pts[:, None] if len(domain.axes) == 1 else np.stack([pts, np.full_like(pts, np.pi / 2.0)], axis=-1)
-        line = domain.lines(coordinates)
+        self._y_wts = wts * lines.beam_density(pts, in_plane)
+        # The representative line at impact parameter y of each line quotient (cylinder: normal to the axis, theta = pi/2).
+        coordinates = pts[:, None] if len(lines.axes) == 1 else np.stack([pts, np.full_like(pts, np.pi / 2.0)], axis=-1)
+        line = lines.lines(coordinates)
         n = partition.n_regions
         self._chords = partition.chord(line).slot_length[..., -n:].T  # outbound half: regions 0..n-1, shape (n, n_y)
 

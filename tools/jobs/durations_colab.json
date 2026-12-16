@@ -2,8 +2,6 @@
  "seconds": {
   "tests/gates/geometry/test_angular_chart.py": 0.008,
   "tests/gates/geometry/test_axis_table.py": 0.125,
-  "tests/gates/geometry/test_chart.py": 0.02300000000000001,
-  "tests/gates/geometry/test_chart_directions.py": 0.2070000000000001,
   "tests/gates/geometry/test_chord.py": 0.2640000000000002,
   "tests/gates/geometry/test_chord_lengths_between.py": 0.258,
   "tests/gates/geometry/test_chord_level.py": 0.10400000000000008,
@@ -19,7 +17,6 @@
   "tests/gates/geometry/test_geometry_faces.py": 0.015000000000000003,
   "tests/gates/geometry/test_kernel_corroboration.py": 1.28,
   "tests/gates/geometry/test_line.py": 0.005,
-  "tests/gates/geometry/test_line_domain.py": 0.04600000000000001,
   "tests/gates/geometry/test_line_measure.py": 0.08299999999999999,
   "tests/gates/geometry/test_manifold.py": 3.8429999999999898,
   "tests/gates/geometry/test_measure_density.py": 0.11300000000000002,

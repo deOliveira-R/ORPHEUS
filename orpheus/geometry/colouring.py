@@ -10,7 +10,7 @@ stabiliser of the fundamental domain.
 (adjacent equal material ids merged), all three must hold:
 
 1. every mirrored breakpoint :math:`m_i = (b_0 + b_n) - b_{n-i}` agrees with :math:`b_i` under the geometry's one
-   coordinate-agreement convention, :func:`~orpheus.geometry.chart.coordinates_agree`, at the scale
+   coordinate-agreement convention, :func:`coordinates_agree`, at the scale
    :math:`\max(|b_0|, |b_n|)` (64 ulp there; measured in ``measure_float_rule.md``: the exact comparison accepts
    2 of 13 symmetric slabs, a width-relative tolerance refuses an offset slab, 64 ulp at the end magnitude
    accepts 13 of 13 and refuses every asymmetric one, the genuine ceiling being 3.0 ulp);
@@ -45,7 +45,6 @@ from typing import TypeAlias
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.chart import coordinates_agree
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.deck import DeckTransformation, FaceRole
 from orpheus.geometry.faces import face_inventory, face_name
@@ -53,12 +52,40 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 
 __all__ = [
+    "COORDINATE_AGREEMENT_ULPS",
     "ColouringSymmetry",
+    "coordinates_agree",
     "FaceIsometry",
     "Symmetries",
     "UncomputedSymmetries",
     "colouring_symmetry",
 ]
+
+
+#: The geometry-wide coordinate-agreement convention: two coordinates of one geometry AGREE when they differ by at
+#: most this many ulp at the scale of the quantity they are compared at (:func:`coordinates_agree`). ONE constant
+#: with two readers and two scales, never two tolerances sharing a name:
+#:
+#: * the chord check (:meth:`RadialImage.at_level`), at the scale :math:`\max(r_*^2, r_{\rm c}^2)`; measured
+#:   agreement 8 ulp over about 400 000 lines (2026-10-08), 75 to 100 ulp in a recorded red when held to the wrong
+#:   level (2026-10-13), see that method's docstring;
+#: * the colouring rule (:func:`orpheus.geometry.colouring.colouring_symmetry`), at the scale
+#:   :math:`\max(|b_0|, |b_n|)`; the genuine ceiling of the mirror error of an exactly symmetric slab is 3.0 ulp
+#:   at that scale (200 000 random slabs), the smallest real asymmetry of the battery 4.5e7 ulp above it
+#:   (``measure_float_rule.md``).
+#:
+#: Re-measuring either re-runs both gates. A change that wants another tolerance at one reader changes the
+#: convention or passes another scale; it never forks the constant.
+COORDINATE_AGREEMENT_ULPS = 64.0
+
+
+def coordinates_agree(a: np.ndarray | float, b: np.ndarray | float, *, scale: np.ndarray | float) -> np.ndarray | np.bool_:
+    r""":math:`|a - b| \le 64\,\mathrm{ulp}(\text{scale})`, elementwise: do two coordinates of one geometry agree.
+
+    ``scale`` is the magnitude of the quantity the two are compared at (an array broadcasts against ``a`` and
+    ``b``); the tolerance is :data:`COORDINATE_AGREEMENT_ULPS` times ``np.spacing(scale)``. The edge agrees (``<=``).
+    """
+    return np.abs(a - b) <= COORDINATE_AGREEMENT_ULPS * np.spacing(np.abs(scale))
 
 
 @dataclass(frozen=True, eq=False)

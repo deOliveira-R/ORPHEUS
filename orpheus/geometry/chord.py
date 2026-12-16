@@ -1,12 +1,13 @@
 r"""Lines through a concentric partition: chords, crossings and point location.
 
 A 1-D geometry partitions space by the level sets :math:`c = r_k` of its
-chart's orbit coordinate (:class:`~orpheus.geometry.chart.Chart`): planes
+spatial orbit space's coordinate (:class:`~orpheus.geometry.manifold.Quotient` with a one-dimensional
+section): planes
 :math:`x = r_k` on a slab, cylinders and spheres about the axis or centre.
 A line meets that partition along its **chord**.
 
-**The chord is solved once, in the orbit space** (:meth:`Chart.image`).
-Where the chart's group acts as :math:`O(d)` on the kept space (the
+**The chord is solved once, in the orbit space** (:func:`line_image`).
+Where the group acts as :math:`O(d)` on the kept space (the
 cylinder, the sphere), the line's image is a straight line at impact
 parameter :math:`b`,
 
@@ -19,7 +20,7 @@ so the line crosses :math:`c = r_k` iff :math:`b < r_k` (a tangency,
 singular stratum, never crossed), at :math:`t = t^* \pm h_k / |P\Omega|`
 with the half-chord :math:`h_k = \sqrt{(r_k - b)(r_k + b)}`. Every 3-D
 length is the orbit-space length over :math:`|P\Omega|`: one factor for
-the charts (1 on the sphere, :math:`\sin\theta` on the cylinder). Where the
+the orbit spaces (1 on the sphere, :math:`\sin\theta` on the cylinder). Where the
 group fixes the kept space (the slab) the image is affine,
 :math:`c(t) = c_{\rm foot} + \Omega_x t`, crossing :math:`x = r_k` at
 :math:`t_k = (r_k - c_{\rm foot})/\Omega_x`.
@@ -56,95 +57,327 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields, replace
 from functools import cached_property
-from typing import TYPE_CHECKING, assert_never
+from typing import assert_never
 
 import numpy as np
 
-from orpheus.geometry.chart import AxialImage, Chart, RadialImage, half_chord
+from orpheus.geometry.colouring import coordinates_agree
+from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
+from orpheus.geometry.manifold import RealSpace, Quotient, scaled_norm
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
+from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
 
-if TYPE_CHECKING:
-    from orpheus.geometry.structured_geometry import StructuredGeometry
 
-__all__ = ["Chord", "ConcentricPartition", "Crossings", "Rays", "Transits", "region_half_lengths"]
+__all__ = ["AxialImage", "Chord", "ConcentricPartition", "Crossings", "RadialImage", "Rays", "Transits", "half_chord", "line_image", "region_half_lengths"]
+
+
+def half_chord(
+    radius: np.ndarray | float, level: np.ndarray | float, level_half_chord: np.ndarray | float
+) -> np.ndarray:
+    r"""The half-chord :math:`\sqrt{r^2 - b^2}` of a line at radius ``radius``, from its level: :math:`\sqrt{(r - r_*)(r + r_*) + y_*^2}`.
+
+    Exact at :math:`r = r_*`, and free of the cancellation :math:`r - b` at
+    every radius at or above it; 0 where the square is not positive (the
+    line does not cross). Broadcast over the three arguments, scalars
+    included. The one spelling of a half-chord: the chord's crossings
+    (:meth:`RadialImage.half_chord_at`) read it, and so does every reference
+    that forms a half-chord without minting a line.
+    """
+    square = (radius - level) * (radius + level) + level_half_chord * level_half_chord
+    return np.sqrt(np.where(square > 0.0, square, 0.0))
 
 
 @dataclass(frozen=True, eq=False)
-class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | kind: set | welded: locate, regions
-    r"""The level sets :math:`c = r_0 < r_1 < \dots < r_n` of a chart, posed in space.
+class RadialImage:  # concept: locate | role: component | kind: morphism
+    r"""A line's image where the group acts as :math:`O(d)` on the kept space.
 
-    **Identity is content** (:class:`~orpheus.values.content.ContentIdentity`):
-    the chart, the breakpoints and the pose.
+    The image is a straight line in the kept space at impact parameter
+    :math:`b`; with :math:`s` the signed position along it measured from the
+    closest point,
+
+    .. math::
+
+        c(t)^2 = b^2 + s(t)^2, \qquad s(t) = s_0 + |P\Omega|\,(t - t_0),
+
+    where :math:`t_0` is the parameter origin and :math:`s_0` the position
+    there. The closest approach is :math:`t^* = t_0 - s_0/|P\Omega|`. Held in
+    this form, every parameter the chord needs is
+    :math:`t_0 + (\pm h - s_0)/|P\Omega|`: a finite numerator over one
+    division, which overflows to a correctly signed infinity at a subnormal
+    :math:`|P\Omega|` and never forms :math:`\infty - \infty`.
 
     Attributes
     ----------
-    chart:
-        The chart whose orbit coordinate :math:`c` the breakpoints are values of.
-    breakpoints:
-        :math:`r_0 < \dots < r_n`, at least two; :math:`r_0 \ge 0` where the
-        chart's group acts on the kept space (:math:`r_0 = 0`: solid; the
-        centre or axis is a singular stratum, never a surface).
-    pose:
-        The rigid motion carrying the canonical frame to space; the identity
-        by default.
+    impact_parameter:
+        :math:`b \ge 0`, ``(...,)``.
+    origin_position:
+        :math:`s_0`, ``(...,)``.
+    speed:
+        :math:`|P\Omega|`, ``(...,)``.
+    parameter_origin:
+        :math:`t_0`, ``(...,)``.
+    level, level_half_chord:
+        A radius :math:`r_*` and the line's exact half-chord there,
+        :math:`y_* = \sqrt{r_*^2 - b^2}`, ``(...,)``: every half-chord is
+        formed from them (:func:`half_chord`). :func:`line_image` sets
+        :math:`r_* = b` and :math:`y_* = 0`, the half-chord formed from
+        :math:`b` itself. A line's :math:`b` is known to an ulp (the line
+        stores its moment), so near a tangency, where :math:`y` is below
+        :math:`\sqrt{2r\,\epsilon(r)}`, it rounds the half-chord away; a
+        caller that knows the exact pair passes it (:meth:`at_level`, through
+        :meth:`~orpheus.geometry.chord.ConcentricPartition.chord`), and the
+        chord is formed without the cancellation :math:`r - b` (#590).
     """
 
-    chart: Chart
-    breakpoints: tuple[float, ...]
+    impact_parameter: np.ndarray
+    origin_position: np.ndarray
+    speed: np.ndarray
+    parameter_origin: np.ndarray
+    level: np.ndarray
+    level_half_chord: np.ndarray
+
+    def at_level(self, radius: np.ndarray, half_chord: np.ndarray) -> "RadialImage":
+        r"""The same image with its half-chords formed from the exact pair :math:`(r_*, y_*)`, each ``(...,)``.
+
+        The pair and the line's current level describe one line, so they are
+        held to agree: :math:`|r_*^2 - y_*^2 - (r_{\rm c}^2 - y_{\rm c}^2)|`
+        at most :data:`COORDINATE_AGREEMENT_ULPS` ulp of the larger of :math:`r_*^2`
+        and :math:`r_{\rm c}^2`, with :math:`(r_{\rm c}, y_{\rm c})` the
+        current level, the squares compared because recomputing :math:`b`
+        from a pair amplifies its rounding by :math:`r_*/b`. The default level
+        is :math:`(b, 0)`, so a first level is held to the line's own
+        :math:`b`; a pair formed from the current level (:meth:`half_chord_at`,
+        a point advanced along the line) is held to that level, the scale its
+        rounding was made on. `[M]` 2026-10-08: at most 8 ulp over about
+        400 000 lines of the characteristic reference's line and point rules
+        (spheres and cylinders, solid and hollow;
+        ``scratch/characteristic_architecture/p1_step_b5b/main/level_tolerance.py``).
+        `[M]` 2026-10-13 (P3 step 3f, the test-architect's red): held to
+        :math:`b` instead, a point rule's line levelled at its point and
+        re-levelled at an inner crossing disagreed by 75 to 100 ulp of the
+        inner radius's square, the disagreement the point's level already
+        carried at its own scale.
+        """
+        radius, half_chord = np.asarray(radius, dtype=float), np.asarray(half_chord, dtype=float)
+        if not (np.all(np.isfinite(half_chord)) and np.all(half_chord >= 0.0) and np.all(radius >= 0.0)):
+            raise ValueError("a level is a non-negative radius with a non-negative, finite half-chord there")
+        radius = np.broadcast_to(radius, self.impact_parameter.shape).copy()
+        half_chord = np.broadcast_to(half_chord, self.impact_parameter.shape).copy()
+        current = (self.level - self.level_half_chord) * (self.level + self.level_half_chord)          # b^2, as the level holds it
+        scale = np.maximum(radius * radius, self.level * self.level)
+        if not np.all(coordinates_agree((radius - half_chord) * (radius + half_chord), current, scale=scale)):
+            raise ValueError("a line's level disagrees with its impact parameter: r*^2 - y*^2 is not b^2")
+        return replace(self, level=radius, level_half_chord=half_chord)
+
+    def half_chord_at(self, radius: np.ndarray) -> np.ndarray:
+        r"""The half-chord :math:`h = \sqrt{r^2 - b^2}` at radii ``radius`` ``(m,)`` or ``(..., m)``, ``(..., m)``; 0 where uncrossed.
+
+        Formed as :math:`\sqrt{(r - r_*)(r + r_*) + y_*^2}` from the
+        :attr:`level`: exact at :math:`r_*`, and free of the cancellation
+        :math:`r - b` at every radius the line crosses at or above it. A
+        radius is crossed where the square is positive and the line is not
+        parallel.
+        """
+        h = half_chord(np.asarray(radius, dtype=float), self.level[..., None], self.level_half_chord[..., None])
+        return np.where(~self.parallel[..., None], h, 0.0)
+
+    def parameters_at(self, radius: np.ndarray, side: np.ndarray) -> np.ndarray:
+        r"""The parameters at which the lines reach the radii ``radius``, on the ``side`` (:math:`\pm 1`, 0 at the closest approach) of the closest approach, ``(..., m)``."""
+        return self.parameter_at(np.asarray(side, dtype=float) * self.half_chord_at(radius))
+
+    @property
+    def parallel(self) -> np.ndarray:
+        """Where the line keeps one orbit coordinate (:math:`|P\\Omega| = 0`)."""
+        return self.speed == 0.0
+
+    @property
+    def coordinate_of_parallel(self) -> np.ndarray:
+        r"""The orbit coordinate a parallel line keeps, :math:`b`, ``(...,)``."""
+        return self.impact_parameter
+
+    @property
+    def closest_approach(self) -> np.ndarray:
+        r""":math:`t^* = t_0 - s_0/|P\Omega|`, ``(...,)``; :math:`t_0` on a parallel line."""
+        return self.parameter_at(np.zeros_like(self.impact_parameter)[..., None])[..., 0]
+
+    def parameter_at(self, position: np.ndarray) -> np.ndarray:
+        r"""The parameters where the image is at signed positions ``position`` ``(..., m)``: :math:`t_0 + (s - s_0)/|P\Omega|`."""
+        safe = np.where(self.parallel, 1.0, self.speed)[..., None]
+        with np.errstate(over="ignore"):                   # a subnormal |P Omega|: a truly far parameter
+            offset = (np.asarray(position, dtype=float) - self.origin_position[..., None]) / safe
+        return self.parameter_origin[..., None] + np.where(self.parallel[..., None], 0.0, offset)
+
+    def orbit_coordinate_at(self, t: np.ndarray) -> np.ndarray:
+        r"""The orbit coordinate at parameters ``t`` ``(..., q)``: :math:`\sqrt{b^2 + s(t)^2}`, ``(..., q)``.
+
+        Formed from the :attr:`level` as :math:`\sqrt{r_*^2 + (s - y_*)(s + y_*)}`
+        (:func:`half_chord` with the roles of radius and position exchanged:
+        :math:`b` and :math:`s` are the legs over :math:`c`), so it is exactly
+        :math:`r_*` where the line is at its level, :math:`s = \pm y_*`, and
+        a point read back on its own line stays on its own surface (#578:
+        :math:`\sqrt{b^2 + s^2}` with :math:`b` rounded rose above the outer
+        radius at the point in about one direction in ten, 2123 to 2165 of
+        20 001 by how the position was formed).
+        """
+        position = self.origin_position[..., None] + self.speed[..., None] * (
+            np.asarray(t, dtype=float) - self.parameter_origin[..., None]
+        )
+        return half_chord(position, self.level_half_chord[..., None], self.level[..., None])
+
+    def shifted(self, shift: np.ndarray) -> "RadialImage":
+        """The same image with every parameter increased by ``shift`` ``(...,)``."""
+        return replace(self, parameter_origin=self.parameter_origin + shift)
+
+
+@dataclass(frozen=True, eq=False)
+class AxialImage:  # concept: locate | role: component | kind: morphism
+    r"""A line's image where the group fixes the kept space: :math:`c(t) = c_0 + \dot c\,(t - t_0)`.
+
+    Attributes
+    ----------
+    foot_coordinate:
+        :math:`c_0`, the coordinate at the parameter origin, ``(...,)``.
+    rate:
+        :math:`\dot c = \Omega_x`, signed, ``(...,)``.
+    parameter_origin:
+        :math:`t_0`, 0 on the canonical line, ``(...,)``. A shift moves it and
+        never the coordinate, as on :class:`RadialImage`, so a parameter read
+        on the shifted image is the canonical one plus the shift, rounded in
+        the same order as the chord's crossings (#578: shifting the coordinate
+        instead put a point on a face one rounding off its crossing in 1306
+        of 8000 directions).
+    """
+
+    foot_coordinate: np.ndarray
+    rate: np.ndarray
+    parameter_origin: np.ndarray | float = 0.0
+
+    @property
+    def speed(self) -> np.ndarray:
+        r""":math:`|P\Omega| = |\dot c|`."""
+        return np.abs(self.rate)
+
+    @property
+    def parallel(self) -> np.ndarray:
+        """Where the line keeps one orbit coordinate (:math:`\\dot c = 0`)."""
+        return self.rate == 0.0
+
+    @property
+    def coordinate_of_parallel(self) -> np.ndarray:
+        r"""The orbit coordinate a parallel line keeps, :math:`c_0`, ``(...,)``."""
+        return self.foot_coordinate
+
+    def orbit_coordinate_at(self, t: np.ndarray) -> np.ndarray:
+        r"""The orbit coordinate at parameters ``t`` ``(..., q)``, ``(..., q)``."""
+        origin = np.asarray(self.parameter_origin, dtype=float)
+        return self.foot_coordinate[..., None] + self.rate[..., None] * (np.asarray(t, dtype=float) - origin[..., None])
+
+    def parameters_at(self, coordinate: np.ndarray, side: np.ndarray | None = None) -> np.ndarray:
+        r"""The parameters at which the lines reach the orbit coordinates ``coordinate`` ``(m,)`` or ``(..., m)``: :math:`t_0 + (c - c_0)/\dot c`.
+
+        A line meets each level once, so ``side`` is not read; a parallel
+        line is given the rate 1 (it meets no level, and its crossings are
+        absent).
+        """
+        rate = np.where(self.parallel, 1.0, self.rate)
+        origin = np.asarray(self.parameter_origin, dtype=float)
+        return origin[..., None] + (np.asarray(coordinate, dtype=float) - self.foot_coordinate[..., None]) / rate[..., None]
+
+    def shifted(self, shift: np.ndarray) -> "AxialImage":
+        """The same image with every parameter increased by ``shift`` ``(...,)``."""
+        return replace(self, parameter_origin=np.asarray(self.parameter_origin, dtype=float) + shift)
+
+
+@dataclass(frozen=True, eq=False)
+class ConcentricPartition(ContentIdentity):  # concept: locate | role: component | kind: set
+    r"""The level sets :math:`c = r_0 < r_1 < \dots < r_n` of a spatial orbit space's coordinate, posed in space.
+
+    **Identity is content** (:class:`~orpheus.values.content.ContentIdentity`): the orbit space, the level cut and the
+    pose.
+
+    Attributes
+    ----------
+    quotient:
+        The orbit space :math:`\mathbb{R}^3/G` whose one-dimensional orbit coordinate :math:`c` the level cut reads (the
+        slab, the 1-D cylinder, the sphere: :func:`~orpheus.geometry.spatial_group.group_of` at section dimension 1).
+    levels:
+        The orbit coordinate cut at :math:`r_1 < \dots < r_{n-1}`, bounded at :math:`r_0` and :math:`r_n` (one
+        :class:`~orpheus.geometry.region_partition.LevelCuts`, the one interval body); :math:`r_0 \ge 0` where the
+        coordinate is a distance (a non-trivial Weyl group: :math:`r_0 = 0` is solid, the centre or axis a singular
+        stratum, never a surface).  Built from the breakpoints by :meth:`of`.
+    pose:
+        The rigid motion carrying the canonical frame to space; the identity by default.
+    """
+
+    quotient: Quotient
+    levels: LevelCuts
     pose: RigidMotion = field(default_factory=lambda: RigidMotion.identity(3))
 
     def __post_init__(self) -> None:
-        r = tuple(canonical_reals(np.asarray(self.breakpoints), "the breakpoints").tolist())  # ``-0.0`` folded: one memo key
-        if len(r) < 2 or not all(np.isfinite(r)) or any(b <= a for a, b in zip(r, r[1:])):
-            raise ValueError(f"breakpoints are finite and strictly increasing, at least two; got {r!r}")
-        if self.chart.acts_on_kept_space and r[0] < 0.0:
-            raise ValueError(f"a cylinder's or sphere's breakpoints start at r_0 >= 0; got {r[0]!r}")
+        q = self.quotient
+        if not (isinstance(q, Quotient) and q.base == RealSpace(3) and q.section.dimension == 1):
+            raise ValueError(
+                f"a concentric partition cuts the one-dimensional orbit coordinate of a spatial orbit space of R^3; got "
+                f"{getattr(q, 'name', q)!r}"
+            )
+        levels = self.levels
+        if not (isinstance(levels, LevelCuts) and levels.level == Level.axis(0)
+                and isinstance(levels.lower, Bounded) and isinstance(levels.upper, Bounded)):
+            raise ValueError("a concentric partition's levels cut the orbit coordinate (axis 0) and are bounded at both ends")
+        if self._distance and levels.lower.value < 0.0:
+            raise ValueError(f"a cylinder's or sphere's breakpoints start at r_0 >= 0; got {levels.lower.value!r}")
         if self.pose.dimension != 3:
             raise ValueError(f"a partition is posed in R^3; the pose acts on R^{self.pose.dimension}")
-        object.__setattr__(self, "breakpoints", r)
 
     @classmethod
-    def of(cls, geometry: "StructuredGeometry", pose: RigidMotion | None = None) -> "ConcentricPartition":
-        r"""The partition of a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`.
+    def of(cls, coord: CoordSystem, breakpoints: "tuple[float, ...] | np.ndarray", pose: RigidMotion | None = None) -> "ConcentricPartition":
+        r"""The partition of the coordinate system ``coord``'s orbit coordinate at ``breakpoints`` :math:`r_0 < \dots < r_n`.
 
-        Reads its coordinate system and breakpoints only; the materials and
-        the exterior conditions are the consumer's.
-        """
-        return cls(Chart(geometry.coord), geometry.breakpoints, pose or RigidMotion.identity(3))
+        The one door: the coordinate word is posed once, as the orbit space of its group at section dimension 1
+        (:func:`~orpheus.geometry.spatial_group.group_of`), and the partition's identity is that orbit space, never the
+        word.  The order and the finiteness are :class:`~orpheus.geometry.region_partition.LevelCuts`'s own law; this
+        door refuses only what a level cut cannot receive, fewer than two breakpoints (a level cut has two ends).  A
+        caller holding a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry` reads it:
+        ``of(geometry.coord, geometry.breakpoints)``."""
+        return cls(RealSpace(3).quotient(group_of(coord, 1)), _level_cuts(breakpoints), pose or RigidMotion.identity(3))
+
+    @property
+    def _distance(self) -> bool:
+        """Whether the orbit coordinate is a distance: the section's Weyl group is non-trivial (the cylinder, the sphere)."""
+        return not self.quotient.section.weyl.is_trivial
+
+    @property
+    def breakpoints(self) -> tuple[float, ...]:
+        r""":math:`r_0 < \dots < r_n`: the level cut's ends and cuts."""
+        return self.levels.breakpoints
 
     @property
     def n_regions(self) -> int:
         """The number :math:`n` of regions between the breakpoints."""
-        return self._levels.count
+        return self.levels.count
 
     @property
     def inner_exterior(self) -> int:
         r"""The code :math:`n` of the inner exterior: a hollow body's cavity, the slab's side below :math:`r_0`."""
-        return self._levels.below
+        return self.levels.below
 
     @property
     def outer_exterior(self) -> int:
         r"""The code :math:`n + 1` of the outer exterior, above :math:`r_n`."""
-        return self._levels.beyond
+        return self.levels.beyond
 
     @property
     def no_interface(self) -> int:
         r"""The interface code of a line lying in no surface: :math:`n + 1`, out of range for the breakpoints."""
         return len(self.breakpoints)
 
-    @property
+    @cached_property
     def _r(self) -> np.ndarray:
         return np.asarray(self.breakpoints)
-
-    @cached_property
-    def _levels(self) -> LevelCuts:
-        """The orbit coordinate cut at the interior breakpoints, bounded at the first and the last: the one interval body."""
-        r = self.breakpoints
-        return LevelCuts(Level.axis(0), r[1:-1], Bounded(r[0]), Bounded(r[-1]))
 
     def region_containing(self, orbit_coordinate: np.ndarray) -> np.ndarray:
         r"""The region of each orbit-coordinate value, inner-owns on :math:`[r_0, r_n]`.
@@ -152,7 +385,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
         Region :math:`j` is :math:`(r_j, r_{j+1}]`, region 0 is
         :math:`[r_0, r_1]`; below :math:`r_0` is :attr:`inner_exterior`,
         above :math:`r_n` :attr:`outer_exterior`. A non-finite value, and a
-        negative one on a chart whose coordinate is a distance, is no orbit
+        negative one on an orbit space whose coordinate is a distance, is no orbit
         coordinate and is refused. For points a producer placed (quadrature
         nodes), the producer's record of their region is preferred to
         re-locating them (ruled 2026-10-05).
@@ -160,9 +393,9 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
         c = np.asarray(orbit_coordinate, dtype=float)
         if not np.all(np.isfinite(c)):
             raise ValueError("a non-finite orbit coordinate is in no region and in neither exterior; it is refused")
-        if self.chart.acts_on_kept_space and np.any(c < 0.0):
+        if self._distance and np.any(c < 0.0):
             raise ValueError("an orbit coordinate that is a distance is never negative; it is refused")
-        return self._levels.interval_of(c)
+        return self.levels.interval_of(c)
 
     def refined_at(self, orbit_coordinate: float) -> "ConcentricPartition":
         r"""The same partition, posed alike, with the level ``orbit_coordinate`` among its breakpoints; itself where it is one.
@@ -178,19 +411,19 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
             raise ValueError(f"a refinement keeps the ends: the level {c!r} lies outside [{self.breakpoints[0]!r}, {self.breakpoints[-1]!r}]")
         if c in self.breakpoints:
             return self
-        return replace(self, breakpoints=tuple(sorted((*self.breakpoints, c))))
+        return replace(self, levels=_level_cuts(sorted((*self.breakpoints, c))))
 
     def coarsening(self, coarse: "ConcentricPartition") -> np.ndarray:
         r"""The region of ``coarse`` holding each region of this partition, ``(n,)``: the map a refinement carries onto what it refines.
 
-        Refused unless this partition refines ``coarse``: the same chart, the
+        Refused unless this partition refines ``coarse``: the same orbit space, the
         same ends, and every breakpoint of ``coarse`` among its own.
         """
-        if coarse.chart != self.chart or (coarse.breakpoints[0], coarse.breakpoints[-1]) != (
+        if coarse.quotient != self.quotient or (coarse.breakpoints[0], coarse.breakpoints[-1]) != (
             self.breakpoints[0], self.breakpoints[-1]) or not set(coarse.breakpoints) <= set(self.breakpoints):
             raise ValueError(
-                f"a partition coarsens only onto one it refines, on the same chart with the same ends; got "
-                f"{self.chart.coord} {self.breakpoints!r} onto {coarse.chart.coord} {coarse.breakpoints!r}"
+                f"a partition coarsens only onto one it refines, on the same orbit space with the same ends; got "
+                f"{self.quotient.name} {self.breakpoints!r} onto {coarse.quotient.name} {coarse.breakpoints!r}"
             )
         return np.searchsorted(coarse._r, self._r[:-1], side="right") - 1
 
@@ -199,7 +432,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
 
         ``orbit_coordinate`` is :math:`c`, ``(...,)``, broadcast against the
         unit ``directions`` ``(..., 3)`` of the canonical frame; the pose
-        carries both to space. Where the chart's group acts on the kept space
+        carries both to space. Where the group acts on the kept space
         the chord is formed from each line's exact level at the point,
         :math:`(c, c|\Omega_x|/|P\Omega|)` (#590), and the point's parameter
         from the same level, on the side of the closest approach its
@@ -212,10 +445,10 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
         canonical = np.stack([c, np.zeros_like(c), np.zeros_like(c)], axis=-1)
         lines = Line.through(self.pose.on_points(canonical), self.pose.on_directions(omega))
         side = np.sign(omega[..., 0])
-        if not self.chart.acts_on_kept_space:
+        if not self._distance:
             chord = self.chord(lines)
             return Rays(chord=chord, start=chord.image.parameters_at(c[..., None], side[..., None])[..., 0], side=side, orbit_coordinate=c)
-        speed = self.chart.projected_speed(omega)
+        speed = self.quotient.projected_speed(omega)
         level = (c, c * np.abs(omega[..., 0]) / np.where(speed > 0.0, speed, 1.0))
         chord = self.chord(lines, level)
         return Rays(chord=chord, start=chord.image.parameters_at(c[..., None], side[..., None])[..., 0], side=side, orbit_coordinate=c)
@@ -231,12 +464,12 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
         ``level`` is a radius and each line's exact half-chord there, both
         ``(...,)``, for a caller that knows them better than the line's
         stored impact parameter does (:meth:`RadialImage.at_level`; #590).
-        They are orbit quantities, unchanged by the pose. Refused on a chart
+        They are orbit quantities, unchanged by the pose. Refused on an orbit space
         whose group fixes the kept space: an axial image's parameters are
         formed without a half-chord.
         """
         canonical = line.moved_by(self.pose.inverse())
-        image = self.chart.image(canonical)
+        image = line_image(self.quotient, canonical)
         match image, level:
             case RadialImage(), None:
                 crossings, slot_length = _radial_chord(image, self._r)
@@ -366,7 +599,7 @@ class Chord:  # concept: locate | role: head | kind: set
         """
         partition = self.partition
         on = self.image.coordinate_of_parallel[..., None] == partition._r
-        if partition.chart.acts_on_kept_space and partition.breakpoints[0] == 0.0:
+        if partition._distance and partition.breakpoints[0] == 0.0:
             on[..., 0] = False                              # a solid body's centre or axis is a stratum
         hit = on.any(axis=-1) & self.parallel
         return np.where(hit, np.argmax(on, axis=-1), partition.no_interface)
@@ -613,6 +846,46 @@ class Transits:  # concept: locate | role: part | kind: set
 
 
 # ── the two images' chords ──────────────────────────────────────────────
+
+
+
+def _level_cuts(breakpoints: "tuple[float, ...] | list[float] | np.ndarray") -> LevelCuts:
+    """The orbit coordinate (axis 0) cut at the interior breakpoints and bounded at the two ends; fewer than two refused."""
+    r = tuple(canonical_reals(np.asarray(breakpoints, dtype=float), "the breakpoints").tolist())  # ``-0.0`` folded: one memo key
+    if len(r) < 2:
+        raise ValueError(f"a concentric partition has at least two breakpoints, its two ends; got {r!r}")
+    return LevelCuts(Level.axis(0), r[1:-1], Bounded(r[0]), Bounded(r[-1]))
+
+def line_image(quotient: Quotient, line: Line) -> "RadialImage | AxialImage":
+    r"""The image of lines of the canonical frame in a spatial orbit space with a one-dimensional section.
+
+    The kept columns are those outside the translations :math:`U`.  Where the section's Weyl group is non-trivial (the
+    group acts as :math:`O(d)` on the kept space) the image is a straight line in the kept space at impact parameter
+    :math:`b`, closest at :math:`t^*` (:class:`RadialImage`); where it is trivial, the orbit coordinate is affine along
+    the line (:class:`AxialImage`).
+    """
+    kept = [c for c in range(3) if c not in quotient.by.component.translations.axes]
+    kept_foot = line.foot[..., kept]
+    kept_direction = line.direction[..., kept]
+    if quotient.section.weyl.is_trivial:
+        return AxialImage(foot_coordinate=kept_foot[..., 0].copy(), rate=kept_direction[..., 0].copy())
+    speed = quotient.projected_speed(line.direction)
+    parallel = speed == 0.0
+    # Through the unit kept direction u = P Omega/|P Omega|: the closest point is
+    # foot - (foot . u) u, never an infinity times a zero; the foot sits at the
+    # signed position s_0 = foot . u along the image (RadialImage).
+    unit = kept_direction / np.where(parallel, 1.0, speed)[..., None]
+    along = np.where(parallel, 0.0, np.sum(kept_foot * unit, axis=-1))
+    closest = kept_foot - along[..., None] * unit
+    b = scaled_norm(closest)
+    return RadialImage(
+        impact_parameter=b,
+        origin_position=along,
+        speed=speed,
+        parameter_origin=np.zeros_like(speed),
+        level=b,
+        level_half_chord=np.zeros_like(b),
+    )
 
 
 def _radial_chord(image: RadialImage, r: np.ndarray) -> tuple[Crossings, np.ndarray]:
