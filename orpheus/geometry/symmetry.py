@@ -25,21 +25,29 @@ azimuthal-symmetry breaking that pollutes higher-order moments — the
 classical observation behind Lebedev grids in computational chemistry
 (Lebedev 1976, Stiefel & Fässler 1979).
 
-ORPHEUS's relevant subgroup lattice is **finite and small** — six named
+ORPHEUS's relevant subgroup lattice of :math:`O(3)` is **finite and small**: six named
 groups plus the parameterised families :math:`C_n`, :math:`D_{nh}`,
-:math:`\sigma_a`, :math:`SO(2)_a` and :math:`O(2)_a` — and every relation
+:math:`\sigma_a`, :math:`SO(2)_a` and :math:`O(2)_a`, and every relation
 in it is COMPUTED, never tabulated. :math:`\mathfrak{so}(3)` is simple and
 three-dimensional, so its Lie subalgebras are :math:`\{0\}`, one line
 :math:`\mathbb{R}\,[\hat a]_\times` per axis :math:`\hat a`, and
-:math:`\mathfrak{so}(3)` itself — there is no two-dimensional one. A closed
-subgroup of :math:`O(3)` is therefore exactly the pair (identity component,
-one representative per connected component), :class:`Realization`, and
-containment, the normaliser, the identity component and the question
-"does the connected part fix these nodes" are each ONE computation on
-that pair (:class:`IdentityComponent`). The tag — :class:`_NamedSubgroup`,
-:class:`Cn`, :class:`Dnh`, :class:`Mirror`, :class:`SO2`, :class:`O2` — is
-the group's IDENTITY and name, and :func:`_realize` is the one place it is
-read to build the realization. A hand-written relation TABLE and a
+:math:`\mathfrak{so}(3)` itself: there is no two-dimensional one. A closed
+subgroup of :math:`E(d)`, :math:`d \le 3`, is an extension of its linear part by its
+translations, and is held as :class:`Realization`: the identity component (a basis of
+twists, :class:`IdentityComponent`: the translations, a
+:class:`CoordinateSubspace`, and a rotation part that is none, one axis with a pitch,
+or :math:`\mathfrak{so}(3)`), a lattice of translations (:class:`Lattice`) and one
+representative per connected component (:class:`CosetMotions`, or a
+:class:`NamedPointGroup` for the finite families that are not coordinate signed
+permutations). Containment, the normaliser, the identity component and the question
+"does the connected part fix these nodes" are each ONE computation on that data, and a
+group has ONE canonical form, built in the rationals at one door
+(:meth:`Realization.generated_by`), so two generating sets of one group are one value.
+The tag of :class:`SubgroupOfO3`, one of :class:`_NamedSubgroup`,
+:class:`Cn`, :class:`Dnh`, :class:`Mirror`, :class:`SO2` and :class:`O2`, is
+the group's name, and :func:`_realize` is the one place it is
+read to build the realization, through the named constructors of :class:`Realization`.
+A hand-written relation TABLE and a
 hand-written dispatch ARM lived here until 2026-09-02, and each shipped a
 false edge before it went (``_NAMED_LATTICE``'s ``D_nh ⊆ O2``, retired
 2026-08-02; ``_axial_contains``'s ``SO2('x') ⊉ C_1``, retired 2026-09-02):
@@ -60,11 +68,13 @@ downward-closed predicate (:func:`maximal_satisfying`, :func:`maximal_subgroups`
 Between R2 of #434 (2026-09-03) and S5 those lived in a separate
 ``invariance`` module, above ``measure``, which imported it back: a cycle the
 concept-order gate held as pending.  This module imports, from orpheus, only
-:mod:`orpheus.geometry.transformation`, :mod:`orpheus.geometry.faces` (the axis
-letters; it imports nothing from orpheus) and
+:mod:`orpheus.geometry.transformation`, :mod:`orpheus.geometry.deck`,
+:mod:`orpheus.geometry.faces` (the axis letters), :mod:`orpheus.values.content` (the
+content identity of a group) and
 :mod:`~orpheus.geometry.roots_of_unity` — a numpy-only leaf (`[M]`
 2026-10-22: its imports are ``numpy`` and ``numpy.typing``), and it must STAY
-one, because the day it imports ``numerics.measure`` or ``geometry.manifold``
+below :mod:`~orpheus.geometry.spatial_group`, which imports it, and below
+``numerics.measure`` and ``geometry.manifold``, because the day it imports either
 this module re-acquires a cycle: a group is a group.
 
 References
@@ -104,8 +114,11 @@ measure's own nodes.  (This paragraph said "Issue 5 … will install" until
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass
+import itertools
+import operator
+from dataclasses import dataclass, field
 from enum import Enum
+from fractions import Fraction
 from typing import Callable, ClassVar, Iterable, Literal
 
 import numpy as np
@@ -115,6 +128,8 @@ from orpheus.geometry.transformation import (
     RigidMotion,
     close_group as _close_rigid_motions,
 )
+
+from orpheus.values.content import ContentIdentity
 
 from .deck import mirror_motion
 from .faces import AXIS_INDEX, AXIS_NAMES
@@ -1048,365 +1063,1320 @@ def _perpendicular_letter(axis: str) -> str:
     return next(b for b in AXIS_NAMES if b != axis)
 
 
-def _in_span(generators: "tuple[np.ndarray, ...]", matrix: np.ndarray, atol: float) -> bool:
-    r"""``matrix ∈ span(generators)`` inside :math:`\mathfrak{so}(3)`, to ``atol``.
+# ---------------------------------------------------------------------------
+# The group with translations: value types
+# ---------------------------------------------------------------------------
 
-    Three cases by dimension — the only three a Lie subalgebra of
-    :math:`\mathfrak{so}(3)` has: the zero algebra (the matrix must vanish),
-    a line (the component orthogonal to the generator must vanish), the
-    whole algebra (every skew matrix belongs).
+#: The largest ambient dimension of a group.  The twist model admits a non-polar double rotation in dimension 4, so the
+#: admission rule is stated and checked for dimension at most 3 only.
+_MAX_DIMENSION: int = 3
+
+#: SCOPE-BOUNDARY[dimension] machinery: groups in d above 3 (the twist model admits a non-polar double rotation in d = 4,
+#: so the admission rule is stated and gated for d at most 3); ruling: Q3 (a), the orchestrator, 2026-12-15,
+#: ontology_w6_spec section 4; revisit: a geometry in d above 3.
+_DIMENSION_BOUNDARY = "SCOPE-BOUNDARY[dimension]"
+
+#: SCOPE-BOUNDARY[oblique-group] machinery: a canonical form of a group that is not coordinate-aligned; ruling: Q3 (a),
+#: the orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a geometry whose group is not coordinate-aligned
+#: (none is in use).
+_OBLIQUE_GROUP = "SCOPE-BOUNDARY[oblique-group]"
+
+
+def _whole(value: object, label: str) -> int:
+    """``value`` as an ``int``: an integer or a numpy integer, never a ``bool``, a float or a string."""
+    if isinstance(value, bool):
+        raise TypeError(f"{label} must be an integer, got the bool {value!r}")
+    try:
+        return operator.index(value)  # type: ignore[call-overload]
+    except TypeError:
+        raise TypeError(f"{label} must be an integer, got {value!r} of type {type(value).__name__}") from None
+
+
+def _exact(value: object, label: str) -> Fraction:
+    """The exact rational of a real: every double is a dyadic rational, so ``Fraction(x)`` loses nothing."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise TypeError(f"{label} must be a real number, got {value!r} of type {type(value).__name__}")
+    if isinstance(value, (int, np.integer)):
+        return Fraction(int(value))
+    x = float(value)
+    if not np.isfinite(x):
+        raise ValueError(f"{label} must be finite, got {x!r}")
+    return Fraction(x)
+
+
+def _pair(x: Fraction) -> "tuple[str, str]":
+    """A rational as the pair of decimal strings the content encoding carries (a double's denominator can exceed 2**53)."""
+    return (str(x.numerator), str(x.denominator))
+
+
+@dataclass(frozen=True, eq=False)
+class CoordinateSubspace(ContentIdentity):  # concept: group | role: part | kind: element
+    r"""The subspace of :math:`\mathbb{R}^{\rm ambient}` spanned by named coordinate axes.
+
+    It is the continuous translations :math:`U` of a group, the section :math:`\Sigma` of an orbit space, and the axes a
+    lattice runs along.  An oblique subspace cannot be spelled: ``axes`` is a strictly increasing tuple of coordinate
+    indices, each below ``ambient``.
     """
-    if len(generators) == 0:
-        return bool(np.abs(matrix).max() <= atol)
-    if len(generators) == 3:
-        return True
-    (generator,) = generators
-    coefficient = float(np.sum(matrix * generator) / np.sum(generator * generator))
-    return bool(np.abs(matrix - coefficient * generator).max() <= atol)
+
+    ambient: int
+    axes: "tuple[int, ...]"
+
+    def __post_init__(self) -> None:
+        ambient = _whole(self.ambient, "ambient")
+        if ambient < 1:
+            raise ValueError(f"the ambient dimension must be at least 1, got {ambient}")
+        axes = tuple(_whole(a, "an axis") for a in self.axes)
+        if any(not 0 <= a < ambient for a in axes):
+            raise ValueError(f"every axis must lie in 0 <= axis < {ambient}, got {axes}")
+        if any(a >= b for a, b in zip(axes, axes[1:])):
+            raise ValueError(f"the axes must be strictly increasing, got {axes}")
+        object.__setattr__(self, "ambient", ambient)
+        object.__setattr__(self, "axes", axes)
+
+    @property
+    def dimension(self) -> int:
+        """The number of axes spanned."""
+        return len(self.axes)
+
+
+@dataclass(frozen=True, eq=False)
+class Lattice(ContentIdentity):  # concept: group | role: part | kind: element
+    r"""A discrete group of translations :math:`\Lambda`, one positive length along each coordinate axis of ``axes``."""
+
+    axes: CoordinateSubspace
+    lengths: "tuple[float, ...]"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.axes, CoordinateSubspace):
+            raise TypeError(f"a lattice runs along a CoordinateSubspace, got {type(self.axes).__name__}")
+        if len(self.lengths) != len(self.axes.axes):
+            raise ValueError(
+                f"a lattice has one length per axis: {len(self.axes.axes)} axes, {len(self.lengths)} lengths"
+            )
+        lengths = tuple(float(_exact(x, "a lattice length")) for x in self.lengths)
+        if any(x <= 0.0 for x in lengths):
+            raise ValueError(f"every lattice length must be positive, got {lengths}")
+        object.__setattr__(self, "lengths", lengths)
+
+
+# -- exact algebra of twists ---------------------------------------------------------------------------------------
+
+
+def _omega_coordinates(W: "list[list]", d: int) -> list:
+    """The coordinates of a skew matrix: the axial vector in d = 3, the entries below the diagonal otherwise."""
+    if d == 3:
+        return [W[2][1], W[0][2], W[1][0]]
+    return [W[j][i] for i in range(d) for j in range(i + 1, d)]
+
+
+def _omega_matrix(c: "list", d: int) -> "list[list]":
+    """The skew matrix of the coordinates :func:`_omega_coordinates` reads (entries are rationals or floats)."""
+    zero = c[0] * 0 if len(c) else 0
+    W = [[zero for _ in range(d)] for _ in range(d)]
+    if d == 3:
+        x, y, z = c
+        return [[zero, -z, y], [z, zero, -x], [-y, x, zero]]
+    k = 0
+    for i in range(d):
+        for j in range(i + 1, d):
+            W[j][i], W[i][j] = c[k], -c[k]
+            k += 1
+    return W
+
+
+def _rotation_count(d: int) -> int:
+    return d * (d - 1) // 2
+
+
+def _twist_bracket(a: "list[Fraction]", b: "list[Fraction]", d: int) -> "list[Fraction]":
+    """The bracket of se(d): ``[(W1, v1), (W2, v2)] = ([W1, W2], W1 v2 - W2 v1)``, rows as coordinates then ``v``."""
+    n = _rotation_count(d)
+    W1, W2 = _omega_matrix(a[:n], d), _omega_matrix(b[:n], d)
+    v1, v2 = a[n:], b[n:]
+    product = [
+        [sum(W1[i][k] * W2[k][j] - W2[i][k] * W1[k][j] for k in range(d)) for j in range(d)] for i in range(d)
+    ]
+    shift = [sum(W1[i][k] * v2[k] - W2[i][k] * v1[k] for k in range(d)) for i in range(d)]
+    return _omega_coordinates(product, d) + shift
+
+
+def _pivot(row: "list[Fraction]") -> int:
+    return next(i for i, x in enumerate(row) if x != 0)
+
+
+def _reduced_row_echelon(rows: "list[list[Fraction]]") -> "list[list[Fraction]]":
+    """The reduced row echelon form over the rationals: the unique basis, pivots 1 and cleared in every other row."""
+    m = [list(r) for r in rows]
+    out: list[list[Fraction]] = []
+    width = len(m[0]) if m else 0
+    for col in range(width):
+        pick = next((i for i, r in enumerate(m) if r[col] != 0), None)
+        if pick is None:
+            continue
+        p = m.pop(pick)
+        p = [x / p[col] for x in p]
+        m = [[x - r[col] * y for x, y in zip(r, p)] for r in m]
+        out = [[x - r[col] * y for x, y in zip(r, p)] for r in out]
+        out.append(p)
+    return sorted(out, key=_pivot)
+
+
+def _in_row_space(basis: "list[list[Fraction]]", vec: "list[Fraction]") -> bool:
+    """``vec`` lies in the span of the reduced row echelon ``basis`` (exactly)."""
+    v = list(vec)
+    for row in basis:
+        c = v[_pivot(row)]
+        if c != 0:
+            v = [x - c * y for x, y in zip(v, row)]
+    return all(x == 0 for x in v)
+
+
+def _in_float_span(rows: "list[np.ndarray]", vec: np.ndarray, atol: float) -> bool:
+    """``vec`` lies in the span of ``rows`` to ``atol`` (a least-squares residual)."""
+    if not rows:
+        return bool(np.abs(vec).max(initial=0.0) <= atol)
+    A = np.stack(rows, axis=1)
+    coeff, *_ = np.linalg.lstsq(A, vec, rcond=None)
+    return bool(np.abs(A @ coeff - vec).max() <= atol)
 
 
 @dataclass(frozen=True, eq=False)
 class IdentityComponent:  # concept: group | role: part | kind: set
-    r"""The connected component of the identity, :math:`G^0 = \exp\mathfrak g`.
+    r"""The connected component of the identity of a closed subgroup of :math:`E(d)`, :math:`G^0 = \exp\mathfrak g`.
 
-    ``generators`` is a basis of :math:`\mathfrak g \subseteq
-    \mathfrak{so}(3)`: empty for a finite (discrete) group, one
-    :math:`[\hat a]_\times` for a torus about :math:`\hat a`, three for
-    :math:`SO(3)` — and nothing else, because :math:`\mathfrak{so}(3)` has no
-    two-dimensional subalgebra.  Every exact statement about a continuous
-    group in this module is a statement about this half plus finitely many
-    coset representatives (:class:`Realization`), never about a sample of
-    its elements (ERR-072): a connected group's action on a FINITE set is
-    decided by its Lie algebra, because its orbits are connected.
+    ``twists`` is a basis of :math:`\mathfrak g \subseteq \mathfrak{se}(d)`: pairs :math:`(\omega, v)` with :math:`\omega`
+    a :math:`d \times d` skew matrix and :math:`v \in \mathbb{R}^d`, generating the motions :math:`x \mapsto
+    e^{t\omega}x + \dots`.  The twists with :math:`\omega = 0` are the continuous translations :attr:`translations`;
+    a rotation generator keeps the component of its :math:`v` along its axis, reduced modulo the translations: that is
+    the pitch, so a screw is spelled by the data.  The basis closes under the bracket of :math:`\mathfrak{se}(d)`
+    (a pair such as the rotations about x and about z is refused: their bracket is the rotation about y).
 
-    Not compared by value (``eq=False``): a component is derived from a tag,
-    and the tag is the identity.
+    The twists are read once, exactly, in the rationals: every double is a dyadic rational, so the reduced basis, the
+    translations and the pitch carry no rounding and two bases of one algebra reduce to one form.  The dimension is at
+    most 3 (:data:`_MAX_DIMENSION`); the rotation part of a component is none, one coordinate axis with its pitch, or
+    :math:`\mathfrak{so}(3)` (:math:`\mathfrak{so}(2)` in the plane).
+
+    Not compared by value (``eq=False``): it holds arrays, and a :class:`Realization` is the value.
+
+    Parameters
+    ----------
+    ambient:
+        The dimension :math:`d` of the space the group acts on.
+    twists:
+        The pairs ``(omega, v)``: ``omega`` a ``(d, d)`` skew matrix, ``v`` a vector of length ``d``.
     """
 
-    generators: "tuple[np.ndarray, ...]"
+    ambient: int
+    twists: "tuple[tuple[np.ndarray, np.ndarray], ...]"
+    translations: CoordinateSubspace = field(init=False)
+    _rows: "tuple[tuple[Fraction, ...], ...]" = field(init=False, repr=False)
+    _rotation: tuple = field(init=False, repr=False)
+    _twist_floats: "tuple[tuple[np.ndarray, np.ndarray], ...]" = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        # `dim` is a RANK, and every predicate below spells it `len(generators)`.
-        # so(3) has subalgebras of dimension 0, 1 and 3 only, so a dependent or
-        # non-skew basis does not merely mis-answer: at length 3 `_in_span`
-        # returns True unconditionally and a LINE claims to be so(3).  `[M]`
-        # 2026-09-03 (elegance review) all three states were constructible;
-        # 0 of the 31 shipped members trip the guard.
-        n = len(self.generators)
-        if n not in (0, 1, 3):
+        d = _whole(self.ambient, "ambient")
+        if d < 1:
+            raise ValueError(f"the ambient dimension must be at least 1, got {d}")
+        if d > _MAX_DIMENSION:
             raise ValueError(
-                f"a Lie subalgebra of so(3) has dimension 0, 1 or 3, not {n}."
+                f"{_DIMENSION_BOUNDARY}: a group in dimension {d} is not admitted; the cap is {_MAX_DIMENSION}"
             )
-        for X in self.generators:
-            if X.shape != (3, 3) or np.abs(X + X.T).max() > _ELEMENT_ATOL:
+        n = _rotation_count(d)
+        parsed: list[tuple[np.ndarray, np.ndarray]] = []
+        rows: list[list[Fraction]] = []
+        for twist in self.twists:
+            if len(twist) != 2:
+                raise ValueError(f"a twist is a pair (omega, v), got {len(twist)} entries")
+            omega = np.array(twist[0], dtype=float)
+            v = np.array(twist[1], dtype=float)
+            if omega.shape != (d, d):
+                raise ValueError(f"omega must be a {d}x{d} skew matrix, got shape {omega.shape}")
+            if v.shape != (d,):
+                raise ValueError(f"v must have shape ({d},), got {v.shape}")
+            if not (np.all(np.isfinite(omega)) and np.all(np.isfinite(v))):
+                raise ValueError("a twist must be finite")
+            if not np.array_equal(omega, -omega.T):
+                raise ValueError(f"omega must be skew-symmetric, got\n{omega}")
+            omega.flags.writeable = v.flags.writeable = False
+            parsed.append((omega, v))
+            rows.append(
+                [_exact(x, "omega") for x in _omega_coordinates(omega.tolist(), d)] + [_exact(x, "v") for x in v]
+            )
+        basis = _reduced_row_echelon(rows)
+        for a in basis:
+            for b in basis:
+                if not _in_row_space(basis, _twist_bracket(a, b, d)):
+                    raise ValueError(
+                        "the twists do not close under the bracket of se(d): the bracket of two of them lies "
+                        "outside their span (for example the rotations about x and about z force the one about y)"
+                    )
+        pure = [r for r in basis if all(x == 0 for x in r[:n])]
+        rotating = [r for r in basis if any(x != 0 for x in r[:n])]
+        axes: list[int] = []
+        for r in pure:
+            nonzero = [i for i, x in enumerate(r[n:]) if x != 0]
+            if len(nonzero) != 1:
+                raise ValueError(f"{_OBLIQUE_GROUP}: the translation subspace is not spanned by coordinate axes")
+            axes.append(nonzero[0])
+        translations = CoordinateSubspace(d, tuple(sorted(axes)))
+        object.__setattr__(self, "ambient", d)
+        object.__setattr__(self, "twists", tuple(parsed))
+        object.__setattr__(self, "translations", translations)
+        object.__setattr__(self, "_rows", tuple(tuple(r) for r in basis))
+        object.__setattr__(self, "_rotation", self._classify(d, rotating, translations))
+        object.__setattr__(
+            self,
+            "_twist_floats",
+            tuple(
+                (np.array(_omega_matrix([float(x) for x in r[:n]], d)), np.array([float(x) for x in r[n:]]))
+                for r in basis
+            ),
+        )
+
+    @staticmethod
+    def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> tuple:
+        """The rotation part: ``("none",)``, ``("axis", a, pitch)``, ``("so3",)``, ``("so2",)`` or ``("general", k)``.
+
+        A rotation row that moves its axis off the origin (a component of ``v`` outside the translations and the axis)
+        is refused: a posed centre belongs to the level of the region partition and not to the group.
+        """
+        n = _rotation_count(d)
+        if not rotating:
+            return ("none",)
+        if d >= 4:
+            return ("general", len(rotating))
+        for r in rotating:
+            off = [i for i, x in enumerate(r[n:]) if x != 0 and i not in translations.axes]
+            if d == 3 and len(rotating) == 1:
+                axis = [i for i, x in enumerate(r[:n]) if x != 0]
+                if len(axis) != 1:
+                    raise ValueError(f"{_OBLIQUE_GROUP}: the rotation axis is not a coordinate axis")
+                off = [i for i in off if i != axis[0]]
+            if off:
                 raise ValueError(
-                    f"a generator must be a 3x3 skew-symmetric matrix, got\n{X}"
+                    "a rotation axis off the origin is not a group property: its centre belongs to the level of the "
+                    f"partition, not to the group (twist component outside the translations along axes {off})"
                 )
-        if n and np.linalg.matrix_rank(
-            np.stack([X.ravel() for X in self.generators]), tol=_ELEMENT_ATOL,
-        ) != n:
-            raise ValueError(
-                f"the {n} generators of this component are linearly dependent, "
-                f"so its dimension is not {n}; `dim` is a rank."
-            )
+        if d == 3 and len(rotating) == 1:
+            r = rotating[0]
+            a = next(i for i, x in enumerate(r[:n]) if x != 0)
+            return ("axis", a, r[n + a] / r[a])
+        if d == 3 and len(rotating) == 3:
+            return ("so3",)
+        if d == 2 and len(rotating) == 1:
+            return ("so2",)
+        raise ValueError(f"the rotation part of a group in dimension {d} has dimension {len(rotating)}, which cannot close")
+
+    # -- the data -------------------------------------------------------------------------------------------------
 
     @property
     def dim(self) -> int:
-        return len(self.generators)
+        """The rank of the rotation part (not :attr:`lie_dimension`, which counts the translations too)."""
+        kind = self._rotation[0]
+        if kind in ("axis", "so2"):
+            return 1
+        if kind == "so3":
+            return 3
+        return self._rotation[1] if kind == "general" else 0
+
+    @property
+    def lie_dimension(self) -> int:
+        """The dimension of the Lie algebra, the translations included."""
+        return len(self._rows)
+
+    @property
+    def generators(self) -> "tuple[np.ndarray, ...]":
+        """The rotation parts as 3x3 skew matrices (defined for d = 3): none, one axis, or the three coordinate rotations."""
+        if self.ambient != 3:
+            raise ValueError(f"the rotation generators are 3x3 skew matrices, defined for d = 3, not d = {self.ambient}")
+        kind = self._rotation[0]
+        if kind == "none":
+            return ()
+        if kind == "axis":
+            return (_skew(np.eye(3)[self._rotation[1]]),)
+        return tuple(_skew(e) for e in np.eye(3))
 
     @property
     def axis(self) -> np.ndarray:
-        """The torus axis — a unit vector.  Only a one-dimensional component
-        has one; asking :math:`\\{e\\}` or :math:`SO(3)` is refused."""
-        if self.dim != 1:
-            raise ValueError(
-                f"only a torus has an axis; this component has dimension {self.dim}."
-            )
-        return _axis_of(self.generators[0])
+        """The torus axis, a unit vector.  Only a one-dimensional component of a group in space has one."""
+        if self._rotation[0] != "axis":
+            raise ValueError(f"only a torus has an axis; this component has rotation rank {self.dim}.")
+        return np.eye(3)[self._rotation[1]]
 
-    def contains_element(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
-        r"""``motion`` :math:`\in G^0`.  By dimension: :math:`\{e\}` admits the
-        identity alone; a torus admits a PROPER motion fixing its axis;
-        :math:`SO(3)` admits every proper motion."""
-        return self._contains_matrix(motion.linear, atol)
+    @property
+    def pitch(self) -> Fraction:
+        """The translation along the axis that goes with a unit rotation: zero unless the axis is outside the translations."""
+        return self._rotation[2] if self._rotation[0] == "axis" else Fraction(0)
+
+    # -- membership and the algebra -------------------------------------------------------------------------------
 
     def _contains_matrix(self, Q: np.ndarray, atol: float) -> bool:
-        r"""The membership test on the orthogonal MATRIX — the form a coset
-        test composes (:meth:`Realization.contains_element`), so that asking
-        whether :math:`r^{-1} g` lies in :math:`G^0` costs one matrix product
-        and not the minting of an element (with its orthogonality check)."""
-        if self.dim == 0:
-            return bool(np.abs(Q - _IDENTITY_3).max() <= atol)
+        r"""The linear part :math:`Q` lies in the rotation group of :math:`G^0`: the identity for a finite group, a proper
+        motion fixing the axis for a torus, any proper motion for :math:`SO(3)` or :math:`SO(2)`."""
+        kind = self._rotation[0]
+        d = self.ambient
+        if kind in ("none", "general"):
+            return bool(np.abs(Q - np.eye(d)).max() <= atol)
         if np.linalg.det(Q) < 0.0:
             return False
-        if self.dim == 3:
-            return True
-        axis = self.axis
-        return bool(np.abs(Q @ axis - axis).max() <= atol)
+        if kind == "axis":
+            e = np.eye(3)[self._rotation[1]]
+            return bool(np.abs(Q @ e - e).max() <= atol)
+        return True
 
-    def contains(self, other: "IdentityComponent", *, atol: float = _ELEMENT_ATOL) -> bool:
-        r""":math:`\mathfrak h \subseteq \mathfrak g` — a torus lies in a torus
-        iff the axes are parallel, anything lies in :math:`SO(3)`,
-        :math:`\{e\}` lies in everything."""
-        return all(_in_span(self.generators, Y, atol) for Y in other.generators)
+    def contains_element(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
+        r"""The LINEAR part of ``motion`` lies in the rotation group of :math:`G^0` (the translations belong to
+        :meth:`Realization.contains_element`, which reads the whole motion)."""
+        return self._contains_matrix(motion.linear, atol)
+
+    def contains(self, other: "IdentityComponent") -> bool:
+        r""":math:`\mathfrak h \subseteq \mathfrak g`, exactly, in the rationals."""
+        if other.ambient != self.ambient:
+            return False
+        basis = [list(r) for r in self._rows]
+        return all(_in_row_space(basis, list(r)) for r in other._rows)
+
+    def _conjugated_rows(self, A: np.ndarray, s: np.ndarray) -> "list[np.ndarray]":
+        """The twists of this algebra conjugated by the motion ``x -> Ax + s``, as coordinate rows."""
+        d = self.ambient
+        out = []
+        for W, v in self._twist_floats:
+            W2 = A @ W @ A.T
+            v2 = A @ v - W2 @ s
+            out.append(np.concatenate([_omega_coordinates(W2.tolist(), d), v2]))
+        return out
+
+    def _float_rows(self) -> "list[np.ndarray]":
+        d = self.ambient
+        return [np.concatenate([_omega_coordinates(W.tolist(), d), v]) for W, v in self._twist_floats]
 
     def is_normalised_by(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
-        r""":math:`\mathrm{Ad}_g\,\mathfrak g = \mathfrak g` — for a torus,
-        :math:`g` carries the axis LINE onto itself, :math:`g\hat a = \pm\hat
-        a` (:math:`Q[\hat a]_\times Q^{\mathsf T} = \det Q\,[Q\hat a]_\times`,
-        and the sign is invisible to a span)."""
-        Q = motion.linear
-        return all(_in_span(self.generators, Q @ X @ Q.T, atol) for X in self.generators)
+        r""":math:`\mathrm{Ad}_g\,\mathfrak g = \mathfrak g` for ``motion`` :math:`g = (A, s)`: the twist :math:`(\omega, v)`
+        goes to :math:`(A\omega A^{\mathsf T},\; Av - A\omega A^{\mathsf T}s)`, which must lie in the algebra.  A
+        translation of the algebra along a curved axis therefore fails: the rotation's :math:`v` moves."""
+        rows = self._float_rows()
+        return all(_in_float_span(rows, c, atol) for c in self._conjugated_rows(motion.linear, motion.translation))
 
     def normalises(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
-        r"""Does :math:`G^0` normalise :math:`H` — EXACTLY, through the Lie algebra.
+        r"""Does :math:`G^0` normalise :math:`H` (``other``), EXACTLY, through the Lie algebra.
 
-        :math:`G^0 \subseteq N(H)` iff :math:`\mathfrak g \subseteq
-        \mathrm{Lie}\,N(H)`, and
+        :math:`G^0 \subseteq N(H)` iff :math:`\mathfrak g \subseteq \mathrm{Lie}\,N(H)`, and
 
         .. math::
 
-           \mathrm{Lie}\,N(H) \;=\; \{\,X \in \mathfrak{so}(3) :
+           \mathrm{Lie}\,N(H) \;=\; \{\,X \in \mathfrak{se}(d) :
            [X, \mathfrak h] \subseteq \mathfrak h \ \text{ and }\
            X - \mathrm{Ad}_s X \in \mathfrak h \ \ \forall\, s \in H \,\}.
 
-        Necessity is the derivative at :math:`t = 0` of :math:`\exp(tX)\,s\,
-        \exp(-tX)\,s^{-1} \in H^0`.  Sufficiency: with :math:`Y_s = X -
-        \mathrm{Ad}_s X \in \mathfrak h`, the curve :math:`f(t) = \exp(tX)\,s\,
-        \exp(-tX)\,s^{-1}` satisfies :math:`f'(t) f(t)^{-1} =
-        \mathrm{Ad}_{\exp(tX)} Y_s \in \mathrm{Ad}_{\exp(tX)}\mathfrak h =
-        \mathfrak h` (the first condition makes :math:`\mathfrak h`
-        :math:`\mathrm{Ad}_{\exp(tX)}`-stable), so :math:`f` stays in
-        :math:`H^0` — and conjugation by :math:`\exp(tX)` carries each
-        component of :math:`H` onto itself.  Checking the second condition
-        on the coset REPRESENTATIVES alone suffices for all of :math:`H`:
-        for :math:`s\,h` with :math:`h = \exp Y`, :math:`Y \in \mathfrak h`,
-        :math:`X - \mathrm{Ad}_{sh}X = (X - \mathrm{Ad}_s X) + \mathrm{Ad}_s
-        (X - \mathrm{Ad}_h X)`, where :math:`X - \mathrm{Ad}_h X = -(\mathrm{ad}_Y
-        X + \tfrac12 \mathrm{ad}_Y^2 X + \dots) \in \mathfrak h` by the first
-        condition, and :math:`\mathrm{Ad}_s` preserves :math:`\mathfrak h`
-        because :math:`H^0` is normal in :math:`H`.
+        Necessity is the derivative at :math:`t = 0` of :math:`\exp(tX)\,s\,\exp(-tX)\,s^{-1} \in H^0`.  Sufficiency:
+        with :math:`Y_s = X - \mathrm{Ad}_s X \in \mathfrak h`, the curve :math:`f(t) = \exp(tX)\,s\,\exp(-tX)\,s^{-1}`
+        satisfies :math:`f'(t) f(t)^{-1} = \mathrm{Ad}_{\exp(tX)} Y_s \in \mathrm{Ad}_{\exp(tX)}\mathfrak h = \mathfrak h`
+        (the first condition makes :math:`\mathfrak h` :math:`\mathrm{Ad}_{\exp(tX)}`-stable), so :math:`f` stays in
+        :math:`H^0`, and conjugation by :math:`\exp(tX)` carries each component of :math:`H` onto itself.  Checking the
+        second condition on the coset REPRESENTATIVES alone suffices for all of :math:`H`: for :math:`s\,h` with
+        :math:`h = \exp Y`, :math:`Y \in \mathfrak h`, :math:`X - \mathrm{Ad}_{sh}X = (X - \mathrm{Ad}_s X) +
+        \mathrm{Ad}_s (X - \mathrm{Ad}_h X)`, where :math:`X - \mathrm{Ad}_h X = -(\mathrm{ad}_Y X + \tfrac12
+        \mathrm{ad}_Y^2 X + \dots) \in \mathfrak h` by the first condition, and :math:`\mathrm{Ad}_s` preserves
+        :math:`\mathfrak h` because :math:`H^0` is normal in :math:`H`.  The lattice of :math:`H` is carried too: the
+        translation of a lattice generator is one more representative.
 
-        On a FINITE :math:`H` (:math:`\mathfrak h = 0`) this reads "every
-        element commutes with :math:`X`": conjugation by a connected group
-        into a discrete one is constant.  On :math:`O(2)_b` it reads
-        :math:`\hat a \parallel \hat b`, since :math:`[[\hat a]_\times,
-        [\hat b]_\times] = [\hat a \times \hat b]_\times` lies in the line of
-        :math:`[\hat b]_\times` only when the cross product vanishes, and
-        then :math:`X - \mathrm{Ad}_{\sigma_v} X = 2X \in \mathfrak h` (an
-        improper :math:`g` sends :math:`[v]_\times` to :math:`-[gv]_\times`).
-        On :math:`D_{\infty h}` it reads :math:`\hat a = \hat z`.  One body,
-        every answer the retired per-family arms gave.
+        On a FINITE :math:`H` (:math:`\mathfrak h = 0`) this reads "every element commutes with :math:`X`":
+        conjugation by a connected group into a discrete one is constant.  On :math:`O(2)_b` it reads :math:`\hat a
+        \parallel \hat b`.  On :math:`D_{\infty h}` it reads :math:`\hat a = \hat z`.  One body, every answer the
+        retired per-family arms gave.
         """
         h = other.component
-        for X in self.generators:
-            if not all(_in_span(h.generators, X @ Y - Y @ X, atol) for Y in h.generators):
-                return False
-            for s in other.representatives:
-                Q = s.linear
-                if not _in_span(h.generators, X - Q @ X @ Q.T, atol):
+        if h.ambient != self.ambient:
+            return False
+        d = self.ambient
+        mine, theirs = self._float_rows(), h._float_rows()
+        for c in mine:
+            for hc in theirs:
+                if not _in_float_span(theirs, np.array(_twist_bracket(list(c), list(hc), d), dtype=float), atol):
                     return False
+        if mine:
+            for s in other.representatives:
+                for c, moved in zip(mine, self._conjugated_rows(s.linear, s.translation)):
+                    if not _in_float_span(theirs, c - moved, atol):
+                        return False
         return True
 
     def fixes(self, points: np.ndarray, *, atol: float) -> bool:
-        r"""``True`` iff :math:`G^0` fixes every one of ``points`` —
-        :math:`Xp = 0` for every generator :math:`X` and every point.
+        r"""``True`` iff :math:`G^0` fixes every one of ``points``: every Killing field :math:`Wp + v` of the algebra
+        vanishes there.
 
-        The exact criterion for a CONNECTED group's invariance of a finite
-        set: its orbits are connected, and a connected orbit inside a finite
-        set is a point.  For a torus about :math:`\hat a`, :math:`[\hat
-        a]_\times p = \hat a \times p` vanishes iff :math:`p` lies ON the axis
-        (:math:`|\hat a \times p|` is its distance from the axis); for
-        :math:`SO(3)` iff :math:`p = 0`.
+        The exact criterion for a CONNECTED group's invariance of a finite set: its orbits are connected, and a connected
+        orbit inside a finite set is a point.  For a torus about :math:`\hat a`, :math:`\hat a \times p` vanishes iff
+        :math:`p` lies ON the axis; for :math:`SO(3)` iff :math:`p = 0`; a group with translations fixes nothing.
 
-        This is the criterion that replaced the sampled :math:`\{0, 90, 180,
-        270\}^\circ` check, which tested closure under :math:`C_4` and
-        called it :math:`SO(2)` (ERR-072) — unsound in the dangerous
-        direction, certifying non-invariant rules as a function of ``n_phi
-        mod 4``.  Consequence, and it is intended: **no real angular
-        cubature is SO(2)-invariant.**  A consumer needing "this rule
-        respects a continuous azimuthal symmetry" is asking about the rule's
-        exactness space, not about node-set closure.  The measures that DO
-        pass are the polar marginals — a rule on :math:`S^2/O(2)_a` embeds
-        ON axis :math:`a`, where the group acts trivially — and they pass for
-        their own axis only.  The icosahedral-sample check that once stood
-        in for :math:`SO(3)` had the same defect, twice over: :math:`-I \in
-        I_h`, so the ``SO3`` and ``O3`` branches ran one operator set, 60 of
-        whose 120 matrices are not in :math:`SO(3)` at all.
+        This is the criterion that replaced the sampled :math:`\{0, 90, 180, 270\}^\circ` check, which tested closure
+        under :math:`C_4` and called it :math:`SO(2)` (ERR-072).  Consequence, and it is intended: **no real angular
+        cubature is SO(2)-invariant.**  The measures that DO pass are the polar marginals: a rule on
+        :math:`S^2/O(2)_a` embeds ON axis :math:`a`, where the group acts trivially.
         """
         pts = np.asarray(points, dtype=float)
         if pts.ndim == 1:
             pts = pts[None, :]
         if pts.size == 0:
             return True
-        return all(bool(np.abs(pts @ X.T).max() <= atol) for X in self.generators)
+        return all(bool(np.abs(pts @ W.T + v).max() <= atol) for W, v in self._twist_floats)
 
     def orbit_dimension(self, points: np.ndarray, *, atol: float = _ELEMENT_ATOL) -> int:
-        r"""The dimension of the LARGEST :math:`G^0`-orbit through ``points`` —
-        :math:`\max_p \operatorname{rank}[X p : X \in \mathfrak g]`, the
-        tangent space of the orbit through :math:`p`; orbit dimension is upper
-        semicontinuous, so the maximum over a generic probe set IS the generic
-        value.  :meth:`fixes` is this at zero: ``fixes(pts)`` iff
-        ``orbit_dimension(pts) == 0``.  The rank is taken at the element band,
-        the same tolerance that validates this component's own ``dim``
-        (:meth:`__post_init__`), so the two rank questions cannot answer
-        differently.  What an orbit space's dimension law subtracts
-        (:class:`~orpheus.geometry.manifold.Quotient`): `[D]` a torus on
-        :math:`S^2` has 1-dimensional orbits, :math:`SO(3)` 2-dimensional ones
-        (the sphere is one orbit), :math:`SO(3)` on :math:`\mathbb{R}^3` also
-        2 (so :math:`\mathbb{R}^3/SO(3)` is one-dimensional).
+        r"""The dimension of the LARGEST :math:`G^0`-orbit through ``points``: :math:`\max_p
+        \operatorname{rank}[Wp + v : (W, v) \in \mathfrak g]`, the tangent space of the orbit through :math:`p`; orbit
+        dimension is upper semicontinuous, so the maximum over a generic probe set IS the generic value.  The rank is
+        taken at the element band.  What an orbit space's dimension law subtracts
+        (:class:`~orpheus.geometry.manifold.Quotient`): `[D]` a torus on :math:`S^2` has 1-dimensional orbits,
+        :math:`SO(3)` 2-dimensional ones, :math:`SO(3)` on :math:`\mathbb{R}^3` also 2; a translation adds its own
+        direction.
         """
-        if not self.generators:
+        if not self._twist_floats:
             return 0
         pts = np.atleast_2d(np.asarray(points, dtype=float))
+        if pts.shape[-1] != self.ambient:
+            raise ValueError(f"points must have {self.ambient} columns, got shape {pts.shape}")
         return max(
-            int(np.linalg.matrix_rank(np.stack([X @ p for X in self.generators]), tol=atol))
-            for p in pts
+            int(np.linalg.matrix_rank(np.stack([W @ p + v for W, v in self._twist_floats]), tol=atol)) for p in pts
         )
 
 
+class NonPolarAction(ValueError):  # concept: group | role: annex | kind: record
+    r"""The action of a group has no flat orthogonal section: a screw.
+
+    SCOPE-BOUNDARY[guard] machinery: a general orbit-space engine for non-polar actions; ruling: Q3 (a), the
+    orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a helical geometry with a consumer.  The refusal is
+    held in the data model: the screw is a value that the invariant refuses, not an unspellable state.
+
+    A group acts polarly when the distribution of orbit normals :math:`N_x = \{\xi : \xi\cdot X(x) = 0\ \forall X\}` is
+    integrable (Frobenius): for every :math:`\xi, \eta \in N_x` and every rotation part :math:`\omega` of the algebra,
+    :math:`\omega\cdot(\xi\times\eta) = 0`, because :math:`\mathrm{curl}\,X = 2\omega` and :math:`d X^\flat(\xi, \eta) =
+    2\,\omega\cdot(\xi\times\eta)`.  On the canonical form the rule is exact and has no sample point: **the action is
+    non-polar iff the rotation part is one coordinate axis a with a pitch h ≠ 0 and the translations U are not a-perp.**
+    """
+
+
+def _require_polar(component: IdentityComponent) -> None:
+    r"""Invariant I4: refuse a screw.
+
+    With one axis :math:`a` and pitch :math:`h`, bracket closure makes :math:`U` one of 0, :math:`\langle a\rangle`,
+    :math:`a^\perp`, :math:`\mathbb{R}^3`.  If :math:`U` holds :math:`a` the pitch reduces to 0.  If :math:`U = a^\perp` and
+    :math:`h \neq 0` the orbits are all of :math:`\mathbb{R}^3` and :math:`N_x = 0`, so there is nothing to integrate.  If
+    :math:`U = 0` and :math:`h \neq 0`, :math:`N_x` is 2-dimensional off the axis, its unit normal is :math:`X/|X|`, and
+    :math:`\omega\cdot(\xi\times\eta) = h/\sqrt{\rho^2 + h^2}` at distance :math:`\rho` from the axis, never 0.  If
+    :math:`h = 0` the field :math:`\omega\times p` is hypersurface-orthogonal.  With no rotation :math:`N_x = U^\perp` is
+    constant, and with :math:`\mathfrak{so}(3)` it is the radial line or 0.
+    """
+    kind = component._rotation
+    if kind[0] != "axis" or kind[2] == 0:
+        return
+    axis = kind[1]
+    others = tuple(i for i in range(component.ambient) if i != axis)
+    if component.translations.axes == others:
+        return
+    raise NonPolarAction(
+        f"the action is not polar: rotation axis {axis}, pitch {float(kind[2])!r}, translation axes "
+        f"{component.translations.axes}; Frobenius residual h/sqrt(rho^2+h^2) at distance rho from the axis"
+    )
+
+
+# -- integer matrices and exact cosets -----------------------------------------------------------------------------
+
+
+def _identity_ints(d: int) -> "tuple[int, ...]":
+    return tuple(1 if i == j else 0 for i in range(d) for j in range(d))
+
+
+def _int_product(A: "tuple[int, ...]", B: "tuple[int, ...]", d: int) -> "tuple[int, ...]":
+    return tuple(sum(A[i * d + k] * B[k * d + j] for k in range(d)) for i in range(d) for j in range(d))
+
+
+def _int_transpose(A: "tuple[int, ...]", d: int) -> "tuple[int, ...]":
+    return tuple(A[j * d + i] for i in range(d) for j in range(d))
+
+
+def _int_determinant(A: "tuple[int, ...]", d: int) -> int:
+    if d == 1:
+        return A[0]
+    if d == 2:
+        return A[0] * A[3] - A[1] * A[2]
+    return (
+        A[0] * (A[4] * A[8] - A[5] * A[7]) - A[1] * (A[3] * A[8] - A[5] * A[6]) + A[2] * (A[3] * A[7] - A[4] * A[6])
+    )
+
+
+def _int_apply(A: "tuple[int, ...]", t: "tuple[Fraction, ...]", d: int) -> "tuple[Fraction, ...]":
+    return tuple(Fraction(sum(A[i * d + j] * t[j] for j in range(d))) for i in range(d))
+
+
+@functools.cache
+def _signed_permutations(d: int) -> "tuple[tuple[int, ...], ...]":
+    """Every coordinate signed permutation matrix of dimension ``d``, row-major integers."""
+    out = []
+    for perm in itertools.permutations(range(d)):
+        for signs in itertools.product((1, -1), repeat=d):
+            M = [0] * (d * d)
+            for column, row in enumerate(perm):
+                M[row * d + column] = signs[column]
+            out.append(tuple(M))
+    return tuple(out)
+
+
+def _signed_permutation_ints(Q: np.ndarray) -> "tuple[int, ...] | None":
+    """The integer entries of ``Q`` when it is EXACTLY a coordinate signed permutation, else ``None``."""
+    if not np.all(np.isin(Q, (-1.0, 0.0, 1.0))):
+        return None
+    A = np.abs(Q)
+    if not (np.all(A.sum(axis=0) == 1.0) and np.all(A.sum(axis=1) == 1.0)):
+        return None
+    return tuple(int(x) for x in Q.ravel())
+
+
+class _CosetRules:  # concept: group | role: part | kind: element
+    """The arithmetic of cosets of the continuous part and the lattice, in the rationals.
+
+    An element is a pair ``(Q, t)``: ``Q`` the integer entries of a signed permutation, ``t`` a tuple of rationals reduced
+    modulo ``U + Lambda`` (to zero along a translation axis and into ``[0, length)`` along a lattice axis).
+    """
+
+    def __init__(self, component: IdentityComponent, lattice: Lattice) -> None:
+        self.d = component.ambient
+        self.kind = component._rotation
+        self.pitch = component.pitch
+        self.U = frozenset(component.translations.axes)
+        self.L = {a: Fraction(x) for a, x in zip(lattice.axes.axes, lattice.lengths)}
+        self.identity = _identity_ints(self.d)
+        #: A rotation group with a pitch has no non-identity linear part inside its cosets (see :meth:`same_coset`).
+        self.rigid = self.kind[0] in ("none", "general") or self.pitch != 0
+
+    def reduce(self, t: "tuple[Fraction, ...]") -> "tuple[Fraction, ...]":
+        out = []
+        for i, x in enumerate(t):
+            if i in self.U:
+                out.append(Fraction(0))
+            elif i in self.L:
+                length = self.L[i]
+                out.append(x - length * (x // length))
+            else:
+                out.append(x)
+        return tuple(out)
+
+    def linear(self, Q: "tuple[int, ...]") -> bool:
+        """``Q`` lies in the rotation group of the continuous part (the identity when that part is none or a screw)."""
+        if self.rigid:
+            return Q == self.identity
+        if _int_determinant(Q, self.d) != 1:
+            return False
+        if self.kind[0] == "axis":
+            a, d = self.kind[1], self.d
+            return all(Q[i * d + a] == (1 if i == a else 0) for i in range(d))
+        return True
+
+    def require_normalising(self, Q: "tuple[int, ...]") -> None:
+        """Invariant I1: the linear part carries ``U`` and ``Lambda`` onto themselves and the rotation algebra onto itself."""
+        d = self.d
+        image = {j: next(i for i in range(d) if Q[i * d + j] != 0) for j in range(d)}
+        for j in self.U:
+            if image[j] not in self.U:
+                raise ValueError(f"I1: a linear part does not normalise the translations U (axis {j} goes to axis {image[j]})")
+        for j, length in self.L.items():
+            if image[j] not in self.L or self.L[image[j]] != length:
+                raise ValueError(f"I1: a linear part does not normalise the lattice (axis {j} goes to axis {image[j]})")
+        if self.kind[0] == "axis" and image[self.kind[1]] != self.kind[1]:
+            raise ValueError(f"I1: a linear part does not normalise the rotation about axis {self.kind[1]}")
+
+    def same_coset(self, p: "tuple", q: "tuple") -> bool:
+        """Do ``p`` and ``q`` lie in one coset?  Raises (invariant I2) when their linear parts agree up to the rotation group
+        and their shifts do not: the group would hold a translation outside ``U + Lambda``."""
+        d = self.d
+        Qd = _int_product(_int_transpose(p[0], d), q[0], d)
+        if not self.linear(Qd):
+            if self.pitch != 0 and self.kind[0] == "axis" and _int_determinant(Qd, d) == 1:
+                a = self.kind[1]
+                if all(Qd[i * d + a] == (1 if i == a else 0) for i in range(d)):
+                    raise ValueError(
+                        "I2: closure fails, the product of two representatives is a turn about the axis of a screw, "
+                        "which is not a motion of the group"
+                    )
+            return False
+        shift = self.reduce(_int_apply(_int_transpose(p[0], d), tuple(b - a for a, b in zip(p[1], q[1])), d))
+        if any(shift):
+            raise ValueError(
+                f"I2: closure fails, a product of representatives lies outside the group (shift {tuple(map(str, shift))})"
+            )
+        return True
+
+
+class _CosetSet:  # concept: group | role: part | kind: element
+    """A growing list of coset representatives, with a dictionary on the linear part when that part is rigid."""
+
+    def __init__(self, rules: _CosetRules) -> None:
+        self.rules = rules
+        self.items: list[tuple] = []
+        self._by_linear: dict[tuple[int, ...], list[int]] = {}
+
+    def find(self, p: tuple) -> "int | None":
+        if self.rules.rigid:
+            candidates = self._by_linear.get(p[0], ())
+        else:
+            candidates = range(len(self.items))
+        for k in candidates:
+            if self.rules.same_coset(self.items[k], p):
+                return k
+        return None
+
+    def add(self, p: tuple) -> None:
+        self._by_linear.setdefault(p[0], []).append(len(self.items))
+        self.items.append(p)
+
+
+def _canonical_cosets(
+    component: IdentityComponent, lattice: Lattice, motions: "tuple[RigidMotion, ...]"
+) -> "tuple[RigidMotion, ...]":
+    r"""The canonical coset representatives of the group generated by ``motions``, ``component`` and ``lattice``.
+
+    The cosets of :math:`G^0(U+\Lambda)` are found by closing the generators exactly in the rationals (a shift that
+    disagrees with its linear part raises, invariant I2).  The identity coset is represented by the identity; every other
+    coset by the signed permutation :func:`_coset_key` picks (the fewest entries differing from the identity, then the least
+    row-major tuple), paired with its reduced shift; the tuple lists the identity coset first and the others sorted.
+    """
+    d = component.ambient
+    rules = _CosetRules(component, lattice)
+    generators = []
+    for m in motions:
+        Q = _signed_permutation_ints(m.linear)
+        if Q is None:
+            raise ValueError("the linear part of a coset representative must be a coordinate signed permutation")
+        rules.require_normalising(Q)
+        generators.append((Q, rules.reduce(tuple(_exact(x, "a shift") for x in m.translation))))
+    cosets = _CosetSet(rules)
+    start = (rules.identity, tuple(Fraction(0) for _ in range(d)))
+    cosets.add(start)
+    frontier = [start]
+    while frontier:
+        r = frontier.pop()
+        for g in generators:
+            product = (_int_product(r[0], g[0], d), rules.reduce(tuple(a + b for a, b in zip(r[1], _int_apply(r[0], g[1], d)))))
+            if cosets.find(product) is None:
+                cosets.add(product)
+                frontier.append(product)
+    permutations = _signed_permutations(d)
+    others = []
+    for Q, t in cosets.items[1:]:
+        if rules.rigid:
+            least = Q
+        else:
+            Qt = _int_transpose(Q, d)
+            least = min((P for P in permutations if rules.linear(_int_product(Qt, P, d))), key=_coset_key)
+        others.append((least, t))
+    others.sort(key=lambda item: (_coset_key(item[0]), item[1]))
+    out = []
+    for Q, t in [((rules.identity), cosets.items[0][1])] + [(q, t) for q, t in others]:
+        values = [float(x) for x in t]
+        if any(Fraction(v) != x for v, x in zip(values, t)):
+            raise ValueError(f"a reduced shift {tuple(map(str, t))} is not exactly a double")
+        out.append(RigidMotion(np.array(Q, dtype=float).reshape(d, d), np.array(values)))
+    return tuple(out)
+
+
+def _coset_key(Q: "tuple[int, ...]") -> "tuple[int, tuple[int, ...]]":
+    """The order that picks a coset's representative: the fewest entries differing from the identity matrix, then the least
+    row-major integer tuple.
+
+    The identity represents its own coset (no entry differs).  The rule keeps the representatives the circle and dihedral
+    groups have always had (the vertical mirror of :math:`O(2)_a`, the horizontal mirror :math:`\\sigma_h` of
+    :math:`D_{\\infty h}`); the plain least row-major tuple would represent :math:`D_{\\infty h}`'s horizontal-mirror coset
+    by the inversion :math:`-I`, which lies in it, and the identity coset of :math:`SO(2)_a` by a half-turn.
+    """
+    d = round(len(Q) ** 0.5)
+    return (sum(1 for i, x in enumerate(Q) if x != (1 if i % (d + 1) == 0 else 0)), Q)
+
+
+@dataclass(frozen=True)
+class CosetMotions:  # concept: group | role: part | kind: element
+    r"""One rigid motion per coset of the continuous part and the lattice, each linear part a coordinate signed permutation.
+
+    The closure of the set (invariant I2) is decided exactly in the rationals when a :class:`Realization` is built from it;
+    this type holds the motions and refuses a linear part that is not a coordinate signed permutation.
+    """
+
+    motions: "tuple[RigidMotion, ...]"
+
+    def __post_init__(self) -> None:
+        motions = tuple(self.motions)
+        if not motions:
+            raise ValueError("a finite part has at least the identity coset; `motions` must not be empty")
+        for m in motions:
+            if not isinstance(m, RigidMotion):
+                raise TypeError(f"CosetMotions holds RigidMotions, got {type(m).__name__}")
+        if len({m.dimension for m in motions}) != 1:
+            raise ValueError("the motions of one finite part share one dimension")
+        for m in motions:
+            if _signed_permutation_ints(m.linear) is None:
+                raise ValueError(f"the linear part of a coset motion must be a coordinate signed permutation, got\n{m.linear}")
+        object.__setattr__(self, "motions", motions)
+        object.__setattr__(self, "_stack", (np.stack([m.linear for m in motions]), np.stack([m.translation for m in motions])))
+
+    @property
+    def dimension(self) -> int:
+        return self.motions[0].dimension
+
+
+def _tag_text(tag: object) -> str:
+    if isinstance(tag, Cn):
+        return f"Cn({tag.n})"
+    if isinstance(tag, Dnh):
+        return f"Dnh({tag.n})"
+    return str(tag.value) if isinstance(tag, _NamedSubgroup) else repr(tag)
+
+
+@dataclass(frozen=True)
+class NamedPointGroup:  # concept: group | role: part | kind: element
+    r"""A finite family whose linear parts are not coordinate signed permutations: :math:`C_n` and :math:`D_{nh}` about z
+    for n other than 1, 2 and 4, and :math:`I_h`.
+
+    The tag is the one :class:`SubgroupOfO3` holds.  Its closure is the family's own theorem, checked on the family at
+    :data:`_ELEMENT_ATOL`; it admits no shift and no lattice (a shifted hexagonal group is refused,
+    SCOPE-BOUNDARY[oblique-group] machinery: a canonical form of a group that is not coordinate-aligned; ruling: Q3 (a),
+    the orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a geometry whose group is not coordinate-aligned).
+    """
+
+    tag: "Cn | Dnh | _NamedSubgroup"
+
+    def __post_init__(self) -> None:
+        tag = self.tag
+        if not (isinstance(tag, (Cn, Dnh)) or tag is _NamedSubgroup.IcosahedralIh):
+            raise ValueError(f"a named point group is a Cn, a Dnh or the icosahedral group, got {tag!r}")
+        if all(_signed_permutation_ints(op.linear) is not None for op in _realized_ops(tag) or ()):
+            raise ValueError(
+                f"{_tag_text(tag)} has coordinate signed permutations for linear parts, so its one form is CosetMotions"
+            )
+
+    @property
+    def dimension(self) -> int:
+        return 3
+
+
+@functools.cache
+def _named_elements(tag: "Cn | Dnh | _NamedSubgroup") -> "tuple[RigidMotion, ...]":
+    """The elements of a named finite family, closed from its own generators (never through the door)."""
+    ops = _realized_ops(tag)
+    if ops is None:
+        raise ValueError(f"{tag!r} is not a finite family")
+    return tuple(_close_group(ops))
+
+
+@functools.cache
+def _named_stack(tag: "Cn | Dnh | _NamedSubgroup") -> "tuple[np.ndarray, np.ndarray]":
+    elements = _named_elements(tag)
+    return np.stack([m.linear for m in elements]), np.stack([m.translation for m in elements])
+
 
 @dataclass(frozen=True, eq=False)
-class Realization:  # concept: group | role: part | kind: set
-    r"""A closed subgroup of :math:`O(3)` as :math:`G = \bigsqcup_r r\,G^0` —
-    its identity component and ONE representative per connected component,
-    the identity first.  For a finite group the representatives are every
-    element.
+class Realization(ContentIdentity):  # concept: group | role: part | kind: set
+    r"""A closed subgroup of :math:`E(d)`, :math:`d \le 3`, as an extension :math:`1 \to T \to G \to P \to 1`: its
+    translations :math:`T` (a continuous part :math:`U` and a lattice :math:`\Lambda`), its rotation algebra and its finite
+    part, with a pitch on a rotation generator and a shift on a finite element allowed.
 
-    Every predicate is one body: an element lies in :math:`G` iff it lies in
-    some coset (:meth:`contains_element`); :math:`H \subseteq G` iff
-    :math:`\mathfrak h \subseteq \mathfrak g` and every representative of
-    :math:`H` is an element (:meth:`contains`); :math:`g` normalises
-    :math:`G` iff it preserves :math:`\mathfrak g` and conjugates every
-    representative into :math:`G` (:meth:`is_normalised_by`); :math:`G`
-    normalises :math:`H` iff its component does, exactly, and each of its
-    representatives does (:meth:`normalises`); :math:`H \subseteq \Gamma K`
-    iff :math:`\mathfrak h \subseteq \mathfrak k` and every representative of
-    :math:`H` lands in :math:`K` after some :math:`\gamma^{-1}`
-    (:meth:`is_subset_of_product`).  A hand-maintained relation
-    table is a claim with no construction behind it, and this module shipped
-    two such claims that were false; a realization cannot disagree with
-    itself.
+    A group has ONE canonical form, built at one restricted door (:meth:`generated_by`) in the rationals, and its
+    equality, hash and digest are the content's (:class:`~orpheus.values.content.ContentIdentity`), so two generating sets
+    of one group are one value and a shift has an exact encoding.  Every predicate is one body: an element lies in
+    :math:`G` iff it lies in some coset (:meth:`contains_element`); :math:`H \subseteq G` iff :math:`\mathfrak h \subseteq
+    \mathfrak g` and every representative of :math:`H` is an element (:meth:`contains`); :math:`g` normalises :math:`G`
+    iff it preserves :math:`\mathfrak g` and conjugates every representative into :math:`G` (:meth:`is_normalised_by`),
+    the WHOLE motion, so a translation along a mirror's normal does not normalise the mirror; :math:`G` normalises
+    :math:`H` iff its component does, exactly, and each of its representatives does (:meth:`normalises`).  A
+    hand-maintained relation table is a claim with no construction behind it; a realization cannot disagree with itself.
+
+    Invariants, each an unconditional ``raise`` at construction: (I1) the linear parts normalise :math:`U + \Lambda` and
+    the rotation algebra; (I2) closure, the product of two representatives lies in the coset of a representative, so a
+    shift cannot disagree with its linear part; (I3) the lattice axes and the translation axes are disjoint; (I4) the
+    action is polar (:class:`NonPolarAction`); the finite part is canonical, the dimensions agree and are at most 3.
+
+    Parameters
+    ----------
+    component:
+        The continuous part.
+    finite:
+        :class:`CosetMotions`, the canonical coset representatives (the identity coset first), or
+        :class:`NamedPointGroup`; build it with :meth:`generated_by` and the named constructors, never by hand.
+    lattice:
+        The lattice of translations, along coordinate axes outside the translations of ``component``.
     """
 
     component: IdentityComponent
-    representatives: "tuple[RigidMotion, ...]"
+    finite: "CosetMotions | NamedPointGroup"
+    lattice: Lattice
 
     def __post_init__(self) -> None:
-        # G = ⊔ r·G⁰ has at least the identity coset, and "identity first" is
-        # a contract `elements` and `generic_images` hand out in order.  `[M]`
-        # 2026-09-03 (elegance review) the empty tuple constructed a "group"
-        # whose contains_element(e) was False.
-        if not self.representatives:
+        if not isinstance(self.component, IdentityComponent):
+            raise TypeError(f"component must be an IdentityComponent, got {type(self.component).__name__}")
+        if not isinstance(self.finite, (CosetMotions, NamedPointGroup)):
+            raise TypeError(f"finite must be CosetMotions or NamedPointGroup, got {type(self.finite).__name__}")
+        if not isinstance(self.lattice, Lattice):
+            raise TypeError(f"lattice must be a Lattice, got {type(self.lattice).__name__}")
+        d = self.component.ambient
+        if self.lattice.axes.ambient != d or self.finite.dimension != d:
             raise ValueError(
-                "a subgroup has at least the identity coset; `representatives` "
-                "must not be empty."
+                f"the dimensions disagree: component {d}, lattice {self.lattice.axes.ambient}, finite part {self.finite.dimension}"
             )
-        if not self.representatives[0].approximately_equals(
-            RigidMotion.identity(3), atol=_ELEMENT_ATOL,
-        ):
-            raise ValueError(
-                "the first coset representative must be the identity — "
-                "`elements` and `generic_images` hand the tuple out in that order."
-            )
+        lattice_axes = set(self.lattice.axes.axes)
+        if lattice_axes & set(self.component.translations.axes):
+            raise ValueError("I3: the lattice axes and the translation axes must be disjoint")
+        kind = self.component._rotation
+        if lattice_axes:
+            if kind[0] == "axis":
+                if lattice_axes - {kind[1]}:
+                    raise ValueError("I1: a rotation about one axis does not normalise a lattice along another axis")
+                if kind[2] != 0:
+                    raise ValueError("I1: a lattice along the axis of a screw is not closed (the pitch is incommensurate)")
+            elif kind[0] != "none":
+                raise ValueError("I1: a rotation group does not normalise a lattice")
+        if isinstance(self.finite, CosetMotions):
+            if _canonical_cosets(self.component, self.lattice, self.finite.motions) != self.finite.motions:
+                raise ValueError(
+                    "the finite part is not the canonical coset representatives of its group (identity first, least "
+                    "signed permutations, shifts reduced); build the group with Realization.generated_by"
+                )
+        else:
+            self._check_named()
+        _require_polar(self.component)
+
+    def _check_named(self) -> None:
+        if self.component.ambient != 3:
+            raise ValueError(f"{_OBLIQUE_GROUP}: a named point group is a group in dimension 3")
+        if self.lattice.axes.axes:
+            raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no lattice")
+        if self.component._rotation[0] != "none":
+            raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no continuous rotation")
+        U = self.component.translations.axes
+        Qs, _ = _named_stack(self.finite.tag)  # type: ignore[union-attr]
+        for j in U:
+            outside = [i for i in range(3) if i not in U]
+            if outside and np.abs(Qs[:, outside, j]).max() > _ELEMENT_ATOL:
+                raise ValueError("I1: a linear part does not normalise the translations U")
+
+    # -- the door ---------------------------------------------------------------------------------------------------
+
+    @classmethod
+    def generated_by(
+        cls,
+        motions: "tuple[RigidMotion, ...]",
+        twists: "tuple[tuple[np.ndarray, np.ndarray], ...]",
+        lattice: Lattice,
+    ) -> "Realization":
+        r"""The group generated by ``motions`` (the finite part), ``twists`` (the continuous part) and ``lattice``.
+
+        Each twist is a pair: :math:`\omega` as a :math:`d \times d` skew matrix and :math:`v`.  The dimension is the
+        lattice's.  Every real is converted to its exact rational; the reduction is row reduction over the rationals, never
+        a floating orthonormalisation.  The door admits coordinate-aligned translations, rotation axes through the origin
+        after reduction, coordinate-aligned lattices and the two arms of the finite part; it refuses an oblique
+        translation subspace, rotation axis or lattice, an axis off the origin, a finite part of neither arm and a
+        :class:`NamedPointGroup` with a shift or a lattice, with a ``ValueError`` naming the boundary.
+
+        SCOPE-BOUNDARY[oblique-group] machinery: a canonical form of a group that is not coordinate-aligned; ruling: Q3 (a),
+        the orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a geometry whose group is not coordinate-aligned
+        (none is in use).
+        """
+        if not isinstance(lattice, Lattice):
+            raise TypeError(f"lattice must be a Lattice, got {type(lattice).__name__}")
+        d = lattice.axes.ambient
+        component = IdentityComponent(d, tuple(twists))
+        motions = tuple(motions)
+        for m in motions:
+            if not isinstance(m, RigidMotion):
+                raise TypeError(f"the finite part is given as RigidMotions, got {type(m).__name__}")
+            if m.dimension != d:
+                raise ValueError(f"a motion of dimension {m.dimension} cannot generate a group in dimension {d}")
+        if all(_signed_permutation_ints(m.linear) is not None for m in motions):
+            return cls(component, CosetMotions(_canonical_cosets(component, lattice, motions)), lattice)
+        return cls._named(motions, component, lattice)
+
+    @classmethod
+    def _named(cls, motions: "tuple[RigidMotion, ...]", component: IdentityComponent, lattice: Lattice) -> "Realization":
+        """The named arm: close the linear parts at :data:`_ELEMENT_ATOL` and match the closed set element for element
+        against each family's own element set (built from the family's generators, never through the door)."""
+        if component.ambient != 3:
+            raise ValueError(f"{_OBLIQUE_GROUP}: a finite part that is not a set of signed permutations is admitted in dimension 3 only")
+        closed = list(_close_rigid_motions([RigidMotion(m.linear) for m in motions], dimension=3))
+        order = len(closed)
+        candidates: list[Cn | Dnh | _NamedSubgroup] = [Cn(order)]
+        if order % 4 == 0:
+            candidates.append(Dnh(order // 4))
+        if order == 120:
+            candidates.append(_NamedSubgroup.IcosahedralIh)
+        for tag in candidates:
+            family = _named_stack(tag)[0] if _realized_ops(tag) is not None else None
+            if family is None or len(family) != order:
+                continue
+            if all(bool(np.abs(family - m.linear).max(axis=(1, 2)).min() <= _ELEMENT_ATOL) for m in closed):
+                break
+        else:
+            raise ValueError(f"{_OBLIQUE_GROUP}: the finite part is a group of order {order} that is neither a signed-permutation group nor a named family")
+        if lattice.axes.axes:
+            raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no lattice")
+        if any(float(np.abs(m.translation).max()) > 0.0 for m in motions):
+            raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no shift")
+        if all(_signed_permutation_ints(op.linear) is not None for op in _realized_ops(tag) or ()):
+            return cls(component, CosetMotions(_canonical_cosets(component, lattice, tuple(_realized_ops(tag) or ()))), lattice)
+        return cls(component, NamedPointGroup(tag), lattice)
+
+    # -- the named d = 3 groups ----------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _no_lattice() -> Lattice:
+        return Lattice(CoordinateSubspace(3, ()), ())
+
+    @classmethod
+    def trivial(cls) -> "Realization":
+        """The group :math:`\\{e\\}` in space."""
+        return cls.generated_by((), (), cls._no_lattice())
+
+    @classmethod
+    def cn(cls, n: int) -> "Realization":
+        r""":math:`C_n`: the :math:`n` proper rotations about z (``cn(1)`` IS :meth:`trivial`: one group, one spelling)."""
+        tag = Cn(_whole(n, "n"))
+        ops = _realized_ops(tag) or []
+        if all(_signed_permutation_ints(op.linear) is not None for op in ops):
+            return cls.generated_by(tuple(ops), (), cls._no_lattice())
+        return cls(IdentityComponent(3, ()), NamedPointGroup(tag), cls._no_lattice())
+
+    @classmethod
+    def dnh(cls, n: int) -> "Realization":
+        r""":math:`D_{nh}` of order :math:`4n`: the prism group about z."""
+        tag = Dnh(_whole(n, "n"))
+        ops = _realized_ops(tag) or []
+        if all(_signed_permutation_ints(op.linear) is not None for op in ops):
+            return cls.generated_by(tuple(ops), (), cls._no_lattice())
+        return cls(IdentityComponent(3, ()), NamedPointGroup(tag), cls._no_lattice())
+
+    @classmethod
+    def mirror(cls, axis: str) -> "Realization":
+        r""":math:`\{e, \sigma_a\}`, the reflection in the plane NORMAL to ``axis``."""
+        return cls.generated_by((_reflections(_checked_axis(axis))[0],), (), cls._no_lattice())
+
+    @classmethod
+    def so2(cls, axis: str) -> "Realization":
+        r""":math:`SO(2)_a`, the rotations about ``axis``."""
+        return cls.generated_by((), ((_skew(_axis_vector(_checked_axis(axis))), np.zeros(3)),), cls._no_lattice())
+
+    @classmethod
+    def o2(cls, axis: str) -> "Realization":
+        r""":math:`O(2)_a`, the rotations about ``axis`` and the mirrors through it."""
+        axis = _checked_axis(axis)
+        sigma = RigidMotion.reflection(normal=_axis_vector(_perpendicular_letter(axis)))
+        return cls.generated_by((sigma,), ((_skew(_axis_vector(axis)), np.zeros(3)),), cls._no_lattice())
+
+    @classmethod
+    def dinfh(cls) -> "Realization":
+        r""":math:`D_{\infty h}` about z: the rotations, :math:`\sigma_h` and the vertical mirrors."""
+        return cls.generated_by(
+            (RigidMotion.reflection(normal=_axis_vector("z")), RigidMotion.reflection(normal=_axis_vector("x"))),
+            ((_skew(_axis_vector("z")), np.zeros(3)),),
+            cls._no_lattice(),
+        )
+
+    @classmethod
+    def so3(cls) -> "Realization":
+        r""":math:`SO(3)`."""
+        return cls.generated_by((), tuple((_skew(e), np.zeros(3)) for e in np.eye(3)), cls._no_lattice())
+
+    @classmethod
+    def o3(cls) -> "Realization":
+        r""":math:`O(3)`: :math:`SO(3)` and the inversion."""
+        return cls.generated_by(
+            (RigidMotion.inversion(3),), tuple((_skew(e), np.zeros(3)) for e in np.eye(3)), cls._no_lattice()
+        )
+
+    @classmethod
+    def oh(cls) -> "Realization":
+        r""":math:`O_h`, the 48 signed permutations, from a cyclic permutation, a transposition and a sign flip."""
+        generators = (
+            RigidMotion.signed_permutation(permutation=(1, 2, 0), signs=(1.0, 1.0, 1.0)),
+            RigidMotion.signed_permutation(permutation=(1, 0, 2), signs=(1.0, 1.0, 1.0)),
+            RigidMotion.signed_permutation(permutation=(0, 1, 2), signs=(-1.0, 1.0, 1.0)),
+        )
+        return cls.generated_by(generators, (), cls._no_lattice())
+
+    @classmethod
+    def ih(cls) -> "Realization":
+        r""":math:`I_h`, the 120 elements of the icosahedral group."""
+        return cls(IdentityComponent(3, ()), NamedPointGroup(_NamedSubgroup.IcosahedralIh), cls._no_lattice())
+
+    # -- the data ---------------------------------------------------------------------------------------------------
+
+    def content_parts(self) -> "tuple[tuple[str, object], ...]":
+        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
+        string pair), the lattice (sorted ``(axis, length)`` pairs, each length a string pair) and the finite part."""
+        c = self.component
+        rotation = c._rotation
+        if rotation[0] == "axis":
+            rotation = ("axis", rotation[1], _pair(rotation[2]))
+        lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
+        if isinstance(self.finite, CosetMotions):
+            finite: tuple = ("cosets", tuple(
+                (_signed_permutation_ints(m.linear), tuple(_pair(Fraction(float(x))) for x in m.translation))
+                for m in self.finite.motions
+            ))
+        else:
+            finite = ("tag", _tag_text(self.finite.tag))
+        return (
+            ("dimension", c.ambient),
+            ("translations", c.translations.axes),
+            ("rotation", rotation),
+            ("lattice", lattice),
+            ("finite", finite),
+        )
+
+    @property
+    def dimension(self) -> int:
+        """The dimension :math:`d` of the space the group acts on."""
+        return self.component.ambient
+
+    @property
+    def lie_dimension(self) -> int:
+        """The dimension of the Lie algebra, the translations included (the old ``dim``; ``dimension`` is the ambient field)."""
+        return self.component.lie_dimension
 
     @property
     def is_finite(self) -> bool:
-        return self.component.dim == 0
+        """``True`` for a group with no continuous part and no lattice: its representatives are every element."""
+        return self.component.lie_dimension == 0 and not self.lattice.axes.axes
+
+    @property
+    def is_trivial(self) -> bool:
+        r"""``True`` for :math:`\{e\}` (a property, as ever: written without parentheses)."""
+        return self.is_finite and isinstance(self.finite, CosetMotions) and len(self.finite.motions) == 1
+
+    @property
+    def representatives(self) -> "tuple[RigidMotion, ...]":
+        """One motion per coset of the continuous part and the lattice, the identity first (every element, for a finite group)."""
+        if isinstance(self.finite, CosetMotions):
+            return self.finite.motions
+        return _named_elements(self.finite.tag)
 
     @property
     def elements(self) -> "tuple[RigidMotion, ...]":
-        """Every element — defined for a FINITE group, where the
-        representatives are the elements."""
+        """Every element, defined for a FINITE group, where the representatives are the elements."""
         if not self.is_finite:
             raise ValueError(
-                "a continuous group has no finite element set; ask its "
-                "identity component and coset representatives instead."
+                "a continuous group has no finite element set; ask its identity component and coset representatives instead."
             )
         return self.representatives
 
+    @property
+    def name(self) -> str:
+        """The name of the group: a string, never ``None``.
+
+        A named constructor's value answers that constructor's name (the first of the 27 named groups, in the order
+        Trivial first, that it equals); any other group answers a rendering of its canonical form that prints all five content
+        parts, so two different groups have two names.
+        """
+        for tag, group in _named_groups():
+            if group == self:
+                return SubgroupOfO3(tag).name
+        return "Realization" + "".join(f"[{label}={value!r}]" for label, value in self.content_parts())
+
+    @property
+    def rotation_axis(self) -> "int | None":
+        r"""The coordinate index of the axis every element of an AXIAL group in space fixes pointwise, else ``None``
+        (:math:`D_{\infty h}` flips its axis, :math:`SO(3)` and :math:`O(3)` move it, a finite group has none)."""
+        kind = self.component._rotation
+        if self.dimension != 3 or kind[0] != "axis":
+            return None
+        a = kind[1]
+        if all(np.array_equal(m.linear[:, a], np.eye(3)[a]) for m in self.representatives):
+            return a
+        return None
+
+    @property
+    def mirror_axis(self) -> "int | None":
+        """The negated coordinate index of a single-mirror group in space (its sole non-identity element is one coordinate
+        reflection through the origin), else ``None``."""
+        if self.dimension != 3 or not isinstance(self.finite, CosetMotions) or not self.is_finite:
+            return None
+        if len(self.finite.motions) != 2:
+            return None
+        m = self.finite.motions[1]
+        diagonal = np.diag(m.linear)
+        if np.abs(m.translation).max() == 0.0 and np.array_equal(m.linear, np.diag(diagonal)) and int((diagonal == -1.0).sum()) == 1:
+            return int(np.flatnonzero(diagonal == -1.0)[0])
+        return None
+
+    # -- membership and the laws ------------------------------------------------------------------------------------
+
+    def _stack(self) -> "tuple[np.ndarray, np.ndarray]":
+        if isinstance(self.finite, CosetMotions):
+            return self.finite._stack  # type: ignore[attr-defined]
+        return _named_stack(self.finite.tag)
+
     def contains_element(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
-        r"""``motion`` :math:`\in G`: it lies in some coset :math:`r\,G^0`,
-        i.e. :math:`r^{-1} g \in G^0` for some representative :math:`r`."""
-        Q = motion.linear
-        return any(
-            self.component._contains_matrix(r.linear.T @ Q, atol)
-            for r in self.representatives
+        r"""``motion`` :math:`\in G`, on the data: it lies in some coset :math:`r\,G^0(U + \Lambda)`, i.e. :math:`r^{-1}g`
+        has a linear part in the rotation group and a shift in :math:`U + \Lambda` (and, on a screw, along its axis at
+        the pitch of its turn).  The whole motion is read, translation included."""
+        if motion.dimension != self.dimension:
+            raise ValueError(f"a motion of dimension {motion.dimension} is not an element of a group in dimension {self.dimension}")
+        Qs, ts = self._stack()
+        Q, t = motion.linear, motion.translation
+        d = self.dimension
+        Qd = np.einsum("rji,jk->rik", Qs, Q)
+        shift = np.einsum("rji,rj->ri", Qs, t[None, :] - ts)
+        kind = self.component._rotation
+        if kind[0] in ("none", "general"):
+            ok = np.abs(Qd - np.eye(d)).max(axis=(1, 2)) <= atol
+        else:
+            ok = np.linalg.det(Qd) > 0.0
+            if kind[0] == "axis":
+                a = kind[1]
+                ok &= np.abs(Qd[:, :, a] - np.eye(d)[a]).max(axis=1) <= atol
+        U = self.component.translations.axes
+        pitch = float(self.component.pitch)
+        for i in range(d):
+            if i in U:
+                continue
+            x = shift[:, i]
+            if i in self.lattice.axes.axes:
+                length = self.lattice.lengths[self.lattice.axes.axes.index(i)]
+                ok &= np.abs(x - length * np.round(x / length)) <= atol
+            elif kind[0] == "axis" and i == kind[1] and pitch != 0.0:
+                b, c = (i + 1) % 3, (i + 2) % 3
+                theta = np.arctan2(Qd[:, c, b], Qd[:, b, b])
+                turns = np.round((x / pitch - theta) / (2.0 * np.pi))
+                ok &= np.abs(x - pitch * (theta + 2.0 * np.pi * turns)) <= atol
+            else:
+                ok &= np.abs(x) <= atol
+        return bool(ok.any())
+
+    def _lattice_translations(self) -> "tuple[RigidMotion, ...]":
+        d = self.dimension
+        return tuple(
+            RigidMotion.translation_by(length * np.eye(d)[a]) for a, length in zip(self.lattice.axes.axes, self.lattice.lengths)
+        )
+
+    def contains(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
+        r""":math:`H \subseteq G`: :math:`\mathfrak h \subseteq \mathfrak g` (exactly), every representative of :math:`H` and
+        every lattice translation of :math:`H` is an element of :math:`G`."""
+        if other.dimension != self.dimension:
+            return False
+        return (
+            self.component.contains(other.component)
+            and all(self.contains_element(s, atol=atol) for s in other.representatives)
+            and all(self.contains_element(s, atol=atol) for s in other._lattice_translations())
         )
 
     def is_subset_of_product(
         self, *, gamma: "Realization", kappa: "Realization", atol: float = _ELEMENT_ATOL,
     ) -> bool:
-        r""":math:`G \subseteq \Gamma K` — :math:`\mathfrak g \subseteq \mathfrak k`
-        and every representative :math:`r` of :math:`G` has some :math:`\gamma
-        \in \Gamma` with :math:`\gamma^{-1} r \in K` (the theorem is on
-        :meth:`SubgroupOfO3.is_subset_of_product`, which guards that
-        :math:`\Gamma` is finite before delegating here).  :meth:`contains` is
-        the :math:`\Gamma = \{e\}` case."""
-        if not kappa.component.contains(self.component, atol=atol):
+        r""":math:`G \subseteq \Gamma K`: :math:`\mathfrak g \subseteq \mathfrak k` and every representative :math:`r` of
+        :math:`G` (and every lattice translation) has some :math:`\gamma \in \Gamma` with :math:`\gamma^{-1} r \in K`
+        (the theorem is on :meth:`SubgroupOfO3.is_subset_of_product`, which guards that :math:`\Gamma` is finite before
+        delegating here).  :meth:`contains` is the :math:`\Gamma = \{e\}` case."""
+        if not kappa.component.contains(self.component):
             return False
         return all(
             any(kappa.contains_element(g.inverse() @ r, atol=atol) for g in gamma.elements)
-            for r in self.representatives
-        )
-
-    def contains(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
-        r""":math:`H \subseteq G`: :math:`H^0 \subseteq G^0` (connected, so
-        through the Lie algebras) and every representative of :math:`H` is
-        an element of :math:`G`."""
-        return self.component.contains(other.component, atol=atol) and all(
-            self.contains_element(s, atol=atol) for s in other.representatives
+            for r in (*self.representatives, *self._lattice_translations())
         )
 
     def is_normalised_by(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
-        r""":math:`g G g^{-1} = G`: :math:`g` preserves :math:`\mathfrak g` and
-        conjugates every representative into :math:`G` — for a finite group,
-        the conjugated element set equals the element set."""
-        return self.component.is_normalised_by(motion, atol=atol) and all(
-            self.contains_element(r.conjugated_by(motion), atol=atol)
-            for r in self.representatives
-        )
+        r""":math:`g G g^{-1} = G` for the WHOLE motion :math:`g = (A, s)`: :math:`g` preserves :math:`\mathfrak g`, carries
+        the lattice onto itself and conjugates every representative into :math:`G`, where conjugation sends :math:`(Q, t)`
+        to :math:`(AQA^{-1},\, At + (I - AQA^{-1})s)`.  This answers the descent to :math:`\mathbb{R}^d/G`; the descent to
+        :math:`S^{d-1}/P` is the question of :meth:`linear_part`, asked of the linear part of the motion.  A
+        translation along a mirror's normal does not normalise the mirror: the answer of the linear part alone is
+        ``True``, and `[M]` 6 of 6 probed groups are fooled by it."""
+        if motion.dimension != self.dimension:
+            raise ValueError(f"a motion of dimension {motion.dimension} cannot normalise a group in dimension {self.dimension}")
+        if not self.component.is_normalised_by(motion, atol=atol):
+            return False
+        if not all(self.contains_element(RigidMotion.translation_by(motion.linear @ t.translation), atol=atol) for t in self._lattice_translations()):
+            return False
+        return all(self.contains_element(r.conjugated_by(motion), atol=atol) for r in self.representatives)
 
     def normalises(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
-        r"""Every element of :math:`G` normalises :math:`H`: the identity
-        component exactly (:meth:`IdentityComponent.normalises`), the
-        representatives one by one."""
-        return self.component.normalises(other, atol=atol) and all(
-            other.is_normalised_by(r, atol=atol) for r in self.representatives
+        r"""Every element of :math:`G` normalises :math:`H`: the identity component exactly
+        (:meth:`IdentityComponent.normalises`), the representatives and the lattice translations one by one."""
+        return (
+            self.component.normalises(other, atol=atol)
+            and all(other.is_normalised_by(r, atol=atol) for r in self.representatives)
+            and all(other.is_normalised_by(t, atol=atol) for t in self._lattice_translations())
+        )
+
+    def linear_part(self) -> "Realization":
+        r"""The group of linear parts: the rotation algebra and the finite part with every translation and shift dropped, a
+        :class:`Realization` with no translation, no lattice and no shift (the group :math:`P` of the sequence
+        :math:`1 \to T \to G \to P \to 1`, as acting on directions)."""
+        if isinstance(self.finite, NamedPointGroup):
+            return self
+        d = self.dimension
+        twists = tuple(
+            (W, np.zeros(d))
+            for (W, _), row in zip(self.component._twist_floats, self.component._rows)
+            if any(x != 0 for x in row[: _rotation_count(d)])
+        )
+        return Realization.generated_by(
+            tuple(RigidMotion(m.linear) for m in self.finite.motions), twists, Lattice(CoordinateSubspace(d, ()), ())
+        )
+
+    def generic_orbit_dimension(self, points: np.ndarray) -> int:
+        r"""The dimension of this group's generic orbit through ``points``: the largest :math:`G^0`-orbit over the probe set
+        (:meth:`IdentityComponent.orbit_dimension`; the coset representatives and the lattice move orbits without
+        changing their dimension).  NOT :attr:`lie_dimension`: :math:`O(3)` has dimension 3 and 2-dimensional orbits on
+        :math:`S^2`.  2, 2, 2, 1, 0, 1 on the slab, the 1-D cylinder, the sphere, the (r,z) cylinder, Cartesian 3-D and
+        Cartesian 2-D."""
+        return self.component.orbit_dimension(points)
+
+    @property
+    def orbit_stabiliser(self) -> "Realization":
+        r"""The largest group with this group's orbits: the group an orbit space is NAMED BY (a property: the isotropy at a
+        point is :meth:`Quotient.isotropy`, a different verb).
+
+        A finite group is its own; :math:`SO(3)` gives :math:`O(3)`; a torus gives :math:`O(2)_a` when :math:`O(2)_a`
+        contains it and itself when it contains :math:`O(2)_a` (the stabiliser of the axis as a line,
+        :math:`D_{\infty h}`).  A group with translations or a lattice is not spelled.
+        """
+        if self.is_finite:
+            return self
+        if self.component.translations.axes or self.lattice.axes.axes or self.dimension != 3:
+            raise NotImplementedError(
+                f"the orbit stabiliser of {self.name} — a group with translations or a lattice — is not spelled; no shipped member reaches this."
+            )
+        if self.component.dim == 3:
+            return Realization.o3()
+        axial = Realization.o2(_letter_of(self.component.axis))
+        if axial.contains(self):
+            return axial
+        if self.contains(axial):
+            return self
+        raise NotImplementedError(
+            f"the orbit stabiliser of {self.name} — a group with a torus component neither inside nor containing "
+            f"{axial.name} — is not spelled; no shipped member reaches this."
         )
 
     def generic_images(self, points: np.ndarray) -> "list[np.ndarray]":
         r"""The images of ``points`` under a GENERIC set of the group's elements.
 
-        A finite group: every element.  A torus component: rotations by
-        INCOMMENSURATE angles (:data:`_INCOMMENSURATE_ANGLES`), each composed
-        with every coset representative — a generic element of each
-        component, because a finite sample of a continuous group generates
-        a finite SUBgroup, and a sample of right angles generates
-        :math:`C_4`, which `[M]` 2026-09-02 falsely admits the :math:`m =
-        \pm 4` real-harmonic slots at :math:`L \ge 4` (``vv-principles``
-        #13; a probe of FUNCTIONS cannot be decided exactly the way a point
-        set can, so it samples where no finite subgroup can hide).
-        :math:`SO(3)` and :math:`O(3)` refuse until a consumer needs them.
+        A finite group: every element.  A rotation component: rotations by INCOMMENSURATE angles
+        (:data:`_INCOMMENSURATE_ANGLES`), each composed with every coset representative, a generic element of each
+        component, because a finite sample of a continuous group generates a finite SUBgroup, and a sample of right angles
+        generates :math:`C_4`, which `[M]` 2026-09-02 falsely admits the :math:`m = \pm 4` real-harmonic slots at :math:`L
+        \ge 4` (``vv-principles`` #13).  A continuous translation or a lattice samples the finite part only (a translation
+        does not move a direction).  :math:`SO(3)` and :math:`O(3)` refuse until a consumer needs them.
         """
         pts = np.asarray(points, dtype=float)
-        if self.component.dim == 3:
+        kind = self.component._rotation[0]
+        if kind == "so3":
             raise NotImplementedError(
-                "a group with SO(3) as its identity component has no rotation "
-                "axis to sample about, and its generic images are not sampled "
-                "another way; no consumer has needed them yet."
+                "a group with SO(3) as its identity component has no rotation axis to sample about, and its generic "
+                "images are not sampled another way; no consumer has needed them yet."
             )
-        if self.is_finite:
-            return [pts @ r.linear.T for r in self.representatives]
-        rotations = [
-            RigidMotion.rotation_about_axis(axis=self.component.axis, angle=theta)
-            for theta in _INCOMMENSURATE_ANGLES
-        ]
-        return [
-            pts @ (rotation @ r).linear.T
-            for r in self.representatives
-            for rotation in rotations
-        ]
+        reps = self.representatives
+        if kind in ("none", "general"):
+            return [pts @ r.linear.T for r in reps]
+        if kind == "axis":
+            rotations = [RigidMotion.rotation_about_axis(axis=self.component.axis, angle=a) for a in _INCOMMENSURATE_ANGLES]
+        else:
+            rotations = [RigidMotion(np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])) for a in _INCOMMENSURATE_ANGLES]
+        return [pts @ (rotation @ r).linear.T for r in reps for rotation in rotations]
 
 
 @functools.cache
@@ -1422,48 +2392,65 @@ def _tags_contain(outer, inner) -> bool:
     return _realize(outer).contains(_realize(inner))
 
 
+def _checked_axis(axis: str) -> str:
+    """``axis`` is one of the three coordinate letters, or a ``ValueError`` names it."""
+    if axis not in AXIS_NAMES:
+        raise ValueError(f"axis must be one of {AXIS_NAMES}, got {axis!r}")
+    return axis
+
+
+@functools.cache
+def _named_groups() -> "tuple[tuple[_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O2, Realization], ...]":
+    """The 27 named groups of :class:`SubgroupOfO3`, each with its tag, in the order :attr:`Realization.name` matches them
+    (``Trivial`` before ``Cn(1)``, which is the same group)."""
+    tags = (
+        _NamedSubgroup.Trivial,
+        *(Cn(n) for n in range(2, 7)),
+        *(Dnh(n) for n in range(1, 7)),
+        *(Mirror(a) for a in AXIS_NAMES),
+        *(SO2(a) for a in AXIS_NAMES),
+        *(O2(a) for a in AXIS_NAMES),
+        _NamedSubgroup.Dinfh,
+        _NamedSubgroup.OctahedralOh,
+        _NamedSubgroup.IcosahedralIh,
+        _NamedSubgroup.SO3,
+        _NamedSubgroup.O3,
+    )
+    return tuple((tag, _realize(tag)) for tag in tags)
+
+
 @functools.cache
 def _realize(tag) -> Realization:
-    r"""The realization of a tag — the ONE place the tag is read for structure.
+    r"""The realization of a tag — the ONE place the tag is read for structure, through the named constructors of
+    :class:`Realization`.
 
-    Continuous members by their Lie algebra and coset representatives:
-    :math:`SO(2)_a = \exp(\mathbb R[\hat a]_\times)`; :math:`O(2)_a =
-    SO(2)_a \sqcup SO(2)_a\,\sigma_v`; :math:`D_{\infty h} = SO(2)_z \sqcup
-    SO(2)_z\sigma_h \sqcup SO(2)_z\sigma_v \sqcup SO(2)_z\sigma_h\sigma_v`;
-    :math:`SO(3) = \exp\mathfrak{so}(3)`; :math:`O(3) = SO(3) \sqcup SO(3)(-I)`.
-    Finite members by closing their generating set (:func:`_realized_ops`).
-    Memoised on the tag — an immutable value — because the lattice walk asks
-    :math:`O(n^3)` questions per measure and every one would otherwise re-close
-    the same group (`[M]` a single walk once rebuilt :math:`I_h` 41 times,
-    9.3 s of a 9.4 s walk).
+    :math:`SO(2)_a = \exp(\mathbb R[\hat a]_\times)`; :math:`O(2)_a = SO(2)_a \sqcup SO(2)_a\,\sigma_v`; :math:`D_{\infty h} =
+    SO(2)_z \sqcup SO(2)_z\sigma_h \sqcup SO(2)_z\sigma_v \sqcup SO(2)_z\sigma_h\sigma_v`; :math:`SO(3) = \exp\mathfrak{so}(3)`;
+    :math:`O(3) = SO(3) \sqcup SO(3)(-I)`; the finite members by closing their generating set (:func:`_realized_ops`).
+    Memoised on the tag — an immutable value — because the lattice walk asks :math:`O(n^3)` questions per measure and every
+    one would otherwise re-close the same group (`[M]` a single walk once rebuilt :math:`I_h` 41 times, 9.3 s of a 9.4 s walk).
     """
-    identity = RigidMotion.identity(3)
-    if isinstance(tag, (SO2, O2)):
-        component = IdentityComponent((_skew(_axis_vector(tag.axis)),))
-        if isinstance(tag, SO2):
-            return Realization(component, (identity,))
-        sigma_v = RigidMotion.reflection(
-            normal=_axis_vector(_perpendicular_letter(tag.axis))
-        )
-        return Realization(component, (identity, sigma_v))
-    if tag is _NamedSubgroup.Dinfh:
-        sigma_h = RigidMotion.reflection(normal=_axis_vector("z"))
-        sigma_v = RigidMotion.reflection(normal=_axis_vector("x"))
-        return Realization(
-            IdentityComponent((_skew(_axis_vector("z")),)),
-            (identity, sigma_h, sigma_v, sigma_h @ sigma_v),
-        )
-    if tag is _NamedSubgroup.SO3 or tag is _NamedSubgroup.O3:
-        so3 = IdentityComponent(tuple(_skew(_axis_vector(a)) for a in AXIS_NAMES))
-        representatives = (
-            (identity,) if tag is _NamedSubgroup.SO3
-            else (identity, RigidMotion.inversion(3))
-        )
-        return Realization(so3, representatives)
-    generators = _realized_ops(tag)
-    if generators is None:  # a continuous tag every arm above should have taken
-        raise ValueError(f"{tag!r} is continuous but has no realization arm")
-    return Realization(IdentityComponent(()), tuple(_close_group(generators)))
+    if isinstance(tag, SO2):
+        return Realization.so2(tag.axis)
+    if isinstance(tag, O2):
+        return Realization.o2(tag.axis)
+    if isinstance(tag, Mirror):
+        return Realization.mirror(tag.axis)
+    if isinstance(tag, Cn):
+        return Realization.cn(tag.n)
+    if isinstance(tag, Dnh):
+        return Realization.dnh(tag.n)
+    named = {
+        _NamedSubgroup.Trivial: Realization.trivial,
+        _NamedSubgroup.Dinfh: Realization.dinfh,
+        _NamedSubgroup.OctahedralOh: Realization.oh,
+        _NamedSubgroup.IcosahedralIh: Realization.ih,
+        _NamedSubgroup.SO3: Realization.so3,
+        _NamedSubgroup.O3: Realization.o3,
+    }
+    if tag in named:
+        return named[tag]()
+    raise ValueError(f"{tag!r} is not a member of the lattice; a tag with no arm here would otherwise read as CONTINUOUS.")
 
 
 _INCOMMENSURATE_ANGLES: tuple[float, ...] = (

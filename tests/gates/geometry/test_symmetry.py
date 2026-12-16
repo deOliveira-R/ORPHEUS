@@ -2441,48 +2441,47 @@ class TestR1TheOrbitStabiliserIsAGenuineMaximum:
 
 
 class TestR1TheRealizationRefusesIllegalStates:
-    r"""The guards travel with the theorem (elegance review, 2026-09-03).
+    r"""The guards travel with the theorem (elegance review, 2026-09-03), posed on the twists of the group with translations.
 
-    Every predicate on :class:`IdentityComponent` reads ``dim`` as
-    ``len(generators)``, where the mathematics means RANK, and
-    :math:`\mathfrak{so}(3)` has subalgebras of dimension 0, 1 and 3 only. So
-    a dependent, non-skew or two-element basis must be refused where it is
-    written: `[M]` before the guard, ``IdentityComponent((X, X, X))`` read as
-    :math:`\mathfrak{so}(3)` and admitted every proper motion, and
-    ``Realization(IdentityComponent(()), ())`` was a "group" whose
-    ``contains_element(identity)`` was ``False``.  The mutation battery's
-    two-generator arm is now UNINSTALLABLE — refused at construction — which
-    is the strongest verdict a guard can earn, and this class is its direct
-    witness (``vv-principles`` #11: one positive leg, the negative legs).
+    A component is a basis of twists :math:`(\omega, v)` of :math:`\mathfrak{se}(d)`, read exactly in the rationals.  The
+    rotation rank is derived, so a dependent basis is not an illegal state (it reduces to its rank); what is refused is a
+    pair of twists whose bracket lies outside their span (the rotations about x and about z force the one about y), a
+    non-skew rotation part, and a finite part that is empty or does not put the identity first.  `[M]` before the first
+    guard, ``IdentityComponent((X, X, X))`` read as :math:`\mathfrak{so}(3)` and admitted every proper motion, and a
+    realization with no identity coset was a "group" whose ``contains_element(identity)`` was ``False``
+    (``vv-principles`` #11: one positive leg, the negative legs).
     """
 
     @pytest.mark.foundation
-    def test_a_two_dimensional_or_dependent_or_non_skew_basis_is_refused(self) -> None:
+    def test_a_two_dimensional_or_non_skew_basis_is_refused_and_a_dependent_one_reduces(self) -> None:
         skew_z = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
         skew_x = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
-        # positive leg: the three legal dimensions construct
-        for generators in ((), (skew_z,), (skew_x, skew_z, skew_x @ skew_z - skew_z @ skew_x)):
-            assert IdentityComponent(generators).dim == len(generators)
-        with pytest.raises(ValueError, match="dimension 0, 1 or 3, not 2"):
-            IdentityComponent((skew_x, skew_z))
-        with pytest.raises(ValueError, match="linearly dependent"):
-            IdentityComponent((skew_z, skew_z, skew_z))
+        skew_y = skew_z @ skew_x - skew_x @ skew_z
+        zero = np.zeros(3)
+        # positive leg: the three legal ranks construct
+        for twists in ((), ((skew_z, zero),), ((skew_x, zero), (skew_z, zero), (skew_y, zero))):
+            assert IdentityComponent(3, twists).dim == len(twists)
+        with pytest.raises(ValueError, match="do not close under the bracket"):
+            IdentityComponent(3, ((skew_x, zero), (skew_z, zero)))
+        assert IdentityComponent(3, ((skew_z, zero), (skew_z, zero), (skew_z, zero))).dim == 1
         with pytest.raises(ValueError, match="skew-symmetric"):
-            IdentityComponent((np.eye(3),))
+            IdentityComponent(3, ((np.eye(3), zero),))
 
     @pytest.mark.foundation
-    def test_a_zero_generator_is_refused_as_dependent_not_as_non_skew(self) -> None:
-        with pytest.raises(ValueError, match="linearly dependent"):
-            IdentityComponent((np.zeros((3, 3)),))
+    def test_a_zero_twist_adds_no_dimension(self) -> None:
+        assert IdentityComponent(3, ((np.zeros((3, 3)), np.zeros(3)),)).lie_dimension == 0
 
     @pytest.mark.foundation
     def test_an_empty_or_identity_less_coset_list_is_refused(self) -> None:
-        trivial = IdentityComponent(())
+        from orpheus.geometry.symmetry import CoordinateSubspace, CosetMotions, Lattice
+
+        trivial = IdentityComponent(3, ())
+        no_lattice = Lattice(CoordinateSubspace(3, ()), ())
         identity = RigidMotion.identity(3)
         sigma_y = RigidMotion.reflection(normal=np.array([0.0, 1.0, 0.0]))
         # positive leg
-        assert Realization(trivial, (identity, sigma_y)).contains_element(sigma_y)
+        assert Realization(trivial, CosetMotions((identity, sigma_y)), no_lattice).contains_element(sigma_y)
         with pytest.raises(ValueError, match="must not be empty"):
-            Realization(trivial, ())
-        with pytest.raises(ValueError, match="first coset representative must be the identity"):
-            Realization(trivial, (sigma_y, identity))
+            CosetMotions(())
+        with pytest.raises(ValueError, match="canonical coset representatives"):
+            Realization(trivial, CosetMotions((sigma_y, identity)), no_lattice)

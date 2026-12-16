@@ -2473,6 +2473,152 @@ than the edges anyone thought to name — the same reason the
 compatibility law is run at every denominator it has ever been run at
 rather than only at the newest one.
 
+.. _manifold-group-with-translations:
+
+The group with translations: twists, the pitch, polar admission and the section
+--------------------------------------------------------------------------------
+
+The subgroups of :math:`O(3)` above fix the origin. A geometry's symmetry group does not: a slab is invariant under
+every translation parallel to its faces, a cylinder under translations along its axis, a lattice cell under a lattice.
+So :class:`~orpheus.geometry.symmetry.Realization` is the head for a closed subgroup of the rigid motions
+:math:`E(d)` of space of dimension :math:`d \le 3`, and it sits in the exact sequence
+
+.. math::
+
+   1 \to T \to G \to P \to 1, \qquad T = G \cap \mathbb{R}^d,\quad P \subset O(d),
+
+with :math:`T` a continuous part :math:`U` (a linear subspace) plus a lattice :math:`\Lambda` in a complement of
+:math:`U`. A rotation generator may carry a translation along its axis (its **pitch**), and a finite element may
+carry a shift (a glide, or a mirror about a plane that does not pass through the origin).
+
+**The twist model.** The identity component :math:`G^0` is a basis of twists :math:`(\omega, v)` in
+:math:`\mathfrak{se}(d)`: :math:`\omega` a :math:`d \times d` skew matrix and :math:`v \in \mathbb{R}^d`, the motion
+:math:`x \mapsto e^{t\omega}x + \dots` with Killing field :math:`X(p) = \omega p + v`. The twists with :math:`\omega = 0`
+are the translations :math:`U`, a :class:`~orpheus.geometry.symmetry.CoordinateSubspace` (an oblique subspace cannot
+be spelled). The basis must close under the bracket :math:`[(\omega_1, v_1), (\omega_2, v_2)] = ([\omega_1, \omega_2],
+\omega_1 v_2 - \omega_2 v_1)`; the rotations about x and about z force the one about y, so that pair is refused, and
+:math:`\mathfrak{so}(2) + \langle e_z\rangle` (the 1-D radial cylinder) constructs. A rotation generator keeps the
+component of its :math:`v` along its axis, reduced modulo :math:`U`: that is the pitch. A component of :math:`v`
+perpendicular to the axis would put the axis off the origin, and a posed centre belongs to the level of the region
+partition, not to the group, so the door refuses it.
+
+**Twelve rows.** With :math:`e_x, e_y, e_z` the axes and :math:`0` the zero vector, the actions of interest are the
+twelve rows ``r1`` none; ``r2`` :math:`(0, e_z)` (Cartesian 2-D); ``r3`` :math:`(0, e_x), (0, e_y)`; ``r4`` the three
+translations; ``r5`` :math:`(e_z, 0)` (the :math:`(r,z)` cylinder); ``r6`` :math:`(e_z, 0.3\,e_z)` (a screw); ``r7``
+:math:`(e_z, 0), (0, e_z)` (the 1-D radial cylinder); ``r8`` :math:`(e_z, 0), (0, e_x), (0, e_y)` (the slab about z);
+``r9`` the same at pitch :math:`0.3`; ``r10`` :math:`(e_z, 0)` and the three translations; ``r11`` the three
+rotations (the sphere); ``r12`` the three rotations and the three translations. Every row is a value of the type,
+because the pitch lives on the rotation generator: that is what lets the admission rule below refuse a screw instead of the
+type being unable to hold one.
+
+**Polar admission.** A group acts *polarly* when a flat section :math:`\Sigma` meets every orbit orthogonally; then the
+orbit space is :math:`\Sigma / W` and its coordinates are Cartesian in :math:`\Sigma`. The orbit-normal distribution at
+:math:`x` is :math:`N_x = \{\xi : \xi\cdot X(x) = 0\ \text{for every Killing field } X\}`. It is integrable (Frobenius)
+iff for every :math:`\xi, \eta \in N_x` and every rotation part :math:`\omega` of the algebra
+
+.. math::
+
+   \omega\cdot(\xi\times\eta) = 0,
+
+because :math:`\operatorname{curl} X = 2\omega` and :math:`dX^\flat(\xi,\eta) = 2\,\omega\cdot(\xi\times\eta)`. A flat
+orthogonal section exists exactly when :math:`N` is integrable (necessity is the Frobenius theorem; sufficiency for
+these rows is the oracle below). The test is basis-free: the per-generator form :math:`X\cdot\operatorname{curl}X = 0`
+is a quadratic form on the algebra, so its verdict depends on the generating set (it fails in 40 of 40 random bases
+of the 1-D radial cylinder, row ``r7``, and it over-refuses ``r9``), and a test at a sample point reads a larger
+:math:`N_x` on a singular stratum and refuses legal groups. No production code samples points.
+
+**The exact rule.** The door reduces the component to its canonical form before the invariant is asked: :math:`U` is a
+coordinate subspace; the rotation kind is none, one coordinate axis :math:`a` with a pitch :math:`h`, or
+:math:`\mathfrak{so}(3)`; a pitch survives the reduction only when :math:`U` does not hold the axis. On that form,
+**the action is non-polar iff the rotation kind is one axis** :math:`a`, :math:`h \ne 0`, **and** :math:`U \ne a^\perp`.
+The derivation, by cases. With no rotation :math:`N_x = U^\perp` is constant, so integrable. With
+:math:`\mathfrak{so}(3)`, bracket closure makes :math:`U` invariant under every rotation, so :math:`U` is :math:`0` or
+:math:`\mathbb{R}^3`, and :math:`N_x` is the radial line or :math:`0`. With one axis and a pitch, bracket closure makes
+:math:`U` one of :math:`0`, :math:`\langle a\rangle`, :math:`a^\perp`, :math:`\mathbb{R}^3`. If :math:`U` holds :math:`a`
+the pitch reduces to 0. If :math:`U = a^\perp` and :math:`h \ne 0` the orbits are all of :math:`\mathbb{R}^3`
+and :math:`N_x = 0`, so there is nothing to integrate (``r9``, whose section is a point). If :math:`U = 0` and
+:math:`h \ne 0`, :math:`N_x` is 2-dimensional off the axis with unit normal :math:`X/|X|`, and
+
+.. math::
+
+   \omega\cdot(\xi\times\eta) = \frac{\omega\cdot X}{|X|} = \frac{h}{\sqrt{\rho^2 + h^2}}
+
+at distance :math:`\rho` from the axis, never 0: non-polar (``r6``). If :math:`h = 0` the field :math:`\omega\times p`
+is hypersurface-orthogonal (its orthogonal surfaces are the half-planes through the axis).
+
+**The oracle.** The residual :math:`\max |\xi^{\mathsf T} W \eta|` over orthonormal bases of :math:`N_x` and of the
+rotation parts :math:`W`, evaluated at the three generic points :math:`(0.4, 0.3, 0.2)`, :math:`(-0.7, 0.2, 0.5)`,
+:math:`(0.1, -0.6, 0.3)` (where every row's orbit has its generic dimension), is zero to :math:`10^{-12}` on exactly the
+rows the rule admits, 12 of 12 verdicts agree, and on ``r6`` it equals :math:`h/\sqrt{\rho^2+h^2}` (0.514496, 0.381000,
+0.442326 at pitch 0.3). Eleven of twelve rows are admitted; the screw ``r6`` only is refused. The oracle lives in the
+gate (``tests/gates/geometry/test_spatial_group.py``, G2b), never in production, so the rule and its oracle are two
+independent routes to one verdict.
+
+**The refusal.** :class:`~orpheus.geometry.symmetry.NonPolarAction` names the axis, the pitch (printed as the double
+it came from, so ``r6`` reads ``pitch 0.3``), the translation axes of :math:`U`, and the residual as a function of
+:math:`\rho` rather than a number at a point: ``h/sqrt(rho^2+h^2)``. It is a declared scope boundary, not an unspellable
+state: the screw is a value the invariant refuses, and a general orbit-space engine for non-polar actions is the
+machinery that would retire it.
+
+**One group, one form.** Two generating sets of one group must compare equal and hash alike, and the content key
+needs an exact encoding that a comparison at a tolerance cannot give: the mirrors at :math:`x = 0.1` and at
+:math:`x = 0.1 + \varepsilon` reduce to :math:`0.2` and :math:`0.19999999999999996` on one group, so a tolerance equality
+has no hash. :class:`~orpheus.geometry.symmetry.Realization` therefore has value identity from an exact canonical form,
+built at one restricted door, :meth:`~orpheus.geometry.symmetry.Realization.generated_by`, and compared by equality, never
+by a tolerance. Every admitted real is converted to its exact rational (each double is a dyadic rational); the form holds
+each rational as a pair of decimal strings, which the content encoding carries (``Fraction(0.1)`` has the denominator
+:math:`2^{55} = 36028797018963968`, beyond the :math:`2^{53}` an integer may reach in the encoding). The reduction is row
+reduction over the rationals, never a floating orthonormalisation, so the pitch of ``r6`` is the rational of
+:math:`0.3`, printed as ``0.3``, not :math:`0.30000000000000004`; a coset's shift is reduced modulo :math:`U + \Lambda`
+(to zero along a translation axis, into :math:`[0,\text{length})` along a lattice axis) and its representative is
+the signed permutation with the fewest entries differing from the identity, then the least row-major tuple. The form is the tuple (dimension,
+translation axes, rotation kind with its pitch, the sorted lattice, the finite part), the five content parts of
+:class:`~orpheus.geometry.symmetry.Realization`. The finite part is the coset motions when every coset has a
+coordinate signed-permutation representative (a mirror, :math:`C_4`, :math:`D_{4h}`, :math:`O_h` are never tagged), and a
+:class:`~orpheus.geometry.symmetry.NamedPointGroup` otherwise (:math:`C_3`, :math:`C_6`, :math:`D_{6h}`, :math:`I_h`,
+whose closure is the family's own theorem, and which admits no shift and no lattice). Closure is decided exactly: the
+glide :math:`(x, y) \mapsto (x + \tfrac12, -y)` on the plane squares to the translation by 1, so without that lattice it is
+refused (invariant I2), while the mirror about :math:`y = \tfrac14` is built from a shift along its normal.
+
+**The whole motion normalises, or it does not.** :math:`g = (A, s)` normalises :math:`G` when conjugation
+:math:`(Q, t) \mapsto (AQA^{-1},\; At + (I - AQA^{-1})s)` maps :math:`G` to itself. Asked of the linear part only the
+answer is ``True`` for the translation by :math:`e_x` against each of six probed groups (:math:`O(3)`,
+:math:`D_{\infty h}`, :math:`O(2)_x`, :math:`O(2)_z`, :math:`SO(2)_z` and the mirror about :math:`x = 0`), none of
+which that translation normalises. :meth:`~orpheus.geometry.symmetry.Realization.is_normalised_by` reads the whole motion and
+answers the descent to :math:`\mathbb{R}^d/G`; ``linear_part().is_normalised_by(motion.linear_part)`` answers the descent to
+:math:`S^{d-1}/P`, and the callers that descend a sphere ask the second.
+
+**The dimension cap.** The group is refused above dimension 3. The twist model admits a double rotation in
+:math:`d = 4`, in the planes :math:`(0,1)` and :math:`(2,3)`, that is *not* polar although each plane rotation is, so the
+admission rule above is stated and gated for :math:`d \le 3` only. It is a declared scope boundary until a geometry in
+:math:`d > 3` exists.
+
+**The section.** :meth:`~orpheus.geometry.spatial_group.Section.of` derives :math:`\Sigma` and
+:math:`W = N_G(\Sigma)/Z_G(\Sigma)` from the whole group, never stored on it, and the closed chamber :math:`C` of
+:math:`W`. For a finite :math:`W` generated by reflections the chamber meets each orbit exactly once (Humphreys 1990,
+section 1.12); a lone :math:`C_2` about x with the chamber :math:`y \ge 0` meets 20 of 124 grid orbits twice, so a
+:math:`W` not generated by reflections is refused. A group with a lattice or a shift, one whose chamber wall is not a
+coordinate hyperplane (:math:`D_{nh}`, :math:`n \ge 3`, :math:`O_h`, :math:`I_h`), and a transitive group (whose section is
+a point) are each refused with their own boundary. ``direction(axis)`` is the ambient column of the section's
+coordinate (the :math:`(r,z)` section maps 1 to 2) and raises when the section has no such axis, so a slab's section
+refuses the face :math:`(1, +1)` where a missing refusal would answer column 1, the silent wrong frame of a face.
+
+**The parse edge.** :func:`~orpheus.geometry.spatial_group.group_of` reads a coordinate word and the dimension of the
+orbit space (``CYLINDRICAL`` names two groups: the 1-D radial cylinder keeps the z translations, the :math:`(r,z)`
+cylinder keeps none) into one of six groups; :func:`~orpheus.geometry.spatial_group.coord_of` is its inverse on those six.
+
+**Per unit measure.** The orbit of a point is a copy of :math:`U` times a compact piece, of infinite volume when
+:math:`U` is not zero, and Haar measure on :math:`U` has no canonical scale; any volume of an orbit is stated per unit
+measure of :math:`U` (the slab per unit area, rank 2; the 1-D cylinder per unit height, rank 1; Cartesian 2-D per unit
+length of z, rank 1; finite orbits rank 0). The translation rank is :math:`\dim U`.
+
+**What stays.** :class:`~orpheus.geometry.symmetry.SubgroupOfO3` and today's accessors of ``Realization``
+(``representatives``, ``elements``, ``is_finite``) and of ``IdentityComponent`` (``generators``, ``dim``, ``axis``,
+``fixes``, ``orbit_dimension``, ``contains``) keep their meaning on the rotation part, so no reader outside
+``symmetry.py`` moves; the named constructors ``Realization.cn``, ``dnh``, ``mirror``, ``so2``, ``o2``, ``trivial``,
+``dinfh``, ``oh``, ``ih``, ``so3`` and ``o3`` are the body of ``_realize(tag)``, so ``SubgroupOfO3.realization`` and the
+constructors are one derivation.
+
 .. _manifold-so2-axis-lattice:
 
 What the axis buys in the containment lattice
