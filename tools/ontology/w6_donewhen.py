@@ -51,7 +51,8 @@ COORD_MEMBERS = frozenset(
 TAG_STRINGS = frozenset({"cartesian", "cylindrical", "spherical", "slab", "cylinder", "sphere",
                          "radial_spherical", "radial_cylindrical"})
 PARSE_EDGE = frozenset({("orpheus/geometry/spatial_group.py", "group_of"),
-                        ("orpheus/geometry/spatial_group.py", "coord_of")})
+                        ("orpheus/geometry/spatial_group.py", "coord_of"),
+                        ("orpheus/geometry/spatial_group.py", "_group_table")})  # the one table both read
 # DW2b: the attributes that relabel the coordinate word.
 RELABEL = frozenset({"kept_columns", "acts_on_kept_space", "is_cartesian", "is_curvilinear", "kept_axes",
                      "orbit_dimension", "orbit_rank", "radial_block_dimension"})

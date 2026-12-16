@@ -119,7 +119,7 @@ import operator
 from dataclasses import InitVar, dataclass, field
 from enum import Enum
 from fractions import Fraction
-from typing import Callable, ClassVar, Iterable, Literal
+from typing import Callable, ClassVar, Iterable, Literal, SupportsIndex
 
 import numpy as np
 
@@ -1084,10 +1084,9 @@ def _whole(value: object, label: str) -> int:
     """``value`` as an ``int``: an integer or a numpy integer, never a ``bool``, a float or a string."""
     if isinstance(value, bool):
         raise TypeError(f"{label} must be an integer, got the bool {value!r}")
-    try:
-        return operator.index(value)  # type: ignore[call-overload]
-    except TypeError:
-        raise TypeError(f"{label} must be an integer, got {value!r} of type {type(value).__name__}") from None
+    if not isinstance(value, SupportsIndex):
+        raise TypeError(f"{label} must be an integer, got {value!r} of type {type(value).__name__}")
+    return operator.index(value)
 
 
 def _exact(value: object, label: str) -> Fraction:
@@ -2454,6 +2453,9 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         generates :math:`C_4`, which `[M]` 2026-09-02 falsely admits the :math:`m = \pm 4` real-harmonic slots at :math:`L
         \ge 4` (``vv-principles`` #13).  A continuous translation or a lattice samples the finite part only (a translation
         does not move a direction).  :math:`SO(3)` and :math:`O(3)` refuse until a consumer needs them.
+
+        The images of a continuous group depend on WHICH element represents each coset, since a representative is composed with
+        the sampled angles and not with the whole circle: another choice samples other points of the same orbits.
         """
         pts = np.asarray(points, dtype=float)
         kind = self.component.rotation
@@ -2481,7 +2483,7 @@ def _closure_order(group: Realization) -> "tuple[RigidMotion, ...] | None":
     the order in which a named group has always listed them.  The order is a function of the value, so two equal
     groups list the same elements.
 
-    ELEGANCE-DEBT[element-order] #768: one accessor serves two orders, the canonical coset order and the closure order of 27
+    ELEGANCE-DEBT[element-order] #809: one accessor serves two orders, the canonical coset order and the closure order of 27
     named groups; this lookup retires with ``SubgroupOfO3``, when the recorded certificates are compared without an order."""
     for tag, named in _named_groups():
         if _realized_ops(tag) is not None and named == group:

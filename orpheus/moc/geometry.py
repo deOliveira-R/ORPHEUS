@@ -204,10 +204,7 @@ def _trace_single_ray(
     ``rings`` is the one datum of the cell's circles (:func:`_pin_rings`): its level's centre and its cuts are the centre and the
     radii the circle intersections read. Returns (segments, entry_point, exit_point, entry_surface, exit_surface).
     """
-    centre = rings.level.centre
-    if centre is None:
-        raise ValueError("the rings of a pin cell are about a centre")
-    cx, cy = centre
+    cx, cy = rings.level.centre
     radii = rings.cuts
     box = _ray_box_intersections(x0, y0, cos_phi, sin_phi, pitch)
     if box is None:

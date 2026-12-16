@@ -69,7 +69,8 @@ tuple of factors and the closed
 :class:`~orpheus.geometry.region_partition.Box` it covers. **The partition owns
 its box**: the bounded end of an axis factor must equal the box's edge on that
 axis, which is refused at construction otherwise. An unbounded end is legal in a
-box. Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
+box, and every cut of an axis factor lies strictly inside the box side it cuts, because
+a cut beyond it bounds an empty region. Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
 box)``: one radial factor with the ends ``Bounded(0.0)`` and ``Unbounded()``.
 
 

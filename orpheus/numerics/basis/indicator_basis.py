@@ -171,12 +171,10 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
         (``vv-principles`` #16: never assert tighter than the type promises).
         """
         for axis, edges in enumerate(self.edges_per_axis):
-            e = np.asarray(edges, dtype=float)
-            if e.ndim != 1 or e.shape[0] < 2 or not np.all(np.isfinite(e)) or not np.all(np.diff(e) > 0.0):
+            if np.ndim(edges) != 1 or len(edges) < 2:
                 raise ValueError(
                     f"IndicatorBasis edges on every axis are a one-dimensional array of at "
-                    f"least two finite values that increase strictly; axis {axis} holds "
-                    f"{np.asarray(edges).tolist()!r}."
+                    f"least two values; axis {axis} holds {np.asarray(edges).tolist()!r}."
                 )
         width = self.partition_of.ambient_dim
         if self.ndim != width:
@@ -187,7 +185,7 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
                 f"Pass one edge array per coordinate of partition_of, or name "
                 f"the manifold these edges actually partition."
             )
-        self.partition  # the partition's own constructor is the last door: every refusal fires here
+        self.partition  # built here: the box and its cuts refuse edges that are not finite or do not increase strictly
 
     # ── Gram structure: disjoint cells ⟹ diagonal Gram ────────────────────
     @property

@@ -383,6 +383,9 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
     assert RegionPartition((LevelCuts(Level.axis(1), (2.0,), Bounded(1.0), Bounded(4.0)),), box_2d).count == 2
     unbounded = RegionPartition((LevelCuts(Level.axis(0), (1.0,), Unbounded(), Unbounded()),), box)
     assert unbounded.locate(np.array([[5.0], [-5.0]])).tolist() == [1, 0], "an unbounded end reads every point beyond the last cut"
+    for cut in (-1.0, 0.0, 4.0, 5.0):  # beyond the box or on its edge: the region between the cut and the edge is empty
+        with pytest.raises(ValueError, match="bounds an empty region"):
+            RegionPartition((LevelCuts(Level.axis(0), (cut,), Unbounded(), Unbounded()),), Box((0.0,), (4.0,)))
     with pytest.raises(ValueError, match="same distance"):
         RegionPartition(
             tuple(LevelCuts(Level.radial(axes, (1.0, 1.0)), (r,), Bounded(0.0), Unbounded()) for axes, r in (((0, 1), 0.5), ((1, 0), 0.7))),

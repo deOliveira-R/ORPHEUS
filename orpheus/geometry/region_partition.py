@@ -339,6 +339,9 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                 raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
             if f.level.is_axis:
                 (a,) = f.level.axes
+                if any(not self.box.lower[a] < c < self.box.upper[a] for c in f.cuts):
+                    raise ValueError(f"a cut of the factor on axis {a} lies outside the open box side "
+                                     f"({self.box.lower[a]!r}, {self.box.upper[a]!r}), and it bounds an empty region; got {f.cuts!r}")
                 if isinstance(f.lower, Bounded) and f.lower.value != self.box.lower[a]:
                     raise ValueError(f"the lower end {f.lower.value!r} of the factor on axis {a} is not the box edge {self.box.lower[a]!r}")
                 if isinstance(f.upper, Bounded) and f.upper.value != self.box.upper[a]:
