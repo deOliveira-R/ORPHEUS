@@ -35,12 +35,9 @@ import tempfile
 import tokenize
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from typing import Any
-
-Tree = Mapping[str, ast.Module]
+from typing import Protocol
 
 TAG_MARKS = ("ELEGANCE-DEBT[", "SCOPE-BOUNDARY[")
-TAG_LINES_ATTRIBUTE = "tag_lines"
 DEFAULT_DW1_MODULE = "orpheus.geometry.spatial_group"
 PLANTED_PATH = "orpheus/geometry/_planted.py"
 FACE_MODULE = "orpheus/geometry/face.py"
@@ -83,39 +80,269 @@ BY_VERBS = frozenset({
     "generic_orbit_dimension", "is_normalised_by", "normalises", "linear_part", "is_subset_of_product",
     "orbit_stabiliser", "mirror_axis", "rotation_axis"})
 
+# The planted controls: one source per row, each arm of the predicate held by one member.
+DOMAIN_CLASS = "orpheus/geometry/domain.py::Domain"
+FACE_CLASS = FACE_MODULE + "::Face"
+
+CONTROL_DW2A = '''\
+def a(c):
+    return c is CoordSystem.CYLINDRICAL
+def b(s):
+    return s == "sphere"
+def c(s):
+    match s:
+        case "cylinder":
+            return 1
+def d():
+    return {"slab": 1, "sphere": 2}
+def e(s):
+    return s in ("slab", "other")
+'''
+CONTROL_DW2B = '''\
+def a(p):
+    if p.is_cartesian:
+        return 1
+def b(p):
+    return 1 if p.is_curvilinear else 2
+def c(p):
+    while p.kept_axes:
+        pass
+def d(p):
+    match p.orbit_rank:
+        case 1:
+            pass
+def e(p):
+    return p.orbit_dimension == 2
+def f(x):
+    return x == CoordSystem.SPHERICAL.value
+'''
+CONTROL_DW3B = '''\
+def a():
+    return "ymax"
+def b(axis):
+    return axis + "min"
+def c(u):
+    return f"{u}max"
+def d():
+    "xmin"
+'''
+CONTROL_DW3C = '''\
+def f(k, x):
+    return face_normal(k), face_name(k), x.face_opposite(k)
+'''
+CONTROL_DW4 = '''\
+import numpy as np
+def a(x, e):
+    return np.searchsorted(e, x)
+def b(x, e):
+    for i, v in enumerate(e):
+        if x < v:
+            return i
+def c():
+    "Unlike searchsorted."
+def outer():
+    def inner(x, e):
+        return searchsorted(e, x)
+'''
+CONTROL_DW5 = '''\
+class A:
+    region_materials: tuple[int, ...]
+class B:
+    def __init__(self, m):
+        self.mat_map = m
+class C:
+    materials: object
+'''
+CONTROL_DW6 = '''\
+class Mesh1D:
+    pass
+def f(m):
+    return isinstance(m, Mesh1D)
+def g(mesh):
+    return mesh.ndim == 1
+def h(ndim):
+    return ndim == 2
+def i(m):
+    return len(m.axes) == 3
+def j(axes):
+    return len(axes) == 1
+def k(mesh):
+    match mesh.ndim:
+        case 1:
+            pass
+'''
+CONTROL_DW7 = "class Chart:\n    pass\nclass DirectionDomain:\n    pass\nclass LineDomain:\n    pass\n" \
+              "class DirectionShape:\n    pass\nclass LineShape:\n    pass\n"
+CONTROL_DW8 = "GEOMETRY_ANGULAR_SYMMETRY = {}\ndef f():\n    return GEOMETRY_ANGULAR_SYMMETRY\n"
+CONTROL_DW9 = '''\
+class A:
+    coord: int
+class B:
+    kind: CoordSystem
+class C:
+    def __init__(self, c):
+        self.coord = c
+class AxisCoord:
+    pass
+'''
+CONTROL_DW10 = '''\
+def a(face):
+    return mean_axis_cosine(face.axis)
+def b(q, label, s):
+    return half_range(q, label.axis_index, s)
+def c(n, key):
+    return _face_cosine(n, face_normal(key)[0])
+def d(face):
+    ax = face.axis
+    return mean_axis_cosine(ax)
+def e(q, face):
+    return half_range(q, axis=face.axis)
+'''
+CONTROL_DW12 = '''\
+def a(q):
+    return q.by.dim
+def b(q):
+    by = q.by
+    return by.mirror_axis
+def c(q):
+    match q:
+        case Quotient(by=g):
+            pass
+def d():
+    return SubgroupOfO3
+def f(q):
+    by = q.by
+    return by.dim
+'''
+
 FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 SCOPE_NODES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
 
 
 @dataclasses.dataclass(frozen=True)
+class ParsedModule:
+    """A parsed module with the lines whose comment holds a debt or scope tag. Both fields are required, so a
+    module cannot be read without its tags: ``parse_source`` is the one constructor the script uses."""
+    syntax: ast.Module
+    tag_lines: frozenset[int]
+
+
+Tree = Mapping[str, ParsedModule]
+
+
+@dataclasses.dataclass(frozen=True)
+class Member:
+    """One thing a predicate found. ``kind`` says what it is, ``path`` the repository file, ``qualname`` the
+    function or class, ``tagged`` whether a debt or scope tag covers it, ``number`` a line or a site count."""
+    path: str
+    qualname: str = ""
+    kind: str = "function"
+    tagged: bool = False
+    number: int = 0
+
+    def __str__(self) -> str:
+        where = f"{self.path}::{self.qualname}"
+        match self.kind:
+            case "function" | "class":
+                return where + (" [tagged]" if self.tagged else "")
+            case "site":
+                return f"{self.path}: {self.number}"
+            case "read" | "outside the verbs":
+                return f"{self.kind} {where}: {self.number}"
+            case "SubgroupOfO3":
+                return f"SubgroupOfO3 named in {self.path}"
+            case "mesh class":
+                return f"class {self.qualname} ({self.path})"
+            case "pair":
+                return f"{self.path}: {self.qualname}"
+            case "isinstance site":
+                return f"isinstance site ({self.path})"
+            case "load" | "store":
+                return f"{self.path}:{self.number} {self.kind}"
+        raise ValueError(f"unknown member kind {self.kind!r}")
+
+
+@dataclasses.dataclass(frozen=True)
 class Reading:
-    """What a predicate counted: ``count`` and the ``members`` it names (a member is a string)."""
+    """What a predicate counted. ``count`` is the row's own unit (the members, the sites in them, or the reads
+    and files of DW12) and is explicit; ``members`` are what it names; ``census`` is a reported population
+    that is not part of the count."""
     count: int
-    members: tuple[str, ...] = ()
+    members: tuple[Member, ...] = ()
+    census: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self) -> None:
         if isinstance(self.count, bool) or not isinstance(self.count, int) or self.count < 0:
             raise ValueError(f"a reading's count is a non-negative integer, got {self.count!r}")
-        if not isinstance(self.members, tuple) or not all(isinstance(m, str) for m in self.members):
-            raise ValueError(f"a reading's members are a tuple of strings, got {self.members!r}")
+        if not isinstance(self.members, tuple) or not all(isinstance(m, Member) for m in self.members):
+            raise ValueError(f"a reading's members are a tuple of Member, got {self.members!r}")
+
+    def lines(self) -> list[str]:
+        return [str(m) for m in self.members] + [f"census {name}: {n}" for name, n in self.census]
+
+
+class QuotientingSpace(Protocol):
+    def quotient(self, group: object) -> object: ...
 
 
 @dataclasses.dataclass(frozen=True)
-class Row:
-    """One done-when row: ``scan`` reads a tree, ``target`` says whether the reading is at the target, and
-    ``control`` is the source (for DW1, the module) that ``scan`` must find."""
+class RuntimeContext:
+    """What the runtime row reads: the module that should hold ``group_of`` and the space that quotients."""
+    module: str
+    space: Callable[[], QuotientingSpace] | None = None
+
+
+def _check_row(row_id: str, control: str, *callables: object) -> None:
+    if not isinstance(row_id, str) or not row_id:
+        raise ValueError(f"a row has a non-empty string id, got {row_id!r}")
+    if not all(callable(c) for c in callables):
+        raise ValueError(f"row {row_id}: scan and target are callables")
+    if not isinstance(control, str):
+        raise ValueError(f"row {row_id}: the control is a source string, got {type(control).__name__}")
+
+
+@dataclasses.dataclass(frozen=True)
+class StaticRow:
+    """A row read from the parsed tree. ``control`` is a planted source whose reading is exactly ``expected_count``
+    with the rendered ``expected_members``: every arm of the predicate holds one member, so losing an arm changes
+    the reading."""
     id: str
-    scan: Callable[..., Reading]
+    scan: Callable[[Tree], Reading]
     target: Callable[[Reading], bool]
     control: str
+    expected_count: int
+    expected_members: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.id, str) or not self.id:
-            raise ValueError(f"a row has a non-empty string id, got {self.id!r}")
-        if not callable(self.scan) or not callable(self.target):
-            raise ValueError(f"row {self.id}: scan and target are callables")
-        if not isinstance(self.control, str):
-            raise ValueError(f"row {self.id}: the control is a source string, got {type(self.control).__name__}")
+        _check_row(self.id, self.control, self.scan, self.target)
+
+    def read(self, tree: Tree, context: RuntimeContext) -> Reading:
+        return self.scan(tree)
+
+    def control_found(self) -> bool:
+        reading = self.scan({PLANTED_PATH: parse_source(self.control)})
+        return reading.count == self.expected_count and sorted(map(str, reading.members)) == sorted(self.expected_members)
+
+
+@dataclasses.dataclass(frozen=True)
+class RuntimeRow:
+    """DW1: a row read from the live package. ``control`` is the source of a module the reader must accept."""
+    id: str
+    target: Callable[[Reading], bool]
+    control: str
+    expected_count: int
+
+    def __post_init__(self) -> None:
+        _check_row(self.id, self.control, self.target)
+
+    def read(self, tree: Tree, context: RuntimeContext) -> Reading:
+        return read_dw1(context)
+
+    def control_found(self) -> bool:
+        return dw1_control_found(self.control, self.expected_count)
+
+
+Row = StaticRow | RuntimeRow
 
 
 class _Absent(Exception):
@@ -124,16 +351,14 @@ class _Absent(Exception):
 
 # ---- reading the tree --------------------------------------------------------------------------------------
 
-def parse_source(text: str) -> ast.Module:
-    """Parse ``text`` and record, on the module, the lines whose comment holds a debt or scope tag."""
-    module = ast.parse(text)
+def parse_source(text: str) -> ParsedModule:
+    """Parse ``text`` and record the lines whose comment holds a debt or scope tag."""
     lines = frozenset(tok.start[0] for tok in tokenize.generate_tokens(io.StringIO(text).readline)
                       if tok.type == tokenize.COMMENT and any(mark in tok.string for mark in TAG_MARKS))
-    setattr(module, TAG_LINES_ATTRIBUTE, lines)
-    return module
+    return ParsedModule(ast.parse(text), lines)
 
 
-def load_tree(root: pathlib.Path) -> dict[str, ast.Module]:
+def load_tree(root: pathlib.Path) -> dict[str, ParsedModule]:
     """Every ``orpheus/**/*.py`` under ``root``, parsed, keyed by its repository path."""
     package = root / "orpheus"
     if not package.is_dir():
@@ -151,7 +376,7 @@ def in_derivations(rel: str) -> bool:
     return rel.startswith("orpheus/derivations/")
 
 
-def production(tree: Tree) -> Iterator[tuple[str, ast.Module]]:
+def production(tree: Tree) -> Iterator[tuple[str, ParsedModule]]:
     """The modules outside ``derivations/``."""
     return ((rel, mod) for rel, mod in tree.items() if not in_derivations(rel))
 
@@ -176,10 +401,13 @@ def own_nodes(fn: ast.AST) -> Iterator[ast.AST]:
             stack.extend(ast.iter_child_nodes(node))
 
 
-def is_tagged(module: ast.Module, fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """A function is tagged when a comment within its source span holds ``ELEGANCE-DEBT[`` or ``SCOPE-BOUNDARY[``."""
+def is_tagged(module: ParsedModule, fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """A function is tagged when a comment in its own source lines holds ``ELEGANCE-DEBT[`` or ``SCOPE-BOUNDARY[``.
+    The lines of a nested function or class are not its own: a tag inside a helper does not tag the function
+    around it, which would read an untagged branch as covered."""
+    nested = [(n.lineno, n.end_lineno or n.lineno) for n in ast.walk(fn) if n is not fn and isinstance(n, SCOPE_NODES)]
     end = fn.end_lineno if fn.end_lineno is not None else fn.lineno
-    return any(fn.lineno <= line <= end for line in getattr(module, TAG_LINES_ATTRIBUTE, frozenset()))
+    return any(fn.lineno <= line <= end and not any(a <= line <= b for a, b in nested) for line in module.tag_lines)
 
 
 def call_name(call: ast.Call) -> str | None:
@@ -212,7 +440,7 @@ def stored_names(cls: ast.ClassDef) -> set[str]:
     return names
 
 
-def tally(members: list[str]) -> Reading:
+def tally(members: list[Member]) -> Reading:
     return Reading(len(members), tuple(members))
 
 
@@ -259,13 +487,10 @@ def branches_on_relabel(fn: ast.AST) -> bool:
 
 
 def flagged_functions(tree: Tree, predicate: Callable[[ast.AST], bool], skip: frozenset[tuple[str, str]] = frozenset()) -> Reading:
-    """The production functions for which ``predicate`` holds; a tagged one carries the suffix `` [tagged]``."""
-    found = []
-    for rel, mod in production(tree):
-        for qual, fn in functions(mod):
-            if predicate(fn) and (rel, qual) not in skip:
-                found.append(f"{rel}::{qual}" + (" [tagged]" if is_tagged(mod, fn) else ""))
-    return tally(found)
+    """The production functions for which ``predicate`` holds; a tagged one is a tagged member."""
+    return tally([Member(rel, qual, "function", is_tagged(mod, fn))
+                  for rel, mod in production(tree) for qual, fn in functions(mod.syntax)
+                  if predicate(fn) and (rel, qual) not in skip])
 
 
 def scan_dw2a(tree: Tree) -> Reading:
@@ -276,14 +501,13 @@ def scan_dw2b(tree: Tree) -> Reading:
     return flagged_functions(tree, branches_on_relabel)
 
 
-def untagged_in(reading: Reading, packages: frozenset[str] | None) -> list[str]:
+def untagged_in(reading: Reading, packages: frozenset[str] | None) -> list[Member]:
     """The untagged members of ``reading`` in ``packages`` (every package when ``None``)."""
-    return [m for m in reading.members if not m.endswith(" [tagged]")
-            and (packages is None or package_of(m.split("::")[0]) in packages)]
+    return [m for m in reading.members if not m.tagged and (packages is None or package_of(m.path) in packages)]
 
 
 def target_dw2a(reading: Reading) -> bool:
-    inside = [m for m in reading.members if package_of(m.split("::")[0]) in {"geometry", "mesh", "transport"}]
+    inside = [m for m in reading.members if package_of(m.path) in {"geometry", "mesh", "transport"}]
     return not inside and not untagged_in(reading, frozenset({"sn", "cp"}))
 
 
@@ -294,7 +518,12 @@ def target_dw2b(reading: Reading) -> bool:
 # ---- DW3: the faces -----------------------------------------------------------------------------------------
 
 def scan_dw3a(tree: Tree) -> Reading:
-    return tally([f"{rel}::Face" for rel, mod in production(tree) for c in classes(mod) if c.name == "Face"])
+    return tally([Member(rel, "Face", "class") for rel, mod in production(tree) for c in classes(mod.syntax) if c.name == "Face"])
+
+
+def is_face_suffix(fragment: ast.AST, previous: ast.AST | None) -> bool:
+    """The constant ``min`` or ``max`` that follows a formatted value in an f-string."""
+    return isinstance(fragment, ast.Constant) and fragment.value in ("min", "max") and isinstance(previous, ast.FormattedValue)
 
 
 def face_string_sites(module: ast.Module) -> int:
@@ -307,31 +536,35 @@ def face_string_sites(module: ast.Module) -> int:
                 and node.right.value in ("min", "max"):
             hits += 1
         elif isinstance(node, ast.JoinedStr) and any(
-                isinstance(v, ast.Constant) and str(v.value).endswith(("min", "max")) for v in node.values):
+                is_face_suffix(v, previous) for previous, v in zip([None, *node.values], node.values)):
             hits += 1
     return hits
 
 
 def scan_dw3b(tree: Tree) -> Reading:
-    found = [(rel, face_string_sites(mod)) for rel, mod in tree.items() if rel != FACE_MODULE]
-    return Reading(sum(n for _, n in found), tuple(f"{rel}: {n}" for rel, n in found if n))
+    """The face-name sites outside ``face.py``, with the two populations (production, ``derivations/``) as census."""
+    found = [(rel, face_string_sites(mod.syntax)) for rel, mod in tree.items() if rel != FACE_MODULE]
+    population = {"production": sum(n for rel, n in found if not in_derivations(rel)),
+                  "derivations": sum(n for rel, n in found if in_derivations(rel))}
+    return Reading(sum(n for _, n in found), tuple(Member(rel, kind="site", number=n) for rel, n in found if n),
+                   tuple(population.items()))
 
 
 def scan_dw3c(tree: Tree) -> Reading:
-    found = [(rel, sum(1 for n in ast.walk(mod) if isinstance(n, ast.Call) and call_name(n) in FACE_PARSERS))
+    found = [(rel, sum(1 for n in ast.walk(mod.syntax) if isinstance(n, ast.Call) and call_name(n) in FACE_PARSERS))
              for rel, mod in tree.items() if rel not in (FACE_MODULE, PARSER_MODULE)]
-    return Reading(sum(n for _, n in found), tuple(f"{rel}: {n}" for rel, n in found if n))
+    return Reading(sum(n for _, n in found), tuple(Member(rel, kind="site", number=n) for rel, n in found if n))
 
 
 # ---- DW4: the locators --------------------------------------------------------------------------------------
 
 def scans_bounded(fn: ast.AST) -> bool:
     """A ``for`` loop holding an ``if`` on an order comparison that returns the loop variable or a subscript."""
-    for loop in ast.walk(fn):
+    for loop in own_nodes(fn):
         if not isinstance(loop, ast.For):
             continue
         names = {x.id for x in ast.walk(loop.target) if isinstance(x, ast.Name)}
-        for branch in ast.walk(loop):
+        for branch in own_nodes(loop):
             if isinstance(branch, ast.If) and isinstance(branch.test, ast.Compare) \
                     and any(isinstance(o, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for o in branch.test.ops):
                 if any(isinstance(r, ast.Return) and any((isinstance(x, ast.Name) and x.id in names) or isinstance(x, ast.Subscript)
@@ -340,13 +573,19 @@ def scans_bounded(fn: ast.AST) -> bool:
     return False
 
 
+def calls_searchsorted(fn: ast.AST) -> bool:
+    """The name ``searchsorted`` in the function's own body (a docstring or a nested function does not count)."""
+    return any((isinstance(n, ast.Name) and n.id == "searchsorted") or (isinstance(n, ast.Attribute) and n.attr == "searchsorted")
+               for n in own_nodes(fn))
+
+
 def scan_dw4(tree: Tree) -> Reading:
     found = []
     for rel, mod in production(tree):
-        for qual, fn in functions(mod):
+        for qual, fn in functions(mod.syntax):
             ident = f"{rel}::{qual}"
-            if ident not in NON_LOCATORS and ident != LOCATOR_HOME and ("searchsorted" in ast.unparse(fn) or scans_bounded(fn)):
-                found.append(ident)
+            if ident not in NON_LOCATORS and ident != LOCATOR_HOME and (calls_searchsorted(fn) or scans_bounded(fn)):
+                found.append(Member(rel, qual))
     return tally(found)
 
 
@@ -355,11 +594,15 @@ def scan_dw4(tree: Tree) -> Reading:
 def scan_dw5(tree: Tree) -> Reading:
     found = []
     for rel, mod in production(tree):
-        for cls in classes(mod):
+        for cls in classes(mod.syntax):
             names = stored_names(cls)
             if names & MATERIAL_ID_NAMES or ("materials" in names and package_of(rel) in ("geometry", "mesh")):
-                found.append(f"{rel}::{cls.name}")
+                found.append(Member(rel, cls.name, "class"))
     return tally(found)
+
+
+def target_dw5(reading: Reading) -> bool:
+    return [str(m) for m in reading.members] == [DOMAIN_CLASS]
 
 
 # ---- DW6: the mesh classes ----------------------------------------------------------------------------------
@@ -384,41 +627,40 @@ def is_dimension_branch(node: ast.AST) -> bool:
 
 
 def scan_dw6(tree: Tree) -> Reading:
-    """The mesh classes and the ``isinstance`` sites on them (counted); the strict census of dimension branches
-    is reported in the members under ``census`` and is not part of the count."""
-    found: list[str] = []
+    """The mesh classes and the ``isinstance`` sites on them (the count); the strict census of dimension
+    branches, by population, is reported in ``census`` and is not part of the count."""
+    found: list[Member] = []
     census: Counter[str] = Counter()
     for rel, mod in tree.items():
         part = "derivations" if in_derivations(rel) else ("mesh" if rel.startswith("orpheus/mesh/") else "production")
-        for node in ast.walk(mod):
+        for node in ast.walk(mod.syntax):
             if part != "derivations":
                 if isinstance(node, ast.ClassDef) and node.name in MESH_CLASSES:
-                    found.append(f"class {node.name} ({rel})")
+                    found.append(Member(rel, node.name, "mesh class"))
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "isinstance" \
                         and len(node.args) == 2 and any(isinstance(x, ast.Name) and x.id in MESH_CLASSES for x in ast.walk(node.args[1])):
-                    found.append(f"isinstance site ({rel})")
+                    found.append(Member(rel, kind="isinstance site"))
             if is_dimension_branch(node):
                 census[part] += 1
-    return Reading(len(found), tuple(found) + tuple(f"census {part}: {n}" for part, n in sorted(census.items())))
+    return Reading(len(found), tuple(found), tuple(sorted(census.items())))
 
 
 def target_dw6(reading: Reading) -> bool:
-    classes_left = [m for m in reading.members if m.startswith("class ")]
-    return len(classes_left) <= 1 and not any(m.startswith("isinstance site") for m in reading.members)
+    return sum(m.kind == "mesh class" for m in reading.members) == 1 and not any(m.kind == "isinstance site" for m in reading.members)
 
 
 # ---- DW7, DW8, DW9 ------------------------------------------------------------------------------------------
 
 def scan_dw7(tree: Tree) -> Reading:
-    return tally([c.name for _, mod in production(tree) for c in classes(mod) if c.name in SECOND_HEADS])
+    return tally([Member(rel, c.name, "class") for rel, mod in production(tree) for c in classes(mod.syntax) if c.name in SECOND_HEADS])
 
 
 def scan_dw8(tree: Tree) -> Reading:
     found = []
     for rel, mod in production(tree):
-        for node in ast.walk(mod):
+        for node in ast.walk(mod.syntax):
             if isinstance(node, ast.Name) and node.id == "GEOMETRY_ANGULAR_SYMMETRY":
-                found.append(f"{rel}:{node.lineno} {'store' if isinstance(node.ctx, ast.Store) else 'load'}")
+                found.append(Member(rel, kind="store" if isinstance(node.ctx, ast.Store) else "load", number=node.lineno))
     return tally(found)
 
 
@@ -431,12 +673,12 @@ def holds_coord(cls: ast.ClassDef) -> bool:
 
 
 def scan_dw9(tree: Tree) -> Reading:
-    return tally([f"{rel}::{c.name}" for rel, mod in production(tree) for c in classes(mod)
+    return tally([Member(rel, c.name, "class") for rel, mod in production(tree) for c in classes(mod.syntax)
                   if holds_coord(c) or c.name == "AxisCoord"])
 
 
 def target_dw9(reading: Reading) -> bool:
-    return all(package_of(m.split("::")[0]) == "sn" and not m.endswith("::AxisCoord") for m in reading.members)
+    return all(package_of(m.path) == "sn" and m.qualname != "AxisCoord" for m in reading.members)
 
 
 # ---- DW10: the frame law -----------------------------------------------------------------------------------
@@ -464,7 +706,7 @@ def reads_frame_unrouted(fn: ast.AST) -> bool:
 
 
 def scan_dw10(tree: Tree) -> Reading:
-    return tally([f"{rel}::{qual}" for rel, mod in production(tree) for qual, fn in functions(mod)
+    return tally([Member(rel, qual) for rel, mod in production(tree) for qual, fn in functions(mod.syntax)
                   if reads_frame_unrouted(fn)])
 
 
@@ -499,25 +741,27 @@ def by_reads(fn: ast.AST) -> tuple[int, int]:
 
 
 def scan_dw12(tree: Tree) -> Reading:
+    """The reads of ``.by`` (counted), the reads outside the verb list and the files naming ``SubgroupOfO3``
+    (members). The count is reads plus files, as the row writes it."""
     found, subgroup_files, count = [], set(), 0
     for rel, mod in production(tree):
         if rel != CERTIFICATE_MODULE:
-            for qual, fn in functions(mod):
+            for qual, fn in functions(mod.syntax):
                 reads, outside = by_reads(fn)
                 if reads:
                     count += reads
-                    found.append(f"read {rel}::{qual}: {reads}")
+                    found.append(Member(rel, qual, "read", number=reads))
                 if outside:
-                    found.append(f"outside the verbs {rel}::{qual}: {outside}")
+                    found.append(Member(rel, qual, "outside the verbs", number=outside))
         if any((isinstance(n, ast.Name) and n.id == "SubgroupOfO3") or (isinstance(n, ast.Attribute) and n.attr == "SubgroupOfO3")
-               for n in ast.walk(mod)):
+               for n in ast.walk(mod.syntax)):
             subgroup_files.add(rel)
-    found += [f"SubgroupOfO3 named in {rel}" for rel in sorted(subgroup_files)]
+    found += [Member(rel, kind="SubgroupOfO3") for rel in sorted(subgroup_files)]
     return Reading(count + len(subgroup_files), tuple(found))
 
 
 def target_dw12(reading: Reading) -> bool:
-    return not any(m.startswith(("outside the verbs", "SubgroupOfO3")) for m in reading.members)
+    return not any(m.kind in ("outside the verbs", "SubgroupOfO3") for m in reading.members)
 
 
 # ---- DW1: the runtime row ----------------------------------------------------------------------------------
@@ -525,32 +769,32 @@ def target_dw12(reading: Reading) -> bool:
 DW1_PAIRS = (("CARTESIAN", 1), ("CARTESIAN", 2), ("CARTESIAN", 3), ("CYLINDRICAL", 1), ("CYLINDRICAL", 2), ("SPHERICAL", 1))
 
 
-def scan_dw1(tree: Tree, *, module: Any, space: Callable[[], object] | None = None) -> Reading:
-    """The pairs for which ``group_of(c, d)`` yields a group the space turns into a ``Quotient``. ``module``
-    is a module name or a module object; a lookup that fails raises ``_Absent``. ``tree`` is not read."""
+def read_dw1(context: RuntimeContext, owner: object | None = None) -> Reading:
+    """The pairs for which ``group_of(c, d)`` yields a group the space turns into a ``Quotient``. The module
+    is looked up by name unless ``owner`` is given; a lookup that fails raises ``_Absent``."""
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.manifold import Quotient, RealSpace
     try:
-        owner = importlib.import_module(module) if isinstance(module, str) else module
-        group_of = getattr(owner, "group_of")
+        holder = owner if owner is not None else importlib.import_module(context.module)
+        group_of = getattr(holder, "group_of")
     except (ImportError, AttributeError):
         raise _Absent("group_of") from None
-    real_space = space() if space is not None else RealSpace(3)
+    real_space = context.space() if context.space is not None else RealSpace(3)
     bad = []
     for name, dimension in DW1_PAIRS:
         label = f"({name}, {dimension})"
         try:
-            ok = isinstance(real_space.quotient(group_of(getattr(CoordSystem, name), dimension)), Quotient)  # type: ignore[attr-defined]
+            ok = isinstance(real_space.quotient(group_of(getattr(CoordSystem, name), dimension)), Quotient)
         except Exception as error:
-            bad.append(f"{label}: {type(error).__name__}")
+            bad.append(Member(label, kind="pair", qualname=type(error).__name__))
         else:
             if not ok:
-                bad.append(f"{label}: not a Quotient")
+                bad.append(Member(label, kind="pair", qualname="not a Quotient"))
     return Reading(len(DW1_PAIRS) - len(bad), tuple(bad))
 
 
-def dw1_control_found(source: str) -> bool:
-    """The planted module alone, with a stub space that answers a ``Quotient``, reads six of six."""
+def dw1_control_found(source: str, expected_count: int) -> bool:
+    """The planted module alone, with a stub space that answers a ``Quotient``, reads the expected count."""
     from orpheus.geometry.manifold import Quotient
 
     class StubSpace:
@@ -566,7 +810,7 @@ def dw1_control_found(source: str) -> bool:
         planted = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(planted)
         try:
-            return scan_dw1({}, module=planted, space=StubSpace).count == len(DW1_PAIRS)
+            return read_dw1(RuntimeContext("_w6_dw1_planted", StubSpace), planted).count == expected_count
         except _Absent:
             return False
 
@@ -581,49 +825,41 @@ def count_zero(reading: Reading) -> bool:
     return reading.count == 0
 
 
+PP = PLANTED_PATH
+
 ROWS: tuple[Row, ...] = (
-    Row("DW1", scan_dw1, target_dw1, 'def group_of(c, d):\n    return "trivial"\n'),
-    Row("DW2a", scan_dw2a, target_dw2a,
-        "from x import CoordSystem\ndef f(c):\n    return c is CoordSystem.CYLINDRICAL\n"),
-    Row("DW2b", scan_dw2b, target_dw2b,
-        "def f(q, p):\n    if q.kept_columns == 3:\n        return 1\n    if p.is_cartesian:\n        return 2\n"),
-    Row("DW3a", scan_dw3a, lambda r: r.members == (FACE_MODULE + "::Face",), "class Face:\n    pass\n"),
-    Row("DW3b", scan_dw3b, count_zero, 'def f(axis):\n    x = "ymax"\n    s = axis + "min"\n    return x, s\n'),
-    Row("DW3c", scan_dw3c, count_zero, 'def f():\n    return face_normal("xmin")\n'),
-    Row("DW4", scan_dw4, count_zero,
-        "import numpy as np\ndef a(x, e):\n    return np.searchsorted(e, x)\n"
-        "def b(x, e):\n    for i, v in enumerate(e):\n        if x < v:\n            return i\n"),
-    Row("DW5", scan_dw5, lambda r: r.count <= 1 and all(m.endswith("::Domain") for m in r.members),
-        "class K:\n    region_materials: tuple[int, ...]\n    def __init__(self, mesh):\n        self.mat_map: object = mesh.mat_ids\n"),
-    Row("DW6", scan_dw6, target_dw6,
-        "def f(m, mesh, arr):\n    if isinstance(m, Mesh1D):\n        pass\n    if mesh.ndim == 1:\n        pass\n"
-        "    if arr.ndim == 2:\n        pass\n"),
-    Row("DW7", scan_dw7, count_zero, "class Chart:\n    pass\n"),
-    Row("DW8", scan_dw8, count_zero, "GEOMETRY_ANGULAR_SYMMETRY = {}\n"),
-    Row("DW9", scan_dw9, target_dw9, "class K:\n    coord: CoordSystem\n"),
-    Row("DW10", scan_dw10, count_zero,
-        "def f(face, q, label, s):\n    a = mean_axis_cosine(face.axis)\n    b = half_range(q, label.axis_index, s)\n"
-        "def g(n, key):\n    return _face_cosine(n, face_normal(key)[0])\n"),
-    Row("DW12", scan_dw12, target_dw12,
-        "def f(q, self):\n    match q:\n        case Quotient(by=b):\n            pass\n    by = self.entry.by\n    return by.mirror_axis\n"),
+    RuntimeRow("DW1", target_dw1, 'def group_of(c, d):\n    return "trivial"\n', len(DW1_PAIRS)),
+    StaticRow("DW2a", scan_dw2a, target_dw2a, CONTROL_DW2A, 5, (
+        f"{PP}::a", f"{PP}::b", f"{PP}::c", f"{PP}::d", f"{PP}::e")),
+    StaticRow("DW2b", scan_dw2b, target_dw2b, CONTROL_DW2B, 6, (
+        f"{PP}::a", f"{PP}::b", f"{PP}::c", f"{PP}::d", f"{PP}::e", f"{PP}::f")),
+    StaticRow("DW3a", scan_dw3a, lambda r: [str(m) for m in r.members] == [FACE_CLASS], "class Face:\n    pass\n",
+              1, (f"{PP}::Face",)),
+    StaticRow("DW3b", scan_dw3b, count_zero, CONTROL_DW3B, 3, (f"{PP}: 3",)),
+    StaticRow("DW3c", scan_dw3c, count_zero, CONTROL_DW3C, 3, (f"{PP}: 3",)),
+    StaticRow("DW4", scan_dw4, count_zero, CONTROL_DW4, 3, (f"{PP}::a", f"{PP}::b", f"{PP}::outer.inner")),
+    StaticRow("DW5", scan_dw5, target_dw5, CONTROL_DW5, 3, (f"{PP}::A", f"{PP}::B", f"{PP}::C")),
+    StaticRow("DW6", scan_dw6, target_dw6, CONTROL_DW6, 2, (f"class Mesh1D ({PP})", f"isinstance site ({PP})")),
+    StaticRow("DW7", scan_dw7, count_zero, CONTROL_DW7, 5, tuple(f"{PP}::{n}" for n in sorted(SECOND_HEADS))),
+    StaticRow("DW8", scan_dw8, count_zero, CONTROL_DW8, 2, (f"{PP}:1 store", f"{PP}:3 load")),
+    StaticRow("DW9", scan_dw9, target_dw9, CONTROL_DW9, 4, tuple(f"{PP}::{n}" for n in ("A", "B", "C", "AxisCoord"))),
+    StaticRow("DW10", scan_dw10, count_zero, CONTROL_DW10, 5, tuple(f"{PP}::{n}" for n in "abcde")),
+    StaticRow("DW12", scan_dw12, target_dw12, CONTROL_DW12, 5, (
+        f"read {PP}::a: 1", f"outside the verbs {PP}::a: 1", f"read {PP}::b: 1", f"read {PP}::c: 1",
+        f"read {PP}::f: 1", f"outside the verbs {PP}::f: 1", f"SubgroupOfO3 named in {PP}")),
 )
 
 
-def control_found(row: Row) -> bool:
-    if row.id == "DW1":
-        return dw1_control_found(row.control)
-    return row.scan({PLANTED_PATH: parse_source(row.control)}).count >= 1
-
-
 def main(tree: pathlib.Path, rows: tuple[Row, ...] = ROWS, dw1_module: str = DEFAULT_DW1_MODULE,
-         space: Callable[[], object] | None = None) -> int:
+         space: Callable[[], QuotientingSpace] | None = None) -> int:
     """Read every row on ``tree`` (a repository root) and return the exit code. The process is not checked here."""
-    lost = [row.id for row in rows if not control_found(row)]
+    lost = [row.id for row in rows if not row.control_found()]
     source = load_tree(tree)
+    context = RuntimeContext(dw1_module, space)
     red = False
     for row in rows:
         try:
-            reading = row.scan(source, module=dw1_module, space=space) if row.id == "DW1" else row.scan(source)
+            reading = row.read(source, context)
         except _Absent as absent:
             print(f"{row.id:<5} ABSENT {absent}")
             red = True
@@ -631,8 +867,8 @@ def main(tree: pathlib.Path, rows: tuple[Row, ...] = ROWS, dw1_module: str = DEF
         at_target = row.target(reading)
         red = red or not at_target
         print(f"{row.id:<5} count {reading.count} {'GREEN' if at_target else 'RED'}")
-        for member in reading.members:
-            print(f"        {member}")
+        for line in reading.lines():
+            print(f"        {line}")
     for row_id in lost:
         print(f"CONTROL FAILED {row_id}")
     return 2 if lost else (1 if red else 0)

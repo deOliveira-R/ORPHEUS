@@ -45,7 +45,6 @@ G0A = ME + "test_every_static_rows_control_is_found_and_a_clean_module_reads_zer
 # One row per row of section 1 of the specification except DW11 (gated by its own runtime gate).
 ROW_IDS = {"DW1", "DW2a", "DW2b", "DW3a", "DW3b", "DW3c", "DW4", "DW5", "DW6", "DW7", "DW8", "DW9", "DW10", "DW12"}
 CLEAN = "def f():\n    return 0\n"
-PLANTED_PATH = "orpheus/geometry/_planted.py"
 DELETED_NAMES = {"SubgroupOfO3", "StructuredGeometry", "Chart", "Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"}
 ALLOWED_ORPHEUS = {
     ("orpheus", None),
@@ -59,8 +58,20 @@ def script() -> ModuleType:
     return importlib.import_module("tools.ontology.w6_donewhen")
 
 
-def tree_of(code: str, path: str = PLANTED_PATH) -> dict[str, ast.Module]:
-    return {path: ast.parse(code)}
+def planted_path() -> str:
+    return script().PLANTED_PATH
+
+
+def tree_of(code: str, path: str | None = None) -> dict[str, Any]:
+    """A tree of one module, parsed by the script's own reader so that a debt tag in ``code`` is read."""
+    mod = script()
+    return {path or mod.PLANTED_PATH: mod.parse_source(code)}
+
+
+def trees_of(**files: str) -> dict[str, Any]:
+    """A tree of several modules; the keyword is the path with ``__`` for ``/`` and ``_py`` for ``.py``."""
+    mod = script()
+    return {name.replace("__", "/").removesuffix("_py") + ".py": mod.parse_source(code) for name, code in files.items()}
 
 
 def static_rows(mod: ModuleType) -> list[Any]:
@@ -124,19 +135,151 @@ def test_the_script_has_one_row_per_row_of_the_wave() -> None:
     assert len(ids) == len(set(ids)), "a row appears twice"
 
 
+# The exact reading of each static row's planted control, pinned here from the specification's arms and not
+# read back from the script: every arm of a row's predicate holds one member of its control, so a lost arm
+# lowers the count.
+COUNTS = {"DW2a": 5, "DW2b": 6, "DW3a": 1, "DW3b": 3, "DW3c": 3, "DW4": 3, "DW5": 3, "DW6": 2, "DW7": 5,
+          "DW8": 2, "DW9": 4, "DW10": 5, "DW12": 5}
+
+
 def test_every_static_rows_control_is_found_and_a_clean_module_reads_zero() -> None:
     """G0a. For each of the 13 static rows, ``scan`` on a tree made of the row's own planted control alone reads
-    at least 1, and on a planted negative (a function returning 0) reads 0. The first half is the positive
-    control (a zero on the real tree is believed only beside it); the second half says the predicate is not
-    vacuously true. Named red input (X1): replace DW4's ``searchsorted`` predicate by one that matches nothing
-    and DW4's control reads 0."""
+    exactly the pinned count (every arm of the predicate holds one member), the row's ``control_found`` agrees,
+    the control is NOT at the row's target, and a planted negative (a function returning 0) reads 0. The first
+    half is the positive control (a zero on the real tree is believed only beside it); the second half says
+    the predicate is not vacuously true. Named red input (X1): drop DW4's ``searchsorted`` arm and DW4's
+    control reads 2, not 3."""
     mod = script()
     rows = static_rows(mod)
     assert len(rows) == 13, [row.id for row in rows]
-    lost = [row.id for row in rows if row.scan(tree_of(row.control)).count < 1]
+    assert {row.id for row in rows} == set(COUNTS)
+    reads = {row.id: row.scan(tree_of(row.control)) for row in rows}
+    wrong = {rid: (r.count, COUNTS[rid]) for rid, r in reads.items() if r.count != COUNTS[rid]}
+    assert not wrong, f"control readings differ from the pinned arms (got, pinned): {wrong}"
+    lost = [row.id for row in rows if not row.control_found()]
     assert not lost, f"controls not found by their own predicate: {lost}"
+    at_target = [row.id for row in rows if row.target(reads[row.id])]
+    assert not at_target, f"a control must read off its target, or the target is untested: {at_target}"
     noisy = {row.id: row.scan(tree_of(CLEAN)).count for row in rows if row.scan(tree_of(CLEAN)).count != 0}
     assert not noisy, f"a clean module reads nonzero: {noisy}"
+
+
+def reading_at(row_id: str, tree: dict[str, Any]) -> Any:
+    return next(r for r in static_rows(script()) if r.id == row_id).scan(tree)
+
+
+def verdict(row_id: str, tree: dict[str, Any]) -> bool:
+    row = next(r for r in static_rows(script()) if r.id == row_id)
+    return bool(row.target(row.scan(tree)))
+
+
+TAGGED = "def f(c):\n    # ELEGANCE-DEBT[guard]: a branch\n    return c is CoordSystem.CYLINDRICAL\n"
+UNTAGGED = "def f(c):\n    return c is CoordSystem.CYLINDRICAL\n"
+HELPER_TAGGED = ("def outer(c):\n    def inner():\n        # ELEGANCE-DEBT[guard]: the helper\n        return 1\n"
+                 "    return c is CoordSystem.CYLINDRICAL\n")
+
+
+def test_each_rows_target_reads_true_at_a_planted_target_tree_and_false_off_it() -> None:
+    """G0d. The verdict of each row is the row's ``target`` on its reading, and a verdict is evidence only if
+    a planted tree on each side of it flips it. For the rows whose target is not ``count == 0`` this is the only
+    gate that reads the target. Named red input: make any one target ``lambda r: True``."""
+    mod = script()
+    # DW2a and DW2b: a tag moves an sn / cp branch to the target, an untagged one does not; geometry, mesh and
+    # transport are at target only at zero; mc and moc are not a target for DW2a; DW2b targets every package.
+    for pkg in ("sn", "cp"):
+        assert verdict("DW2a", tree_of(TAGGED, f"orpheus/{pkg}/_p.py")), pkg
+        assert not verdict("DW2a", tree_of(UNTAGGED, f"orpheus/{pkg}/_p.py")), pkg
+        assert not verdict("DW2a", tree_of(HELPER_TAGGED, f"orpheus/{pkg}/_p.py")), "a helper's tag tags its outer"
+    for pkg in ("geometry", "mesh", "transport"):
+        assert not verdict("DW2a", tree_of(TAGGED, f"orpheus/{pkg}/_p.py")), pkg
+        assert not verdict("DW2a", tree_of(UNTAGGED, f"orpheus/{pkg}/_p.py")), pkg
+    for pkg in ("mc", "moc"):
+        assert verdict("DW2a", tree_of(UNTAGGED, f"orpheus/{pkg}/_p.py")), pkg
+    assert verdict("DW2a", tree_of(CLEAN))
+    edge = "def group_of(c, d):\n    return c is CoordSystem.CYLINDRICAL\n"
+    assert verdict("DW2a", tree_of(edge, "orpheus/geometry/spatial_group.py")), "the parse edge is admitted"
+    assert not verdict("DW2a", tree_of(edge, "orpheus/geometry/other.py")), "the parse edge is by path and name"
+    relabel = "def f(p):\n    if p.is_cartesian:\n        return 1\n"
+    tagged_relabel = "def f(p):\n    # SCOPE-BOUNDARY[guard]: x\n    if p.is_cartesian:\n        return 1\n"
+    assert verdict("DW2b", tree_of(tagged_relabel, "orpheus/sn/_p.py")) and verdict("DW2b", tree_of(CLEAN))
+    assert not verdict("DW2b", tree_of(relabel, "orpheus/mc/_p.py")) and not verdict("DW2b", tree_of(relabel))
+    # DW3a: exactly the class in face.py.
+    face = "class Face:\n    pass\n"
+    assert verdict("DW3a", tree_of(face, mod.FACE_MODULE))
+    assert not verdict("DW3a", {}) and not verdict("DW3a", tree_of(face))
+    assert not verdict("DW3a", {**tree_of(face, mod.FACE_MODULE), **tree_of(face, "orpheus/geometry/other.py")})
+    # DW3b, DW3c: the home of the strings and the string parser are exempt; a near miss in a word is not a site.
+    assert verdict("DW3b", tree_of('x = "xmin"\n', mod.FACE_MODULE))
+    assert verdict("DW3b", tree_of('def f(u):\n    return f"{u} admin", f"{u}_min"\n'))
+    assert not verdict("DW3b", tree_of('x = "xmin"\n'))
+    assert verdict("DW3c", tree_of("face_normal(1)\n", mod.PARSER_MODULE))
+    assert not verdict("DW3c", tree_of("face_normal(1)\n"))
+    # DW4: the one locator and the named non-locators are exempt, a docstring mention is not a scan.
+    search = "def interval_of(x, e):\n    return searchsorted(e, x)\n"
+    home = "class LevelCuts:\n    def interval_of(self, x, e):\n        return searchsorted(e, x)\n"
+    assert verdict("DW4", tree_of(home, "orpheus/geometry/region_partition.py"))
+    assert not verdict("DW4", tree_of(home, "orpheus/geometry/other.py"))
+    assert verdict("DW4", tree_of('def f():\n    "searchsorted"\n'))
+    assert not verdict("DW4", tree_of(search))
+    # DW5: exactly the class Domain in domain.py.
+    domain = "class Domain:\n    materials: tuple[int, ...]\n"
+    assert verdict("DW5", tree_of(domain, "orpheus/geometry/domain.py"))
+    assert not verdict("DW5", {}), "losing the one holder must not read at target"
+    assert not verdict("DW5", tree_of(domain, "orpheus/geometry/other.py"))
+    assert not verdict("DW5", {**tree_of(domain, "orpheus/geometry/domain.py"), **tree_of(domain, "orpheus/mesh/m.py")})
+    # DW6: exactly one mesh class and no isinstance site; derivations are not production.
+    mesh = "class Mesh1D:\n    pass\n"
+    assert verdict("DW6", tree_of(mesh))
+    assert not verdict("DW6", {}) and not verdict("DW6", tree_of(mesh + "class Mesh2D:\n    pass\n"))
+    assert not verdict("DW6", tree_of(mesh + "def f(m):\n    return isinstance(m, Mesh1D)\n"))
+    assert not verdict("DW6", tree_of(mesh, "orpheus/derivations/_p.py")), "derivations classes are not counted"
+    assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/mesh/_p.py")).census) == {"mesh": 1}
+    assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/derivations/_p.py")).census) == {"derivations": 1}
+    # DW9: every holder is in sn and AxisCoord is gone.
+    holder = "class K:\n    coord: CoordSystem\n"
+    assert verdict("DW9", tree_of(holder, "orpheus/sn/_p.py")) and verdict("DW9", tree_of(CLEAN))
+    assert not verdict("DW9", tree_of(holder)) and not verdict("DW9", tree_of("class AxisCoord:\n    pass\n", "orpheus/sn/_p.py"))
+    # DW12: a read that is not the receiver of an unlisted attribute is admitted, and the homonym is excluded.
+    assert verdict("DW12", tree_of("def f(q):\n    return q.by\n"))
+    assert verdict("DW12", tree_of("def f(q):\n    return q.by.dim\n", mod.CERTIFICATE_MODULE))
+    assert not verdict("DW12", tree_of("def f(q):\n    return q.by.dim\n"))
+    assert not verdict("DW12", tree_of("x = SubgroupOfO3\n"))
+    assert reading_at("DW12", tree_of("def f(q):\n    return q.by\n")).count == 1
+    # DW1: six pairs of six.
+    assert mod.target_dw1(mod.Reading(6)) and not mod.target_dw1(mod.Reading(5)) and not mod.target_dw1(mod.Reading(0))
+
+
+def test_a_predicate_arm_the_control_cannot_hold_reads_alone() -> None:
+    """G0e. The arms that a one-file control cannot separate, each on its own plant: the two spellings of
+    ``SubgroupOfO3`` count a file each; an f-string suffix needs a formatted value before it; a function that
+    only names ``searchsorted`` in a docstring or in a nested function does not own the call; and a parsed
+    module cannot be built without its tag lines, so a tree of plain ``ast`` output is a type error."""
+    mod = script()
+    both = trees_of(a_py="x = SubgroupOfO3\n", b_py="def f(m):\n    return m.SubgroupOfO3\n")
+    assert reading_at("DW12", both).count == 2
+    assert reading_at("DW3b", tree_of('def f(u):\n    return f"{u}min"\n')).count == 1
+    assert reading_at("DW3b", tree_of('def f(u):\n    return f"a min"\n')).count == 0
+    nested = "def outer():\n    def inner(x, e):\n        return searchsorted(e, x)\n"
+    assert [str(m) for m in reading_at("DW4", tree_of(nested)).members] == [mod.PLANTED_PATH + "::outer.inner"]
+    assert reading_at("DW3a", tree_of("class Other:\n    pass\n")).count == 0, "DW3a names the class Face only"
+    holder = "class K:\n    materials: object\n"
+    assert reading_at("DW5", tree_of(holder)).count == 1
+    assert reading_at("DW5", tree_of(holder, "orpheus/sn/_p.py")).count == 0, "``materials`` is an id map in geometry and mesh only"
+    assert dict(reading_at("DW6", tree_of(next(r for r in static_rows(mod) if r.id == "DW6").control)).census) == {"production": 5}
+    with pytest.raises(TypeError):
+        mod.ParsedModule(ast.parse(CLEAN))  # type: ignore[call-arg]
+
+
+def test_the_tag_reader_reads_a_planted_tag_and_only_the_functions_own_lines() -> None:
+    """G0f. ``is_tagged`` through ``parse_source``: a comment holding ``ELEGANCE-DEBT[`` or ``SCOPE-BOUNDARY[`` in
+    the function's own lines tags it; the same function without the comment does not; a tag inside a nested
+    helper tags the helper and not the function around it. Named red input: ``is_tagged`` always True."""
+    mod = script()
+    assert [m.tagged for m in reading_at("DW2a", tree_of(TAGGED)).members] == [True]
+    assert [m.tagged for m in reading_at("DW2a", tree_of(UNTAGGED)).members] == [False]
+    assert [m.tagged for m in reading_at("DW2a", tree_of(UNTAGGED.replace("return", "# SCOPE-BOUNDARY[g]\n    return"))).members] == [True]
+    assert [(m.qualname, m.tagged) for m in reading_at("DW2a", tree_of(HELPER_TAGGED)).members] == [("outer", False)]
+    assert mod.parse_source(TAGGED).tag_lines == frozenset({2})
 
 
 @pytest.mark.rests_on(G0A)
@@ -146,7 +289,7 @@ def test_a_planted_tree_with_the_dw1_lookup_failing_reads_red_without_a_tracebac
     returns 1 (a red row), prints ``ABSENT group_of`` and no traceback. Named red input: let the lookup raise
     ``AttributeError`` in place of reading red, and ``main`` raises or the line is absent."""
     mod = script()
-    plant = tmp_path / PLANTED_PATH
+    plant = tmp_path / planted_path()
     plant.parent.mkdir(parents=True)
     plant.write_text(CLEAN)
     code = mod.main(tmp_path, dw1_module="_w6_absent")
@@ -174,7 +317,7 @@ def test_dw1_reads_its_target_on_its_planted_module_and_a_lost_control_exits_two
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.delitem(sys.modules, name, raising=False)
     tree_dir = tmp_path / "tree"
-    plant = tree_dir / PLANTED_PATH
+    plant = tree_dir / planted_path()
     plant.parent.mkdir(parents=True)
     plant.write_text(CLEAN)
 
