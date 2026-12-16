@@ -54,7 +54,8 @@ import math
 import mpmath
 import numpy as np
 
-from orpheus.geometry.chart import Chart, half_chord
+from orpheus.derivations.common.body_forms import BodyForms
+from orpheus.geometry.chord import half_chord
 from orpheus.geometry.chord import ConcentricPartition, Rays
 from orpheus.geometry.coord import CoordSystem
 
@@ -248,10 +249,10 @@ def lagrange_basis_on_panels(
 # Curvilinear geometry abstraction
 # ═══════════════════════════════════════════════════════════════════════
 
-def _hits_cavity(rays: Rays) -> np.ndarray:
+def _hits_cavity(rays: Rays, forms: BodyForms) -> np.ndarray:
     """Whether the first wall ahead of each observer is a hollow body's cavity wall, ``(...,)``."""
     partition = rays.chord.partition
-    return (rays.wall == 0) & partition.chart.acts_on_kept_space & (partition.breakpoints[0] > 0.0)
+    return (rays.wall == 0) & forms.radial & (partition.breakpoints[0] > 0.0)
 
 
 def _escapes_outward(rays: Rays) -> np.ndarray:
@@ -479,16 +480,16 @@ class CurvilinearGeometry:
     # ── the ray layer, on the geometric kernel (#578) ──────────────────
 
     @property
-    def chart(self) -> Chart:
-        r"""The geometric kernel's chart of the coordinate system the kind reduces.
+    def forms(self) -> BodyForms:
+        r"""The closed forms of the coordinate system the kind reduces (:class:`~orpheus.derivations.common.body_forms.BodyForms`).
 
         The ray layer reads the kind here only: every ray reading is a chord
-        of :meth:`partition` on this chart, linear on the slab (an axial
+        of :meth:`partition` on this coordinate system, linear on the slab (an axial
         image) and curvilinear on the cylinder and the sphere (a radial
         image), and branches on no kind of its own. The rest of the module
         still discriminates on the kind (#419).
         """
-        return Chart({
+        return BodyForms({
             "slab-polar": CoordSystem.CARTESIAN,
             "cylinder-1d": CoordSystem.CYLINDRICAL,
             "sphere-1d": CoordSystem.SPHERICAL,
@@ -500,7 +501,7 @@ class CurvilinearGeometry:
         ``sig_t[k]`` is the cross section of region :math:`k`; a hollow
         body's cavity is the partition's inner exterior.
         """
-        return ConcentricPartition(self.chart, (self.inner_radius, *np.asarray(radii, dtype=float)))
+        return ConcentricPartition.of(self.forms.coord, (self.inner_radius, *np.asarray(radii, dtype=float)))
 
     def region_of(self, r: np.ndarray, radii: np.ndarray) -> np.ndarray:
         r"""The region of each position, inner-owns: at :math:`r = r_k` it is :math:`k - 1`, the region below (:meth:`ConcentricPartition.region_containing`)."""
@@ -2546,7 +2547,7 @@ def compute_K_bc_specular_continuous_mu_sphere(
         # µ_- (cosine at surface for receiver-side trajectory) depends
         # only on rho (receiver) and µ:
         # the half-chord at a of the line through ρ with cosine µ, from its
-        # exact level (ρ, ρµ) (:func:`~orpheus.geometry.chart.half_chord`)
+        # exact level (ρ, ρµ) (:func:`~orpheus.geometry.chord.half_chord`)
         a_mu_minus = half_chord(a, rho, rho * mu_pts)
         mu_minus = a_mu_minus / a
         # T(µ_-) with full chord τ(µ_-) = 2a·µ_-. NB: this carries the
@@ -2785,7 +2786,7 @@ def compute_P_esc_inner(
     # `per_observer_angular_assembly`.
     def _integrand(r_i, cos_om, ang_factor, q):
         rays = geometry.rays_from(r_i, cos_om, radii)
-        return ang_factor * _escape_kernel_where(geometry, rays.chord.line_integral(sig_t, rays.to_wall), _hits_cavity(rays), dps)
+        return ang_factor * _escape_kernel_where(geometry, rays.chord.line_integral(sig_t, rays.to_wall), _hits_cavity(rays, geometry.forms), dps)
 
     return per_observer_angular_assembly(
         geometry, r_nodes, radii, n_angular,
@@ -2910,7 +2911,7 @@ def compute_P_esc_inner_mode(
     # rays hitting the inner shell, kink-aware subdivision via driver.
     def _integrand(r_i, cos_om, ang_factor, q):
         rays = geometry.rays_from(r_i, cos_om, radii)
-        present = _hits_cavity(rays)
+        present = _hits_cavity(rays, geometry.forms)
         tau = rays.chord.line_integral(sig_t, rays.to_wall)
         mu = np.where(present, rays.chord.cosine_at(r_0), 0.0)
         p_tilde = _shifted_legendre_eval(n_mode, mu)
@@ -3130,7 +3131,7 @@ def compute_G_bc_inner_mode(
     # restricted to rays hitting the inner shell.
     def _integrand(r_i, cos_om, ang_factor, q):
         rays = geometry.rays_from(r_i, cos_om, radii)
-        present = _hits_cavity(rays)
+        present = _hits_cavity(rays, geometry.forms)
         tau = rays.chord.line_integral(sig_t, rays.to_wall)
         mu = np.where(present, rays.chord.cosine_at(r_0), 0.0)
         p_tilde = _shifted_legendre_eval(n_mode, mu)
@@ -3276,7 +3277,7 @@ def compute_P_esc_inner_mode_marshak(
     # Q3 Marshak partial-current variant — inner face, hollow sphere.
     def _integrand(r_i, cos_om, ang_factor, q):
         rays = geometry.rays_from(r_i, cos_om, radii)
-        present = _hits_cavity(rays)
+        present = _hits_cavity(rays, geometry.forms)
         tau = rays.chord.line_integral(sig_t, rays.to_wall)
         mu = np.where(present, rays.chord.cosine_at(r_0), 0.0)
         p_tilde = _shifted_legendre_eval(n_mode, mu)
@@ -3379,7 +3380,7 @@ def compute_G_bc_inner_mode_marshak(
     # Q3 Marshak — inner-face partial-current response, hollow sphere.
     def _integrand(r_i, cos_om, ang_factor, q):
         rays = geometry.rays_from(r_i, cos_om, radii)
-        present = _hits_cavity(rays)
+        present = _hits_cavity(rays, geometry.forms)
         tau = rays.chord.line_integral(sig_t, rays.to_wall)
         mu = np.where(present, rays.chord.cosine_at(r_0), 0.0)
         p_tilde = _shifted_legendre_eval(n_mode, mu)

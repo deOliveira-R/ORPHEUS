@@ -9,7 +9,7 @@ The transport block of one group is the bilinear form
 with :math:`\phi[q]` the scalar flux an isotropic emission density :math:`q`
 produces through the body and its walls. Every flux path is a line, so the
 volume integral is an integral over the oriented lines of space modulo the
-chart's group (:meth:`~orpheus.geometry.chart.Chart.line_domain`), each line
+chart's group (:attr:`~orpheus.derivations.common.body_forms.BodyForms.line_box`), each line
 carrying its own transport (:class:`~.transport.TraversalRule`):
 
 .. math::
@@ -80,7 +80,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 
-from orpheus.geometry.chart import LineShape
+from orpheus.derivations.common.body_forms import LineShape
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
 from orpheus.memo.traced_memo import traced_memo
@@ -177,7 +177,7 @@ class LineRule:
     ) -> "LineRule":
         r"""The rule for the group of total cross sections ``sigma_t`` (per region), ``points`` per piece of every coordinate."""
         sigma_t = _total_cross_sections(sigma_t)
-        domain = basis.regions.chart.line_domain()
+        domain = basis.forms.line_box
         ends = np.asarray(basis.partition.breakpoints)
         sigma = basis.on_panels(sigma_t)
         scale = OpticalScale.of(ends, sigma)
@@ -185,12 +185,12 @@ class LineRule:
         speeds = np.ones(1)
         match domain.shape:
             case LineShape.IMPACT:
-                impact = ImpactPanels.of(basis.regions.chart, ends, sigma, outer_amplitude(walls, basis.partition)).rule(points, 1.0)
+                impact = ImpactPanels.of(basis.forms, ends, sigma, outer_amplitude(walls, basis.partition)).rule(points, 1.0)
                 coordinates, weights, levels = impact.b[:, None], impact.weights[None, :], (impact.top, impact.half_chord)
                 lines = coordinates[None]
             case LineShape.IMPACT_POLAR:
                 polar = polar_rule(scale, points)
-                panels = ImpactPanels.of(basis.regions.chart, ends, sigma, outer_amplitude(walls, basis.partition))
+                panels = ImpactPanels.of(basis.forms, ends, sigma, outer_amplitude(walls, basis.partition))
                 impact = panels.lifted_rule(points, polar)
                 coordinates, speeds, lines = axial_lift(impact.b, polar)
                 weights, levels = np.outer(polar.wts, impact.weights), (impact.top, impact.half_chord)

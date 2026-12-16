@@ -296,7 +296,7 @@ class GalerkinSystem:
     def angular_flux(self, position: float, directions: np.ndarray, emission: np.ndarray) -> np.ndarray:
         r"""The angular flux per steradian at the point, ``(..., G)``, in the directions at box coordinates ``directions``.
 
-        ``directions`` are coordinates of :meth:`~orpheus.geometry.chart.Chart.directions_at`'s box at the point,
+        ``directions`` are coordinates of :meth:`~orpheus.derivations.common.body_forms.BodyForms.directions_at`'s box at the point,
         ``(..., k)`` (:func:`~.reading.angular_flux`); ``emission`` is on the emission space.
         """
         per_group = [

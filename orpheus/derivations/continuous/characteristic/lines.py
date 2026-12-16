@@ -32,7 +32,8 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from orpheus.derivations.common.quadrature import Quadrature1D, composite_gauss_legendre, gauss_legendre
-from orpheus.geometry.chart import Chart, half_chord
+from orpheus.derivations.common.body_forms import BodyForms
+from orpheus.geometry.chord import half_chord
 from orpheus.geometry.chord import ConcentricPartition
 
 from .basis import PanelBasis
@@ -95,7 +96,7 @@ class ImpactRule:
     ``top`` is the upper end :math:`r_{k+1}` of the node's panel and
     ``half_chord`` is :math:`y = \sqrt{r_{k+1}^2 - b^2}` there, the
     substitution's own variable where the panel is substituted: the pair is
-    the line's exact level (:meth:`~orpheus.geometry.chart.RadialImage.at_level`),
+    the line's exact level (:meth:`~orpheus.geometry.chord.RadialImage.at_level`),
     and a consumer reads :math:`\sqrt{c^2 - b^2} = \sqrt{(c - r_{k+1})(c + r_{k+1}) + y^2}`
     for :math:`c \ge r_{k+1}` without the cancellation of :math:`c - b`.
     """
@@ -249,7 +250,7 @@ class ImpactPanels:
     pole: float
 
     @classmethod
-    def of(cls, chart: Chart, ends: np.ndarray, sigma: np.ndarray, amplitude: float) -> "ImpactPanels":
+    def of(cls, forms: BodyForms, ends: np.ndarray, sigma: np.ndarray, amplitude: float) -> "ImpactPanels":
         r"""The impact panels of the panel partition ``ends`` of cross sections ``sigma`` (:func:`impact_panels`), under an outer
         wall of specular amplitude ``amplitude``.
 
@@ -259,11 +260,11 @@ class ImpactPanels:
         """
         ends, sigma = impact_panels(np.asarray(ends, dtype=float), np.asarray(sigma, dtype=float))
         tops = ends[1:]
-        unit_speed = np.zeros((tops.size, len(chart.line_domain().axes)))
+        unit_speed = np.zeros((tops.size, len(forms.line_box.axes)))
         unit_speed[:, 0] = tops
         if unit_speed.shape[1] == 2:
             unit_speed[:, 1] = np.pi / 2.0                                       # the cylinder's line normal to the axis
-        chord = ConcentricPartition(chart, tuple(ends)).chord(chart.line_domain().lines(unit_speed))
+        chord = ConcentricPartition.of(forms.coord, tuple(ends)).chord(forms.line_box.lines(unit_speed))
         outside = chord.line_integral(sigma, chord.traversed_length)
         next_radius = np.append(chord.image.half_chord_at(ends)[np.arange(tops.size - 1), np.arange(2, ends.size)], np.inf)
         pole = -np.log(amplitude) if 0.0 < amplitude < 1.0 else np.inf
@@ -361,7 +362,7 @@ def axial_lift(b: np.ndarray, polar: Quadrature1D) -> tuple[np.ndarray, np.ndarr
 class Lines:
     r"""A weighted set of the oriented lines through a body, for one group, on a panel basis.
 
-    Its lines are the chart's :class:`~orpheus.geometry.chart.LineDomain` at
+    Its lines are the chart's :class:`~orpheus.derivations.common.body_forms.LineBox` at
     :attr:`coordinates`, chorded at their exact :attr:`levels` on a radial
     chart, each read at every one of the :attr:`speeds`
     (:attr:`~.transport.TraversalRule.speed`), with weight :attr:`weights`
@@ -394,7 +395,7 @@ class Lines:
         :math:`w_L`, per speed and line, ``(V, L)``.
     levels:
         Each line's exact level, a radius and its half-chord there, each ``(L,)``
-        (:meth:`~orpheus.geometry.chart.RadialImage.at_level`): required on a radial chart, ``None`` on the slab,
+        (:meth:`~orpheus.geometry.chord.RadialImage.at_level`): required on a radial chart, ``None`` on the slab,
         whose lines have none.
     partition:
         The partition the lines are chorded through: the basis's panels, or a refinement of them at the levels the flux
@@ -433,7 +434,7 @@ class Lines:
             )
         if self.chunk < 1 or self.budget < 1:
             raise ValueError(f"a chunk holds at least one line and the budget one piece; got {self.chunk}, {self.budget}")
-        radial = self.basis.regions.chart.acts_on_kept_space
+        radial = self.basis.forms.radial
         if radial != (self.levels is not None):
             raise ValueError("a radial chart's lines carry their exact levels and a slab's carry none (#590)")
         if self.levels is not None and any(level.shape != self.coordinates.shape[:1] for level in self.levels):
@@ -443,8 +444,8 @@ class Lines:
         r"""The same lines ordered by projected speed: a line's pieces grow as it nears grazing, and a chunk pads every
         line to its longest, so lines of like cost share a chunk. The cylinder's in-plane lines (:func:`axial_lift`) all
         have projected speed 1, so they keep the impact rule's order."""
-        domain = self.basis.regions.chart.line_domain()
-        order = np.argsort(self.basis.regions.chart.projected_speed(domain.lines(self.coordinates).direction), kind="stable")
+        box = self.basis.forms.line_box
+        order = np.argsort(self.basis.forms.projected_speed(box.lines(self.coordinates).direction), kind="stable")
         levels = None if self.levels is None else (self.levels[0][order], self.levels[1][order])
         return replace(self, coordinates=self.coordinates[order], weights=self.weights[:, order], levels=levels)
 
@@ -477,7 +478,7 @@ class Lines:
     def _rule(self, lines: slice) -> TraversalRule:
         r"""The traversal rule of the lines ``lines``, read at every speed."""
         level = None if self.levels is None else (self.levels[0][lines], self.levels[1][lines])
-        chord = self.partition.chord(self.basis.regions.chart.line_domain().lines(self.coordinates[lines]), level)
+        chord = self.partition.chord(self.basis.forms.line_box.lines(self.coordinates[lines]), level)
         return TraversalRule.on_chord(chord, self.basis, self.walls, self.sigma_t, self.speeds)
 
 

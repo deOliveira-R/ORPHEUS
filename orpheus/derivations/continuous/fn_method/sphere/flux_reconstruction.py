@@ -34,7 +34,6 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.integrate import quad
 
-from orpheus.geometry.chart import Chart
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 
@@ -441,7 +440,7 @@ def sphere_angular_flux_from_scalar(
     # The characteristic back along -Omega from each (r, mu): the rays of the
     # sphere [0, R] from the point, read on its exact level (#578).
     backward = -np.stack([mu_b, np.sqrt((1.0 - mu_b) * (1.0 + mu_b)), np.zeros_like(mu_b)], axis=-1)
-    rays = ConcentricPartition(Chart(CoordSystem.SPHERICAL), (0.0, R)).rays_from(r_b, backward)
+    rays = ConcentricPartition.of(CoordSystem.SPHERICAL, (0.0, R)).rays_from(r_b, backward)
     s_in = rays.to_wall.sum(axis=-1)                           # the distance back to the surface (vacuum inflow)
 
     half = 0.5 * s_in

@@ -89,7 +89,7 @@ import numpy as np
 
 from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.derivations.common.eigenvalue import production_emission
-from orpheus.geometry.chord import ConcentricPartition
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, Linear, PointValue
@@ -276,7 +276,7 @@ class CharacteristicDerivation(ContentIdentity):
         if question.point:
             raise ValueError(f"characteristic_reference answers at the physical point, got the point {dict(question.point)!r}")
         walls = Walls.of(geometry, specification.exterior)
-        basis = PanelBasis.of(ConcentricPartition.of(geometry), resolution.degree, resolution.layers, resolution.ratio)
+        basis = PanelBasis.of(BodyForms(geometry.coord), geometry.breakpoints, resolution.degree, resolution.layers, resolution.ratio)
         object.__setattr__(self, "basis", basis)
         cross_sections = RegionCrossSections.of([specification.materials[m] for m in geometry.mat_ids])
         match question:
@@ -409,7 +409,7 @@ class CharacteristicDerivation(ContentIdentity):
     def angular_flux(self, position: float, directions: np.ndarray) -> np.ndarray:
         r"""The answer's angular flux per steradian at the point, ``(..., G)``, at coordinates ``directions`` of its direction box.
 
-        The directions are :meth:`~orpheus.geometry.chart.Chart.directions_at`'s
+        The directions are :meth:`~orpheus.derivations.common.body_forms.BodyForms.directions_at`'s
         at ``position``; the flux is on the answer's scale (the declared
         production 1, or the source's). It mints no observable: an angular
         observable is a change to the interface vocabulary, owed to the

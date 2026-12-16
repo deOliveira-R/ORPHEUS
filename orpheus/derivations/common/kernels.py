@@ -44,7 +44,7 @@ import mpmath
 import numpy as np
 from scipy.special import expn
 
-from orpheus.geometry.chart import half_chord
+from orpheus.geometry.chord import half_chord
 from orpheus.geometry.chord import region_half_lengths
 
 
@@ -71,7 +71,7 @@ def chord_half_lengths(radii: np.ndarray, y_pts: np.ndarray) -> np.ndarray:
 
     Read from the geometric kernel's orbit space
     (:func:`~orpheus.geometry.chord.region_half_lengths` of the half-chords
-    :func:`~orpheus.geometry.chart.half_chord` at the breakpoints): a
+    :func:`~orpheus.geometry.chord.half_chord` at the breakpoints): a
     region's length is formed without cancellation, as
     :math:`(r_k^2 - r_{k-1}^2)/(h_k + h_{k-1})` (#578), the same function
     the chord's radial slots are. It is a function of the impact parameter

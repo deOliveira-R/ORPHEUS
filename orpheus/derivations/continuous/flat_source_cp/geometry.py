@@ -62,7 +62,7 @@ import numpy as np
 
 from ...common.kernels import chord_half_lengths, e3_vec, ki_n_mp
 from ...common.quadrature_recipes import chord_quadrature
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.coord import CoordSystem
 
 
@@ -187,7 +187,7 @@ class FlatSourceCPGeometry:
     def outer_y_weight(self, y_pts: np.ndarray) -> np.ndarray:
         r"""The density over the impact parameter :math:`y` of the measure on lines, in the plane (:math:`|P\Omega| = 1`).
 
-        :meth:`~orpheus.geometry.chart.Chart.beam_density` of the
+        :meth:`~orpheus.derivations.common.body_forms.BodyForms.beam_density` of the
         coordinate system: 2 on the cylinder (the two lines at
         :math:`\pm y`), :math:`2\pi y` on the sphere. The slab has no
         :math:`y`-quadrature (:attr:`has_y_quadrature`) and refuses.
@@ -200,12 +200,12 @@ class FlatSourceCPGeometry:
         """
         if self.kind == "slab":
             raise ValueError("the slab has no y-quadrature; its line measure is not a density over an impact parameter")
-        return self.chart.beam_density(np.asarray(y_pts, dtype=float), np.array([0.0, 1.0, 0.0]))
+        return self.forms.beam_density(np.asarray(y_pts, dtype=float), np.array([0.0, 1.0, 0.0]))
 
     @property
-    def chart(self) -> Chart:
-        """The geometric kernel's chart of the kind's coordinate system."""
-        return Chart({
+    def forms(self) -> BodyForms:
+        """The closed forms of the kind's coordinate system (:class:`~orpheus.derivations.common.body_forms.BodyForms`)."""
+        return BodyForms({
             "slab": CoordSystem.CARTESIAN,
             "cylinder-1d": CoordSystem.CYLINDRICAL,
             "sphere-1d": CoordSystem.SPHERICAL,

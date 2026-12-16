@@ -30,7 +30,7 @@ user's ruling of 2026-10-06, P1 step (b) second rung).
 **The mass matrix** is :math:`W_{ij} = \int u_i u_j\,\mathrm{d}V` in the
 chart's volume measure, whose density in the orbit coordinate,
 :math:`c\,d\,r^{d-1}`, is the kernel's derivative of the one definition of
-the measure (:meth:`~orpheus.geometry.chart.Chart.measure_density`). The
+the measure (:meth:`~orpheus.derivations.common.body_forms.BodyForms.measure_density`). The
 integrand is a polynomial of degree at most :math:`4p + d - 1` (on the even
 panel), so Gauss-Legendre with :math:`2p + 2` points on every panel
 integrates every entry exactly.
@@ -47,16 +47,18 @@ from typing import NamedTuple
 import numpy as np
 from scipy.linalg import block_diag
 
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.derivations.common.quadrature import composite_gauss_legendre, gauss_legendre
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.values.content import ContentIdentity
+from orpheus.values.scalars import canonical_reals
 
 from .grading import graded_ends
 
 
-def _on_stratum(regions: ConcentricPartition, orbit_coordinate: np.ndarray) -> np.ndarray:
-    """Whether each orbit coordinate is a singular stratum of the body's chart (a solid body's centre or axis)."""
-    return np.isin(orbit_coordinate, [s.orbit_value for s in regions.chart.singular_strata])
+def _on_stratum(forms: BodyForms, orbit_coordinate: np.ndarray) -> np.ndarray:
+    """Whether each orbit coordinate is on the body's singular stratum (a solid body's centre or axis)."""
+    return np.isin(orbit_coordinate, forms.strata)
 
 
 def _even_coordinate(reference: np.ndarray) -> np.ndarray:
@@ -93,28 +95,37 @@ class PanelBasis(ContentIdentity):
     of panel :math:`P`, :math:`i = P(p + 1) + m`.
 
     **Identity is content** (:class:`~orpheus.values.content.ContentIdentity`):
-    two bases on equal partitions at one degree are one basis, so a reference
+    two bases on equal bodies at one degree are one basis, so a reference
     stage memoised on a basis keys on what it is, not on which object it is.
+
+    **The coordinate word is held once.** The body's partition (:attr:`regions`) and the panel ends' partition
+    (:attr:`partition`) are derived from the one table (:attr:`forms`, keyed on the word) through the partition's one
+    door, :meth:`~orpheus.geometry.chord.ConcentricPartition.of`, so two partitions on two orbit spaces cannot be
+    spelled (the orchestrator's ruling on W6's U6, 2026-12-16; no caller posed a basis, 0 of 24 constructions).
 
     Attributes
     ----------
-    regions:
-        The body's partition.
-    partition:
-        The panel ends, a refinement of ``regions`` with the same ends.
+    forms:
+        The closed forms of the body's coordinate system (:class:`~orpheus.derivations.common.body_forms.BodyForms`).
+    breakpoints:
+        The body's breakpoints :math:`r_0 < \dots < r_n`.
+    ends:
+        The panel ends, a refinement of ``breakpoints`` with the same ends.
     degree:
         The polynomial degree :math:`p` on each panel.
     """
 
-    regions: ConcentricPartition
-    partition: ConcentricPartition
+    forms: BodyForms
+    breakpoints: tuple[float, ...]
+    ends: tuple[float, ...]
     degree: int
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "degree", operator.index(self.degree))  # one degree, one memo key
-        coarse, fine = np.asarray(self.regions.breakpoints), np.asarray(self.partition.breakpoints)
-        if self.partition.chart != self.regions.chart:
-            raise ValueError("the panel partition and the body's partition are posed on one chart")
+        coarse = canonical_reals(np.asarray(self.breakpoints, dtype=float), "the breakpoints")
+        fine = canonical_reals(np.asarray(self.ends, dtype=float), "the panel ends")
+        object.__setattr__(self, "breakpoints", tuple(coarse.tolist()))
+        object.__setattr__(self, "ends", tuple(fine.tolist()))
         if fine[0] != coarse[0] or fine[-1] != coarse[-1] or not np.isin(coarse, fine).all():
             raise ValueError(
                 f"the panel ends refine the body's breakpoints {tuple(coarse)} with the same ends; got {tuple(fine)}"
@@ -122,18 +133,28 @@ class PanelBasis(ContentIdentity):
         if self.degree < 0:
             raise ValueError(f"the panel degree is non-negative; got {self.degree}")
 
+    @cached_property
+    def regions(self) -> ConcentricPartition:
+        """The body's partition."""
+        return ConcentricPartition.of(self.forms.coord, self.breakpoints)
+
+    @cached_property
+    def partition(self) -> ConcentricPartition:
+        """The panel ends' partition, a refinement of :attr:`regions` with the same ends."""
+        return ConcentricPartition.of(self.forms.coord, self.ends)
+
     @classmethod
-    def of(cls, regions: ConcentricPartition, degree: int, layers: int, ratio: float) -> "PanelBasis":
-        r"""Panels of degree ``degree`` graded by ``layers`` layers of ratio ``ratio`` toward every wall and interface."""
+    def of(cls, forms: BodyForms, breakpoints: Sequence[float], degree: int, layers: int, ratio: float) -> "PanelBasis":
+        r"""Panels of degree ``degree`` on the body of ``forms`` with ``breakpoints``, graded by ``layers`` layers of ratio
+        ``ratio`` toward every wall and interface."""
         if layers < 0 or not 0.0 < ratio < 1.0:
             raise ValueError(f"grading takes layers >= 0 and a ratio in (0, 1); got {layers}, {ratio}")
-        r = np.asarray(regions.breakpoints)
-        graded = ~_on_stratum(regions, r)
+        r = np.asarray(breakpoints, dtype=float)
+        graded = ~_on_stratum(forms, r)
         ends = [r[0]]
         for k in range(len(r) - 1):
             ends += graded_ends(r[k], r[k + 1], graded[k], graded[k + 1], layers, ratio) + [r[k + 1]]
-        partition = ConcentricPartition(regions.chart, tuple(ends), regions.pose)
-        return cls(regions, partition, degree)
+        return cls(forms, tuple(r.tolist()), tuple(float(e) for e in ends), degree)
 
     # ── the nodes ────────────────────────────────────────────────────────
 
@@ -164,7 +185,7 @@ class PanelBasis(ContentIdentity):
     @cached_property
     def even(self) -> np.ndarray:
         r"""Whether each panel's functions are polynomials in :math:`c^2`, ``(P,)``: the panel whose lower end is a singular stratum."""
-        return _on_stratum(self.regions, np.asarray(self.partition.breakpoints[:-1]))
+        return _on_stratum(self.forms, np.asarray(self.partition.breakpoints[:-1]))
 
     @cached_property
     def nodes(self) -> np.ndarray:
@@ -282,7 +303,7 @@ class PanelBasis(ContentIdentity):
         inside = [step for step in steps if ends[0] < step < ends[-1]]
         rule = composite_gauss_legendre(np.union1d(ends, inside), points)
         panel = np.searchsorted(ends, rule.pts, side="right") - 1
-        return rule.pts, panel, rule.wts * self.regions.chart.measure_density(rule.pts)
+        return rule.pts, panel, rule.wts * self.forms.measure_density(rule.pts)
 
     def project(
         self, function: Callable[[np.ndarray], np.ndarray], points: int, steps: Sequence[float] = ()

@@ -50,7 +50,7 @@ from typing import NoReturn
 
 import numpy as np
 
-from orpheus.geometry.chart import Chart
+from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import FaceRole, TranslationDeck
 from orpheus.geometry.structured_geometry import StructuredGeometry
@@ -134,13 +134,14 @@ class Walls:
         One :class:`Wall` per boundary point, inner first.
     n_regions:
         The number :math:`n` of regions of the body.
-    chart:
-        The body's chart, which decides whether a translation is a symmetry of its level sets.
+    forms:
+        The closed forms of the body's coordinate system, which decide whether a translation is a symmetry of its
+        level sets.
     """
 
     walls: tuple[Wall, ...]
     n_regions: int
-    chart: Chart
+    forms: BodyForms
 
     def __post_init__(self) -> None:
         ends = {0, self.n_regions}
@@ -151,7 +152,7 @@ class Walls:
         for wall in self.walls:
             if wall.partner == wall.breakpoint:
                 continue
-            if self.chart.acts_on_kept_space:
+            if self.forms.radial:
                 _refuse(
                     "periodic wrap on a cylinder or sphere",
                     "a translation maps a radial chart's level sets onto none of them",
@@ -177,7 +178,7 @@ class Walls:
             _wall_at_face(role, k, opposite=n - k, exterior=exterior)
             for role, k in zip(geometry.face_roles, indices, strict=True)
         )
-        return cls(walls, n, Chart(geometry.coord))
+        return cls(walls, n, BodyForms(geometry.coord))
 
     def on(self, partition: ConcentricPartition) -> "Walls":
         r"""The same walls keyed on ``partition``, a refinement of the body's with the same ends.
@@ -187,13 +188,13 @@ class Walls:
         re-keyed with it. That the refinement keeps the body's ends is the
         refinement's own invariant (:class:`~.basis.PanelBasis`).
         """
-        if partition.chart != self.chart:
-            raise ValueError(f"walls on a {self.chart.coord} body are not re-keyed onto a {partition.chart.coord} partition")
+        if partition != ConcentricPartition.of(self.forms.coord, partition.breakpoints, partition.pose):
+            raise ValueError(f"walls on a {self.forms.coord} body are not re-keyed onto a partition of another body")
         rekeyed = tuple(
             replace(w, breakpoint=int(end_on(w.breakpoint, partition)), partner=int(end_on(w.partner, partition)))
             for w in self.walls
         )
-        return Walls(rekeyed, partition.n_regions, self.chart)
+        return Walls(rekeyed, partition.n_regions, self.forms)
 
     @property
     def _slot(self) -> np.ndarray:

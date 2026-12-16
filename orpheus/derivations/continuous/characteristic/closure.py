@@ -281,7 +281,7 @@ class DiffuseWalls:
         """
         diffuse = [w for w in walls.on(partition).walls if w.diffuse > 0.0]
         at = np.array([w.breakpoint for w in diffuse], dtype=int)
-        area = partition.chart.measure_density(np.asarray(partition.breakpoints)[at])
+        area = walls.forms.measure_density(np.asarray(partition.breakpoints)[at])
         return cls(at, np.array([w.diffuse for w in diffuse], dtype=float), pi * area / FULL_SOLID_ANGLE)
 
     def on(self, partition: ConcentricPartition) -> "DiffuseWalls":

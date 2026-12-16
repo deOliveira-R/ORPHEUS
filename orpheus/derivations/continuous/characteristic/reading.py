@@ -22,7 +22,7 @@ spec's C6).
 **The lines through a point are the line rule's.** A line through the point
 :math:`x` at orbit coordinate :math:`c` with impact parameter :math:`b \le c`
 is congruent, under the chart's group, to the line domain's canonical line
-of the same coordinates (:meth:`~orpheus.geometry.chart.LineDomain.lines`),
+of the same coordinates (:meth:`~orpheus.derivations.common.body_forms.LineBox.lines`),
 and :math:`x` lies on it at the two signed positions :math:`\pm\sqrt{c^2 -
 b^2}` from its closest approach: one inward, one outward. So the directions
 at :math:`x` are integrated over the line domain's own coordinates, by the
@@ -49,7 +49,7 @@ the ones the line rule already makes:
 
 **The weights are the point's measure,** :math:`\mathrm d\Omega/4\pi` in the
 line coordinates: the direction box's density
-(:attr:`~orpheus.geometry.chart.DirectionDomain.density`) over :math:`4\pi`,
+(:attr:`~orpheus.derivations.common.body_forms.DirectionBox.density`) over :math:`4\pi`,
 times the Jacobian from the line coordinates to the box's:
 
 * the sphere: :math:`\mu = \pm\sqrt{c^2 - b^2}/c`, so
@@ -69,7 +69,7 @@ closest approach, the direction box a point or the axial cosine.
 panel's top and the substitution's own variable :math:`y` there
 (:class:`~.lines.ImpactRule`), and is chorded from it (#590): the weight's
 :math:`\sqrt{c^2 - b^2}` and the point's parameters
-(:meth:`~orpheus.geometry.chart.RadialImage.parameters_at`, the method the
+(:meth:`~orpheus.geometry.chord.RadialImage.parameters_at`, the method the
 chord forms its crossings by) are
 :math:`\sqrt{(c - r_{k+1})(c + r_{k+1}) + y^2}`, so no difference
 :math:`c - b` is formed near the grazing direction, and a point on a wall
@@ -92,7 +92,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from orpheus.geometry.chart import Chart, DirectionShape, LineShape, half_chord
+from orpheus.derivations.common.body_forms import DirectionShape, LineShape
+from orpheus.geometry.chord import half_chord
 
 from .assembly import GroupTransport
 from .basis import PanelBasis
@@ -172,9 +173,9 @@ class PointRule:
     @property
     def side(self) -> np.ndarray:
         r"""The sides of the closest approach each line is read at, ``(q,)``: both, off a radial chart's singular stratum; the approach itself otherwise."""
-        chart = self.lines.basis.regions.chart
-        on_axis = chart.directions_at(self.orbit_coordinate).on_stratum
-        return np.array([-1.0, 1.0]) if chart.acts_on_kept_space and not on_axis else np.array([0.0])
+        forms = self.lines.basis.forms
+        on_axis = forms.directions_at(self.orbit_coordinate).on_stratum
+        return np.array([-1.0, 1.0]) if forms.radial and not on_axis else np.array([0.0])
 
     @classmethod
     def of(cls, basis: PanelBasis, walls: Walls, sigma_t: np.ndarray, orbit_coordinate: float, points: int) -> "PointRule":
@@ -198,8 +199,8 @@ class PointRule:
         """
         sigma_t = np.asarray(sigma_t, dtype=float)
         c = refuse_outside(basis, orbit_coordinate)
-        chart = basis.regions.chart
-        directions = chart.directions_at(c)
+        forms = basis.forms
+        directions = forms.directions_at(c)
         # the point is one more end: each new panel keeps the cross section of the panel it splits
         through_point = basis.partition.refined_at(c)
         split = np.asarray(through_point.breakpoints)
@@ -209,7 +210,7 @@ class PointRule:
         amplitude = outer_amplitude(walls, basis.partition)
         levels: tuple[np.ndarray, np.ndarray] | None = None
         speeds = np.ones(1)
-        match chart.line_domain().shape, directions.shape:
+        match forms.line_box.shape, directions.shape:
             case LineShape.IMPACT, DirectionShape.WHOLE:
                 coordinates, weights = np.zeros((1, 1)), np.array([[per_steradian]])
                 levels = (np.zeros(1), np.zeros(1))
@@ -219,12 +220,12 @@ class PointRule:
                 weights = per_steradian * (np.sin(polar.pts) * polar.wts)[:, None]
                 levels = (np.zeros(1), np.zeros(1))
             case LineShape.IMPACT, DirectionShape.COSINE:
-                impact = ImpactPanels.of(chart, split, sigma, amplitude).rule(points, 1.0, below=c)
+                impact = ImpactPanels.of(forms, split, sigma, amplitude).rule(points, 1.0, below=c)
                 coordinates, levels = impact.b[:, None], (impact.top, impact.half_chord)
                 weights = (per_steradian * impact.b * impact.weights / (c * _distance_to_point(levels, c)))[None, :]
             case LineShape.IMPACT_POLAR, DirectionShape.ANGLE_AXIAL:
                 polar = polar_rule(scale, points)
-                impact = ImpactPanels.of(chart, split, sigma, amplitude).lifted_rule(points, polar, below=c)
+                impact = ImpactPanels.of(forms, split, sigma, amplitude).lifted_rule(points, polar, below=c)
                 coordinates, speeds, _ = axial_lift(impact.b, polar)
                 levels = (impact.top, impact.half_chord)
                 weights = per_steradian * np.outer(np.sin(polar.pts) * polar.wts, impact.weights / _distance_to_point(levels, c))
@@ -250,7 +251,7 @@ class PointRule:
 
 
 def _distance_to_point(levels: tuple[np.ndarray, np.ndarray], c: float) -> np.ndarray:
-    r""":math:`\sqrt{c^2 - b^2}` on each line, from its exact level (:func:`~orpheus.geometry.chart.half_chord`, :class:`~.lines.ImpactRule`)."""
+    r""":math:`\sqrt{c^2 - b^2}` on each line, from its exact level (:func:`~orpheus.geometry.chord.half_chord`, :class:`~.lines.ImpactRule`)."""
     return half_chord(np.asarray(c, dtype=float), *levels)
 
 
@@ -264,7 +265,7 @@ def angular_flux(
 ) -> np.ndarray:
     r"""The angular flux per steradian at the point, in the directions at ``coordinates`` of its direction box, per emission function, ``(..., M)``.
 
-    The directions are :meth:`~orpheus.geometry.chart.Chart.directions_at`'s;
+    The directions are :meth:`~orpheus.derivations.common.body_forms.BodyForms.directions_at`'s;
     each is read on its ray from the point
     (:meth:`~orpheus.geometry.chord.ConcentricPartition.rays_from`), chorded
     at the exact level :math:`(c, c|\Omega_x|/|P\Omega|)` from the
@@ -272,10 +273,10 @@ def angular_flux(
     faces.
     """
     c = refuse_outside(basis, orbit_coordinate)
-    chart = basis.regions.chart
-    omega = chart.directions_at(c).direction(coordinates).reshape(-1, 3)
+    forms = basis.forms
+    omega = forms.directions_at(c).direction(coordinates).reshape(-1, 3)
     batch = np.shape(coordinates)[:-1]
-    if not chart.acts_on_kept_space:
+    if not forms.radial:
         _refuse_slab_grazing(omega[:, 0])
     rays = basis.partition.refined_at(c).rays_from(c, omega)
     traversals = TraversalRule.on_chord(rays.chord, basis, walls, sigma_t)
