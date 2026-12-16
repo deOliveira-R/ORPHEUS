@@ -139,4 +139,4 @@ tests/gates/numerics/test_metric_side.py
 tests/gates/geometry/test_region_partition.py
 tests/gates/geometry/test_spatial_group.py
 tests/gates/numerics/test_indicator_basis_locate.py
-tests/gates/mc/test_locator_one_home.py
+tests/gates/cross_method/test_locator_one_home.py

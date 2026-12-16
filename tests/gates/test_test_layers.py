@@ -198,7 +198,6 @@ OPEN_TEST_LAYER_VIOLATIONS: frozenset[tuple[str, str]] = frozenset(
         ("geometry/test_angular_chart.py", "numerics"),
         ("geometry/test_face_roles.py", "transport"),
         ("geometry/test_geometry_extent.py", "specification"),
-        ("geometry/test_kernel_corroboration.py", "mc"),
         ("geometry/test_kernel_corroboration.py", "moc"),
         ("geometry/test_manifold.py", "numerics"),
         ("geometry/test_symmetry.py", "numerics"),

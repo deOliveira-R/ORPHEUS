@@ -143,6 +143,7 @@ Module × level grid
    cross_method/test_eigenvalue, 0, 31, 0, 0, 53, 0
    cross_method/test_family_convergence_contract, 0, 0, 0, 0, 45, 0
    cross_method/test_group_permutation_invariance, 0, 0, 10, 0, 0, 0
+   cross_method/test_locator_one_home, 0, 0, 0, 0, 0, 19
    cross_method/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
    cross_method/test_member_seam_builders, 0, 0, 0, 0, 33, 0
    cross_method/test_method, 0, 0, 0, 0, 5, 0
@@ -407,7 +408,6 @@ Module × level grid
    mc/test_convergence, 0, 0, 3, 0, 0, 0
    mc/test_cross_verification, 0, 0, 2, 0, 0, 0
    mc/test_gaps, 7, 10, 0, 0, 0, 0
-   mc/test_locator_one_home, 0, 0, 0, 0, 0, 19
    mc/test_mc_boundary_table, 0, 5, 0, 0, 3, 0
    mc/test_mc_dropped_laws_are_refused, 0, 0, 0, 0, 4, 0
    mc/test_monte_carlo, 0, 12, 0, 0, 0, 0
@@ -2117,7 +2117,7 @@ taxonomy.
    :widths: 60, 10
 
    ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
-   ``tests/gates/mc/test_locator_one_home.py``, 19
+   ``tests/gates/cross_method/test_locator_one_home.py``, 19
    ``tests/gates/cross_method/w1/test_trace_door.py``, 17
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
    ``tests/gates/geometry/test_spatial_group.py``, 14

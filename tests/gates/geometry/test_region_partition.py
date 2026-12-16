@@ -31,8 +31,16 @@ _E = f"{_THIS}::test_g4e_an_interface_value_belongs_to_the_lower_interval"
 _F = f"{_THIS}::test_g4f_the_partition_owns_a_closed_box"
 
 
+#: The material of each cell of a 10 x 10 grid on a pitch of 3.6, by the distance of the cell's centre from (1.8, 1.8): 2 within
+#: 0.9, 1 within 1.1, 0 beyond.  Written out, so the reading needs no mesh (the geometry layer knows none).
+_PIN_MATERIALS = np.array([[int(c) for c in row] for row in (
+    "0000000000", "0000000000", "0001111000", "0012222100", "0012222100",
+    "0012222100", "0012222100", "0001111000", "0000000000", "0000000000",
+)])
+
+
 def test_g4a_the_pin_cell_is_one_radial_level_with_an_unbounded_outer_end() -> None:
-    """The pin cell of ``pwr_pin_2d`` is cuts (0.9, 1.1) about the cell centre: 100 of 100 cells read the mesh's ``mat_map``.
+    """A pin cell of pitch 3.6 is cuts (0.9, 1.1) about the cell centre: 100 of 100 cells read ``_PIN_MATERIALS``.
 
     The upper end is unbounded, so the 68 cells whose centre lies beyond r = 1.1, the four corners among them, read the
     outer region (material 0) and not an exterior code. Of the 100 cells, 32 straddle a cut.
@@ -41,12 +49,9 @@ def test_g4a_the_pin_cell_is_one_radial_level_with_an_unbounded_outer_end() -> N
     Reddened by: ``locate`` reading an ``Unbounded()`` upper end as an exterior code (68 cells redden); ``shells`` with a
     lower end ``Unbounded()`` (it differs from the factor written out).
     """
-    from orpheus.geometry.deck import TranslationDeck
     from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
-    from orpheus.mesh.factories import pwr_pin_2d
 
-    mesh = pwr_pin_2d(role=TranslationDeck())
-    ex, ey = np.asarray(mesh.edges_x, dtype=float), np.asarray(mesh.edges_y, dtype=float)
+    ex = ey = np.linspace(0.0, 3.6, 11)
     box = Box((float(ex[0]), float(ey[0])), (float(ex[-1]), float(ey[-1])))
     centre = (0.5 * (ex[0] + ex[-1]), 0.5 * (ey[0] + ey[-1]))
     cx, cy = 0.5 * (ex[:-1] + ex[1:]), 0.5 * (ey[:-1] + ey[1:])
@@ -57,10 +62,10 @@ def test_g4a_the_pin_cell_is_one_radial_level_with_an_unbounded_outer_end() -> N
     assert partition == by_hand and partition.factors[0].lower == Bounded(0.0) and partition.factors[0].upper == Unbounded()
 
     regions = partition.locate(centres)
-    assert regions.shape == np.asarray(mesh.mat_map).shape == (10, 10)
+    assert regions.shape == _PIN_MATERIALS.shape == (10, 10)
     assert regions.max() == 2 and partition.count == 3, "the unbounded outer end is a region, never an exterior code"
     materials = np.array([2, 1, 0])[regions]
-    np.testing.assert_array_equal(materials, np.asarray(mesh.mat_map))
+    np.testing.assert_array_equal(materials, _PIN_MATERIALS)
 
     corner = np.hypot(gx - centre[0], gy - centre[1])
     half = 0.5 * float(ex[1] - ex[0])

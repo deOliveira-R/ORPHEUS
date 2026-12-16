@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-_THIS = "tests/gates/mc/test_locator_one_home.py"
+_THIS = "tests/gates/cross_method/test_locator_one_home.py"
 _G4C = "tests/gates/geometry/test_region_partition.py::test_g4c_the_exterior_codes_and_the_c_order_product"
 _G4E = "tests/gates/geometry/test_region_partition.py::test_g4e_an_interface_value_belongs_to_the_lower_interval"
 _G5A = f"{_THIS}::test_g5a_the_routines_read_the_record_bytes_for_bytes"

@@ -5,6 +5,7 @@ tests/gates/tools/test_gate_launcher.py
 tests/gates/tools/test_job_guard.py
 tests/gates/test_harness_generated.py
 tests/gates/test_layer_imports.py
+tests/gates/test_test_layers.py
 tests/gates/test_concept_table.py
 tests/gates/test_concept_table_machinery.py
 tests/gates/test_concept_table_page.py
