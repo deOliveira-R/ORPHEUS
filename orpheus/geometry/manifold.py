@@ -1171,7 +1171,13 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         :math:`(\Sigma \cap C) + U`, the section's image moved by the translations (a translation changes no linear
         isotropy); a point reached from it only by a rotation has a conjugate isotropy that is not coordinate-aligned, so
         pass its section representative ``section_lift(coordinates(x))``. Returned as a :class:`Realization` with no
-        translations."""
+        translations.
+
+        The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`, and each membership is decided
+        against a tolerance relative to the point's size, :math:`10^{-12} \max_i |(x \bmod U)_i|`: an absolute floor read a
+        point :math:`10^{-12}` from the centre as the centre and one at :math:`10^6` as generic (16 of 36 rows-by-scales
+        held the law).  At the centre the tolerance is zero and the comparison exact, which is right there: every element
+        fixes the origin."""
         x = np.asarray(point, dtype=float).reshape(-1)
         g = self.by
         U = list(g.component.translations.axes)
@@ -1189,16 +1195,17 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
             v[U] = 0.0
             return v
 
+        tol = _MEMBERSHIP_ATOL * float(np.abs(on_section).max())
         twists = []
         axes = g.component.rotation_axes
         for a in axes:
             W = _skew(np.eye(3)[a])
-            if np.abs(mod_u(W @ x)).max() <= _MEMBERSHIP_ATOL:
+            if np.abs(mod_u(W @ x)).max() <= tol:
                 twists.append((W, np.zeros(d)))
         motions = []
         for m in g.linear_part().representatives:
             Q = m.linear
-            if np.abs(mod_u(x - Q @ x)).max() <= _MEMBERSHIP_ATOL:
+            if np.abs(mod_u(x - Q @ x)).max() <= tol:
                 motions.append(_rigid(Q))
                 continue
             for a in axes:
@@ -1206,7 +1213,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
                 b, c = (a + 1) % 3, (a + 2) % 3
                 angle = np.arctan2(y[c], y[b]) - np.arctan2(x[c], x[b])
                 Qk = Q @ _rigid_rotation(a, angle)
-                if np.abs(mod_u(x - Qk @ x)).max() <= _MEMBERSHIP_ATOL:
+                if np.abs(mod_u(x - Qk @ x)).max() <= tol:
                     motions.append(_rigid(Qk))
                     break
         return Realization.generated_by(tuple(motions), tuple(twists), Lattice(CoordinateSubspace(d, ()), ()))

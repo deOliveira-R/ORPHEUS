@@ -230,18 +230,24 @@ def test_the_barycentre_answers_exactly_where_the_orbit_mean_is_injective(law: "
 
 
 #: The scales of the isotropy law, from the least subnormal to near the largest double.
+_TINY = np.finfo(float).tiny
 SCALES = (5e-324, 1e-300, 1e-100, 1e-15, 1e-12, 1e-9, 1.0, 1e6, 1e9, 1e100, 1e160, 1e300)
 
 
 def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
     r"""The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`: at a generic point of the
-    chamber, at a point on each wall, and at a point on every wall at once, read at twelve scales from 5e-324 to 1e300."""
-    bad = []
+    chamber, at a point on each wall, and at a point on every wall at once, read at twelve scales from 5e-324 to 1e300.
+
+    A scaled point is read only where the double ``s * x`` has the direction of :math:`\lambda x`: no coordinate underflows
+    to zero, and no two nonzero coordinates are subnormal-rounded against each other (at 5e-324 the generic point's 0.45
+    and 0.3 round to 0, and the double is then a point on a wall, whose isotropy is rightly larger).  The unit point on the
+    section's first axis keeps its direction at every scale, so every scale is read on at least one point of every group."""
+    bad, read = [], collections.Counter()
     for g in law:
         q = E3.quotient(g)
         S = q.section
         generic = np.array([0.7, 0.45, 0.3][: S.dimension])
-        points = [generic]
+        points = [generic, np.eye(S.dimension)[0]]
         for j, (column, _) in enumerate(S.chamber):
             p = generic.copy()
             p[S.subspace.axes.index(column)] = 0.0
@@ -255,6 +261,10 @@ def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
             x = S.lift(c)
             here = q.isotropy(x)
             for s in SCALES:
+                y = s * x
+                if not np.array_equal(y == 0, x == 0) or (np.count_nonzero(x) > 1 and np.abs(y[x != 0]).min() < _TINY):
+                    continue
+                read[(g, s)] += 1
                 try:
                     there = q.isotropy(s * x)
                 except ValueError as err:
@@ -262,4 +272,6 @@ def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
                     continue
                 if there != here:
                     bad.append((g.name[:30], c.tolist(), s, there.name[:30], here.name[:30]))
+    unread = [(g.name[:30], s) for g in law for s in SCALES if not read[(g, s)]]
+    assert not unread, unread
     _fail(bad)
