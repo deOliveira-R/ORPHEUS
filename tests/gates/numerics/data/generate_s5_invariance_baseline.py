@@ -140,7 +140,10 @@ def record_measure(measure) -> dict:
             cert = measure.certificate_under(g)
             certificates[name] = (
                 None if cert is None
-                else [[int(i) for i in p.indices] for p in cert.permutations]
+                else [
+                    [[float(x) for x in op.linear.ravel()], [int(i) for i in p.indices]]
+                    for op, p in zip(cert.operators, cert.permutations, strict=True)
+                ]
             )
             if cert is not None:
                 singular[name] = [int(i) for i in measure.singular_set_under(g)]

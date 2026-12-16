@@ -689,6 +689,54 @@ class TestRelabellingTo:
 # ---------------------------------------------------------------------------
 
 
+_CERTIFICATE_MATCH_TOL = 1e-9
+
+
+def _certificate_mismatch(recorded, cert) -> str | None:
+    """Why a produced certificate is not the recorded one, or ``None`` when it is.
+
+    ``recorded`` is ``None`` or a list of ``[nine doubles, permutation]`` pairs. Each produced element must match
+    exactly one recorded linear part within ``_CERTIFICATE_MATCH_TOL`` (max-abs over the nine entries), no recorded
+    element may be used twice, and the matched pair's permutation must equal the produced one."""
+    if recorded is None or cert is None:
+        return None if (recorded is None and cert is None) else "certified on one side only"
+    if len(recorded) != len(cert.operators):
+        return f"{len(cert.operators)} elements, {len(recorded)} recorded"
+    used: set[int] = set()
+    for op, perm in zip(cert.operators, cert.permutations, strict=True):
+        q = np.asarray(op.linear, dtype=float).ravel()
+        hits = [i for i, (lin, _) in enumerate(recorded) if np.max(np.abs(q - np.asarray(lin))) < _CERTIFICATE_MATCH_TOL]
+        if len(hits) != 1:
+            return f"an element matches {len(hits)} recorded linear parts"
+        if hits[0] in used:
+            return "two elements match one recorded element"
+        used.add(hits[0])
+        if [int(i) for i in perm.indices] != recorded[hits[0]][1]:
+            return "the permutation of a matched element differs"
+    return None
+
+
+def test_the_certificate_matcher_reads_elements_by_their_linear_part():
+    """X1 for the matcher: the honest certificate matches in any listing order, and each wrong one is refused for its own reason."""
+    from types import SimpleNamespace as NS
+
+    eye, flip = np.eye(3), np.diag([-1.0, 1.0, 1.0])
+    recorded = [[list(eye.ravel()), [0, 1, 2]], [list(flip.ravel()), [2, 1, 0]]]
+
+    def cert(*pairs):
+        return NS(operators=[NS(linear=q) for q, _ in pairs], permutations=[NS(indices=np.array(p)) for _, p in pairs])
+
+    honest = [(eye, [0, 1, 2]), (flip, [2, 1, 0])]
+    assert _certificate_mismatch(recorded, cert(*honest)) is None
+    assert _certificate_mismatch(recorded, cert(*reversed(honest))) is None
+    assert _certificate_mismatch(None, None) is None
+    assert _certificate_mismatch(None, cert(*honest)) is not None
+    assert _certificate_mismatch(recorded, None) is not None
+    assert _certificate_mismatch(recorded, cert((eye, [2, 1, 0]), (flip, [0, 1, 2]))) == "the permutation of a matched element differs"
+    assert _certificate_mismatch(recorded, cert((eye, [0, 1, 2]), (eye, [0, 1, 2]))) == "two elements match one recorded element"
+    assert _certificate_mismatch(recorded, cert((eye, [0, 1, 2]), (-eye, [0, 1, 2]))) == "an element matches 0 recorded linear parts"
+    assert _certificate_mismatch(recorded, cert((eye, [0, 1, 2]))) == "1 elements, 2 recorded"
+
 @pytest.mark.parametrize("label", _ANSWERED)
 class TestAgreementWithTheRecord:
     """Every (rule, finite group) certificate, verdict, singular set, maximal group set
@@ -701,13 +749,18 @@ class TestAgreementWithTheRecord:
             RULES[label]["support"], RULES[label]["n_points"], RULES[label]["fingerprint"])
 
     def test_certificate_permutations(self, label):
+        """Each element of a produced certificate is matched, by its linear part, to one recorded element, and carries that element's permutation.
+
+        The record is a list of ``[linear part as nine doubles, permutation]`` pairs and not a positional list, so the
+        reading does not depend on the order in which a group lists its elements. A group the record lists as
+        uncertified is matched by ``None`` alone."""
         m, _ = _built(label)
         bad = []
         for name, want in RULES[label]["certificate_permutations"].items():
             cert = m.certificate_under(_groups()[name])
-            got = None if cert is None else [[int(i) for i in p.indices] for p in cert.permutations]
-            if got != want:
-                bad.append(name)
+            reason = _certificate_mismatch(want, cert)
+            if reason:
+                bad.append((name, reason))
         assert not bad, f"{label}: certificates differ under {bad}"
 
     def test_verdicts(self, label):
