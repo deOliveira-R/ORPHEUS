@@ -104,7 +104,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
-from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
+from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.geometry.coord import AngularChart
 from orpheus.geometry.spatial_group import Section
 from orpheus.geometry.symmetry import (
@@ -1127,7 +1127,7 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         rank = len(g.component.translations.axes)
         orbit = 0 if g.lie_dimension == 0 else g.generic_orbit_dimension(_generic_points(self.base))
         p = 1 + orbit - rank
-        return OrbitVolume(p, unit_ball_volume(p) * len(self.section.weyl.elements) / 2.0, rank)
+        return OrbitVolume(p, len(self.section.weyl.elements), rank)
 
     @property
     def radial_column(self) -> int:

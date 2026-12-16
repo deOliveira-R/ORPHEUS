@@ -97,8 +97,6 @@ from numpy.typing import NDArray
 # and ``tests/gates/numerics/test_concept_order.py``.
 from orpheus.geometry.transformation import Permutation, RigidMotion, permutation_between
 from orpheus.geometry.symmetry import (
-    AxisRotation,
-    FullRotation,
     OrbitCertificate,
     Realization,
     candidate_groups,
@@ -2043,9 +2041,9 @@ __all__ = [
 def _identity_component_generators(group: Realization) -> "list[RigidMotion]":
     r"""One element per one-parameter generator of :math:`G^0`: the rotation by :math:`\sqrt 2` about each rotation axis,
     the unit step along each translation axis (:meth:`DiscreteMeasure.is_invariant_under`, step 2)."""
-    d, rotation = group.dimension, group.component.rotation
-    axes = [rotation.axis] if isinstance(rotation, AxisRotation) else (list(range(d)) if isinstance(rotation, FullRotation) else [])
-    out = [RigidMotion.rotation_about_axis(axis=tuple(np.eye(d)[a]), angle=float(np.sqrt(2.0))) for a in axes]
+    d = group.dimension
+    out = [RigidMotion.rotation_about_axis(axis=tuple(np.eye(d)[a]), angle=float(np.sqrt(2.0)))
+           for a in group.component.rotation_axes]
     out += [RigidMotion(np.eye(d), np.eye(d)[a]) for a in group.component.translations.axes]
     return out
 

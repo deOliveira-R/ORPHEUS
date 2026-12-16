@@ -44,24 +44,29 @@ def unit_ball_volume(p: int) -> float:
 class OrbitVolume:  # concept: orbit | role: component | kind: element
     r"""The orbit volume :math:`\rho(r) = c\,T'(r)` of a group acting on space, per unit measure of its translations.
 
-    ``exponent`` is :math:`p` (1, 2 or 3), ``constant`` is :math:`c`, and ``translation_rank`` is :math:`\dim U`, the
+    ``exponent`` is :math:`p` (1, 2 or 3), ``weyl_order`` is :math:`|W|`, and ``translation_rank`` is :math:`\dim U`, the
     dimension the volume is stated per unit measure of (per unit area on the slab, per unit height on the 1-D cylinder).
+    The :attr:`constant` :math:`c = V_p |W| / 2` is derived from the first two, so a constant no group produces cannot be
+    written.
     Data, not a callable, so that it encodes; :meth:`at` and :meth:`cell_measures` each call the one definition of
     :math:`T`.
     """
 
     exponent: int
-    constant: float
+    weyl_order: int
     translation_rank: int
 
     def __post_init__(self) -> None:
         MeasureCoordinate(self.exponent)
-        if isinstance(self.constant, bool) or not isinstance(self.constant, (int, float)) or not (
-            np.isfinite(self.constant) and self.constant > 0.0
-        ):
-            raise ValueError(f"the constant of an orbit volume is a finite positive number, got {self.constant!r}")
+        if isinstance(self.weyl_order, bool) or not isinstance(self.weyl_order, int) or self.weyl_order < 1:
+            raise ValueError(f"the order of the Weyl group is a positive integer, got {self.weyl_order!r}")
         if isinstance(self.translation_rank, bool) or not isinstance(self.translation_rank, int) or self.translation_rank < 0:
             raise ValueError(f"the translation rank is a dimension, got {self.translation_rank!r}")
+
+    @property
+    def constant(self) -> float:
+        r"""The constant :math:`c = V_p\,|W|/2`."""
+        return unit_ball_volume(self.exponent) * self.weyl_order / 2.0
 
     def at(self, r: np.ndarray) -> np.ndarray:
         r"""The density :math:`c\,T'(r)` at the radii ``r``."""

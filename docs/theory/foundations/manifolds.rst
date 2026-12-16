@@ -2985,9 +2985,9 @@ has :math:`p = 3`, :math:`c = 4\pi/3` and :math:`\rho = 4\pi r^2`. The measure b
 (``tests/gates/geometry/_tables/coord_measures.py``); the derived density reproduces the densities bitwise on three rows, the
 cell measures reproduce the shell table bitwise, and the :math:`(r,z)` cells agree with their table to :math:`10^{-14}`. The one gap is a spelling: at :math:`r = 1.7` the areas
 :math:`4\pi r^2` and :math:`(4\pi/3)\cdot 3r^2` are two spellings of one quantity that differ by one ulp, and the gate pins
-the gap without moving it. The exponent and the constant are data (:class:`~orpheus.geometry.orbit_volume.OrbitVolume`, which
-refuses a constant that is not finite and positive and a rank that is not a dimension) and the verbs call the one
-definition of :math:`T` (:class:`~orpheus.geometry.coord.MeasureCoordinate`).
+the gap without moving it. The data are the exponent :math:`p`, the Weyl order :math:`|W|` and the rank :math:`\dim U`
+(:class:`~orpheus.geometry.orbit_volume.OrbitVolume`); the constant :math:`c` is derived from the first two, so a constant no
+group produces cannot be written, and the verbs call the one definition of :math:`T` (:class:`~orpheus.geometry.coord.MeasureCoordinate`).
 
 **The invariance of a measure, read on orbits.** A continuous group :math:`G` leaves a finite set of orbits invariant only
 if its identity component fixes every orbit. Each one-parameter generator of :math:`G^0` (a rotation by the irrational angle
