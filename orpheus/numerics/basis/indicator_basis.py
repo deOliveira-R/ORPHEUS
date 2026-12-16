@@ -32,12 +32,13 @@ coarse cells**.  That coarse space IS the span of the cell indicators
 :class:`Basis` (a :class:`Basis` is the *measure-free* half of a frame, but a mesh
 carries the volume measure — inheriting would conflate the two roles); instead the
 mesh *yields* this view, via ``mesh.indicator_basis()``, symmetric with how it
-already yields ``mesh.volume_measure``.  The basis itself is **geometry-free**: it
+already yields ``mesh.volume_measure``.  The basis itself holds no mesh: it
 holds the per-axis edge arrays and the
 :class:`~orpheus.geometry.manifold.Manifold` they partition — a point set, not a
-geometry — so :mod:`orpheus.numerics` stays free of any :mod:`orpheus.geometry`
-dependency.  (Why the manifold is a *required* field and not derived: see the
-class's "Geometry-free is not manifold-free" note.)
+mesh — and reads its membership table from the geometry layer's
+:class:`~orpheus.geometry.region_partition.RegionPartition`, which
+:mod:`orpheus.numerics` may import.  (Why the manifold is a *required* field and not derived: see the
+class's "Mesh-free is not manifold-free" note.)
 
 The membership table is n-D by construction
 -------------------------------------------
@@ -108,12 +109,11 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     Parameters
     ----------
     edges_per_axis : tuple[NDArray, ...]
-        One strictly increasing ``(n_a + 1,)`` array of cell edges per
+        One finite, strictly increasing ``(n_a + 1,)`` array of cell edges per
         axis of ``partition_of`` — spatial coordinates, energy-group indices, or bare
         indices alike.  The cells are the tensor product of the per-axis
         intervals; cell count is :math:`\prod_a n_a`.  A 1-D partition passes a
-        length-1 tuple ``(edges,)``.  Held as arrays (not a mesh) so the basis
-        is geometry-free.
+        length-1 tuple ``(edges,)``.  Held as arrays, not a mesh.
     partition_of : Manifold
         The manifold these edges partition — :class:`~orpheus.geometry.manifold.RealSpace`
         for a spatial mesh, :class:`~orpheus.numerics.index_set.EnergyGroups` for a
@@ -129,11 +129,11 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     transient *view* a mesh yields, not a value compared for equality.  (Contrast
     :class:`SphericalHarmonicBasis`, whose sole field ``L`` IS its value identity.)
 
-    Geometry-free is not manifold-free
-    ----------------------------------
-    Holding edge ARRAYS rather than a mesh keeps :mod:`orpheus.numerics` free of
-    any geometry dependency, and that is still true — a
-    :class:`~orpheus.geometry.manifold.Manifold` is a point-set, not a geometry.
+    Mesh-free is not manifold-free
+    ------------------------------
+    Holding edge ARRAYS rather than a mesh keeps the basis free of any mesh
+    dependency, and a :class:`~orpheus.geometry.manifold.Manifold` is a
+    point-set, not a mesh.
     What the array-only design lost was the basis's *identity*, and it lost it
     silently: before ``partition_of`` existed this class named its coefficient
     space ``f"L2[coarse_cells_R{ndim}]"``, asserting a SPATIAL manifold whatever
@@ -149,12 +149,11 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     partition_of: Manifold
 
     def __post_init__(self) -> None:
-        r"""Refuse edges that do not increase strictly, and a rank that disagrees with the manifold's width.
+        r"""Refuse edges that cannot cut a partition, and a rank that disagrees with the manifold's width.
 
-        Edges that descend used to reverse the cells in silence, so each axis's edges must increase strictly (a ``nan``
-        edge fails the comparison and is refused with them).
-
-        The rank check follows.
+        Each axis holds a one-dimensional array of at least two finite edges that increase
+        strictly (a ``nan`` edge fails the comparison and is refused with them), so that
+        every axis has at least one cell and the end edges bound a box.
 
         A ``d``-axis tensor partition partitions a manifold whose points carry
         ``d`` coordinates, so ``ndim`` and
@@ -172,10 +171,12 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
         (``vv-principles`` #16: never assert tighter than the type promises).
         """
         for axis, edges in enumerate(self.edges_per_axis):
-            if not np.all(np.diff(np.asarray(edges, dtype=float)) > 0.0):
+            e = np.asarray(edges, dtype=float)
+            if e.ndim != 1 or e.shape[0] < 2 or not np.all(np.isfinite(e)) or not np.all(np.diff(e) > 0.0):
                 raise ValueError(
-                    f"IndicatorBasis edges increase strictly on every axis; axis "
-                    f"{axis} holds {np.asarray(edges).tolist()!r}."
+                    f"IndicatorBasis edges on every axis are a one-dimensional array of at "
+                    f"least two finite values that increase strictly; axis {axis} holds "
+                    f"{np.asarray(edges).tolist()!r}."
                 )
         width = self.partition_of.ambient_dim
         if self.ndim != width:
@@ -186,6 +187,7 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
                 f"Pass one edge array per coordinate of partition_of, or name "
                 f"the manifold these edges actually partition."
             )
+        self.partition  # the partition's own constructor is the last door: every refusal fires here
 
     # ── Gram structure: disjoint cells ⟹ diagonal Gram ────────────────────
     @property
@@ -197,7 +199,7 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     @cached_property
     def cells_per_axis(self) -> tuple[int, ...]:
         r"""Cell count per axis :math:`(n_0, n_1, \ldots)` — the ``"ij"`` grid shape."""
-        return tuple(int(edges.shape[0] - 1) for edges in self.edges_per_axis)
+        return self.partition.shape
 
     @property
     def n_cells(self) -> int:
@@ -261,13 +263,14 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
                 f"IndicatorBasis.evaluate expects points of shape (N,) or "
                 f"(N, {self.ndim}); got {np.asarray(points).shape}."
             )
-        flat_cell = self._partition().locate(pts)
+        flat_cell = self.partition.locate(pts)
         table = np.zeros((pts.shape[0], self.n_cells))
         table[np.arange(pts.shape[0]), flat_cell] = 1.0
         return table
 
-    def _partition(self) -> RegionPartition:
-        r"""The partition the edges cut, derived on each call so the basis holds its edges once.
+    @cached_property
+    def partition(self) -> RegionPartition:
+        r"""The partition the edges cut, derived once from the edges the basis holds.
 
         One level per axis, the interior edges as cuts and both ends open, inside the box of the first and last edge.
         """

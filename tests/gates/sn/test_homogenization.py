@@ -107,10 +107,7 @@ def _coarse_two_region():
 
 def _fine_region_indices(coarse_edges):
     centers = 0.5 * (_FINE_EDGES[:-1] + _FINE_EDGES[1:])
-    cof = np.clip(
-        np.searchsorted(coarse_edges, centers, side="right") - 1,
-        0, coarse_edges.size - 2,
-    )
+    cof = (centers[:, None] > coarse_edges[None, 1:-1]).sum(axis=1)
     return [np.where(cof == R)[0] for R in range(coarse_edges.size - 1)]
 
 

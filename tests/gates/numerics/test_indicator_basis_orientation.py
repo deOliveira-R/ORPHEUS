@@ -39,7 +39,7 @@ _EG_DESC = np.array([1.0e7, 1.0e6, 1.0e3, 1.0e0, 1.0e-5])  # 5 edges → 4 group
 
 
 class TestOrientationTrap:
-    """The descending-edge / ``searchsorted`` coarse-group-order reversal.
+    """The descending-edge refusal that retired the coarse-group-order reversal.
 
     These run unconditionally — they exercise the live ``IndicatorBasis``:
     the first that it refuses the descending edges that used to reverse the
@@ -62,7 +62,7 @@ class TestOrientationTrap:
             IndicatorBasis(edges_per_axis=(coarse_desc,), partition_of=HALF_LINE)
 
     def test_ascending_edges_required_for_fast_first(self) -> None:
-        """Reversing edges to ASCENDING is what the searchsorted bucketing needs.
+        """Reversing edges to ASCENDING is what the partition's intervals need.
 
         With ascending coarse edges the fast fine groups map to the HIGH
         ascending-cell index; the implementer must reverse that cell axis

@@ -20,7 +20,7 @@ Every table contraction on :class:`IndicatorBasis` — :meth:`analyze`,
 and never assumes it was one-hot. So the fractional generalization reuses ALL of
 them unchanged; only the table *production* differs. :class:`OverlapBasis` overrides
 exactly one method, :meth:`evaluate`, to return the precomputed overlap table rather
-than bucketing points with ``searchsorted``. The rate-preserving projection then
+than reading the cell of each point from the region partition. The rate-preserving projection then
 falls out of the existing ``project(frame, ·) = G⁻¹ M`` because a partition-of-unity
 table gives ``reconstruction(ones) = 1`` → the diagonal Gram :math:`\Phi_G =
 \sum_g T[g,G]\,\varphi_g`.

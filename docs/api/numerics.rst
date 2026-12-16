@@ -423,7 +423,7 @@ discipline-type hierarchy, GitHub #268):
   row-sum probe is wrong; ``project`` refuses it).
 * :class:`~orpheus.numerics.basis.IndicatorBasis` — the
   piecewise-constant (P0) cell/group-indicator basis: a one-hot
-  membership table built by ``searchsorted`` (declares
+  membership table read from the region partition its edges cut (declares
   :attr:`~orpheus.numerics.basis.base.GramStructure.DIAGONAL`). The trial
   side of spatial homogenisation and the *nested* energy-condensation
   degenerate.

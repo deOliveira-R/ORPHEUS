@@ -1878,9 +1878,9 @@ model can only carry one value per coarse cell :math:`R`, so the
 the span of the **coarse-cell indicators** (the piecewise-constant /
 P0 / box space; Brenner & Scott 2008 §3.4). A cell is an interval
 between consecutive edges: a point on an interior edge belongs to the
-lower cell, the two end cells are open, the edges of every axis must
-increase strictly, and a point that is not finite lies in no cell, so the
-basis refuses them. A Galerkin projection would
+lower cell, the two end cells are open, the basis refuses, at construction, edges that
+do not increase strictly on every axis, and it refuses, in ``evaluate``, a
+point that is not finite, since it lies in no cell. A Galerkin projection would
 *test* the residual against these same trial functions. Homogenization
 does not: rate preservation forces the residual to be tested against the
 **flux-weighted** indicators
@@ -2194,14 +2194,17 @@ So the mesh yields *both* views — its measure-free indicator basis and
 its volume measure — and the
 :class:`~orpheus.numerics.frame.PetrovGalerkinFrame` binds them together
 with the flux-weighted test basis. The yielded
-:class:`~orpheus.numerics.basis.IndicatorBasis` is **geometry-free**: it
-holds only the per-axis edge arrays, so :mod:`orpheus.numerics` carries
-no dependency on :mod:`orpheus.geometry`. Its
+:class:`~orpheus.numerics.basis.IndicatorBasis` holds no mesh: it
+holds only the per-axis edge arrays and the manifold they partition, and
+reads its membership table from the
+:class:`~orpheus.geometry.region_partition.RegionPartition` those edges cut
+(:mod:`orpheus.numerics` may import :mod:`orpheus.geometry`). Its
 :meth:`evaluate <orpheus.numerics.basis.IndicatorBasis.evaluate>` builds
 the :math:`(n_{\rm fine} \times n_{\rm coarse})` one-hot **membership
-table** :math:`T[i,R] = \mathbf{1}_R(x_i)` by a per-axis
-``searchsorted`` followed by :func:`numpy.ravel_multi_index` in ``"ij"``
-order — the *same* flat-cell ordering the volume measure uses for its
+table** :math:`T[i,R] = \mathbf{1}_R(x_i)` by reading
+:meth:`~orpheus.geometry.region_partition.RegionPartition.locate` on that
+partition (inner-owns on an interior edge), whose region index is the
+row-major (``"ij"``) flat index — the *same* flat-cell ordering the volume measure uses for its
 nodes, so the table column index and the measure node index agree by
 construction in any dimension (no 1-D special case in the membership
 machinery). This is what makes homogenization **dimension-agnostic**:
@@ -2490,7 +2493,7 @@ identity :eq:`sn-homogenization-rate-preservation` directly:
 * **n-D** (``test_homogenize_2d_rate_preservation``) — the same
   rate-preservation identity end-to-end through a *real* 2-D
   ``solve_sn``, exercising the n-D membership
-  (:func:`numpy.ravel_multi_index` ``"ij"``) and the
+  (the partition's row-major ``"ij"`` region index) and the
   ``(ng, nx, ny) → (n_fine, ng)`` flatten the dropped 1-D guard opens, a
   flux tilt keeping :math:`\phi` non-flat so the flux-weighting is
   genuinely activated.

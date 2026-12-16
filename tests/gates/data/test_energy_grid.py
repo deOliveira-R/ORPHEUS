@@ -25,14 +25,14 @@ Foundation tests — software invariants, no theory ``:label:``.
 
 The orientation trap (P5.0 memo FLAG 1)
 ---------------------------------------
-``IndicatorBasis.evaluate`` buckets points with ``searchsorted(side=
+``IndicatorBasis.evaluate`` used to bucket points with ``searchsorted(side=
 "right")``, which assumes ASCENDING edges. The canonical ``eg`` is
-DESCENDING. Feeding descending coarse edges to ``IndicatorBasis`` does
-NOT break the partition (row-sums stay 1, because searchsorted+clip
-always returns an in-range bin) — it silently REVERSES the coarse-group
-order (fast fine groups land in the thermal coarse column). So the
-``overlap_to`` law that MUST be pinned is the coarse-group ORDER
-(fast-first), not merely partition completeness. The reversal itself is demonstrated directly
+DESCENDING. Descending coarse edges used to leave the partition intact
+(row-sums stayed 1, because searchsorted+clip always returned an in-range
+bin) while silently REVERSING the coarse-group order (fast fine groups
+landed in the thermal coarse column); they are now refused at construction.
+So the ``overlap_to`` law that MUST be pinned is the coarse-group ORDER
+(fast-first), not merely partition completeness. The refusal is demonstrated directly
 against the live ``IndicatorBasis`` (it needs no SUT) by
 ``tests/gates/numerics/test_indicator_basis_orientation.py::TestOrientationTrap``, a numerics claim that
 lived here until the layer-DAG re-filing (Phase 1b, 2026-10-26); the law it motivates is

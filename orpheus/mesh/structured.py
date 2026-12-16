@@ -381,9 +381,9 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         **not** inherit :class:`~orpheus.numerics.basis.base.Basis` — a
         basis is the measure-*free* half of a frame, while the mesh
         carries the volume measure, so inheriting would conflate the two
-        roles. The yielded :class:`IndicatorBasis` is geometry-free (it
-        holds only this mesh's edge array), keeping
-        :mod:`orpheus.numerics` free of any geometry dependency.
+        roles. The yielded :class:`IndicatorBasis` holds no mesh (only
+        this mesh's edge array and the manifold they partition), and reads its
+        membership table from the region partition those edges cut.
         """
         # Local import — same circular-dependency avoidance as
         # :attr:`volume_measure` (numerics does not import geometry).

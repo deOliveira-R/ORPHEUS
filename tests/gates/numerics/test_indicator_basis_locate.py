@@ -163,7 +163,7 @@ def test_g5e_the_plugin_counts_the_points_on_an_interior_edge_and_not_the_others
 
 # ── G5f: the refusals ───────────────────────────────────────────────────────────────────────────────────────────────────
 def test_g5f_edges_that_do_not_increase_strictly_are_refused_at_construction() -> None:
-    """A descending axis, a descending axis among ascending ones, and an axis that repeats an edge; each constructs today.
+    """A descending axis, a descending axis among ascending ones, an axis that repeats an edge, an infinite edge, a single edge and a two-dimensional edge array; the first three construct on the base tip.
 
     Mutation: drop the edge check of ``__post_init__``.
     """
@@ -171,6 +171,10 @@ def test_g5f_edges_that_do_not_increase_strictly_are_refused_at_construction() -
         ((np.array([1e7, 1e3, 1e-5]),), RealSpace(1)),
         ((np.array([0.0, 1.0]), np.array([2.0, 1.0, 0.0])), RealSpace(2)),
         ((np.array([0.0, 1.0, 1.0, 2.0]),), RealSpace(1)),
+        ((np.array([-np.inf, 0.0, np.inf]),), RealSpace(1)),
+        ((np.array([0.0, 1.0, np.inf]),), RealSpace(1)),
+        ((np.array([0.0]),), RealSpace(1)),
+        ((np.array([[0.0, 1.0], [2.0, 3.0]]),), RealSpace(1)),
     ]
     for edges, manifold in refused:
         with pytest.raises(ValueError):

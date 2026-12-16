@@ -61,11 +61,13 @@ def _measure(centers=_FINE_CENTERS, vols=_FINE_VOLS):
 
 
 def _independent_membership(coarse_edges, centers):
-    """Structurally-independent one-hot membership (own searchsorted)."""
+    """One-hot membership as a closed form, independent of the production body.
+
+    The cell of a point is the count of interior edges strictly below it, so a point on an
+    interior edge joins the lower cell, as the production convention has it.
+    """
     n_coarse = coarse_edges.size - 1
-    cof = np.clip(
-        np.searchsorted(coarse_edges, centers, side="right") - 1, 0, n_coarse - 1
-    )
+    cof = (centers[:, None] > coarse_edges[None, 1:-1]).sum(axis=1)
     table = np.zeros((centers.size, n_coarse))
     table[np.arange(centers.size), cof] = 1.0
     return table
@@ -82,8 +84,8 @@ def test_partition_of_unity():
 def test_table_is_membership_onehot_bit_exact():
     """evaluate() equals the independent membership matrix — BIT-exact (0/1 ints)."""
     table = _basis().evaluate(_FINE_CENTERS)
-    legacy = _independent_membership(_COARSE_EDGES, _FINE_CENTERS)
-    np.testing.assert_array_equal(table, legacy)
+    expected = _independent_membership(_COARSE_EDGES, _FINE_CENTERS)
+    np.testing.assert_array_equal(table, expected)
 
 
 def test_evaluate_accepts_1d_and_2d_points():
@@ -144,8 +146,8 @@ def test_reconstruct_is_piecewise_constant():
     b = _basis()
     table = b.evaluate(_FINE_CENTERS)
     recon = b.reconstruct(np.array([3.0, 7.0]), table)
-    legacy = _independent_membership(_COARSE_EDGES, _FINE_CENTERS)
-    expected = legacy @ np.array([3.0, 7.0])
+    membership = _independent_membership(_COARSE_EDGES, _FINE_CENTERS)
+    expected = membership @ np.array([3.0, 7.0])
     np.testing.assert_array_equal(recon, expected)
 
 
