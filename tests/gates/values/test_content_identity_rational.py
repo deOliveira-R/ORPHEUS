@@ -76,3 +76,17 @@ def test_exactly_a_third_is_not_a_half():
 
 def test_exactly_a_third_is_not_the_string_of_its_spelling():
     assert encode_exact(THIRD) != encode_exact("1/3")
+
+
+def test_by_equality_a_whole_fraction_beyond_the_double_range_meets_the_integer_law():
+    """``Fraction(n)`` equals ``n``, and an integer beyond 2**53 is refused with the leaf's own error, not an OverflowError."""
+    for n in (2**60 + 1, 10**400):
+        with pytest.raises(ValueError):
+            encode(n)
+        with pytest.raises(ValueError):
+            encode(Fraction(n))
+
+
+def test_by_equality_a_fraction_too_large_for_a_double_is_its_numerator_and_denominator():
+    huge = Fraction(10**400, 3)
+    assert encode(huge) != encode(Fraction(10**400 + 1, 3))

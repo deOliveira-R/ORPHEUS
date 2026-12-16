@@ -47,10 +47,20 @@ import pytest
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.spatial_group import group_of
-from orpheus.geometry.symmetry import AxisRotation, CoordinateSubspace, IdentityComponent, Realization
+from orpheus.geometry.symmetry import (
+    AxisRotation,
+    CoordinateSubspace,
+    CosetMotions,
+    FullRotation,
+    IdentityComponent,
+    Realization,
+)
+from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import encode_exact
 from tests.gates.geometry._group_population import (
     NAMED_GROUP_NAMES,
+    no_lattice,
+    translations,
     encoded_population,
     generated_groups,
     named_thunks,
@@ -154,3 +164,58 @@ def test_the_population_of_generated_groups_has_the_counted_size():
 def test_the_names_of_the_generated_groups_are_all_distinct():
     names = [g.name for g in generated_groups().values()]
     assert len(set(names)) == len(names) == 278
+
+
+def _c3_with_a_translation_along_its_axis() -> Realization:
+    c3 = RigidMotion(RigidMotion.rotation_about_axis(axis=[0, 0, 1.0], angle=2 * 3.141592653589793 / 3).linear)
+    return Realization.generated_by((c3,), translations(2), no_lattice())
+
+
+@pytest.mark.catches("ERR-132")
+def test_the_linear_part_of_a_cyclic_group_with_a_translation_drops_the_translation():
+    """``linear_part`` of a named point group with translations is the point group alone: no translation, no lattice."""
+    g = _c3_with_a_translation_along_its_axis()
+    lp = g.linear_part()
+    assert lp == Realization.cn(3)
+    assert lp.component.translations.axes == ()
+
+
+@pytest.mark.catches("ERR-132")
+@pytest.mark.rests_on(_ME + "test_the_linear_part_of_a_cyclic_group_with_a_translation_drops_the_translation")
+def test_a_cyclic_group_with_a_translation_is_named_by_its_translation_and_its_linear_part():
+    """``T_z:C_3``: the name asks the linear part, which must not be the group itself (that recursed without end)."""
+    assert _c3_with_a_translation_along_its_axis().name == "T_z:C_3"
+
+
+def test_an_axis_of_rotation_is_one_whole_number():
+    """One group has one exact key: a bool and a float are refused where an integer is held, a numpy integer is admitted."""
+    import numpy as np
+
+    with pytest.raises(TypeError):
+        AxisRotation(True, 0)
+    with pytest.raises(TypeError):
+        AxisRotation(2.0, 0)
+    assert AxisRotation(np.int64(2), 0) == AxisRotation(2, 0)
+    assert type(AxisRotation(np.int64(2), 0).axis) is int
+
+
+def test_the_ambient_dimension_of_a_full_rotation_is_one_whole_number():
+    with pytest.raises(TypeError):
+        FullRotation(2.0)
+    with pytest.raises(TypeError):
+        FullRotation(True)
+
+
+def test_the_integer_entries_of_a_coset_linear_part_are_whole_numbers():
+    """``int(1.9)`` is 1: a float entry would have been read as another group's entry, so it is refused."""
+    entries = (1.9, 0, 0, 0, 1, 0, 0, 0, 1)
+    with pytest.raises(TypeError):
+        CosetMotions((entries,), ((0, 0, 0),))
+    with pytest.raises(TypeError):
+        CosetMotions(((True, 0, 0, 0, 1, 0, 0, 0, 1),), ((0, 0, 0),))
+
+
+def test_a_named_constructor_returns_one_cached_value():
+    """The named constructors are memoised: the second call is the first call's value, not an equal copy."""
+    assert Realization.cn(3) is Realization.cn(3)
+    assert Realization.mirror("z") is Realization.mirror("z")

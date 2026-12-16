@@ -159,9 +159,16 @@ class _ByEquality:  # concept: digest | role: part | kind: morphism
 
     def rational(self, value: Fraction, path: str) -> bytes:
         """A rational equal to a double is that double (``Fraction(1, 2) == 0.5``, as ``1 == 1.0``); any other is
-        its numerator and denominator in decimal, which no double equals."""
-        if float(value) == value:
-            return self.real(float(value), path)
+        its numerator and denominator in decimal, which no double equals.  A whole rational is the integer it equals,
+        so it meets the integer law of :meth:`real` (beyond :math:`2^{53}` it is refused, as the integer is)."""
+        if value.denominator == 1:
+            return self.real(value.numerator, path)
+        try:
+            as_double = float(value)
+        except OverflowError:
+            as_double = None  # too large for any double, so equal to none
+        if as_double is not None and as_double == value:
+            return self.real(as_double, path)
         return _chunk(b"Q", f"{value.numerator}/{value.denominator}".encode())
 
     def parts(self, value: Any, content_parts: tuple[tuple[str, Any], ...]) -> tuple[tuple[str, Any], ...]:

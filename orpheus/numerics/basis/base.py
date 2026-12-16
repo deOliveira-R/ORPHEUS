@@ -408,7 +408,7 @@ class Basis(ABC):  # concept: basis | role: head | kind: morphism | welded: basi
           :math:`S^2/O(2)_a` (tracker 3.4) answers ``O2(a)`` — the FULL
           stabiliser, since the entry is named by it (#432).
         * the :class:`~orpheus.geometry.manifold.Sphere` itself —
-          :attr:`Realization.trivial() <orpheus.geometry.symmetry.Realization.trivial()>`.
+          :meth:`Realization.trivial <orpheus.geometry.symmetry.Realization.trivial>`.
           :math:`O(3)` acts on the domain and the basis has spent none of it:
           the full degree-:math:`L` real harmonics have no common symmetry.
         * anything else — ``None``. No subgroup of :math:`O(3)` acts on a

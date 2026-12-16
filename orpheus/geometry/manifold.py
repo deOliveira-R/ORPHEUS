@@ -1246,10 +1246,10 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         representative and the map is not a map — refused with the reason,
         rather than evaluated on whatever representative arrived (`[M]`
         :math:`C_4` about :math:`z` does not normalise :math:`\sigma_y`; it
-        conjugates it to :math:`\sigma_x`).  The base's law runs first: the
-        normaliser test reads the LINEAR part only, so a translated motion
-        (a deck wrap) "normalises" :math:`O(2)_x`, and until S5 the induced
-        action applied its translation to the barycentres, off the ball."""
+        conjugates it to :math:`\sigma_x`).  The base's law runs first: it
+        refuses a motion that does not map the base onto itself (a deck wrap on a ball), which the normaliser test alone
+        would not, and the normaliser test reads the WHOLE motion (:meth:`Realization.is_normalised_by`), so a translation
+        along a mirror's normal does not normalise the mirror."""
         base_refusal = self.base._refusal(motion)
         if base_refusal is not None:
             return base_refusal

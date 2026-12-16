@@ -476,9 +476,9 @@ class TestTheGSpaceFamily:
         np.testing.assert_array_equal(got, chart * np.array([-1.0, 1.0]))
 
     def test_the_quotient_refuses_a_translation(self):
-        """Boundary B-T on an orbit space: the normaliser test reads the LINEAR part, so
-        a wrap 'normalises' O2_x and today's induced action translates the barycentres
-        off the ball. The action must refuse it, as the sphere's does."""
+        """Boundary B-T on an orbit space: the base's law runs first and refuses a motion
+        that does not map the base onto itself (the normaliser test reads the whole motion, as the
+        base's law comes first here), so a wrap is refused as the sphere's own action refuses it."""
         entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match=FRAG_DOES_NOT_MAP):
             _method(entry, "action")(translation_motion("xmax", 3))

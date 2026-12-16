@@ -6150,9 +6150,9 @@ older entries classify against.
       ``cos θ = mu_x`` while every product rule's polar factor is
       :math:`\mu_z`, and one Gauss–Legendre rule serves both. The
       predicate is now :math:`\rho_a \le \texttt{atol}` for a **named**
-      ``a``, carried by ``Realization.so2(axis)``.
+      ``a``, carried by ``SubgroupOfO3.SO2(axis)``.
    3. **2026-09-02 (#432)** — the same exact predicate answers for the
-      axis's full **stabiliser** ``Realization.o2(axis)``, and adds no
+      axis's full **stabiliser** ``SubgroupOfO3.O2(axis)``, and adds no
       second condition: axis support is already forced by the rotation
       half, and a point *on* the axis is fixed by every vertical mirror.
       ⚠ It therefore does NOT ask for :math:`\mu \to -\mu` symmetry —
@@ -7158,9 +7158,9 @@ older entries classify against.
 
      ✅ **Progress 2026-09-01 (tracker 2.4) — the SPACE is now named, and
      the defect is unchanged.** Two things landed. (a) The axial rotation
-     group carries its **axis**: ``Realization.so2(axis)`` replaced the
+     group carries its **axis**: ``SubgroupOfO3.SO2(axis)`` replaced the
      parameter-free enum member (and, at #432 on 2026-09-02, the ENTRY
-     moved up to the axis's full stabiliser ``Realization.o2(axis)``),
+     moved up to the axis's full stabiliser ``SubgroupOfO3.O2(axis)``),
      for the reason this entry itself
      demonstrates — the tree runs **two poles at once**, `[M]`
      ``_evaluate_real_sh`` takes ``cos θ = mu_x`` while every product
@@ -12613,3 +12613,22 @@ older entries classify against.
    **What the door decides, and what it does not (the N12 amendment).** The one door law reads content. The angular door (:func:`~orpheus.numerics.trace.is_angular_trace`) decides that the legs are on a direction set, share one point set, and are the face forms of one rule (the form of a leg vanishes where the cosine of its key's normal does, and :math:`f/|c|` is one vector across legs); `[M]` it refuses a leg weighted by the bulk weights beside an honest leg, a leg keyed by another face, and a sum of two rules, in 10 of 10 spellings, in the plain interpreter and under ``-O`` (``tests/gates/cross_method/w1/test_angular_door_misuse.py``; all 10 were admitted at the first build of the unit, the review's probes ``p6`` and ``p13``). It does not decide, and cannot, a sum all of whose legs carry the same form on a rule with no zero cosine: by content that sum is the face trace of the rule with the weights :math:`f/|c|`, equal to it, hash-equal and with one digest (``test_the_all_bulk_sum_is_the_honest_trace_of_the_rescaled_rule``), so a door that refused it would answer one object differently under two descriptions. `[M]` Over the 25 angular sums, one bulk-weighted leg is refused on 66 of 74 legs (the 8 admitted are the sums with a single leg) and every leg bulk-weighted is admitted on 16 of 25. The role class that calls the predicate is an ``if __debug__:`` block, so it refuses in the plain interpreter only (:ref:`the one door law <bc-one-door-law>`).
 
    **Lesson.** A map that is specified to change one part of a value is a function of that value, never of a description of it: rebuilding from the shape is a different function that agrees on every fixture whose other parts are the default. Two instruments missed the defect for the same reason, and both were instruments that could not change their reading under the invocation that runs: a guard under ``if __debug__:`` is read only by a run that keeps assertions, so the gate that reads it runs a plain child interpreter, and a value row beside it does not need the guard at all. Spell the completion as the verb of one part (``with_form``) and the other parts cannot be lost.
+
+.. error-entry:: ERR-132
+   :title: linear_part of a named point group returned the group itself, so the linear part of a group with translations kept its translations, and a name built from it recursed without end
+
+   **Status:** ✅ **FIXED 2026-12-16**, on the branch ``refactor/ontology-w6-u3a`` (unit U3a of wave C1 of the geometry chapter of the ontology chart; in development when this was written: trust ``git`` for merge status, and re-find a rewritten hash by commit subject). The defect was found by the name of a group with translations, which asks the linear part, not by a solve.
+
+   **Module:** ``geometry`` (:meth:`Realization.linear_part <orpheus.geometry.symmetry.Realization.linear_part>`, the arm for a group whose finite part is a ``NamedPointGroup``).
+
+   **Failure mode:** outside the numbered substitution modes: a verb whose documented answer is a different object (the group of linear parts, with no translation) answered the receiver itself on one arm, so the answer kept exactly the part the verb exists to drop.
+
+   **The defect.** ``linear_part`` is documented to return the group of linear parts of :math:`1 \to T \to G \to P \to 1`, a group with no translation, no lattice and no shift. On the arm for a finite part that is a named point group (:math:`C_n`, :math:`D_{nh}`, :math:`I_h`) it returned ``self``. `[M]` at the base of the unit, for :math:`C_3` about :math:`z` with the translations along :math:`z`: ``linear_part().component.translations.axes`` is ``(2,)`` and ``linear_part() == g`` is ``True``, against the docstring. Nothing read the wrong answer at the base, because no name asked it; the name of a group with translations is ``T_<axes>:<name of its linear part>``, so the new name verb recursed without end on this group (``RecursionError``, measured before the fix).
+
+   **How it hid.** The groups that reach ``linear_part`` in production are the six rows of the catalogue and the finite groups, none of which has both a translation and a named-point-group finite part, so the arm was reached only with an empty translation set, where ``self`` is the right answer. No fixture built :math:`C_n` with a translation.
+
+   **The fix.** The arm builds the group of its rotation part (a pitch set to 0), its finite part and the empty lattice, with no translation: ``Realization(IdentityComponent(CoordinateSubspace(d, ()), rotation), self.finite, Lattice(CoordinateSubspace(d, ()), ()))``.
+
+   **Catching tests.** ``tests/gates/geometry/test_group_encoding.py::test_the_linear_part_of_a_cyclic_group_with_a_translation_drops_the_translation`` and ``::test_a_cyclic_group_with_a_translation_is_named_by_its_translation_and_its_linear_part``, both carrying ``@pytest.mark.catches("ERR-132")``. Mutation, `[M]` 2026-12-16, in process (``Realization.linear_part`` replaced by ``lambda self: self``, plain interpreter): the first reads ``AssertionError`` (the linear part is not :math:`C_3`), the second ``RecursionError``; the same two mutations under the targeted tests are green at the commit before the gate was added, 0 reds in 1825 rows of the geometry, values and group files.
+
+   **Lesson.** A verb that is defined as dropping a part is gated on a receiver that HAS the part: a gate on the receivers a verb is reached with in production cannot tell "drops it" from "returns self" when none of them has it. The new name verb made the arm reachable; the fixture that reaches it is the group with the part to drop.

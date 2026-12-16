@@ -144,5 +144,12 @@ def test_every_element_of_the_stabiliser_keeps_the_orbits_of_the_group(name):
 def test_a_cyclic_group_with_a_translation_along_its_axis_is_refused_as_an_oblique_group():
     c3 = RigidMotion(RigidMotion.rotation_about_axis(axis=[0, 0, 1.0], angle=2 * np.pi / 3).linear)
     g = Realization.generated_by((c3,), translations(2), no_lattice())
-    with pytest.raises(ValueError, match="oblique"):
+    with pytest.raises(ValueError, match="order 6"):
         g.orbit_stabiliser
+
+
+def test_an_off_origin_mirror_is_its_own_orbit_stabiliser():
+    """A finite group answers itself before the shift is asked: the mirror at x = 1/2 has a shift and is finite."""
+    g = Realization.generated_by((RigidMotion(np.diag([-1.0, 1.0, 1.0]), (1.0, 0.0, 0.0)),), (), no_lattice())
+    assert g.is_finite
+    assert g.orbit_stabiliser == g

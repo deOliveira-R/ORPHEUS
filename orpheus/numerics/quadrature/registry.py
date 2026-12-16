@@ -702,7 +702,7 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
     spent : Realization
         :math:`K`, the stabiliser spent by the reduction.  Determines
         :attr:`support` and :attr:`reference`.  Use
-        :attr:`Realization.trivial()` when the reduction spends nothing (a
+        :meth:`Realization.trivial <orpheus.geometry.symmetry.Realization.trivial>` when the reduction spends nothing (a
         2-D or 3-D geometry retains both angular degrees of freedom).
     unspent : Realization
         :math:`\Gamma`, the finite symmetry the solution keeps in the local

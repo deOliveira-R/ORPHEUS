@@ -13,7 +13,7 @@ The ladder, by the gate ids of the unit's specification, each rung resting on th
 * G2b: polar admission on the twelve rows, against the gate's own Frobenius oracle (a THEOREM-grade independent route).
 * G2c: the whole-motion normaliser, against the linear-part-only answer the retiring class gives (which a translation fools).
 * G2d: one group has one form: equality, digest and rational encoding of shifts, the refusals of what the door does not admit.
-* G2e: the named constructors against ``SUBGROUP_VERBS`` (a RECORD of the retiring ``Realization`` on its 27 groups).
+* G2e: the named constructors against ``SUBGROUP_VERBS`` (a RECORD of the retired ``SubgroupOfO3`` on its 27 groups).
 * G2g, G2j, G2h, G2i: the section and its chamber, the dimension cap, the parse edge and its inverse.
 
 Every refusal is an unconditional ``raise``, so every gate reads the same under ``python -O`` and without it (class U).

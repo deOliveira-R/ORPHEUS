@@ -116,11 +116,11 @@ from __future__ import annotations
 import functools
 import itertools
 import operator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 from enum import Enum
 from fractions import Fraction
-from typing import Callable, ClassVar, Iterable, Literal, SupportsIndex
+from typing import Callable, Iterable, Literal, SupportsIndex
 
 import numpy as np
 
@@ -460,13 +460,6 @@ class O2:  # concept: group | role: part | kind: set
 
 
 # ---------------------------------------------------------------------------
-# Public façade
-# ---------------------------------------------------------------------------
-
-
-
-
-# ---------------------------------------------------------------------------
 # The realization — a closed subgroup of O(3) as what it IS
 # ---------------------------------------------------------------------------
 
@@ -729,6 +722,11 @@ class NoRotation:  # concept: group | role: part | kind: element
         return ("none",)
 
 
+def _pair(x: Fraction) -> "tuple[str, str]":
+    """A rational as the pair of decimal strings the content encoding carries (a double's denominator can exceed 2**53)."""
+    return (str(x.numerator), str(x.denominator))
+
+
 def _rational(x, what: str) -> Fraction:
     """``x`` as an exact rational: an ``int`` or a ``Fraction`` is held as a ``Fraction``; a ``float`` (whose value is a
     binary fraction nobody spelled) and a ``bool`` are refused, so one rational has one spelling and one exact key."""
@@ -761,6 +759,10 @@ class AxisRotation:  # concept: group | role: part | kind: element
     pitch: Fraction
 
     def __post_init__(self) -> None:
+        axis = _whole(self.axis, "the rotation axis")
+        if not 0 <= axis < 3:
+            raise ValueError(f"the rotation axis is a coordinate index 0, 1 or 2, got {self.axis!r}")
+        object.__setattr__(self, "axis", axis)
         object.__setattr__(self, "pitch", _rational(self.pitch, "the pitch"))
 
     @property
@@ -774,8 +776,8 @@ class AxisRotation:  # concept: group | role: part | kind: element
         return (np.linalg.det(Q) > 0.0) & (np.abs(Q[:, :, self.axis] - np.eye(d)[self.axis]).max(axis=1) <= atol)
 
     def content(self) -> tuple:
-        """The part of the canonical form that names this rotation, the pitch an exact rational."""
-        return ("axis", self.axis, self.pitch)
+        """The part of the canonical form that names this rotation, the pitch a string pair."""
+        return ("axis", self.axis, _pair(self.pitch))
 
 
 @dataclass(frozen=True)
@@ -783,6 +785,9 @@ class FullRotation:  # concept: group | role: part | kind: element
     r"""The rotation part of a component that holds every rotation of its space: :math:`SO(3)`, or :math:`SO(2)` in the plane."""
 
     ambient: int
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "ambient", _whole(self.ambient, "ambient"))
 
     @property
     def rank(self) -> int:
@@ -831,8 +836,6 @@ class IdentityComponent:  # concept: group | role: part | kind: set
         if isinstance(rot, AxisRotation):
             if d != 3:
                 raise ValueError(f"a rotation about one axis is a rotation of space (d = 3), not of dimension {d}")
-            if not (isinstance(rot.axis, int) and 0 <= rot.axis < 3):
-                raise ValueError(f"the rotation axis is a coordinate index 0, 1 or 2, got {rot.axis!r}")
             if rot.axis in self.translations.axes and rot.pitch != 0:
                 raise ValueError("the pitch is reduced modulo the translations: along a translation axis it is 0")
         if isinstance(rot, FullRotation) and (rot.ambient != d or d < 2):
@@ -1363,7 +1366,7 @@ class CosetMotions:  # concept: group | role: component | kind: element
     shifts: "tuple[tuple[Fraction, ...], ...]"
 
     def __post_init__(self) -> None:
-        linears = tuple(tuple(int(x) for x in L) for L in self.linears)
+        linears = tuple(tuple(_whole(x, "an entry of a linear part") for x in L) for L in self.linears)
         shifts = tuple(tuple(_rational(x, "a shift") for x in t) for t in self.shifts)
         if not linears:
             raise ValueError("a finite part has at least the identity coset; `linears` must not be empty")
@@ -1711,13 +1714,13 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     # -- the data ---------------------------------------------------------------------------------------------------
 
     def content_parts(self) -> "tuple[tuple[str, object], ...]":
-        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as an
-        exact rational), the lattice (sorted ``(axis, length)`` pairs, each length an exact rational) and the finite part."""
+        """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
+        string pair), the lattice (sorted ``(axis, length)`` pairs, each length a string pair) and the finite part."""
         c = self.component
-        lattice = tuple(sorted((a, Fraction(x)) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
+        lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
         if isinstance(self.finite, CosetMotions):
             finite: tuple = ("cosets", tuple(
-                (L, tuple(t))
+                (L, tuple(_pair(x) for x in t))
                 for L, t in zip(self.finite.linears, self.finite.shifts)
             ))
         else:
@@ -1766,14 +1769,16 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
             )
         return self.representatives
 
-    @property
+    @cached_property
     def name(self) -> str:
-        """The name of the group: a string, never ``None``.
+        """The name of the group: a string, never ``None``, derived once per value.
 
-        A member of the families :math:`C_n` and :math:`D_{nh}` that is not a signed-permutation group, and :math:`I_h`,
-        answers its name from its parameter; a signed-permutation group that a named constructor builds answers that
-        constructor's name (the first of the 27 named groups, in the order Trivial first, that it equals); any other group answers a rendering of its canonical form that prints all five content
-        parts, so two different groups have two names.
+        A group with continuous translations and no lattice, shift or pitch is named ``T_<axes>:<name of its linear
+        part>`` (``T_z:C_3``: the translations along :math:`z` extended by :math:`C_3`).  Any other member of the families
+        :math:`C_n` and :math:`D_{nh}` that is not a signed-permutation group, and :math:`I_h`, answers its name from its
+        parameter; a signed-permutation group that a named constructor builds answers that constructor's name (the first
+        of the 26 named groups, in the order Trivial first, that it equals); any other group answers a rendering of its
+        canonical form that prints all five content parts, so two different groups have two names.
         """
         U = self.component.translations.axes
         if U and not self.lattice.axes.axes and not self._has_shift_or_pitch():
@@ -1882,10 +1887,20 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     def is_subset_of_product(
         self, *, gamma: "Realization", kappa: "Realization", atol: float = _ELEMENT_ATOL,
     ) -> bool:
-        r""":math:`G \subseteq \Gamma K`: :math:`\mathfrak g \subseteq \mathfrak k` and every representative :math:`r` of
-        :math:`G` (and every lattice translation) has some :math:`\gamma \in \Gamma` with :math:`\gamma^{-1} r \in K`
-        (the theorem is on :meth:`Realization.is_subset_of_product`, which guards that :math:`\Gamma` is finite before
-        delegating here).  :meth:`contains` is the :math:`\Gamma = \{e\}` case."""
+        r""":math:`G \subseteq \Gamma K`, with :math:`\Gamma` finite (its elements are enumerated; a continuous one is
+        refused) and :math:`K` possibly continuous.  Keyword-only, because the two factors play different roles.
+
+        **Theorem, the two conjuncts and why they are exact.**  :math:`\Gamma K = \bigcup_{\gamma \in \Gamma} \gamma K` is a
+        finite union of closed cosets.  :math:`G^0` is connected and contains :math:`e`, so it lies inside the single coset
+        containing :math:`e`, and :math:`e \in \gamma K \Rightarrow \gamma \in K \Rightarrow \gamma K = K`: that coset is
+        :math:`K` itself, so :math:`G \subseteq \Gamma K \Rightarrow G^0 \subseteq K^0`, the first conjunct, decided on the Lie
+        algebras (:meth:`IdentityComponent.contains`).  Then :math:`G = \bigsqcup_r r G^0` over the coset representatives
+        :math:`r` (and lattice translations) and, with :math:`G^0 \subseteq K`, :math:`r G^0 \subseteq rK \subseteq \Gamma K
+        \iff r \in \Gamma K \iff \exists \gamma:\ \gamma^{-1} r \in K`, the second conjunct, decided by
+        :meth:`contains_element` over :math:`\Gamma`'s elements.  Both implications reverse, so the predicate is the
+        definition and not an approximation of it.  The product is not either factor: :math:`O(2)_x \subseteq O_h \cdot
+        SO(2)_x` while neither :math:`O_h` nor :math:`SO(2)_x` contains :math:`O(2)_x`.  :meth:`contains` is the :math:`\Gamma =
+        \{e\}` case."""
         if not gamma.is_finite:
             raise ValueError(f"the left factor of a product of groups is finite, got {gamma.name}")
         if not kappa.component.contains(self.component):
@@ -1955,7 +1970,12 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
         A finite group is its own; :math:`SO(3)` gives :math:`O(3)`; a torus gives :math:`O(2)_a` when :math:`O(2)_a`
         contains it and itself when it contains :math:`O(2)_a` (the stabiliser of the axis as a line,
-        :math:`D_{\infty h}`).  A group with translations or a lattice is not spelled.
+        :math:`D_{\infty h}`).  A group with continuous translations :math:`U` and no lattice, shift or pitch gives
+        :math:`U \rtimes (O(U) \times \mathrm{Stab}(K'))` (:meth:`_stabiliser_with_translations`); when its linear part
+        on :math:`U^\perp` is a cyclic group :math:`C_n` (:math:`n \ge 3`) about the axis of :math:`U`, the stabiliser is
+        :math:`C_{nh}`, of order :math:`2n`, which is neither a signed-permutation group nor a member of the two named
+        families, so the construction refuses it with a ``ValueError`` that names the order and the oblique group.
+        A lattice, a shift or a pitch is not spelled.
         """
         if self.is_finite:
             return self
@@ -2100,8 +2120,8 @@ def _checked_axis(axis: str) -> str:
 
 @functools.cache
 def _named_groups() -> "tuple[tuple[_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O2, Realization], ...]":
-    """The 27 named groups of :class:`Realization`, each with its tag, in the order :attr:`Realization.name` matches them
-    (``Trivial`` before ``Cn(1)``, which is the same group)."""
+    """The 26 named groups of :class:`Realization`, each with its tag, in the order :attr:`Realization.name` matches them
+    (``Trivial`` first; ``Cn(1)`` is the trivial group and is not a member of the tuple)."""
     tags = (
         _NamedSubgroup.Trivial,
         *(Cn(n) for n in range(2, 7)),
@@ -2119,7 +2139,7 @@ def _named_groups() -> "tuple[tuple[_NamedSubgroup | Cn | Dnh | Mirror | SO2 | O
 
 
 def _realize(tag) -> Realization:
-    r"""The realization of a tag — the ONE place the tag is read for structure, through the named constructors of
+    r"""The realization of a tag — the place a tag is read for structure, through the named constructors of
     :class:`Realization`.
 
     :math:`SO(2)_a = \exp(\mathbb R[\hat a]_\times)`; :math:`O(2)_a = SO(2)_a \sqcup SO(2)_a\,\sigma_v`; :math:`D_{\infty h} =

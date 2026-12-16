@@ -386,9 +386,8 @@ Symmetry and quotient
 
 A **symmetry group** is realised, never tabulated
 (:ref:`manifold-realization`;
-:class:`~orpheus.geometry.symmetry.Realization` with its computed
-:class:`~orpheus.geometry.symmetry.Realization`, the identity component
-plus one representative per component): containment, the normaliser and
+:class:`~orpheus.geometry.symmetry.Realization`: the identity component
+plus one representative per component, held as its canonical data): containment, the normaliser and
 the connected part's fixed set are each one computation. Whether a
 measure is invariant is the measure's question
 (:eq:`discrete-measure-g-invariance`;

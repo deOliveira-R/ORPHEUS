@@ -258,9 +258,15 @@ def test_dnh_in_o3() -> None:
 def test_repr_and_equality() -> None:
     """Singleton named entries compare equal to themselves; the
     parameterised families compare by their ``n``."""
-    assert Realization.mirror("z") == Realization.mirror("z")
+    from orpheus.geometry.symmetry import CoordinateSubspace, Lattice
+
+    none = Lattice(CoordinateSubspace(3, ()), ())
+    built_mirror = Realization.generated_by((RigidMotion(np.diag([1.0, 1.0, -1.0])),), (), none)
+    turn = RigidMotion.rotation_about_axis(axis=[0, 0, 1.0], angle=2 * np.pi / 6)
+    built_c6 = Realization.generated_by((RigidMotion(turn.linear),), (), none)
+    assert Realization.mirror("z") == built_mirror
     assert Realization.mirror("x") != Realization.mirror("z")
-    assert Realization.cn(6) == Realization.cn(6)
+    assert Realization.cn(6) == built_c6
     assert Realization.cn(4) != Realization.cn(6)
     assert Realization.dnh(4) != Realization.dnh(6)
     # Repr should not raise and should mention the group name.
@@ -2211,7 +2217,7 @@ class TestR1TheTrivialGroupHasExactlyOneSpelling:
         r"""``==``, ``hash``, the container, ``name`` and ``repr`` — through the
         classmethod AND through the bare constructor, because
         ``__post_init__`` is what normalises and a factory-only fix would leave
-        ``Realization(Cn(1))`` spelling the old value.
+        the bare constructor spelling the old value.
 
         ⚠ **``is`` is deliberately NOT asserted.** `[M]` 2026-09-02
         ``Realization.cn(1) is Realization.trivial()`` is **False** — the
