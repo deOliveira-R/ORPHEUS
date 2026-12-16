@@ -2611,7 +2611,8 @@ needs an exact encoding that a comparison at a tolerance cannot give: the mirror
 has no hash. :class:`~orpheus.geometry.symmetry.Realization` therefore has value identity from an exact canonical form,
 built at one restricted door, :meth:`~orpheus.geometry.symmetry.Realization.generated_by`, and compared by equality, never
 by a tolerance. Every admitted real is converted to its exact rational (each double is a dyadic rational); the form holds
-each rational as a pair of decimal strings, which the content encoding carries (``Fraction(0.1)`` has the denominator
+each rational as itself: a rational is its own content, and the content encoding carries one that no double equals as its
+numerator and denominator in decimal (``Fraction(0.1)`` has the denominator
 :math:`2^{55} = 36028797018963968`, beyond the :math:`2^{53}` an integer may reach in the encoding). The reduction is row
 reduction over the rationals, never a floating orthonormalisation, so the pitch of ``r6`` is the rational of
 :math:`0.3`, printed as ``0.3``, not :math:`0.30000000000000004`; a coset's shift is reduced modulo :math:`U + \Lambda`

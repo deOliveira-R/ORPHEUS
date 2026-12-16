@@ -722,11 +722,6 @@ class NoRotation:  # concept: group | role: part | kind: element
         return ("none",)
 
 
-def _pair(x: Fraction) -> "tuple[str, str]":
-    """A rational as the pair of decimal strings the content encoding carries (a double's denominator can exceed 2**53)."""
-    return (str(x.numerator), str(x.denominator))
-
-
 def _rational(x, what: str) -> Fraction:
     """``x`` as an exact rational: an ``int`` or a ``Fraction`` is held as a ``Fraction``; a ``float`` (whose value is a
     binary fraction nobody spelled) and a ``bool`` are refused, so one rational has one spelling and one exact key."""
@@ -776,8 +771,8 @@ class AxisRotation:  # concept: group | role: component | kind: element
         return (np.linalg.det(Q) > 0.0) & (np.abs(Q[:, :, self.axis] - np.eye(d)[self.axis]).max(axis=1) <= atol)
 
     def content(self) -> tuple:
-        """The part of the canonical form that names this rotation, the pitch a string pair."""
-        return ("axis", self.axis, _pair(self.pitch))
+        """The part of the canonical form that names this rotation, the pitch an exact rational."""
+        return ("axis", self.axis, self.pitch)
 
 
 @dataclass(frozen=True)
@@ -1715,12 +1710,12 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
     def content_parts(self) -> "tuple[tuple[str, object], ...]":
         """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
-        string pair), the lattice (sorted ``(axis, length)`` pairs, each length a string pair) and the finite part."""
+        exact rational), the lattice (sorted ``(axis, length)`` pairs, each length an exact rational) and the finite part."""
         c = self.component
-        lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
+        lattice = tuple(sorted((a, Fraction(x)) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
         if isinstance(self.finite, CosetMotions):
             finite: tuple = ("cosets", tuple(
-                (L, tuple(_pair(x) for x in t))
+                (L, tuple(t))
                 for L, t in zip(self.finite.linears, self.finite.shifts)
             ))
         else:
