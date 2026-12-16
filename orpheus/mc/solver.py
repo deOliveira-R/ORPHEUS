@@ -44,6 +44,7 @@ _N2N_MULTIPLICITY = float(N2N_MULTIPLICITY)
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.mesh import Mesh1D
 from orpheus.transport.boundary_conditions import (
@@ -107,14 +108,17 @@ class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: l
     mat_ids: list[int]
     pitch: float
 
+    def __post_init__(self) -> None:
+        # The last radius is not a cut: it is the box, and a point beyond it in a corner reads the outermost region.
+        centre = self.pitch / 2.0
+        self._partition = RegionPartition.shells((0, 1), (centre, centre), tuple(self.radii[:-1]), _pitch_box(self.pitch))
+
     def material_id_at(self, x: float, y: float) -> int:
-        """Return material ID at (x, y) based on distance from pin center."""
-        center = self.pitch / 2.0
-        r = np.sqrt((x - center)**2 + (y - center)**2)
-        for k, r_k in enumerate(self.radii):
-            if r <= r_k:
-                return self.mat_ids[k]
-        return self.mat_ids[-1]
+        """Return material ID at (x, y) based on distance from pin center (an interface point reads the inner region).
+
+        Raises ``ValueError`` for a point outside the closed pitch box.
+        """
+        return self.mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))]
 
     @classmethod
     def default_pwr(cls, pitch: float = 3.6) -> ConcentricPinCell:
@@ -151,12 +155,16 @@ class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate,
         self.boundaries = boundaries
         self.mat_ids = mat_ids
         self.pitch = pitch
+        self._partition = RegionPartition(
+            (LevelCuts(Level.axis(0), tuple(boundaries), Unbounded(), Unbounded()),), _pitch_box(pitch),
+        )
 
     def material_id_at(self, x: float, y: float) -> int:
-        for k, bnd in enumerate(self.boundaries):
-            if x < bnd:
-                return self.mat_ids[k]
-        return self.mat_ids[-1]
+        """Return the material ID at (x, y) from x alone (an interface point reads the lower region).
+
+        Raises ``ValueError`` for a point outside the closed pitch box.
+        """
+        return self.mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))]
 
     @classmethod
     def default_pwr(cls, pitch: float = 3.6) -> SlabPinCell:
@@ -166,6 +174,37 @@ class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate,
             mat_ids=[0, 1, 2, 1, 0],
             pitch=pitch,
         )
+
+
+def _pitch_box(pitch: float) -> Box:
+    """The closed square cell ``[0, pitch]^2`` that a flight's periodic wrap keeps every point in."""
+    return Box((0.0, 0.0), (pitch, pitch))
+
+
+def _point_in_box(partition: RegionPartition, x: float, y: float) -> tuple[float, float]:
+    """The point ``(x, y)``, which must lie in the partition's closed box (a ``ValueError`` otherwise).
+
+    ELEGANCE-DEBT[guard] #581: the box is asked here, once per point, because no domain object admits a point yet; this guard
+    retires when ``Domain.material_at`` is the one admission and the three locators of this module call it.
+    """
+    point = (x, y)
+    if not partition.box.contains_point(point):
+        raise ValueError(f"the point {point!r} lies outside the pitch box {partition.box.lower!r} to {partition.box.upper!r}")
+    return point
+
+
+def _partition_of(mesh: Mesh1D, pitch: float) -> RegionPartition:
+    """The partition of the pitch box that a 1-D mesh reads: its interior edges, cut along x (slab) or from the cell centre (cylinder).
+
+    Both ends of the slab are unbounded, so a point past the last edge reads the last cell; the cylinder's radial level begins at
+    zero and is unbounded above, so a corner of the box reads the outermost annulus.
+    """
+    box = _pitch_box(pitch)
+    cuts = tuple(float(e) for e in mesh.edges[1:-1])
+    if mesh.coord is CoordSystem.CARTESIAN:
+        return RegionPartition((LevelCuts(Level.axis(0), cuts, Unbounded(), Unbounded()),), box)
+    centre = pitch / 2.0
+    return RegionPartition.shells((0, 1), (centre, centre), cuts, box)
 
 
 def _refuse_a_mesh_mc_misreads(mesh: Mesh1D) -> None:
@@ -268,17 +307,14 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
                 f"MCMesh supports CARTESIAN or CYLINDRICAL, got {mesh.coord}"
             )
         self._bind_and_realize(mesh, boundary_conditions)
+        self._partition = _partition_of(mesh, pitch)
 
     def material_id_at(self, x: float, y: float) -> int:
-        """Return the material ID at position (x, y)."""
-        if self.mesh.coord is CoordSystem.CARTESIAN:
-            pos = x
-        else:
-            pos = np.sqrt((x - self._center)**2 + (y - self._center)**2)
+        """Return the material ID at position (x, y); an interface point reads the inner cell.
 
-        idx = np.searchsorted(self._edges, pos, side="right") - 1
-        idx = max(0, min(idx, len(self._mat_ids) - 1))
-        return int(self._mat_ids[idx])
+        Raises ``ValueError`` for a point outside the closed pitch box.
+        """
+        return int(self._mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))])
 
 
 # ── MC's realizers: the table of the faces MC wraps ──────────────────

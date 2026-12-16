@@ -1366,6 +1366,16 @@ eliminates distance-to-surface calculations, simplifying the geometry
 interface to ``material_id_at(x, y)``.  The cost is virtual collisions in
 low-density regions.
 
+**The locator is the partition's point form.**  The three ``material_id_at`` (the concentric pin cell, the slab and the
+one-dimensional mesh) hold a :class:`~orpheus.geometry.region_partition.RegionPartition` of the closed pitch box and call
+its ``locate_point``, so an interface point belongs to the inner region in all three.  ``SlabPinCell`` and ``MCMesh`` read
+the outer region there before; a flight lands on an interface with probability zero, so no estimate changes.  A point
+beyond the last radius and inside the box (a corner of the cell, 9.007 % of 200000 points of the default cell) is a legal
+collision and reads the outermost region.  The box is closed, because the periodic wrap of a point just below zero lands
+exactly on the pitch, and a point outside it raises ``ValueError``.  The MoC ray tracer's region lookup calls the same
+interval body, and the ``1e-12`` it once added to every radius is gone: a track passing within that distance outside a
+circle no longer has its middle segment assigned to the inner region.
+
 **Analog absorption vs implicit capture (MT-20260403-002).**  Implicit
 capture reduces weight at every collision (:math:`w \leftarrow w \cdot
 \Sigma_s/\Sigma_t`).  Analog absorption terminates the walk at each

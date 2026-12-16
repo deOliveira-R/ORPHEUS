@@ -235,3 +235,20 @@ move: 2009, 2011, 2009 and 2005 points of four partitions read equal to the
 table captured before the change. The wrapper ``region_at``, which had no
 production caller, is deleted; a point in space is located by moving it into the
 canonical frame with the pose's inverse and taking the orbit coordinate first.
+
+The point form
+==============
+
+Monte Carlo moves one neutron at a time and asks for one point per flight, so the partition answers one point, given as
+a tuple of floats, beside its array form: ``RegionPartition.locate_point``, ``Box.contains_point``,
+``LevelCuts.interval_at`` and ``Level.value_at``. Each formula is written once and the two forms share it. The squared
+distance of a radial level is ``Level._squared``, which takes coordinates that are floats or arrays; the row-major index
+is ``RegionPartition._flat``; and the search of the cuts is ``LevelCuts._search``, ``searchsorted`` over the cuts held once
+as an array, which ``interval_of`` and ``interval_at`` both call and neither repeats. Only the rule at the two ends of a
+level has two spellings, ``np.where`` over an array and a comparison on a float. ``interval_at`` does not call
+``interval_of`` because the array form pays for ``asarray``, ``isfinite`` and two ``where`` on one float (5.8 microseconds
+against 0.58 on the specification's measurement). The gate reads the two forms equal on the cuts, one ulp to each side of
+them and of the ends, and on points outside the box.
+
+The three Monte Carlo ``material_id_at`` and the MoC ``_identify_region`` call this form, so a point on an interface
+belongs to the inner region in all of them.

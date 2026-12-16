@@ -68,7 +68,7 @@ NON_LOCATORS = frozenset({
     "orpheus/sn/operators/loss_kernel_gauge.py::_block_support",
     "orpheus/transport/boundary_conditions/condition.py::_cone_refusal",
     "orpheus/geometry/chord.py::ConcentricPartition.coarsening"})
-LOCATOR_HOME = "orpheus/geometry/region_partition.py::LevelCuts.interval_of"
+LOCATOR_HOME = "orpheus/geometry/region_partition.py::LevelCuts._search"
 # DW5: the names of a region-to-material id map.
 MATERIAL_ID_NAMES = frozenset({"mat_ids", "mat_map", "region_materials", "_mat_ids", "region_mat_ids"})
 # DW6, DW7, DW10, DW12.

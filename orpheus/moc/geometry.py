@@ -29,6 +29,7 @@ from typing import ClassVar
 import numpy as np
 
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.region_partition import Bounded, Level, LevelCuts, Unbounded
 from orpheus.mesh import Mesh1D
 from orpheus.transport.boundary_conditions import (
     Admission,
@@ -187,12 +188,12 @@ def _identify_region(
     radii: np.ndarray,
     n_regions: int,
 ) -> int:
-    """Identify which FSR a point belongs to."""
-    r = np.sqrt((x - cx) ** 2 + (y - cy) ** 2)
-    for k in range(len(radii)):
-        if r <= radii[k] + 1e-12:
-            return k
-    return n_regions - 1
+    """Identify which FSR a point belongs to: the ring of the radii it lies in, a point on a circle reading the inner ring.
+
+    ``n_regions`` is ``len(radii) + 1``; a point beyond the last radius reads the last region.
+    """
+    rings = LevelCuts(Level.radial((0, 1), (cx, cy)), tuple(float(r) for r in radii), Bounded(0.0), Unbounded())
+    return int(rings.interval_of(rings.level.value_at((x, y))))
 
 
 def _trace_single_ray(

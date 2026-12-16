@@ -24,6 +24,7 @@ reaches :meth:`RegionPartition.permutation` as an object with a ``linear`` and a
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -93,6 +94,10 @@ class Box(ContentIdentity):  # concept: regions | role: component | kind: set
             raise ValueError(f"points of a {self.dimension}-dimensional box have {self.dimension} coordinates on the last axis; got shape {p.shape}")
         return np.all((p >= np.asarray(self.lower)) & (p <= np.asarray(self.upper)), axis=-1)
 
+    def contains_point(self, point: tuple[float, ...]) -> bool:
+        """Whether one point, given as floats, lies in the closed box: the float spelling of :meth:`contains`."""
+        return all(low <= x <= up for low, x, up in zip(self.lower, point, self.upper))
+
 
 @dataclass(frozen=True, eq=False)
 class Level(ContentIdentity):  # concept: regions | role: component | kind: set
@@ -147,8 +152,18 @@ class Level(ContentIdentity):  # concept: regions | role: component | kind: set
             raise ValueError(f"a level reading axes {self.axes!r} needs points with more coordinates on the last axis; got shape {p.shape}")
         if self.centre is None:
             return p[..., self.axes[0]]
-        offset = p[..., list(self.axes)] - np.asarray(self.centre)
-        return np.sqrt(np.sum(offset * offset, axis=-1))
+        return np.sqrt(self._squared([p[..., a] for a in self.axes]))
+
+    def _squared(self, coords: "list[Any] | tuple[Any, ...]") -> Any:
+        """The squared distance from the centre of the coordinates ``coords`` (floats or arrays, one per axis): the one formula
+        :meth:`values` and :meth:`value_at` share."""
+        return sum((x - c) * (x - c) for x, c in zip(coords, self.centre or ()))
+
+    def value_at(self, point: tuple[float, ...]) -> float:
+        """The level at one point given as floats: the float spelling of :meth:`values`."""
+        if self.centre is None:
+            return float(point[self.axes[0]])
+        return math.sqrt(self._squared([point[a] for a in self.axes]))
 
 
 @dataclass(frozen=True, eq=False)
@@ -236,6 +251,28 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
             raise ValueError("breakpoints are defined only when both ends are bounded")
         return (self.lower.value, *self.cuts, self.upper.value)
 
+    @functools.cached_property
+    def _cut_array(self) -> np.ndarray:
+        """The cuts as an array, built once."""
+        return np.asarray(self.cuts, dtype=float)
+
+    def _search(self, values: Any) -> Any:
+        """The one search of the cuts, shared by :meth:`interval_of` and :meth:`interval_at`: ``searchsorted(cuts, v, side="left")``."""
+        return np.searchsorted(self._cut_array, values, side="left")
+
+    def interval_at(self, value: float) -> int:
+        """The interval of one value given as a float, with the rule at the ends in its float spelling (a comparison).
+
+        It reads what :meth:`interval_of` reads on the same value, at a tenth of the cost on one float, and shares its search.
+        """
+        if not math.isfinite(value):
+            raise ValueError("a non-finite value is in no interval")
+        if isinstance(self.lower, Bounded) and value < self.lower.value:
+            return self.below
+        if isinstance(self.upper, Bounded) and value > self.upper.value:
+            return self.beyond
+        return int(self._search(value))
+
     def interval_of(self, values: object) -> np.ndarray:
         """The interval (an integer, or an exterior code at a bounded end) of each value; the one interval body.
 
@@ -244,7 +281,7 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
         v = np.asarray(values, dtype=float)
         if not np.all(np.isfinite(v)):
             raise ValueError("a non-finite value is in no interval")
-        k = np.searchsorted(np.asarray(self.cuts, dtype=float), v, side="left")
+        k = self._search(v)
         if isinstance(self.lower, Bounded):
             k = np.where(v < self.lower.value, self.below, k)
         if isinstance(self.upper, Bounded):
@@ -340,6 +377,21 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
             intervals.append(k)
             exterior |= (k == f.below) | (k == f.beyond)
         return np.where(exterior, self.outside, self._flat(intervals))
+
+    def locate_point(self, point: tuple[float, ...]) -> int:
+        """The region of one point given as floats: the float spelling of :meth:`locate`, sharing its row-major index.
+
+        ``outside`` where any factor reads an exterior code; a non-finite coordinate raises.
+        """
+        if len(point) != self.box.dimension or not all(math.isfinite(x) for x in point):
+            raise ValueError(f"a point of {self.box.dimension} finite coordinate(s) is located; a non-finite value is in no interval; got {point!r}")
+        intervals = []
+        for f in self.factors:
+            k = f.interval_at(f.level.value_at(point))
+            if k == f.below or k == f.beyond:
+                return self.outside
+            intervals.append(k)
+        return int(self._flat(intervals))
 
     def permutation(self, motion: Any) -> tuple[int, ...]:
         r"""The image of every region under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count)``.
