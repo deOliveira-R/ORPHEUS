@@ -1590,11 +1590,15 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
 
         ⭐ The second leg is a PLACEMENT claim, and it is the one with teeth
         after the check moves: the refusal must be a ``ValueError`` carrying
-        that sentence and NOT the catalogue's ``NotImplementedError``
-        ("no catalogue entry", which names the derivation WORK). Those are
-        the two ways ``S^2/SO2_a`` can fail to build, and only one of them is
-        the theorem — so a check placed AFTER the catalogue lookup, or a key
-        merely deleted from the table, reddens here.
+        that sentence and NOT the engine's ``NotImplementedError`` ("no orbit
+        space is derived for", which names the derivation WORK), nor the
+        section's scope refusal. Those are the ways ``S^2/SO2_a`` can fail to
+        build, and only one of them is the theorem, so a stabiliser check
+        placed AFTER the section or the engine's refusal reddens here.
+        `[M]` 2026-12-16, in-process on ``_assert_named_by_stabiliser``: the
+        engine's refusal raised in its place reddens the first leg (the type),
+        and a ``ValueError`` carrying the theorem followed by the engine's
+        sentence reddens the string leg alone.
         """
         rotation_half = Realization.so2(axis)
         with pytest.raises(ValueError) as excinfo:
@@ -1603,7 +1607,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         assert f"S^2/SO2_{axis} is the orbit space S^2/O2_{axis}" in message, (
             message
         )
-        assert "no catalogue entry" not in message
+        assert "no orbit space is derived" not in message and "SCOPE-BOUNDARY" not in message
         assert not isinstance(excinfo.value, NotImplementedError)
 
     def test_the_entry_is_named_by_the_LARGEST_group_with_its_orbits(self) -> None:
@@ -2585,10 +2589,10 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
 
     @pytest.mark.foundation
     def test_dim_H_alone_would_be_WRONG_and_the_rank_helper_says_why(self) -> None:
-        r"""Reference-side controls ONLY — no catalogue entry exists for either
-        (:math:`S^2/O(3)` is #440, :math:`\mathbb{R}^3/SO(3)` is uncatalogued),
-        so this row asserts the RANK HELPER and the arithmetic and never builds
-        a ``Quotient``.
+        r"""Reference-side controls ONLY — this row builds neither quotient
+        (:math:`S^2/O(3)` is admitted, :math:`\mathbb{R}^3/SO(3)` is refused
+        naming its stabiliser :math:`O(3)`), so it asserts the RANK HELPER and
+        the arithmetic and never builds a ``Quotient``.
 
         ``D_∞h`` on :math:`S^2` is the third row on purpose: there ``dim H``
         HAPPENS to agree, which is what shows the agreement is a coincidence

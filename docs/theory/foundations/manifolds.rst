@@ -7271,13 +7271,14 @@ than the gap (:ref:`manifold-refusal-names-the-work`):
 
 .. code-block:: text
 
-   NotImplementedError: the catalogue entry for S^2/sigma_y carries no
+   NotImplementedError: the orbit space S^2/sigma_y carries no
    exactness reference: no shipped ReferenceMeasure realization spells
    the pushforward of dOmega along its quotient map. Add one to
    orpheus/numerics/exactness.py and answer it in `pushforward_reference` in
    orpheus/numerics/generating_measure.py.
 
-`[M]` re-measured 2026-09-03, that refusal is reachable and was
+(The wording since 2026-12-16, when the sphere's orbit spaces became the admission law's; it opened "the catalogue
+entry for" until then.) `[M]` re-measured 2026-09-03, that refusal is reachable and was
 exercised: ``AngularSymmetry(spent=Mirror('y'), unspent=Trivial,
 owed=Trivial)`` answers ``support`` fine — ``'S^2/sigma_y'`` — and raises
 on ``reference``. (The slot was called ``continuous_isotropy`` and the

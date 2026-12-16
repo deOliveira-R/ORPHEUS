@@ -816,15 +816,16 @@ class AngularSymmetry:  # concept: group | role: weld | kind: element | welded: 
             If the spent group's orbit space has no reference — no
             shipped :class:`ReferenceMeasure` realization spells the
             pushforward (the mirrors' weighted disk measure). The message
-            names the missing WORK. A spent group with no catalogue entry
-            at all is refused one call earlier, by :attr:`support`.
+            names the missing WORK. A spent group whose orbit space the
+            admission law refuses is refused one call earlier, by
+            :attr:`support`.
         """
         support = self.support
         if isinstance(support, Quotient):
             reference = pushforward_reference(support)
             if reference is None:
                 raise NotImplementedError(
-                    f"the catalogue entry for {support.name} carries no "
+                    f"the orbit space {support.name} carries no "
                     f"exactness reference: no shipped ReferenceMeasure "
                     f"realization spells the pushforward of dOmega along its "
                     f"quotient map. Add one to orpheus/numerics/exactness.py "

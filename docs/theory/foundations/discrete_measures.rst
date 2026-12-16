@@ -2598,8 +2598,8 @@ property of the base that a :class:`~orpheus.geometry.manifold.Manifold`
 does not carry — so ``pushforward_reference`` of the identity quotient is
 ``None`` and the registry keeps its own arm (user-ruled
 2026-09-02). And the refusal is now reachable for a *second* reason: a
-spent group with no catalogue entry is refused by ``support``, one call
-earlier, while a spent **mirror** has an entry whose ``pushforward_reference`` is
+spent group whose orbit space the admission law refuses is refused by
+``support``, one call earlier, while a spent **mirror** has an entry whose ``pushforward_reference`` is
 ``None`` — its pushforward is the weighted disk measure
 :math:`2\,du\,dv/\sqrt{1-u^2-v^2}`, which no shipped
 :class:`~orpheus.numerics.exactness.ReferenceMeasure` realization
