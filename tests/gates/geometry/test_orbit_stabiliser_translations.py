@@ -153,3 +153,36 @@ def test_an_off_origin_mirror_is_its_own_orbit_stabiliser():
     g = Realization.generated_by((RigidMotion(np.diag([-1.0, 1.0, 1.0]), (1.0, 0.0, 0.0)),), (), no_lattice())
     assert g.is_finite
     assert g.orbit_stabiliser == g
+
+
+def _screw_with_its_normal_plane() -> Realization:
+    """The screw about z of pitch 1 with every translation of the plane normal to z: a transitive group, the one kind of
+    screw the constructor admits (a screw without that plane is not polar, and a pitch along a translation axis reduces
+    to none)."""
+    z = np.zeros((3, 3))
+    e = np.eye(3)
+    return Realization.generated_by((), ((skew(2), e[2]), (z, e[0]), (z, e[1])), no_lattice())
+
+
+def test_a_screw_is_not_its_linear_part_with_its_translations():
+    """A pitch moves the origin off the translations, so the screw is not ``U x| lin(G)``: its name is not that of SO(2)_z
+    with the same translations, whose orbits are planes while the screw's one orbit is the whole space. Mutation: the
+    pitch arm of ``is_linear_modulo_translations`` dropped gives both groups one name."""
+    screw = _screw_with_its_normal_plane()
+    planar = Realization.generated_by((), ((skew(2), np.zeros(3)),) + translations(0, 1), no_lattice())
+    assert screw != planar
+    assert planar.is_linear_modulo_translations and not screw.is_linear_modulo_translations
+    assert screw.name != planar.name
+    with pytest.raises(NotImplementedError, match="a pitch"):
+        screw.orbit_stabiliser
+
+
+@pytest.mark.parametrize("step", [1.0, float(np.sqrt(2.0))])
+def test_the_generators_of_a_translation_are_not_all_periodic_at_one_step(step):
+    """The powers of one translation are a lattice, so a set periodic at its step is carried onto itself by them and not by
+    the group. For each step the generators use, some generator along z is no multiple of it, on the translations along z
+    and on the screw. Mutation: one step per twist."""
+    for group in (Realization.generated_by((), translations(2), no_lattice()), _screw_with_its_normal_plane()):
+        along = [float(m.translation[2]) for m in group.component_generators if m.translation[2] != 0.0]
+        assert any(np.isclose(x / step, round(x / step)) for x in along)  # the step is one of them
+        assert any(not np.isclose(x / step, round(x / step)) for x in along)

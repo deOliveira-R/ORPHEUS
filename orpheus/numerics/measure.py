@@ -1378,17 +1378,15 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         2. A CONTINUOUS :math:`G` is decided exactly through its realization:
            the identity component :math:`G^0` has connected orbits, and a
            connected orbit inside a finite set is a point, so :math:`G^0` must
-           FIX every node's ORBIT: each one-parameter generator of :math:`G^0`,
-           taken at the irrational step :math:`\sqrt 2`
-           (:meth:`Realization.component_elements
-           <orpheus.geometry.symmetry.Realization.component_elements>`, which
-           carries a screw's pitch), must induce the identity permutation of the atoms,
+           FIX every node's ORBIT: each of the elements that generate a dense
+           subgroup of :math:`G^0` (:attr:`Realization.component_generators
+           <orpheus.geometry.symmetry.Realization.component_generators>`) must
+           induce the identity permutation of the atoms,
            read through the support's orbit coordinate
            (:meth:`permutation_under`).  Exact: the motions of :math:`G^0` that
            carry an orbit onto itself form a closed subgroup (``G`` normalises
-           ``H``, step 1), and a closed subgroup of a circle holding an
-           irrational rotation is the circle; three such circles generate
-           :math:`SO(3)`.  No orbit mean is read, so the test answers on an
+           ``H``, step 1), and a closed subgroup that holds a dense one is
+           :math:`G^0`.  No orbit mean is read, so the test answers on an
            orbit space whose mean does not identify its orbits (S²/D_1h).
         3. Every element (finite :math:`G`) or coset representative (continuous
            :math:`G`) must permute the weighted atoms: :meth:`permutation_under`,
@@ -1414,7 +1412,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         realization = group
         if not realization.is_finite and not all(
             (pi := self.permutation_under(g, atol=atol)) is not None and pi == Permutation.identity(self.n_points)
-            for g in realization.component_elements(float(np.sqrt(2.0)))
+            for g in realization.component_generators
         ):
             return False
         return all(

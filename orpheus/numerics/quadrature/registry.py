@@ -953,8 +953,8 @@ GEOMETRY_ANGULAR_SYMMETRY: dict[str, AngularSymmetry] = {
     # every rotation about x, and with O(2)_x spent nothing finite is left
     # unspent (a slab solution is not even in mu); the owed closure is the
     # end face's sigma_x.  Under SO(2)_x the unspent group would be a
-    # Klein four-group; the orbit space is the same either way, and its
-    # orbit space is named by the stabiliser.
+    # Klein four-group; the orbit space is the same either way, and it is
+    # named by the stabiliser.
     "slab": AngularSymmetry(
         spent=Realization.o2("x"),
         unspent=Realization.trivial(),

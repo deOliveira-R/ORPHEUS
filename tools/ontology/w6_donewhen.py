@@ -83,7 +83,7 @@ FRAME_READERS = frozenset({"mean_axis_cosine", "_face_cosine", "half_range"})
 #: as does ``elements``, defined on a finite group only.  The questions a later reader needed are added here, each a
 #: public question of the head: ``dimension``, ``representatives`` and ``is_finite`` (already public), and
 #: ``translation_axes``, ``rotation_subgroup`` (the closed classification of the identity component's rotations),
-#: ``rotation_generators``, ``component_elements``, ``generators``, ``is_compact``, ``fixed_axes``,
+#: ``rotation_generators``, ``component_generators``, ``generators``, ``is_compact``, ``fixed_axes``,
 #: ``principal_normal_axes``, ``is_signed_permutation_group`` and ``is_linear_modulo_translations`` (minted when the
 #: quotient's verbs and the section stopped opening the group).
 BY_VERBS = frozenset({
@@ -91,7 +91,7 @@ BY_VERBS = frozenset({
     "generic_orbit_dimension", "is_normalised_by", "normalises", "linear_part", "is_subset_of_product",
     "orbit_stabiliser", "mirror_axis", "rotation_axis",
     "dimension", "representatives", "is_finite",
-    "translation_axes", "rotation_subgroup", "rotation_generators", "component_elements", "generators", "is_compact",
+    "translation_axes", "rotation_subgroup", "rotation_generators", "component_generators", "generators", "is_compact",
     "fixed_axes", "principal_normal_axes", "is_signed_permutation_group", "is_linear_modulo_translations"})
 #: The stored parts of the group head, never a verb: outside :data:`GROUP_MODULE` no production module loads an
 #: attribute of these names, whatever its receiver (a quotient's ``.by``, a parameter, a local).

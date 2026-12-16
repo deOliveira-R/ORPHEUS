@@ -3194,11 +3194,14 @@ matters today.
   matches on exhaustively. It is a fact about the group, not a way of storing it, so returning it is an answer and not an
   opening;
 * the rotation generators as what they are, the skew matrices :math:`\omega` of the rotation rows of the reduced basis of
-  :math:`\mathfrak g` (:attr:`~orpheus.geometry.symmetry.Realization.rotation_generators`), one element
-  :math:`\exp(t\,\xi)` per twist of that basis (:meth:`~orpheus.geometry.symmetry.Realization.component_elements`, a
-  screw's pitch included), and a set that generates a dense subgroup
-  (:attr:`~orpheus.geometry.symmetry.Realization.generators`: the coset representatives, those elements at
-  :math:`t = \sqrt 2`, and the lattice translations), which the admission asks the base about;
+  :math:`\mathfrak g` (:attr:`~orpheus.geometry.symmetry.Realization.rotation_generators`), and the elements that
+  generate a dense subgroup of the identity component
+  (:attr:`~orpheus.geometry.symmetry.Realization.component_generators`). A rotation without pitch runs round a circle,
+  and :math:`\exp(\sqrt 2\,\xi)` alone generates a dense subgroup of it. A translation or a screw runs along a line,
+  where the powers of one element are a lattice whatever its step, so such a twist gives two elements, at the
+  incommensurate steps 1 and :math:`\sqrt 2`. With the coset representatives and the lattice translations they generate
+  a dense subgroup of the group (:attr:`~orpheus.geometry.symmetry.Realization.generators`), which the admission asks
+  the base about;
 * compactness (:attr:`~orpheus.geometry.symmetry.Realization.is_compact`), the coordinate axes the linear part fixes
   (:attr:`~orpheus.geometry.symmetry.Realization.fixed_axes`), and the axis every element fixes pointwise
   (:attr:`~orpheus.geometry.symmetry.Realization.rotation_axis`, ``None`` on :math:`D_{\infty h}`, now read from the

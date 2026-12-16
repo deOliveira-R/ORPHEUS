@@ -1875,24 +1875,31 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         row of its reduced basis: none for a group with no continuous rotation, :math:`[e_a]_\times` for the rotations
         about :math:`e_a`, the three coordinate generators of :math:`\mathfrak{so}(3)`, the plane's one generator in two
         dimensions.  The rotation part of a screw's twist is its :math:`\omega`; its pitch is a translation and is not here
-        (:meth:`component_elements` carries it)."""
+        (:attr:`component_generators` carries it)."""
         return tuple(W for W, _ in self.component._twist_floats if W.any())
 
-    def component_elements(self, t: float) -> "tuple[RigidMotion, ...]":
-        r"""One element of the identity component per twist :math:`\xi = (\omega, v)` of the reduced basis of
-        :math:`\mathfrak g`: :math:`\exp(t\,\xi)`, the rotation by ``t`` about each rotation generator (a screw's with its
-        pitch) and the translation by ``t`` along each translation axis.  At an irrational ``t`` each generates a dense
-        subgroup of its one-parameter subgroup."""
-        return tuple(_exp_twist(W, v, t) for W, v in self.component._twist_floats)
+    @property
+    def component_generators(self) -> "tuple[RigidMotion, ...]":
+        r"""Elements that generate a dense subgroup of the identity component, read off the twists
+        :math:`\xi = (\omega, v)` of the reduced basis of :math:`\mathfrak g`.
+
+        A rotation without pitch runs round a circle: :math:`\exp(\sqrt 2\,\xi)` alone generates a dense subgroup of it,
+        :math:`\sqrt 2` being an irrational multiple of a full turn.  A translation or a screw runs along a line, where the
+        powers of one element are a lattice whatever its step, so a set periodic at that step would pass for invariant:
+        such a twist gives two elements, at the incommensurate steps 1 and :math:`\sqrt 2`."""
+        return tuple(
+            _exp_twist(W, v, t)
+            for W, v in self.component._twist_floats
+            for t in ((1.0, _GENERIC_STEP) if np.any(v) else (_GENERIC_STEP,))
+        )
 
     @property
     def generators(self) -> "tuple[RigidMotion, ...]":
-        r"""A set of elements that generates a dense subgroup of :math:`G`: the coset representatives, one element
-        :math:`\exp(\sqrt 2\,\xi)` per twist of the identity component (:meth:`component_elements`; a closed subgroup of a
-        one-parameter subgroup holding an irrational step is the whole of it) and the lattice translations.  A motion maps
-        a set onto itself for every element of :math:`G` iff it does for these, so a law of the group's action is asked
-        of them."""
-        return (*self.representatives, *self.component_elements(_GENERIC_STEP), *self._lattice_translations())
+        r"""Elements that generate a dense subgroup of :math:`G`: the coset representatives, the generators of the
+        identity component (:attr:`component_generators`) and the lattice translations.  A motion of the closure of the
+        subgroup they generate is a motion of :math:`G`, so a closed condition (a closed set is carried onto itself) holds
+        for every element of :math:`G` iff it holds for these."""
+        return (*self.representatives, *self.component_generators, *self._lattice_translations())
 
     @property
     def principal_normal_axes(self) -> "tuple[int, ...]":
@@ -2299,8 +2306,8 @@ def _realize(tag) -> Realization:
     raise ValueError(f"{tag!r} is not a member of the lattice; a tag with no arm here would otherwise read as CONTINUOUS.")
 
 
-#: The step at which :attr:`Realization.generators` takes each one-parameter subgroup of the identity component: an
-#: irrational multiple of a full turn and of a unit translation.
+#: The step at which :attr:`Realization.component_generators` takes each one-parameter subgroup of the identity component:
+#: an irrational multiple of a full turn and of a unit translation.
 _GENERIC_STEP: float = float(np.sqrt(2.0))
 
 _INCOMMENSURATE_ANGLES: tuple[float, ...] = (
