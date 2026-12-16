@@ -6,7 +6,7 @@ section): planes
 :math:`x = r_k` on a slab, cylinders and spheres about the axis or centre.
 A line meets that partition along its **chord**.
 
-**The chord is solved once, in the orbit space** (:func:`line_image`).
+**The chord is solved once, in the orbit space** (:meth:`ConcentricPartition.image`).
 Where the group acts as :math:`O(d)` on the kept space (the
 cylinder, the sphere), the line's image is a straight line at impact
 parameter :math:`b`,
@@ -64,15 +64,16 @@ import numpy as np
 from orpheus.geometry.colouring import coordinates_agree
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
-from orpheus.geometry.manifold import RealSpace, Quotient, scaled_norm
+from orpheus.geometry.manifold import RealSpace, Quotient
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
 from orpheus.geometry.spatial_group import group_of
+from orpheus.geometry.symmetry import scaled_norm
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
 
 
-__all__ = ["AxialImage", "Chord", "ConcentricPartition", "Crossings", "RadialImage", "Rays", "Transits", "half_chord", "line_image", "region_half_lengths"]
+__all__ = ["AxialImage", "Chord", "ConcentricPartition", "Crossings", "RadialImage", "Rays", "Transits", "half_chord", "region_half_lengths"]
 
 
 def half_chord(
@@ -123,7 +124,7 @@ class RadialImage:  # concept: locate | role: component | kind: morphism
     level, level_half_chord:
         A radius :math:`r_*` and the line's exact half-chord there,
         :math:`y_* = \sqrt{r_*^2 - b^2}`, ``(...,)``: every half-chord is
-        formed from them (:func:`half_chord`). :func:`line_image` sets
+        formed from them (:func:`half_chord`). :meth:`ConcentricPartition.image` sets
         :math:`r_* = b` and :math:`y_* = 0`, the half-chord formed from
         :math:`b` itself. A line's :math:`b` is known to an ulp (the line
         stores its moment), so near a tangency, where :math:`y` is below
@@ -448,10 +449,21 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         if not self._distance:
             chord = self.chord(lines)
             return Rays(chord=chord, start=chord.image.parameters_at(c[..., None], side[..., None])[..., 0], side=side, orbit_coordinate=c)
-        speed = self.quotient.projected_speed(omega)
+        speed = self.quotient.by.projected_speed(omega)
         level = (c, c * np.abs(omega[..., 0]) / np.where(speed > 0.0, speed, 1.0))
         chord = self.chord(lines, level)
         return Rays(chord=chord, start=chord.image.parameters_at(c[..., None], side[..., None])[..., 0], side=side, orbit_coordinate=c)
+
+    def image(self, line: Line) -> "RadialImage | AxialImage":
+        r"""The image of lines in the partition's orbit space, read in its canonical frame (the pose undone), with every
+        parameter measured from the canonical foot.
+
+        The transverse columns are those outside the translations :math:`U`.  Where the section is folded (the group acts
+        as :math:`O(d)` on the transverse space) the image is a straight line in the transverse space at impact parameter
+        :math:`b`, closest at :math:`t^*` (:class:`RadialImage`); where it is not, the orbit coordinate is affine along the
+        line (:class:`AxialImage`).
+        """
+        return _line_image(self.quotient, line.moved_by(self.pose.inverse()))
 
     def chord(self, line: Line, level: tuple[np.ndarray, np.ndarray] | None = None) -> "Chord":
         r"""The chord of each line through the partition (see the module docstring).
@@ -469,7 +481,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         formed without a half-chord.
         """
         canonical = line.moved_by(self.pose.inverse())
-        image = line_image(self.quotient, canonical)
+        image = _line_image(self.quotient, canonical)
         match image, level:
             case RadialImage(), None:
                 crossings, slot_length = _radial_chord(image, self._r)
@@ -856,20 +868,14 @@ def _level_cuts(breakpoints: "tuple[float, ...] | list[float] | np.ndarray") -> 
         raise ValueError(f"a concentric partition has at least two breakpoints, its two ends; got {r!r}")
     return LevelCuts(Level.axis(0), r[1:-1], Bounded(r[0]), Bounded(r[-1]))
 
-def line_image(quotient: Quotient, line: Line) -> "RadialImage | AxialImage":
-    r"""The image of lines of the canonical frame in a spatial orbit space with a one-dimensional section.
-
-    The kept columns are those outside the translations :math:`U`.  Where the section's Weyl group is non-trivial (the
-    group acts as :math:`O(d)` on the kept space) the image is a straight line in the kept space at impact parameter
-    :math:`b`, closest at :math:`t^*` (:class:`RadialImage`); where it is trivial, the orbit coordinate is affine along
-    the line (:class:`AxialImage`).
-    """
-    kept = [c for c in range(3) if c not in quotient.by.component.translations.axes]
+def _line_image(quotient: Quotient, line: Line) -> "RadialImage | AxialImage":
+    """The body of :meth:`ConcentricPartition.image`, on lines of the canonical frame."""
+    kept = list(quotient.by.transverse_axes)
     kept_foot = line.foot[..., kept]
     kept_direction = line.direction[..., kept]
     if not quotient.section.is_folded:
         return AxialImage(foot_coordinate=kept_foot[..., 0].copy(), rate=kept_direction[..., 0].copy())
-    speed = quotient.projected_speed(line.direction)
+    speed = quotient.by.projected_speed(line.direction)
     parallel = speed == 0.0
     # Through the unit kept direction u = P Omega/|P Omega|: the closest point is
     # foot - (foot . u) u, never an infinity times a zero; the foot sits at the

@@ -71,10 +71,13 @@ the tax :attr:`Realization.mirror_axis` already pays and which
 ``directional.py`` already branches on.
 
 One intermediate layer is real and is typed: :class:`GSpace`, the members a
-rigid motion acts on (:class:`Sphere`, :class:`Ball`, :class:`Circle`,
-:class:`Interval`, :class:`RealSpace`, :class:`Quotient`), carrying
-:meth:`GSpace.action` by one law, :math:`g` acts iff :math:`g(M) = M`
-(rulings 43 and 47 of the numerics untangling, 2026-10-19).  It is the same
+group of rigid motions acts on, carrying :meth:`GSpace.action` by one law,
+:math:`g` acts iff :math:`g(M) = M`, and the one door to their orbit spaces,
+:meth:`GSpace.quotient`.  It has two kinds: a :class:`PointSpace`, whose
+elements are points of the space the motions act on or orbits of them
+(:class:`Sphere`, :class:`Ball`, :class:`Circle`, :class:`Interval`,
+:class:`RealSpace`, :class:`Quotient`), and the oriented lines
+(:class:`OrientedLines`), whose elements are lines.  It is the same
 rule the base states for quotients — an operation lives on the families that
 answer it — applied to the action: an energy-group index set has no action,
 and asking it for one is a type error rather than a zero-padded answer.
@@ -98,7 +101,7 @@ import functools
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -115,16 +118,19 @@ from orpheus.geometry.symmetry import (
     NoRotation,
     Realization,
     _exp_twist,
+    scaled_norm,
 )
 
 if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
     # imports only orpheus.values and symmetry already loads it, so a runtime
     # import would close no cycle: the guard is a choice)
+    from orpheus.geometry.line import Line
     from orpheus.geometry.transformation import RigidMotion
 
 __all__ = [
     "Manifold",
     "GSpace",
+    "PointSpace",
     "Refusal",
     "OutOfDimension",
     "DoesNotMap",
@@ -141,6 +147,7 @@ __all__ = [
     "Quotient",
     "OrientedLines",
     "LineQuotient",
+    "LineFibre",
     "ORIENTED_LINES",
     "SPHERE",
     "CIRCLE",
@@ -151,7 +158,6 @@ __all__ = [
     "ManifoldMap",
     "archimedes",
     "quotient_onto",
-    "scaled_norm",
 ]
 
 #: Tolerance for :meth:`Manifold.contains` on a curved manifold.  A node
@@ -284,29 +290,103 @@ class Manifold(ABC):  # concept: manifold | role: head | kind: set
 
 @dataclass(frozen=True)
 class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
-    r"""A manifold the rigid motions of its ambient space act on — a
-    :math:`G`-space, :math:`G \le E(d)`.
+    r"""A manifold a group of rigid motions acts on — a :math:`G`-space, :math:`G \le E(d)`.
+
+    **One law**: a motion :math:`g` acts on :math:`M` iff :math:`g(M) = M`, and the action is
+    then :math:`x \mapsto g(x)`, :math:`M \to M`.  :meth:`action` states it once; each family answers the three things
+    only it knows: the :math:`d` of the motions it is acted on by (:attr:`acting_dimension`), whether :math:`g` preserves
+    the data that define it (:meth:`_refusal`), and how :math:`g` moves an element (:meth:`_image_map`).  Its orbit space
+    under a group is :meth:`quotient`, the one door to the concept ``orbit``: it answers an :class:`OrbitSpace`, and each
+    kind of G-space narrows the type it returns.
+
+    Two kinds are in the closed sum, told apart by what an element is.  A :class:`PointSpace` has for elements the points
+    of the :math:`\mathbb{R}^d` the motions act on, or orbits of such points: its acting dimension is its ambient width,
+    the motion moves an element as a point, and an element sits somewhere in :math:`\mathbb{R}^d`
+    (:meth:`PointSpace.ambient_points`).  The oriented lines (:class:`OrientedLines`) have lines for elements: six columns
+    acted on by the motions of :math:`\mathbb{R}^3`, a line moved by moving its direction and its foot, and no position
+    in :math:`\mathbb{R}^3`.  A member that has no meaning on one kind lives on the other, never as a refusal.
+    """
+
+    @abstractmethod
+    def quotient(self, group: Realization) -> "OrbitSpace[Any]":
+        r"""The orbit space :math:`M/G`, an :class:`OrbitSpace`: a :class:`Quotient` of a :class:`PointSpace`, a
+        :class:`LineQuotient` of the oriented lines."""
+
+    @property
+    @abstractmethod
+    def acting_dimension(self) -> int:
+        """The :math:`d` of the rigid motions in :math:`E(d)` asked to act here."""
+
+    @abstractmethod
+    def _refusal(self, motion: "RigidMotion") -> "DoesNotMap | DoesNotNormalise | None":
+        """The family's own law: why ``motion`` does not map this manifold onto
+        itself, or ``None``.
+
+        Called by :meth:`refusal` with a motion of :attr:`acting_dimension`
+        only.  Every family answers :class:`DoesNotMap`; a quotient also
+        answers :class:`DoesNotNormalise`.
+        """
+        ...
+
+    def refusal(self, motion: "RigidMotion") -> "Refusal | None":
+        r"""Why ``motion`` does not act on this manifold, or ``None`` if it does
+        — the one door to the law, as a VALUE.
+
+        A typed value rather than an exception, so a caller that turns "this
+        motion is no symmetry here" into ``None`` branches on the KIND and
+        cannot swallow an unrelated error (the S5 elegance review, 2026-10-19:
+        an ``except ValueError`` around :meth:`action` read an internal bug as
+        "not a symmetry").  The kinds are a closed sum:
+        :class:`OutOfDimension`, :class:`DoesNotMap`, :class:`DoesNotNormalise`.
+        """
+        if motion.dimension != self.acting_dimension:
+            return OutOfDimension(
+                f"{motion!r} does not act on {self.name}: it is a motion of "
+                f"R^{motion.dimension}, and {self.name} is acted on by the "
+                f"motions of R^{self.acting_dimension}."
+            )
+        return self._refusal(motion)
+
+    @abstractmethod
+    def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
+        """The action's ``apply``: how ``motion`` moves the elements, shape kept."""
+
+    def action(self, motion: "RigidMotion") -> ManifoldMap:
+        r"""The action of ``motion`` on this manifold, :math:`x \mapsto g(x)`,
+        as the typed arrow :math:`M \to M`.
+
+        Raises
+        ------
+        ValueError
+            With the :meth:`refusal`'s message: ``does not act`` (the motion is
+            not one of :math:`E(d)` for this manifold's
+            :attr:`acting_dimension`), ``does not map`` (it does not carry the
+            manifold onto itself), ``normalise`` (on a quotient, it does not
+            normalise the group spent there).
+        """
+        refusal = self.refusal(motion)
+        if refusal is not None:
+            raise ValueError(refusal.message)
+        return ManifoldMap(domain=self, codomain=self, apply=self._image_map(motion))
+
+
+@dataclass(frozen=True)
+class PointSpace(GSpace):  # concept: manifold | role: arm | kind: set
+    r"""A G-space whose elements are points of the :math:`\mathbb{R}^d` the motions act on, or orbits of such points.
 
     An invariance question ("does :math:`g` permute these atoms?") is asked of
     a measure ON its support, so the support must say how :math:`g` moves its
-    points.  The families that can say it are the members of this class:
+    points and where each point sits.  The families that can say it are the members of this class:
     :class:`Sphere`, :class:`Ball`, :class:`Circle`, :class:`Interval`,
     :class:`RealSpace` and :class:`Quotient`.
     :class:`~orpheus.numerics.index_set.EnergyGroups`,
     :class:`~orpheus.numerics.index_set.IndexSet`, :class:`Point`, :class:`Product` and
     :class:`FundamentalDomain` are not G-spaces and carry no :meth:`action` at all — asking a group index set how a
-    reflection moves it is a type error, not a ``None`` (the base class's rule;
-    ruling 43 of the numerics untangling, 2026-10-19).  Until then
-    ``invariance._orbit_space_of`` asked EVERY support on
-    :math:`\mathbb{R}^3/\{e\}` after zero-padding its nodes, so an
-    energy-group measure answered ``SO2_x``-invariant: True, and the chart
-    :math:`\mu`-rule answered ``SO2_x`` True and ``SO2_y`` False, the "x" being
-    the padding's column 0 and not a property of the rule.
+    reflection moves it is a type error, not a ``None``: a support asked on
+    :math:`\mathbb{R}^3/\{e\}` after zero-padding its nodes answers for the padding's
+    columns, not for itself.
 
-    **One law** (ruling 47, 2026-10-19): a motion :math:`g` acts on :math:`M`
-    iff :math:`g(M) = M`, and the action is then :math:`x \mapsto g(x)`,
-    :math:`M \to M`.  :meth:`action` states it once; each family answers only
-    whether :math:`g` preserves the data that DEFINES it (:meth:`_refusal`):
+    Each family answers the law of :class:`GSpace` by the data that define it:
 
     =====================  ==================================  =========================
     family                 defining data                       :math:`g(M) = M` iff
@@ -397,60 +477,12 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
 
     @property
     def acting_dimension(self) -> int:
-        """The :math:`d` of the rigid motions in :math:`E(d)` asked to act here."""
+        """The manifold's own ambient width: its points are points of the space the motions act on."""
         return self.ambient_dim
 
-    @abstractmethod
-    def _refusal(self, motion: "RigidMotion") -> "DoesNotMap | DoesNotNormalise | None":
-        """The family's own law: why ``motion`` does not map this manifold onto
-        itself, or ``None``.
-
-        Called by :meth:`refusal` with a motion of :attr:`acting_dimension`
-        only.  Every family answers :class:`DoesNotMap`; a quotient also
-        answers :class:`DoesNotNormalise`.
-        """
-        ...
-
-    def refusal(self, motion: "RigidMotion") -> "Refusal | None":
-        r"""Why ``motion`` does not act on this manifold, or ``None`` if it does
-        — the one door to the law, as a VALUE.
-
-        A typed value rather than an exception, so a caller that turns "this
-        motion is no symmetry here" into ``None`` branches on the KIND and
-        cannot swallow an unrelated error (the S5 elegance review, 2026-10-19:
-        an ``except ValueError`` around :meth:`action` read an internal bug as
-        "not a symmetry").  The kinds are a closed sum:
-        :class:`OutOfDimension`, :class:`DoesNotMap`, :class:`DoesNotNormalise`.
-        """
-        if motion.dimension != self.acting_dimension:
-            return OutOfDimension(
-                f"{motion!r} does not act on {self.name}: it is a motion of "
-                f"R^{motion.dimension}, and {self.name} is acted on by the "
-                f"motions of R^{self.acting_dimension}."
-            )
-        return self._refusal(motion)
-
     def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
-        """The action's ``apply``: the motion on the points, shape kept."""
+        """The motion on the points, shape kept."""
         return functools.partial(_apply_motion, motion)
-
-    def action(self, motion: "RigidMotion") -> ManifoldMap:
-        r"""The action of ``motion`` on this manifold, :math:`x \mapsto g(x)`,
-        as the typed arrow :math:`M \to M`.
-
-        Raises
-        ------
-        ValueError
-            With the :meth:`refusal`'s message: ``does not act`` (the motion is
-            not one of :math:`E(d)` for this manifold's
-            :attr:`acting_dimension`), ``does not map`` (it does not carry the
-            manifold onto itself), ``normalise`` (on a quotient, it does not
-            normalise the group spent there).
-        """
-        refusal = self.refusal(motion)
-        if refusal is not None:
-            raise ValueError(refusal.message)
-        return ManifoldMap(domain=self, codomain=self, apply=self._image_map(motion))
 
     def ambient_points(self, points: ArrayLike) -> NDArray:
         """Each point's position in the space the motions act on.
@@ -512,7 +544,7 @@ def _origin_refusal(manifold: Manifold, motion: "RigidMotion") -> DoesNotMap | N
 
 
 @dataclass(frozen=True)
-class Sphere(GSpace):  # concept: manifold | role: arm | kind: set
+class Sphere(PointSpace):  # concept: manifold | role: arm | kind: set
     r""":math:`S^2 = \{\Omega \in \mathbb{R}^3 : \|\Omega\| = 1\}`."""
 
     @property
@@ -545,7 +577,7 @@ class Sphere(GSpace):  # concept: manifold | role: arm | kind: set
 
 
 @dataclass(frozen=True)
-class Circle(GSpace):  # concept: manifold | role: arm | kind: set
+class Circle(PointSpace):  # concept: manifold | role: arm | kind: set
     r""":math:`S^1 = \{u \in \mathbb{R}^2 : \|u\| = 1\}`.
 
     The circle names the MANIFOLD, not a chart of it — the tag was
@@ -585,7 +617,7 @@ class Circle(GSpace):  # concept: manifold | role: arm | kind: set
 
 
 @dataclass(frozen=True)
-class Interval(GSpace):  # concept: manifold | role: arm | kind: set
+class Interval(PointSpace):  # concept: manifold | role: arm | kind: set
     r"""The real interval :math:`[a, b]`, endpoints included.
 
     One family, not three tags: the retired ``SPACE_INTERVAL_M11``,
@@ -656,7 +688,7 @@ class Interval(GSpace):  # concept: manifold | role: arm | kind: set
 
 
 @dataclass(frozen=True)
-class RealSpace(GSpace):  # concept: manifold | role: arm | kind: set
+class RealSpace(PointSpace):  # concept: manifold | role: arm | kind: set
     r""":math:`\mathbb{R}^d` — the spatial manifold, indexed by ``d``.
 
     Replaces the interpolated ``support=f"spatial_R{ndim}"``.
@@ -731,7 +763,7 @@ class Product(Manifold):  # concept: manifold | role: arm | kind: set
 
 
 @dataclass(frozen=True)
-class Ball(GSpace):  # concept: manifold | role: arm | kind: set
+class Ball(PointSpace):  # concept: manifold | role: arm | kind: set
     r"""The closed unit ball :math:`D^d = \{p \in \mathbb{R}^d : \|p\| \le 1\}`.
 
     Minted 2026-08-31 because the derivation demanded it: ``S^2/sigma_y``
@@ -911,30 +943,34 @@ class InvariantPresentation:  # concept: orbit | role: component | kind: element
                 raise TypeError(f"the {name} of an invariant presentation are a tuple, got {type(getattr(self, name)).__name__}")
 
 
-class OrbitSpace(ABC):  # concept: orbit | role: head | kind: set
-    r"""The orbit space :math:`M/G`, whatever :math:`M` is: its key is the base and the group, ``(base, by)``, and its name is
-    ``base/by``.
+_B = TypeVar("_B", bound="GSpace")
+
+
+class OrbitSpace(ABC, Generic[_B]):  # concept: orbit | role: head | kind: set
+    r"""The orbit space :math:`M/G` of a G-space :math:`M`, whatever :math:`M` is: its base, its group and its name
+    ``base/by``; generic in the base, which each arm narrows.
 
     The concept is one; how its data are derived is the arm's.  :class:`Quotient` derives them from a flat section, on a
     flat base or the unit sphere; :class:`LineQuotient` derives them from a bundle over the directions, on the oriented
-    lines.  So this head holds only what an orbit space of lines answers too: the base, the group, the key and the name.
-    A section, a fold into a chamber, a lift and a realization are a :class:`Quotient`'s, and a line quotient has none
-    (W6 U6, ruling S11 of 2026-12-16, which refuses ``LineQuotient(Quotient)``).  Every ``M.quotient(G)`` answers one of
-    the two arms (``tests/gates/geometry/test_orbit_space.py``).
+    lines.  So this head holds only what an orbit space of lines answers too, and is abstract through the one thing each
+    arm answers in its own way, its admission (:meth:`_admission`).  A section, a fold into a chamber, a lift and a
+    realization are a :class:`Quotient`'s, and a line quotient has none, because an oriented line is not a point of the
+    space the motions act on.  Every ``M.quotient(G)`` answers one of the two arms
+    (``tests/gates/geometry/test_orbit_space.py``).
     """
 
-    base: Manifold
+    base: _B
     by: Realization
 
-    @abstractmethod
     def __post_init__(self) -> None:
-        """The admission is the arm's: a quotient is admitted by the section law or the sphere table, a line quotient by its
-        spatial and direction factors."""
+        if not isinstance(self.by, Realization):
+            raise TypeError(f"the group of an orbit space is a Realization, got {type(self.by).__name__}")
+        self._admission()
 
-    @property
-    def key(self) -> "tuple[Manifold, Realization]":
-        """The orbit space's identity, ``(base, by)``: two orbit spaces of one arm with equal keys are one value."""
-        return (self.base, self.by)
+    @abstractmethod
+    def _admission(self) -> None:
+        """Refuse a base or a group the arm has no orbit space for: a quotient is admitted by the section law or the
+        sphere table, a line quotient by its spatial and direction factors."""
 
     @property
     def name(self) -> str:
@@ -942,7 +978,7 @@ class OrbitSpace(ABC):  # concept: orbit | role: head | kind: set
 
 
 @dataclass(frozen=True)
-class Quotient(OrbitSpace, GSpace):  # concept: orbit | role: arm | kind: set
+class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: arm | kind: set
     r"""The orbit space :math:`M/H`: its base and the group it is quotiented by, and nothing else.
 
     Everything an orbit space answers is derived from the two fields: the section :math:`\Sigma` with its Weyl group and
@@ -965,20 +1001,23 @@ class Quotient(OrbitSpace, GSpace):  # concept: orbit | role: arm | kind: set
     derived for 7 of them.
     """
 
-    base: GSpace
+    base: "PointSpace"
     by: Realization
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.base, GSpace):
+    def _admission(self) -> None:
+        if isinstance(self.base, OrientedLines):
             raise TypeError(
-                f"the base {getattr(self.base, 'name', self.base)!r} is not a G-space, so no group acts on it and it has "
-                f"no orbit space."
+                f"an oriented line is not a point, so the lines have no Quotient: their orbit space under {self.by.name} is "
+                f"ORIENTED_LINES.quotient(...), a LineQuotient."
             )
-        if not isinstance(self.by, Realization):
-            raise TypeError(f"the group of a quotient is a Realization, got {type(self.by).__name__}")
+        if not isinstance(self.base, PointSpace):
+            raise TypeError(
+                f"the base {getattr(self.base, 'name', self.base)!r} is not a point space, so no group acts on its points "
+                f"and it has no Quotient."
+            )
         _admit(self)
 
-    def __reduce__(self) -> "tuple[Callable[..., Quotient], tuple[GSpace, Realization]]":
+    def __reduce__(self) -> "tuple[Callable[..., Quotient], tuple[PointSpace, Realization]]":
         """A quotient crosses a pickle as its key, ``(base, by)``, so the laws of :meth:`__post_init__` run again on load and
         none of the cached derived data (the section, the realization, the chart columns) travels with it."""
         return (Quotient, (self.base, self.by))
@@ -1210,24 +1249,6 @@ class Quotient(OrbitSpace, GSpace):  # concept: orbit | role: arm | kind: set
                 span |= {i for i in range(3) if w[i] != 0.0}
         outside = [i for i in range(3) if i not in span]
         return AngularChart(polar_axis=polar, azimuth_reference=outside[-1] if outside else None)
-
-    def projected_speed(self, directions: ArrayLike) -> NDArray:
-        r"""The length :math:`|P_{U^\perp}\Omega|` of unit directions' components outside the translations :math:`U`,
-        ``(...,)``: the speed of a line's image in the orbit space.
-
-        An orbit-space length :math:`\ell` along a chord is the 3-D length :math:`\ell / |P_{U^\perp}\Omega|` (its
-        reciprocal is the line's obliquity, infinite for a line parallel to the orbit space, which is why the speed is the
-        stored quantity).  It is also the Jacobian of the projection of the unit cell of :math:`U` onto the plane normal to
-        :math:`\Omega` (:meth:`LineQuotient.beam_density`).  Computed with scaling (:func:`scaled_norm`), never as
-        :math:`1 - \Omega_z^2`, which loses every digit near the axis.
-        """
-        if not isinstance(self.base, RealSpace):
-            raise NotImplementedError(f"{self.name}: a line's image moves in the orbit space of a flat base only")
-        kept = [c for c in range(self.base.d) if c not in self.by.component.translations.axes]
-        vectors = np.asarray(directions, dtype=float)
-        if vectors.shape[-1:] != (self.base.d,):
-            raise ValueError(f"{self.name}: directions live in R^{self.base.d}, shape (..., {self.base.d}); got {vectors.shape}")
-        return scaled_norm(vectors[..., kept])
 
     def isotropy(self, point: ArrayLike) -> Realization:
         r"""The isotropy group :math:`G_x = \{Q \in \mathrm{lin}(G) : (I - Q)x \in U\}` at a point ``x`` of
@@ -1555,7 +1576,7 @@ class ManifoldMap:  # concept: manifold | role: component | kind: morphism
     ``spherical_product`` (a loop plus the literal ``support=SPHERE``), and
     the orbit-barycentre map :math:`S^2/O(2)_a \to D^3` spelled **twice**
     — honestly by ``_embedded_nodes`` (then in ``symmetry``, in ``invariance``
-    from R2 until S5, which retired it for :meth:`GSpace.ambient_points`), and
+    from R2 until S5, which retired it for :meth:`PointSpace.ambient_points`), and
     dishonestly by the
     ERR-080 forgery arm, which applies the SAME :math:`\mu \mapsto \mu\,\hat
     e_a` and declares the result on :math:`S^2`.  A codomain that is a
@@ -1807,8 +1828,8 @@ def _generic_points(base: RealSpace) -> NDArray:
 
 
 @functools.cache
-def _interned_quotient(base: GSpace, group: Realization) -> Quotient:
-    """The interned body of :meth:`GSpace.quotient` — see its Notes.  Admission is :class:`Quotient`'s own
+def _interned_quotient(base: PointSpace, group: Realization) -> Quotient:
+    """The interned body of :meth:`PointSpace.quotient` — see its Notes.  Admission is :class:`Quotient`'s own
     (:func:`_admit`); the door adds the two readings of a quotient of an orbit space."""
     # (M/H)/{e} IS M/H, and (M/H)/G for G inside H is M/H too: a group inside the spent group acts trivially on the orbit
     # space, so the quotient is the identity — refused with the theorem rather than built as a second spelling.
@@ -1899,7 +1920,7 @@ def _dropped_column(group: Realization, section: Section) -> int:
 
 
 @functools.cache
-def _sphere_presentations() -> "dict[Realization, Callable[[GSpace, Realization], InvariantPresentation]]":
+def _sphere_presentations() -> "dict[Realization, Callable[[PointSpace, Realization], InvariantPresentation]]":
     r"""The orbit spaces of the sphere whose invariant presentation is derived by hand: each group, with the derivation.
 
     The 15 orbit spaces of the sphere with a coordinate section are the admission law's (:func:`_admit`), not this table's; their charts, section lifts,
@@ -1958,7 +1979,7 @@ def _admit(q: "Quotient") -> None:
     )
 
 
-def _sphere_mod_o2(base: GSpace, group: Realization) -> InvariantPresentation:
+def _sphere_mod_o2(base: PointSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / O(2)_a = [-1, 1]``, derived per the standard procedure.
 
     Write :math:`a` for the axis and :math:`b, c` for the other two.
@@ -2059,7 +2080,7 @@ def _sphere_mod_o2(base: GSpace, group: Realization) -> InvariantPresentation:
     )
 
 
-def _sphere_mod_mirror(base: GSpace, group: Realization) -> InvariantPresentation:
+def _sphere_mod_mirror(base: PointSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / <sigma_a> = D^2``, derived per the standard procedure.
 
     The shipped CYLINDRICAL FOLD.  ``[M]``
@@ -2147,7 +2168,7 @@ def _sphere_mod_mirror(base: GSpace, group: Realization) -> InvariantPresentatio
     )
 
 
-def _mod_trivial(base: GSpace, group: Realization) -> InvariantPresentation:
+def _mod_trivial(base: PointSpace, group: Realization) -> InvariantPresentation:
     r"""``M/{e} = M`` — the identity quotient, derived not tabulated.
 
     The invariant ring of the trivial group is all of
@@ -2165,7 +2186,7 @@ def _mod_trivial(base: GSpace, group: Realization) -> InvariantPresentation:
     named no group was asked ON (``invariance._ambient_orbit_space``,
     ``RealSpace(3)/{e}``, after zero-padding the nodes into
     :math:`\mathbb{R}^3`); since S5 a measure is asked on its own support,
-    which must be a :class:`GSpace`.
+    which must be a :class:`PointSpace`.
     (Until 2026-09-03 this paragraph claimed the registry read it — the
     twin it names had been absorbed the other way, by the registry handing
     out the base.)
@@ -2204,7 +2225,7 @@ def _procesi_schwarz(invariants: "tuple[Any, ...]", coords: "tuple[Any, ...]") -
 
 
 
-def _sphere_mod_o3(base: GSpace, group: Realization) -> InvariantPresentation:
+def _sphere_mod_o3(base: PointSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / O(3) = {pt}``, derived per the standard procedure (#440).
 
     The invariant ring :math:`\mathbb{R}[x,y,z]^{O(3)}` is generated by
@@ -2288,45 +2309,29 @@ def _fmt(v: float) -> str:
     return str(int(v)) if float(v).is_integer() else repr(v)
 
 
-def scaled_norm(vectors: ArrayLike) -> NDArray:
-    r"""The Euclidean norm over the last axis, scaled so no square underflows or overflows: the one spelling of a length
-    that the orbit-space verbs and the chord read."""
-    vectors = np.asarray(vectors, dtype=float)
-    scale = np.max(np.abs(vectors), axis=-1)
-    safe = np.where(scale > 0.0, scale, 1.0)
-    return scale * np.sqrt(np.sum((vectors / safe[..., None]) ** 2, axis=-1))
-
-
-def _sine(cosine: NDArray) -> NDArray:
-    r""":math:`\sqrt{(1 - c)(1 + c)}`, without the cancellation of :math:`1 - c^2` near :math:`|c| = 1`."""
-    return np.sqrt(np.clip((1.0 - cosine) * (1.0 + cosine), 0.0, None))
-
-
-#: The interval of each coordinate of the line chart (:meth:`LineQuotient.lines`).
-_AXIS_BOUNDS: dict[str, tuple[float, float]] = {"cosine": (-1.0, 1.0), "impact": (0.0, np.inf), "polar_angle": (0.0, np.pi / 2.0)}
-
-
-def _in_box(coordinates: ArrayLike, axes: "tuple[str, ...]") -> NDArray:
-    """``coordinates`` ``(..., len(axes))`` as floats; refused if of the wrong width, non-finite, or outside the box."""
-    q = np.asarray(coordinates, dtype=float)
-    if q.shape[-1:] != (len(axes),):
-        raise ValueError(f"coordinates on the axes {axes} have shape (..., {len(axes)}); got {q.shape}")
-    for j, axis in enumerate(axes):
-        lo, hi = _AXIS_BOUNDS[axis]
-        column = q[..., j]
-        if not np.all((column >= lo) & (column <= hi) & np.isfinite(column)):
-            raise ValueError(f"the {axis} coordinate lies in [{lo}, {hi}] and is finite; got values outside it or not finite")
-    return q
+def _move_lines(motion: "RigidMotion", points: NDArray) -> NDArray:
+    r"""``motion`` on oriented lines given as six columns :math:`(\Omega, p)`: :math:`(Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))`,
+    shape kept.  Module-level, partially applied, so the arrow is picklable (as :func:`_apply_motion` is)."""
+    arr = np.asarray(points, dtype=float)
+    flat = arr.reshape(-1, 6)
+    omega = motion.on_directions(flat[:, :3])
+    moved = motion.on_points(flat[:, 3:])
+    foot = moved - np.sum(moved * omega, axis=-1, keepdims=True) * omega
+    return np.concatenate([omega, foot], axis=-1).reshape(arr.shape)
 
 
 @dataclass(frozen=True)
-class OrientedLines(Manifold):  # concept: manifold | role: arm | kind: set
+class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
     r"""The space of oriented lines of :math:`\mathbb{R}^3`: a direction :math:`\Omega` with an impact point :math:`p` in
     the plane :math:`\Omega^\perp`, so a point is the six columns :math:`(\Omega, p)` and the manifold has dimension 4.
 
-    Its orbit space under a group of rigid motions is :meth:`quotient`, a :class:`LineQuotient`: not a :class:`Quotient`,
-    because none of a quotient's derived data (a flat section, a fold into a chamber, a realization) exists on it.  Both are
-    arms of :class:`OrbitSpace`.
+    A G-space that is not a :class:`PointSpace`: the rigid motions of :math:`\mathbb{R}^3` act on it, every one of them
+    carrying a line onto a line, by :math:`(\Omega, p) \mapsto (Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))` (the image of the
+    foot, projected back onto the impact plane of the image direction: the image line's own foot,
+    :meth:`~orpheus.geometry.line.Line.moved_by`); but a line has no position in :math:`\mathbb{R}^3`, so it answers no
+    ``ambient_points``.  Its orbit space under a group is :meth:`quotient`, a :class:`LineQuotient`: not a
+    :class:`Quotient`, because none of a quotient's derived data (a flat section, a fold into a chamber, a realization)
+    exists on it.
     """
 
     @property
@@ -2350,6 +2355,18 @@ class OrientedLines(Manifold):  # concept: manifold | role: arm | kind: set
             and np.all(np.abs(np.sum(omega * foot, axis=1)) <= _MEMBERSHIP_ATOL * np.maximum(1.0, np.abs(foot).max(axis=1)))
         )
 
+    @property
+    def acting_dimension(self) -> int:
+        """The lines of :math:`\\mathbb{R}^3` are acted on by the motions of :math:`\\mathbb{R}^3`."""
+        return 3
+
+    def _refusal(self, motion: "RigidMotion") -> None:
+        """None: every rigid motion of the space carries the set of its lines onto itself."""
+        return None
+
+    def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
+        return functools.partial(_move_lines, motion)
+
     def quotient(self, group: Realization) -> "LineQuotient":
         """The orbit space of oriented lines under ``group`` (:class:`LineQuotient`), memoised."""
         return _line_quotient(group)
@@ -2359,25 +2376,25 @@ ORIENTED_LINES = OrientedLines()
 
 
 @dataclass(frozen=True)
-class LineQuotient(OrbitSpace):  # concept: orbit | role: arm | kind: set
+class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | kind: set
     r"""The oriented lines of :math:`\mathbb{R}^3` modulo a group :math:`G` of rigid motions: a bundle over the direction
-    quotient :math:`S^2/\mathrm{lin}(G)` whose fibre over :math:`\Omega` is the impact plane modulo :math:`H_\Omega`.
+    quotient :math:`S^2/\mathrm{lin}(G)` whose fibre over a direction is an orbit space of a plane (:meth:`over`).
 
-    :math:`H_\Omega` is the isotropy of :math:`\Omega` in :math:`\mathrm{lin}(G)` (read by the direction quotient's
-    :meth:`Quotient.isotropy`), acting linearly on :math:`\Omega^\perp`, together with the projected translations
-    :math:`P_\Omega U`.  The invariant measure on lines, :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` per unit measure of
-    :math:`U`, is the fibre's orbit volume times the Jacobian :math:`|P_{U^\perp}\Omega|` of the projected unit cell
-    (:meth:`beam_density`) times the direction quotient's density.  The law it is held to is Cauchy's: the integral of a
-    body's chord length against it is :math:`4\pi` times the body's measure (`[M]` 2026-12-16: 11 of 11 admitted line
-    quotients, read through this class's fibre with the directions run over the whole sphere, among the 36 groups the
-    spatial law admits; ``tests/gates/geometry/test_oriented_lines.py``, G6a).
+    The fibre over :math:`\Omega` is the impact plane :math:`\Omega^\perp` modulo the isotropy :math:`H_\Omega` of
+    :math:`\Omega` in :math:`\mathrm{lin}(G)` (read by the direction quotient's :meth:`Quotient.isotropy`), acting linearly
+    on :math:`\Omega^\perp`, and the projected translations :math:`P_\Omega U`: a group of motions of the plane, so the
+    fibre is ``RealSpace(2).quotient(...)`` and has 0, 1 or 2 coordinates.  The invariant measure on lines,
+    :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` per unit measure of :math:`U`, is the fibre's orbit volume times the speed
+    :math:`|P_{U^\perp}\Omega|` (:meth:`Realization.projected_speed <orpheus.geometry.symmetry.Realization.projected_speed>`,
+    the Jacobian of the unit cell of :math:`U` projected onto the impact plane) times the direction measure.  The law it
+    is held to is Cauchy's: the integral of a body's chord length against it is :math:`4\pi` times the body's measure per
+    unit of :math:`U` (``tests/gates/geometry/test_oriented_lines.py``).
 
-    **Admission.** A line orbit space is admitted when the group is admitted on :math:`\mathbb{R}^3` (its spatial quotient
-    exists) and its linear part is a sphere entry (its direction quotient exists): 20 of the 36 admitted groups; of
-    those, the 9 with no translation and a finite generic fibre group stop at the fibre's scope edge, so 11 are admitted.  ⚠ The
-    point law is not the line law: :math:`SO(2)_z` with the axial translations has the point orbits of :math:`O(2)_z`
-    with them and not their line orbits (the moment's axial component is invariant under the first and flipped by a
-    mirror of the second), so a line quotient keyed by the point stabiliser is the quotient by the stabiliser.
+    **Admission.** A line orbit space is admitted where the group's point orbit space and its direction orbit space are:
+    the group of a body is its own point stabiliser, and its linear part has an orbit space of the sphere.  ⚠ The point
+    law is not the line law: :math:`SO(2)_z` with the axial translations has the point orbits of :math:`O(2)_z` with them
+    and not their line orbits (the moment's axial component is invariant under the first and flipped by a mirror of the
+    second), so a line quotient keyed by the point stabiliser is the quotient by the stabiliser.
 
     Attributes
     ----------
@@ -2386,12 +2403,17 @@ class LineQuotient(OrbitSpace):  # concept: orbit | role: arm | kind: set
     """
 
     by: Realization
+    base: OrientedLines = field(default=ORIENTED_LINES, init=False, repr=False)
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.by, Realization):
-            raise TypeError(f"the group of a line quotient is a Realization, got {type(self.by).__name__}")
-        self.spatial  # noqa: B018  the spatial quotient's admission is the line quotient's first
-        self.direction_factor  # noqa: B018  and the direction quotient's the second
+    def _admission(self) -> None:
+        stabiliser = self.by.orbit_stabiliser
+        if stabiliser != self.by:
+            raise ValueError(
+                f"{self.name}: the group of a body is its own point stabiliser, and a line quotient is keyed by it; spell "
+                f"{stabiliser.name}."
+            )
+        self.spatial  # noqa: B018  the point orbit space's admission is the line quotient's first
+        self.direction_factor  # noqa: B018  and the direction orbit space's the second
 
     @functools.cached_property
     def spatial(self) -> Quotient:
@@ -2403,135 +2425,125 @@ class LineQuotient(OrbitSpace):  # concept: orbit | role: arm | kind: set
         r"""The base of the bundle: :math:`S^2/\mathrm{lin}(G)`."""
         return SPHERE.quotient(self.by.linear_part())
 
-    @property
-    def base(self) -> OrientedLines:  # type: ignore[override]
-        """The oriented lines: the base is fixed, so the group is the whole constructor (ruling S3)."""
-        return ORIENTED_LINES
+    def over(self, direction: ArrayLike) -> "LineFibre":
+        r"""The fibre over the unit ``direction`` :math:`\Omega`: :math:`\Omega^\perp` modulo :math:`H_\Omega` and
+        :math:`P_\Omega U`, as an orbit space of the plane in a frame of :math:`\Omega^\perp` (:class:`LineFibre`).
 
-    @functools.cached_property
-    def fibre(self) -> OrbitVolume:
-        r"""The orbit volume of the fibre :math:`\Omega^\perp / H_\Omega` at a generic direction, over the impact parameter
-        :math:`b`, per unit measure of the projected translations.
+        A direction off the direction quotient's chamber is first carried onto its representative there (the isotropy is
+        read on the chamber), so the fibre's lines run along that representative.  The frame is
+        :math:`(e_1, e_2)` with :math:`e_2 = P_\Omega e_a / |P_\Omega e_a|` and :math:`e_1 = e_2 \times \Omega`, where
+        :math:`a` is the translation axis least aligned with :math:`\Omega`, else the group's rotation axis, else the
+        coordinate axis least aligned with :math:`\Omega` (the last on a tie): the projected translations then lie along
+        :math:`e_2`, and a mirror of :math:`H_\Omega` through the rotation axis reverses :math:`e_1`, so the planar group
+        has a coordinate section.
 
-        The fibre is a group acting on the impact plane, so its orbit volume is the formula of
-        :class:`~orpheus.geometry.orbit_volume.OrbitVolume` read on the plane: with :math:`r = \dim P_\Omega U` (the
-        generic rank, :math:`\dim U`), a rotation about :math:`\Omega` in :math:`H_\Omega` gives the radial fibre
-        :math:`p = 2`, :math:`c = \pi` (density :math:`2\pi b`); a translation line gives :math:`p = 1`,
-        :math:`c = |W|`, 2 where an element of :math:`H_\Omega` reverses the impact direction and 1 otherwise; two
-        translation lines leave a point, density 1.
+        ⚠ The fibre's orbit volume is the fibre's own.  At a direction with a larger isotropy than the generic one (on a
+        mirror, on the rotation axis) it is that fibre's orbit volume, which is not the density of the disintegration of
+        the line measure there: the directions of larger isotropy have measure zero, and the disintegration's density is
+        the generic one (``test_one_reading_stands_for_the_generic_stratum``; the cp solver's direction :math:`e_x` reads
+        the generic value on the 1-D cylinder and the sphere).
 
-        SCOPE-BOUNDARY[guard] machinery: the orbit volume of a finite reflection group's quotient of the impact plane (a
-        2-D chamber, not a radial coordinate); ruling: the orchestrator's rulings on U6, 2026-12-16 (S3) (no reader: the groups
-        with no translation and a finite linear part have no 1-D section); revisit: a reader of the line quotient of a
-        Cartesian 3-D or a mirror-only body.
+        Raises
+        ------
+        ValueError
+            When :math:`\Omega` lies in the span :math:`U` of the translations (the slab's in-plane directions, the
+            cylinder's axis, every direction of :math:`E(3)`): a translation along each line then fixes it, so the line's
+            stabiliser is not compact and the lines carry no measure per unit measure of :math:`U`.  This is exactly
+            where :math:`P_\Omega U` loses rank.
         """
-        u = tuple(self.spatial.by.component.translations.axes)
+        omega = np.asarray(direction, dtype=float).reshape(-1)
+        if omega.shape != (3,) or abs(float(scaled_norm(omega)) - 1.0) > _MEMBERSHIP_ATOL:
+            raise ValueError(f"{self.name}: the fibre is asked over a unit direction of R^3; got {omega.tolist()}")
+        speed = float(self.by.projected_speed(omega))
         df = self.direction_factor
-        generic = np.array([[0.3141592653589793, 0.5772156649015329, 0.7548776662466927]])
-        generic = generic / np.linalg.norm(generic)
-        omega = df.section_lift(df.orbit_coordinates(generic))[0] if not df.by.is_trivial else generic[0]
+        if not df.by.is_trivial and not df.fundamental_domain.contains(omega[None, :]):
+            omega = df.section_lift(df.orbit_coordinates(omega[None, :]))[0]
+        translations = self.by.translation_axes
+        if translations and self.by.projected_speed(omega) <= _MEMBERSHIP_ATOL:
+            raise ValueError(
+                f"{self.name}: the direction {omega.tolist()} lies in the span of the translations along "
+                f"{[AXIS_NAMES[u] for u in translations]}, so a translation along each line fixes it: the stabiliser of a "
+                f"line is not compact and the lines have no measure per unit measure of the translations"
+            )
         isotropy = Realization.trivial() if df.by.is_trivial else df.isotropy(omega)
-        rank = len(u)
-        if rank == 2 or (rank == 1 and isotropy.lie_dimension > 0):
-            return OrbitVolume(1, 1, rank)
-        if rank == 1:
-            along = np.eye(3)[u[0]] - omega * omega[u[0]]
-            impact = np.cross(omega, along / np.linalg.norm(along))
-            flips = any(np.allclose(m.linear @ impact, -impact, atol=_MEMBERSHIP_ATOL) for m in isotropy.representatives)
-            return OrbitVolume(1, 2 if flips else 1, 1)
-        if isotropy.lie_dimension > 0:
-            return OrbitVolume(2, 2, 0)
-        raise NotImplementedError(
-            f"{self.name}: the fibre over a generic direction is the impact plane modulo the finite group "
-            f"{isotropy.name}, a 2-D chamber; its orbit volume is a scope edge (the line quotients with a 1-D fibre "
-            f"coordinate are inside it)"
-        )
+        frame = _impact_frame(omega, translations, self.by.rotation_subgroup)
+        motions = tuple(_rigid(frame.T @ m.linear @ frame) for m in isotropy.representatives)
+        twists = tuple((frame.T @ W @ frame, np.zeros(2)) for W in isotropy.rotation_generators)
+        moved = ((1,) if len(translations) == 1 else (0, 1)) if translations else ()
+        twists += tuple((np.zeros((2, 2)), np.eye(2)[j]) for j in moved)
+        planar = Realization.generated_by(motions, twists, Lattice(CoordinateSubspace(2, ()), ()))
+        return LineFibre(self, omega, frame, RealSpace(2).quotient(planar.orbit_stabiliser), speed)
 
-    def beam_density(self, impact_parameter: ArrayLike, directions: ArrayLike) -> NDArray:
-        r"""The density of :math:`\mathrm{d}A_\perp` over the fibre coordinate :math:`b` for lines of the given unit
-        directions, per unit measure of the translations: the fibre's orbit volume at :math:`b` times
-        :math:`|P_{U^\perp}\Omega|`, ``(...,)``.  :math:`2|P\Omega|` per unit height on the 1-D cylinder, :math:`2\pi b`
-        on the sphere, :math:`|\Omega_x|` per unit area on the slab."""
-        return self.fibre.at(np.asarray(impact_parameter, dtype=float)) * self.spatial.projected_speed(directions)
 
-    @functools.cached_property
-    def _chart(self) -> "tuple[tuple[str, ...], Callable[[NDArray], tuple[NDArray, NDArray]], Callable[[NDArray], NDArray]]":
-        r"""The line chart: (axes, coordinates to (foot, direction), coordinates to the direction quotient's density in the
-        chart's direction coordinate).
+def _impact_frame(omega: NDArray, translations: "tuple[int, ...]", rotation: "NoRotation | AxisRotation | FullRotation") -> NDArray:
+    r"""The frame :math:`(e_1, e_2)` of :math:`\Omega^\perp` of :meth:`LineQuotient.over`, as the columns of a ``(3, 2)``
+    array."""
+    least_aligned = sorted(range(3), key=lambda i: (abs(omega[i]), -i))
+    candidates = [a for a in least_aligned if a in translations]
+    if isinstance(rotation, AxisRotation):
+        candidates.append(rotation.axis)
+    for a in candidates + least_aligned:
+        along = np.eye(3)[a] - omega * omega[a]
+        size = float(scaled_norm(along))
+        if size > _MEMBERSHIP_ATOL:
+            break
+    e2 = along / size
+    e1 = np.cross(e2, omega)
+    return np.stack([e1 / scaled_norm(e1), e2], axis=1)
 
-        SCOPE-BOUNDARY[guard] machinery: the section of the fibre in coordinates (a canonical frame of the impact plane per
-        direction, so that the chart is the direction quotient's line chart times the fibre's section lift); ruling: the
-        user, 2026-10-06 (the line domain's table, P1 step (b), and the cylinder's polar angle), carried by the U6 brief;
-        revisit: a reader of a line quotient outside the three 1-D rows.  The three entries are held to the Cauchy law.
-        """
-        u = tuple(self.spatial.by.component.translations.axes)
-        df = self.direction_factor.by
-        if df == Realization.o3() and u == ():
-            return ("impact",), _sphere_lines, functools.partial(_constant_density, value=4.0 * float(np.pi))
-        if df == Realization.dinfh() and u == (2,):
-            return ("impact", "polar_angle"), _cylinder_lines, _polar_density
-        if df == Realization.o2("x") and u == (1, 2):
-            return ("cosine",), _slab_lines, functools.partial(_constant_density, value=2.0 * float(np.pi))
-        raise NotImplementedError(
-            f"{self.name}: the line chart is tabulated for the three 1-D rows (the sphere, the 1-D cylinder, the slab); "
-            f"a chart of this line quotient is a scope edge"
-        )
 
-    @property
-    def axes(self) -> "tuple[str, ...]":
-        """The line chart's coordinate names: (b) on the sphere, (b, theta) on the 1-D cylinder, (mu) on the slab."""
-        return self._chart[0]
+@dataclass(frozen=True, eq=False)
+class LineFibre:  # concept: orbit | role: component | kind: set
+    r"""The fibre of a line quotient over one direction :math:`\Omega`: the lines along :math:`\Omega`, modulo the group,
+    as the orbit space ``plane`` of the impact plane in the ``frame`` :math:`(e_1, e_2)` (:meth:`LineQuotient.over`).
 
-    @property
-    def bounds(self) -> "tuple[tuple[float, float], ...]":
-        """One interval per axis; the impact parameter's is unbounded above (which lines meet a body is the body's question)."""
-        return tuple(_AXIS_BOUNDS[axis] for axis in self.axes)
+    A line along :math:`\Omega` is its foot in :math:`\Omega^\perp`, and the foot read in the frame is a point of
+    :math:`\mathbb{R}^2`; so the fibre's coordinates are the plane's orbit coordinates, its lines are the plane's section
+    lift carried by the frame, and its density is the plane's orbit volume times the speed the group answers.
+
+    Attributes
+    ----------
+    quotient:
+        The line quotient it is a fibre of.
+    direction:
+        The direction :math:`\Omega`, ``(3,)``, on the direction quotient's chamber.
+    frame:
+        :math:`(e_1, e_2)` as the columns of a ``(3, 2)`` array, orthonormal and normal to :math:`\Omega`.
+    plane:
+        :math:`\mathbb{R}^2` modulo the isotropy and the projected translations read in the frame.
+    speed:
+        :math:`|P_{U^\perp}\Omega|` as the group answers it, read at the direction asked: it is constant on the
+        direction's orbit, and the representative on the chamber is reached through the direction quotient's
+        coordinates, which lose digits near the axis (``test_the_line_measure_is_the_references``).
+    """
+
+    quotient: LineQuotient
+    direction: NDArray
+    frame: NDArray
+    plane: Quotient
+    speed: float
 
     def lines(self, coordinates: ArrayLike) -> "Line":
-        r"""Representative oriented lines at line-chart coordinates ``(..., len(axes))``: through :math:`b\,\hat e_y` along
-        :math:`\hat e_x` on the sphere; through :math:`b\,\hat e_y` along :math:`(\sin\theta, 0, \cos\theta)` on the
-        cylinder; through the origin along :math:`(\mu, \sqrt{1 - \mu^2}, 0)` on the slab.  Refused outside the box."""
+        """The representative lines at the plane's orbit coordinates ``(..., k)``: through the section lift carried by the
+        frame, along the fibre's direction."""
         from orpheus.geometry.line import Line
 
-        foot, direction = self._chart[1](_in_box(coordinates, self.axes))
-        return Line.through(foot, direction)
+        foot = self.plane.section_lift(np.asarray(coordinates, dtype=float)) @ self.frame.T
+        return Line.through(foot, np.broadcast_to(self.direction, foot.shape))
 
     def density(self, coordinates: ArrayLike) -> NDArray:
-        r"""The density of :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` in the line chart's coordinates, ``(...,)``:
-        :meth:`beam_density` of the representative lines times the direction quotient's density in the chart's direction
-        coordinate (:math:`4\pi`; :math:`4\pi\sin\theta`, the pushforward of the :math:`w` box's :math:`4\pi` by
-        :math:`w = \cos\theta`; :math:`2\pi`).  So :math:`8\pi^2 b`, :math:`8\pi\sin^2\theta` and :math:`2\pi|\mu|`."""
-        q = _in_box(coordinates, self.axes)
-        impact = q[..., self.axes.index("impact")] if "impact" in self.axes else np.zeros(q.shape[:-1])
-        beam = self.beam_density(impact, self.lines(q).direction)
-        return beam * self._chart[2](q)
+        r"""The density of :math:`\mathrm{d}A_\perp` at the plane's orbit coordinates ``(..., k)``, per unit measure of the
+        translations: the plane's orbit volume at the lift's radius times :math:`|P_{U^\perp}\Omega|`.  :math:`2\pi b` on
+        the sphere, :math:`2|P\Omega|` per unit height on the 1-D cylinder, :math:`|\Omega_x|` per unit area on the
+        slab."""
+        radius = scaled_norm(self.plane.section_lift(np.asarray(coordinates, dtype=float)))
+        return self.plane.orbit_volume.at(radius) * self.speed
 
-
-def _sphere_lines(q: NDArray) -> "tuple[NDArray, NDArray]":
-    """The sphere's line chart (b): through b e_y along e_x."""
-    zero = np.zeros(q.shape[:-1])
-    return np.stack([zero, q[..., 0], zero], axis=-1), np.stack([zero + 1.0, zero, zero], axis=-1)
-
-
-def _cylinder_lines(q: NDArray) -> "tuple[NDArray, NDArray]":
-    """The 1-D cylinder's line chart (b, theta): through b e_y along (sin theta, 0, cos theta)."""
-    zero, theta = np.zeros(q.shape[:-1]), q[..., 1]
-    return np.stack([zero, q[..., 0], zero], axis=-1), np.stack([np.sin(theta), zero, np.cos(theta)], axis=-1)
-
-
-def _slab_lines(q: NDArray) -> "tuple[NDArray, NDArray]":
-    """The slab's line chart (mu): through the origin along (mu, sqrt(1 - mu^2), 0)."""
-    zero, cosine = np.zeros(q.shape[:-1]), q[..., 0]
-    return np.stack([zero, zero, zero], axis=-1), np.stack([cosine, _sine(cosine), zero], axis=-1)
-
-
-def _constant_density(q: NDArray, value: float) -> NDArray:
-    return np.full(q.shape[:-1], value)
-
-
-def _polar_density(q: NDArray) -> NDArray:
-    """The pushforward of the w box's 4 pi by w = cos theta: 4 pi sin theta."""
-    return 4.0 * float(np.pi) * np.sin(q[..., 1])
+    def coordinates(self, lines: "Line") -> NDArray:
+        """The plane's orbit coordinates of lines along the fibre's direction: their feet read in the frame."""
+        if not np.all(np.abs(lines.direction - self.direction) <= _MEMBERSHIP_ATOL):
+            raise ValueError(f"{self.quotient.name}: the fibre over {self.direction.tolist()} holds the lines along it alone")
+        return self.plane.orbit_coordinates(lines.foot.reshape(-1, 3) @ self.frame).reshape(*lines.shape, -1)
 
 
 @functools.cache

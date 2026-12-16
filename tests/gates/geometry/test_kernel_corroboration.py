@@ -14,7 +14,7 @@ foundation only).
 that the old spelling's module does not import the kernel, and, at run time,
 that evaluating the old spelling makes 0 calls into the kernel's entry points
 (``ConcentricPartition.chord``, ``ConcentricPartition.region_containing``,
-``Quotient.orbit_coordinates``; the line image is the module function ``chord.line_image``). Both legs live in
+``Quotient.orbit_coordinates``; the line image is the module function ``ConcentricPartition.image``). Both legs live in
 ``tests/gates/_corroboration.py``, shared, until step (e2), with the characteristic reference's
 corroboration file (deleted with the old family). When this file landed the AST leg read direct imports in 6
 of 6 shapes and missed indirect ones in 4 of 4 (qa ``p5.py``: a helper module,

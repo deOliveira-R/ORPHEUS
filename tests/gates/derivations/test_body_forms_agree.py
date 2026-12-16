@@ -1,27 +1,24 @@
-"""Production's derived answers held against the references' own closed forms (W6 U6, ruling S1).
+"""Production's derived answers held against the references' own closed forms.
 
-Since U6 the closed references read a table of their own, :class:`~orpheus.derivations.common.body_forms.BodyForms`,
-written from the retired ``Chart`` on numpy with no group object; production derives the same answers from the
-orbit space: the line quotient ``ORIENTED_LINES.quotient(by)`` (its chart, its fibre's orbit volume, its density), the
-orbit space's projected speed and orbit volume, and the Weyl group of its section. This file holds the two sides
-to each other on the three coordinate words, bit for bit where both sides spell the same float operations, and states
-what they share.
+The closed references read a table of their own, :class:`~orpheus.derivations.common.body_forms.BodyForms`; production
+derives the same answers from the orbit spaces of the body's group: the density of the line quotient's fibre over a
+direction (``ORIENTED_LINES.quotient(by).over(Omega)``), the speed the group answers (``Realization.projected_speed``),
+the orbit volume and the section's walls.  This file holds the two sides to each other on the three coordinate words,
+bit for bit where both spell the same float operations and within a stated ulp bound where they do not.
 
-**What the two sides share (X4).** These agreements are not independent evidence for the parts both sides read:
+**What the two sides share at run time (X4).** These agreements are not independent evidence for the parts both read:
 
 - :class:`~orpheus.geometry.coord.MeasureCoordinate` (``T = c^d``) and its derivative: ``BodyForms.measure_density``
   reads it through ``CoordSystem.measure_density``, production's ``OrbitVolume.at`` reads it directly;
-- :class:`~orpheus.geometry.line.Line` (``Line.through``, the Plücker pair): both sides return their representative
-  lines as one, so a defect of the representation is common to both;
-- :func:`~orpheus.geometry.chord.half_chord`, the chord kernel both the references' kernels and production's chord
-  read (not read here; named because a Cauchy or chord gate on either side reads it).
+- :class:`~orpheus.geometry.line.Line`: both sides return their representative lines as one;
+- the chord, :meth:`~orpheus.geometry.chord.ConcentricPartition.chord`: the references' line kernels and production's
+  collision-probability solver both read it (not read here; named because a Cauchy or chord gate on either side does).
 
-Everything else is spelled twice: the line chart's three entries (production's ``_sphere_lines``, ``_cylinder_lines``,
-``_slab_lines`` against ``LineBox.lines``), the direction densities (``4 pi``, ``4 pi sin theta``, ``2 pi``), the beam
-density (production: the fibre's orbit volume times ``|P_{U perp} Omega|``; the references: ``S_{d-2} b^{d-2}``
-times ``|P Omega|`` by word), the projected speed (production: summed over the columns outside the translations; the
-references: by word), and the radial flag (production: a non-trivial Weyl group of the section; the references: by
-word).
+Everything else is spelled twice: the beam density (production: the plane's orbit volume at the impact parameter times
+``|P_{U perp} Omega|`` asked of the group; the references: ``S_{d-2} b^{d-2}`` times ``|P Omega|`` by word), the projected
+speed (production: summed over the columns transverse to the translations; the references: by word), and the radial
+flag (production: a folded section; the references: by word).  The references' line box and production's fibre are
+not compared coordinate for coordinate: production has no line chart, and the line measure is compared as a measure.
 """
 from __future__ import annotations
 
@@ -36,14 +33,6 @@ from orpheus.geometry.spatial_group import group_of
 _WORDS = (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL)
 
 
-def _sample(bounds, seed: int, n: int = 4001) -> np.ndarray:
-    lo = np.array([b[0] for b in bounds], dtype=float)
-    hi = np.array([min(b[1], 3.0) for b in bounds], dtype=float)
-    q = lo + (hi - lo) * np.random.default_rng(seed).uniform(size=(n, len(bounds)))
-    q[0], q[1] = lo, hi
-    return q
-
-
 def _directions(seed: int, n: int = 4001) -> np.ndarray:
     omega = np.random.default_rng(seed).normal(size=(n, 3))
     omega[0] = (0.0, 1e-6, float(np.sqrt(1.0 - 1e-12)))         # the near-axial conditioning row
@@ -53,33 +42,44 @@ def _directions(seed: int, n: int = 4001) -> np.ndarray:
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("coord", _WORDS, ids=[c.name.lower() for c in _WORDS])
-def test_the_line_quotient_is_the_references_line_box(coord: CoordSystem) -> None:
-    """Axes, bounds, the representative lines (feet and directions) and the density of the line quotient equal the
-    references' line box bit for bit on 4001 points per word, both corners included. First reds (pass 2, in process):
-    production's cylinder direction density without its ``sin theta``; the references' sphere density with ``2 pi``."""
-    lines, box = ORIENTED_LINES.quotient(group_of(coord, 1)), BodyForms(coord).line_box
-    assert lines.axes == box.axes
-    assert lines.bounds == box.bounds
-    q = _sample(lines.bounds, 7)
-    production, reference = lines.lines(q), box.lines(q)
-    np.testing.assert_array_equal(production.foot, reference.foot)
-    np.testing.assert_array_equal(production.direction, reference.direction)
-    np.testing.assert_array_equal(lines.density(q), box.density(q))
+def test_the_projected_speed_is_the_references(coord: CoordSystem) -> None:
+    """The speed the group answers equals the references' bit for bit on 4001 directions (the near-axial row and the
+    axial direction included). First red (in process): the projected speed as ``sqrt(1 - Omega_z^2)``."""
+    omega = _directions(11)
+    np.testing.assert_array_equal(group_of(coord, 1).projected_speed(omega), BodyForms(coord).projected_speed(omega))
+
+
+#: [M] 2026-12-16: the largest relative departure is 1 ulp (the sphere's ``pi * 2b`` against ``2 pi * b``); 4 ulp is the
+#: bound, so a product taken in another order still passes and a missing factor does not.
+_BEAM_ULPS = 4
 
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("coord", _WORDS, ids=[c.name.lower() for c in _WORDS])
-def test_the_beam_density_and_projected_speed_are_the_references(coord: CoordSystem) -> None:
-    """The line quotient's beam density and the orbit space's projected speed equal the references' bit for bit, on
-    4001 directions (the near-axial row and the axial direction included) and impact parameters in [0, 3]. First reds
-    (pass 2, in process): production's fibre without its fold (the sphere's ``pi`` as ``pi / 2``); the projected
-    speed as ``sqrt(1 - Omega_z^2)``."""
-    forms = BodyForms(coord)
-    lines = ORIENTED_LINES.quotient(group_of(coord, 1))
-    omega = _directions(11)
-    b = np.random.default_rng(12).uniform(0.0, 3.0, len(omega))
-    np.testing.assert_array_equal(lines.spatial.projected_speed(omega), forms.projected_speed(omega))
-    np.testing.assert_array_equal(lines.beam_density(b, omega), forms.beam_density(b, omega))
+def test_the_line_measure_is_the_references(coord: CoordSystem) -> None:
+    """The density of the fibre over each of the first 64 of the directions, at 33 impact parameters in [0, 3], equals
+    the references' beam density within ``_BEAM_ULPS`` ulp. Where the direction lies in the span of the translations
+    (by hand: the slab's directions with ``Omega_x = 0``, the cylinder's with ``Omega_x = Omega_y = 0``) production
+    refuses by name and the references read 0; the count of those directions is the test's. First reds (in process):
+    the fibre's orbit volume without its fold (the sphere's ``pi`` as ``pi / 2``); the speed dropped."""
+    forms, lines = BodyForms(coord), ORIENTED_LINES.quotient(group_of(coord, 1))
+    b = np.random.default_rng(12).uniform(0.0, 3.0, 33)
+    transverse = {CoordSystem.CARTESIAN: [0], CoordSystem.CYLINDRICAL: [0, 1], CoordSystem.SPHERICAL: [0, 1, 2]}[coord]
+    directions = _directions(11)[:64]
+    in_span = int(np.sum(np.all(directions[:, transverse] == 0.0, axis=-1)))
+    singular = 0
+    for omega in directions:
+        reference = forms.beam_density(b, np.broadcast_to(omega, (len(b), 3)))
+        try:
+            fibre = lines.over(omega)
+        except ValueError as refusal:
+            assert "a translation along each line fixes it" in str(refusal)
+            np.testing.assert_array_equal(reference, 0.0)
+            singular += 1
+            continue
+        coordinates = b[:, None] if fibre.plane.section.dimension else np.zeros((len(b), 0))
+        np.testing.assert_allclose(fibre.density(coordinates), reference, rtol=_BEAM_ULPS * np.finfo(float).eps, atol=0)
+    assert singular == in_span and (in_span > 0) is (coord is not CoordSystem.SPHERICAL)
 
 
 @pytest.mark.foundation
@@ -93,7 +93,6 @@ def test_the_orbit_space_is_the_references_body(coord: CoordSystem) -> None:
     quotient = RealSpace(3).quotient(group_of(coord, 1))
     c = np.random.default_rng(13).uniform(0.0, 3.0, 4001)
     np.testing.assert_array_equal(quotient.orbit_volume.at(c), forms.measure_density(c))
-    assert quotient.orbit_volume.exponent == forms.kept_columns
     radial = quotient.section.is_folded
     assert radial is forms.radial
     assert forms.strata == ((0.0,) if radial else ())

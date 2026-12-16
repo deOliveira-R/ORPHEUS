@@ -16,7 +16,6 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.manifold import RealSpace
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition, region_half_lengths
 from orpheus.geometry.coord import CoordSystem
@@ -113,7 +112,7 @@ def test_the_run_to_the_first_wall_and_the_wall_are_the_oracles(coord: CoordSyst
     for c in _points(bps):
         omega = _directions(coord, rng, 40)
         rays = part.rays_from(np.full(40, c), omega)
-        speed = np.maximum(RealSpace(3).quotient(group_of(coord, 1)).projected_speed(omega), 1e-300)
+        speed = np.maximum(group_of(coord, 1).projected_speed(omega), 1e-300)
         for i in range(40):
             pieces, exit_, wall = _walk_mp(coord, bps, c, omega[i])
             band = 64 * _EPS * (abs(bps[-1]) + 1.0) / speed[i]

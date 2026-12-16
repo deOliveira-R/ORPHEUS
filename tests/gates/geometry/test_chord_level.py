@@ -14,13 +14,10 @@ closed-form crossing parameters of a canonical line. First reds: battery arms in
 from __future__ import annotations
 
 import numpy as np
-from orpheus.geometry.chord import line_image
 import pytest
 
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.chord import AxialImage, RadialImage
-from orpheus.geometry.manifold import RealSpace
-from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.line import Line
 
@@ -59,12 +56,12 @@ def _head_half_chord(image: RadialImage, r: np.ndarray) -> np.ndarray:
 @pytest.mark.foundation
 @pytest.mark.parametrize("coord", [CoordSystem.SPHERICAL, CoordSystem.CYLINDRICAL], ids=["sphere", "cylinder"])
 def test_the_default_level_is_heads_arithmetic_bit_for_bit(coord) -> None:
-    """[K2; foundation] ``chord.line_image``'s default level (r* = b, y* = 0) forms every half-chord bit for bit as HEAD
+    """[K2; foundation] ``ConcentricPartition.image``'s default level (r* = b, y* = 0) forms every half-chord bit for bit as HEAD
     did, and the chord's crossing parameters are ``parameter_at(+-h)`` of those half-chords, ``array_equal``, on
     seeded lines and the hard members (b on every breakpoint, an ulp below the interface and the wall, b = 0, lines
     along the cylinder's axis).
 
-    Every other caller of ``chord.line_image`` is thereby unchanged. The hard members carry b EXACTLY on 0, 0.5, 1.5 and 2.0
+    Every other caller of ``ConcentricPartition.image`` is thereby unchanged. The hard members carry b EXACTLY on 0, 0.5, 1.5 and 2.0
     (asserted), where a tangency is decided. First reds: the default level y* = 1e-160 in place of 0; a tangent line
     b = r_k given a crossing (``_radial_chord``'s ``h > 0``; the same predicate inside ``half_chord_at`` is
     designed-green, since an uncrossed and a tangent radius both have h = 0).
@@ -74,7 +71,7 @@ def test_the_default_level_is_heads_arithmetic_bit_for_bit(coord) -> None:
     lines = _lines(coord)
     # HEAD's chord, replicated: the canonical image, its crossings, then the caller's shift
     canonical = lines.moved_by(partition.pose.inverse())
-    image = line_image(partition.quotient, canonical)
+    image = partition.image(lines)
     assert isinstance(image, RadialImage)
     assert np.isin(np.asarray(_RADII), image.impact_parameter).all(), "the premise: b exactly on every breakpoint"
     head = _head_half_chord(image, r)
@@ -152,7 +149,7 @@ def test_the_axial_images_parameters_at_its_levels_are_its_chords_crossings() ->
     lines = Line(direction=lines.direction[keep], moment=lines.moment[keep])
     chord = partition.chord(lines)
     canonical = lines.moved_by(partition.pose.inverse())
-    image = line_image(partition.quotient, canonical)
+    image = partition.image(lines)
     assert isinstance(image, AxialImage)
     shift = lines.parameter_of(partition.pose.on_points(canonical.foot))
     expected = image.parameters_at(np.asarray(_SLAB)[chord.crossings.breakpoint]) + shift[..., None]
@@ -202,12 +199,12 @@ def test_a_level_that_disagrees_with_the_impact_parameter_is_refused(coord) -> N
     leg: the same lines with y* moved by 1e-12 relative at y = 0.3 (r*^2 - y*^2 moves by 1.8e-13, above the 5.7e-14
     band at r* = 2), and with r* moved to the next radius, are refused naming the disagreement. First red: the check
     deleted (the wrong level is accepted and its half-chords read)."""
-    chart = RealSpace(3).quotient(group_of(coord, 1))
+    partition = ConcentricPartition.of(coord, (0.0, _RADII[-1]))
     R = _RADII[-1]
     y = np.array([0.3, 1e-6, 1e-12, 1e-15])
     b = np.sqrt((R - y) * (R + y))
     lines = Line.through(np.stack([np.zeros(4), b, np.zeros(4)], axis=-1), np.tile([1.0, 0.0, 0.0], (4, 1)))
-    image = line_image(chart, lines)
+    image = partition.image(lines)
     assert isinstance(image, RadialImage)
     image.at_level(np.full(4, R), y)                                       # accepted
     for radius, half_chord in ((np.full(4, R), y * np.array([1.0 + 1e-12, 1.0, 1.0, 1.0])),

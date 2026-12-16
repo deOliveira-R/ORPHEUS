@@ -168,7 +168,7 @@ def test_x_reflection_is_intra_level_signflip_partner(quad_factory):
     # linear and so commute with the orbit mean, which is what the embedding
     # of a 1-D ordinate is — so negating column 0 below is still exactly the
     # x-reflection acting on the orbit.
-    # ⚠ Since R4 of #434 (2026-09-03) the ambient points (``GSpace.ambient_points`` since S5) are orbit
+    # ⚠ Since R4 of #434 (2026-09-03) the ambient points (``PointSpace.ambient_points`` since S5) are orbit
     # BARYCENTRES for a fold too, so on the two ``folded_*`` rows the μ_y
     # column is identically 0 (`[M]` |μ_y|max 8.7e-01 / 9.1e-01 → 0.0) and
     # the "μ_y must be held" half of the claim is VACUOUS there — vv #20: two

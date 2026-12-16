@@ -1,39 +1,39 @@
-"""Gates for the oriented lines of space modulo a group, :class:`~orpheus.geometry.manifold.LineQuotient`
-(``ORIENTED_LINES.quotient(by)``), which replaced ``Chart.line_domain`` and its ``LineDomain`` in W6 U6.
+r"""Gates for the oriented lines of space modulo a group, :class:`~orpheus.geometry.manifold.LineQuotient`
+(``ORIENTED_LINES.quotient(by)``), and for its fibre over a direction, :class:`~orpheus.geometry.manifold.LineFibre`
+(``LineQuotient.over(direction)``).
 
-Rows LD1-LD5 are the retired ``test_line_domain.py``'s, re-posed with every expected value unchanged: ``LineShape``
-(a tag the old domain was branched on) is gone from production, and a row's realization is read from its axes. Rows G6a
-and G6d and the Cauchy law outside the three rows are U6's (``.claude/plans/ontology_w6_spec.md`` 6.7, 6.13). The
-directions at a point (G6f) left production with the references' closed forms (ruling S1 of U6): their gate is
-``tests/gates/derivations/test_body_forms.py``.
+The line quotient is a bundle over the direction quotient :math:`S^2/\mathrm{lin}(G)`. Its fibre over a direction
+:math:`\Omega` is the impact plane :math:`\Omega^\perp` modulo the isotropy :math:`H_\Omega` and the projected
+translations :math:`P_\Omega U`: an orbit space of the plane, ``RealSpace(2).quotient(...)``, so it has 0, 1 or 2
+coordinates and its orbit volume is the flat arm's own. The invariant measure on lines,
+:math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` per unit measure of :math:`U`, is the fibre's orbit volume times the speed
+:math:`|P_{U^\perp}\Omega|` (asked of the group) times the direction measure.
 
-P1 step (b), third rung, of the characteristic-reference campaign
-(``.claude/plans/characteristic_reference_architecture.md``, "P1 step (b), third
-rung: API sketch", item 2, and the user's ruling of 2026-10-06 that the
-cylinder's second coordinate is the polar angle theta = arccos mu_z).
-Verification spec ``scratch/characteristic_architecture/p1_step_b3/spec.md``,
-rows LD1-LD5.
+The rows.
 
-The object: the oriented lines of space modulo the chart's group, a box in at
-most two coordinates, with the invariant measure dA_perp dOmega counted per
-unit of the discarded measure. Its density is the beam density
-(``LineQuotient.beam_density``, gated in ``test_quotient_rows.py``) times the direction
-measure the quotient folds into one point: 4 pi on the sphere, 2 pi x 2 sin
-theta on the cylinder (the azimuth, the fold theta <-> pi - theta, and
-dOmega = sin theta dtheta dphi), 2 pi on the slab. In closed form 8 pi^2 b,
-8 pi sin^2 theta and 2 pi |mu|, typed here.
+* THE DENSITY ON THE THREE ROWS, pointwise and by hand (``l0``, ``verifies("geometry-measure-on-lines")``): :math:`2\pi b`
+  on the sphere, :math:`2|P\Omega|` per unit height on the 1-D cylinder, :math:`|\Omega_x|` per unit area on the slab.
+* CAUCHY'S LAW over the population of the spatial law (``l1``, ``verifies("geometry-line-domain")``): the integral of a
+  body's chord against the measure is :math:`4\pi` times the body's measure per unit of :math:`U`. The fibre's range
+  (its coordinates and their domain) and its fold are the TEST's, from its own orbit search on the group's elements
+  (:func:`_fibre_by_hand`); production contributes only the fibre's orbit volume, read once per group through ``over``
+  at one generic direction, and the speed, asked of the group. The bodies: the ball centred on the origin for a group
+  with no translation, the cylinder about the translation axis for one, the slab normal to the transverse axis for two.
+  :math:`E(3)` is outside the law: its translations span space, so every direction lies in :math:`U`, a translation along
+  every line fixes it, and no line has a compact stabiliser (its own row says so).
+* ONE READING STANDS FOR THE STRATUM: the fibre's orbit volume is the same at 8 seeded generic directions per group, and
+  at the direction the cp solver asks (:math:`e_x`) on the 1-D cylinder and the sphere it is the generic value.
+* THE FIBRE'S MAPS: ``coordinates(lines(c)) == c``; every representative line runs along the fibre's direction; the
+  coordinates are constant on the orbits of :math:`H_\Omega` and :math:`P_\Omega U`; a direction in the span :math:`U` of
+  the translations (where a translation fixes the line) is refused by name.
+* THE VERB SUCCESSORS (G6d) on the three rows.
 
-Independence (X4). LD3 (Cauchy) integrates the domain's density times the 3-D
-chord length the P0 kernel returns (``ConcentricPartition.chord``, gated against
-closed forms in ``test_chord.py``) with a rule written here, and compares with
-4 pi times ``orbit_volume.cell_measures``, a derivation sharing no identity with a chord
-integral. Stabiliser, declared: on the cylinder the chord carries 1/|P Omega|
-(the kernel's obliquity) and the density |P Omega|, so their product is blind to
-a common error in both; LD2 pins the density pointwise.
+X1, in both directions (in process, on ``OrbitVolume.constant``, the one place :math:`|W|` enters the density): with
+:math:`|W| = 2` everywhere the law reddens every row whose fibre has no fold; with :math:`|W| = 1` everywhere it reddens
+every row whose fibre has one; a third control drops the speed (1 everywhere) and reddens every row with translations.
 
-Levels: LD2 ``l0`` with ``verifies("geometry-measure-on-lines")``; LD3 ``l1``
-with ``verifies("geometry-line-domain")`` (minted 2026-10-07); the others are
-``foundation``.
+Independence (X4): the law's fold, range and chord are the test's; the shared upstream with production is the group's
+published questions (``translation_axes``, ``representatives``, ``rotation_subgroup``) and ``OrbitVolume.at``.
 """
 from __future__ import annotations
 
@@ -42,414 +42,269 @@ import math
 import numpy as np
 import pytest
 
-from orpheus.geometry.chord import ConcentricPartition, line_image
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.manifold import ORIENTED_LINES, Quotient, RealSpace
+from orpheus.geometry.line import Line
+from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, RealSpace
+from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
 from orpheus.geometry.spatial_group import group_of
+from orpheus.geometry.symmetry import AxisRotation, FullRotation, Realization
+from tests.gates.geometry._spatial_population import tabled_groups
 
-_EPS = float(np.finfo(float).eps)
+_E = np.eye(3)
 _HERE = "tests/gates/geometry/test_oriented_lines.py::"
-_CHART = "tests/gates/geometry/test_quotient_rows.py::"
-_CHORD = "tests/gates/geometry/test_chord.py::"
-_MEASURE = "tests/gates/geometry/test_line_measure.py::"
-
-_SLAB, _CYL, _SPH = (RealSpace(3).quotient(group_of(c, 1)) for c in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL))
-_COORD_OF = {_SLAB: CoordSystem.CARTESIAN, _CYL: CoordSystem.CYLINDRICAL, _SPH: CoordSystem.SPHERICAL}
-
-#: (id, chart, axes, bounds): the table by hand, from the groups. O(3) folds a line's orientation; D_inf_h
-#: (with the axial translations) folds the azimuth and theta <-> pi - theta; O(2)_x fixes the kept space, so a
-#: slab line and its reverse are two orbits (mu and -mu).
-_TABLE = [
-    ("sphere", _SPH, ("impact",), ((0.0, math.inf),)),
-    ("cylinder", _CYL, ("impact", "polar_angle"), ((0.0, math.inf), (0.0, math.pi / 2))),
-    ("slab", _SLAB, ("cosine",), ((-1.0, 1.0),)),
-]
+_GENERIC = np.array([0.3141592653589793, 0.5772156649015329, 0.7548776662466927]) / np.linalg.norm(
+    [0.3141592653589793, 0.5772156649015329, 0.7548776662466927])
+_ROWS = [("CARTESIAN", CoordSystem.CARTESIAN), ("CYLINDRICAL", CoordSystem.CYLINDRICAL), ("SPHERICAL", CoordSystem.SPHERICAL)]
 
 
-@pytest.mark.foundation
-@pytest.mark.parametrize(("chart", "axes", "bounds"), [t[1:] for t in _TABLE], ids=[t[0] for t in _TABLE])
-def test_the_line_quotient_of_each_row(chart, axes, bounds) -> None:
-    """[LD1] Axes and bounds per row, by hand; the three rows produce three distinct axis tuples.
-
-    First reds: the cylinder's polar bound pi (no fold of theta and pi - theta;
-    LD3 reds by a factor 2 too); the second axis left as the axial cosine.
-    """
-    domain = ORIENTED_LINES.quotient(chart.by)
-    assert domain.axes == axes
-    assert domain.bounds == bounds
-    assert len({ORIENTED_LINES.quotient(c.by).axes for _, c, *_ in _TABLE}) == len(_TABLE)
+_POPULATION = list(tabled_groups())
+_LAW = [g for g in _POPULATION if len(g.translation_axes) < 3]
 
 
-_SPHERE_AXES, _CYLINDER_AXES, _SLAB_AXES = (t[2] for t in _TABLE)
+# -- the test's own fibre: the orbit search on the group's elements ------------------------------------------------------
 
 
-def _grid(chart: Quotient) -> np.ndarray:
-    axes = ORIENTED_LINES.quotient(chart.by).axes
-    if axes == _SPHERE_AXES:
-        return np.array([[0.0], [0.3], [1.9], [37.0]])
-    if axes == _CYLINDER_AXES:
-        b, t = np.meshgrid([0.0, 0.3, 1.9, 37.0], [0.0, 0.2, 0.7, 1.3, math.pi / 2], indexing="ij")
-        return np.stack([b.ravel(), t.ravel()], axis=-1)
-    if axes == _SLAB_AXES:
-        return np.array([[-1.0], [-0.3], [0.0], [0.7], [1.0]])
-    raise AssertionError(chart)
+def _rotation(axis: int, angle: float) -> np.ndarray:
+    """The rotation by ``angle`` in the plane of the two other axes, taken in increasing order ``(p, q)``: it carries
+    ``e_p`` towards ``e_q`` (so about ``y`` it is the left-handed turn, which the angle formula below expects)."""
+    p, q = [i for i in range(3) if i != axis]
+    R = np.eye(3)
+    R[p, p] = R[q, q] = math.cos(angle)
+    R[q, p], R[p, q] = math.sin(angle), -math.sin(angle)
+    return R
 
 
-def _by_hand(chart: Quotient, q: np.ndarray) -> np.ndarray:
-    axes = ORIENTED_LINES.quotient(chart.by).axes
-    if axes == _SPHERE_AXES:
-        return 8.0 * math.pi ** 2 * q[:, 0]
-    if axes == _CYLINDER_AXES:
-        return 8.0 * math.pi * np.sin(q[:, 1]) ** 2
-    if axes == _SLAB_AXES:
-        return 2.0 * math.pi * np.abs(q[:, 0])
-    raise AssertionError(chart)
+def _isotropy_by_hand(g: Realization, omega: np.ndarray) -> "tuple[list[np.ndarray], bool]":
+    """The linear elements of ``g`` fixing the direction ``omega``, and whether a rotation about ``omega`` is among them.
+
+    A coset representative ``m`` contributes itself where there is no rotation; with rotations about the axis ``a`` it
+    contributes the rotation of ``m omega`` onto ``omega`` about ``a``, where one exists (the ``a`` components agree);
+    with every rotation, ``omega`` is fixed by a circle of them."""
+    rotation = g.rotation_subgroup
+    if isinstance(rotation, FullRotation):
+        return [], True
+    out = []
+    for m in g.representatives:
+        Q = m.linear
+        if isinstance(rotation, AxisRotation):
+            a = rotation.axis
+            v = Q @ omega
+            if abs(v[a] - omega[a]) > 1e-12:
+                continue
+            p, q = [i for i in range(3) if i != a]
+            angle = math.atan2(omega[q], omega[p]) - math.atan2(v[q], v[p])
+            Q = _rotation(a, angle) @ Q
+        if np.allclose(Q @ omega, omega, atol=1e-12) and not any(np.allclose(Q, R, atol=1e-12) for R in out):
+            out.append(Q)
+    return out, False
+
+
+def _fibre_by_hand(g: Realization, omega: np.ndarray) -> dict:
+    """The fibre over ``omega`` by the test's own orbit search: the rank of the projected translations, the impact axis
+    ``e1`` (normal to the projected translation, where there is one), whether an element of the isotropy reverses it, the
+    order of the isotropy, and whether it holds a rotation about ``omega``."""
+    U = list(g.translation_axes)
+    H, rotating = _isotropy_by_hand(g, omega)
+    out = {"rank": len(U), "rotating": rotating, "order": len(H)}
+    if len(U) == 1:
+        along = _E[U[0]] - omega * omega[U[0]]
+        e1 = np.cross(along / np.linalg.norm(along), omega)
+        out["e1"] = e1 / np.linalg.norm(e1)
+        out["folds"] = any(np.allclose(Q @ out["e1"], -out["e1"], atol=1e-12) for Q in H)
+    return out
+
+
+# -- the bodies and their chords, by hand --------------------------------------------------------------------------------
+
+_R = 1.0
+
+
+def _measure(rank: int) -> float:
+    """The body's measure per unit of U: the unit ball, the unit disc of the cylinder, the slab of half-width 1."""
+    return {0: 4.0 * math.pi / 3.0, 1: math.pi, 2: 2.0}[rank]
+
+
+def _gauss(lo: float, hi: float, n: int = 64) -> "tuple[np.ndarray, np.ndarray]":
+    x, w = np.polynomial.legendre.leggauss(n)
+    return 0.5 * (hi - lo) * x + 0.5 * (hi + lo), 0.5 * (hi - lo) * w
+
+
+def _inner(g: Realization, omega: np.ndarray, volume: OrbitVolume) -> float:
+    """The fibre integral over ``omega``: production's orbit volume times the test's chord over the test's range.
+
+    No translation: a ball's chord depends on the impact radius alone, ``2 sqrt(1 - b^2)``. A radial fibre integrates the
+    orbit volume over ``b`` in [0, 1]; a finite isotropy of order ``n`` makes the fibre the plane modulo ``n`` elements,
+    the plane's integral of the chord, ``(4 pi / 3)``, over ``n``, times the orbit volume. One translation: the chord of
+    the cylinder at transverse offset ``s`` is ``2 sqrt(1 - s^2) / sqrt(1 - omega_u^2)``, over ``s`` in [0, 1] where the
+    isotropy reverses ``e1`` and in [-1, 1] otherwise. Two: the slab's chord ``2 / |omega_t|``, a point fibre."""
+    fibre = _fibre_by_hand(g, omega)
+    rank = fibre["rank"]
+    if rank == 0:
+        if fibre["rotating"]:
+            b, w = _gauss(0.0, _R)
+            return float(np.sum(w * volume.at(b) * 2.0 * np.sqrt(1.0 - b * b)))
+        return float(volume.at(np.array([0.0]))[0]) * (4.0 * math.pi / 3.0) / fibre["order"]
+    if rank == 1:
+        u = g.translation_axes[0]
+        s, w = _gauss(0.0 if fibre["folds"] else -_R, _R)
+        chord = 2.0 * np.sqrt(1.0 - s * s) / math.sqrt(1.0 - omega[u] ** 2)
+        return float(np.sum(w * volume.at(np.abs(s)) * chord))
+    (t,) = [i for i in range(3) if i not in g.translation_axes]
+    return float(volume.at(np.array([0.0]))[0]) * 2.0 / abs(omega[t])
+
+
+def _cauchy_ratio(g: Realization, n: int = 256) -> float:
+    """The law's reading: the integral over the sphere (a Sobol sample of (w, phi), weight 4 pi / n) of the speed asked
+    of the group times the fibre integral, over 4 pi times the body's measure. The fibre's orbit volume is read once,
+    through ``over`` at the generic direction; the directions of the sample within 1e-9 of the span of the translations
+    are dropped (a set of measure zero, where a translation fixes the line)."""
+    from scipy.stats import qmc
+
+    lines = ORIENTED_LINES.quotient(g)
+    volume = lines.over(_GENERIC).plane.orbit_volume
+    q = qmc.Sobol(2, seed=0).random(n)
+    w, phi = 2.0 * q[:, 0] - 1.0, 2.0 * math.pi * q[:, 1]
+    s = np.sqrt(np.clip(1.0 - w * w, 0.0, None))
+    omega = np.stack([s * np.cos(phi), s * np.sin(phi), w], axis=-1)
+    speed = g.projected_speed(omega)
+    total = 0.0
+    for k in range(n):
+        if g.translation_axes and np.linalg.norm(omega[k, [i for i in range(3) if i not in g.translation_axes]]) < 1e-9:
+            continue
+        total += speed[k] * _inner(g, omega[k], volume)
+    return total * (4.0 * math.pi / n) / (4.0 * math.pi * _measure(len(g.translation_axes)))
+
+
+# -- the gates ----------------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.l0
 @pytest.mark.verifies("geometry-measure-on-lines")
-@pytest.mark.parametrize("chart", [t[1] for t in _TABLE], ids=[t[0] for t in _TABLE])
-@pytest.mark.rests_on(_HERE + "test_the_line_quotient_of_each_row", _CHART + "test_the_beam_density_of_each_chart")
-def test_the_density_is_the_beam_density_times_the_folded_directions(chart) -> None:
-    """[LD2] density = 8 pi^2 b (sphere), 8 pi sin^2 theta (cylinder), 2 pi |mu| (slab); and = beam density x fold.
-
-    The closed forms typed here, 8 ulp; the factorisation leg reads
-    ``Chart.beam_density`` of the domain's own lines times the fold (4 pi, 4 pi
-    sin theta, 2 pi), 4 ulp. Not divided by 4 pi (that is the consumer's). First
-    reds: the sphere's fold 2 pi; the cylinder without one sin theta (the
-    Jacobian of mu_z -> theta, or the beam's |P Omega|); the slab's density
-    without |mu|; a division by 4 pi here.
-    """
-    domain = ORIENTED_LINES.quotient(chart.by)
-    q = _grid(chart)
-    got = domain.density(q)
-    want = _by_hand(chart, q)
-    np.testing.assert_allclose(got, want, rtol=8 * _EPS, atol=8 * _EPS * float(np.max(want)))
-    impact = q[:, 0] if domain.axes != _SLAB_AXES else np.zeros(len(q))
-    beam = domain.beam_density(impact, domain.lines(q).direction)
-    fold = {_SPHERE_AXES: 4.0 * math.pi + 0.0 * q[:, 0], _SLAB_AXES: 2.0 * math.pi + 0.0 * q[:, 0],
-            _CYLINDER_AXES: 4.0 * math.pi * np.sin(q[:, -1])}[domain.axes]
-    np.testing.assert_allclose(got, beam * fold, rtol=4 * _EPS, atol=4 * _EPS * float(np.max(want)))
+def test_the_density_on_the_three_rows_by_hand() -> None:
+    """The fibre density at the cp solver's direction and at a generic one: 2 pi b on the sphere, 2 |P Omega| on the 1-D
+    cylinder (the fold of the impact sign, per unit height), |Omega_x| on the slab (a point fibre, per unit area)."""
+    b = np.array([0.0, 0.25, 0.7, 1.3])
+    for omega in (_E[0], _GENERIC):
+        sphere = ORIENTED_LINES.quotient(group_of(CoordSystem.SPHERICAL, 1)).over(omega)
+        np.testing.assert_allclose(sphere.density(b[:, None]), 2.0 * math.pi * b, rtol=4e-16, atol=0.0)
+        cylinder = ORIENTED_LINES.quotient(group_of(CoordSystem.CYLINDRICAL, 1)).over(omega)
+        np.testing.assert_allclose(cylinder.density(b[:, None]), np.full(4, 2.0 * math.hypot(omega[0], omega[1])), rtol=4e-16)
+        slab = ORIENTED_LINES.quotient(group_of(CoordSystem.CARTESIAN, 1)).over(omega)
+        np.testing.assert_allclose(slab.density(np.zeros((4, 0))), np.full(4, abs(omega[0])), rtol=4e-16)
 
 
-_N = 32
-
-
-def _pieces_in_b(breakpoints) -> tuple[np.ndarray, np.ndarray]:
-    """Nodes and weights on b in [0, R]: per piece [lo, hi], Gauss-Legendre in phi with b = hi sin(phi) (``test_line_measure``)."""
-    x, w = np.polynomial.legendre.leggauss(_N)
-    edges = [0.0, *[r for r in breakpoints if r > 0.0]]
-    nodes, weights = [], []
-    for lo, hi in zip(edges, edges[1:]):
-        a, b = math.asin(lo / hi), math.pi / 2
-        phi = 0.5 * (b - a) * x + 0.5 * (b + a)
-        nodes.append(hi * np.sin(phi))
-        weights.append(0.5 * (b - a) * w * hi * np.cos(phi))
-    return np.concatenate(nodes), np.concatenate(weights)
-
-
-def _test_rule(chart: Quotient, breakpoints) -> tuple[np.ndarray, np.ndarray]:
-    """The test's own rule on the domain (never the reference's ``LineRule``)."""
-    x, w = np.polynomial.legendre.leggauss(_N)
-    axes = ORIENTED_LINES.quotient(chart.by).axes
-    if axes == _SPHERE_AXES:
-        b, wb = _pieces_in_b(breakpoints)
-        return b[:, None], wb
-    if axes == _CYLINDER_AXES:
-        b, wb = _pieces_in_b(breakpoints)
-        theta, wt = math.pi / 4 * (x + 1.0), math.pi / 4 * w
-        bb, tt = np.meshgrid(b, theta, indexing="ij")
-        return np.stack([bb.ravel(), tt.ravel()], axis=-1), np.outer(wb, wt).ravel()
-    if axes == _SLAB_AXES:
-        half = 0.5 * (x + 1.0)
-        return np.concatenate([-half, half])[:, None], np.concatenate([0.5 * w, 0.5 * w])
-    raise AssertionError(chart)
-
-
-_BODIES = [
-    ("sphere_solid", _SPH, (0.0, 0.5, 1.5, 2.0)),
-    ("sphere_hollow", _SPH, (0.4, 0.5, 1.5, 2.0)),
-    ("cylinder_solid", _CYL, (0.0, 0.5, 1.5, 2.0)),
-    ("cylinder_hollow", _CYL, (0.4, 0.5, 1.5, 2.0)),
-    ("slab", _SLAB, (0.0, 0.4, 1.5, 2.3)),
-]
+def test_the_population_of_the_line_law() -> None:
+    """37 groups admitted by the spatial law ([M] 2026-12-16; 36 before the point section joined E(3)); E(3) is the one
+    outside the line law, so 36 law rows."""
+    assert len(_POPULATION) == 37
+    assert [g.translation_axes for g in _POPULATION if g not in _LAW] == [(0, 1, 2)]
 
 
 @pytest.mark.l1
 @pytest.mark.verifies("geometry-line-domain")
-@pytest.mark.parametrize(("chart", "breakpoints"), [b[1:] for b in _BODIES], ids=[b[0] for b in _BODIES])
-@pytest.mark.rests_on(_HERE + "test_the_density_is_the_beam_density_times_the_folded_directions",
-                      _CHORD + "test_every_slot_length_matches_the_closed_form",
-                      _MEASURE + "test_cauchys_mean_chord_is_four_volume_over_surface")
-def test_cauchys_formula_on_the_line_quotient(chart, breakpoints) -> None:
-    """[LD3] The integral over the domain of density x the 3-D chord length through the body is 4 pi x its measure.
+@pytest.mark.parametrize("group", _LAW, ids=[g.name for g in _LAW])
+@pytest.mark.rests_on(_HERE + "test_one_reading_stands_for_the_generic_stratum")
+def test_cauchys_law_on_every_line_quotient(group: Realization) -> None:
+    """The integral of the body's chord against the line measure is 4 pi times the body's measure per unit of U, to
+    2e-3 (the Sobol rows over the sphere; the fibre integrals are Gauss-Legendre)."""
+    assert abs(_cauchy_ratio(group) - 1.0) <= 2e-3
 
-    The chord lengths are the kernel's (every slot inside the body: the cavity of a
-    hollow body is outside it); the measure is ``orbit_volume.cell_measures`` (the one
-    definition); the rule is this file's: per piece b = r_j sin(phi) (absorbing
-    each chord's square-root end), Gauss-Legendre in theta, and in mu on each
-    sign. 64 n P eps (the reduction depth; `[M]` on the spec's prototype with the
-    reference's own rule: 0 sphere, 7.1e-13 cylinder at 16, 2.2e-16 slab). First
-    reds (`[M]` the spec's arms): the sphere's fold 2 pi: -0.50; the cylinder's fold 2 pi: -0.50;
-    the cylinder density without |P Omega|: +0.53; the slab without |mu|: +13.
-    """
-    domain = ORIENTED_LINES.quotient(chart.by)
-    q, w = _test_rule(chart, breakpoints)
-    partition = ConcentricPartition.of(_COORD_OF[chart], breakpoints)
-    chord = partition.chord(domain.lines(q))
-    inside = (chord.slot_region < partition.n_regions) & np.isfinite(chord.slot_length)
-    length = np.sum(np.where(inside, chord.slot_length, 0.0), axis=-1)
-    total = float(np.sum(w * domain.density(q) * length))
-    want = 4.0 * math.pi * float(np.sum(chart.orbit_volume.cell_measures(np.asarray(breakpoints))))
-    pieces = len([r for r in breakpoints if r > 0.0])
-    assert abs(total / want - 1.0) <= 64 * _N * pieces * _EPS, f"{total / want - 1.0:.2e}"
+
+def _ratios_with_constant(monkeypatch: pytest.MonkeyPatch, weyl: int) -> dict[str, float]:
+    def constant(self) -> float:
+        return unit_ball_volume(self.exponent) * weyl / 2.0
+
+    monkeypatch.setattr(OrbitVolume, "constant", property(constant))
+    try:
+        return {g.name: _cauchy_ratio(g, n=64) for g in _LAW}
+    finally:
+        monkeypatch.undo()
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize("chart", [t[1] for t in _TABLE], ids=[t[0] for t in _TABLE])
-@pytest.mark.rests_on(_HERE + "test_the_line_quotient_of_each_row",
-                      _CHART + "test_the_image_of_a_line_and_its_shift")
-def test_the_representative_lines_carry_their_coordinates(chart) -> None:
-    """[LD4] b of each representative line under ``chord.line_image`` is the coordinate b to 2 ulp; cos(theta) its axial
-    cosine, bitwise; the slab line's Omega_x is mu, bitwise; every direction a unit vector.
-
-    Not bitwise in b (`[M]` 2026-10-06: 1 ulp at b = 0.3, theta = 0.2): a ``Line``
-    stores its moment p x Omega and returns its foot as Omega x m, so the foot's
-    b is 0.3 (Omega_x^2 + Omega_z^2) rounded, and the docstring of
-    the retired ``LineDomain.lines`` ("bit for bit") claimed more than the kernel's Plücker
-    representation delivers. First red: the representative foot at (b, 0, 0) with an in-plane direction
-    having an x component (the image's b is then not the coordinate).
-    """
-    domain = ORIENTED_LINES.quotient(chart.by)
-    q = _grid(chart)
-    lines = domain.lines(q)
-    np.testing.assert_allclose(np.linalg.norm(lines.direction, axis=-1), 1.0, rtol=0.0, atol=2 * _EPS)
-    if domain.axes == _SLAB_AXES:
-        np.testing.assert_array_equal(lines.direction[:, 0], q[:, 0])
-    else:
-        np.testing.assert_allclose(line_image(chart, lines).impact_parameter, q[:, 0], rtol=2 * _EPS, atol=0.0)
-        if domain.axes == _CYLINDER_AXES:
-            np.testing.assert_array_equal(lines.direction[:, 2], np.cos(q[:, 1]))
-
-
-_BAD = [
-    ("sphere_b_negative", _SPH, [[-1e-12]], "lies in"),
-    ("sphere_b_nan", _SPH, [[math.nan]], "lies in"),
-    ("sphere_b_inf", _SPH, [[math.inf]], "lies in"),
-    ("cylinder_theta_above", _CYL, [[0.3, math.pi / 2 + 1e-12]], "lies in"),
-    ("cylinder_theta_below", _CYL, [[0.3, -1e-12]], "lies in"),
-    ("slab_mu_above", _SLAB, [[1.0 + 1e-12]], "lies in"),
-    ("cylinder_one_coordinate", _CYL, [[0.3]], "have shape"),
-    ("sphere_two_coordinates", _SPH, [[0.3, 0.1]], "have shape"),
-]
+@pytest.mark.parametrize("weyl", [1, 2])
+def test_the_law_reddens_when_the_fold_is_wrong_in_either_direction(monkeypatch: pytest.MonkeyPatch, weyl: int) -> None:
+    """X1: with |W| forced to ``weyl`` everywhere, every row whose true fold differs reads off 1 by a factor 2, and
+    at least one row moves in each direction."""
+    readings = _ratios_with_constant(monkeypatch, weyl)
+    truth = {g.name: ORIENTED_LINES.quotient(g).over(_GENERIC).plane.orbit_volume.weyl_order for g in _LAW}
+    moved = [name for name, r in readings.items() if abs(r - 1.0) > 0.25]
+    assert moved and sorted(moved) == sorted(n for n, w in truth.items() if w != weyl), (moved, truth)
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize("verb", ["lines", "density"])
-@pytest.mark.parametrize(("chart", "bad", "fragment"), [b[1:] for b in _BAD], ids=[b[0] for b in _BAD])
-def test_a_coordinate_off_the_domain_is_refused(chart, bad, fragment, verb) -> None:
-    """[LD5] A coordinate outside its bound or not finite, or of the wrong width, is refused by its own fragment.
-
-    The two fragments are disjoint (asserted once). First red: either guard
-    deleted (its legs return a line or a density silently).
-    """
-    assert "lies in" not in "have shape" and "have shape" not in "lies in"
-    with pytest.raises(ValueError, match=fragment):
-        getattr(ORIENTED_LINES.quotient(chart.by), verb)(np.array(bad))
-
-
-# ── U6 gates (``.claude/plans/ontology_w6_spec.md`` 6.7 and the G6 rows of 6.13) ────────────────────────────────────────
-
-import hashlib  # noqa: E402
-import itertools  # noqa: E402
-
-from orpheus.geometry.chord import RadialImage  # noqa: E402
-from orpheus.geometry.line import Line  # noqa: E402
-from orpheus.geometry.manifold import SPHERE, LineQuotient  # noqa: E402
-from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization  # noqa: E402
-from tests.gates.geometry import test_spatial_quotient_law as _law  # noqa: E402
-from tests.gates.geometry._tables.chart_lines import CHART_LINES  # noqa: E402
-
-_E = np.eye(3)
-
-
-def _digest(a) -> str:
-    """sha256 of the float64 bytes, the encoding ``scratch/ontology/w6/open/U6/tables/capture_u6.py`` recorded the retired ``Chart`` with."""
-    return hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=float)).tobytes()).hexdigest()
-
-
-def _points(seed: int, bounds, n: int = 2001) -> np.ndarray:
-    """The capture's sample: uniform in the box (the impact parameter capped at 3), first and last rows at the corners."""
-    lo = np.array([b[0] for b in bounds], dtype=float)
-    hi = np.array([min(b[1], 3.0) for b in bounds], dtype=float)
-    q = lo + (hi - lo) * np.random.default_rng(seed).uniform(size=(n, len(bounds)))
-    if len(bounds):
-        q[0], q[1] = lo, hi
-    return q
-
-
-def _hexbounds(bounds) -> tuple:
-    return tuple((float(a).hex(), float(b).hex()) for a, b in bounds)
-
-
-_ROWS = [("CARTESIAN", CoordSystem.CARTESIAN), ("CYLINDRICAL", CoordSystem.CYLINDRICAL), ("SPHERICAL", CoordSystem.SPHERICAL)]
+@pytest.mark.parametrize("group", _LAW, ids=[g.name for g in _LAW])
+def test_one_reading_stands_for_the_generic_stratum(group: Realization) -> None:
+    """The fibre's orbit volume at 8 seeded generic directions (``default_rng(20261216)``, standard normal, normalised)
+    equals the one at the generic direction the law reads."""
+    lines = ORIENTED_LINES.quotient(group)
+    want = lines.over(_GENERIC).plane.orbit_volume
+    for omega in np.random.default_rng(20261216).standard_normal((8, 3)):
+        assert lines.over(omega / np.linalg.norm(omega)).plane.orbit_volume == want
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize(("name", "coord"), _ROWS, ids=[r[0].lower() for r in _ROWS])
-def test_g6a_the_line_quotient_reads_the_retired_line_domain_bitwise(name: str, coord: CoordSystem) -> None:
-    """[G6a, the digest half] On each row: axes, bounds, the representative lines' feet and directions, the density, the
-    beam density and the projected speed equal the retired ``Chart(coord).line_domain()`` / ``Chart.beam_density`` /
-    ``Chart.projected_speed`` bit for bit (sha256 of float64 bytes; the record is ``_tables/chart_lines.py``, captured on
-    the base tree by ``scratch/ontology/w6/open/U6/tables/capture_u6.py``). First red `[M]` 2026-12-16: the cylinder's direction density as the w box's
-    4 pi with no sin(theta) (the density digest moves); ``beam_density`` with ``k = dim(section) - 2`` in place of the fibre's
-    orbit volume (the sphere's and the cylinder's beam digests move).
-    """
-    lines, record = ORIENTED_LINES.quotient(group_of(coord, 1)), CHART_LINES[name]
-    assert lines.axes == record["axes"]
-    assert _hexbounds(lines.bounds) == record["bounds"]
-    q = _points(0, lines.bounds)
-    ln = lines.lines(q)
-    assert _digest(ln.foot) == record["foot"]
-    assert _digest(ln.direction) == record["direction"]
-    assert _digest(lines.density(q)) == record["density"]
-    b = np.random.default_rng(1).uniform(0.0, 3.0, 2001)
-    om = np.random.default_rng(2).normal(size=(2001, 3))
-    om /= np.linalg.norm(om, axis=1)[:, None]
-    assert _digest(lines.beam_density(b, om)) == record["beam_density"]
-    assert _digest(lines.spatial.projected_speed(om)) == record["projected_speed"]
-
-
-# ---- the Cauchy law beyond the three rows: a test-side chord against production's fibre and direction box -------------
-
-_NO_LATTICE = Lattice(CoordinateSubspace(3, ()), ())
-
-
-def _population() -> list[Realization]:
-    """The groups the spatial law admits (``test_spatial_quotient_law``'s generators, twists and translation sets)."""
-    seen: dict[Realization, None] = {}
-    for k in range(4):
-        for gens in itertools.combinations(_law.GENERATORS, k):
-            for twists in _law.ROTATIONS.values():
-                for u in itertools.chain.from_iterable(itertools.combinations(range(3), n) for n in range(4)):
-                    try:
-                        g = Realization.generated_by(tuple(_law.GENERATORS[x] for x in gens),
-                                                     tuple(twists) + tuple((np.zeros((3, 3)), _E[i]) for i in u), _NO_LATTICE)
-                    except ValueError:
-                        continue
-                    seen.setdefault(g, None)
-    out = []
-    for g in seen:
-        try:
-            if g.orbit_stabiliser == g:
-                RealSpace(3).quotient(g)
-                out.append(g)
-        except (ValueError, NotImplementedError):
-            continue
-    return out
-
-
-def _admitted() -> list[LineQuotient]:
-    admitted = []
-    for g in _population():
-        try:
-            lines = ORIENTED_LINES.quotient(g)
-            lines.fibre  # noqa: B018
-        except NotImplementedError:
-            continue
-        admitted.append(lines)
-    return admitted
-
-
-_ADMITTED = _admitted()
-
-
-def _ball_chord(perp: list[int], foot: np.ndarray, omega: np.ndarray) -> np.ndarray:
-    """The chord of the line (foot, omega) through the unit ball of the columns ``perp`` (|P_perp x| <= 1)."""
-    p, d = foot[:, perp], omega[:, perp]
-    a, b, c = (d * d).sum(-1), 2.0 * (p * d).sum(-1), (p * p).sum(-1) - 1.0
-    disc = b * b - 4.0 * a * c
-    ok = (disc > 0.0) & (a > 0.0)
-    return np.where(ok, np.sqrt(np.where(ok, disc, 0.0)) / np.where(a > 0.0, a, 1.0), 0.0)
-
-
-def _cauchy_ratio(lines: LineQuotient, n_qmc: int = 2 ** 16) -> float:
-    """The integral over the line quotient of chord x density, over 4 pi x the ball's measure per unit of U.
-
-    The directions run over the whole sphere, uniformly (a Sobol sample of (w, phi), weight 4 pi / n): the integrand is
-    invariant under the group, so its integral over S^2 is its integral over the direction quotient against the
-    quotient's pushed-forward measure, and the gate shares no direction chart with production. The fibre's density is
-    production's (``beam_density``); only the foot of a fibre coordinate is built here: the origin for a point fibre,
-    ``b (Omega x P_Omega e_u)/|.|`` for a line fibre, ``b f`` with ``f`` a unit vector of the impact plane for a radial
-    one. The impact parameter runs over [0, 1] where the fibre folds it (constant 2, or the radial fibre) and over
-    [-1, 1] otherwise.
-    """
-    from scipy.stats import qmc
-
-    fibre, u = lines.fibre, lines.by.component.translations.axes
-    perp = [i for i in range(3) if i not in u]
-    measure = {3: 4.0 * math.pi / 3.0, 2: math.pi, 1: 2.0}[len(perp)]
-    folded = fibre.exponent == 2 or fibre.constant == 2.0
-    tail = [] if len(u) == 2 else [(0.0, 1.0) if folded else (-1.0, 1.0)]
-    bounds = [(-1.0, 1.0), (0.0, 2.0 * math.pi)] + tail
-    lo, hi = np.array([b[0] for b in bounds]), np.array([b[1] for b in bounds])
-    q = lo + qmc.Sobol(len(bounds), seed=0).random(n_qmc) * (hi - lo)
-    wq = np.full(n_qmc, float(np.prod(hi - lo)) / n_qmc)              # dOmega = dw dphi (Archimedes)
-    w, phi = q[:, 0], q[:, 1]
-    s_ = np.sqrt(np.clip(1.0 - w * w, 0.0, None))
-    omega = np.stack([s_ * np.cos(phi), s_ * np.sin(phi), w], axis=-1)
-    b = q[:, 2] if q.shape[1] > 2 else np.zeros(len(q))
-    if len(u) == 2:
-        foot = np.zeros_like(omega)
-    elif len(u) == 1:
-        along = _E[u[0]] - omega * omega[:, [u[0]]]
-        foot = b[:, None] * np.cross(omega, along / np.linalg.norm(along, axis=1)[:, None])
-    else:
-        f = np.cross(omega, _E[0])
-        small = np.linalg.norm(f, axis=1) < 1e-8
-        f[small] = np.cross(omega[small], _E[1])
-        foot = b[:, None] * f / np.linalg.norm(f, axis=1)[:, None]
-    density = lines.beam_density(np.abs(b), omega)
-    return float(np.sum(wq * density * _ball_chord(perp, foot, omega))) / (4.0 * math.pi * measure)
-
-
-@pytest.mark.l1
-@pytest.mark.verifies("geometry-line-domain")
-@pytest.mark.parametrize("lines", _ADMITTED, ids=[ln.by.name for ln in _ADMITTED])
-def test_g6a_cauchys_law_on_every_admitted_line_quotient(lines: LineQuotient) -> None:
-    """[G6a, the law half] For every admitted line quotient (`[M]` 2026-12-16: 11 of the 36 groups the spatial law admits;
-    16 have a linear part outside the sphere table, 9 a finite generic fibre group, the fibre's scope edge), the integral
-    of the chord through the ball ``|P_{U perp} x| <= 1`` against production's line measure is 4 pi times the ball's
-    measure per unit of U. 2e-3 (the quasi-Monte Carlo rows; the Gauss-Legendre rows read 1e-7 `[M]`).
-    """
-    assert len(_ADMITTED) == 11, [ln.by.name for ln in _ADMITTED]
-    assert abs(_cauchy_ratio(lines) - 1.0) <= 2e-3
+@pytest.mark.parametrize("coord", [CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL], ids=["cylinder", "sphere"])
+def test_the_cp_direction_reads_the_generic_fibre(coord: CoordSystem) -> None:
+    """The cp solver asks the fibre over e_x, a direction with a larger isotropy than the generic one; its orbit volume is
+    still the generic one on the 1-D cylinder and the sphere, so the solver's density is the disintegration's."""
+    lines = ORIENTED_LINES.quotient(group_of(coord, 1))
+    assert lines.over(_E[0]).plane.orbit_volume == lines.over(_GENERIC).plane.orbit_volume
 
 
 @pytest.mark.foundation
-def test_g6a_the_cauchy_reading_reddens_when_the_fibre_loses_its_fold(monkeypatch: pytest.MonkeyPatch) -> None:
-    """X1 for G6a: with the fibre's fold dropped (the radial fibre's pi taken as pi/2, a line fibre's 2 as 1), the law
-    reads 0.5 on the sphere and the 1-D cylinder and stays 1 on the slab (its fibre is a point). In process."""
-    original = LineQuotient.beam_density
+@pytest.mark.parametrize("group", _LAW, ids=[g.name for g in _LAW])
+def test_the_fibre_lifts_and_reads_its_coordinates(group: Realization) -> None:
+    """``coordinates(lines(c)) == c`` to 8 ulp of the coordinate's size; every representative line runs along the
+    fibre's direction; the coordinates are constant on the orbits of the isotropy and the projected translations
+    (seeded impact points, ``default_rng(5)``)."""
+    fibre = ORIENTED_LINES.quotient(group).over(_GENERIC)
+    k = fibre.plane.section.dimension
+    rng = np.random.default_rng(5)
+    c = np.abs(rng.uniform(0.1, 1.5, size=(16, k)))
+    lines = fibre.lines(c)
+    np.testing.assert_allclose(fibre.coordinates(lines), c, rtol=8 * np.finfo(float).eps, atol=8 * np.finfo(float).eps)
+    np.testing.assert_array_equal(lines.direction, np.broadcast_to(fibre.direction, lines.direction.shape))
+    impact = rng.standard_normal((16, 3))
+    impact -= np.outer(impact @ fibre.direction, fibre.direction)
+    here = fibre.coordinates(Line.through(impact, np.broadcast_to(fibre.direction, impact.shape)))
+    H, _ = _isotropy_by_hand(group, fibre.direction)
+    for Q in H:
+        moved = Line.through(impact @ Q.T, np.broadcast_to(fibre.direction, impact.shape))
+        np.testing.assert_allclose(fibre.coordinates(moved), here, atol=1e-12)
+    for u in group.translation_axes:
+        moved = Line.through(impact + 0.7 * _E[u], np.broadcast_to(fibre.direction, impact.shape))
+        np.testing.assert_allclose(fibre.coordinates(moved), here, atol=1e-12)
 
-    def unfolded(self, b, d):
-        f = self.fibre
-        fold = 0.5 if (f.exponent == 2 or f.constant == 2.0) else 1.0
-        return fold * f.at(np.asarray(b, dtype=float)) * self.spatial.projected_speed(d)
 
-    monkeypatch.setattr(LineQuotient, "beam_density", unfolded)
-    readings = {c.name: _cauchy_ratio(ORIENTED_LINES.quotient(group_of(c, 1))) for _, c in _ROWS}
-    monkeypatch.setattr(LineQuotient, "beam_density", original)
-    assert abs(readings["SPHERICAL"] - 0.5) <= 2e-3 and abs(readings["CYLINDRICAL"] - 0.5) <= 2e-3
-    assert abs(readings["CARTESIAN"] - 1.0) <= 2e-3
+_FIXED = "a translation along each line fixes it"
+
+
+def test_a_direction_in_the_span_of_the_translations_is_refused_by_name() -> None:
+    """Omega in the span U of the translations: a translation along the line fixes it, its stabiliser is not compact, and
+    the refusal says so. The slab's in-plane directions (e_y, e_z, and their bisector), the cylinder's axis (both
+    senses), and for E(3), the one group of the population whose translations span space, every direction: the generic
+    one and the three axes. Control: the slab's and the cylinder's generic direction answer a fibre."""
+    for coord, omegas in ((CoordSystem.CARTESIAN, (_E[1], _E[2], (_E[1] + _E[2]) / math.sqrt(2.0))),
+                          (CoordSystem.CYLINDRICAL, (_E[2], -_E[2]))):
+        lines = ORIENTED_LINES.quotient(group_of(coord, 1))
+        for omega in omegas:
+            with pytest.raises(ValueError, match=_FIXED):
+                lines.over(omega)
+        assert lines.over(_GENERIC).speed > 0.0
+    (e3,) = [g for g in _POPULATION if len(g.translation_axes) == 3]
+    assert e3.name == "T_xyz:O3" and [g for g in _POPULATION if g not in _LAW] == [e3]
+    for omega in (_GENERIC, *_E):
+        with pytest.raises(ValueError, match=_FIXED):
+            ORIENTED_LINES.quotient(e3).over(omega)
 
 
 @pytest.mark.foundation
 def test_g6d_the_verb_successors_on_the_three_rows() -> None:
     """[G6d] The retired ``Chart`` verbs and their successors on the three rows, by hand: ``acts_on_kept_space`` is a
-    non-trivial Weyl group, ``kept_columns`` the orbit volume's exponent, ``measure_density`` ``orbit_volume.at``,
+    folded section, ``kept_columns`` the orbit volume's exponent, ``measure_density`` ``orbit_volume.at``,
     ``line_domain().shape`` the line quotient's direction factor (O3, Dinfh, O2_x). ``directions_at`` has no production
-    successor (ruling S1 of U6: the references' ``BodyForms.directions_at``).
+    successor: the references' ``BodyForms.directions_at`` holds it.
     """
     table = {"CARTESIAN": (False, 1, "O2_x"), "CYLINDRICAL": (True, 2, "Dinfh"), "SPHERICAL": (True, 3, "O3")}
     for name, coord in _ROWS:

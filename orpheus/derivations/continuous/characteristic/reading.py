@@ -21,11 +21,11 @@ spec's C6).
 
 **The lines through a point are the line rule's.** A line through the point
 :math:`x` at orbit coordinate :math:`c` with impact parameter :math:`b \le c`
-is congruent, under the chart's group, to the line domain's canonical line
+is congruent, under the body's group, to the line box's canonical line
 of the same coordinates (:meth:`~orpheus.derivations.common.body_forms.LineBox.lines`),
 and :math:`x` lies on it at the two signed positions :math:`\pm\sqrt{c^2 -
 b^2}` from its closest approach: one inward, one outward. So the directions
-at :math:`x` are integrated over the line domain's own coordinates, by the
+at :math:`x` are integrated over the line box's own coordinates, by the
 line rule's own constructors (:func:`~.lines.impact_rule`,
 :func:`~.lines.polar_rule`, :func:`~.lines.cosine_rule`) on the panel
 partition with :math:`c` inserted as one more end, keeping the impact
@@ -153,7 +153,7 @@ def _on_emission(stacked: np.ndarray, transport: GroupTransport) -> np.ndarray:
 
 @dataclass(frozen=True, eq=False)
 class PointRule:
-    r"""The directions at a point as the line domain's lines through it, weighted by :math:`\mathrm d\Omega/4\pi`.
+    r"""The directions at a point as the line box's lines through it, weighted by :math:`\mathrm d\Omega/4\pi`.
 
     Built by :meth:`of`. Each line passes through the point once on each
     :attr:`side` of its closest approach, both readings with the line's
@@ -174,7 +174,7 @@ class PointRule:
     def side(self) -> np.ndarray:
         r"""The sides of the closest approach each line is read at, ``(q,)``: both, off a radial chart's singular stratum; the approach itself otherwise."""
         forms = self.lines.basis.forms
-        on_axis = forms.directions_at(self.orbit_coordinate).on_stratum
+        on_axis = forms.on_stratum(self.orbit_coordinate)
         return np.array([-1.0, 1.0]) if forms.radial and not on_axis else np.array([0.0])
 
     @classmethod

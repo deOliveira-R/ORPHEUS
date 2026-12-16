@@ -1766,7 +1766,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
     @pytest.mark.foundation
     def test_the_HARNESS_fold_answer_now_agrees_with_the_kernel(self) -> None:
         r"""⭐ ``tests/_harness/references.py``'s partner map is derived from
-        ``_embedded_nodes`` (``GSpace.ambient_points`` since S5), so R4 moves ONE of its 33 (rule × axis) answers per
+        ``_embedded_nodes`` (``PointSpace.ambient_points`` since S5), so R4 moves ONE of its 33 (rule × axis) answers per
         fold — and it moves it INTO agreement with the kernel.
 
         ``[M]`` 2026-09-03: 31 of 33 answers unchanged; the 2 that move are

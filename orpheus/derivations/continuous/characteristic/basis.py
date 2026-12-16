@@ -56,11 +56,6 @@ from orpheus.values.scalars import canonical_reals
 from .grading import graded_ends
 
 
-def _on_stratum(forms: BodyForms, orbit_coordinate: np.ndarray) -> np.ndarray:
-    """Whether each orbit coordinate is on the body's singular stratum (a solid body's centre or axis)."""
-    return np.isin(orbit_coordinate, forms.strata)
-
-
 def _even_coordinate(reference: np.ndarray) -> np.ndarray:
     r"""An even panel's coordinate :math:`(c/h)^2` from the reference :math:`x = 2c/h - 1`: :math:`((x + 1)/2)^2`.
 
@@ -101,7 +96,7 @@ class PanelBasis(ContentIdentity):
     **The coordinate word is held once.** The body's partition (:attr:`regions`) and the panel ends' partition
     (:attr:`partition`) are derived from the one table (:attr:`forms`, keyed on the word) through the partition's one
     door, :meth:`~orpheus.geometry.chord.ConcentricPartition.of`, so two partitions on two orbit spaces cannot be
-    spelled (the orchestrator's ruling on W6's U6, 2026-12-16; no caller posed a basis, 0 of 24 constructions).
+    spelled; the basis is posed from the table and the breakpoints, since no caller held a partition of its own.
 
     Attributes
     ----------
@@ -150,7 +145,7 @@ class PanelBasis(ContentIdentity):
         if layers < 0 or not 0.0 < ratio < 1.0:
             raise ValueError(f"grading takes layers >= 0 and a ratio in (0, 1); got {layers}, {ratio}")
         r = np.asarray(breakpoints, dtype=float)
-        graded = ~_on_stratum(forms, r)
+        graded = ~forms.on_stratum(r)
         ends = [r[0]]
         for k in range(len(r) - 1):
             ends += graded_ends(r[k], r[k + 1], graded[k], graded[k + 1], layers, ratio) + [r[k + 1]]
@@ -185,7 +180,7 @@ class PanelBasis(ContentIdentity):
     @cached_property
     def even(self) -> np.ndarray:
         r"""Whether each panel's functions are polynomials in :math:`c^2`, ``(P,)``: the panel whose lower end is a singular stratum."""
-        return _on_stratum(self.forms, np.asarray(self.partition.breakpoints[:-1]))
+        return self.forms.on_stratum(np.asarray(self.partition.breakpoints[:-1]))
 
     @cached_property
     def nodes(self) -> np.ndarray:

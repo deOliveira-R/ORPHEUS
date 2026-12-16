@@ -43,7 +43,7 @@ from orpheus.derivations.continuous.characteristic import (
 from orpheus.derivations.continuous.characteristic import reference as reference_module
 from orpheus.derivations.continuous.characteristic.lines import Lines, OpticalScale, polar_rule
 from orpheus.derivations.continuous.characteristic.reading import PointRule
-from orpheus.geometry.chord import RadialImage, line_image
+from orpheus.geometry.chord import RadialImage
 from orpheus.numerics.mesh_free_function import RegionwiseConstant
 from orpheus.numerics.observable import FluxIntegral, PointValue, Ratio
 from orpheus.numerics.question import Eigen, FixedSource, Nearest, Response
@@ -245,7 +245,7 @@ def _rule_geometry(chart, breakpoints, laws, x):
     rule = PointRule.of(basis, _walls(chart, breakpoints, laws), np.asarray(_SIGMA[0]), x, 8)
     coordinates, weights, levels = _product(rule.lines)
     lines = basis.forms.line_box.lines(coordinates)
-    image = line_image(basis.regions.quotient, lines)
+    image = basis.regions.image(lines)
     if levels is not None and isinstance(image, RadialImage):
         image = image.at_level(*levels)
     t = image.parameters_at(np.array([x]), rule.side)                                    # (L, q)

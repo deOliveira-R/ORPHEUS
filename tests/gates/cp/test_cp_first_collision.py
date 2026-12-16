@@ -12,7 +12,7 @@ share no line integral, no impact-parameter rule and no density with CP.
 
 Until #578 the sphere's density over the impact parameter was spelled ``y``
 with a literal 2 (the cylinder's two lines at ``+-y``) where the measure is
-``2 pi y`` (``LineQuotient.beam_density``): production and the ``flat_source_cp``
+``2 pi y`` (``LineQuotient.over(Omega).density``): production and the ``flat_source_cp``
 reference both read ``1/pi`` of the closed form (`[M]` 2026-10-10, ratio
 3.1416 at tau = 0.1, 1, 5), and agreed with each other because they share the
 spelling (X4). White-boundary renormalisation hid it from every k gate; it was
@@ -93,7 +93,7 @@ _RTOL = {("production", CoordSystem.SPHERICAL): 2e-10, ("reference", CoordSystem
 
 @pytest.mark.l1
 @pytest.mark.rests_on("tests/gates/derivations/test_chord_half_lengths.py::test_each_shell_of_the_half_chord_is_exact_to_a_few_ulp",
-                      "tests/gates/geometry/test_quotient_rows.py::test_the_beam_density_of_each_chart")
+                      "tests/gates/geometry/test_quotient_rows.py::test_the_fibre_density_of_each_row")
 @pytest.mark.parametrize("route", ["production", "reference"])
 @pytest.mark.parametrize("coord", [pytest.param(CoordSystem.SPHERICAL, id="sphere", marks=pytest.mark.catches("ERR-107")),
                                    pytest.param(CoordSystem.CYLINDRICAL, id="cylinder"),

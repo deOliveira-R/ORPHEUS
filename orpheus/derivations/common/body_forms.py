@@ -7,19 +7,27 @@ coordinates with their densities: the directions at a point modulo the point's s
 oriented lines modulo the body's symmetry (:class:`LineBox`).  This module holds them in closed form, on numpy, keyed on
 the coordinate word: a table of three rows and no group object.
 
-**Why a reference keeps its own table** (the user's ruling of 2026-10-06, kept by the orchestrator's ruling S1 on W6's
-unit U6, 2026-12-16).  A closed reference imports neither :mod:`orpheus.geometry.manifold` nor
-:mod:`orpheus.geometry.symmetry`; production derives the same quantities from the orbit space of the body's group
-(:class:`~orpheus.geometry.manifold.LineQuotient`, :meth:`~orpheus.geometry.manifold.Quotient.projected_speed`,
+**Why a reference keeps its own table.**  A closed reference is insulated from production's numerics, so it imports
+neither :mod:`orpheus.geometry.manifold` nor :mod:`orpheus.geometry.symmetry`; production derives the same quantities
+from the orbit spaces of the body's group (the line quotient's fibre over a direction,
+:meth:`LineQuotient.over <orpheus.geometry.manifold.LineQuotient.over>`; the speed the group answers,
+:meth:`Realization.projected_speed <orpheus.geometry.symmetry.Realization.projected_speed>`; the orbit volume,
 :class:`~orpheus.geometry.orbit_volume.OrbitVolume`).  The duplicate is deliberate: the gate
 ``tests/gates/derivations/test_body_forms_agree.py`` holds production's derived answers against these closed forms, two
-derivations of one quantity.  What the two sides still share, and so what that gate is not evidence for: the measure
-coordinate :math:`T = r^d` (:meth:`~orpheus.geometry.coord.CoordSystem.measure_density` here,
-:class:`~orpheus.geometry.coord.MeasureCoordinate` under the orbit volume there), and
-:class:`~orpheus.geometry.line.Line`, whose foot both read back.
+derivations of one quantity.
 
-The table was written from the retired ``orpheus.geometry.chart`` (``Chart``, ``DirectionDomain``, ``LineDomain`` at
-``a4433fbbd``), trimmed to what a reference reads: every value it returns is bitwise that code's.
+**What the two sides share at run time**, and so what that gate is not evidence for:
+
+- the measure coordinate :math:`T = r^d`: :meth:`~orpheus.geometry.coord.CoordSystem.measure_density` here,
+  :class:`~orpheus.geometry.coord.MeasureCoordinate` under the orbit volume there;
+- :class:`~orpheus.geometry.line.Line`, whose foot and direction both sides read back;
+- the chord: the references' line kernels read
+  :meth:`ConcentricPartition.chord <orpheus.geometry.chord.ConcentricPartition.chord>` of their representative lines, as
+  production's collision-probability solver does; the partition is the references' input, and it reaches the orbit
+  space through :mod:`orpheus.geometry.chord` (issue #814 asks whether an input may carry it).
+
+The table was written from the retired line and direction charts of the geometry layer, trimmed to what a reference
+reads: every value it returns is bitwise theirs (``tests/gates/derivations/test_body_forms.py``).
 """
 
 from __future__ import annotations
@@ -64,7 +72,7 @@ class BodyForms:
                 assert_never(unreachable)
 
     @property
-    def kept_columns(self) -> int:
+    def _kept_columns(self) -> int:
         r"""The number :math:`d` of canonical-frame columns the coordinate keeps: the exponent of :math:`T = r^d`."""
         return self.coord.measure_coordinate.exponent
 
@@ -72,6 +80,10 @@ class BodyForms:
     def strata(self) -> tuple[float, ...]:
         """The coordinate values of the singular stratum (the centre, the axis): 0.0 where the coordinate is a distance."""
         return (0.0,) if self.radial else ()
+
+    def on_stratum(self, orbit_coordinate: "float | np.ndarray") -> np.ndarray:
+        """Whether each orbit coordinate is on the singular stratum (a solid body's centre or axis), of the input's shape."""
+        return np.isin(orbit_coordinate, self.strata)
 
     def measure_density(self, orbit_coordinate: np.ndarray) -> np.ndarray:
         r"""The density of the measure in the coordinate, the area of its level set
@@ -81,7 +93,7 @@ class BodyForms:
     def projected_speed(self, directions: np.ndarray) -> np.ndarray:
         r"""The length :math:`|P\Omega|` of the kept components of unit directions ``(..., 3)``, ``(...,)``: the speed of a
         line's image in the kept space.  Computed with scaling, never as :math:`1 - \Omega_z^2`."""
-        return _norm(_as_vectors(directions)[..., : self.kept_columns])
+        return _norm(_as_vectors(directions)[..., : self._kept_columns])
 
     def beam_density(self, impact_parameter: np.ndarray, directions: np.ndarray) -> np.ndarray:
         r"""The density over the impact parameter :math:`b \ge 0` of the parallel-beam measure on lines,
@@ -90,7 +102,7 @@ class BodyForms:
         speed = self.projected_speed(directions)
         if not self.radial:
             return speed
-        k = self.kept_columns - 2
+        k = self._kept_columns - 2
         sphere_area = 2.0 * pi ** ((k + 1) / 2.0) / gamma((k + 1) / 2.0)
         return sphere_area * np.asarray(impact_parameter, dtype=float) ** k * speed
 
@@ -171,13 +183,13 @@ class DirectionBox:
     @property
     def on_stratum(self) -> bool:
         """Whether the point is on the singular stratum (the sphere's centre, the cylinder's axis)."""
-        return self.orbit_coordinate in self.forms.strata
+        return bool(self.forms.on_stratum(self.orbit_coordinate))
 
     @property
     def shape(self) -> DirectionShape:
         """The box's shape, from the body and whether the point is on the stratum."""
         forms = self.forms
-        if not forms.radial or forms.kept_columns == 3:
+        if not forms.radial or forms._kept_columns == 3:
             return DirectionShape.WHOLE if self.on_stratum else DirectionShape.COSINE
         return DirectionShape.AXIAL_COSINE if self.on_stratum else DirectionShape.ANGLE_AXIAL
 
@@ -260,17 +272,13 @@ class LineBox:
         forms = self.forms
         if not forms.radial:
             return LineShape.COSINE
-        return LineShape.IMPACT if forms.kept_columns == 3 else LineShape.IMPACT_POLAR
+        return LineShape.IMPACT if forms._kept_columns == 3 else LineShape.IMPACT_POLAR
 
     @property
     def axes(self) -> tuple[str, ...]:
-        """The coordinate names, in order."""
+        """The coordinate names, in order; each lies in its interval of ``_AXIS_BOUNDS`` (the impact parameter's is
+        unbounded above)."""
         return self.shape.value
-
-    @property
-    def bounds(self) -> tuple[tuple[float, float], ...]:
-        """One interval per axis; the impact parameter's is unbounded above."""
-        return tuple(_AXIS_BOUNDS[axis] for axis in self.axes)
 
     def lines(self, coordinates: np.ndarray) -> Line:
         r"""Representative oriented lines at coordinates ``(..., len(axes))``: through :math:`b\,\hat e_y` along

@@ -1,46 +1,65 @@
-"""The orbit space M/G is one concept whatever M is (W6 U6, the orchestrator's ruling S11 of 2026-12-16).
+r"""The orbit space M/G is one concept whatever M is, and the one door to it is ``GSpace.quotient``.
 
+:class:`~orpheus.geometry.manifold.GSpace` is a manifold a group of rigid motions acts on; its one verb ``quotient``
+answers an :class:`~orpheus.geometry.manifold.OrbitSpace`, and each base narrows the type returned. Two kinds of G-space
+are in the closed sum: a :class:`~orpheus.geometry.manifold.PointSpace`, whose elements are points of the space the
+motions act on or orbits of such points (it answers ``ambient_points``), and the oriented lines, whose elements are not
+points (a motion acts on a line by :math:`(\Omega, p) \mapsto (Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))`).
 :class:`~orpheus.geometry.manifold.OrbitSpace` is the head of the concept ``orbit``: it holds the base, the group and the
-name, and nothing an orbit space of oriented lines cannot answer. :class:`~orpheus.geometry.manifold.Quotient` (data
-derived from a flat section, on a flat base or the unit sphere) and :class:`~orpheus.geometry.manifold.LineQuotient` (data
-derived from a bundle over the directions) are its two arms.
+name, and is abstract through its admission, which each arm answers. :class:`~orpheus.geometry.manifold.Quotient` (data
+derived from a flat section, on a flat base or the unit sphere) and :class:`~orpheus.geometry.manifold.LineQuotient` (a
+bundle over the directions) are its two arms.
 
-- **S11a.** Every ``M.quotient(G)`` answers an ``OrbitSpace``, over every manifold of the closed sum that has a
-  ``quotient`` verb, at the trivial group and at the 1-D groups of the three bodies.
-- **S11b.** The key is ``(base, by)`` and the name is ``f"{base.name}/{by.name}"``, read from the head on both arms; two
-  orbit spaces are equal iff their keys are.
-- **S11c.** Nothing the head declares raises on a line quotient (each public member of ``OrbitSpace`` read on every
-  admitted line quotient), and the head cannot be instantiated: it is one of its arms.
-- **S11d.** ``LineQuotient`` is not a ``Quotient``: it inherits no section, fold, lift or realization (the ruling refuses
-  ``LineQuotient(Quotient)``).
+- Every G-space class in the closed sum is a ``PointSpace`` or the oriented lines, and none raises on a member its type
+  declares, read on an instance of each.
+- The action on lines is a group action: the identity acts as the identity, and the action of a product is the
+  composition of the actions, on seeded motions and lines; and it is ``Line.moved_by``.
+- Every ``M.quotient(G)`` answers an ``OrbitSpace``; the name is ``f"{base.name}/{by.name}"``, read from the head on both
+  arms; nothing the head declares raises on a line quotient; the head cannot be instantiated.
+- A line quotient is not a ``Quotient`` (it has no section, fold, lift or realization), and ``Quotient(ORIENTED_LINES,
+  g)`` is refused at its type check, pointing to ``ORIENTED_LINES.quotient(g)``.
 
-First red `[M]` at a4433fbbd plus U6's second pass: ``OrbitSpace`` does not exist (collection error), and a
-``LineQuotient`` is not an instance of any orbit-space head.
+First reds, on the tree before the split: ``PointSpace`` does not exist (a collection error); ``ORIENTED_LINES`` is no
+``GSpace``, so it has no action.
 """
 from __future__ import annotations
 
 import inspect
 
+import numpy as np
 import pytest
 
 from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import (
+    CIRCLE,
+    COSINE_INTERVAL,
     ORIENTED_LINES,
     SPHERE,
     GSpace,
     LineQuotient,
-    Manifold,
     OrbitSpace,
+    Ball,
+    OrientedLines,
+    PointSpace,
     Quotient,
     RealSpace,
 )
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import Realization
+from orpheus.geometry.transformation import RigidMotion
 
 pytestmark = pytest.mark.foundation
 
 _HERE = "tests/gates/geometry/test_orbit_space.py::"
 _BODIES = (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL)
+
+
+def _walk(cls: type) -> set[type]:
+    out = set()
+    for sub in cls.__subclasses__():
+        out |= {sub} | _walk(sub)
+    return out
 
 
 def _orbit_spaces() -> list[OrbitSpace]:
@@ -51,61 +70,112 @@ def _orbit_spaces() -> list[OrbitSpace]:
     return spaces
 
 
-def _head_members() -> list[str]:
-    """The public members the head declares (its own ``__dict__``, not an arm's)."""
-    return sorted(n for n in vars(OrbitSpace) if not n.startswith("_"))
+def _instances() -> dict[type, GSpace]:
+    """One instance of each concrete G-space class, with a member of it."""
+    return {
+        type(SPHERE): SPHERE, type(CIRCLE): CIRCLE, type(COSINE_INTERVAL): COSINE_INTERVAL, RealSpace: RealSpace(3),
+        Ball: Ball(2), Quotient: SPHERE.quotient(Realization.o2("x")), OrientedLines: ORIENTED_LINES,
+    }
 
 
-def test_s11a_every_quotient_verb_answers_an_orbit_space() -> None:
-    """Every manifold class with a ``quotient`` verb (the G-spaces and the oriented lines) answers an ``OrbitSpace``; the
-    population is read from the closed sum, and the control is that it holds both arms' bases."""
-    with_verb = {c for c in _walk(Manifold) if "quotient" in vars(c)}
-    assert {GSpace, type(ORIENTED_LINES)} <= with_verb, with_verb
+def _a_member(space: GSpace) -> np.ndarray:
+    if isinstance(space, OrientedLines):
+        return np.array([[0.0, 0.6, 0.8, 0.3, 0.8, -0.6]])
+    if isinstance(space, Quotient):
+        return np.array([[0.3]])
+    return {3: np.array([[0.0, 0.6, 0.8]]), 2: np.array([[0.6, 0.8]]), 1: np.array([[0.5]])}[space.ambient_dim]
+
+
+def test_every_g_space_is_a_point_space_or_the_lines() -> None:
+    """The closed sum: every concrete G-space class is a ``PointSpace`` or ``OrientedLines`` (the population is the
+    subclass walk, and its control is that it holds both kinds), and each answers its type's members on a member."""
+    concrete = {c for c in _walk(GSpace) if not inspect.isabstract(c)}
+    assert OrientedLines in concrete and Quotient in concrete and RealSpace in concrete
+    assert all(issubclass(c, PointSpace) or c is OrientedLines for c in concrete), concrete
+    instances = _instances()
+    assert set(instances) == concrete, concrete ^ set(instances)
+    identity = RigidMotion.identity(3)
+    for cls, space in instances.items():
+        member = _a_member(space)
+        assert space.contains(member), cls.__name__
+        motion = identity if space.acting_dimension == 3 else RigidMotion.identity(space.acting_dimension)
+        assert space.refusal(motion) is None, cls.__name__
+        np.testing.assert_allclose(np.reshape(space.action(motion).apply(member), member.shape), member)
+        if isinstance(space, PointSpace):
+            space.ambient_points(member)
+    assert not hasattr(ORIENTED_LINES, "ambient_points")
+
+
+def _seeded_lines(n: int, seed: int) -> Line:
+    rng = np.random.default_rng(seed)
+    omega = rng.standard_normal((n, 3))
+    omega /= np.linalg.norm(omega, axis=1)[:, None]
+    return Line.through(rng.standard_normal((n, 3)), omega)
+
+
+def _seeded_motion(rng: np.random.Generator) -> RigidMotion:
+    q, _ = np.linalg.qr(rng.standard_normal((3, 3)))
+    return RigidMotion(q, rng.standard_normal(3))
+
+
+def _as_points(lines: Line) -> np.ndarray:
+    return np.concatenate([lines.direction, lines.foot], axis=-1)
+
+
+def test_the_action_on_lines_is_a_group_action() -> None:
+    """On 32 seeded lines and 6 seeded motions (``default_rng(11)``, orthogonal parts from QR, both determinants): the
+    identity acts as the identity, ``action(g h) == action(g) . action(h)``, and ``action(g)`` is ``Line.moved_by(g)``,
+    to 1e-12."""
+    rng = np.random.default_rng(11)
+    lines = _seeded_lines(32, 3)
+    x = _as_points(lines)
+    np.testing.assert_allclose(ORIENTED_LINES.action(RigidMotion.identity(3)).apply(x), x, atol=1e-15)
+    motions = [_seeded_motion(rng) for _ in range(6)]
+    for g in motions:
+        np.testing.assert_allclose(ORIENTED_LINES.action(g).apply(x), _as_points(lines.moved_by(g)), atol=1e-12)
+        for h in motions:
+            composed = ORIENTED_LINES.action(g).apply(ORIENTED_LINES.action(h).apply(x))
+            np.testing.assert_allclose(ORIENTED_LINES.action(g @ h).apply(x), composed, atol=1e-12)
+    assert ORIENTED_LINES.acting_dimension == 3
+    assert ORIENTED_LINES.refusal(RigidMotion.identity(2)) is not None
+
+
+@pytest.mark.rests_on(_HERE + "test_every_g_space_is_a_point_space_or_the_lines")
+def test_every_quotient_verb_answers_an_orbit_space_named_by_the_head() -> None:
+    """Every ``M.quotient(G)`` answers an ``OrbitSpace`` of one of the two arms; the name is read from the head on both;
+    equality is equality of (base, by)."""
+    assert "name" not in vars(Quotient) and "name" not in vars(LineQuotient)
     spaces = _orbit_spaces()
     assert {type(q) for q in spaces} == {Quotient, LineQuotient}
-    assert all(isinstance(q, OrbitSpace) for q in spaces), [type(q).__name__ for q in spaces if not isinstance(q, OrbitSpace)]
-
-
-def _walk(cls: type) -> set[type]:
-    out = set()
-    for sub in cls.__subclasses__():
-        out |= {sub} | _walk(sub)
-    return out
-
-
-@pytest.mark.rests_on(_HERE + "test_s11a_every_quotient_verb_answers_an_orbit_space")
-def test_s11b_the_key_and_the_name_are_read_from_the_head() -> None:
-    """On both arms: ``key == (base, by)``, ``name == base.name + "/" + by.name``, and equality is equality of keys. The
-    head's own ``name`` is the one read (neither arm overrides it)."""
-    assert "name" not in vars(Quotient) and "name" not in vars(LineQuotient)
-    assert "key" not in vars(Quotient) and "key" not in vars(LineQuotient)
-    for q in _orbit_spaces():
-        assert q.key == (q.base, q.by), q.name
+    for q in spaces:
+        assert isinstance(q, OrbitSpace)
         assert q.name == f"{q.base.name}/{q.by.name}"
     g = group_of(CoordSystem.SPHERICAL, 1)
     assert ORIENTED_LINES.quotient(g) == LineQuotient(g) and ORIENTED_LINES.quotient(g).base is ORIENTED_LINES
-    assert ORIENTED_LINES.quotient(g).key != RealSpace(3).quotient(g).key
+    assert ORIENTED_LINES.quotient(g) != RealSpace(3).quotient(g)
 
 
-@pytest.mark.rests_on(_HERE + "test_s11a_every_quotient_verb_answers_an_orbit_space")
-def test_s11c_nothing_on_the_head_raises_on_a_line_quotient() -> None:
-    """Each public member of the head is read on every admitted line quotient of the three bodies; the head itself is
-    abstract. Control: the member list holds the key and the name."""
-    members = _head_members()
-    assert {"key", "name"} <= set(members), members
+@pytest.mark.rests_on(_HERE + "test_every_quotient_verb_answers_an_orbit_space_named_by_the_head")
+def test_nothing_on_the_head_raises_on_a_line_quotient() -> None:
+    """Each public member of the head, with ``base`` and ``by``, is read on the line quotients of the three bodies; the
+    head is abstract and cannot be instantiated."""
+    members = sorted(n for n in vars(OrbitSpace) if not n.startswith("_")) + ["base", "by"]
+    assert "name" in members, members
     for coord in _BODIES:
         q = ORIENTED_LINES.quotient(group_of(coord, 1))
-        for m in members + ["base", "by"]:
+        for m in members:
             getattr(q, m)
     assert inspect.isabstract(OrbitSpace)
     with pytest.raises(TypeError):
         OrbitSpace()  # type: ignore[abstract]
 
 
-def test_s11d_a_line_quotient_is_not_a_quotient() -> None:
-    """The ruling refuses ``LineQuotient(Quotient)``: none of a quotient's section, fold, lift or realization exists on
-    lines, so none is reachable on a line quotient."""
+def test_a_line_quotient_is_not_a_quotient() -> None:
+    """None of a quotient's section, fold, lift or realization exists on lines; a Quotient of the lines is refused at
+    its type check, pointing to the line quotient."""
     q = ORIENTED_LINES.quotient(group_of(CoordSystem.CYLINDRICAL, 1))
     assert not isinstance(q, Quotient)
-    for verb in ("section", "section_lift", "orbit_coordinates", "realization", "isotropy", "orbit_volume"):
+    for verb in ("section", "section_lift", "orbit_coordinates", "realization", "isotropy", "orbit_volume", "key"):
         assert not hasattr(q, verb), verb
+    with pytest.raises(TypeError, match=r"ORIENTED_LINES\.quotient"):
+        Quotient(ORIENTED_LINES, group_of(CoordSystem.CYLINDRICAL, 1))  # type: ignore[arg-type]

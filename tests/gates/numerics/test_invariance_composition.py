@@ -495,7 +495,7 @@ class TestTheGSpaceFamily:
 
 
 class TestAmbientPoints:
-    """Ruling 46: ``GSpace.ambient_points`` is TOTAL. The identity on every G-space that is
+    """Ruling 46: ``PointSpace.ambient_points`` is TOTAL. The identity on every G-space that is
     not a quotient (an Interval's points in R^1, a Circle's in R^2); the orbit barycentre in
     the base's ambient space on a Quotient. Expected values are closed forms, not
     ``orbit_barycentres``."""

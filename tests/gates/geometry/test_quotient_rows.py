@@ -16,10 +16,10 @@ Laws gated here:
   outside each group (an order/predicate compatibility law, anti-pattern #15);
 - the isotropy at the singular stratum (the origin): realised, it fixes the stratum and lies in ``G_c`` (the stratum
   flag itself left production with the references' closed forms, ``BodyForms.strata``, ruling S1 of U6);
-- the projected speed ``|P Omega|``, summed from components, accurate near the
+- the projected speed ``|P Omega|``, asked of the group, summed from components, accurate near the
   axis where ``1 - Omega_z^2`` loses every digit;
-- the beam density per row, on the line quotient ``ORIENTED_LINES.quotient(by)`` (hand values; the integrals are
-  ``test_line_measure.py``).
+- the density of the fibre over a direction per row, ``ORIENTED_LINES.quotient(by).over(Omega)`` (hand values; the
+  integrals are ``test_line_measure.py``).
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from orpheus.geometry.chord import AxialImage, RadialImage, line_image
+from orpheus.geometry.chord import AxialImage, ConcentricPartition, RadialImage
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import ORIENTED_LINES, Quotient, RealSpace
@@ -47,6 +47,7 @@ _EPS = np.finfo(float).eps
 _SLAB, _CYL, _SPH = (RealSpace(3).quotient(group_of(c, 1)) for c in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL))
 _HERE = "tests/gates/geometry/test_quotient_rows.py::"
 _ROW = {"T_yz:O2_x": "slab", "T_z:Dinfh": "cylinder", "O3": "sphere"}
+_SLAB_CUT, _CYL_CUT = ConcentricPartition.of(CoordSystem.CARTESIAN, (-1.0, 1.0)), ConcentricPartition.of(CoordSystem.CYLINDRICAL, (0.0, 1.0))
 
 
 @pytest.mark.l0
@@ -167,7 +168,8 @@ def test_the_singular_stratum_and_its_isotropy() -> None:
 @pytest.mark.l0
 @pytest.mark.verifies("geometry-cylinder-axial-factor")
 def test_the_projected_speed_is_summed_from_components() -> None:
-    """``|P Omega|``: ``|Omega_x|`` (slab), ``sqrt(Omega_x^2 + Omega_y^2)`` (cylinder), 1 (sphere).
+    """``|P Omega|``, asked of the group (``Realization.projected_speed``): ``|Omega_x|`` (slab), ``sqrt(Omega_x^2 + Omega_y^2)``
+    (cylinder), 1 (sphere).
 
     Reference: mpmath at 50 dps on the stored float components. The near-axial
     direction ``(0, 1e-6, sqrt(1 - 1e-12))`` is the conditioning row: the sum of
@@ -180,18 +182,18 @@ def test_the_projected_speed_is_summed_from_components() -> None:
         [0.0, 0.6, 0.8], [0.28, 0.0, -0.96], [0.0, 1.0, 0.0], [0.0, 0.8, -0.6],
         [0.0, 1e-6, float(np.sqrt(1.0 - 1e-12))],
     ])
-    speed = _CYL.projected_speed(rows)
+    speed = _CYL.by.projected_speed(rows)
     for omega, got in zip(rows, speed):
         exact = mp.sqrt(mp.mpf(omega[0]) ** 2 + mp.mpf(omega[1]) ** 2)
         assert abs(mp.mpf(got) - exact) <= 2 * mp.mpf(np.spacing(float(exact)))
-    np.testing.assert_array_equal(_SLAB.projected_speed(rows), np.abs(rows[:, 0]))
-    np.testing.assert_array_equal(_SPH.projected_speed(rows), np.ones(len(rows)))
+    np.testing.assert_array_equal(_SLAB.by.projected_speed(rows), np.abs(rows[:, 0]))
+    np.testing.assert_array_equal(_SPH.by.projected_speed(rows), np.ones(len(rows)))
 
 
 @pytest.mark.l0
 @pytest.mark.verifies("geometry-measure-on-lines")
-def test_the_beam_density_of_each_chart() -> None:
-    """The parallel-beam density over ``b >= 0``: ``2 pi b`` (sphere), ``2 |P Omega|`` (cylinder, the lines at ``+-b``), ``|Omega_x|`` (slab).
+def test_the_fibre_density_of_each_row() -> None:
+    """The density of the fibre over a direction (the parallel beam) over ``b >= 0``: ``2 pi b`` (sphere), ``2 |P Omega|`` (cylinder, the lines at ``+-b``), ``|Omega_x|`` (slab).
 
     ``S_{d-2} b^{d-2} |P Omega|`` with ``S_0 = 2``, ``S_1 = 2 pi``. Hand values at
     ``b = 0.7`` and ``Omega = (0.28, 0.0, -0.96)``: sphere ``1.4 pi``; cylinder
@@ -203,9 +205,9 @@ def test_the_beam_density_of_each_chart() -> None:
     """
     omega = np.array([0.28, 0.0, -0.96])
     b = np.array([0.0, 0.7, 1.9])
-    np.testing.assert_allclose(ORIENTED_LINES.quotient(_SPH.by).beam_density(b, omega), 2 * np.pi * b, rtol=2 * _EPS, atol=0)
-    np.testing.assert_array_equal(ORIENTED_LINES.quotient(_CYL.by).beam_density(b, omega), np.full(3, 0.56))
-    np.testing.assert_array_equal(ORIENTED_LINES.quotient(_SLAB.by).beam_density(b, omega), np.full(3, 0.28))
+    np.testing.assert_allclose(ORIENTED_LINES.quotient(_SPH.by).over(omega).density(b[:, None]), 2 * np.pi * b, rtol=2 * _EPS, atol=0)
+    np.testing.assert_array_equal(ORIENTED_LINES.quotient(_CYL.by).over(omega).density(b[:, None]), np.full(3, 0.56))
+    np.testing.assert_array_equal(ORIENTED_LINES.quotient(_SLAB.by).over(omega).density(np.zeros((3, 0))), np.full(3, 0.28))
 
 
 @pytest.mark.foundation
@@ -237,7 +239,7 @@ def test_the_row_is_derived_from_its_kept_columns_and_its_group() -> None:
 @pytest.mark.verifies("geometry-line-crossing-law")
 @pytest.mark.rests_on(_HERE + "test_the_projected_speed_is_summed_from_components")
 def test_the_image_of_a_line_and_its_shift() -> None:
-    """``chord.line_image(quotient, line)`` (was ``Chart.image``): the radial image's ``(b, t*, |P Omega|)`` and the axial image's ``(c_foot, rate)``, and ``shifted``.
+    """``ConcentricPartition.image(line)``: the radial image's ``(b, t*, |P Omega|)`` and the axial image's ``(c_foot, rate)``, and ``shifted``.
 
     Hand rows: the cylinder line through ``(0.7, 0.4, 5)`` along ``(0, 0.6, 0.8)``
     has ``b = 0.7``, ``|P Omega| = 0.6``; the slab line through the origin along
@@ -249,10 +251,10 @@ def test_the_image_of_a_line_and_its_shift() -> None:
     First reds: ``|P Omega|`` from unscaled squares (the underflow row); ``shifted``
     moving the wrong way.
     """
-    img = line_image(_CYL, Line.through(np.array([0.7, 0.4, 5.0]), np.array([0.0, 0.6, 0.8])))
+    img = _CYL_CUT.image(Line.through(np.array([0.7, 0.4, 5.0]), np.array([0.0, 0.6, 0.8])))
     assert isinstance(img, RadialImage)
     assert img.impact_parameter == pytest.approx(0.7, rel=4 * _EPS) and img.speed == pytest.approx(0.6, rel=2 * _EPS)
-    ax = line_image(_SLAB, Line.through(np.zeros(3), np.array([-0.6, 0.8, 0.0])))
+    ax = _SLAB_CUT.image(Line.through(np.zeros(3), np.array([-0.6, 0.8, 0.0])))
     assert isinstance(ax, AxialImage) and ax.rate == -0.6 and ax.speed == 0.6 and not ax.parallel
     t = np.array([[-1.3, 0.2, 2.5]])
     for image in (img, ax):
@@ -260,7 +262,7 @@ def test_the_image_of_a_line_and_its_shift() -> None:
             moved = image.shifted(np.asarray(shift))
             np.testing.assert_allclose(moved.orbit_coordinate_at(t + shift), image.orbit_coordinate_at(t),
                                        rtol=0, atol=8 * _EPS * (np.abs(t).max() + abs(shift) + 4.0))
-    tiny = line_image(_CYL, Line.through(np.array([0.5, 0.0, 0.0]), np.array([1e-170, 0.0, 1.0])))
+    tiny = _CYL_CUT.image(Line.through(np.array([0.5, 0.0, 0.0]), np.array([1e-170, 0.0, 1.0])))
     assert isinstance(tiny, RadialImage)
     assert tiny.speed == 1e-170 and not tiny.parallel
     assert tiny.impact_parameter == 0.0

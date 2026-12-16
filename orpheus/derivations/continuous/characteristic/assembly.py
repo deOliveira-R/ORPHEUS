@@ -9,7 +9,7 @@ The transport block of one group is the bilinear form
 with :math:`\phi[q]` the scalar flux an isotropic emission density :math:`q`
 produces through the body and its walls. Every flux path is a line, so the
 volume integral is an integral over the oriented lines of space modulo the
-chart's group (:attr:`~orpheus.derivations.common.body_forms.BodyForms.line_box`), each line
+body's group, read in the references' closed forms (:attr:`~orpheus.derivations.common.body_forms.BodyForms.line_box`), each line
 carrying its own transport (:class:`~.transport.TraversalRule`):
 
 .. math::

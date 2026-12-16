@@ -265,15 +265,13 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         lines = ORIENTED_LINES.quotient(partition.quotient.by)
         rule = _composite_gauss_legendre(partition, p.n_quad_y)
         pts, wts = rule.nodes, rule.weights
-        # The measure on lines over the impact parameter y, in the plane
-        # (|PΩ| = 1): 2 on the cylinder (the two lines at ±y), 2πy on the
-        # sphere (LineQuotient.beam_density, #578).
-        in_plane = np.array([0.0, 1.0, 0.0])
+        # The fibre of the line space over the direction e_x, normal to the axis (|P Omega| = 1): its coordinate is the
+        # impact parameter y, its density 2 on the cylinder (the two lines at +-y) and 2 pi y on the sphere (#578), and its
+        # representative line at y runs along e_x through y e_y.
+        fibre = lines.over(np.array([1.0, 0.0, 0.0]))
         self._y_pts = pts
-        self._y_wts = wts * lines.beam_density(pts, in_plane)
-        # The representative line at impact parameter y of each line quotient (cylinder: normal to the axis, theta = pi/2).
-        coordinates = pts[:, None] if len(lines.axes) == 1 else np.stack([pts, np.full_like(pts, np.pi / 2.0)], axis=-1)
-        line = lines.lines(coordinates)
+        self._y_wts = wts * fibre.density(pts[:, None])
+        line = fibre.lines(pts[:, None])
         n = partition.n_regions
         self._chords = partition.chord(line).slot_length[..., -n:].T  # outbound half: regions 0..n-1, shape (n, n_y)
 

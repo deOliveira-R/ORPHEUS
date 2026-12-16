@@ -34,18 +34,18 @@ _SLAB, _CYL, _SPH = (BodyForms(c) for c in (CoordSystem.CARTESIAN, CoordSystem.C
 
 @pytest.mark.foundation
 def test_the_body_forms_of_each_word() -> None:
-    """The kept columns ``d``, the radial flag and the singular strata per word, by hand; the volume density
-    ``1, 2 pi c, 4 pi c^2``.
+    """The radial flag, the singular strata and the stratum predicate (``on_stratum``, the one spelling both readers
+    take) per word, by hand; the volume density ``1, 2 pi c, 4 pi c^2`` (the kept columns ``d`` through ``T = c^d``).
 
     Slab: ``d = 1``, its group fixes the kept space, so its coordinate is signed and it has no stratum. Cylinder:
     ``d = 2``; sphere: ``d = 3``; both act on the kept space as ``O(d)`` and have one stratum, the axis or the centre,
     at 0. First reds: the slab marked radial (its coordinate becomes ``|x_0|``); a stratum on the slab.
     """
-    rows = ((_SLAB, 1, False, ()), (_CYL, 2, True, (0.0,)), (_SPH, 3, True, (0.0,)))
-    for forms, d, radial, strata in rows:
-        assert forms.kept_columns == d
+    rows = ((_SLAB, False, ()), (_CYL, True, (0.0,)), (_SPH, True, (0.0,)))
+    for forms, radial, strata in rows:
         assert forms.radial is radial
         assert forms.strata == strata
+        np.testing.assert_array_equal(forms.on_stratum(np.array([0.0, 0.5, -0.0])), [radial, False, radial])
     c = np.array([0.0, 0.5, 1.5])
     np.testing.assert_array_equal(_SLAB.measure_density(c), np.ones(3))
     np.testing.assert_allclose(_CYL.measure_density(c), 2 * np.pi * c, rtol=2 * _EPS, atol=0)
@@ -112,17 +112,21 @@ def _hexbounds(bounds) -> tuple:
     return tuple((float(a).hex(), float(b).hex()) for a, b in bounds)
 
 
+def _unhex(bounds) -> tuple:
+    """The capture's bounds, read back from their hexadecimal spelling (the line box keeps no bounds of its own)."""
+    return tuple((float.fromhex(a), float.fromhex(b)) for a, b in bounds)
+
+
 @pytest.mark.foundation
 @pytest.mark.parametrize("name", sorted(CHART_LINES), ids=[n.lower() for n in sorted(CHART_LINES)])
 def test_the_line_box_reads_the_retired_chart_bitwise(name: str) -> None:
-    """[S1] Axes, bounds, the representative lines' feet and directions, the density, the beam density and the projected
+    """[S1] Axes, the representative lines' feet and directions (sampled in the capture's bounds), the density, the beam density and the projected
     speed equal the retired ``Chart(coord).line_domain()`` / ``Chart.beam_density`` / ``Chart.projected_speed`` bit for
     bit. First red `[M]` 2026-12-16 (pass 2): one ulp moved in the sphere's line density misses its digest."""
     forms, record = BodyForms(CoordSystem[name]), CHART_LINES[name]
     box = forms.line_box
     assert box.axes == record["axes"]
-    assert _hexbounds(box.bounds) == record["bounds"]
-    q = _points(0, box.bounds)
+    q = _points(0, _unhex(record["bounds"]))
     lines = box.lines(q)
     assert _digest(lines.foot) == record["foot"]
     assert _digest(lines.direction) == record["direction"]
@@ -153,7 +157,7 @@ def test_the_direction_box_reads_the_retired_chart_bitwise(key: str) -> None:
 def test_the_digest_reading_moves_with_one_ulp() -> None:
     """X1 for the two bitwise rows: one ulp moved in one reading misses the record."""
     box = _SPH.line_box
-    density = box.density(_points(0, box.bounds))
+    density = box.density(_points(0, _unhex(CHART_LINES["SPHERICAL"]["bounds"])))
     assert _digest(density) == CHART_LINES["SPHERICAL"]["density"]
     density[5] = np.nextafter(density[5], np.inf)
     assert _digest(density) != CHART_LINES["SPHERICAL"]["density"]

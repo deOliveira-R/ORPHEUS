@@ -1872,6 +1872,28 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         return self.component.translations.axes
 
     @property
+    def transverse_axes(self) -> "tuple[int, ...]":
+        r"""The coordinate axes of :math:`U^\perp`, the complement of :attr:`translation_axes`, ascending: the columns an orbit
+        space of a flat base keeps."""
+        U = self.translation_axes
+        return tuple(i for i in range(self.dimension) if i not in U)
+
+    def projected_speed(self, directions: "np.ndarray") -> "np.ndarray":
+        r"""The length :math:`|P_{U^\perp}\Omega|` of unit directions' components outside the translations :math:`U`,
+        ``(...,)``.
+
+        It is the speed of a line's image in the orbit space of a flat base: an orbit-space length :math:`\ell` along a
+        chord is the length :math:`\ell / |P_{U^\perp}\Omega|` along the line (the reciprocal is the line's obliquity,
+        infinite for a line parallel to :math:`U`, which is why the speed is the quantity answered).  It is also the
+        Jacobian of the projection of the unit cell of :math:`U` onto the plane normal to :math:`\Omega`, the factor the
+        invariant measure on lines carries per unit measure of :math:`U`.  Computed with scaling (:func:`scaled_norm`),
+        never as :math:`1 - \Omega_z^2`, which loses every digit near the axis."""
+        vectors = np.asarray(directions, dtype=float)
+        if vectors.shape[-1:] != (self.dimension,):
+            raise ValueError(f"{self.name}: directions live in R^{self.dimension}, shape (..., {self.dimension}); got {vectors.shape}")
+        return scaled_norm(vectors[..., list(self.transverse_axes)])
+
+    @property
     def rotation_subgroup(self) -> Rotation:
         r"""The rotation subgroup of the identity component, a closed classification: :class:`NoRotation` (a finite linear
         part over :math:`U`), :class:`AxisRotation` (:math:`SO(2)_a`, with the pitch of a screw) or :class:`FullRotation`
@@ -2691,7 +2713,7 @@ def candidate_groups(points: np.ndarray, *, atol: float) -> tuple[Realization, .
     divisor of the points' distinct-azimuth count (see
     :func:`_distinct_azimuths` for why divisors suffice).  ``points`` are
     AMBIENT points — a measure hands its support's
-    :meth:`~orpheus.geometry.manifold.GSpace.ambient_points`, the orbit
+    :meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`, the orbit
     barycentres on a quotient (ruling 46), never the stored width: until R2
     of #434 this branched on ``measure.nodes.shape[1]``, so ONE fold had two
     candidate sets by spelling (`[M]` 20 names at ambient width, 15 at chart
@@ -2813,6 +2835,16 @@ def maximal_satisfying(
     return _maximal(accepted)
 
 
+def scaled_norm(vectors: "np.ndarray") -> "np.ndarray":
+    r"""The Euclidean norm over the last axis, scaled so that no square underflows or overflows: the one spelling of a
+    length that the group's :meth:`Realization.projected_speed` and the chord read.  A vector of no components has length
+    0 (the speed of every direction under a group whose translations span space)."""
+    vectors = np.asarray(vectors, dtype=float)
+    scale = np.max(np.abs(vectors), axis=-1, initial=0.0)
+    safe = np.where(scale > 0.0, scale, 1.0)
+    return scale * np.sqrt(np.sum((vectors / safe[..., None]) ** 2, axis=-1))
+
+
 __all__ = [
     "IdentityComponent",
     "OrbitCertificate",
@@ -2820,4 +2852,5 @@ __all__ = [
     "candidate_groups",
     "maximal_satisfying",
     "maximal_subgroups",
+    "scaled_norm",
 ]

@@ -4,7 +4,7 @@ The geometric kernel seed (``.claude/plans/characteristic_reference_architecture
 P0; verification spec ``scratch/characteristic_architecture/seed_verification_spec.md``
 §7b, rows M1-M4). The invariant measure on lines is ``dA_perp dOmega``; for one
 direction it is a density over the impact parameter ``b >= 0``
-(``LineQuotient.beam_density``, ``S_{d-2} b^{d-2} |P Omega|``: ``2 pi b`` on the sphere,
+(``LineQuotient.over(Omega).density``, ``S_{d-2} b^{d-2} |P Omega|``: ``2 pi b`` on the sphere,
 ``2 |P Omega|`` per unit height on the cylinder, the two lines at ``+-b``;
 ``|Omega_x|`` per unit area on the slab). Every integral runs over ``b`` in ``[0, R]``. Integrating a region's chord length
 against it gives the region's measure; averaging over directions gives Cauchy's
@@ -83,7 +83,7 @@ def _tolerance(breakpoints) -> float:
 
 @pytest.mark.verifies("geometry-measure-on-lines")
 @pytest.mark.rests_on(_CHORD + "test_every_slot_length_matches_the_closed_form",
-                      _CHART + "test_the_beam_density_of_each_chart")
+                      _CHART + "test_the_fibre_density_of_each_row")
 @pytest.mark.parametrize("bp", [_SOLID, _HOLLOW], ids=["solid", "hollow"])
 @pytest.mark.parametrize(
     "omega", [(0.0, 1.0, 0.0), (0.0, 0.6, 0.8), (0.0, 0.8, -0.6), (0.0, 0.28, 0.96)],
@@ -103,7 +103,7 @@ def test_the_beam_integral_of_a_cylinder_region_is_its_area(bp, omega) -> None:
     part = ConcentricPartition.of(CoordSystem.CYLINDRICAL, bp)
     om = np.array(omega)
     b, w = _impact_rule(bp)
-    density = ORIENTED_LINES.quotient(part.quotient.by).beam_density(b, om)
+    density = ORIENTED_LINES.quotient(part.quotient.by).over(om).density(b[:, None])
     got = np.sum((w * density)[:, None] * _region_lengths(part, b, om), axis=0)
     r = np.asarray(bp)
     areas = np.pi * (r[1:] ** 2 - r[:-1] ** 2)
@@ -115,7 +115,7 @@ def test_the_beam_integral_of_a_cylinder_region_is_its_area(bp, omega) -> None:
 
 @pytest.mark.verifies("geometry-measure-on-lines")
 @pytest.mark.rests_on(_CHORD + "test_every_slot_length_matches_the_closed_form",
-                      _CHART + "test_the_beam_density_of_each_chart")
+                      _CHART + "test_the_fibre_density_of_each_row")
 @pytest.mark.parametrize("bp", [_SOLID, _HOLLOW], ids=["solid", "hollow"])
 def test_the_beam_integral_of_a_spherical_shell_is_its_volume(bp) -> None:
     """M2: ``int_0^R l_j(b) 2 pi b db`` is the volume of shell ``j``; the cavity gives ``(4/3) pi r_0^3``.
@@ -126,7 +126,7 @@ def test_the_beam_integral_of_a_spherical_shell_is_its_volume(bp) -> None:
     part = ConcentricPartition.of(CoordSystem.SPHERICAL, bp)
     om = np.array([0.0, 1.0, 0.0])
     b, w = _impact_rule(bp)
-    got = np.sum((w * ORIENTED_LINES.quotient(part.quotient.by).beam_density(b, om))[:, None] * _region_lengths(part, b, om), axis=0)
+    got = np.sum((w * ORIENTED_LINES.quotient(part.quotient.by).over(om).density(b[:, None]))[:, None] * _region_lengths(part, b, om), axis=0)
     r = np.asarray(bp)
     volumes = (4.0 / 3.0) * np.pi * (r[1:] ** 3 - r[:-1] ** 3)
     np.testing.assert_allclose(got[:-1], volumes, rtol=_tolerance(bp), atol=0)
@@ -147,7 +147,7 @@ def test_the_beam_integral_of_a_slab_region_is_its_width() -> None:
         om = np.array(omega)
         ch = part.chord(Line.through(np.zeros(3), om))
         lengths = np.array([np.sum(ch.slot_length[ch.slot_region == j]) for j in range(3)])
-        np.testing.assert_allclose(lengths * ORIENTED_LINES.quotient(part.quotient.by).beam_density(np.array(0.0), om), np.diff(r), rtol=4 * _EPS, atol=0)
+        np.testing.assert_allclose(lengths * ORIENTED_LINES.quotient(part.quotient.by).over(om).density(np.zeros((1, 0)))[0], np.diff(r), rtol=4 * _EPS, atol=0)
 
 
 # [M] 2026-10-05: the direction-averaged rows err by 3.3e-16 (cylinder) and 1.6e-15
@@ -189,7 +189,7 @@ def test_cauchys_mean_chord_is_four_volume_over_surface() -> None:
     b, w = _impact_rule((0.0, R))
     sphere = ConcentricPartition.of(CoordSystem.SPHERICAL, (0.0, R))
     om = np.array([0.0, 1.0, 0.0])
-    dens = ORIENTED_LINES.quotient(sphere.quotient.by).beam_density(b, om)
+    dens = ORIENTED_LINES.quotient(sphere.quotient.by).over(om).density(b[:, None])
     total = np.sum(w * dens * _region_lengths(sphere, b, om)[:, 0])
     hit = np.sum(w * dens)
     np.testing.assert_allclose(total / hit, 4.0 * R / 3.0, rtol=_tolerance((0.0, R)), atol=0)
@@ -199,7 +199,7 @@ def test_cauchys_mean_chord_is_four_volume_over_surface() -> None:
     num = den = 0.0
     for th, wth in zip(theta, wt):
         o = np.array([0.0, np.sin(th), np.cos(th)])
-        d = ORIENTED_LINES.quotient(cylinder.quotient.by).beam_density(b, o)
+        d = ORIENTED_LINES.quotient(cylinder.quotient.by).over(o).density(b[:, None])
         num += wth * np.sum(w * d * _region_lengths(cylinder, b, o)[:, 0])
         den += wth * np.sum(w * d)
     np.testing.assert_allclose(num / den, 2.0 * R, rtol=_CAUCHY_RTOL, atol=0)
@@ -209,7 +209,7 @@ def test_cauchys_mean_chord_is_four_volume_over_surface() -> None:
     for th, wth in zip(*_direction_rule(np.pi / 2)):
         o = np.array([np.cos(th), np.sin(th), 0.0])
         ch = slab.chord(Line.through(np.zeros(3), o))
-        d = float(ORIENTED_LINES.quotient(slab.quotient.by).beam_density(np.array(0.0), o))
+        d = ORIENTED_LINES.quotient(slab.quotient.by).over(o).density(np.zeros((1, 0)))[0]
         num += wth * d * float(np.sum(ch.slot_length))
         den += wth * d
     np.testing.assert_allclose(num / den, 2.0 * 2.7, rtol=_CAUCHY_RTOL, atol=0)

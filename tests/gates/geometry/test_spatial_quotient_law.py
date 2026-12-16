@@ -1,7 +1,8 @@
 r"""The quotients of :math:`\mathbb{R}^3` are a law, not a table (ruling B1 of U3b, ``scratch/ontology/w6/open/U3/rulings_U3b.md``).
 
-The population is GENERATED, not listed: every group spanned by up to three of nine signed-permutation generators, one of
-five rotation kinds and one of eight translation sets, deduplicated by group equality.  The law admits a group when it is
+The population is GENERATED and written down: every group spanned by up to three of nine signed-permutation generators,
+one of five rotation kinds and one of eight translation sets, deduplicated by group equality; the gates read the table
+of the admitted groups (``_spatial_population.py``), and ``test_the_rule_derives_the_table`` holds the rule to it.  The law admits a group when it is
 its own orbit stabiliser and :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers; the six rows of
 :func:`~orpheus.geometry.spatial_group.group_of` are six of the admitted groups, and the others (31 of 37) are quotients no
 row names.  The 37th is :math:`E(3)`, whose orbit space is a point (the section with no axes and no wall), admitted since
@@ -20,75 +21,27 @@ rotation and its translations), never :class:`~orpheus.geometry.orbit_volume.Orb
 from __future__ import annotations
 
 import collections
-import itertools
 
 import numpy as np
 import pytest
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.manifold import Quotient, RealSpace
-from orpheus.geometry.spatial_group import Section, _skew, group_of
-from orpheus.geometry.symmetry import AxisRotation, CoordinateSubspace, FullRotation, Lattice, NoRotation, Realization
+from orpheus.geometry.spatial_group import Section, group_of
+from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from orpheus.geometry.transformation import RigidMotion
+from tests.gates.geometry._spatial_population import TABLE, derived_groups, tabled_groups
 
 E3 = RealSpace(3)
-NONE = Lattice(CoordinateSubspace(3, ()), ())
 _E = np.eye(3)
-
-
-def _diag(*s: float) -> RigidMotion:
-    return RigidMotion(np.diag(np.array(s, dtype=float)))
-
-
-def _perm(p: "tuple[int, ...]", s: "tuple[int, ...]" = (1, 1, 1)) -> RigidMotion:
-    M = np.zeros((3, 3))
-    for i, j in enumerate(p):
-        M[i, j] = s[i]
-    return RigidMotion(M)
-
-
-GENERATORS = {
-    "sx": _diag(-1, 1, 1), "sy": _diag(1, -1, 1), "sz": _diag(1, 1, -1),
-    "C2x": _diag(1, -1, -1), "C2y": _diag(-1, 1, -1), "C2z": _diag(-1, -1, 1), "inv": _diag(-1, -1, -1),
-    "C4z": _perm((1, 0, 2), (-1, 1, 1)), "sxy": _perm((1, 0, 2)),
-}
-ROTATIONS = {
-    "none": [], "rx": [(_skew(_E[0]), np.zeros(3))], "ry": [(_skew(_E[1]), np.zeros(3))],
-    "rz": [(_skew(_E[2]), np.zeros(3))], "full": [(_skew(_E[i]), np.zeros(3)) for i in range(3)],
-}
 ROWS = [(CoordSystem.CARTESIAN, 1), (CoordSystem.CARTESIAN, 2), (CoordSystem.CARTESIAN, 3),
         (CoordSystem.CYLINDRICAL, 1), (CoordSystem.CYLINDRICAL, 2), (CoordSystem.SPHERICAL, 1)]
 
 
 @pytest.fixture(scope="module")
 def law() -> "list[Realization]":
-    """The generated population, filtered by the law (own stabiliser, a section)."""
-    groups: dict[Realization, None] = {}
-    for k in range(4):
-        for gens in itertools.combinations(GENERATORS, k):
-            for twists in ROTATIONS.values():
-                for U in itertools.chain.from_iterable(itertools.combinations(range(3), n) for n in range(4)):
-                    try:
-                        g = Realization.generated_by(
-                            tuple(GENERATORS[x] for x in gens),
-                            tuple(twists) + tuple((np.zeros((3, 3)), _E[i]) for i in U), NONE,
-                        )
-                    except ValueError:  # the twists do not close under the bracket
-                        continue
-                    groups.setdefault(g, None)
-    admitted = []
-    for g in groups:
-        try:
-            if g.orbit_stabiliser != g:
-                continue
-        except NotImplementedError:  # the stabiliser is not derived for this group: the law cannot admit it
-            continue
-        try:
-            Section.of(g)
-        except (ValueError, NotImplementedError):
-            continue
-        admitted.append(g)
-    return admitted
+    """The admitted groups, read from the table (``_spatial_population.TABLE``; the rule is held to it below)."""
+    return list(tabled_groups())
 
 
 # -- the oracle: the group's elements only ---------------------------------------------------------------------------------
@@ -163,6 +116,16 @@ def _fail(bad: "list[tuple]") -> None:
 
 
 # -- the gates -------------------------------------------------------------------------------------------------------------
+
+
+def test_the_rule_derives_the_table() -> None:
+    """The population derived by the rule equals the table as a set, both ways, each difference named (about 70 s, the
+    rule's cost; the other gates read the table).  Mutations: a row dropped from the table, and a row added that the
+    rule does not admit (``T_z:SO2_z``, not its own stabiliser), each redden this gate."""
+    derived, tabled = set(derived_groups()), set(tabled_groups())
+    assert len(tabled) == len(TABLE) == 37
+    assert not (derived - tabled), sorted(g.name for g in derived - tabled)
+    assert not (tabled - derived), sorted(g.name for g in tabled - derived)
 
 
 def test_the_law_admits_37_groups_and_the_six_rows_among_them(law: "list[Realization]") -> None:

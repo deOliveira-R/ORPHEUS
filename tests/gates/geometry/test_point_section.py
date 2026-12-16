@@ -14,7 +14,7 @@ Three groups of gates.
   for the stabiliser, with the stabiliser's name in the message; the screw with its normal plane is refused at its
   stabiliser (a pitch).
 * THE WALLS ARE THE WEYL GROUP. Over every group the section admits among the 122 translation-free groups and the
-  population of the spatial law (``test_oriented_lines._population``), the order of :math:`W` is the number of sign
+  population of the spatial law (the table ``_spatial_population.TABLE``), the order of :math:`W` is the number of sign
   changes :math:`D` of the section's columns that some element of the group restricts to on :math:`\Sigma` while carrying
   :math:`\Sigma` onto itself, read by the test from the group (``contains_element`` on the :math:`2^{d-k}` sign
   extensions of :math:`D` off :math:`\Sigma`), never from the chamber; and those sign changes are exactly the sign changes
@@ -38,6 +38,7 @@ import pytest
 
 from orpheus.geometry.manifold import RealSpace
 from orpheus.geometry.spatial_group import Section
+from tests.gates.geometry._spatial_population import tabled_groups
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
 from tests.gates.geometry._group_population import no_lattice, skew, translations
@@ -167,9 +168,8 @@ def _walls_as_signs(section: Section) -> set[tuple[int, ...]]:
 
 
 def _admitted_sections():
-    import tests.gates.geometry.test_oriented_lines as lines
     seen = {}
-    for g in (*translation_free_groups(), *lines._population()):
+    for g in (*translation_free_groups(), *tabled_groups()):
         try:
             seen.setdefault(g, Section.of(g))
         except ValueError:
@@ -178,7 +178,8 @@ def _admitted_sections():
 
 
 def test_the_walls_of_every_admitted_section_are_its_weyl_group():
-    """Over the admitted sections: the order is 2^walls and the walls' sign changes are the Weyl group read from the group.
+    """Over the admitted sections: the order of the Weyl group, counted by the test from the group's elements, is 2^walls
+    (the theorem ``Section.of`` states and no longer re-checks), and the walls' sign changes are that Weyl group.
     The population is counted so that a filter that admits nothing cannot pass: 25 of the 122 translation-free groups
     and the 37 groups of the spatial law, 47 distinct groups (15 lie in both; [M] 2026-12-16)."""
     sections = _admitted_sections()
@@ -186,7 +187,7 @@ def test_the_walls_of_every_admitted_section_are_its_weyl_group():
     bad = []
     for g, s in sections.items():
         hand = _weyl_from_the_group(g, s.subspace.axes)
-        if s.weyl_order != len(hand) or _walls_as_signs(s) != hand:
+        if len(hand) != 2 ** len(s.chamber) or s.weyl_order != len(hand) or _walls_as_signs(s) != hand:
             bad.append((g.name, s.weyl_order, sorted(hand), s.chamber))
     assert not bad, bad
     assert {s.weyl_order for s in sections.values()} >= {1, 2, 4, 8}  # the control: every order the population holds

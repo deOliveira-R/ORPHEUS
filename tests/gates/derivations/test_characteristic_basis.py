@@ -47,6 +47,8 @@ from orpheus.derivations.continuous.characteristic.basis import PanelBasis
 from tests.gates.derivations import _posed_walls as walls_of
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.manifold import RealSpace
+from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.structured_geometry import StructuredGeometry
 
 from . import _characteristic_mp as R
@@ -149,7 +151,7 @@ def test_every_breakpoint_is_a_panel_end_and_each_panel_lies_in_one_region(name,
     missing = [v for v in r if v not in ends]
     assert not missing, f"breakpoints {missing} are not panel ends: {ends}"
     assert ends[0] == r[0] and ends[-1] == r[-1]
-    assert basis.forms == BodyForms(geometry.coord)
+    assert basis.partition.quotient == basis.regions.quotient == RealSpace(3).quotient(group_of(geometry.coord, 1))
     owner = basis.region_of_panel
     assert owner.shape == (len(ends) - 1,)
     for panel, (a, b) in enumerate(zip(ends[:-1], ends[1:])):
@@ -547,12 +549,12 @@ def test_the_even_panels_mass_is_the_volume_integral_of_its_even_products(name, 
 def test_the_basis_reads_only_the_bodys_partition_and_the_resolution() -> None:
     """[P9, C6b] Two bodies differing only in materials and laws give one basis, bit for bit; the factory takes no points.
 
-    The factory's parameters are exactly (regions, degree, layers, ratio): no
+    The factory's parameters are exactly (forms, breakpoints, degree, layers, ratio): no
     reading point and no line can enter the basis (C6b, the knots do not move
     with the evaluation points). A deliberately wrong structure as the control:
     a body with one breakpoint moved gives different panel ends.
     """
-    assert list(inspect.signature(PanelBasis.of).parameters) == ["regions", "degree", "layers", "ratio"]
+    assert list(inspect.signature(PanelBasis.of).parameters) == ["forms", "breakpoints", "degree", "layers", "ratio"]
     a = walls_of.sphere(_MR3, (0, 1, 2), outer=_spec(0.6)).geometry
     b = walls_of.sphere(_MR3, (2, 0, 7), outer=walls_of.VACUUM).geometry
     moved = walls_of.sphere((0.0, 0.5, 1.4, 2.0), (0, 1, 2), outer=_spec(0.6)).geometry

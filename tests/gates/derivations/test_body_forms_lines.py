@@ -41,8 +41,8 @@ import math
 import numpy as np
 import pytest
 
-from orpheus.derivations.common.body_forms import BodyForms, LineShape
-from orpheus.geometry.chord import ConcentricPartition, line_image
+from orpheus.derivations.common.body_forms import _AXIS_BOUNDS, BodyForms, LineShape
+from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.coord import CoordSystem
 
 _EPS = float(np.finfo(float).eps)
@@ -74,7 +74,7 @@ def test_the_line_domain_of_each_chart(chart, shape, axes, bounds) -> None:
     domain = chart.line_box
     assert domain.shape is shape
     assert domain.axes == axes
-    assert domain.bounds == bounds
+    assert tuple(_AXIS_BOUNDS[axis] for axis in axes) == bounds
     produced = [c.line_box.shape for _, c, *_ in _TABLE]
     assert sorted(s.name for s in produced) == sorted(s.name for s in LineShape)
 
@@ -222,7 +222,7 @@ def test_the_representative_lines_carry_their_coordinates(chart) -> None:
     np.testing.assert_allclose(np.linalg.norm(lines.direction, axis=-1), 1.0, rtol=0.0, atol=2 * _EPS)
     match domain.shape:
         case LineShape.IMPACT | LineShape.IMPACT_POLAR:
-            np.testing.assert_allclose(line_image(ConcentricPartition.of(chart.coord, (0.0, 1.0)).quotient, lines).impact_parameter, q[:, 0], rtol=2 * _EPS, atol=0.0)
+            np.testing.assert_allclose(ConcentricPartition.of(chart.coord, (0.0, 1.0)).image(lines).impact_parameter, q[:, 0], rtol=2 * _EPS, atol=0.0)
             if domain.shape is LineShape.IMPACT_POLAR:
                 np.testing.assert_array_equal(lines.direction[:, 2], np.cos(q[:, 1]))
         case LineShape.COSINE:

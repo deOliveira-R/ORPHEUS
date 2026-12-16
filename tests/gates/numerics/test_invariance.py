@@ -45,7 +45,7 @@ from orpheus.geometry.symmetry import _distinct_azimuths, _maximal
 
 
 def _embedded(measure):
-    """The measure's ambient points (``GSpace.ambient_points``; ``_embedded_nodes`` until S5)."""
+    """The measure's ambient points (``PointSpace.ambient_points``; ``_embedded_nodes`` until S5)."""
     return measure.support.ambient_points(measure.nodes)
 
 

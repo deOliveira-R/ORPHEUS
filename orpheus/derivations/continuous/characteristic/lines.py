@@ -362,7 +362,7 @@ def axial_lift(b: np.ndarray, polar: Quadrature1D) -> tuple[np.ndarray, np.ndarr
 class Lines:
     r"""A weighted set of the oriented lines through a body, for one group, on a panel basis.
 
-    Its lines are the chart's :class:`~orpheus.derivations.common.body_forms.LineBox` at
+    Its lines are the references' :class:`~orpheus.derivations.common.body_forms.LineBox` at
     :attr:`coordinates`, chorded at their exact :attr:`levels` on a radial
     chart, each read at every one of the :attr:`speeds`
     (:attr:`~.transport.TraversalRule.speed`), with weight :attr:`weights`
@@ -388,7 +388,7 @@ class Lines:
     sigma_t:
         The group's total cross section of each region, ``(n,)``.
     coordinates:
-        The lines' coordinates on the chart's line domain, ``(L, k)``.
+        The lines' coordinates in the line box, ``(L, k)``.
     speeds:
         The speeds each line is read at, ``(V,)``.
     weights:

@@ -106,11 +106,11 @@ from orpheus.geometry.manifold import (
     COSINE_INTERVAL,
     DoesNotMap,
     DoesNotNormalise,
-    GSpace,
     Interval,
     Manifold,
     ManifoldMap,
     OutOfDimension,
+    PointSpace,
     Quotient,
     RealSpace,
 )
@@ -206,8 +206,8 @@ def _node_window(weight_atol: float) -> float:
     return weight_atol * _NODE_WINDOW_FACTOR
 
 
-def _no_action(support: GSpace, dimension: int) -> TypeError:
-    """The refusal of an O(d) question on a G-space acted on in another dimension."""
+def _no_action(support: PointSpace, dimension: int) -> TypeError:
+    """The refusal of an O(d) question on a point space acted on in another dimension."""
     return TypeError(
         f"{support.name} has no O({dimension}) action: the "
         f"{type(support).__name__} {support.name} is acted on by the motions of "
@@ -1271,22 +1271,22 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
             return None
         return pi
 
-    def _gspace(self) -> GSpace:
-        """The support as a G-space, or the refusal that it is not one.
+    def _gspace(self) -> PointSpace:
+        """The support as a point space (a G-space whose elements are points), or the refusal that it is not one.
 
         ELEGANCE-DEBT[guard] #624 — retires when the measure is typed by its
         support, so the invariance verbs exist only on a measure over a G-space."""
-        if not isinstance(self.support, GSpace):
+        if not isinstance(self.support, PointSpace):
             raise TypeError(
                 f"{self.support.name} is not a G-space: no rigid motion acts on "
-                f"the {type(self.support).__name__} {self.support.name}, so a "
+                f"the points of the {type(self.support).__name__} {self.support.name}, so a "
                 f"measure on it has no invariance question to answer. The "
-                f"G-spaces are the sphere, the ball, the circle, an interval, "
+                f"G-spaces of points are the sphere, the ball, the circle, an interval, "
                 f"R^d and an orbit space."
             )
         return self.support
 
-    def _acted_on_in(self, dimension: int) -> GSpace:
+    def _acted_on_in(self, dimension: int) -> PointSpace:
         r"""The support as a G-space acted on by the motions of
         :math:`\mathbb{R}^{d}`, or the refusal naming it.
 
@@ -2038,10 +2038,10 @@ __all__ = [
 ]
 
 
-def _unfolded_points(support: GSpace, nodes: np.ndarray) -> np.ndarray:
+def _unfolded_points(support: PointSpace, nodes: np.ndarray) -> np.ndarray:
     r"""The ambient points a candidate set is read from: on an orbit space by a FINITE group, every image of every node's
     section lift (the unfolded support, the points the folded rule came from); by a continuous group, the orbit
-    barycentres (a circle's finite carrier is its centre on the axis); on a bare G-space, the nodes."""
+    barycentres (a circle's finite carrier is its centre on the axis); on a bare point space, the nodes."""
     if isinstance(support, Quotient) and support.by.is_finite and not support.by.is_trivial:
         lifted = np.asarray(support.section_lift(support.coordinates(nodes)), dtype=float)
         return np.concatenate(support.by.generic_images(lifted))

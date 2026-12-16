@@ -4,7 +4,7 @@ its :class:`~orpheus.derivations.common.body_forms.DirectionBox`.
 Moved from ``tests/gates/geometry/test_chart_directions.py`` at W6 U6, when ``Chart.directions_at`` left production
 with the references' closed forms (ruling S1 of U6). Retired with the members no reference reads: the stabiliser's
 row (vi) and the stabiliser legs of the table and of (iii), whose law production's ``Quotient.isotropy`` now carries;
-the impact-parameter rows (v) and their two qa rows, whose law production's ``chord.line_image`` carries
+the impact-parameter rows (v) and their two qa rows, whose law production's ``ConcentricPartition.image`` carries
 (``tests/gates/geometry/test_quotient_rows.py``). The expected values are unchanged.
 
 Migration step (a) of P1 of the characteristic-reference campaign

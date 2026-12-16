@@ -950,7 +950,7 @@ class TestManifoldMap:
     ) -> None:
         """Pattern 2: the honest spelling of the map READS the map.
 
-        ``GSpace.ambient_points`` (``invariance._embedded_nodes`` until S5) is what
+        ``PointSpace.ambient_points`` (``invariance._embedded_nodes`` until S5) is what
         ``is_invariant_under`` and the
         motion-preservation check embed a polar marginal through; since
         2.3 it is this map, so the two cannot drift.
@@ -2005,7 +2005,7 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
     `[M]` 2026-09-02.  ``_embedded_nodes`` has TWO production readers, and
     only one of them is the invariance kernel: ``Quadrature.ordinate_permutation``
     (``directional.py:539``) fed it to ``RigidMotion.preserves`` (both
-    retired at S5, 2026-10-19, for ``GSpace.ambient_points`` and the
+    retired at S5, 2026-10-19, for ``PointSpace.ambient_points`` and the
     measure's relabelling).  With the
     axial arm deleted, a rule on ``S^2/O2_y`` embeds as ``(μ, 0, 0)`` instead
     of ``(0, μ, 0)`` — max |difference| **9.603e-01** — and
@@ -2015,7 +2015,7 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
     slab's own ``S^2/O2_x`` is the one axis where the two agree, which is why
     ``symmetry.py``'s own suite cannot see it.
 
-    (Since S5, 2026-10-19, the arm is ``GSpace.ambient_points`` on the orbit space,
+    (Since S5, 2026-10-19, the arm is ``PointSpace.ambient_points`` on the orbit space,
     and ``_embedded_nodes`` is retired with ``orpheus.numerics.invariance``.)
 
     ⟹ the arm is RE-POINTED, not deleted: ``_embedded_nodes``'s axial branch
