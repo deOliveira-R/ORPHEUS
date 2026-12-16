@@ -112,6 +112,7 @@ import dataclasses
 import enum
 import struct
 import weakref
+from fractions import Fraction
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
@@ -155,6 +156,13 @@ class _ByEquality:  # concept: digest | role: part | kind: morphism
 
     def entries(self, value: np.ndarray, path: str) -> bytes:
         return np.ascontiguousarray(canonical_reals(value, path), dtype="<f8").tobytes()
+
+    def rational(self, value: Fraction, path: str) -> bytes:
+        """A rational equal to a double is that double (``Fraction(1, 2) == 0.5``, as ``1 == 1.0``); any other is
+        its numerator and denominator in decimal, which no double equals."""
+        if float(value) == value:
+            return self.real(float(value), path)
+        return _chunk(b"Q", f"{value.numerator}/{value.denominator}".encode())
 
     def parts(self, value: Any, content_parts: tuple[tuple[str, Any], ...]) -> tuple[tuple[str, Any], ...]:
         """An object's parts: its content (the ``compare=True`` fields, or its ``content_parts()``)."""
@@ -226,6 +234,10 @@ class _Exactly:  # concept: digest | role: part | kind: morphism
 
     def entries(self, value: np.ndarray, path: str) -> bytes:
         return value.dtype.str.encode() + b"|" + np.ascontiguousarray(value).tobytes()
+
+    def rational(self, value: Fraction, path: str) -> bytes:
+        """A rational is its own leaf, its numerator and denominator: ``Fraction(1, 2)`` is not ``0.5``."""
+        return _chunk(b"q", self.subclass(value, Fraction, path) + f"{value.numerator}/{value.denominator}".encode())
 
     def parts(self, value: Any, content_parts: tuple[tuple[str, Any], ...]) -> tuple[tuple[str, Any], ...]:
         if dataclasses.is_dataclass(value):
@@ -366,6 +378,8 @@ def _encode(value: Any, path: str, frozen: bool, leaves: _Leaves = _BY_EQUALITY)
         return _chunk(b"N", b"")
     if isinstance(value, enum.Enum):
         return _chunk(b"E", f"{_type_name(type(value))}.{value.name}".encode())
+    if isinstance(value, Fraction):
+        return leaves.rational(value, path)
     if isinstance(value, (bool, int, float, np.bool_, np.integer, np.floating)):
         return leaves.real(value, path)
     if isinstance(value, str):

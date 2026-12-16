@@ -116,7 +116,8 @@ from __future__ import annotations
 import functools
 import itertools
 import operator
-from dataclasses import InitVar, dataclass, field
+from dataclasses import dataclass, field
+from functools import cached_property
 from enum import Enum
 from fractions import Fraction
 from typing import Callable, ClassVar, Iterable, Literal, SupportsIndex
@@ -1256,6 +1257,26 @@ class NoRotation:  # concept: group | role: part | kind: element
         return ("none",)
 
 
+def _rational(x, what: str) -> Fraction:
+    """``x`` as an exact rational: an ``int`` or a ``Fraction`` is held as a ``Fraction``; a ``float`` (whose value is a
+    binary fraction nobody spelled) and a ``bool`` are refused, so one rational has one spelling and one exact key."""
+    if isinstance(x, bool) or not isinstance(x, (int, Fraction)):
+        raise TypeError(f"{what} is an exact rational (an int or a Fraction), got {type(x).__name__} {x!r}")
+    return Fraction(x)
+
+
+def _require_bracket_closure(basis: "list[list[Fraction]]", d: int) -> None:
+    """The twists ``basis`` close under the bracket of se(d), or raise."""
+    for x in basis:
+        for y in basis:
+            if not _in_row_space(basis, _twist_bracket(x, y, d)):
+                raise ValueError(
+                    "the twists do not close under the bracket of se(d): the bracket of two of them lies outside their "
+                    "span (for example the rotations about x and about z force the one about y, and a rotation about z "
+                    "with translations along x alone forces the translation along y)"
+                )
+
+
 @dataclass(frozen=True)
 class AxisRotation:  # concept: group | role: part | kind: element
     r"""The rotation part of a component that turns about one coordinate axis through the origin, with a pitch.
@@ -1266,6 +1287,9 @@ class AxisRotation:  # concept: group | role: part | kind: element
 
     axis: int
     pitch: Fraction
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "pitch", _rational(self.pitch, "the pitch"))
 
     @property
     def rank(self) -> int:
@@ -1306,43 +1330,49 @@ class FullRotation:  # concept: group | role: part | kind: element
 Rotation = NoRotation | AxisRotation | FullRotation
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True)
 class IdentityComponent:  # concept: group | role: part | kind: set
-    r"""The connected component of the identity of a closed subgroup of :math:`E(d)`, :math:`G^0 = \exp\mathfrak g`.
-
-    ``twists`` is a basis of :math:`\mathfrak g \subseteq \mathfrak{se}(d)`: pairs :math:`(\omega, v)` with :math:`\omega`
-    a :math:`d \times d` skew matrix and :math:`v \in \mathbb{R}^d`, generating the motions :math:`x \mapsto
-    e^{t\omega}x + \dots`.  The twists with :math:`\omega = 0` are the continuous translations :attr:`translations`;
-    a rotation generator keeps the component of its :math:`v` along its axis, reduced modulo the translations: that is
-    the pitch, so a screw is spelled by the data.  The basis closes under the bracket of :math:`\mathfrak{se}(d)`
-    (a pair such as the rotations about x and about z is refused: their bracket is the rotation about y).
-
-    The twists are read once, exactly, in the rationals: every double is a dyadic rational, so the reduced basis, the
-    translations and the pitch carry no rounding and two bases of one algebra reduce to one form.  The dimension is at
-    most 3 (:data:`_MAX_DIMENSION`); the rotation part of a component is none, one coordinate axis with its pitch, or
-    :math:`\mathfrak{so}(3)` (:math:`\mathfrak{so}(2)` in the plane).
-
-    Not compared by value (``eq=False``): it holds arrays, and a :class:`Realization` is the value.
-
-    Parameters
-    ----------
-    ambient:
-        The dimension :math:`d` of the space the group acts on.
-    twists:
-        The pairs ``(omega, v)``: ``omega`` a ``(d, d)`` skew matrix, ``v`` a vector of length ``d``.  Read once, in the
-        constructor: the component keeps their reduced form (:attr:`lie_dimension`, :attr:`translations`, :attr:`rotation`)
-        and not the basis a caller spelled.
+    r"""The connected component of the identity of a closed subgroup of :math:`E(d)`, :math:`G^0 = \exp\mathfrak g`,
+    held as its canonical data: the continuous translations :math:`U` (``translations``) and the rotation part
+    (``rotation``: none, one coordinate axis with its pitch reduced modulo :math:`U`, or every rotation of the space).
+    The ambient dimension is the subspace's.  The constructor rebuilds the reduced rows of :math:`\mathfrak g` from
+    the two data and runs every law on them (the dimension cap, the rotation part legal in the dimension, the pitch
+    reduced modulo the translations, closure under the bracket of :math:`\mathfrak{se}(d)`), so a component built
+    through its constructor cannot skip a law.  :meth:`spanned_by` reads a caller's twists and reduces them to this
+    form.  Compared by value: the two data are its whole identity; the rows and the float twists are cached.
     """
 
-    ambient: int
-    twists: InitVar["tuple[tuple[np.ndarray, np.ndarray], ...]"]
-    translations: CoordinateSubspace = field(init=False)
-    _rows: "tuple[tuple[Fraction, ...], ...]" = field(init=False, repr=False)
-    rotation: Rotation = field(init=False)
-    _twist_floats: "tuple[tuple[np.ndarray, np.ndarray], ...]" = field(init=False, repr=False)
+    translations: CoordinateSubspace
+    rotation: Rotation
 
-    def __post_init__(self, twists: "tuple[tuple[np.ndarray, np.ndarray], ...]") -> None:
-        d = _whole(self.ambient, "ambient")
+    def __post_init__(self) -> None:
+        if not isinstance(self.translations, CoordinateSubspace):
+            raise TypeError(f"translations must be a CoordinateSubspace, got {type(self.translations).__name__}")
+        if not isinstance(self.rotation, (NoRotation, AxisRotation, FullRotation)):
+            raise TypeError(f"rotation must be NoRotation, AxisRotation or FullRotation, got {type(self.rotation).__name__}")
+        d = self.translations.ambient
+        if d > _MAX_DIMENSION:
+            raise ValueError(
+                f"{_DIMENSION_BOUNDARY}: a group in dimension {d} is not admitted; the cap is {_MAX_DIMENSION}"
+            )
+        rot = self.rotation
+        if isinstance(rot, AxisRotation):
+            if d != 3:
+                raise ValueError(f"a rotation about one axis is a rotation of space (d = 3), not of dimension {d}")
+            if not (isinstance(rot.axis, int) and 0 <= rot.axis < 3):
+                raise ValueError(f"the rotation axis is a coordinate index 0, 1 or 2, got {rot.axis!r}")
+            if rot.axis in self.translations.axes and rot.pitch != 0:
+                raise ValueError("the pitch is reduced modulo the translations: along a translation axis it is 0")
+        if isinstance(rot, FullRotation) and (rot.ambient != d or d < 2):
+            raise ValueError(f"every rotation of the space is FullRotation({d}) in dimension {d} >= 2, got {rot!r}")
+        _require_bracket_closure([list(r) for r in self._rows], d)
+
+    @classmethod
+    def spanned_by(cls, ambient: int, twists: "tuple[tuple[np.ndarray, np.ndarray], ...]") -> "IdentityComponent":
+        r"""The component whose algebra the ``twists`` span: pairs :math:`(\omega, v)`, ``omega`` a :math:`d \times d`
+        skew matrix and ``v`` a vector, read exactly in the rationals, reduced, closed under the bracket and classified.
+        The reading door; the constructor takes the reduced form."""
+        d = _whole(ambient, "ambient")
         if d < 1:
             raise ValueError(f"the ambient dimension must be at least 1, got {d}")
         if d > _MAX_DIMENSION:
@@ -1350,7 +1380,6 @@ class IdentityComponent:  # concept: group | role: part | kind: set
                 f"{_DIMENSION_BOUNDARY}: a group in dimension {d} is not admitted; the cap is {_MAX_DIMENSION}"
             )
         n = _rotation_count(d)
-        parsed: list[tuple[np.ndarray, np.ndarray]] = []
         rows: list[list[Fraction]] = []
         for twist in twists:
             if len(twist) != 2:
@@ -1365,19 +1394,11 @@ class IdentityComponent:  # concept: group | role: part | kind: set
                 raise ValueError("a twist must be finite")
             if not np.array_equal(omega, -omega.T):
                 raise ValueError(f"omega must be skew-symmetric, got\n{omega}")
-            omega.flags.writeable = v.flags.writeable = False
-            parsed.append((omega, v))
             rows.append(
                 [_exact(x, "omega") for x in _omega_coordinates(omega.tolist(), d)] + [_exact(x, "v") for x in v]
             )
         basis = _reduced_row_echelon(rows)
-        for a in basis:
-            for b in basis:
-                if not _in_row_space(basis, _twist_bracket(a, b, d)):
-                    raise ValueError(
-                        "the twists do not close under the bracket of se(d): the bracket of two of them lies "
-                        "outside their span (for example the rotations about x and about z force the one about y)"
-                    )
+        _require_bracket_closure(basis, d)
         pure = [r for r in basis if all(x == 0 for x in r[:n])]
         rotating = [r for r in basis if any(x != 0 for x in r[:n])]
         axes: list[int] = []
@@ -1387,18 +1408,44 @@ class IdentityComponent:  # concept: group | role: part | kind: set
                 raise ValueError(f"{_OBLIQUE_GROUP}: the translation subspace is not spanned by coordinate axes")
             axes.append(nonzero[0])
         translations = CoordinateSubspace(d, tuple(sorted(axes)))
-        object.__setattr__(self, "ambient", d)
-        object.__setattr__(self, "translations", translations)
-        object.__setattr__(self, "_rows", tuple(tuple(r) for r in basis))
-        object.__setattr__(self, "rotation", self._classify(d, rotating, translations))
-        object.__setattr__(
-            self,
-            "_twist_floats",
-            tuple(
-                (np.array(_omega_matrix([float(x) for x in r[:n]], d)), np.array([float(x) for x in r[n:]]))
-                for r in basis
-            ),
-        )
+        component = cls(translations, cls._classify(d, rotating, translations))
+        if __debug__ and component._rows != tuple(tuple(r) for r in basis):
+            raise AssertionError("the reduced twists are not the rows of their canonical data (a classification defect)")
+        return component
+
+    @property
+    def ambient(self) -> int:
+        """The dimension of the space the group acts on: the subspace's."""
+        return self.translations.ambient
+
+    @cached_property
+    def _rows(self) -> "tuple[tuple[Fraction, ...], ...]":
+        """The reduced row echelon basis of the algebra, each row the rotation coordinates then ``v``, rebuilt from the data."""
+        d = self.ambient
+        n = _rotation_count(d)
+        zero = Fraction(0)
+        rows: list[list[Fraction]] = []
+        for i in self.translations.axes:
+            rows.append([zero] * n + [Fraction(int(j == i)) for j in range(d)])
+        rot = self.rotation
+        if isinstance(rot, AxisRotation):
+            rows.append([Fraction(int(j == rot.axis)) for j in range(n)] + [rot.pitch * int(j == rot.axis) for j in range(d)])
+        elif isinstance(rot, FullRotation):
+            for k in range(n):
+                rows.append([Fraction(int(j == k)) for j in range(n)] + [zero] * d)
+        return tuple(tuple(r) for r in _reduced_row_echelon(rows))
+
+    @cached_property
+    def _twist_floats(self) -> "tuple[tuple[np.ndarray, np.ndarray], ...]":
+        d = self.ambient
+        n = _rotation_count(d)
+        out = []
+        for r in self._rows:
+            W = np.array(_omega_matrix([float(x) for x in r[:n]], d)) if n else np.zeros((d, d))
+            v = np.array([float(x) for x in r[n:]])
+            W.flags.writeable = v.flags.writeable = False
+            out.append((W, v))
+        return tuple(out)
 
     @staticmethod
     def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> Rotation:
@@ -1795,7 +1842,7 @@ def _canonical_cosets(
     disagrees with its linear part raises, invariant I2).  The identity coset is represented by the identity; every other
     coset by the signed permutation :func:`_coset_key` picks (the fewest entries differing from the identity, then the least
     row-major tuple), paired with its reduced shift; the tuple lists the identity coset first and the others sorted.  The
-    reduced shifts are rationals and stay rationals in the result (:attr:`CosetMotions.exact`): a shift reduced modulo a
+    reduced shifts are rationals and stay rationals in the result (:attr:`CosetMotions.shifts`): a shift reduced modulo a
     lattice length is in general not a double, and the motions carry its nearest double.  ``shifts``, when given, are the
     exact translations of ``motions`` (the canonical form of a group read back from its own cosets); otherwise each
     translation is read as the exact value of its double.
@@ -1832,10 +1879,7 @@ def _canonical_cosets(
         others.append((least, t))
     others.sort(key=lambda item: (_coset_key(item[0]), item[1]))
     pairs = [(rules.identity, cosets.items[0][1])] + others
-    return CosetMotions(
-        tuple(RigidMotion(np.array(Q, dtype=float).reshape(d, d), np.array([float(x) for x in t])) for Q, t in pairs),
-        tuple(tuple(t) for _, t in pairs),
-    )
+    return CosetMotions(tuple(tuple(Q) for Q, _ in pairs), tuple(tuple(t) for _, t in pairs))
 
 
 def _coset_key(Q: "tuple[int, ...]") -> "tuple[int, tuple[int, ...]]":
@@ -1853,48 +1897,47 @@ def _coset_key(Q: "tuple[int, ...]") -> "tuple[int, tuple[int, ...]]":
 
 @dataclass(frozen=True)
 class CosetMotions:  # concept: group | role: part | kind: element
-    r"""One rigid motion per coset of the continuous part and the lattice, each linear part a coordinate signed permutation.
-
-    The closure of the set (invariant I2) is decided exactly in the rationals when a :class:`Realization` is built from it;
-    this type holds the motions and refuses a linear part that is not a coordinate signed permutation.
-
-    ``exact`` holds each motion's translation exactly, in the rationals, and is what the canonical form and the content
-    digest read: a shift reduced modulo a lattice length need not be a double, and its motion then carries the nearest one.
-    It is built from the ``shifts`` argument, which left out is the exact value of the motion's own doubles.
+    r"""One rigid motion per coset of the continuous part and the lattice, held as its canonical data: each linear part a
+    coordinate signed permutation as its integer entries (``linears``, row-major), each translation an exact rational
+    (``shifts``).  The motions and their stacked arrays are cached; a shift reduced modulo a lattice length need not be a
+    double, and its motion then carries the nearest one.  The closure of the set (invariant I2) is decided exactly when a
+    :class:`Realization` is built from it.
     """
 
-    motions: "tuple[RigidMotion, ...]"
-    shifts: InitVar["tuple[tuple[Fraction, ...], ...] | None"] = None
-    exact: "tuple[tuple[Fraction, ...], ...]" = field(init=False)
-    _stack: "tuple[np.ndarray, np.ndarray]" = field(init=False, repr=False, compare=False)
+    linears: "tuple[tuple[int, ...], ...]"
+    shifts: "tuple[tuple[Fraction, ...], ...]"
 
-    def __post_init__(self, shifts: "tuple[tuple[Fraction, ...], ...] | None") -> None:
-        motions = tuple(self.motions)
-        if not motions:
-            raise ValueError("a finite part has at least the identity coset; `motions` must not be empty")
-        for m in motions:
-            if not isinstance(m, RigidMotion):
-                raise TypeError(f"CosetMotions holds RigidMotions, got {type(m).__name__}")
-        if len({m.dimension for m in motions}) != 1:
-            raise ValueError("the motions of one finite part share one dimension")
-        for m in motions:
-            if _signed_permutation_ints(m.linear) is None:
-                raise ValueError(f"the linear part of a coset motion must be a coordinate signed permutation, got\n{m.linear}")
-        if shifts is None:
-            exact = tuple(tuple(Fraction(float(x)) for x in m.translation) for m in motions)
-        else:
-            exact = tuple(tuple(Fraction(x) for x in t) for t in shifts)
-            if len(exact) != len(motions) or any(
-                len(t) != m.dimension or any(float(x) != y for x, y in zip(t, m.translation)) for t, m in zip(exact, motions)
-            ):
-                raise ValueError("the exact shifts are the rationals whose nearest doubles are the translations of the motions")
-        object.__setattr__(self, "motions", motions)
-        object.__setattr__(self, "exact", exact)
-        object.__setattr__(self, "_stack", (np.stack([m.linear for m in motions]), np.stack([m.translation for m in motions])))
+    def __post_init__(self) -> None:
+        linears = tuple(tuple(int(x) for x in L) for L in self.linears)
+        shifts = tuple(tuple(_rational(x, "a shift") for x in t) for t in self.shifts)
+        if not linears:
+            raise ValueError("a finite part has at least the identity coset; `linears` must not be empty")
+        if len(shifts) != len(linears):
+            raise ValueError(f"one shift per linear part: {len(linears)} linear parts, {len(shifts)} shifts")
+        d = round(len(linears[0]) ** 0.5)
+        for L, t in zip(linears, shifts):
+            if len(L) != d * d or len(t) != d:
+                raise ValueError("the motions of one finite part share one dimension")
+            if _signed_permutation_ints(np.array(L, dtype=float).reshape(d, d)) is None:
+                raise ValueError(f"the linear part of a coset motion must be a coordinate signed permutation, got {L}")
+        object.__setattr__(self, "linears", linears)
+        object.__setattr__(self, "shifts", shifts)
 
     @property
     def dimension(self) -> int:
-        return self.motions[0].dimension
+        return len(self.shifts[0])
+
+    @cached_property
+    def motions(self) -> "tuple[RigidMotion, ...]":
+        d = self.dimension
+        return tuple(
+            RigidMotion(np.array(L, dtype=float).reshape(d, d), np.array([float(x) for x in t]))
+            for L, t in zip(self.linears, self.shifts)
+        )
+
+    @cached_property
+    def _stack(self) -> "tuple[np.ndarray, np.ndarray]":
+        return np.stack([m.linear for m in self.motions]), np.stack([m.translation for m in self.motions])
 
 
 def _snapped(motion: RigidMotion) -> RigidMotion:
@@ -2022,7 +2065,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
             elif not isinstance(kind, NoRotation):
                 raise ValueError("I1: a rotation group does not normalise a lattice")
         if isinstance(self.finite, CosetMotions):
-            if _canonical_cosets(self.component, self.lattice, self.finite.motions, self.finite.exact) != self.finite:
+            if _canonical_cosets(self.component, self.lattice, self.finite.motions, self.finite.shifts) != self.finite:
                 raise ValueError(
                     "the finite part is not the canonical coset representatives of its group (identity first, least "
                     "signed permutations, shifts reduced); build the group with Realization.generated_by"
@@ -2075,7 +2118,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         if not isinstance(lattice, Lattice):
             raise TypeError(f"lattice must be a Lattice, got {type(lattice).__name__}")
         d = lattice.axes.ambient
-        component = IdentityComponent(d, tuple(twists))
+        component = IdentityComponent.spanned_by(d, tuple(twists))
         motions = tuple(motions)
         for m in motions:
             if not isinstance(m, RigidMotion):
@@ -2135,7 +2178,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         ops = _realized_ops(tag) or []
         if all(_signed_permutation_ints(op.linear) is not None for op in ops):
             return cls.generated_by(tuple(ops), (), cls._no_lattice())
-        return cls(IdentityComponent(3, ()), NamedPointGroup(tag), cls._no_lattice())
+        return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(tag), cls._no_lattice())
 
     @classmethod
     def dnh(cls, n: int) -> "Realization":
@@ -2144,7 +2187,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         ops = _realized_ops(tag) or []
         if all(_signed_permutation_ints(op.linear) is not None for op in ops):
             return cls.generated_by(tuple(ops), (), cls._no_lattice())
-        return cls(IdentityComponent(3, ()), NamedPointGroup(tag), cls._no_lattice())
+        return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(tag), cls._no_lattice())
 
     @classmethod
     def mirror(cls, axis: str) -> "Realization":
@@ -2197,7 +2240,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     @classmethod
     def ih(cls) -> "Realization":
         r""":math:`I_h`, the 120 elements of the icosahedral group."""
-        return cls(IdentityComponent(3, ()), NamedPointGroup(_NamedSubgroup.IcosahedralIh), cls._no_lattice())
+        return cls(IdentityComponent(CoordinateSubspace(3, ()), NoRotation()), NamedPointGroup(_NamedSubgroup.IcosahedralIh), cls._no_lattice())
 
     # -- the data ---------------------------------------------------------------------------------------------------
 
@@ -2208,8 +2251,8 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
         if isinstance(self.finite, CosetMotions):
             finite: tuple = ("cosets", tuple(
-                (_signed_permutation_ints(m.linear), tuple(_pair(x) for x in t))
-                for m, t in zip(self.finite.motions, self.finite.exact)
+                (L, tuple(_pair(x) for x in t))
+                for L, t in zip(self.finite.linears, self.finite.shifts)
             ))
         else:
             finite = ("tag", _tag_text(self.finite.tag))

@@ -2460,28 +2460,28 @@ class TestR1TheRealizationRefusesIllegalStates:
         zero = np.zeros(3)
         # positive leg: the three legal ranks construct
         for twists in ((), ((skew_z, zero),), ((skew_x, zero), (skew_z, zero), (skew_y, zero))):
-            assert IdentityComponent(3, twists).dim == len(twists)
+            assert IdentityComponent.spanned_by(3, twists).dim == len(twists)
         with pytest.raises(ValueError, match="do not close under the bracket"):
-            IdentityComponent(3, ((skew_x, zero), (skew_z, zero)))
-        assert IdentityComponent(3, ((skew_z, zero), (skew_z, zero), (skew_z, zero))).dim == 1
+            IdentityComponent.spanned_by(3, ((skew_x, zero), (skew_z, zero)))
+        assert IdentityComponent.spanned_by(3, ((skew_z, zero), (skew_z, zero), (skew_z, zero))).dim == 1
         with pytest.raises(ValueError, match="skew-symmetric"):
-            IdentityComponent(3, ((np.eye(3), zero),))
+            IdentityComponent.spanned_by(3, ((np.eye(3), zero),))
 
     @pytest.mark.foundation
     def test_a_zero_twist_adds_no_dimension(self) -> None:
-        assert IdentityComponent(3, ((np.zeros((3, 3)), np.zeros(3)),)).lie_dimension == 0
+        assert IdentityComponent.spanned_by(3, ((np.zeros((3, 3)), np.zeros(3)),)).lie_dimension == 0
 
     @pytest.mark.foundation
     def test_an_empty_or_identity_less_coset_list_is_refused(self) -> None:
-        from orpheus.geometry.symmetry import CoordinateSubspace, CosetMotions, Lattice
+        from orpheus.geometry.symmetry import CoordinateSubspace, CosetMotions, Lattice, NoRotation
 
-        trivial = IdentityComponent(3, ())
+        trivial = IdentityComponent(CoordinateSubspace(3, ()), NoRotation())
         no_lattice = Lattice(CoordinateSubspace(3, ()), ())
         identity = RigidMotion.identity(3)
         sigma_y = RigidMotion.reflection(normal=np.array([0.0, 1.0, 0.0]))
         # positive leg
-        assert Realization(trivial, CosetMotions((identity, sigma_y)), no_lattice).contains_element(sigma_y)
+        assert Realization(trivial, CosetMotions(((1, 0, 0, 0, 1, 0, 0, 0, 1), (1, 0, 0, 0, -1, 0, 0, 0, 1)), ((0, 0, 0), (0, 0, 0))), no_lattice).contains_element(sigma_y)
         with pytest.raises(ValueError, match="must not be empty"):
-            CosetMotions(())
+            CosetMotions((), ())
         with pytest.raises(ValueError, match="canonical coset representatives"):
-            Realization(trivial, CosetMotions((sigma_y, identity)), no_lattice)
+            Realization(trivial, CosetMotions(((1, 0, 0, 0, -1, 0, 0, 0, 1), (1, 0, 0, 0, 1, 0, 0, 0, 1)), ((0, 0, 0), (0, 0, 0))), no_lattice)
