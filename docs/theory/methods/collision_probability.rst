@@ -988,8 +988,9 @@ into the :math:`y`-quadrature weight.  The kernel is simply
 quadrature weight is the density of the measure on lines over the impact
 parameter, :math:`2\pi y\,\mathrm dy` on the sphere (the lines of one
 direction through a ring of radius :math:`y`) against :math:`2\,\mathrm dy`
-on the cylinder (the two lines at :math:`\pm y`), read from
-:meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`
+on the cylinder (the two lines at :math:`\pm y`), read from the density
+of the line quotient's fibre over a direction normal to the axis,
+:meth:`LineFibre.density <orpheus.geometry.manifold.LineFibre.density>`
 (:ref:`the sphere's measure on lines <cp-sphere-measure-on-lines>`).
 
 
@@ -1839,7 +1840,7 @@ where :math:`g` is the optical gap between regions :math:`i` and
 :math:`j` along the chord.  The factor 2 is the density of the measure on
 lines over the impact parameter :math:`y \ge 0` in the plane,
 :math:`S_0 = 2`: the two lines at :math:`\pm y`
-(:meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`,
+(:meth:`LineFibre.density <orpheus.geometry.manifold.LineFibre.density>`,
 :ref:`chart-and-chord-measure`). The two halves of one chord are already
 inside the bracket, as its same-side and through-centre paths below. In
 the thick limit the self term then reads
@@ -1937,12 +1938,18 @@ parameter :math:`y` in that plane, per unit height, are the two lines at
 ring of radius :math:`y` about the centre: density
 :math:`2\pi y\,\mathrm dy`, the circumference :math:`2\pi y` and not
 :math:`y`. Both are :math:`S_{d-2}\,y^{d-2}` with :math:`S_0 = 2` and
-:math:`S_1 = 2\pi`, the in-plane value of
-:meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`.
-In :meth:`CPMesh._setup_spherical` (one line for both curved charts)::
+:math:`S_1 = 2\pi`, and both are the density of the fibre of the line
+quotient over a direction normal to the axis
+(:math:`|P\Omega| = 1`), the plane's orbit volume at :math:`y`
+(:ref:`chart-and-chord-measure`). In
+``CPMesh._setup_radial_quadrature`` (one fibre for both curved
+geometries), excerpted::
 
-    in_plane = np.array([0.0, 1.0, 0.0])
-    self._y_wts = q.wts * Chart(self.mesh.coord).beam_density(q.pts, in_plane)
+    partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
+    lines = ORIENTED_LINES.quotient(partition.quotient.by)
+    fibre = lines.over(np.array([1.0, 0.0, 0.0]))
+    self._y_wts = wts * fibre.density(pts[:, None])
+    line = fibre.lines(pts[:, None])
 
 The reference
 :func:`~orpheus.derivations.continuous.flat_source_cp.geometry.build_cp_matrix`

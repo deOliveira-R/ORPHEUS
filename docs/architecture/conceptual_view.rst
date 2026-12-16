@@ -424,7 +424,9 @@ the cylinder's axis or the sphere's centre) is the quotient map by its
 symmetry group :math:`G_c = \{g \in E(3) : c \circ g = c\}`, whose
 generic isotropy is the angular symmetry the problem spends and whose
 singular strata are the centre and the axis
-(:ref:`chart-and-chord-chart`; :class:`~orpheus.geometry.chart.Chart`).
+(:ref:`chart-and-chord-chart`; the orbit space
+``RealSpace(3).quotient(group_of(coord, 1))``, a
+:class:`~orpheus.geometry.manifold.Quotient`).
 A straight line is a **line** in Plücker coordinates
 (:class:`~orpheus.geometry.line.Line`), and its **chord** through the
 level sets of :math:`c` is solved once in the orbit space, every 3-D

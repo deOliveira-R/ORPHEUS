@@ -1,8 +1,8 @@
 .. _theory-chart-and-chord:
 
-=====================================================================
-Charts, lines and chords — the geometric kernel of a 1-D geometry
-=====================================================================
+=========================================================================
+Orbit spaces, lines and chords — the geometric kernel of a 1-D geometry
+=========================================================================
 
 .. contents:: Contents
    :local:
@@ -17,35 +17,39 @@ Charts, lines and chords — the geometric kernel of a 1-D geometry
    .. code-block:: yaml
 
       module: geometry
-      concept: chart, line, chord, exact level of a line's image, measure density, line domain
-      role: "the spatial geometry a 1-D problem keeps: the coordinate map c of a coordinate system as the quotient by its symmetry group G_c, the density of its one measure (the area of a level set), oriented lines in Plücker coordinates, the chord of a line through the level sets of c solved once in the orbit space, every half-chord formed from the image's exact level, point location, the invariant measure on lines pushed to each chart, the directions at a point and the orbit space of oriented lines with its density"
-      code: [orpheus.geometry.chart, orpheus.geometry.line, orpheus.geometry.chord, orpheus.geometry.coord]
+      concept: orbit space of a 1-D coordinate system, line, chord, exact level of a line's image, measure density, oriented lines as a G-space, line quotient and its fibre over a direction, line measure, Cauchy's law
+      role: "the spatial geometry a 1-D problem keeps: the coordinate c of a coordinate system as the orbit coordinate of R^3 modulo its symmetry group G_c, the density of its one measure (the area of a level set), oriented lines in Plücker coordinates, the chord of a line through the level sets of c solved once in the orbit space, every half-chord formed from the image's exact level, point location, the oriented lines as a G-space of their own and their orbit space as a bundle over the directions whose fibre over a direction is an orbit space of the impact plane, the invariant measure on lines read off that fibre and gated by Cauchy's law; the references' own closed forms of the directions at a point and of the line box"
+      code: [orpheus.geometry.manifold, orpheus.geometry.symmetry, orpheus.geometry.spatial_group, orpheus.geometry.orbit_volume, orpheus.geometry.line, orpheus.geometry.chord, orpheus.geometry.coord, orpheus.derivations.common.body_forms]
       depends_on: [structured_geometry, manifolds]
-      related: [collision_probability, boundary_conditions]
+      related: [collision_probability, boundary_conditions, characteristic]
 
 
 Key facts
 =========
 
-- **A 1-D coordinate system is a chart: the quotient of space by a symmetry
-  group.** The coordinate a 1-D problem keeps, :math:`c(x)`, is :math:`x_0`
-  on a slab, the distance to the axis on a cylinder and the distance to the
-  centre on a sphere (:eq:`geometry-radial-coordinate`). Its symmetry group
+- **A 1-D coordinate system is an orbit space of space.** The coordinate a
+  1-D problem keeps, :math:`c(x)`, is :math:`x_0` on a slab, the distance
+  to the axis on a cylinder and the distance to the centre on a sphere
+  (:eq:`geometry-radial-coordinate`). Its symmetry group
   :math:`G_c = \{g \in E(3) : c \circ g = c\}` is the set of rigid motions
-  the problem cannot tell apart, and :math:`c` is the quotient map onto the
-  orbit space :math:`\mathbb{R}^3/G_c`. :class:`~orpheus.geometry.chart.Chart`
-  derives every verb from two data, the number :math:`d` of kept frame
-  columns and the linear group :math:`L \subset O(3)` of :math:`G_c`:
-  the coordinate is signed where :math:`L` fixes the kept space and a norm
-  where it acts on it, the singular stratum (the sphere's centre, the
-  cylinder's axis) exists exactly where it acts, and a motion is in
-  :math:`G_c` iff its orthogonal part is in :math:`L` and its translation
-  has no kept component. The measure is :meth:`CoordSystem.measure
-  <orpheus.geometry.coord.CoordSystem.measure>` (one definition)
-  (:ref:`chart-and-chord-chart`).
+  the problem cannot tell apart, spelled
+  :func:`group_of(coord, 1) <orpheus.geometry.spatial_group.group_of>`
+  (``T_yz:O2_x``, ``T_z:Dinfh``, ``O3``), and :math:`c` is the orbit
+  coordinate of the orbit space ``RealSpace(3).quotient(G_c)``, a
+  :class:`~orpheus.geometry.manifold.Quotient`. Everything the 1-D problem
+  reads of its coordinate is derived from that quotient: the orbit
+  coordinate, a motion's membership in :math:`G_c`, the kept columns (the
+  axes outside the translations :math:`U`) and their number :math:`d`,
+  whether the coordinate is a distance (the section is folded at a wall),
+  and the isotropy at the singular stratum. "Chart" on this page means the
+  coordinate map of that orbit space, the orbit coordinate; no class
+  carries the name (:ref:`chart-and-chord-chart`).
 - **The measure has one density, and it is the area of a level set.**
-  :meth:`Chart.measure_density <orpheus.geometry.chart.Chart.measure_density>`
-  is the derivative of the one definition, :math:`c_d\,d\,r^{d-1}`
+  The orbit volume :attr:`Quotient.orbit_volume
+  <orpheus.geometry.manifold.Quotient.orbit_volume>` and
+  :meth:`CoordSystem.measure_density
+  <orpheus.geometry.coord.CoordSystem.measure_density>` both read the
+  derivative of the one definition, :math:`c_d\,d\,r^{d-1}`
   (:eq:`geometry-measure-density`): :math:`1`, :math:`2\pi r` and
   :math:`4\pi r^2`. Because the orbit coordinate has unit gradient, the
   coarea formula makes the same number the area of the level set
@@ -64,13 +68,16 @@ Key facts
   :math:`h_k = \sqrt{r_k^2 - b^2}`. Every 3-D length is an
   orbit-space length times the **obliquity** :math:`1/|P\Omega|`: one
   factor for the three charts, :math:`1`, :math:`1/\sin\theta` and
-  :math:`1/|\mu|` (:eq:`geometry-cylinder-axial-factor`). Segment lengths
-  are computed without cancellation (:eq:`geometry-chord-segment-lengths`)
-  (:ref:`chart-and-chord-chord`).
+  :math:`1/|\mu|` (:eq:`geometry-cylinder-axial-factor`), with
+  :math:`|P\Omega|` asked of the group
+  (:meth:`Realization.projected_speed
+  <orpheus.geometry.symmetry.Realization.projected_speed>`). Segment
+  lengths are computed without cancellation
+  (:eq:`geometry-chord-segment-lengths`) (:ref:`chart-and-chord-chord`).
 - **Every half-chord is formed from the image's level.** A line stores
   :math:`b` through its moment, to an ulp, and near a tangency an ulp of
   :math:`b` is the whole half-chord. So
-  :class:`~orpheus.geometry.chart.RadialImage` carries a level, a radius
+  :class:`~orpheus.geometry.chord.RadialImage` carries a level, a radius
   :math:`r_*` and the line's exact half-chord :math:`y_*` there, and every
   half-chord is :math:`\sqrt{(r - r_*)(r + r_*) + y_*^2}`. The default level
   :math:`(b, 0)` is the plain chord bit for bit; a caller that knows the
@@ -88,15 +95,42 @@ Key facts
   (inner) and :math:`n + 1` (outer), so indexing a per-region table with
   them raises instead of reading a material, and a line lying in a
   surface is typed as on that interface (:ref:`chart-and-chord-location`).
+- **The oriented lines are a G-space of their own, and their orbit space
+  is a bundle over the directions.** A line has no position in
+  :math:`\mathbb{R}^3`, so the lines
+  (:data:`~orpheus.geometry.manifold.ORIENTED_LINES`, an
+  :class:`~orpheus.geometry.manifold.OrientedLines`) are acted on by the
+  rigid motions without being a point space. Their orbit space under
+  :math:`G_c` is a :class:`~orpheus.geometry.manifold.LineQuotient`, whose
+  fibre over a direction :math:`\Omega`
+  (:meth:`LineQuotient.over <orpheus.geometry.manifold.LineQuotient.over>`,
+  a :class:`~orpheus.geometry.manifold.LineFibre`) is the impact plane
+  :math:`\Omega^\perp` modulo the isotropy of :math:`\Omega` and the
+  projected translations: an orbit space of the plane with 0, 1 or 2
+  coordinates (:ref:`chart-and-chord-measure`).
 - **The measure on lines is** :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega`,
-  pushed to each chart as a density over the impact parameter
-  :math:`b \ge 0` (:eq:`geometry-measure-on-lines`),
-  :math:`S_{d-2}\,b^{d-2}\,|P\Omega|`: :math:`2\pi b` on the sphere,
-  :math:`2|P\Omega|` per unit height on the cylinder; :math:`|\Omega_x|`
-  per unit area on the slab. Cauchy's mean chord :math:`4V/S`
-  (:eq:`geometry-cauchy-mean-chord`) is reproduced on all three charts to
-  :math:`10^{-15}` `[M]` 2026-10-05, and the quadrature rule over
-  :math:`b` stays with the consumer (:ref:`chart-and-chord-measure`).
+  and its density on the fibre over :math:`\Omega` is the plane's orbit
+  volume times the speed :math:`|P_{U^\perp}\Omega|`, the Jacobian of the
+  unit cell of the translations projected onto the impact plane
+  (:eq:`geometry-measure-on-lines`): :math:`2\pi b` on the sphere,
+  :math:`2|P\Omega|` per unit height on the cylinder, :math:`|\Omega_x|`
+  per unit area on the slab. A direction in the span of the translations
+  is refused by name: a translation along each such line fixes it, so its
+  stabiliser is not compact and it carries no measure per unit of
+  :math:`U`. Cauchy's mean chord :math:`4V/S`
+  (:eq:`geometry-cauchy-mean-chord`) is reproduced on the three rows to
+  :math:`10^{-15}`, and the quadrature rule stays with the consumer
+  (:ref:`chart-and-chord-measure`).
+- **Cauchy's law is the gate of the line measure**
+  (:eq:`geometry-line-domain`): the integral of a body's chord against the
+  measure is :math:`4\pi` times the body's measure per unit of :math:`U`,
+  on each of the 36 line quotients of the groups the spatial law admits
+  (37 groups, less :math:`E(3)`, whose every line is fixed by a
+  translation), within :math:`2 \times 10^{-6}` `[M]` 2026-12-16. The
+  fibre's fold and range are the test's own; three in-process controls
+  redden exactly the rows they must: the fold forced to 1 everywhere, the
+  fold forced to 2 everywhere, and the speed dropped (21 of 36 rows, those
+  with translations) (:ref:`chart-and-chord-line-domain`).
 - **A transit is a maximal run of a line inside the domain**
   :math:`[r_0, r_n]` (:eq:`geometry-transits`): the slots in which every
   traversed slot has an interior region code; an untraversed slot never
@@ -106,29 +140,19 @@ Key facts
   out-of-range codes (slot count :math:`S`, wall :math:`n + 1`); a tangency
   is not a crossing and a parallel line has none
   (:ref:`chart-and-chord-transits`).
-- **The directions at a point are** :math:`S^2/\mathrm{Stab}(x)`, a box of
-  measure-uniform coordinates with the constant density :math:`4\pi/|B|`
-  (:eq:`geometry-directions-at`): the cosine to the radius under
-  :math:`O(2)_x` (sphere, slab; Archimedes), the axial cosine times the
-  in-plane angle under :math:`D_{1h}` off the cylinder's axis, one
-  coordinate or none on a stratum. The impact parameter is the kernel's
-  own :meth:`Chart.image <orpheus.geometry.chart.Chart.image>`; the
-  tangencies, the break set of a direction rule, are scale-free and
-  include the grazing value at the point's own level; within about
-  :math:`\sqrt\epsilon` of grazing there no double-precision :math:`b`
-  resolves the side, and a line read there carries its level
-  :math:`(c, c|\Omega_x|/|P\Omega|)` instead (:ref:`chart-and-chord-directions`).
-- **The oriented lines modulo the group are a box too**
-  (:eq:`geometry-line-domain`): the impact parameter :math:`b` on the
-  sphere, :math:`b` and the polar angle :math:`\theta \in [0, \pi/2]` on
-  the cylinder, the cosine :math:`\mu \in [-1, 1]` on the slab, with the
-  densities :math:`8\pi^2 b`, :math:`8\pi\sin^2\theta` and
-  :math:`2\pi|\mu|`, each the beam density times the directions the
-  quotient folds. The cylinder's second coordinate is the polar angle, not
-  its cosine, because in :math:`\mu_z` every integrand carries a
-  square-root end at :math:`\mu_z = 1` (the user's ruling of 2026-10-06).
-  Cauchy's formula ties the density to the chord with no shared formula
-  (:ref:`chart-and-chord-line-domain`).
+- **The directions at a point, and the line box, are the references'
+  closed forms.** :meth:`BodyForms.directions_at
+  <orpheus.derivations.common.body_forms.BodyForms.directions_at>` returns
+  :math:`S^2/\mathrm{Stab}(x)` as a box of measure-uniform coordinates with
+  the constant density :math:`4\pi/|B|` (:eq:`geometry-directions-at`),
+  and :attr:`BodyForms.line_box
+  <orpheus.derivations.common.body_forms.BodyForms.line_box>` the line
+  orbits as a box with the densities :math:`8\pi^2 b`,
+  :math:`8\pi\sin^2\theta` and :math:`2\pi|\mu|`, the cylinder's second
+  coordinate the polar angle (the user's ruling of 2026-10-06). Production
+  has no successor of the direction box; its line measure is the fibre
+  above, and a gate holds the two to each other within 4 ulp
+  (:ref:`chart-and-chord-directions`, :ref:`chart-and-chord-line-domain`).
 - **Rays are read from the point.** :meth:`ConcentricPartition.rays_from
   <orpheus.geometry.chord.ConcentricPartition.rays_from>` forms the chord of
   the lines through points of orbit coordinate :math:`c` from each line's
@@ -150,20 +174,26 @@ Key facts
   region of a refinement onto the region of the partition it refines,
   refusing a partition that does not refine it
   (:ref:`chart-and-chord-refinement`).
-- **Thirteen consumers, one of them production.** `[M]` 2026-10-11, an AST
-  pass over the 389 ``.py`` files of ``orpheus/`` (absolute ``import`` and
-  ``from`` statements): the modules outside the kernel that import
-  ``orpheus.geometry.chart``, ``.line`` or ``.chord`` are the eight modules
-  of the characteristic reference, the Peierls reference's geometry, the
+- **Thirteen consumers, one of them production.** `[M]` 2026-12-16, an AST
+  pass over the 415 ``.py`` files of ``orpheus/`` (absolute ``import`` and
+  ``from`` statements, the collision-probability solver as the positive
+  control): the modules outside the kernel that import
+  ``orpheus.geometry.line``, ``orpheus.geometry.chord``, the line quotient's
+  names from ``orpheus.geometry.manifold`` or the references'
+  ``orpheus.derivations.common.body_forms`` are the eight modules of the
+  characteristic reference, the Peierls reference's geometry, the
   F\ :sub:`N` sphere reconstruction, ``orpheus.derivations.common.kernels``,
   the flat-source collision-probability reference, and production
-  ``orpheus.cp.solver``, which reads the measure's density alone. Every
-  other chord, locator and measure on lines production computes is still
-  its own spelling, counted in :ref:`chart-and-chord-deferred`.
+  ``orpheus.cp.solver``, which reads the line quotient's fibre over one
+  direction and the chord. Every other chord, locator and measure on lines
+  production computes is still its own spelling, counted in
+  :ref:`chart-and-chord-deferred`.
 - **Designs that do not work** (a squared crossing law for all three
   charts, the planar measure on lines, "grazing is derived on every
   chart", a directional point locator, re-solving each 3-D line's
-  quadratic, a closed :math:`[0, R]` on a hollow body) are listed with the
+  quadratic, a closed :math:`[0, R]` on a hollow body, a hand-written line
+  chart beside the group, a line quotient as a subclass of the point
+  quotient, its base as a second constructor field) are listed with the
   structural reason each fails (:ref:`chart-and-chord-refuted`).
 
 
@@ -172,7 +202,7 @@ Key facts
 Where the kernel sits
 =====================
 
-The three modules live in :mod:`orpheus.geometry`, beside
+The modules live in :mod:`orpheus.geometry`, beside
 :class:`~orpheus.geometry.transformation.RigidMotion` (the Euclidean group
 :math:`E(3)` acting on points and on directions), and are numpy-only: no
 transport vocabulary, no cross sections, no neutrons. They answer the
@@ -180,40 +210,67 @@ geometric questions every characteristic method asks of a 1-D body (where
 a straight line enters and leaves each region, how long it stays, which
 region a point is in, and how lines are counted). The reference code asks
 them of the kernel; production collision probability reads its measure on
-lines here and still forms its own chords, and the method of
-characteristics and Monte Carlo answer them separately
-(:ref:`chart-and-chord-deferred` has the census).
+lines and its chords here, and the method of characteristics and Monte
+Carlo answer them separately (:ref:`chart-and-chord-deferred` has the
+census).
 
-- :mod:`orpheus.geometry.chart` holds
-  :class:`~orpheus.geometry.chart.Chart` (the coordinate map and its
-  group), :class:`~orpheus.geometry.chart.SingularStratum`, and the two
-  images of a line in the orbit space,
-  :class:`~orpheus.geometry.chart.RadialImage` and
-  :class:`~orpheus.geometry.chart.AxialImage`, the directions at a
-  point, :class:`~orpheus.geometry.chart.DirectionDomain` with its
-  :class:`~orpheus.geometry.chart.DirectionShape`, and the oriented lines
-  modulo the group, :class:`~orpheus.geometry.chart.LineDomain` with its
-  :class:`~orpheus.geometry.chart.LineShape`. The density of the measure is
-  :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`
-  in :mod:`orpheus.geometry.coord`, beside the measure it differentiates.
+- ``orpheus.geometry.manifold`` holds the orbit spaces
+  (:doc:`manifolds`). The head :class:`~orpheus.geometry.manifold.OrbitSpace`
+  (the base, the group and the name ``base/by``) has two arms:
+  :class:`~orpheus.geometry.manifold.Quotient`, the orbit space of a point
+  space (a flat base or the unit sphere), whose orbit coordinate is the
+  chart of this page, and :class:`~orpheus.geometry.manifold.LineQuotient`,
+  the orbit space of the oriented lines
+  :data:`~orpheus.geometry.manifold.ORIENTED_LINES`, with its fibre over a
+  direction, :class:`~orpheus.geometry.manifold.LineFibre`. The G-spaces
+  they quotient are a closed sum of two kinds,
+  :class:`~orpheus.geometry.manifold.PointSpace` and
+  :class:`~orpheus.geometry.manifold.OrientedLines`.
+- ``orpheus.geometry.symmetry`` holds the group,
+  :class:`~orpheus.geometry.symmetry.Realization`, which answers a motion's
+  membership (``contains_element``), its translation and transverse axes
+  and the projected speed
+  :meth:`~orpheus.geometry.symmetry.Realization.projected_speed`, with the
+  one scaled norm :func:`~orpheus.geometry.symmetry.scaled_norm`.
+  :func:`~orpheus.geometry.spatial_group.group_of` names the group of a
+  coordinate word, and the orbit volume is
+  :class:`~orpheus.geometry.orbit_volume.OrbitVolume`. The density of the
+  measure is also :meth:`CoordSystem.measure_density
+  <orpheus.geometry.coord.CoordSystem.measure_density>` in
+  :mod:`orpheus.geometry.coord`, beside the measure it differentiates.
 - :mod:`orpheus.geometry.line` holds :class:`~orpheus.geometry.line.Line`.
 - :mod:`orpheus.geometry.chord` holds
   :class:`~orpheus.geometry.chord.ConcentricPartition` (the level sets
-  :math:`c = r_0 < \dots < r_n` posed in space),
+  :math:`c = r_0 < \dots < r_n` of a spatial orbit space's coordinate,
+  posed in space), the two images of a line in the orbit space,
+  :class:`~orpheus.geometry.chord.RadialImage` and
+  :class:`~orpheus.geometry.chord.AxialImage` (answered by
+  :meth:`ConcentricPartition.image
+  <orpheus.geometry.chord.ConcentricPartition.image>`), the one spelling of
+  a half-chord :func:`~orpheus.geometry.chord.half_chord`,
   :class:`~orpheus.geometry.chord.Chord` (the answer for a batch of lines),
   :class:`~orpheus.geometry.chord.Crossings`,
   :class:`~orpheus.geometry.chord.Transits`,
   :class:`~orpheus.geometry.chord.Rays` (the chord read from points) and
   :func:`~orpheus.geometry.chord.region_half_lengths` (the orbit-space
   lengths of an impact parameter).
+- ``orpheus.derivations.common.body_forms`` is not the kernel: it holds the
+  references' own closed forms of the three bodies,
+  :class:`~orpheus.derivations.common.body_forms.BodyForms` with its
+  direction box and line box, keyed on the coordinate word, numpy only, and
+  importing no group object, so that a closed reference is insulated from
+  production's numerics (:ref:`chart-and-chord-directions`).
 
 **Relation to the shape of a 1-D problem.** A
 :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
 (:ref:`structured-geometry-value`) is a coordinate system, breakpoints,
 materials and boundary laws.
 :meth:`ConcentricPartition.of <orpheus.geometry.chord.ConcentricPartition.of>`
-reads the first two only: the materials and the laws are the consumer's.
-A geometry carries no position; the partition is posed in space by a
+reads the first two only, ``of(geometry.coord, geometry.breakpoints)``:
+it poses the coordinate word once as the orbit space of its group, and the
+partition's identity is that orbit space, a level cut and a pose, never the
+word. The materials and the laws are the consumer's. A geometry carries no
+position; the partition is posed in space by a
 :class:`~orpheus.geometry.transformation.RigidMotion` from its canonical
 frame, the identity by default (the user's ruling of 2026-10-05). The
 canonical frame is the one the angular chart already declares
@@ -224,38 +281,43 @@ centre the origin.
 **Relation to the directional orbit spaces.** The corpus already carries
 orbit spaces on the unit sphere of directions,
 :math:`S^2/H` for a closed subgroup :math:`H` of :math:`O(3)`
-(:ref:`manifold-orbit-space`;
-:class:`~orpheus.geometry.symmetry.Realization`,
-:class:`~orpheus.geometry.manifold.Quotient`). The chart is their spatial
-twin: the same construction (a group, its orbit map, the strata where the
-isotropy jumps) applied to positions under a subgroup of :math:`E(3)`. The
-two are tied: the isotropy of a generic point under :math:`G_c` is the
-angular symmetry the problem spends (:ref:`chart-and-chord-isotropy`).
+(:ref:`manifold-orbit-space`). The spatial orbit space of this page is the
+same construction, one :class:`~orpheus.geometry.manifold.Quotient` class,
+applied to the flat base :math:`\mathbb{R}^3` under a subgroup of
+:math:`E(3)`: a group, its orbit map, the strata where the isotropy jumps.
+The two are tied: the isotropy of a generic point under :math:`G_c` is the
+angular symmetry the problem spends (:ref:`chart-and-chord-isotropy`), and
+the line quotient's base is the direction orbit space
+:math:`S^2/\mathrm{lin}(G_c)`.
 
 **Relation to architecture E.** The boundary-law ontology's architecture
-E (#551) names a ``Chart``: the pair (coordinate system, kept
-coordinates), realizing :math:`G_c` and deriving its orbit map, its measure
-and its singular strata. The user ruled on 2026-10-05 that the geometric
-kernel mints that ``Chart`` now, for the three 1-D charts only, and a
-second ruling of the same day that it is derived from (kept columns,
-group), not matched on the coordinate system. In one dimension both data
-are implied by the coordinate system, so the class's one field is the
-coordinate system, and :attr:`~orpheus.geometry.chart.Chart.kept_columns`
-(the exponent :math:`d` of the measure coordinate :math:`T = r^d`) and
-:attr:`~orpheus.geometry.chart.Chart.group` (``O2("x")``, ``Dinfh``,
-``O3``) are read from it at one site; architecture E adds the
-kept-coordinates field with the :math:`(r, z)` and 2-D charts, the deck
-group and the boundary laws that read them.
+E (#551) asks for the pair (coordinate system, kept coordinates),
+realizing :math:`G_c` and deriving its orbit map, its measure and its
+singular strata. The orbit space answers that pair: the kept coordinates
+are the axes transverse to the group's translations
+(:attr:`~orpheus.geometry.symmetry.Realization.transverse_axes`), and every
+derived datum is the quotient's, never matched on the coordinate system.
+The :math:`(r, z)` and 2-D orbit spaces are the
+:func:`~orpheus.geometry.spatial_group.group_of` pairs of section dimension
+2 and 3; the chord and the partition of this page read the 1-D rows.
 
-**The import edges.** :mod:`orpheus.geometry.chart` imports
-:mod:`orpheus.geometry.coord`, :mod:`orpheus.geometry.transformation` and
-``orpheus.geometry.symmetry`` (for :class:`~orpheus.geometry.symmetry.Realization`
-and its realization); :mod:`orpheus.geometry.line` imports the
-transformation module; :mod:`orpheus.geometry.chord` imports the chart,
-the line and the transformation module. ``orpheus.geometry.symmetry``
-itself imports ``orpheus.geometry.transformation``, the package cycle
-documented in ``tests/gates/test_layer_imports.py``; the chart imports
-submodules by their full names, which is the form that file admits.
+**The import edges.** :mod:`orpheus.geometry.chord` imports, within the
+geometry package, :mod:`orpheus.geometry.colouring`,
+:mod:`orpheus.geometry.coord`, :mod:`orpheus.geometry.line`,
+``orpheus.geometry.manifold``, :mod:`orpheus.geometry.region_partition`,
+:mod:`orpheus.geometry.spatial_group`, ``orpheus.geometry.symmetry`` (for
+:func:`~orpheus.geometry.symmetry.scaled_norm`) and
+:mod:`orpheus.geometry.transformation`; :mod:`orpheus.geometry.line`
+imports the transformation module; ``orpheus.geometry.manifold`` imports
+the line module at run time only inside :meth:`LineFibre.lines
+<orpheus.geometry.manifold.LineFibre.lines>` (its module-level import is
+under ``TYPE_CHECKING``). The references'
+``body_forms`` imports :mod:`orpheus.geometry.coord` and
+:mod:`orpheus.geometry.line`, and nothing that holds a group.
+``orpheus.geometry.symmetry`` itself imports
+``orpheus.geometry.transformation``, the package cycle documented in
+``tests/gates/test_layer_imports.py``; the kernel imports submodules by
+their full names, which is the form that file admits.
 
 
 .. _chart-and-chord-chart:
@@ -279,13 +341,19 @@ problem keeps. In the canonical frame,
      |x| = \sqrt{x_0^2 + x_1^2 + x_2^2} & \text{sphere (SPHERICAL), the distance to the centre.}
    \end{cases}
 
-:meth:`Chart.orbit_coordinate <orpheus.geometry.chart.Chart.orbit_coordinate>`
-evaluates it on a batch of points ``(..., 3)``. The slab's coordinate is
+:meth:`Quotient.orbit_coordinates
+<orpheus.geometry.manifold.Quotient.orbit_coordinates>` of
+``RealSpace(3).quotient(group_of(coord, 1))`` evaluates it on a batch of
+points ``(n, 3)``. The slab's coordinate is
 signed: a slab may sit across the origin (breakpoints
 :math:`r_0 < 0 < r_n` are admitted), and the reflection
 :math:`x_0 \mapsto -x_0` is not a symmetry of the problem. The name is
 "orbit coordinate", not "radial coordinate", because on the slab it is
-not a radius.
+not a radius. This page calls :math:`c`, the coordinate map of the orbit
+space, the **chart**, and "the three charts" the slab, the cylinder and
+the sphere; no class carries the name, and every datum of a chart is read
+from the orbit space ``RealSpace(3).quotient(group_of(coord, 1))``
+(:doc:`manifolds`).
 
 The symmetry group
 ------------------
@@ -301,39 +369,50 @@ two points have the same coordinate exactly when a motion of
 :math:`G_c` carries one to the other. Write a motion as
 :math:`g(x) = Qx + t` with :math:`Q` orthogonal.
 
-**Two data determine the chart.** The kept columns, the first :math:`d`
-of the canonical frame (:math:`d = 1, 2, 3`), and the linear group
-:math:`L` of :math:`G_c`, a closed subgroup of :math:`O(3)`. Then
-:math:`G_c` is :math:`L` together with the translations along the
-discarded columns, and
+**The group determines the orbit space.** :math:`G_c` is a
+:class:`~orpheus.geometry.symmetry.Realization`, the value
+:func:`group_of(coord, 1) <orpheus.geometry.spatial_group.group_of>`
+answers, and two of its readings carry everything below: its linear part
+:math:`L` (``by.linear_part()``), a closed subgroup of :math:`O(3)`, and
+the span :math:`U` of its translations (``by.translation_axes``). The kept
+columns are the axes outside :math:`U`
+(:attr:`~orpheus.geometry.symmetry.Realization.transverse_axes`): the first
+:math:`d` of the canonical frame, with :math:`d = 1, 2, 3` the exponent of
+the orbit volume (``orbit_volume.exponent``) and of the measure coordinate
+:math:`T = r^d`. Then :math:`G_c` is :math:`L` together with the
+translations along :math:`U`, and
 
 .. math::
 
    (Q, t) \in G_c \iff Q \in L \ \text{and}\ t_i = 0
    \ \text{for every kept column } i,
 
-which is what :meth:`Chart.contains <orpheus.geometry.chart.Chart.contains>`
-computes: :math:`Q \in L` by the group's realization (the same
-:class:`~orpheus.geometry.symmetry.Realization` machinery that decides
-directional symmetry), the translation by its kept entries. Per chart:
+which is what ``Realization.contains_element`` computes on the whole
+motion: the linear part in a coset of the group and the shift in
+:math:`U`, at the absolute tolerance ``_ELEMENT_ATOL`` :math:`= 10^{-9}`
+(the same realization machinery that decides directional symmetry). The
+gates ``test_oriented_lines.py::test_g6d_the_verb_successors_on_the_three_rows``
+and ``test_quotient_rows.py::test_the_row_is_derived_from_its_kept_columns_and_its_group``
+hold the exponent, the linear group and the fold of each row by hand. Per
+chart:
 
 .. list-table:: The three groups and their orbit spaces
    :header-rows: 1
    :widths: 14 30 26 30
 
-   * - Chart
+   * - Chart (:math:`G_c`)
      - :math:`d`, :math:`L`
      - :math:`g = (Q, t) \in G_c` iff
      - Orbit space, generic orbit
-   * - slab
+   * - slab (``T_yz:O2_x``)
      - 1, :math:`O(2)_x` (``O2("x")``)
      - :math:`Q\hat e_x = \hat e_x` and :math:`t_x = 0`
      - the line :math:`\mathbb{R}`; a plane
-   * - cylinder
+   * - cylinder (``T_z:Dinfh``)
      - 2, :math:`D_{\infty h}` (``Dinfh``), the stabiliser of the axis as a line
      - :math:`Q\hat e_z = \pm\hat e_z` and :math:`t_x = t_y = 0`
      - the half-line :math:`r \ge 0`; a cylinder surface
-   * - sphere
+   * - sphere (``O3``)
      - 3, :math:`O(3)` (``O3``)
      - :math:`t = 0`
      - the half-line :math:`r \ge 0`; a sphere
@@ -342,19 +421,19 @@ directional symmetry), the translation by its kept entries. Per chart:
 either fixes the kept space pointwise (the slab: :math:`O(2)_x` holds no
 reflection of :math:`\hat e_x`) or acts on it as :math:`O(d)` (the
 cylinder and the sphere).
-:attr:`Chart.acts_on_kept_space <orpheus.geometry.chart.Chart.acts_on_kept_space>`
-decides which by asking the realization whether :math:`L` contains the
-reflection of :math:`\hat e_x`. Where :math:`L` fixes the kept space the
+The quotient's section decides which:
+:attr:`Section.is_folded <orpheus.geometry.spatial_group.Section.is_folded>`
+is true exactly when the section has a wall, that is when the Weyl group
+holds the reflection of :math:`\hat e_x`, which happens exactly when
+:math:`L` contains it. Where :math:`L` fixes the kept space the
 orbit coordinate is the kept coordinate itself, signed, and the image of a
 line is affine; where it acts, the coordinate is the norm of the kept
 components, there is a singular stratum :math:`c = 0` with isotropy
 :math:`L`, and the image of a line is a straight line at an impact
 parameter (:ref:`chart-and-chord-crossing-law`).
 
-Why the membership conditions are the group, chart by chart, as a check
-on the table (the kernel derives them; it does not spell them):
-
-Why each condition is necessary and sufficient, chart by chart:
+Why each condition is necessary and sufficient, chart by chart, as a
+check on the table (the realization derives them; nothing spells them):
 
 - **Slab.** :math:`c(Qx + t) = (Qx)_0 + t_0` must equal :math:`x_0` for
   every :math:`x`. At :math:`x = 0` this gives :math:`t_0 = 0`; then
@@ -372,31 +451,28 @@ Why each condition is necessary and sufficient, chart by chart:
 - **Sphere.** :math:`|Qx + t| = |x|` at :math:`x = 0` gives :math:`t = 0`,
   and every orthogonal :math:`Q` preserves the norm.
 
-The translation's kept entries are compared with zero at
-``_MEMBERSHIP_ATOL`` :math:`= 10^{-12}` absolute; the orthogonal part is
-the realization's decision. A motion on :math:`\mathbb{R}^d` with
-:math:`d \ne 3` is refused. The decision is closed-form, not sampled:
-testing :math:`c \circ g = c` on random points (as the architecture-E
-attack did, on 400) decides only what it samples (`vv-principles`
-anti-pattern 13), while the realization decides the group. `[M]`
-2026-10-05 (the elegance review): before the derivation, a five-arm match
-on the coordinate system agreed with "realization of :math:`L` and no
+The decision is closed-form, not sampled: testing :math:`c \circ g = c`
+on random points (as the architecture-E attack did, on 400) decides only
+what it samples (`vv-principles` anti-pattern 13), while the realization
+decides the group. `[M]` 2026-10-05 (the elegance review): a five-arm
+match on the coordinate system agreed with "realization of :math:`L` and no
 kept translation" on 750 of 750 motions per chart, and the slab tested
-against the wrong group ``O2("z")`` disagreed on 100 of 100.
+against the wrong group ``O2("z")`` disagreed on 100 of 100; the match is
+the refuted design of :ref:`chart-and-chord-refuted`.
 
-`[M]` 2026-10-05 (the archivist's probe over the kernel, seed 20261005):
-``contains`` reads ``True`` on 12 of 12 members (sphere: five random
-orthogonal matrices from a QR factorisation, both determinant signs;
-cylinder: the rotation about :math:`\hat e_z` by :math:`\sqrt 2` rad, the
-mirror :math:`y \mapsto -y`, the mirror :math:`z \mapsto -z`, the
-translation by 3.7 along :math:`\hat e_z`; slab: the translation
-:math:`(0, 2, -1.3)`, the rotation about :math:`\hat e_x` by :math:`\sqrt 2`
-rad, the mirror :math:`y \mapsto -y`) and ``False`` on 3 of 3
-non-members (the sphere's centre moved by :math:`0.3\,\hat e_x`, the
-cylinder tilted by 0.4 rad about :math:`\hat e_x`, the slab rotated by
-0.4 rad about :math:`\hat e_z`). A rotation by :math:`\sqrt 2` rad
-generates a dense subgroup of the rotations about its axis; four right
-angles would generate :math:`C_4` only.
+The gate ``test_quotient_rows.py::test_membership_in_the_symmetry_group_is_invariance_of_the_orbit_coordinate``
+holds the predicate against the orbit coordinate itself, evaluated on 200
+seeded points before and after each motion (an order and predicate
+compatibility law, `vv-principles` anti-pattern 15): `[M]` 2026-12-16,
+``contains_element`` decides 16 of its 16 motions as the gate expects (9
+members, among them the rotation about the cylinder's axis by
+:math:`\sqrt 2` rad combined with a shift of 3.7 along it, two mirrors
+containing the axis or normal to it, and the half turn that flips the
+axis end for end; 7 non-members, among them the sphere's centre moved,
+the cylinder's axis tilted by 0.4 rad and the slab's mirror
+:math:`x \mapsto -x`). A rotation by
+:math:`\sqrt 2` rad generates a dense subgroup of the rotations about its
+axis; four right angles would generate :math:`C_4` only.
 
 .. _chart-and-chord-isotropy:
 
@@ -427,9 +503,9 @@ boundary-ontology attack, ``scratch/boundary_ontology/attack_math.md``, Q1):
 4 of 4 rows of that table reproduce from :math:`G_c`. The same attack
 measured that the exponents :math:`d = 1, 2, 3` of the measure coordinate
 :math:`T(r) = r^d` are the coarea densities of the orbits of :math:`G_c`.
-The table does not read the chart: it is keyed by a geometry string and
+The table does not read the orbit space: it is keyed by a geometry string and
 consumed by the quadrature registry (re-keying it on :math:`G_c` is
-#551).
+the subject of #551, which is closed).
 
 .. _chart-and-chord-strata:
 
@@ -462,12 +538,20 @@ submersion:
      - --
      - :math:`c = x_0` is a submersion everywhere
 
-:attr:`Chart.singular_strata <orpheus.geometry.chart.Chart.singular_strata>`
-returns them as values,
-:class:`~orpheus.geometry.chart.SingularStratum` ``(orbit_value,
-isotropy)``: one stratum :math:`c = 0` whose isotropy is the chart's whole
-linear group :math:`L`, exactly when :math:`L` acts on the kept space, and
-none otherwise. The consequence for the chord is the gotcha below: a level set
+The stratum exists exactly when the section is folded, and its isotropy
+is :meth:`Quotient.isotropy <orpheus.geometry.manifold.Quotient.isotropy>`
+at the origin: the whole linear group :math:`L`, :math:`O(3)` on the sphere
+and :math:`D_{\infty h}` on the cylinder
+(``test_quotient_rows.py::test_the_singular_stratum_and_its_isotropy``,
+which also checks that every motion the isotropy contains fixes the origin
+and lies in :math:`G_c`). Production reads the fold, never the stratum's
+value: the orbit value :math:`c = 0` as a number lives only in the
+references' closed forms,
+:attr:`BodyForms.strata <orpheus.derivations.common.body_forms.BodyForms.strata>`
+and :meth:`BodyForms.on_stratum
+<orpheus.derivations.common.body_forms.BodyForms.on_stratum>`, the one
+spelling both reference readers take. The consequence for the chord is the
+gotcha below: a level set
 :math:`c = 0` is a point or a line, never a surface, so a solid body's
 breakpoint :math:`r_0 = 0` is never crossed. A line through the centre
 passes through the stratum; it does not cross a circle of radius zero.
@@ -477,13 +561,20 @@ The directional analogue on :math:`S^2` is the pole of
 The measure
 -----------
 
-:meth:`Chart.measure <orpheus.geometry.chart.Chart.measure>` is
-:meth:`CoordSystem.measure <orpheus.geometry.coord.CoordSystem.measure>`,
-delegated and never re-derived:
+The measure is :meth:`CoordSystem.measure
+<orpheus.geometry.coord.CoordSystem.measure>`:
 :math:`m_j = c_d\,(r_{j+1}^d - r_j^d)` with
 :math:`(c_d, d) = (1, 1), (\pi, 2), (\tfrac43\pi, 3)`, a slab's length per
 unit transverse area, a cylinder's area per unit height, a sphere's volume
-(:ref:`structured-geometry-one-measure`).
+(:ref:`structured-geometry-one-measure`). The orbit space reads the same
+measure coordinate: ``orbit_volume.cell_measures`` is
+:math:`c\,(T(b) - T(a))` with :math:`T = r^d` from
+:class:`~orpheus.geometry.coord.MeasureCoordinate` and the constant
+:math:`c = V_d\,|W|/2` derived from the group (:math:`V_d` the volume of the
+unit :math:`d`-ball, :math:`|W|` the order of the Weyl group), so it gives
+:math:`c_d` without a table; the gate
+``test_the_row_is_derived_from_its_kept_columns_and_its_group`` holds the
+cylinder's and the sphere's shell measures to the closed forms.
 
 .. _chart-and-chord-measure-density:
 
@@ -515,14 +606,19 @@ is also the area of the level set at :math:`r`:
 
    **Implemented by** ``CoordSystem.measure_density``, which returns
    :math:`c_d\,T'(r)` with :math:`T'` from
-   ``MeasureCoordinate.derivative``; ``Chart.measure_density`` delegates
-   to it, as ``Chart.measure`` delegates to ``CoordSystem.measure``.
+   ``MeasureCoordinate.derivative``; the orbit space's ``OrbitVolume.at``
+   returns :math:`c\,T'(r)` with the group's constant, equal to it bit for
+   bit on the three rows; the references' ``BodyForms.measure_density``
+   delegates to ``CoordSystem.measure_density``.
 
 .. implements:: geometry-measure-density
    :by: orpheus.geometry.coord.MeasureCoordinate.derivative
 
 .. implements:: geometry-measure-density
-   :by: orpheus.geometry.chart.Chart.measure_density
+   :by: orpheus.geometry.orbit_volume.OrbitVolume.at
+
+.. implements:: geometry-measure-density
+   :by: orpheus.derivations.common.body_forms.BodyForms.measure_density
 
 **The two readings are one number.** The first equality is calculus:
 :math:`m([r, r + \mathrm{d}r]) = c_d\,T'(r)\,\mathrm{d}r`. The second is
@@ -557,7 +653,7 @@ S\ :sub:`N`, so it is filed separately, `#584
 ``test_the_measure_density_is_each_charts_level_set_area`` compares the
 density with :math:`1`, :math:`2\pi r` and :math:`4\pi r^2` typed per
 chart (never from ``measure_constant``) to 4 ulp, and checks that the
-chart's verb is the coordinate system's bit for bit;
+orbit space's ``orbit_volume.at`` is the coordinate system's bit for bit;
 ``test_the_density_integrates_to_the_one_measure`` integrates the density
 with two-point Gauss–Legendre (exact for its degree, at most 2) over 2000
 seeded intervals and compares with the measure in mpmath at 40 digits.
@@ -570,13 +666,14 @@ route is gated where the consumers live,
 ``tests/gates/derivations/test_characteristic_assembly.py::test_the_mass_and_the_wall_area_read_the_one_density``:
 with ``MeasureCoordinate.derivative`` doubled in process, the basis's
 mass doubles and the white wall's response halves bit for bit, so no
-second spelling of the density survives on either side. The rows are
-``foundation`` until their ``verifies`` markers name this label.
+second spelling of the density survives on either side. Both rows of
+``test_measure_density.py`` carry ``verifies("geometry-measure-density")``
+at ``l0``.
 
 The invariant-theory reading
 ----------------------------
 
-The W5 cross-domain review (2026-10-05) gave the chart a second reading,
+The W5 cross-domain review (2026-10-05) gave the orbit coordinate a second reading,
 kept here because it explains the slab's signed coordinate. The
 polynomial generator of the invariants of :math:`G_c` is
 :math:`\pi(x) = X^{\mathsf T} Q_0 X` with :math:`X = (x, 1)`:
@@ -694,8 +791,9 @@ it. The direction and the moment must share one shape ``(..., 3)``.
 The chord, solved once in the orbit space
 =========================================
 
-A :class:`~orpheus.geometry.chord.ConcentricPartition` is a chart, its
-breakpoints :math:`r_0 < r_1 < \dots < r_n` (at least two, finite,
+A :class:`~orpheus.geometry.chord.ConcentricPartition` is a spatial orbit
+space (its field ``quotient``, ``RealSpace(3).quotient(group_of(coord,
+1))``), a level cut of its orbit coordinate at the breakpoints :math:`r_0 < r_1 < \dots < r_n` (at least two, finite,
 :math:`r_0 \ge 0` on the cylinder and the sphere; :math:`r_0 = 0` is a
 solid body, :math:`r_0 > 0` a hollow one) and a pose. Region :math:`j`
 lies between :math:`r_j` and :math:`r_{j+1}`. A line meets the partition
@@ -761,15 +859,19 @@ Where :math:`L` fixes the kept space (the slab) the image is affine,
 parameter: an affine function on a line has no minimum unless it is
 constant.
 
-:meth:`Chart.image <orpheus.geometry.chart.Chart.image>` computes the
-push-forward once and returns it as a value of one of two types, so the
-question "which kind of chart" is asked at one site:
-:class:`~orpheus.geometry.chart.RadialImage` ``(impact_parameter,
+:meth:`ConcentricPartition.image
+<orpheus.geometry.chord.ConcentricPartition.image>` computes the
+push-forward once, on the line moved into the canonical frame by the
+pose's inverse, and returns it as a value of one of two types, so the
+question "which kind of chart" is asked at one site, the section's fold:
+:class:`~orpheus.geometry.chord.RadialImage` ``(impact_parameter,
 origin_position, speed, parameter_origin, level, level_half_chord)`` where
 :math:`L` acts (the last two are the exact level every half-chord is
 formed from, :ref:`chart-and-chord-level`), and
-:class:`~orpheus.geometry.chart.AxialImage` ``(foot_coordinate, rate)``
-(with ``rate`` :math:`= \Omega_x`, signed) where it does not. The radial
+:class:`~orpheus.geometry.chord.AxialImage` ``(foot_coordinate, rate)``
+(with ``rate`` :math:`= \Omega_x`, signed) where it does not. The kept
+columns it reads are the group's transverse axes, and the speed is asked
+of the group. The radial
 image is held in orbit-space units: with :math:`s` the signed position
 along the image from its closest point, :math:`s(t) = s_0 + |P\Omega|(t -
 t_0)`, so every parameter the chord needs is :math:`t_0 + (\pm h -
@@ -811,10 +913,14 @@ cylinder's axis and :math:`\mu` the cosine to the slab's normal. The
 reciprocal :math:`1/|P\Omega|` is the **obliquity**, the secant of
 radiative transfer: the slab's :math:`1/|\mu|`, the cylinder's axial
 :math:`1/\sin\theta`, the sphere's :math:`1`.
-:meth:`Chart.projected_speed <orpheus.geometry.chart.Chart.projected_speed>`
-evaluates :math:`|P\Omega|`, the norm of the direction's kept components,
-scaled by their largest magnitude so that no square underflows or
-overflows. The stored quantity is the speed, not the obliquity, because
+:meth:`Realization.projected_speed
+<orpheus.geometry.symmetry.Realization.projected_speed>` evaluates
+:math:`|P\Omega| = |P_{U^\perp}\Omega|`, the norm of the direction's
+components on the axes transverse to the translations, with
+:func:`~orpheus.geometry.symmetry.scaled_norm`, scaled by their largest
+magnitude so that no square underflows or overflows. The same number is
+the factor the measure on lines carries per unit measure of :math:`U`
+(:ref:`chart-and-chord-measure`), so the group answers it once for both. The stored quantity is the speed, not the obliquity, because
 the speed is finite on a line parallel to the orbit space and the
 obliquity is not.
 
@@ -900,7 +1006,7 @@ closest approach). The lengths are stored, never recovered as
 differences of starts (:ref:`chart-and-chord-conditioning`). The
 half-chords themselves are not stored: a consumer that needs them reads
 :meth:`RadialImage.half_chord_at
-<orpheus.geometry.chart.RadialImage.half_chord_at>`, which forms them from
+<orpheus.geometry.chord.RadialImage.half_chord_at>`, which forms them from
 the image's level, by default :math:`\sqrt{(r_k - b)(r_k + b)}` itself
 (:ref:`chart-and-chord-level`).
 
@@ -1227,7 +1333,7 @@ defect :math:`b` rounds onto :math:`R`: on a cylinder whose rule grades
 lines through the wall point were tangent (the test-architect's
 measurement; the block dropped them silently and the reading refused them).
 
-**The level.** :class:`~orpheus.geometry.chart.RadialImage` carries a
+**The level.** :class:`~orpheus.geometry.chord.RadialImage` carries a
 radius :math:`r_*` and the line's exact half-chord there,
 :math:`y_* = \sqrt{r_*^2 - b^2}` (``level`` and ``level_half_chord``, each
 ``(...,)``). Since :math:`r^2 - b^2 = (r^2 - r_*^2) + (r_*^2 - b^2)`, every
@@ -1238,9 +1344,9 @@ half-chord is
    h(r) \;=\; \sqrt{(r - r_*)(r + r_*) + y_*^2},
 
 the kernel's one spelling of a half-chord,
-:func:`~orpheus.geometry.chart.half_chord`, read by
+:func:`~orpheus.geometry.chord.half_chord`, read by
 :meth:`RadialImage.half_chord_at
-<orpheus.geometry.chart.RadialImage.half_chord_at>`; a radius is crossed
+<orpheus.geometry.chord.RadialImage.half_chord_at>`; a radius is crossed
 where the square is positive and the line is not parallel. At
 :math:`r = r_*` it returns :math:`y_*` exactly (the correctly rounded
 square and root of a float whose square neither underflows nor
@@ -1250,7 +1356,8 @@ the level the form subtracts, and is conditioned as :math:`(r - b)(r + b)`
 is.
 
 **The default is the plain chord, bit for bit.**
-:meth:`Chart.image <orpheus.geometry.chart.Chart.image>` sets
+:meth:`ConcentricPartition.image
+<orpheus.geometry.chord.ConcentricPartition.image>` sets
 :math:`r_* = b` and :math:`y_* = 0`, so :math:`h(r) = \sqrt{(r - b)(r + b)}`,
 the expression the chord used before the level, and every caller that
 passes no level is unchanged. The gate
@@ -1263,16 +1370,16 @@ with :math:`b` on every breakpoint and an ulp below it, and on axial lines.
 <orpheus.geometry.chord.ConcentricPartition.chord>`, given
 ``level=(radius, half_chord)`` (each ``(...,)``), attaches the level to
 the canonical image after the move by the pose's inverse: :math:`r_*` and
-:math:`y_*` are orbit quantities, unchanged by a rigid motion. On a chart
-whose group fixes the kept space (the slab) a level is refused (*a level
+:math:`y_*` are orbit quantities, unchanged by a rigid motion. On an orbit
+space whose section is not folded (the slab) a level is refused (*a level
 is a radius and a half-chord; a slab's lines have neither*): an
-:class:`~orpheus.geometry.chart.AxialImage` has no half-chord. The level is
+:class:`~orpheus.geometry.chord.AxialImage` has no half-chord. The level is
 the image's and not the line's (the user's ruling of 2026-10-08): a line
 is a point of the space of oriented lines, and the level is a datum of its
 image in the orbit space.
 
 **The pair is held to agree with the line's current level.**
-:meth:`RadialImage.at_level <orpheus.geometry.chart.RadialImage.at_level>`
+:meth:`RadialImage.at_level <orpheus.geometry.chord.RadialImage.at_level>`
 refuses a pair that describes another line:
 
 .. math::
@@ -1284,7 +1391,7 @@ with :math:`(r_{\rm c}, y_{\rm c})` the image's current level (*a line's
 level disagrees with its impact parameter*). The default level is
 :math:`(b, 0)`, so a first level is held to the line's own :math:`b` to 64
 ulp of :math:`r_*^2`. A pair formed from the current level, as
-:meth:`~orpheus.geometry.chart.RadialImage.half_chord_at` at a crossing or
+:meth:`~orpheus.geometry.chord.RadialImage.half_chord_at` at a crossing or
 a point advanced along the line forms it
 (:ref:`chart-and-chord-rays-at`), is held to that level, at the larger of
 the two scales, which is the scale its rounding was made on. The squares
@@ -1777,13 +1884,13 @@ Writing :math:`b^2 = c^2 - y_*^2`,
 
    c(\ell) \;=\; \sqrt{c^2 + (s - y_*)(s + y_*)},
 
-which is :func:`~orpheus.geometry.chart.half_chord` with the roles of
+which is :func:`~orpheus.geometry.chord.half_chord` with the roles of
 radius and position exchanged: :math:`b` and :math:`s` are the legs and
 :math:`c(\ell)` the hypotenuse. At :math:`\ell = 0`,
 :math:`s - y_* = 0` or :math:`s + y_* = 0` exactly, so the reading is
 :math:`c` exactly: a point on the outer surface never reads above it.
 :meth:`RadialImage.orbit_coordinate_at
-<orpheus.geometry.chart.RadialImage.orbit_coordinate_at>`, the chord's own
+<orpheus.geometry.chord.RadialImage.orbit_coordinate_at>`, the chord's own
 reading at a parameter, is formed the same way from the image's level.
 The alternative, :math:`\sqrt{b^2 + s^2}` with the rounded :math:`b`, rises
 above :math:`c` at the point. `[M]` 2026-10-11, the same probe: on the
@@ -2051,12 +2158,19 @@ cancellation-free value; no pin moved (the test-architect's red set,
 The consumers
 -------------
 
-`[M]` 2026-10-11, an AST pass over the 389 ``.py`` files under
-``orpheus/`` (tracked and untracked; absolute ``import`` and ``from``
-statements; a known importer, the characteristic reference's ``lines``,
-as the positive control): 13 modules outside the kernel import
-``orpheus.geometry.chart``, ``.line`` or ``.chord``, of which 12 are
-reference code and 1 is production.
+`[M]` 2026-12-16, an AST pass over the 415 ``.py`` files under
+``orpheus/`` (absolute ``import`` and ``from`` statements; a known
+importer, ``orpheus.cp.solver``, as the positive control): 13 modules
+outside the kernel import ``orpheus.geometry.line``,
+``orpheus.geometry.chord``, the line quotient's names (``ORIENTED_LINES``,
+``LineQuotient``, ``LineFibre``, ``OrientedLines``) from
+``orpheus.geometry.manifold``, or the references'
+``orpheus.derivations.common.body_forms``; 12 are reference code and 1 is
+production. Of the eight characteristic modules, ``assembly``, ``basis``,
+``lines``, ``reading``, ``reference`` and ``walls`` read ``body_forms``
+(the line box, the directions at a point, the stratum predicate and the
+measure density), and the Peierls geometry reads its radial flag and its
+coordinate word (``BodyForms.radial``, ``BodyForms.coord``).
 
 .. list-table::
    :header-rows: 1
@@ -2093,11 +2207,15 @@ reference code and 1 is production.
        ``chord_half_lengths``
    * - the flat-source collision-probability reference
        (``orpheus.derivations.continuous.flat_source_cp.geometry``)
-     - ``Chart.beam_density`` as its weight over the impact parameter
+     - the references' ``BodyForms.beam_density`` as its weight over the
+       impact parameter
    * - ``orpheus.cp.solver`` (production)
-     - ``Chart.beam_density`` as its weight over the impact parameter
-       (:ref:`chart-and-chord-measure`), and ``ConcentricPartition.chord``
-       for its chords (#641, W0)
+     - the line quotient's fibre over :math:`\hat e_x`,
+       ``ORIENTED_LINES.quotient(partition.quotient.by).over(e_x)``, read
+       once: its ``density`` is the weight over the impact parameter and
+       its ``lines`` the representative lines
+       (:ref:`chart-and-chord-measure`); ``ConcentricPartition.chord`` for
+       its chords (#641, W0)
 
 Collision probability is the only production consumer, and it reads the
 density and the chord: its rule over the impact parameter stays its own
@@ -2276,29 +2394,19 @@ volume. It is the disintegration of the phase-space measure
 :math:`\mathrm{d}x\,\mathrm{d}\Omega` along the streaming flow
 :math:`x \mapsto x + s\Omega` (the cross-domain review's frame B).
 
-Pushed to each chart, the density over the impact parameter
-:math:`b \ge 0` is :meth:`Chart.beam_density
-<orpheus.geometry.chart.Chart.beam_density>`. Per unit measure of the
-discarded columns, the lines of one direction meet the kept space in a
-beam of width :math:`|P\Omega|` per unit of the kept space's cross-section
-normal to :math:`P\Omega`. Where :math:`L` acts as :math:`O(d)`, that
-cross-section at impact parameter :math:`b` is a :math:`(d-2)`-sphere of
-radius :math:`b`, of area :math:`S_{d-2}\,b^{d-2}` (:math:`S_0 = 2`, the
-two lines at :math:`\pm b`; :math:`S_1 = 2\pi`), so
-
-.. math::
-
-   w(b, \Omega) \;=\; S_{d-2}\, b^{d-2}\, |P\Omega|
-   \qquad (b \ge 0),
-
-and where :math:`L` fixes the kept space the density per unit area of a
-plane is :math:`|\Omega_x|`:
+A 1-D problem never integrates over all of these lines: a motion of
+:math:`G_c` carries a line onto a line with the same chord, so the
+measure it reads is :math:`\mathrm{d}L` pushed onto the orbit space of
+lines under :math:`G_c`, per unit measure of the translations :math:`U`
+(per unit height on the cylinder, per unit transverse area on the slab).
+The subsections below build that orbit space and read the density off
+it; the closed forms it gives on the three rows are
 
 .. list-table::
    :header-rows: 1
    :widths: 14 26 60
 
-   * - Chart
+   * - Row
      - Density for one direction
      - Why
    * - sphere
@@ -2316,6 +2424,296 @@ plane is :math:`|\Omega_x|`:
        :math:`x = \text{const}`; the slab's lines of one direction have
        no impact parameter
 
+.. implements:: geometry-measure-on-lines
+   :by: orpheus.geometry.manifold.LineFibre.density
+
+   **Implemented by** ``LineFibre.density``, the plane's orbit volume at
+   the fibre coordinate times the speed :math:`|P_{U^\perp}\Omega|` that
+   ``Realization.projected_speed`` answers; the references' own closed
+   form is ``BodyForms.beam_density``,
+   :math:`S_{d-2}\,b^{d-2}\,|P\Omega|` by coordinate word.
+
+.. implements:: geometry-measure-on-lines
+   :by: orpheus.geometry.symmetry.Realization.projected_speed
+
+.. implements:: geometry-measure-on-lines
+   :by: orpheus.derivations.common.body_forms.BodyForms.beam_density
+
+The lines are a G-space, not a point space
+------------------------------------------
+
+An oriented line is a direction :math:`\Omega` and its foot :math:`p`,
+the point of the line closest to the origin, which lies in the impact
+plane :math:`\Omega^\perp`; so a line is six numbers :math:`(\Omega, p)`
+with :math:`|\Omega| = 1` and :math:`p\cdot\Omega = 0`, and the space of
+oriented lines is a manifold of dimension 4 sitting in
+:math:`\mathbb{R}^6`. A rigid motion :math:`(Q, t)` carries a line to a
+line,
+
+.. math::
+
+   (Q, t)\cdot(\Omega, p) \;=\;
+   \bigl(Q\Omega,\ P_{(Q\Omega)^\perp}(Qp + t)\bigr),
+
+the image of the foot projected back onto the impact plane of the image
+direction (the image line's own foot, as
+:meth:`Line.moved_by <orpheus.geometry.line.Line.moved_by>` computes it).
+This is a group action of :math:`E(3)`, and the gate
+``test_orbit_space.py::test_the_action_on_lines_is_a_group_action``
+checks the identity and the composition law on seeded lines and motions.
+But a line has no position in :math:`\mathbb{R}^3`: it is not a point of
+the space the motions act on, it has no orbit barycentre, and none of a
+point quotient's derived data (a flat section, a fold into a chamber, the
+realization the section is read from) exists on it.
+
+The G-spaces of ``orpheus.geometry.manifold`` are therefore a closed sum
+of two kinds. :class:`~orpheus.geometry.manifold.PointSpace` is a space
+whose points are points of an ambient Euclidean space the motions act on
+(the sphere, the ball, the circle, the interval, :math:`\mathbb{R}^n`, and
+a :class:`~orpheus.geometry.manifold.Quotient` of one of them), and it
+owns ``ambient_points``. :class:`~orpheus.geometry.manifold.OrientedLines`
+is the lines, the one instance
+:data:`~orpheus.geometry.manifold.ORIENTED_LINES` (name ``lines_R3``,
+dimension 4, ambient dimension 6, acted on by the motions of
+:math:`\mathbb{R}^3`). Both are G-spaces and both have orbit spaces,
+under the one head :class:`~orpheus.geometry.manifold.OrbitSpace` (a
+base, a group ``by`` and the name ``base/by``): the orbit space of a
+point space is a :class:`~orpheus.geometry.manifold.Quotient`, that of the
+lines a :class:`~orpheus.geometry.manifold.LineQuotient`. Asking a
+``Quotient`` of the lines is refused at construction with ``TypeError``,
+"an oriented line is not a point, so the lines have no Quotient: their
+orbit space under <group> is ORIENTED_LINES.quotient(...), a
+LineQuotient."
+The gates ``test_orbit_space.py::test_every_g_space_is_a_point_space_or_the_lines``
+and ``test_a_line_quotient_is_not_a_quotient`` hold the sum closed.
+
+The line quotient is a bundle over the directions
+-------------------------------------------------
+
+Forgetting the foot maps a line onto its direction, and a motion
+:math:`(Q, t)` acts on directions through its linear part :math:`Q`
+alone. So the orbit map of lines under :math:`G = G_c` covers the orbit
+map of directions under the linear group :math:`\mathrm{lin}(G) = L`,
+and the orbit space of lines is a bundle over the direction orbit space
+
+.. math::
+
+   \pi:\ \text{lines}/G \;\longrightarrow\; S^2/\mathrm{lin}(G),
+   \qquad [\Omega, p] \mapsto [\Omega],
+
+whose fibre over a direction :math:`\Omega` is the set of lines along
+:math:`\Omega` modulo the motions of :math:`G` that keep :math:`\Omega`.
+A motion :math:`(Q, t)` keeps the direction when :math:`Q` lies in the
+isotropy :math:`H_\Omega = \{Q \in L : Q\Omega = \Omega\}`, and it moves
+the foot by :math:`p \mapsto P_{\Omega^\perp}(Qp + t)`, where :math:`t`
+ranges over the translations :math:`U` of :math:`G` (on the three rows,
+whose groups are a linear group together with the translations along
+:math:`U`). Restricted to :math:`\Omega^\perp`, :math:`Q \in H_\Omega` is
+an orthogonal map of the plane, and a translation :math:`u \in U` moves
+the foot by its projection :math:`P_\Omega u`. The fibre is the impact
+plane modulo a group of plane motions:
+
+.. math::
+
+   \pi^{-1}[\Omega] \;\cong\; \Omega^\perp \big/
+   \bigl\langle H_\Omega|_{\Omega^\perp},\ P_\Omega U \bigr\rangle,
+
+an orbit space of :math:`\mathbb{R}^2`, so it has 0, 1 or 2 coordinates
+and its orbit volume is the flat arm's own
+(:class:`~orpheus.geometry.orbit_volume.OrbitVolume`). The code reads the
+two factors as the line quotient's
+:attr:`~orpheus.geometry.manifold.LineQuotient.spatial`
+(``RealSpace(3).quotient(by)``, whose image of a line the chord reads) and
+:attr:`~orpheus.geometry.manifold.LineQuotient.direction_factor`
+(``SPHERE.quotient(by.linear_part())``, the base of the bundle), and the
+fibre as :meth:`LineQuotient.over
+<orpheus.geometry.manifold.LineQuotient.over>`. ``ORIENTED_LINES.quotient(by)``
+is memoised per group, so every consumer of one body reads one object.
+
+The fibre over a direction
+--------------------------
+
+:meth:`~orpheus.geometry.manifold.LineQuotient.over` builds the fibre in
+five steps, and returns it as a
+:class:`~orpheus.geometry.manifold.LineFibre` (its quotient, its
+direction, its frame, its plane and its speed).
+
+1. **The speed** :math:`|P_{U^\perp}\Omega|` is asked of the group,
+   :meth:`Realization.projected_speed
+   <orpheus.geometry.symmetry.Realization.projected_speed>`, at the
+   direction asked.
+2. **The chamber.** A direction off the direction quotient's fundamental
+   domain is carried onto its representative there (the section lift of
+   its orbit coordinates), because the isotropy is read on the chamber;
+   the fibre's lines then run along that representative.
+3. **The isotropy** :math:`H_\Omega` is the direction quotient's
+   :meth:`Quotient.isotropy <orpheus.geometry.manifold.Quotient.isotropy>`
+   at the representative.
+4. **The frame** :math:`(e_1, e_2)` of :math:`\Omega^\perp`:
+   :math:`e_2 = P_\Omega e_a / |P_\Omega e_a|` and
+   :math:`e_1 = e_2 \times \Omega`, where :math:`a` is the translation axis
+   least aligned with :math:`\Omega`, else the group's rotation axis, else
+   the coordinate axis least aligned with :math:`\Omega` (the last on a
+   tie). The choice is what gives the planar group a coordinate section:
+   the projected translations lie along :math:`e_2` (one translation
+   axis) or span the plane (two), and a mirror of :math:`H_\Omega` through
+   the rotation axis reverses :math:`e_1`.
+5. **The plane.** The planar group is generated by the elements of
+   :math:`H_\Omega` read in the frame (:math:`F^\top Q F` with
+   :math:`F = (e_1, e_2)`), its rotation generators read the same way, and
+   the unit translations along :math:`e_2` (one translation axis) or along
+   :math:`e_1` and :math:`e_2` (two); the fibre's plane is
+   ``RealSpace(2).quotient(planar.orbit_stabiliser)``, the plane modulo
+   the group that point quotient is keyed by.
+
+A line along :math:`\Omega` is its foot, and the foot read in the frame is
+a point of :math:`\mathbb{R}^2`. So the fibre's three maps are the
+plane's: :meth:`LineFibre.coordinates
+<orpheus.geometry.manifold.LineFibre.coordinates>` reads the feet in the
+frame and takes their orbit coordinates (refusing a line along another
+direction), :meth:`LineFibre.lines
+<orpheus.geometry.manifold.LineFibre.lines>` lifts orbit coordinates by
+the plane's section, carries the lift into space by the frame and returns
+the lines through it along :math:`\Omega`, and
+:meth:`LineFibre.density <orpheus.geometry.manifold.LineFibre.density>`
+is
+
+.. math::
+
+   \varrho_\Omega(q) \;=\; V\bigl(|s(q)|\bigr)\;|P_{U^\perp}\Omega|,
+
+with :math:`s` the plane's section lift and :math:`V` the plane's orbit
+volume at that radius, ``plane.orbit_volume.at``: the constant
+:math:`V_k |W| / 2` times :math:`T'(r)` for a section of exponent
+:math:`k` and Weyl group of order :math:`|W|`.
+
+**Why the speed is the Jacobian.** The measure is counted per unit
+measure of :math:`U`, and the orbit volume of the plane counts the feet
+per unit of the projected translations :math:`P_\Omega U`. The two units
+differ by the factor by which :math:`P_\Omega` shrinks a unit cell of
+:math:`U`. For one translation axis :math:`u`, the projected cell has
+length :math:`|P_\Omega u| = \sqrt{1 - (u\cdot\Omega)^2} = |P_{u^\perp}\Omega|`.
+For two, :math:`U = \mathrm{span}(u_1, u_2)` with unit normal :math:`n`,
+the projection of the unit square onto :math:`\Omega^\perp` has area
+:math:`|\det(P_\Omega u_1, P_\Omega u_2)|`. The area form of the plane is
+:math:`(a, b) \mapsto \Omega\cdot(a \times b)`, and since
+:math:`P_\Omega u_i = u_i - (u_i\cdot\Omega)\Omega` and every cross product
+with :math:`\Omega` is normal to :math:`\Omega`,
+:math:`\Omega\cdot(P_\Omega u_1 \times P_\Omega u_2) = \Omega\cdot(u_1 \times u_2) = \Omega\cdot n = \Omega_n`,
+so the area is :math:`|\Omega_n|`, the norm of the component of
+:math:`\Omega` normal to :math:`U`, which is :math:`|P_{U^\perp}\Omega|`. In both cases the Jacobian is the norm of
+:math:`\Omega`'s components on the axes transverse to the translations,
+which is what ``projected_speed`` computes
+(``scaled_norm(directions[..., transverse_axes])``); its docstring states
+both readings, the image's speed and this Jacobian. `[M]` 2026-12-16
+(the archivist's probe, 2000 seeded directions per case): the determinant
+of :math:`P_\Omega` restricted to :math:`U` against
+:math:`|P_{U^\perp}\Omega|` agrees to :math:`3.9 \times 10^{-16}` relative,
+for :math:`\dim U = 1` and :math:`\dim U = 2`.
+
+**The three rows.** `[M]` 2026-12-16, the archivist's probe at the
+direction :math:`\hat e_x` and at one generic direction
+:math:`\Omega_g \propto (0.314, 0.577, 0.755)`, density at the fibre
+coordinate 0.7 where the fibre has one:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 14 14 9 9 40
+
+   * - Row, group
+     - Direction factor
+     - Fibre coordinates
+     - :math:`k`
+     - :math:`|W|`
+     - :math:`\varrho_\Omega`
+   * - slab, ``T_yz:O2_x``
+     - :math:`S^2/O(2)_x`
+     - 0 (two projected translations span the plane)
+     - 1
+     - 1
+     - :math:`|\Omega_x|`: 1 at :math:`\hat e_x`, 0.31389 at
+       :math:`\Omega_g`
+   * - cylinder, ``T_z:Dinfh``
+     - :math:`S^2/D_{\infty h}`
+     - 1, the impact parameter :math:`b \ge 0`
+     - 1
+     - 2
+     - :math:`2|P\Omega|`: 2 at :math:`\hat e_x`, 1.31322 at
+       :math:`\Omega_g`
+   * - sphere, ``O3``
+     - :math:`S^2/O(3)`
+     - 1, the impact parameter :math:`b \ge 0`
+     - 2
+     - 2
+     - :math:`2\pi b`: 4.39823 at both
+
+At :math:`\hat e_x` the frame is :math:`e_1 = \hat e_y`,
+:math:`e_2 = \hat e_z` on all three rows, so the representative line at
+fibre coordinate :math:`b` runs along :math:`\hat e_x` through
+:math:`b\,\hat e_y` (`[M]` 2026-12-16, the foot read back at
+:math:`b = 0.7` on the cylinder and the sphere). On the cylinder the plane
+is :math:`\mathbb{R}^2` modulo the translations along :math:`e_2` (the
+projected axis) and the reflection of :math:`e_1`: one coordinate folded at a wall, :math:`|W| = 2`,
+:math:`V = 2`, the two lines at :math:`\pm b`. On the sphere it is the
+plane modulo :math:`O(2)`, exponent 2: :math:`V = 2\pi b`. On the slab the
+two projected translations leave no coordinate: :math:`V = 1` and the
+density is the speed alone. The gate
+``test_oriented_lines.py::test_the_density_on_the_three_rows_by_hand``
+(``l0``, ``verifies("geometry-measure-on-lines")``) types the three
+closed forms by hand and holds the fibre's density to them pointwise.
+
+A direction in the span of the translations is refused
+------------------------------------------------------
+
+Where :math:`\Omega \in U` (the slab's in-plane directions, the cylinder's
+axis, every direction of :math:`E(3)`), the translation along each line
+fixes it: the line's stabiliser contains a copy of :math:`\mathbb{R}` and
+is not compact, the speed :math:`|P_{U^\perp}\Omega|` is zero, and
+:math:`P_\Omega U` loses rank. The lines along such a direction carry no
+measure per unit measure of :math:`U`, so
+:meth:`~orpheus.geometry.manifold.LineQuotient.over` raises
+``ValueError`` when there are translations and the speed at the chamber
+representative is at most :math:`10^{-12}`, with the message "the
+direction ... lies in the span of the translations along [...], so a
+translation along each line fixes it: the stabiliser of a line is not
+compact and the lines have no measure per unit measure of the
+translations" (``test_a_direction_in_the_span_of_the_translations_is_refused_by_name``).
+The set refused has measure zero on the sphere of directions, so the
+refusal costs the line measure nothing; it is the fibre that does not
+exist there, not a value that is small.
+
+One reading stands for the generic stratum
+------------------------------------------
+
+The fibre's orbit volume is the fibre's own. At a direction whose
+isotropy is larger than the generic one (on a mirror of :math:`L`, on the
+rotation axis), the plane is quotiented by more, and its orbit volume is
+that fibre's, which is not the density of the disintegration of the line
+measure there. The directions of larger isotropy have measure zero, so the
+disintegration's density on them is the generic value, and a consumer
+that reads the fibre at a special direction must know that the generic
+value is the one the measure wants. The gate
+``test_oriented_lines.py::test_one_reading_stands_for_the_generic_stratum``
+reads the fibre's orbit volume at 8 seeded generic directions per group
+(``default_rng(20261216)``) and finds one value; ``test_the_cp_direction_reads_the_generic_fibre``
+checks that :math:`\hat e_x`, the direction collision probability asks,
+reads that generic value on the 1-D cylinder and on the sphere.
+
+**The speed is read at the direction asked.** The speed is constant on a
+direction's orbit, so it could be read at the chamber representative; but
+the representative is reached through the direction quotient's
+coordinates, which lose digits near the axis. `[M]` 2026-12-16 (the
+archivist's probe, 200 seeded directions per row on the cylinder): the
+speed read at the representative departs from the speed at the direction
+asked by up to :math:`4.4 \times 10^{-5}` relative at
+:math:`|P\Omega| = 10^{-6}`, and by 0.49 at :math:`10^{-8}`. So
+:class:`~orpheus.geometry.manifold.LineFibre` carries the speed read at
+the direction asked, before the lift, and the refusal of a direction in
+:math:`U` compares that same speed with :math:`10^{-12}`.
+
+The per-region identity, measured
+---------------------------------
+
 On the cylinder the density's :math:`|P\Omega|` and the chord's
 obliquity :math:`1/|P\Omega|` cancel, so
 :math:`\int_0^R \ell_j\,2|P\Omega|\,\mathrm{d}b = \int_0^R 2\ell_j^{\text{orbit}}\,\mathrm{d}b`
@@ -2323,16 +2721,22 @@ is the same annulus area for every direction. `[M]` 2026-10-05: the
 per-region areas of the cylinder :math:`(0, 0.3, 1.1, 2.0)` along four
 directions with :math:`|P\Omega| = 0.6, 0.28, 1, 10^{-6}` agree with
 :meth:`CoordSystem.measure <orpheus.geometry.coord.CoordSystem.measure>`
-to the same printed error for all four directions.
+to the same printed error for all four directions. The gates of
+``tests/gates/geometry/test_line_measure.py`` hold this identity on
+the cylinder, the spherical shells and the slab, reading the density as
+``LineQuotient.over(Ω).density`` and the measure as
+``orbit_volume.cell_measures``.
 
 A second reading, measured by the elegance review of 2026-10-05: the
-density of a chart's lines is the measure of the coordinate system one
+density of a row's lines is the measure of the coordinate system one
 rank down, :math:`2\pi b\,\mathrm{d}b` being the cylindrical measure
 over :math:`b` and :math:`2\,\mathrm{d}b` the Cartesian one folded onto
 :math:`b \ge 0` (a sphere's
 volume integrated with the cylindrical measure over :math:`b` came out
 within :math:`9.2 \times 10^{-8}` at 20 000 midpoint cells; with the
-Cartesian measure, :math:`-0.78`).
+Cartesian measure, :math:`-0.78`). The fibre makes the reading exact: the
+fibre is the plane modulo a group, and its orbit volume is the measure of
+that plane's own orbit space.
 
 `[M]` 2026-10-05, the per-region identity on the kernel, the impact
 parameter integrated by
@@ -2350,7 +2754,12 @@ sphere's integrand :math:`b\,\ell(b)` better than the cylinder's
 (``seed_spec_probes/p2_measure.py``, re-run 2026-10-05) reaches
 :math:`2.7 \times 10^{-16}` at 16 nodes on the in-plane annuli with the
 substitution :math:`b = r\sin\theta`, where plain Gauss–Legendre gives
-:math:`4.1 \times 10^{-5}`.
+:math:`4.1 \times 10^{-5}`. These figures were measured on the density
+production then spelled by coordinate word; the fibre's density equals
+that spelling, which the references keep as ``BodyForms.beam_density``,
+to 1 ulp on 64 directions and 33 impact parameters per row (the agreement
+gate of :ref:`chart-and-chord-line-agreement`), so they stand for the
+fibre.
 
 .. _chart-and-chord-cauchy:
 
@@ -2372,7 +2781,7 @@ weighted by :math:`\mathrm{d}L`:
 
 the numerator by :eq:`geometry-measure-on-lines` for each direction, the
 denominator by Cauchy's projection formula (the mean projected area of a
-convex body is a quarter of its surface area). Per chart, with the
+convex body is a quarter of its surface area). Per row, with the
 densities above:
 
 - **sphere** of radius :math:`R`:
@@ -2391,7 +2800,10 @@ densities above:
 `[M]` 2026-10-05 on the kernel, :math:`R = L = 2`, the impact parameter
 by ``chord_quadrature`` at 32 nodes, the polar angle by 64-point
 Gauss–Legendre (in :math:`\theta \in [0, \pi]` for the cylinder, in
-:math:`\mu \in (0, 1]` for the slab):
+:math:`\mu \in (0, 1]` for the slab); the gate
+``test_line_measure.py::test_cauchys_mean_chord_is_four_volume_over_surface``
+(``verifies("geometry-cauchy-mean-chord")``) holds it on the fibre's
+density:
 
 .. list-table::
    :header-rows: 1
@@ -2440,23 +2852,47 @@ that absorbs both depends on what the consumer integrates.
 :func:`~orpheus.derivations.common.quadrature_recipes.chord_quadrature`
 lives in :mod:`orpheus.derivations`, which imports
 :mod:`orpheus.geometry`; a rule inside the geometry package would invert
-that edge (the layering: :ref:`architecture-layering`). So
-:meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`
-gives the density and stops there.
+that edge (the layering: :ref:`architecture-layering`). So the fibre
+gives the density and its representative lines, and stops there.
 
-**Collision probability reads the density here.** Production
-:class:`~orpheus.cp.solver.CPMesh` and the flat-source reference
+**Collision probability reads the fibre.** Production
+:class:`~orpheus.cp.solver.CPMesh` asks the line quotient of its partition's
+group for the fibre over :math:`\hat e_x`, a direction normal to the
+cylinder's axis (:math:`|P\Omega| = 1`), and reads it once: the fibre's
+coordinate is the impact parameter :math:`y`, its density the weight of
+its rule over :math:`y`, 2 on the cylinder (the two lines at
+:math:`\pm y`) and :math:`2\pi y` on the sphere, and its representative
+line at :math:`y` the line along :math:`\hat e_x` through
+:math:`y\,\hat e_y`, whose chord the partition returns. From
+``CPMesh._setup_radial_quadrature``, excerpted (the statements in order,
+the solver's comment lines omitted)::
+
+   partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
+   lines = ORIENTED_LINES.quotient(partition.quotient.by)
+   rule = _composite_gauss_legendre(partition, p.n_quad_y)
+   pts, wts = rule.nodes, rule.weights
+   fibre = lines.over(np.array([1.0, 0.0, 0.0]))
+   self._y_pts = pts
+   self._y_wts = wts * fibre.density(pts[:, None])
+   line = fibre.lines(pts[:, None])
+   n = partition.n_regions
+   self._chords = partition.chord(line).slot_length[..., -n:].T  # outbound half: regions 0..n-1, shape (n, n_y)
+
+`[M]` 2026-12-16 (``scratch/ontology/w6/open/U6/pass3/probes/q14_cp_bitwise.out``):
+the solver's chords ``(12, 768)``, its nodes and its weights on the
+cylinder and the sphere are bit for bit those of the spelling the fibre
+replaced. The flat-source reference
 (:meth:`FlatSourceCPGeometry.outer_y_weight
 <orpheus.derivations.continuous.flat_source_cp.geometry.FlatSourceCPGeometry.outer_y_weight>`)
-weight their rule over the impact parameter :math:`y` by the in-plane
-density (:math:`|P\Omega| = 1`): 2 on the cylinder and :math:`2\pi y` on
-the sphere. Each had spelled the cylinder's :math:`S_0 = 2` as a literal
-factor and the sphere's weight as :math:`y`, so the sphere lost
-:math:`S_1/S_0 = \pi` and its first-collision probabilities were
-:math:`1/\pi` of the truth in production and reference alike, which
-agreed with each other because they shared the spelling (ERR-107,
-:ref:`the sphere's measure on lines <cp-sphere-measure-on-lines>`). The
-rule stays theirs: plain Gauss–Legendre on the region edges.
+reads the same density from the references' own
+``BodyForms.beam_density``. Each had once spelled the cylinder's
+:math:`S_0 = 2` as a literal factor and the sphere's weight as :math:`y`,
+so the sphere lost :math:`S_1/S_0 = \pi` and its first-collision
+probabilities were :math:`1/\pi` of the truth in production and
+reference alike, which agreed with each other because they shared the
+spelling (ERR-107, :ref:`the sphere's measure on lines
+<cp-sphere-measure-on-lines>`). The rule stays theirs: plain
+Gauss–Legendre on the region edges.
 
 
 .. _chart-and-chord-directions:
@@ -2472,16 +2908,35 @@ invariant under its linear part, and so is every integrand built from the
 chord of the line through :math:`x` (a rigid motion of :math:`G_c` fixing
 :math:`x` carries that line to a line through :math:`x` with the same
 chord). The integral over :math:`S^2` is then an integral over the orbit
-space :math:`S^2/\mathrm{Stab}(x)`. :meth:`Chart.directions_at
-<orpheus.geometry.chart.Chart.directions_at>` returns that orbit space as
-a :class:`~orpheus.geometry.chart.DirectionDomain`, for the representative
-point :math:`x = c\,\hat e_x` of the canonical frame (every point of the
-orbit :math:`c` is carried there by an element of :math:`G_c`).
+space :math:`S^2/\mathrm{Stab}(x)`.
+
+**The directions at a point live in the references alone.** The closed
+references (the characteristic reference's reading at a point and its
+walls) read this orbit space as a box of measure-uniform coordinates,
+:meth:`BodyForms.directions_at
+<orpheus.derivations.common.body_forms.BodyForms.directions_at>`, which
+returns a :class:`~orpheus.derivations.common.body_forms.DirectionBox` for
+the representative point :math:`x = c\,\hat e_x` of the canonical frame
+(every point of the orbit :math:`c` is carried there by an element of
+:math:`G_c`). Production has no successor of the box: no production code
+reads the directions at a point. What production does derive is the box's
+two ingredients, each from the orbit spaces: the stabiliser is the
+point-isotropy :meth:`Quotient.isotropy
+<orpheus.geometry.manifold.Quotient.isotropy>` of the spatial quotient,
+and the impact parameter of a line through the point is
+:meth:`ConcentricPartition.image
+<orpheus.geometry.chord.ConcentricPartition.image>`'s. The box itself is
+a closed form the references keep in
+``orpheus.derivations.common.body_forms``, numpy only and importing no
+group object, so that a closed reference is insulated from production's
+numerics; ``tests/gates/derivations/test_body_forms.py`` holds its
+values bitwise to a captured table,
+``tests/gates/geometry/_tables/chart_lines.py``.
 
 The definition
 --------------
 
-The domain is a box :math:`B` in at most two coordinates :math:`q`, each
+The box is a box :math:`B` in at most two coordinates :math:`q`, each
 on a closed interval, with a map :math:`\omega(q)` to a representative
 unit direction, such that every orbit of :math:`\mathrm{Stab}(x)` on
 :math:`S^2` meets :math:`\omega(B)` once (the box's boundary aside, a set
@@ -2500,38 +2955,48 @@ box is a constant multiple of Lebesgue measure:
    \ \text{for all } Q \in \mathrm{Stab}(x),
 
 .. implements:: geometry-directions-at
-   :by: orpheus.geometry.chart.Chart.directions_at
+   :by: orpheus.derivations.common.body_forms.BodyForms.directions_at
 
-   **Implemented by** ``Chart.directions_at``, which returns the
-   :class:`~orpheus.geometry.chart.DirectionDomain` of the point; its
-   ``direction`` is the representative map :math:`\omega` and its
-   ``density`` is :math:`\rho`.
+   **Implemented by** ``BodyForms.directions_at``, which returns the
+   ``DirectionBox`` of the point; its ``direction`` is the representative
+   map :math:`\omega` and its ``density`` is :math:`\rho`.
+
+.. implements:: geometry-directions-at
+   :by: orpheus.derivations.common.body_forms.DirectionBox.direction
+
+.. implements:: geometry-directions-at
+   :by: orpheus.derivations.common.body_forms.DirectionBox.density
 
 
 where :math:`|B|` is the box's coordinate measure (the product of its
 widths; 1 for the empty box) and :math:`\rho` is
-:attr:`DirectionDomain.density
-<orpheus.geometry.chart.DirectionDomain.density>`. Coordinates with a
-constant density are **measure-uniform**: a consumer puts any product rule
-on the box with the constant weight :math:`\rho` and no Jacobian, and
-splits it where the integrand has a kink (the tangencies below). The
-density is the size of a generic orbit times the local Jacobian, not the
-Jacobian alone: on the cylinder :math:`\mathrm{d}\Omega =
+:attr:`DirectionBox.density
+<orpheus.derivations.common.body_forms.DirectionBox.density>`. Coordinates
+with a constant density are **measure-uniform**: a consumer puts any
+product rule on the box with the constant weight :math:`\rho` and no
+Jacobian, and splits it where the integrand has a kink (the tangencies
+below). The density is the size of a generic orbit times the local
+Jacobian, not the Jacobian alone: on the cylinder :math:`\mathrm{d}\Omega =
 \mathrm{d}w\,\mathrm{d}\alpha` locally, and :math:`\rho = 4` because four
-directions share each point of the box.
+directions share each point of the box. The gates of
+``tests/gates/derivations/test_body_forms_directions.py`` (seven of whose
+rows carry ``verifies("geometry-directions-at")``) integrate an integrand
+built from the stabiliser's invariants over the whole sphere by a product
+rule of their own and compare it with :math:`\rho` times the box integral
+through the box's own ``direction``.
 
 The four shapes
 ---------------
 
-:class:`~orpheus.geometry.chart.DirectionShape` names them; the shape is
-decided from the chart's pair (kept columns, group) and whether the point
+:class:`~orpheus.derivations.common.body_forms.DirectionShape` names
+them; the shape is decided from the coordinate word and whether the point
 is on the singular stratum (:ref:`chart-and-chord-strata`):
 
 .. list-table::
    :header-rows: 1
    :widths: 17 15 22 26 8 12
 
-   * - Chart and point
+   * - Row and point
      - :math:`\mathrm{Stab}(x)`
      - Coordinates, box
      - Representative :math:`\omega(q)`
@@ -2564,9 +3029,14 @@ is on the singular stratum (:ref:`chart-and-chord-strata`):
      - 4
      - :math:`c\sin\alpha` (:math:`w < 1`); :math:`c` at :math:`w = 1`
 
-`[M]` 2026-10-06, the kernel at the branch head: the four shapes, axes,
-bounds and stabilisers above, with densities :math:`4\pi`,
-:math:`2\pi`, :math:`4\pi` and 4 printed by ``density``.
+`[M]` 2026-10-06, the shapes, axes, bounds and stabilisers above, with
+densities :math:`4\pi`, :math:`2\pi`, :math:`4\pi` and 4 printed by
+``density``. The box carries no stabiliser: the column is the law of
+production's point-isotropy :meth:`Quotient.isotropy
+<orpheus.geometry.manifold.Quotient.isotropy>`, gated in
+``tests/gates/geometry/test_quotient_rows.py``, and the
+:math:`D_{1h}` elements below are built by hand in
+``test_body_forms_directions.py`` for the box's invariance rows.
 
 **The sphere off its centre, and the slab: Archimedes.** The stabiliser
 is :math:`O(2)_x` (:ref:`chart-and-chord-isotropy`); its orbits on the
@@ -2638,40 +3108,37 @@ than the sphere's :math:`O(2)_x` (of the rotations about :math:`\hat e_x`
 it holds only the half turn), which is why its box has two coordinates
 where the sphere's has one.
 
-The impact parameter, the kernel's own
---------------------------------------
+The impact parameter, read through the image
+--------------------------------------------
 
-:meth:`DirectionDomain.impact_parameter
-<orpheus.geometry.chart.DirectionDomain.impact_parameter>` builds the
-lines through the point in the representative directions and returns
-:meth:`Chart.image <orpheus.geometry.chart.Chart.image>`'s impact
-parameter: one definition of :math:`b` for the reading and the chord
-(instrument doctrine X4), never a second closed form. The closed forms in
-the table follow from :eq:`geometry-line-crossing-law`: on the sphere
+The box carries no impact parameter: a reference that needs :math:`b`
+builds the lines through the point in the representative directions and
+reads :meth:`ConcentricPartition.image
+<orpheus.geometry.chord.ConcentricPartition.image>`'s, one definition of
+:math:`b` for the reading and the chord (instrument doctrine X4), never a
+second closed form. The closed forms in the table follow from
+:eq:`geometry-line-crossing-law`: on the sphere
 :math:`b = |x \times \Omega| = c\sqrt{1 - \mu^2}`; on the cylinder the
 image in the plane normal to the axis passes through :math:`c\,\hat e_x`
 along :math:`(\cos\alpha, \sin\alpha)`, at distance
 :math:`c\sin\alpha` from the axis, whatever :math:`w`. At :math:`w = 1`
 the line is parallel to the axis and keeps :math:`c` for its whole length,
 so its impact parameter is :math:`c`, not :math:`c\sin\alpha`. A slab line
-has no impact parameter (its image is affine), and the call is refused
-with that message.
+has no impact parameter: its image is affine
+(:class:`~orpheus.geometry.chord.AxialImage`).
 
-How exactly the reading and a chord agree, `[M]` 2026-10-06 (2000 seeded
-directions at each of the sphere at :math:`c = 1.5` and :math:`0.37` and
-the cylinder at :math:`c = 1.5` and :math:`2.0`):
-
-- against ``Chart.image`` of the same lines, 8000 of 8000 bit for bit;
-- against the chord of an unposed
-  :class:`~orpheus.geometry.chord.ConcentricPartition`, 5320 of 8000 bit
-  for bit and the rest within :math:`2.7\,\epsilon c`, because
-  ``ConcentricPartition.chord`` first moves the line by the inverse of its
-  pose (the identity here), which recomputes the moment;
-- against partitions posed by a random rotation and a translation
-  :math:`t` (:math:`|t|` from 0 to :math:`2.1 \times 10^{6}`, four poses
-  per point, 32 000 lines), within
-  :math:`9.5\,\epsilon\,(c + |t|)/|P\Omega|`, the rounding of a moved base
-  point (the qa review measured the same growth with :math:`|t|`).
+How exactly the closed forms and a chord agree, `[M]` 2026-10-06 (2000
+seeded directions at each of the sphere at :math:`c = 1.5` and
+:math:`0.37` and the cylinder at :math:`c = 1.5` and :math:`2.0`): against
+the chord of an unposed
+:class:`~orpheus.geometry.chord.ConcentricPartition`, 5320 of 8000 bit for
+bit and the rest within :math:`2.7\,\epsilon c`, because
+``ConcentricPartition.chord`` first moves the line by the inverse of its
+pose (the identity here), which recomputes the moment; against partitions
+posed by a random rotation and a translation :math:`t` (:math:`|t|` from 0
+to :math:`2.1 \times 10^{6}`, four poses per point, 32 000 lines), within
+:math:`9.5\,\epsilon\,(c + |t|)/|P\Omega|`, the rounding of a moved base
+point (the qa review measured the same growth with :math:`|t|`).
 
 The tangencies: where the chord changes
 ---------------------------------------
@@ -2681,9 +3148,10 @@ kink wherever the line becomes tangent to a breakpoint's surface: the
 half-chord :math:`h_k = \sqrt{(r_k - b)(r_k + b)}` has an infinite
 derivative in :math:`b` at :math:`b = r_k`, and a pair of crossings
 appears or disappears. A direction rule at :math:`x` is split there.
-The closed form (``tangencies`` of ``tests/gates/geometry/_geometry_oracles.py``,
-a method of ``DirectionDomain`` until 2026-11-20) gives the values of
-the first axis where :math:`b = \ell` for a level :math:`\ell`, sorted:
+The closed form (``tangencies`` of
+``tests/gates/derivations/_direction_oracles.py``, a test-side oracle that
+reads a ``DirectionBox``) gives the values of the first axis where
+:math:`b = \ell` for a level :math:`\ell`, sorted:
 
 .. math::
 
@@ -2734,7 +3202,7 @@ reports a length of 0 where the exact chord inside the surface is
 :math:`2c\sin\delta/|P\Omega|`. `[M]` 2026-10-06, the kernel at
 :math:`c = 2` on the partition :math:`(0, 0.3, 1.1, 2.0)`, the in-plane
 direction on the cylinder: for :math:`|\delta| \le 3 \times 10^{-9}` both
-charts read :math:`c - b = 0`, no transit and length 0 (exact
+rows read :math:`c - b = 0`, no transit and length 0 (exact
 :math:`1.2 \times 10^{-8}` at :math:`3 \times 10^{-9}`); at
 :math:`10^{-8}` the sphere resolves (:math:`c - b = 6.7 \times 10^{-16}`)
 and the cylinder does not; where resolved, the length carries the
@@ -2742,7 +3210,7 @@ conditioning of :math:`h` near tangency (:ref:`chart-and-chord-conditioning`),
 :math:`1.03 \times 10^{-7}` for the exact :math:`4 \times 10^{-8}` at
 :math:`10^{-8}`, and within 1 % at :math:`10^{-7}`. The qa review's probe
 found the same band: the correctly rounded :math:`b` equals :math:`c`
-for :math:`|\delta| \le 10^{-8}` on both charts. This is the
+for :math:`|\delta| \le 10^{-8}` on both rows. This is the
 problem's conditioning in the variable :math:`b`, not an algorithm's: the
 cost is a lost chord of length about :math:`2c\delta/|P\Omega|` on a band
 of directions of width about :math:`\sqrt\epsilon`.
@@ -2769,8 +3237,8 @@ the default image reads a tangent line and the reading is refused.
 The representative and its refusals
 -----------------------------------
 
-:meth:`DirectionDomain.direction
-<orpheus.geometry.chart.DirectionDomain.direction>` evaluates
+:meth:`DirectionBox.direction
+<orpheus.derivations.common.body_forms.DirectionBox.direction>` evaluates
 :math:`\omega(q)` on a batch ``(..., k)`` of coordinates. The transverse
 component is :math:`\sqrt{(1 - c)(1 + c)}` for a cosine :math:`c`, never
 :math:`\sqrt{1 - c^2}`, which loses about :math:`10^{-4}` relative at
@@ -2779,33 +3247,13 @@ chord, so a lost digit there is a wrong :math:`b`. The call refuses
 coordinates of the wrong width, non-finite ones and ones outside the box:
 a cosine of 2 would otherwise return the non-unit vector :math:`(2, 0, 0)`,
 and a NaN a NaN direction whose impact parameter read :math:`c` (`[M]` the
-qa review). :meth:`Chart.directions_at
-<orpheus.geometry.chart.Chart.directions_at>` refuses a non-finite orbit
-coordinate, and a negative one where the group acts on the kept space (the
-cylinder, the sphere); the slab accepts any finite coordinate.
-
-The shape table is a scope boundary
------------------------------------
-
-The four shapes are written by hand in ``DirectionDomain.shape`` and
-``DirectionDomain.stabiliser``, under a ``SCOPE-BOUNDARY[guard]`` tag. The
-machinery that would derive them is the point-isotropy computation
-:math:`L \cap \mathrm{Stab}(x)` and the orbit space of
-``orpheus.geometry.manifold`` (:ref:`manifold-orbit-space`), which now holds
-:math:`S^2/D_{1h}` (:ref:`manifold-orbit-space-key`). The entry could not be
-lifted by the orbit barycentre, the Reynolds projection onto the
-group's fixed subspace, which is a right inverse of the quotient map only
-when the chart is linear in the ambient coordinates; :math:`D_{1h}`'s
-invariants include :math:`\Omega_y^2` and :math:`\Omega_z^2`, its fixed
-subspace is the :math:`x` axis, and the barycentre :math:`(\Omega_x, 0, 0)`
-forgets the orbit (#581, ruled 2026-10-06). The orbit space answers it with a
-second map, the section lift, which is a right inverse on every entry, and
-:meth:`Quotient.isotropy <orpheus.geometry.manifold.Quotient.isotropy>` is
-the same point-isotropy computation. The table retires onto the orbit space rather
-than becoming its gate partner, since
-two hand-written copies agreeing in a gate would agree by construction.
-The gates check the table against :math:`D_{1h}` elements built
-independently in the test file.
+qa review). :meth:`BodyForms.directions_at
+<orpheus.derivations.common.body_forms.BodyForms.directions_at>` refuses a
+non-finite orbit coordinate, and a negative one where the coordinate is a
+distance (the cylinder, the sphere); the slab accepts any finite
+coordinate. The direction box and the line box share one table of axis
+bounds (``_AXIS_BOUNDS`` in ``body_forms``) and one validator, so the two
+boxes cannot disagree on an axis they share.
 
 
 .. _chart-and-chord-line-domain:
@@ -2816,85 +3264,198 @@ The line domain
 The directions at a point are the orbit space a reading at a point
 integrates over (:ref:`chart-and-chord-directions`). An operator assembled
 over every line of a body, such as the Galerkin block of a characteristic
-method (:ref:`characteristic-galerkin-assembly-section`), integrates over
-the oriented lines of space instead, against the invariant measure
-:math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` of :eq:`geometry-measure-on-lines`.
-The problem's symmetry makes most of that space redundant too: a motion of
-:math:`G_c` carries a line to a line with the same chord, so every
-integrand built from the chord is invariant under :math:`G_c`, and the
-integral over lines is an integral over the orbit space of oriented lines
-under :math:`G_c`. :meth:`Chart.line_domain
-<orpheus.geometry.chart.Chart.line_domain>` returns that orbit space as a
-:class:`~orpheus.geometry.chart.LineDomain`: the lines' counterpart of
-:meth:`Chart.directions_at <orpheus.geometry.chart.Chart.directions_at>`,
-ruled a kernel verb on ``Chart`` on 2026-10-06 (the plan's ledger, "on P1
-step (b)'s third rung", Q2).
+method (:ref:`characteristic-galerkin-assembly-section`) or a
+collision-probability matrix, integrates over the oriented lines of space
+instead, against the invariant measure
+:math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` of
+:eq:`geometry-measure-on-lines`. A motion of :math:`G_c` carries a line to
+a line with the same chord, so every integrand built from the chord is
+invariant under :math:`G_c`, and the integral over lines is an integral
+over the line quotient of :ref:`chart-and-chord-measure`, read fibre by
+fibre.
 
-The definition
---------------
+The law
+-------
 
-The domain is a box :math:`B` in at most two coordinates :math:`q`, with a
-map :math:`\lambda(q)` to a representative oriented line, such that every
-orbit of :math:`G_c` on the oriented lines meets :math:`\lambda(B)` once
-(the box's boundary aside) and the invariant measure pushes forward to a
-density :math:`\varrho(q)` on the box:
+For an integrand :math:`f` invariant under :math:`G`, disintegrating
+:math:`\mathrm{d}L` over the directions and reading each fibre in its own
+coordinates gives, per unit measure of :math:`U`,
 
 .. math::
    :label: geometry-line-domain
 
    \int f(L)\,\mathrm{d}A_\perp\,\mathrm{d}\Omega
+   \;=\; \int_{S^2} \int_{F_\Omega} f\bigl(\lambda_\Omega(q)\bigr)\,
+         \varrho_\Omega(q)\,\mathrm{d}q\;\mathrm{d}\Omega,
+   \qquad
+   \varrho_\Omega(q) \;=\; V_\Omega\bigl(|s_\Omega(q)|\bigr)\,|P_{U^\perp}\Omega|,
+   \qquad
+   \text{for every } f \text{ with } f \circ g = f
+   \ \text{for all } g \in G,
+
+where :math:`F_\Omega` is the coordinate domain of the fibre over
+:math:`\Omega`, :math:`\lambda_\Omega` its representative lines
+(:meth:`LineFibre.lines <orpheus.geometry.manifold.LineFibre.lines>`),
+:math:`s_\Omega` its plane's section lift and :math:`V_\Omega` the plane's
+orbit volume, so that :math:`\varrho_\Omega` is :meth:`LineFibre.density
+<orpheus.geometry.manifold.LineFibre.density>`. Because :math:`f` is
+invariant, the outer integral folds further onto the direction quotient
+:math:`S^2/L` (each orbit of directions contributes its measure), which is
+how a consumer with one generic fibre, such as collision probability,
+reads it. The measure is not divided by :math:`4\pi`; a consumer that
+wants the scalar-flux normalisation divides itself. The fibre is
+unbounded: which lines meet a body is the body's question, so a consumer
+truncates at its outer radius.
+
+.. implements:: geometry-line-domain
+   :by: orpheus.geometry.manifold.LineQuotient.over
+
+   **Implemented by** ``LineQuotient.over``, which builds the fibre over a
+   direction, with ``LineFibre.density`` the fibre density and
+   ``LineFibre.lines`` the representative map :math:`\lambda_\Omega`; the
+   references' own closed form is the line box of
+   ``BodyForms.line_box``, whose ``LineBox.density`` already folds the
+   directions (:ref:`chart-and-chord-line-box`).
+
+.. implements:: geometry-line-domain
+   :by: orpheus.geometry.manifold.LineFibre.density
+
+.. implements:: geometry-line-domain
+   :by: orpheus.geometry.manifold.LineFibre.lines
+
+.. implements:: geometry-line-domain
+   :by: orpheus.derivations.common.body_forms.LineBox.density
+
+.. implements:: geometry-line-domain
+   :by: orpheus.derivations.common.body_forms.LineBox.lines
+
+Cauchy's law is the gate
+------------------------
+
+Integrating the chord length through a body over all lines gives
+:math:`4\pi` times the body's measure: by :eq:`geometry-measure-on-lines`,
+for each direction the lengths of the parallel lines through the body sum
+to its measure, and the directions contribute :math:`4\pi`. So with
+:math:`f = \ell`, the 3-D chord length inside the body (a hollow body's
+cavity is outside it), :eq:`geometry-line-domain` reads
+
+.. math::
+
+   \int_{S^2} \int_{F_\Omega} \ell\bigl(\lambda_\Omega(q)\bigr)\,
+   \varrho_\Omega(q)\,\mathrm{d}q\;\mathrm{d}\Omega
+   \;=\; 4\pi\,m(\text{body}),
+
+per unit measure of :math:`U`. It is a law about every line quotient, not
+about the three rows, and the gate
+``test_oriented_lines.py::test_cauchys_law_on_every_line_quotient``
+(``l1``, ``verifies("geometry-line-domain")``) holds it over the
+population of the spatial law: the 37 groups the spatial law admits less
+:math:`E(3)`, whose translations span space so that every direction lies
+in :math:`U` and no line has a compact stabiliser, leaving 36 line
+quotients. The body is the ball centred on the origin for a group with
+no translation, the cylinder about the translation axis for one, and the
+slab normal to the transverse axis for two.
+
+**What is the test's and what is production's.** The fibre's range (its
+coordinates and their domain) and its fold are the test's, from its own
+orbit search on the group's elements; the chord is the kernel's, gated
+against closed forms in ``test_chord.py``; the body's measure is the one
+definition. Production contributes the fibre's orbit volume, read once
+per group through ``over`` at one generic direction, and the speed, asked
+of the group. The shared upstream is the group's published questions
+(``translation_axes``, ``representatives``, ``rotation_subgroup``) and
+``OrbitVolume.at``.
+
+`[M]` 2026-12-16 (the archivist's probe, the gate's own rows): the 36
+rows run in 6.2 s and the largest :math:`|\text{ratio} - 1|` is
+:math:`1.95 \times 10^{-6}`, against the gate's tolerance
+:math:`2 \times 10^{-3}`. By (translation rank, fibre coordinates,
+:math:`|W|`): (1, 1, 1) 12 rows, (0, 2, 1) 8, (0, 2, 2) 6, (2, 0, 1) 6,
+(1, 1, 2) 3 and (0, 1, 2) 1, the last :math:`O(3)`.
+
+**Three controls redden exactly the rows they must** (in process, on the
+production side; ``test_the_law_reddens_when_the_fold_is_wrong_in_either_direction``
+and ``test_the_law_reddens_when_the_speed_is_dropped``):
+
+- with :math:`|W| = 2` forced everywhere in ``OrbitVolume.constant`` (the
+  one place :math:`|W|` enters the density), the law reddens every row
+  whose fibre has no fold;
+- with :math:`|W| = 1` forced everywhere, it reddens every row whose fibre
+  has one;
+- with ``Realization.projected_speed`` forced to 1, it reddens exactly the
+  rows whose speed is not 1 on the law's sample, the 21 of 36 with
+  translations, each at least 0.375 off 1, while the other 15 stay within
+  :math:`2 \times 10^{-6}`, as all 36 do unmutated (`[M]` 2026-12-16,
+  :math:`n = 64`,
+  ``scratch/ontology/w6/open/U6/pass3/probes/q18_speed_arm.out``).
+
+Why a line quotient is not a point quotient
+-------------------------------------------
+
+Two groups can have the same point orbits and different line orbits.
+:math:`SO(2)_z` with the axial translations and :math:`O(2)_z` with them
+have the same orbits on points (circles about the axis, carried along
+it), but not on lines: the axial component of a line's moment
+:math:`m = p \times \Omega` is invariant under the rotations and the
+translations and is reversed by a mirror containing the axis, so
+:math:`SO(2)_z` separates two lines that :math:`O(2)_z` identifies. The
+point law therefore does not name the line orbit space. A body's group is
+its own point stabiliser, the largest group with its point orbits
+(``orbit_stabiliser``), and a line quotient is keyed by that group: a
+:class:`~orpheus.geometry.manifold.LineQuotient` of any other group is
+refused at construction, "lines_R3/SO2_z: the group of a body is its own
+point stabiliser, and a line quotient is keyed by it; spell O2_z."
+Admission then asks the point orbit space and the direction orbit space
+of the same group, so a line quotient exists exactly where both of its
+factors do.
+
+The same fact is why the class stands beside
+:class:`~orpheus.geometry.manifold.Quotient` rather than under it: a
+``Quotient`` is read from a flat section with a fold into a chamber and a
+realization of its group on the section, and the lines have none of these;
+the fibre has them, because it is a quotient of a plane. The gate
+``test_orbit_space.py::test_nothing_on_the_head_raises_on_a_line_quotient``
+checks that every verb the head declares answers on a line quotient, and
+``test_every_quotient_verb_answers_an_orbit_space_named_by_the_head`` that
+every quotient verb answers an orbit space named ``base/by``.
+
+.. _chart-and-chord-line-box:
+
+The references' line box
+------------------------
+
+The closed references (the characteristic reference's Galerkin assembly
+and its line rule) read the line orbit space of the three rows as one box
+of coordinates with a density that already folds the directions,
+:attr:`BodyForms.line_box
+<orpheus.derivations.common.body_forms.BodyForms.line_box>`, a
+:class:`~orpheus.derivations.common.body_forms.LineBox`: per unit measure
+of :math:`U`,
+
+.. math::
+
+   \int f(L)\,\mathrm{d}A_\perp\,\mathrm{d}\Omega
    \;=\; \int_{B} f\bigl(\lambda(q)\bigr)\,\varrho(q)\,\mathrm{d}q,
    \qquad
    \varrho(q) \;=\; w\bigl(b(q), \Omega(q)\bigr)\cdot\Omega_{\rm fold}(q),
-   \qquad
-   \text{for every } f \text{ with } f \circ g = f
-   \ \text{for all } g \in G_c,
 
-per unit measure of the discarded columns (per unit height on the
-cylinder, per unit transverse area on the slab). Here :math:`w` is the
-beam density of :eq:`geometry-measure-on-lines`
-(:meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`)
-evaluated on the representative line, and :math:`\Omega_{\rm fold}` is the
-measure of the directions that the quotient folds into one point of the
-box.
-
-.. implements:: geometry-line-domain
-   :by: orpheus.geometry.chart.LineDomain.density
-
-   **Implemented by** ``LineDomain.density``, which multiplies
-   ``Chart.beam_density`` of the domain's own representative lines by the
-   folded direction measure; ``LineDomain.lines`` is the representative
-   map :math:`\lambda` and ``Chart.line_domain`` builds the domain.
-
-.. implements:: geometry-line-domain
-   :by: orpheus.geometry.chart.LineDomain.lines
-
-.. implements:: geometry-line-domain
-   :by: orpheus.geometry.chart.Chart.line_domain
-
-Unlike the directions at a point, the density is not constant. It is the
-invariant measure itself, not divided by :math:`4\pi`, and a consumer that
-wants the scalar-flux normalisation divides by :math:`4\pi` itself (the characteristic reference's line weight is the
-quadrature weight times :math:`\varrho/4\pi`). The box is unbounded in
-:math:`b`: which lines meet a body is the body's question, so a consumer
-truncates at its outer radius. The quadrature rule over the box stays the
-consumer's, for the reason the beam density's does
-(:ref:`chart-and-chord-measure`, "Why the quadrature rule is the
-consumer's").
-
-The three shapes
-----------------
-
-:class:`~orpheus.geometry.chart.LineShape` names them, decided from the
-chart's pair alone (no point is involved): ``COSINE`` where the group fixes
-the kept space, otherwise ``IMPACT`` with three kept columns and
+with :math:`w` the beam density of the row
+(``BodyForms.beam_density``, :math:`S_{d-2}\,b^{d-2}\,|P\Omega|`) and
+:math:`\Omega_{\rm fold}` the measure of the directions the quotient folds
+into one point of the box: :eq:`geometry-line-domain` with the direction
+integral done in closed form. Production has no line chart: its line
+measure is the fibre, and the two are compared as measures, never
+coordinate for coordinate (:ref:`chart-and-chord-line-agreement`).
+:class:`~orpheus.derivations.common.body_forms.LineShape` names the three
+shapes, decided from the coordinate word: ``COSINE`` where the coordinate
+is not a distance, otherwise ``IMPACT`` with three kept columns and
 ``IMPACT_POLAR`` with two.
 
 .. list-table::
    :header-rows: 1
    :widths: 13 22 25 24 16
 
-   * - Chart (shape)
+   * - Row (shape)
      - Coordinates, box
      - Representative :math:`\lambda(q)`, through, along
      - :math:`w \cdot \Omega_{\rm fold}`
@@ -2916,21 +3477,23 @@ the kept space, otherwise ``IMPACT`` with three kept columns and
      - :math:`|\mu| \cdot 2\pi`
      - :math:`2\pi|\mu|`
 
-`[M]` 2026-10-07, the kernel: ``density`` at :math:`b = 0.3` on the sphere
-reads 23.6870505626145 (:math:`8\pi^2 \cdot 0.3 = 23.687050562614\ldots`), at
+`[M]` 2026-10-07: ``density`` at :math:`b = 0.3` on the sphere reads
+23.6870505626145 (:math:`8\pi^2 \cdot 0.3 = 23.687050562614\ldots`), at
 :math:`(b, \theta) = (0.3, 0.7)` on the cylinder 10.430500504411
 (:math:`8\pi\sin^2 0.7`), and at :math:`\mu = -0.3` on the slab
-1.88495559215388 (:math:`2\pi \cdot 0.3`).
+1.88495559215388 (:math:`2\pi \cdot 0.3`); ``test_body_forms.py`` holds
+the box's values bitwise to the captured table
+``tests/gates/geometry/_tables/chart_lines.py``.
 
-**The sphere: O(3).** An oriented line is a direction :math:`\Omega` and a
-foot :math:`p` in the plane normal to :math:`\Omega`. :math:`O(3)` is
-transitive on directions, and the stabiliser of a direction is the
-:math:`O(2)` of rotations and reflections of the normal plane, whose orbits
-there are the circles :math:`|p| = b`. So the complete invariant is
-:math:`b`, every direction is folded into one point (:math:`4\pi`), and the
-beam density of one direction is :math:`2\pi b`. A line and its reverse are
-one orbit: the reflection through the plane normal to :math:`\Omega`
-containing the centre reverses :math:`\Omega` and keeps :math:`b`.
+**The sphere: O(3).** :math:`O(3)` is transitive on directions, and the
+stabiliser of a direction is the :math:`O(2)` of rotations and
+reflections of the normal plane, whose orbits there are the circles
+:math:`|p| = b`: the fibre of :ref:`chart-and-chord-measure`. So the
+complete invariant is :math:`b`, every direction is folded into one point
+(:math:`4\pi`), and the beam density of one direction is :math:`2\pi b`.
+A line and its reverse are one orbit: the reflection through the plane
+normal to :math:`\Omega` containing the centre reverses :math:`\Omega` and
+keeps :math:`b`.
 
 **The cylinder: D**\ :sub:`∞h` **with the axial translations.** Write
 :math:`\theta` for the angle between the line and the axis and
@@ -2942,8 +3505,8 @@ line with its reverse, since reversing sends :math:`\theta` to
 what is left is :math:`b` and :math:`\theta \in [0, \pi/2]`. With
 :math:`\mathrm{d}\Omega = \sin\theta\,\mathrm{d}\theta\,\mathrm{d}\varphi`, the
 folded direction measure is :math:`2\pi \cdot 2\sin\theta`, and the beam
-density per unit height is :math:`2|P\Omega| = 2\sin\theta`
-(:ref:`chart-and-chord-measure`): :math:`\varrho = 8\pi\sin^2\theta`.
+density per unit height is :math:`2|P\Omega| = 2\sin\theta`:
+:math:`\varrho = 8\pi\sin^2\theta`.
 
 **The slab: O(2)**\ :sub:`x` **with the transverse translations.** The
 group fixes :math:`\hat e_x`, so the cosine :math:`\mu = \Omega_x` is
@@ -2954,9 +3517,10 @@ translations fold the foot, and the beam density per unit area of a plane
 is :math:`|\mu|`: :math:`\varrho = 2\pi|\mu|`.
 
 **The representative lines carry their coordinates.** Under
-:meth:`Chart.image <orpheus.geometry.chart.Chart.image>`, the
-representative's impact parameter is :math:`b` to an ulp, not bit for bit:
-a :class:`~orpheus.geometry.line.Line` stores its moment
+:meth:`ConcentricPartition.image
+<orpheus.geometry.chord.ConcentricPartition.image>`, the representative's
+impact parameter is :math:`b` to an ulp, not bit for bit: a
+:class:`~orpheus.geometry.line.Line` stores its moment
 :math:`p \times \Omega` and returns its foot as :math:`\Omega \times m`,
 which rounds (`[M]` 2026-10-06, the test-architect: 1 ulp at :math:`b = 0.3`,
 :math:`\theta = 0.2`; exact at :math:`\theta \in \{0, \pi/2\}`). The
@@ -2964,21 +3528,37 @@ cylinder representative's axial cosine is :math:`\cos\theta` and the slab
 representative's :math:`\Omega_x` is :math:`\mu`, both bit for bit. A
 coordinate outside its bound, a non-finite one (an infinite :math:`b`
 included) or a batch of the wrong width is refused with ``ValueError``.
-``DirectionDomain`` and ``LineDomain`` share one table of axis bounds and
-one validator in ``orpheus/geometry/chart.py``, so the two boxes cannot
-disagree on an axis they share.
+
+The references' own Cauchy gate is
+``tests/gates/derivations/test_body_forms_lines.py::test_cauchys_formula_on_the_line_domain``
+(``verifies("geometry-line-domain")``): it integrates the kernel's chord
+lengths over the box with a rule written in the test (per piece of
+:math:`b`, the substitution :math:`b = r_j\sin\phi`, which absorbs each
+chord's square-root end; Gauss–Legendre in :math:`\theta` and in
+:math:`\mu` on each sign; never the reference's line rule) and compares
+with :math:`4\pi` times production's ``orbit_volume.cell_measures`` on
+solid and hollow spheres and cylinders and on a slab. A wrong fold or a
+wrong beam factor shows as an O(1) miss (`[M]` the test-architect's arms:
+the sphere's fold :math:`2\pi`, :math:`-0.50`; the cylinder's fold
+:math:`2\pi`, :math:`-0.50`; the cylinder's density without
+:math:`|P\Omega|`, :math:`+0.53`; the slab's without :math:`|\mu|`,
+:math:`+13`). Its stabiliser is declared: on the cylinder the chord
+carries the obliquity :math:`1/|P\Omega|` and the density
+:math:`|P\Omega|`, so their product is blind to a common error in both,
+and ``test_the_density_is_the_beam_density_times_the_folded_directions``
+pins the box's density pointwise against closed forms typed in the test,
+under :eq:`geometry-measure-on-lines`.
 
 Why the cylinder's coordinate is the polar angle
 -------------------------------------------------
 
 The obvious second coordinate on the cylinder is the axial cosine
-:math:`\mu_z = \cos\theta`, the one :meth:`Chart.directions_at
-<orpheus.geometry.chart.Chart.directions_at>` uses. In it,
-:math:`\mathrm{d}\Omega = \mathrm{d}\mu_z\,\mathrm{d}\varphi`, the folded
-measure is the constant :math:`4\pi`, and the density is the beam density
-alone, :math:`8\pi\sqrt{1 - \mu_z^2}`: a square-root endpoint at
+:math:`\mu_z = \cos\theta`, the one the direction box uses at a point. In
+it, :math:`\mathrm{d}\Omega = \mathrm{d}\mu_z\,\mathrm{d}\varphi`, the
+folded measure is the constant :math:`4\pi`, and the density is the beam
+density alone, :math:`8\pi\sqrt{1 - \mu_z^2}`: a square-root endpoint at
 :math:`\mu_z = 1` (the line parallel to the axis, where the beam's
-projected speed vanishes) in every integrand over the domain. Gauss–Legendre
+projected speed vanishes) in every integrand over the box. Gauss–Legendre
 in :math:`\mu_z` then converges algebraically. In :math:`\theta` the
 substitution :math:`\mu_z = \cos\theta` absorbs the root:
 :math:`\sqrt{1 - \mu_z^2}\,\mathrm{d}\mu_z = \sin^2\theta\,\mathrm{d}\theta`,
@@ -2998,10 +3578,12 @@ to 5 s; grading :math:`\mu_z` toward 1 instead reached
 :math:`4.3 \times 10^{-3}`, :math:`5.4 \times 10^{-4}` and
 :math:`7.0 \times 10^{-5}` at 4, 8 and 16 points, a ratio of 8 per
 doubling. The user ruled the polar angle on 2026-10-06 ("the cylinder's
-line coordinate", the plan's ledger). ``directions_at`` keeps
+line coordinate", the plan's ledger). The direction box keeps
 :math:`\mu_z`: at a point the direction measure carries no beam density,
 :math:`\mathrm{d}\Omega = \mathrm{d}w\,\mathrm{d}\alpha` is uniform in
-:math:`w = |\Omega_z|`, and there is no endpoint to absorb.
+:math:`w = |\Omega_z|`, and there is no endpoint to absorb. The fibre of
+production needs no such choice: its coordinate is the impact parameter
+alone, and the direction is the consumer's to integrate.
 
 .. dropdown:: First got wrong: "the cylinder's axial cosine needs no grading"
    :color: muted
@@ -3019,75 +3601,68 @@ line coordinate", the plan's ledger). ``directions_at`` keeps
    conservation to every rule over lines is the hiding mechanism of
    ERR-101.
 
-Cauchy's formula, the independent gate
---------------------------------------
+.. _chart-and-chord-line-agreement:
 
-Integrating the chord length through a body over the domain gives
-:math:`4\pi` times the body's measure: by :eq:`geometry-measure-on-lines`,
-for each direction the lengths of the parallel lines through the body sum
-to its measure, and the directions contribute :math:`4\pi`. On the box,
+The fibre and the box are held to each other
+--------------------------------------------
 
-.. math::
+The references' table and production's fibre are two derivations of one
+quantity, and ``tests/gates/derivations/test_body_forms_agree.py`` holds
+them to each other on the three coordinate words:
 
-   \int_{B} \ell\bigl(\lambda(q)\bigr)\,\varrho(q)\,\mathrm{d}q
-   \;=\; 4\pi\,m(\text{body}),
+- ``test_the_projected_speed_is_the_references``: the group's speed
+  against the references' :math:`|P\Omega|` by word, bit for bit on 4001
+  seeded directions per word, among them a near-axial direction
+  (:math:`|P\Omega| = 10^{-6}` on the cylinder) and the cylinder's axis;
+- ``test_the_line_measure_is_the_references``: the fibre's density over
+  the first 64 of those directions, at 33 seeded impact parameters in
+  :math:`[0, 3]`, against ``BodyForms.beam_density``, within 4 ulp
+  (``_BEAM_ULPS``; `[M]` 2026-12-16, the largest departure is 1 ulp), as a
+  measure and not coordinate for coordinate, since production has no line
+  chart; where the direction lies in :math:`U`, production refuses by name
+  and the references read 0;
+- ``test_the_orbit_space_is_the_references_body``: the orbit volume
+  against the references' measure density bit for bit on 4001 seeded
+  coordinates, the section's fold against the references' radial flag,
+  and the references' strata where the section has a chamber wall.
 
-per unit height on the cylinder and per unit area on the slab, with
-:math:`\ell` the 3-D chord length inside the body (a hollow body's cavity
-is outside it). The gate
-``tests/gates/geometry/test_line_domain.py::test_cauchys_formula_on_the_line_domain``
-integrates the kernel's own chord lengths with a rule written in the test
-(per piece of :math:`b`, the substitution :math:`b = r_j\sin\phi`, which
-absorbs each chord's square-root end; Gauss–Legendre in :math:`\theta` and
-in :math:`\mu` on each sign; never the reference's line rule) and compares
-with :math:`4\pi` times :meth:`Chart.measure
-<orpheus.geometry.chart.Chart.measure>` on solid and hollow spheres and
-cylinders and on a slab. It shares no formula with the density: the chord
-is gated against closed forms in ``test_chord.py`` and the measure is the
-one definition, so a wrong fold or a wrong beam factor shows as an O(1)
-miss (`[M]` the test-architect's arms: the sphere's fold :math:`2\pi`,
-:math:`-0.50`; the cylinder's fold :math:`2\pi`, :math:`-0.50`; the
-cylinder's density without :math:`|P\Omega|`, :math:`+0.53`; the slab's
-without :math:`|\mu|`, :math:`+13`). Its stabiliser is declared: on the
-cylinder the chord carries the obliquity :math:`1/|P\Omega|` and the density
-:math:`|P\Omega|`, so their product is blind to a common error in both, and
-``test_the_density_is_the_beam_density_times_the_folded_directions`` pins
-the density pointwise against the closed forms typed in the test, at L0
-under :eq:`geometry-measure-on-lines`. The other rows of the file (the shape
-table by hand, the representative lines, the refusals) are ``foundation``;
-the Cauchy row waits on this label to move to L0.
-
-The shape table is a scope boundary
------------------------------------
-
-The table of shapes and folds is written by hand in ``LineDomain.shape``
-and ``LineDomain.density`` under a ``SCOPE-BOUNDARY[guard]`` tag, as the
-directions' table is: the machinery that would derive it is the orbit
-computation of oriented lines under a subgroup of :math:`E(3)`, which does
-not exist. When it does, the table and the folds retire onto it.
+What the two sides share at run time, and so what these agreements are
+not evidence for, is named in the file and in the ``body_forms`` module:
+the measure coordinate :math:`T = r^d`, the
+:class:`~orpheus.geometry.line.Line` both return their representative
+lines as, and the chord both read. Everything else (the beam density, the
+speed, the radial flag) is spelled twice.
 
 
 Verification
 ============
 
-Nine of the eleven labels on this page are what the kernel's gates under
-``tests/gates/geometry/`` name in their ``verifies(...)`` markers (`[M]`
-2026-10-07, ``git grep`` of each label's ``verifies`` spelling under
-``tests/``); the two minted with the third rung of the characteristic
-reference, :eq:`geometry-measure-density` and :eq:`geometry-line-domain`,
-are named by none yet, and their rows stay ``foundation`` until the
-markers move. The design of the first seven, with every fixture and the
+Each of the eleven equation labels on this page is named by at least one
+``verifies(...)`` marker under ``tests/`` (`[M]` 2026-12-16, ``git grep``
+of each label's ``verifies("geometry-...")`` spelling: 11 of 11, in 12
+files). The design of the first seven, with every fixture and the
 mutation each row must redden, is
 ``scratch/characteristic_architecture/seed_verification_spec.md``; the
 third rung's is ``scratch/characteristic_architecture/p1_step_b3/spec.md``.
 Which test carries which label is the generated matrix's to say
 (:doc:`/theory/verification/matrix`), so it is not copied here. By file:
 
-- ``test_chart.py``: :eq:`geometry-radial-coordinate`,
-  :eq:`geometry-cylinder-axial-factor` and the densities of
-  :eq:`geometry-measure-on-lines` at L0 (hand values, with every
-  coordinate axis activated and a negative slab coordinate), and the
-  group's membership and the singular strata as foundation gates;
+- ``test_quotient_rows.py``: :eq:`geometry-radial-coordinate`,
+  :eq:`geometry-line-crossing-law`, :eq:`geometry-cylinder-axial-factor`
+  and the fibre densities of :eq:`geometry-measure-on-lines` at L0 (hand
+  values, with every coordinate axis activated and a negative slab
+  coordinate), and the group's membership, the isotropy at the singular
+  stratum and the row's derivation from its group as foundation gates;
+- ``test_oriented_lines.py``: :eq:`geometry-measure-on-lines` on the three
+  rows by hand at L0 and :eq:`geometry-line-domain`, Cauchy's law over the
+  36 line quotients, at L1, with its three in-process controls; the
+  fibre's constancy on the generic stratum, its maps, the refusal of a
+  direction in :math:`U` and the successors of the retired verbs
+  (:ref:`chart-and-chord-measure`, :ref:`chart-and-chord-line-domain`);
+- ``test_orbit_space.py``: the closed sum of the G-spaces (a point space or
+  the lines), the group action on lines, every quotient verb answering an
+  orbit space named by the head, and the refusal of a ``Quotient`` of the
+  lines, foundation gates;
 - ``test_chord.py``: :eq:`geometry-line-crossing-law`,
   :eq:`geometry-crossing-order`, :eq:`geometry-chord-segment-lengths` and
   :eq:`geometry-cylinder-axial-factor` at L0. Region labels are compared
@@ -3107,27 +3682,36 @@ Which test carries which label is the generated matrix's to say
   slot over 1500 seeded lines per partition, whose population must draw
   lines with 0, 1 and (on a hollow body) 2 transits; the absent codes are
   a foundation gate;
-- ``test_chart_directions.py``: :eq:`geometry-directions-at` at L0: the
+- ``tests/gates/derivations/test_body_forms_directions.py``:
+  :eq:`geometry-directions-at` at L0 on the references' direction box: the
   shape table by hand, an invariant integrand over the box against a
   full-sphere rule about :math:`\hat e_z` that shares no coordinate with
   the box (the density is derived from the box's widths, so the
   total-measure check alone is a smoke check), the fundamental-domain
   legs against stabiliser elements built in the test, the round trip of
-  the coordinates, the stabiliser by membership, the impact parameter
-  against the kernel and the closed form, and the tangencies against the
-  closed form in mpmath and against the places where the kernel's
-  crossing set changes. The refusals, the conditioning of the
-  representative's sine and the scale-free tangencies are foundation
-  gates;
-- ``test_measure_density.py``: :eq:`geometry-measure-density`, the closed
-  forms typed per chart and the density integrated back to the one
-  measure under the conditioning factor (:ref:`chart-and-chord-measure-density`),
-  ``foundation`` until their markers move;
-- ``test_line_domain.py``: :eq:`geometry-line-domain`, the shape table by
-  hand, the density against the beam density times the fold at L0 under
-  :eq:`geometry-measure-on-lines`, Cauchy's formula on the domain with the
-  test's own rule, the representative lines and the refusals
-  (:ref:`chart-and-chord-line-domain`);
+  the coordinates, and the tangencies against the closed form in mpmath
+  and against the places where the kernel's crossing set changes. The
+  refusals, the conditioning of the representative's sine and the
+  scale-free tangencies are foundation gates;
+- ``test_measure_density.py``: :eq:`geometry-measure-density` at L0, the
+  closed forms typed per row and the density integrated back to the one
+  measure under the conditioning factor (:ref:`chart-and-chord-measure-density`);
+- ``tests/gates/derivations/test_body_forms_lines.py``:
+  :eq:`geometry-line-domain` on the references' line box, the shape table
+  by hand, the density against the beam density times the fold at L0
+  under :eq:`geometry-measure-on-lines`, Cauchy's formula on the box with
+  the test's own rule at L1, the representative lines and the refusals
+  (:ref:`chart-and-chord-line-box`);
+- ``tests/gates/derivations/test_body_forms.py``: the references' table
+  by hand per coordinate word, and its readings bit for bit against the
+  captured table ``tests/gates/geometry/_tables/chart_lines.py``;
+  ``test_body_forms_agree.py``: production's derived answers against the
+  table (:ref:`chart-and-chord-line-agreement`);
+- ``test_chart_retired.py``: the retirement held structurally: no
+  production class named ``Chart``, ``DirectionDomain``, ``LineDomain``,
+  ``DirectionShape`` or ``LineShape`` outside the references, no import of
+  the retired module by the collision-probability solver, and a partition
+  that holds the orbit space, a level cut and a pose and nothing else;
 - ``test_chord_level.py``: the image's exact level
   (:ref:`chart-and-chord-level`) and the lines read from a point on them
   (:ref:`chart-and-chord-rays-at`), 17 ``foundation`` functions (`[M]`
@@ -3226,7 +3810,9 @@ the density's 4 dropped (14), the cylinder's stabiliser taken as
 :math:`\alpha` on :math:`[0, \pi/2]` (7), a negative coordinate accepted
 (2), :math:`\arccos` for :math:`\arcsin` (8), the slab's refusal removed
 (1). The positive controls (no transit at all; the sine replaced by the
-cosine) red 67 and 25 rows. The one arm green in both files, a tangency
+cosine) red 67 and 25 rows. The direction rows are
+``test_body_forms_directions.py``'s, and the stabiliser's law is
+production's ``Quotient.isotropy``, gated in ``test_quotient_rows.py``. The one arm green in both files, a tangency
 counted as a crossing (:math:`b \le r_k`), is designed-green here: the
 crossing pair it adds bounds a slot of length 0, which a transit ignores
 by definition; ``test_chord.py`` catches it (`[M]` the qa review, 4 rows
@@ -3257,8 +3843,8 @@ computes the same thing, each with its reason:
   :math:`10^{-12}` band that misassigns whole segments); Monte Carlo's
   three locators with two conventions (#596); collision probability's
   rule over the impact parameter (plain Gauss–Legendre on
-  the edges, not the visibility-cone substitution), though its density and its chords are
-  the kernel's;
+  the edges, not the visibility-cone substitution), though its density
+  (the line quotient's fibre) and its chords are the kernel's;
 - **the mpmath integrands**: the chord functions inside the Peierls
   hollow transmissions and the analytical integrands of
   ``peierls_nystrom.reference``, scalar callbacks of an adaptive
@@ -3297,17 +3883,14 @@ deleted. The Monte Carlo distance to boundary is #534.
   meshers;
 - the finite-volume metrics of unstructured meshes (centroids,
   centroid-to-face distance, non-orthogonality): #322, #335, #539;
-- the :math:`(r, z)` and 2-D charts, the deck group and the boundary laws
-  read through the chart: #551;
-- the directions at a point derived from the group: the shape table of
-  :class:`~orpheus.geometry.chart.DirectionDomain` is written by hand, a
-  declared scope boundary that retires onto the orbit space
-  :math:`S^2/D_{1h}` (#581, :ref:`chart-and-chord-directions`);
-- the line domain derived from the group: the shape table and the folds
-  of :class:`~orpheus.geometry.chart.LineDomain` are written by hand too,
-  a declared scope boundary that retires onto an orbit computation of
-  oriented lines under a subgroup of :math:`E(3)`
-  (:ref:`chart-and-chord-line-domain`);
+- the chord through the level sets of an :math:`(r, z)` or 2-D orbit
+  space: the partition and its chord are posed for the 1-D rows (#551,
+  which posed architecture E, is closed);
+- the directions at a point in production: no production code reads
+  them, and the references' box is a closed form by coordinate word
+  (:ref:`chart-and-chord-directions`); a production reading at a point
+  would read the point-isotropy and the direction quotient, and the
+  barycentre lift of :math:`S^2/D_{1h}` is not a right inverse (#581);
 - a third spelling of the measure density in production,
   ``compute_areas_1d``, whose retirement onto
   :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`
@@ -3362,7 +3945,7 @@ them.
        line", for every chart
      - On the slab the coordinate is affine along the line and has no
        minimum unless the line is parallel; the slab has no impact
-       parameter (its image is an :class:`~orpheus.geometry.chart.AxialImage`,
+       parameter (its image is an :class:`~orpheus.geometry.chord.AxialImage`,
        which has none).
    * - "The invariant measure on lines in the plane, :math:`b` times the
        line's angle"
@@ -3420,7 +4003,7 @@ them.
      - Five ``match`` blocks plus a cylinder-or-sphere branch in the chord
        spelled, per verb, what two data determine: the kept columns and
        the linear group. A symmetry group is realised, never tabulated:
-       the derived chart asks the group's realization, so a new chart
+       the orbit space asks the group's realization, so a new chart
        (the :math:`(r, z)` one of #551) adds a pair, not an arm in every
        verb. `[M]` the elegance review: the matched ``contains`` equalled
        the realization test on 750 of 750 motions per chart.
@@ -3462,7 +4045,7 @@ them.
        subspace is the :math:`x` axis, so the barycentre
        :math:`(\Omega_x, 0, 0)` forgets :math:`\Omega_z^2` and does not
        identify the orbit (#581), and the orbit space refuses it. The
-       kernel's box is the section, which the orbit space now carries as its
+       references' box is the section, which the orbit space carries as its
        section lift.
    * - The exact half-chord stored on the line, a field of
        :class:`~orpheus.geometry.line.Line`
@@ -3474,6 +4057,45 @@ them.
        space, where the half-chords are formed, and is passed with the
        chord request (the user's ruling of 2026-10-08,
        :ref:`chart-and-chord-level`).
+
+Three belong to the line quotient (W6 U6, 2026-12-16):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - The design
+     - Why it fails
+   * - A line chart beside the group: a table of line shapes, boxes and
+       folds per coordinate word, with the beam density spelled
+       :math:`S_{d-2}\,b^{d-2}\,|P\Omega|`
+     - The table is the line orbit space computed by hand for three rows,
+       and a group the table does not list has no line measure at all:
+       the three rows are 3 of the 36 line quotients the spatial law
+       admits. The fibre over a direction derives the density from the
+       group for every one of them (:ref:`chart-and-chord-measure`), and
+       Cauchy's law holds the derivation on all 36. The table survives
+       only as the references' closed form, held to the fibre by a gate
+       (:ref:`chart-and-chord-line-agreement`).
+   * - A line quotient as a subclass of
+       :class:`~orpheus.geometry.manifold.Quotient`
+     - A ``Quotient`` is read from a flat section with a fold into a
+       chamber and a realization of its group on the section; the lines
+       have none of these, so every inherited verb would either raise or
+       answer about a different space. And the point law does not name
+       the line orbits (:math:`SO(2)_z` and :math:`O(2)_z` with the axial
+       translations share point orbits and not line orbits). The head
+       :class:`~orpheus.geometry.manifold.OrbitSpace` holds what both
+       share, a base, a group and the name; the fibre is the quotient of
+       a plane, so the point machinery is used where it applies.
+   * - The base of a line quotient as a second constructor field
+     - The base of every line quotient is the one space
+       :data:`~orpheus.geometry.manifold.ORIENTED_LINES`; a field the
+       caller sets admits a line quotient of some other base, which the
+       type then has to refuse at run time. The base is a field with a
+       default and ``init=False``, so the only spelling is
+       ``ORIENTED_LINES.quotient(by)`` (memoised per group) or
+       ``LineQuotient(by)``, and the wrong one cannot be written.
 
 Three more belong to the rays from a point (#578, 2026-10-11):
 
@@ -3532,7 +4154,7 @@ Gotchas
   cavity and outside) rather than masking.
 - **There is no** ``impact_parameter`` **on the chord.** It is
   ``chord.image.impact_parameter``, present only when the image is a
-  :class:`~orpheus.geometry.chart.RadialImage`; the half-chords are not
+  :class:`~orpheus.geometry.chord.RadialImage`; the half-chords are not
   stored, and are read by ``chord.image.half_chord_at(r)``, formed from the
   image's level (by default :math:`b` itself), never as
   :math:`\sqrt{(r - b)(r + b)}` by the consumer.
@@ -3573,6 +4195,20 @@ Gotchas
   present transit and :math:`n + 1` for an absent one; an absent
   ``first_slot`` is the slot count. Index per-wall tables with them and
   mask with ``present``, never with a sentinel test of your own.
+- **A fibre read at a special direction is that fibre, not the
+  measure's density.** On a mirror of :math:`L` or on the rotation axis
+  the isotropy is larger and the plane is quotiented by more; the
+  disintegration of the line measure wants the generic value there.
+  Read the fibre at a generic direction, or at :math:`\hat e_x` on the
+  cylinder and the sphere, where the gate shows it is generic
+  (:ref:`chart-and-chord-measure`).
+- **The fibre's lines run along the chamber representative, not along
+  the direction asked.** ``over`` first carries an off-chamber direction
+  onto the direction quotient's chamber; the fibre's ``direction`` says
+  which, and ``coordinates`` refuses lines along any other.
+- **There is no fibre over a direction in the span of the translations.**
+  ``over`` raises for the slab's in-plane directions and the cylinder's
+  axis; a rule over directions on those rows must not put a node there.
 - **The density is not the local Jacobian.** On the cylinder off its axis
   :math:`\mathrm{d}\Omega = \mathrm{d}w\,\mathrm{d}\alpha` locally,
   and ``density`` is 4, because the box is a quarter of the sphere and an
@@ -3606,19 +4242,20 @@ Gotchas
   :math:`(r - b)(r + b)`. Pass the lowest radius the line is read at; the
   characteristic reference's line rule passes each node's panel top,
   which is at or below every radius its line crosses.
-- **The reading's** :math:`b` **equals** ``Chart.image`` **bit for bit, not
-  a posed partition's chord.** A
-  :class:`~orpheus.geometry.chord.ConcentricPartition` moves the line by
-  its pose's inverse first, so its :math:`b` differs by a few ulp even
-  under the identity pose.
-- **The line domain's density is not divided by** :math:`4\pi`. It is
-  the invariant measure :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` itself;
-  a consumer computing a scalar flux divides by :math:`4\pi`
+- **A closed form of** :math:`b` **and a posed partition's chord differ by
+  a few ulp.** A :class:`~orpheus.geometry.chord.ConcentricPartition`
+  moves the line by its pose's inverse first, which recomputes the
+  moment, so its :math:`b` differs by a few ulp even under the identity
+  pose.
+- **The line measure is not divided by** :math:`4\pi`. The fibre's density
+  and the line box's are the invariant measure
+  :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega` itself; a consumer
+  computing a scalar flux divides by :math:`4\pi`
   (:ref:`chart-and-chord-line-domain`).
 - **The cylinder's line coordinate is the polar angle, its directions'
-  coordinate the axial cosine.** ``line_domain`` uses :math:`\theta`,
-  where the density :math:`8\pi\sin^2\theta` is analytic;
-  ``directions_at`` uses :math:`w = |\Omega_z|`, where the direction
+  coordinate the axial cosine.** The references' line box uses
+  :math:`\theta`, where the density :math:`8\pi\sin^2\theta` is analytic;
+  the direction box uses :math:`w = |\Omega_z|`, where the direction
   measure is uniform. A rule built for one is not a rule for the other.
 - **A representative line's** :math:`b` **is its coordinate to an ulp,
   not bit for bit.** The kernel's line returns its foot from its moment,
@@ -3652,7 +4289,7 @@ Development history
      - Commit
      - Issue
    * - 2026-10-05
-     - The geometric kernel seed: :mod:`orpheus.geometry.chart`,
+     - The geometric kernel seed: ``orpheus.geometry.chart``,
        :mod:`orpheus.geometry.line`, :mod:`orpheus.geometry.chord`. The
        user ruled that the Variant-α chord oracles are not patched further
        ("check if there is a better way to architect the general idea
@@ -3688,7 +4325,7 @@ Development history
        each by ruling ("Transits: in the kernel", "Directions at a point:
        chart verb"): :attr:`Chord.transits <orpheus.geometry.chord.Chord.transits>`,
        with walls by breakpoint index and out-of-range absent codes, and
-       :meth:`Chart.directions_at <orpheus.geometry.chart.Chart.directions_at>`,
+       ``Chart.directions_at``,
        the box of :math:`S^2/\mathrm{Stab}(x)` with its density, the
        kernel's impact parameter and the scale-free tangencies, the grazing
        value included. The :math:`S^2/D_{1h}` orbit space was not built
@@ -3702,7 +4339,7 @@ Development history
        :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`,
        the derivative of the one measure and the area of a level set, onto
        which the reference's ``PanelBasis.volume_density`` retired; and
-       :meth:`Chart.line_domain <orpheus.geometry.chart.Chart.line_domain>`,
+       ``Chart.line_domain``,
        the oriented lines modulo :math:`G_c` with their invariant density,
        gated by Cauchy's formula. The cylinder's second coordinate is the
        polar angle (the user's ruling of 2026-10-06, after the axial
@@ -3716,9 +4353,9 @@ Development history
        line stores :math:`b` to an ulp, and near a tangency that loses the
        half-chord (qa's F3 on the characteristic reference: a wall reading
        off by about :math:`3 \times 10^{-15}/(1 - a)` at every
-       resolution). :class:`~orpheus.geometry.chart.RadialImage` gained
+       resolution). :class:`~orpheus.geometry.chord.RadialImage` gained
        ``level`` and ``level_half_chord``, every half-chord is formed by
-       :func:`~orpheus.geometry.chart.half_chord` from them, the default
+       :func:`~orpheus.geometry.chord.half_chord` from them, the default
        :math:`(b, 0)` is the plain chord bit for bit, and
        ``ConcentricPartition.chord`` takes a caller's pair, held to agree
        with :math:`b` to 64 ulp of :math:`r_*^2`. ``parameters_at`` on
@@ -3781,3 +4418,25 @@ Development history
        square. Gates KG4 to KG6 and K7's second row.
      - ``25b0c38f``
      - #405
+   * - 2026-12-16
+     - The chart retires onto the orbit spaces (W6 U6 of the ontology
+       chart). A 1-D coordinate system is read as
+       ``RealSpace(3).quotient(group_of(coord, 1))`` and
+       ``ConcentricPartition.of(coord, breakpoints)``; every verb of
+       ``Chart`` has a successor on the quotient, the group or the
+       partition. The oriented lines become a G-space of their own,
+       :data:`~orpheus.geometry.manifold.ORIENTED_LINES`, beside the point
+       spaces, and their orbit space a
+       :class:`~orpheus.geometry.manifold.LineQuotient`, a bundle over the
+       directions whose fibre over a direction is an orbit space of the
+       impact plane; its density, the plane's orbit volume times the
+       group's projected speed, replaces the hand-written beam density
+       and the line box in production, and Cauchy's law gates it over the
+       36 line quotients of the population, with three controls (the fold
+       forced to 1, to 2, the speed dropped). The directions at a point
+       and the line box move to the references' closed forms,
+       ``orpheus.derivations.common.body_forms``, held to production by an
+       agreement gate. Collision probability reads ``lines.over(e_x)``,
+       bit for bit against the spelling it replaced.
+     - ``37d1883e``, ``2f74d06a``, ``1771808e``
+     - none (plan ``ontology_chart.md``)

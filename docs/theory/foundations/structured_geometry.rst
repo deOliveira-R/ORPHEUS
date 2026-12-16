@@ -645,7 +645,7 @@ colour boundary), all three must hold:
 1. every mirrored breakpoint :math:`m_i = (b_0 + b_n) - b_{n-i}` agrees
    with :math:`b_i` under the geometry's one coordinate-agreement
    convention,
-   :func:`~orpheus.geometry.chart.coordinates_agree`, at the scale
+   :func:`~orpheus.geometry.colouring.coordinates_agree`, at the scale
    :math:`\max(|b_0|, |b_n|)`: 64 ulp at that magnitude;
 2. the material runs read the same reversed, compared exactly (integer
    ids);

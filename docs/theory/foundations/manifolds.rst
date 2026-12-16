@@ -6524,7 +6524,7 @@ correct barycentres, and what is false is a *type*.
 one concept), and since 2026-09-02 it reads it through the ENTRY.
 ``invariance._embedded_nodes`` (retired at S5, 2026-10-19; its successor
 :meth:`Quotient.ambient_points
-<orpheus.geometry.manifold.GSpace.ambient_points>` IS
+<orpheus.geometry.manifold.PointSpace.ambient_points>` IS
 ``orbit_barycentres``) no longer named the retired ``barycentre`` at all: it asked
 :meth:`Quotient.orbit_barycentres
 <orpheus.geometry.manifold.Quotient.orbit_barycentres>`, which reads the
@@ -9368,7 +9368,7 @@ identity is every manifold's:
   :meth:`~orpheus.geometry.manifold.Quotient.orbit_coordinates` of
   :meth:`~orpheus.geometry.manifold.Quotient.orbit_barycentres`, so a
   fold's representative and its :math:`\sigma_y` mate are one point.
-* :meth:`~orpheus.geometry.manifold.GSpace.ambient_points` — where each
+* :meth:`~orpheus.geometry.manifold.PointSpace.ambient_points` — where each
   point sits in the space the motions act on: the orbit barycentre in the
   base's ambient space on a quotient (the Reynolds projector
   :math:`P_H`, :ref:`manifold-barycentre`), the point itself everywhere
@@ -9479,7 +9479,7 @@ That is a refusal of the question, not a conjunct of the answer.
 2. For a CONTINUOUS :math:`G` the elements are infinite, so its identity
    component :math:`G^0` is decided by structure: a connected orbit
    inside a FINITE set is a point, so :math:`G^0` must FIX every node's
-   ambient point (:meth:`~orpheus.geometry.manifold.GSpace.ambient_points`,
+   ambient point (:meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`,
    the orbit barycentre on a quotient). That is :meth:`IdentityComponent.fixes
    <orpheus.geometry.symmetry.IdentityComponent.fixes>` — the condition
    :math:`Xp = 0` for every generator, which reads *"on the axis"* for a
@@ -11268,7 +11268,7 @@ Seven groups, and what each is for:
        (:ref:`manifold-lift`) — the row was re-keyed onto that and its
        positive control widened to all eight entries. A final row pins
        the Pattern-2 collapse: :meth:`Quotient.ambient_points
-       <orpheus.geometry.manifold.GSpace.ambient_points>`
+       <orpheus.geometry.manifold.PointSpace.ambient_points>`
        (``invariance._embedded_nodes`` until S5) is
        ``np.array_equal`` to the map it reads
        (:ref:`manifold-barycentre`) — `[M]` 12 of 12 rows, still 12 of

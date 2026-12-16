@@ -2374,10 +2374,12 @@ through the concentric partition, on the geometric kernel of
 :class:`~orpheus.derivations.continuous.peierls_nystrom.geometry.CurvilinearGeometry`
 pose it:
 
-- :attr:`~orpheus.derivations.continuous.peierls_nystrom.geometry.CurvilinearGeometry.chart`,
-  the kernel's :class:`~orpheus.geometry.chart.Chart` of the kind's
-  coordinate system (Cartesian for ``slab-polar``, cylindrical, spherical).
-  It is the one place the ray layer reads the kind;
+- :attr:`~orpheus.derivations.continuous.peierls_nystrom.geometry.CurvilinearGeometry.forms`,
+  the references' closed forms of the kind's coordinate system,
+  :class:`~orpheus.derivations.common.body_forms.BodyForms` (Cartesian for ``slab-polar``, cylindrical,
+  spherical), whose coordinate word poses the partition and whose radial
+  flag the cavity test reads. It is the one place the ray layer reads the
+  kind;
 - :meth:`~orpheus.derivations.continuous.peierls_nystrom.geometry.CurvilinearGeometry.partition`,
   the :class:`~orpheus.geometry.chord.ConcentricPartition` with breakpoints
   :math:`(r_0, r_1, \dots, r_n)`, :math:`r_0` the ``inner_radius``, so that
@@ -2521,7 +2523,7 @@ every consumer it lists, and that the retired primitives are absent.
   :math:`(2/R^2)\,h\,\mathrm dh = 2\mu\,\mathrm d\mu` with
   :math:`\mu = h/R`, not the beam density over the impact parameter
   (the W2 memo, ``scratch/characteristic_architecture/p2/cp_pi_investigation/memo.md``);
-  their exit cosine is :func:`~orpheus.geometry.chart.half_chord` at
+  their exit cosine is :func:`~orpheus.geometry.chord.half_chord` at
   :math:`R` over :math:`R`;
 - ``omega_tangent_angles``, whose only consumers are withdrawn (#506).
 
@@ -6582,8 +6584,8 @@ chord branches documented at :eq:`tau-m`, :eq:`tau-p`,
      - :math:`y \in [0, R]`
      - :math:`2\pi y\,\mathrm dy`
      - The lines of one direction through the ring of radius :math:`y`
-       about the centre: :meth:`Chart.beam_density
-       <orpheus.geometry.chart.Chart.beam_density>`, :math:`S_1 y` with
+       about the centre: :meth:`BodyForms.beam_density
+       <orpheus.derivations.common.body_forms.BodyForms.beam_density>`, :math:`S_1 y` with
        :math:`S_1 = 2\pi` (:ref:`chart-and-chord-measure`). No kernel
        absorbs a :math:`\pi`: until #578 this row read
        :math:`2y\,\mathrm dy` and the code with it, so every sphere
@@ -6708,7 +6710,7 @@ position). The Level-3 abstraction follows the same pattern:
 
        # --- outer-integration measure ---------------------------
        def outer_y_weight(self, y: np.ndarray) -> np.ndarray:
-           """The measure on lines over y: 2 (cyl), 2πy (sph); Chart.beam_density."""
+           """The measure on lines over y: 2 (cyl), 2πy (sph); BodyForms.beam_density."""
            ...
 
        has_through_centre: bool   # False for slab, True otherwise

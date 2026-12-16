@@ -2459,7 +2459,7 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
         if not df.by.is_trivial and not df.fundamental_domain.contains(omega[None, :]):
             omega = df.section_lift(df.orbit_coordinates(omega[None, :]))[0]
         translations = self.by.translation_axes
-        if translations and self.by.projected_speed(omega) <= _MEMBERSHIP_ATOL:
+        if translations and speed <= _MEMBERSHIP_ATOL:
             raise ValueError(
                 f"{self.name}: the direction {omega.tolist()} lies in the span of the translations along "
                 f"{[AXIS_NAMES[u] for u in translations]}, so a translation along each line fixes it: the stabiliser of a "

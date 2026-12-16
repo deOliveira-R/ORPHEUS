@@ -1376,7 +1376,7 @@ stabilisers answer identically, ``O2('x')`` **True** / ``O2('y')``,
 ``O2('z')`` **False**. One true row of three, not
 a vacuous yes. The embedding is read off the support: a rule on
 :math:`S^2/O(2)_a` sits at its orbit barycentre :math:`\mu\,\hat e_a`
-(:meth:`~orpheus.geometry.manifold.GSpace.ambient_points`). ⛔ This
+(:meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`). ⛔ This
 sentence went on *"(column 0 is the convention only for a bare interval,
 which names no axis)"* until S5 (2026-10-19); since S5 a bare interval is
 not asked an :math:`O(3)` question at all — it is acted on by the motions
@@ -1785,7 +1785,7 @@ nodes happened to be spelled. It is now taken on the orbit
 :func:`symmetry.candidate_groups(points)
 <orpheus.geometry.symmetry.candidate_groups>` over
 ``support.ambient_points(nodes)``
-(:meth:`~orpheus.geometry.manifold.GSpace.ambient_points`, ruling 46): the
+(:meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`, ruling 46): the
 candidate set is a statement about a point set in :math:`\mathbb{R}^3`
 and needs no measure, so it moved below the measure with the lattice
 walk.

@@ -812,7 +812,7 @@ reference, so the allowlist is kept minimal. Adding a submodule to
 the commit says why the module computes nothing a reference's value depends
 on (or, for an exemption, why its subject is a production object), and the
 same reasoning is written here. The geometric kernel both branches import
-(:mod:`orpheus.geometry.chart`, :mod:`orpheus.geometry.line`,
+(``orpheus.geometry.manifold``'s orbit spaces, :mod:`orpheus.geometry.line`,
 :mod:`orpheus.geometry.chord`) is held to the same standard of stability by
 the same ruling; no gate enforces that, so it rests on review.
 

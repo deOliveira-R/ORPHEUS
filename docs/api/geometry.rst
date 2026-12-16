@@ -208,79 +208,84 @@ L0 / L1 verification suites.
    :show-inheritance:
    :noindex:
 
-Charts, lines and chords
-------------------------
+Orbit spaces, lines and chords
+------------------------------
 
 The geometric kernel of a 1-D geometry
-(:doc:`/theory/foundations/chart_and_chord`).
-:class:`~orpheus.geometry.chart.Chart` is a coordinate system read as the
-quotient of space by its symmetry group :math:`G_c`, every verb derived
-from its kept columns and its linear group: the orbit coordinate, the
-membership of a rigid motion in :math:`G_c`, the singular strata, the
-measure, the projected speed :math:`|P\Omega|`, the density of the
-measure on lines, the image of a line in the orbit space
-(:class:`~orpheus.geometry.chart.RadialImage`, which forms every
-half-chord from its exact level by
-:func:`~orpheus.geometry.chart.half_chord`, or
-:class:`~orpheus.geometry.chart.AxialImage`), and the directions at a
-point, :meth:`~orpheus.geometry.chart.Chart.directions_at`: a
-:class:`~orpheus.geometry.chart.DirectionDomain`, the box of
-:math:`S^2/\mathrm{Stab}(x)` in measure-uniform coordinates with its
-density, representatives, impact parameters and tangencies, its shape a
-:class:`~orpheus.geometry.chart.DirectionShape`; and the oriented lines
-modulo :math:`G_c`, :meth:`~orpheus.geometry.chart.Chart.line_domain`: a
-:class:`~orpheus.geometry.chart.LineDomain`, the box of the line orbits
-with the invariant density, its shape a
-:class:`~orpheus.geometry.chart.LineShape`. The density of the measure,
-:meth:`~orpheus.geometry.chart.Chart.measure_density`, delegates to
+(:doc:`/theory/foundations/chart_and_chord`). A coordinate system is read
+as the orbit space of space by its symmetry group :math:`G_c`,
+``RealSpace(3).quotient(group_of(coord, 1))``, a
+:class:`~orpheus.geometry.manifold.Quotient`; every datum of the 1-D problem is derived from it and from
+its group, a :class:`~orpheus.geometry.symmetry.Realization`: the orbit
+coordinate, the membership of a rigid motion in :math:`G_c`
+(``contains_element``), the isotropy at the singular stratum, the measure
+and its density (the orbit volume, equal to
 :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`,
-the derivative of the one measure and the area of a level set.
+the derivative of the one measure and the area of a level set) and the
+projected speed :math:`|P\Omega|`
+(:meth:`~orpheus.geometry.symmetry.Realization.projected_speed`).
+
+The G-spaces are a closed sum of two kinds:
+:class:`~orpheus.geometry.manifold.PointSpace`, whose points are points of
+the space the motions act on, and
+:class:`~orpheus.geometry.manifold.OrientedLines`, the oriented lines of
+:math:`\mathbb{R}^3` (the one instance
+:data:`~orpheus.geometry.manifold.ORIENTED_LINES`), each with its own
+``quotient``. Their orbit spaces share the head
+:class:`~orpheus.geometry.manifold.OrbitSpace` (a base, a group and the
+name ``base/by``). The orbit space of the lines is a
+:class:`~orpheus.geometry.manifold.LineQuotient`, a bundle over the
+directions whose fibre over a direction,
+:meth:`~orpheus.geometry.manifold.LineQuotient.over`, is a
+:class:`~orpheus.geometry.manifold.LineFibre`: the impact plane modulo the
+direction's isotropy and the projected translations, with its coordinates,
+its representative lines and the density of the invariant measure on
+lines.
+
 :class:`~orpheus.geometry.line.Line` is a batch of
 oriented lines in Plücker coordinates.
 :class:`~orpheus.geometry.chord.ConcentricPartition` is the level sets
-:math:`c = r_0 < \dots < r_n` posed in space by a rigid motion, built
-from a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
-by :meth:`~orpheus.geometry.chord.ConcentricPartition.of`; its
+:math:`c = r_0 < \dots < r_n` of the orbit coordinate posed in space by a
+rigid motion, built from a coordinate system and its breakpoints by
+:meth:`~orpheus.geometry.chord.ConcentricPartition.of`; its
+:meth:`~orpheus.geometry.chord.ConcentricPartition.image` is the image of
+a line in the orbit space
+(:class:`~orpheus.geometry.chord.RadialImage`, which forms every
+half-chord from its exact level by
+:func:`~orpheus.geometry.chord.half_chord`, or
+:class:`~orpheus.geometry.chord.AxialImage`), its
 :meth:`~orpheus.geometry.chord.ConcentricPartition.chord` returns a
 :class:`~orpheus.geometry.chord.Chord` of each line, given each line's
 exact level where the caller knows it (slots, lengths, crossings, and
 :attr:`~orpheus.geometry.chord.Chord.transits`, the
 :class:`~orpheus.geometry.chord.Transits` of each line, its maximal runs
-inside the domain with their walls) and its
+inside the domain with their walls), and its
 :meth:`~orpheus.geometry.chord.ConcentricPartition.region_containing`
 locates a bare orbit coordinate, inner-owns on :math:`[r_0, r_n]`, with
-the exteriors as the out-of-range codes :math:`n` and :math:`n + 1`.
+the exteriors as the out-of-range codes :math:`n` and :math:`n + 1`. The
+directions at a point and the line box with its shapes are the closed
+references' own (``orpheus.derivations.common.body_forms``), not the
+geometry package's.
 
-These three are rendered without ``:noindex:``, so the roles above and on
-the theory page resolve to links.
+The orbit-space classes below are rendered with explicit member lists and
+without ``:show-inheritance:``: their bases are generic
+(``OrbitSpace(ABC, Generic[_B])``), and the members named are the ones the
+theory page cites.
 
-.. automodule:: orpheus.geometry.chart
-   :members:
-   :show-inheritance:
-   :exclude-members: DirectionDomain, LineDomain
+.. autoclass:: orpheus.geometry.manifold.OrbitSpace
+   :members: name
 
-.. ``DirectionDomain.shape`` is excluded for the reason ``Line.shape`` is
-   below: indexed, it collides with ``Axis.shape`` for every unqualified
-   ``shape`` cross-reference (`[M]` 2026-10-06, 25 ``more than one target
-   found`` warnings on a ``-W`` build). The shape is a
-   :class:`~orpheus.geometry.chart.DirectionShape`, decided from the
-   chart's pair and whether the point is on the singular stratum.
+.. autoclass:: orpheus.geometry.manifold.PointSpace
+   :members: quotient, ambient_points, acting_dimension
 
-.. autoclass:: orpheus.geometry.chart.DirectionDomain
-   :members:
-   :show-inheritance:
-   :exclude-members: shape
+.. autoclass:: orpheus.geometry.manifold.OrientedLines
+   :members: quotient
 
-.. ``LineDomain.shape`` is excluded for the same reason (`[M]` 2026-10-07,
-   25 ``more than one target found`` warnings naming it beside
-   ``Axis.shape`` on the build of ``71a207fa``). The shape is a
-   :class:`~orpheus.geometry.chart.LineShape`, decided from the chart's
-   pair alone.
+.. autoclass:: orpheus.geometry.manifold.LineQuotient
+   :members: over, spatial, direction_factor
 
-.. autoclass:: orpheus.geometry.chart.LineDomain
-   :members:
-   :show-inheritance:
-   :exclude-members: shape
+.. autoclass:: orpheus.geometry.manifold.LineFibre
+   :members: lines, density, coordinates
 
 .. automodule:: orpheus.geometry.line
    :members:
@@ -322,7 +327,7 @@ the face supplies the plane and the partner, and
 :func:`~orpheus.geometry.colouring.colouring_symmetry` computes the
 symmetry of a slab's material partition with its face roles: the face
 isometries that map the breakpoints onto themselves (each compared by the
-one convention :func:`~orpheus.geometry.chart.coordinates_agree`, 64 ulp at
+one convention :func:`~orpheus.geometry.colouring.coordinates_agree`, 64 ulp at
 the partition's scale), the material ids exactly and the face roles onto
 equal roles.
 

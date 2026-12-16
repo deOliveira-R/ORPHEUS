@@ -122,8 +122,9 @@ Key facts
   invariant flux is a smooth function of :math:`c^2` there (Schwarz's
   theorem) and an odd mode adds a :math:`b^{2m+2}\log b` term to every
   line integral (:ref:`characteristic-even-basis`). The mass matrix is
-  exact in the chart's volume measure, whose density is the kernel's
-  :meth:`Chart.measure_density <orpheus.geometry.chart.Chart.measure_density>`
+  exact in the chart's volume measure, whose density the references read
+  from their own closed forms,
+  :meth:`BodyForms.measure_density <orpheus.derivations.common.body_forms.BodyForms.measure_density>`
   (:ref:`characteristic-panel-basis`).
 - **The transport along a line is one value**,
   :class:`~orpheus.derivations.continuous.characteristic.transport.TraversalRule`,
@@ -495,8 +496,9 @@ which today assumes a diffuse wall returns nothing specularly
 (:ref:`characteristic-wall-coupling`).
 
 :class:`~orpheus.derivations.continuous.characteristic.walls.Walls` holds
-the walls of one body, inner first, with the body's region count and its
-:class:`~orpheus.geometry.chart.Chart`. Its three lookups,
+the walls of one body, inner first, with the body's region count and the
+references' closed forms of its coordinate system,
+:class:`~orpheus.derivations.common.body_forms.BodyForms`. Its three lookups,
 :meth:`~orpheus.derivations.continuous.characteristic.walls.Walls.specular_at`,
 :meth:`~orpheus.derivations.continuous.characteristic.walls.Walls.diffuse_at`
 and :meth:`~orpheus.derivations.continuous.characteristic.walls.Walls.partner_at`,
@@ -631,8 +633,8 @@ them (#650 widens it).
        ``Walls`` built by hand
      - *periodic wrap on a cylinder or sphere*
      - a translation maps a radial chart's level sets onto none of them;
-       ``Walls`` asks the chart
-       (:attr:`Chart.acts_on_kept_space <orpheus.geometry.chart.Chart.acts_on_kept_space>`)
+       ``Walls`` asks the closed forms whether the coordinate is a distance
+       (:attr:`BodyForms.radial <orpheus.derivations.common.body_forms.BodyForms.radial>`)
    * - an amplitude outside :math:`[0, 1]` (a specular amplitude 1.5, a diffuse
        amplitude :math:`-0.2`), or a wall built with a specular and a
        diffuse amplitude summing above 1: a ``ValueError`` of
@@ -1524,7 +1526,7 @@ The chart defines the measure once, by the measure of a cell,
    \qquad T(r) = r^{d},
 
 (:meth:`CoordSystem.measure <orpheus.geometry.coord.CoordSystem.measure>`,
-read by :meth:`Chart.measure <orpheus.geometry.chart.Chart.measure>`),
+and the orbit space's ``orbit_volume.cell_measures``, the same definition),
 with the constant :math:`\kappa` (``measure_constant``) and the exponent
 :math:`d` (``measure_coordinate.exponent``) equal to :math:`(1, 1)` on the
 slab, :math:`(\pi, 2)` on the cylinder and :math:`(4\pi/3, 3)` on the
@@ -1536,8 +1538,8 @@ density in the orbit coordinate is the derivative of that one definition,
    \frac{\mathrm{d}V}{\mathrm{d}r} \;=\; \kappa\,d\,r^{d-1}
    \;\in\; \{\,1,\; 2\pi r,\; 4\pi r^{2}\,\},
 
-which the kernel computes,
-:meth:`Chart.measure_density <orpheus.geometry.chart.Chart.measure_density>`
+which the references read from their closed forms,
+:meth:`BodyForms.measure_density <orpheus.derivations.common.body_forms.BodyForms.measure_density>`
 (:eq:`geometry-measure-density`), so
 :math:`W_{ij} = \int u_i(r)\,u_j(r)\,\kappa\,d\,r^{d-1}\,\mathrm{d}r`. On
 the even panel the integrand is a polynomial of degree at most
@@ -1565,8 +1567,9 @@ doubles ``MeasureCoordinate.derivative`` in process and requires the mass
 to double and the wall's response to halve bit for bit, so no second
 spelling survives on either side. ``test_each_panels_mass_is_its_chart_measure``
 sums each panel's block, which with a partition of unity is the panel's
-volume, against :meth:`Chart.measure <orpheus.geometry.chart.Chart.measure>`
-and against the closed-form volume in mpmath. The first leg shares the
+volume, against the orbit space's ``orbit_volume.cell_measures``
+(production's one definition of the measure) and against the closed-form
+volume in mpmath. The first leg shares the
 upstream constant :math:`\kappa` with the code and is not independent; the
 second leg, and ``test_the_volume_density_is_the_charts_by_hand`` (the
 three densities written by hand, read now through the basis's chart),
@@ -2932,7 +2935,7 @@ closest approach has no crossing at its near end, and the walk's ends
 crowd toward it. Advanced from the slot's far crossing at :math:`r_k`, a
 point near :math:`t^*` forms :math:`r^2 - b^2` from :math:`r_k^2`, which
 cancels where :math:`r \ll r_k`, and
-:meth:`RadialImage.at_level <orpheus.geometry.chart.RadialImage.at_level>`
+:meth:`RadialImage.at_level <orpheus.geometry.chord.RadialImage.at_level>`
 refused the resulting level on the cylinder (`[M]` 2026-10-13, the carve).
 Read from :math:`t^*` itself the coordinate is
 :math:`\sqrt{(|P\Omega|\ell)^2 + b^2}`, a sum of squares, and keeps its
@@ -3685,8 +3688,8 @@ The four quantities
 
      D_w \;=\; \frac{A_w}{4},
 
-  and :math:`A_w` is the area of the level set at the wall, the kernel's
-  :meth:`Chart.measure_density <orpheus.geometry.chart.Chart.measure_density>`
+  and :math:`A_w` is the area of the level set at the wall, the closed
+  forms' :meth:`BodyForms.measure_density <orpheus.derivations.common.body_forms.BodyForms.measure_density>`
   (:eq:`geometry-measure-density`): :math:`4\pi R^2` on a sphere,
   :math:`2\pi R` per unit height on a cylinder, 1 per unit area on a slab.
   It is read at that one place.
@@ -4038,8 +4041,8 @@ whose functional is the block; the directions at a point are the other
 role (:ref:`characteristic-reading`), built by the same one-dimensional
 rules, in :mod:`~orpheus.derivations.continuous.characteristic.lines`.
 ``LineRule.of(basis, walls, sigma_t, points, chunk=512, budget=1024)``
-places its nodes on the chart's
-:class:`~orpheus.geometry.chart.LineDomain`, ``points`` Gauss–Legendre
+places its nodes on the references' line box,
+:class:`~orpheus.derivations.common.body_forms.LineBox` (:ref:`chart-and-chord-line-box`), ``points`` Gauss–Legendre
 points per piece of each coordinate, and gives each line the weight
 :math:`w_L = W_L\varrho/4\pi`. It is built per group because its gradings
 read the group's total cross sections: the user ruled on 2026-10-06, after
@@ -4171,7 +4174,7 @@ above. :math:`b` is recovered as
 :math:`r_k` without the cancellation of :math:`r_{k+1}^2 - y^2`. Since
 :math:`b` and :math:`y` are the two legs over the hypotenuse
 :math:`r_{k+1}`, this is the kernel's one spelling of a half-chord,
-:func:`~orpheus.geometry.chart.half_chord` read at the radius
+:func:`~orpheus.geometry.chord.half_chord` read at the radius
 :math:`y_{\max}` from the level of radius :math:`y` and half-chord
 :math:`r_k` (the roles of radius and half-chord exchanged);
 :math:`y_{\max}` itself and the chords of the panel touching
@@ -4418,9 +4421,9 @@ The cylinder's axial lift: one in-plane line for every polar angle
 ------------------------------------------------------------------
 
 The cylinder's lines are the box :math:`(b, \theta) \in [0, R] \times
-[0, \pi/2]` of the line domain (:eq:`geometry-line-domain`), with the
+[0, \pi/2]` of the references' line box (:eq:`geometry-line-domain`), with the
 density :math:`8\pi\sin^2\theta` of
-:meth:`LineDomain.density <orpheus.geometry.chart.LineDomain.density>`.
+:meth:`LineBox.density <orpheus.derivations.common.body_forms.LineBox.density>`.
 Both roles integrate a functional of the line over it: the line rule's
 block and the point rule's row. The rule over the box is the tensor
 product of one impact rule and the polar rule,
@@ -4637,9 +4640,9 @@ reads every cosine on its own line at speed 1.
    :math:`\sin\theta_{\min}`).
 
    The cylinder's lines are the box :math:`(b, \theta) \in [0, R] \times
-   [0, \pi/2]` of the line domain (:eq:`geometry-line-domain`), with the
+   [0, \pi/2]` of the references' line box (:eq:`geometry-line-domain`), with the
    density :math:`8\pi\sin^2\theta` of
-   :meth:`LineDomain.density <orpheus.geometry.chart.LineDomain.density>`.
+   :meth:`LineBox.density <orpheus.derivations.common.body_forms.LineBox.density>`.
    Both roles integrate a functional of the line over it: the line rule's
    block and the point rule's row. The rule over the box is **iterated**,
    not a tensor product:
@@ -7041,9 +7044,9 @@ The lines through a point are the line domain's lines
 
 A line through the point :math:`x` of orbit coordinate :math:`c` has an
 impact parameter :math:`b \le c`. Under the chart's group it is congruent
-to the line domain's canonical line of the same coordinates
-(:meth:`LineDomain.lines <orpheus.geometry.chart.LineDomain.lines>`,
-:ref:`chart-and-chord-line-domain`): the group moves any line onto the
+to the line box's canonical line of the same coordinates
+(:meth:`LineBox.lines <orpheus.derivations.common.body_forms.LineBox.lines>`,
+:ref:`chart-and-chord-line-box`): the group moves any line onto the
 canonical one with the same impact parameter (and, on the cylinder, the
 same polar angle), and it moves :math:`x` to a point of the canonical line
 at the same orbit coordinate. By the crossing law
@@ -7099,8 +7102,8 @@ needs are then the gradings the line rule already makes:
   each face.
 
 The alternative the P1 sketch named, a separate rule over the direction
-box of :meth:`Chart.directions_at
-<orpheus.geometry.chart.Chart.directions_at>` split at its tangencies, is
+box of :meth:`BodyForms.directions_at
+<orpheus.derivations.common.body_forms.BodyForms.directions_at>` split at its tangencies, is
 refuted below (:ref:`characteristic-refuted`): it re-derives each grading
 in a second variable.
 
@@ -7158,8 +7161,8 @@ quadrature weights. Per chart, with :math:`x = c\,\hat e_x`:
   The measure is a Dirac in :math:`b` there, so the stratum is its own arm
   of the ``match`` on the pair (line shape, direction shape), as the
   line rule's is on the line shape; the predicate is
-  :attr:`DirectionDomain.on_stratum
-  <orpheus.geometry.chart.DirectionDomain.on_stratum>`.
+  :meth:`BodyForms.on_stratum
+  <orpheus.derivations.common.body_forms.BodyForms.on_stratum>`, the one spelling both readers take.
 
 The square root :math:`\sqrt{c^2 - b^2}` in the two Jacobians is the point's
 half-chord, and it is formed from each node's level, not from :math:`b`
@@ -7327,8 +7330,8 @@ The angular flux at a point
 :meth:`GalerkinSystem.angular_flux
 <orpheus.derivations.continuous.characteristic.system.GalerkinSystem.angular_flux>`
 returns :math:`\psi(x, \Omega)` per steradian, ``(..., G)``, at coordinates
-of the point's direction box (:meth:`Chart.directions_at
-<orpheus.geometry.chart.Chart.directions_at>`), and
+of the point's direction box (:meth:`BodyForms.directions_at
+<orpheus.derivations.common.body_forms.BodyForms.directions_at>`), and
 :meth:`CharacteristicDerivation.angular_flux
 <orpheus.derivations.continuous.characteristic.reference.CharacteristicDerivation.angular_flux>`
 returns it on the answer's scale. Each direction is read on the ray
@@ -8655,7 +8658,7 @@ structural reason it fails, so that no later design re-derives it.
        :math:`(\mathcal Kq)(x)`, the iterated Galerkin value
        (:ref:`characteristic-reading`).
    * - A separate direction rule at the point, over the box of
-       ``Chart.directions_at``, split at ``DirectionDomain.tangencies`` and
+       ``BodyForms.directions_at``, split at its tangencies and
        substituted there, with its own point count (the P1 sketch's
        alternative)
      - It re-derives the tangency, grazing and near-wall gradings in a
@@ -8912,7 +8915,8 @@ the markers in the two files).
      - Lagrange products integrated in mpmath
    * - ``…basis.py::test_each_panels_mass_is_its_chart_measure``
      - 32
-     - ``Chart.measure`` and the closed-form volume
+     - the orbit space's ``orbit_volume.cell_measures`` and the
+       closed-form volume
    * - ``…basis.py``, the signature row, the refusals and the walls re-keyed
        (four functions)
      - 7
@@ -9173,13 +9177,14 @@ The gates of the line rule, the assembly and the walls' coupling
 files hold 210 rows in 41 functions,
 ``tests/gates/derivations/test_characteristic_assembly.py`` 174 (34
 functions, 14 rows ``slow``), ``tests/gates/geometry/test_line_domain.py``
-30 (5) and ``tests/gates/geometry/test_measure_density.py`` 6 (2); the
+(since W6 U6 ``tests/gates/derivations/test_body_forms_lines.py``, the
+references' line box) 30 (5) and ``tests/gates/geometry/test_measure_density.py`` 6 (2); the
 seven files of the package and its kernel verbs hold 769 rows, 755 of them
 outside ``slow``. The commit counts its additions as 46 new test functions
 (223 cases), the third rung's own and the even basis's and the arriving
 flux's rows in the earlier files, and 37 earlier rows re-posed for the
 even basis and the retired density. Every new row is ``foundation`` except
-``test_the_density_is_the_beam_density_times_the_folded_directions``, at
+``test_body_forms_lines.py::test_the_density_is_the_beam_density_times_the_folded_directions``, at
 ``l0`` under :eq:`geometry-measure-on-lines`; each row's planned level is
 in its docstring, waiting on this page's labels: closed-body conservation,
 the escape and the walls' closed forms, the reciprocity rows and the

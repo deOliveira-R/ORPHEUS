@@ -10606,11 +10606,11 @@ older entries classify against.
    ``scratch/characteristic_architecture/p1_step_b5b/qa/p4_near_one.py``,
    ``p8_b_rounding.py``).
 
-   **Module:** ``orpheus/geometry/chart.py``
-   (:class:`~orpheus.geometry.chart.RadialImage`, its level and
-   :func:`~orpheus.geometry.chart.half_chord`),
-   ``orpheus/geometry/chord.py``
-   (:meth:`ConcentricPartition.chord
+   **Module:** ``orpheus/geometry/chord.py``
+   (:class:`~orpheus.geometry.chord.RadialImage`, its level and
+   :func:`~orpheus.geometry.chord.half_chord`, in
+   ``orpheus/geometry/chart.py`` when the entry was written; and
+   :meth:`ConcentricPartition.chord
    <orpheus.geometry.chord.ConcentricPartition.chord>`'s ``level``) and
    ``orpheus/derivations/continuous/characteristic/lines.py``
    (:class:`~orpheus.derivations.continuous.characteristic.lines.Lines`,
@@ -10756,8 +10756,11 @@ older entries classify against.
    :math:`P^{\rm cell}` against an independent ground. #509 recorded the
    symptom as strict expected failures for two weeks.
 
-   **Fix.** Both codes weight their rule by the in-plane density of
-   :meth:`Chart.beam_density <orpheus.geometry.chart.Chart.beam_density>`
+   **Fix.** Both codes weight their rule by the in-plane density of the
+   measure on lines, then spelled ``Chart.beam_density`` and now the line
+   quotient's fibre in production
+   (:meth:`LineFibre.density <orpheus.geometry.manifold.LineFibre.density>`)
+   and ``BodyForms.beam_density`` in the reference
    (2 on the cylinder, :math:`2\pi y` on the sphere), and the literal
    ``2.0 *`` is gone from both collision-rate lines; the factor 2 that
    turns a half chord into a full chord stays. The reference's slab weight
