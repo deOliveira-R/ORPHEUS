@@ -227,3 +227,39 @@ def test_the_barycentre_answers_exactly_where_the_orbit_mean_is_injective(law: "
         verdicts[(answered, _mean_is_injective(g, q.section.subspace.axes))] += 1
     assert set(verdicts) <= {(True, True), (False, False)}, dict(verdicts)
     assert verdicts[(True, True)] >= 1 and verdicts[(False, False)] >= 1, dict(verdicts)  # both arms are reached
+
+
+#: The scales of the isotropy law, from the least subnormal to near the largest double.
+SCALES = (5e-324, 1e-300, 1e-100, 1e-15, 1e-12, 1e-9, 1.0, 1e6, 1e9, 1e100, 1e160, 1e300)
+
+
+def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
+    r"""The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`: at a generic point of the
+    chamber, at a point on each wall, and at a point on every wall at once, read at twelve scales from 5e-324 to 1e300."""
+    bad = []
+    for g in law:
+        q = E3.quotient(g)
+        S = q.section
+        generic = np.array([0.7, 0.45, 0.3][: S.dimension])
+        points = [generic]
+        for j, (column, _) in enumerate(S.chamber):
+            p = generic.copy()
+            p[S.subspace.axes.index(column)] = 0.0
+            points.append(p)
+        if S.chamber:
+            p = generic.copy()
+            for column, _ in S.chamber:
+                p[S.subspace.axes.index(column)] = 0.0
+            points.append(p)
+        for c in points:
+            x = S.lift(c)
+            here = q.isotropy(x)
+            for s in SCALES:
+                try:
+                    there = q.isotropy(s * x)
+                except ValueError as err:
+                    bad.append((g.name[:30], c.tolist(), s, str(err)[:40]))
+                    continue
+                if there != here:
+                    bad.append((g.name[:30], c.tolist(), s, there.name[:30], here.name[:30]))
+    _fail(bad)

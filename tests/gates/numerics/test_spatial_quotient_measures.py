@@ -32,3 +32,14 @@ def test_G3k_pushforward_reference_answers_none_on_the_new_sphere_entries() -> N
 def test_pushforward_reference_is_a_declared_boundary_on_the_flat_base(d: int) -> None:
     """SCOPE-BOUNDARY[pushforward]: the half-line measures are W8a's; the arm answers None, never the catch-all raise."""
     assert pushforward_reference(RealSpace(3).quotient(group_of(CoordSystem.CARTESIAN, d))) is None
+
+
+def test_pushforward_reference_answers_on_every_sphere_entry_the_law_admits() -> None:
+    """On the 15 sphere entries: ``LEGENDRE`` on S^2/O(2)_a (Archimedes: the axial cosine is uniform), ``None`` on every
+    other (a weighted disk, a half or quarter disk, [0, 1], the point, the base itself), never the catch-all refusal."""
+    from orpheus.numerics.generating_measure import LEGENDRE
+    from tests.gates.geometry._orbit_population import sphere_hand_count
+
+    answers = {name: pushforward_reference(SPHERE.quotient(g)) for name, g in sphere_hand_count().items()}
+    assert {n for n, a in answers.items() if a is LEGENDRE} == {"O2_x", "O2_y", "O2_z"}
+    assert all(a is None for n, a in answers.items() if not n.startswith("O2_")), answers

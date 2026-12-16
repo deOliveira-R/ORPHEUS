@@ -381,3 +381,25 @@ def test_G3m_the_presentation_is_not_a_field() -> None:
     assert not names & {"generators", "syzygy", "gram", "det_gram", "singular_stratum"}
     p = SPHERE.quotient(Realization.o2("z")).invariant_presentation
     assert len(p.generators) == 2 and p.syzygy == ()
+
+
+# -- the translation axes are the group's ---------------------------------------------------------------------------------
+
+def test_the_translation_axes_are_a_property_of_the_group() -> None:
+    """``Realization.translation_axes`` is the axes of the continuous translations U, and no production reader outside the
+    group's own module spells them through the component's subspace (``.component.translations.axes``)."""
+    for name in ROWS:
+        g = group_of(*ROWS[name])
+        assert g.translation_axes == g.component.translations.axes, name
+    assert group_of(CoordSystem.CARTESIAN, 1).translation_axes == (1, 2)  # the control: a group with translations
+    root = Path(__file__).resolve().parents[3] / "orpheus"
+    spelled = []
+    for path in sorted(root.rglob("*.py")):
+        if path.name == "symmetry.py" and path.parent.name == "geometry":
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (isinstance(node, ast.Attribute) and node.attr == "axes" and isinstance(node.value, ast.Attribute)
+                    and node.value.attr == "translations" and isinstance(node.value.value, ast.Attribute)
+                    and node.value.value.attr == "component"):
+                spelled.append(f"{path.relative_to(root.parent)}:{node.lineno}")
+    assert not spelled, spelled
