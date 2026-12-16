@@ -2159,9 +2159,12 @@ closed domain exactly; outer-owns would leave the outer surface outside
 every region. The domain is :math:`[r_0, r_n]`, not :math:`[0, R]`: on a
 hollow body the cavity belongs to no material
 (:ref:`chart-and-chord-refuted`).
-:meth:`ConcentricPartition.region_at
-<orpheus.geometry.chord.ConcentricPartition.region_at>` composes it with
-the pose's inverse and the orbit coordinate, for points in space.
+The interval body is one place,
+:meth:`LevelCuts.interval_of <orpheus.geometry.region_partition.LevelCuts.interval_of>`
+(:doc:`region_partition`); this method keeps the two refusals of an orbit
+coordinate and delegates the rest. A point in space is located by moving it
+into the canonical frame with the pose's inverse and taking the orbit
+coordinate first.
 
 `[M]` 2026-10-05, the 1-ulp brackets (``nextafter``) pin the comparison
 operator as well as its side. Sphere :math:`(0, 0.3, 1.1, 2.0)`: at

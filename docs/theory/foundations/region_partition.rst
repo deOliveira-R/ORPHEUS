@@ -1,0 +1,181 @@
+.. _theory-region-partition:
+
+=====================================================================
+The region partition — one product of level cuts in a closed box
+=====================================================================
+
+.. contents:: Contents
+   :local:
+   :depth: 2
+
+.. dropdown:: Machine header — ``nexus-meta`` schema (PROVISIONAL)
+   :color: muted
+
+   .. code-block:: yaml
+
+      module: geometry
+      concept: region partition, level cuts, closed box, exterior codes
+      role: "the one form of a finite cover of a box by regions: a product of level cuts, each factor cutting one real function of the points at interior values into intervals, with the interface convention (inner-owns), the two exterior codes at a bounded end, the closed box, and the permutation of the codes under a rigid motion"
+      code: [orpheus.geometry.region_partition]
+      depends_on: [chart_and_chord]
+      related: [structured_geometry]
+
+
+Key facts
+=========
+
+- **There is one form.** A region partition is a product of *level cuts*. A
+  per-axis partition of a box and concentric shells about a centre are two uses
+  of it; they differ in the level and in nothing else, so there is no second
+  type.
+- **The interval body exists once**, in
+  :meth:`LevelCuts.interval_of <orpheus.geometry.region_partition.LevelCuts.interval_of>`:
+  ``searchsorted(cuts, v, side="left")``. A value on a cut belongs to the lower
+  (inner) interval.
+- **A bounded end has an exterior code and an unbounded end has none.** The
+  codes are ``below`` (the number :math:`n` of intervals) and ``beyond``
+  (:math:`n + 1`).
+- **The box is closed.** ``Box.contains`` reads :math:`\ell \le x \le u`.
+- **The regions are numbered in C order**: the last factor varies fastest.
+
+
+The form
+========
+
+A *level* (:class:`~orpheus.geometry.region_partition.Level`) is a real function
+on the points of the space :math:`\Sigma` the partition lives in. It is one of
+two things: ``Level.axis(a)``, the :math:`a`-th coordinate; or
+``Level.radial(axes, centre)``, the Euclidean distance, in the coordinates
+``axes``, from the point ``centre``. A level holds no chart, no quotient and no
+pose: it is the data of a factor, and it is read in the coordinates of
+:math:`\Sigma` itself.
+
+A factor (:class:`~orpheus.geometry.region_partition.LevelCuts`) is a level, the
+interior cut values :math:`c_1 < \dots < c_{m}` and two ends. There are
+:math:`n = m + 1` intervals; interval :math:`j` is :math:`(c_j, c_{j+1}]`, with
+interval 0 reaching down to the lower end and interval :math:`m` up to the upper
+end. The cuts must increase strictly, and a bounded end must lie strictly
+outside them; both are refused at construction, so a factor with a repeated cut
+or an end among the cuts cannot be built. A *hole* is a radial level whose lower
+end is ``Bounded(v)`` with :math:`v > 0`.
+
+An end (``End = Bounded | Unbounded``) is a closed sum. ``Bounded(v)`` ends the
+level at :math:`v`; a value past it reads an exterior code. ``Unbounded()``
+ends nothing: every value past the outermost cut reads the outermost interval.
+
+A partition (:class:`~orpheus.geometry.region_partition.RegionPartition`) is a
+tuple of factors and the closed
+:class:`~orpheus.geometry.region_partition.Box` it covers. **The partition owns
+its box**: the bounded end of an axis factor must equal the box's edge on that
+axis. An unbounded end is legal in a box.
+
+
+The interface convention
+------------------------
+
+An interface value belongs to the inner interval, the convention
+:class:`~orpheus.geometry.chord.ConcentricPartition` has always had: at the
+breakpoint 0.5, ``region_containing`` returns region 0. The convention keeps the
+outer surface of a body in its last region, where the boundary condition acts,
+and partitions the closed domain exactly. The control is the opposite choice,
+``side="right"``, which differs from the shipped bytes on every interior
+breakpoint and on none of the points between them.
+
+No fixed convention is equivariant under a mirror: on the slab with cuts
+:math:`(1, 3)` in :math:`[0, 4]` folded by :math:`x \mapsto 4 - x`, neither
+inner-owns nor outer-owns is, because the fold takes a point on a cut to the
+same cut and the two sides swap. The one-sided limit along a direction
+:math:`u`, taken by :attr:`Crossings.region_entered
+<orpheus.geometry.chord.Crossings.region_entered>`, is equivariant when the
+motion also maps :math:`u`. So the point locator keeps one convention and the ray
+verb is the one that already exists.
+
+
+The exterior codes
+------------------
+
+For one factor with ends 0.5 and 2.0 and a cut at 1.0, the values 0.3, 0.7, 1.5
+and 2.5 read 2 (``below``), 0, 1 and 3 (``beyond``). With the upper end
+unbounded, 2.5 reads 1. A non-finite value is in no interval and is refused.
+
+For a product, when some factor reads an exterior code the partition returns
+``below`` or ``beyond`` (:math:`N` and :math:`N + 1`, with :math:`N` regions),
+as decided by the first such factor in C order.
+
+**The pin cell shows why an end is sometimes unbounded.** The pin cell of the
+:math:`10 \times 10` mesh is one radial factor about the cell centre with cuts
+(0.9, 1.1), lower end ``Bounded(0.0)`` and upper end ``Unbounded()``: three
+regions, the fuel, the clad and the moderator. Of the 100 cell centres, 32
+straddle a cut and 68 lie beyond :math:`r = 1.1`, the four corners among them.
+The corners are in the box and read the moderator; they are not exterior. A
+bounded upper end would read all 68 as ``beyond``, which is the mutation that
+reddens the gate. The same holds for a Monte Carlo collision: a point beyond
+the last radius and inside the pitch box is a legal collision in a corner
+(9.007 % of 200 000 points of the default cell) and reads the outer region.
+
+
+Membership is asked once
+------------------------
+
+Whether a point is in the domain at all is asked once, of the box. The exterior
+codes survive only where a factor has a bounded end, which is where a
+one-dimensional partition ends or a hole begins. A materials tuple is indexed by
+region, so an exterior code is never a key.
+
+**Why the box is closed.** A periodic wrap of a point just below 0 lands on the
+upper edge: ``(-1e-17) % 3.6`` is exactly ``3.6``. An open box would refuse a
+point that a Monte Carlo flight produces.
+
+
+The C order
+===========
+
+For interval indices :math:`(k_1, \dots, k_m)` of factors with
+:math:`(n_1, \dots, n_m)` intervals, the region is the row-major flat index
+
+.. math::
+
+   \bigl(\dots((k_1 n_2 + k_2) n_3 + k_3)\dots\bigr) n_m + k_m,
+
+so a :math:`2 \times 3` product puts :math:`(1, 2)` at :math:`1 \cdot 3 + 2 = 5`
+of :math:`N = 6`. The last factor varies fastest. The Fortran order puts
+:math:`(1, 0)` at 1 instead of 3, which is the mutation the gate catches.
+
+
+The permutation under a rigid motion
+====================================
+
+``RegionPartition.permutation(motion)`` returns one tuple of length
+:math:`N + 2`: the image of every code ``locate`` can return, the :math:`N`
+regions and then ``below`` and ``beyond``, so that its bijectivity is a fact
+about the value. It raises unless the motion maps the box onto itself, each
+factor onto itself, and acts on the two exterior codes as one permutation.
+
+For the slab with cuts (1, 3) in :math:`[0, 4]` and the mirror
+:math:`x \mapsto 4 - x`, the regions :math:`(0, 1, 2)` go to :math:`(2, 1, 0)`
+and ``below`` = 3 and ``beyond`` = 4 swap: the permutation is
+:math:`(2, 1, 0, 4, 3)`. A translation is no automorphism of a partition bounded
+at both ends, and is refused.
+
+The equivariance law this states: for :math:`g` an automorphism of the partition
+and :math:`\sigma_g` its permutation, the region entered by the chord of the
+line :math:`g\ell` is :math:`\sigma_g` of the region entered by the chord of
+:math:`\ell`. It was measured on 8 of 8 lines (two base points, four
+directions) against the chord's ``region_entered``; and the fixed-convention
+claim above fails for 2 of 2 interior breakpoints of that slab.
+
+
+What it replaces
+================
+
+:meth:`ConcentricPartition.region_containing
+<orpheus.geometry.chord.ConcentricPartition.region_containing>` held its own
+interval body, ``searchsorted`` followed by three corrections for the ends. It
+is now a delegate: it keeps its two refusals (a non-finite orbit coordinate, and
+a negative one on a chart whose coordinate is a distance) and calls
+``interval_of`` on the factor ``LevelCuts(Level.axis(0), breakpoints[1:-1],
+Bounded(breakpoints[0]), Bounded(breakpoints[-1]))``. Its returned bytes did not
+move: 2009, 2011, 2009 and 2005 points of four partitions read equal to the
+table captured before the change. The wrapper ``region_at``, which had no
+production caller, is deleted; a point in space is located by moving it into the
+canonical frame with the pose's inverse and taking the orbit coordinate first.

@@ -62,6 +62,7 @@ import numpy as np
 
 from orpheus.geometry.chart import AxialImage, Chart, RadialImage, half_chord
 from orpheus.geometry.line import Line
+from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
@@ -139,6 +140,12 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
     def _r(self) -> np.ndarray:
         return np.asarray(self.breakpoints)
 
+    @cached_property
+    def _levels(self) -> LevelCuts:
+        """The orbit coordinate cut at the interior breakpoints, bounded at the first and the last: the one interval body."""
+        r = self.breakpoints
+        return LevelCuts(Level.axis(0), r[1:-1], Bounded(r[0]), Bounded(r[-1]))
+
     def region_containing(self, orbit_coordinate: np.ndarray) -> np.ndarray:
         r"""The region of each orbit-coordinate value, inner-owns on :math:`[r_0, r_n]`.
 
@@ -155,16 +162,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
             raise ValueError("a non-finite orbit coordinate is in no region and in neither exterior; it is refused")
         if self.chart.acts_on_kept_space and np.any(c < 0.0):
             raise ValueError("an orbit coordinate that is a distance is never negative; it is refused")
-        r = self._r
-        region = np.searchsorted(r, c, side="left") - 1
-        region = np.where(c == r[0], 0, region)
-        region = np.where(c < r[0], self.inner_exterior, region)
-        return np.where(c > r[-1], self.outer_exterior, region)
-
-    def region_at(self, points: np.ndarray) -> np.ndarray:
-        r"""The region of points ``(..., 3)`` in space (moved into the canonical frame by the pose's inverse)."""
-        canonical = self.pose.inverse().on_points(points)
-        return self.region_containing(self.chart.orbit_coordinate(canonical))
+        return self._levels.interval_of(c)
 
     def refined_at(self, orbit_coordinate: float) -> "ConcentricPartition":
         r"""The same partition, posed alike, with the level ``orbit_coordinate`` among its breakpoints; itself where it is one.

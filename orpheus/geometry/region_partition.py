@@ -1,0 +1,385 @@
+r"""The one partition form: a product of level cuts in a closed box.
+
+A *level* is a real function on the points of a space :math:`\Sigma`: one coordinate of a point, or its Euclidean distance
+from a centre in some of its coordinates. A *factor* (:class:`LevelCuts`) cuts one level at interior cut values into
+intervals. A :class:`RegionPartition` is the product of its factors' intervals inside a :class:`Box`, in C order (the last
+factor varies fastest). A per-axis partition and concentric shells about a centre are two uses of this one form, differing
+in the level and in nothing else.
+
+**The interval body.** :meth:`LevelCuts.interval_of` is the one place a value is placed among cuts. It reads
+``searchsorted(cuts, v, side="left")``, so a value lying exactly on a cut belongs to the lower interval (an interface belongs
+to the inner region). A *bounded* end of a factor has an exterior code: a value below the lower end reads ``below``, the
+number :math:`n` of intervals, and a value above the upper end reads ``beyond``, :math:`n + 1`. An *unbounded* end has no
+code: every value past the outermost cut reads the outermost interval. A non-finite value is in no interval and is refused.
+
+**The box is closed** (:meth:`Box.contains` reads ``lower <= x <= upper``), because the periodic wrap of a point just below
+zero, ``(-1e-17) % 3.6``, is exactly ``3.6``: an open box would refuse a point that a Monte Carlo flight produces.
+Whether a point is in the domain at all is asked once, of the box; the exterior codes of a factor survive only at a bounded
+end, where a one-dimensional partition ends or a hole begins.
+
+This module imports nothing from the rest of ``geometry/``: a level holds no chart, no quotient and no pose, and a motion
+reaches :meth:`RegionPartition.permutation` as an object with a ``linear`` and a ``translation`` (a rigid motion).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from orpheus.values.content import ContentIdentity
+from orpheus.values.scalars import canonical_reals
+
+__all__ = ["Bounded", "Box", "End", "Level", "LevelCuts", "RegionPartition", "Unbounded"]
+
+_ATOL = 1.0e-12  # the tolerance at which a motion is said to map a cut, an end or a corner onto another
+
+
+def _reals(values: object, what: str) -> tuple[float, ...]:
+    """A tuple of finite floats (``-0.0`` folded to ``0.0``), or a ``ValueError`` naming ``what``."""
+    try:
+        array = canonical_reals(np.asarray(values, dtype=float), what)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{what} must be a sequence of finite real numbers; got {values!r}") from error
+    if array.ndim != 1 or not np.all(np.isfinite(array)):
+        raise ValueError(f"{what} must be a one-dimensional sequence of finite real numbers; got {values!r}")
+    return tuple(float(v) for v in array)
+
+
+def _finite_points(points: object, dimension: int | None, what: str) -> np.ndarray:
+    """Points ``(..., d)`` as a float array, refusing a wrong trailing dimension and any non-finite entry."""
+    p = np.asarray(points, dtype=float)
+    if p.ndim == 0 or (dimension is not None and p.shape[-1] != dimension):
+        raise ValueError(f"{what} are points of {dimension} coordinate(s) on the last axis; got shape {p.shape}")
+    if not np.all(np.isfinite(p)):
+        raise ValueError("a non-finite value is in no interval")
+    return p
+
+
+@dataclass(frozen=True, eq=False)
+class Box(ContentIdentity):  # concept: regions | role: component | kind: set
+    r"""The closed box :math:`\prod_i [\ell_i, u_i]` that a partition covers.
+
+    Attributes
+    ----------
+    lower, upper:
+        The corners, of one length, with :math:`\ell_i < u_i` on every axis.
+    """
+
+    lower: tuple[float, ...]
+    upper: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        lower, upper = _reals(self.lower, "the lower corner"), _reals(self.upper, "the upper corner")
+        if len(lower) != len(upper) or len(lower) == 0:
+            raise ValueError(f"the corners of a box have one nonzero length; got {len(lower)} and {len(upper)} coordinates")
+        if not all(low < up for low, up in zip(lower, upper)):
+            raise ValueError(f"a box has lower < upper on every axis; got {lower!r} and {upper!r}")
+        object.__setattr__(self, "lower", lower)
+        object.__setattr__(self, "upper", upper)
+
+    @property
+    def dimension(self) -> int:
+        """The number of axes."""
+        return len(self.lower)
+
+    def contains(self, points: object) -> np.ndarray:
+        """Whether each point ``(..., d)`` lies in the closed box (a boundary point does): ``lower <= x <= upper`` on every axis."""
+        p = np.asarray(points, dtype=float)
+        if p.ndim == 0 or p.shape[-1] != self.dimension:
+            raise ValueError(f"points of a {self.dimension}-dimensional box have {self.dimension} coordinates on the last axis; got shape {p.shape}")
+        return np.all((p >= np.asarray(self.lower)) & (p <= np.asarray(self.upper)), axis=-1)
+
+
+@dataclass(frozen=True, eq=False)
+class Level(ContentIdentity):  # concept: regions | role: component | kind: set
+    r"""A real function on the points of :math:`\Sigma`, the coordinate map of a factor: :meth:`axis` or :meth:`radial`.
+
+    Build one with :meth:`axis` or :meth:`radial`; a level holds no chart, no quotient and no pose.
+
+    Attributes
+    ----------
+    axes:
+        The coordinates of :math:`\Sigma` it reads: one for an axis level, one or more for a radial one; distinct, nonnegative.
+    centre:
+        ``None`` for an axis level; for a radial level the point, one value per axis of ``axes``, the distance is taken from.
+    """
+
+    axes: tuple[int, ...]
+    centre: tuple[float, ...] | None = None
+
+    def __post_init__(self) -> None:
+        axes = tuple(self.axes)
+        if len(axes) == 0 or not all(isinstance(a, (int, np.integer)) and not isinstance(a, bool) and a >= 0 for a in axes):
+            raise ValueError(f"a level reads nonnegative integer axes, at least one; got {self.axes!r}")
+        if len(set(axes)) != len(axes):
+            raise ValueError(f"the axes of a level are distinct; got {self.axes!r}")
+        centre = None if self.centre is None else _reals(self.centre, "the centre")
+        if centre is None and len(axes) != 1:
+            raise ValueError(f"an axis level reads one axis; got {axes!r}")
+        if centre is not None and len(centre) != len(axes):
+            raise ValueError(f"the centre has one value per axis; got {len(centre)} values for the axes {axes!r}")
+        object.__setattr__(self, "axes", tuple(int(a) for a in axes))
+        object.__setattr__(self, "centre", centre)
+
+    @classmethod
+    def axis(cls, a: int) -> "Level":
+        """The ``a``-th coordinate of a point."""
+        return cls((a,))
+
+    @classmethod
+    def radial(cls, axes: tuple[int, ...], centre: tuple[float, ...]) -> "Level":
+        """The Euclidean distance, in the coordinates ``axes``, from the point ``centre``."""
+        return cls(tuple(axes), tuple(centre))
+
+    @property
+    def is_axis(self) -> bool:
+        """Whether this level is one coordinate (and not a distance)."""
+        return self.centre is None
+
+    def values(self, points: object) -> np.ndarray:
+        """The level at each point ``(..., d)``, shape ``(...)``."""
+        p = np.asarray(points, dtype=float)
+        if p.ndim == 0 or p.shape[-1] <= max(self.axes):
+            raise ValueError(f"a level reading axes {self.axes!r} needs points with more coordinates on the last axis; got shape {p.shape}")
+        if self.centre is None:
+            return p[..., self.axes[0]]
+        offset = p[..., list(self.axes)] - np.asarray(self.centre)
+        return np.sqrt(np.sum(offset * offset, axis=-1))
+
+
+@dataclass(frozen=True, eq=False)
+class Bounded(ContentIdentity):  # concept: regions | role: component | kind: element
+    """An end of a factor at a value: the level has an exterior code beyond it."""
+
+    value: float
+
+    def __post_init__(self) -> None:
+        (value,) = _reals((self.value,), "a bounded end")
+        object.__setattr__(self, "value", value)
+
+
+@dataclass(frozen=True, eq=False)
+class Unbounded(ContentIdentity):  # concept: regions | role: component | kind: element
+    """An end of a factor that is no end: every value past the outermost cut reads the outermost interval, with no exterior code."""
+
+
+End = Bounded | Unbounded
+
+
+@dataclass(frozen=True, eq=False)
+class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: set
+    r"""One factor of a partition: a level cut at interior values into intervals, with two ends.
+
+    There are ``len(cuts) + 1`` intervals. Interval ``j`` is the values above cut ``j - 1`` up to and including cut ``j``
+    (inner-owns). A value past a *bounded* end reads an exterior code, :attr:`below` or :attr:`beyond`.
+    A *hole* is a radial level whose lower end is ``Bounded(v)`` with ``v > 0``.
+
+    Attributes
+    ----------
+    level:
+        The coordinate map the cuts are values of.
+    cuts:
+        The interior cut values, strictly increasing, possibly none.
+    lower, upper:
+        The two ends; a bounded end lies strictly outside the cuts.
+    """
+
+    level: Level
+    cuts: tuple[float, ...]
+    lower: Bounded | Unbounded
+    upper: Bounded | Unbounded
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.level, Level):
+            raise ValueError(f"the level of a factor is a Level; got {type(self.level).__name__}")
+        for end in (self.lower, self.upper):
+            if not isinstance(end, (Bounded, Unbounded)):
+                raise ValueError(f"an end is Bounded or Unbounded; got {type(end).__name__}")
+        cuts = _reals(self.cuts, "the cuts")
+        if any(b <= a for a, b in zip(cuts, cuts[1:])):
+            raise ValueError(f"the cuts increase strictly; got {cuts!r}")
+        if isinstance(self.lower, Bounded) and len(cuts) > 0 and not self.lower.value < cuts[0]:
+            raise ValueError(f"a bounded lower end lies strictly below the cuts; got {self.lower.value!r} and {cuts!r}")
+        if isinstance(self.upper, Bounded) and len(cuts) > 0 and not self.upper.value > cuts[-1]:
+            raise ValueError(f"a bounded upper end lies strictly above the cuts; got {self.upper.value!r} and {cuts!r}")
+        if isinstance(self.lower, Bounded) and isinstance(self.upper, Bounded) and not self.lower.value < self.upper.value:
+            raise ValueError(f"the lower end lies below the upper end; got {self.lower.value!r} and {self.upper.value!r}")
+        object.__setattr__(self, "cuts", cuts)
+
+    @property
+    def count(self) -> int:
+        """The number of intervals, ``len(cuts) + 1``."""
+        return len(self.cuts) + 1
+
+    @property
+    def below(self) -> int:
+        """The code of a value below a bounded lower end: the number of intervals."""
+        return self.count
+
+    @property
+    def beyond(self) -> int:
+        """The code of a value above a bounded upper end: the number of intervals plus one."""
+        return self.count + 1
+
+    @property
+    def breakpoints(self) -> tuple[float, ...]:
+        """``(lower, *cuts, upper)``, defined when both ends are bounded."""
+        if not (isinstance(self.lower, Bounded) and isinstance(self.upper, Bounded)):
+            raise ValueError("breakpoints are defined only when both ends are bounded")
+        return (self.lower.value, *self.cuts, self.upper.value)
+
+    def interval_of(self, values: object) -> np.ndarray:
+        """The interval (an integer, or an exterior code at a bounded end) of each value; the one interval body.
+
+        ``searchsorted(cuts, v, side="left")``: a value on a cut belongs to the lower interval. A non-finite value raises.
+        """
+        v = np.asarray(values, dtype=float)
+        if not np.all(np.isfinite(v)):
+            raise ValueError("a non-finite value is in no interval")
+        k = np.searchsorted(np.asarray(self.cuts, dtype=float), v, side="left")
+        if isinstance(self.lower, Bounded):
+            k = np.where(v < self.lower.value, self.below, k)
+        if isinstance(self.upper, Bounded):
+            k = np.where(v > self.upper.value, self.beyond, k)
+        return k
+
+
+@dataclass(frozen=True, eq=False)
+class RegionPartition(ContentIdentity):  # concept: regions | role: component | kind: set
+    r"""A finite cover of a box by regions: the product of the factors' intervals, in C order.
+
+    For interval indices :math:`(k_1, \dots, k_m)` of factors with :math:`(n_1, \dots, n_m)` intervals the region is the
+    row-major flat index (the last factor varies fastest), so a :math:`2 \times 3` product puts :math:`(1, 2)` at
+    :math:`1 \cdot 3 + 2 = 5` of :attr:`count` = 6 regions. **The partition owns its box**: the bounded end of an axis
+    factor is the box's edge on that axis; an unbounded end is legal and reads every point past the last cut as the last
+    interval.
+
+    Attributes
+    ----------
+    factors:
+        The level cuts, at least one.
+    box:
+        The closed box the partition covers.
+    """
+
+    factors: tuple[LevelCuts, ...]
+    box: Box
+
+    def __post_init__(self) -> None:
+        factors = tuple(self.factors)
+        if len(factors) == 0 or not all(isinstance(f, LevelCuts) for f in factors):
+            raise ValueError("a partition has at least one factor, each a LevelCuts")
+        if not isinstance(self.box, Box):
+            raise ValueError(f"the box of a partition is a Box; got {type(self.box).__name__}")
+        for f in factors:
+            if max(f.level.axes) >= self.box.dimension:
+                raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
+            if f.level.is_axis:
+                (a,) = f.level.axes
+                if isinstance(f.lower, Bounded) and f.lower.value != self.box.lower[a]:
+                    raise ValueError(f"the lower end {f.lower.value!r} of the factor on axis {a} is not the box edge {self.box.lower[a]!r}")
+                if isinstance(f.upper, Bounded) and f.upper.value != self.box.upper[a]:
+                    raise ValueError(f"the upper end {f.upper.value!r} of the factor on axis {a} is not the box edge {self.box.upper[a]!r}")
+        object.__setattr__(self, "factors", factors)
+
+    @property
+    def count(self) -> int:
+        """The number of regions, the product of the factors' interval counts."""
+        return math.prod(f.count for f in self.factors)
+
+    @property
+    def below(self) -> int:
+        """The exterior code below a bounded lower end: ``count``."""
+        return self.count
+
+    @property
+    def beyond(self) -> int:
+        """The exterior code above a bounded upper end: ``count + 1``."""
+        return self.count + 1
+
+    def locate(self, points: object) -> np.ndarray:
+        """The region of each point ``(..., d)``, inner-owns; the code ``below`` or ``beyond`` where a factor reads an exterior.
+
+        When several factors read an exterior code, the first of them in C order decides. A non-finite point raises.
+        """
+        p = _finite_points(points, self.box.dimension, "points of the partition")
+        flat = np.zeros(p.shape[:-1], dtype=np.intp)
+        exterior = np.full(p.shape[:-1], -1, dtype=np.intp)
+        for f in self.factors:
+            k = f.interval_of(f.level.values(p))
+            undecided = exterior < 0
+            exterior = np.where(undecided & (k == f.below), self.below, exterior)
+            exterior = np.where(undecided & (k == f.beyond), self.beyond, exterior)
+            flat = flat * f.count + k
+        return np.where(exterior >= 0, exterior, flat)
+
+    def permutation(self, motion: Any) -> tuple[int, ...]:
+        r"""The image of every code of :meth:`locate` under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count + 2)``.
+
+        The first ``count`` entries are the regions, then the images of ``below`` and ``beyond``. A reflection that folds
+        a partition bounded at both ends onto itself reverses its regions and swaps the two codes. Raises ``ValueError``
+        unless the motion maps the box onto itself, each factor onto itself, and acts on the exterior codes as one
+        permutation (the same swap at every factor that has a bounded end).
+        """
+        q = np.asarray(motion.linear, dtype=float)
+        t = np.asarray(motion.translation, dtype=float)
+        d = self.box.dimension
+        if q.shape != (d, d) or t.shape != (d,):
+            raise ValueError(f"a motion of the partition acts on R^{d}; got a linear part of shape {q.shape}")
+        self._require_box_fixed(q, t)
+        images: list[np.ndarray] = []
+        swaps: set[bool] = set()
+        for f in self.factors:
+            reverse = self._factor_image(f, q, t)
+            n = f.count
+            images.append(np.arange(n)[::-1] if reverse else np.arange(n))
+            if isinstance(f.lower, Bounded) or isinstance(f.upper, Bounded):
+                swaps.add(reverse)
+        if len(swaps) > 1:
+            raise ValueError("the motion swaps the exterior codes of some factors and not of others: no permutation of the codes")
+        regions = np.arange(self.count)
+        per_factor = np.unravel_index(regions, tuple(f.count for f in self.factors))
+        image = np.ravel_multi_index(tuple(m[k] for m, k in zip(images, per_factor)), tuple(f.count for f in self.factors))
+        swapped = swaps == {True}
+        codes = (self.beyond, self.below) if swapped else (self.below, self.beyond)
+        return (*(int(r) for r in image), *codes)
+
+    def _require_box_fixed(self, q: np.ndarray, t: np.ndarray) -> None:
+        lower, upper = np.asarray(self.box.lower), np.asarray(self.box.upper)
+        scale = max(1.0, float(np.max(np.abs(np.concatenate([lower, upper])))))
+        corners = np.array(np.meshgrid(*[(low, up) for low, up in zip(lower, upper)], indexing="ij")).reshape(self.box.dimension, -1).T
+        for image in corners @ q.T + t:
+            if not np.any(np.all(np.abs(corners - image) <= _ATOL * scale, axis=1)):
+                raise ValueError(f"the motion does not map the box onto itself: the corner image {image.tolist()!r} is no corner")
+
+    @staticmethod
+    def _factor_image(f: LevelCuts, q: np.ndarray, t: np.ndarray) -> bool:
+        """Whether the motion maps the factor onto itself, and if so whether it reverses its intervals (a ``ValueError`` otherwise)."""
+        axes = list(f.level.axes)
+        others = [i for i in range(q.shape[0]) if i not in axes]
+        if f.level.centre is not None:
+            decoupled = bool(np.all(np.abs(q[np.ix_(axes, others)]) <= _ATOL)) if others else True
+            centre = np.asarray(f.level.centre)
+            if not decoupled or not np.allclose(q[np.ix_(axes, axes)] @ centre + t[axes], centre, atol=_ATOL, rtol=0.0):
+                raise ValueError(f"the motion does not fix the centre of the radial level on the axes {tuple(axes)!r}")
+            return False
+        (a,) = axes
+        row = np.zeros(q.shape[0])
+        sign = 1.0 if q[a, a] > 0.0 else -1.0
+        row[a] = sign
+        if not np.allclose(q[a], row, atol=_ATOL, rtol=0.0):
+            raise ValueError(f"the motion does not map the axis {a} onto itself")
+        cuts = np.asarray(f.cuts)
+        if not np.allclose(np.sort(sign * cuts + t[a]), cuts, atol=_ATOL * max(1.0, float(np.max(np.abs(cuts), initial=0.0))), rtol=0.0):
+            raise ValueError(f"the motion does not map the cuts {f.cuts!r} of the axis {a} onto themselves")
+        reverse = sign < 0.0
+        ends = ((f.lower, f.upper), (f.upper, f.lower)) if reverse else ((f.lower, f.lower), (f.upper, f.upper))
+        for end_from, end_to in ends:
+            if type(end_from) is not type(end_to):
+                raise ValueError(f"the motion swaps a bounded end of the axis {a} with an unbounded one")
+            if isinstance(end_from, Bounded) and isinstance(end_to, Bounded):
+                if abs(sign * end_from.value + t[a] - end_to.value) > _ATOL * max(1.0, abs(end_to.value)):
+                    raise ValueError(f"the motion does not map the end {end_from.value!r} of the axis {a} onto an end")
+        return reverse

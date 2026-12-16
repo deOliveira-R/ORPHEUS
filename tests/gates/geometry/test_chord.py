@@ -809,7 +809,9 @@ def test_the_chord_is_unchanged_when_the_line_and_the_partition_move_together(co
     c = canonical.chart.orbit_coordinate(x)
     away = np.abs(c[:, None] - np.asarray(bp)).min(axis=1) > 1e-9        # no point within rounding of a surface
     assert away.sum() >= 190
-    np.testing.assert_array_equal(posed.region_at(M.on_points(x[away])), canonical.region_at(x[away]))
+    np.testing.assert_array_equal(posed.region_containing(posed.chart.orbit_coordinate(posed.pose.inverse().on_points(M.on_points(x[away])))),
+        canonical.region_containing(canonical.chart.orbit_coordinate(canonical.pose.inverse().on_points(x[away]))),
+    )
 
 
 # ── L1: the bare locator ───────────────────────────────────────────────────
@@ -846,7 +848,7 @@ def test_the_bare_locator_is_inner_owns_on_the_closed_domain(coord: CoordSystem)
                 axes = ((value, 0.0, -3.7), (0.0, value, 1e3)) if coord is CoordSystem.CYLINDRICAL else (
                     (value, 0.0, 0.0), (0.0, value, 0.0), (0.0, 0.0, -value))
                 for x in axes:
-                    np.testing.assert_array_equal(part.region_at(np.array(x)), e)
+                    np.testing.assert_array_equal(part.region_containing(part.chart.orbit_coordinate(part.pose.inverse().on_points(np.array(x)))), e)
 
 
 @pytest.mark.foundation
@@ -855,7 +857,7 @@ def test_the_slab_bare_locator_is_inner_owns_on_the_closed_domain() -> None:
     for v, exp in ((-0.7, [I3, 0, 0]), (0.3, [0, 0, 1]), (1.1, [1, 1, 2]), (2.0, [2, 2, O3])):
         for value, e in zip(_bracket(v), exp):
             np.testing.assert_array_equal(SLB.region_containing(np.array(value)), e)
-            np.testing.assert_array_equal(SLB.region_at(np.array([value, 9.0, -9.0])), e)
+            np.testing.assert_array_equal(SLB.region_containing(SLB.chart.orbit_coordinate(SLB.pose.inverse().on_points(np.array([value, 9.0, -9.0])))), e)
     np.testing.assert_array_equal(SLB.region_containing(np.array([-5.0, -0.3])), [I3, 0])    # the slab admits negatives
 
 
