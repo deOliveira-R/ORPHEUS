@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **23065**
+Total tests collected: **23146**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2316, 10.0%
-   L1, 3011, 13.1%
+   L0, 2315, 10.0%
+   L1, 3011, 13.0%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17556, 76.1%
-   unmarked, 97, 0.4%
+   foundation, 17584, 76.0%
+   unmarked, 151, 0.7%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22889
+   explicit, 22916
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 97
+   unmarked, 151
 
 Module × level grid
 -------------------
@@ -368,7 +368,7 @@ Module × level grid
    geometry/test_chord_refinement, 0, 0, 0, 0, 12, 0
    geometry/test_chord_transits, 88, 0, 0, 0, 1, 0
    geometry/test_colouring_symmetry, 0, 0, 0, 0, 22, 0
-   geometry/test_content_identity_geometry, 0, 0, 0, 0, 92, 0
+   geometry/test_content_identity_geometry, 0, 0, 0, 0, 118, 0
    geometry/test_coord, 0, 0, 0, 0, 14, 0
    geometry/test_deck, 0, 0, 0, 0, 7, 0
    geometry/test_face, 0, 0, 0, 0, 29, 0
@@ -376,7 +376,7 @@ Module × level grid
    geometry/test_geometry, 0, 0, 0, 0, 14, 0
    geometry/test_geometry_extent, 0, 0, 0, 0, 8, 0
    geometry/test_geometry_faces, 0, 0, 0, 0, 14, 0
-   geometry/test_kernel_corroboration, 0, 0, 0, 0, 0, 4
+   geometry/test_kernel_corroboration, 0, 0, 0, 0, 0, 3
    geometry/test_line, 0, 0, 0, 0, 9, 0
    geometry/test_line_domain, 3, 5, 0, 0, 22, 0
    geometry/test_line_measure, 0, 12, 0, 0, 0, 0
@@ -384,8 +384,9 @@ Module × level grid
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
    geometry/test_rays, 16, 0, 0, 0, 7, 0
-   geometry/test_region_partition, 0, 0, 0, 0, 0, 6
+   geometry/test_region_partition, 0, 0, 0, 0, 0, 8
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
+   geometry/test_spatial_group, 0, 0, 0, 0, 0, 14
    geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
    geometry/test_symmetry, 0, 0, 0, 0, 123, 2
    geometry/test_transformation, 0, 0, 0, 0, 96, 0
@@ -406,6 +407,7 @@ Module × level grid
    mc/test_convergence, 0, 0, 3, 0, 0, 0
    mc/test_cross_verification, 0, 0, 2, 0, 0, 0
    mc/test_gaps, 7, 10, 0, 0, 0, 0
+   mc/test_locator_one_home, 0, 0, 0, 0, 0, 19
    mc/test_mc_boundary_table, 0, 5, 0, 0, 3, 0
    mc/test_mc_dropped_laws_are_refused, 0, 0, 0, 0, 4, 0
    mc/test_monte_carlo, 0, 12, 0, 0, 0, 0
@@ -484,7 +486,7 @@ Module × level grid
    moc/test_moc_dropped_laws_are_refused, 0, 0, 0, 0, 4, 0
    moc/test_properties, 4, 0, 0, 0, 0, 0
    moc/test_quadrature, 44, 0, 0, 0, 0, 0
-   moc/test_ray_tracing, 27, 0, 0, 0, 0, 0
+   moc/test_ray_tracing, 26, 0, 0, 0, 0, 0
    moc/test_verification, 27, 15, 6, 0, 0, 0
    numerics/test_adjointability_is_honest, 0, 0, 0, 0, 15, 0
    numerics/test_advertised_degree_is_measured, 0, 0, 0, 0, 41, 0
@@ -532,6 +534,7 @@ Module × level grid
    numerics/test_heads_on_the_axis, 0, 0, 0, 0, 21, 0
    numerics/test_index_set, 0, 0, 0, 0, 2, 0
    numerics/test_indicator_basis, 0, 0, 0, 0, 10, 0
+   numerics/test_indicator_basis_locate, 0, 0, 0, 0, 0, 20
    numerics/test_indicator_basis_orientation, 0, 0, 0, 0, 2, 0
    numerics/test_inner_product_functional, 6, 0, 0, 0, 0, 0
    numerics/test_interval_legendre_basis, 0, 0, 0, 0, 66, 0
@@ -785,7 +788,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 588, 0
+   test_layer_imports, 0, 0, 0, 0, 589, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -818,7 +821,7 @@ Module × level grid
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
-   tools/test_w6_donewhen, 0, 0, 0, 0, 9, 0
+   tools/test_w6_donewhen, 0, 0, 0, 0, 10, 0
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
    transport/test_absorbing_chain_predictor, 15, 0, 0, 0, 0, 0
    transport/test_admission_matrix, 0, 0, 0, 0, 25, 0
@@ -1090,11 +1093,11 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``cp-flat-source-derivation``, 27
    ``cp-flat-source-double-integral``, 27
    ``cp-unified-outer-integration``, 27
-   ``effective-spacing``, 27
-   ``pitch-recovery``, 27
-   ``ray-circle``, 27
-   ``region-areas-pin-cell``, 27
    ``spaces-unit-chart-conversion``, 27
+   ``effective-spacing``, 26
+   ``pitch-recovery``, 26
+   ``ray-circle``, 26
+   ``region-areas-pin-cell``, 26
    ``spaces-trace-area-green``, 26
    ``loss-rep-resolution-a``, 25
    ``peierls-white-bc-slab``, 25
@@ -2101,7 +2104,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**97 tests** have no V&V level marker.
+**151 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2113,17 +2116,20 @@ taxonomy.
    :header: File, Unmarked tests
    :widths: 60, 10
 
+   ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
+   ``tests/gates/mc/test_locator_one_home.py``, 19
    ``tests/gates/cross_method/w1/test_trace_door.py``, 17
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
+   ``tests/gates/geometry/test_spatial_group.py``, 14
+   ``tests/gates/geometry/test_region_partition.py``, 8
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
-   ``tests/gates/geometry/test_region_partition.py``, 6
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
-   ``tests/gates/geometry/test_kernel_corroboration.py``, 4
    ``tests/gates/numerics/test_iteration_record.py``, 4
+   ``tests/gates/geometry/test_kernel_corroboration.py``, 3
    ``tests/gates/numerics/test_direct_sum_space.py``, 3
    ``tests/gates/geometry/test_symmetry.py``, 2
    ``tests/gates/sn/sweep/core/test_cache.py``, 2
