@@ -198,6 +198,10 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
             if not isinstance(end, (Bounded, Unbounded)):
                 raise ValueError(f"an end is Bounded or Unbounded; got {type(end).__name__}")
         cuts = _reals(self.cuts, "the cuts")
+        if self.level.centre is not None:
+            ends = [e.value for e in (self.lower, self.upper) if isinstance(e, Bounded)]
+            if any(v < 0.0 for v in (*cuts, *ends)):
+                raise ValueError(f"a radial level is a distance, never negative; got the cuts {cuts!r} and the bounded ends {ends!r}")
         if any(b <= a for a, b in zip(cuts, cuts[1:])):
             raise ValueError(f"the cuts increase strictly; got {cuts!r}")
         if isinstance(self.lower, Bounded) and len(cuts) > 0 and not self.lower.value < cuts[0]:
@@ -273,6 +277,9 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
             raise ValueError("a partition has at least one factor, each a LevelCuts")
         if not isinstance(self.box, Box):
             raise ValueError(f"the box of a partition is a Box; got {type(self.box).__name__}")
+        read = [f.level.axes[0] for f in factors if f.level.is_axis]
+        if len(set(read)) != len(read):
+            raise ValueError(f"two factors read the same axis, and their product holds empty regions; got the axes {read!r}")
         for f in factors:
             if max(f.level.axes) >= self.box.dimension:
                 raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
@@ -290,6 +297,18 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
         return math.prod(f.count for f in self.factors)
 
     @property
+    def shape(self) -> tuple[int, ...]:
+        """The interval counts of the factors, in C order."""
+        return tuple(f.count for f in self.factors)
+
+    def _flat(self, intervals: "list[np.ndarray] | tuple[np.ndarray, ...]") -> np.ndarray:
+        """The region of the interval indices, one array per factor: the one row-major layout, shared by :meth:`locate` and :meth:`permutation`."""
+        flat = np.zeros(np.shape(intervals[0]), dtype=np.intp)
+        for f, k in zip(self.factors, intervals):
+            flat = flat * f.count + k
+        return flat
+
+    @property
     def below(self) -> int:
         """The exterior code below a bounded lower end: ``count``."""
         return self.count
@@ -305,15 +324,15 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
         When several factors read an exterior code, the first of them in C order decides. A non-finite point raises.
         """
         p = _finite_points(points, self.box.dimension, "points of the partition")
-        flat = np.zeros(p.shape[:-1], dtype=np.intp)
         exterior = np.full(p.shape[:-1], -1, dtype=np.intp)
+        intervals = []
         for f in self.factors:
             k = f.interval_of(f.level.values(p))
+            intervals.append(k)
             undecided = exterior < 0
             exterior = np.where(undecided & (k == f.below), self.below, exterior)
             exterior = np.where(undecided & (k == f.beyond), self.beyond, exterior)
-            flat = flat * f.count + k
-        return np.where(exterior >= 0, exterior, flat)
+        return np.where(exterior >= 0, exterior, self._flat(intervals))
 
     def permutation(self, motion: Any) -> tuple[int, ...]:
         r"""The image of every code of :meth:`locate` under a rigid motion of :math:`\Sigma` (an object with the matrix ``linear`` and the vector ``translation`` of :math:`x \mapsto Qx + t`), as one permutation of ``range(count + 2)``.
@@ -340,8 +359,8 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
         if len(swaps) > 1:
             raise ValueError("the motion swaps the exterior codes of some factors and not of others: no permutation of the codes")
         regions = np.arange(self.count)
-        per_factor = np.unravel_index(regions, tuple(f.count for f in self.factors))
-        image = np.ravel_multi_index(tuple(m[k] for m, k in zip(images, per_factor)), tuple(f.count for f in self.factors))
+        per_factor = np.unravel_index(regions, self.shape)
+        image = self._flat([m[k] for m, k in zip(images, per_factor)])
         swapped = swaps == {True}
         codes = (self.beyond, self.below) if swapped else (self.below, self.beyond)
         return (*(int(r) for r in image), *codes)
@@ -375,11 +394,9 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: component | 
         if not np.allclose(np.sort(sign * cuts + t[a]), cuts, atol=_ATOL * max(1.0, float(np.max(np.abs(cuts), initial=0.0))), rtol=0.0):
             raise ValueError(f"the motion does not map the cuts {f.cuts!r} of the axis {a} onto themselves")
         reverse = sign < 0.0
-        ends = ((f.lower, f.upper), (f.upper, f.lower)) if reverse else ((f.lower, f.lower), (f.upper, f.upper))
-        for end_from, end_to in ends:
+        # The value of a bounded end needs no check: an axis factor's bounded end is the box edge (a constructor invariant of
+        # the partition) and the motion maps the box onto itself, so it maps an edge onto an edge.
+        for end_from, end_to in ((f.lower, f.upper), (f.upper, f.lower)) if reverse else ((f.lower, f.lower), (f.upper, f.upper)):
             if type(end_from) is not type(end_to):
                 raise ValueError(f"the motion swaps a bounded end of the axis {a} with an unbounded one")
-            if isinstance(end_from, Bounded) and isinstance(end_to, Bounded):
-                if abs(sign * end_from.value + t[a] - end_to.value) > _ATOL * max(1.0, abs(end_to.value)):
-                    raise ValueError(f"the motion does not map the end {end_from.value!r} of the axis {a} onto an end")
         return reverse

@@ -3,7 +3,7 @@ geometry and descent.
 
 ``ROWS``: 14 ``Retired`` rows, plus ``QuadratureSpec.structural_flags``, which is no row of ``reviewed.json`` but the ruled closure
 member of row 73 (3.0 item 3), and 11 ``Moved`` rows, each with its concrete home and the name it carries there. ``KEPT``: the 29
-rows the unit does not touch (the 26 geometry and measure rows, and rows 134 to 137, the four inverters kept as catalogue data for
+rows the unit does not touch (the 25 geometry and measure rows, and rows 134 to 137, the four inverters kept as catalogue data for
 W8a, 3.0 item 2), asserted still defined, so that a builder cannot retire a kept symbol by accident.
 
 Every row is defined on the base tree, so each ``Retired`` and ``Moved`` row is red until the unit lands; ``KEPT`` is green on both.

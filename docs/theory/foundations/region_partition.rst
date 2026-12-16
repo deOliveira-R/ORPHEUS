@@ -79,12 +79,17 @@ breakpoint 0.5, ``region_containing`` returns region 0. The convention keeps the
 outer surface of a body in its last region, where the boundary condition acts,
 and partitions the closed domain exactly. The control is the opposite choice,
 ``side="right"``, which differs from the shipped bytes on every interior
-breakpoint and on none of the points between them.
+breakpoint and on none of the points between them. `[M]` 4 of the 8 034 points
+of the four recorded partitions read differently under ``side="right"``, and
+they are exactly the 4 points lying on a cut (the 4 interior breakpoints; the
+points one ulp either side of a cut read the same under both).
 
 No fixed convention is equivariant under a mirror: on the slab with cuts
 :math:`(1, 3)` in :math:`[0, 4]` folded by :math:`x \mapsto 4 - x`, neither
-inner-owns nor outer-owns is, because the fold takes a point on a cut to the
-same cut and the two sides swap. The one-sided limit along a direction
+inner-owns nor outer-owns is, because the fold maps the cut 1 onto the cut 3, a point on a cut belongs to the
+region below it on both sides, and the fold reverses the regions: inner-owns
+reads 1 as region 0, its image 3 as region 1, and the permutation of the
+regions sends 0 to 2. The one-sided limit along a direction
 :math:`u`, taken by :attr:`Crossings.region_entered
 <orpheus.geometry.chord.Crossings.region_entered>`, is equivariant when the
 motion also maps :math:`u`. So the point locator keeps one convention and the ray
@@ -100,7 +105,10 @@ unbounded, 2.5 reads 1. A non-finite value is in no interval and is refused.
 
 For a product, when some factor reads an exterior code the partition returns
 ``below`` or ``beyond`` (:math:`N` and :math:`N + 1`, with :math:`N` regions),
-as decided by the first such factor in C order.
+as decided by the first such factor in C order. On the :math:`2 \times 3`
+product of the C-order section, the point :math:`(-1, 4)` is below in the first
+factor and beyond in the second, and reads ``below`` = 6; the gate fixes this
+point.
 
 **The pin cell shows why an end is sometimes unbounded.** The pin cell of the
 :math:`10 \times 10` mesh is one radial factor about the cell centre with cuts
@@ -111,7 +119,8 @@ The corners are in the box and read the moderator; they are not exterior. A
 bounded upper end would read all 68 as ``beyond``, which is the mutation that
 reddens the gate. The same holds for a Monte Carlo collision: a point beyond
 the last radius and inside the pitch box is a legal collision in a corner
-(9.007 % of 200 000 points of the default cell) and reads the outer region.
+(`[M]` 9.007 % of 200 000 uniform points of the default cell, seed 0, from the
+locator census of the specification; not re-run by a gate) and reads the outer region.
 
 
 Membership is asked once
@@ -162,7 +171,9 @@ and :math:`\sigma_g` its permutation, the region entered by the chord of the
 line :math:`g\ell` is :math:`\sigma_g` of the region entered by the chord of
 :math:`\ell`. It was measured on 8 of 8 lines (two base points, four
 directions) against the chord's ``region_entered``; and the fixed-convention
-claim above fails for 2 of 2 interior breakpoints of that slab.
+claim above fails for 2 of 2 interior breakpoints of that slab (`[M]` by a hand
+locator of the design review, N5b; no gate reads this count, the gate reads the
+equivariance of the ray verb).
 
 
 What it replaces

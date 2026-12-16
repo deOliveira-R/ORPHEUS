@@ -119,17 +119,17 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: weld | ki
     @property
     def n_regions(self) -> int:
         """The number :math:`n` of regions between the breakpoints."""
-        return len(self.breakpoints) - 1
+        return self._levels.count
 
     @property
     def inner_exterior(self) -> int:
         r"""The code :math:`n` of the inner exterior: a hollow body's cavity, the slab's side below :math:`r_0`."""
-        return self.n_regions
+        return self._levels.below
 
     @property
     def outer_exterior(self) -> int:
         r"""The code :math:`n + 1` of the outer exterior, above :math:`r_n`."""
-        return self.n_regions + 1
+        return self._levels.beyond
 
     @property
     def no_interface(self) -> int:
