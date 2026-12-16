@@ -31,7 +31,7 @@ inventory of :func:`face_inventory`) and :mod:`orpheus.geometry.face`.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from orpheus.geometry.coord import AXIS_INDEX, AXIS_NAMES, CoordSystem
 from orpheus.geometry.face import FACE_NAMES, Face
@@ -65,7 +65,7 @@ __all__ = [
 # letters they render through are :data:`~orpheus.geometry.coord.AXIS_NAMES`.
 
 
-def face_name(axis: int, outward_sign: int) -> str:
+def face_name(axis: int, outward_sign: Literal[-1, 1]) -> str:
     r"""Render ``(axis index, outward-normal sign)`` as the canonical face name.
 
     The forward direction of the face-name bijection: ``(0, -1) -> "xmin"``.
