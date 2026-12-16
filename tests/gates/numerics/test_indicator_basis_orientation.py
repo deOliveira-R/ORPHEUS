@@ -1,21 +1,16 @@
-"""The indicator basis keeps its partition under descending edges and reverses the cell order (the orientation trap).
+"""The indicator basis refuses descending edges, and ascending edges put the fast groups in the high cell (the orientation trap).
 
 The orientation trap (P5.0 memo FLAG 1)
 ---------------------------------------
-``IndicatorBasis.evaluate`` buckets points with ``searchsorted(side=
-"right")``, which assumes ASCENDING edges. The canonical ``eg`` is
-DESCENDING. Feeding descending coarse edges to ``IndicatorBasis`` does
-NOT break the partition (row-sums stay 1, because searchsorted+clip
-always returns an in-range bin) — it silently REVERSES the coarse-group
-order (fast fine groups land in the thermal coarse column). So the
-``overlap_to`` law that MUST be pinned is the coarse-group ORDER
-(fast-first), not merely partition completeness. ``TestOrientationTrap``
-*demonstrates* the reversal directly against the live ``IndicatorBasis``
-(it needs no SUT), so the implementer cannot ship a condensation whose
-coarse groups are silently thermal-first.
+``IndicatorBasis.evaluate`` buckets points into cells by the interval body of the partition its edges cut, which assumes
+ASCENDING edges. The canonical ``eg`` is DESCENDING. Feeding descending coarse edges to ``IndicatorBasis`` used to build a
+basis whose partition still held (row-sums stay 1, because every point lands in an end cell at worst) while it silently
+REVERSED the coarse-group order (fast fine groups landed in the thermal coarse column). The basis now refuses descending edges
+when it is built, so the trap cannot be walked into; the ``overlap_to`` law that stays pinned is the coarse-group ORDER
+(fast-first), which ``TestOrientationTrap`` shows against the live ``IndicatorBasis`` with the ascending edges it accepts.
 
 These two rows exercise only :class:`~orpheus.numerics.basis.indicator_basis.IndicatorBasis` (numerics): they moved from
-``tests/gates/data/test_energy_grid.py`` by the layer-DAG re-filing (Phase 1b, 2026-10-26), bodies unchanged, and the data-side law
+``tests/gates/data/test_energy_grid.py`` by the layer-DAG re-filing (Phase 1b, 2026-10-26), and the data-side law
 they motivate (``EnergyGrid.overlap_to`` keeps the coarse groups fast-first) stays there as
 ``TestOverlapToIntrinsic::test_coarse_group_order_is_fast_first``. The descending grid ``_EG_DESC`` is defined here, the lower layer, and that file imports it.
 
@@ -46,9 +41,9 @@ _EG_DESC = np.array([1.0e7, 1.0e6, 1.0e3, 1.0e0, 1.0e-5])  # 5 edges → 4 group
 class TestOrientationTrap:
     """The descending-edge / ``searchsorted`` coarse-group-order reversal.
 
-    These run unconditionally — they exercise the existing
-    ``IndicatorBasis`` to prove WHY ``GroupCondensation`` must pin the
-    coarse-group ORDER, not just partition completeness.
+    These run unconditionally — they exercise the live ``IndicatorBasis``:
+    the first that it refuses the descending edges that used to reverse the
+    coarse-group ORDER, the second what the ascending edges it accepts do.
     """
 
     @staticmethod
@@ -56,31 +51,15 @@ class TestOrientationTrap:
         """Geometric-midpoint representative energy of each fine group."""
         return np.sqrt(eg_desc[:-1] * eg_desc[1:])
 
-    def test_descending_edges_keep_partition_but_reverse_order(self) -> None:
-        """Descending coarse edges → valid partition BUT reversed coarse order.
+    def test_descending_edges_are_refused(self) -> None:
+        """Descending coarse edges are refused when the basis is built, so no coarse order can be reversed in silence.
 
-        Fast fine groups (low fine-index, high energy) land in the HIGH
-        coarse-column when edges are descending — the silent reversal the
-        condensation MUST NOT inherit.
+        The edges are the ones the basis used to accept and answer with a reversed order: fast fine groups (low fine-index,
+        high energy) landed in the HIGH coarse column. Mutation: drop the edge check of ``IndicatorBasis.__post_init__``.
         """
-        fine_pts = self._fine_points(_EG_DESC)            # 4 pts, descending energy
-        # Coarse: fast {g0,g1}, thermal {g2,g3}. DESCENDING coarse edges.
         coarse_desc = np.array([1.0e7, 1.0e3, 1.0e-5])
-        table = IndicatorBasis(
-            edges_per_axis=(coarse_desc,), partition_of=HALF_LINE,
-        ).evaluate(fine_pts)
-        # Partition is "valid" (every fine group → exactly one coarse cell):
-        np.testing.assert_array_equal(
-            table.sum(axis=1), np.ones(4),
-            err_msg="descending edges should still give a one-hot partition",
-        )
-        # ...but the column assignment is REVERSED: fast fine groups (0,1)
-        # land in coarse column 1, thermal (2,3) in column 0.
-        assignment = table.argmax(axis=1)
-        np.testing.assert_array_equal(
-            assignment, np.array([1, 1, 0, 0]),
-            err_msg="descending edges silently reverse the coarse-group order",
-        )
+        with pytest.raises(ValueError):
+            IndicatorBasis(edges_per_axis=(coarse_desc,), partition_of=HALF_LINE)
 
     def test_ascending_edges_required_for_fast_first(self) -> None:
         """Reversing edges to ASCENDING is what the searchsorted bucketing needs.
