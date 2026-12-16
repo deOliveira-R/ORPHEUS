@@ -1,0 +1,144 @@
+r"""The typed face and the one home of the axis letters (U1 of the geometry wave; gates G1a and G1b).
+
+A face of a box is named by an axis index and an outward sign, :class:`orpheus.geometry.face.Face`, a plain frozen
+dataclass compared by value. The letters ``x``, ``y``, ``z`` name the position of a section coordinate, and their one
+table lives in :mod:`orpheus.geometry.coord`, imported by :mod:`orpheus.geometry.faces` (the lowest module every user
+of a letter already imports, so ``coord`` imports nothing from the face modules).
+
+Every name the unit mints is imported inside the test bodies, so the file collects before the unit lands. Both gates
+are interpreter class U: every refusal is an unconditional ``raise`` and every assertion is a plain ``assert`` in a
+collected test module, so ``python -O`` and the plain interpreter read the same.
+
+* G1a ``test_the_face_*``: round trip of the six names, their order, the derived ``FACE_NAMES``, the refusals, the
+  involution of ``opposite``, value equality and hash. First red: the import (``orpheus.geometry.face`` does not exist).
+  Mutation: drop the sign flip in ``opposite``; ``test_opposite_is_an_involution_on_the_same_axis`` reddens.
+* G1b ``test_the_axis_letters_*``: one object in ``coord`` and ``faces``, and no import of a face module in
+  ``coord.py``. First red: ``coord.py`` has no ``AXIS_NAMES`` today. Mutation: a second tuple in ``faces.py``; the
+  identity reddens.
+
+Every test is ``foundation``; claim kind THEOREM (laws of a two-integer value type and one definition site).
+"""
+
+from __future__ import annotations
+
+import ast
+import dataclasses
+import pathlib
+
+import pytest
+
+_SIX = ("xmin", "xmax", "ymin", "ymax", "zmin", "zmax")
+_COORD = pathlib.Path(__file__).resolve().parents[3] / "orpheus" / "geometry" / "coord.py"
+_HERE = "tests/gates/geometry/test_face.py::"
+
+
+@pytest.mark.foundation
+def test_the_face_names_round_trip_and_come_in_the_stated_order() -> None:
+    from orpheus.geometry.face import FACE_NAMES, Face
+
+    faces = Face.all()
+    assert isinstance(faces, tuple) and len(faces) == 6
+    assert tuple(f.name for f in faces) == _SIX
+    assert FACE_NAMES == tuple(f.name for f in Face.all())
+    for s in _SIX:
+        assert Face.parse(s).name == s
+    for f in faces:
+        assert Face.parse(f.name) == f
+    # the letter is the section coordinate's position, the sign is the outward direction
+    assert [(f.axis, f.sign) for f in faces] == [(0, -1), (0, 1), (1, -1), (1, 1), (2, -1), (2, 1)]
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("bad", ["xmid", "inner", "outer", "", "XMIN", "x", "xmin "])
+def test_the_parse_edge_refuses_every_other_string(bad: str) -> None:
+    from orpheus.geometry.face import Face
+
+    with pytest.raises(ValueError, match=r"^Unknown face name"):
+        Face.parse(bad)
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("axis, sign", [(3, 1), (0, 0), (-1, 1), (0, 2), (1, -2)])
+def test_the_constructor_refuses_a_non_face(axis: int, sign: int) -> None:
+    from orpheus.geometry.face import Face
+
+    with pytest.raises((ValueError, TypeError)):
+        Face(axis, sign)  # type: ignore[arg-type]
+
+
+@pytest.mark.foundation
+@pytest.mark.rests_on(_HERE + "test_the_face_names_round_trip_and_come_in_the_stated_order")
+def test_opposite_is_an_involution_on_the_same_axis() -> None:
+    from orpheus.geometry.face import Face
+
+    for f in Face.all():
+        assert f.opposite != f
+        assert f.opposite.sign == -f.sign
+        assert f.opposite.axis == f.axis
+        assert f.opposite.opposite == f
+
+
+@pytest.mark.foundation
+@pytest.mark.rests_on(_HERE + "test_the_face_names_round_trip_and_come_in_the_stated_order")
+def test_a_face_is_a_frozen_value_compared_by_value() -> None:
+    from orpheus.geometry.face import Face
+    from orpheus.values.content import ContentIdentity
+
+    a, b = Face(1, -1), Face.parse("ymin")
+    assert a == b and hash(a) == hash(b) and a is not b
+    assert len({Face(0, 1), Face(0, 1), Face(0, -1)}) == 2
+    assert dataclasses.is_dataclass(Face) and Face.__dataclass_params__.frozen  # type: ignore[attr-defined]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        a.axis = 2  # type: ignore[misc]
+    # a plain value: no roster entry, no content-identity base (R12)
+    assert not issubclass(Face, ContentIdentity)
+
+
+@pytest.mark.foundation
+def test_the_axis_letters_are_one_object_in_coord_and_faces() -> None:
+    from orpheus.geometry import coord, face, faces
+
+    assert faces.AXIS_NAMES is coord.AXIS_NAMES
+    assert faces.AXIS_INDEX is coord.AXIS_INDEX
+    assert coord.AXIS_NAMES == ("x", "y", "z")
+    assert dict(coord.AXIS_INDEX) == {"x": 0, "y": 1, "z": 2}
+    # FACE_NAMES has one definition, in face.py, read by faces.py
+    assert faces.FACE_NAMES is face.FACE_NAMES
+
+
+def _imports_a_face_module(source: str) -> list[str]:
+    """The imported module paths in ``source`` whose last segment is ``face`` or ``faces`` (also ``from . import faces``)."""
+    hits: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            hits += [a.name for a in node.names if a.name.split(".")[-1] in ("face", "faces")]
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            if mod.split(".")[-1] in ("face", "faces"):
+                hits.append(mod)
+            hits += [f"{mod}.{a.name}" for a in node.names if a.name in ("face", "faces")]
+    return hits
+
+
+@pytest.mark.foundation
+def test_the_import_census_sees_each_spelling_of_a_face_import() -> None:
+    """Positive control (X1): each shape the census claims to see, it sees."""
+    for src in (
+        "import orpheus.geometry.face",
+        "import orpheus.geometry.faces as f",
+        "from orpheus.geometry.faces import AXIS_NAMES",
+        "from orpheus.geometry.face import Face",
+        "from .face import Face",
+        "from . import faces",
+        "def f():\n    from orpheus.geometry.faces import face_name",
+    ):
+        assert _imports_a_face_module(src), src
+    assert not _imports_a_face_module("import numpy as np\nfrom orpheus.values.content import encode")
+
+
+@pytest.mark.foundation
+@pytest.mark.rests_on(_HERE + "test_the_import_census_sees_each_spelling_of_a_face_import")
+def test_coord_imports_nothing_from_the_face_modules() -> None:
+    """``coord.py`` is the lower module: ``face.py`` imports the letters from it, never the reverse."""
+    assert _COORD.is_file()
+    assert _imports_a_face_module(_COORD.read_text(encoding="utf-8")) == []
