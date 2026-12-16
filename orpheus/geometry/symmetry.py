@@ -1679,6 +1679,16 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
+    def o2_plane(cls) -> "Realization":
+        r""":math:`O(2)` of the plane :math:`\mathbb{R}^2`: the rotations about the origin and the mirror :math:`x \mapsto -x`."""
+        return cls.generated_by(
+            (RigidMotion(np.diag([-1.0, 1.0])),),
+            ((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)),),
+            Lattice(CoordinateSubspace(2, ()), ()),
+        )
+
+    @classmethod
+    @functools.lru_cache(maxsize=None, typed=True)
     def dinfh(cls, axis: str = "z") -> "Realization":
         r""":math:`D_{\infty h}` about ``axis`` (z when none is given): the rotations, :math:`\sigma_h` and the vertical
         mirrors, the stabiliser of the axis as a line."""
@@ -2112,7 +2122,9 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         r"""The largest group with this group's orbits: the group an orbit space is NAMED BY (a property: the isotropy at a
         point is :meth:`Quotient.isotropy`, a different verb).
 
-        A finite group is its own; :math:`SO(3)` gives :math:`O(3)`.  A compact group whose identity component is
+        A finite group is its own; :math:`SO(3)` gives :math:`O(3)`, and :math:`SO(2)` of the plane gives :math:`O(2)` (its
+        orbits are the circles about the origin, and :math:`O(2)` is the whole stabiliser of the origin).  A compact group
+        whose identity component is
         :math:`SO(2)_a` has the circles about :math:`e_a` for the orbits of its identity component, and its coset
         representatives normalise :math:`SO(2)_a`, so each carries :math:`e_a` to :math:`\pm e_a`: when none flips the axis
         the orbits are the circles of constant :math:`x_a`, those of :math:`O(2)_a`, the stabiliser of the axis; when one
@@ -2133,9 +2145,9 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
             )
         if self.translation_axes:
             return self._stabiliser_with_translations()
-        if self.dimension != 3:
-            raise NotImplementedError(f"the orbit stabiliser of {self.name} in dimension {self.dimension} is not spelled.")
         match self.rotation_subgroup:
+            case FullRotation(ambient=2):
+                return Realization.o2_plane()
             case FullRotation():
                 return Realization.o3()
             case AxisRotation(axis=a):

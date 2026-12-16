@@ -455,7 +455,7 @@ def test_g6d_the_verb_successors_on_the_three_rows() -> None:
     for name, coord in _ROWS:
         q = RealSpace(3).quotient(group_of(coord, 1))
         acts, d, factor = table[name]
-        assert (not q.section.weyl.is_trivial) is acts
+        assert q.section.is_folded is acts
         assert q.orbit_volume.exponent == d
         np.testing.assert_array_equal(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_density(np.array([0.5, 1.5])))
         assert ORIENTED_LINES.quotient(q.by).direction_factor.by.name == factor

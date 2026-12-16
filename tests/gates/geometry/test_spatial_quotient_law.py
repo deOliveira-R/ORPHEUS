@@ -3,8 +3,9 @@ r"""The quotients of :math:`\mathbb{R}^3` are a law, not a table (ruling B1 of U
 The population is GENERATED, not listed: every group spanned by up to three of nine signed-permutation generators, one of
 five rotation kinds and one of eight translation sets, deduplicated by group equality.  The law admits a group when it is
 its own orbit stabiliser and :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers; the six rows of
-:func:`~orpheus.geometry.spatial_group.group_of` are six of the admitted groups, and the others (30 of 36) are quotients no
-row names.  Each admitted quotient is then held to an oracle that reads only the group's ELEMENTS (its representatives, its
+:func:`~orpheus.geometry.spatial_group.group_of` are six of the admitted groups, and the others (31 of 37) are quotients no
+row names.  The 37th is :math:`E(3)`, whose orbit space is a point (the section with no axes and no wall), admitted since
+the section of a transitive group was spelled; its orbit is all of space, one point modulo the translations.  Each admitted quotient is then held to an oracle that reads only the group's ELEMENTS (its representatives, its
 rotation and its translations), never :class:`~orpheus.geometry.orbit_volume.OrbitVolume` nor the section's derived data:
 
 - the orbit volume through a section point, counted or measured from the orbit itself, against ``orbit_volume.at`` read at
@@ -104,6 +105,8 @@ def _oracle_orbit(g: Realization, x: np.ndarray) -> "tuple[float, float | None]"
     """The orbit volume through ``x`` per unit measure of the translations, and the radius it is a power of (``None`` for
     a finite orbit): the count of distinct images modulo the translations, or the measure of the orbit's circles/sphere."""
     U = list(g.component.translations.axes)
+    if len(U) == 3:
+        return 1.0, None  # a transitive group: the orbit is all of space, one point modulo the translations
 
     def mod_u(v: np.ndarray) -> np.ndarray:
         v = np.array(v, dtype=float)
@@ -162,8 +165,8 @@ def _fail(bad: "list[tuple]") -> None:
 # -- the gates -------------------------------------------------------------------------------------------------------------
 
 
-def test_the_law_admits_36_groups_and_the_six_rows_among_them(law: "list[Realization]") -> None:
-    assert len(law) == 36
+def test_the_law_admits_37_groups_and_the_six_rows_among_them(law: "list[Realization]") -> None:
+    assert len(law) == 37
     rows = [group_of(c, d) for c, d in ROWS]
     assert sum(r in law for r in rows) == 6
     assert all(isinstance(E3.quotient(g), Quotient) for g in law)
@@ -202,7 +205,7 @@ def test_the_orbit_coordinate_is_constant_on_orbits(law: "list[Realization]") ->
         q = E3.quotient(g)
         X = rng.normal(size=(40, 3))
         here = np.asarray(q.orbit_coordinates(X))
-        worst = max(np.abs(np.asarray(q.orbit_coordinates(X @ Q.T + t)) - here).max() for Q, t in _sampled_elements(g, rng))
+        worst = max(np.abs(np.asarray(q.orbit_coordinates(X @ Q.T + t)) - here).max(initial=0.0) for Q, t in _sampled_elements(g, rng))
         if worst > 1e-12:
             bad.append((g.name, worst))
     _fail(bad)
@@ -252,7 +255,7 @@ def test_the_isotropy_is_scale_free(law: "list[Realization]") -> None:
         q = E3.quotient(g)
         S = q.section
         generic = np.array([0.7, 0.45, 0.3][: S.dimension])
-        points = [(S.lift(generic), None), (S.lift(np.eye(S.dimension)[0]), None)]
+        points = [(S.lift(generic), None)] + ([(S.lift(np.eye(S.dimension)[0]), None)] if S.dimension else [])
         for j, (column, _) in enumerate(S.chamber):
             p = generic.copy()
             p[S.subspace.axes.index(column)] = 0.0

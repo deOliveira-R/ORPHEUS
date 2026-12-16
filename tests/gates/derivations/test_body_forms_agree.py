@@ -94,6 +94,6 @@ def test_the_orbit_space_is_the_references_body(coord: CoordSystem) -> None:
     c = np.random.default_rng(13).uniform(0.0, 3.0, 4001)
     np.testing.assert_array_equal(quotient.orbit_volume.at(c), forms.measure_density(c))
     assert quotient.orbit_volume.exponent == forms.kept_columns
-    radial = not quotient.section.weyl.is_trivial
+    radial = quotient.section.is_folded
     assert radial is forms.radial
     assert forms.strata == ((0.0,) if radial else ())

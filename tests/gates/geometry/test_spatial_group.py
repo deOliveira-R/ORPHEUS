@@ -452,7 +452,7 @@ def test_g2g_the_section_reads_the_ambient_column() -> None:
     from orpheus.geometry.spatial_group import Section, group_of
 
     rz = Section.of(group_of(CoordSystem.CYLINDRICAL, 2))
-    assert len(rz.weyl.elements) == 2 and rz.direction(1) == 2 and rz.normal(Face(1, 1)) == (2, 1)
+    assert rz.weyl_order == 2 and rz.chamber == ((0, 1),) and rz.direction(1) == 2 and rz.normal(Face(1, 1)) == (2, 1)
     assert Section.of(group_of(CoordSystem.CARTESIAN, 2)).direction(1) == 1
     with pytest.raises(ValueError):
         Section.of(group_of(CoordSystem.CARTESIAN, 1)).normal(Face(1, 1))
@@ -467,7 +467,7 @@ def test_g2g_the_section_reads_the_ambient_column() -> None:
     turn = (np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2))
     for mirrors in ((), (M.reflection(normal=(1, 0)),)):
         s2 = Section.of(Realization.generated_by(mirrors, (turn,), plane))
-        assert s2.dimension == 1 and len(s2.weyl.elements) == 2 and s2.chamber == ((0, 1),)
+        assert s2.dimension == 1 and s2.weyl_order == 2 and s2.chamber == ((0, 1),)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -488,7 +488,7 @@ def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
     sigma_y, sigma_z, D_1h and the trivial group (124 of 124 each). A lone C2 about x (spelled exactly, ``diag(1, -1, -1)``) and the
     inversion raise ``SCOPE-BOUNDARY[non-reflection-weyl]``; ``dnh(4)`` raises ``[oblique-section]``; the lattice group of G2d (i)
     raises ``[affine-weyl]``, and so does the mirror that sends ``x`` to ``1 - x``, a finite group with a shift and no lattice, whose
-    wall ``x = 1/2`` is off the origin; r4 (a transitive group) raises ``[point-section]``.
+    wall ``x = 1/2`` is off the origin. r4 (a transitive group) answers the section with no axes and no wall.
     Reddened by: admitting any finite W (the C2 section constructs, with one orbit point in the chamber on 4 of 124); building W from the
     signed permutations of the group only (``cn(3)``, ``dnh(3)``, ``dnh(5)``, ``dnh(6)`` construct a section whose chamber meets 120 of 124 orbits wrongly);
     reading a shift as linear (the shifted mirror constructs a section whose wall is the plane ``x = 0``).
@@ -521,8 +521,8 @@ def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
         "oblique-section": [R.dnh(3), R.dnh(4), R.dnh(5), R.dnh(6), R.ih()],
         "affine-weyl": [R.generated_by((M.reflection(normal=(1, 0, 0), offset=0.0), M.reflection(normal=(1, 0, 0), offset=1.5)), (), Lattice(CoordinateSubspace(3, (0,)), (3.0,))),
                         R.generated_by((M(np.diag([-1.0, 1.0, 1.0]), np.array([1.0, 0.0, 0.0])),), (), _no_lattice())],
-        "point-section": [_build(_twist_rows()["r4"])],
     }
+    assert Section.of(_build(_twist_rows()["r4"])) == Section(CoordinateSubspace(3, ()), ())
     for tag, groups in refused.items():
         for g in groups:
             with pytest.raises(ValueError, match=re.escape(f"SCOPE-BOUNDARY[{tag}]")):
@@ -568,7 +568,7 @@ def test_g2i_the_parse_edge_and_its_inverse() -> None:
     pairs = [(C.CARTESIAN, 1), (C.CARTESIAN, 2), (C.CARTESIAN, 3), (C.CYLINDRICAL, 1), (C.CYLINDRICAL, 2), (C.SPHERICAL, 1)]
     assert group_of(C.CYLINDRICAL, 1) != group_of(C.CYLINDRICAL, 2)
     for d in (1, 2):
-        assert len(Section.of(group_of(C.CYLINDRICAL, d)).weyl.elements) == 2
+        assert Section.of(group_of(C.CYLINDRICAL, d)).weyl_order == 2
     for c, d in pairs:
         g = group_of(c, d)
         assert coord_of(g) is c

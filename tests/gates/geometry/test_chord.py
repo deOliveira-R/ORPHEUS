@@ -980,7 +980,7 @@ def test_every_crossings_field_has_the_batch_shape(part: ConcentricPartition) ->
     at the consumer.
     """
     rng = np.random.default_rng(20261005)
-    m = 2 * part.n_regions + 2 if (not part.quotient.section.weyl.is_trivial) else part.n_regions + 1
+    m = 2 * part.n_regions + 2 if part.quotient.section.is_folded else part.n_regions + 1
     for shape in ((), (4,), (2, 3)):
         om = rng.normal(size=(*shape, 3))
         om /= np.linalg.norm(om, axis=-1, keepdims=True)

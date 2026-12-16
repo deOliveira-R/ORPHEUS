@@ -227,7 +227,7 @@ def test_the_row_is_derived_from_its_kept_columns_and_its_group() -> None:
     for chart, d, group, acts in rows:
         assert chart.orbit_volume.exponent == d
         assert chart.by.linear_part() == group      # the retired Chart.group was the LINEAR group L
-        assert (not chart.section.weyl.is_trivial) is acts
+        assert chart.section.is_folded is acts
     shell = np.array([0.5, 1.5])
     np.testing.assert_allclose(_CYL.orbit_volume.cell_measures(shell), np.pi * (1.5 ** 2 - 0.5 ** 2), rtol=2 * _EPS)
     np.testing.assert_allclose(_SPH.orbit_volume.cell_measures(shell), 4 / 3 * np.pi * (1.5 ** 3 - 0.5 ** 3), rtol=2 * _EPS)

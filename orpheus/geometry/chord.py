@@ -347,8 +347,8 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
 
     @property
     def _distance(self) -> bool:
-        """Whether the orbit coordinate is a distance: the section's Weyl group is non-trivial (the cylinder, the sphere)."""
-        return not self.quotient.section.weyl.is_trivial
+        """Whether the orbit coordinate is a distance: the section is folded at its wall (the cylinder, the sphere)."""
+        return self.quotient.section.is_folded
 
     @property
     def breakpoints(self) -> tuple[float, ...]:
@@ -867,7 +867,7 @@ def line_image(quotient: Quotient, line: Line) -> "RadialImage | AxialImage":
     kept = [c for c in range(3) if c not in quotient.by.component.translations.axes]
     kept_foot = line.foot[..., kept]
     kept_direction = line.direction[..., kept]
-    if quotient.section.weyl.is_trivial:
+    if not quotient.section.is_folded:
         return AxialImage(foot_coordinate=kept_foot[..., 0].copy(), rate=kept_direction[..., 0].copy())
     speed = quotient.projected_speed(line.direction)
     parallel = speed == 0.0

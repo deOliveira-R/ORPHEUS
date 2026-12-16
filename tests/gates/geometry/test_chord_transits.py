@@ -204,7 +204,7 @@ def test_the_transits_match_the_hand_counted_walls(part: ConcentricPartition, p,
     absent slot code ``n + 1`` (slot 4 of 7 on ``SPH``, a real slot).
     """
     ch = part.chord(_line(p, omega))
-    if (not part.quotient.section.weyl.is_trivial) and not bool(ch.parallel):
+    if part.quotient.section.is_folded and not bool(ch.parallel):
         expected = _expected_at(part, _radial_b(ch.image), p[0], expected)
     _assert_transits(ch.transits, expected, part.n_regions, ch.slot_region.shape[-1], "single line")
 
@@ -241,7 +241,7 @@ def test_a_batch_of_mixed_lines_reads_each_line_as_it_reads_alone(part: Concentr
     flat = np.ndindex(*line.shape)
     points = [r[1] for r in rows]
     for index, exp, p in zip(flat, expected, points, strict=True):
-        if (not part.quotient.section.weyl.is_trivial) and not bool(ch.parallel[index]):
+        if part.quotient.section.is_folded and not bool(ch.parallel[index]):
             exp = _expected_at(part, _radial_b(ch.image, index), p[0], exp)
         sub = type(tr)(*(getattr(tr, f)[index] for f in ("first_slot", "stop_slot", "entry_wall", "exit_wall", "present")))
         _assert_transits(sub, exp, part.n_regions, ch.slot_region.shape[-1], f"batch element {index}")
@@ -307,7 +307,7 @@ def test_the_transits_are_the_maximal_runs_of_traversed_interior_slots(part: Con
             assert entry in (0, n) and exit_ in (0, n), f"line {i}: a wall at an interior breakpoint"
         counts[len(expected)] += 1
     assert counts[0] > 0 and counts[1] > 0, f"population {counts}"
-    if (not part.quotient.section.weyl.is_trivial) and part.breakpoints[0] > 0.0:
+    if part.quotient.section.is_folded and part.breakpoints[0] > 0.0:
         assert counts[2] > 0, f"no through-cavity line drawn on a hollow body: {counts}"
     else:
         assert counts[2] == 0, f"two transits without a cavity: {counts}"
