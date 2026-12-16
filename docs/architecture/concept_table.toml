@@ -414,7 +414,7 @@ phase = "structure"
 layer = "geometry"
 wave = "W6"
 ruling = "O23"
-functions = ["orpheus.geometry.colouring.colouring_symmetry"]
+functions = ["orpheus.geometry.colouring.colouring_symmetry", "orpheus.geometry.spatial_group.group_of", "orpheus.geometry.spatial_group.coord_of"]
 theory = ["ref:manifold-realization"]
 
 [[concept]]

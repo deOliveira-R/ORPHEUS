@@ -14,7 +14,7 @@ flux/spectrum weighting lives on the TEST side, never on the measure).  These
   it is the identity on fields already piecewise-constant on the cells;
 * **Moore–Penrose null** — an empty / zero-mass region normalises to zero, not
   ``nan`` (the homogenisation zero-flux-region behaviour);
-* **n-D layout** — the per-axis ``ravel_multi_index("ij")`` flattening agrees
+* **n-D layout** — the region partition's row-major ("ij") index agrees
   with ``DiscreteMeasure``'s ``meshgrid("ij").ravel()`` cell ordering, so a
   future n-D ``homogenize`` inherits the correct layout by construction;
 * **role separation (negative)** — a mesh is NOT a :class:`Basis`; it *yields*
@@ -172,7 +172,7 @@ def test_empty_region_normalises_to_zero_not_nan():
 # ── n-D layout pin (the future-n-D-homogenize guard) ──────────────────
 def test_indicator_2d_matches_volume_measure_layout():
     """A 2-axis IndicatorBasis buckets 2-D cell-centre points via
-    ravel_multi_index("ij"), agreeing with meshgrid("ij").ravel() — so the
+    the region partition's row-major ("ij") index, agreeing with meshgrid("ij").ravel() — so the
     membership of the n-D cell-centre grid is the IDENTITY matrix."""
     ex = np.array([0.0, 1.0, 2.0])                     # 2 cells in x
     ey = np.array([0.0, 1.0, 2.0, 3.0])                # 3 cells in y → 6 cells

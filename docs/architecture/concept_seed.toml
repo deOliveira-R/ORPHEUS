@@ -115,7 +115,7 @@ fingerprint = "blake2b:57a8f793a5895f1a5f72be27ec7e128a592242e2e56233eee988c3ec4
 
 [[seed]]
 class = "orpheus/mc/solver.py::ConcentricPinCell"
-fingerprint = "blake2b:12e9ec34d56af4f8815ba4d98d4fc15185a199e89fd123814b264fb8ff235e7c"
+fingerprint = "blake2b:1dc7cf34e1f992791bef9921ab0950c1fae3573111d1bb1c7d831c42df4186dc"
 
 [[seed]]
 class = "orpheus/mc/solver.py::MCMesh"
@@ -139,7 +139,7 @@ fingerprint = "blake2b:68beac78faf88c2f60978fe5124325ea7172f6ff9bc71df1e0b9bc953
 
 [[seed]]
 class = "orpheus/mc/solver.py::SlabPinCell"
-fingerprint = "blake2b:4a75424a09cb978fe7c12c30bedbca3b1444f06d56c91a9a368e8b3c473cb45f"
+fingerprint = "blake2b:47aa8d9829449a95a1848a223a2d7cd63720a43ad4bed264cad39210cdfa013a"
 
 [[seed]]
 class = "orpheus/mc/solver.py::_PrecomputedXS"

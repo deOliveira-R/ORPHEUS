@@ -2479,7 +2479,10 @@ def _closure_order(group: Realization) -> "tuple[RigidMotion, ...] | None":
 
     The readers that pair a group's elements with a recorded list (the certificates of a measure's invariance) hold
     the order in which a named group has always listed them.  The order is a function of the value, so two equal
-    groups list the same elements."""
+    groups list the same elements.
+
+    ELEGANCE-DEBT[element-order] #768: one accessor serves two orders, the canonical coset order and the closure order of 27
+    named groups; this lookup retires with ``SubgroupOfO3``, when the recorded certificates are compared without an order."""
     for tag, named in _named_groups():
         if _realized_ops(tag) is not None and named == group:
             return _named_elements(tag)

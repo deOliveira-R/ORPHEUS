@@ -3504,7 +3504,7 @@ knows the straddle), so it cannot be a unary view of either. That is
    collapses to when every straddle fraction is 0 or 1. A
    representational relationship between the two views, gated by the
    ``TestF3NestedDegeneracy`` bit-identity (a nested ``overlap_to`` table
-   equals the ``searchsorted`` one-hot); not a solver claim.
+   equals the one-hot membership table); not a solver claim.
 .. vv-status: energy-condensation-nested-subset documented
 
 The returned trial is an :class:`~orpheus.numerics.basis.OverlapBasis`,
@@ -3652,7 +3652,7 @@ The discriminator and the companion invariants:
      - The table is a partition of unity
        (:eq:`energy-condensation-partition-of-unity`,
        ``rows.sum == 1``), and the fractional table reduces
-       **bit-identically** to the one-hot ``searchsorted`` table for a
+       **bit-identically** to the one-hot membership table for a
        nested structure (the regression-safe degenerate).
    * - ``TestF4WithinGroupModelOracle``
      - The 1/E overlap fraction is the lethargy ratio

@@ -347,6 +347,19 @@ faces by are ``orpheus.geometry.coord.AXIS_NAMES``.
    :members:
    :show-inheritance:
 
+The group with translations and its section
+-------------------------------------------
+
+:class:`~orpheus.geometry.symmetry.Realization` is a closed subgroup of the rigid motions of dimension at most 3
+(continuous translations, a lattice, a rotation part with a pitch and a finite part), refused when its action is not
+polar. :class:`~orpheus.geometry.spatial_group.Section` is the flat section of such a group and its reflection group,
+and :func:`~orpheus.geometry.spatial_group.group_of` reads a coordinate word into the group it names. The theory is on
+:doc:`/theory/foundations/manifolds`.
+
+.. automodule:: orpheus.geometry.spatial_group
+   :members:
+   :show-inheritance:
+
 Rigid motions and permutations
 ------------------------------
 

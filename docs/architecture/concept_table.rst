@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 690
+     - 701
    * - concepts
      - 89
    * - classes by role: ``head``
@@ -107,7 +107,7 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 130
+     - 140
    * - classes by role: ``component``
      - 63
    * - classes by role: ``interface``
@@ -115,7 +115,7 @@ Summary
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
-     - 137
+     - 138
    * - classes by kind: ``set``
      - 91
    * - classes by kind: ``measure``
@@ -123,11 +123,11 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 196
+     - 206
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
-     - 160
+     - 161
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
@@ -636,8 +636,10 @@ The concepts
      - W6
      - O23
      - ``SubgroupOfO3`` (``orpheus/geometry/symmetry.py``)
-     - head 1, weld 1, part 8, component 3, twin 1, annex 2
+     - head 1, weld 1, part 18, component 3, twin 1, annex 3
      - - ``orpheus.geometry.colouring.colouring_symmetry`` (``orpheus/geometry/colouring.py``)
+       - ``orpheus.geometry.spatial_group.group_of`` (``orpheus/geometry/spatial_group.py``)
+       - ``orpheus.geometry.spatial_group.coord_of`` (``orpheus/geometry/spatial_group.py``)
        - :ref:`manifold-realization <manifold-realization>`
    * - :ref:`groups <concept-groups>`
      - Energy groups
@@ -1983,13 +1985,23 @@ group
 
 .. rubric:: part
 
+- ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
+- ``AxisRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Cn`` (``orpheus/geometry/symmetry.py``) ``set``
+- ``CoordinateSubspace`` (``orpheus/geometry/symmetry.py``) ``element``
+- ``CosetMotions`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Dnh`` (``orpheus/geometry/symmetry.py``) ``set``
+- ``FullRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``IdentityComponent`` (``orpheus/geometry/symmetry.py``) ``set``
+- ``Lattice`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Mirror`` (``orpheus/geometry/symmetry.py``) ``set``
+- ``NamedPointGroup`` (``orpheus/geometry/symmetry.py``) ``element``
+- ``NoRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``O2`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``Realization`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``SO2`` (``orpheus/geometry/symmetry.py``) ``set``
+- ``_CosetRules`` (``orpheus/geometry/symmetry.py``) ``element``
+- ``_CosetSet`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``_NamedSubgroup`` (``orpheus/geometry/symmetry.py``) ``set``
 
 .. rubric:: component
@@ -2005,6 +2017,7 @@ group
 .. rubric:: annex
 
 - ``UncomputedSymmetries`` (``orpheus/geometry/colouring.py``) ``record``
+- ``NonPolarAction`` (``orpheus/geometry/symmetry.py``) ``record``
 - ``NotAFinitePointGroupError`` (``orpheus/geometry/transformation.py``) ``record``
 
 .. _concept-groups:

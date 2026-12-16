@@ -636,7 +636,7 @@ def test_homogenize_2d_rate_preservation(materials):
     """2-D homogenize preserves reaction rates — the n-D path the dropped guard opens.
 
     P3 drops the ``ndim != 1`` guard; this exercises the n-D membership
-    (``ravel_multi_index`` ``"ij"``) and the ``(ng, nx, ny) → (n_fine, ng)`` flatten
+    (the region partition's row-major ``"ij"`` index) and the ``(ng, nx, ny) → (n_fine, ng)`` flatten
     end-to-end through a REAL 2-D ``solve_sn``, checked against a structurally-
     independent per-region Python loop (``vv-principles`` L11).  A flux tilt
     (vacuum-x / reflective elsewhere) keeps φ non-flat so the φ-weighting is genuinely

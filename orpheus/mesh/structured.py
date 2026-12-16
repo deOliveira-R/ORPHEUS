@@ -386,7 +386,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         membership table from the region partition those edges cut.
         """
         # Local import — same circular-dependency avoidance as
-        # :attr:`volume_measure` (numerics does not import geometry).
+        # :attr:`volume_measure` (a generator in ``numerics`` is imported where a mesh yields it).
         from orpheus.numerics.basis.indicator_basis import IndicatorBasis
         from orpheus.geometry.manifold import RealSpace
         return IndicatorBasis(

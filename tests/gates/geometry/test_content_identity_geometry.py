@@ -20,6 +20,7 @@ from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.colouring import ColouringSymmetry, FaceIsometry, UncomputedSymmetries
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import FrozenMapping, content_digest, encode_exact
 from tests.gates._content_identity_helpers import (
@@ -290,10 +291,80 @@ _REGION_PARTITION = Entry(
 )
 
 
+def _subspace(**over) -> CoordinateSubspace:
+    kw = dict(ambient=3, axes=(0, 2))
+    kw.update(over)
+    return CoordinateSubspace(**kw)  # type: ignore[arg-type]
+
+
+_COORDINATE_SUBSPACE = Entry(
+    cls=CoordinateSubspace, base=_subspace, parts=("ambient", "axes"),
+    perturb={
+        "ambient": (leg("one more dimension", lambda: _subspace(ambient=4)),),
+        "axes": (leg("another axis", lambda: _subspace(axes=(0, 1))), leg("one axis fewer", lambda: _subspace(axes=(0,)))),
+    },
+    pairs=(("two builds", _subspace, _subspace), ("numpy-integer axes", _subspace, lambda: _subspace(axes=(np.int64(0), np.int64(2))))),
+)
+
+
+def _lattice(**over) -> Lattice:
+    kw = dict(axes=CoordinateSubspace(3, (0,)), lengths=(2.0,))
+    kw.update(over)
+    return Lattice(**kw)  # type: ignore[arg-type]
+
+
+_LATTICE = Entry(
+    cls=Lattice, base=_lattice, parts=("axes", "lengths"),
+    perturb={
+        "axes": (leg("another axis", lambda: _lattice(axes=CoordinateSubspace(3, (1,)))),),
+        "lengths": (
+            leg("another length", lambda: _lattice(lengths=(2.5,))),
+            leg("one ulp", lambda: _lattice(lengths=(float(np.nextafter(2.0, 3.0)),))),
+        ),
+    },
+    pairs=(("two builds", _lattice, _lattice), ("an int length", _lattice, lambda: _lattice(lengths=(2,)))),
+)
+
+
+def _skew_axis(a: int) -> np.ndarray:
+    x, y, z = np.eye(3)[a]
+    return np.array([[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]])
+
+
+def _group(*, d: int = 3, shift: float = 0.5, length: float = 2.0, twists: tuple = ()) -> Realization:
+    """The mirror about x with a shift along its normal, repeated along x by a lattice: a finite part, a lattice and, by ``twists``, a continuous part."""
+    sigma = RigidMotion(np.diag([-1.0] + [1.0] * (d - 1)), np.array([shift] + [0.0] * (d - 1)))
+    return Realization.generated_by((sigma,), twists, Lattice(CoordinateSubspace(d, (0,)), (length,)))
+
+
+_REALIZATION = Entry(
+    cls=Realization, base=_group, parts=("dimension", "translations", "rotation", "lattice", "finite"),
+    perturb={
+        "dimension": (leg("the plane", lambda: _group(d=2), "finite"),),
+        "translations": (leg("a translation along y", lambda: _group(twists=((np.zeros((3, 3)), np.array([0.0, 1.0, 0.0])),))),),
+        "rotation": (leg("a turn about the lattice axis", lambda: _group(twists=((_skew_axis(0), np.zeros(3)),))),),
+        "lattice": (
+            leg("another length", lambda: _group(length=3.0)),
+            leg("one ulp", lambda: _group(length=float(np.nextafter(2.0, 3.0)))),
+        ),
+        "finite": (leg("another shift", lambda: _group(shift=0.25)), leg("the shift one ulp", lambda: _group(shift=float(np.nextafter(0.5, 1.0))))),
+    },
+    pairs=(
+        ("two builds", _group, _group),
+        ("a shift repeated by the lattice", _group, lambda: _group(shift=2.5)),
+        ("a second mirror a lattice length away", _group, lambda: Realization.generated_by(
+            (RigidMotion(np.diag([-1.0, 1.0, 1.0]), np.array([0.5, 0.0, 0.0])), RigidMotion(np.diag([-1.0, 1.0, 1.0]), np.array([2.5, 0.0, 0.0]))),
+            (), Lattice(CoordinateSubspace(3, (0,)), (2.0,)))),
+    ),
+    fields_are_parts=False,
+)
+
+
 ROSTER: tuple[Entry, ...] = (
     _GEOMETRY, _RIGID_MOTION, _PARTITION,
     _BOX, _LEVEL, _BOUNDED, _UNBOUNDED, _LEVEL_CUTS, _REGION_PARTITION,
     _MIRROR_DECK, _TRANSLATION_DECK, _FACE_ISOMETRY, _COLOURING_SYMMETRY, _UNCOMPUTED_SYMMETRIES,
+    _COORDINATE_SUBSPACE, _LATTICE, _REALIZATION,
 )
 
 
