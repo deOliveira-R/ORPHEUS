@@ -633,9 +633,10 @@ def test_support_is_derived_from_the_spent_group_not_declared() -> None:
         owed=Realization.dnh(2),
     ).support == SPHERE
 
-    # An unmapped quotient must refuse loudly rather than guess: a wrong
-    # domain silently admits a rule of the wrong dimensionality.
-    with pytest.raises(NotImplementedError, match="S\\^2/"):
+    # A quotient the law refuses must refuse loudly rather than guess: a wrong
+    # domain silently admits a rule of the wrong dimensionality.  O_h's
+    # elements are not coordinate signed permutations (its section is oblique).
+    with pytest.raises(ValueError, match=r"S\^2/Oh: SCOPE-BOUNDARY\[oblique-section\]"):
         _ = AngularSymmetry(
             spent=Realization.oh(),
             unspent=Realization.trivial(),

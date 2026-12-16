@@ -161,7 +161,7 @@ def _realization_points(q: Quotient, n: int) -> np.ndarray:
     if q.by.is_trivial:
         v = rng.normal(size=(n, q.base.ambient_dim))
         return v / np.linalg.norm(v, axis=1, keepdims=True) if q.base == SPHERE else v
-    lo = 0.0 if "x>=0" in q.realization.name or q.realization.name in ("[0,1]", "D^2|half") else -1.0
+    lo = 0.0 if "x>=0" in q.realization.name or q.realization.name == "[0,1]" else -1.0
     if q.realization.dim == 1:
         return np.linspace(lo if q.realization.name != "[0,1]" else 0.0, 1.0, n)
     pts = []
@@ -322,7 +322,7 @@ def test_G3j_a_sphere_admits_no_translation() -> None:
 
 def test_G3k_the_two_new_sphere_entries() -> None:
     dinfh, d1h = SPHERE.quotient(Realization.dinfh()), SPHERE.quotient(Realization.dnh(1))
-    assert (dinfh.realization.name, d1h.realization.name) == ("[0,1]", "D^2|half")
+    assert (dinfh.realization.name, d1h.realization.name) == ("[0,1]", "D^2|z>=0")  # the label is the walls
     w = np.linspace(0.0, 1.0, 11)
     assert np.array_equal(dinfh.section_lift(w), np.stack([np.sqrt((1 - w) * (1 + w)), 0 * w, w], axis=1))
     omega = np.array([[0.3, -0.5, -0.4]]) / np.linalg.norm([0.3, -0.5, -0.4])

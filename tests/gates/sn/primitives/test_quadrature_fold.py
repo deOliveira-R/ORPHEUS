@@ -111,11 +111,12 @@ class TestQuotientLift:
         (μ ↦ −μ; since #429 tracker 2.2b the certificate is built on the
         orbit space, so a 1-D node set is no longer refused by SHAPE — the
         II.11 defect). What refuses is the CATALOGUE: the half-range fold
-        S²/O(2)_x / σ_x is a real orbit space ([0, 1]) that no entry
-        derives yet, and the refusal names that work rather than a false
-        "not invariant"."""
+        S²/O(2)_x / σ_x is a real orbit space ([0, 1]) whose base, an
+        orbit space, the admission law does not cover (it is S²/D_∞h,x, which
+        the law admits, spelled through the quotient it composes), and the
+        refusal names that work rather than a false "not invariant"."""
         with pytest.raises(
-            NotImplementedError, match=r"no catalogue entry for S\^2/O2_x/sigma_x",
+            NotImplementedError, match=r"no orbit space is derived for S\^2/O2_x/sigma_x",
         ):
             Quadrature.gauss_legendre(4).quotient(Realization.mirror("x"))
 

@@ -222,12 +222,10 @@ from orpheus.geometry.manifold import (
     HALF_LINE,
     Interval,
     Manifold,
-    Point,
     Quotient,
     RealSpace,
     Sphere,
 )
-from orpheus.geometry.symmetry import Realization
 
 # The two working precisions (decimal digits) a rule is computed at. Each
 # result is rounded once to float64 and the two must agree bit for bit (a
@@ -950,25 +948,29 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
       convention that exactness is asked of the normalised measure (total
       mass is not checked): every function on a point is a constant, which
       every rule of the right total integrates exactly. The measure itself
-      (one node of weight :math:`4\pi`) is #440's, in the measure layer.  Keyed on the REALIZATION, not the
-      group's name: any transitive action lands here.
+      (one node of weight :math:`4\pi`) is #440's, in the measure layer.  It is read on the sphere's arm, from no
+      group's name: any transitive action lands there.
 
     ``None`` keeps one meaning: no shipped ``ReferenceMeasure`` spells this
     pushforward.  Every other (base, group) pair is refused, so an
     orbit space the law does not admit cannot silently read as "no reference".
-    The admission law (``manifold._admit``) is the only door that mints a ``Quotient``: on the sphere it admits the
-    ten groups of ``manifold._sphere_table`` (the four families above, and ``Dinfh`` and ``D_1h``, which answer
-    ``None``); on the flat base it admits every group that is its own stabiliser and has a section, and every one
-    of those answers ``None`` here (the declared pushforward boundary, below).
+    The admission law (``manifold._admit``) is the only door that mints a ``Quotient``, and the answer is read from the
+    structure it admits, never from a list of groups:
+
+    * on the sphere, a group with a continuous rotation that fixes its axis pointwise (``rotation_axis``, the
+      :math:`O(2)_a`) answers ``LEGENDRE``; every other entry answers ``None``: the mirror groups' weighted disks, half
+      disks and quarter disk (the measure of the mirror bullet above, cut by the further walls), :math:`D_{\infty h, a}`'s
+      :math:`[0, 1]` (the uniform cosine folded at the equator: Lebesgue on the interval up to the constant 2, which no
+      exactness claim carries, but no ``ReferenceMeasure`` names the half of ``LEGENDRE``'s support), and the point;
+    * on a flat base every orbit space answers ``None`` (the declared pushforward boundary, below);
+    * any other base is refused, so an orbit space a later law admits cannot silently read as "no reference".
     """
     match orbit_space.base, orbit_space.by:
-        case Sphere(), group if group.rotation_axis is not None:
-            return LEGENDRE
-        case Sphere(), group if group.mirror_axis is not None:
-            return None
         case _, group if group.is_trivial:
             return None
-        case Sphere(), group if group in (Realization.dinfh(), Realization.dnh(1)):
+        case Sphere(), group if group.rotation_axis is not None:
+            return LEGENDRE
+        case Sphere(), _:
             return None
         case RealSpace(), _:
             # SCOPE-BOUNDARY[pushforward] machinery: a ReferenceMeasure on a half-line (r**2 dr, 2 pi r dr on [0, inf));
@@ -976,12 +978,10 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
             # density, and no shipped measure type spells its pushforward;
             # revisit: when the half-line measures are minted.
             return None
-        case _ if isinstance(orbit_space.realization, Point):
-            return None
         case _:
             raise NotImplementedError(
-                f"no pushforward reference is derived for the orbit space {orbit_space.name}: the orbit spaces the law admits "
-                "are those of the sphere table (LEGENDRE for S^2/O(2)_a, None for the rest) and of a flat base (None)."
+                f"no pushforward reference is derived for the orbit space {orbit_space.name}: the law admits orbit spaces "
+                "of the sphere (LEGENDRE for S^2/O(2)_a, None for the rest) and of a flat base (None)."
             )
 
 
