@@ -258,8 +258,11 @@ def test_g2d_one_group_one_form() -> None:
     (iv) the named mirror equals the mirror built from its generator. (v) a rotation axis off the origin, an oblique translation
     and a ``NamedPointGroup`` with a shift or with a lattice each raise ``ValueError`` (the last two matching
     ``SCOPE-BOUNDARY[oblique-group]``). (vi) the first representative of O(2), SO(2) and D_inf,h about z is the identity.
+    (vii) the six orders of the three coordinate mirrors and three orders of C_4v's generators are one group each, and the
+    mirror at x = -0.1 under the lattice 3 builds (its reduced shift is not a double). (viii) a redundant turn inside SO(2)_z, and a
+    half-turn about x spelled with rounding noise, are the groups they are.
     Reddened by: hashing the generating set (i); the least signed permutation for every coset (vi); admitting a shift or a
-    lattice on the named arm (v).
+    lattice on the named arm (v); not sorting the cosets (vii); a double for a shift (vii).
     """
     from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
     from orpheus.geometry.transformation import RigidMotion as M
@@ -298,6 +301,20 @@ def test_g2d_one_group_one_form() -> None:
         Realization.generated_by((M(turn3, (0.0, 0.0, 0.5)),), (), _no_lattice())
     with pytest.raises(ValueError, match=r"SCOPE-BOUNDARY\[oblique-group\]"):
         Realization.generated_by((M(turn3),), (), Lattice(CoordinateSubspace(3, (2,)), (1.5,)))
+
+    # (vii) the order of the generators is not part of the group (law L3), and a mirror whose reduced shift is not a double builds.
+    sx, sy, sz = (r(normal=e) for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    d2h = [Realization.generated_by(order, (), _no_lattice()) for order in itertools.permutations((sx, sy, sz))]
+    assert all(g == d2h[0] and g.content_digest == d2h[0].content_digest for g in d2h)
+    c4 = M.rotation_about_axis(axis=(0, 0, 1), angle=np.pi / 2)
+    c4v = [Realization.generated_by(order, (), _no_lattice()) for order in ((c4, sx), (sx, c4), (sx, c4 @ c4 @ c4))]
+    assert all(g == c4v[0] and g.content_digest == c4v[0].content_digest for g in c4v)
+    negative = Realization.generated_by((r(normal=(1, 0, 0), offset=-0.1),), (), lat3)
+    assert negative.contains_element(r(normal=(1, 0, 0), offset=-0.1))
+    # (viii) a redundant generator inside the identity component is not a different group.
+    assert Realization.generated_by((M.rotation_about_axis(axis=(0, 0, 1), angle=2 * np.pi / 3),), ((_skew((0, 0, 1)), np.zeros(3)),), _no_lattice()) == Realization.so2("z")
+    noisy_c2 = Realization.generated_by((M.rotation_about_axis(axis=(1, 0, 0), angle=np.pi),), (), _no_lattice())
+    assert noisy_c2 == Realization.generated_by((M(np.diag([1.0, -1.0, -1.0])),), (), _no_lattice())
 
     for g in (Realization.o2("z"), Realization.so2("z"), Realization.dinfh()):
         np.testing.assert_array_equal(g.representatives[0].linear, np.eye(3))
@@ -392,7 +409,8 @@ def test_g2e_a_group_outside_the_27_has_a_name_of_its_own() -> None:
     """r7, the slab and the lattice mirror have pairwise different names, each different from the 27 constructors' names.
 
     The fallback renders the canonical form (all five content parts), so two different groups have two names; ``name`` is never
-    ``None``. Reddened by: a fallback that returns a constant (the three names collapse).
+    ``None``. ``cn(7)``, ``dnh(8)`` and ``cn(12)`` carry the names ``C_7``, ``D_8h`` and ``C_12``.
+    Reddened by: a fallback that returns a constant (the three names collapse); naming only a hand-listed set of tags.
     """
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.spatial_group import group_of
@@ -409,6 +427,12 @@ def test_g2e_a_group_outside_the_27_has_a_name_of_its_own() -> None:
     assert all(isinstance(n, str) for n in names) and len(set(names)) == 3
     assert not set(names) & {row["name"] for row in SUBGROUP_VERBS.values()}
 
+    # A parametric family is named by its parameter, beyond the 27 (the retiring class renders C_7 and D_8h).
+    from orpheus.geometry.symmetry import SubgroupOfO3 as S
+
+    for made, tag in ((Realization.cn(7), S.Cn(7)), (Realization.dnh(8), S.Dnh(8)), (Realization.cn(12), S.Cn(12))):
+        assert made.name == tag.name
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # G2g: the section
@@ -422,7 +446,8 @@ def test_g2g_the_section_reads_the_ambient_column() -> None:
     ``Section.of(group_of(CYLINDRICAL, 2))`` has a Weyl group of order 2, ``direction(1) == 2``, ``normal(Face(1, 1)) == (2, 1)``;
     the 2-D Cartesian section reads ``direction(1) == 1``; the slab's ``normal(Face(1, 1))`` raises ``ValueError`` (the silent
     wrong frame of the retiring face reader); the 1-D cylinder's ``lift((-0.5,))`` raises (outside the chamber x >= 0).
-    Reddened by: ``direction(axis)`` returning ``axis`` (the (r,z) leg).
+    The plane's SO(2) and O(2) have a ray as section, a Weyl group of order 2 and the chamber ``((0, 1),)``.
+    Reddened by: ``direction(axis)`` returning ``axis`` (the (r,z) leg); a section of the plane's SO(2) that is the plane.
     """
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.face import Face
@@ -435,6 +460,16 @@ def test_g2g_the_section_reads_the_ambient_column() -> None:
         Section.of(group_of(CoordSystem.CARTESIAN, 1)).normal(Face(1, 1))
     with pytest.raises(ValueError):
         Section.of(group_of(CoordSystem.CYLINDRICAL, 1)).lift((-0.5,))
+
+    # SO(2) and O(2) in the plane act polarly: the section is the radial ray, W is the half-turn, the chamber r >= 0.
+    from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
+    from orpheus.geometry.transformation import RigidMotion as M
+
+    plane = Lattice(CoordinateSubspace(2, ()), ())
+    turn = (np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2))
+    for mirrors in ((), (M.reflection(normal=(1, 0)),)):
+        s2 = Section.of(Realization.generated_by(mirrors, (turn,), plane))
+        assert s2.dimension == 1 and len(s2.weyl.elements) == 2 and s2.chamber == ((0, 1),)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -451,11 +486,12 @@ def _orbit_points_in_chamber(g, section, p: np.ndarray) -> int:
 def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
     """``fundamental_normals`` of the 10 sphere groups equal the table; the chamber meets each orbit once; the refused groups carry their tags.
 
-    On the 124 nonzero points of {-0.75, -0.5, 0, 0.5, 0.75}^3 the closed chamber meets the orbit exactly once for sigma_x,
+    On the 124 nonzero points of {-0.75, -0.5, 0, 0.5, 0.75}^3 (64 orbits under a lone C2 about x, 10 of them met twice by y >= 0) the closed chamber meets the orbit exactly once for sigma_x,
     sigma_y, sigma_z, D_1h and the trivial group (124 of 124 each). A lone C2 about x (spelled exactly, ``diag(1, -1, -1)``) and the
     inversion raise ``SCOPE-BOUNDARY[non-reflection-weyl]``; ``dnh(4)`` raises ``[oblique-section]``; the lattice group of G2d (i)
     raises ``[affine-weyl]``; r4 (a transitive group) raises ``[point-section]``.
-    Reddened by: admitting any finite W (the C2 section constructs, with one orbit point in the chamber on 4 of 124).
+    Reddened by: admitting any finite W (the C2 section constructs, with one orbit point in the chamber on 4 of 124); building W from the
+    signed permutations of the group only (``cn(3)``, ``dnh(3)``, ``dnh(5)``, ``dnh(6)`` construct a section whose chamber meets 120 of 124 orbits wrongly).
     """
     from orpheus.geometry.spatial_group import Section
     from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization as R
@@ -481,8 +517,8 @@ def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
 
     c2x = R.generated_by((M(np.diag([1.0, -1.0, -1.0])),), (), _no_lattice())
     refused = {
-        "non-reflection-weyl": [c2x, R.generated_by((M.inversion(3),), (), _no_lattice())],
-        "oblique-section": [R.dnh(4)],
+        "non-reflection-weyl": [c2x, R.generated_by((M.inversion(3),), (), _no_lattice()), R.cn(3), R.cn(5)],
+        "oblique-section": [R.dnh(3), R.dnh(4), R.dnh(5), R.dnh(6), R.ih()],
         "affine-weyl": [R.generated_by((M.reflection(normal=(1, 0, 0), offset=0.0), M.reflection(normal=(1, 0, 0), offset=1.5)), (), Lattice(CoordinateSubspace(3, (0,)), (3.0,)))],
         "point-section": [_build(_twist_rows()["r4"])],
     }
@@ -539,3 +575,29 @@ def test_g2i_the_parse_edge_and_its_inverse() -> None:
     for c, d in ((C.SPHERICAL, 2), (C.CARTESIAN, 0)):
         with pytest.raises(ValueError):
             group_of(c, d)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# G2k: one rotation predicate
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.rests_on(_A)
+def test_g2k_the_exact_and_the_float_rotation_predicates_agree_on_the_signed_permutations() -> None:
+    """``_CosetRules.linear`` (exact integers) and ``Rotation.holds`` (floats) answer alike on the 48 signed permutations of each rotation kind.
+
+    The kinds are none (trivial), one axis (``so2('z')``, ``so2('x')``), every rotation (``so3()``) and, in the plane, the full
+    rotation; 48 + 48 + 48 + 48 + 8 matrices are asked. Reddened by: editing one of the two bodies alone (the axis column test).
+    """
+    from orpheus.geometry.symmetry import Lattice, CoordinateSubspace, Realization, _CosetRules, _signed_permutations
+
+    plane = Realization.generated_by((), ((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)),), Lattice(CoordinateSubspace(2, ()), ()))
+    checked = 0
+    for g in (Realization.trivial(), Realization.so2("z"), Realization.so2("x"), Realization.so3(), plane):
+        d = g.dimension
+        rules = _CosetRules(g.component, g.lattice)
+        for Q in _signed_permutations(d):
+            matrix = np.array(Q, dtype=float).reshape(1, d, d)
+            assert rules.linear(Q) == bool(g.component.rotation.holds(matrix, 1e-9)[0]), (g.name, Q)
+            checked += 1
+    assert checked == 4 * 48 + 8

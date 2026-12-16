@@ -116,7 +116,7 @@ from __future__ import annotations
 import functools
 import itertools
 import operator
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from enum import Enum
 from fractions import Fraction
 from typing import Callable, ClassVar, Iterable, Literal
@@ -739,10 +739,8 @@ class SubgroupOfO3:  # concept: group | role: head | kind: set
         tag = self._tag
         if isinstance(tag, _NamedSubgroup):
             return tag.value
-        if isinstance(tag, Cn):
-            return f"C_{tag.n}"
-        if isinstance(tag, Dnh):
-            return f"D_{tag.n}h"
+        if isinstance(tag, (Cn, Dnh)):
+            return _family_name(tag)
         if isinstance(tag, Mirror):
             return f"sigma_{tag.axis}"
         if isinstance(tag, SO2):
@@ -1240,6 +1238,75 @@ def _in_float_span(rows: "list[np.ndarray]", vec: np.ndarray, atol: float) -> bo
     return bool(np.abs(A @ coeff - vec).max() <= atol)
 
 
+@dataclass(frozen=True)
+class NoRotation:  # concept: group | role: part | kind: element
+    r"""The rotation part of a component that does not rotate: a finite group, translations only."""
+
+    @property
+    def rank(self) -> int:
+        """The dimension of the rotation algebra: 0."""
+        return 0
+
+    def holds(self, Q: np.ndarray, atol: float) -> np.ndarray:
+        r"""Which of the linear parts ``Q`` (a stack of shape ``(n, d, d)``) lie in the rotation group: the identity alone."""
+        d = Q.shape[-1]
+        return np.abs(Q - np.eye(d)).max(axis=(1, 2)) <= atol
+
+    def content(self) -> tuple:
+        """The part of the canonical form that names this rotation."""
+        return ("none",)
+
+
+@dataclass(frozen=True)
+class AxisRotation:  # concept: group | role: part | kind: element
+    r"""The rotation part of a component that turns about one coordinate axis through the origin, with a pitch.
+
+    ``pitch`` is the translation along the axis that goes with a unit turn, reduced modulo the translations of the
+    component: zero for a pure rotation.
+    """
+
+    axis: int
+    pitch: Fraction
+
+    @property
+    def rank(self) -> int:
+        """The dimension of the rotation algebra: 1."""
+        return 1
+
+    def holds(self, Q: np.ndarray, atol: float) -> np.ndarray:
+        r"""Which of the linear parts ``Q`` (a stack ``(n, d, d)``) lie in the rotation group: the proper motions that fix the axis."""
+        d = Q.shape[-1]
+        return (np.linalg.det(Q) > 0.0) & (np.abs(Q[:, :, self.axis] - np.eye(d)[self.axis]).max(axis=1) <= atol)
+
+    def content(self) -> tuple:
+        """The part of the canonical form that names this rotation, the pitch as a string pair."""
+        return ("axis", self.axis, _pair(self.pitch))
+
+
+@dataclass(frozen=True)
+class FullRotation:  # concept: group | role: part | kind: element
+    r"""The rotation part of a component that holds every rotation of its space: :math:`SO(3)`, or :math:`SO(2)` in the plane."""
+
+    ambient: int
+
+    @property
+    def rank(self) -> int:
+        """The dimension of the rotation algebra: 3 in space, 1 in the plane."""
+        return self.ambient * (self.ambient - 1) // 2
+
+    def holds(self, Q: np.ndarray, atol: float) -> np.ndarray:
+        r"""Which of the linear parts ``Q`` (a stack ``(n, d, d)``) lie in the rotation group: every proper motion."""
+        return np.linalg.det(Q) > 0.0
+
+    def content(self) -> tuple:
+        """The part of the canonical form that names this rotation."""
+        return ("so3",) if self.ambient == 3 else ("so2",)
+
+
+#: The rotation part of a component: none, one coordinate axis with its pitch, or every rotation of the space.
+Rotation = NoRotation | AxisRotation | FullRotation
+
+
 @dataclass(frozen=True, eq=False)
 class IdentityComponent:  # concept: group | role: part | kind: set
     r"""The connected component of the identity of a closed subgroup of :math:`E(d)`, :math:`G^0 = \exp\mathfrak g`.
@@ -1263,17 +1330,19 @@ class IdentityComponent:  # concept: group | role: part | kind: set
     ambient:
         The dimension :math:`d` of the space the group acts on.
     twists:
-        The pairs ``(omega, v)``: ``omega`` a ``(d, d)`` skew matrix, ``v`` a vector of length ``d``.
+        The pairs ``(omega, v)``: ``omega`` a ``(d, d)`` skew matrix, ``v`` a vector of length ``d``.  Read once, in the
+        constructor: the component keeps their reduced form (:attr:`lie_dimension`, :attr:`translations`, :attr:`rotation`)
+        and not the basis a caller spelled.
     """
 
     ambient: int
-    twists: "tuple[tuple[np.ndarray, np.ndarray], ...]"
+    twists: InitVar["tuple[tuple[np.ndarray, np.ndarray], ...]"]
     translations: CoordinateSubspace = field(init=False)
     _rows: "tuple[tuple[Fraction, ...], ...]" = field(init=False, repr=False)
-    _rotation: tuple = field(init=False, repr=False)
+    rotation: Rotation = field(init=False)
     _twist_floats: "tuple[tuple[np.ndarray, np.ndarray], ...]" = field(init=False, repr=False)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, twists: "tuple[tuple[np.ndarray, np.ndarray], ...]") -> None:
         d = _whole(self.ambient, "ambient")
         if d < 1:
             raise ValueError(f"the ambient dimension must be at least 1, got {d}")
@@ -1284,7 +1353,7 @@ class IdentityComponent:  # concept: group | role: part | kind: set
         n = _rotation_count(d)
         parsed: list[tuple[np.ndarray, np.ndarray]] = []
         rows: list[list[Fraction]] = []
-        for twist in self.twists:
+        for twist in twists:
             if len(twist) != 2:
                 raise ValueError(f"a twist is a pair (omega, v), got {len(twist)} entries")
             omega = np.array(twist[0], dtype=float)
@@ -1320,10 +1389,9 @@ class IdentityComponent:  # concept: group | role: part | kind: set
             axes.append(nonzero[0])
         translations = CoordinateSubspace(d, tuple(sorted(axes)))
         object.__setattr__(self, "ambient", d)
-        object.__setattr__(self, "twists", tuple(parsed))
         object.__setattr__(self, "translations", translations)
         object.__setattr__(self, "_rows", tuple(tuple(r) for r in basis))
-        object.__setattr__(self, "_rotation", self._classify(d, rotating, translations))
+        object.__setattr__(self, "rotation", self._classify(d, rotating, translations))
         object.__setattr__(
             self,
             "_twist_floats",
@@ -1334,17 +1402,15 @@ class IdentityComponent:  # concept: group | role: part | kind: set
         )
 
     @staticmethod
-    def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> tuple:
-        """The rotation part: ``("none",)``, ``("axis", a, pitch)``, ``("so3",)``, ``("so2",)`` or ``("general", k)``.
+    def _classify(d: int, rotating: "list[list[Fraction]]", translations: CoordinateSubspace) -> Rotation:
+        """The rotation part: :class:`NoRotation`, :class:`AxisRotation` or :class:`FullRotation`.
 
         A rotation row that moves its axis off the origin (a component of ``v`` outside the translations and the axis)
         is refused: a posed centre belongs to the level of the region partition and not to the group.
         """
         n = _rotation_count(d)
         if not rotating:
-            return ("none",)
-        if d >= 4:
-            return ("general", len(rotating))
+            return NoRotation()
         for r in rotating:
             off = [i for i, x in enumerate(r[n:]) if x != 0 and i not in translations.axes]
             if d == 3 and len(rotating) == 1:
@@ -1360,11 +1426,11 @@ class IdentityComponent:  # concept: group | role: part | kind: set
         if d == 3 and len(rotating) == 1:
             r = rotating[0]
             a = next(i for i, x in enumerate(r[:n]) if x != 0)
-            return ("axis", a, r[n + a] / r[a])
+            return AxisRotation(a, r[n + a] / r[a])
         if d == 3 and len(rotating) == 3:
-            return ("so3",)
+            return FullRotation(3)
         if d == 2 and len(rotating) == 1:
-            return ("so2",)
+            return FullRotation(2)
         raise ValueError(f"the rotation part of a group in dimension {d} has dimension {len(rotating)}, which cannot close")
 
     # -- the data -------------------------------------------------------------------------------------------------
@@ -1372,12 +1438,7 @@ class IdentityComponent:  # concept: group | role: part | kind: set
     @property
     def dim(self) -> int:
         """The rank of the rotation part (not :attr:`lie_dimension`, which counts the translations too)."""
-        kind = self._rotation[0]
-        if kind in ("axis", "so2"):
-            return 1
-        if kind == "so3":
-            return 3
-        return self._rotation[1] if kind == "general" else 0
+        return self.rotation.rank
 
     @property
     def lie_dimension(self) -> int:
@@ -1389,40 +1450,31 @@ class IdentityComponent:  # concept: group | role: part | kind: set
         """The rotation parts as 3x3 skew matrices (defined for d = 3): none, one axis, or the three coordinate rotations."""
         if self.ambient != 3:
             raise ValueError(f"the rotation generators are 3x3 skew matrices, defined for d = 3, not d = {self.ambient}")
-        kind = self._rotation[0]
-        if kind == "none":
+        rotation = self.rotation
+        if isinstance(rotation, NoRotation):
             return ()
-        if kind == "axis":
-            return (_skew(np.eye(3)[self._rotation[1]]),)
+        if isinstance(rotation, AxisRotation):
+            return (_skew(np.eye(3)[rotation.axis]),)
         return tuple(_skew(e) for e in np.eye(3))
 
     @property
     def axis(self) -> np.ndarray:
         """The torus axis, a unit vector.  Only a one-dimensional component of a group in space has one."""
-        if self._rotation[0] != "axis":
+        if not isinstance(self.rotation, AxisRotation):
             raise ValueError(f"only a torus has an axis; this component has rotation rank {self.dim}.")
-        return np.eye(3)[self._rotation[1]]
+        return np.eye(3)[self.rotation.axis]
 
     @property
     def pitch(self) -> Fraction:
         """The translation along the axis that goes with a unit rotation: zero unless the axis is outside the translations."""
-        return self._rotation[2] if self._rotation[0] == "axis" else Fraction(0)
+        return self.rotation.pitch if isinstance(self.rotation, AxisRotation) else Fraction(0)
 
     # -- membership and the algebra -------------------------------------------------------------------------------
 
     def _contains_matrix(self, Q: np.ndarray, atol: float) -> bool:
         r"""The linear part :math:`Q` lies in the rotation group of :math:`G^0`: the identity for a finite group, a proper
         motion fixing the axis for a torus, any proper motion for :math:`SO(3)` or :math:`SO(2)`."""
-        kind = self._rotation[0]
-        d = self.ambient
-        if kind in ("none", "general"):
-            return bool(np.abs(Q - np.eye(d)).max() <= atol)
-        if np.linalg.det(Q) < 0.0:
-            return False
-        if kind == "axis":
-            e = np.eye(3)[self._rotation[1]]
-            return bool(np.abs(Q @ e - e).max() <= atol)
-        return True
+        return bool(self.rotation.holds(Q[None], atol)[0])
 
     def contains_element(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
         r"""The LINEAR part of ``motion`` lies in the rotation group of :math:`G^0` (the translations belong to
@@ -1566,15 +1618,15 @@ def _require_polar(component: IdentityComponent) -> None:
     :math:`h = 0` the field :math:`\omega\times p` is hypersurface-orthogonal.  With no rotation :math:`N_x = U^\perp` is
     constant, and with :math:`\mathfrak{so}(3)` it is the radial line or 0.
     """
-    kind = component._rotation
-    if kind[0] != "axis" or kind[2] == 0:
+    kind = component.rotation
+    if not isinstance(kind, AxisRotation) or kind.pitch == 0:
         return
-    axis = kind[1]
+    axis = kind.axis
     others = tuple(i for i in range(component.ambient) if i != axis)
     if component.translations.axes == others:
         return
     raise NonPolarAction(
-        f"the action is not polar: rotation axis {axis}, pitch {float(kind[2])!r}, translation axes "
+        f"the action is not polar: rotation axis {axis}, pitch {float(kind.pitch)!r}, translation axes "
         f"{component.translations.axes}; Frobenius residual h/sqrt(rho^2+h^2) at distance rho from the axis"
     )
 
@@ -1640,13 +1692,13 @@ class _CosetRules:  # concept: group | role: part | kind: element
 
     def __init__(self, component: IdentityComponent, lattice: Lattice) -> None:
         self.d = component.ambient
-        self.kind = component._rotation
+        self.kind = component.rotation
         self.pitch = component.pitch
         self.U = frozenset(component.translations.axes)
         self.L = {a: Fraction(x) for a, x in zip(lattice.axes.axes, lattice.lengths)}
         self.identity = _identity_ints(self.d)
         #: A rotation group with a pitch has no non-identity linear part inside its cosets (see :meth:`same_coset`).
-        self.rigid = self.kind[0] in ("none", "general") or self.pitch != 0
+        self.rigid = isinstance(self.kind, NoRotation) or self.pitch != 0
 
     def reduce(self, t: "tuple[Fraction, ...]") -> "tuple[Fraction, ...]":
         out = []
@@ -1661,13 +1713,16 @@ class _CosetRules:  # concept: group | role: part | kind: element
         return tuple(out)
 
     def linear(self, Q: "tuple[int, ...]") -> bool:
-        """``Q`` lies in the rotation group of the continuous part (the identity when that part is none or a screw)."""
+        """``Q`` lies in the rotation group of the continuous part (the identity when that part is none or a screw).
+
+        The exact-integer instance of the ``holds`` predicate of the rotation classes (:meth:`AxisRotation.holds`), which reads a float stack; a gate compares the two on the
+        signed permutations of each rotation kind."""
         if self.rigid:
             return Q == self.identity
         if _int_determinant(Q, self.d) != 1:
             return False
-        if self.kind[0] == "axis":
-            a, d = self.kind[1], self.d
+        if isinstance(self.kind, AxisRotation):
+            a, d = self.kind.axis, self.d
             return all(Q[i * d + a] == (1 if i == a else 0) for i in range(d))
         return True
 
@@ -1681,8 +1736,8 @@ class _CosetRules:  # concept: group | role: part | kind: element
         for j, length in self.L.items():
             if image[j] not in self.L or self.L[image[j]] != length:
                 raise ValueError(f"I1: a linear part does not normalise the lattice (axis {j} goes to axis {image[j]})")
-        if self.kind[0] == "axis" and image[self.kind[1]] != self.kind[1]:
-            raise ValueError(f"I1: a linear part does not normalise the rotation about axis {self.kind[1]}")
+        if isinstance(self.kind, AxisRotation) and image[self.kind.axis] != self.kind.axis:
+            raise ValueError(f"I1: a linear part does not normalise the rotation about axis {self.kind.axis}")
 
     def same_coset(self, p: "tuple", q: "tuple") -> bool:
         """Do ``p`` and ``q`` lie in one coset?  Raises (invariant I2) when their linear parts agree up to the rotation group
@@ -1690,8 +1745,8 @@ class _CosetRules:  # concept: group | role: part | kind: element
         d = self.d
         Qd = _int_product(_int_transpose(p[0], d), q[0], d)
         if not self.linear(Qd):
-            if self.pitch != 0 and self.kind[0] == "axis" and _int_determinant(Qd, d) == 1:
-                a = self.kind[1]
+            if self.pitch != 0 and isinstance(self.kind, AxisRotation) and _int_determinant(Qd, d) == 1:
+                a = self.kind.axis
                 if all(Qd[i * d + a] == (1 if i == a else 0) for i in range(d)):
                     raise ValueError(
                         "I2: closure fails, the product of two representatives is a turn about the axis of a screw, "
@@ -1730,24 +1785,32 @@ class _CosetSet:  # concept: group | role: part | kind: element
 
 
 def _canonical_cosets(
-    component: IdentityComponent, lattice: Lattice, motions: "tuple[RigidMotion, ...]"
-) -> "tuple[RigidMotion, ...]":
+    component: IdentityComponent,
+    lattice: Lattice,
+    motions: "tuple[RigidMotion, ...]",
+    shifts: "tuple[tuple[Fraction, ...], ...] | None" = None,
+) -> "CosetMotions":
     r"""The canonical coset representatives of the group generated by ``motions``, ``component`` and ``lattice``.
 
     The cosets of :math:`G^0(U+\Lambda)` are found by closing the generators exactly in the rationals (a shift that
     disagrees with its linear part raises, invariant I2).  The identity coset is represented by the identity; every other
     coset by the signed permutation :func:`_coset_key` picks (the fewest entries differing from the identity, then the least
-    row-major tuple), paired with its reduced shift; the tuple lists the identity coset first and the others sorted.
+    row-major tuple), paired with its reduced shift; the tuple lists the identity coset first and the others sorted.  The
+    reduced shifts are rationals and stay rationals in the result (:attr:`CosetMotions.exact`): a shift reduced modulo a
+    lattice length is in general not a double, and the motions carry its nearest double.  ``shifts``, when given, are the
+    exact translations of ``motions`` (the canonical form of a group read back from its own cosets); otherwise each
+    translation is read as the exact value of its double.
     """
     d = component.ambient
     rules = _CosetRules(component, lattice)
     generators = []
-    for m in motions:
+    for k, m in enumerate(motions):
         Q = _signed_permutation_ints(m.linear)
         if Q is None:
             raise ValueError("the linear part of a coset representative must be a coordinate signed permutation")
         rules.require_normalising(Q)
-        generators.append((Q, rules.reduce(tuple(_exact(x, "a shift") for x in m.translation))))
+        exact = shifts[k] if shifts is not None else tuple(_exact(x, "a shift") for x in m.translation)
+        generators.append((Q, rules.reduce(tuple(exact))))
     cosets = _CosetSet(rules)
     start = (rules.identity, tuple(Fraction(0) for _ in range(d)))
     cosets.add(start)
@@ -1769,13 +1832,11 @@ def _canonical_cosets(
             least = min((P for P in permutations if rules.linear(_int_product(Qt, P, d))), key=_coset_key)
         others.append((least, t))
     others.sort(key=lambda item: (_coset_key(item[0]), item[1]))
-    out = []
-    for Q, t in [((rules.identity), cosets.items[0][1])] + [(q, t) for q, t in others]:
-        values = [float(x) for x in t]
-        if any(Fraction(v) != x for v, x in zip(values, t)):
-            raise ValueError(f"a reduced shift {tuple(map(str, t))} is not exactly a double")
-        out.append(RigidMotion(np.array(Q, dtype=float).reshape(d, d), np.array(values)))
-    return tuple(out)
+    pairs = [(rules.identity, cosets.items[0][1])] + others
+    return CosetMotions(
+        tuple(RigidMotion(np.array(Q, dtype=float).reshape(d, d), np.array([float(x) for x in t])) for Q, t in pairs),
+        tuple(tuple(t) for _, t in pairs),
+    )
 
 
 def _coset_key(Q: "tuple[int, ...]") -> "tuple[int, tuple[int, ...]]":
@@ -1797,11 +1858,18 @@ class CosetMotions:  # concept: group | role: part | kind: element
 
     The closure of the set (invariant I2) is decided exactly in the rationals when a :class:`Realization` is built from it;
     this type holds the motions and refuses a linear part that is not a coordinate signed permutation.
+
+    ``exact`` holds each motion's translation exactly, in the rationals, and is what the canonical form and the content
+    digest read: a shift reduced modulo a lattice length need not be a double, and its motion then carries the nearest one.
+    It is built from the ``shifts`` argument, which left out is the exact value of the motion's own doubles.
     """
 
     motions: "tuple[RigidMotion, ...]"
+    shifts: InitVar["tuple[tuple[Fraction, ...], ...] | None"] = None
+    exact: "tuple[tuple[Fraction, ...], ...]" = field(init=False)
+    _stack: "tuple[np.ndarray, np.ndarray]" = field(init=False, repr=False, compare=False)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, shifts: "tuple[tuple[Fraction, ...], ...] | None") -> None:
         motions = tuple(self.motions)
         if not motions:
             raise ValueError("a finite part has at least the identity coset; `motions` must not be empty")
@@ -1813,12 +1881,35 @@ class CosetMotions:  # concept: group | role: part | kind: element
         for m in motions:
             if _signed_permutation_ints(m.linear) is None:
                 raise ValueError(f"the linear part of a coset motion must be a coordinate signed permutation, got\n{m.linear}")
+        if shifts is None:
+            exact = tuple(tuple(Fraction(float(x)) for x in m.translation) for m in motions)
+        else:
+            exact = tuple(tuple(Fraction(x) for x in t) for t in shifts)
+            if len(exact) != len(motions) or any(
+                len(t) != m.dimension or any(float(x) != y for x, y in zip(t, m.translation)) for t, m in zip(exact, motions)
+            ):
+                raise ValueError("the exact shifts are the rationals whose nearest doubles are the translations of the motions")
         object.__setattr__(self, "motions", motions)
+        object.__setattr__(self, "exact", exact)
         object.__setattr__(self, "_stack", (np.stack([m.linear for m in motions]), np.stack([m.translation for m in motions])))
 
     @property
     def dimension(self) -> int:
         return self.motions[0].dimension
+
+
+def _snapped(motion: RigidMotion) -> RigidMotion:
+    """``motion`` with its linear part replaced by the coordinate signed permutation it lies within :data:`_ELEMENT_ATOL` of,
+    when there is one; the translation is never altered."""
+    Q = np.round(motion.linear)
+    if np.abs(motion.linear - Q).max() <= _ELEMENT_ATOL and _signed_permutation_ints(Q + 0.0) is not None:
+        return RigidMotion(Q + 0.0, motion.translation)
+    return motion
+
+
+def _family_name(tag: "Cn | Dnh") -> str:
+    """The name of a member of the families :math:`C_n` and :math:`D_{nh}`, rendered from its parameter."""
+    return f"C_{tag.n}" if isinstance(tag, Cn) else f"D_{tag.n}h"
 
 
 def _tag_text(tag: object) -> str:
@@ -1922,34 +2013,34 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         lattice_axes = set(self.lattice.axes.axes)
         if lattice_axes & set(self.component.translations.axes):
             raise ValueError("I3: the lattice axes and the translation axes must be disjoint")
-        kind = self.component._rotation
+        kind = self.component.rotation
         if lattice_axes:
-            if kind[0] == "axis":
-                if lattice_axes - {kind[1]}:
+            if isinstance(kind, AxisRotation):
+                if lattice_axes - {kind.axis}:
                     raise ValueError("I1: a rotation about one axis does not normalise a lattice along another axis")
-                if kind[2] != 0:
+                if kind.pitch != 0:
                     raise ValueError("I1: a lattice along the axis of a screw is not closed (the pitch is incommensurate)")
-            elif kind[0] != "none":
+            elif not isinstance(kind, NoRotation):
                 raise ValueError("I1: a rotation group does not normalise a lattice")
         if isinstance(self.finite, CosetMotions):
-            if _canonical_cosets(self.component, self.lattice, self.finite.motions) != self.finite.motions:
+            if _canonical_cosets(self.component, self.lattice, self.finite.motions, self.finite.exact) != self.finite:
                 raise ValueError(
                     "the finite part is not the canonical coset representatives of its group (identity first, least "
                     "signed permutations, shifts reduced); build the group with Realization.generated_by"
                 )
         else:
-            self._check_named()
+            self._check_named(self.finite)
         _require_polar(self.component)
 
-    def _check_named(self) -> None:
+    def _check_named(self, named: NamedPointGroup) -> None:
         if self.component.ambient != 3:
             raise ValueError(f"{_OBLIQUE_GROUP}: a named point group is a group in dimension 3")
         if self.lattice.axes.axes:
             raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no lattice")
-        if self.component._rotation[0] != "none":
+        if not isinstance(self.component.rotation, NoRotation):
             raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no continuous rotation")
         U = self.component.translations.axes
-        Qs, _ = _named_stack(self.finite.tag)  # type: ignore[union-attr]
+        Qs, _ = _named_stack(named.tag)
         for j in U:
             outside = [i for i in range(3) if i not in U]
             if outside and np.abs(Qs[:, outside, j]).max() > _ELEMENT_ATOL:
@@ -1973,6 +2064,11 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         translation subspace, rotation axis or lattice, an axis off the origin, a finite part of neither arm and a
         :class:`NamedPointGroup` with a shift or a lattice, with a ``ValueError`` naming the boundary.
 
+        A linear part within :data:`_ELEMENT_ATOL` of a coordinate signed permutation is that signed permutation exactly (a
+        half-turn built from ``cos`` and ``sin`` has entries of order :math:`10^{-16}`, and the group it generates must not
+        depend on that rounding), and a generator with no shift whose linear part already lies in the rotation group of the
+        continuous part adds nothing (a group has one form whichever redundant generators it is given).
+
         SCOPE-BOUNDARY[oblique-group] machinery: a canonical form of a group that is not coordinate-aligned; ruling: Q3 (a),
         the orchestrator, 2026-12-15, ontology_w6_spec section 4; revisit: a geometry whose group is not coordinate-aligned
         (none is in use).
@@ -1987,8 +2083,10 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
                 raise TypeError(f"the finite part is given as RigidMotions, got {type(m).__name__}")
             if m.dimension != d:
                 raise ValueError(f"a motion of dimension {m.dimension} cannot generate a group in dimension {d}")
+        motions = tuple(_snapped(m) for m in motions)
+        motions = tuple(m for m in motions if not (np.all(m.translation == 0.0) and component.contains_element(RigidMotion(m.linear))))
         if all(_signed_permutation_ints(m.linear) is not None for m in motions):
-            return cls(component, CosetMotions(_canonical_cosets(component, lattice, motions)), lattice)
+            return cls(component, _canonical_cosets(component, lattice, motions), lattice)
         return cls._named(motions, component, lattice)
 
     @classmethod
@@ -2017,7 +2115,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         if any(float(np.abs(m.translation).max()) > 0.0 for m in motions):
             raise ValueError(f"{_OBLIQUE_GROUP}: a named point group admits no shift")
         if all(_signed_permutation_ints(op.linear) is not None for op in _realized_ops(tag) or ()):
-            return cls(component, CosetMotions(_canonical_cosets(component, lattice, tuple(_realized_ops(tag) or ()))), lattice)
+            return cls(component, _canonical_cosets(component, lattice, tuple(_realized_ops(tag) or ())), lattice)
         return cls(component, NamedPointGroup(tag), lattice)
 
     # -- the named d = 3 groups ----------------------------------------------------------------------------------------
@@ -2108,21 +2206,18 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         """The canonical form, five parts in order: the dimension, the translation axes, the rotation kind (a pitch as a
         string pair), the lattice (sorted ``(axis, length)`` pairs, each length a string pair) and the finite part."""
         c = self.component
-        rotation = c._rotation
-        if rotation[0] == "axis":
-            rotation = ("axis", rotation[1], _pair(rotation[2]))
         lattice = tuple(sorted((a, _pair(Fraction(x))) for a, x in zip(self.lattice.axes.axes, self.lattice.lengths)))
         if isinstance(self.finite, CosetMotions):
             finite: tuple = ("cosets", tuple(
-                (_signed_permutation_ints(m.linear), tuple(_pair(Fraction(float(x))) for x in m.translation))
-                for m in self.finite.motions
+                (_signed_permutation_ints(m.linear), tuple(_pair(x) for x in t))
+                for m, t in zip(self.finite.motions, self.finite.exact)
             ))
         else:
             finite = ("tag", _tag_text(self.finite.tag))
         return (
             ("dimension", c.ambient),
             ("translations", c.translations.axes),
-            ("rotation", rotation),
+            ("rotation", c.rotation.content()),
             ("lattice", lattice),
             ("finite", finite),
         )
@@ -2151,7 +2246,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     def representatives(self) -> "tuple[RigidMotion, ...]":
         """One motion per coset of the continuous part and the lattice, the identity first (every element, for a finite group)."""
         if isinstance(self.finite, CosetMotions):
-            return self.finite.motions
+            return (_closure_order(self) if self.is_finite else None) or self.finite.motions
         return _named_elements(self.finite.tag)
 
     @property
@@ -2167,10 +2262,14 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     def name(self) -> str:
         """The name of the group: a string, never ``None``.
 
-        A named constructor's value answers that constructor's name (the first of the 27 named groups, in the order
-        Trivial first, that it equals); any other group answers a rendering of its canonical form that prints all five content
+        A member of the families :math:`C_n` and :math:`D_{nh}` that is not a signed-permutation group, and :math:`I_h`,
+        answers its name from its parameter; a signed-permutation group that a named constructor builds answers that
+        constructor's name (the first of the 27 named groups, in the order Trivial first, that it equals); any other group answers a rendering of its canonical form that prints all five content
         parts, so two different groups have two names.
         """
+        if isinstance(self.finite, NamedPointGroup):
+            tag = self.finite.tag
+            return tag.value if isinstance(tag, _NamedSubgroup) else _family_name(tag)
         for tag, group in _named_groups():
             if group == self:
                 return SubgroupOfO3(tag).name
@@ -2180,10 +2279,10 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
     def rotation_axis(self) -> "int | None":
         r"""The coordinate index of the axis every element of an AXIAL group in space fixes pointwise, else ``None``
         (:math:`D_{\infty h}` flips its axis, :math:`SO(3)` and :math:`O(3)` move it, a finite group has none)."""
-        kind = self.component._rotation
-        if self.dimension != 3 or kind[0] != "axis":
+        kind = self.component.rotation
+        if self.dimension != 3 or not isinstance(kind, AxisRotation):
             return None
-        a = kind[1]
+        a = kind.axis
         if all(np.array_equal(m.linear[:, a], np.eye(3)[a]) for m in self.representatives):
             return a
         return None
@@ -2206,7 +2305,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
 
     def _stack(self) -> "tuple[np.ndarray, np.ndarray]":
         if isinstance(self.finite, CosetMotions):
-            return self.finite._stack  # type: ignore[attr-defined]
+            return self.finite._stack
         return _named_stack(self.finite.tag)
 
     def contains_element(self, motion: RigidMotion, *, atol: float = _ELEMENT_ATOL) -> bool:
@@ -2220,14 +2319,8 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         d = self.dimension
         Qd = np.einsum("rji,jk->rik", Qs, Q)
         shift = np.einsum("rji,rj->ri", Qs, t[None, :] - ts)
-        kind = self.component._rotation
-        if kind[0] in ("none", "general"):
-            ok = np.abs(Qd - np.eye(d)).max(axis=(1, 2)) <= atol
-        else:
-            ok = np.linalg.det(Qd) > 0.0
-            if kind[0] == "axis":
-                a = kind[1]
-                ok &= np.abs(Qd[:, :, a] - np.eye(d)[a]).max(axis=1) <= atol
+        kind = self.component.rotation
+        ok = kind.holds(Qd, atol)
         U = self.component.translations.axes
         pitch = float(self.component.pitch)
         for i in range(d):
@@ -2237,7 +2330,7 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
             if i in self.lattice.axes.axes:
                 length = self.lattice.lengths[self.lattice.axes.axes.index(i)]
                 ok &= np.abs(x - length * np.round(x / length)) <= atol
-            elif kind[0] == "axis" and i == kind[1] and pitch != 0.0:
+            elif isinstance(kind, AxisRotation) and i == kind.axis and pitch != 0.0:
                 b, c = (i + 1) % 3, (i + 2) % 3
                 theta = np.arctan2(Qd[:, c, b], Qd[:, b, b])
                 turns = np.round((x / pitch - theta) / (2.0 * np.pi))
@@ -2363,20 +2456,34 @@ class Realization(ContentIdentity):  # concept: group | role: part | kind: set
         does not move a direction).  :math:`SO(3)` and :math:`O(3)` refuse until a consumer needs them.
         """
         pts = np.asarray(points, dtype=float)
-        kind = self.component._rotation[0]
-        if kind == "so3":
+        kind = self.component.rotation
+        if isinstance(kind, FullRotation) and kind.ambient == 3:
             raise NotImplementedError(
                 "a group with SO(3) as its identity component has no rotation axis to sample about, and its generic "
                 "images are not sampled another way; no consumer has needed them yet."
             )
         reps = self.representatives
-        if kind in ("none", "general"):
+        if isinstance(kind, NoRotation):
             return [pts @ r.linear.T for r in reps]
-        if kind == "axis":
+        if isinstance(kind, AxisRotation):
             rotations = [RigidMotion.rotation_about_axis(axis=self.component.axis, angle=a) for a in _INCOMMENSURATE_ANGLES]
         else:
             rotations = [RigidMotion(np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])) for a in _INCOMMENSURATE_ANGLES]
         return [pts @ (rotation @ r).linear.T for r in reps for rotation in rotations]
+
+
+@functools.cache
+def _closure_order(group: Realization) -> "tuple[RigidMotion, ...] | None":
+    """The elements of a finite group in the order its generating set closes to when it is one of the named finite groups,
+    else ``None`` (its canonical coset order stands).
+
+    The readers that pair a group's elements with a recorded list (the certificates of a measure's invariance) hold
+    the order in which a named group has always listed them.  The order is a function of the value, so two equal
+    groups list the same elements."""
+    for tag, named in _named_groups():
+        if _realized_ops(tag) is not None and named == group:
+            return _named_elements(tag)
+    return None
 
 
 @functools.cache
