@@ -33,8 +33,10 @@ from enum import Enum
 
 import numpy as np
 
-#: The letters of :math:`\mathbb{R}^3`'s coordinate axes, positional-by-axis:
-#: the single table of the axis↔letter crosswalk. Two conventions key on it.
+#: The three axis letters, positional-by-axis: the single table of the axis↔letter crosswalk. Two readings key on it.
+#: The point groups read a letter as an axis of :math:`\mathbb{R}^3`. A face reads it as the position of a coordinate
+#: of the section the box lives in, never as a column of :math:`\mathbb{R}^3` (on an :math:`(r, z)` mesh ``y`` is
+#: the axial coordinate, column 2), and its :math:`\mathbb{R}^3` column comes from the section's normal. Two conventions key on it.
 #: The face names ``"{axis}min"`` / ``"{axis}max"`` that
 #: :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`, the trace space,
 #: :attr:`SNProblem.bc <orpheus.sn.problem.SNProblem.bc>` and the sweep

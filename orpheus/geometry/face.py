@@ -16,6 +16,7 @@ imports them from.
 
 from __future__ import annotations
 
+import operator
 from dataclasses import dataclass
 from typing import Literal
 
@@ -35,7 +36,8 @@ class Face:  # concept: face | role: head | kind: set
     Raises
     ------
     TypeError
-        If ``axis`` or ``sign`` is not an ``int`` (a ``bool`` is not one).
+        If ``axis`` or ``sign`` is not an integer (``operator.index`` accepts it: a numpy integer passes and is stored as an
+        ``int``; a ``bool``, a float and a string do not).
     ValueError
         If ``axis`` is not in ``0 <= axis < 3`` or ``sign`` is not ``-1`` or ``+1``.
     """
@@ -45,8 +47,13 @@ class Face:  # concept: face | role: head | kind: set
 
     def __post_init__(self) -> None:
         for label, value in (("axis", self.axis), ("sign", self.sign)):
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise TypeError(f"Face {label} must be an int, got {value!r} of type {type(value).__name__}")
+            try:
+                if isinstance(value, bool):
+                    raise TypeError
+                whole = operator.index(value)
+            except TypeError:
+                raise TypeError(f"Face {label} must be an int, got {value!r} of type {type(value).__name__}") from None
+            object.__setattr__(self, label, whole)  # an integer-like (a numpy integer) is stored as the int it indexes
         if not 0 <= self.axis < len(AXIS_NAMES):
             raise ValueError(f"Face axis {self.axis} is outside the named-axis inventory {AXIS_NAMES}")
         if self.sign not in _SUFFIX_OF_SIGN:
@@ -60,12 +67,12 @@ class Face:  # concept: face | role: head | kind: set
     @property
     def opposite(self) -> Face:
         r"""The face across the box: the same axis, the opposite outward normal."""
-        return Face(self.axis, -self.sign)  # type: ignore[arg-type]
+        return Face(self.axis, -self.sign)
 
     @staticmethod
     def all() -> tuple[Face, ...]:
         r"""The six faces in the order ``xmin, xmax, ymin, ymax, zmin, zmax``."""
-        return tuple(Face(axis, sign) for axis in range(len(AXIS_NAMES)) for sign in (-1, +1))  # type: ignore[arg-type]
+        return tuple(Face(axis, sign) for axis in range(len(AXIS_NAMES)) for sign in (-1, +1))
 
     @staticmethod
     def parse(s: str) -> Face:

@@ -33,8 +33,8 @@ Key facts
   is column 2 of :math:`\mathbb{R}^3`.
 * **The letters have one home.** The table of the three letters and its
   inverse live in :mod:`orpheus.geometry.coord`
-  (:data:`~orpheus.geometry.coord.AXIS_NAMES`,
-  :data:`~orpheus.geometry.coord.AXIS_INDEX`), the lowest module that every
+  (``orpheus.geometry.coord.AXIS_NAMES``,
+  ``orpheus.geometry.coord.AXIS_INDEX``), the lowest module that every
   user of a letter already imports. The face module imports them from there
   and ``coord`` imports nothing from a face module. The string-keyed
   functions of :mod:`orpheus.geometry.faces` (``face_name``,
@@ -67,9 +67,13 @@ pair :math:`(a, s)` determines the face and the normal both,
    \hat n_{(a,s)} = s\,\hat e_a, \qquad
    (a, s) \in \{0, 1, 2\} \times \{-1, +1\}.
 
-The constructor of :class:`Face` raises unless the axis is an ``int`` in
-:math:`\{0, 1, 2\}` and the sign is the ``int`` :math:`-1` or :math:`+1`; a
-``bool`` is not an ``int`` here, and a float is refused. There is no state
+The constructor of :class:`Face` raises unless the axis is an integer in
+:math:`\{0, 1, 2\}` and the sign is the integer :math:`-1` or :math:`+1`. An
+integer is anything ``operator.index`` accepts, so a numpy integer passes and
+is stored as the ``int`` it indexes; a ``bool`` is not an integer here, and a
+float or a string is refused with ``TypeError``. The string-keyed
+``face_name`` hands its arguments to the constructor unchanged, so it refuses
+the same inputs. There is no state
 of the type that is not a face.
 
 The face across the box

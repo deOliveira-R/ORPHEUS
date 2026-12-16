@@ -4,7 +4,7 @@ G03m. On five frames built by ``angular_frame`` (numerics only, verdicts read): 
 DENSE ``folded_product(2, 4)`` L = 2, ``product(4, 4)`` L = 2 and ``level_symmetric(4)`` L = 3. ``FromFrame.form`` is ``Diag(diag G)`` on the diagonal
 verdict and ``DenseMetric.of(symmetrised G, kernel, side=METRIC)`` on the dense one, byte-equal to the frame's ``discrete_gram`` symmetrised; a diagonal
 head's end pair is the one spelling of every diagonal factor (N10a, #756: the row ``test_diagonal_end_one_spelling.py::test_a_diagonal_factor_has_one_end_pair`` and the hand statement of
-``cross_method/w1/test_diagonal_end_oracle.py``); a dense head gives no entry and its form with the face flipped equals the Gram stated with ``face=GRAM``
+``cross_method/w1/test_diagonal_end_oracle.py``); a dense head gives no entry and its form with the face flipped equals the Gram stated with ``side=GRAM``
 in both faces and in content digest; ``origin.frame is frame``.
 
 (G03n, the reader's counting and ``NoForm`` entries, retired with ``_axis_entries`` at N04: a counting form is a form that is applied, a ``NoForm`` slot is skipped by the walk, gated by G04e and G04f. The refusal of a ``Declared`` dense axis, ELEGANCE-DEBT #755, retired with the overlay: a ``Declared`` axis holding a ``DenseMetric`` is a factor on a dense form like any other.)

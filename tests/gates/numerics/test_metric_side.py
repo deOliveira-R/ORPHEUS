@@ -16,7 +16,8 @@ Every name the unit mints is imported inside the test bodies. Both gates are int
   ``DenseMetric.content_parts`` (the schema leg reddens).
 
 Every test is ``foundation``; claim kind THEOREM for G1c (a naming law over the production classes), REFERENCE for
-G1d (the expected bytes are written out here, not read off the encoder).
+G1d (substring pins of the schema and member chunks written out here, not read off the encoder; the digest leg compares two
+readings of one encoder).
 """
 
 from __future__ import annotations

@@ -24,7 +24,7 @@ On the density end the form of :math:`S/K` is the Schur complement of the axis f
 minimum: the quadratic form made stationary over each coset of :math:`K`. A form that is indefinite on :math:`K` has no minimum, and
 the Schur complement is still defined; on a diagonal form it is the weights on :math:`S \setminus K`, whatever their signs, and zero
 elsewhere.
-The form is computed once, at construction, so a constructed factor always has its form. On the integrated end it is the inverse face of its density partner: the density form with its ``face`` flipped
+The form is computed once, at construction, so a constructed factor always has its form. On the integrated end it is the inverse face of its density partner: the density form with its ``side`` flipped
 on a dense form (:meth:`~orpheus.numerics.metric.DenseMetric.flipped`, one stated matrix and no second inversion), the dual
 metric of the density form on a diagonal form.
 
@@ -282,7 +282,7 @@ class Factor(ContentIdentity):  # concept: factor | role: head | kind: space
 
     def _form_in(self, chart: VarianceChart) -> DiagonalMetric | DenseMetric | DualMetric:
         r"""The form of the density partner read in ``chart``: the density form where ``chart`` is DENSITY, and on the integrated end its inverse face (the
-        dense form with its ``face`` flipped, the dual metric of a diagonal form). It maps the coordinates of an element in ``chart`` to those in the other chart.
+        dense form with its ``side`` flipped, the dual metric of a diagonal form). It maps the coordinates of an element in ``chart`` to those in the other chart.
 
         The factor holds the density form (``_induced``) whatever its own chart is, so both faces are read here, never rebuilt through a partner factor.
         """

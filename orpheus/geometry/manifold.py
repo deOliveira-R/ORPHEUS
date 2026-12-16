@@ -1420,7 +1420,7 @@ POINT = Point()
 # ---------------------------------------------------------------------------
 
 # The axis table (``AXIS_NAMES`` / ``AXIS_INDEX``) lives in
-# :mod:`orpheus.geometry.faces` and is imported above. It lived HERE from
+# :mod:`orpheus.geometry.coord` (``faces`` re-exports it) and is imported above. It lived HERE from
 # 2026-09-02 to 2026-09-03 because this module could not import ``symmetry``
 # at module scope, and moved back to ``symmetry`` (as ``AXIS_LETTER``) with R2
 # of #434 when the import direction reversed (`[M]` keeping it here under the

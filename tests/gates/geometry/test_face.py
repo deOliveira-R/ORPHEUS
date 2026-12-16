@@ -58,12 +58,36 @@ def test_the_parse_edge_refuses_every_other_string(bad: str) -> None:
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize("axis, sign", [(3, 1), (0, 0), (-1, 1), (0, 2), (1, -2)])
+@pytest.mark.parametrize("axis, sign", [(3, 1), (0, 0), (-1, 1), (0, 2), (1, -2), (True, 1), (0, True), (1.0, 1), (0, 1.0), ("1", 1)])
 def test_the_constructor_refuses_a_non_face(axis: int, sign: int) -> None:
     from orpheus.geometry.face import Face
 
     with pytest.raises((ValueError, TypeError)):
         Face(axis, sign)  # type: ignore[arg-type]
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("axis, sign", [(True, 1), (0, True), (1.0, 1), (0, 1.0), (0.7, 1)])
+def test_the_type_refusal_is_a_type_error_and_the_string_door_shares_it(axis: object, sign: object) -> None:
+    from orpheus.geometry.face import Face
+    from orpheus.geometry.faces import face_name
+
+    with pytest.raises(TypeError):
+        Face(axis, sign)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        face_name(axis, sign)  # type: ignore[arg-type]
+
+
+@pytest.mark.foundation
+def test_a_numpy_integer_is_a_face_and_is_stored_as_an_int() -> None:
+    import numpy as np
+
+    from orpheus.geometry.face import Face
+    from orpheus.geometry.faces import face_name
+
+    f = Face(np.int64(1), np.int64(-1))
+    assert f == Face(1, -1) and hash(f) == hash(Face(1, -1)) and type(f.axis) is int and type(f.sign) is int
+    assert face_name(np.int64(1), np.int64(1)) == "ymax"
 
 
 @pytest.mark.foundation

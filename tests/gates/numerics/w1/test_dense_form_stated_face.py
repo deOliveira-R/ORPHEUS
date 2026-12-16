@@ -5,17 +5,17 @@ On the 21 harness Grams (17 frame-built, 4 hand-written), each built once in thi
 stated matrix and the face of ``d``; ``d.flipped()``'s ``matrix`` and ``inverse_matrix`` are ``d``'s ``inverse_matrix`` and ``matrix``; the form stated as
 ``G+`` (``DenseMetric.of(d.matrix, kernel=k, side=METRIC)``) has a content digest different from ``d``'s (21 of 21: a field differs) and the same ``metric``
 face bytes; one stated matrix at the two faces is two digests; ``replace(d, inverse_matrix=)`` and ``replace(d, matrix=)`` raise (both are derived);
-``inverse_of`` is not an attribute of ``DenseMetric`` and ``DenseMetric.of(m, kernel=k)`` without ``face`` raises ``TypeError``; a matrix stated at either
+``inverse_of`` is not an attribute of ``DenseMetric`` and ``DenseMetric.of(m, kernel=k)`` without ``side`` raises ``TypeError``; a matrix stated at either
 face is taken as stored (``.matrix`` has the bytes of the matrix handed, the other face is its exact-count inverse); and, by ``ast``, no ``replace(`` in
-``orpheus/`` passes a dense form's own field (``form``, ``face``, ``stated``, ``kernel``, ``matrix`` or ``inverse_matrix``) except the ONE in
+``orpheus/`` passes a dense form's own field (``form``, ``side``, ``stated``, ``kernel``, ``matrix`` or ``inverse_matrix``) except the ONE in
 ``DenseMetric.flipped``, which is the flip: ``flipped`` is ``replace`` of the face, so a ``replace`` of a dense form's face anywhere else is the flip
 spelled by hand, and a ``replace`` of its pair is a second form built beside the constructor. The ``ast`` leg reads keywords, not the receiver's type, so
 a ``replace`` on a form that passes none of the six fields is outside it.
 
 Exact on any host: every byte comparison is of a computation with the same computation (``replace``, a double flip) or a field with itself; the gate
 does not assert the host-arithmetic count of Grams on which ``replace`` moved the gram face before the unit. First red at ``ff305e0f``: import-only
-(``Face``, ``flipped`` and the ``face`` keyword do not exist). Mutations: the second face re-derived from ``matrix`` (the N01 defect: the flip is not the other
-face), ``flipped()`` returns ``self``, ``face`` dropped from the content, ``inverse_of`` kept as a method.
+(``MetricSide``, ``flipped`` and the ``side`` keyword do not exist). Mutations: the second face re-derived from ``matrix`` (the N01 defect: the flip is not the other
+face), ``flipped()`` returns ``self``, ``side`` dropped from the content, ``inverse_of`` kept as a method.
 """
 
 from __future__ import annotations

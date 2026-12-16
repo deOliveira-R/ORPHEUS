@@ -4,10 +4,10 @@ r"""G03f: the form a subquotient induces (N03, spec 7.4).
 the form of the density factor on ``S`` whole, ``K = Coord(n, (0,))`` is the Schur complement of ``G`` by index 0 to ``1e-12`` (two sections differ by
 ``e_0 r``: the coordinate restriction differs from it by O(1)), with kernel ``Coord(n, (0,))``; the form of the integrated factor on ``V/Coord(n, (0,))``
 (the ``riesz`` image of the density factor on ``Sub(S)``, ``S = (1, 2, 3)``) is ``(G_SS)^-1`` to ``1e-12`` and not ``(G^-1)_SS``, and it is the density form
-with its ``face`` flipped. Over EVERY pair ``(S, K)`` of ``n = 4`` and ``n = 6`` with a positive-dimensional quotient the integrated face has exactly
+with its ``side`` flipped. Over EVERY pair ``(S, K)`` of ``n = 4`` and ``n = 6`` with a positive-dimensional quotient the integrated face has exactly
 zero rows and columns on ``K ∪ (I minus S)`` (the leg that carries the inverse-route mutation: the full-matrix SVD route leaks on 4 of the 65 pairs
-of ``n = 4``). The exact ``Coord`` admission: ``DenseMetric.of(diag([1, 2]), kernel=Coord(2, (1,)), face=METRIC)`` is refused ("kernel is not declared by
-a spanned subspace") and ``DenseMetric.of(diag([1, 0]), kernel=Coord(2, (1,)), face=METRIC)`` builds. The dense ``Spanned`` arm: both forms are built and
+of ``n = 4``). The exact ``Coord`` admission: ``DenseMetric.of(diag([1, 2]), kernel=Coord(2, (1,)), side=METRIC)`` is refused ("kernel is not declared by
+a spanned subspace") and ``DenseMetric.of(diag([1, 0]), kernel=Coord(2, (1,)), side=METRIC)`` builds. The dense ``Spanned`` arm: both forms are built and
 ``form(image) * form(V/Spanned)`` is the identity on the quotient to ``1e-12``. The zero-dimensional state on a dense axis is refused AT CONSTRUCTION
 ("the induced dense form is the zero form, which DenseMetric does not spell"); a deficient dense axis with a proper ``Coord`` ``S`` is refused with
 "subspace intersection is undecided", and the raise in ``declaration.py::intersect`` carries a ``SCOPE-BOUNDARY[guard]`` tag the ledger's predicate
@@ -16,7 +16,7 @@ accepts. A constructed factor always reads, and ``riesz`` and ``dual`` are total
 with their forms, raise nothing.
 
 Exact on any host (a tolerance of ``1e-12`` between computations, exact zeros by construction of the live-block embedding, message fragments).
-First red at ``ff305e0f``: import-only (``orpheus.numerics.factor``; ``Face`` and the ``face`` keyword do not exist). Mutations: replace the Schur complement by
+First red at ``ff305e0f``: import-only (``orpheus.numerics.factor``; ``MetricSide`` and the ``side`` keyword do not exist). Mutations: replace the Schur complement by
 the coordinate section (reddens by 3.09), use ``(G^-1)_SS`` for the integrated form (by 2.0e-01), the full-matrix SVD route for the inverse face (the
 all-pairs leg), the exact ``Coord`` test dropped, the image form taken as the stated matrix with no flip (off the identity by 207).
 """

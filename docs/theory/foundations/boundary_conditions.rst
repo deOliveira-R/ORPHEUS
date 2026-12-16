@@ -9679,14 +9679,15 @@ per face by ``resolve_boundary_conditions``.)
    C4 — to the bottom of the SN dependency graph, next to the axis
    primitives it names; a later step moved it down again, to
    :mod:`orpheus.numerics.coproduct_layout` (below), and since layer DAG WP-B
-   (2026-10-22) it lives in :mod:`orpheus.geometry.faces`, from which the
+   (2026-10-22) it lived in :mod:`orpheus.geometry.faces`; it is now defined in
+   :mod:`orpheus.geometry.coord`, which ``faces`` re-exports until that module retires, and from which the
    axis module re-exports it. ``sweep_graph`` re-exported it only outward;
    ``sweep_schedule`` and ``loss_representation`` now import it
    downward. At C4 this put the single source of the axis↔name crosswalk
    in the same module as :class:`~orpheus.mesh.axis.FaceLabel`, the
    walk's in/outflow-face derivation, and the schedule's
    outgoing-face derivation. Today the crosswalk is single-sourced in
-   :mod:`orpheus.geometry.faces`; ``FaceLabel.face_name`` and the schedule
+   :mod:`orpheus.geometry.coord`; ``FaceLabel.face_name`` and the schedule
    read it from there, and no consumer hand-lists
    ``("x", ...), ("y", ...)`` pairs.
 
@@ -10407,7 +10408,7 @@ and a gate-only ``mesh`` parameter on the trace factory.
 ``trace_space._FACE_NORMALS`` was a hand-listed **four-entry**
 transcription (``xmin`` / ``xmax`` / ``ymin`` / ``ymax``) — it had no
 ``zmin`` / ``zmax`` rows, the silent :math:`d = 3` blocker. C5.3
-derives the table from :data:`~orpheus.geometry.faces.AXIS_NAMES`
+derives the table from :data:`~orpheus.geometry.coord.AXIS_NAMES`
 so every axis-aligned face (all **six** at :math:`d = 3`) is present by
 construction: face ``"{axis}min"`` has outward normal
 :math:`-\hat e_{\text{axis}}`, face ``"{axis}max"`` has :math:`+\hat
@@ -10422,7 +10423,7 @@ string-name world. :mod:`orpheus.mesh.axis` re-exports it, so SN consumers
 are unchanged; the trace space (a ``numerics`` leaf) then read it
 without depending on ``sn``. Since layer DAG WP-B (2026-10-22) the naming half
 of that crosswalk (``AXIS_NAMES``, ``face_name``, ``face_normal``,
-``face_opposite``) lives in :mod:`orpheus.geometry.faces`: a face's name and
+``face_opposite``) lived in :mod:`orpheus.geometry.faces` from 2026-10-22 (``AXIS_NAMES`` itself is now defined in :mod:`orpheus.geometry.coord`, and ``faces`` re-exports it): a face's name and
 normal are statements about the domain and need no measure, so geometry is
 their home, and :mod:`~orpheus.numerics.coproduct_layout` keeps only the
 flat-buffer descriptor and the streaming-normal measure.

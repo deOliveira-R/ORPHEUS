@@ -21,6 +21,9 @@ point groups (:mod:`orpheus.geometry.symmetry`) read it to name the axis of
 functions here delegate to :class:`~orpheus.geometry.face.Face`, the typed face,
 and ``FACE_NAMES`` is derived there.
 
+This module is transitional: it is deleted at U11 of ``.claude/plans/ontology_w6_spec.md`` section 6.9, and its
+importers then read the letters from :mod:`orpheus.geometry.coord` and the face from :mod:`orpheus.geometry.face`.
+
 This module imports :mod:`orpheus.geometry.coord` (the letters and the 1-D face
 inventory of :func:`face_inventory`) and :mod:`orpheus.geometry.face`.
 """
@@ -77,6 +80,9 @@ def face_name(axis: int, outward_sign: int) -> str:
 
     Raises
     ------
+    TypeError
+        If ``axis`` or ``outward_sign`` is not an integer (a numpy integer is one; a ``bool``, a float and a string
+        are not).
     ValueError
         If ``axis`` is outside the named-axis inventory, or ``outward_sign``
         is not ``±1``. Both are fail-loud rather than clamped: a caller that
@@ -87,7 +93,7 @@ def face_name(axis: int, outward_sign: int) -> str:
     >>> face_name(0, -1), face_name(1, +1)
     ('xmin', 'ymax')
     """
-    return Face(int(axis), int(outward_sign)).name
+    return Face(axis, outward_sign).name
 
 
 def face_normal(face: str) -> tuple[int, int]:

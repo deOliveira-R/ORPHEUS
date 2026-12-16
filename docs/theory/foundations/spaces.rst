@@ -2919,7 +2919,7 @@ cannot be spelled.
 :attr:`~orpheus.numerics.metric.MetricSide.METRIC` (the matrix ``apply`` multiplies by) or
 :attr:`~orpheus.numerics.metric.MetricSide.GRAM` (the matrix ``apply_inverse`` multiplies by). Both faces are functions of those two
 fields and the declared kernel: the stated matrix is one face and its exact-count inverse (the one hermitian decomposition of the
-module above) is the other. The content of the form is ``(stated, face, kernel)``, so the symmetrised Gram stated at ``GRAM``
+module above) is the other. The content of the form is ``(stated, kernel, side)``, so the symmetrised Gram stated at ``GRAM``
 and the metric :math:`G^{+}` stated at ``METRIC`` are two values with equal ``metric`` faces, and
 :func:`dataclasses.replace` keeps both faces' bytes. The change of chart of a dense form is
 :meth:`~orpheus.numerics.metric.DenseMetric.flipped`: the same stated matrix at the other face, with nothing inverted again. The stated matrix and its one exact-count inverse are a private pair
