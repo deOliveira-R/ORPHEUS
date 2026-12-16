@@ -1,6 +1,6 @@
 r"""G03r: a frame refuses an under-resolved basis, the Gram of which is indefinite on a measure with a negative weight (N03 R1', re-ruled by N03b, spec 7.4b).
 
-In this gate's own process, run under ``python -O`` (so that a bare ``assert`` could not carry it and a refusal under ``if __debug__:`` is not read):
+The refusal is an unconditional ``raise``, so the gate reads the same under ``python -O`` (where a bare ``assert`` or a refusal under ``if __debug__:`` would be stripped) and under the plain interpreter:
 ``angular_frame(Quadrature.lebedev(13), 7)`` and ``lebedev(27), 14`` raise ``ValueError`` at the frame's mint (``basis_space``, which reads
 the frame head's form), the message naming the Krein arm, #706 and the count of negative kept directions; ``lebedev(13)`` at L = 6, ``lebedev(11)`` at L = 7 and
 ``lebedev(25)`` at L = 13 build and ``basis_space`` reads their forms without a refusal; ``Axis.of_quadrature(Quadrature.lebedev(13))`` builds (the same rule as
@@ -61,7 +61,6 @@ def test_a_frame_refuses_an_indefinite_gram() -> None:
     from orpheus.numerics.axis import Axis
     from orpheus.numerics.quadrature.directional import Quadrature
 
-    _require(not __debug__, "this gate must run under python -O so that only a real raise can carry the refusal")
     for order, L in ((13, 7), (27, 14)):
         verdict, msg = _mint(order, L)
         _require(verdict == "refused", f"lebedev({order}) L={L} reads {verdict}")
