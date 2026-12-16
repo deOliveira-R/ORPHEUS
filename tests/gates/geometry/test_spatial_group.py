@@ -487,9 +487,11 @@ def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
     On the 124 nonzero points of {-0.75, -0.5, 0, 0.5, 0.75}^3 (64 orbits under a lone C2 about x, 10 of them met twice by y >= 0) the closed chamber meets the orbit exactly once for sigma_x,
     sigma_y, sigma_z, D_1h and the trivial group (124 of 124 each). A lone C2 about x (spelled exactly, ``diag(1, -1, -1)``) and the
     inversion raise ``SCOPE-BOUNDARY[non-reflection-weyl]``; ``dnh(4)`` raises ``[oblique-section]``; the lattice group of G2d (i)
-    raises ``[affine-weyl]``; r4 (a transitive group) raises ``[point-section]``.
+    raises ``[affine-weyl]``, and so does the mirror that sends ``x`` to ``1 - x``, a finite group with a shift and no lattice, whose
+    wall ``x = 1/2`` is off the origin; r4 (a transitive group) raises ``[point-section]``.
     Reddened by: admitting any finite W (the C2 section constructs, with one orbit point in the chamber on 4 of 124); building W from the
-    signed permutations of the group only (``cn(3)``, ``dnh(3)``, ``dnh(5)``, ``dnh(6)`` construct a section whose chamber meets 120 of 124 orbits wrongly).
+    signed permutations of the group only (``cn(3)``, ``dnh(3)``, ``dnh(5)``, ``dnh(6)`` construct a section whose chamber meets 120 of 124 orbits wrongly);
+    reading a shift as linear (the shifted mirror constructs a section whose wall is the plane ``x = 0``).
     """
     from orpheus.geometry.spatial_group import Section
     from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization as R
@@ -517,7 +519,8 @@ def test_g2j_the_chamber_is_a_strict_fundamental_domain_or_refused() -> None:
     refused = {
         "non-reflection-weyl": [c2x, R.generated_by((M.inversion(3),), (), _no_lattice()), R.cn(3), R.cn(5)],
         "oblique-section": [R.dnh(3), R.dnh(4), R.dnh(5), R.dnh(6), R.ih()],
-        "affine-weyl": [R.generated_by((M.reflection(normal=(1, 0, 0), offset=0.0), M.reflection(normal=(1, 0, 0), offset=1.5)), (), Lattice(CoordinateSubspace(3, (0,)), (3.0,)))],
+        "affine-weyl": [R.generated_by((M.reflection(normal=(1, 0, 0), offset=0.0), M.reflection(normal=(1, 0, 0), offset=1.5)), (), Lattice(CoordinateSubspace(3, (0,)), (3.0,))),
+                        R.generated_by((M(np.diag([-1.0, 1.0, 1.0]), np.array([1.0, 0.0, 0.0])),), (), _no_lattice())],
         "point-section": [_build(_twist_rows()["r4"])],
     }
     for tag, groups in refused.items():
