@@ -120,11 +120,14 @@ The MC solver follows the same three-layer geometry pattern as CP and SN:
 2. **Augmented geometry** --- :class:`MCMesh` wraps a ``Mesh1D`` and adds
    the MC-specific **point-wise material lookup** needed by delta-tracking.
 
-   - **Cartesian** --- ``x`` position mapped to cell index via
-     ``np.searchsorted(edges, x, side="right") - 1``.
+   - **Cartesian** --- ``x`` position mapped to cell index by
+     ``RegionPartition.locate_point`` (a point on an interior edge belongs to
+     the inner cell; see *The locator is the partition's point form* under
+     Design Decisions).
    - **Cylindrical** --- radial distance
      :math:`r = \sqrt{(x - x_c)^2 + (y - y_c)^2}` from the cell centre,
-     then mapped to cell index.
+     then mapped to cell index by the same ``RegionPartition.locate_point``
+     (a point on a circle belongs to the inner annulus).
 
 3. **Solver** --- :func:`solve_monte_carlo` receives an :class:`MCGeometry`
    protocol object (satisfied by :class:`MCMesh`, :class:`ConcentricPinCell`,
@@ -1370,10 +1373,10 @@ low-density regions.
 one-dimensional mesh) hold a :class:`~orpheus.geometry.region_partition.RegionPartition` of the closed pitch box and call
 its ``locate_point``, so an interface point belongs to the inner region in all three.  ``SlabPinCell`` and ``MCMesh`` read
 the outer region there before; a flight lands on an interface with probability zero, so no estimate changes.  A point
-beyond the last radius and inside the box (a corner of the cell, 9.007 % of 200000 points of the default cell) is a legal
+beyond the last radius and inside the box (a corner of the cell, 9.007 % of 200000 uniform points of the default cell, seed 0) is a legal
 collision and reads the outermost region.  The box is closed, because the periodic wrap of a point just below zero lands
 exactly on the pitch, and a point outside it raises ``ValueError``.  The MoC ray tracer's region lookup calls the same
-interval body, and the ``1e-12`` it once added to every radius is gone: a track passing within that distance outside a
+interval body (through ``interval_at``, one float at a time), and the ``1e-12`` it once added to every radius is gone: a track passing within that distance outside a
 circle no longer has its middle segment assigned to the inner region.
 
 **Analog absorption vs implicit capture (MT-20260403-002).**  Implicit

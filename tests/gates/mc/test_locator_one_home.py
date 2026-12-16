@@ -3,7 +3,7 @@
 Today MC holds three point locators (``ConcentricPinCell``, ``SlabPinCell`` and ``MCMesh`` ``material_id_at``) and MoC one
 (``_identify_region``), each with its own search of the cuts. Two of the MC three give an interface point to the outer region and
 two answer a point outside the pitch box without refusing it; MoC adds ``1e-12`` to every radius. The unit makes the four call the
-partition's point form (``RegionPartition.locate_point`` and ``LevelCuts.interval_of``), which reads inner-owns and is total on
+partition's point form (``RegionPartition.locate_point`` and ``LevelCuts.interval_at``), which reads inner-owns and is total on
 the box the routine is asked about.
 
 Ladder (the gate ids of the unit's specification): the partition's own gates are the foundation, ``test_region_partition.py`` G4c
@@ -89,7 +89,7 @@ def test_g5a_the_cylinder_leg_the_mesh_partition_reads_the_pin_cell() -> None:
     region read there equals the ids of ``MATERIAL_ID_AT`` for the pin cell, 2000 of 2000. No cylinder ``MCMesh`` can be built
     (#547 and #654 refuse every one), so the function is gated and not the mesh.
     Named red input (X1): ``_partition_of`` does not exist today.
-    Reddened by: cuts ``edges[:-1]`` in place of ``edges[1:-1]``; a lower end ``Unbounded()`` on the radial factor.
+    Reddened by: cuts ``edges[:-1]`` in place of ``edges[1:-1]`` (4 rows).
     """
     from orpheus.geometry import StructuredGeometry
     from orpheus.mc.solver import _partition_of
@@ -109,32 +109,32 @@ def test_g5a_the_cylinder_leg_the_mesh_partition_reads_the_pin_cell() -> None:
 @pytest.mark.rests_on(_G5A)
 def test_g5a_the_routines_reach_the_partitions_point_form(monkeypatch: pytest.MonkeyPatch) -> None:
     """The execution evidence of G5a (X1): a table match through a hand copy of the old bodies would pass G5a. Each MC routine
-    calls ``RegionPartition.locate_point`` once per point and MoC's ``_identify_region`` calls ``LevelCuts.interval_of`` once.
+    calls ``RegionPartition.locate_point`` once per point and MoC's ``_identify_region`` calls ``LevelCuts.interval_at`` once.
     Named red input (X1): ``RegionPartition.locate_point`` does not exist today (``monkeypatch`` raises ``AttributeError``).
     """
     from orpheus.geometry.region_partition import LevelCuts, RegionPartition
-    from orpheus.moc.geometry import _identify_region
+    from orpheus.moc.geometry import _identify_region, _pin_rings
 
     calls = {"point": 0, "interval": 0}
-    real_point, real_interval = RegionPartition.locate_point, LevelCuts.interval_of
+    real_point, real_interval = RegionPartition.locate_point, LevelCuts.interval_at
 
     def point(self: RegionPartition, p: Any) -> int:
         calls["point"] += 1
         return real_point(self, p)
 
-    def interval(self: LevelCuts, values: Any) -> Any:
+    def interval(self: LevelCuts, value: float) -> int:
         calls["interval"] += 1
-        return real_interval(self, values)
+        return real_interval(self, value)
 
     monkeypatch.setattr(RegionPartition, "locate_point", point)
-    monkeypatch.setattr(LevelCuts, "interval_of", interval)
+    monkeypatch.setattr(LevelCuts, "interval_at", interval)
     for name, routine in _routines().items():
         calls["point"] = 0
         for x, y in ((0.3, 0.4), (0.8, 0.2), (0.5, 0.9)):
             routine.material_id_at(x, y)
         assert calls["point"] == 3, (name, calls)
     calls["interval"] = 0
-    assert _identify_region(1.0, 1.0, 1.0, 1.0, np.array([0.4, 0.7]), 3) == 0
+    assert _identify_region(1.0, 1.0, _pin_rings(1.0, 1.0, np.array([0.4, 0.7]))) == 0
     assert calls["interval"] == 1, calls
 
 
@@ -170,6 +170,15 @@ def test_g5b_no_routine_of_mc_and_moc_holds_a_locator_body() -> None:
 
     tree = {rel.relative_to(REPO_ROOT).as_posix(): dw.parse_source(rel.read_text())
             for pkg in ("mc", "moc") for rel in sorted((REPO_ROOT / "orpheus" / pkg).rglob("*.py"))}
+    # The partition's own module is scanned too: its one search is ``LevelCuts._search`` (DW4's home), and a second one in it
+    # (the point form searching on its own) would be a second body.
+    partition_file = REPO_ROOT / "orpheus" / "geometry" / "region_partition.py"
+    tree["orpheus/geometry/region_partition.py"] = dw.parse_source(partition_file.read_text())
+    second = "        return int(self._search(value))"
+    planted = partition_file.read_text()
+    assert planted.count(second) == 1
+    planted = planted.replace(second, '        return int(np.searchsorted(self._cut_array, value, side="left"))')
+    assert dw.scan_dw4({"orpheus/geometry/region_partition.py": dw.parse_source(planted)}).count >= 1, "the planted second search must be found"
     assert len(tree) >= 2 and "orpheus/mc/solver.py" in tree and "orpheus/moc/geometry.py" in tree
     found = dw.scan_dw4(tree)
     assert found.count == 0, [str(m) for m in found.members]
@@ -201,3 +210,35 @@ def test_g5c_the_closed_pitch_box_is_asked_once(name: str) -> None:
     for x, y in ((-1.0, 0.0), (0.0, -1.0), (p + 1.0, 0.0), (0.0, p + 1.0), (float(np.nextafter(p, np.inf)), 0.5)):
         with pytest.raises(ValueError):
             routine.material_id_at(x, y)
+
+
+@pytest.mark.parametrize("make", [
+    lambda c: c.ConcentricPinCell(radii=[0.9, 1.1], mat_ids=[2, 1, 0], pitch=3.6),
+    lambda c: c.ConcentricPinCell(radii=[0.9, 1.1, 1.5], mat_ids=[2, 1], pitch=3.6),
+    lambda c: c.SlabPinCell(boundaries=[0.7, 0.9], mat_ids=[0, 1], pitch=3.6),
+    lambda c: c.SlabPinCell(boundaries=[0.7], mat_ids=[0, 1, 2], pitch=3.6),
+], ids=["pin-cell-interfaces-only", "pin-cell-short", "slab-short", "slab-long"])
+def test_a_material_list_that_does_not_match_the_partition_is_refused_at_construction(make: Any) -> None:
+    """The partition's count is known at construction, so a ``mat_ids`` list of another length is a ``ValueError`` there, not an
+    ``IndexError`` in the middle of a random walk, and a pin cell given its interfaces only (``len(radii) == len(mat_ids) - 1``,
+    the slab's convention) does not silently lose its outer material.
+    Named red input (X1): ``ConcentricPinCell(radii=[0.9, 1.1], mat_ids=[2, 1, 0], pitch=3.6)`` constructed before the refusal and
+    read material 1 at ``(1.5, 1.5)`` where the base read 0.
+    Mutation for the reviewers: delete a ``len`` comparison of ``__post_init__``; its row reddens.
+    """
+    import orpheus.mc.solver as solver
+
+    with pytest.raises(ValueError, match="one material per"):
+        make(solver)
+
+
+def test_a_pin_cell_is_immutable() -> None:
+    """A field changed after construction would leave the cached partition and the field as two sources of truth, so the cell is
+    frozen (``dataclasses.FrozenInstanceError``)."""
+    import dataclasses
+
+    from orpheus.mc.solver import ConcentricPinCell, SlabPinCell
+
+    for cell in (ConcentricPinCell.default_pwr(), SlabPinCell.default_pwr()):
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            cell.pitch = 1.0  # type: ignore[misc]

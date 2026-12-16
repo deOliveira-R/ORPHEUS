@@ -180,20 +180,15 @@ def _ray_box_intersections(
     return s_entry, s_exit, entry_pt, exit_pt, surf_entry, surf_exit
 
 
-def _identify_region(
-    x: float,
-    y: float,
-    cx: float,
-    cy: float,
-    radii: np.ndarray,
-    n_regions: int,
-) -> int:
-    """Identify which FSR a point belongs to: the ring of the radii it lies in, a point on a circle reading the inner ring.
+def _pin_rings(cx: float, cy: float, radii: np.ndarray) -> LevelCuts:
+    """The rings of a pin cell about the centre ``(cx, cy)``: the distance from the centre cut at ``radii``, zero its lower end
+    and unbounded above, so a point beyond the last radius reads the last region (``len(radii) + 1`` regions in all)."""
+    return LevelCuts(Level.radial((0, 1), (cx, cy)), tuple(float(r) for r in radii), Bounded(0.0), Unbounded())
 
-    ``n_regions`` is ``len(radii) + 1``; a point beyond the last radius reads the last region.
-    """
-    rings = LevelCuts(Level.radial((0, 1), (cx, cy)), tuple(float(r) for r in radii), Bounded(0.0), Unbounded())
-    return int(rings.interval_of(rings.level.value_at((x, y))))
+
+def _identify_region(x: float, y: float, rings: LevelCuts) -> int:
+    """Identify which FSR a point belongs to: the ring of ``rings`` it lies in, a point on a circle reading the inner ring."""
+    return rings.interval_at(rings.level.value_at((x, y)))
 
 
 def _trace_single_ray(
@@ -202,15 +197,18 @@ def _trace_single_ray(
     cos_phi: float,
     sin_phi: float,
     pitch: float,
-    cx: float,
-    cy: float,
-    radii: np.ndarray,
-    n_regions: int,
+    rings: LevelCuts,
 ) -> tuple[list[Segment], tuple[float, float], tuple[float, float], int, int]:
     """Trace one ray through the pin-cell geometry.
 
-    Returns (segments, entry_point, exit_point, entry_surface, exit_surface).
+    ``rings`` is the one datum of the cell's circles (:func:`_pin_rings`): its level's centre and its cuts are the centre and the
+    radii the circle intersections read. Returns (segments, entry_point, exit_point, entry_surface, exit_surface).
     """
+    centre = rings.level.centre
+    if centre is None:
+        raise ValueError("the rings of a pin cell are about a centre")
+    cx, cy = centre
+    radii = rings.cuts
     box = _ray_box_intersections(x0, y0, cos_phi, sin_phi, pitch)
     if box is None:
         return [], (x0, y0), (x0, y0), -1, -1
@@ -239,7 +237,7 @@ def _trace_single_ray(
         s_mid = 0.5 * (s_a + s_b)
         mx = x0 + s_mid * cos_phi
         my = y0 + s_mid * sin_phi
-        region = _identify_region(mx, my, cx, cy, radii, n_regions)
+        region = _identify_region(mx, my, rings)
         segments.append(Segment(region_id=region, length=length))
 
     return segments, entry_pt, exit_pt, surf_entry, surf_exit
@@ -375,8 +373,8 @@ class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | ki
                 areas[k] = self.pitch**2 - np.pi * r_inner**2
         self.region_areas: np.ndarray = areas
 
-        self._cx = self.pitch / 2.0
-        self._cy = self.pitch / 2.0
+        # The circles are one datum, built once per mesh: every track segment's midpoint is located in them.
+        self._rings = _pin_rings(self.pitch / 2.0, self.pitch / 2.0, self.radii)
 
         self.tracks: list[Track] = []
         self.tracks_per_azi: list[list[int]] = []
@@ -413,8 +411,7 @@ class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | ki
                 segments, entry_pt, exit_pt, entry_surf, exit_surf = (
                     _trace_single_ray(
                         x0, y0, cos_phi, sin_phi,
-                        pitch, self._cx, self._cy,
-                        self.radii, self.n_regions,
+                        pitch, self._rings,
                     )
                 )
                 if not segments:

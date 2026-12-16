@@ -157,7 +157,9 @@ class Level(ContentIdentity):  # concept: regions | role: component | kind: set
     def _squared(self, coords: "list[Any] | tuple[Any, ...]") -> Any:
         """The squared distance from the centre of the coordinates ``coords`` (floats or arrays, one per axis): the one formula
         :meth:`values` and :meth:`value_at` share."""
-        return sum((x - c) * (x - c) for x, c in zip(coords, self.centre or ()))
+        if self.centre is None:
+            raise ValueError("an axis level reads one coordinate and has no centre, so it has no squared distance")
+        return sum((x - c) * (x - c) for x, c in zip(coords, self.centre, strict=True))
 
     def value_at(self, point: tuple[float, ...]) -> float:
         """The level at one point given as floats: the float spelling of :meth:`values`."""
@@ -253,17 +255,20 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
 
     @functools.cached_property
     def _cut_array(self) -> np.ndarray:
-        """The cuts as an array, built once."""
-        return np.asarray(self.cuts, dtype=float)
+        """The cuts as a read-only array, built once."""
+        cuts = np.asarray(self.cuts, dtype=float)
+        cuts.flags.writeable = False
+        return cuts
 
     def _search(self, values: Any) -> Any:
         """The one search of the cuts, shared by :meth:`interval_of` and :meth:`interval_at`: ``searchsorted(cuts, v, side="left")``."""
-        return np.searchsorted(self._cut_array, values, side="left")
+        return self._cut_array.searchsorted(values, side="left")
 
     def interval_at(self, value: float) -> int:
         """The interval of one value given as a float, with the rule at the ends in its float spelling (a comparison).
 
-        It reads what :meth:`interval_of` reads on the same value, at a tenth of the cost on one float, and shares its search.
+        It reads what :meth:`interval_of` reads on the same value and shares its search, at about a seventh of the cost on one float
+        (``[M]`` 0.71 against 5.2 microseconds, min of 15 repeats, a radial level of two cuts with a bounded lower end).
         """
         if not math.isfinite(value):
             raise ValueError("a non-finite value is in no interval")
@@ -345,10 +350,10 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
 
     def _flat(self, intervals: "list[np.ndarray] | tuple[np.ndarray, ...]") -> np.ndarray:
         """The region of the interval indices, one array per factor: the one row-major layout, shared by :meth:`locate` and :meth:`permutation`."""
-        flat = np.zeros(np.shape(intervals[0]), dtype=np.intp)
+        flat: Any = 0
         for f, k in zip(self.factors, intervals):
             flat = flat * f.count + k
-        return flat
+        return np.asarray(flat, dtype=np.intp)
 
     @classmethod
     def shells(cls, axes: tuple[int, ...], centre: tuple[float, ...], cuts: tuple[float, ...], box: Box) -> "RegionPartition":

@@ -10,6 +10,7 @@ from orpheus.moc.geometry import (
     MOCMesh,
     Track,
     _identify_region,
+    _pin_rings,
     _ray_box_intersections,
     _ray_circle_intersections,
     _trace_single_ray,
@@ -106,20 +107,20 @@ def test_ray_circle_chord_length():
 def test_identify_region_center():
     """Point at pin center belongs to region 0."""
     radii = np.array([0.5, 1.0])
-    assert _identify_region(1.0, 1.0, 1.0, 1.0, radii, 3) == 0
+    assert _identify_region(1.0, 1.0, _pin_rings(1.0, 1.0, radii)) == 0
 
 
 def test_identify_region_outer():
     """Point far from center belongs to outermost region."""
     radii = np.array([0.5])
-    assert _identify_region(0.0, 0.0, 1.0, 1.0, radii, 2) == 1
+    assert _identify_region(0.0, 0.0, _pin_rings(1.0, 1.0, radii)) == 1
 
 
 def test_identify_region_boundary():
     """Point on circular boundary belongs to the inner region."""
     radii = np.array([0.5, 1.0])
     # Point at distance exactly 0.5 from center
-    assert _identify_region(1.5, 1.0, 1.0, 1.0, radii, 3) == 0
+    assert _identify_region(1.5, 1.0, _pin_rings(1.0, 1.0, radii)) == 0
 
 
 # ── Single-ray tracing ──────────────────────────────────────────────
@@ -132,8 +133,7 @@ def test_trace_empty_cell():
 
     segments, entry, exit_pt, entry_surf, exit_surf = _trace_single_ray(
         x0=0, y0=pitch / 2, cos_phi=1.0, sin_phi=0.0,
-        pitch=pitch, cx=pitch / 2, cy=pitch / 2,
-        radii=radii, n_regions=1,
+        pitch=pitch, rings=_pin_rings(pitch / 2, pitch / 2, radii),
     )
     total_length = sum(s.length for s in segments)
     assert total_length == pytest.approx(pitch, rel=1e-10)
@@ -149,8 +149,7 @@ def test_trace_horizontal_through_circle():
 
     segments, _, _, _, _ = _trace_single_ray(
         x0=0, y0=cx, cos_phi=1.0, sin_phi=0.0,
-        pitch=pitch, cx=cx, cy=cx,
-        radii=radii, n_regions=2,
+        pitch=pitch, rings=_pin_rings(cx, cx, radii),
     )
 
     # Should have: coolant | fuel | coolant (3 segments)
@@ -177,8 +176,7 @@ def test_trace_misses_inner_circle():
     # Ray at y very close to boundary (far from center)
     segments, _, _, _, _ = _trace_single_ray(
         x0=0, y0=0.01, cos_phi=1.0, sin_phi=0.0,
-        pitch=pitch, cx=cx, cy=cx,
-        radii=radii, n_regions=2,
+        pitch=pitch, rings=_pin_rings(cx, cx, radii),
     )
 
     # All segments should be in the outer region
@@ -211,8 +209,7 @@ def test_degenerate_corner_ray_trace_short_circuits():
     sqrt_half = np.sqrt(0.5)
     segments, _, _, entry_surf, exit_surf = _trace_single_ray(
         x0=0.0, y0=0.0, cos_phi=sqrt_half, sin_phi=sqrt_half,
-        pitch=pitch, cx=0.5, cy=0.5,
-        radii=np.array([], dtype=float), n_regions=1,
+        pitch=pitch, rings=_pin_rings(0.5, 0.5, np.array([], dtype=float)),
     )
     if not segments:
         assert entry_surf == -1
@@ -229,8 +226,7 @@ def test_trace_three_regions():
     # Horizontal ray through center
     segments, _, _, _, _ = _trace_single_ray(
         x0=0, y0=cx, cos_phi=1.0, sin_phi=0.0,
-        pitch=pitch, cx=cx, cy=cx,
-        radii=radii, n_regions=3,
+        pitch=pitch, rings=_pin_rings(cx, cx, radii),
     )
 
     # Expected: coolant | clad | fuel | clad | coolant = 5 segments
@@ -381,7 +377,7 @@ def test_a_track_just_outside_a_circle_keeps_its_segment_in_the_outer_region(del
     (``r <= radii[k] + 1e-12``) and at 2e-12 to region 1 (the control row below); the three rows were strict xfails (#595).
     Mutation for the reviewers: restore ``+ 1e-12`` in ``_identify_region``; the three rows redden.
     """
-    segments, *_ = _trace_single_ray(0.0, 1.0 + 0.4 + delta, 1.0, 0.0, 2.0, 1.0, 1.0, np.array([0.4, 0.7]), 3)
+    segments, *_ = _trace_single_ray(0.0, 1.0 + 0.4 + delta, 1.0, 0.0, 2.0, _pin_rings(1.0, 1.0, np.array([0.4, 0.7])))
     middle = max(segments, key=lambda s: s.length)
     assert middle.length == pytest.approx(2.0 * np.sqrt(0.7**2 - (0.4 + delta) ** 2), rel=1e-12)
     assert middle.region_id == 1, f"the segment beyond r_0 is assigned to region {middle.region_id}"
@@ -389,5 +385,5 @@ def test_a_track_just_outside_a_circle_keeps_its_segment_in_the_outer_region(del
 
 def test_a_track_past_the_band_keeps_its_segment_in_the_outer_region() -> None:
     """The control of the band rows: at ``b = r_0 + 2e-12``, past the band, the middle segment is in region 1."""
-    segments, *_ = _trace_single_ray(0.0, 1.0 + 0.4 + 2e-12, 1.0, 0.0, 2.0, 1.0, 1.0, np.array([0.4, 0.7]), 3)
+    segments, *_ = _trace_single_ray(0.0, 1.0 + 0.4 + 2e-12, 1.0, 0.0, 2.0, _pin_rings(1.0, 1.0, np.array([0.4, 0.7])))
     assert max(segments, key=lambda s: s.length).region_id == 1

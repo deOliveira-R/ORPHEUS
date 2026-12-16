@@ -27,6 +27,7 @@ describes. Every other declaration is ``Refused(PLUMBING, #654)``: the retired s
 
 from __future__ import annotations
 
+import functools
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -44,7 +45,7 @@ _N2N_MULTIPLICITY = float(N2N_MULTIPLICITY)
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+from orpheus.geometry.region_partition import Box, Level, LevelCuts, RegionPartition, Unbounded
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.mesh import Mesh1D
 from orpheus.transport.boundary_conditions import (
@@ -77,7 +78,7 @@ class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
     """Geometry interface for Monte Carlo delta-tracking.
 
     Implementations must provide:
-    - ``material_id_at(x, y)`` — return the material ID at position (x, y)
+    - ``material_id_at(x, y)`` — return the material ID at position (x, y), for a point in the closed pitch box
     - ``pitch`` — unit cell side length for periodic boundary conditions
 
     The delta-tracking algorithm only needs the material at the collision
@@ -85,23 +86,35 @@ class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
     extensible to future CSG implementations.
     """
 
-    pitch: float
+    @property
+    def pitch(self) -> float:
+        """The unit cell side length (cm), read-only: an immutable implementor satisfies it."""
+        ...
 
     def material_id_at(self, x: float, y: float) -> int:
-        """Return the material ID at position (x, y)."""
+        """Return the material ID at position (x, y).
+
+        Raises
+        ------
+        ValueError
+            The point lies outside the closed pitch box ``[0, pitch]^2``.
+        """
         ...
 
 
-@dataclass
+@dataclass(frozen=True)
 class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: locate, regions, mesh
     """Concentric cylindrical pin cell in a square lattice.
 
     Parameters
     ----------
     radii : outer radius of each annular region (innermost first).
-    mat_ids : material ID for each annulus (same length as radii).
+    mat_ids : material ID for each annulus (same length as radii, which a ``ValueError`` at construction enforces).
         Regions outside the outermost radius get the last material ID.
     pitch : side length of the square unit cell (cm).
+
+    The cell is immutable: its partition of the pitch box is read from ``radii`` and ``pitch`` once, so a field changed afterwards
+    would leave two sources of truth.
     """
 
     radii: list[float]
@@ -109,9 +122,17 @@ class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: l
     pitch: float
 
     def __post_init__(self) -> None:
-        # The last radius is not a cut: it is the box, and a point beyond it in a corner reads the outermost region.
+        if len(self.radii) != len(self.mat_ids):
+            raise ValueError(
+                f"a pin cell has one material per annulus: {len(self.radii)} radii and {len(self.mat_ids)} material ids"
+            )
+
+    @functools.cached_property
+    def _partition(self) -> RegionPartition:
+        """The pitch box cut into annuli about its centre; the last radius is not a cut (it is the box), so a corner beyond it
+        reads the outermost region."""
         centre = self.pitch / 2.0
-        self._partition = RegionPartition.shells((0, 1), (centre, centre), tuple(self.radii[:-1]), _pitch_box(self.pitch))
+        return RegionPartition.shells((0, 1), (centre, centre), tuple(self.radii[:-1]), _pitch_box(self.pitch))
 
     def material_id_at(self, x: float, y: float) -> int:
         """Return material ID at (x, y) based on distance from pin center (an interface point reads the inner region).
@@ -124,9 +145,9 @@ class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: l
     def default_pwr(cls, pitch: float = 3.6) -> ConcentricPinCell:
         """Default PWR geometry matching the original MATLAB layout.
 
-        Fuel:  r < 0.9 cm  (material 2)
-        Clad:  0.9 ≤ r < 1.1 cm  (material 1)
-        Cool:  r ≥ 1.1 cm  (material 0)
+        Fuel:  r ≤ 0.9 cm  (material 2)
+        Clad:  0.9 < r ≤ 1.1 cm  (material 1)
+        Cool:  r > 1.1 cm  (material 0)
         """
         return cls(
             radii=[0.9, 1.1, pitch / np.sqrt(np.pi)],
@@ -135,6 +156,7 @@ class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: l
         )
 
 
+@dataclass(frozen=True, eq=False)
 class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate, regions, mesh
     """1D slab geometry embedded in a 2D square cell (for MATLAB compatibility).
 
@@ -144,19 +166,30 @@ class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate,
     Parameters
     ----------
     boundaries : list of x-coordinates separating regions.
-    mat_ids : material ID for each region (len = len(boundaries) + 1).
-        mat_ids[0] is for x < boundaries[0], mat_ids[-1] for x > boundaries[-1].
+    mat_ids : material ID for each region (len = len(boundaries) + 1, which a ``ValueError`` at construction enforces).
+        mat_ids[0] is for x <= boundaries[0], mat_ids[-1] for x > boundaries[-1].
     pitch : unit cell side length (cm).
+
+    The cell is immutable: its partition of the pitch box is read from ``boundaries`` and ``pitch`` once, so a field changed
+    afterwards would leave two sources of truth.
     """
 
-    def __init__(
-        self, boundaries: list[float], mat_ids: list[int], pitch: float,
-    ):
-        self.boundaries = boundaries
-        self.mat_ids = mat_ids
-        self.pitch = pitch
-        self._partition = RegionPartition(
-            (LevelCuts(Level.axis(0), tuple(boundaries), Unbounded(), Unbounded()),), _pitch_box(pitch),
+    boundaries: list[float]
+    mat_ids: list[int]
+    pitch: float
+
+    def __post_init__(self) -> None:
+        if len(self.mat_ids) != len(self.boundaries) + 1:
+            raise ValueError(
+                f"a slab has one material per region, one more than its boundaries: "
+                f"{len(self.boundaries)} boundaries and {len(self.mat_ids)} material ids"
+            )
+
+    @functools.cached_property
+    def _partition(self) -> RegionPartition:
+        """The pitch box cut along x at the boundaries, both ends unbounded."""
+        return RegionPartition(
+            (LevelCuts(Level.axis(0), tuple(self.boundaries), Unbounded(), Unbounded()),), _pitch_box(self.pitch),
         )
 
     def material_id_at(self, x: float, y: float) -> int:
@@ -184,8 +217,9 @@ def _pitch_box(pitch: float) -> Box:
 def _point_in_box(partition: RegionPartition, x: float, y: float) -> tuple[float, float]:
     """The point ``(x, y)``, which must lie in the partition's closed box (a ``ValueError`` otherwise).
 
-    ELEGANCE-DEBT[guard] #581: the box is asked here, once per point, because no domain object admits a point yet; this guard
-    retires when ``Domain.material_at`` is the one admission and the three locators of this module call it.
+    ELEGANCE-DEBT[guard] #808: the box is asked here, once per point,
+    because no domain object admits a point yet; this guard retires when ``Domain.material_at`` is the one admission and the three
+    locators of this module call it.
     """
     point = (x, y)
     if not partition.box.contains_point(point):
@@ -294,9 +328,7 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
     ) -> None:
         self.mesh = mesh
         self.pitch = pitch
-        self._edges = mesh.edges
         self._mat_ids = mesh.mat_ids
-        self._center = pitch / 2.0
 
         # The scope guards first (a hollow cylinder is not read whatever its faces carry, and a sphere is refused for its coordinate
         # system, which is what it is, not for a wall), then the declaration: join the conditions to the mesh's faces and realize the
@@ -308,6 +340,10 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
             )
         self._bind_and_realize(mesh, boundary_conditions)
         self._partition = _partition_of(mesh, pitch)
+        if self._partition.count != len(mesh.mat_ids):
+            raise ValueError(
+                f"a mesh has one material per cell: {self._partition.count} cells and {len(mesh.mat_ids)} material ids"
+            )
 
     def material_id_at(self, x: float, y: float) -> int:
         """Return the material ID at position (x, y); an interface point reads the inner cell.

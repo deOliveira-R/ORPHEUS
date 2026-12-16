@@ -244,11 +244,15 @@ a tuple of floats, beside its array form: ``RegionPartition.locate_point``, ``Bo
 ``LevelCuts.interval_at`` and ``Level.value_at``. Each formula is written once and the two forms share it. The squared
 distance of a radial level is ``Level._squared``, which takes coordinates that are floats or arrays; the row-major index
 is ``RegionPartition._flat``; and the search of the cuts is ``LevelCuts._search``, ``searchsorted`` over the cuts held once
-as an array, which ``interval_of`` and ``interval_at`` both call and neither repeats. Only the rule at the two ends of a
-level has two spellings, ``np.where`` over an array and a comparison on a float. ``interval_at`` does not call
-``interval_of`` because the array form pays for ``asarray``, ``isfinite`` and two ``where`` on one float (5.8 microseconds
-against 0.58 on the specification's measurement). The gate reads the two forms equal on the cuts, one ulp to each side of
+as an array, which ``interval_of`` and ``interval_at`` both call and neither repeats. Two rules are spelled twice, once
+for arrays and once for floats: the rule at the two ends of a level (``np.where`` over an array, a comparison on a float),
+and the refusal of a non-finite value and the exterior-to-``outside`` rule of the product (``locate`` and
+``locate_point``). ``interval_at`` does not call ``interval_of`` because the array form pays for ``asarray``,
+``isfinite`` and two ``where`` on one float: on a radial level of two cuts with a bounded lower end, ``interval_at`` takes
+0.71 microseconds and ``interval_of`` 5.2 (min of 15 repeats of 200000 calls, 2026-12-15, laptop,
+``python -O``), about seven times. The gate reads the two forms equal on the cuts, one ulp to each side of
 them and of the ends, and on points outside the box.
 
-The three Monte Carlo ``material_id_at`` and the MoC ``_identify_region`` call this form, so a point on an interface
+The three Monte Carlo ``material_id_at`` call ``locate_point`` and the MoC ``_identify_region`` calls ``interval_at`` on
+the rings it builds once per mesh (the array form ``interval_of`` is not called by MoC), so a point on an interface
 belongs to the inner region in all of them.
