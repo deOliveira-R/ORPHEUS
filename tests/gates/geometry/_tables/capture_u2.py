@@ -40,7 +40,7 @@ POINTS = ((0.4, 0.3, 0.2), (-0.7, 0.2, 0.5), (0.1, -0.6, 0.3))
 GENERIC = ((0.3, 0.5, 0.7),)
 
 
-def old_group(name: str) -> S:
+def old_group(name: str):
     table = {"Trivial": S.Trivial, "Dinfh": S.Dinfh, "Oh": S.OctahedralOh, "Ih": S.IcosahedralIh, "SO3": S.SO3, "O3": S.O3}
     if name in table:
         return table[name]

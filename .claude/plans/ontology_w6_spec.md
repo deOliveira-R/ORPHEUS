@@ -515,6 +515,15 @@ Prototyped 2026-12-16 at `5fcfd696f` in two disposable worktrees: `.claude/workt
 - **Concept table** (commit two). `Realization` takes the `head` role of `group` in the commit that deletes `SubgroupOfO3`; `CoordinateSubspace`, `Lattice`, `CosetMotions`, `NamedPointGroup` and `Section` go from `part` to `component`; `NonPolarAction` stays the annex; the `group` row's text names the new head. `docs/architecture/concept_table.rst` is regenerated, never hand-edited.
 - **The prototype's diffs are the starting text, not the authority.** `commit1.diff` is commit one; `u3a.diff` is the state of both commits together. The builder may apply them, then owes everything this section says they lack, and reads each hunk against this section; a hunk this section does not explain goes to NEEDS.
 
+**As built** (2026-12-16, commits a49e4f892 to e3dc79662). Beyond the text above, each ruled by the orchestrator:
+- The gates that import the memo or the done-when tool are in `tests/gates/cross_method/` (`test_group_memo_round_trip.py`, `test_group_head_reads.py`), because the geometry layer imports neither; the o3 clause of G3f is `tests/gates/geometry/test_group_normaliser_clause.py`.
+- `Section` stays a `part` of `group`: nothing in the core reads it until U3b, and as a `component` it is a new debt row. U3b moves it.
+- `Realization.contains` is memoised on the two values at the default tolerance, as the retired class's was on its tags; `Realization.name` is a cached property.
+- `AxisRotation.axis`, `FullRotation.ambient` and the linear parts of `CosetMotions` go through `_whole`, so `True`, `2.0` and `1.9` are refused; a whole `Fraction` meets the integer law of the values layer.
+- `linear_part` on the named arm is ERR-132, with two gates.
+- The three `chart_mu` labels of the certificate record keep their positional lists: every group refuses them, so no certificate can be rebuilt.
+- `generate_s5_invariance_baseline.py` is a frozen record and is not edited.
+
 ### 6.6b U3b `quotient-is-its-key`: the derived section and orbit volume, the catalogue keyed by the group, exact encoding of a `Quotient` (wave C2, on U3a's tip)
 
 **Not executable yet.** U3 was split on 2026-12-16 (ruling V1): the retype of `by` and the deletion of `SubgroupOfO3` touch 55 files and move no formula, while the derived `Quotient` changes what a quotient stores; in one unit neither could be reviewed. This section is the text of the former single unit. What U3a builds (the deletion of `SubgroupOfO3`, the head role, gates G3f, G3g, G3n, the certificate record) is struck from it. Before U3b is built, a prototype on U3a's tip measures it and this section is re-written from that reading, with the rulings of `scratch/ontology/w6/open/U3/rulings_U3.md`: V5 is a `[HYPOTHESIS]` (the quotients of R^3 as a law, where this text has six catalogue rows), V7 and V8 apply, `_pair` retires here, and G3i asserts the `ValueError` that names the stabiliser.

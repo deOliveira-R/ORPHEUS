@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **23146**
+Total tests collected: **23320**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2315, 10.0%
-   L1, 3011, 13.0%
+   L0, 2315, 9.9%
+   L1, 3011, 12.9%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17584, 76.0%
-   unmarked, 151, 0.7%
+   foundation, 17597, 75.5%
+   unmarked, 312, 1.3%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22916
+   explicit, 22929
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 151
+   unmarked, 312
 
 Module × level grid
 -------------------
@@ -142,6 +142,8 @@ Module × level grid
    cross_method/test_convergence, 0, 0, 1, 0, 0, 0
    cross_method/test_eigenvalue, 0, 31, 0, 0, 53, 0
    cross_method/test_family_convergence_contract, 0, 0, 0, 0, 45, 0
+   cross_method/test_group_head_reads, 0, 0, 0, 0, 0, 3
+   cross_method/test_group_memo_round_trip, 0, 0, 0, 0, 0, 40
    cross_method/test_group_permutation_invariance, 0, 0, 10, 0, 0, 0
    cross_method/test_locator_one_home, 0, 0, 0, 0, 0, 19
    cross_method/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
@@ -377,6 +379,8 @@ Module × level grid
    geometry/test_geometry, 0, 0, 0, 0, 14, 0
    geometry/test_geometry_extent, 0, 0, 0, 0, 8, 0
    geometry/test_geometry_faces, 0, 0, 0, 0, 14, 0
+   geometry/test_group_encoding, 0, 0, 0, 0, 0, 94
+   geometry/test_group_normaliser_clause, 0, 0, 0, 0, 0, 2
    geometry/test_kernel_corroboration, 0, 0, 0, 0, 0, 3
    geometry/test_line, 0, 0, 0, 0, 9, 0
    geometry/test_line_domain, 3, 5, 0, 0, 22, 0
@@ -384,6 +388,7 @@ Module × level grid
    geometry/test_manifold, 0, 0, 0, 0, 244, 0
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
+   geometry/test_orbit_stabiliser_translations, 0, 0, 0, 0, 0, 22
    geometry/test_rays, 16, 0, 0, 0, 7, 0
    geometry/test_region_partition, 0, 0, 0, 0, 0, 8
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
@@ -539,7 +544,7 @@ Module × level grid
    numerics/test_inner_product_functional, 6, 0, 0, 0, 0, 0
    numerics/test_interval_legendre_basis, 0, 0, 0, 0, 66, 0
    numerics/test_invariance, 0, 0, 0, 0, 107, 0
-   numerics/test_invariance_composition, 0, 0, 0, 0, 1079, 0
+   numerics/test_invariance_composition, 0, 0, 0, 0, 1080, 0
    numerics/test_invariance_verdicts, 0, 0, 0, 0, 91, 0
    numerics/test_inverse_universal, 0, 0, 0, 0, 23, 0
    numerics/test_iteration, 0, 0, 0, 0, 42, 0
@@ -865,6 +870,7 @@ Module × level grid
    transport/test_wave2_handoffs, 0, 0, 0, 0, 3, 0
    values/test_canonical_reals_rank_zero, 0, 0, 0, 0, 12, 0
    values/test_content_identity, 0, 0, 0, 0, 43, 0
+   values/test_content_identity_rational, 0, 0, 0, 0, 12, 0
    values/test_content_identity_relocation, 0, 0, 0, 0, 14, 0
    values/test_digest_convention, 0, 0, 0, 0, 13, 0
    values/test_one_real_parser, 0, 0, 0, 0, 16, 0
@@ -2104,7 +2110,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**151 tests** have no V&V level marker.
+**312 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2116,6 +2122,9 @@ taxonomy.
    :header: File, Unmarked tests
    :widths: 60, 10
 
+   ``tests/gates/geometry/test_group_encoding.py``, 94
+   ``tests/gates/cross_method/test_group_memo_round_trip.py``, 40
+   ``tests/gates/geometry/test_orbit_stabiliser_translations.py``, 22
    ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
    ``tests/gates/cross_method/test_locator_one_home.py``, 19
    ``tests/gates/cross_method/w1/test_trace_door.py``, 17
@@ -2129,8 +2138,10 @@ taxonomy.
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
    ``tests/gates/numerics/test_iteration_record.py``, 4
+   ``tests/gates/cross_method/test_group_head_reads.py``, 3
    ``tests/gates/geometry/test_kernel_corroboration.py``, 3
    ``tests/gates/numerics/test_direct_sum_space.py``, 3
+   ``tests/gates/geometry/test_group_normaliser_clause.py``, 2
    ``tests/gates/geometry/test_symmetry.py``, 2
    ``tests/gates/sn/sweep/core/test_cache.py``, 2
    ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 1
