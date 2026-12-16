@@ -145,6 +145,9 @@ tests/gates/geometry/test_group_normaliser_clause.py
 tests/gates/geometry/test_orbit_stabiliser_translations.py
 tests/gates/geometry/test_spatial_quotient.py
 tests/gates/geometry/test_spatial_quotient_law.py
+tests/gates/geometry/test_orbit_space.py
+tests/gates/geometry/test_oriented_lines.py
+tests/gates/geometry/test_point_section.py
 tests/gates/geometry/test_orbit_volume_invariants.py
 tests/gates/numerics/test_spatial_quotient_measures.py
 tests/gates/cross_method/test_group_memo_round_trip.py
