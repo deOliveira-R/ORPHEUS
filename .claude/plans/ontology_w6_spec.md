@@ -1097,20 +1097,29 @@ replaces the class U3a re-typed: rebuild it on U3a's real `Quotient`, not by pat
 **As built** (2026-12-16, 90abf9995 to the commit that gives the orbit volume its Weyl order). Beyond the text above, each ruled on the reviewers' findings:
 - `Section` is a `component` of `orbit`; `AxisRotation`, `FullRotation` and `NoRotation`, the arms of one sum, are all `component` of `group`. No debt row is added.
 - `OrbitVolume` stores `weyl_order`; its constant is derived.
-- `IdentityComponent.rotation_axes` is the one place the rotation part is read as its generator axes (isotropy, angular chart, the generators of a measure's invariance).
+- `IdentityComponent.rotation_axes` was the one place the rotation part was read as its generator axes; U3c retired it for the generators themselves (6.6c).
 - `Quotient.__reduce__` rebuilds from the key, and `__setstate__` refuses a pickle of the former 13-field layout: plain pickle carried the cached data, and an old pickle loaded silently.
 - `section_lift` refuses a chart point outside the realization (it returned NaN outside the disk); `coordinates` sends a one-column array through the same parse as a two-column one.
 - `_catalogued_quotient` is `_interned_quotient`.
 - The gates commit alone does not collect (its tables land in the next one): accepted, the two are read together.
 - Reviewed, not changed: the irrational angle of the invariance test is not load-bearing on the entries in use (0 of 1339 tests redden with a half-turn); chart points and base points are told apart by width, which is ambiguous on 7 of the 46 entries (6.6c).
 
-### 6.6c U3c `one-law`: the sphere's quotients are admitted by the law too [HYPOTHESIS, measured on 15 groups; its prototype first]
+### 6.6c U3c `one-law`: the sphere's quotients are admitted by the law too (wave C3)
 
 U3b left two doors: a law on R^3 and a table of 10 groups on the sphere. Its review found the sphere's chart, lift and realization already derived from the section: 10 of 10 table groups pass the flat law, and 5 of 5 groups outside the table, admitted in memory, read π∘s = id exactly, lift onto the sphere to 1.1e-16 and are constant on orbits `[M]` (the elegance review of U3b, `scratchpad/p3.py`). What has no derivation is the invariant presentation, whose `None` is its own refusal.
 - **Goal.** One admission law for both bases: the group is its own orbit stabiliser and `Section.of` answers. The table becomes what it is, the presentations that are written by hand.
 - **The realization's label** is built from its walls: S^2/D_1h and S^2/D_2h are both labelled "half" today.
 - **To settle:** the sphere's population (every translation-free group the law admits, generated as in G3r), each realization's shape against an oracle, `pushforward_reference` on each, and whether a chart point and a base point of equal width need two types.
 - It lands before U6, whose direction fibres are quotients of the sphere by an isotropy group.
+
+**As built** (2026-12-16, branch `refactor/ontology-w6-u3c`; the record, its reviews and rulings: `scratch/ontology/w6/open/U3c/`).
+- One law, `_admit`: the base answers for each generator of the group whether it acts, the group is its own orbit stabiliser, and `Section.of` answers. Of 122 translation-free groups 15 are admitted on the sphere (8 mirror groups, 6 axial, O(3)), 10 are refused as not their own stabiliser and 97 by the section `[M]`. `_sphere_table` is `_sphere_presentations`, the 7 invariant presentations written by hand (SCOPE-BOUNDARY).
+- A group is asked, never opened: no code outside `symmetry.py` loads `component`, `finite` or `lattice`, and `tests/gates/cross_method/test_group_head_reads.py` reads every load. The questions minted: `translation_axes`, `rotation_subgroup` (`NoRotation | AxisRotation | FullRotation`), `rotation_generators`, `component_generators`, `generators`, `is_compact`, `fixed_axes`, `principal_normal_axes`, `is_signed_permutation_group`, `is_linear_modulo_translations`. `rotation_axes`, `_section_axes` and `_has_shift_or_pitch` retired.
+- `Quotient.isotropy` decided membership at an absolute 1e-12 and so gave one ray several isotropy groups; it now reads the point at unit size. `[M]` 2646 rows over 30 quotients and 7 scales: 0 scale breaks and 0 mismatches against the exact stabilisers, where U3b had 1008 and 74.
+- `orbit_stabiliser` answers the six groups C_inf,h and D_inf about an axis: D_inf,h about that axis.
+- Values against U3b `[M]` (the 158 groups of the review's population, on both bases): chart columns, orbit coordinates, section lifts, fixed columns, orbit volumes and references are bitwise equal on all 10 + 23 shared quotients. What moved: the isotropies above; the names of D_inf,h about x and y and of two mirrors (`Dinfh_x`, `sigma_xy`), whose names were their whole content; the label of S^2/D_1h; and an `IndexError` on the trivial quotient's chart columns, now a named `ValueError`.
+- Found at integration: one element per twist generates a dense subgroup of a circle but a lattice of a line, so a translation and a screw give two elements, at the steps 1 and sqrt(2). The pitch arm of `is_linear_modulo_translations`, reported unreachable, is reached by the screw with the translations of its normal plane.
+- Left to issues: a quotient of a quotient (#811), an indicator basis outside point domains (#812), chart points and base points told apart by width (#813), two samplers of one group (#815).
 
 ### 6.7 U6 `retire-chart`: `Chart`, `DirectionDomain` and `LineDomain` retire into `Quotient` (#581 resolved at U3, the maintainer's option (a); wave D)
 
