@@ -604,8 +604,8 @@ phase = "structure"
 layer = "geometry"
 wave = "W6"
 ruling = "O23"
-functions = ["orpheus.geometry.chart.Chart.measure_density", "orpheus.geometry.chart.Chart.beam_density", "orpheus.geometry.chart.Chart.line_domain"]
-theory = ["ref:manifold-orbit-space", "ref:manifold-orbit-space-stabiliser", "ref:manifold-quotient-map", "ref:manifold-reynolds-projector-section", "ref:manifold-descent", "ref:chart-and-chord-chart", "ref:chart-and-chord-isotropy", "ref:chart-and-chord-strata", "ref:chart-and-chord-lines", "eq:geometry-measure-on-lines", "eq:geometry-line-domain"]
+functions = ["orpheus.geometry.chart.Chart.measure_density", "orpheus.geometry.chart.Chart.beam_density", "orpheus.geometry.chart.Chart.line_domain", "orpheus.geometry.manifold.Quotient.orbit_volume", "orpheus.geometry.manifold.Quotient.angular_chart", "orpheus.geometry.manifold.Quotient.invariant_presentation"]
+theory = ["ref:manifold-orbit-space", "ref:manifold-orbit-space-stabiliser", "ref:manifold-orbit-space-key", "eq:manifold-orbit-volume", "ref:manifold-quotient-map", "ref:manifold-reynolds-projector-section", "ref:manifold-descent", "ref:chart-and-chord-chart", "ref:chart-and-chord-isotropy", "ref:chart-and-chord-strata", "ref:chart-and-chord-lines", "eq:geometry-measure-on-lines", "eq:geometry-line-domain"]
 
 [[concept]]
 id = "otensor"

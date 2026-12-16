@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 700
+     - 702
    * - concepts
      - 89
    * - classes by role: ``head``
@@ -107,9 +107,9 @@ Summary
    * - classes by role: ``weld``
      - 79
    * - classes by role: ``part``
-     - 135
+     - 132
    * - classes by role: ``component``
-     - 67
+     - 72
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 206
+     - 208
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -636,7 +636,7 @@ The concepts
      - W6
      - O23
      - ``Realization`` (``orpheus/geometry/symmetry.py``)
-     - head 1, weld 1, part 13, component 7, twin 1, annex 3
+     - head 1, weld 1, part 10, component 10, twin 1, annex 3
      - - ``orpheus.geometry.colouring.colouring_symmetry`` (``orpheus/geometry/colouring.py``)
        - ``orpheus.geometry.spatial_group.group_of`` (``orpheus/geometry/spatial_group.py``)
        - ``orpheus.geometry.spatial_group.coord_of`` (``orpheus/geometry/spatial_group.py``)
@@ -849,12 +849,17 @@ The concepts
      - W6
      - O23
      - ``Quotient`` (``orpheus/geometry/manifold.py``)
-     - head 1, weld 3, part 4, component 3, annex 1
+     - head 1, weld 3, part 4, component 5, annex 1
      - - ``orpheus.geometry.chart.Chart.measure_density`` (``orpheus/geometry/chart.py``)
        - ``orpheus.geometry.chart.Chart.beam_density`` (``orpheus/geometry/chart.py``)
        - ``orpheus.geometry.chart.Chart.line_domain`` (``orpheus/geometry/chart.py``)
+       - ``orpheus.geometry.manifold.Quotient.orbit_volume`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.Quotient.angular_chart`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.Quotient.invariant_presentation`` (``orpheus/geometry/manifold.py``)
        - :ref:`manifold-orbit-space <manifold-orbit-space>`
        - :ref:`manifold-orbit-space-stabiliser <manifold-orbit-space-stabiliser>`
+       - :ref:`manifold-orbit-space-key <manifold-orbit-space-key>`
+       - :eq:`manifold-orbit-volume`
        - :ref:`manifold-quotient-map <manifold-quotient-map>`
        - :ref:`manifold-reynolds-projector-section <manifold-reynolds-projector-section>`
        - :ref:`manifold-descent <manifold-descent>`
@@ -1985,11 +1990,8 @@ group
 
 .. rubric:: part
 
-- ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
-- ``AxisRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Cn`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``Dnh`` (``orpheus/geometry/symmetry.py``) ``set``
-- ``FullRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``IdentityComponent`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``Mirror`` (``orpheus/geometry/symmetry.py``) ``set``
 - ``NoRotation`` (``orpheus/geometry/symmetry.py``) ``element``
@@ -2002,8 +2004,11 @@ group
 .. rubric:: component
 
 - ``FaceIsometry`` (``orpheus/geometry/colouring.py``) ``element``
+- ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
+- ``AxisRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``CoordinateSubspace`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``CosetMotions`` (``orpheus/geometry/symmetry.py``) ``element``
+- ``FullRotation`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Lattice`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``NamedPointGroup`` (``orpheus/geometry/symmetry.py``) ``element``
 - ``Permutation`` (``orpheus/geometry/transformation.py``) ``element``
@@ -2510,6 +2515,8 @@ orbit
 - ``AxialImage`` (``orpheus/geometry/chart.py``) ``morphism``
 - ``RadialImage`` (``orpheus/geometry/chart.py``) ``morphism``
 - ``Line`` (``orpheus/geometry/line.py``) ``element``
+- ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
+- ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``
 
 .. rubric:: annex
 

@@ -490,6 +490,27 @@ _RULED_MOVES = {
 }
 
 
+#: The rows the orbit-space law makes CONSTRUCTIBLE, each with its row derived by hand (the frozen table holds their
+#: pre-carve refusal and is not edited).  ``product(4,8)/D1h``: :math:`D_{1h} = \{e, \sigma_y, \sigma_z,
+#: C_2^x\}` (the cylinder's unspent group) enters the sphere table, so the fold builds.  The rule's 32 nodes have
+#: :math:`z \ne 0` (Gauss-Legendre levels) and 8 of them :math:`y = 0` (the azimuths 0 and :math:`\pi`), so the
+#: orbits are 8/2 + 24/4 = **10** atoms on ``S^2/D_1h``.  Domain: the arrow :math:`S^2/O(2)_x \to S^2/D_{1h}` does
+#: not exist (a continuous group is no subgroup of a finite one), so the slab and the sphere refuse; the cylinder
+#: admits (:math:`D_{1h} \subseteq D_{1h}\{e\}`); cartesian2d refuses (:math:`\sigma_y \notin \{e, \sigma_z\}`).
+#: Symmetry: every owed group (:math:`\sigma_x`, :math:`D_{2h}`) is diagonal, so it normalises :math:`D_{1h}`, and
+#: it permutes the rule's nodes (the azimuths are symmetric under :math:`\phi \to \pi - \phi` and
+#: :math:`\phi \to -\phi`, the levels under :math:`\mu \to -\mu`), hence the orbits: True on all four.
+_RULED_CONSTRUCTIBLE = {
+    "product(4,8)/D1h": {
+        "support": "S^2/D_1h", "n_points": 10,
+        "slab.domain": False, "slab.symmetry": True,
+        "sphere.domain": False, "sphere.symmetry": True,
+        "cylinder.domain": True, "cylinder.symmetry": True,
+        "cartesian2d.domain": False, "cartesian2d.symmetry": True,
+    },
+}
+
+
 class TestR3StageZeroBaselineIsUnchangedExceptWhereRuled:
     r"""**B1** — the carve's whole behaviour delta, against a table frozen BEFORE it.
 
@@ -518,6 +539,9 @@ class TestR3StageZeroBaselineIsUnchangedExceptWhereRuled:
                 assert "note" in want, f"{name}: was constructible before the carve"
                 assert want["note"].split(":")[0] == measure.split(":")[0], name
                 continue
+            if name in _RULED_CONSTRUCTIBLE:
+                assert "note" in want, f"{name}: the ruled-constructible row was constructible before"
+                want = _RULED_CONSTRUCTIBLE[name]
             assert "note" not in want, f"{name}: was UNCONSTRUCTIBLE before the carve"
             assert measure.support.name == want["support"], name
             assert int(measure.n_points) == want["n_points"], name
@@ -537,11 +561,12 @@ class TestR3StageZeroBaselineIsUnchangedExceptWhereRuled:
                         f"{name} / {key}: the ruled move is {ruled}, measured "
                         f"({want[key]}, {got})"
                     )
-        # `[M]` 25 rows in the table, 7 of them UNCONSTRUCTIBLE (a fold of a
-        # REDUCED domain, and the three folds with no catalogue entry) -> 18
-        # constructible measures x 2 stages.  The count is asserted so a silently
-        # SHRINKING denominator cannot make this row pass by measuring less.
-        assert checked == 36, checked
+        # `[M]` 25 rows in the table, 7 of them UNCONSTRUCTIBLE before the carve
+        # (a fold of a REDUCED domain, and the three folds with no catalogue
+        # entry); the law makes product(4,8)/D1h constructible -> 19 constructible
+        # measures x 2 stages.  The count is asserted so a silently SHRINKING
+        # denominator cannot make this row pass by measuring less.
+        assert checked == 38, checked
         assert moved == sum(1 for _, k in _RULED_MOVES if k.startswith(geometry))
 
     @pytest.mark.foundation

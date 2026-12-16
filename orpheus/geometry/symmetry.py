@@ -748,7 +748,7 @@ def _require_bracket_closure(basis: "list[list[Fraction]]", d: int) -> None:
 
 
 @dataclass(frozen=True)
-class AxisRotation:  # concept: group | role: part | kind: element
+class AxisRotation:  # concept: group | role: component | kind: element
     r"""The rotation part of a component that turns about one coordinate axis through the origin, with a pitch.
 
     ``pitch`` is the translation along the axis that goes with a unit turn, reduced modulo the translations of the
@@ -781,7 +781,7 @@ class AxisRotation:  # concept: group | role: part | kind: element
 
 
 @dataclass(frozen=True)
-class FullRotation:  # concept: group | role: part | kind: element
+class FullRotation:  # concept: group | role: component | kind: element
     r"""The rotation part of a component that holds every rotation of its space: :math:`SO(3)`, or :math:`SO(2)` in the plane."""
 
     ambient: int

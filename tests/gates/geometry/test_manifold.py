@@ -61,7 +61,6 @@ import pytest
 from orpheus.geometry.manifold import (
     POINT,
     Point,
-    _to_the_point,
     CIRCLE,
     COSINE_INTERVAL,
     HALF_LINE,
@@ -76,8 +75,6 @@ from orpheus.geometry.manifold import (
     Quotient,
     RealSpace,
     Sphere,
-    _all_coordinates,
-    _coordinate_chart,
     quotient_onto,
 )
 from tests.gates.geometry._manifold_fixtures import UNIT_INTERVAL
@@ -380,9 +377,10 @@ class TestQuotient:
         sp = pytest.importorskip("sympy")
         p2 = sp.Symbol("p2", real=True)
 
-        assert s2_mod_so2.syzygy == ()
-        assert sp.simplify(s2_mod_so2.det_gram - 4 * p2) == 0
-        assert sp.simplify(s2_mod_so2.gram - sp.Matrix([[1, 0], [0, 4 * p2]])
+        presentation = s2_mod_so2.invariant_presentation
+        assert presentation.syzygy == ()
+        assert sp.simplify(presentation.det_gram - 4 * p2) == 0
+        assert sp.simplify(presentation.gram - sp.Matrix([[1, 0], [0, 4 * p2]])
                            ) == sp.zeros(2, 2)
 
     def test_det_P_vanishes_exactly_on_the_singular_stratum(self, s2_mod_so2):
@@ -400,12 +398,13 @@ class TestQuotient:
         sp = pytest.importorskip("sympy")
         mu, p2 = sp.symbols("mu p2", real=True)
 
-        det_on_sphere = sp.simplify(s2_mod_so2.det_gram.subs(p2, 1 - mu**2))
+        presentation = s2_mod_so2.invariant_presentation
+        det_on_sphere = sp.simplify(presentation.det_gram.subs(p2, 1 - mu**2))
         assert sp.simplify(det_on_sphere - 4 * (1 - mu**2)) == 0
 
         roots = sorted(sp.solve(sp.Eq(det_on_sphere, 0), mu))
         assert [float(r) for r in roots] == [-1.0, 1.0]
-        assert s2_mod_so2.singular_stratum is not None
+        assert presentation.singular_stratum is not None
 
         # The stratum is a LOCUS in the realization's coordinate, and it
         # is the SAME locus det P cuts out — 1 - u0^2, vanishing at the
@@ -413,9 +412,9 @@ class TestQuotient:
         # could not hold the sigma_y entry's stratum (a circle); the
         # first entry's SHAPE had become the field's type.
         u0 = sp.Symbol("u0", real=True)
-        assert sp.simplify(s2_mod_so2.singular_stratum - (1 - u0**2)) == 0
+        assert sp.simplify(presentation.singular_stratum - (1 - u0**2)) == 0
         assert sorted(
-            float(r) for r in sp.solve(sp.Eq(s2_mod_so2.singular_stratum, 0), u0)
+            float(r) for r in sp.solve(sp.Eq(presentation.singular_stratum, 0), u0)
         ) == [-1.0, 1.0]
 
     def test_the_stratum_lies_on_the_realization(self, s2_mod_so2):
@@ -428,13 +427,9 @@ class TestQuotient:
         """
         sp = pytest.importorskip("sympy")
         u0 = sp.Symbol("u0", real=True)
-        pts = [float(r) for r in sp.solve(sp.Eq(s2_mod_so2.singular_stratum, 0), u0)]
+        stratum = s2_mod_so2.invariant_presentation.singular_stratum
+        pts = [float(r) for r in sp.solve(sp.Eq(stratum, 0), u0)]
         assert s2_mod_so2.contains(np.asarray(sorted(pts)))
-
-    def test_the_entry_records_who_derived_it(self, s2_mod_so2):
-        """A MIXED hand/engine state must be expressible, or an
-        incremental engine rollout would have to be all-or-nothing."""
-        assert s2_mod_so2.derived_by == "hand"
 
     @pytest.mark.parametrize("base", [SPHERE, CIRCLE, COSINE_INTERVAL],
                              ids=lambda m: m.name)
@@ -453,8 +448,8 @@ class TestQuotient:
         q = base.quotient(Realization.trivial())
 
         assert q.realization == base
-        assert sp.simplify(q.det_gram - 1) == 0
-        assert q.singular_stratum is None  # free, vacuously: the only element is the identity
+        assert sp.simplify(q.invariant_presentation.det_gram - 1) == 0
+        assert q.invariant_presentation.singular_stratum is None  # free, vacuously: the only element is the identity
         assert q.dim == base.dim
 
     def test_an_uncatalogued_quotient_names_the_missing_WORK(self):
@@ -469,11 +464,11 @@ class TestQuotient:
         msg = str(exc.value)
         assert "S^2/Oh" in msg
         assert "Procesi-Schwarz" in msg
-        assert "_ORBIT_CATALOGUE" in msg
-        # ...and says what IS catalogued, by class name (labelled
-        # as such, since the request is named by MANIFOLD name).
-        assert "Sphere/O2_x" in msg and "Sphere/O2_z" in msg
-        assert "manifold CLASS" in msg
+        assert "_sphere_table" in msg
+        # ...and says what IS derived: the sphere table's groups by name,
+        # and the flat base's law (every own-stabiliser group with a section).
+        assert "'O2_x'" in msg and "'O2_z'" in msg
+        assert "a flat base admits every group" in msg
 
 
 # ---------------------------------------------------------------------------
@@ -506,14 +501,15 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
         sp = pytest.importorskip("sympy")
         u2 = sp.Symbol("u2", real=True)
 
-        assert fold.syzygy == ()
-        assert sp.simplify(fold.det_gram - 4 * u2) == 0
+        presentation = fold.invariant_presentation
+        assert presentation.syzygy == ()
+        assert sp.simplify(presentation.det_gram - 4 * u2) == 0
         assert sp.simplify(
-            fold.gram - sp.diag(1, 1, 4 * u2)
+            presentation.gram - sp.diag(1, 1, 4 * u2)
         ) == sp.zeros(3, 3)
         assert fold.realization == Ball(2)
         assert fold.dim == 2  # H is FINITE: no dimension drop
-        assert fold.singular_stratum is not None
+        assert presentation.singular_stratum is not None
 
     def test_the_stratum_is_a_CIRCLE_not_a_point_set(self, fold):
         """⛔ The field that could not hold this is why it was retyped.
@@ -525,9 +521,10 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
         """
         sp = pytest.importorskip("sympy")
         u0, u1 = sp.symbols("u0 u1", real=True)
-        assert sp.simplify(fold.singular_stratum - (1 - u0**2 - u1**2)) == 0
+        stratum = fold.invariant_presentation.singular_stratum
+        assert sp.simplify(stratum - (1 - u0**2 - u1**2)) == 0
         # It really is a curve: a one-parameter family of solutions.
-        sols = sp.solve(sp.Eq(fold.singular_stratum, 0), u1)
+        sols = sp.solve(sp.Eq(stratum, 0), u1)
         assert len(sols) == 2 and all(u0 in s.free_symbols for s in sols)
 
     def test_the_section_admits_the_SHIPPED_nodes_and_refuses_both_forgeries(
@@ -609,10 +606,10 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
         """Three catalogue keys, one procedure — it reads the axis off
         the group.  A per-axis copy would be three places for the same
         math to drift."""
-        from orpheus.geometry.manifold import _ORBIT_CATALOGUE
+        from orpheus.geometry.manifold import _sphere_table
 
         builders = {
-            _ORBIT_CATALOGUE[(Sphere, f"sigma_{a}")] for a in "xyz"
+            _sphere_table()[Realization.mirror(a)] for a in "xyz"
         }
         assert len(builders) == 1
         for a, ax in zip("xyz", range(3)):
@@ -633,39 +630,11 @@ class TestTheSigmaYFoldIsExpressibleAndDiscriminating:
 
 
 class TestTheTwoCoordinateSystemsMustAgree:
-    """The construction invariant, and the case it catches."""
+    """The two coordinate systems of an orbit space, the chart and the fundamental domain, describe one object.
 
-    def test_a_mismatched_fundamental_domain_is_REFUSED_at_construction(self):
-        r"""§6c: the gate lands with its own witness — on the input that ONLY
-        this clause refuses.
-
-        A half-meridian (an antipodal normal PAIR spells an equality, so
-        ``dim`` 1) offered against the disk (``dim`` 2) is the mistake this
-        rule exists to catch: a section describing a smaller object than the
-        chart.  ⚠ Until R4 of #434 (2026-09-03) this row offered a hemisphere
-        against ``[-1,1]`` — an input that ALSO violates the dimension law
-        ``dim(M/H) = dim M − dim(generic orbit)``, which now runs first, so it
-        pinned whichever clause ran first rather than this one (`[M]`
-        ``scratch/_r4_probe10.py``: the half-meridian input passes the
-        dimension law, 2 − 0 = 2, and is refused by this clause verbatim).
-        """
-        from orpheus.geometry.manifold import Quotient, _coordinate_chart
-
-        half_meridian = FundamentalDomain(
-            SPHERE, ((0.0, 1.0, 0.0), (0.0, -1.0, 0.0)), "y=0"
-        )
-        assert half_meridian.dim == 1 and Ball(2).dim == 2
-        chart, lift = _coordinate_chart([0, 2], 3)
-        with pytest.raises(ValueError, match="must describe the same"):
-            Quotient(
-                base=SPHERE,
-                by=Realization.mirror("y"),
-                realization=Ball(2),
-                orbit_coordinates=chart,
-                lift_coordinates=lift,
-                lift_codomain=Ball(3),
-                fundamental_domain=half_meridian,
-            )
+    Both are derived from the section (``Quotient.realization`` and ``Quotient.fundamental_domain``), so a mismatched
+    pair is no longer spellable: the construction-time refusal and its forged witness retired with the stored field
+   , and the law is read on the derived values below and by G3h on every entry."""
 
     def test_the_shipped_entries_SATISFY_it(self):
         """The positive leg — without it the raise above is only evidence
@@ -675,8 +644,7 @@ class TestTheTwoCoordinateSystemsMustAgree:
             SPHERE.quotient(Realization.trivial()),
             SPHERE.quotient(Realization.o2("x")),
         ):
-            if q.fundamental_domain is not None:
-                assert q.fundamental_domain.dim == q.realization.dim
+            assert q.fundamental_domain.dim == q.realization.dim
 
     def test_an_antipodal_pair_spells_an_equality_and_drops_a_dimension(self):
         """One tuple expresses both a half-space and a hyperplane, which
@@ -862,7 +830,7 @@ class TestManifoldMap:
     :math:`(\psi \circ \varphi)_*\mu = \psi_*(\varphi_*\mu)`.  Then the two
     named maps, each with a positive leg AND the refusal leg
     (``vv-principles`` #11): :func:`archimedes` lands on the sphere for
-    every axis and collapses the fibre onto the stratum; :attr:`Quotient.lift`
+    every axis and collapses the fibre onto the stratum; :attr:`Quotient.barycentre`
     lands INSIDE the ball and on the sphere only at the poles — which is the
     ERR-080 discriminator stated as a property of a map rather than of a
     quadrature.
@@ -948,7 +916,7 @@ class TestManifoldMap:
         from orpheus.geometry.faces import AXIS_INDEX
 
         orbit_space = SPHERE.quotient(Realization.o2(axis))
-        centre = orbit_space.lift
+        centre = orbit_space.barycentre
         assert centre.domain is orbit_space
         assert centre.codomain == Ball(3)
 
@@ -982,7 +950,7 @@ class TestManifoldMap:
         rule = gauss_legendre_on_polar_orbit(8, axis)
         assert isinstance(rule.support, Quotient)
         assert np.array_equal(
-            rule.support.ambient_points(rule.nodes), rule.support.lift(rule.nodes)
+            rule.support.ambient_points(rule.nodes), rule.support.barycentre(rule.nodes)
         )
 
 
@@ -1102,7 +1070,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         # not by name: the sphere entries spell the ambient `x y z`, the
         # generic trivial derivation spells it `x0:n`.
         surviving = []
-        for g in q.generators[:k]:
+        for g in q.invariant_presentation.generators[:k]:
             slots = [sym for sym in g.free_symbols if sp.diff(g, sym) == 1]
             if isinstance(g, sp.Symbol):
                 surviving.append(g)
@@ -1149,7 +1117,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.geometry.faces import AXIS_INDEX
 
         q = SPHERE.quotient(Realization.o2(axis))
-        composite = q.lift @ q.quotient_map
+        composite = q.barycentre @ q.quotient_map
         assert composite.domain is SPHERE and composite.codomain == Ball(3)
         omega = _random_directions(256, seed=4)
         projection = np.zeros_like(omega)
@@ -1169,9 +1137,14 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.numerics.generating_measure import pushforward_reference
 
         q = SPHERE.quotient(Realization.o2("x"))
-        twin = dataclasses.replace(q, orbit_coordinates=lambda points: points[:, 0])
+        q.section  # a cached derived member lands in the instance dict, and must not enter equality
+        twin = Quotient(SPHERE, Realization.o2("x"))  # the constructor, not the catalogue door
+        assert twin is not q
         assert twin == q and hash(twin) == hash(q)
         assert twin.quotient_map.codomain is twin
+        # the map is not a field, so a quotient carrying another map is unspellable
+        with pytest.raises(TypeError):
+            dataclasses.replace(q, orbit_coordinates=lambda points: points[:, 0])
         omega = _random_directions(8, seed=5)
         back = pickle.loads(pickle.dumps(q))
         assert back == q
@@ -1778,14 +1751,19 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         the ``NotImplementedError`` for an uncatalogued group advertised them
         as entries.
         """
-        from orpheus.geometry.manifold import _ORBIT_CATALOGUE
+        from orpheus.geometry.manifold import _sphere_table
 
-        names = sorted(g for _, g in _ORBIT_CATALOGUE)
-        assert names == ["O2_x", "O2_y", "O2_z", "O3", "sigma_x", "sigma_y", "sigma_z"]
+        table = _sphere_table()
+        names = sorted(g.name for g in table)
+        assert names == [
+            "D_1h", "Dinfh", "O2_x", "O2_y", "O2_z", "O3", "Trivial", "sigma_x", "sigma_y", "sigma_z",
+        ]
+        for group in table:
+            assert SPHERE.quotient(group).by == group  # every key builds
         with pytest.raises(NotImplementedError) as excinfo:
             SPHERE.quotient(Realization.cn(4))
         for name in names:
-            assert f"Sphere/{name}" in str(excinfo.value)
+            assert f"'{name}'" in str(excinfo.value)
         assert "SO2" not in str(excinfo.value)
 
 
@@ -1831,7 +1809,7 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
     def test_the_axial_entrys_lift_is_the_barycentre_and_pi_undoes_it(self, axis):
         entry = SPHERE.quotient(Realization.o2(axis))
         mu = np.linspace(-1.0, 1.0, 201).reshape(-1, 1)
-        lifted = np.asarray(entry.lift(mu), dtype=float)
+        lifted = np.asarray(entry.barycentre(mu), dtype=float)
         # the barycentre μ ê_a — the orbit's MEAN, inside the ball
         expected = np.zeros((201, 3))
         expected[:, "xyz".index(axis)] = mu[:, 0]
@@ -1853,7 +1831,10 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
         rng = np.random.default_rng(7)
         pts = rng.normal(size=(200, 3))
         pts /= np.linalg.norm(pts, axis=1)[:, None]
-        assert np.array_equal(np.asarray(entry.lift(pts), dtype=float), pts)
+        # M/{e} = M: the section lift and the barycentre are both the identity
+        assert np.array_equal(np.asarray(entry.section_lift(pts), dtype=float), pts)
+        assert np.array_equal(np.asarray(entry.barycentre(pts), dtype=float), pts)
+        assert entry.section_lift.codomain == entry.barycentre.codomain == entry.base
         assert np.array_equal(np.asarray(entry.orbit_coordinates(pts)), pts)
 
     @pytest.mark.foundation
@@ -1868,14 +1849,18 @@ class TestTheLiftIsARightInverseOfTheQuotientMap:
         lift is a section now).  The ERR-080 discriminator is unchanged: a map
         into the ball declared as a map into the sphere is the forgery."""
         axial = SPHERE.quotient(Realization.o2("x"))
-        assert isinstance(axial.lift.codomain, Ball)
-        assert isinstance(SPHERE.quotient(Realization.mirror("y")).lift.codomain, Ball)
+        mirror = SPHERE.quotient(Realization.mirror("y"))
+        assert isinstance(axial.barycentre.codomain, Ball)
+        assert isinstance(mirror.barycentre.codomain, Ball)
+        # the section lift is the other map, and it does land on the sphere
+        assert axial.section_lift.codomain == mirror.section_lift.codomain == SPHERE
         trivial = SPHERE.quotient(Realization.trivial())
-        assert trivial.lift.codomain == trivial.base
+        assert trivial.barycentre.codomain == trivial.base
         # and the axial image really is off the sphere away from the poles
-        img = np.asarray(axial.lift(np.array([[0.3]])), dtype=float)
+        img = np.asarray(axial.barycentre(np.array([[0.3]])), dtype=float)
         assert not SPHERE.contains(img)
-        assert SPHERE.contains(np.asarray(axial.lift(np.array([[1.0]])), dtype=float))
+        assert SPHERE.contains(np.asarray(axial.barycentre(np.array([[1.0]])), dtype=float))
+        assert SPHERE.contains(np.asarray(axial.section_lift(np.array([[0.3]])), dtype=float))
 
 
 # =============================================================================
@@ -2022,7 +2007,7 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
     and ``_embedded_nodes`` is retired with ``orpheus.numerics.invariance``.)
 
     ⟹ the arm is RE-POINTED, not deleted: ``_embedded_nodes``'s axial branch
-    reads ``measure.support.lift(nodes)``.  `[M]` that is ``array_equal`` to
+    reads ``measure.support.barycentre(nodes)`` (the barycentre was called ``lift``).  `[M]` that is ``array_equal`` to
     today's answer on all three axes, so the re-point is bit-identical AND
     single-sources the lift (Pattern 2).
 
@@ -2040,7 +2025,7 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
         nodes = np.asarray(rule.nodes, dtype=float).reshape(-1, 1)
         assert np.array_equal(
             np.asarray(rule.support.ambient_points(rule.nodes), dtype=float),
-            np.asarray(rule.support.lift(nodes), dtype=float),
+            np.asarray(rule.support.barycentre(nodes), dtype=float),
         )
 
     # ``test_a_BARE_interval_keeps_the_column_zero_convention`` was DELETED at S5 (ruling 44):
@@ -2077,8 +2062,8 @@ def _r4_reynolds_projector(group: Realization) -> np.ndarray:
     identity component's algebra kills it AND each representative fixes it —
     the component being connected, its own condition is exactly ``Xp = 0``.
 
-    It reads NO column index, which is what makes it independent of
-    ``_coordinate_chart`` (see the module docstring).
+    It reads NO column index, which is what makes it independent of the
+    entry's chart and barycentre (see the module docstring).
     """
     realization = group
     rows = [np.asarray(X, dtype=float) for X in _rotation_generators(realization.component)]
@@ -2209,56 +2194,16 @@ def _r4_generic_point(entry: Quotient) -> np.ndarray:
     return np.array([0.3, -0.7, 1.1])
 
 
-def _r4_forged(kind: str) -> dict:
-    r"""The two B2 forgeries, as constructor kwargs.
-
-    ``[M]`` 2026-09-03 on the PRE-carve tree BOTH construct — that is this
-    plan's §6c witness that the dimension law lands with the case it catches.
-    Both carry ``fundamental_domain=None``, so the EXISTING fd clause returns
-    early and provably cannot see them.
-    """
-    if kind == "axial_on_a_disk":
-        # S^2/O(2)_z: 2 - 1 = 1, offered a 2-dimensional realization.
-        group, realization, columns = Realization.o2("z"), Ball(2), [0, 1]
-    else:
-        # S^2/sigma_x: 2 - 0 = 2, offered a 1-dimensional realization.
-        group, realization, columns = Realization.mirror("x"), COSINE_INTERVAL, 1
-    select, embed = _coordinate_chart(columns, SPHERE.ambient_dim)
-    return {
-        "base": SPHERE, "by": group, "realization": realization,
-        "orbit_coordinates": select,
-        "lift_coordinates": embed, "lift_codomain": Ball(3),
-    }
-
-
-def _r4_hand_built_octahedral() -> dict:
-    r"""A LEGAL entry outside all three retired ``lift`` arms — the §6c witness
-    that retiring the tag branch is a capability, not merely "no test broke".
-
-    ``[M]`` 2026-09-03 on the PRE-carve tree it CONSTRUCTS (``O_h`` is its own
-    ``orbit_stabiliser``, and the dimension law reads ``2 − 0 = 2`` ✓) and
-    ``entry.lift`` raises ``NotImplementedError: no lift is spelled for S^2/Oh``.
-    Its chart is a placeholder — ``S^2/O_h``'s real invariants are higher-degree
-    polynomials (#435) — and the row asserts only that the FIELD is read, never
-    that the chart is the derivation's.
-    """
-    select, embed = _coordinate_chart([0, 1], SPHERE.ambient_dim)
-    return {
-        "base": SPHERE, "by": Realization.oh(), "realization": Ball(2),
-        "orbit_coordinates": select,
-        "lift_coordinates": embed, "lift_codomain": Ball(3),
-    }
-
-
 # =====================================================================
 # A — the chart pair IS the Reynolds projector (finding B4)
 # =====================================================================
 class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
-    r"""``embed ∘ select = P_H``, the orthogonal projector onto
+    r"""``barycentre ∘ chart = P_H``, the orthogonal projector onto
     :math:`(\mathbb{R}^3)^H`.
 
-    This is the carve's central claim and the reason ONE helper can spell the
-    lift for every column-selection entry: the axial entry's
+    This is the carve's central claim (R4 of #434; now the two halves are
+    the entry's derived ``orbit_coordinates`` and ``barycentre``, and the helper
+    ``_coordinate_chart`` that spelled them once is retired): the axial entry's
     :math:`\mu \mapsto \mu\,\hat e_a`, the mirror entry's
     :math:`(x_b, x_c) \mapsto (0, x_b, x_c)` and the trivial entry's identity
     are the SAME map — the Reynolds average of the group — read at three
@@ -2266,36 +2211,16 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
 
     ⭐ **Bit-identity here is a THEOREM, not a draw** (``vv-principles`` #31,
     and the finite-roster corollary: the population is 8 entries and every one
-    is probed).  ``select`` is a column read, ``embed`` writes those floats
-    into a zero array, and ``[M]`` ``P_H`` is a 0/1 DIAGONAL on all 8 shipped
-    entries, so ``p @ P.T`` re-reads the same floats.  Measured
-    ``max|emb(sel p) − P p| = 0.000e+00``, ``array_equal`` on 8 of 8.
+    is probed).  The chart is a column read after a sign fold, the barycentre
+    writes those floats into a zero array, and ``[M]`` ``P_H`` is a 0/1 DIAGONAL
+    on all 8 shipped entries, so ``p @ P.T`` re-reads the same floats.  Measured
+    ``array_equal`` on 8 of 8 (``test_lift_after_chart_…``).
     ⚠ The bit tier is a claim about the SHIPPED entries: an entry whose ``H``
     is not axis-aligned has a dense ``P_H`` and belongs at
     ``assert_array_almost_equal_nulp``.  ``test_the_projector_is_diagonal_here``
     pins that PREMISE, so the day it stops holding the suite says which claim
     it lost rather than reddening a row whose subject is elsewhere.
     """
-
-    @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
-    def test_embed_after_select_is_the_reynolds_projector(self, label: str) -> None:
-        entry = _r4_entry(label)
-        columns = _r4_columns_of(entry)
-        select, embed = _coordinate_chart(columns, entry.base.ambient_dim)
-        points = _r4_sphere_points()
-        projector = _r4_reynolds_projector(entry.by)
-
-        chart = np.asarray(select(points), dtype=float)
-        lifted = np.asarray(embed(chart), dtype=float)
-        np.testing.assert_array_equal(
-            lifted, points @ projector.T,
-            err_msg=(
-                f"{entry.name}: embed(select(p)) is not the Reynolds projector "
-                f"onto (R^3)^H — max|D| = "
-                f"{np.abs(lifted - points @ projector.T).max():.3e}"
-            ),
-        )
 
     @pytest.mark.foundation
     @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
@@ -2309,12 +2234,10 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         re-running it per row.
         """
         entry = _r4_entry(label)
-        select, _ = _coordinate_chart(
-            _r4_columns_of(entry), entry.base.ambient_dim,
-        )
         points = _r4_sphere_points()
+        # the oracle: the invariant columns read off the TAG accessors, a column selection spelled here
         np.testing.assert_array_equal(
-            np.asarray(select(points)),
+            points[:, _r4_columns_of(entry)],
             np.asarray(entry.orbit_coordinates(points)),
             err_msg=f"{entry.name}: the chart moved — the frame tables ride on it",
         )
@@ -2327,12 +2250,9 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         """A projector's defining laws, asserted on the SUT's own pair — plus
         the diagonality PREMISE the bit tier rests on."""
         entry = _r4_entry(label)
-        select, embed = _coordinate_chart(
-            _r4_columns_of(entry), entry.base.ambient_dim,
-        )
 
         def apply(points: np.ndarray) -> np.ndarray:
-            return np.asarray(embed(select(points)), dtype=float)
+            return np.asarray(entry.barycentre(_r4_chart_of(entry, points)), dtype=float)
 
         points = _r4_sphere_points()
         once = apply(points)
@@ -2368,15 +2288,21 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         points = _r4_sphere_points()
         projector = _r4_reynolds_projector(entry.by)
 
-        # TEETH: the lift of the chart is the projection, not a section.
-        lifted = np.asarray(entry.lift_coordinates(
+        # TEETH: the barycentre of the chart is the projection, not a section.
+        lifted = np.asarray(entry.barycentre(
             _r4_chart_of(entry, points)), dtype=float)
-        np.testing.assert_array_equal(lifted, points @ projector.T)
+        np.testing.assert_array_equal(
+            lifted, points @ projector.T,
+            err_msg=(
+                f"{entry.name}: barycentre(chart(p)) is not the Reynolds projector onto (R^3)^H — max|D| = "
+                f"{np.abs(lifted - points @ projector.T).max():.3e}"
+            ),
+        )
 
-        # BLIND (labelled): pi . lambda = id on the chart.
+        # BLIND (labelled): pi . b = id on the chart.
         chart = _r4_chart_of(entry, points)
         np.testing.assert_array_equal(
-            _r4_chart_of(entry, np.asarray(entry.lift_coordinates(chart))), chart,
+            _r4_chart_of(entry, np.asarray(entry.barycentre(chart))), chart,
         )
 
 
@@ -2414,7 +2340,7 @@ class TestR4TheLiftIsTheOrbitBarycentre:
         entry = _r4_entry(label)
         points = _r4_sphere_points()
         lifted = np.asarray(
-            entry.lift_coordinates(_r4_chart_of(entry, points)), dtype=float,
+            entry.barycentre(_r4_chart_of(entry, points)), dtype=float,
         )
         np.testing.assert_array_equal(
             lifted, _r4_group_mean(entry.by, points),
@@ -2438,7 +2364,7 @@ class TestR4TheLiftIsTheOrbitBarycentre:
         assert axis is not None
         points = _r4_sphere_points()
         lifted = np.asarray(
-            entry.lift_coordinates(_r4_chart_of(entry, points)), dtype=float,
+            entry.barycentre(_r4_chart_of(entry, points)), dtype=float,
         )
         reference = _r4_circle_mean(axis, points)
         np.testing.assert_allclose(
@@ -2652,24 +2578,6 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
         )
 
     @pytest.mark.foundation
-    @pytest.mark.parametrize("kind", ("axial_on_a_disk", "mirror_on_an_interval"))
-    def test_the_two_FORGERIES_are_refused_at_construction_naming_the_law(
-        self, kind: str,
-    ) -> None:
-        r"""§6c: the gate lands with the case it catches.
-
-        ``[M]`` 2026-09-03 on the PRE-carve tree BOTH construct —
-        ``S^2/O2_z`` realized on ``Ball(2)`` (the law says ``2−1 = 1 ≠ 2``) and
-        ``S^2/sigma_x`` realized on ``[-1,1]`` (``2−0 = 2 ≠ 1``).  Both carry
-        ``fundamental_domain=None``, so the pre-existing fd clause returns early
-        and provably cannot see them: the dimension law is the only thing that
-        can refuse them, which is what makes them ITS witnesses and not a
-        second gate's.
-        """
-        with pytest.raises(ValueError, match=r"generic orbit|dimension"):
-            Quotient(**_r4_forged(kind))
-
-    @pytest.mark.foundation
     def test_dim_H_alone_would_be_WRONG_and_the_rank_helper_says_why(self) -> None:
         r"""Reference-side controls ONLY — no catalogue entry exists for either
         (:math:`S^2/O(3)` is #440, :math:`\mathbb{R}^3/SO(3)` is uncatalogued),
@@ -2699,58 +2607,6 @@ class TestR4AnOrbitSpacesDimensionIsATheorem:
         assert _r4_orbit_dim(Realization.o2("x"), on_sphere) == 1
         assert _r4_orbit_dim(Realization.o2("x"), pole) == 0
 
-    @pytest.mark.foundation
-    def test_the_dimension_law_and_the_fundamental_domain_gate_are_DISTINCT(
-        self,
-    ) -> None:
-        r"""⛔ Two clauses in one ``__post_init__``, so each owes a
-        DISCRIMINATING input and the ORDER owes a pin (``lessons`` L43c).
-
-        ``[M]`` 2026-09-03 the fd gate's HISTORICAL witness
-        (``by=Mirror("y")``, ``realization=[-1,1]``, a hemisphere fd) violates
-        BOTH laws after R4, so a row asserting its old message would be pinning
-        whichever clause happens to run first.  The two inputs below violate
-        exactly one law each; the third asserts, on the both-violating input,
-        that the ruled-first fragment is present and the other absent — which
-        is what reddens when the clauses swap order.
-        """
-        # (a) the dimension law ALONE — fd is None, so that clause returns early
-        with pytest.raises(ValueError, match=r"generic orbit|dimension") as only_dim:
-            Quotient(**_r4_forged("axial_on_a_disk"))
-        assert "fundamental domain" not in str(only_dim.value)
-
-        # (b) the fd gate ALONE — the law reads 2 − 0 = 2 == Ball(2).dim ✓, and
-        #     the half-meridian's ANTIPODAL PAIR drops it to dim 1.
-        select, embed = _coordinate_chart([0, 2], SPHERE.ambient_dim)
-        half_meridian = FundamentalDomain(
-            SPHERE, ((0.0, 1.0, 0.0), (0.0, -1.0, 0.0)), "y=0",
-        )
-        assert half_meridian.dim == 1 and Ball(2).dim == 2
-        with pytest.raises(ValueError, match="must describe the same") as only_fd:
-            Quotient(
-                base=SPHERE, by=Realization.mirror("y"), realization=Ball(2),
-                orbit_coordinates=select, lift_coordinates=embed,
-                lift_codomain=Ball(3), fundamental_domain=half_meridian,
-            )
-        assert "generic orbit" not in str(only_fd.value)
-
-        # (c) the ORDER, on the input that violates both
-        hemisphere = FundamentalDomain(SPHERE, ((0.0, 1.0, 0.0),), "y>=0")
-        select1, embed1 = _coordinate_chart(1, SPHERE.ambient_dim)
-        with pytest.raises(ValueError) as both:
-            Quotient(
-                base=SPHERE, by=Realization.mirror("y"),
-                realization=COSINE_INTERVAL,
-                orbit_coordinates=select1, lift_coordinates=embed1,
-                lift_codomain=Ball(3), fundamental_domain=hemisphere,
-            )
-        message = str(both.value)
-        # ⚠ RULED ORDER: the dimension law runs FIRST (open ruling 1 of the
-        # plan).  Flip the two clauses in ``__post_init__`` and this reds.
-        assert "generic orbit" in message or "dimension" in message
-        assert "must describe the same" not in message
-
-
 # =====================================================================
 # E — orbit_barycentres: ONE concept on both widths (finding B6)
 # =====================================================================
@@ -2760,8 +2616,8 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
     :math:`S^2`) while a marginal's were lifted (barycentres inside the ball).
     Two things under one name.  ``orbit_barycentres`` is one:
 
-    * chart width → ``lift_coordinates(points)``
-    * ambient width → ``lift_coordinates(orbit_coordinates(points))`` = ``P_H p``
+    * chart width → ``barycentre(points)``
+    * ambient width → ``barycentre(orbit_coordinates(points))`` = ``P_H p``
 
     Re-filed 2026-10-25 (layer-DAG ruling 23): one row asserts a numerics object's verb,
     so it moved to numerics, keeping this class's name:
@@ -2859,74 +2715,44 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
 # F — the lift is a FIELD, not a tag branch (finding B1)
 # =====================================================================
 class TestR4TheLiftIsADerivationOutputNotATagBranch:
-    r"""Every other derivation output is a field; the lift was a three-arm
-    branch on the group's family, with a ``NotImplementedError`` telling the
-    reader to add a fourth arm.  R4 makes it two REQUIRED fields, so a new
-    entry cannot forget it and no consumer re-derives the family from the tag.
+    r"""The lift was a three-arm branch on the group's family (until R4 of #434), then two REQUIRED fields (R4 to the derived maps);
+    it is now two derived maps with their names, the section lift :math:`s` and the barycentre :math:`b`, both read
+    off the group's section.  No entry can forget either (neither is a field), and no consumer re-derives the family from
+    a tag.
     """
 
     @pytest.mark.foundation
-    def test_the_two_fields_are_REQUIRED_and_carry_no_default(self) -> None:
-        r"""⚠ ``vv`` Mode-8, signature-tautological class: "pass the fields and
-        it constructs" is green before and after.  The falsifiable half is the
-        OMISSION, plus a ``dataclasses.fields`` read — and the second half is a
-        grep-tier obligation wearing a test, labelled as such
-        (``lessons`` L59d).
-        """
-        names = {f.name: f for f in dataclasses.fields(Quotient)}
-        for name in ("lift_coordinates", "lift_codomain"):
-            assert name in names, f"{name} is not a field of Quotient"
-            field = names[name]
-            assert field.default is dataclasses.MISSING, (
-                f"{name} has a default, so a new entry CAN forget it — which is "
-                f"the whole reason the plan made it required"
-            )
-            assert field.default_factory is dataclasses.MISSING
-
-        select, _ = _coordinate_chart(0, SPHERE.ambient_dim)
+    def test_the_maps_are_DERIVED_so_no_entry_can_forget_them(self) -> None:
+        r"""The successor of the two-required-fields row: the fields are exactly ``(base, by)``, so a quotient offered
+        a map, a codomain or a realization is a ``TypeError`` (the forgery is unspellable), and both maps answer on a
+        quotient built from the two fields alone."""
+        assert tuple(f.name for f in dataclasses.fields(Quotient)) == ("base", "by")
         with pytest.raises(TypeError):
             Quotient(  # type: ignore[call-arg]
-                base=SPHERE, by=Realization.o2("x"),
-                realization=COSINE_INTERVAL, orbit_coordinates=select,
+                base=SPHERE, by=Realization.o2("x"), realization=COSINE_INTERVAL,
             )
-
-    @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
-    def test_lift_assembles_the_typed_arrow_from_the_two_fields(
-        self, label: str,
-    ) -> None:
-        """``lift`` is derived from the fields and from nothing else — no
-        family test survives inside it."""
-        entry = _r4_entry(label)
-        arrow = entry.lift
-        assert arrow.domain is entry
-        assert arrow.codomain == entry.lift_codomain
-        chart = _r4_chart_of(entry, _r4_sphere_points())
-        np.testing.assert_array_equal(
-            np.asarray(arrow(chart), dtype=float),
-            np.asarray(entry.lift_coordinates(chart), dtype=float),
-        )
+        entry = Quotient(SPHERE, Realization.o2("x"))
+        assert entry.section_lift.domain is entry and entry.barycentre.domain is entry
 
     @pytest.mark.foundation
     def test_an_entry_OUTSIDE_the_three_retired_arms_answers(self) -> None:
-        r"""§6c, and R4's cleanest witness.
+        r"""§6c, R4's witness re-posed onto :math:`S^2/D_{1h}`.
 
-        ``[M]`` 2026-09-03 on the PRE-carve tree a hand-built
-        ``S^2/O_h`` CONSTRUCTS (``O_h`` is its own ``orbit_stabiliser``; the
-        dimension law reads ``2 − 0 = 2`` ✓) and ``entry.lift`` raises
-        ``NotImplementedError: no lift is spelled for S^2/Oh``.  After R4 it
-        answers from its own field.  The input the branch could not serve
-        exists in the tree at the moment the branch retires — so the
-        retirement is a capability, not merely "no test broke".
+        The row hand-built :math:`S^2/O_h`; its chamber walls (:math:`x = y` and its images) are oblique and are now
+        refused by ``SCOPE-BOUNDARY[oblique-section]``, so the invariant ("an entry outside the old axial, mirror and
+        trivial arms answers its lift") moves to the sphere table's :math:`D_{1h}` entry, which no retired arm served.
+        Its section lift answers and is a right inverse of the quotient map; its barycentre is refused by name, because
+        the orbit mean of :math:`D_{1h}` forgets which of the two axial halves a point came from.
         """
-        entry = Quotient(**_r4_hand_built_octahedral())
-        chart = _r4_disk_points()
-        lifted = np.asarray(entry.lift(chart), dtype=float)
+        entry = SPHERE.quotient(Realization.dnh(1))
+        chart = np.asarray(entry.orbit_coordinates(_r4_sphere_points()))  # points of D^2|half
+        assert entry.realization.contains(chart)
+        lifted = np.asarray(entry.section_lift(chart), dtype=float)
         assert lifted.shape == (chart.shape[0], 3)
-        np.testing.assert_array_equal(
-            lifted, np.asarray(entry.lift_coordinates(chart), dtype=float),
-        )
-        assert entry.lift.codomain == entry.lift_codomain
+        assert entry.section_lift.codomain == SPHERE and SPHERE.contains(lifted)
+        np.testing.assert_array_equal(np.asarray(entry.orbit_coordinates(lifted)), chart)
+        with pytest.raises(ValueError, match=r"SCOPE-BOUNDARY\[barycentre\]"):
+            entry.barycentre
 
     @pytest.mark.foundation
     @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
@@ -2937,20 +2763,21 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
         superseded gate's argument was *"a gate asserting one uniform codomain
         across the three families would be FALSE"* — ``[M]`` pre-carve the
         codomains are axial ``D^3``, mirror ``S^2``, trivial ``S^2``.  After R4
-        BOTH sphere families land in the ball, because both lifts are the orbit
-        MEAN and a mean is a point of the convex hull, not of the sphere.  Only
-        the trivial entry's lift is a section, and its codomain is its base.
+        BOTH sphere families' barycentres land in the ball, because the
+        barycentre is the orbit MEAN and a mean is a point of the convex hull,
+        not of the sphere.  The trivial entry's barycentre is the identity,
+        and its codomain is its base.
 
         The ERR-080 discriminator survives and is what keeps the row loaded:
         the image is off :math:`S^2` except where the orbit is a single point.
         """
         entry = _r4_entry(label)
         if entry.by.is_trivial:
-            assert entry.lift_codomain == entry.base
+            assert entry.barycentre.codomain == entry.base
             return
-        assert entry.lift_codomain == Ball(3)
+        assert entry.barycentre.codomain == Ball(3)
         chart = _r4_chart_of(entry, _r4_sphere_points())
-        image = np.asarray(entry.lift_coordinates(chart), dtype=float)
+        image = np.asarray(entry.barycentre(chart), dtype=float)
         assert Ball(3).contains(image)
         assert not SPHERE.contains(image)
 
@@ -2958,25 +2785,36 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
     def test_the_lift_is_defined_on_EVERY_entry(
         self,
     ) -> None:
-        r"""Item 4 of the carve: ``entry.lift`` is defined for every
-        catalogued entry, no longer axial-only.
+        r"""Item 4 of the carve, read on the two maps: the section lift is defined on every entry of the sphere
+        table and is a right inverse of the quotient map there; the barycentre is defined where the orbit mean
+        identifies the orbit, and refused by ``SCOPE-BOUNDARY[barycentre]`` elsewhere.  Both arms are reached
+        (`[M]` the table holds 8 admitted entries and 2 refused, :math:`D_{1h}` and :math:`D_{\infty h}`)."""
+        from orpheus.geometry.manifold import _sphere_table
 
-        ``[M]`` 2026-09-03 on the PRE-carve tree the retired ``barycentre``
-        refused the mirror AND the trivial entries by name (*"...by an axial
-        group; got 'S^2/Trivial'"*), which is what made this row red before
-        the carve.  The map is no longer spelled twice (the retired public
-        alias and the property), so the row reads the property alone.
-        """
-        for label in _R4_ENTRY_LABELS:
-            entry = _r4_entry(label)
-            arrow = entry.lift
-            assert arrow.domain == entry
-            assert arrow.codomain == entry.lift_codomain
-            chart = _r4_chart_of(entry, _r4_sphere_points())
+        admitted, refused = [], []
+        for group in _sphere_table():
+            entry = SPHERE.quotient(group)
+            points = _r4_sphere_points()
+            chart = _r4_chart_of(entry, points)
+            lifted = np.asarray(entry.section_lift(entry.orbit_coordinates(points)))
+            assert entry.section_lift.codomain == SPHERE and SPHERE.contains(lifted), entry.name
             np.testing.assert_array_equal(
-                np.asarray(arrow(chart), dtype=float),
-                np.asarray(entry.lift_coordinates(chart), dtype=float),
+                _r4_chart_of(entry, lifted), chart, err_msg=f"{entry.name}: pi . s is not the identity",
             )
+            try:
+                arrow = entry.barycentre
+            except ValueError as refusal:
+                assert "SCOPE-BOUNDARY[barycentre]" in str(refusal), entry.name
+                refused.append(group.name)
+                continue
+            assert arrow.domain == entry
+            np.testing.assert_array_equal(
+                _r4_chart_of(entry, np.asarray(arrow(chart), dtype=float)), chart,
+                err_msg=f"{entry.name}: pi . b is not the identity",
+            )
+            admitted.append(group.name)
+        assert sorted(refused) == ["D_1h", "Dinfh"]
+        assert len(admitted) == 8
 
 
 # =====================================================================
@@ -3067,7 +2905,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
         assert entry is not base
         assert entry.realization == base
         assert entry.dim == base.dim
-        assert entry.singular_stratum is None
+        assert entry.invariant_presentation.singular_stratum is None
 
 
 # =====================================================================
@@ -3140,35 +2978,6 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
         # ::test_the_lift_is_defined_on_EVERY_entry``.
 
 
-class TestR4TheLiftCodomainIsComparedAndGated:
-    r"""Elegance review of R4 (2026-09-03), finding 1.
-
-    `[M]` with ``lift_codomain`` excluded from ``__eq__``,
-    ``replace(entry, lift_codomain=SPHERE)`` compared EQUAL to the catalogue
-    entry and — the retired ``barycentre`` being memoised on the entry — whichever was
-    asked first answered for both: an arrow off the sphere declaring itself
-    onto it, ERR-080's shape, re-minted by the field built to refuse it.  Two
-    legs: the field is compared, and a codomain of the wrong width is refused
-    where the entry is written.
-    """
-
-    @pytest.mark.foundation
-    def test_a_different_codomain_is_a_different_entry(self) -> None:
-        entry = SPHERE.quotient(Realization.o2("z"))
-        forged = dataclasses.replace(entry, lift_codomain=SPHERE)
-        assert forged != entry
-        assert hash(forged) != hash(entry)
-        # and the memo cannot be poisoned through the forgery
-        assert entry.lift.codomain == Ball(3)
-        assert forged.lift.codomain == SPHERE
-
-    @pytest.mark.foundation
-    def test_a_codomain_of_the_wrong_width_is_refused(self) -> None:
-        entry = SPHERE.quotient(Realization.mirror("y"))
-        with pytest.raises(ValueError, match="ambient space"):
-            dataclasses.replace(entry, lift_codomain=Ball(2))
-
-
 class TestR4TheDimensionLawIsAMaximumOverTheProbeSet:
     r"""Elegance review of R4 (2026-09-03), finding 2.
 
@@ -3182,23 +2991,26 @@ class TestR4TheDimensionLawIsAMaximumOverTheProbeSet:
 
     @pytest.mark.foundation
     def test_a_probe_row_on_the_axis_does_not_invert_the_law(self, monkeypatch) -> None:
+        r"""Posed onto the one reader of the generic orbit dimension left, the orbit volume of a flat
+        quotient (:math:`p = 1 + \dim(\text{generic orbit}) - \dim U`).  On a sphere base the realization's dimension
+        is read off the section and no longer from a probe set, so the sphere probe cannot invert anything there.
+        The positive control is a probe set made of the poisoned row alone: it moves the exponent, so the probe is read.
+        """
         from orpheus.geometry import manifold as mod
 
-        poisoned = np.array(mod._GENERIC_SPHERE_PROBE, copy=True)
-        poisoned[0] = np.array([0.0, 0.0, 1.0])  # ON the z-axis: an O(2)_z orbit of dimension 0
-        monkeypatch.setattr(mod, "_GENERIC_SPHERE_PROBE", poisoned)
-        mod._catalogued_quotient.cache_clear()
-        try:
-            entry = SPHERE.quotient(Realization.o2("z"))  # must still construct
-            assert entry.realization.dim == 1
-            chart, lift = _coordinate_chart([0, 1], 3)
-            with pytest.raises(ValueError, match="realizes its dimension"):
-                Quotient(
-                    base=SPHERE, by=Realization.o2("z"), realization=Ball(2),
-                    orbit_coordinates=chart, lift_coordinates=lift, lift_codomain=Ball(3),
-                )
-        finally:
-            mod._catalogued_quotient.cache_clear()
+        entry = RealSpace(3).quotient(Realization.o2("z"))
+        assert entry.orbit_volume.exponent == 2  # the cylinder: a generic O(2)_z orbit is a circle
+        shipped = mod._generic_points
+
+        def poisoned(base):
+            points = np.array(shipped(base), copy=True)
+            points[0] = np.array([0.0, 0.0, 1.0])  # ON the z-axis: an O(2)_z orbit of dimension 0
+            return points
+
+        monkeypatch.setattr(mod, "_generic_points", poisoned)
+        assert entry.orbit_volume.exponent == 2  # the maximum over the set survives one bad row
+        monkeypatch.setattr(mod, "_generic_points", lambda base: np.array([[0.0, 0.0, 1.0]]))
+        assert entry.orbit_volume.exponent == 1  # positive control: the probe set is what is read
 
     @pytest.mark.foundation
     def test_the_group_answers_the_orbit_dimension_and_fixes_is_its_zero(self) -> None:
@@ -3243,20 +3055,17 @@ def test_the_law_subtracts_the_ORBITS_dimension_not_dim_H(case: str) -> None:
     borrowed one-element ``IndexSet`` from numerics, because geometry had no
     0-dimensional member.
     """
-    # Each row carries its honest chart, because the chart must land in the
-    # realization (Quotient's clause 5): the constant map onto the point, and
-    # the radius |x| onto the ray.
+    # The realization is DERIVED from the section, so the row asserts
+    # the derived one: the point, and the radial ray read by the radius |x|.
     if case == "S2_mod_O3_is_a_POINT":
-        base, realization, codomain = SPHERE, POINT, Ball(3)
-        chart = _to_the_point
+        base, realization = SPHERE, POINT
     else:
-        base, realization, codomain = RealSpace(3), HALF_LINE, RealSpace(3)
-        chart = _radius
-    entry = Quotient(
-        base=base, by=Realization.o3(), realization=realization,
-        orbit_coordinates=chart, lift_coordinates=_all_coordinates,
-        lift_codomain=codomain,
-    )
+        base, realization = RealSpace(3), HALF_LINE
+    entry = Quotient(base=base, by=Realization.o3())
+    assert entry.realization == realization, entry.realization.name
+    if base == RealSpace(3):
+        x = np.array([[0.3, -0.7, 1.1], [0.0, 0.0, 2.0]])
+        np.testing.assert_allclose(entry.orbit_coordinates(x), _radius(x), rtol=0.0, atol=4e-16)
     assert entry.dim == base.dim - 2, (
         f"{entry.name}: a generic O(3)-orbit is 2-dimensional on both bases, "
         f"so the orbit space is {base.dim - 2}-dimensional"
@@ -3284,10 +3093,10 @@ class TestTheSphereModO3IsAPoint:
         assert entry.realization == POINT
         assert (entry.dim, entry.ambient_dim) == (0, 0)
         assert entry.name == "S^2/O3"
-        # The barycentres leave the sphere (they are the origin), so the lift
-        # lands in the ball; and the entry is a hand derivation.
-        assert entry.lift_codomain == Ball(3)
-        assert entry.derived_by == "hand"
+        # The barycentres leave the sphere (they are the origin), so the
+        # barycentre lands in the ball; the section lift is a point of the sphere.
+        assert entry.barycentre.codomain == Ball(3)
+        assert entry.section_lift.codomain == SPHERE
         assert entry is SPHERE.quotient(Realization.o3()), "the catalogue memoises one entry"
 
     @pytest.mark.foundation
@@ -3298,16 +3107,17 @@ class TestTheSphereModO3IsAPoint:
         sp = pytest.importorskip("sympy")
         p1 = sp.Symbol("p1", real=True)
         x, y, z = sp.symbols("x y z", real=True)
-        (generator,) = entry.generators
+        presentation = entry.invariant_presentation
+        (generator,) = presentation.generators
         invariant = sp.solve(generator, p1)[0]
         assert sp.simplify(invariant - (x**2 + y**2 + z**2)) == 0
         grad = [sp.diff(invariant, v) for v in (x, y, z)]
         assert sp.simplify(sum(g * g for g in grad) - 4 * invariant) == 0
-        assert sp.simplify(entry.det_gram - 4 * p1) == 0
-        assert sp.simplify(entry.gram - sp.Matrix([[4 * p1]])) == sp.zeros(1, 1)
-        assert entry.det_gram.subs(p1, 1) == 4
+        assert sp.simplify(presentation.det_gram - 4 * p1) == 0
+        assert sp.simplify(presentation.gram - sp.Matrix([[4 * p1]])) == sp.zeros(1, 1)
+        assert presentation.det_gram.subs(p1, 1) == 4
         # One orbit type, so no stratum; NOT a free action (every stabiliser is an O(2)).
-        assert entry.syzygy == () and entry.singular_stratum is None
+        assert presentation.syzygy == () and presentation.singular_stratum is None
 
     @pytest.mark.foundation
     def test_every_direction_charts_to_the_point_and_lifts_to_the_origin(self, entry) -> None:
@@ -3322,7 +3132,7 @@ class TestTheSphereModO3IsAPoint:
         assert entry.contains(chart)
         elements = Realization.oh().representatives
         reynolds = np.array([np.mean([g.on_points(d[None])[0] for g in elements], axis=0) for d in directions])
-        np.testing.assert_allclose(entry.lift_coordinates(chart), reynolds, atol=1e-15)
+        np.testing.assert_allclose(entry.barycentre(chart), reynolds, atol=1e-15)
 
     @pytest.mark.foundation
     def test_the_arrow_from_an_axial_orbit_space_reads_its_chart_coordinates(self, entry) -> None:
@@ -3337,16 +3147,22 @@ class TestTheSphereModO3IsAPoint:
         assert arrow(np.linspace(-1.0, 1.0, 8)).shape == (8, 0)
 
     @pytest.mark.foundation
-    def test_a_realization_the_chart_misses_is_refused(self, entry) -> None:
-        r"""Clause 5: the chart maps the base ONTO the realization, so a realization
-        it does not land in is refused where the entry is written. `[M]` 2026-10-26
-        (elegance review): both forgeries below constructed before the clause."""
-        with pytest.raises(ValueError, match="does not land in the realization"):
-            dataclasses.replace(SPHERE.quotient(Realization.o2("x")), realization=UNIT_INTERVAL)
-        with pytest.raises(ValueError, match="realization must be the base"):
-            dataclasses.replace(SPHERE.quotient(Realization.trivial()), realization=Ball(2))
-        with pytest.raises(ValueError, match="BASE's coordinates"):
-            dataclasses.replace(SPHERE.quotient(Realization.mirror("y")), fundamental_domain=POINT)
+    def test_the_chart_lands_in_the_realization_on_every_entry(self, entry) -> None:
+        r"""Clause 5, the chart maps the base ONTO the realization.  Until the realization was derived, the realization and the
+        fundamental domain were fields, and three forgeries (a realization the chart misses, a non-base realization of
+        the trivial entry, a domain off the base's coordinates) were refused where the entry was written; both are now
+        derived, so ``dataclasses.replace`` with either is a ``TypeError`` and the law is read on the derived values of
+        every entry of the sphere table."""
+        from orpheus.geometry.manifold import _sphere_table
+
+        for name in ("realization", "fundamental_domain"):
+            with pytest.raises(TypeError):
+                dataclasses.replace(SPHERE.quotient(Realization.o2("x")), **{name: UNIT_INTERVAL})
+        points = _r4_sphere_points()
+        for group in _sphere_table():
+            q = SPHERE.quotient(group)
+            assert q.realization.contains(np.asarray(q.orbit_coordinates(points))), q.name
+            assert q.fundamental_domain.base == SPHERE, q.name
 
     @pytest.mark.foundation
     def test_a_point_is_zero_coordinates(self) -> None:

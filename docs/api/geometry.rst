@@ -360,6 +360,18 @@ and :func:`~orpheus.geometry.spatial_group.group_of` reads a coordinate word int
    :members:
    :show-inheritance:
 
+The orbit volume
+----------------
+
+:class:`~orpheus.geometry.orbit_volume.OrbitVolume` is the density :math:`c\,T'(r)` of Lebesgue measure on the orbit space
+of a group acting on :math:`\mathbb{R}^d`, derived from the group by
+:attr:`Quotient.orbit_volume <orpheus.geometry.manifold.Quotient.orbit_volume>` (the derivation is
+:ref:`manifold-orbit-space-key`).
+
+.. automodule:: orpheus.geometry.orbit_volume
+   :members:
+   :show-inheritance:
+
 Rigid motions and permutations
 ------------------------------
 

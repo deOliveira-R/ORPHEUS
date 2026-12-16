@@ -95,8 +95,10 @@ from numpy.typing import NDArray
 # types; the concept-order gate held that edge as pending.  The live witness of
 # the order is the fresh-interpreter gate in ``tests/gates/test_layer_imports.py``
 # and ``tests/gates/numerics/test_concept_order.py``.
-from orpheus.geometry.transformation import permutation_between
+from orpheus.geometry.transformation import Permutation, RigidMotion, permutation_between
 from orpheus.geometry.symmetry import (
+    AxisRotation,
+    FullRotation,
     OrbitCertificate,
     Realization,
     candidate_groups,
@@ -121,7 +123,6 @@ from orpheus.values.content import ContentIdentity
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    from orpheus.geometry.transformation import Permutation, RigidMotion
 
     # ``exactness`` does not import this module (it imports only
     # ``manifold``), so this import need not be typing-only.
@@ -1379,13 +1380,16 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         2. A CONTINUOUS :math:`G` is decided exactly through its realization:
            the identity component :math:`G^0` has connected orbits, and a
            connected orbit inside a finite set is a point, so :math:`G^0` must
-           FIX every node's ambient point
-           (:meth:`~orpheus.geometry.manifold.GSpace.ambient_points`, the orbit
-           barycentre on a quotient; :meth:`IdentityComponent.fixes
-           <orpheus.geometry.symmetry.IdentityComponent.fixes>` — the
-           axis-support / origin rule of ERR-072, stated once), at the NODE
-           window.  Exact on the barycentre because the chart is injective on
-           orbits, so :math:`G^0` fixes :math:`P_H p` iff it fixes :math:`[p]`.
+           FIX every node's ORBIT: each one-parameter generator of :math:`G^0`,
+           taken at the irrational angle :math:`\sqrt 2` (a unit step for a
+           translation), must induce the identity permutation of the atoms,
+           read through the support's orbit coordinate
+           (:meth:`permutation_under`).  Exact: the motions of :math:`G^0` that
+           carry an orbit onto itself form a closed subgroup (``G`` normalises
+           ``H``, step 1), and a closed subgroup of a circle holding an
+           irrational rotation is the circle; three such circles generate
+           :math:`SO(3)`.  No orbit mean is read, so the test answers on an
+           orbit space whose mean does not identify its orbits (S²/D_1h).
         3. Every element (finite :math:`G`) or coset representative (continuous
            :math:`G`) must permute the weighted atoms: :meth:`permutation_under`,
            the composition.
@@ -1408,8 +1412,9 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         if not group.normalises(self.quotient_group or Realization.trivial()):
             return False
         realization = group
-        if not realization.is_finite and not realization.component.fixes(
-            support.ambient_points(self.nodes), atol=_node_window(atol)
+        if not realization.is_finite and not all(
+            (pi := self.permutation_under(g, atol=atol)) is not None and pi == Permutation.identity(self.n_points)
+            for g in _identity_component_generators(realization)
         ):
             return False
         return all(
@@ -1478,7 +1483,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         support = self._acted_on_in(3)
         cands = (
             tuple(candidates) if candidates is not None
-            else candidate_groups(support.ambient_points(self.nodes), atol=_node_window(atol))
+            else candidate_groups(_unfolded_points(support, self.nodes), atol=_node_window(atol))
         )
         return maximal_satisfying(
             lambda g: self.is_invariant_under(g, atol=atol), cands, method=method,
@@ -2033,3 +2038,23 @@ __all__ = [
     "Points",
     "WEIGHT_ATOL",
 ]
+
+
+def _identity_component_generators(group: Realization) -> "list[RigidMotion]":
+    r"""One element per one-parameter generator of :math:`G^0`: the rotation by :math:`\sqrt 2` about each rotation axis,
+    the unit step along each translation axis (:meth:`DiscreteMeasure.is_invariant_under`, step 2)."""
+    d, rotation = group.dimension, group.component.rotation
+    axes = [rotation.axis] if isinstance(rotation, AxisRotation) else (list(range(d)) if isinstance(rotation, FullRotation) else [])
+    out = [RigidMotion.rotation_about_axis(axis=tuple(np.eye(d)[a]), angle=float(np.sqrt(2.0))) for a in axes]
+    out += [RigidMotion(np.eye(d), np.eye(d)[a]) for a in group.component.translations.axes]
+    return out
+
+
+def _unfolded_points(support: GSpace, nodes: np.ndarray) -> np.ndarray:
+    r"""The ambient points a candidate set is read from: on an orbit space by a FINITE group, every image of every node's
+    section lift (the unfolded support, the points the folded rule came from); by a continuous group, the orbit
+    barycentres (a circle's finite carrier is its centre on the axis); on a bare G-space, the nodes."""
+    if isinstance(support, Quotient) and support.by.is_finite and not support.by.is_trivial:
+        lifted = np.asarray(support.section_lift(support.coordinates(nodes)), dtype=float)
+        return np.concatenate([m.on_points(lifted) for m in support.by.elements])
+    return support.ambient_points(nodes)

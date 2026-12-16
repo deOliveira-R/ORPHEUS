@@ -614,10 +614,11 @@ def test_rotation_axis_answers_for_the_STABILISER_too_and_mirror_axis_does_not()
     name the axis whose polar interval their orbit space IS.
 
     That is exactly what ``manifold._sphere_mod_o2`` reads to pick the
-    surviving invariant AND, since R4 of #434 (2026-09-03), to call
-    ``_coordinate_chart`` for the entry's chart/lift pair — the lift is a
-    FIELD the builder populates, no longer a branch that read this property
-    at lift time (until 2026-09-02 a separate ``_polar_axis_of`` read it to
+    surviving invariant of the entry's invariant presentation (the
+    chart and the lift are derived from the group's section, and the builder
+    returns the presentation alone; from R4 of #434 until the maps were derived it called a shared
+    chart helper and stored the lift as a FIELD) — no longer a branch that read
+    this property at lift time (until 2026-09-02 a separate ``_polar_axis_of`` read it to
     pick an embedding axis; #429 tracker 2.2b retired that into the entry's
     lift; R4 retired the lift's own branch). A property that answered
     ``None`` for :math:`O(2)_a` would send the builder through the ``None``

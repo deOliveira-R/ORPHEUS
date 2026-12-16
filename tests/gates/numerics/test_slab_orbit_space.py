@@ -279,11 +279,12 @@ def test_d1_three_axes_three_quotients_one_derivation() -> None:
         assert q.realization == COSINE_INTERVAL
         assert q.by == Realization.o2(a)
         others = [coord[b] for b in _AXES if b != a]
-        assert sp.simplify(q.generators[0] - (p1 - coord[a])) == 0
+        presentation = q.invariant_presentation
+        assert sp.simplify(presentation.generators[0] - (p1 - coord[a])) == 0
         assert sp.simplify(
-            q.generators[1] - (p2 - (others[0] ** 2 + others[1] ** 2))
+            presentation.generators[1] - (p2 - (others[0] ** 2 + others[1] ** 2))
         ) == 0
-        assert sp.simplify(q.det_gram - 4 * p2) == 0
+        assert sp.simplify(presentation.det_gram - 4 * p2) == 0
     for a in _AXES:
         for b in _AXES:
             assert (quotients[a] == quotients[b]) is (a == b)
@@ -300,14 +301,21 @@ def test_d2_the_catalogue_memoises_and_the_orbit_space_is_hashable() -> None:
     b = SPHERE.quotient(Realization.o2("x"))
     assert a is b
     assert hash(a) == hash(b)
-    # a fresh, un-memoised derivation agrees with the recorded one
-    from orpheus.geometry.manifold import _sphere_mod_o2
+    # a fresh, un-memoised quotient is the same value, and a fresh run of the
+    # derivation agrees with the presentation the entry caches (the
+    # derivation returns the presentation, the quotient is its key)
+    from orpheus.geometry.manifold import Quotient, _sphere_mod_o2
 
-    fresh = _sphere_mod_o2(SPHERE, Realization.o2("x"))
+    fresh = Quotient(SPHERE, Realization.o2("x"))
     assert fresh is not a and fresh == a and hash(fresh) == hash(a)
-    # and the derivation REFUSES the rotation half, naming the stabiliser
-    # (#432): S^2/SO(2)_x IS this entry, so it is not a second one.
+    presentation = _sphere_mod_o2(SPHERE, Realization.o2("x"))
+    assert presentation is not a.invariant_presentation
+    assert presentation == a.invariant_presentation and hash(presentation) == hash(a.invariant_presentation)
+    assert a.invariant_presentation is a.invariant_presentation  # cached on the entry
+    # and the rotation half is REFUSED, naming the stabiliser (#432):
+    # S^2/SO(2)_x IS this entry, so it is not a second one.  The refusal is the
+    # admission law's, at the door and at the constructor alike.
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
-        _sphere_mod_o2(SPHERE, Realization.so2("x"))
+        Quotient(SPHERE, Realization.so2("x"))
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
         SPHERE.quotient(Realization.so2("x"))

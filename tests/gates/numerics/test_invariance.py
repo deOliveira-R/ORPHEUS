@@ -594,15 +594,21 @@ class TestR2PositionWindow:
     def test_d3_the_window_is_read_from_the_constant_not_respelled(
         self, monkeypatch
     ) -> None:
-        """A literal ``1e-11`` would drift from ``_NODE_WINDOW_FACTOR`` silently."""
+        """A literal ``1e-11`` would drift from ``_NODE_WINDOW_FACTOR`` silently.
+
+        Read through the orbit coordinate: the identity component's leg no longer asks ``IdentityComponent.fixes`` of the
+        barycentres; it asks that each one-parameter generator at the irrational angle induce the identity relabelling,
+        read through the orbit coordinate.  The window is the node match's, so the spy sits on the one call that
+        applies it, ``permutation_between``, and every call the verdict makes must carry the constant's window.
+        """
         seen: list[float] = []
-        original = sym.IdentityComponent.fixes
+        original = mea.permutation_between
 
-        def spy(self, points, *, atol):
+        def spy(source, target, *, atol):
             seen.append(atol)
-            return original(self, points, atol=atol)
+            return original(source, target, atol=atol)
 
-        monkeypatch.setattr(sym.IdentityComponent, "fixes", spy, raising=True)
+        monkeypatch.setattr(mea, "permutation_between", spy, raising=True)
         measure = _r2_off_axis_sphere_measure(1e-12)
         measure.is_invariant_under(Realization.so2("x"), atol=1e-13)
         assert seen, "the position leg never ran — the spy has nothing to report"

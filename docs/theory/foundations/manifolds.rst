@@ -26,7 +26,7 @@ Manifolds: the Point Set, the Orbit Space, and What a Basis Eats
       role: "the point-set layer — the manifold M a measure is supported on and a basis function is defined over, its algebra (product, orbit space, membership), the invariant-theoretic derivation that produces an orbit space, the TWO coordinate systems an orbit space honestly has (the invariant chart's codomain and a section's image), and the three-level separation (manifold / fields on it / coefficients) that keeps a FunctionSpace from being mistaken for a domain"
       depends_on: []
       related: [discrete_measures, spaces, frame, spherical_harmonics]
-      status: "MINTED, gated, WIRED, and CONSUMED. Three catalogued derivations ship (S^2/O(2)_a for the three AXIAL entries, S^2/<sigma_a> for the three MIRROR axes, and since 2026-10-26 S^2/O(3), which is a point realized on the 0-dimensional Point — seven keys, three procedures — plus the derived identity quotient), and a Quotient carries BOTH coordinate systems after the 2026-08-31 two-slot ruling. `Space = str` and its six SPACE_* tags are RETIRED (tracker 2.0c, 2026-09-01): `DiscreteMeasure.support`, `GeneratingMeasure.support`, `UniformMeasure.support`, `ProductMeasure.support`, the `ReferenceMeasure` Protocol and `AngularSymmetry.support` all carry a Manifold, and `Basis.domain` does too (2.1). Tracker 2.1b (2026-09-01) read a SECOND answer off that same slot: `Basis.invariance_group` is DERIVED from `domain` by a match on its TYPE (a Quotient of the sphere -> its `by`; the sphere -> Trivial; anything else -> None), so a basis declares the symmetry its functions HAVE by naming the manifold they EAT. `[M]` 6 of 6 shipped bases answer, the property is @final, and it cost zero subclass edits and no new field. ERR-080's pairing therefore has BOTH operands and is a computable lattice verdict — `[M]` `Trivial contains O2('x')` is False for the slab (it read SO2('x') until #432), while the shipped fold's two halves are literally ONE group object. Nothing CONSUMES that verdict yet: the frame's pairing gate is tracker 2.2, and a gate written on the FRAME's measure would be inert today because that measure still carries the forged S^2. Tracker 2.4 (2026-09-01) gave the axial rotation group its AXIS — `SO2(axis)` beside `Mirror(axis)` — and made the slab's polar rule DECLARE its orbit space: `Quadrature.gauss_legendre(8).measure.support.name == 'S^2/O2_x'`, via the new verb `DiscreteMeasure.on_orbit_space`. That is this page's first PRODUCTION consumer, and it collapsed the registry twin (`AngularSymmetry.support` now calls `SPHERE.quotient`). Tracker 2.3 (2026-09-02) gave the category its ARROWS: `ManifoldMap(domain, codomain, apply)` is a frozen value type, composition `psi @ phi` is refused across mismatched endpoints, and `DiscreteMeasure.pushforward` now READS its target off `phi.codomain` (`new_space=` retired) and refuses a map out of the wrong point set — by manifold VALUE, so the slab's `S^2/O2_x` rule and the chart rule on `[-1,1]`, whose nodes are `np.array_equal`, are told apart. Three arrows are typed: `archimedes(axis)` ([-1,1] x S^1 -> S^2, Archimedes' hat-box, `[M]` the product rule is bit-identical to its retired hand loop on 60 of 60 configurations and its support IS the chart's codomain); the orbit retraction inside `quotient()`; and the orbit space's `lift` (S^2/O(2)_a -> Ball(3), since 1 - norm(mu e_a)^2 = 1 - mu^2 = det P / 4). ERR-080 restated in that vocabulary: it is the barycentre map with a FORGED codomain — `[M]` the forgery's nodes are np.array_equal to the honest map's image and differ only in the type claimed. 2.3 is an ENABLER and repairs nothing: no membership check runs inside a map (that refusal is tracker 2.0b, at measure construction), the forgery arm stays a raw constructor BY DESIGN until 3.4, and `[M]` the ERR-080 gate still declares three xfail(strict=True) rows. Neither the entry's chart nor its section ships. Tracker 3.1 (2026-09-02) gave the CATALOGUE ENTRY its own arrow and the measure that arrow pushes forward: `orbit_coordinates` stores the quotient map's action on the base's ambient coordinates and `Quotient.quotient_map` derives the typed arrow, whose CODOMAIN IS THE ENTRY and never the realization (user-ruled; reading it onto [-1,1] is the axis-blind reading 2.4 made refusable) -- `[M]` H-invariant with a negative leg, pi_a . phi_a = pr_1 bit-exact on 12 of 12, beta_a . pi_a the axial projection on 3 of 3, and the change of variables on level_symmetric(4) reading 4.18879020478639, 1 ULP from 4pi/3. `pushforward_reference` (the measure layer's function of the orbit space) carries pi_* dOmega: LEGENDRE on the three axial entries by Archimedes' hat-box, None on the three mirrors (the weighted disk measure 2 du dv / sqrt(1-u^2-v^2), which no shipped ReferenceMeasure realization spells) and on M/{e} (Lebesgue on the BASE, whose orthogonal system a Manifold does not carry) -- both None user-ruled 2026-09-02. `AngularSymmetry.reference` now READS that answer, collapsing the campaign's SECOND Pattern-2 twin after `support` at 2.4; its bare-sphere arm stays, deliberately, because a geometry that spends nothing is handed the BASE. The engine seed is therefore complete: `[M]` 9 of 9 procedure outputs are slots over TWELVE fields (was 6 of 8, then 7 of 9), though all SEVEN quotients of S^2 the catalogue produces still read derived_by='hand'. `[M]` the value arrives by a FUNCTION-scope import of generating_measure (alive 7 of 7 import orders; every module-scope placement dead 7 of 7, at the top and at the bottom of the file alike) while the TYPE rides TYPE_CHECKING -- a guard defers a name and can never carry a value. 3.1 is an ENABLER too: `[M]` `reference` has ONE production reader and `quotient_map` has ZERO, the entry's SECTION still does not ship, and ERR-080 itself is still OPEN with its three xfail(strict=True) rows untouched. Tracker 2.5 (2026-09-02) is the campaign's FRAME-side pre-step and is documented on theory/foundations/frame (frame-moment-space-single-home), not here: both HarmonicFrame doors stopped naming SphericalHarmonicBasis and now demand the two-member TruncatedBasis surface (L + space) — the same key-on-what-it-declares move this page makes for invariance_group — and the SEVEN production sites that re-minted the angular coefficient space from the integer L now READ it off the bound basis. So 3.4's Legendre basis on S^2/O2_a is bindable and its space propagates to every operator end and every moment field by construction. `[M]` 33 of 33 (rule, L) rows are metric-identical to the from_L(L) mint they replace, and the converged slab flux on ERR-080's own gate fixture is array_equal pre/post at L = 0, 1, 2 and 3 — bit-identical even where the answer is wrong, which is what a pre-step owes an xfail(strict=True) gate. A capability, not a repair. THE FUSED COMMIT (2026-09-02, trackers 0.1b + 0.6 + 2.2 + 3.4 + 3.4b) IS THE REPAIR, and ERR-080 is CLOSED. Three objects land on this page. (1) `Quotient.descending_slots` — the isotypic probe, user-ruled onto the ENTRY because fibre-constancy is a theorem about pi and it has two readers; it samples SO(2) at INCOMMENSURATE angles because four right angles generate C_4 and falsely admit m = +-4 at L >= 4 (vv #13), a control that is blind below L = 4. `[M]` about x at L=4 it returns exactly {(l,0)}, 5 real slots of 25; about y/z only 2, because the invariant subspace is one-dimensional per degree and slot-ALIGNED only about the harmonics own polar axis x. The fold sigma-even mask now READS it, `[M]` bit-identical on 15 of 15 (axis, L) rows, and its retired five-direction probe had norms 0.83-0.998 (off the sphere, and refusable after 0.6). (2) `Descent` — the two realizations of Funcs(M/H) as ONE object with the discriminator (downstairs iff the quotient has a classical named basis) as `frame_basis`, which `frame_faces._harmonic_basis` binds; `[M]` the isomorphism is array_equal, max|D| = 0.0, on 7 of 7 sphere rules at L=4, and that BIT tier holds by ONE spelling of the polynomial: the harmonics m=0 column calls legendre_table (Bonnet's recurrence, since 2026-10-01; no single scipy routine reproduces it bit-for-bit, measured 2026-09-02). The upstairs refusal is AXIS-keyed, not alignment-keyed, because about y/z alignment holds at l <= 1 and L=0 is where every solve mints. (3) `quotient_onto` — G0, ONE predicate: a frame is admissible iff a quotient map measure.support -> basis.domain EXISTS, and its table is the basis pulled back along it. `[M]` all seven shipped pairings measured: identity for slab+Legendre, sphere+harmonics and fold+sigma-even; the entry own pi for Legendre-on-a-sphere-rule; REFUSED for slab+full-harmonics (ERR-080), fold+full-harmonics, and — mathematically admissible, over-refused because invariance_group is a LOWER bound with no axis-parameterised O(2) to declare — Legendre-on-a-sigma_y-fold (GitHub #432). `[M]` end to end on ERR-080 own fixture, against a pinned pre-repair tree: phi is array_equal at L = 0 and 1 (max|D| = 0.0) and moves 7.765 / 3.546 at L = 2, 3 to +4.000000000000; gauss_legendre(16) at scattering_order=4 raised a DenseMetric Penrose ValueError before and returns +4.000000000000 after. NOT closed by it: the membership predicate still does not run at measure construction (2.0b) — a forged measure is still CONSTRUCTIBLE, and what is gone is every path from one to a basis; `fundamental_domain` is still None on every axial entry with zero readers. #432 LANDED the same day (see below). Trackers 2.5 / 3.1 / 2.3 / 2.4 / 2.1b were correctly recorded as enablers, and every "still OPEN / still declares three xfail rows" clause in this page dated before 2026-09-02 was repealed by this commit. #432 (2026-09-02) IS THE NAMING LAW: an orbit space is named by its STABILISER, the largest subgroup of O(3) with its orbits. `Realization.o2(axis)` — the pointwise stabiliser O(2)_a = C_inf,v of a coordinate axis, rotations about it AND mirrors through it — joins the lattice beside SO2(axis) and Mirror(axis); `Realization.orbit_stabiliser` names which group an orbit space is recorded under and moves exactly TWO lattice members (SO2(a) -> O2(a) because R[x]^SO(2)_a = R[x_a, x_b^2+x_c^2] = R[x]^O(2)_a, and SO3 -> O3 because both fix only the radius); every other member is its own stabiliser. `Quotient.__post_init__` refuses a non-maximal `by` (a construction invariant, so `dataclasses.replace(entry, by=SO2("x"))` is refused too) and `_catalogued_quotient` refuses at the door with the theorem, so `_sphere_mod_o2` is a pure derivation with one function-scope import and the catalogue keeps SIX keys for SIX entries. Consequences, all `[M]` 2026-09-02: the three axial entries are named `S^2/O2_a`; `gauss_legendre(8).measure.support.name == 'S^2/O2_x'`, `.quotient_group == O2('x')`, `.space.name == 'L2[S^2/O2_x]'` (`DiscreteMeasure.space` retired at S7, 2026-10-22: the measure space is `TensorSpace.of_measure(measure, label, variance)`, whose axis keeps the support as content); `LegendreBasis(L).domain.name == 'S^2/O2_x'` and `.invariance_group == O2(axis)` — the FULL group the P_l have, no longer a strict lower bound — with `LegendreSpace.from_L` READING the name off the basis's domain (`legendre_space(S^2/O2_x)`); GEOMETRY_ANGULAR_SYMMETRY["slab"/"sphere"].continuous_isotropy = O2("x") (user-ruled: with O(2)_x spent the recorded residual Mirror("x") is exactly G/G^0, where under SO(2)_x the true residual is the Klein four-group and the recorded mirror is half of it). Every axial relation against a FINITE group is COMPUTED from that group's realization (from the realization; one absolute element band `_ELEMENT_ATOL` = 1e-9; SO(2)_a = O(2)_a intersect SO(3) by composition, no proper_only flag) rather than tabulated — `[M]` the tabulated arm it replaced answered `SO2('x') not-contains C_1` while `SO2('x') contains Trivial`, one group under two spellings and two answers, with a committed test pinning the wrong one. THE OVER-REFUSAL AT #432 IS GONE: `[M]` `GalerkinFrame(LegendreBasis(L), folded_product(4,8).measure)` constructs at L = 0,2,4,6 with a (16, L+1) table and the arrow S^2/sigma_y -> S^2/O2_x, the isotropic field reading exactly 4pi at l=0 (bit-identical to sum(weights)) and <= 1.42e-15 at l >= 1; the NEGATIVE leg `axis="y"` on the same fold is still refused, and on a sigma_x-folded rule `axis="x"` is refused while `axis="z"` is admitted. NOTHING NUMERICAL MOVED: `[M]` stage 0 of quadrature selection is identical on 24 of 24 (geometry x rule) rows against a pinned pre-change tree, and the invariance/containment compatibility law re-runs at 0 violations over 450 (edge x fixture) pairs over 18 groups, with the 15-group control reproducing its recorded 342/0 exactly. The walk's report SIMPLIFIES rather than grows: `[M]` gauss_legendre(8) reports {O2_x, sigma_x} where it reported {SO2_x, sigma_x, sigma_y, sigma_z}, because sigma_y and sigma_z are absorbed by O(2)_x while sigma_x flips the axis and is absorbed by nothing. TRACKER 2.2b (2026-09-02, user-ruled) MOVES THE INVARIANCE QUESTION ONTO THE ORBIT SPACE and gives the registry its Gamma slot. An isometry descends to M/H iff it NORMALISES H, decided exactly per family (`Realization.is_normalised_by` / `normalises`): a finite H by conjugating its element set, SO(2)_a / O(2)_a / D_inf_h by g e_a = +-e_a, and a CONTINUOUS G through the Lie condition on its identity component plus its coset representatives -- never sampled, and `[M]` the four-right-angle sample over-certifies on 2 of 8 (G, H) pairs, ERR-072 recurring in a new predicate. `Quotient.lift` is a right inverse of the quotient map, at this step derived per family (the orbit barycentre for the axial entries -- EQUIVARIANT, not a section, which is all an induced action needs; the hemisphere section for a mirror; the identity for the trivial entry -- ONE formula since R4, see below), `[M]` pi . lift = id to 0.000e+00 on all three; `Quotient.induced_action(motion)` (renamed `action` at S5, 2026-10-19) is the arrow [p] -> [g p] and REFUSES a motion outside the normaliser (`[M]` C_4 about z on S^2/sigma_y). Invariance has ONE kernel: until S5 a bare support was asked on the trivial orbit space R^3/{e} (`[M]` `_ambient_orbit_space().name == 'spatial_R3/Trivial'`, dim 3 -- the ambient space and not the sphere, because every barycentre and every zero-padded node lands OFF S^2), and `[M]` that reduction agrees with the ambient reading on 144 of 144 (sphere rule x candidate group) rows (recorded as 150 of 150 on 2026-09-02; only the DENOMINATOR moved, it being the size of a COMPUTED candidate set). From R2 of #434 (2026-09-03) until S5 of the numerics untangling (2026-10-19) that kernel lived in `orpheus.numerics.invariance`; S5 deleted the module and made every verb a COMPOSITION of the measure's pushforward with its support's `GSpace.action` (one law: g acts iff g(M) = M; EnergyGroups, IndexSet, Product and FundamentalDomain are not G-spaces and refuse with TypeError where the padded kernel answered), and the verbs live on `DiscreteMeasure` -- `is_invariant_under`, `certificate_under`, `permutation_under`, `singular_set_under`, `symmetry_groups` -- and `SubgroupOfO3.is_invariant` is DELETED, no facade. `_polar_axis_of` and `_invariance_on_points` are RETIRED; `_embedded_nodes` (retired at S5 for `GSpace.ambient_points`) read the entry via `ambient_representatives` (RENAMED from `section_coordinates` at the elegance review: the axial arm returns a BARYCENTRE, not a representative, so the old name promised ERR-080's own forged codomain; renamed again to `orbit_barycentres` at R4, see below) and is still array_equal to the lift on 12 of 12 rows. The registry stage 0 is now ONE expression -- Gamma contains `spent_group(D, X)`, what the descent arrow `quotient_onto(D, X)` SPENDS ({e} for the identity, target.by for a fold of the base, refused naming the missing work for the induced map between two quotients) -- over the SAME arrow a frame G0 reads, and stage 1 asks Gamma-invariance ON X. Reading `X.by` instead would have REFUSED the geometry's own domain (`[M]` the slab's sigma_x does not contain O(2)_x). `[M]` the shipped cylindrical fold (folded_product(4,8), S^2/sigma_y) is ADMITTED at both stages for cylinder and cartesian2d where it was refused at both; stage-0 refusals move 12 -> 10 of 20 (constructor x geometry) pairs with no pair moving the other way; the FOLD arm has NO witness on slab/sphere, since `[M]` no shipped orbit space is a proper further quotient of S^2/O(2)_x (the only arrow out of it is the identity, which spends {e}). NOTHING ELSE MOVED: `[M]` gauss_legendre(8) 0 of 15 candidate groups change, product(4,8) 0 of 23, folded_product(4,8) 4 of 21 (sigma_y, C_2, D_1h, D_2h, all False -> True), walk(fold) {sigma_x, sigma_z} -> {D_2h} with walk(slab) and walk(product) unchanged and brute-force agreement 6 of 6 both sides, and the compatibility law re-runs at 0 violations over 342 and 450 (edge x fixture) pairs. The spent-group door refuses (M/H)/G for G contained in H with the theorem, with ONE exception it names: the trivial group is admitted on every base as the identity ENTRY (`[M]` at this step `S^2/sigma_y/Trivial` -- a SECOND object for one orbit space, which R4 collapsed to the entry itself, see below -- and the fold measure's quotient by Trivial returns all 16 nodes on it) -- acting trivially is not the same defect as being spelled twice. `certificate_under` follows the same route and the plan's section II.11 lead is CLOSED: `[M]` certificate_under(gauss_legendre(8), sigma_x) AND the same call on the BARE chart rule gauss_legendre_on_mu(8) both return 2 permutations where both were refused by SHAPE. What survives is the MESSAGE at measure.py/symmetry.py, now a THREE-arm disjunction wearing two-arm text -- its new third arm is 'the group does not normalise the spent group' (reported, not repaired; a production edit). `Quadrature.ordinate_permutation` moved onto the same kernel, so the tree has ONE notion of 'does this isometry permute the ordinates': `[M]` sigma_y on the fold now yields the IDENTITY permutation where it yielded None, and every other (rule x mirror) cell over four rules is unchanged. `is_normalised_by` asks the motion's LINEAR part rather than refusing a translated motion -- a point group acts on directions and a translation does not move one, which is the convention ordinate_permutation already ran. GitHub #370 gap 2 (stage 0 cannot match a quotient support) is CLOSED, the way that issue demanded -- by the lattice arrow, not by widening a tag; gap 1 stands, `[M]` folded_product(4,8).measure.exactness is still None. The fold measure invariance_group stays None BY DESIGN: the stored slot is a statement about the representatives, the computed predicate is about the orbits. #434 R1 (2026-09-03, UNCOMMITTED in the working tree when this was written — trust git) MAKES EVERY QUESTION ABOUT A GROUP A COMPUTATION ON ITS REALIZATION. so(3) is simple and 3-dimensional, so its subalgebras are {0}, one line R[a]_x per axis, and so(3) itself — never dimension 2 — and a closed subgroup of O(3) is therefore exactly (identity component, one representative per connected component): `IdentityComponent` (a tuple of skew generators) and `Realization` (component + representatives, identity first). `contains`, `is_normalised_by`, `normalises`, `dim`, `generic_images` and "does G0 fix these nodes" are each ONE body on that pair, and NO relation between two groups is written down anywhere: `_NAMED_LATTICE` (8 hand edges), `_named_contains`, `_contains` (109 lines, 28 tag-dispatch sites by AST: 24 isinstance + 4 `is _NamedSubgroup.X`; module-wide the same predicate falls 86 -> 31), `_finite_contains`, `_fixes_axis`, `_axial_contains`, `_rotation_generator`, `_maps_axis_to_itself`, `_continuous_decomposition`, `_fixes_every_point`, `_identity_component_normalises` (five per-family arms), `_is_axis_supported`, `_is_origin_supported`, `SubgroupTag`, `is_subgroup_of` and `_GROUP_CACHE` are RETIRED. `[M]` against a pinned pre-carve tree over 27 spellings (26 distinct groups): `contains` 0 of 729 ordered pairs moved, `normalises` 0 of 729, `is_invariant` 0 of 270 (10 rules x 27 groups), the walk 0 of 10 rules, and the vv-#15 compatibility law 0 violations on both trees at every denominator it has been run at (57 edges/342 pairs, 75/450, and the widened 175/1750). THREE answers move, all intended: `identity_component` (retired 2026-11-20; the realization's component is the one spelling) was Trivial for every finite member (17 of 27 spellings; it returned the group ITSELF before, contradicting its own docstring's "its orbits are connected" on O_h, and invisible because the property had ZERO readers — the two sites needing it destructured `_continuous_decomposition`); `Cn(1)` normalises to the `Trivial` tag on the type, so one group has one spelling (before: each contained the other, they compared unequal, `_maximal` dropped BOTH, hash differed, and `SPHERE.quotient(Cn(1))` answered "no catalogue entry"); and `dim` in {0,1,3} is NEW, with no production consumer until R4 reads it for the orbit-space dimension law. `SubgroupOfO3` is a frozen dataclass (`g._tag = ...` raised nothing before and moved `hash(quotient)` under three memos); `orbit_stabiliser` is structural (finite -> self; dim 3 -> O(3); torus about a -> O(2)_a if it contains self, else self if self contains it, else a NAMED refusal no shipped member reaches). `_MEMBERSHIP_ATOL` is renamed `_ELEMENT_ATOL` (1e-9, the one element-level band) so the identically-spelled 1e-12 POINT band in manifold.py no longer makes one grep answer twice. #434 R4 (2026-09-03, UNCOMMITTED in the working tree when this was written — trust git) MAKES THE LIFT A DERIVATION OUTPUT AND AN ORBIT SPACE'S DIMENSION A THEOREM. Every catalogued entry's lift is ONE formula, the Reynolds projector P_H = int_H rho(g) dg onto H's fixed subspace read from the chart's side: mu -> mu e_a for S^2/O2_a (the centre of the constant-mu circle, today's barycentre, unchanged), (x_b, x_c) -> (0, x_b, x_c) for S^2/sigma_a (NEW - the midpoint of {p, sigma_a p}, inside the ball, on the sphere only on the equator; until now the mirror entry lifted through a HEMISPHERE SECTION with a square root and a rho > 1 refusal, both retired), the identity for M/{e}. `Quotient.lift_coordinates` and `lift_codomain` are REQUIRED fields beside `orbit_coordinates` (a seventh entry cannot forget the lift; until now `lift` was a three-arm branch on the group's tag whose own message read 'add it to Quotient.lift'), and ONE helper `_coordinate_chart(columns, ambient)` returns the chart and its lift as a pair, so embed . select IS the projector by construction. `[M]` against a reference built from the group's REALIZED matrices (SVD null space of {X; r-I}, then B B^T) and never from a column index: array_equal on 8 of 8 constructible entries x 41 seeded unit vectors, max|D| = 0.000e+00, with P_H a 0/1 DIAGONAL on every one (hence bit-exactly idempotent and symmetric); against the finite group's own MEAN, array_equal on all three mirror entries; against a 16-point trapezoid over the orbit circle, 3.331e-16 on the three axial ones (and MORE points is worse - 2.831e-14 at n=1024, since the trapezoid is exact for n >= 3). `ambient_representatives` -> `orbit_barycentres`: ONE concept on both coordinate widths, where the ambient arm used to pass a fold's nodes through AS representatives - `[M]` a fold's (x, y, z) now comes back as (x, 0, z) - and the retired `barycentre(entry)` was defined on EVERY entry, its old 'a mirror orbit has no axis to lie on' refusal narrowed to a manifold that is not a Quotient at all. The DIMENSION LAW dim(M/H) = dim M - dim(generic orbit), with the orbit's dimension the rank of {X p : X in h} at a generic point and NOT dim H (O(3) on S^2 has dim 3 and a 2-dimensional generic orbit, so dim S^2/O(3) = 0 - GitHub #440; SO(3) on R^3 likewise gives 1), is enforced in `__post_init__`, which now carries FOUR clauses (stabiliser, dimension, the lift codomain's ambient width, the fundamental domain), each with an input only IT rejects (the fd clause's witness is now a half-meridian against the disk, because its old one - a hemisphere against [-1,1] - is caught one clause earlier; and `[M]` SO2('x') PASSES the dimension clause, since a group and its stabiliser have the same orbits, which is why clause 1 cannot fold into clause 2). The generic orbit dimension is the MAXIMUM over a probe SET (9 seeded rows for S^2, 4 for a flat base), not the value at one point: orbit dimension is upper semicontinuous, and `[M]` with a single probe row placed ON the axis the one-point spelling both REFUSED the honest S^2/O2_z and ADMITTED the disk forgery. `lift_codomain` is COMPARED where the two coordinate maps are not - `[M]` with it excluded, replace(entry, lift_codomain=SPHERE) compared EQUAL to the catalogue entry and the retired barycentre's memo then answered for both, ERR-080's shape re-minted by the field built to refuse it. `[M]` before it a forged S^2/O2_z realized on the DISK and a forged S^2/sigma_x realized on [-1,1] both CONSTRUCTED and compared unequal to the entry they claim to be - ERR-080's defect class one field over from the one #432 closed. (M/H)/{e} IS M/H: `[M]` until now SPHERE.quotient(Mirror('y')).quotient(Trivial).name was 'S^2/sigma_y/Trivial', a second object for one orbit space inside the spent-group door's own exception, and no test pinned the string; it is now the entry BY IDENTITY. `Realization.is_trivial` replaces five `name == "Trivial"` string compares (3 in manifold.py, 2 in basis/descent.py). THE INVARIANCE KERNEL IS MODE-12 BLIND TO ALL OF IT - every downstream answer is read through `orbit_coordinates`, which is exactly the column selection P_H re-writes, so `[M]` 0 of 9925 answers of R1's behaviour grid moved and chart(g.P p) is array_equal to chart(g.p) on every normalising motion (200 seeded vectors x 3 motions x 2 entries). The gates therefore live at the AMBIENT tier, where the discriminator between the retired section and the projector is O(1) (its supremum is EXACTLY 1, attained at the pole; `[M]` 9.748e-01 / 9.932e-01 / 9.953e-01 sampled over 41 vectors), and the round trip pi . lambda = id ships as a DECLARED BLIND leg because it holds for the section and the projector alike. ONE answer moves and it is a strengthening: the reference harness's mirror partner map on a sigma_y-folded rule returns the IDENTITY permutation where it used to raise ('a node's mirror image misses the node set by 1.155e+00 / 1.189e+00'), agreeing with `ordinate_permutation` where the two contradicted each other - `[M]` 31 of 33 (rule x axis) rows unchanged over 11 shipped rules, both folded call sites in the tree pass axis='x', and the projection is injective on every fold (min chart separation 1.155e+00 / 4.403e-01 / 2.751e-01 / 1.510e-01 at folded_product (2,4)/(4,6)/(4,8)/(8,8)). The engine-seed compliance moves to `[M]` 10 of 10 procedure outputs over FOURTEEN fields (was 9 of 9 over twelve). `[M]` tests/gates/geometry/test_manifold.py collects 240 rows, 102 of them the nine TestR4* classes, all @pytest.mark.foundation and none carrying verifies(...) R2 OF #434 (2026-09-03) REVERSED THE IMPORT DIRECTION: this module now imports `symmetry` at MODULE scope (AXIS_INDEX, AXIS_NAMES, and Realization, which was SubgroupOfO3 until the group became one Realization -- the axis table moved BACK to symmetry.py, its home until 2026-09-02, because reversing the other edge without it closes a 2-cycle: `[M]` shadow-package probe, one fresh interpreter per (variant, entry point), 10 of 10 clean shipped vs 3 of 10 with the old axis home, and `import orpheus` alone stays GREEN under the broken variant). `Quotient.by` is annotated with the real class, `_trivial_group` is RETIRED, and every group member this module reads is an ordinary read -- `[M]` 10 distinct over 24 sites at the pre-carve commit, by AST on a `group`/`.by` receiver (the count is predicate-bound and has been reported as three, seven and nine at different dates; the pre-carve module docstring's own enumeration is ten). The kernel's step 2 (`G subseteq H => True`) is DELETED as an optimisation the closure re-proves: `[M]` it would have fired on 28 (rule x group) rows over 11 shipped rules with 0 disagreements, and the predicate moved 0 of 330 rows on a fixed 30-spelling group list against a pinned pre-carve tree. The candidate set is read off the orbit BARYCENTRES, not the stored node width: `[M]` the walk on gauss_legendre(2/8/16) moves {O2_x, sigma_x} -> {D_2h, O2_x} and on folded_product(4,6) {D_1h, sigma_x} -> {D_2h}, both strengthenings (D_2h contains both dropped answers), and folded_product(4,8)'s candidate set falls 20 -> 18. #434 R3 (2026-09-03, UNCOMMITTED in the working tree when this was written -- trust git) SPLITS THE REGISTRY LEDGER INTO THREE FACTS AND MAKES STAGE 0 TOTAL. `AngularSymmetry(spent, unspent, owed)`: K the stabiliser the dimensional reduction integrates away (it alone derives `support` and `reference`), Gamma the FINITE symmetry the solution still HAS in the geometry's local frame (NEW -- the fold licence), R the reflection closure a reflecting face is owed. The `G^0` / `Gamma = G/G^0` language is RETIRED: the pair was never a factorisation, `[M]` the slab's spent O(2)_x is DISCONNECTED. Stage 0 is the descent arrow S^2/K -> X PLUS a coverage test H subseteq Gamma K on the group H the rule's support was folded by, decided by `Realization.is_subset_of_product(gamma=, kappa=)` (keyword-only; body on `Realization`) -- Gamma K is a finite union of closed cosets, so H^0 lands in the coset containing e, which IS K, and each representative r needs some gamma with gamma^-1 r in K; both implications reverse. TOTAL: no join, no coset space, no arm that raises, so `manifold.spent_group` and its NotImplementedError are RETIRED (D3) and the equality short circuit is unnecessary (`[M]` the slab's own rule is O(2)_x subseteq {e}.O(2)_x). `__post_init__` refuses a continuous `unspent`/`owed`, which is what makes totality a theorem. `AngularSymmetry.domain_refusal(measure) -> str | None` carries the ONE failing clause and `admits_domain` is its `is None` -- `[M]` over 4 geometries x 7 rules the 17 stage-0 refusals split 14 arrow-only / 3 coverage-only / 0 both, so the retired disjunctive message named a SATISFIED fact on all 17. The table: slab and sphere (O2_x, {e}, sigma_x); cylinder (Trivial, D_1h, D_2h) -- `[M]` Dnh(1) realizes as exactly {e, sigma_y, sigma_z, C_2^x}, the plan's [R] row said Mirror('y') and the opener refuted it on the local frame eta = Omega.rhat, xi = Omega.phihat, mu = Omega.zhat (columns 0,1,2): an axisymmetric cylinder is even under sigma_y (xi -> -xi, phi -> -phi) AND under sigma_z (mu -> -mu, z-uniform, mu entering only through |eta| = sqrt(1-mu^2)); cartesian2d (Trivial, sigma_z, D_2h). `[M]` admissions: the sigma_y fold is REFUSED on cartesian2d (D1 / ERR-081 -- 2 of 4 (sign mu_x, sign mu_y) sweep quadrants empty, all 16 nodes at mu_y >= +0.194) and admitted on the cylinder; a sigma_z fold is admitted on both; the slab's own rule is admitted; a 1-D rule is refused for both 2-D geometries by the identity-component conjunct. NOTHING SELECTED MOVED: `[M]` 48 of 48 (geometry x target degree) rows in the frozen selection baseline keep their chosen spec name, parameters and node count, while 96 `domain mismatch` strings were re-worded and 8 of 8 `symmetry mismatch` strings are byte-identical. `[M]` the product is not either factor: O(2)_x subseteq O_h.SO(2)_x while neither factor contains it (197 such triples), and with Gamma = {e} the predicate is bit-equal to `contains` on 441 of 441 pairs -- but NO SHIPPED GEOMETRY exercises the product structure (every row has K or Gamma trivial), so the gate uses the geometry-free witness. The two R2 frozen baselines moved from untracked scratch/ into tests/gates/numerics/data/. `vv-principles` gained anti-patterns #33 (a fact recorded for one job spent on another) and #34 (a brute-force control credited on its name -- check independence by alpha-normalised AST)."
+      status: "MINTED, gated, WIRED, and CONSUMED. CURRENT STATE (the dated entries below are the history of how it came to be): a Quotient is its two fields, `base` and `by`, and every other datum is derived from the pair (section, realization, orbit coordinate, section lift, barycentre, fundamental domain, orbit volume, angular chart, isotropy, invariant presentation); the quotients of R^3 are a law, and the sphere admits ten groups (`manifold._sphere_table`); the fields and helpers the entries below name (`lift_coordinates`, `lift_codomain`, `derived_by`, `_coordinate_chart`, `_ORBIT_CATALOGUE`) are retired. Three catalogued derivations ship (S^2/O(2)_a for the three AXIAL entries, S^2/<sigma_a> for the three MIRROR axes, and since 2026-10-26 S^2/O(3), which is a point realized on the 0-dimensional Point — seven keys, three procedures — plus the derived identity quotient), and a Quotient carries BOTH coordinate systems after the 2026-08-31 two-slot ruling. `Space = str` and its six SPACE_* tags are RETIRED (tracker 2.0c, 2026-09-01): `DiscreteMeasure.support`, `GeneratingMeasure.support`, `UniformMeasure.support`, `ProductMeasure.support`, the `ReferenceMeasure` Protocol and `AngularSymmetry.support` all carry a Manifold, and `Basis.domain` does too (2.1). Tracker 2.1b (2026-09-01) read a SECOND answer off that same slot: `Basis.invariance_group` is DERIVED from `domain` by a match on its TYPE (a Quotient of the sphere -> its `by`; the sphere -> Trivial; anything else -> None), so a basis declares the symmetry its functions HAVE by naming the manifold they EAT. `[M]` 6 of 6 shipped bases answer, the property is @final, and it cost zero subclass edits and no new field. ERR-080's pairing therefore has BOTH operands and is a computable lattice verdict — `[M]` `Trivial contains O2('x')` is False for the slab (it read SO2('x') until #432), while the shipped fold's two halves are literally ONE group object. Nothing CONSUMES that verdict yet: the frame's pairing gate is tracker 2.2, and a gate written on the FRAME's measure would be inert today because that measure still carries the forged S^2. Tracker 2.4 (2026-09-01) gave the axial rotation group its AXIS — `SO2(axis)` beside `Mirror(axis)` — and made the slab's polar rule DECLARE its orbit space: `Quadrature.gauss_legendre(8).measure.support.name == 'S^2/O2_x'`, via the new verb `DiscreteMeasure.on_orbit_space`. That is this page's first PRODUCTION consumer, and it collapsed the registry twin (`AngularSymmetry.support` now calls `SPHERE.quotient`). Tracker 2.3 (2026-09-02) gave the category its ARROWS: `ManifoldMap(domain, codomain, apply)` is a frozen value type, composition `psi @ phi` is refused across mismatched endpoints, and `DiscreteMeasure.pushforward` now READS its target off `phi.codomain` (`new_space=` retired) and refuses a map out of the wrong point set — by manifold VALUE, so the slab's `S^2/O2_x` rule and the chart rule on `[-1,1]`, whose nodes are `np.array_equal`, are told apart. Three arrows are typed: `archimedes(axis)` ([-1,1] x S^1 -> S^2, Archimedes' hat-box, `[M]` the product rule is bit-identical to its retired hand loop on 60 of 60 configurations and its support IS the chart's codomain); the orbit retraction inside `quotient()`; and the orbit space's `lift` (now `Quotient.barycentre`; S^2/O(2)_a -> Ball(3), since 1 - norm(mu e_a)^2 = 1 - mu^2 = det P / 4). ERR-080 restated in that vocabulary: it is the barycentre map with a FORGED codomain — `[M]` the forgery's nodes are np.array_equal to the honest map's image and differ only in the type claimed. 2.3 is an ENABLER and repairs nothing: no membership check runs inside a map (that refusal is tracker 2.0b, at measure construction), the forgery arm stays a raw constructor BY DESIGN until 3.4, and `[M]` the ERR-080 gate still declares three xfail(strict=True) rows. Neither the entry's chart nor its section ships. Tracker 3.1 (2026-09-02) gave the CATALOGUE ENTRY its own arrow and the measure that arrow pushes forward: `orbit_coordinates` stores the quotient map's action on the base's ambient coordinates and `Quotient.quotient_map` derives the typed arrow, whose CODOMAIN IS THE ENTRY and never the realization (user-ruled; reading it onto [-1,1] is the axis-blind reading 2.4 made refusable) -- `[M]` H-invariant with a negative leg, pi_a . phi_a = pr_1 bit-exact on 12 of 12, beta_a . pi_a the axial projection on 3 of 3, and the change of variables on level_symmetric(4) reading 4.18879020478639, 1 ULP from 4pi/3. `pushforward_reference` (the measure layer's function of the orbit space) carries pi_* dOmega: LEGENDRE on the three axial entries by Archimedes' hat-box, None on the three mirrors (the weighted disk measure 2 du dv / sqrt(1-u^2-v^2), which no shipped ReferenceMeasure realization spells) and on M/{e} (Lebesgue on the BASE, whose orthogonal system a Manifold does not carry) -- both None user-ruled 2026-09-02. `AngularSymmetry.reference` now READS that answer, collapsing the campaign's SECOND Pattern-2 twin after `support` at 2.4; its bare-sphere arm stays, deliberately, because a geometry that spends nothing is handed the BASE. The engine seed is therefore complete: `[M]` 9 of 9 procedure outputs are slots over TWELVE fields (was 6 of 8, then 7 of 9), though all SEVEN quotients of S^2 the catalogue produces still read derived_by='hand'. `[M]` the value arrives by a FUNCTION-scope import of generating_measure (alive 7 of 7 import orders; every module-scope placement dead 7 of 7, at the top and at the bottom of the file alike) while the TYPE rides TYPE_CHECKING -- a guard defers a name and can never carry a value. 3.1 is an ENABLER too: `[M]` `reference` has ONE production reader and `quotient_map` has ZERO, the entry's SECTION still does not ship, and ERR-080 itself is still OPEN with its three xfail(strict=True) rows untouched. Tracker 2.5 (2026-09-02) is the campaign's FRAME-side pre-step and is documented on theory/foundations/frame (frame-moment-space-single-home), not here: both HarmonicFrame doors stopped naming SphericalHarmonicBasis and now demand the two-member TruncatedBasis surface (L + space) — the same key-on-what-it-declares move this page makes for invariance_group — and the SEVEN production sites that re-minted the angular coefficient space from the integer L now READ it off the bound basis. So 3.4's Legendre basis on S^2/O2_a is bindable and its space propagates to every operator end and every moment field by construction. `[M]` 33 of 33 (rule, L) rows are metric-identical to the from_L(L) mint they replace, and the converged slab flux on ERR-080's own gate fixture is array_equal pre/post at L = 0, 1, 2 and 3 — bit-identical even where the answer is wrong, which is what a pre-step owes an xfail(strict=True) gate. A capability, not a repair. THE FUSED COMMIT (2026-09-02, trackers 0.1b + 0.6 + 2.2 + 3.4 + 3.4b) IS THE REPAIR, and ERR-080 is CLOSED. Three objects land on this page. (1) `Quotient.descending_slots` — the isotypic probe, user-ruled onto the ENTRY because fibre-constancy is a theorem about pi and it has two readers; it samples SO(2) at INCOMMENSURATE angles because four right angles generate C_4 and falsely admit m = +-4 at L >= 4 (vv #13), a control that is blind below L = 4. `[M]` about x at L=4 it returns exactly {(l,0)}, 5 real slots of 25; about y/z only 2, because the invariant subspace is one-dimensional per degree and slot-ALIGNED only about the harmonics own polar axis x. The fold sigma-even mask now READS it, `[M]` bit-identical on 15 of 15 (axis, L) rows, and its retired five-direction probe had norms 0.83-0.998 (off the sphere, and refusable after 0.6). (2) `Descent` — the two realizations of Funcs(M/H) as ONE object with the discriminator (downstairs iff the quotient has a classical named basis) as `frame_basis`, which `frame_faces._harmonic_basis` binds; `[M]` the isomorphism is array_equal, max|D| = 0.0, on 7 of 7 sphere rules at L=4, and that BIT tier holds by ONE spelling of the polynomial: the harmonics m=0 column calls legendre_table (Bonnet's recurrence, since 2026-10-01; no single scipy routine reproduces it bit-for-bit, measured 2026-09-02). The upstairs refusal is AXIS-keyed, not alignment-keyed, because about y/z alignment holds at l <= 1 and L=0 is where every solve mints. (3) `quotient_onto` — G0, ONE predicate: a frame is admissible iff a quotient map measure.support -> basis.domain EXISTS, and its table is the basis pulled back along it. `[M]` all seven shipped pairings measured: identity for slab+Legendre, sphere+harmonics and fold+sigma-even; the entry own pi for Legendre-on-a-sphere-rule; REFUSED for slab+full-harmonics (ERR-080), fold+full-harmonics, and — mathematically admissible, over-refused because invariance_group is a LOWER bound with no axis-parameterised O(2) to declare — Legendre-on-a-sigma_y-fold (GitHub #432). `[M]` end to end on ERR-080 own fixture, against a pinned pre-repair tree: phi is array_equal at L = 0 and 1 (max|D| = 0.0) and moves 7.765 / 3.546 at L = 2, 3 to +4.000000000000; gauss_legendre(16) at scattering_order=4 raised a DenseMetric Penrose ValueError before and returns +4.000000000000 after. NOT closed by it: the membership predicate still does not run at measure construction (2.0b) — a forged measure is still CONSTRUCTIBLE, and what is gone is every path from one to a basis; `fundamental_domain` is still None on every axial entry with zero readers. #432 LANDED the same day (see below). Trackers 2.5 / 3.1 / 2.3 / 2.4 / 2.1b were correctly recorded as enablers, and every "still OPEN / still declares three xfail rows" clause in this page dated before 2026-09-02 was repealed by this commit. #432 (2026-09-02) IS THE NAMING LAW: an orbit space is named by its STABILISER, the largest subgroup of O(3) with its orbits. `Realization.o2(axis)` — the pointwise stabiliser O(2)_a = C_inf,v of a coordinate axis, rotations about it AND mirrors through it — joins the lattice beside SO2(axis) and Mirror(axis); `Realization.orbit_stabiliser` names which group an orbit space is recorded under and moves exactly TWO lattice members (SO2(a) -> O2(a) because R[x]^SO(2)_a = R[x_a, x_b^2+x_c^2] = R[x]^O(2)_a, and SO3 -> O3 because both fix only the radius); every other member is its own stabiliser. `Quotient.__post_init__` refuses a non-maximal `by` (a construction invariant, so `dataclasses.replace(entry, by=SO2("x"))` is refused too) and `_interned_quotient` refuses at the door with the theorem, so `_sphere_mod_o2` is a pure derivation with one function-scope import and the catalogue keeps SIX keys for SIX entries. Consequences, all `[M]` 2026-09-02: the three axial entries are named `S^2/O2_a`; `gauss_legendre(8).measure.support.name == 'S^2/O2_x'`, `.quotient_group == O2('x')`, `.space.name == 'L2[S^2/O2_x]'` (`DiscreteMeasure.space` retired at S7, 2026-10-22: the measure space is `TensorSpace.of_measure(measure, label, variance)`, whose axis keeps the support as content); `LegendreBasis(L).domain.name == 'S^2/O2_x'` and `.invariance_group == O2(axis)` — the FULL group the P_l have, no longer a strict lower bound — with `LegendreSpace.from_L` READING the name off the basis's domain (`legendre_space(S^2/O2_x)`); GEOMETRY_ANGULAR_SYMMETRY["slab"/"sphere"].continuous_isotropy = O2("x") (user-ruled: with O(2)_x spent the recorded residual Mirror("x") is exactly G/G^0, where under SO(2)_x the true residual is the Klein four-group and the recorded mirror is half of it). Every axial relation against a FINITE group is COMPUTED from that group's realization (from the realization; one absolute element band `_ELEMENT_ATOL` = 1e-9; SO(2)_a = O(2)_a intersect SO(3) by composition, no proper_only flag) rather than tabulated — `[M]` the tabulated arm it replaced answered `SO2('x') not-contains C_1` while `SO2('x') contains Trivial`, one group under two spellings and two answers, with a committed test pinning the wrong one. THE OVER-REFUSAL AT #432 IS GONE: `[M]` `GalerkinFrame(LegendreBasis(L), folded_product(4,8).measure)` constructs at L = 0,2,4,6 with a (16, L+1) table and the arrow S^2/sigma_y -> S^2/O2_x, the isotropic field reading exactly 4pi at l=0 (bit-identical to sum(weights)) and <= 1.42e-15 at l >= 1; the NEGATIVE leg `axis="y"` on the same fold is still refused, and on a sigma_x-folded rule `axis="x"` is refused while `axis="z"` is admitted. NOTHING NUMERICAL MOVED: `[M]` stage 0 of quadrature selection is identical on 24 of 24 (geometry x rule) rows against a pinned pre-change tree, and the invariance/containment compatibility law re-runs at 0 violations over 450 (edge x fixture) pairs over 18 groups, with the 15-group control reproducing its recorded 342/0 exactly. The walk's report SIMPLIFIES rather than grows: `[M]` gauss_legendre(8) reports {O2_x, sigma_x} where it reported {SO2_x, sigma_x, sigma_y, sigma_z}, because sigma_y and sigma_z are absorbed by O(2)_x while sigma_x flips the axis and is absorbed by nothing. TRACKER 2.2b (2026-09-02, user-ruled) MOVES THE INVARIANCE QUESTION ONTO THE ORBIT SPACE and gives the registry its Gamma slot. An isometry descends to M/H iff it NORMALISES H, decided exactly per family (`Realization.is_normalised_by` / `normalises`): a finite H by conjugating its element set, SO(2)_a / O(2)_a / D_inf_h by g e_a = +-e_a, and a CONTINUOUS G through the Lie condition on its identity component plus its coset representatives -- never sampled, and `[M]` the four-right-angle sample over-certifies on 2 of 8 (G, H) pairs, ERR-072 recurring in a new predicate. `Quotient.lift` (now `Quotient.barycentre`) is a right inverse of the quotient map, at this step derived per family (the orbit barycentre for the axial entries -- EQUIVARIANT, not a section, which is all an induced action needs; the hemisphere section for a mirror; the identity for the trivial entry -- ONE formula since R4, see below), `[M]` pi . lift = id to 0.000e+00 on all three; `Quotient.induced_action(motion)` (renamed `action` at S5, 2026-10-19) is the arrow [p] -> [g p] and REFUSES a motion outside the normaliser (`[M]` C_4 about z on S^2/sigma_y). Invariance has ONE kernel: until S5 a bare support was asked on the trivial orbit space R^3/{e} (`[M]` `_ambient_orbit_space().name == 'spatial_R3/Trivial'`, dim 3 -- the ambient space and not the sphere, because every barycentre and every zero-padded node lands OFF S^2), and `[M]` that reduction agrees with the ambient reading on 144 of 144 (sphere rule x candidate group) rows (recorded as 150 of 150 on 2026-09-02; only the DENOMINATOR moved, it being the size of a COMPUTED candidate set). From R2 of #434 (2026-09-03) until S5 of the numerics untangling (2026-10-19) that kernel lived in `orpheus.numerics.invariance`; S5 deleted the module and made every verb a COMPOSITION of the measure's pushforward with its support's `GSpace.action` (one law: g acts iff g(M) = M; EnergyGroups, IndexSet, Product and FundamentalDomain are not G-spaces and refuse with TypeError where the padded kernel answered), and the verbs live on `DiscreteMeasure` -- `is_invariant_under`, `certificate_under`, `permutation_under`, `singular_set_under`, `symmetry_groups` -- and `SubgroupOfO3.is_invariant` is DELETED, no facade. `_polar_axis_of` and `_invariance_on_points` are RETIRED; `_embedded_nodes` (retired at S5 for `GSpace.ambient_points`) read the entry via `ambient_representatives` (RENAMED from `section_coordinates` at the elegance review: the axial arm returns a BARYCENTRE, not a representative, so the old name promised ERR-080's own forged codomain; renamed again to `orbit_barycentres` at R4, see below) and is still array_equal to the lift on 12 of 12 rows. The registry stage 0 is now ONE expression -- Gamma contains `spent_group(D, X)`, what the descent arrow `quotient_onto(D, X)` SPENDS ({e} for the identity, target.by for a fold of the base, refused naming the missing work for the induced map between two quotients) -- over the SAME arrow a frame G0 reads, and stage 1 asks Gamma-invariance ON X. Reading `X.by` instead would have REFUSED the geometry's own domain (`[M]` the slab's sigma_x does not contain O(2)_x). `[M]` the shipped cylindrical fold (folded_product(4,8), S^2/sigma_y) is ADMITTED at both stages for cylinder and cartesian2d where it was refused at both; stage-0 refusals move 12 -> 10 of 20 (constructor x geometry) pairs with no pair moving the other way; the FOLD arm has NO witness on slab/sphere, since `[M]` no shipped orbit space is a proper further quotient of S^2/O(2)_x (the only arrow out of it is the identity, which spends {e}). NOTHING ELSE MOVED: `[M]` gauss_legendre(8) 0 of 15 candidate groups change, product(4,8) 0 of 23, folded_product(4,8) 4 of 21 (sigma_y, C_2, D_1h, D_2h, all False -> True), walk(fold) {sigma_x, sigma_z} -> {D_2h} with walk(slab) and walk(product) unchanged and brute-force agreement 6 of 6 both sides, and the compatibility law re-runs at 0 violations over 342 and 450 (edge x fixture) pairs. The spent-group door refuses (M/H)/G for G contained in H with the theorem, with ONE exception it names: the trivial group is admitted on every base as the identity ENTRY (`[M]` at this step `S^2/sigma_y/Trivial` -- a SECOND object for one orbit space, which R4 collapsed to the entry itself, see below -- and the fold measure's quotient by Trivial returns all 16 nodes on it) -- acting trivially is not the same defect as being spelled twice. `certificate_under` follows the same route and the plan's section II.11 lead is CLOSED: `[M]` certificate_under(gauss_legendre(8), sigma_x) AND the same call on the BARE chart rule gauss_legendre_on_mu(8) both return 2 permutations where both were refused by SHAPE. What survives is the MESSAGE at measure.py/symmetry.py, now a THREE-arm disjunction wearing two-arm text -- its new third arm is 'the group does not normalise the spent group' (reported, not repaired; a production edit). `Quadrature.ordinate_permutation` moved onto the same kernel, so the tree has ONE notion of 'does this isometry permute the ordinates': `[M]` sigma_y on the fold now yields the IDENTITY permutation where it yielded None, and every other (rule x mirror) cell over four rules is unchanged. `is_normalised_by` asks the motion's LINEAR part rather than refusing a translated motion -- a point group acts on directions and a translation does not move one, which is the convention ordinate_permutation already ran. GitHub #370 gap 2 (stage 0 cannot match a quotient support) is CLOSED, the way that issue demanded -- by the lattice arrow, not by widening a tag; gap 1 stands, `[M]` folded_product(4,8).measure.exactness is still None. The fold measure invariance_group stays None BY DESIGN: the stored slot is a statement about the representatives, the computed predicate is about the orbits. #434 R1 (2026-09-03, UNCOMMITTED in the working tree when this was written — trust git) MAKES EVERY QUESTION ABOUT A GROUP A COMPUTATION ON ITS REALIZATION. so(3) is simple and 3-dimensional, so its subalgebras are {0}, one line R[a]_x per axis, and so(3) itself — never dimension 2 — and a closed subgroup of O(3) is therefore exactly (identity component, one representative per connected component): `IdentityComponent` (a tuple of skew generators) and `Realization` (component + representatives, identity first). `contains`, `is_normalised_by`, `normalises`, `dim`, `generic_images` and "does G0 fix these nodes" are each ONE body on that pair, and NO relation between two groups is written down anywhere: `_NAMED_LATTICE` (8 hand edges), `_named_contains`, `_contains` (109 lines, 28 tag-dispatch sites by AST: 24 isinstance + 4 `is _NamedSubgroup.X`; module-wide the same predicate falls 86 -> 31), `_finite_contains`, `_fixes_axis`, `_axial_contains`, `_rotation_generator`, `_maps_axis_to_itself`, `_continuous_decomposition`, `_fixes_every_point`, `_identity_component_normalises` (five per-family arms), `_is_axis_supported`, `_is_origin_supported`, `SubgroupTag`, `is_subgroup_of` and `_GROUP_CACHE` are RETIRED. `[M]` against a pinned pre-carve tree over 27 spellings (26 distinct groups): `contains` 0 of 729 ordered pairs moved, `normalises` 0 of 729, `is_invariant` 0 of 270 (10 rules x 27 groups), the walk 0 of 10 rules, and the vv-#15 compatibility law 0 violations on both trees at every denominator it has been run at (57 edges/342 pairs, 75/450, and the widened 175/1750). THREE answers move, all intended: `identity_component` (retired 2026-11-20; the realization's component is the one spelling) was Trivial for every finite member (17 of 27 spellings; it returned the group ITSELF before, contradicting its own docstring's "its orbits are connected" on O_h, and invisible because the property had ZERO readers — the two sites needing it destructured `_continuous_decomposition`); `Cn(1)` normalises to the `Trivial` tag on the type, so one group has one spelling (before: each contained the other, they compared unequal, `_maximal` dropped BOTH, hash differed, and `SPHERE.quotient(Cn(1))` answered "no catalogue entry"); and `dim` in {0,1,3} is NEW, with no production consumer until R4 reads it for the orbit-space dimension law. `SubgroupOfO3` is a frozen dataclass (`g._tag = ...` raised nothing before and moved `hash(quotient)` under three memos); `orbit_stabiliser` is structural (finite -> self; dim 3 -> O(3); torus about a -> O(2)_a if it contains self, else self if self contains it, else a NAMED refusal no shipped member reaches). `_MEMBERSHIP_ATOL` is renamed `_ELEMENT_ATOL` (1e-9, the one element-level band) so the identically-spelled 1e-12 POINT band in manifold.py no longer makes one grep answer twice. #434 R4 (2026-09-03, UNCOMMITTED in the working tree when this was written — trust git) MAKES THE LIFT A DERIVATION OUTPUT AND AN ORBIT SPACE'S DIMENSION A THEOREM. Every catalogued entry's lift is ONE formula, the Reynolds projector P_H = int_H rho(g) dg onto H's fixed subspace read from the chart's side: mu -> mu e_a for S^2/O2_a (the centre of the constant-mu circle, today's barycentre, unchanged), (x_b, x_c) -> (0, x_b, x_c) for S^2/sigma_a (NEW - the midpoint of {p, sigma_a p}, inside the ball, on the sphere only on the equator; until now the mirror entry lifted through a HEMISPHERE SECTION with a square root and a rho > 1 refusal, both retired), the identity for M/{e}. `Quotient.lift_coordinates` and `lift_codomain` (both retired: derived) were REQUIRED fields beside `orbit_coordinates` (a seventh entry cannot forget the lift; until now `lift` was a three-arm branch on the group's tag whose own message read 'add it to Quotient.lift'), and ONE helper `_coordinate_chart(columns, ambient)` returns the chart and its lift as a pair, so embed . select IS the projector by construction. `[M]` against a reference built from the group's REALIZED matrices (SVD null space of {X; r-I}, then B B^T) and never from a column index: array_equal on 8 of 8 constructible entries x 41 seeded unit vectors, max|D| = 0.000e+00, with P_H a 0/1 DIAGONAL on every one (hence bit-exactly idempotent and symmetric); against the finite group's own MEAN, array_equal on all three mirror entries; against a 16-point trapezoid over the orbit circle, 3.331e-16 on the three axial ones (and MORE points is worse - 2.831e-14 at n=1024, since the trapezoid is exact for n >= 3). `ambient_representatives` -> `orbit_barycentres`: ONE concept on both coordinate widths, where the ambient arm used to pass a fold's nodes through AS representatives - `[M]` a fold's (x, y, z) now comes back as (x, 0, z) - and the retired `barycentre(entry)` was defined on EVERY entry, its old 'a mirror orbit has no axis to lie on' refusal narrowed to a manifold that is not a Quotient at all. The DIMENSION LAW dim(M/H) = dim M - dim(generic orbit), with the orbit's dimension the rank of {X p : X in h} at a generic point and NOT dim H (O(3) on S^2 has dim 3 and a 2-dimensional generic orbit, so dim S^2/O(3) = 0 - GitHub #440; SO(3) on R^3 likewise gives 1), is enforced in `__post_init__`, which now carries FOUR clauses (stabiliser, dimension, the lift codomain's ambient width, the fundamental domain), each with an input only IT rejects (the fd clause's witness is now a half-meridian against the disk, because its old one - a hemisphere against [-1,1] - is caught one clause earlier; and `[M]` SO2('x') PASSES the dimension clause, since a group and its stabiliser have the same orbits, which is why clause 1 cannot fold into clause 2). The generic orbit dimension is the MAXIMUM over a probe SET (9 seeded rows for S^2, 4 for a flat base), not the value at one point: orbit dimension is upper semicontinuous, and `[M]` with a single probe row placed ON the axis the one-point spelling both REFUSED the honest S^2/O2_z and ADMITTED the disk forgery. `lift_codomain` is COMPARED where the two coordinate maps are not - `[M]` with it excluded, replace(entry, lift_codomain=SPHERE) compared EQUAL to the catalogue entry and the retired barycentre's memo then answered for both, ERR-080's shape re-minted by the field built to refuse it. `[M]` before it a forged S^2/O2_z realized on the DISK and a forged S^2/sigma_x realized on [-1,1] both CONSTRUCTED and compared unequal to the entry they claim to be - ERR-080's defect class one field over from the one #432 closed. (M/H)/{e} IS M/H: `[M]` until now SPHERE.quotient(Mirror('y')).quotient(Trivial).name was 'S^2/sigma_y/Trivial', a second object for one orbit space inside the spent-group door's own exception, and no test pinned the string; it is now the entry BY IDENTITY. `Realization.is_trivial` replaces five `name == "Trivial"` string compares (3 in manifold.py, 2 in basis/descent.py). THE INVARIANCE KERNEL IS MODE-12 BLIND TO ALL OF IT - every downstream answer is read through `orbit_coordinates`, which is exactly the column selection P_H re-writes, so `[M]` 0 of 9925 answers of R1's behaviour grid moved and chart(g.P p) is array_equal to chart(g.p) on every normalising motion (200 seeded vectors x 3 motions x 2 entries). The gates therefore live at the AMBIENT tier, where the discriminator between the retired section and the projector is O(1) (its supremum is EXACTLY 1, attained at the pole; `[M]` 9.748e-01 / 9.932e-01 / 9.953e-01 sampled over 41 vectors), and the round trip pi . lambda = id ships as a DECLARED BLIND leg because it holds for the section and the projector alike. ONE answer moves and it is a strengthening: the reference harness's mirror partner map on a sigma_y-folded rule returns the IDENTITY permutation where it used to raise ('a node's mirror image misses the node set by 1.155e+00 / 1.189e+00'), agreeing with `ordinate_permutation` where the two contradicted each other - `[M]` 31 of 33 (rule x axis) rows unchanged over 11 shipped rules, both folded call sites in the tree pass axis='x', and the projection is injective on every fold (min chart separation 1.155e+00 / 4.403e-01 / 2.751e-01 / 1.510e-01 at folded_product (2,4)/(4,6)/(4,8)/(8,8)). The engine-seed compliance moves to `[M]` 10 of 10 procedure outputs over FOURTEEN fields (was 9 of 9 over twelve). `[M]` tests/gates/geometry/test_manifold.py collects 240 rows, 102 of them the nine TestR4* classes, all @pytest.mark.foundation and none carrying verifies(...) R2 OF #434 (2026-09-03) REVERSED THE IMPORT DIRECTION: this module now imports `symmetry` at MODULE scope (AXIS_INDEX, AXIS_NAMES, and Realization, which was SubgroupOfO3 until the group became one Realization -- the axis table moved BACK to symmetry.py, its home until 2026-09-02, because reversing the other edge without it closes a 2-cycle: `[M]` shadow-package probe, one fresh interpreter per (variant, entry point), 10 of 10 clean shipped vs 3 of 10 with the old axis home, and `import orpheus` alone stays GREEN under the broken variant). `Quotient.by` is annotated with the real class, `_trivial_group` is RETIRED, and every group member this module reads is an ordinary read -- `[M]` 10 distinct over 24 sites at the pre-carve commit, by AST on a `group`/`.by` receiver (the count is predicate-bound and has been reported as three, seven and nine at different dates; the pre-carve module docstring's own enumeration is ten). The kernel's step 2 (`G subseteq H => True`) is DELETED as an optimisation the closure re-proves: `[M]` it would have fired on 28 (rule x group) rows over 11 shipped rules with 0 disagreements, and the predicate moved 0 of 330 rows on a fixed 30-spelling group list against a pinned pre-carve tree. The candidate set is read off the orbit BARYCENTRES, not the stored node width: `[M]` the walk on gauss_legendre(2/8/16) moves {O2_x, sigma_x} -> {D_2h, O2_x} and on folded_product(4,6) {D_1h, sigma_x} -> {D_2h}, both strengthenings (D_2h contains both dropped answers), and folded_product(4,8)'s candidate set falls 20 -> 18. #434 R3 (2026-09-03, UNCOMMITTED in the working tree when this was written -- trust git) SPLITS THE REGISTRY LEDGER INTO THREE FACTS AND MAKES STAGE 0 TOTAL. `AngularSymmetry(spent, unspent, owed)`: K the stabiliser the dimensional reduction integrates away (it alone derives `support` and `reference`), Gamma the FINITE symmetry the solution still HAS in the geometry's local frame (NEW -- the fold licence), R the reflection closure a reflecting face is owed. The `G^0` / `Gamma = G/G^0` language is RETIRED: the pair was never a factorisation, `[M]` the slab's spent O(2)_x is DISCONNECTED. Stage 0 is the descent arrow S^2/K -> X PLUS a coverage test H subseteq Gamma K on the group H the rule's support was folded by, decided by `Realization.is_subset_of_product(gamma=, kappa=)` (keyword-only; body on `Realization`) -- Gamma K is a finite union of closed cosets, so H^0 lands in the coset containing e, which IS K, and each representative r needs some gamma with gamma^-1 r in K; both implications reverse. TOTAL: no join, no coset space, no arm that raises, so `manifold.spent_group` and its NotImplementedError are RETIRED (D3) and the equality short circuit is unnecessary (`[M]` the slab's own rule is O(2)_x subseteq {e}.O(2)_x). `__post_init__` refuses a continuous `unspent`/`owed`, which is what makes totality a theorem. `AngularSymmetry.domain_refusal(measure) -> str | None` carries the ONE failing clause and `admits_domain` is its `is None` -- `[M]` over 4 geometries x 7 rules the 17 stage-0 refusals split 14 arrow-only / 3 coverage-only / 0 both, so the retired disjunctive message named a SATISFIED fact on all 17. The table: slab and sphere (O2_x, {e}, sigma_x); cylinder (Trivial, D_1h, D_2h) -- `[M]` Dnh(1) realizes as exactly {e, sigma_y, sigma_z, C_2^x}, the plan's [R] row said Mirror('y') and the opener refuted it on the local frame eta = Omega.rhat, xi = Omega.phihat, mu = Omega.zhat (columns 0,1,2): an axisymmetric cylinder is even under sigma_y (xi -> -xi, phi -> -phi) AND under sigma_z (mu -> -mu, z-uniform, mu entering only through |eta| = sqrt(1-mu^2)); cartesian2d (Trivial, sigma_z, D_2h). `[M]` admissions: the sigma_y fold is REFUSED on cartesian2d (D1 / ERR-081 -- 2 of 4 (sign mu_x, sign mu_y) sweep quadrants empty, all 16 nodes at mu_y >= +0.194) and admitted on the cylinder; a sigma_z fold is admitted on both; the slab's own rule is admitted; a 1-D rule is refused for both 2-D geometries by the identity-component conjunct. NOTHING SELECTED MOVED: `[M]` 48 of 48 (geometry x target degree) rows in the frozen selection baseline keep their chosen spec name, parameters and node count, while 96 `domain mismatch` strings were re-worded and 8 of 8 `symmetry mismatch` strings are byte-identical. `[M]` the product is not either factor: O(2)_x subseteq O_h.SO(2)_x while neither factor contains it (197 such triples), and with Gamma = {e} the predicate is bit-equal to `contains` on 441 of 441 pairs -- but NO SHIPPED GEOMETRY exercises the product structure (every row has K or Gamma trivial), so the gate uses the geometry-free witness. The two R2 frozen baselines moved from untracked scratch/ into tests/gates/numerics/data/. `vv-principles` gained anti-patterns #33 (a fact recorded for one job spent on another) and #34 (a brute-force control credited on its name -- check independence by alpha-normalised AST)."
 
 
 This page develops the **point-set layer** — the thing a measure is
@@ -413,7 +413,7 @@ polynomial three times over.
      6 of 8, then 7 of 9 (:ref:`manifold-engine-seed`). ⚠ A complete
      seed is not a shipped engine: `[M]` all **eight** quotients of
      :math:`S^2` the catalogue produces (its seven keys and the derived
-     identity) still read ``derived_by="hand"``.
+     identity) were all derived by hand (the field ``derived_by`` is retired).
    - ⭐ **This module imports** :mod:`orpheus.geometry.symmetry` **at
      MODULE scope, and until 2026-09-03 it could not.** A quotient is a
      manifold and a group, so the group arrives as an ordinary
@@ -995,7 +995,7 @@ hierarchy over a nullable base is measurable:
    * - the singular stratum
      - yes
      - **no**
-   * - ``derived_by`` provenance
+   * - ``derived_by`` provenance (retired: the hand/engine split is the sphere table's declared boundary)
      - yes
      - **no**
 
@@ -1575,8 +1575,8 @@ that identified them would re-admit exactly the confusion
        :math:`S^2 \to S^2/O(2)_a` is canonical, since every
        half-meridian is one and none is distinguished
        (:ref:`manifold-two-coordinate-systems`)
-   * - ``entry.name`` / ``entry.derived_by``
-     - ``'S^2/O2_x'``, ``'S^2/O2_y'``, ``'S^2/O2_z'`` / ``'hand'``.
+   * - ``entry.name``
+     - ``'S^2/O2_x'``, ``'S^2/O2_y'``, ``'S^2/O2_z'``.
        ⛔ These cells read ``'S^2/SO2_x'``/``_y``/``_z`` until
        2026-09-02, when #432 named the entry by its stabiliser; the
        derivation, the gram, the stratum and the realization are
@@ -1886,20 +1886,23 @@ no catalogue builder can produce a mis-named entry however it is
 registered. This is *illegal-states-unrepresentable* on the naming law:
 a quotient object that names a non-maximal group cannot exist.
 
-**(3) The door answers before the lookup.** ``_catalogued_quotient``
-checks the same predicate *before* consulting ``_ORBIT_CATALOGUE``, so a
+**(3) The door answers before the lookup.** ``_interned_quotient``
+and the admission law (``_admit``) check the same predicate *before*
+consulting ``_sphere_table``, so a
 caller who asks for :math:`S^2/SO(2)_x` is told the theorem — the
 orbit space exists and is spelled :math:`S^2/O(2)_x` — rather than the
-generic *"no catalogue entry — derive it"* message
+generic *"no orbit space is derived"* message
 (:ref:`manifold-refusal-names-the-work`), which would send them off to
 derive a space that already ships. Diagnosis at the door is the whole
 reason the check is not left to the type alone.
 
-⟹ ``_ORBIT_CATALOGUE`` therefore holds **seven** keys for **seven**
-entries — ``Sphere/O2_x``, ``Sphere/O2_y``, ``Sphere/O2_z``, the three
+⟹ the sphere table therefore held **seven** keys for **seven**
+entries at the time of this ruling — ``Sphere/O2_x``, ``Sphere/O2_y``, ``Sphere/O2_z``, the three
 ``Sphere/sigma_*`` and, since 2026-10-26, ``Sphere/O3`` (whose rotation
 subgroup :math:`SO(3)` is refused at the same door, naming it) — served
-by **three** procedures, and
+by **three** procedures (``_sphere_table`` holds ten keys today: these seven, the trivial group, and the two entries
+:math:`D_{\infty h}` and :math:`D_{1h}` that the law of
+:ref:`manifold-orbit-space-key` added, which carry no invariant presentation), and
 ``_sphere_mod_o2`` is a pure derivation again: it validates nothing and
 imports nothing from the measure layer
 (:ref:`manifold-value-at-function-scope`).
@@ -2878,6 +2881,138 @@ on any solve's hot path — it is a construction-time report — but the
 cost is written here rather than left to a reader's estimate, because a
 per-candidate cost is what a fourth family would pay again.
 
+.. _manifold-orbit-space-key:
+
+An orbit space is its base and its group
+----------------------------------------
+
+**The law.** A :class:`~orpheus.geometry.manifold.Quotient` holds two fields, ``base`` (a G-space) and ``by`` (a
+:class:`~orpheus.geometry.symmetry.Realization`), and nothing else. Two quotients with the same base and the same group are
+one value, they hash alike, and they encode exactly (the content digest reads the two fields). Every other datum an orbit
+space answers is *derived* from the pair, so none can disagree with another. The admission is one law,
+``manifold._admit``, applied where a quotient is written:
+
+1. the trivial group is admitted on every base (:math:`M/\{e\} = M`);
+2. any other group must be its own stabiliser (:ref:`manifold-orbit-space-stabiliser`), so an orbit space has one spelling;
+3. on :math:`\mathbb{R}^d` the group must act on :math:`\mathbb{R}^d` and have a section
+   (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, otherwise its tagged refusal propagates):
+   the polar groups of :ref:`manifold-group-with-translations` are exactly the groups whose orbits a linear section meets
+   orthogonally;
+4. on a sphere the group must have no translation, lattice or shift (a translation does not map the sphere onto itself) and
+   must be a key of ``_sphere_table`` (ten keys: the trivial group, :math:`O(2)_a`, :math:`\sigma_a`, :math:`O(3)`,
+   :math:`D_{\infty h}` and :math:`D_{1h}`), whose nonlinear charts are derived by hand. That table is the one declared scope
+   boundary of the law (the invariant ring's engine is *deferred, not refused*, :ref:`manifold-seams`).
+
+**Why a law and not a table.** The orbit spaces of :math:`\mathbb{R}^3` that transport reads are the slab (translations in
+the two directions the slab is uniform in, with the mirror), the two cylinders, the sphere and the Cartesian box. Six
+groups (the rows of :func:`~orpheus.geometry.spatial_group.group_of`) are shipped, but the population the law admits is
+larger and is generated, not listed: 236 groups from nine generators, five rotation kinds and eight translation subsets,
+of which 63 are their own stabiliser and 36 have a section. A hand-written table of those rows would hold the shipped six
+and refuse the thirty others for no reason in the mathematics; the law admits all 36, and a gate checks, group by group,
+every datum below against an oracle that reads only the group's elements.
+
+**The derived data.** All are properties of the instance, computed once on first use and kept in its ``__dict__`` (equality,
+hash, pickling and the digest never read them):
+
+* the **section** :math:`\Sigma` with its Weyl group :math:`W = N(\Sigma)/Z(\Sigma)` and the closed chamber :math:`C`
+  (:attr:`~orpheus.geometry.manifold.Quotient.section`);
+* the **realization**, the manifold the chart lands on, read off the chamber and the base: a half-line, a line, a ball, a
+  point, or a fundamental domain cut by the chamber's walls;
+* the **orbit coordinate** :math:`\pi`: project onto :math:`\Sigma`, fold into :math:`C` (turn about the rotation axis onto
+  the section's axis in the rotation plane, then reflect into the chamber), and read the chart's columns; on a sphere the
+  column the unit norm determines is dropped;
+* the **fundamental domain** :math:`\Sigma \cap C \cap M`, cut from the base by the section's normals;
+* the **orbit volume** (below);
+* the **angular chart** and the **isotropy group** at a point (:math:`G_x = \{Q : (I-Q)x \in U\}`, defined on
+  :math:`(\Sigma \cap C) + U`);
+* the **invariant presentation** (:class:`~orpheus.geometry.manifold.InvariantPresentation`): the generators of the
+  invariant ring, the syzygies, the Procesi–Schwarz matrix, its determinant and the singular stratum, as SymPy
+  expressions. It is built on demand by the derivation of the sphere table, is a record with no content identity, and is
+  never part of a quotient's value; the five fields that held it on the quotient (``generators``, ``syzygy``, ``gram``,
+  ``det_gram``, ``singular_stratum``) were six of the thirteen fields that could not be encoded exactly, which is why
+  the quotient could not be a key.
+
+The angular chart's polar axis is the section's axis in the rotation plane when the group has a rotation, and the section's
+first axis otherwise. On the twenty groups of the population with no continuous rotation the group distinguishes no axis of
+its section, so the choice is a declared convention and not a theorem; on the sixteen groups with a continuous rotation the
+axis is determined up to an element of the group and the choice is immaterial. A refusal on the twenty would remove no
+convention, it would only make the chart partial where one rule already covers it.
+
+**Two maps, each with its name.** The orbit space has a *section lift* :math:`s` and a *barycentre* :math:`b`, and they are
+different maps.
+
+* :math:`s : M/H \to M` sends chart coordinates to the point of :math:`\Sigma \cap C \cap M` whose orbit coordinate they are.
+  It is a right inverse of :math:`\pi` on every entry: :math:`\pi \circ s = \mathrm{id}`, bitwise.
+* :math:`b : M/H \to D^d` sends them to the mean of the orbit (the Reynolds projector applied to the section lift). It is
+  *equivariant*, which is what the invariance readers need, but it is a right inverse only where the orbit mean identifies
+  the orbit: the group has no translation and its fixed subspace has at least the orbit space's dimension. It raises
+  elsewhere (a tagged scope boundary).
+
+The distinction is forced by two entries the sphere table gained. On :math:`S^2/D_{1h}` the barycentre forgets
+:math:`\Omega_z^2` (the projection misses the orbit coordinate by up to 0.997), and on :math:`S^2/D_{\infty h}` it is the
+origin for every orbit. Both have a section lift; neither has a barycentre. On the eight entries that already existed the
+two agree bitwise on every recorded call except the half-turns about the three axes, where the action now goes through the
+section lift: 850 of the 892 recorded readings of those eight entries are bitwise equal to the earlier ones, and each of
+the 42 that differ is one of the following: the eight content digests (the key), the eight retired ``lift_codomain``
+readings, four fundamental domains (``None`` became derived), four ``contains`` calls at base width (a ``ValueError`` became
+an answer), and 18 ``action`` readings on the three half-turns, which differ by at most :math:`1.2\times10^{-16}` because
+:math:`\sin\pi \approx 1.2\times10^{-16}` reaches the result through a different column.
+
+**The orbit volume.** Lebesgue measure on :math:`\mathbb{R}^d` pushes forward onto the chamber :math:`\Sigma \cap C` with a
+density that is the volume of the orbit through the point, taken per unit measure of the continuous translations :math:`U`
+(the coarea formula, which applies because the section is orthogonal to the orbits). The orbit through a point at distance
+:math:`r` from the rotation axis (or from the origin) is a copy of :math:`U` times a compact piece, and the compact piece is
+:math:`|W|/2` copies of a sphere :math:`S^{p-1}` of radius :math:`r` when the group rotates, and :math:`|W|` points when it
+does not. Writing :math:`p = 1 + (\text{generic orbit dimension}) - \dim U` and :math:`V_p` for the volume of the unit ball
+of :math:`\mathbb{R}^p` (:math:`V_0 = 1`, :math:`V_1 = 2`, :math:`V_p = V_{p-2}\,2\pi/p`, so that :math:`S^{p-1}` has area
+:math:`pV_p`), both cases are one formula,
+
+.. math:: \rho(r) = c\,T'(r), \qquad T(r) = r^p, \qquad c = V_p\,\frac{|W|}{2},
+   :label: manifold-orbit-volume
+
+because :math:`pV_p\,r^{p-1}\cdot|W|/2 = (V_p|W|/2)\,T'(r)`, and :math:`V_1|W|/2 = |W|` counts the points of a finite orbit.
+The measure of a cell between edges :math:`a < b` is :math:`c\,(T(b) - T(a))`, and equal-measure cells are equal steps of
+:math:`T`. Four checks: the slab with the mirror :math:`\sigma_x` has :math:`p = 1`, :math:`|W| = 2`, :math:`c = 2`; the
+one-dimensional cylinder (rotation about :math:`z` with the translations along :math:`z`) has :math:`p = 2`,
+:math:`c = \pi` and :math:`\rho = 2\pi r`; the :math:`(r,z)` cylinder has :math:`p = 2` and the same :math:`c`; the sphere
+has :math:`p = 3`, :math:`c = 4\pi/3` and :math:`\rho = 4\pi r^2`. The measure bodies of the coordinate words (``CoordSystem``) were captured before the derivation as a table of bytes
+(``tests/gates/geometry/_tables/coord_measures.py``); the derived density reproduces the densities bitwise on three rows, the
+cell measures reproduce the shell table bitwise, and the :math:`(r,z)` cells agree with their table to :math:`10^{-14}`. The one gap is a spelling: at :math:`r = 1.7` the areas
+:math:`4\pi r^2` and :math:`(4\pi/3)\cdot 3r^2` are two spellings of one quantity that differ by one ulp, and the gate pins
+the gap without moving it. The exponent and the constant are data (:class:`~orpheus.geometry.orbit_volume.OrbitVolume`, which
+refuses a constant that is not finite and positive and a rank that is not a dimension) and the verbs call the one
+definition of :math:`T` (:class:`~orpheus.geometry.coord.MeasureCoordinate`).
+
+**The invariance of a measure, read on orbits.** A continuous group :math:`G` leaves a finite set of orbits invariant only
+if its identity component fixes every orbit. Each one-parameter generator of :math:`G^0` (a rotation by the irrational angle
+:math:`\sqrt2` about a rotation axis, or a unit translation) must therefore induce the identity permutation of the atoms,
+read through the support's orbit coordinate. This is exact: the motions of :math:`G^0` that carry an orbit onto itself form a
+closed subgroup (:math:`G` normalises :math:`H`), a closed subgroup of a circle that holds an irrational rotation is the
+circle, and three such circles generate :math:`SO(3)`. No orbit mean is read, so the test answers on an orbit space whose
+barycentre does not identify its orbits, and the product rule folded by :math:`D_{1h}` now has verdicts: it is invariant
+under :math:`D_{2h}` and its maximal invariance group is :math:`D_{2h}`. No earlier verdict moved (the 36 frozen readings of
+the constructible rows are unchanged; the new row adds two per geometry).
+
+**What was refuted on the way**, each for the question it was asked:
+
+* *The sphere entries keep a stored fundamental domain and the barycentre as their lift, with no section on a sphere base.*
+  Refuted for "can a flat section hold the section of :math:`S^2/G`?": it can, as the flat :math:`\Sigma` of :math:`G` cut by
+  the chamber and by the sphere; the one non-linear step is the intersection with the base, which the section lift carries.
+* *The barycentre as the lift of every entry.* Refuted for "is it a right inverse?": not on :math:`S^2/D_{1h}` or
+  :math:`S^2/D_{\infty h}`. It is kept, under its own name, for what it is: equivariant.
+* *A closed chamber as the fundamental domain of any finite* :math:`W`. Refuted for "is the domain strict?": a lone
+  :math:`C_2` about :math:`x` with the chamber :math:`y \ge 0` meets 20 of 124 grid orbits twice, and the inversion with
+  :math:`x \ge 0` meets 24 of 124 twice. The Weyl group must be generated by reflections, and the door refuses the others
+  as a declared scope boundary.
+* *The closed form* :math:`\pi^{d/2}/\Gamma(d/2+1)` *as the constant, and* :math:`c\,p\,r^{p-1}` *as the density.* Refuted:
+  the first misses the stored measure constant bitwise at :math:`d = 3`, the second misses the stored density on the sphere
+  on 921 of 2001 points (by at most two ulp). The density is :math:`c` times the derivative of the one coordinate.
+* *Cached derived values with ``cached_property`` read by the digest or the pickle.* Refuted for "does a pickle carry
+  it?": the caches live in the instance dictionary and no field, hash or digest reads them; a quotient with its caches
+  filled has the digest of an untouched one.
+* *Making the type encodable by one* ``functools.partial``. Refuted: six of its thirteen fields refused exact encoding;
+  the answer is to store two fields.
+
 .. _manifold-quotient-is-memoised:
 
 The derivation runs once — ``GSpace.quotient`` is memoised
@@ -3119,7 +3254,7 @@ hands the lift's output straight to
 of the wrong width is a codomain a consumer would read and be misled by
 — which is ERR-080's shape with the arrow pointing the other way. The
 same reasoning is why
-:attr:`~orpheus.geometry.manifold.Quotient.lift_codomain` is **compared**
+``lift_codomain`` (retired: derived) is **compared**
 while the two coordinate maps beside it are not: a manifold HAS value
 equality where a function does not, and `[M]` 2026-09-03 with the field
 excluded ``dataclasses.replace(entry, lift_codomain=SPHERE)`` compared
@@ -4324,10 +4459,10 @@ is weaker (:ref:`manifold-gotcha-is-free`).
 The chart, the lift, and the section that is not shipped
 --------------------------------------------------------
 
-**The chart is the constant map.** ``orbit_coordinates`` is
-``_to_the_point``, which maps any ``(n, …)`` input to an :math:`(n, 0)`
+**The chart is the constant map.** ``orbit_coordinates`` maps any
+``(n, …)`` input to an :math:`(n, 0)`
 array: every row of an :math:`(n, 0)` array is the point, as the quotient
-map of a single orbit must be. It was first the shared column-selection
+map of a single orbit must be. It was first a shared column-selection
 helper called with an empty column list, which reads only :math:`(n, 3)`
 directions; `[M]` 2026-10-26 (qa) the induced arrow
 :math:`S^2/O(2)_x \to S^2/O(3)` (``quotient_onto``) then raised
@@ -4389,8 +4524,8 @@ left to whoever needs it.
 
    * - Field
      - Value
-   * - ``entry.name`` / ``entry.derived_by``
-     - ``'S^2/O3'`` / ``'hand'``
+   * - ``entry.name``
+     - ``'S^2/O3'``
    * - ``entry.realization`` / ``dim`` / ``ambient_dim``
      - ``Point()`` / ``0`` / ``0``
    * - ``entry.generators`` / ``entry.syzygy``
@@ -4402,7 +4537,7 @@ left to whoever needs it.
        :ref:`manifold-gotcha-is-free`)
    * - ``entry.fundamental_domain``
      - ``None`` (every direction is a section; none is distinguished)
-   * - ``entry.lift_codomain``
+   * - ``entry.barycentre.codomain``
      - ``Ball(d=3)``
    * - memoised
      - ``SPHERE.quotient(Realization.o3()) is entry`` is ``True``
@@ -4577,6 +4712,22 @@ refused.**
 The binding requirement is on the DATA MODEL, not the signature
 ----------------------------------------------------------------
 
+.. note::
+
+   **Where the data model stands.** The requirement below was met first by a
+   quotient that carried the procedure's outputs as fields (fourteen of them at
+   the last count of this section). It is met now by a quotient that carries
+   **two** fields, ``base`` and ``by``, and *derives* the rest
+   (:ref:`manifold-orbit-space-key`): the invariant generators, the syzygy
+   ideal, the matrix :math:`P`, :math:`\det P` and the singular stratum are the
+   fields of :class:`~orpheus.geometry.manifold.InvariantPresentation`, built on
+   demand by the sphere table's derivations; the lift is the two maps
+   ``section_lift`` and ``barycentre``; the realization and the fundamental
+   domain are read off the section; and the provenance field is retired, because
+   the hand/engine split is the sphere table's declared boundary and is no
+   state of an entry. The paragraphs below are the argument that led there, and
+   name the former fields as they were.
+
 ⛔ The first version of this ruling said *"the catalogue and the engine
 have the same interface — a second backend behind an unchanged
 signature"*, and it was **rejected as too weak**, in the ruling's own
@@ -4734,13 +4885,14 @@ the two numbers are given together and not as a percentage.)
 whole point of the ruling.** What 9 of 9 says is that an engine can now
 populate every field without introducing a type — the falsifiable check
 above passes. It says nothing about the entries: `[M]` all of them still
-read ``derived_by="hand"`` — all **eight** quotients of :math:`S^2` the
-catalogue can produce, its seven keys plus the derived identity — seven
-keys ship out of the expected dozen, and the engine itself is deferred
+were derived by hand (the provenance field ``derived_by`` is retired) —
+all **eight** quotients of :math:`S^2` the
+catalogue could produce, its seven keys plus the derived identity — seven
+keys shipped out of the expected dozen, and the engine itself is deferred
 (:ref:`manifold-seams`).
 
-⭐ **Why the provenance field exists at all.** ``derived_by`` is read by
-nothing today, and a reviewer could reasonably call it speculative. It
+⭐ **Why the provenance field existed (it is retired).** ``derived_by`` was read by
+nothing, and a reviewer could reasonably call it speculative. It
 is not: a mixed hand/engine state must be *expressible*, or an
 incremental engine rollout would have to be all-or-nothing — and an
 incremental rollout is exactly what the ruling anticipates. The field
@@ -4758,26 +4910,21 @@ raises, verbatim:
 
 .. code-block:: text
 
-   no catalogue entry for S^2/Oh: derive it once (minimal invariants
-   p_1..p_k of R[x]^H; syzygy ideal I by elimination; Procesi-Schwarz
-   P_ij = <grad p_i, grad p_j> with P >= 0; intersect with the ideal of
-   S^2) and register it in orpheus/geometry/manifold.py's
-   _ORBIT_CATALOGUE, or implement the derivation engine. Catalogued
-   today (manifold CLASS / group): ['Sphere/O2_x', 'Sphere/O2_y',
-   'Sphere/O2_z', 'Sphere/O3', 'Sphere/sigma_x', 'Sphere/sigma_y',
-   'Sphere/sigma_z'].
+   no orbit space is derived for S^2/Oh: a flat base admits every group
+   that is its own stabiliser and has a section; a sphere base admits the
+   10 groups of the sphere table (['D_1h', 'Dinfh', 'O2_x', 'O2_y',
+   'O2_z', 'O3', 'Trivial', 'sigma_x', 'sigma_y', 'sigma_z']). Derive it
+   once (minimal invariants p_1..p_k of R[x]^H; syzygy ideal I by
+   elimination; Procesi-Schwarz P_ij = <grad p_i, grad p_j> with P >= 0;
+   intersect with the ideal of S^2) and register it in
+   orpheus/geometry/manifold.py's _sphere_table, or implement the
+   derivation engine.
 
 Four things are in that message and all four are load-bearing: which
 pair was asked for, the **procedure** to answer it, **where** to put
-the answer, and what is catalogued already. The last is spelled
-*manifold CLASS* on purpose — the request is named by manifold
-*instance* name (``S^2``) while the catalogue is keyed by class, and a
-message that silently switched vocabularies would send its reader
-looking for a key that does not exist.
-
-The catalogue is keyed on the **pair** ``(manifold class, group
-name)``, because a quotient is binary dispatch: it is a property of
-neither operand alone.
+the answer, and what the sphere admits already. A quotient is binary:
+it is a property of neither operand alone, so the sphere table is keyed
+on the group and the base is read at the door.
 
 .. _manifold-tests-are-the-spec:
 
@@ -5632,11 +5779,9 @@ once honestly and once as ERR-080.
        marginal for an invariance check
      - (untyped — a bare array)
      - :class:`~orpheus.geometry.manifold.Ball`\ ``(3)``, via
-       :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>` — and since
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`) — and since
        2026-09-02 reached through
-       :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>`, which at #434 R4
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`), which at #434 R4
        (2026-09-03) stopped being a three-family branch and became ONE
        formula on a stored field, the Reynolds projector
        (:ref:`manifold-lift`)
@@ -5821,8 +5966,7 @@ whole story:
    \;=\; \tfrac14 \det P ,
 
 the **squared orbit radius**, which is the quantity the catalogue
-already records as :attr:`Quotient.det_gram
-<orpheus.geometry.manifold.Quotient.det_gram>` — `[M]` the shipped
+already records as ``det_gram`` (now a field of :class:`~orpheus.geometry.manifold.InvariantPresentation`) — `[M]` the shipped
 entry's ``det_gram`` is :math:`4 p_2` (:eq:`manifold-s2-mod-so2`),
 which restricted to the sphere by :math:`p_1^2 + p_2 = 1` is
 :math:`4(1-\mu^2)` (:ref:`manifold-s2-so2`, step 5); the identity
@@ -6106,8 +6250,7 @@ correct barycentres, and what is false is a *type*.
    * - declared codomain
      - ``Ball(3)`` — via
        the retired public ``barycentre`` since 2.3, read off
-       :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>` since 2.2b
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`) since 2.2b
      - ⛔ ``SPHERE``
    * - `[M]` is the declaration true?
      - ✅ ``Ball(3).contains`` → ``True``
@@ -6128,7 +6271,7 @@ one concept), and since 2026-09-02 it reads it through the ENTRY.
 ``orbit_barycentres``) no longer named the retired ``barycentre`` at all: it asked
 :meth:`Quotient.orbit_barycentres
 <orpheus.geometry.manifold.Quotient.orbit_barycentres>`, which reads the
-entry's own :attr:`~orpheus.geometry.manifold.Quotient.lift_coordinates`
+entry's own ``lift_coordinates`` (retired: derived)
 (:ref:`manifold-lift`). `[M]` 2026-09-03 the identity is unmoved by
 either re-routing: ``_embedded_nodes`` is ``np.array_equal`` to
 ``measure.support.lift(measure.nodes)`` on **12 of 12** rows
@@ -6148,8 +6291,7 @@ answered on all **eight** entries the tree then constructed — the six
 catalogue keys and the two trivial quotients — and equalled ``e.lift`` on
 every one (nine since 2026-10-26); it retired on 2026-11-20 (wave W0,
 unit ``dead``) as a one-line alias of the property, which is the one
-spelling of the arrow now (:attr:`Quotient.lift
-<orpheus.geometry.manifold.Quotient.lift>`; the property assembles a
+spelling of the arrow now (``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`); the property assembles a
 fresh :class:`~orpheus.geometry.manifold.ManifoldMap` each call, as
 :attr:`~orpheus.geometry.manifold.Quotient.quotient_map` does, so an
 agreement between two reads of it is stated by ``==``, never by ``is``).
@@ -6706,7 +6848,7 @@ The engine ruling (:ref:`manifold-engine-data-model`) says an entry's
 fields must *be* the derivation's output. A stored callable is the field
 where that is easiest to violate: nothing about
 ``partial(_ambient_columns, 0)`` looks like
-:attr:`~orpheus.geometry.manifold.Quotient.generators`, and a hand entry
+``generators`` (now a field of :class:`~orpheus.geometry.manifold.InvariantPresentation`), and a hand entry
 could pick the wrong column without any other field noticing.
 
 So the tie is measured, not asserted: `[M]` 2026-09-02, on **7 of 7**
@@ -8381,16 +8523,15 @@ The lift — a right inverse of the quotient map, and it is ONE formula
 measure's nodes are not always points of the base: a fold carries
 representatives (base coordinates, width 3) while a polar marginal
 carries :math:`\mu` (chart coordinates, width 1). The arrow that closes
-the gap is :attr:`Quotient.lift
-<orpheus.geometry.manifold.Quotient.lift>`, a right inverse of the
+the gap is ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`), a right inverse of the
 quotient map — :math:`\pi \circ \lambda = \mathrm{id}` on the
 :attr:`~orpheus.geometry.manifold.Quotient.realization`.
 
 ⭐ **It is a FIELD, for the reason** ``orbit_coordinates`` **is one: the
 derivation emits it.** Since 2026-09-03 (#434 R4) an entry carries
-:attr:`~orpheus.geometry.manifold.Quotient.lift_coordinates` — the
+``lift_coordinates`` (retired: derived) — the
 lift's action on chart coordinates — beside
-:attr:`~orpheus.geometry.manifold.Quotient.lift_codomain`, the manifold
+``lift_codomain`` (retired: derived), the manifold
 it lands on, and ``lift`` assembles the typed arrow on top of them
 exactly as :attr:`~orpheus.geometry.manifold.Quotient.quotient_map`
 does. Both fields are **required**, so a seventh entry cannot forget the
@@ -8445,7 +8586,7 @@ the chart coordinates are *valued in* — the same ruling that made
 :attr:`~orpheus.geometry.manifold.Quotient.quotient_map`'s codomain the
 entry and never the interval (:ref:`manifold-quotient-map`). What
 changed at R4 is that the codomain stopped being a per-arm literal and
-became :attr:`~orpheus.geometry.manifold.Quotient.lift_codomain`, which
+became ``lift_codomain`` (retired: derived), which
 a consumer READS to learn which it was handed: :math:`D^3` for both
 sphere families, the base itself where the lift is the identity.
 
@@ -9800,7 +9941,7 @@ space, so quotienting by it is the identity and
 :math:`S^2/\sigma_y/\sigma_y` would be a SECOND SPELLING of
 :math:`S^2/\sigma_y`. That is the same disease the naming law diagnoses
 (:ref:`manifold-orbit-space-stabiliser`), so it gets the same treatment:
-``_catalogued_quotient`` refuses at the door, with the theorem, before
+``_interned_quotient`` refuses at the door, with the theorem, before
 any lookup.
 
 .. code-block:: text
@@ -9971,13 +10112,12 @@ pre-change tree, one probe per row.
        1750 pairs, 27 groups × 10 rules), on the pre-carve and carved
        trees alike
    * - ``_embedded_nodes`` against
-       :attr:`~orpheus.geometry.manifold.Quotient.lift`, 12 rows
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`), 12 rows
      - ``array_equal`` 12 of 12
      - **12 of 12**, now reached through
        :meth:`~orpheus.geometry.manifold.Quotient.orbit_barycentres`
        (called ``ambient_representatives`` from this step until #434 R4
-       on 2026-09-03) and :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>`
+       on 2026-09-03) and ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`)
    * - ``ordinate_permutation`` on the fold under
        :math:`\sigma_y`
      - ``None``
@@ -10549,7 +10689,7 @@ description of a capability rather than of a repair.
        ``Quadrature._harmonic_frame_measure``'s 1-D arm computes the
        orbit barycentre and declares it on :math:`S^2`; `[M]`
        2026-09-02 its nodes are ``np.array_equal`` to
-       :attr:`~orpheus.geometry.manifold.Quotient.lift`'s image. It stays
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`)'s image. It stays
        a raw :class:`~orpheus.numerics.measure.DiscreteMeasure`
        constructor because routing it through
        :meth:`~orpheus.numerics.measure.DiscreteMeasure.pushforward`
@@ -10869,8 +11009,7 @@ Seven groups, and what each is for:
        ``np.array_equal`` to the map it reads
        (:ref:`manifold-barycentre`) — `[M]` 12 of 12 rows, still 12 of
        12 after tracker 2.2b re-routed the read through
-       :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>`, and still 12 of 12
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`), and still 12 of 12
        after R4 made that lift a stored field (:ref:`manifold-lift`).
 
 ⭐ Two exhaustiveness gates are worth naming separately, because they
@@ -11073,14 +11212,13 @@ for merge status.**
      - ⭐⭐ **The lift is a derivation OUTPUT, and an orbit space's
        dimension is a THEOREM.** Two objects an entry was re-deriving at
        read time became fields, and a third became a construction
-       invariant. (1) :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>` was a three-arm branch
+       invariant. (1) ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`) was a three-arm branch
        on the group's tag whose fall-through said *"add the entry's
        section … to* ``Quotient.lift``\ *"* — a second dispatch over the
        key the catalogue had already used to choose the builder. It is
        now assembled from
-       :attr:`~orpheus.geometry.manifold.Quotient.lift_coordinates` and
-       :attr:`~orpheus.geometry.manifold.Quotient.lift_codomain`, both
+       ``lift_coordinates`` (retired: derived) and
+       ``lift_codomain`` (retired: derived), both
        REQUIRED, and every catalogued entry's lift is ONE formula: the
        **Reynolds projector** :math:`P_H = \int_H \rho(g)\,dg` onto
        :math:`H`'s fixed subspace, read from the chart's side
@@ -11224,7 +11362,7 @@ for merge status.**
        over-certifies on **2 of 8** :math:`(G, H)` pairs, which is
        ERR-072's mechanism recurring in a NEW predicate
        (:ref:`manifold-normaliser-sampling-control`).
-       :attr:`Quotient.lift <orpheus.geometry.manifold.Quotient.lift>`
+       ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`)
        gives every catalogued family a right inverse of its quotient map
        — the orbit BARYCENTRE for the axial entries (equivariant, not a
        section, which is all an induced action needs), the hemisphere
@@ -11262,7 +11400,7 @@ for merge status.**
        unchanged and agrees with brute force **6 of 6**, the
        compatibility law re-runs at **0 violations** over 342 and 450
        (edge × fixture) pairs, and ``_embedded_nodes`` stays
-       ``array_equal`` to :attr:`~orpheus.geometry.manifold.Quotient.lift`
+       ``array_equal`` to ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`)
        on **12 of 12** rows. ``_polar_axis_of`` and
        ``_invariance_on_points`` are RETIRED; the spent-group door
        refuses :math:`(M/H)/G` for :math:`G \subseteq H` with the
@@ -11449,8 +11587,7 @@ for merge status.**
        nothing else. The honest spelling
        (``invariance._embedded_nodes``) read the map from this step on,
        collapsing a Pattern-2 twin (`[M]` bit-identical on 12 rows; the
-       read moved behind :attr:`Quotient.lift
-       <orpheus.geometry.manifold.Quotient.lift>` at tracker 2.2b and
+       read moved behind ``lift`` (now :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`) at tracker 2.2b and
        `[M]` is still bit-identical on 12 rows).
        ⛔ **An enabler, not a repair**: no membership check runs inside
        a map, the forgery arm stays a raw constructor **by design**

@@ -764,7 +764,7 @@ measure of the basis's one coefficient axis. It equals
       vocabulary to say what the padding *is*. The map
       :math:`\mu \mapsto \mu\,\hat e_a` is the **orbit barycentre**,
       typed as
-      :attr:`~orpheus.geometry.manifold.Quotient.lift` with codomain
+      :attr:`~orpheus.geometry.manifold.Quotient.barycentre` (``lift`` until the two maps were named) with codomain
       :class:`~orpheus.geometry.manifold.Ball`\ ``(3)`` — because
       :math:`1 - \lVert\mu\hat e_a\rVert^2 = 1-\mu^2 = \tfrac14\det P`,
       the same squared orbit radius as above. So ERR-080's level-1 half

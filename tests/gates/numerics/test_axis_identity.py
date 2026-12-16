@@ -24,7 +24,8 @@ from orpheus.numerics.index_set import IndexSet
 from orpheus.numerics.metric import NoForm
 from orpheus.values.content import content_digest
 from orpheus.numerics.frame import GalerkinFrame, PetrovGalerkinFrame
-from orpheus.geometry.manifold import Quotient
+from orpheus.geometry.manifold import SPHERE, Quotient
+from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
@@ -357,10 +358,15 @@ def test_Q1_a_quotient_has_a_content_digest_and_its_sympy_fields_are_not_content
     assert isinstance(sx, Quotient)
     assert content_digest(sx) != content_digest(sz), "S²/O2_x and S²/O2_z must differ as content"
     assert content_digest(sx) == content_digest(gauss_legendre_on_polar_orbit(8, "x").support)
+    # The quotient IS its key, so its fields are exactly (base, by), both compared; the SymPy presentation and
+    # every other datum are derived members, cached on the instance and never part of its value or its content.
     compare = {f.name: f.compare for f in dataclasses.fields(Quotient)}
-    for derived in ("generators", "syzygy", "gram", "det_gram"):
-        assert compare[derived] is False, f"Quotient.{derived} is derived from (base, by) and must not be compared"
-    assert compare["derived_by"] is True and compare["base"] is True and compare["by"] is True
+    assert compare == {"base": True, "by": True}
+    untouched = Quotient(SPHERE, Realization.o2("x"))
+    touched = Quotient(SPHERE, Realization.o2("x"))
+    touched.invariant_presentation, touched.section, touched.realization  # noqa: B018 -- fill the instance caches
+    assert "invariant_presentation" in vars(touched) and "invariant_presentation" not in vars(untouched)
+    assert content_digest(touched) == content_digest(untouched) == content_digest(sx)
 
 
 # ═════════════════════════════════════════════════════════════════════════

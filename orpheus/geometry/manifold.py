@@ -63,8 +63,9 @@ layer's answer,
 Why a closed sum rather than a polymorphic hierarchy: the members are
 stable (about a dozen, and every new orbit space is another *instance* of
 :class:`Quotient`, not another class) while the operations keep growing.
-The deciding evidence is that all of the derivation fields a catalogued
-quotient carries belong to :class:`Quotient` alone — on a hierarchy they
+The deciding evidence is that every datum an orbit space derives from its base
+and its group (the section, the two maps, the orbit volume, the isotropy, the
+invariant presentation) belongs to :class:`Quotient` alone — on a hierarchy they
 would sit on the base returning ``None`` for every non-quotient, which is
 the tax :attr:`Realization.mirror_axis` already pays and which
 ``directional.py`` already branches on.
@@ -103,7 +104,16 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
-from orpheus.geometry.symmetry import Realization
+from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
+from orpheus.geometry.coord import AngularChart
+from orpheus.geometry.spatial_group import Section
+from orpheus.geometry.symmetry import (
+    AxisRotation,
+    CoordinateSubspace,
+    FullRotation,
+    Lattice,
+    Realization,
+)
 
 if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
     # imports only orpheus.values and symmetry already loads it, so a runtime
@@ -322,26 +332,25 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
     """
 
     def quotient(self, group: Realization) -> "Quotient":
-        r"""The orbit space :math:`M/H`, by catalogue lookup.
+        r"""The orbit space :math:`M/H`: ``Quotient(self, group)``, interned.
 
         On a G-space only (S5, 2026-10-19): an orbit space is the set of
         orbits of a group ACTING on the manifold, and a manifold no rigid
         motion acts on has none — until then this lived on :class:`Manifold`
         and ``ENERGY.quotient(Trivial)`` built an entry.
 
-        Computing an orbit space from scratch — invariant ring, syzygy
-        ideal by elimination, then the Procesi–Schwarz PSD condition — is
-        mechanical but is a symbolic-algebra engine, and the groups that
-        occur in transport number about a dozen.  So entries are derived
-        once by hand and recorded; the engine is **deferred, not
-        refused**, and when it is built it populates exactly these
-        fields rather than introducing a parallel representation.
+        An orbit space is its base and its group: every datum it answers is
+        derived from the pair (:class:`Quotient`).  A flat base admits every
+        group that is its own stabiliser and has a section, by a law; the
+        sphere's charts are nonlinear and derived by hand, so a sphere base
+        admits the ten groups of its table and the invariant ring's engine
+        is **deferred, not refused**.
 
         Raises
         ------
         NotImplementedError
-            When no entry exists, naming the missing WORK rather than
-            the gap, so a fresh session can pick it up.
+            When the group is not admitted, naming the missing WORK rather
+            than the gap, so a fresh session can pick it up.
         ValueError
             When ``group`` is not the orbit space's STABILISER
             (:attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`)
@@ -358,16 +367,15 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
 
         Notes
         -----
-        Memoised on ``(self, group)``: an orbit space is derived ONCE
-        and recorded, which is the catalogue's own philosophy, and since
+        Interned on ``(self, group)``: a quotient is built ONCE, and since
         2026-09-01 every slab quadrature carries one (tracker 2.4), so a
-        symbolic derivation per rule construction would put ~6 ms of
-        SymPy on the path of every slab solve. Every :class:`Manifold`
-        is a frozen value type and hashable, which is what the memo
-        requires. The returned object is shared, which is safe for the
-        same reason.
+        derivation per rule construction would put ~6 ms of SymPy on the
+        path of every slab solve (the invariant presentation, built on
+        demand, is the part that costs). Every :class:`Manifold` is a frozen
+        value type and hashable, which is what the intern requires. The
+        returned object is shared, which is safe for the same reason.
         """
-        return _catalogued_quotient(self, group)
+        return _interned_quotient(self, group)
 
     @property
     def acting_dimension(self) -> int:
@@ -858,256 +866,336 @@ class FundamentalDomain(Manifold):  # concept: orbit | role: part | kind: set
 
 
 @dataclass(frozen=True)
+class InvariantPresentation:  # concept: orbit | role: component | kind: element
+    r"""The invariant-theoretic presentation of an orbit space: the derivation's symbolic output, built on demand.
+
+    ``generators`` are minimal generators of the invariant ring as SymPy expressions in the ambient coordinates (``()`` only
+    for the trivial group); ``syzygy`` the generators of the syzygy ideal (empty when the invariants are algebraically
+    independent); ``gram`` the Procesi–Schwarz matrix :math:`P_{ij} = \langle \nabla p_i, \nabla p_j \rangle` re-expressed in
+    the invariants; ``det_gram`` its determinant, whose vanishing locus is the orbit-space boundary; ``singular_stratum`` the
+    singular stratum as a locus in the realization's coordinates, or ``None`` when every orbit has one orbit type.  A
+    record with no content identity of its own: it is a function of the quotient's key ``(base, by)``, read through
+    :attr:`Quotient.invariant_presentation`, and never part of a quotient's value.
+    """
+
+    generators: tuple[Any, ...]
+    syzygy: tuple[Any, ...]
+    gram: Any
+    det_gram: Any
+    singular_stratum: Any | None
+
+    def __post_init__(self) -> None:
+        for name in ("generators", "syzygy"):
+            if not isinstance(getattr(self, name), tuple):
+                raise TypeError(f"the {name} of an invariant presentation are a tuple, got {type(getattr(self, name)).__name__}")
+
+
+@dataclass(frozen=True)
 class Quotient(GSpace):  # concept: orbit | role: head | kind: set
-    r"""The orbit space :math:`M/H`, and the derivation that produced it.
+    r"""The orbit space :math:`M/H`: its base and the group it is quotiented by, and nothing else.
 
-    ⭐ **The fields below ARE the derivation procedure's output**, not a
-    human summary of its answer.  That is what makes this class the SEED
-    of the deferred engine rather than a rival to it: an engine ships
-    when it computes these same fields, introducing no new type and no
-    translation layer.  The ~12 catalogued entries' symbolic regression
-    tests are therefore the engine's specification, written before it.
+    Everything an orbit space answers is derived from the two fields: the section :math:`\Sigma` with its Weyl group and
+    chamber (:attr:`section`), the realization the chart maps onto, the orbit coordinate (project, then fold into the
+    chamber), the section lift and the barycentre (two maps, each with its name), the fundamental domain, the orbit volume,
+    the angular chart, the isotropy at a point and the invariant presentation.  None is stored, so two quotients with the
+    same base and group are one value, and ``dataclasses.replace(q, section=...)`` is a ``TypeError``.
 
-    ⚠ An orbit space is generally an **orbifold**, not a quotient
-    manifold: where the action is not free, the image of :math:`H`'s
-    fixed-point set is a singular stratum.  Any design that assumes a
-    quotient is a smooth submersion is wrong exactly there — and for
-    :math:`S^2/O(2)_a` that locus is :math:`\mu = \pm 1`, the poles.
+    ⚠ An orbit space is generally an **orbifold**, not a quotient manifold: where the action is not free, the image of
+    :math:`H`'s fixed-point set is a singular stratum (for :math:`S^2/O(2)_a`, :math:`\mu = \pm 1`, the poles).
+
+    The group is the orbit space's **stabiliser**, the largest group with its orbits: a smaller orbit-equivalent group
+    names the same point set and is refused at construction with the stabiliser's name (#432).  A flat base
+    :math:`\mathbb{R}^d` admits every group that is its own stabiliser and has a section (:meth:`Section.of
+    <orpheus.geometry.spatial_group.Section.of>` answers); a sphere base admits the ten entries of the sphere table, whose
+    charts are nonlinear and derived by hand.
     """
 
     base: GSpace
-    #: The group the orbit space is NAMED BY — its **stabiliser**: the
-    #: largest subgroup of :math:`O(3)` whose orbits are these orbits,
-    #: equivalently the largest one fixing every invariant in
-    #: :attr:`generators`.  A smaller orbit-equivalent group gives the same
-    #: point set and the same derivation output, so it is not a second
-    #: entry — it is refused (`[M]` :math:`S^2/SO(2)_a` is
-    #: :math:`S^2/O(2)_a`: a vertical mirror carries each constant-\ :math:`\mu`
-    #: circle onto itself), and refused WHERE IT IS WRITTEN: ``__post_init__``
-    #: reads ``by.orbit_stabiliser``, so a ``replace(entry, by=...)`` cannot
-    #: forge a second spelling either, and the catalogue door reads it before
-    #: any lookup so the answer is the theorem and never "no catalogue
-    #: entry" (#432, 2026-09-02).  One orbit space, one spelling — which is what lets
-    #: :attr:`~orpheus.numerics.basis.base.Basis.invariance_group`, read
-    #: off this field, be the FULL group a basis on the entry has.
     by: Realization
-    #: The orbit space realized as an honest manifold — what a chart of
-    #: ``M/H`` maps ONTO.  For ``S^2/O(2)_a`` this is ``Interval(-1, 1)``.
-    #: Its coordinates are the INVARIANTS', the same language as
-    #: :attr:`generators`, :attr:`gram` and :attr:`det_gram`.
-    realization: Manifold
-    #: The quotient map's action on the base's AMBIENT coordinates,
-    #: returning the orbit's coordinates in the :attr:`realization`'s
-    #: language — D0.1's "chart" output, as the derivation returns it:
-    #: the invariants that SURVIVE eliminating the base's own ideal
-    #: (``p_1 = x_a`` for ``S^2/O(2)_a``; ``(p_1, p_2) = (x_b, x_c)`` for
-    #: ``S^2/sigma_a``; every coordinate for ``M/{e}``).  An engine would
-    #: ``lambdify`` them; the hand entries spell the column selection
-    #: directly, and the entry's regression test pins the two against each
-    #: other.  The typed arrow is :attr:`quotient_map`; this is only its
-    #: ``apply``, kept as a plain callable because the arrow's codomain is
-    #: the entry ITSELF, which does not exist until construction ends.
-    #: Excluded from equality and hashing: a function has no value
-    #: equality, and the map is DERIVED from ``(base, by)``, which the
-    #: comparison already covers.
-    orbit_coordinates: Callable[[NDArray], NDArray] = field(
-        compare=False, repr=False
-    )
-    #: The lift's action on CHART coordinates — a right inverse of the quotient
-    #: map, as the derivation returns it: the orbit BARYCENTRE, which is the
-    #: Reynolds projector onto :math:`H`'s fixed subspace read from the chart's
-    #: side (the axial entry: :math:`\mu \mapsto \mu\,\hat e_a`; a mirror
-    #: entry: :math:`(x_b, x_c) \mapsto (0, x_b, x_c)`; the trivial entry: the
-    #: identity).  A field for the reason :attr:`orbit_coordinates` is one — it
-    #: is derivation OUTPUT — and until 2026-09-03 (#434 R4) it was a three-arm
-    #: branch on the group's tag whose own message read "add it to
-    #: ``Quotient.lift``": a second dispatch over the key the catalogue had
-    #: already used to choose the builder, and one a seventh entry could forget.
-    #: Excluded from equality and hashing as :attr:`orbit_coordinates` is.
-    lift_coordinates: Callable[[NDArray], NDArray] = field(
-        compare=False, repr=False
-    )
-    #: What the lift lands ON — the ball :math:`D^3` for a sphere entry, whose
-    #: barycentres leave the sphere (on it only where the orbit is a point:
-    #: the axial poles, the mirror's equator), the base itself when the lift is
-    #: the identity.  The codomain a consumer reads to learn which it was
-    #: handed.  COMPARED, unlike :attr:`orbit_coordinates` and
-    #: :attr:`lift_coordinates`: those are excluded because a FUNCTION has no
-    #: value equality, and a :class:`Manifold` has one.  A second entry that
-    #: agrees on ``(base, by)`` and disagrees on where its lift lands is two
-    #: orbit spaces, not one — `[M]` 2026-09-03 (elegance review) with the
-    #: field excluded, ``replace(entry, lift_codomain=SPHERE)`` compared EQUAL
-    #: to the catalogue entry and, the retired ``barycentre`` having been memoised on the
-    #: entry, whichever was asked FIRST answered for both: ERR-080's shape
-    #: (an arrow off the sphere declaring itself onto it), re-minted by the
-    #: field built to refuse it.  Gated in ``__post_init__`` against the base's
-    #: ambient width, where the lift actually lands.
-    lift_codomain: Manifold
-    #: The section's IMAGE, in the BASE's coordinates — the other of the
-    #: quotient's two honest coordinate systems (user ruling,
-    #: 2026-08-31).  ``None`` when no canonical section exists, which for
-    #: a positive-dimensional group is the normal case: any half-meridian
-    #: sections ``S^2 -> S^2/O(2)_a`` and none is distinguished.
-    #:
-    #: ⭐ Why a SECOND slot rather than a wider ``realization``: the two
-    #: answer different questions and the tree needs both.  ``[M]`` the
-    #: chart is Mode-12 BLIND to the ERR-080 forgery — ``(x,y,z) -> (x,z)``
-    #: drops exactly the coordinate the forgery corrupts, so the forged
-    #: row ``(mu, 0)`` is a legal point of the disk — while the section
-    #: refuses it.  And ``[M]`` ERR-080 IS a botched section of
-    #: ``S^2/O(2)_a``: a consumer needed one, the realization is a chart,
-    #: and the tree fabricated one by zero-padding to ``(mu, 0, 0)``,
-    #: which is off ``S^2``.  With this slot that padding has nowhere to
-    #: live.
-    fundamental_domain: Manifold | None = None
-    #: Minimal generators of the invariant ring, as SymPy expressions in
-    #: the ambient coordinates.  ``()`` is a legal value only for the
-    #: trivial group.
-    #:
-    #: The four SymPy fields below and :attr:`singular_stratum` are excluded
-    #: from equality, hashing and the content digest: they are the
-    #: derivation's OUTPUT from ``(base, by)``, which the comparison already
-    #: covers, and a SymPy expression has no content encoding, so while they
-    #: were compared an axis on an orbit space could not be keyed at all
-    #: (S7 of the numerics untangling, ruling 71: the support is axis
-    #: content). The theorems in ``__post_init__`` still read them.
-    generators: tuple[Any, ...] = field(default=(), compare=False)
-    #: Generators of the syzygy ideal ``I = ker(R[y] -> R[x])``.  Empty
-    #: when the invariants are algebraically independent.
-    syzygy: tuple[Any, ...] = field(default=(), compare=False)
-    #: ``P_ij = <grad p_i, grad p_j>`` re-expressed in the invariants —
-    #: the Procesi–Schwarz matrix whose ``P >= 0`` locus cuts out the
-    #: orbit space's inequalities.
-    gram: Any | None = field(default=None, compare=False)
-    #: ``det P``.  Its vanishing locus IS the orbit-space boundary, and
-    #: it is the squared orbit radius.
-    det_gram: Any | None = field(default=None, compare=False)
-    #: ``"hand"`` for an entry derived once by a human, ``"engine"`` once
-    #: the derivation engine populates it.  A MIXED state is expressible
-    #: on purpose: an incremental engine rollout is exactly that, and
-    #: without this field the migration would have to be all-or-nothing.
-    derived_by: str = "hand"
 
     def __post_init__(self) -> None:
-        r"""Five laws, refused where the entry is WRITTEN, not where it is read.
-
-        1. **The group is the orbit space's STABILISER**
-           (:func:`_assert_named_by_stabiliser`).  `[M]` 2026-09-02, before
-           this check: ``replace(SPHERE.quotient(O2("x")), by=SO2("x"))``
-           constructed, compared unequal to the catalogue entry, and was
-           accepted by the (since retired) ``barycentre`` and the polar-axis reader —
-           ERR-080's own defect class (one orbit space, two objects) reopened
-           by the very idiom Pattern 4 blesses, because the refusal then
-           lived in ONE builder rather than on the type.
-        2. **The chart REALIZES the orbit space's dimension**, :math:`\dim
-           M/H = \dim M - \dim(H \cdot p)` at a generic :math:`p` — the
-           generic ORBIT's dimension, asked of the group over the base's
-           generic points (:meth:`Realization.generic_orbit_dimension
-           <orpheus.geometry.symmetry.Realization.generic_orbit_dimension>`),
-           and NOT :math:`\dim H`: :math:`O(3)` on :math:`S^2` has
-           :math:`\dim 3` and 2-dimensional orbits (the sphere is one orbit),
-           :math:`SO(3)` on :math:`\mathbb{R}^3` likewise, so a law spelled
-           ``base.dim - by.dim`` would read −1 and 0.  `[M]` 2026-09-03
-           (elegance review), before this check: a forged :math:`S^2/O(2)_z`
-           realized on the DISK and a forged :math:`S^2/\sigma_x` realized on
-           :math:`[-1,1]` both constructed and compared unequal to the
-           catalogue entry — the same defect class, one field over from the
-           one #432 closed.  A non-maximal ``by`` passes this clause
-           (:math:`SO(2)_a` has :math:`O(2)_a`'s orbit dimension) and is
-           refused by clause 1: each clause has its own discriminating input.
-        3. **The lift lands in the base's AMBIENT space** —
-           :attr:`lift_codomain`'s width is the base's, because
-           :func:`_act_through` hands the lift's output straight to
-           :meth:`RigidMotion.on_points <orpheus.geometry.transformation.RigidMotion.on_points>`.
-        4. **Where a fundamental domain ships, the two coordinate systems
-           describe the SAME orbit space** — their dimensions agree, and that
-           is a real check, not a tautology: the fundamental domain derives
-           its ``dim`` from the base less one per antipodal normal pair, while
-           the realization states its own.  `[M]` the σ_y hemisphere reads 2
-           against the disk's 2; a half-meridian (an antipodal PAIR) reads 1
-           against the disk's 2 and is refused HERE — the discriminating
-           input, because clause 2 runs FIRST and refuses its own two
-           forgeries before this clause sees them (they ship
-           ``fundamental_domain=None`` besides; a σ_x forgery carrying
-           the x-hemisphere, ``dim`` 2 against the interval's 1, would
-           violate this clause too and still be refused by clause 2).
-        5. **The chart lands in the realization**
-           (:meth:`_assert_the_chart_lands_in_the_realization`), and a shipped
-           fundamental domain is carried in the base's columns.
-        """
         if not isinstance(self.base, GSpace):
             raise TypeError(
-                f"{self.base.name}/{self.by.name}: the base {self.base.name} is "
-                f"not a G-space, so no group acts on it and it has no orbit space."
+                f"the base {getattr(self.base, 'name', self.base)!r} is not a G-space, so no group acts on it and it has "
+                f"no orbit space."
             )
-        _assert_named_by_stabiliser(self.base, self.by)
-        # The generic orbit's dimension is a property of the GROUP acting on
-        # the base's generic points; a finite group has point orbits, so it
-        # is asked of no point at all (some bases have none to offer).
-        orbit_dimension = (
-            0 if self.by.lie_dimension == 0
-            else self.by.generic_orbit_dimension(_generic_points(self.base))
-        )
-        expected = self.base.dim - orbit_dimension
-        if self.realization.dim != expected:
-            raise ValueError(
-                f"{self.name}: dim(M/H) = dim {self.base.name} - dim(generic "
-                f"{self.by.name}-orbit) = {expected}, but the realization "
-                f"{self.realization.name!r} has dim {self.realization.dim}. A "
-                f"chart of an orbit space realizes its dimension; check the "
-                f"elimination against {self.base.name}'s own ideal."
-            )
-        if self.lift_codomain.ambient_dim != self.base.ambient_dim:
-            raise ValueError(
-                f"{self.name}: the lift lands in {self.base.name}'s ambient "
-                f"space ({self.base.ambient_dim} columns), but lift_codomain "
-                f"{self.lift_codomain.name!r} has "
-                f"{self.lift_codomain.ambient_dim}. A codomain a consumer "
-                f"reads to learn what it was handed must be the one the map "
-                f"actually lands in."
-            )
-        self._assert_the_chart_lands_in_the_realization()
-        if self.fundamental_domain is None:
-            return
-        if self.fundamental_domain.ambient_dim != self.base.ambient_dim:
-            raise ValueError(
-                f"{self.name}: the fundamental domain "
-                f"{self.fundamental_domain.name!r} is a section in the BASE's "
-                f"coordinates ({self.base.ambient_dim} columns), but it has "
-                f"{self.fundamental_domain.ambient_dim}."
-            )
-        if self.fundamental_domain.dim != self.realization.dim:
-            raise ValueError(
-                f"{self.name}: the fundamental domain "
-                f"{self.fundamental_domain.name!r} has dim "
-                f"{self.fundamental_domain.dim} but the realization "
-                f"{self.realization.name!r} has dim "
-                f"{self.realization.dim} — the two must describe the same "
-                f"orbit space. Check the normals: an antipodal PAIR spells "
-                f"an equality and drops a dimension; a lone normal does not."
-            )
+        if not isinstance(self.by, Realization):
+            raise TypeError(f"the group of a quotient is a Realization, got {type(self.by).__name__}")
+        _admit(self)
 
-    def _assert_the_chart_lands_in_the_realization(self) -> None:
-        """Clause 5 of :meth:`__post_init__`: the chart maps the base ONTO the
-        realization, so its image of the base's points lies in it. On the trivial
-        group the chart is the identity and the realization must BE the base; on
-        any other group the base's generic points (:func:`_generic_points`) are
-        charted and asked :meth:`Manifold.contains`. `[M]` 2026-10-26 (elegance
-        review of #440): without it ``replace(S^2/O3, realization=IndexSet(n=5))``
-        and ``S^2/O2_x`` realized on ``[0, 1]`` both constructed."""
+    # -- the derived data ---------------------------------------------------------------------------------------------
+
+    @functools.cached_property
+    def section(self) -> Section:
+        r"""The section :math:`\Sigma` of the group, with its Weyl group and closed chamber (:meth:`Section.of
+        <orpheus.geometry.spatial_group.Section.of>`); on a sphere base the orbit space's section is
+        :math:`\Sigma \cap C \cap S^2`."""
+        if not isinstance(self.base, (Sphere, RealSpace)):
+            raise NotImplementedError(f"{self.name}: a section is derived on a sphere or a flat base only")
+        return Section.of(self.by)
+
+    @functools.cached_property
+    def realization(self) -> Manifold:
+        """The manifold the chart maps onto: the base itself for the trivial group, else read off the section's chamber and
+        the base."""
+        base = self.base
         if self.by.is_trivial:
-            if self.realization != self.base:
-                raise ValueError(
-                    f"{self.name}: M/{{e}} is M, so the realization must be the "
-                    f"base {self.base.name}, not {self.realization.name!r}."
-                )
-            return
-        if not self.realization.contains(self.orbit_coordinates(_generic_points(self.base))):
-            raise ValueError(
-                f"{self.name}: the chart does not land in the realization "
-                f"{self.realization.name!r} on {self.base.name}'s generic points; "
-                f"a chart of an orbit space maps the base ONTO its realization."
+            return base
+        columns = self._chart_columns
+        k = len(columns)
+        walls = [c for c, _ in self.section.chamber if c in columns]
+        if isinstance(base, Sphere):
+            if k == 0:
+                return POINT
+            if k == 1:
+                return Interval(0.0, 1.0) if walls else COSINE_INTERVAL
+            if not walls:
+                return Ball(2)
+            return FundamentalDomain(
+                Ball(2), tuple(tuple(1.0 if columns[j] == w else 0.0 for j in range(2)) for w in walls), "half"
             )
+        if k == 1:
+            return HALF_LINE if walls else REAL_LINE
+        if not walls:
+            return RealSpace(k)
+        return FundamentalDomain(
+            RealSpace(k), tuple(tuple(1.0 if columns[j] == w else 0.0 for j in range(k)) for w in walls),
+            " & ".join(f"{AXIS_NAMES[w]}>=0" for w in walls),
+        )
+
+    @functools.cached_property
+    def _chart_columns(self) -> "tuple[int, ...]":
+        """The ambient columns the chart reads: the section's axes, less the one the unit norm determines on a sphere base."""
+        section = self.section
+        if isinstance(self.base, Sphere):
+            dropped = _dropped_column(section)
+            return tuple(c for c in section.subspace.axes if c != dropped)
+        return section.subspace.axes
+
+    def orbit_coordinates(self, points: ArrayLike) -> NDArray:
+        r"""The orbit coordinate of base points: project onto the section, fold into the closed chamber, read the chart's
+        columns.  One column returns ``(n,)``, none ``(n, 0)`` (whatever the input's width: a map onto a point is constant)."""
+        if self.by.is_trivial:
+            return np.asarray(points)
+        columns = self._chart_columns
+        if not columns:
+            return np.empty((np.asarray(points).shape[0], 0))
+        arr = np.asarray(points, dtype=float)
+        if arr.ndim != 2 or arr.shape[1] != self.base.ambient_dim:
+            raise ValueError(
+                f"{self.name}: the orbit coordinate reads points of the base ({self.base.ambient_dim} columns), got shape "
+                f"{arr.shape}"
+            )
+        folded = _fold(self.by, self.section, arr)
+        return folded[:, columns[0]] if len(columns) == 1 else folded[:, list(columns)]
+
+    def _section_lift(self, chart: ArrayLike) -> NDArray:
+        """The section lift's apply: chart coordinates to the point of the section's image on the base."""
+        if self.by.is_trivial:
+            return np.asarray(chart)
+        columns = self._chart_columns
+        arr = np.asarray(chart, dtype=float)
+        k = len(columns)
+        arr = arr.reshape(-1, 1) if k == 1 else np.atleast_2d(arr)
+        if arr.shape[1] != k:
+            raise ValueError(f"{self.name}: chart points have {k} columns, got shape {np.asarray(chart).shape}")
+        out = np.zeros((arr.shape[0], self.base.ambient_dim))
+        out[:, list(columns)] = arr
+        section = self.section
+        if isinstance(self.base, Sphere):
+            dropped = _dropped_column(section)
+            if k == 1:
+                u = arr[:, 0]
+                out[:, dropped] = np.sqrt((1.0 - u) * (1.0 + u))
+            elif k == 0:
+                out[:, dropped] = 1.0
+            else:
+                out[:, dropped] = np.sqrt(np.maximum(1.0 - (arr * arr).sum(axis=1), 0.0))
+        for column, sign in section.chamber:
+            if np.any(sign * out[:, column] < 0.0):
+                raise ValueError(f"{self.name}: a chart point lies outside the closed chamber (wall {sign:+d}*x[{column}] >= 0)")
+        return out
+
+    @property
+    def section_lift(self) -> ManifoldMap:
+        r"""The section lift :math:`s : M/H \to M`, chart coordinates to the point of :math:`\Sigma \cap C \cap M` whose orbit
+        coordinate they are: a right inverse of the quotient map on every entry, :math:`\pi \circ s = \mathrm{id}`."""
+        return ManifoldMap(domain=self, codomain=self.base, apply=self._section_lift)
+
+    @functools.cached_property
+    def _fixed_columns(self) -> "tuple[int, ...] | None":
+        """The coordinate columns every element of the group's linear part fixes, or ``None`` when the group has a
+        translation or a lattice (its orbits are not compact and have no mean)."""
+        g = self.by
+        if g.component.translations.axes or g.lattice.axes.axes:
+            return None
+        rotation = g.component.rotation
+        columns = []
+        for i in range(g.dimension):
+            e = np.eye(g.dimension)[i]
+            if isinstance(rotation, FullRotation) or (isinstance(rotation, AxisRotation) and rotation.axis != i):
+                continue
+            if all(np.array_equal(m.linear @ e, e) for m in g.representatives):
+                columns.append(i)
+        return tuple(columns)
+
+    def _require_barycentre(self) -> "tuple[int, ...]":
+        fixed = self._fixed_columns
+        if fixed is None or len(fixed) < self.dim:
+            raise ValueError(
+                f"{_BARYCENTRE_BOUNDARY}: the orbit mean does not identify the orbits of {self.name} (the group "
+                f"{'has translations' if fixed is None else f'fixes {len(fixed)} coordinate axes'}, and the orbit space has "
+                f"dimension {self.dim})"
+            )
+        return fixed
+
+    def _barycentre(self, chart: ArrayLike) -> NDArray:
+        """The barycentre's apply: the mean of the orbit of the section lift, the Reynolds projector onto the fixed axes."""
+        fixed = self._require_barycentre()
+        if self.by.is_trivial:
+            return np.asarray(chart)
+        lifted = self._section_lift(chart)
+        out = np.zeros_like(lifted)
+        out[:, list(fixed)] = lifted[:, list(fixed)]
+        return out
+
+    @property
+    def barycentre(self) -> ManifoldMap:
+        r"""The barycentre :math:`b : M/H \to D^d`, chart coordinates to the mean of the orbit (the Reynolds projector
+        applied to the section lift): equivariant, and a right inverse of the quotient map only where the orbit mean
+        identifies the orbit — the group has no translation and its fixed subspace has at least the orbit space's
+        dimension.  Elsewhere it raises (the barycentre boundary)."""
+        self._require_barycentre()
+        # the mean of an orbit on the sphere lies in the ball; on a flat base it is a point of the base
+        codomain = Ball(self.base.ambient_dim) if isinstance(self.base, Sphere) and not self.by.is_trivial else self.base
+        return ManifoldMap(domain=self, codomain=codomain, apply=self._barycentre)
+
+    @property
+    def fundamental_domain(self) -> "FundamentalDomain":
+        r"""The image of the section lift in the base's coordinates, :math:`\Sigma \cap C \cap M`, cut from the base by the
+        section's :meth:`~orpheus.geometry.spatial_group.Section.fundamental_normals`; labelled by its walls (``"all"``
+        when there is none)."""
+        if self.by.is_trivial:
+            return FundamentalDomain(self.base, (), "all")
+        section = self.section
+        walls = [f"{AXIS_NAMES[c]}>=0" for c, _ in section.chamber]
+        return FundamentalDomain(self.base, section.fundamental_normals(), " & ".join(walls) if walls else "all")
+
+    @functools.cached_property
+    def invariant_presentation(self) -> InvariantPresentation:
+        """The invariant ring's presentation, built on demand from the key ``(base, by)`` by the derivation that knows it."""
+        base, group = self.base, self.by
+        if group.is_trivial:
+            return _mod_trivial(base, group)
+        builder = _sphere_table().get(group) if isinstance(base, Sphere) else None
+        if builder is None:
+            raise NotImplementedError(
+                f"no invariant presentation is derived for {self.name}: the derived presentations are the eight sphere "
+                f"entries S^2/O2_a, S^2/sigma_a, S^2/O3 and the trivial quotient."
+            )
+        return builder(base, group)
+
+    @property
+    def orbit_volume(self) -> OrbitVolume:
+        r"""The orbit volume :math:`c\,T'(r)` per unit measure of the translations, derived from the group: :math:`p = 1 +`
+        the generic orbit dimension :math:`- \dim U`, :math:`c = V_p |W| / 2` (:mod:`~orpheus.geometry.orbit_volume`).
+        The radius :math:`r` is the section's :attr:`radial_column`."""
+        if not isinstance(self.base, RealSpace):
+            raise NotImplementedError(f"{self.name}: the orbit volume is derived on a flat base")
+        g = self.by
+        rank = len(g.component.translations.axes)
+        orbit = 0 if g.lie_dimension == 0 else g.generic_orbit_dimension(_generic_points(self.base))
+        p = 1 + orbit - rank
+        return OrbitVolume(p, unit_ball_volume(p) * len(self.section.weyl.elements) / 2.0, rank)
+
+    @property
+    def radial_column(self) -> int:
+        r"""The ambient column of the section coordinate the orbit volume and the angular chart read as the radius: the
+        section's axis in the plane of the rotation (an axial group), the section's one axis (a full rotation group), else
+        its first axis."""
+        section = self.section
+        rotation = self.by.component.rotation
+        if isinstance(rotation, AxisRotation):
+            in_plane = [c for c in section.subspace.axes if c != rotation.axis]
+            if in_plane:
+                return in_plane[0]
+        return section.direction(0)
+
+    @property
+    def angular_chart(self) -> AngularChart:
+        r"""The chart in which a function on phase space reads its direction: the polar axis is the :attr:`radial_column`,
+        and the azimuth is measured from the last ambient column outside the span of the polar axis's images under the
+        group, or from none (:attr:`~orpheus.geometry.coord.AngularChart.azimuth_reference` ``None``) when there is none.
+
+        **Declared convention.** On a group with a continuous rotation the polar axis is determined up to an element of the
+        group, so the choice is immaterial.  On the groups with none (a finite point group, with or without translations),
+        the group distinguishes no axis of its section, and the polar axis is the section's first axis: a convention, not
+        a theorem, and the one the coordinate words with such a group (the Cartesian ones of two and three dimensions) read.
+        A refusal there would remove no convention, only make the chart partial where one rule already covers it."""
+        if not isinstance(self.base, RealSpace) or self.base.d != 3:
+            raise NotImplementedError(f"{self.name}: the angular chart is derived on R^3")
+        polar = self.radial_column
+        e = np.eye(3)[polar]
+        rotation = self.by.component.rotation
+        span: set[int] = set()
+        for m in self.by.representatives:
+            v = m.linear @ e
+            images = [v]
+            if isinstance(rotation, AxisRotation):
+                images.append(_skew_of(rotation.axis) @ v)
+            elif isinstance(rotation, FullRotation):
+                images += [_skew_of(a) @ v for a in range(3)]
+            for w in images:
+                span |= {i for i in range(3) if w[i] != 0.0}
+        outside = [i for i in range(3) if i not in span]
+        return AngularChart(polar_axis=polar, azimuth_reference=outside[-1] if outside else None)
+
+    def isotropy(self, point: ArrayLike) -> Realization:
+        r"""The isotropy group :math:`G_x = \{Q \in \mathrm{lin}(G) : (I - Q)x \in U\}` at a point ``x`` of
+        :math:`(\Sigma \cap C) + U`, the section's image moved by the translations (a translation changes no linear
+        isotropy); a point reached from it only by a rotation has a conjugate isotropy that is not coordinate-aligned, so
+        pass its section representative ``section_lift(coordinates(x))``. Returned as a :class:`Realization` with no
+        translations."""
+        x = np.asarray(point, dtype=float).reshape(-1)
+        g = self.by
+        U = list(g.component.translations.axes)
+        on_section = x.copy()
+        on_section[U] = 0.0
+        if x.shape != (self.base.ambient_dim,) or not self.fundamental_domain.contains(on_section[None, :]):
+            raise ValueError(
+                f"{self.name}: the isotropy is asked at a point of the section's image plus the translations "
+                f"({self.fundamental_domain.name}, translations along {[AXIS_NAMES[a] for a in U]}); got {x.tolist()}"
+            )
+        d = g.dimension
+
+        def mod_u(v: NDArray) -> NDArray:
+            v = np.array(v, dtype=float)
+            v[U] = 0.0
+            return v
+
+        twists = []
+        rotation = g.component.rotation
+        axes = [rotation.axis] if isinstance(rotation, AxisRotation) else (list(range(3)) if isinstance(rotation, FullRotation) else [])
+        for a in axes:
+            if np.abs(mod_u(_skew_of(a) @ x)).max() <= _MEMBERSHIP_ATOL:
+                twists.append((_skew_of(a), np.zeros(d)))
+        motions = []
+        for m in g.linear_part().representatives:
+            Q = m.linear
+            if np.abs(mod_u(x - Q @ x)).max() <= _MEMBERSHIP_ATOL:
+                motions.append(_rigid(Q))
+                continue
+            for a in axes:
+                y = Q.T @ x
+                b, c = (a + 1) % 3, (a + 2) % 3
+                angle = np.arctan2(y[c], y[b]) - np.arctan2(x[c], x[b])
+                Qk = Q @ _rigid_rotation(a, angle)
+                if np.abs(mod_u(x - Qk @ x)).max() <= _MEMBERSHIP_ATOL:
+                    motions.append(_rigid(Qk))
+                    break
+        return Realization.generated_by(tuple(motions), tuple(twists), Lattice(CoordinateSubspace(d, ()), ()))
+
+    # -- the manifold surface, on the derived data ----------------------------------------------------------------------
 
     @property
     def is_direction_set(self) -> bool:
@@ -1154,88 +1242,40 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         2026-09-02: :math:`\pi_a \circ \varphi_a = \mathrm{pr}_1`
         bit-exactly on 12 of 12 (three axes × four Gauss orders) and
         :math:`\beta_a \circ \pi_a` the axial projection on 3 of 3 —
-        :func:`archimedes` and :attr:`lift` are the arrows on either
-        side of this one.
+        :func:`archimedes` and :attr:`section_lift` are the arrows on
+        either side of this one.
         """
         return ManifoldMap(
             domain=self.base, codomain=self, apply=self.orbit_coordinates
         )
 
-    @property
-    def lift(self) -> ManifoldMap:
-        r"""The lift of the chart into the base's ambient space — the orbit
-        BARYCENTRE, :math:`\lambda : M/H \to D^3`, a right inverse of the
-        quotient map (:math:`\pi \circ \lambda = \mathrm{id}` on the
-        :attr:`realization`).
-
-        On every catalogued entry the lift is the Reynolds projector
-        :math:`P_H = \int_H \rho(g)\,dg` onto :math:`H`'s fixed subspace, read
-        from the chart's side: :math:`\mu \mapsto \mu\,\hat e_a` for the
-        axial entry (the centre of the constant-:math:`\mu` circle),
-        :math:`(x_b, x_c) \mapsto (0, x_b, x_c)` for a mirror entry (the
-        midpoint of :math:`\{p, \sigma_a p\}`), the identity for the trivial
-        one — ONE formula, :func:`_coordinate_chart`'s ``embed`` half, where
-        until 2026-09-03 (#434 R4) the mirror entry lifted through a hemisphere
-        section (a square root and a :math:`\rho > 1` refusal) and the axial
-        one through a barycentre, chosen by a branch on the group's tag.  The
-        barycentre is not a section — it lands ON the base only where the
-        orbit is a point — but it is what an ORBIT question needs: canonical,
-        hence EQUIVARIANT under every isometry that descends to the orbit
-        space (:math:`g P_H g^{-1} = P_{gHg^{-1}}`), which is all
-        :meth:`action` requires.  A consumer that needs a point of
-        :math:`S^2` must ask for a section, and no shipped consumer does.
-
-        Typed honestly: the domain is this entry in its chart coordinates, the
-        codomain :attr:`lift_codomain` — the ball for a sphere entry, the base
-        for the identity — so a reader learns which it was handed.
-        """
-        return ManifoldMap(
-            domain=self, codomain=self.lift_codomain, apply=self.lift_coordinates,
-        )
-
     def orbit_barycentres(self, points: ArrayLike) -> NDArray:
-        r"""The orbit barycentre of each point, in the base's AMBIENT space —
-        :math:`P_H p` for a point given in the base's coordinates (a fold's
-        nodes are representatives), :math:`\lambda(c)` for one given in the
-        chart's (a polar marginal's :math:`\mu`).
-
-        The two coordinate systems an entry's points arrive in — the base's
-        and the chart's — told apart by width and mapped to ONE concept: the
-        point of the ambient space that determines the orbit, canonical under
-        the normaliser.  ⚠ A WIDER admission than :meth:`contains` makes: an
-        axial entry has no fundamental domain, so ``contains`` knows only the
-        chart and REFUSES an ambient-width point, while every entry can
-        project one (:math:`P_H` is defined on all of the ambient space).
-        Named for what it returns on every entry — until 2026-09-03 this was
-        ``ambient_representatives``, which passed ambient-width points through
-        as representatives and lifted chart-width ones to barycentres: two
-        things under a name that promised a representative, with a ⚠ in its
-        docstring retracting the promise for the axial entry.  ⚠ The output is
-        NOT claimed to lie on the base; it lies on :attr:`lift_codomain`.
-        """
+        r"""The orbit barycentre of each point, in the base's ambient space, from a point in either of the quotient's
+        coordinate systems (the base's or the chart's, told apart by width); raises where :attr:`barycentre` does."""
         arr = np.asarray(points, dtype=float)
         if arr.ndim == 1:
             arr = arr[:, None]
+        chart = self._chart_of(arr)
+        lifted = np.asarray(self._barycentre(chart), dtype=float)
+        return lifted if lifted.ndim == 2 else lifted[:, None]
+
+    def _chart_of(self, arr: NDArray) -> NDArray:
+        """Chart coordinates from ``(n, w)`` points of either width: the orbit coordinate of base points, the points
+        themselves when they are chart points (the base's width wins where the two widths agree: the fold is the identity on
+        the chamber)."""
         width = arr.shape[1]
         if width == self.base.ambient_dim:
-            chart = self.orbit_coordinates(arr)
-        elif width == self.realization.ambient_dim:
-            chart = arr
-        else:
-            raise ValueError(
-                f"{self.name}: points of width {width} are in neither the base's "
-                f"coordinates ({self.base.ambient_dim}) nor the chart's "
-                f"({self.realization.ambient_dim})."
-            )
-        lifted = np.asarray(self.lift_coordinates(chart), dtype=float)
-        return lifted if lifted.ndim == 2 else lifted[:, None]
+            return np.asarray(self.orbit_coordinates(arr))
+        if width == self.realization.ambient_dim:
+            return arr[:, 0] if width == 1 else arr
+        raise ValueError(
+            f"{self.name}: points of width {width} are in neither the base's coordinates ({self.base.ambient_dim}) nor the "
+            f"chart's ({self.realization.ambient_dim})."
+        )
 
     @property
     def acting_dimension(self) -> int:
-        """The BASE's acting dimension: an orbit space is acted on through its
-        base, so the motions are the base's, whatever the chart's width
-        (:attr:`~Manifold.ambient_dim` of a quotient is the chart's).  Read through the
-        base's own property, so a quotient of a quotient asks the sphere."""
+        """The BASE's acting dimension: an orbit space is acted on through its base."""
         return self.base.acting_dimension
 
     def _refusal(self, motion: "RigidMotion") -> DoesNotMap | DoesNotNormalise | None:
@@ -1263,29 +1303,22 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         return None
 
     def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
-        r""":math:`[p] \mapsto [g\,p]`: barycentres in (either width, through
-        :meth:`orbit_barycentres`), chart coordinates out — the convention of
-        :attr:`quotient_map`.
-
-        This is the arrow the residual symmetry :math:`\Gamma` of a geometry
-        acts through on a folded rule (#429 tracker 2.2b, 2026-09-02): a
-        fold's nodes are representatives, so asking :math:`\sigma_y` of the
-        representatives of :math:`S^2/\sigma_y` in the ambient space reads
-        *"not closed"* while :math:`\sigma_y` acts TRIVIALLY on the orbit
-        space — the question was being asked in the wrong place.  Named
-        ``induced_action`` until S5 (2026-10-19): one name for one verb across
-        the G-space family (ruling 43), the word "induced" kept here."""
+        r""":math:`[p] \mapsto [g\,s([p])]`: the motion applied to the section lift of the orbit, read back as its orbit
+        coordinate (chart coordinates out, the convention of :attr:`quotient_map`)."""
         return functools.partial(_act_through, self, motion)
 
     def coordinates(self, points: ArrayLike) -> NDArray:
-        r"""The orbit's chart coordinates, from a point in EITHER of the
-        quotient's coordinate systems: two representatives of one orbit
-        (a fold's node and its :math:`\sigma_y` mate) are one point."""
-        return np.asarray(self.orbit_coordinates(self.orbit_barycentres(points)), dtype=float)
+        r"""The orbit's chart coordinates from a point in either of the quotient's coordinate systems: the orbit coordinate
+        of a base point (project, then fold), and the identity on a chart point."""
+        arr = np.asarray(points, dtype=float)
+        if self.by.is_trivial:
+            return arr
+        if arr.ndim == 1 and self.realization.ambient_dim == 1:
+            return arr
+        return np.asarray(self._chart_of(np.atleast_2d(arr) if arr.ndim == 1 else arr), dtype=float)
 
     def ambient_points(self, points: ArrayLike) -> NDArray:
-        """The orbit barycentre in the BASE's ambient space
-        (:meth:`orbit_barycentres`, ruling 46)."""
+        """The orbit barycentre in the BASE's ambient space (:meth:`orbit_barycentres`, ruling 46)."""
         return self.orbit_barycentres(points)
 
     def descending_slots(
@@ -1350,51 +1383,15 @@ class Quotient(GSpace):  # concept: orbit | role: head | kind: set
         return mask
 
     def contains(self, points: ArrayLike) -> bool:
-        r"""Membership, in EITHER of the quotient's two coordinate systems.
-
-        A point of :math:`M/H` may be given as chart coordinates (the
-        :attr:`realization`'s language) or as a representative in the base
-        (the :attr:`fundamental_domain`'s).  Both are honest and the type
-        knows both, so it accepts both and dispatches on the ambient
-        width — the one place the distinction is a genuine local split
-        rather than a repeated tag test.
-
-        ⚠ :attr:`~Manifold.ambient_dim` still reports the REALIZATION's width: that is
-        the canonical coordinate for composition (a :class:`Product`
-        factor must have one width).  This method is deliberately the
-        wider of the two.
-        """
+        r"""Membership, in either of the quotient's two coordinate systems: chart coordinates (the :attr:`realization`'s
+        language) or a representative in the base (the :attr:`fundamental_domain`'s), told apart by width."""
         arr = np.atleast_1d(np.asarray(points, dtype=float))
         chart = self.realization.ambient_dim
-        if self.fundamental_domain is not None:
-            section = self.fundamental_domain.ambient_dim
-            width = arr.shape[1] if arr.ndim == 2 else 1
-            if width == section and section != chart:
-                return self.fundamental_domain.contains(arr)
+        section = self.base.ambient_dim
+        width = arr.shape[1] if arr.ndim == 2 else 1
+        if width == section and section != chart:
+            return self.fundamental_domain.contains(arr)
         return self.realization.contains(arr)
-
-    #: The singular stratum as a LOCUS: a SymPy expression in the
-    #: realization's coordinates whose vanishing set is the stratum, or
-    #: ``None`` when every orbit has one orbit type (no stratum). That is weaker
-    #: than a FREE action, whose stabilisers are all trivial: on
-    #: :math:`S^2/O(3)` every stabiliser is a copy of :math:`O(2)` and the field
-    #: is still ``None``. A property ``is_free`` read this field until
-    #: 2026-10-26 and was retired for that reason: its name stated the stronger
-    #: predicate.
-    #:
-    #: ⛔ This was ``tuple[float, ...]`` until 2026-08-31 and could not
-    #: hold the second catalogued entry: ``S^2/sigma_y``'s stratum is the
-    #: disk's boundary CIRCLE, not a finite point set.  The first entry's
-    #: shape had become the field's type — a stratum is a locus, and two
-    #: poles are a locus that happens to be finite.
-    #:
-    #: It is derivation OUTPUT, not a stored copy of :attr:`det_gram`:
-    #: recovering it needs the BASE's own ideal (``det P = 4 p_2`` becomes
-    #: ``4(1 - mu^2)`` only after substituting ``p_1^2 + p_2 = 1``), and a
-    #: :class:`Quotient` does not carry that ideal.  So the type cannot
-    #: recompute it, which is exactly when storing is right.  Excluded from
-    #: equality like :attr:`generators`: it is fixed by ``(base, by)``.
-    singular_stratum: Any | None = field(default=None, compare=False)
 
 
 # ---------------------------------------------------------------------------
@@ -1480,8 +1477,8 @@ class ManifoldMap:  # concept: manifold | role: component | kind: morphism
     of what this type buys.  (`[M]` 2026-09-02: :class:`Ball` had no consumer
     outside this module — ``Ball(2)`` is the :math:`\sigma_y` entry's
     :attr:`~Quotient.realization` — and ``Ball(3)`` had never been
-    constructed; :attr:`Quotient.lift` is the first arrow whose CODOMAIN is a
-    ball, which is what makes the forged codomain refusable in kind.)
+    constructed; :attr:`Quotient.barycentre` is the first arrow whose
+    CODOMAIN is a ball, which is what makes the forged codomain refusable in kind.)
 
     **Composition** is ``psi @ phi`` for :math:`\psi \circ \varphi`, refused
     unless ``phi.codomain == psi.domain`` — the same guard, at the same
@@ -1517,7 +1514,7 @@ class ManifoldMap:  # concept: manifold | role: component | kind: morphism
     :math:`\varphi`-image (weights preserved), and a change of variables
     against a target reference measure is the caller's — the same
     asymmetry the pushforward has always documented.  The pushforward
-    REFERENCE measure of a catalogued orbit space (the :math:`2\pi\,d\mu`
+    REFERENCE measure of an orbit space (the :math:`2\pi\,d\mu`
     of Archimedes' hat-box) is a fact about measures, not about the point
     set or the map: it is
     :func:`~orpheus.numerics.generating_measure.pushforward_reference`.
@@ -1631,7 +1628,7 @@ def archimedes(axis: str = "z") -> ManifoldMap:
 
 
 # ---------------------------------------------------------------------------
-# The orbit-space catalogue
+# The orbit space: the induced arrows, the door and the admission law
 # ---------------------------------------------------------------------------
 
 
@@ -1698,72 +1695,12 @@ def quotient_onto(source: Manifold, target: Manifold) -> ManifoldMap | None:
 
 
 def _act_through(orbit_space: Quotient, motion: "RigidMotion", points: NDArray) -> NDArray:
-    r""":math:`[p] \mapsto [g\,p]` — :meth:`Quotient.action`'s apply,
-    a module-level function partially applied so the arrow is picklable."""
-    return orbit_space.orbit_coordinates(
-        motion.on_points(orbit_space.orbit_barycentres(points))
-    )
-
-
-def _ambient_columns(columns: int | list[int], points: NDArray) -> NDArray:
-    r"""``points[:, columns]`` — every shipped entry's orbit coordinates.
-
-    They are a SELECTION of the base's ambient coordinates because each
-    surviving invariant is a coordinate function (``x_a``; ``x_b, x_c``);
-    an entry whose invariants are higher-degree polynomials (``S^2/C_n``)
-    would carry a genuine polynomial map here instead.  A module-level
-    function partially applied, rather than a lambda, so an entry stays
-    picklable and the column is recoverable from the partial's ``args``
-    (the field itself is ``repr=False``).  An ``int``
-    selects one column and returns ``(n,)`` — the shape a 1-D measure
-    carries its nodes in; a list returns ``(n, k)``.
-    """
-    return np.asarray(points)[:, columns]
-
-
-def _embed_columns(columns: int | list[int], ambient: int, chart: NDArray) -> NDArray:
-    r"""The chart columns scattered back into a zero vector of the ambient
-    width — :func:`_ambient_columns`'s right inverse, and the ``embed`` half of
-    :func:`_coordinate_chart`.  An ``int`` takes ``(n,)`` chart coordinates
-    (a polar marginal's :math:`\mu`), a list takes ``(n, k)``."""
-    arr = np.asarray(chart, dtype=float)
-    # A 1-D input means n points of a ONE-column chart, or ONE point of a
-    # k-column one — the same reading `_ambient_columns` produces on the way
-    # in, inherited from numpy's indexing.
-    arr = arr.reshape(-1) if isinstance(columns, int) else np.atleast_2d(arr)
-    out = np.zeros((arr.shape[0], ambient))
-    out[:, columns] = arr
-    return out
-
-
-def _coordinate_chart(
-    columns: int | list[int], ambient: int,
-) -> "tuple[Callable[[NDArray], NDArray], Callable[[NDArray], NDArray]]":
-    r"""The chart and its lift, for an entry whose surviving invariants are
-    COORDINATE FUNCTIONS — ``(select, embed)``.
-
-    ``select`` reads the invariant columns off the base's ambient coordinates
-    (:func:`_ambient_columns`: the chart :math:`\pi`); ``embed`` scatters them
-    back into a zero vector (:func:`_embed_columns`: the lift
-    :math:`\lambda`).  Their composite ``embed ∘ select`` is the orthogonal
-    projector onto the span of those coordinate axes — which for a group
-    whose fixed subspace IS that span is the Reynolds projector
-    :math:`P_H = \int_H \rho(g)\,dg`, the orbit barycentre.  So the pair is
-    spelled ONCE, here, and the sphere builders call it with their
-    invariant columns: the axial entry with ``axis`` (fixed subspace
-    :math:`\mathbb{R}\hat e_a`), the mirror entry with the two kept columns
-    (fixed subspace :math:`\{x_a = 0\}`), and the point entry's LIFT with no
-    column (fixed subspace :math:`\{0\}`; its chart is :func:`_to_the_point`).  An entry whose invariants are not
-    linear — :math:`S^2/C_n`, #439's :math:`\mathbb{RP}^2` — supplies its own
-    pair; the fields are REQUIRED, so it cannot forget the lift.  Both halves
-    are module-level functions partially applied, so an entry stays picklable
-    and the columns are recoverable from each partial's ``args`` (the two
-    fields are ``repr=False``; the ``repr`` shows neither).
-    """
-    return (
-        functools.partial(_ambient_columns, columns),
-        functools.partial(_embed_columns, columns, ambient),
-    )
+    r""":math:`[p] \mapsto \pi(g\,s([p]))` — :meth:`Quotient.action`'s apply, through the section lift :math:`s` (a right
+    inverse of :math:`\pi` on every entry, where the barycentre is one only where it identifies the orbits); a module-level
+    function partially applied so the arrow is picklable."""
+    arr = np.asarray(points, dtype=float)
+    chart = orbit_space._chart_of(arr[:, None] if arr.ndim == 1 else arr)
+    return orbit_space.orbit_coordinates(motion.on_points(orbit_space._section_lift(chart)))
 
 
 def _all_coordinates(points: NDArray) -> NDArray:
@@ -1772,103 +1709,147 @@ def _all_coordinates(points: NDArray) -> NDArray:
     return np.asarray(points)
 
 
-def _generic_points(base: Manifold) -> NDArray:
-    r"""A SET of generic points of ``base`` — points off every stratum, over
-    which the generic orbit dimension is the MAXIMUM (orbit dimension is
-    upper semicontinuous: it drops only on the singular stratum, so the
-    largest orbit in a probe set is the generic one).  `[M]` 2026-09-03
-    (elegance review): with ONE probe row placed on the axis, a
-    single-point spelling of the law refused :math:`S^2/O(2)_z` and ADMITTED
-    the disk forgery — the maximum over the set is what makes "generic" a
-    computation rather than a claim about a seeded draw.  The sphere's set is
-    :data:`_GENERIC_SPHERE_PROBE`; a flat ambient base gets four seeded
-    vectors inside the unit ball (forward machinery for #440 — `[M]` no
-    shipped entry reaches it); a base no continuous group acts on has none,
-    and none is asked (a finite group's orbits are points).  A ``match`` with
-    a raising fallthrough: a base with a continuous action and no spelled probe
-    is refused by name rather than handed a plausible set.
-    """
-    match base:
-        case Sphere():
-            return _GENERIC_SPHERE_PROBE
-        case RealSpace(d=d) | Ball(d=d):
-            v = np.random.default_rng(20260903).normal(size=(4, d))
-            return v / (2.0 * np.linalg.norm(v, axis=1)[:, None])
-    raise NotImplementedError(
-        f"no generic points are spelled for {base.name}; only the sphere and "
-        f"the flat ambient bases carry a continuous action today."
-    )
+def _generic_points(base: RealSpace) -> NDArray:
+    r"""A SET of generic points of a flat base, over which the generic orbit dimension is the MAXIMUM (orbit dimension is
+    upper semicontinuous: it drops only on the singular stratum, so the largest orbit in a probe set is the generic one).
+    `[M]` 2026-09-03 (elegance review): with ONE probe row placed on the axis, a single-point spelling of the law
+    inverted it; the maximum over the set is what makes "generic" a computation rather than a claim about a seeded draw.
+    Its one reader is :attr:`Quotient.orbit_volume`, on a flat base (a sphere entry's dimension is read off its section,
+    not from a probe set)."""
+    v = np.random.default_rng(20260903).normal(size=(4, base.d))
+    return v / (2.0 * np.linalg.norm(v, axis=1)[:, None])
 
 
 @functools.cache
-def _catalogued_quotient(base: GSpace, group: Realization) -> Quotient:
-    """The memoised body of :meth:`GSpace.quotient` — see its Notes.
+def _interned_quotient(base: GSpace, group: Realization) -> Quotient:
+    """The interned body of :meth:`GSpace.quotient` — see its Notes.  Admission is :class:`Quotient`'s own
+    (:func:`_admit`); the door adds the two readings of a quotient of an orbit space."""
+    # (M/H)/{e} IS M/H, and (M/H)/G for G inside H is M/H too: a group inside the spent group acts trivially on the orbit
+    # space, so the quotient is the identity — refused with the theorem rather than built as a second spelling.
+    if isinstance(base, Quotient):
+        if group.is_trivial:
+            return base
+        if base.by.contains(group):
+            raise ValueError(
+                f"{base.name}/{group.name} is {base.name}: {group.name} lies in "
+                f"the spent group {base.by.name}, so it acts trivially on the "
+                f"orbit space and the quotient is the identity — there is "
+                f"nothing to quotient. The orbit space is {base.name} already."
+            )
+    return Quotient(base, group)
 
-    **SCOPE-BOUNDARY[guard]** — machinery: the Gröbner-basis orbit-space
-    engine, which would derive every entry. ruling: D0.1, the user,
-    2026-08-31, "deferred, not refused" (:ref:`manifold-engine-seed`).
-    revisit: an orbit space requested outside the catalogue, or more
-    than the dozen groups transport needs. The ``NotImplementedError``
-    below is the boundary's refusal; each entry is the engine's output in
-    its own data model, so building the engine develops the catalogue.
-    """
-    # M/{e} = M is a THEOREM for every G-space, not a table row —
-    # so it is derived here rather than needing one entry per member.
-    # Run the same procedure on the trivial group: its invariant ring
-    # is the whole polynomial ring, generated by the coordinates
-    # themselves, so P_ij = <grad x_i, grad x_j> = delta_ij, and
-    # det P = 1 vanishes NOWHERE.  No vanishing locus means no
-    # singular stratum (one orbit type; NOT in general a free action:
-    # S^2/O(3) has no stratum and O(2) stabilisers) — and the trivial
-    # action is also free, vacuously, since its only element is the
-    # identity.  The procedure reproduces the known answer, so
-    # this case is also a positive control on the machinery.
-    # The trivial group is admitted on EVERY G-space base, first: M/{e} is
-    # the identity ENTRY (`_mod_trivial` — a derivation output and the
-    # catalogue's positive control).  And (M/H)/{e} IS M/H — the same theorem the door below
-    # states for every G ⊆ H, applied to G = {e}: until 2026-09-03 (#434 R4)
-    # this built a SECOND Quotient named ``S^2/sigma_y/Trivial``, unequal to
-    # the entry it is, which is the two-spellings defect the door exists to
-    # refuse.  Named here so that no session "tightens" the door for
-    # consistency and takes the ambient container with it.
+
+#: SCOPE-BOUNDARY[barycentre] machinery: an equivariant injective embedding of the orbit space (the invariant polynomials
+#: as coordinates); ruling: the orchestrator, 2026-12-15, reported to the maintainer (ontology_w6_spec section 10.5);
+#: revisit: when a measure on an orbit space the predicate refuses is minted (no producer exists).
+_BARYCENTRE_BOUNDARY = "SCOPE-BOUNDARY[barycentre]"
+
+
+def _skew_of(a: int) -> NDArray:
+    """The rotation generator about the coordinate axis ``a`` of R^3, a skew matrix with ``W e_b = e_c`` (b, c cyclic)."""
+    W = np.zeros((3, 3))
+    b, c = (a + 1) % 3, (a + 2) % 3
+    W[c, b], W[b, c] = 1.0, -1.0
+    return W
+
+
+def _rigid(Q: NDArray) -> "RigidMotion":
+    from orpheus.geometry.transformation import RigidMotion
+
+    return RigidMotion(Q)
+
+
+def _rigid_rotation(a: int, angle: float) -> NDArray:
+    from orpheus.geometry.transformation import RigidMotion
+
+    return RigidMotion.rotation_about_axis(axis=tuple(np.eye(3)[a]), angle=angle).linear
+
+
+def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
+    """Project base points onto the section and fold them into its closed chamber: drop the translations, turn each
+    point about the rotation axis onto the section's axis in the rotation plane (or onto the radial ray, for a full rotation
+    group), then reflect into the chamber."""
+    p = np.array(points, dtype=float)
+    U = group.component.translations.axes
+    if U:
+        p[:, list(U)] = 0.0
+    rotation = group.component.rotation
+    axes = section.subspace.axes
+    if isinstance(rotation, AxisRotation):
+        a = rotation.axis
+        b, c = (a + 1) % 3, (a + 2) % 3
+        if b in axes and c not in axes:
+            p[:, b] = np.hypot(p[:, b], p[:, c])
+            p[:, c] = 0.0
+    elif isinstance(rotation, FullRotation):
+        p[:, axes[0]] = np.linalg.norm(p, axis=1)
+        p[:, [i for i in range(p.shape[1]) if i != axes[0]]] = 0.0
+    for column, _ in section.chamber:
+        p[:, column] = np.abs(p[:, column])
+    return p
+
+
+def _dropped_column(section: Section) -> int:
+    """On a sphere base, the section column that the unit norm determines (its sign fixed by the chamber's first wall)."""
+    return section.chamber[0][0]
+
+
+@functools.cache
+def _sphere_table() -> "dict[Realization, Callable[[GSpace, Realization], InvariantPresentation] | None]":
+    """The ten orbit spaces of the sphere: each group, with the derivation of its invariant presentation (``None`` where
+    none is derived)."""
+    table: dict = {Realization.o2(a): _sphere_mod_o2 for a in "xyz"}
+    table.update({Realization.mirror(a): _sphere_mod_mirror for a in "xyz"})
+    table[Realization.o3()] = _sphere_mod_o3
+    table[Realization.trivial()] = _mod_trivial
+    table[Realization.dinfh()] = None
+    table[Realization.dnh(1)] = None
+    return table
+
+
+def _admit(q: "Quotient") -> None:
+    """The admission law of an orbit space, refused where the quotient is written.
+
+    The trivial group is admitted on every G-space (:math:`M/\\{e\\} = M`).  Otherwise the group must be its own
+    stabiliser (:func:`_assert_named_by_stabiliser`), and: on a flat base :math:`\\mathbb{R}^d`, a group of dimension d with
+    a section (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, else its tagged refusal propagates);
+    on a sphere, a group with no translation, lattice or shift, in the sphere table.
+
+    **SCOPE-BOUNDARY[guard]** — machinery: the Gröbner-basis orbit-space engine, which would derive every sphere entry's
+    chart and invariant presentation. ruling: D0.1, the user, 2026-08-31, "deferred, not refused" (:ref:`manifold-engine-seed`).
+    revisit: an orbit space of the sphere requested outside the table. The flat base needs no engine: its quotients are the
+    section's, derived by :meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` (the law above)."""
+    base, group = q.base, q.by
     if group.is_trivial:
-        return base if isinstance(base, Quotient) else _mod_trivial(base, group)
-    # A group that acts TRIVIALLY on an orbit space — one inside the group
-    # already spent — has nothing to quotient: (M/H)/G for G ⊆ H is M/H
-    # itself, a second spelling of one orbit space.  Refused with the theorem
-    # (#429 tracker 2.2b, 2026-09-02), by the same law that names an entry
-    # by its stabiliser: never "derive S^2/sigma_y/sigma_y", which would
-    # send a caller off to derive an orbit space that exists.
-    if isinstance(base, Quotient) and base.by.contains(group):
-        raise ValueError(
-            f"{base.name}/{group.name} is {base.name}: {group.name} lies in "
-            f"the spent group {base.by.name}, so it acts trivially on the "
-            f"orbit space and the quotient is the identity — there is "
-            f"nothing to quotient. The orbit space is {base.name} already."
-        )
-    # The door's half of the invariant `Quotient.__post_init__` enforces:
-    # refuse a non-stabiliser group BEFORE the lookup, so the answer is the
-    # theorem (this orbit space exists, under its stabiliser's name) and
-    # never "no catalogue entry" for an entry that exists.
+        return
+    if isinstance(base, Sphere):
+        if (
+            group.component.translations.axes
+            or group.lattice.axes.axes
+            or any(np.abs(m.translation).max() > 0.0 for m in group.representatives)
+        ):
+            raise ValueError(
+                f"{base.name}/{group.name}: a sphere base admits no translation, lattice or shift (a translation does not "
+                f"map the sphere onto itself)"
+            )
     _assert_named_by_stabiliser(base, group)
+    if isinstance(base, RealSpace):
+        if group.dimension != base.d:
+            raise ValueError(f"{base.name}/{group.name}: the group acts on R^{group.dimension}, the base is R^{base.d}")
+        q.section  # Section.of answers, or its tagged refusal propagates; the answer stays cached on the quotient
+        return
+    if isinstance(base, Sphere) and group in _sphere_table():
+        return
+    raise NotImplementedError(
+        f"no orbit space is derived for {base.name}/{group.name}: a flat base admits every group that is its own "
+        f"stabiliser and has a section; a sphere base admits the {len(_sphere_table())} groups of the sphere table "
+        f"({sorted(g.name for g in _sphere_table())}). Derive it once (minimal invariants p_1..p_k of R[x]^H; syzygy "
+        f"ideal I by elimination; Procesi-Schwarz P_ij = <grad p_i, grad p_j> with P >= 0; intersect with the ideal of "
+        f"{base.name}) and register it in orpheus/geometry/manifold.py's _sphere_table, or implement the derivation engine."
+    )
 
-    entry = _ORBIT_CATALOGUE.get((type(base), group.name))
-    if entry is None:
-        raise NotImplementedError(
-            f"no catalogue entry for {base.name}/{group.name}: derive "
-            f"it once (minimal invariants p_1..p_k of R[x]^H; syzygy "
-            f"ideal I by elimination; Procesi-Schwarz P_ij = "
-            f"<grad p_i, grad p_j> with P >= 0; intersect with the "
-            f"ideal of {base.name}) and register it in "
-            f"orpheus/geometry/manifold.py's _ORBIT_CATALOGUE, or "
-            f"implement the derivation engine. "
-            f"Catalogued today (manifold CLASS / group): "
-            f"{sorted(f'{m.__name__}/{g}' for m, g in _ORBIT_CATALOGUE)}."
-        )
-    return entry(base, group)
 
-
-def _sphere_mod_o2(base: GSpace, group: Realization) -> Quotient:
+def _sphere_mod_o2(base: GSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / O(2)_a = [-1, 1]``, derived per the standard procedure.
 
     Write :math:`a` for the axis and :math:`b, c` for the other two.
@@ -1884,7 +1865,7 @@ def _sphere_mod_o2(base: GSpace, group: Realization) -> Quotient:
     by the stabiliser** — the largest group with these orbits, which is
     :math:`O(2)_a = \{g : g\hat e_a = \hat e_a\}` — and asking for the
     quotient by :math:`SO(2)_a` is refused with that theorem, at the
-    catalogue door and at :class:`Quotient`'s construction, both reading
+    interning door and at :class:`Quotient`'s construction, both reading
     :attr:`~orpheus.geometry.symmetry.Realization.orbit_stabiliser`
     (:func:`_assert_named_by_stabiliser`; this builder is a pure
     derivation and trusts ``group``), so one
@@ -1903,7 +1884,7 @@ def _sphere_mod_o2(base: GSpace, group: Realization) -> Quotient:
               = [-1, 1].
 
     ⭐ The three axes are ONE derivation reading the axis off the group —
-    three catalogue keys, not three procedures — exactly as the mirrors
+    three table keys, not three procedures — exactly as the mirrors
     are (2026-09-01, tracker 2.4).  The three orbit spaces are isometric
     and their realizations identical, and they are still three different
     quotients: :math:`\mu` is the cosine against a DIFFERENT axis in
@@ -1960,42 +1941,16 @@ def _sphere_mod_o2(base: GSpace, group: Realization) -> Quotient:
     gram = gram.applyfunc(sp.simplify)
     det_gram = sp.simplify(gram.det())
 
-    # pi_a: the surviving invariant p_1 = x_a, read off the base's ambient
-    # coordinates ((n,) out, the shape a polar marginal's nodes have); and its
-    # lift mu -> mu e_a, the orbit barycentre.  One pair, spelled once.
-    ambient = base.ambient_dim
-    chart, lift = _coordinate_chart(axis, ambient)
-    return Quotient(
-        base=base,
-        by=group,
-        realization=COSINE_INTERVAL,
-        orbit_coordinates=chart,
-        lift_coordinates=lift,
-        lift_codomain=Ball(ambient),
+    return InvariantPresentation(
         generators=(p1 - x_a, p2 - (x_b**2 + x_c**2)),
         syzygy=(),
-        # Frozen, so the Quotient — a frozen value type — is hashable, which
-        # the catalogue's memo and any set/dict keyed on a support need.
         gram=sp.ImmutableMatrix(gram),
         det_gram=det_gram,
-        derived_by="hand",
-        # No CANONICAL section: any half-meridian sections S^2 -> S^2/O(2)_a
-        # and none is distinguished, which is the normal case for a
-        # positive-dimensional group.  ⛔ ERR-080 is the tree having needed
-        # one anyway and fabricated it by zero-padding to (mu, 0, 0), which
-        # is off S^2.  Declaring one (the phi=0 half-meridian, mu on axis a,
-        # sqrt(1-mu^2) on axis b, 0 on axis c) is a CHOICE, not a derivation
-        # output: tracker 2.3 declined it ([M] 0 production readers of a
-        # section) and 3.1 ships the QUOTIENT MAP instead, which is one.
-        fundamental_domain=None,
-        # det P = 4 p_2 = 4(1 - mu^2) after the sphere ideal p_1^2 + p_2 = 1;
-        # it vanishes at the poles mu = +-1.  A locus, in the realization's
-        # coordinate — the two poles are a stratum that happens to be finite.
         singular_stratum=sp.simplify(1 - sp.Symbol("u0", real=True) ** 2),
     )
 
 
-def _sphere_mod_mirror(base: GSpace, group: Realization) -> Quotient:
+def _sphere_mod_mirror(base: GSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / <sigma_a> = D^2``, derived per the standard procedure.
 
     The shipped CYLINDRICAL FOLD.  ``[M]``
@@ -2070,27 +2025,7 @@ def _sphere_mod_mirror(base: GSpace, group: Realization) -> Quotient:
     gram = gram_xyz.subs({x_a**2: u[2]}).applyfunc(sp.simplify)
     det_gram = sp.simplify(gram.det())
 
-    # pi_a: the two surviving invariants (x_b, x_c) — the kept columns, in
-    # the order the disk's coordinates (p_1, p_2) are named; and the lift
-    # (x_b, x_c) -> (0, x_b, x_c), the barycentre of {p, sigma_a p}.
-    ambient = base.ambient_dim
-    chart, lift = _coordinate_chart([i for i in range(ambient) if i != axis], ambient)
-    return Quotient(
-        base=base,
-        by=group,
-        # The CHART codomain, in invariant coordinates (p_1, p_2).
-        realization=Ball(2),
-        orbit_coordinates=chart,
-        lift_coordinates=lift,
-        lift_codomain=Ball(ambient),
-        # The SECTION's image, in the base's ambient coordinates — what
-        # DiscreteMeasure.quotient actually emits.  Closed, not strict:
-        # [M] the cylindrical march seeds a level at x_a = 0 exactly.
-        fundamental_domain=FundamentalDomain(
-            base=base,
-            normals=(tuple(1.0 if i == axis else 0.0 for i in range(3)),),
-            label=f"{AXIS_NAMES[axis]}>=0",
-        ),
+    return InvariantPresentation(
         generators=(
             u[0] - invariants[0],
             u[1] - invariants[1],
@@ -2099,14 +2034,11 @@ def _sphere_mod_mirror(base: GSpace, group: Realization) -> Quotient:
         syzygy=(),
         gram=sp.ImmutableMatrix(gram),
         det_gram=det_gram,
-        derived_by="hand",
-        # det P = 4 p_3 = 4(1 - u0^2 - u1^2) after the sphere ideal: the
-        # disk's boundary circle.
         singular_stratum=sp.simplify(1 - u[0] ** 2 - u[1] ** 2),
     )
 
 
-def _mod_trivial(base: GSpace, group: Realization) -> Quotient:
+def _mod_trivial(base: GSpace, group: Realization) -> InvariantPresentation:
     r"""``M/{e} = M`` — the identity quotient, derived not tabulated.
 
     The invariant ring of the trivial group is all of
@@ -2119,7 +2051,7 @@ def _mod_trivial(base: GSpace, group: Realization) -> Quotient:
     ⭐ Who reads it.  Not the registry: `[M]` ``AngularSymmetry.support``
     hands out the bare ``SPHERE`` for a geometry that spends nothing and
     never this entry (0 production ``SPHERE.quotient(Trivial)`` sites).  It
-    is the catalogue's positive control: the procedure reproducing a known
+    is the table's positive control: the procedure reproducing a known
     answer.  Until S5 (2026-10-19) it was also the orbit space a measure that
     named no group was asked ON (``invariance._ambient_orbit_space``,
     ``RealSpace(3)/{e}``, after zero-padding the nodes into
@@ -2141,24 +2073,11 @@ def _mod_trivial(base: GSpace, group: Realization) -> Quotient:
 
     n = base.ambient_dim
     coords = sp.symbols(f"x0:{n}", real=True)
-    return Quotient(
-        base=base,
-        by=group,
-        realization=base,
-        orbit_coordinates=_all_coordinates,
-        # M/{e} = M: the lift is the identity too, and it lands on the base.
-        lift_coordinates=_all_coordinates,
-        lift_codomain=base,
+    return InvariantPresentation(
         generators=tuple(coords),
         syzygy=(),
         gram=sp.ImmutableMatrix(sp.eye(n)),
         det_gram=sp.Integer(1),
-        derived_by="hand",
-        # M/{e} = M, so the identity map is a section and its image is all
-        # of M — a fundamental domain cut by NO half-spaces.
-        fundamental_domain=FundamentalDomain(base, (), "all"),
-        # det P = 1 vanishes nowhere: no stratum, and a free action (vacuously,
-        # the only element being the identity).
         singular_stratum=None,
     )
 
@@ -2168,25 +2087,15 @@ def _procesi_schwarz(invariants: "tuple[Any, ...]", coords: "tuple[Any, ...]") -
     \rangle` of ``invariants`` in the ambient ``coords``, before each entry
     re-expresses it in its invariants (a substitution that is the entry's own:
     it depends on which polynomial each invariant is).  Spelled once for the
-    catalogue's builders (the axial, the mirror and the point entry)."""
+    table's builders (the axial, the mirror and the point entry)."""
     import sympy as sp
 
     grad = [[sp.diff(p, v) for v in coords] for p in invariants]
     return sp.Matrix([[sum(gi * gj for gi, gj in zip(a, b)) for b in grad] for a in grad])
 
 
-def _to_the_point(points: NDArray) -> NDArray:
-    r"""The chart onto :data:`POINT`: every input row is the point, an ``(n, 0)``
-    array, whatever the input's width. Constant, so it is the map onto a point
-    from ANY space, which :func:`quotient_onto` needs: an axial orbit space's
-    nodes are ``(n,)`` chart coordinates, and the induced arrow
-    :math:`S^2/O(2)_a \to S^2/O(3)` applies this chart to them (`[M]`
-    2026-10-26, qa: the column selection ``points[:, []]`` raised
-    ``IndexError`` on the slab rule's ``(8,)`` nodes)."""
-    return np.empty((np.asarray(points).shape[0], 0))
 
-
-def _sphere_mod_o3(base: GSpace, group: Realization) -> Quotient:
+def _sphere_mod_o3(base: GSpace, group: Realization) -> InvariantPresentation:
     r"""``S^2 / O(3) = {pt}``, derived per the standard procedure (#440).
 
     The invariant ring :math:`\mathbb{R}[x,y,z]^{O(3)}` is generated by
@@ -2203,7 +2112,7 @@ def _sphere_mod_o3(base: GSpace, group: Realization) -> Quotient:
     generic orbit is the whole sphere, and
     :math:`\dim S^2/O(3) = 2 - 2 = 0` (not :math:`2 - \dim O(3) = -1`).
 
-    The chart is constant (``(n, 0)`` out, :func:`_to_the_point`); the lift is the orbit
+    The chart is constant (``(n, 0)`` out, :meth:`Quotient.orbit_coordinates`); the barycentre is the orbit
     barycentre, the Reynolds projector onto :math:`O(3)`'s fixed subspace of
     :math:`\mathbb{R}^3`, which is :math:`\{0\}`: every orbit's barycentre
     is the origin, which lies in the ball, not on the sphere. The action is
@@ -2224,51 +2133,13 @@ def _sphere_mod_o3(base: GSpace, group: Realization) -> Quotient:
     invariant = x**2 + y**2 + z**2
     # <grad p1, grad p1> = 4 |x|^2 = 4 p1, re-expressed in the invariant.
     gram = _procesi_schwarz((invariant,), coords).subs(x**2, p1 - y**2 - z**2).applyfunc(sp.simplify)
-    _, lift = _coordinate_chart([], base.ambient_dim)
-    return Quotient(
-        base=base,
-        by=group,
-        realization=POINT,
-        orbit_coordinates=_to_the_point,
-        lift_coordinates=lift,
-        lift_codomain=Ball(base.ambient_dim),
+    return InvariantPresentation(
         generators=(p1 - invariant,),
         syzygy=(),
         gram=sp.ImmutableMatrix(gram),
         det_gram=sp.simplify(gram.det()),
-        derived_by="hand",
-        # The sphere itself is ONE orbit, so any single direction is a
-        # section; none is distinguished, and none is shipped.
-        fundamental_domain=None,
         singular_stratum=None,
     )
-
-
-#: ``(manifold type, group name) -> builder``.  Keyed on the PAIR because
-#: a quotient is binary dispatch: it is a property of neither operand
-#: alone.  About a dozen entries are expected; the engine that would
-#: compute them instead of reading them is deferred, not refused.
-_ORBIT_CATALOGUE: dict[
-    tuple[type, str], Callable[[GSpace, Realization], Quotient]
-] = {
-    # The three axial orbit spaces S^2/O(2)_a share ONE derivation — it
-    # reads the axis off the group — so they are three keys, not three
-    # procedures.  (The key was the bare "SO2" until 2026-09-01, see
-    # symmetry.SO2, and the rotation half "SO2_a" until 2026-09-02.)  The
-    # entry is NAMED BY ITS STABILISER O(2)_a (#432).  Every key here is a
-    # DERIVATION: a smaller orbit-equivalent group is refused at the door
-    # by `orbit_stabiliser`, never routed through a key, so the "catalogued
-    # today" listing in the door's message is exactly what can be built.
-    (Sphere, "O2_x"): _sphere_mod_o2,
-    (Sphere, "O2_y"): _sphere_mod_o2,
-    (Sphere, "O2_z"): _sphere_mod_o2,
-    # And the three mirrors, the same way.
-    (Sphere, "sigma_x"): _sphere_mod_mirror,
-    (Sphere, "sigma_y"): _sphere_mod_mirror,
-    (Sphere, "sigma_z"): _sphere_mod_mirror,
-    # S^2/O(3) is a point (#440): O(3) is transitive on the sphere.
-    (Sphere, "O3"): _sphere_mod_o3,
-}
 
 
 # ---------------------------------------------------------------------------
@@ -2287,9 +2158,9 @@ def _assert_named_by_stabiliser(base: Manifold, group: Realization) -> None:
     orbit space: a second SPELLING of one entry, which is the defect class
     ERR-080 belongs to (one orbit space, two unequal objects).  Refused
     with the theorem and the spelling to use, at BOTH doors — construction
-    (:meth:`Quotient.__post_init__`) and the catalogue lookup
-    (:func:`_catalogued_quotient`) — so the message is never "no catalogue
-    entry" for an entry that exists (#432, 2026-09-02).  The group arrives
+    (:meth:`Quotient.__post_init__`) and the interning door
+    (:func:`_interned_quotient`) — so the message is never "no orbit space
+    is derived" for one that exists (#432, 2026-09-02).  The group arrives
     as an argument, so the read is duck-typed and this module imports
     nothing for it (module docstring).
     """

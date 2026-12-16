@@ -406,9 +406,10 @@ through one group-free relabelling (:eq:`manifold-invariance-composition`,
 :meth:`~orpheus.numerics.measure.DiscreteMeasure.relabelling_to`). An **orbit space** is named by its stabiliser, one spelling
 (:ref:`manifold-orbit-space`, :ref:`manifold-orbit-space-stabiliser`,
 :ref:`manifold-quotient-map`; :class:`~orpheus.geometry.manifold.Quotient`,
-:meth:`~orpheus.numerics.measure.DiscreteMeasure.quotient`), and the lift
-from the orbit space back to the ambient measure is the Reynolds projector
-:math:`P_H`, the orbit barycentre, which is not a section
+:meth:`~orpheus.numerics.measure.DiscreteMeasure.quotient`), and the two maps
+from the orbit space back to the ambient space are the section lift (a right
+inverse of the quotient map on every entry) and the orbit barycentre, the Reynolds projector
+:math:`P_H`, which is equivariant and not a section
 (:ref:`manifold-lift`, :eq:`manifold-reynolds-projector`,
 :ref:`manifold-reynolds-projector-section`). **Descent** pulls a basis back along the
 quotient map (:ref:`manifold-descent`;

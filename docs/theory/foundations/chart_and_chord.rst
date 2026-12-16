@@ -2790,16 +2790,19 @@ The shape table is a scope boundary
 The four shapes are written by hand in ``DirectionDomain.shape`` and
 ``DirectionDomain.stabiliser``, under a ``SCOPE-BOUNDARY[guard]`` tag. The
 machinery that would derive them is the point-isotropy computation
-:math:`L \cap \mathrm{Stab}(x)` and the orbit-space catalogue of
-``orpheus.geometry.manifold`` (:ref:`manifold-orbit-space`), which has
-:math:`S^2/O(2)_a` but no :math:`S^2/D_{1h}`. The entry was not built: the
-catalogue's lift is the orbit barycentre, the Reynolds projection onto the
+:math:`L \cap \mathrm{Stab}(x)` and the orbit space of
+``orpheus.geometry.manifold`` (:ref:`manifold-orbit-space`), which now holds
+:math:`S^2/D_{1h}` (:ref:`manifold-orbit-space-key`). The entry could not be
+lifted by the orbit barycentre, the Reynolds projection onto the
 group's fixed subspace, which is a right inverse of the quotient map only
 when the chart is linear in the ambient coordinates; :math:`D_{1h}`'s
 invariants include :math:`\Omega_y^2` and :math:`\Omega_z^2`, its fixed
 subspace is the :math:`x` axis, and the barycentre :math:`(\Omega_x, 0, 0)`
-forgets the orbit (#581, ruled 2026-10-06). When #581 lands the table
-retires onto the catalogue rather than becoming its gate partner, since
+forgets the orbit (#581, ruled 2026-10-06). The orbit space answers it with a
+second map, the section lift, which is a right inverse on every entry, and
+:meth:`Quotient.isotropy <orpheus.geometry.manifold.Quotient.isotropy>` is
+the same point-isotropy computation. The table retires onto the orbit space rather
+than becoming its gate partner, since
 two hand-written copies agreeing in a gate would agree by construction.
 The gates check the table against :math:`D_{1h}` elements built
 independently in the test file.
@@ -3298,8 +3301,8 @@ deleted. The Monte Carlo distance to boundary is #534.
   read through the chart: #551;
 - the directions at a point derived from the group: the shape table of
   :class:`~orpheus.geometry.chart.DirectionDomain` is written by hand, a
-  declared scope boundary that retires onto the orbit catalogue's
-  :math:`S^2/D_{1h}` entry (#581, :ref:`chart-and-chord-directions`);
+  declared scope boundary that retires onto the orbit space
+  :math:`S^2/D_{1h}` (#581, :ref:`chart-and-chord-directions`);
 - the line domain derived from the group: the shape table and the folds
   of :class:`~orpheus.geometry.chart.LineDomain` are written by hand too,
   a declared scope boundary that retires onto an orbit computation of
@@ -3452,14 +3455,15 @@ them.
        breakpoint index (the W5 elegance review, E5: the transits read off
        the P0 chord with no inner or outer tag). `[M]` arm T2, the slot
        index read as the wall: 64 rows red.
-   * - The :math:`S^2/D_{1h}` entry of the orbit catalogue, lifted by the
+   * - The :math:`S^2/D_{1h}` orbit space, lifted by the
        orbit barycentre, as the cylinder's direction domain
      - The barycentre is a right inverse of the quotient map only for a
        chart linear in the ambient coordinates; :math:`D_{1h}`'s fixed
        subspace is the :math:`x` axis, so the barycentre
        :math:`(\Omega_x, 0, 0)` forgets :math:`\Omega_z^2` and does not
-       identify the orbit (#581). The kernel's box is the section the
-       catalogue lacks.
+       identify the orbit (#581), and the orbit space refuses it. The
+       kernel's box is the section, which the orbit space now carries as its
+       section lift.
    * - The exact half-chord stored on the line, a field of
        :class:`~orpheus.geometry.line.Line`
      - A line is a point of the space of oriented lines, and its
@@ -3687,8 +3691,8 @@ Development history
        :meth:`Chart.directions_at <orpheus.geometry.chart.Chart.directions_at>`,
        the box of :math:`S^2/\mathrm{Stab}(x)` with its density, the
        kernel's impact parameter and the scale-free tangencies, the grazing
-       value included. The :math:`S^2/D_{1h}` catalogue entry was not built
-       (#581); the chord's own scale limit is #582.
+       value included. The :math:`S^2/D_{1h}` orbit space was not built
+       when this row was written (#581); the chord's own scale limit is #582.
      - ``2b2d7703``
      - #405, #581, #582
    * - 2026-10-07

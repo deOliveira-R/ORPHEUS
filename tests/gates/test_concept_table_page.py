@@ -58,9 +58,9 @@ PAGE_FILE = "docs/architecture/concept_table.rst"
 MODULE = "tools.concept_table.page"
 # The conservation counts over the tracked table (specification C 3.3): one theory entry per distinct carried target.
 # The 107 occurrences of the replaced table, 5 of them repeats, are conserved by the builder's one-time check.
-THEORY_TARGETS_CARRIED = 102
+THEORY_TARGETS_CARRIED = 104  # 102 until the orbit row named the derivation of the orbit space and its orbit volume
 # 42 since 2026-12-05: the `trace` row lists its three views as head functions (the user's ruling on the role law).
-FUNCTIONS_ENTRIES = 46
+FUNCTIONS_ENTRIES = 49  # 46 until the orbit row named orbit_volume, angular_chart and invariant_presentation
 BULLET = re.compile(r"^- ``(?P<qualname>[^`]+)`` \(``(?P<file>[^`]+\.py)``\) ``(?P<kind>[a-z.]+)``(?: \[welded: (?P<welded>[^\]]*)\])?$")
 PYTHON_ROLES = re.compile(r":(?:py:)?(?:class|func|meth|mod|attr|obj|data|exc):`")
 
@@ -269,11 +269,11 @@ def test_walk_control_finds_known_members() -> None:
     walked = ast_classes(ROOT)
     assert any(q == "TaskInfo" or q.endswith(".<locals>.TaskInfo") for _, q in walked)
     assert sum("<locals>" in q for _, q in walked) == 1
-    assert len(walked) == 700  # W6-U3a retired SubgroupOfO3 (701 until then); W6-U2 added the eleven classes of the group with translations and the section; 690 until then: W6-U4 added the six classes of region_partition.py; 684 until then: W6-U1 added geometry.face.Face; 683 before it; N12 (#794) C5 retired the five origin classes of the axis (Declared and the four From*) and the index-set types entered; 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
+    assert len(walked) == 702  # W6-U3b added InvariantPresentation and OrbitVolume (700 until then); W6-U3a retired SubgroupOfO3 (701 until then); W6-U2 added the eleven classes of the group with translations and the section; 690 until then: W6-U4 added the six classes of region_partition.py; 684 until then: W6-U1 added geometry.face.Face; 683 before it; N12 (#794) C5 retired the five origin classes of the axis (Declared and the four From*) and the index-set types entered; 685 until N10b retired SumCarrier into CarrierSpec; 684 until the N10a Linux fix added _DenseForm; 683 until N09 added DualPairing; 682 until N08 added FourSpaces; 681 until N08 added TrialTest; 682 until N07 deleted DualSpace; 683 until N06 W51 retired the NamedTuple _RayLeg
 
 
 def test_member_lists_equal_the_population() -> None:
-    """The ``(file, qualname)`` of the page's member bullets equal the classes walked by ``ast``: 700 of 700, none extra, none twice.
+    """The ``(file, qualname)`` of the page's member bullets equal the classes walked by ``ast``: 702 of 702, none extra, none twice.
 
     Reddens: a class missing from the page, a class listed that is not in the tree, a class listed under two concepts.
     """

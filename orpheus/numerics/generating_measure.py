@@ -224,8 +224,10 @@ from orpheus.geometry.manifold import (
     Manifold,
     Point,
     Quotient,
+    RealSpace,
     Sphere,
 )
+from orpheus.geometry.symmetry import Realization
 
 # The two working precisions (decimal digits) a rule is computed at. Each
 # result is rounded once to float64 and the two must agree bit for bit (a
@@ -953,13 +955,11 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
 
     ``None`` keeps one meaning: no shipped ``ReferenceMeasure`` spells this
     pushforward.  Every other (base, group) pair is refused, so an
-    uncatalogued orbit space cannot silently read as "no reference".
-    The orbit catalogue (``manifold._ORBIT_CATALOGUE`` plus the trivial arm
-    of ``_catalogued_quotient``) is the only door that mints a ``Quotient``,
-    and it admits exactly the four families above (`[M]` 2026-10-26, the
-    only ``Quotient(...)`` constructions in ``orpheus/`` are the four
-    derivation functions: the axial, the mirror, the point and the trivial
-    one).
+    orbit space the law does not admit cannot silently read as "no reference".
+    The admission law (``manifold._admit``) is the only door that mints a ``Quotient``: on the sphere it admits the
+    ten groups of ``manifold._sphere_table`` (the four families above, and ``Dinfh`` and ``D_1h``, which answer
+    ``None``); on the flat base it admits every group that is its own stabiliser and has a section, and every one
+    of those answers ``None`` here (the declared pushforward boundary, below).
     """
     match orbit_space.base, orbit_space.by:
         case Sphere(), group if group.rotation_axis is not None:
@@ -967,6 +967,14 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
         case Sphere(), group if group.mirror_axis is not None:
             return None
         case _, group if group.is_trivial:
+            return None
+        case Sphere(), group if group in (Realization.dinfh(), Realization.dnh(1)):
+            return None
+        case RealSpace(), _:
+            # SCOPE-BOUNDARY[pushforward] machinery: a ReferenceMeasure on a half-line (r**2 dr, 2 pi r dr on [0, inf));
+            # ruling: the orchestrator, 2026-12-15, ontology_w6_spec 2.2: the orbit volume (Quotient.orbit_volume) is the
+            # density, and no shipped measure type spells its pushforward;
+            # revisit: when the half-line measures are minted.
             return None
         case _ if isinstance(orbit_space.realization, Point):
             return None
