@@ -5,3 +5,4 @@ tests/gates/numerics/test_content_identity_axis.py
 tests/gates/data/test_content_identity_data.py
 tests/gates/geometry/test_content_identity_geometry.py
 tests/gates/mesh/test_content_identity_mesh.py
+tests/gates/values/test_content_identity_rational.py

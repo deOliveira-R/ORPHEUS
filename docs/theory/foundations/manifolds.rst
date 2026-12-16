@@ -1762,7 +1762,7 @@ entry is REALIZED as :math:`C_{\infty h}` — rotations plus
 :math:`\sigma_h` — while true :math:`O(2)` embedded in three dimensions
 is :math:`C_{\infty v}`. The class that ships under the name today is
 the group the old name should have meant; the retired one lives on as
-:attr:`Realization.dinfh()
+:meth:`Realization.dinfh
 <orpheus.geometry.symmetry.Realization.dinfh>` and the lattice records
 ``Realization.dinfh().contains(Realization.o2("z"))`` as the edge that spells
 :math:`D_{\infty h} = O(2)_z \times \{e, \sigma_h\}`.

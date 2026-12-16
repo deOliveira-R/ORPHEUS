@@ -12,8 +12,8 @@ the list by one ``[linear part as nine doubles in row-major order, permutation]`
 ``chart_mu`` labels are refused by every group (the interval has no O(3) action), so no certificate can be
 rebuilt for them and their recorded lists are left as they are. The file is written in the spelling the
 frozen generator ``generate_s5_invariance_baseline.py`` used, so the diff is the certificate values only. That
-generator does not import (it reads ``orpheus.numerics.invariance``, retired), so its pair-writing lines are unrun
-source; this script, which ran, is the record's author.
+generator is frozen at the commit it names and does not import on a later tree (it reads the retired
+``orpheus.numerics.invariance``), so it still writes the positional record and this script is what writes the pairs.
 
     PYTHONPATH=<tree> python tests/gates/numerics/data/capture_u3a_certificates.py
 """

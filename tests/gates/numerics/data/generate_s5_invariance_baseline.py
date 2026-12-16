@@ -40,6 +40,10 @@ every specular face uses) plus the pole deck, which is the x mirror again (``Mir
 one NON-normalising motion (a quarter turn about z), and on every product rule the
 three ``_derived_product_group`` factor verdicts with their permutations.
 
+The record changed shape once after this script ran: ``capture_u3a_certificates.py``, beside it,
+re-keyed each certificate from the element order to the element's linear part, on the last tree that
+still had that order.
+
 Run: ``PYTHONPATH=<worktree> .venv/bin/python <this file>`` from outside the
 repository (the script prints ``orpheus.__file__`` first).
 """
@@ -67,7 +71,7 @@ from orpheus.numerics.quadrature.rules_circle import (
     STAGGERED,
     periodic_trapezoid,
 )
-from orpheus.geometry.symmetry import Realization
+from orpheus.geometry.symmetry import SubgroupOfO3
 
 COMMIT = "c27830f5"
 OUT = pathlib.Path(__file__).with_name("s5_invariance_baseline.json")
@@ -85,15 +89,15 @@ CHART_MU = (2, 4, 8)
 
 #: Finite groups asked of every rule beside its own ``candidate_groups``.
 NAMED_FINITE = (
-    [Realization.trivial(), Realization.oh(), Realization.ih()]
-    + [Realization.mirror(a) for a in "xyz"]
-    + [Realization.cn(n) for n in range(2, 9)]
-    + [Realization.dnh(n) for n in range(1, 9)]
+    [SubgroupOfO3.Trivial, SubgroupOfO3.OctahedralOh, SubgroupOfO3.IcosahedralIh]
+    + [SubgroupOfO3.Mirror(a) for a in "xyz"]
+    + [SubgroupOfO3.Cn(n) for n in range(2, 9)]
+    + [SubgroupOfO3.Dnh(n) for n in range(1, 9)]
 )
 CONTINUOUS = (
-    [Realization.dinfh(), Realization.so3(), Realization.o3()]
-    + [Realization.so2(a) for a in "xyz"]
-    + [Realization.o2(a) for a in "xyz"]
+    [SubgroupOfO3.Dinfh, SubgroupOfO3.SO3, SubgroupOfO3.O3]
+    + [SubgroupOfO3.SO2(a) for a in "xyz"]
+    + [SubgroupOfO3.O2(a) for a in "xyz"]
 )
 
 
@@ -127,7 +131,7 @@ def quarter_turn_z() -> RigidMotion:
 
 
 def record_measure(measure) -> dict:
-    groups: dict[str, Realization] = {}
+    groups: dict[str, SubgroupOfO3] = {}
     for g in list(inv.candidate_groups(measure)) + NAMED_FINITE + CONTINUOUS:
         groups.setdefault(g.name, g)
     invariant = {}
@@ -136,14 +140,11 @@ def record_measure(measure) -> dict:
     for name in sorted(groups):
         g = groups[name]
         invariant[name] = bool(measure.is_invariant_under(g))
-        if g.is_finite:
+        if g.realization.is_finite:
             cert = measure.certificate_under(g)
             certificates[name] = (
                 None if cert is None
-                else [
-                    [[float(x) for x in op.linear.ravel()], [int(i) for i in p.indices]]
-                    for op, p in zip(cert.operators, cert.permutations, strict=True)
-                ]
+                else [[int(i) for i in p.indices] for p in cert.permutations]
             )
             if cert is not None:
                 singular[name] = [int(i) for i in measure.singular_set_under(g)]
@@ -222,7 +223,7 @@ def main() -> None:
     for builder, params in MIRROR_FOLDS:
         q = getattr(Quadrature, builder)(**params)
         for a in "xyz":
-            g = Realization.mirror(a)
+            g = SubgroupOfO3.Mirror(a)
             if q.certificate_under(g) is None:
                 continue
             label = f"mirror_fold|{builder}|" + ",".join(

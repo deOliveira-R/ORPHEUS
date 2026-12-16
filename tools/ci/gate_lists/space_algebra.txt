@@ -140,3 +140,8 @@ tests/gates/geometry/test_region_partition.py
 tests/gates/geometry/test_spatial_group.py
 tests/gates/numerics/test_indicator_basis_locate.py
 tests/gates/cross_method/test_locator_one_home.py
+tests/gates/geometry/test_group_encoding.py
+tests/gates/geometry/test_group_normaliser_clause.py
+tests/gates/geometry/test_orbit_stabiliser_translations.py
+tests/gates/cross_method/test_group_memo_round_trip.py
+tests/gates/cross_method/test_group_head_reads.py
