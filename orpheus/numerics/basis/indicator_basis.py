@@ -44,9 +44,9 @@ The membership table is n-D by construction
 
 :meth:`evaluate` tabulates the indicators at sample points — a ``(N, n_cells)``
 one-hot **membership table** ``T[i, R] = 1`` iff fine point ``i`` lies in coarse
-cell ``R``.  It is built **per axis** (each axis's coordinate is bucketed into that
-axis's edges by ``searchsorted``) and combined with
-:func:`numpy.ravel_multi_index` in C / ``"ij"`` order — the *same* flat-cell
+cell ``R``.  It is read from the
+:class:`~orpheus.geometry.region_partition.RegionPartition` the edges cut (one
+level per axis), whose region index is the row-major flat index, in C / ``"ij"`` order — the *same* flat-cell
 ordering ``DiscreteMeasure`` uses for its nodes
 (``np.meshgrid(*centres, indexing="ij").ravel()``, see
 :meth:`orpheus.transport.mesh.material_mesh.MaterialMesh.volume_measure`).  So the
@@ -95,6 +95,7 @@ from numpy.typing import NDArray
 from orpheus.numerics.basis.base import Basis, GramStructure
 from orpheus.numerics.coefficient_layout import CellLayout
 from orpheus.geometry.manifold import Manifold
+from orpheus.geometry.region_partition import Box, Level, LevelCuts, RegionPartition, Unbounded
 
 
 __all__ = ["IndicatorBasis"]
@@ -107,8 +108,8 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     Parameters
     ----------
     edges_per_axis : tuple[NDArray, ...]
-        One sorted ``(n_a + 1,)`` array of cell edges per axis of
-        ``partition_of`` — spatial coordinates, energy-group indices, or bare
+        One strictly increasing ``(n_a + 1,)`` array of cell edges per
+        axis of ``partition_of`` — spatial coordinates, energy-group indices, or bare
         indices alike.  The cells are the tensor product of the per-axis
         intervals; cell count is :math:`\prod_a n_a`.  A 1-D partition passes a
         length-1 tuple ``(edges,)``.  Held as arrays (not a mesh) so the basis
@@ -148,7 +149,12 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
     partition_of: Manifold
 
     def __post_init__(self) -> None:
-        r"""Refuse a partition whose rank disagrees with its manifold's width.
+        r"""Refuse edges that do not increase strictly, and a rank that disagrees with the manifold's width.
+
+        Edges that descend used to reverse the cells in silence, so each axis's edges must increase strictly (a ``nan``
+        edge fails the comparison and is refused with them).
+
+        The rank check follows.
 
         A ``d``-axis tensor partition partitions a manifold whose points carry
         ``d`` coordinates, so ``ndim`` and
@@ -165,6 +171,12 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
         is a partition of the manifold, not a set of points ON it
         (``vv-principles`` #16: never assert tighter than the type promises).
         """
+        for axis, edges in enumerate(self.edges_per_axis):
+            if not np.all(np.diff(np.asarray(edges, dtype=float)) > 0.0):
+                raise ValueError(
+                    f"IndicatorBasis edges increase strictly on every axis; axis "
+                    f"{axis} holds {np.asarray(edges).tolist()!r}."
+                )
         width = self.partition_of.ambient_dim
         if self.ndim != width:
             raise ValueError(
@@ -216,12 +228,13 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
         r"""Tabulate the cell indicators → the ``(N, n_cells)`` membership table.
 
         ``T[i, R] = 1`` iff sample point ``i`` lies in coarse cell ``R`` (zero
-        otherwise) — a one-hot row per point.  Built per axis (each axis bucketed
-        into its own edges with ``side="right"``: a point on an interior edge
-        joins the right cell, a point on the outer edge the last cell) and flattened
-        with :func:`numpy.ravel_multi_index` in C / ``"ij"`` order, so the column
-        index matches the cell ordering of a ``DiscreteMeasure`` over the same
-        partition.
+        otherwise) — a one-hot row per point.  The cell of a point is read by
+        :meth:`~orpheus.geometry.region_partition.RegionPartition.locate` on the
+        partition the edges cut (one level per axis, the interior edges as cuts, both
+        ends open): a point on an interior edge joins the lower cell, and a point
+        beyond an end edge stays in the end cell.  The cells are numbered in C /
+        ``"ij"`` order, so the column index matches the cell ordering of a
+        ``DiscreteMeasure`` over the same partition.
 
         Parameters
         ----------
@@ -233,6 +246,12 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
         -------
         NDArray, shape ``(N, n_cells)``
             The one-hot membership table.
+
+        Raises
+        ------
+        ValueError
+            If the points have the wrong shape, or if a point is not finite
+            (it lies in no cell).
         """
         pts = np.asarray(points, dtype=float)
         if pts.ndim == 1:
@@ -242,19 +261,23 @@ class IndicatorBasis(Basis):  # concept: basis | role: arm | kind: morphism
                 f"IndicatorBasis.evaluate expects points of shape (N,) or "
                 f"(N, {self.ndim}); got {np.asarray(points).shape}."
             )
-        per_axis_index = tuple(
-            np.clip(
-                np.searchsorted(edges, pts[:, axis], side="right") - 1,
-                0, n_axis - 1,
-            )
-            for axis, (edges, n_axis) in enumerate(
-                zip(self.edges_per_axis, self.cells_per_axis)
-            )
-        )
-        flat_cell = np.ravel_multi_index(per_axis_index, self.cells_per_axis)
+        flat_cell = self._partition().locate(pts)
         table = np.zeros((pts.shape[0], self.n_cells))
         table[np.arange(pts.shape[0]), flat_cell] = 1.0
         return table
+
+    def _partition(self) -> RegionPartition:
+        r"""The partition the edges cut, derived on each call so the basis holds its edges once.
+
+        One level per axis, the interior edges as cuts and both ends open, inside the box of the first and last edge.
+        """
+        edges = [np.asarray(e, dtype=float) for e in self.edges_per_axis]
+        factors = tuple(
+            LevelCuts(Level.axis(a), tuple(float(c) for c in e[1:-1]), Unbounded(), Unbounded())
+            for a, e in enumerate(edges)
+        )
+        box = Box(tuple(float(e[0]) for e in edges), tuple(float(e[-1]) for e in edges))
+        return RegionPartition(factors, box)
 
     # ── Table contractions (the Frame caches the table, delegates here) ───
     def _synthesize(self, coefficients: NDArray, table: NDArray, /) -> NDArray:

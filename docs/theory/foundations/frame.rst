@@ -1876,7 +1876,11 @@ model can only carry one value per coarse cell :math:`R`, so the
 .. vv-status: sn-homogenization-coarse-space documented
 
 the span of the **coarse-cell indicators** (the piecewise-constant /
-P0 / box space; Brenner & Scott 2008 §3.4). A Galerkin projection would
+P0 / box space; Brenner & Scott 2008 §3.4). A cell is an interval
+between consecutive edges: a point on an interior edge belongs to the
+lower cell, the two end cells are open, the edges of every axis must
+increase strictly, and a point that is not finite lies in no cell, so the
+basis refuses them. A Galerkin projection would
 *test* the residual against these same trial functions. Homogenization
 does not: rate preservation forces the residual to be tested against the
 **flux-weighted** indicators
