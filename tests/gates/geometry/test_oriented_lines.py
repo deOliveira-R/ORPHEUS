@@ -30,7 +30,9 @@ The rows.
 
 X1, in both directions (in process, on ``OrbitVolume.constant``, the one place :math:`|W|` enters the density): with
 :math:`|W| = 2` everywhere the law reddens every row whose fibre has no fold; with :math:`|W| = 1` everywhere it reddens
-every row whose fibre has one; a third control drops the speed (1 everywhere) and reddens every row with translations.
+every row whose fibre has one; a third control drops the speed (1 everywhere) and reddens exactly the rows whose
+speed is not 1 on the sample, the 21 of 36 with translations ([M] 2026-12-16, n = 64: the moved rows read at least
+0.375 off 1, the others at most 2e-6, as do all 36 unmutated; ``scratch/ontology/w6/open/U6/pass3/probes/q18_speed_arm.out``).
 
 Independence (X4): the law's fold, range and chord are the test's; the shared upstream with production is the group's
 published questions (``translation_axes``, ``representatives``, ``rotation_subgroup``) and ``OrbitVolume.at``.
@@ -230,6 +232,25 @@ def test_the_law_reddens_when_the_fold_is_wrong_in_either_direction(monkeypatch:
     truth = {g.name: ORIENTED_LINES.quotient(g).over(_GENERIC).plane.orbit_volume.weyl_order for g in _LAW}
     moved = [name for name, r in readings.items() if abs(r - 1.0) > 0.25]
     assert moved and sorted(moved) == sorted(n for n, w in truth.items() if w != weyl), (moved, truth)
+
+
+@pytest.mark.foundation
+def test_the_law_reddens_when_the_speed_is_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """X1, the third control: with the speed the group answers forced to 1 on every direction, every row whose speed is
+    not 1 on every direction of the law's own sample reads off 1, and no other row moves. The expected set is the test's:
+    the rows whose true speed departs from 1 somewhere on the sample (the rows with translations)."""
+    q = __import__("scipy.stats", fromlist=["qmc"]).qmc.Sobol(2, seed=0).random(64)
+    w, phi = 2.0 * q[:, 0] - 1.0, 2.0 * math.pi * q[:, 1]
+    s = np.sqrt(np.clip(1.0 - w * w, 0.0, None))
+    sample = np.stack([s * np.cos(phi), s * np.sin(phi), w], axis=-1)
+    expected = sorted(g.name for g in _LAW if np.any(np.abs(g.projected_speed(sample) - 1.0) > 1e-12))
+    monkeypatch.setattr(Realization, "projected_speed", lambda self, directions: np.ones(np.shape(directions)[:-1]))
+    try:
+        readings = {g.name: _cauchy_ratio(g, n=64) for g in _LAW}
+    finally:
+        monkeypatch.undo()
+    moved = sorted(name for name, r in readings.items() if abs(r - 1.0) > 0.05)
+    assert expected and moved == expected, (moved, expected, readings)
 
 
 @pytest.mark.foundation
