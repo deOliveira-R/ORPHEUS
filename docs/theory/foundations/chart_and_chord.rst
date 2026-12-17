@@ -2209,7 +2209,8 @@ coordinate word (``BodyForms.radial``, ``BodyForms.coord``).
        impact parameter
    * - ``orpheus.cp.solver`` (production)
      - the line quotient's fibre over :math:`\hat e_x`,
-       ``ORIENTED_LINES.quotient(partition.quotient.by).over(e_x)``, read
+       ``partition.lines.over(e_x)`` (``ConcentricPartition.lines`` is
+       ``ORIENTED_LINES.quotient(partition.quotient.by)``), read
        once: its ``density`` is the weight over the impact parameter and
        its ``lines`` the representative lines
        (:ref:`chart-and-chord-measure`); ``ConcentricPartition.chord`` for
@@ -2951,7 +2952,7 @@ line at :math:`y` the line along :math:`\hat e_x` through
 the solver's comment lines omitted)::
 
    partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
-   lines = ORIENTED_LINES.quotient(partition.quotient.by)
+   lines = partition.lines
    rule = _composite_gauss_legendre(partition, p.n_quad_y)
    pts, wts = rule.nodes, rule.weights
    fibre = lines.over(np.array([1.0, 0.0, 0.0]))

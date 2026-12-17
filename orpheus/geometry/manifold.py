@@ -1141,12 +1141,16 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
 
     def _barycentre(self, chart: ArrayLike) -> NDArray:
         """The barycentre's apply: the mean of the orbit of the section lift, the Reynolds projector onto the fixed axes."""
-        fixed = self._require_barycentre()
         if self.by.is_trivial:
+            self._require_barycentre()
             return np.asarray(chart)
-        lifted = self._section_lift(chart)
-        out = np.zeros_like(lifted)
-        out[:, list(fixed)] = lifted[:, list(fixed)]
+        return self._onto_fixed_axes(self._section_lift(chart))
+
+    def _onto_fixed_axes(self, points: NDArray) -> NDArray:
+        """The Reynolds projector onto the fixed axes of base points ``(n, d)``: the mean of each point's orbit."""
+        fixed = self._require_barycentre()
+        out = np.zeros_like(points)
+        out[:, list(fixed)] = points[:, list(fixed)]
         return out
 
     @property
@@ -1353,9 +1357,7 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         arr = np.asarray(points, dtype=float)
         if arr.ndim == 1:
             arr = arr[:, None]
-        chart = self._chart_of(arr)
-        lifted = np.asarray(self._barycentre(chart), dtype=float)
-        return lifted if lifted.ndim == 2 else lifted[:, None]
+        return self._onto_fixed_axes(np.asarray(self.representative(arr), dtype=float))
 
     def _given_as_base_points(self, arr: NDArray) -> bool:
         """Whether ``(n, w)`` points are given in the base's coordinates (``True``) or the chart's (``False``), read off
@@ -1441,7 +1443,7 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         return None
 
     def _image_map(self, motion: "RigidMotion") -> Callable[[NDArray], NDArray]:
-        r""":math:`[p] \mapsto [g\,s([p])]`: the motion applied to the section lift of the orbit, read back as its orbit
+        r""":math:`[p] \mapsto [g\,s([p])]`: the motion applied to the representative of the orbit, read back as its orbit
         coordinate (chart coordinates out, the convention of :attr:`quotient_map`)."""
         return functools.partial(_act_through, self, motion)
 
@@ -1456,7 +1458,7 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         return np.asarray(self._chart_of(np.atleast_2d(arr) if arr.ndim == 1 else arr), dtype=float)
 
     def ambient_points(self, points: ArrayLike) -> NDArray:
-        """The orbit barycentre in the BASE's ambient space (:meth:`orbit_barycentres`, ruling 46)."""
+        """The orbit barycentre in the BASE's ambient space (:meth:`orbit_barycentres`)."""
         return self.orbit_barycentres(points)
 
     def descending_slots(
@@ -1833,12 +1835,12 @@ def quotient_onto(source: Manifold, target: Manifold) -> ManifoldMap | None:
 
 
 def _act_through(orbit_space: Quotient, motion: "RigidMotion", points: NDArray) -> NDArray:
-    r""":math:`[p] \mapsto \pi(g\,s([p]))` — :meth:`Quotient.action`'s apply, through the section lift :math:`s` (a right
-    inverse of :math:`\pi` on every entry, where the barycentre is one only where it identifies the orbits); a module-level
-    function partially applied so the arrow is picklable."""
+    r""":math:`[p] \mapsto \pi(g\,s([p]))` — :meth:`Quotient.action`'s apply, through the representative :math:`s([p])`
+    of each orbit (:meth:`Quotient.representative`: a base point folded, a chart point lifted by the section, a right
+    inverse of :math:`\pi` on every entry, where the barycentre is one only where it identifies the orbits); a
+    module-level function partially applied so the arrow is picklable."""
     arr = np.asarray(points, dtype=float)
-    chart = orbit_space._chart_of(arr[:, None] if arr.ndim == 1 else arr)
-    return orbit_space.orbit_coordinates(motion.on_points(orbit_space._section_lift(chart)))
+    return orbit_space.orbit_coordinates(motion.on_points(orbit_space.representative(arr[:, None] if arr.ndim == 1 else arr)))
 
 
 def _all_coordinates(points: NDArray) -> NDArray:

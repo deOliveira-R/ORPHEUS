@@ -1946,7 +1946,7 @@ quotient over a direction normal to the axis
 geometries), excerpted::
 
     partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
-    lines = ORIENTED_LINES.quotient(partition.quotient.by)
+    lines = partition.lines
     fibre = lines.over(np.array([1.0, 0.0, 0.0]))
     self._y_wts = wts * fibre.density(pts[:, None])
     line = fibre.lines(pts[:, None])

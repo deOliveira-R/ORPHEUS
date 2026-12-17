@@ -110,7 +110,7 @@ def test_the_density_is_the_beam_density_times_the_folded_directions(chart) -> N
     """[LD2] density = 8 pi^2 b (sphere), 8 pi sin^2 theta (cylinder), 2 pi |mu| (slab); and = beam density x fold.
 
     The closed forms typed here, 8 ulp; the factorisation leg reads
-    ``Chart.beam_density`` of the domain's own lines times the fold (4 pi, 4 pi
+    ``BodyForms.beam_density`` of the domain's own lines times the fold (4 pi, 4 pi
     sin theta, 2 pi), 4 ulp. Not divided by 4 pi (that is the consumer's). First
     reds: the sphere's fold 2 pi; the cylinder without one sin theta (the
     Jacobian of mu_z -> theta, or the beam's |P Omega|); the slab's density
