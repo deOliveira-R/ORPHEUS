@@ -378,3 +378,33 @@ def test_g7f_an_end_the_box_makes_idle_is_refused() -> None:
             radial(Bounded(v), Unbounded(), (6.0,), near)
     radial(Bounded(0.0), Unbounded(), (6.0,), near)
     Domain(plane_q, RegionPartition((LevelCuts(Level.radial((0, 1), (0.0, 0.0)), (6.0,), Bounded(5.5), Unbounded()),), near), (0, 1), four)
+
+
+@pytest.mark.foundation
+def test_g7d_a_translation_pair_is_the_exact_width() -> None:
+    """On the slab [0.1, 0.4] a translation pair is the lattice length 0.4 - 0.1 in rationals, which the double
+    0.30000000000000004 rounds.
+    Reddened by: the width read as the difference of the doubles."""
+    _, _, T, Domain, _, _ = _parts()
+    exact = Fraction(0.4) - Fraction(0.1)
+    assert exact != Fraction(0.4 - 0.1), "the witness needs a width no double holds"
+    assert Domain.slab((0.1, 0.4), (0,), left=T(), right=T()).deck_group.lattice.lengths == (exact,)
+
+
+@pytest.mark.foundation
+def test_g7f_a_factory_reads_its_arguments_once_and_refuses_in_their_names() -> None:
+    """An iterator of breakpoints and of materials is read once at the factory's edge (the domain equals the one built from
+    tuples); ``from_thicknesses`` refuses a zero thickness and ``wigner_seitz_pin_cell`` a pitch too small for its radii in
+    the names of their own arguments; a negative ``r_0`` is refused as a radius outside the chamber before any role is read.
+    Reddened by: a factory that reads its breakpoints twice; a refusal that names breakpoints the caller never gave."""
+    C, M, _, Domain, Face, _ = _parts()
+    for coord in (C.CARTESIAN, C.CYLINDRICAL):
+        built = Domain.uniform_boundary(coord, iter((0.5, 1.0, 2.0)), iter((0, 1)), 0)
+        assert built == Domain.uniform_boundary(coord, (0.5, 1.0, 2.0), (0, 1), 0)
+    assert Domain.slab(iter((0.0, 1.0)), iter((0,)), left=M(), right=0) == Domain.slab((0.0, 1.0), (0,), left=M(), right=0)
+    with pytest.raises(ValueError, match=r"Domain\.from_thicknesses: thicknesses\[1\]"):
+        Domain.from_thicknesses(coord=C.CARTESIAN, thicknesses=(1.0, 0.0), mat_ids=(0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
+    with pytest.raises(ValueError, match=r"Domain\.wigner_seitz_pin_cell: r_fuel < r_clad < pitch/sqrt\(pi\)"):
+        Domain.wigner_seitz_pin_cell(pitch=1.0)
+    with pytest.raises(ValueError, match="leaves the closed chamber"):
+        Domain.from_thicknesses(coord=C.CYLINDRICAL, thicknesses=(1.0,), mat_ids=(0,), roles={Face(0, 1): 0}, r_0=-0.5)
