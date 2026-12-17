@@ -418,11 +418,14 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                     )
             if f.level.centre is not None:
                 axes, centre = f.level.axes, f.level.centre
-                if any(not (self.box.reaches_below(axes, centre, c) and self.box.reaches_beyond(axes, centre, c)) for c in f.cuts):
-                    raise ValueError(
-                        f"a cut of the radial factor over the axes {axes!r} about {centre!r} is a distance the box does not "
-                        f"cross (no point of it lies on both sides), and it bounds an empty region; got {f.cuts!r}"
-                    )
+                for c in f.cuts:
+                    if not (self.box.reaches_below(axes, centre, c) and self.box.reaches_beyond(axes, centre, c)):
+                        raise ValueError(
+                            f"the radius {c!r} about the centre {centre!r} (over the axes {axes!r}) is a distance the box "
+                            f"{self.box.lower!r} to {self.box.upper!r} does not cross: every point of the box lies on one side "
+                            f"of that circle, so the ring it bounds holds no point of the box (an empty region); a radius "
+                            f"lies strictly between the least and the greatest distance from the centre to the box"
+                        )
             if f.level.is_axis:
                 (a,) = f.level.axes
                 if any(not self.box.lower[a] < c < self.box.upper[a] for c in f.cuts):

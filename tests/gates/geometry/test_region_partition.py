@@ -565,7 +565,7 @@ def test_a_radial_cut_the_box_does_not_cross_is_refused() -> None:
     level = Level.radial((0, 1), (0.0, 0.0))
     for box, refused, built in ((Box((0.0, 0.0), (3.0, 4.0)), (5.0, 6.0), 4.9), (Box((3.0, 4.0), (4.0, 5.0)), (5.0, 4.0), 6.0)):
         for c in refused:
-            with pytest.raises(ValueError, match="is a distance the box does not cross"):
+            with pytest.raises(ValueError, match="is a distance the box .* does not cross"):
                 RegionPartition((LevelCuts(level, (c,), Bounded(0.0), Unbounded()),), box)
         assert RegionPartition((LevelCuts(level, (built,), Bounded(0.0), Unbounded()),), box).count == 2
     with pytest.raises(ValueError, match=r"lower end Unbounded\(\) reads as Bounded\(0\.0\) everywhere"):
