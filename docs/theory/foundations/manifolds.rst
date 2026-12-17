@@ -2918,10 +2918,15 @@ every datum below against an oracle that reads only the group's elements.
 **The derived data.** All are properties of the instance, computed once on first use and kept in its ``__dict__``. Equality,
 hash and the digest never read them, and a pickle carries the key ``(base, by)`` and nothing else (:meth:`Quotient.__reduce__
 <orpheus.geometry.manifold.Quotient.__reduce__>` rebuilds the instance from it, so the laws of the constructor run again on
-load; a pickle of the retired layout, which stored the derived data, is refused by ``__setstate__``):
+load; a pickle of the retired layout, which stored the derived data, is refused by ``__setstate__``). A pickle written
+before the orbit spaces were split by their base names the class ``Quotient``, now the abstract head, and fails to load
+with a ``TypeError`` ("Can't instantiate abstract class"). No store of the package serves one: the traced memo writes no
+pickle by contract (JSON and arrays), and the SOOD registry cache, the one store that pickles, reads a ``TypeError`` on
+load as a miss and evicts the entry (`[M]` 2026-12-17: an entry planted with the old layout reads ``None``, and the same
+entry with today's layout is served). The derived data are:
 
 * the **section** :math:`\Sigma` with its Weyl group :math:`W = N(\Sigma)/Z(\Sigma)` and the closed chamber :math:`C`
-  (:attr:`FlatQuotient.section <orpheus.geometry.manifold.FlatQuotient.section>`, :attr:`SphereQuotient.section <orpheus.geometry.manifold.SphereQuotient.section>`);
+  (:attr:`Quotient.section <orpheus.geometry.manifold.Quotient.section>`, one value on every arm);
 * the **realization**, the manifold the chart lands on, read off the chamber and the base: a half-line, a line, a ball, a
   point, or a fundamental domain cut by the chamber's walls;
 * the **orbit coordinate** :math:`\pi`: project onto :math:`\Sigma`, fold into :math:`C` (turn about the rotation axis onto
@@ -3335,7 +3340,7 @@ ON the axis, a single-point spelling of the law *refused* the honest
 :math:`S^2/O(2)_z` (the orbit there is a point, rank 0, so the law read
 :math:`2-0 = 2` against a 1-D realization) and *admitted* the disk
 forgery — both errors at once, from one unlucky row. The shipped
-:func:`~orpheus.geometry.manifold._generic_points` therefore returns a
+:meth:`RealSpace._generic_probe <orpheus.geometry.manifold.RealSpace._generic_probe>` (the flat base's own generic points) therefore returns a
 SET and
 :meth:`Realization.generic_orbit_dimension
 <orpheus.geometry.symmetry.Realization.generic_orbit_dimension>` takes
@@ -5163,7 +5168,8 @@ and the invariant presentation of an admitted entry no builder derives,
 .. code-block:: text
 
    no invariant presentation is derived for S^2/Dinfh: the derived
-   presentations are the trivial quotient's and the 7 sphere entries
+   presentations are the trivial quotient's, on every base, and the 7
+   sphere entries
    ['S^2/O2_x', 'S^2/O2_y', 'S^2/O2_z', 'S^2/O3', 'S^2/sigma_x',
    'S^2/sigma_y', 'S^2/sigma_z']. Derive it once (minimal invariants
    p_1..p_k of R[x]^H; syzygy ideal I by elimination; Procesi-Schwarz

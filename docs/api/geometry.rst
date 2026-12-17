@@ -291,13 +291,13 @@ theory page cites.
    :members: quotient, acting_dimension
 
 .. autoclass:: orpheus.geometry.manifold.Quotient
-   :members: carry, representative, coordinates, isotropy
+   :members: section, carry, representative, coordinates, isotropy, is_direction_set
 
 .. autoclass:: orpheus.geometry.manifold.FlatQuotient
-   :members: section, orbit_volume, angular_chart
+   :members: orbit_volume, angular_chart
 
 .. autoclass:: orpheus.geometry.manifold.SphereQuotient
-   :members: section, barycentre, orbit_barycentres
+   :members: barycentre, orbit_barycentres
 
 .. autoclass:: orpheus.geometry.manifold.TrivialQuotient
 
