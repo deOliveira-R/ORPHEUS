@@ -55,7 +55,7 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from tests.gates.geometry._geometry_oracles import permutes
+from tests.gates.geometry._geometry_oracles import direction_points, permutes
 from tests.gates.sn._test_helpers import face_method_space
 
 pytestmark = pytest.mark.l1
@@ -133,7 +133,7 @@ def _deck_fixture(case: str, *, face: str, domain_face: str):
     method_space = face_method_space(quad, faces, _NG)
     trace = method_space.trace
     gamma_out = method_space.kept(domain_face, "outflow")
-    return quad, trace, method_space, gamma_out, quad.support.ambient_points(quad.nodes)
+    return quad, trace, method_space, gamma_out, direction_points(quad.support, quad.nodes)
 
 
 def _inflow(method_space: SNMethodSpace, face: str) -> np.ndarray:
@@ -300,7 +300,7 @@ class TestTheGatherIsThePreimage:
         """
         n_mu, n_phi = _parse_product(case)
         quad = _QUADS[case][0]()
-        nodes = quad.support.ambient_points(quad.nodes)
+        nodes = direction_points(quad.support, quad.nodes)
         mu_nodes = np.polynomial.legendre.leggauss(n_mu)[0]
         for level in range(n_mu):
             mu = mu_nodes[level]

@@ -220,11 +220,12 @@ from .recurrence import (
 from orpheus.geometry.manifold import (
     COSINE_INTERVAL,
     HALF_LINE,
+    FlatQuotient,
     Interval,
     Manifold,
     Quotient,
-    RealSpace,
-    Sphere,
+    SphereQuotient,
+    TrivialQuotient,
 )
 
 # The two working precisions (decimal digits) a rule is computed at. Each
@@ -965,24 +966,20 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
     * on a flat base every orbit space answers ``None`` (the declared pushforward boundary, below);
     * any other base is refused, so an orbit space a later law admits cannot silently read as "no reference".
     """
-    match orbit_space.base, orbit_space.by:
-        case _, group if group.is_trivial:
+    match orbit_space:
+        case TrivialQuotient():
             return None
-        case Sphere(), group if group.rotation_axis is not None:
+        case SphereQuotient(by=group) if group.rotation_axis is not None:
             return LEGENDRE
-        case Sphere(), _:
+        case SphereQuotient():
             return None
-        case RealSpace(), _:
+        case FlatQuotient():
             # SCOPE-BOUNDARY[pushforward] machinery: a ReferenceMeasure on a half-line (r**2 dr, 2 pi r dr on [0, inf));
-            # ruling: the orchestrator, 2026-12-15, ontology_w6_spec 2.2: the orbit volume (Quotient.orbit_volume) is the
-            # density, and no shipped measure type spells its pushforward;
+            # ruling: the orchestrator, 2026-12-15, ontology_w6_spec 2.2: the orbit volume (FlatQuotient.orbit_volume) is
+            # the density, and no shipped measure type spells its pushforward;
             # revisit: when the half-line measures are minted.
             return None
-        case _:
-            raise NotImplementedError(
-                f"no pushforward reference is derived for the orbit space {orbit_space.name}: the law admits orbit spaces "
-                "of the sphere (LEGENDRE for S^2/O(2)_a, None for the rest) and of a flat base (None)."
-            )
+    raise TypeError(f"{orbit_space.name} is no arm of the closed sum FlatQuotient | SphereQuotient | TrivialQuotient")
 
 
 __all__ = [

@@ -80,3 +80,20 @@ def _rotation_generators(component: "IdentityComponent") -> "tuple[np.ndarray, .
     if isinstance(rotation, AxisRotation):
         return (skew(np.eye(3)[rotation.axis]),)
     return tuple(skew(e) for e in np.eye(3))
+
+
+def direction_points(support: object, nodes: "np.ndarray") -> "np.ndarray":
+    """Where each node of a measure on the sphere, or on an orbit space of it, sits in R^3: the node itself on the bare
+    sphere, its orbit's barycentre on an orbit space (:attr:`~orpheus.geometry.manifold.SphereQuotient.barycentre`).
+
+    The test-side reading the retired ``PointSpace.ambient_points`` gave the direction tests (retired when the orbit spaces were split by their base): defined on the
+    sphere's family only, where the orbit mean is a member; the candidate groups a measure reads are
+    ``orpheus.numerics.measure._unfolded_points``'s question, asked there."""
+    from orpheus.geometry.manifold import Sphere, SphereQuotient
+
+    match support:
+        case SphereQuotient():
+            return np.asarray(support.orbit_barycentres(nodes), dtype=float)
+        case Sphere():
+            return np.asarray(nodes, dtype=float)
+    raise TypeError(f"direction_points reads a measure on the sphere or an orbit space of it, got {support!r}")

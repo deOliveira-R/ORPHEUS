@@ -294,7 +294,7 @@ def test_max_abs_difference_refuses_an_entry_with_no_downstairs_face() -> None:
 def test_for_entry_refuses_a_quotient_of_anything_but_the_sphere() -> None:
     r"""``for_entry`` supplies the real harmonics as the parent, so only sphere entries have one."""
     # S5 ruling (a): ``quotient`` lives on GSpace, so a non-sphere entry is spelled on S^1.
-    circle_entry = CIRCLE.quotient(Realization.trivial())
+    circle_entry = CIRCLE.quotient(Realization.trivial(2))  # the trivial group of the plane S^1 lives in
     with pytest.raises(NotImplementedError, match="only quotients of S\\^2"):
         Descent.for_entry(circle_entry, 2)
 

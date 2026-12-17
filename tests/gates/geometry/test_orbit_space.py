@@ -40,9 +40,12 @@ from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import (
     CIRCLE,
     COSINE_INTERVAL,
+    HALF_LINE,
     ORIENTED_LINES,
+    REAL_LINE,
     SPHERE,
     GSpace,
+    Interval,
     LineQuotient,
     OrbitSpace,
     Ball,
@@ -344,13 +347,33 @@ def test_every_door_admits_only_a_group_of_its_base_s_motions(label: str) -> Non
     ``Realization.trivial(dimension=d)``.  One law, one function, asked at the two ways in: the point door (every
     ``PointSpace.quotient``) and ``OrbitSpace.__post_init__`` (the lines' door and a direct construction).  The positive
     control: each base admits its own trivial group.  Reddens: the law dropped at the point door (the ``orbit-space``
-    case, whose door answers without constructing), dropped in ``__post_init__`` (the ``lines`` case), dropped at both
-    (also the two trivial-arm cases, admitted silently)."""
+    case, whose door answers without constructing; the ``lines`` case, whose admission builds its spatial factor
+    through the point door); its witness at the other way in is the next gate."""
     base, alien = _mismatch(label)
     own = base.quotient(Realization.trivial(base.acting_dimension))
     assert isinstance(own, OrbitSpace) and own.by.dimension == base.acting_dimension
     with pytest.raises(ValueError, match="name the base's own group"):
         base.quotient(alien)
+
+
+_DIRECT = ("flat", "sphere", "trivial-circle", "trivial-interval")
+
+
+@pytest.mark.parametrize("label", _DIRECT)
+def test_a_direct_construction_admits_only_a_group_of_its_base_s_motions(label: str) -> None:
+    """The same law at the other way in, ``OrbitSpace.__post_init__``: an arm constructed directly from its own base and
+    a group of another space is refused by the law's message, before the arm's admission reads the group.  The positive
+    control: each arm constructed directly from its base and the base's own trivial group equals the door's answer.
+    Reddens: the law dropped in ``__post_init__`` (the two trivial-arm cases are then admitted silently; the flat and
+    the sphere arm refuse with the group's action instead, a message that does not name the law)."""
+    flat, sphere, trivial = _arms()
+    arm = {"flat": flat, "sphere": sphere, "trivial-circle": trivial, "trivial-interval": trivial}[label]
+    base, alien = _mismatch(label)
+    assert isinstance(base, PointSpace)
+    own = Realization.trivial(base.acting_dimension)
+    assert arm(base, own) == base.quotient(own)
+    with pytest.raises(ValueError, match="name the base's own group"):
+        arm(base, alien)
 
 
 def test_the_trivial_groups_of_three_spaces_have_three_names() -> None:
@@ -363,3 +386,19 @@ def test_the_trivial_groups_of_three_spaces_have_three_names() -> None:
     assert all(a != b for i, a in enumerate(groups) for b in groups[i + 1:])
     for g in groups:
         assert eval(repr(g), {"Realization": Realization}) == g, repr(g)  # noqa: S307  the repr is a constructor call
+
+
+#: The 7 bases no orbit-space engine reads, with the ambient dimension each is acted on in.
+_NON_FLAT_BASES = {"S^1": (CIRCLE, 2), "[-1,1]": (COSINE_INTERVAL, 1), "[0,inf)": (HALF_LINE, 1), "R": (REAL_LINE, 1),
+                   "[0,1]": (Interval(0.0, 1.0), 1), "D^2": (Ball(2), 2), "D^3": (Ball(3), 3)}
+
+
+@pytest.mark.parametrize("label", sorted(_NON_FLAT_BASES))
+def test_the_trivial_group_s_section_is_the_whole_space_on_every_base(label: str) -> None:
+    """The trivial group folds nothing, so on a base no engine reads its section is the whole ambient space ``R^d``
+    (every axis), with no wall and a Weyl group of order 1; the answer is written by hand here, not read from
+    ``Section.of``.  Reddens: the section refused on a base that is neither flat nor a sphere (the form of the tree before
+    the orbit spaces were split by their base, where it raised ``NotImplementedError`` on these 7 bases)."""
+    base, d = _NON_FLAT_BASES[label]
+    section = base.quotient(Realization.trivial(d)).section
+    assert (section.subspace.axes, section.chamber, section.weyl_order) == (tuple(range(d)), (), 1)

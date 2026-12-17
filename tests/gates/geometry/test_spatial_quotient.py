@@ -16,9 +16,10 @@ import inspect
 
 import numpy as np
 import pytest
+import sympy
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.manifold import SPHERE, FundamentalDomain, Quotient, RealSpace
+from orpheus.geometry.manifold import SPHERE, FlatQuotient, FundamentalDomain, Quotient, RealSpace, SphereQuotient
 from orpheus.geometry.spatial_group import Section, _skew, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
@@ -47,11 +48,11 @@ SPHERE_GROUPS = {
 NONE = Lattice(CoordinateSubspace(3, ()), ())
 
 
-def _row(name: str) -> Quotient:
+def _row(name: str) -> FlatQuotient:
     return E3.quotient(group_of(*ROWS[name]))
 
 
-def _entries() -> "list[Quotient]":
+def _entries() -> "list[FlatQuotient | SphereQuotient]":
     return [_row(n) for n in ROWS] + [SPHERE.quotient(g) for g in SPHERE_GROUPS.values()]
 
 
@@ -117,7 +118,7 @@ def test_G3a_the_rz_cell_is_the_radial_measure_times_the_axial_width(cells: tupl
 def test_G3a_no_coordinate_word_is_read_by_the_orbit_volume() -> None:
     from orpheus.geometry import orbit_volume as orbit_volume_module  # imported here: the module does not exist at the base
 
-    sources = [inspect.getsource(orbit_volume_module), inspect.getsource(Quotient.orbit_volume.fget)]
+    sources = [inspect.getsource(orbit_volume_module), inspect.getsource(FlatQuotient.orbit_volume.fget)]
     names = {n.id for s in sources for n in ast.walk(ast.parse(inspect.cleandoc(s))) if isinstance(n, ast.Name)}
     names |= {n.attr for s in sources for n in ast.walk(ast.parse(inspect.cleandoc(s))) if isinstance(n, ast.Attribute)}
     assert "MeasureCoordinate" in names  # the positive control: the scan reads the module's names
@@ -146,7 +147,7 @@ def test_G3b_a_quotient_crosses_a_pickle_as_its_key() -> None:
     blob = pickle.dumps(q)
     assert pickle.loads(blob) == q
     assert b"section" not in blob and b"_chart_columns" not in blob
-    stale = Quotient.__new__(Quotient)
+    stale = FlatQuotient.__new__(FlatQuotient)
     with pytest.raises(TypeError, match="is its key"):
         stale.__setstate__({"base": E3, "by": q.by, "section": q.section})
 
@@ -268,17 +269,19 @@ def test_G3i_the_cylinder_spelled_with_SO2_is_refused() -> None:
 
 
 def test_G3h_a_group_of_another_dimension_than_the_base_is_refused() -> None:
-    """The one defence against a group acting on R^1 quotienting R^3 (the law's population is all of dimension 3): the base
-    answers that a generator is a motion of another dimension, on the flat base and on the sphere alike, before the
-    stabiliser is asked (a continuous group of the plane would otherwise meet the stabiliser's refusal first)."""
+    """The defence against a group acting on R^1 quotienting R^3 (the law's population is all of dimension 3): the head's
+    admission law answers that the group is a group of another space than the one the base is acted on by, on
+    the flat base and on the sphere alike, before the stabiliser is asked (a continuous group of the plane would
+    otherwise meet the stabiliser's refusal first).  Until the orbit spaces were split by their base, the base's motion check answered it (``is a motion of
+    R^k``); that check now runs after the law and is not reached from the door on a dimension mismatch."""
     mirror_1d = Realization.generated_by((RigidMotion(np.array([[-1.0]])),), (), Lattice(CoordinateSubspace(1, ()), ()))
     assert mirror_1d.dimension == 1  # the positive control: the group is legal where it acts
-    with pytest.raises(ValueError, match=r"is a motion of R\^1"):
+    with pytest.raises(ValueError, match=r"acted on by the motions of R\^3, and .* is a group of R\^1"):
         E3.quotient(mirror_1d)
     o2_plane = Realization.generated_by(
         (RigidMotion(np.diag([-1.0, 1.0])),), ((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)),),
         Lattice(CoordinateSubspace(2, ()), ()))
-    with pytest.raises(ValueError, match=r"is a motion of R\^2"):
+    with pytest.raises(ValueError, match=r"acted on by the motions of R\^3, and .* is a group of R\^2"):
         SPHERE.quotient(o2_plane)
 
 
@@ -342,14 +345,22 @@ def test_G3k_the_two_new_sphere_entries() -> None:
 
 
 def test_G3k_the_barycentre_answers_exactly_where_the_predicate_admits() -> None:
-    answered = []
+    """The sphere arm answers its barycentre on 8 of its 10 entries and refuses the two whose fixed axes are fewer than
+    its dimension; the flat arm does not carry the member (until the orbit spaces were split by their base it answered
+    one flat entry too, 9 in all)."""
+    answered, absent = [], []
     for q in _entries():
+        if not isinstance(q, SphereQuotient):
+            assert not hasattr(q, "barycentre"), q.name
+            absent.append(q.name)
+            continue
         try:
             q.barycentre
             answered.append(q.name)
         except ValueError as exc:
             assert "SCOPE-BOUNDARY[barycentre]" in str(exc)
-    assert len(answered) == 9, answered
+    assert len(answered) == 8 and all(n.startswith("S^2/") for n in answered), answered
+    assert len(absent) == 6 and not any(n.startswith("S^2/") for n in absent), absent
 
 
 ISOTROPY = [
@@ -391,6 +402,23 @@ def test_G3m_the_presentation_is_not_a_field() -> None:
     p = SPHERE.quotient(Realization.o2("z")).invariant_presentation
     assert len(p.generators) == 2 and p.syzygy == ()
 
+
+
+def test_G3m_the_flat_arm_derives_the_trivial_presentation_in_every_dimension() -> None:
+    """The flat arm answers the presentation of R^d/{e} by the law of the trivial group's invariant ring, R[x_1..x_d]:
+    the d coordinates generate it, with no syzygy and the identity Gram matrix; it is read on R^3/{e} and on the plane
+    R^2/{e} of a line fibre (``LineQuotient.over``, the trivial direction factor S^2/{e}).  Any other flat group is
+    refused at the engine boundary.  Reddens: the flat arm refusing the trivial group (a mutation)."""
+    from orpheus.geometry.manifold import ORIENTED_LINES
+
+    plane = ORIENTED_LINES.quotient(Realization.trivial()).over(np.array([0.36, 0.48, 0.8])).plane
+    for q, d in ((RealSpace(3).quotient(Realization.trivial()), 3), (plane, 2)):
+        assert isinstance(q, FlatQuotient) and q.by.is_trivial and q.dim == d, q.name
+        p = q.invariant_presentation
+        assert len(p.generators) == d and p.syzygy == (), q.name
+        assert p.gram == sympy.eye(d), q.name
+    with pytest.raises(NotImplementedError, match="only the trivial quotient's and the sphere's hand entries are"):
+        _row("slab").invariant_presentation
 
 # -- the translation axes are the group's ---------------------------------------------------------------------------------
 

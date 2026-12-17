@@ -78,10 +78,12 @@ def mirror_partner_indices(quad, axis: int | str) -> np.ndarray:
     # ``DiscreteMeasure.permutation_under`` (gated in
     # test_invariance_verdicts.py::TestR4OrbitBarycentresIsOneConceptOnBothWidths::
     # test_the_HARNESS_fold_answer_now_agrees_with_the_kernel); until R4 the two disagreed — this raised where the closure
-    # answered.  The ambient points are the support's own verb,
-    # ``PointSpace.ambient_points`` (S5, ruling 46; until S5 the private
-    # ``invariance._embedded_nodes``).
-    nodes = np.asarray(quad.support.ambient_points(quad.nodes), dtype=float)
+    # answered.  The points are where each node sits in R^3: the node, or its orbit's
+    # barycentre on a fold (``direction_points``; ``PointSpace.ambient_points`` from S5 until the orbit spaces were split by their base, and the
+    # private ``invariance._embedded_nodes`` before S5).
+    from tests.gates.geometry._geometry_oracles import direction_points
+
+    nodes = direction_points(quad.support, quad.nodes)
     mirrored = nodes.copy()
     mirrored[:, idx] *= -1.0
     distances = np.linalg.norm(mirrored[:, None, :] - nodes[None, :, :], axis=-1)

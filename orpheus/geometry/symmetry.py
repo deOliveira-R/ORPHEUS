@@ -1633,9 +1633,10 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
-    def trivial(cls) -> "Realization":
-        """The group :math:`\\{e\\}` in space."""
-        return cls.generated_by((), (), cls._no_lattice())
+    def trivial(cls, dimension: int = 3) -> "Realization":
+        """The group :math:`\\{e\\}` of :math:`\\mathbb{R}^d` (``dimension``, space by default): an orbit space's group is a
+        group of the motions its base is acted on by, so a base acted on in another dimension names its own."""
+        return cls.generated_by((), (), Lattice(CoordinateSubspace(dimension, ()), ()))
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
@@ -1801,8 +1802,12 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         :math:`C_n` and :math:`D_{nh}` that is not a signed-permutation group, and :math:`I_h`, answers its name from its
         parameter; a signed-permutation group that a named constructor builds answers that constructor's name (the first
         of the 26 named groups, in the order Trivial first, that it equals); any other group answers a rendering of its
-        canonical form that prints all five content parts, so two different groups have two names.
+        canonical form that prints all five content parts, so two different groups have two names.  The trivial group of
+        R^d other than space is ``Trivial(R^d)``: a name identifies, and the trivial groups of two spaces
+        are two groups.
         """
+        if self.is_trivial and self.dimension != 3:
+            return f"Trivial(R^{self.dimension})"
         U = self.component.translations.axes
         if U and self.is_linear_modulo_translations:
             return f"T_{''.join(AXIS_NAMES[i] for i in U)}:{self.linear_part().name}"
@@ -1837,6 +1842,8 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         return None
 
     def __repr__(self) -> str:
+        if self.is_trivial and self.dimension != 3:
+            return f"Realization.trivial({self.dimension})"
         for tag, group in _named_groups():
             if group == self:
                 return _spelling(tag)
@@ -2714,9 +2721,9 @@ def candidate_groups(points: np.ndarray, *, atol: float) -> tuple[Realization, .
     The named entries always, plus :math:`C_n` / :math:`D_{nh}` for each
     divisor of the points' distinct-azimuth count (see
     :func:`_distinct_azimuths` for why divisors suffice).  ``points`` are
-    AMBIENT points — a measure hands its support's
-    :meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`, the orbit
-    barycentres on a quotient (ruling 46), never the stored width: until R2
+    AMBIENT points — a measure hands its support's unfolded points
+    (``orpheus.numerics.measure._unfolded_points``: the images of the lifts by a
+    finite group, the orbit barycentres by a continuous one), never the stored width: until R2
     of #434 this branched on ``measure.nodes.shape[1]``, so ONE fold had two
     candidate sets by spelling (`[M]` 20 names at ambient width, 15 at chart
     width, reporting {D_2h} and {sigma_x, sigma_y, sigma_z}).  On the

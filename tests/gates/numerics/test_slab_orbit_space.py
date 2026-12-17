@@ -304,9 +304,9 @@ def test_d2_the_catalogue_memoises_and_the_orbit_space_is_hashable() -> None:
     # a fresh, un-memoised quotient is the same value, and a fresh run of the
     # derivation agrees with the presentation the entry caches (the
     # derivation returns the presentation, the quotient is its key)
-    from orpheus.geometry.manifold import Quotient, _sphere_mod_o2
+    from orpheus.geometry.manifold import SphereQuotient, _sphere_mod_o2
 
-    fresh = Quotient(SPHERE, Realization.o2("x"))
+    fresh = SphereQuotient(SPHERE, Realization.o2("x"))
     assert fresh is not a and fresh == a and hash(fresh) == hash(a)
     presentation = _sphere_mod_o2(SPHERE, Realization.o2("x"))
     assert presentation is not a.invariant_presentation
@@ -316,6 +316,6 @@ def test_d2_the_catalogue_memoises_and_the_orbit_space_is_hashable() -> None:
     # S^2/SO(2)_x IS this entry, so it is not a second one.  The refusal is the
     # admission law's, at the door and at the constructor alike.
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
-        Quotient(SPHERE, Realization.so2("x"))
+        SphereQuotient(SPHERE, Realization.so2("x"))
     with pytest.raises(ValueError, match="is the orbit space S\\^2/O2_x"):
         SPHERE.quotient(Realization.so2("x"))

@@ -1125,7 +1125,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         for axis in self._AXES:
             assert pushforward_reference(SPHERE.quotient(Realization.mirror(axis))) is None
         assert pushforward_reference(SPHERE.quotient(Realization.trivial())) is None
-        assert pushforward_reference(CIRCLE.quotient(Realization.trivial())) is None
+        assert pushforward_reference(CIRCLE.quotient(Realization.trivial(2))) is None
         # S^2/O(3) is the point (#440): the pushforward is a point mass of 4 pi, which
         # no shipped reference spells.
         assert pushforward_reference(SPHERE.quotient(Realization.o3())) is None

@@ -125,7 +125,7 @@ class Descent:  # concept: basis | role: weld | kind: morphism | welded: basis, 
         if axis is not None:
             L = _truncation_order(self.parent)
             return LegendreBasis(L=L, axis=AXIS_NAMES[axis])
-        if self.entry.base == self.entry.realization and by.is_trivial:
+        if self.entry.by.is_trivial:
             return self.parent
         return None
 

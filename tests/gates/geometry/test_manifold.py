@@ -74,6 +74,8 @@ from orpheus.geometry.manifold import (
     Manifold,
     Product,
     Quotient,
+    SphereQuotient,
+    FlatQuotient,
     RealSpace,
     Sphere,
     quotient_onto,
@@ -447,7 +449,7 @@ class TestQuotient:
         machinery**: the procedure reproduces a known answer.
         """
         sp = pytest.importorskip("sympy")
-        q = base.quotient(Realization.trivial())
+        q = base.quotient(Realization.trivial(base.acting_dimension))
 
         assert q.realization == base
         assert sp.simplify(q.invariant_presentation.det_gram - 1) == 0
@@ -706,8 +708,8 @@ def test_every_variant_is_reachable_from_this_modules_list():
         if c.__module__ in homes and not inspect.isabstract(c)
     }
     assert {"IndexSet", "Sphere"} <= declared  # both homes reached
-    assert {"Sphere", "Quotient", "EnergyGroups"} <= declared  # both levels reached
-    exercised = {type(m).__name__ for m in _ALL} | {"Quotient"}
+    assert {"Sphere", "FlatQuotient", "EnergyGroups"} <= declared  # both levels reached
+    exercised = {type(m).__name__ for m in _ALL} | {"FlatQuotient", "SphereQuotient", "TrivialQuotient"}
     assert declared == exercised, (
         f"variants declared but not exercised: {sorted(declared - exercised)}; "
         f"exercised but not declared: {sorted(exercised - declared)}"
@@ -840,7 +842,7 @@ class TestManifoldMap:
     :math:`(\psi \circ \varphi)_*\mu = \psi_*(\varphi_*\mu)`.  Then the two
     named maps, each with a positive leg AND the refusal leg
     (``vv-principles`` #11): :func:`archimedes` lands on the sphere for
-    every axis and collapses the fibre onto the stratum; :attr:`Quotient.barycentre`
+    every axis and collapses the fibre onto the stratum; :attr:`SphereQuotient.barycentre`
     lands INSIDE the ball and on the sphere only at the poles — which is the
     ERR-080 discriminator stated as a property of a map rather than of a
     quadrature.
@@ -950,18 +952,18 @@ class TestManifoldMap:
     ) -> None:
         """Pattern 2: the honest spelling of the map READS the map.
 
-        ``PointSpace.ambient_points`` (``invariance._embedded_nodes`` until S5) is what
-        ``is_invariant_under`` and the
-        motion-preservation check embed a polar marginal through; since
-        2.3 it is this map, so the two cannot drift.
+        The points a measure's candidate groups are read from (``_unfolded_points``;
+        ``PointSpace.ambient_points`` from S5 until the orbit spaces were split by their base, ``invariance._embedded_nodes`` before) are,
+        on a polar marginal, this map, so the two cannot drift.
         """
+        from orpheus.numerics.measure import _unfolded_points
+
         from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_polar_orbit
 
         rule = gauss_legendre_on_polar_orbit(8, axis)
-        assert isinstance(rule.support, Quotient)
-        assert np.array_equal(
-            rule.support.ambient_points(rule.nodes), rule.support.barycentre(rule.nodes)
-        )
+        support = rule.support
+        assert isinstance(support, SphereQuotient)
+        assert np.array_equal(_unfolded_points(support, rule.nodes), support.barycentre(rule.nodes))
 
 
 # ---------------------------------------------------------------------------
@@ -1147,8 +1149,9 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         from orpheus.numerics.generating_measure import pushforward_reference
 
         q = SPHERE.quotient(Realization.o2("x"))
+        assert isinstance(q, SphereQuotient)
         q.section  # a cached derived member lands in the instance dict, and must not enter equality
-        twin = Quotient(SPHERE, Realization.o2("x"))  # the constructor, not the catalogue door
+        twin = SphereQuotient(SPHERE, Realization.o2("x"))  # the arm's constructor, not the catalogue door
         assert twin is not q
         assert twin == q and hash(twin) == hash(q)
         assert twin.quotient_map.codomain is twin
@@ -1387,7 +1390,7 @@ class TestDescendingSlots:
         )
 
         with pytest.raises(NotImplementedError, match="no default probe"):
-            CIRCLE.quotient(Realization.trivial()).descending_slots(  # S5: quotient is GSpace's
+            CIRCLE.quotient(Realization.trivial(2)).descending_slots(  # S5: quotient is GSpace's; S^1's own {e}, of R^2
                 SphericalHarmonicBasis(L=1)
             )
 
@@ -2032,12 +2035,15 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
     @pytest.mark.foundation
     @pytest.mark.parametrize("axis", _g22b_AXES)
     def test_the_axial_embedding_IS_the_entrys_lift(self, axis):
+        from orpheus.numerics.measure import _unfolded_points
 
         rule = gauss_legendre_on_polar_orbit(8, axis)
+        support = rule.support
+        assert isinstance(support, SphereQuotient)
         nodes = np.asarray(rule.nodes, dtype=float).reshape(-1, 1)
         assert np.array_equal(
-            np.asarray(rule.support.ambient_points(rule.nodes), dtype=float),
-            np.asarray(rule.support.barycentre(nodes), dtype=float),
+            np.asarray(_unfolded_points(support, rule.nodes), dtype=float),
+            np.asarray(support.barycentre(nodes), dtype=float),
         )
 
     # ``test_a_BARE_interval_keeps_the_column_zero_convention`` was DELETED at S5 (ruling 44):
@@ -2159,6 +2165,10 @@ _R4_ENTRY_LABELS = (
     "S2/Trivial", "R3/Trivial",
 )
 
+#: The entries that carry a barycentre: the sphere arm's (the orbit mean is the sphere arm's member, so
+#: ``R^3/{e}``, a flat-arm member, left this roster; its barycentre was the identity, the projector onto ``(R^3)^{e}``).
+_R4_SPHERE_LABELS = tuple(label for label in _R4_ENTRY_LABELS if label != "R3/Trivial")
+
 _R4_MIRROR_LABELS = ("sigma_x", "sigma_y", "sigma_z")
 _R4_AXIAL_LABELS = ("O2_x", "O2_y", "O2_z")
 _R4_FOLDS = ((2, 4), (4, 6), (4, 8), (8, 8))
@@ -2189,6 +2199,13 @@ def _r4_disk_points(n: int = 64, seed: int = 11) -> np.ndarray:
     rho = np.sqrt(rng.uniform(0.0, 1.0, n))
     phi = rng.uniform(0.0, 2.0 * np.pi, n)
     return np.column_stack([rho * np.cos(phi), rho * np.sin(phi)])
+
+
+def _r4_sphere_entry(label: str) -> SphereQuotient:
+    """The sphere-arm orbit space named by ``label`` (one of ``_R4_SPHERE_LABELS``)."""
+    entry = _r4_entry(label)
+    assert isinstance(entry, SphereQuotient), entry.name
+    return entry
 
 
 def _r4_chart_of(entry: Quotient, points: np.ndarray) -> np.ndarray:
@@ -2255,13 +2272,13 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         )
 
     @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
+    @pytest.mark.parametrize("label", _R4_SPHERE_LABELS)
     def test_the_projector_is_idempotent_symmetric_and_here_DIAGONAL(
         self, label: str,
     ) -> None:
         """A projector's defining laws, asserted on the SUT's own pair — plus
         the diagonality PREMISE the bit tier rests on."""
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
 
         def apply(points: np.ndarray) -> np.ndarray:
             return np.asarray(entry.barycentre(_r4_chart_of(entry, points)), dtype=float)
@@ -2282,7 +2299,7 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         )
 
     @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
+    @pytest.mark.parametrize("label", _R4_SPHERE_LABELS)
     def test_lift_after_chart_is_the_projector_and_the_round_trip_is_the_identity(
         self, label: str,
     ) -> None:
@@ -2296,7 +2313,7 @@ class TestR4TheCoordinateChartPairIsTheReynoldsProjector:
         leg, ``[M]`` ``max|section − projector| = 9.943e-01 / 9.735e-01 /
         9.778e-01`` on the three mirror entries.
         """
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
         points = _r4_sphere_points()
         projector = _r4_reynolds_projector(entry.by)
 
@@ -2349,7 +2366,7 @@ class TestR4TheLiftIsTheOrbitBarycentre:
     ) -> None:
         """``[M]`` 2026-09-03 ``array_equal`` — bit-exact, because
         ``(x + (−x))/2`` is exactly ``0.0`` and ``(y + y)/2`` is exactly ``y``."""
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
         points = _r4_sphere_points()
         lifted = np.asarray(
             entry.barycentre(_r4_chart_of(entry, points)), dtype=float,
@@ -2371,7 +2388,7 @@ class TestR4TheLiftIsTheOrbitBarycentre:
         ``[M]`` residual against a 16-point trapezoid: ``3.331e-16`` — see
         :func:`_r4_circle_mean` for why a LARGER ``n`` is worse.
         """
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
         axis = entry.by.rotation_axis
         assert axis is not None
         points = _r4_sphere_points()
@@ -2638,9 +2655,9 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
     """
 
     @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
+    @pytest.mark.parametrize("label", _R4_SPHERE_LABELS)
     def test_both_widths_answer_the_projector(self, label: str) -> None:
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
         points = _r4_sphere_points()
         projector = _r4_reynolds_projector(entry.by)
         expected = points @ projector.T
@@ -2700,7 +2717,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
         n_mu, n_phi = shape
         measure = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
         entry = measure.support
-        assert isinstance(entry, Quotient)
+        assert isinstance(entry, SphereQuotient)
         nodes = np.asarray(measure.nodes, dtype=float)
 
         once = np.asarray(entry.orbit_barycentres(nodes), dtype=float)
@@ -2738,12 +2755,14 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
         r"""The successor of the two-required-fields row: the fields are exactly ``(base, by)``, so a quotient offered
         a map, a codomain or a realization is a ``TypeError`` (the forgery is unspellable), and both maps answer on a
         quotient built from the two fields alone."""
-        assert tuple(f.name for f in dataclasses.fields(Quotient)) == ("base", "by")
+        assert tuple(f.name for f in dataclasses.fields(SphereQuotient)) == ("base", "by")
         with pytest.raises(TypeError):
-            Quotient(  # type: ignore[call-arg]
-                base=SPHERE, by=Realization.o2("x"), realization=COSINE_INTERVAL,
+            SphereQuotient(  # type: ignore[call-arg]
+                by=Realization.o2("x"), realization=COSINE_INTERVAL,
             )
-        entry = Quotient(SPHERE, Realization.o2("x"))
+        with pytest.raises(TypeError):
+            SphereQuotient(base=RealSpace(3), by=Realization.o2("x"))  # type: ignore[arg-type]  # the base names its arm
+        entry = SphereQuotient(SPHERE, Realization.o2("x"))
         assert entry.section_lift.domain is entry and entry.barycentre.domain is entry
 
     @pytest.mark.foundation
@@ -2767,7 +2786,7 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
             entry.barycentre
 
     @pytest.mark.foundation
-    @pytest.mark.parametrize("label", _R4_ENTRY_LABELS)
+    @pytest.mark.parametrize("label", _R4_SPHERE_LABELS)
     def test_the_codomain_is_the_BALL_for_both_sphere_families(
         self, label: str,
     ) -> None:
@@ -2783,7 +2802,7 @@ class TestR4TheLiftIsADerivationOutputNotATagBranch:
         The ERR-080 discriminator survives and is what keeps the row loaded:
         the image is off :math:`S^2` except where the orbit is a single point.
         """
-        entry = _r4_entry(label)
+        entry = _r4_sphere_entry(label)
         if entry.by.is_trivial:
             assert entry.barycentre.codomain == entry.base
             return
@@ -2914,7 +2933,7 @@ class TestR4TheTrivialQuotientOfAnOrbitSpaceIsThatOrbitSpace:
         the base is already an orbit space."""
         base = {"S2": SPHERE, "CIRCLE": CIRCLE,
                 "COSINE_INTERVAL": COSINE_INTERVAL}[label]
-        entry = base.quotient(Realization.trivial())
+        entry = base.quotient(Realization.trivial(base.acting_dimension))
         assert isinstance(entry, Quotient)
         assert entry is not base
         assert entry.realization == base
@@ -2984,7 +3003,7 @@ class TestR4TheTrivialGroupIsAskedOfTheTypeNotOfItsName:
 
         # :1510 — the door admits the trivial group on every base, including
         # one that is already an orbit space (class H).
-        assert isinstance(CIRCLE.quotient(Realization.trivial()), Quotient)
+        assert isinstance(CIRCLE.quotient(Realization.trivial(2)), Quotient)  # S^1's own trivial group, of R^2
         # ⚠ item 4 (barycentre widened to every entry) is a DIFFERENT subject
         # and lives in its own row — a mixed-subject assertion here would make
         # its red unattributable.  See
@@ -3075,7 +3094,7 @@ def test_the_law_subtracts_the_ORBITS_dimension_not_dim_H(case: str) -> None:
         base, realization = SPHERE, POINT
     else:
         base, realization = RealSpace(3), HALF_LINE
-    entry = Quotient(base=base, by=Realization.o3())
+    entry = SphereQuotient(SPHERE, Realization.o3()) if isinstance(base, Sphere) else FlatQuotient(base, Realization.o3())
     assert entry.realization == realization, entry.realization.name
     if base == RealSpace(3):
         x = np.array([[0.3, -0.7, 1.1], [0.0, 0.0, 2.0]])
