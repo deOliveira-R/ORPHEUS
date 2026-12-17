@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **23413**
+Total tests collected: **23828**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2315, 9.9%
-   L1, 3011, 12.9%
+   L0, 2303, 9.7%
+   L1, 3047, 12.8%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17593, 75.1%
-   unmarked, 409, 1.7%
+   foundation, 17961, 75.4%
+   unmarked, 432, 1.8%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 22925
+   explicit, 23317
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 409
+   unmarked, 432
 
 Module × level grid
 -------------------
@@ -203,6 +203,10 @@ Module × level grid
    derivations/test_adjoint_spectrum_reference, 0, 0, 0, 0, 6, 0
    derivations/test_angular_measure_symbolic, 0, 0, 0, 0, 4, 0
    derivations/test_atkinson_product_nystrom, 0, 6, 0, 0, 5, 0
+   derivations/test_body_forms, 2, 0, 0, 0, 15, 0
+   derivations/test_body_forms_agree, 0, 0, 0, 0, 9, 0
+   derivations/test_body_forms_directions, 46, 0, 0, 0, 17, 0
+   derivations/test_body_forms_lines, 3, 5, 0, 0, 22, 0
    derivations/test_capability_matrices, 0, 0, 0, 0, 10, 0
    derivations/test_carlvik_galerkin_slab, 0, 18, 0, 0, 0, 0
    derivations/test_carlvik_galerkin_sood_registry, 0, 5, 0, 0, 2, 0
@@ -226,7 +230,7 @@ Module × level grid
    derivations/test_characteristic_lift, 11, 17, 1, 0, 32, 0
    derivations/test_characteristic_nystrom_withdrawn, 0, 1, 0, 0, 2, 0
    derivations/test_characteristic_reading, 0, 135, 3, 0, 42, 0
-   derivations/test_characteristic_reference, 12, 40, 0, 0, 70, 1
+   derivations/test_characteristic_reference, 12, 40, 0, 0, 71, 1
    derivations/test_characteristic_system, 2, 95, 0, 0, 12, 0
    derivations/test_characteristic_transport, 57, 0, 0, 0, 75, 0
    derivations/test_characteristic_walls, 8, 0, 0, 0, 7, 0
@@ -363,8 +367,7 @@ Module × level grid
    frames/test_moment_space_is_read_off_the_frame, 0, 0, 0, 0, 34, 0
    geometry/test_angular_chart, 0, 0, 0, 0, 8, 0
    geometry/test_axis_table, 0, 0, 0, 0, 3, 0
-   geometry/test_chart, 4, 0, 0, 0, 18, 0
-   geometry/test_chart_directions, 61, 0, 0, 0, 18, 0
+   geometry/test_chart_retired, 0, 0, 0, 0, 0, 4
    geometry/test_chord, 53, 0, 0, 0, 30, 0
    geometry/test_chord_lengths_between, 5, 0, 0, 0, 10, 0
    geometry/test_chord_level, 0, 0, 0, 0, 47, 0
@@ -383,19 +386,23 @@ Module × level grid
    geometry/test_group_normaliser_clause, 0, 0, 0, 0, 0, 2
    geometry/test_kernel_corroboration, 0, 0, 0, 0, 0, 3
    geometry/test_line, 0, 0, 0, 0, 9, 0
-   geometry/test_line_domain, 3, 5, 0, 0, 22, 0
    geometry/test_line_measure, 0, 12, 0, 0, 0, 0
-   geometry/test_manifold, 0, 0, 0, 0, 221, 0
+   geometry/test_manifold, 0, 0, 0, 0, 222, 0
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
+   geometry/test_orbit_space, 0, 0, 0, 0, 7, 0
    geometry/test_orbit_stabiliser_translations, 0, 0, 0, 0, 0, 25
    geometry/test_orbit_volume_invariants, 0, 0, 0, 0, 18, 0
+   geometry/test_oriented_lines, 1, 36, 0, 0, 173, 2
+   geometry/test_point_section, 0, 0, 0, 0, 0, 12
+   geometry/test_quotient_carry, 0, 0, 0, 0, 162, 2
+   geometry/test_quotient_rows, 4, 0, 0, 0, 18, 0
    geometry/test_rays, 16, 0, 0, 0, 7, 0
    geometry/test_region_partition, 0, 0, 0, 0, 0, 8
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
    geometry/test_spatial_group, 0, 0, 0, 0, 0, 14
    geometry/test_spatial_quotient, 0, 0, 0, 0, 0, 68
-   geometry/test_spatial_quotient_law, 0, 0, 0, 0, 0, 7
+   geometry/test_spatial_quotient_law, 0, 0, 0, 0, 0, 8
    geometry/test_sphere_quotient_law, 0, 0, 0, 0, 0, 10
    geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
    geometry/test_symmetry, 0, 0, 0, 0, 123, 2
@@ -602,7 +609,7 @@ Module × level grid
    numerics/test_space_identity_is_structural, 0, 0, 0, 0, 15, 0
    numerics/test_space_membership, 9, 0, 0, 0, 0, 0
    numerics/test_space_of_axes, 0, 0, 0, 0, 19, 0
-   numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 6
+   numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 8
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
@@ -802,7 +809,7 @@ Module × level grid
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
-   test_pyright_ratchet, 0, 0, 0, 0, 1, 0
+   test_pyright_ratchet, 0, 0, 0, 0, 2, 0
    test_registries_are_disjoint, 0, 0, 0, 0, 1, 0
    test_retirements, 0, 0, 0, 0, 65, 0
    test_retirements_roles, 0, 0, 0, 0, 2, 0
@@ -1049,7 +1056,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``spaces-formless-refusal``, 63
    ``e3-def``, 61
    ``geometry-chord-segment-lengths``, 61
-   ``geometry-directions-at``, 61
    ``ki3-def``, 61
    ``blelloch-1990-eq-1-5``, 57
    ``self-slab``, 55
@@ -1068,8 +1074,10 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``optical-thickness``, 48
    ``scalar-flux-integral``, 48
    ``pn-scatter``, 47
+   ``geometry-directions-at``, 46
    ``azimuthal-angles``, 44
    ``spaces-pairing-value``, 44
+   ``geometry-line-domain``, 41
    ``spaces-trace-area-inner``, 41
    ``sn-curvilinear-homogeneous-kinf-recovery``, 38
    ``cp-kernel-differential-identities``, 36
@@ -1144,6 +1152,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``direction-sampling``, 17
    ``energy-condensation-rate-preservation``, 17
    ``fission-weight``, 17
+   ``geometry-measure-on-lines``, 17
    ``keff-cycle``, 17
    ``roulette-conservation``, 17
    ``roulette-prob``, 17
@@ -1151,7 +1160,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``discrete-measure-integrate``, 16
    ``spaces-trial-test-invariants``, 16
    ``transport-cartesian-2d``, 16
-   ``geometry-measure-on-lines``, 15
    ``second-diff-general``, 15
    ``absorption-xs``, 14
    ``characteristic-door-gauge``, 14
@@ -1173,13 +1181,13 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-leakage-functional``, 12
    ``ws-pitch``, 12
    ``characteristic-projection``, 11
+   ``geometry-cylinder-axial-factor``, 11
    ``loss-rep-scanmarch``, 11
    ``loss-rep-scanmarch-apply``, 11
    ``loss-rep-scanmarch-solve``, 11
    ``sn-homogenization-bilinear``, 11
    ``characteristic-fixed-source``, 10
    ``fredholm-posing-alternative``, 10
-   ``geometry-cylinder-axial-factor``, 10
    ``kll-1974-slab-flux``, 10
    ``kll-1974-sphere-flux``, 10
    ``singular-eigenfunction-eq42``, 10
@@ -1249,7 +1257,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``cp-outer-integral-antiderivative``, 5
    ``en-kernel-special-values``, 5
    ``geometry-crossing-order``, 5
-   ``geometry-line-domain``, 5
    ``peierls-cyl-Gbc-3d-final``, 5
    ``peierls-greens-cylinder-V-alpha-2``, 5
    ``real-sh-discrete-orthogonality``, 5
@@ -2116,7 +2123,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**409 tests** have no V&V level marker.
+**432 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2137,21 +2144,25 @@ taxonomy.
    ``tests/gates/cross_method/w1/test_trace_door.py``, 17
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
    ``tests/gates/geometry/test_spatial_group.py``, 14
+   ``tests/gates/geometry/test_point_section.py``, 12
    ``tests/gates/geometry/test_sphere_quotient_law.py``, 10
    ``tests/gates/geometry/test_region_partition.py``, 8
+   ``tests/gates/geometry/test_spatial_quotient_law.py``, 8
    ``tests/gates/numerics/test_concept_order.py``, 8
    ``tests/gates/numerics/test_riesz_legs.py``, 8
-   ``tests/gates/geometry/test_spatial_quotient_law.py``, 7
+   ``tests/gates/numerics/test_spatial_quotient_measures.py``, 8
    ``tests/gates/sn/operators/test_loss_kernel_gauge.py``, 7
-   ``tests/gates/numerics/test_spatial_quotient_measures.py``, 6
    ``tests/gates/numerics/w1/test_axis_index_of_coordinates.py``, 6
    ``tests/gates/cross_method/test_group_head_reads.py``, 5
    ``tests/gates/numerics/test_frame.py``, 5
    ``tests/gates/cross_method/w1/test_snapshot_controls.py``, 4
+   ``tests/gates/geometry/test_chart_retired.py``, 4
    ``tests/gates/numerics/test_iteration_record.py``, 4
    ``tests/gates/geometry/test_kernel_corroboration.py``, 3
    ``tests/gates/numerics/test_direct_sum_space.py``, 3
    ``tests/gates/geometry/test_group_normaliser_clause.py``, 2
+   ``tests/gates/geometry/test_oriented_lines.py``, 2
+   ``tests/gates/geometry/test_quotient_carry.py``, 2
    ``tests/gates/geometry/test_symmetry.py``, 2
    ``tests/gates/sn/sweep/core/test_cache.py``, 2
    ``tests/gates/cross_method/w1/test_snapshot_harness.py``, 1
