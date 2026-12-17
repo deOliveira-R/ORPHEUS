@@ -563,8 +563,8 @@ _DIMENSION_BOUNDARY = "SCOPE-BOUNDARY[dimension]"
 _OBLIQUE_GROUP = "SCOPE-BOUNDARY[oblique-group]"
 
 #: SCOPE-BOUNDARY[off-axis-rotation] machinery: a canonical form of a group whose rotation axis does not pass through the
-#: origin modulo its translations (a twist with an off-origin axis); ruling: R2, the orchestrator, 2026-12-16,
-#: ontology_w6_spec section 6.8; revisit: a domain whose symmetry turns about an axis off the origin.
+#: origin modulo its translations (a twist with an off-origin axis); ruling: the orchestrator, 2026-12-16,
+#: .claude/plans/ontology_w6_spec.md section 6.8; revisit: a domain whose symmetry turns about an axis off the origin.
 _OFF_AXIS_ROTATION = "SCOPE-BOUNDARY[off-axis-rotation]"
 
 
@@ -638,8 +638,9 @@ class Lattice(ContentIdentity):  # concept: group | role: component | kind: elem
 
     A length is exact: a double, or a :class:`~fractions.Fraction` where the length is not a double.  The separation of
     two faces of a box at the doubles :math:`a < b` is the rational :math:`b - a`, which a double rounds when :math:`a`
-    is not zero; the group the two faces generate (two mirrors, a periodic pair) holds that rational, and a rounded length
-    gives a group of which the second mirror is not an element.  A Fraction that equals a double is stored as the double,
+    is not zero; the group the two faces generate (two mirrors, a periodic pair) holds that rational.  A rounded length gives
+    another group, a different value with a different digest (on :math:`[0.1, 0.4]` the two mirrors spelled as doubles do
+    not close, invariant I2 of :meth:`Realization.generated_by`).  A Fraction that equals a double is stored as the double,
     so a length has one spelling and one digest.
     """
 
@@ -758,6 +759,10 @@ class NoRotation:  # concept: group | role: component | kind: element
         """The part of the canonical form that names this rotation."""
         return ("none",)
 
+    def fixed_axes(self, d: int) -> "tuple[int, ...]":
+        """The coordinate axes every rotation of this part fixes, in dimension ``d``: all of them."""
+        return tuple(range(d))
+
 
 def _rational(x, what: str) -> Fraction:
     """``x`` as an exact rational: an ``int`` or a ``Fraction`` is held as a ``Fraction``; a ``float`` (whose value is a
@@ -811,6 +816,10 @@ class AxisRotation:  # concept: group | role: component | kind: element
         """The part of the canonical form that names this rotation, the pitch an exact rational."""
         return ("axis", self.axis, self.pitch)
 
+    def fixed_axes(self, d: int) -> "tuple[int, ...]":
+        """The coordinate axes every rotation of this part fixes, in dimension ``d``: its own axis."""
+        return (self.axis,)
+
 
 @dataclass(frozen=True)
 class FullRotation:  # concept: group | role: component | kind: element
@@ -833,6 +842,10 @@ class FullRotation:  # concept: group | role: component | kind: element
     def content(self) -> tuple:
         """The part of the canonical form that names this rotation."""
         return ("so3",) if self.ambient == 3 else ("so2",)
+
+    def fixed_axes(self, d: int) -> "tuple[int, ...]":
+        """The coordinate axes every rotation of this part fixes, in dimension ``d``: none."""
+        return ()
 
 
 #: The rotation part of a component: none, one coordinate axis with its pitch, or every rotation of the space.
@@ -2026,13 +2039,7 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         about :math:`e_a` fix :math:`e_a` alone, and every rotation of the space or of the plane fixes none.  A translation
         changes no linear part, so a group with translations answers the axes its linear part fixes."""
         d = self.dimension
-        match self.rotation_subgroup:
-            case NoRotation():
-                unmoved: "tuple[int, ...] | range" = range(d)
-            case AxisRotation(axis=a):
-                unmoved = (a,)
-            case FullRotation():
-                unmoved = ()
+        unmoved = self.rotation_subgroup.fixed_axes(d)
         return tuple(i for i in unmoved if all(np.array_equal(m.linear[:, i], np.eye(d)[i]) for m in self.representatives))
 
     # -- membership and the laws ------------------------------------------------------------------------------------
@@ -2193,27 +2200,20 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
             raise ValueError(f"a point of a {d}-dimensional group has {d} coordinates, got {len(values)}")
         c = tuple(x if isinstance(x, Fraction) else _exact(x, "a coordinate of the point") for x in values)
         U = set(self.component.translations.axes)
-        rotation = self.component.rotation
-        if isinstance(rotation, AxisRotation):
-            plane = [j for j in range(d) if j != rotation.axis]
-            moved = [] if set(plane) <= U else [j for j in plane if c[j] != 0]
-        elif isinstance(rotation, FullRotation):
-            moved = [j for j in range(d) if j not in U and c[j] != 0]
-        else:
-            moved = []
-        if isinstance(self.finite, NamedPointGroup):
-            # The stored form holds no shift: the group moves only by a point every element fixes, read exactly (each
-            # coordinate the point does not vanish on is a column of every element that is the unit vector, 0 and 1 exact).
-            off = [j for j in range(d) if j not in U and c[j] != 0]
-            moved += [j for j in off if j not in moved and not all(
-                np.array_equal(m.linear[:, j], np.eye(d)[j]) for m in _named_elements(self.finite.tag))]
+        fixed = set(self.component.rotation.fixed_axes(d))
+        # A named group's stored form holds no shift: it moves only by a point every element fixes, read exactly (each
+        # coordinate the point does not vanish on is a column of every element that is the unit vector, 0 and 1 exact).
+        elements = _named_elements(self.finite.tag) if isinstance(self.finite, NamedPointGroup) else None
+        if elements is not None:
+            fixed = {j for j in fixed if all(np.array_equal(m.linear[:, j], np.eye(d)[j]) for m in elements)}
+        moved = [j for j in range(d) if j not in U and j not in fixed and c[j] != 0]
         if moved:
             raise ValueError(
                 f"{_OFF_AXIS_ROTATION}: {self.name} moved to {tuple(map(str, c))} turns about an axis off the origin modulo "
                 f"its translations (coordinates {sorted(moved)}); only a group of signed permutations, or a point on its "
                 f"rotation axis, moves"
             )
-        if isinstance(self.finite, NamedPointGroup):
+        if elements is not None:
             return self
         shifts = tuple(
             tuple(s[i] + c[i] - sum(Q[i * d + j] * c[j] for j in range(d)) for i in range(d))
