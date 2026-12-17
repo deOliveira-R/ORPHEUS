@@ -27,7 +27,7 @@ from __future__ import annotations
 import functools
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -58,6 +58,16 @@ def _finite_points(points: object, dimension: int | None, what: str) -> np.ndarr
     if not np.all(np.isfinite(p)):
         raise ValueError("a non-finite value is in no interval")
     return p
+
+
+class _NamedFace(Protocol):
+    """What :meth:`Box.position` reads of a face: its axis and its outward sign (a :class:`~orpheus.geometry.face.Face`)."""
+
+    @property
+    def axis(self) -> int: ...
+
+    @property
+    def sign(self) -> int: ...
 
 
 @dataclass(frozen=True, eq=False)
@@ -100,6 +110,17 @@ class Box(ContentIdentity):  # concept: regions | role: component | kind: set
             if not low <= x <= up:
                 return False
         return True
+
+    def position(self, face: _NamedFace) -> float:
+        """The coordinate of a face of the box along its own axis: the lower corner's on a ``-1`` face, the upper's on a ``+1``.
+
+        ``face`` is read for its ``axis`` and ``sign`` (a :class:`~orpheus.geometry.face.Face`; this module imports nothing
+        from the rest of ``geometry/``). Raises ``ValueError`` when the face's axis is not an axis of the box.
+        """
+        axis, sign = face.axis, face.sign
+        if not 0 <= axis < self.dimension:
+            raise ValueError(f"a {self.dimension}-dimensional box has no face on axis {axis}")
+        return self.lower[axis] if sign < 0 else self.upper[axis]
 
 
 @dataclass(frozen=True, eq=False)
@@ -337,6 +358,14 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         for f in factors:
             if max(f.level.axes) >= self.box.dimension:
                 raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
+            if f.level.centre is not None and len(f.level.axes) == 1:
+                (a,), (c,) = f.level.axes, f.level.centre
+                if not self.box.lower[a] < c < self.box.upper[a]:
+                    raise ValueError(
+                        f"a radial level over the one axis {a} about {c!r}, which is not strictly inside the box side "
+                        f"({self.box.lower[a]!r}, {self.box.upper[a]!r}), is monotone on the box: it is the axis level, a second "
+                        f"spelling of one partition; spell it LevelCuts(Level.axis({a}), ...) with the box edges as its ends"
+                    )
             if f.level.is_axis:
                 (a,) = f.level.axes
                 if any(not self.box.lower[a] < c < self.box.upper[a] for c in f.cuts):
