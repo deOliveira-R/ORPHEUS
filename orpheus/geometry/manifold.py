@@ -1162,8 +1162,9 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         return self._invariant_presentation()
 
     def _invariant_presentation(self) -> InvariantPresentation:
-        """The arm's presentation for a non-trivial group: none is derived here (:func:`_presentation_boundary`)."""
-        raise _presentation_boundary(self)
+        """The arm's presentation for a non-trivial group: none is derived here, and this arm reads no table of builders
+        (:func:`_presentation_boundary`)."""
+        raise _presentation_boundary(self, "this arm reads no table of builders, so implement the derivation engine")
 
     # -- what follows from the maps -------------------------------------------------------------------------------------
 
@@ -1177,10 +1178,10 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         return arr
 
     def _chart_points(self, chart: ArrayLike) -> NDArray:
-        """``chart`` as an ``(n, k)`` array of points of the chart (``k`` the realization's columns), else the refusal."""
+        """``chart`` as an ``(n, k)`` array of points of the chart (``k`` the realization's columns), read as every set of
+        points is (:meth:`_point_set`), else the refusal."""
         k = self.realization.ambient_dim
-        arr = np.asarray(chart, dtype=float)
-        arr = arr.reshape(-1, 1) if k == 1 else np.atleast_2d(arr)
+        arr = self._point_set(chart)
         if arr.shape[1] != k:
             raise ValueError(f"{self.name}: chart points have {k} columns, got shape {np.asarray(chart).shape}")
         if not self.realization.contains(arr):
@@ -1709,7 +1710,9 @@ class SphereQuotient(Quotient):  # concept: orbit | role: arm | kind: set
         """The invariant ring's presentation, where it is written by hand (:func:`_sphere_presentations`)."""
         builder = _sphere_presentations().get(self.by)
         if builder is None:
-            raise _presentation_boundary(self)
+            raise _presentation_boundary(
+                self, "register its builder in orpheus/geometry/manifold.py's _sphere_presentations, or implement the "
+                "derivation engine")
         return builder(self.base, self.by)
 
     @staticmethod
@@ -2292,10 +2295,10 @@ def _derive_once(base: PointSpace) -> str:
     )
 
 
-def _presentation_boundary(orbit_space: "Quotient") -> NotImplementedError:
+def _presentation_boundary(orbit_space: "Quotient", where: str) -> NotImplementedError:
     r"""The refusal of an invariant presentation no derivation answers, one message on every arm: the presentations
-    derived so far (the trivial quotient's on every base, the sphere's hand table, :func:`_sphere_presentations`), then
-    the recipe.
+    derived so far (the trivial quotient's on every base, the sphere's hand table, :func:`_sphere_presentations`), the
+    recipe, then ``where`` the arm would read an answer: the sphere arm names its table, an arm that reads none says so.
 
     **SCOPE-BOUNDARY[guard]** — machinery: the Gröbner-basis invariant engine, which would derive every admitted entry's
     presentation (minimal invariants, the syzygy ideal by elimination, the Procesi-Schwarz matrix restricted to the base).
@@ -2305,9 +2308,8 @@ def _presentation_boundary(orbit_space: "Quotient") -> NotImplementedError:
     derived = sorted(f"{SPHERE.name}/{g.name}" for g in _sphere_presentations())
     return NotImplementedError(
         f"no invariant presentation is derived for {orbit_space.name}: the derived presentations are the trivial "
-        f"quotient's, on every base, and the {len(derived)} sphere entries {derived}. {_derive_once(orbit_space.base)} "
-        f"and register its builder in orpheus/geometry/manifold.py's _sphere_presentations, or implement the derivation "
-        f"engine."
+        f"quotient's, on every base, and the {len(derived)} sphere entries {derived}. {_derive_once(orbit_space.base)}; "
+        f"{where}."
     )
 
 
