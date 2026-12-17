@@ -106,6 +106,7 @@ from orpheus.geometry.manifold import (
     COSINE_INTERVAL,
     DoesNotMap,
     DoesNotNormalise,
+    FlatQuotient,
     Interval,
     Manifold,
     ManifoldMap,
@@ -2063,10 +2064,12 @@ def _unfolded_points(support: PointSpace, nodes: np.ndarray) -> np.ndarray:
             return np.concatenate(group.generic_images(support.representative(nodes)))
         case SphereQuotient():
             return support.orbit_barycentres(nodes)
-        case Quotient():
+        case FlatQuotient():
             raise ValueError(
                 f"{_CANDIDATE_POINTS_BOUNDARY}: no points to read candidate groups from on {support.name}: the orbit mean "
                 f"does not identify the orbits of a continuous group on a flat base"
             )
+        case Quotient():
+            raise TypeError(f"{support.name} is no arm of the closed sum FlatQuotient | SphereQuotient | TrivialQuotient")
         case _:
             return np.asarray(nodes, dtype=float)

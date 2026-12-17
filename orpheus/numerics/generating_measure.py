@@ -953,10 +953,9 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
       group's name: any transitive action lands there.
 
     ``None`` keeps one meaning: no shipped ``ReferenceMeasure`` spells this
-    pushforward.  Every other (base, group) pair is refused, so an
-    orbit space the law does not admit cannot silently read as "no reference".
-    The admission law (``manifold._admit``) is the only door that mints a ``Quotient``, and the answer is read from the
-    structure it admits, never from a list of groups:
+    pushforward.  The answer is read from the arm of the orbit space, which its base names
+    (:meth:`PointSpace.quotient <orpheus.geometry.manifold.PointSpace.quotient>`), and from the structure the arm's
+    admission law lets in, never from a list of groups:
 
     * on the sphere, a group with a continuous rotation that fixes its axis pointwise (``rotation_axis``, the
       :math:`O(2)_a`) answers ``LEGENDRE``; every other entry answers ``None``: the mirror groups' weighted disks, half
@@ -964,7 +963,9 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
       :math:`[0, 1]` (the uniform cosine folded at the equator: Lebesgue on the interval up to the constant 2, which no
       exactness claim carries, but no ``ReferenceMeasure`` names the half of ``LEGENDRE``'s support), and the point;
     * on a flat base every orbit space answers ``None`` (the declared pushforward boundary, below);
-    * any other base is refused, so an orbit space a later law admits cannot silently read as "no reference".
+    * on a base no orbit-space engine reads (the trivial arm) the orbit space is the base, and the answer is ``None``;
+    * an arm outside the closed sum is refused, so an orbit space a later arm admits cannot silently read as "no
+      reference".
     """
     match orbit_space:
         case TrivialQuotient():
