@@ -216,7 +216,7 @@ def test_an_axial_chart_keeps_its_rotation_axis(entries: "dict[str, SphereQuotie
 
 
 def test_every_nontrivial_entry_has_a_wall(entries: "dict[str, SphereQuotient]") -> None:
-    walled = [name for name, q in entries.items() if not q.by.is_trivial and q.section.chamber]
+    walled = [name for name, q in entries.items() if q.section.chamber]
     assert len(walled) == 14, walled
 
 

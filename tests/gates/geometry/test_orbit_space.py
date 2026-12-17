@@ -55,6 +55,7 @@ from orpheus.geometry.manifold import (
     Product,
     Quotient,
     RealSpace,
+    quotient_onto,
 )
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import Realization
@@ -548,3 +549,55 @@ def test_the_trivial_arm_reads_a_set_of_points_by_the_head_s_rule(label: str, ro
     for verb in (q.coordinates, q.representative):
         with pytest.raises(ValueError):
             verb(np.array(rows))
+
+
+@pytest.mark.parametrize("make", [lambda: RealSpace(3).quotient(Realization.o3()), lambda: SPHERE.quotient(Realization.o2("x")),
+                                  lambda: COSINE_INTERVAL.quotient(Realization.trivial(1))], ids=["flat", "sphere", "trivial"])
+def test_a_one_column_chart_reads_a_set_of_points_by_the_head_s_rule(make) -> None:
+    """The section lift reads its chart points as every verb reads a set (:meth:`Quotient._point_set`): an array ``(n,)`` is
+    ``n`` points of the one column, and an array of two axes of another width, or of three axes, is refused, on every arm.
+    Reddens: the one-column chart flattened (``reshape(-1, 1)``), which read ``(2, 7)`` as 14 points and ``(2, 2, 1)``
+    as 4."""
+    q = make()
+    assert q.realization.ambient_dim == 1
+    assert np.asarray(q.section_lift.apply(np.array([0.1, 0.2]))).shape == (2, q.base.ambient_dim)
+    for rows in (np.full((2, 7), 0.1), np.full((2, 2, 1), 0.1)):
+        with pytest.raises(ValueError):
+            q.section_lift.apply(rows)
+
+
+def test_the_induced_map_reads_a_source_given_in_its_chart() -> None:
+    """The induced map :math:`M/K \\to M/H` is defined on the orbit space, so it answers a source point in either of its
+    coordinate systems: the cosines of :math:`S^2/O(2)_x` sent onto :math:`S^2/D_{\\infty h,x}` are :math:`|\\mu|`,
+    bitwise and with the signed zero cleared, and the chart points of :math:`S^2/\\sigma_y` sent onto :math:`S^2/O(2)_x`
+    are their ``x`` column.  Reddens: the lifted points corrupted before the target reads them (a roll of their columns),
+    and the target reading the chart as base points (a refusal, as before the map read the chart)."""
+    axial = SPHERE.quotient(Realization.o2("x"))
+    mu = np.array([-0.5, -0.0, 0.0, 0.3, 1.0])
+    onto = quotient_onto(axial, SPHERE.quotient(Realization.dinfh("x")))
+    assert onto is not None and onto.apply(mu).tobytes() == np.abs(mu).tobytes()
+    fold = SPHERE.quotient(Realization.mirror("y"))
+    chart = np.array([[0.36, 0.8], [-0.6, 0.0]])
+    onto = quotient_onto(fold, axial)
+    assert onto is not None and onto.apply(chart).tobytes() == chart[:, 0].tobytes()
+
+
+def test_the_presentation_refusal_names_a_place_only_where_the_arm_reads_it() -> None:
+    """The sphere arm reads its hand table, so its refusal says to register a builder there; the flat arm reads no table,
+    so its refusal says so and names none.  Reddens: one message on every arm naming the sphere's table."""
+    with pytest.raises(NotImplementedError) as sphere:
+        SPHERE.quotient(Realization.dinfh("z")).invariant_presentation
+    with pytest.raises(NotImplementedError) as flat:
+        RealSpace(3).quotient(Realization.mirror("x")).invariant_presentation
+    assert "register its builder" in str(sphere.value) and "_sphere_presentations, or" in str(sphere.value)
+    assert "register its builder" not in str(flat.value) and "reads no table of builders" in str(flat.value)
+
+
+def test_a_point_is_an_array_and_a_scalar_is_refused() -> None:
+    """A set of points is an array, ``(n, w)`` or ``(n,)``, so a 0-d scalar is refused, also by ``contains`` on a
+    one-column chart whose realization would answer it (ruled: a set of points is an array).  Reddens: a scalar read as
+    one point of one coordinate."""
+    q = SPHERE.quotient(Realization.o2("x"))
+    assert q.realization.contains(0.3)
+    with pytest.raises(ValueError, match="a set of points is an array"):
+        q.contains(0.3)
