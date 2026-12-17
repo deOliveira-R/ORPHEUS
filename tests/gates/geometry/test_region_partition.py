@@ -534,3 +534,19 @@ def test_g5g_the_level_leg_the_interval_at_a_value_is_the_interval_of_a_value() 
                 level.interval_of(np.array([bad]))
     assert [bounded.interval_at(v) for v in (0.0, 4.0, 4.5, -0.5, 1.0, 3.0)] == [0, 2, 4, 3, 0, 1], "inner-owns; below = 3, beyond = 4"
     assert [open_both.interval_at(v) for v in (-9.0, 9.0)] == [0, 2], "an unbounded end has no code"
+
+
+@pytest.mark.foundation
+def test_a_radial_level_over_one_axis_monotone_on_the_box_is_refused() -> None:
+    """A radial level over one axis whose centre is not strictly inside the box side is monotone there, so it is the axis
+    level spelled a second way, and the partition refuses it, naming the axis spelling; a centre strictly inside folds the
+    side (two points, one distance) and builds. First red, on the tree before the refusal: the four monotone placements
+    build. Reddened by: dropping the refusal."""
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+
+    box = Box((0.0,), (4.0,))
+    for centre in (0.0, -1.0, 4.0, 5.5):
+        with pytest.raises(ValueError, match=r"is monotone on the box: it is the axis level.*Level\.axis\(0\)"):
+            RegionPartition((LevelCuts(Level.radial((0,), (centre,)), (1.0,), Bounded(0.0), Unbounded()),), box)
+    folded = RegionPartition((LevelCuts(Level.radial((0,), (2.0,)), (1.0,), Bounded(0.0), Unbounded()),), box)
+    assert folded.locate(np.array([[0.5], [3.5], [2.0]])).tolist() == [1, 1, 0]

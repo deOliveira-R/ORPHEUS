@@ -1,6 +1,6 @@
 r"""The flat arm's two answers the line space's fibre needs, and the section whose walls are its Weyl group.
 
-Three groups of gates.
+Four groups of gates.
 
 * THE PLANAR ORBIT STABILISER. :math:`SO(2)` of the plane has the circles about the origin for its orbits, so its
   stabiliser is :math:`O(2)`, the whole stabiliser of the origin, which is its own. Every element of :math:`O(2)` keeps the
@@ -20,6 +20,9 @@ Three groups of gates.
   extensions of :math:`D` off :math:`\Sigma`), never from the chamber; and those sign changes are exactly the sign changes
   of the walled columns. The shared upstream with production is ``Realization.contains_element``, which production's
   Weyl matrices also read.
+* THE WEYL GROUP, DERIVED. ``Section.weyl`` is the group of the walls' sign changes in the section's coordinates, built
+  on each read and never stored: against a hand table, against the group's own elements, and refused by name on the point
+  section, where no group of motions in dimension 0 is spelled.
 
 First reds, at the tree before the two answers: ``orbit_stabiliser`` of :math:`SO(2)` of the plane raises
 ``NotImplementedError`` (dimension 2 not spelled); ``Section.of`` of a transitive group raises
@@ -196,3 +199,81 @@ def test_the_walls_of_every_admitted_section_are_its_weyl_group():
 def test_a_section_refuses_two_walls_on_one_column():
     with pytest.raises(ValueError, match="its own column"):
         Section(CoordinateSubspace(3, (0, 1)), ((0, 1), (0, -1)))
+
+
+# -- the Weyl group, derived from the walls ------------------------------------------------------------------------------
+#
+# ``Section.weyl`` is the Weyl group as a group of motions of the section, built from the chamber on each read and never
+# stored (one datum, the walls, and one derived spelling). Its elements are gated against sign changes written by hand
+# in the section's own coordinates, on rows where a wall's ambient column differs from its section axis (O2_y: column 2
+# is section axis 1; T_x:Dinfh_x: column 1 is section axis 0), and against the group's own elements on every admitted
+# section with an axis. First red, on the tree before it: ``Section`` has no ``weyl``. Mutation: the sign change written
+# on the ambient column in place of the section axis reddens the hand table (O2_y, T_x:Dinfh_x, and every row whose
+# section drops a column before a wall).
+
+#: name: the sign changes of W, each the diagonal of its linear part in the section's coordinates, written by hand.
+_WEYL_BY_HAND = {
+    "Trivial": {(1, 1, 1)},
+    "sigma_x": {(1, 1, 1), (-1, 1, 1)},
+    "T_x:sigma_x": {(1, 1)},
+    "O2_y": {(1, 1), (1, -1)},
+    "T_x:Dinfh_x": {(1,), (-1,)},
+    "O3": {(1,), (-1,)},
+    "Dinfh_y": {(1, 1), (-1, 1), (1, -1), (-1, -1)},
+    "T_z:D_2h": {(1, 1), (-1, 1), (1, -1), (-1, -1)},
+    "D_2h": {(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)},
+}
+
+
+def _weyl_signs(section: Section) -> set[tuple[int, ...]]:
+    """The elements of ``section.weyl``, each a linear diagonal sign change with no shift, as its diagonal."""
+    out = set()
+    for m in section.weyl.elements:
+        D = np.diag(np.diag(m.linear))
+        if np.abs(m.linear - D).max() != 0.0 or np.abs(m.translation).max(initial=0.0) != 0.0:
+            raise AssertionError(f"an element of W is not a sign change: {m.linear.tolist()}, {m.translation.tolist()}")
+        out.add(tuple(int(x) for x in np.diag(m.linear)))
+    return out
+
+
+def test_the_weyl_group_is_the_sign_changes_of_the_walled_axes_by_hand():
+    rows = {g.name: g for g in tabled_groups()}
+    for name, hand in _WEYL_BY_HAND.items():
+        section = Section.of(rows[name])
+        assert section.weyl.dimension == section.dimension, name
+        assert _weyl_signs(section) == hand, (name, sorted(_weyl_signs(section)))
+        assert len(section.weyl.elements) == section.weyl_order == len(hand), name
+
+
+def test_the_weyl_group_is_the_groups_own_on_every_section_with_an_axis():
+    """Over the 47 admitted sections less the point section (46): the elements of ``weyl`` are the sign changes the group's
+    own elements restrict to on the section, and their number is ``weyl_order``."""
+    checked = 0
+    for g, s in _admitted_sections().items():
+        if s.dimension == 0:
+            continue
+        hand = _weyl_from_the_group(g, s.subspace.axes)
+        assert _weyl_signs(s) == hand and len(s.weyl.elements) == s.weyl_order, g.name
+        checked += 1
+    assert checked == 46, checked
+
+
+def test_the_weyl_group_is_derived_and_never_stored():
+    import dataclasses
+
+    section = Section.of(Realization.o3())
+    assert {f.name for f in dataclasses.fields(Section)} == {"subspace", "chamber"}
+    section.weyl
+    assert "weyl" not in vars(section)
+
+
+def test_the_point_section_names_why_its_weyl_group_is_not_a_group_of_motions():
+    """The section of E(3) has no axis: its Weyl group is the one element of O(0), whose order ``weyl_order`` answers (1),
+    and no group of motions in dimension 0 is spelled (a ``CoordinateSubspace`` has an ambient dimension of at least 1), so
+    ``weyl`` refuses with the tagged scope boundary."""
+    point = Section.of(_euclidean(3))
+    assert point.dimension == 0 and point.weyl_order == 1
+    with pytest.raises(ValueError, match="the ambient dimension must be at least 1"):
+        CoordinateSubspace(0, ())
+    with pytest.raises(ValueError, match=r"SCOPE-BOUNDARY\[point-weyl\]"):
+        point.weyl
