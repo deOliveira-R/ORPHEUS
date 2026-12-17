@@ -189,7 +189,9 @@ def test_g7r_the_faces_on_the_admitted_groups_are_the_faces_off_the_walls() -> N
                 assert Face.parse(named.group(1)) in set(wrong) ^ set(faces), (g.name, str(caught.value))
                 reasons += 1
             refusals += 1
-    assert (boxes, walls, refusals, reasons) == (72, 40, 101, 71), (boxes, walls, refusals, reasons)
+    # 50 reasons: a missing face is given a reason only where it would be a wall face (the inner surface of a hollow body);
+    # the 21 refusals that miss the outer face opposite a wall carry none, where "as the inner surface does" misled.
+    assert (boxes, walls, refusals, reasons) == (72, 40, 101, 50), (boxes, walls, refusals, reasons)
 
 
 @pytest.mark.foundation
