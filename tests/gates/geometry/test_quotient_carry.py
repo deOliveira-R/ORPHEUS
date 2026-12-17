@@ -147,17 +147,17 @@ _ONE_COORDINATE = np.array([0.3, 0.5, 0.9])
     ids=["T_xz:O2_y", "S^2/Dinfh", "S^2/O2_x", "sigma_x", "T_x:sigma_x"])
 def test_a_one_dimensional_array_is_a_set_of_one_coordinate_points(q) -> None:
     """One rule for an array of shape ``(n,)`` in every verb that reads a set of points: ``n`` points of one coordinate.
-    ``representative``, ``orbit_barycentres``, the action and ``_unfolded_points`` each read ``(3,)`` as the three chart
-    points ``(3, 1)`` or refuse; never one point in one verb and three in another. First red (the review's S51): the
+    ``representative``, ``orbit_barycentres`` and the action each read ``(3,)`` as the three chart points ``(3, 1)`` or
+    refuse; never one point in one verb and three in another (the measure's reader of the same rule:
+    ``tests/gates/numerics/test_spatial_quotient_measures.py``). First red (the review's S51): the
     reading of ``(3,)`` was decided per verb, so on ``sigma_x`` (a chart as wide as the base) ``representative`` read
     one point where ``orbit_barycentres`` read three one-coordinate points and refused them; on a one-column chart the
     verbs agreed already."""
     from orpheus.geometry.transformation import RigidMotion
-    from orpheus.numerics.measure import _unfolded_points
 
     column = _ONE_COORDINATE[:, None]
     verbs = {"representative": q.representative, "orbit_barycentres": q.orbit_barycentres,
-             "action": q.action(RigidMotion.identity(3)).apply, "_unfolded_points": lambda a: _unfolded_points(q, a)}
+             "action": q.action(RigidMotion.identity(3)).apply}
     answered = 0
     for name, verb in verbs.items():
         try:
