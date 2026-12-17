@@ -417,7 +417,7 @@ def test_G3m_the_flat_arm_derives_the_trivial_presentation_in_every_dimension() 
         p = q.invariant_presentation
         assert len(p.generators) == d and p.syzygy == (), q.name
         assert p.gram == sympy.eye(d), q.name
-    with pytest.raises(NotImplementedError, match="only the trivial quotient's and the sphere's hand entries are"):
+    with pytest.raises(NotImplementedError, match="the derived presentations are the trivial quotient's, on every base"):
         _row("slab").invariant_presentation
 
 # -- the translation axes are the group's ---------------------------------------------------------------------------------

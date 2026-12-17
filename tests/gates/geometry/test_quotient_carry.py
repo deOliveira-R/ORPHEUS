@@ -139,27 +139,41 @@ def test_the_representative_is_conditioned_near_the_axis(s: float) -> None:
 _ONE_COORDINATE = np.array([0.3, 0.5, 0.9])
 
 
+#: Each row's orbit space and the verbs that read a set of points on its arm, written by hand: the sphere's orbit spaces
+#: have the orbit barycentres, a flat one has not (its orbit mean identifies no orbit), and ``S^2/{e}`` and
+#: ``R^3/sigma_x`` have a chart as wide as their base.
+_SET_READERS = {
+    "T_xz:O2_y": (lambda: RealSpace(3).quotient(next(g for g in tabled_groups() if g.name == "T_xz:O2_y")),
+                  ("representative", "coordinates", "action")),
+    "S^2/Dinfh": (lambda: SPHERE.quotient(Realization.dinfh("z")),
+                  ("representative", "coordinates", "orbit_barycentres", "action")),
+    "S^2/O2_x": (lambda: SPHERE.quotient(Realization.o2("x")),
+                 ("representative", "coordinates", "orbit_barycentres", "action")),
+    "S^2/e": (lambda: SPHERE.quotient(Realization.trivial()),
+              ("representative", "coordinates", "orbit_barycentres", "action")),
+    "sigma_x": (lambda: RealSpace(3).quotient(Realization.mirror("x")), ("representative", "coordinates", "action")),
+    "T_x:sigma_x": (lambda: RealSpace(3).quotient(next(g for g in tabled_groups() if g.name == "T_x:sigma_x")),
+                    ("representative", "coordinates", "action")),
+}
+
+
 @pytest.mark.foundation
-@pytest.mark.parametrize("q", [RealSpace(3).quotient(
-    next(g for g in tabled_groups() if g.name == "T_xz:O2_y")), SPHERE.quotient(Realization.dinfh("z")),
-    SPHERE.quotient(Realization.o2("x")), RealSpace(3).quotient(Realization.mirror("x")),
-    RealSpace(3).quotient(next(g for g in tabled_groups() if g.name == "T_x:sigma_x"))],
-    ids=["T_xz:O2_y", "S^2/Dinfh", "S^2/O2_x", "sigma_x", "T_x:sigma_x"])
-def test_a_one_dimensional_array_is_a_set_of_one_coordinate_points(q) -> None:
+@pytest.mark.parametrize("label", sorted(_SET_READERS))
+def test_a_one_dimensional_array_is_a_set_of_one_coordinate_points(label: str) -> None:
     """One rule for an array of shape ``(n,)`` in every verb that reads a set of points: ``n`` points of one coordinate.
-    ``representative``, ``orbit_barycentres`` (on the sphere's orbit spaces, which have it) and the action each read
-    ``(3,)`` as the three chart points ``(3, 1)`` or refuse; never one point in one verb and three in another (the
-    measure's reader of the same rule: ``tests/gates/numerics/test_spatial_quotient_measures.py``). First red (the
-    review's S51): the
-    reading of ``(3,)`` was decided per verb, so on ``sigma_x`` (a chart as wide as the base) ``representative`` read
-    one point where ``orbit_barycentres`` read three one-coordinate points and refused them; on a one-column chart the
-    verbs agreed already."""
+    Each verb of the row's arm (written by hand per row) reads ``(3,)`` as the three chart points ``(3, 1)`` or refuses
+    both; never one point in one verb and three in another (the measure's reader of the same rule:
+    ``tests/gates/numerics/test_spatial_quotient_measures.py``). First red (the review's S51): the reading of ``(3,)``
+    was decided per verb, so on ``sigma_x`` (a chart as wide as the base) ``representative`` read one point where
+    ``orbit_barycentres`` read three one-coordinate points and refused them; on a one-column chart the verbs agreed
+    already.  ``sigma_x`` and ``S^2/{e}`` keep the pairs that could disagree there (``representative`` and
+    ``coordinates``, and on the sphere ``orbit_barycentres``).  Reddens: a verb a row names deleted from its arm."""
     from orpheus.geometry.transformation import RigidMotion
 
+    build, names = _SET_READERS[label]
+    q = build()
+    verbs = {name: (q.action(RigidMotion.identity(3)).apply if name == "action" else getattr(q, name)) for name in names}
     column = _ONE_COORDINATE[:, None]
-    verbs = {"representative": q.representative, "action": q.action(RigidMotion.identity(3)).apply}
-    if hasattr(q, "orbit_barycentres"):  # the sphere arm's verb: a flat orbit space's orbit mean identifies no orbit
-        verbs["orbit_barycentres"] = q.orbit_barycentres
     answered = 0
     for name, verb in verbs.items():
         try:

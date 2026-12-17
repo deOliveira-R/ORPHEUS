@@ -286,7 +286,9 @@ def test_the_sphere_arm_answers_the_trivial_group() -> None:
     _, SphereQuotient, _ = _arms()
     q = SPHERE.quotient(Realization.trivial())
     assert type(q) is SphereQuotient
-    assert q._dropped_column is None and q.realization == SPHERE and q.section == q.cone.section
+    assert q._dropped_column is None and q.realization == SPHERE
+    # the section of the trivial group is the whole of R^3 with no wall: nothing is folded, so nothing is dropped
+    assert q.section.subspace.axes == (0, 1, 2) and q.section.chamber == ()
     x = np.array([[0.0, 0.6, 0.8], [0.36, 0.48, -0.8], [1.0, 0.0, 0.0]])
     assert q.section_lift.apply(q.orbit_coordinates(x)).tobytes() == x.tobytes()
     assert q.barycentre.codomain == SPHERE and q.barycentre.apply(x).tobytes() == x.tobytes()
@@ -527,3 +529,22 @@ def test_a_flat_base_has_its_own_generic_points() -> None:
     assert probe.shape == (4, 3) and q.base.contains(probe)
     assert q.descending_slots(_Odd()).tolist() == [True, False]
     assert q.orbit_volume.exponent == 2
+
+
+@pytest.mark.parametrize("label, rows", [("[-1,1]", [[0.1, 0.2]]), ("[-1,1]", [[[0.1]], [[0.2]]]), ("D^3", [[0.1, 0.2]])],
+                         ids=["interval-width-2", "interval-3-d", "ball-width-2"])
+def test_the_trivial_arm_reads_a_set_of_points_by_the_head_s_rule(label: str, rows: list) -> None:
+    """The trivial arm reads a set of points as every arm does (:meth:`Quotient._point_set`, then the width): an array
+    ``(n,)`` is ``n`` points of one coordinate, which ``representative`` answers as ``(n, 1)`` points of a one-dimensional
+    base, and an array of a width that is neither the base's nor the chart's, or of three axes, is refused by
+    ``coordinates`` and ``representative`` alike.  Reddens: the arm's own ``coordinates`` answering the array as it
+    stands, which took a width-2 point of ``[-1,1]`` and of ``D^3`` and a 3-D array."""
+    base, _ = _TRIVIAL_POINTS[label]
+    q = base.quotient(Realization.trivial(base.acting_dimension))
+    if base.ambient_dim == 1:
+        points = np.array([0.1, 0.2])
+        assert np.asarray(q.representative(points)).shape == (2, 1)
+        assert np.asarray(q.coordinates(points)).shape == (2,)
+    for verb in (q.coordinates, q.representative):
+        with pytest.raises(ValueError):
+            verb(np.array(rows))

@@ -227,7 +227,10 @@ def test_the_baseline_population_is_what_the_spec_states():
     assert BASELINE["commit"] == "c27830f5"
     assert len(RULES) == BASELINE["n_rules"] == 104
     assert len(FACTORS) == BASELINE["n_product_factor_rows"] == 42
-    assert sum(len(r["is_invariant_under"]) for r in RULES.values()) == 3242
+    # 3242 recorded at c27830f5; 28 more when the grown candidate sets were given their verdicts
+    # (``data/record_s5_added_verdicts.py``), so that every candidate carries one
+    assert sum(len(r["is_invariant_under"]) for r in RULES.values()) == 3242 + 28
+    assert sum(len(v) for v in BASELINE["verdicts_added"]["added"].values()) == 28
     finite = sum(len(r["certificate_permutations"]) for r in RULES.values())
     certified = sum(
         v is not None for r in RULES.values() for v in r["certificate_permutations"].values()
@@ -1039,6 +1042,14 @@ def test_the_record_is_downward_closed(label):
         for small in v:
             if gs[big].contains(gs[small]):
                 assert v[small], (label, big, small)
+
+
+@pytest.mark.parametrize("label", _ANSWERED)
+def test_every_candidate_carries_a_recorded_verdict(label):
+    """A candidate with no verdict is a group no verdict row reads, so its turning ``True`` would redden nothing."""
+    rule = RULES[label]
+    assert set(rule["candidates"]) <= set(rule["is_invariant_under"]), sorted(
+        set(rule["candidates"]) - set(rule["is_invariant_under"]))
 
 
 def test_candidate_groups_reads_the_unfolded_points():

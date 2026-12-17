@@ -2018,8 +2018,8 @@ class TestTheEmbeddingReadsTheLiftRatherThanSpellingItTwice:
     slab's own ``S^2/O2_x`` is the one axis where the two agree, which is why
     ``symmetry.py``'s own suite cannot see it.
 
-    (Since S5, 2026-10-19, the arm is ``PointSpace.ambient_points`` on the orbit space,
-    and ``_embedded_nodes`` is retired with ``orpheus.numerics.invariance``.)
+    (From S5, 2026-10-19, the arm was ``PointSpace.ambient_points`` on the orbit space, retired in its turn when the
+    orbit spaces were split by their base; ``_embedded_nodes`` is retired with ``orpheus.numerics.invariance``.)
 
     ⟹ the arm is RE-POINTED, not deleted: ``_embedded_nodes``'s axial branch
     reads ``measure.support.barycentre(nodes)`` (the barycentre was called ``lift``).  `[M]` that is ``array_equal`` to
