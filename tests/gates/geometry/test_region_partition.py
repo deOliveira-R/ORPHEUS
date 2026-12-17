@@ -577,8 +577,8 @@ def test_a_radial_end_that_leaves_the_whole_box_out_is_refused() -> None:
     """The law of the cuts read at the ends: every interval of a radial factor holds points of the box, so an upper end at or
     below the least distance and a lower end at or beyond the greatest one are refused, in the message of a cut. On
     [3, 4] x [4, 5] about the origin (distances exactly 5 to sqrt(41), about 6.40) the upper ends 0.5 and 5.0 and the lower
-    ends 7.0 and sqrt(41) rounded up are refused; the upper end 5.5 and the lower end 6.0 build (a domain refuses them later
-    as idle, a separate law). With a cut, the message names the empty interval: the cut 6.5 past the box leaves [6.5, 7.0) empty.
+    ends 7.0 and sqrt(41) rounded up are refused; the upper end 5.5 and the lower end 6.0 build (each interval holds points
+    of the box, and neither end is idle). With a cut, the message names the empty interval: the cut 6.5 past the box leaves [6.5, 7.0) empty.
     First red, on the tree before the law: all four builds. Reddened by: the law read at the cuts only."""
     from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 
