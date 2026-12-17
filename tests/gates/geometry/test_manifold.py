@@ -3029,20 +3029,18 @@ class TestR4TheDimensionLawIsAMaximumOverTheProbeSet:
         is read off the section and no longer from a probe set, so the sphere probe cannot invert anything there.
         The positive control is a probe set made of the poisoned row alone: it moves the exponent, so the probe is read.
         """
-        from orpheus.geometry import manifold as mod
-
         entry = RealSpace(3).quotient(Realization.o2("z"))
         assert entry.orbit_volume.exponent == 2  # the cylinder: a generic O(2)_z orbit is a circle
-        shipped = mod._generic_points
+        shipped = RealSpace._generic_probe
 
         def poisoned(base):
             points = np.array(shipped(base), copy=True)
             points[0] = np.array([0.0, 0.0, 1.0])  # ON the z-axis: an O(2)_z orbit of dimension 0
             return points
 
-        monkeypatch.setattr(mod, "_generic_points", poisoned)
+        monkeypatch.setattr(RealSpace, "_generic_probe", poisoned)
         assert entry.orbit_volume.exponent == 2  # the maximum over the set survives one bad row
-        monkeypatch.setattr(mod, "_generic_points", lambda base: np.array([[0.0, 0.0, 1.0]]))
+        monkeypatch.setattr(RealSpace, "_generic_probe", lambda base: np.array([[0.0, 0.0, 1.0]]))
         assert entry.orbit_volume.exponent == 1  # positive control: the probe set is what is read
 
     @pytest.mark.foundation

@@ -45,12 +45,14 @@ from orpheus.geometry.manifold import (
     REAL_LINE,
     SPHERE,
     GSpace,
+    POINT,
     Interval,
     LineQuotient,
     OrbitSpace,
     Ball,
     OrientedLines,
     PointSpace,
+    Product,
     Quotient,
     RealSpace,
 )
@@ -253,8 +255,10 @@ def test_a_line_quotient_is_not_a_quotient() -> None:
 def test_the_trivial_quotient_of_every_base_maps_onto_its_base() -> None:
     """``M/{e} -> M`` is the identity arrow on every arm: ``R^3/{e}`` and a line fibre's plane ``R^2/{e}`` (the flat arm)
     as much as ``S^2/{e}`` (the sphere arm, with no wall) and ``[-1,1]/{e}`` (the trivial arm).  Being trivial is the
-    group's property, not an arm's, so ``quotient_onto`` asks the group.  Reddens: a clause asking the class
-    ``TrivialQuotient``, which answers ``None`` on the three that are not trivial-arm members."""
+    group's property, not an arm's, so ``quotient_onto`` asks the group; the arrow is the trivial quotient's own section
+    lift, chart points in and points of the base out, so on a one-dimensional base a chart ``(n,)`` lands as ``(n, 1)``.
+    Reddens: a clause asking the class ``TrivialQuotient``, which answers ``None`` on the three that are not trivial-arm
+    members; the arrow spelled as the identity on arrays, which answers ``R^1/{e}``'s chart ``(n,)`` as ``(n,)``."""
     from orpheus.geometry.manifold import quotient_onto
 
     FlatQuotient, SphereQuotient, TrivialQuotient = _arms()
@@ -264,9 +268,13 @@ def test_the_trivial_quotient_of_every_base_maps_onto_its_base() -> None:
     assert {type(q) for q in spaces} == {FlatQuotient, SphereQuotient, TrivialQuotient}
     for q in spaces:
         arrow = quotient_onto(q, q.base)
-        assert arrow is not None, q.name
-        x = np.array([[0.1, 0.2, 0.3][: q.ambient_dim]])
+        assert arrow is not None and arrow.codomain == q.base, q.name
+        x = np.array([[0.36, 0.48, 0.8][: q.ambient_dim]])
         np.testing.assert_array_equal(arrow.apply(x), x)
+    line = RealSpace(1).quotient(Realization.trivial(1))
+    chart = np.array([0.3, -2.0, 5.0])
+    assert quotient_onto(line, line.base).apply(chart).tobytes() == chart[:, None].tobytes()
+    assert quotient_onto(line, line.base).apply(chart).shape == (3, 1)
 
 
 def test_the_sphere_arm_answers_the_trivial_group() -> None:
@@ -300,14 +308,14 @@ def _arm_bases() -> "dict[str, tuple[PointSpace, Realization]]":
 def test_the_base_names_its_arm_once_and_the_head_admits_only_that_arm() -> None:
     """The one admission law of the arms: the base names the arm of its orbit spaces once (``_arm``: the flat arm on
     ``R^d``, the sphere arm on ``S^2``, the trivial arm on a base no engine reads, none on an orbit space, whose own door
-    answers), the door builds that arm from the base and the group, and the head admits a base under an arm iff the arm
-    the base names is the class being built.  Over the 6 bases by the 3 arms: the 5 named pairs answer what the door
+    answers, so it names the abstract head, which is never built), the door builds that arm from the base and the group,
+    and the head admits a base under an arm iff the arm the base names is the class being built.  Over the 6 bases by the 3 arms: the 5 named pairs answer what the door
     answers, and the other 13 are refused by the law's message, before any arm's own admission.  Reddens: the head's
     check dropped (9 of the 13 are then admitted silently, each a second spelling or a space no derivation holds: a
     sphere arm on R^3 and on a ball, a flat arm on the sphere, a circle, an interval and a ball, and each of the three arms
     on an orbit space; the other 4 meet an arm's own refusal)."""
     arms = _arms()
-    named = {"R^3": arms[0], "S^2": arms[1], "S^1": arms[2], "[-1,1]": arms[2], "D^3": arms[2], "S^2/O2_x": None}
+    named = {"R^3": arms[0], "S^2": arms[1], "S^1": arms[2], "[-1,1]": arms[2], "D^3": arms[2], "S^2/O2_x": Quotient}
     built = refused = 0
     for label, (base, group) in _arm_bases().items():
         assert base._arm() is named[label], label
@@ -402,3 +410,120 @@ def test_the_trivial_group_s_section_is_the_whole_space_on_every_base(label: str
     base, d = _NON_FLAT_BASES[label]
     section = base.quotient(Realization.trivial(d)).section
     assert (section.subspace.axes, section.chamber, section.weyl_order) == (tuple(range(d)), (), 1)
+
+
+#: Every trivial quotient the tree builds, with points inside each base: the flat bases of one, two and three
+#: dimensions, the sphere, and the bases no orbit-space engine reads.
+_TRIVIAL_POINTS = {
+    "R^1": (RealSpace(1), [[-3.0], [0.5], [4.0]]),
+    "R^2": (RealSpace(2), [[-3.0, 1.0], [0.5, 0.25], [4.0, -7.0]]),
+    "R^3": (RealSpace(3), [[-3.0, 1.0, 2.0], [0.5, 0.25, -1.0], [4.0, -7.0, 0.0]]),
+    "S^2": (SPHERE, [[0.0, 0.6, 0.8], [0.36, 0.48, -0.8], [-1.0, 0.0, 0.0]]),
+    "S^1": (CIRCLE, [[0.6, 0.8], [-0.8, 0.6], [0.0, -1.0]]),
+    "[-1,1]": (COSINE_INTERVAL, [[-0.5], [0.2], [0.9]]),
+    "[0,1]": (Interval(0.0, 1.0), [[0.1], [0.5], [0.9]]),
+    "[0,inf)": (HALF_LINE, [[0.1], [2.0], [7.0]]),
+    "R": (REAL_LINE, [[-3.0], [0.5], [4.0]]),
+    "D^2": (Ball(2), [[0.1, 0.2], [-0.3, 0.4], [0.0, 0.0]]),
+    "D^3": (Ball(3), [[0.1, 0.2, 0.3], [-0.3, 0.4, 0.0], [0.0, 0.0, 0.0]]),
+}
+
+
+@pytest.mark.parametrize("label", sorted(_TRIVIAL_POINTS))
+def test_every_map_of_a_trivial_quotient_is_the_identity_in_the_shape_of_what_it_returns(label: str) -> None:
+    """The trivial group folds nothing, so on every base and every arm each map of ``M/{e}`` is the identity on values,
+    read by the derivation every group goes through (no branch on the trivial group); and the shape says what is
+    returned, on every arm alike: chart coordinates of one column are ``(n,)`` (``coordinates``,
+    ``orbit_coordinates``), points of the base are ``(n, d)`` (``representative``, the section lift), and the carry of
+    each point is the identity motion of ``R^d``.  Reddens: the chart of a one-dimensional trivial quotient answered as
+    ``(n, 1)`` (``R^1/{e}``'s ``coordinates`` and the trivial arm's ``orbit_coordinates`` before the shortcuts went),
+    or its lift as ``(n,)``; any map that moves a point."""
+    base, rows = _TRIVIAL_POINTS[label]
+    d = base.ambient_dim
+    q = base.quotient(Realization.trivial(base.acting_dimension))
+    x = np.array(rows, dtype=float)
+    chart = x[:, 0] if d == 1 else x
+    for point in x:
+        g = q.carry(point)
+        assert g.linear.tobytes() == np.eye(d).tobytes() and not np.any(g.translation), (label, point)
+    for verb in (q.coordinates, q.orbit_coordinates):
+        out = np.asarray(verb(x))
+        assert out.shape == chart.shape and out.tobytes() == chart.tobytes(), (label, verb.__name__, out.shape)
+    for out in (np.asarray(q.representative(x)), np.asarray(q.section_lift.apply(chart))):
+        assert out.shape == x.shape and out.tobytes() == x.tobytes(), (label, out.shape)
+
+
+@pytest.mark.parametrize("label", ["S^1", "[-1,1]", "D^3"])
+def test_the_trivial_arm_lifts_only_points_of_its_chart(label: str) -> None:
+    """The trivial arm's lift reads chart points like every arm's: a point of the chart is lifted to itself, and a point
+    outside it is the orbit coordinate of no orbit and is refused.  Reddens: the lift spelled as the identity on arrays,
+    which answers ``(5, 5)`` on the circle, ``3`` on the interval and ``(2, 0, 0)`` on the ball."""
+    base, rows = _TRIVIAL_POINTS[label]
+    q = base.quotient(Realization.trivial(base.acting_dimension))
+    inside = np.array(rows[:1], dtype=float)
+    assert np.asarray(q.section_lift.apply(inside)).tobytes() == inside.tobytes()
+    outside = {"S^1": [[5.0, 5.0]], "[-1,1]": [[3.0]], "D^3": [[2.0, 0.0, 0.0]]}[label]
+    with pytest.raises(ValueError, match="outside the orbit space's chart"):
+        q.section_lift.apply(np.array(outside))
+
+
+@pytest.mark.parametrize("arm", [0, 1, 2], ids=["flat", "sphere", "trivial"])
+def test_a_base_that_is_no_point_space_is_refused_by_its_type_first(arm: int) -> None:
+    """An arm built on a manifold no group acts on (the one-point space, a product of intervals) is refused by its type,
+    before the dimension law, which asks the base a question only a G-space answers.  Reddens: the dimension law asked
+    first, which answers an ``AttributeError`` (no ``acting_dimension``) in place of the type's refusal."""
+    cls = _arms()[arm]
+    for base in (POINT, Product(COSINE_INTERVAL, COSINE_INTERVAL)):
+        with pytest.raises(TypeError, match="is not a point space"):
+            cls(base, Realization.trivial())  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("label", ["S^2/O3", "R^3/T_xyz:O3"])
+def test_an_orbit_space_with_no_chart_column_still_reads_only_points_of_its_base(label: str) -> None:
+    """An orbit space whose chart has no column (a transitive group) answers ``(n, 0)`` for ``n`` points of its base,
+    and refuses an array that is not points of its base, like every other orbit space.  Reddens: the empty chart
+    answered before the width is read, which takes an array of width 7 for two points of the base."""
+    q = {"S^2/O3": lambda: SPHERE.quotient(Realization.o3()),
+         "R^3/T_xyz:O3": lambda: RealSpace(3).quotient(next(g for g in _translation_o3()))}[label]()
+    assert np.asarray(q.orbit_coordinates(np.array([[0.0, 0.6, 0.8], [1.0, 0.0, 0.0]]))).shape == (2, 0)
+    with pytest.raises(ValueError, match="reads points of the base"):
+        q.orbit_coordinates(np.ones((2, 7)))
+
+
+def _translation_o3() -> "list[Realization]":
+    from tests.gates.geometry._spatial_population import tabled_groups
+
+    return [g for g in tabled_groups() if g.name == "T_xyz:O3"]
+
+
+@pytest.mark.parametrize("label", ["R^3/sigma_x", "S^2/sigma_x", "S^1/e", "D^3/e"])
+def test_an_orbit_space_is_a_direction_set_iff_its_base_is(label: str) -> None:
+    """Whether the points are directions is the base's question, answered once by the head on every arm: an orbit space
+    of the sphere is a direction set, one of a flat base or of a circle or ball is not.  Reddens: an arm answering
+    other than its base (the flat arm answering ``True``, or the sphere arm ``False``)."""
+    q = {"R^3/sigma_x": lambda: RealSpace(3).quotient(Realization.mirror("x")),
+         "S^2/sigma_x": lambda: SPHERE.quotient(Realization.mirror("x")),
+         "S^1/e": lambda: CIRCLE.quotient(Realization.trivial(2)),
+         "D^3/e": lambda: Ball(3).quotient(Realization.trivial(3))}[label]()
+    assert q.is_direction_set is q.base.is_direction_set
+    assert q.is_direction_set is (q.base == SPHERE)
+
+
+class _Odd:
+    """A table of two functions on R^3: ``z``, invariant under ``O(2)_z``, and ``x``, which is not."""
+
+    @staticmethod
+    def evaluate(points: np.ndarray) -> np.ndarray:
+        return np.stack([points[:, 2], points[:, 0]], axis=1)
+
+
+def test_a_flat_base_has_its_own_generic_points() -> None:
+    """A flat base answers its own generic points, so a flat orbit space's descent probe needs no ``probe=``: on
+    ``R^3/O(2)_z`` the slot ``z`` descends and ``x`` does not, and the orbit volume reads the same points.  Reddens: the
+    generic points of a flat base kept beside the base (the descent probe then refuses for want of the points its own
+    orbit volume reads)."""
+    q = RealSpace(3).quotient(Realization.o2("z"))
+    probe = q.base._generic_probe()
+    assert probe.shape == (4, 3) and q.base.contains(probe)
+    assert q.descending_slots(_Odd()).tolist() == [True, False]
+    assert q.orbit_volume.exponent == 2

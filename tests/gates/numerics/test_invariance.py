@@ -966,3 +966,29 @@ def test_the_unfolded_points_of_a_trivial_orbit_space_are_its_points(label: str)
     got = np.asarray(_unfolded_points(base.quotient(Realization.trivial(base.acting_dimension)), points))
     assert got.shape == points.shape, (got.shape, points.shape)
     np.testing.assert_allclose(got, points, rtol=0.0, atol=1e-15)
+
+
+def test_the_unfolded_points_refuse_an_arm_they_do_not_name() -> None:
+    """The candidate points are read by the arm's own case: the flat arm by a continuous group is refused at the declared
+    boundary, and an orbit space of an arm the reader does not name is refused as such, never read as a flat one.
+    Reddens: the flat refusal spelled as the head's case, which answers a new arm with the flat arm's message."""
+    from orpheus.geometry.manifold import Quotient, RealSpace
+    from orpheus.numerics.measure import _unfolded_points
+
+    nodes = np.array([[0.0, 0.6, 0.8]])
+    with pytest.raises(ValueError, match="candidate-points"):
+        _unfolded_points(RealSpace(3).quotient(Realization.o2("z")), nodes)
+
+    class _AnotherArm(Quotient):  # an arm of the head the reader does not name
+        def _admit(self) -> None: ...
+        def _realization(self): return RealSpace(3)
+        def orbit_coordinates(self, points): return points
+        def _section_lift(self, chart): return chart
+        fundamental_domain = None  # type: ignore[assignment]
+        def isotropy(self, point): return self.by
+
+    stray = object.__new__(_AnotherArm)
+    object.__setattr__(stray, "base", RealSpace(3))
+    object.__setattr__(stray, "by", Realization.o2("z"))
+    with pytest.raises(TypeError, match="no arm of"):
+        _unfolded_points(stray, nodes)
