@@ -22,6 +22,8 @@ from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.colouring import ColouringSymmetry, FaceIsometry, UncomputedSymmetries
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
+from orpheus.geometry.domain import Domain
+from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
@@ -370,11 +372,44 @@ _REALIZATION = Entry(
 )
 
 
+def _domain(**over) -> Domain:
+    kw = dict(
+        quotient=RealSpace(3).quotient(group_of(CoordSystem.CARTESIAN, 1)),
+        regions=RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.5), Bounded(2.0)),), Box((0.5,), (2.0,))),
+        materials=(0, 1), roles=FrozenMapping({Face(0, -1): 0, Face(0, 1): 1}),
+    )
+    kw.update(over)
+    return Domain(**kw)  # type: ignore[arg-type]
+
+
+_DOMAIN = Entry(
+    cls=Domain, base=_domain, parts=("quotient", "regions", "materials", "roles"),
+    perturb={
+        "quotient": (leg("the hollow cylinder's orbit space", lambda: _domain(quotient=RealSpace(3).quotient(group_of(CoordSystem.CYLINDRICAL, 1)))),),
+        "regions": (
+            leg("a cut", lambda: _domain(regions=RegionPartition((LevelCuts(Level.axis(0), (1.25,), Bounded(0.5), Bounded(2.0)),), Box((0.5,), (2.0,))))),
+            leg("the box", lambda: _domain(regions=RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.5), Bounded(2.5)),), Box((0.5,), (2.5,))))),
+        ),
+        "materials": (leg("swapped", lambda: _domain(materials=(1, 0))),),
+        "roles": (
+            leg("a tag", lambda: _domain(roles=FrozenMapping({Face(0, -1): 2, Face(0, 1): 1}))),
+            leg("a deck for a tag", lambda: _domain(roles=FrozenMapping({Face(0, -1): 0, Face(0, 1): MirrorDeck()}))),
+            leg("swapped between faces", lambda: _domain(roles=FrozenMapping({Face(0, -1): 1, Face(0, 1): 0}))),
+        ),
+    },
+    pairs=(
+        ("two builds", _domain, _domain),
+        ("the roles in another order", _domain, lambda: _domain(roles=FrozenMapping({Face(0, 1): 1, Face(0, -1): 0}))),
+        ("the factory", _domain, lambda: Domain.slab((0.5, 1.0, 2.0), (0, 1), left=0, right=1)),
+        ("numpy material ids", _domain, lambda: _domain(materials=np.array([0, 1]))),
+    ),
+)
+
 ROSTER: tuple[Entry, ...] = (
     _GEOMETRY, _RIGID_MOTION, _PARTITION,
     _BOX, _LEVEL, _BOUNDED, _UNBOUNDED, _LEVEL_CUTS, _REGION_PARTITION,
     _MIRROR_DECK, _TRANSLATION_DECK, _FACE_ISOMETRY, _COLOURING_SYMMETRY, _UNCOMPUTED_SYMMETRIES,
-    _COORDINATE_SUBSPACE, _LATTICE, _REALIZATION,
+    _COORDINATE_SUBSPACE, _LATTICE, _REALIZATION, _DOMAIN,
 )
 
 

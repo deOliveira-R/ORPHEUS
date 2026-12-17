@@ -27,12 +27,15 @@ from __future__ import annotations
 import functools
 import math
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
+
+if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
 
 __all__ = ["Bounded", "Box", "End", "Level", "LevelCuts", "RegionPartition", "Unbounded"]
 
@@ -58,16 +61,6 @@ def _finite_points(points: object, dimension: int | None, what: str) -> np.ndarr
     if not np.all(np.isfinite(p)):
         raise ValueError("a non-finite value is in no interval")
     return p
-
-
-class _NamedFace(Protocol):
-    """What :meth:`Box.position` reads of a face: its axis and its outward sign (a :class:`~orpheus.geometry.face.Face`)."""
-
-    @property
-    def axis(self) -> int: ...
-
-    @property
-    def sign(self) -> int: ...
 
 
 @dataclass(frozen=True, eq=False)
@@ -111,11 +104,11 @@ class Box(ContentIdentity):  # concept: regions | role: component | kind: set
                 return False
         return True
 
-    def position(self, face: _NamedFace) -> float:
+    def position(self, face: "Face") -> float:
         """The coordinate of a face of the box along its own axis: the lower corner's on a ``-1`` face, the upper's on a ``+1``.
 
-        ``face`` is read for its ``axis`` and ``sign`` (a :class:`~orpheus.geometry.face.Face`; this module imports nothing
-        from the rest of ``geometry/``). Raises ``ValueError`` when the face's axis is not an axis of the box.
+        ``face`` is read for its ``axis`` and ``sign``; :class:`~orpheus.geometry.face.Face` is imported for the annotation
+        only, so at run time this module still imports nothing from the rest of ``geometry/``. Raises ``ValueError`` when the face's axis is not an axis of the box.
         """
         axis, sign = face.axis, face.sign
         if not 0 <= axis < self.dimension:
