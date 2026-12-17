@@ -712,8 +712,10 @@ permutes its tangent frame, so a ``FaceFrameInflow`` reading a tangential coordi
 
 **What the value is.** :class:`~orpheus.geometry.colouring.ColouringSymmetry` holds ``elements`` with the identity first, one element
 or two for a slab: the *stabiliser of the fundamental domain* (a slab whose two faces carry a ``TranslationDeck`` has an orbifold that
-is a circle, which has more reflections than :math:`x \mapsto a + b - x`; the value stays the stabiliser until a full deck group
-lands). The reflection is in :math:`H` when all three of these hold, for the breakpoints :math:`b_0 < \dots < b_n` of the material
+is a circle, which has more reflections than :math:`x \mapsto a + b - x`; the value stays the stabiliser of the slab's
+fundamental domain, and the group the decks generate is a separate, derived object,
+:attr:`Domain.deck_group <orpheus.geometry.domain.Domain.deck_group>`, computed from the roles on every read and never stored,
+:ref:`domain-derived-groups`). The reflection is in :math:`H` when all three of these hold, for the breakpoints :math:`b_0 < \dots < b_n` of the material
 *runs*:
 
 #. every mirrored breakpoint :math:`(b_0 + b_n) - b_{n-i}` agrees with :math:`b_i` under the geometry's one coordinate-agreement

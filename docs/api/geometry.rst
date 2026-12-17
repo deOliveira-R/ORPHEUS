@@ -331,6 +331,17 @@ theory page cites.
    :members:
    :show-inheritance:
 
+The domain
+----------
+
+:class:`~orpheus.geometry.domain.Domain` is a box in an orbit space with its region partition, one material per region and
+one role per face; its faces, its deck group and its symmetry are derived from those four fields and never stored. The theory
+is :ref:`domain-the-domain`.
+
+.. automodule:: orpheus.geometry.domain
+   :members:
+   :show-inheritance:
+
 .. automodule:: orpheus.geometry.chord
    :members:
    :show-inheritance:

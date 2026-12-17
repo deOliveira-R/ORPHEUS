@@ -137,6 +137,9 @@ tests/gates/numerics/w1/test_axis_digest_record_794.py
 tests/gates/geometry/test_face.py
 tests/gates/numerics/test_metric_side.py
 tests/gates/geometry/test_region_partition.py
+tests/gates/geometry/test_domain.py
+tests/gates/geometry/test_domain_parity.py
+tests/gates/geometry/test_realization_about.py
 tests/gates/geometry/test_spatial_group.py
 tests/gates/numerics/test_indicator_basis_locate.py
 tests/gates/cross_method/test_locator_one_home.py
