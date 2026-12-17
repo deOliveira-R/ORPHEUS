@@ -33,7 +33,7 @@ from tools.concept_table.paths import DEBT_FILE, ROOT, SEED_FILE, TABLE_FILE
 
 pytestmark = pytest.mark.foundation
 
-EXPECTED_CONCEPTS = 89
+EXPECTED_CONCEPTS = 90
 
 
 class Uninstallable(Exception):
@@ -96,7 +96,7 @@ def _red(findings, needle: str = "") -> bool:
 
 # --- G0 ---------------------------------------------------------------------------------------------------------
 
-def test_g0_table_is_well_formed_and_has_89_rows():
+def test_g0_table_is_well_formed_and_has_90_rows():
     m, w = ct(), world()
     assert len(w.concepts) == EXPECTED_CONCEPTS
     findings = m.checks.check_table(w.concepts, _known_layers(), EXPECTED_CONCEPTS, m.checks.doc_labels(ROOT / "docs"), m.checks.function_resolver(ROOT))
@@ -187,7 +187,7 @@ def test_g2_mutations():
     cat = {c.id: c for c in w.concepts}
     assert isinstance(cat["algorithm"].head, ct().table.MissingHead), "precondition of the control"
     heads = [c.id for c in w.concepts if isinstance(c.head, ct().table.ClassHead)]
-    assert len(heads) == 65, "control: 65 class-head concepts, one head each"  # 64 until U1 added geometry.face.Face
+    assert len(heads) == 66, "control: 66 class-head concepts, one head each"  # 65 until U7a added geometry.domain.Domain; 64 until U1 added geometry.face.Face
 
 
 # --- G3 ---------------------------------------------------------------------------------------------------------

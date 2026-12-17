@@ -596,6 +596,16 @@ ruling = "O23"
 sum = "orpheus/numerics/observable.py:Observable"
 
 [[concept]]
+id = "domain"
+name = "Domain"
+definition = "the fundamental domain of a problem: a box in an orbit space, its region partition, one material per region and one role per face; its deck group and its symmetry derived"
+kind = "set"
+phase = "structure"
+layer = "geometry"
+wave = "W6"
+ruling = "O23"
+
+[[concept]]
 id = "orbit"
 name = "Orbit space"
 definition = "an orbit space M/G with its fundamental domain"

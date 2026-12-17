@@ -97,11 +97,11 @@ Summary
    * - quantity
      - count
    * - classes
-     - 707
+     - 708
    * - concepts
-     - 89
+     - 90
    * - classes by role: ``head``
-     - 65
+     - 66
    * - classes by role: ``arm``
      - 130
    * - classes by role: ``weld``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 93
+     - 94
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -131,7 +131,7 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 65
+     - 66
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
@@ -459,6 +459,17 @@ The concepts
      - part 2
      - - ``orpheus.values.digest.digest`` (``orpheus/values/digest.py``)
        - ``orpheus.values.digest.hexdigest`` (``orpheus/values/digest.py``)
+   * - :ref:`domain <concept-domain>`
+     - Domain
+     - the fundamental domain of a problem: a box in an orbit space, its region partition, one material per region and one role per face; its deck group and its symmetry derived
+     - set
+     - structure
+     - geometry
+     - W6
+     - O23
+     - ``Domain`` (``orpheus/geometry/domain.py``)
+     - head 1
+     -
    * - :ref:`driver <concept-driver>`
      - Driver
      - the loop that runs an algorithm and its estimator (T12: "the loop is the solution phase's")
@@ -1705,6 +1716,15 @@ digest
 
 - ``_ByEquality`` (``orpheus/values/content.py``) ``morphism``
 - ``_Exactly`` (``orpheus/values/content.py``) ``morphism``
+
+.. _concept-domain:
+
+domain
+~~~~~~
+
+.. rubric:: head
+
+- ``Domain`` (``orpheus/geometry/domain.py``) ``set``
 
 .. _concept-driver:
 
