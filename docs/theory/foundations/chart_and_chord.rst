@@ -3040,8 +3040,12 @@ a closed form the references keep in
 ``orpheus.derivations.common.body_forms``, numpy only and importing no
 group object, so that a closed reference is insulated from production's
 numerics; ``tests/gates/derivations/test_body_forms.py`` holds its
-values bitwise to a captured table,
-``tests/gates/geometry/_tables/chart_lines.py``.
+values to a captured table, ``tests/gates/geometry/_tables/chart_lines.py``:
+the retired chart's readings recorded as values at 16 points per row,
+compared within 4 ulp, and exactly where no ``sin`` or ``cos`` is
+involved (the axes, the flags, the bounds). Until ruling S55 the table
+held sha256 digests of the arrays' bytes, which pin one platform's libm:
+three rows were red on Linux and green on macOS.
 
 The definition
 --------------
@@ -3603,7 +3607,7 @@ is not a distance, otherwise ``IMPACT`` with three kept columns and
 :math:`(b, \theta) = (0.3, 0.7)` on the cylinder 10.430500504411
 (:math:`8\pi\sin^2 0.7`), and at :math:`\mu = -0.3` on the slab
 1.88495559215388 (:math:`2\pi \cdot 0.3`); ``test_body_forms.py`` holds
-the box's values bitwise to the captured table
+the box's values within 4 ulp to the captured table
 ``tests/gates/geometry/_tables/chart_lines.py``.
 
 **The sphere: O(3).** :math:`O(3)` is transitive on directions, and the
@@ -3824,8 +3828,8 @@ Which test carries which label is the generated matrix's to say
   the test's own rule at L1, the representative lines and the refusals
   (:ref:`chart-and-chord-line-box`);
 - ``tests/gates/derivations/test_body_forms.py``: the references' table
-  by hand per coordinate word, and its readings bit for bit against the
-  captured table ``tests/gates/geometry/_tables/chart_lines.py``;
+  by hand per coordinate word, and its readings within 4 ulp against the
+  values of the captured table ``tests/gates/geometry/_tables/chart_lines.py``;
   ``test_body_forms_agree.py``: production's derived answers against the
   table (:ref:`chart-and-chord-line-agreement`);
 - ``test_chart_retired.py``: the retirement held structurally: no

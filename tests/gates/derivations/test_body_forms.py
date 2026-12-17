@@ -7,18 +7,18 @@ retired ``Chart`` and trimmed to what a reference reads. This file holds the tab
 - its rows by hand, per coordinate word (the kept columns, the radial flag, the singular strata, the volume density,
   the projected speed and the beam density): the rows of the retired ``tests/gates/geometry/test_chart.py`` that read
   these members, every expected value unchanged;
-- the retired ``Chart``'s own readings, bit for bit (sha256 of float64 bytes), on the points the capture used: the line
-  box (``CHART_LINES``) and the direction box at ten points (``DIRECTION_DOMAIN``), both recorded on the base tree by
-  ``scratch/ontology/w6/open/U6/tables/capture_u6.py`` into ``tests/gates/geometry/_tables/chart_lines.py``. The
-  stabiliser and the impact parameter the capture also recorded are not read: no reference reads either member, so
-  the table does not carry them.
+- the retired ``Chart``'s own readings, as recorded VALUES at 16 points per row compared within 4 ulp of
+  ``max(1, |value|)``, and exactly where no libm is involved (the axes, the flags, the bounds, the scalar density): the
+  line box (``CHART_LINES``) and the direction box at ten points (``DIRECTION_DOMAIN``), captured on the tree of
+  e84034549 (the last commit with the ``Chart``) by ``scratch/ontology/w6/open/U6/pass4/probes/capture_s55.py`` into
+  ``tests/gates/geometry/_tables/chart_lines.py``. Until ruling S55 the arrays were sha256 digests of their float64
+  bytes, which pin one platform's ``sin`` and ``cos``: three rows were red on Linux. The stabiliser the
+  capture also recorded is not read: no reference reads it.
 
 The direction box's and the line box's laws are ``test_body_forms_directions.py`` and ``test_body_forms_lines.py``;
 the agreement with production's derived answers is ``test_body_forms_agree.py``.
 """
 from __future__ import annotations
-
-import hashlib
 
 import mpmath as mp
 import numpy as np
@@ -90,12 +90,24 @@ def test_the_beam_density_of_each_word() -> None:
     np.testing.assert_array_equal(_SLAB.beam_density(b, omega), np.full(3, 0.28))
 
 
-# ── the retired Chart's readings, bit for bit ───────────────────────────────────────────────────────────────────────
+# ── the retired Chart's readings, as recorded values ────────────────────────────────────────────────────────────────
+
+_ULPS = 4
+_RECORDED = 16  # the points per row the capture recorded: the box's two corners, then the sample's next 14
 
 
-def _digest(a) -> str:
-    """sha256 of the float64 bytes, the encoding the capture recorded the retired ``Chart`` with."""
-    return hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=float)).tobytes()).hexdigest()
+def _recorded(rows) -> np.ndarray:
+    """A recorded reading, read back from its rows of hex floats."""
+    return np.array([[float.fromhex(v) for v in row] for row in rows])
+
+
+def _assert_reads(got, rows, what: str) -> None:
+    """``got`` at the recorded points equals the record within ``_ULPS`` ulp of ``max(1, |value|)``: a value through
+    ``sin`` or ``cos`` is libm's, which differs between platforms by an ulp, so its bytes are not pinned."""
+    want = _recorded(rows)
+    got = np.asarray(got, dtype=float)[:_RECORDED].reshape(want.shape)
+    np.testing.assert_allclose(got, want, rtol=0.0, atol=0.0 + _ULPS * _EPS * float(np.maximum(1.0, np.abs(want)).max()),
+                               err_msg=what)
 
 
 def _points(seed: int, bounds, n: int = 2001) -> np.ndarray:
@@ -119,30 +131,31 @@ def _unhex(bounds) -> tuple:
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("name", sorted(CHART_LINES), ids=[n.lower() for n in sorted(CHART_LINES)])
-def test_the_line_box_reads_the_retired_chart_bitwise(name: str) -> None:
-    """[S1] Axes, the representative lines' feet and directions (sampled in the capture's bounds), the density, the beam density and the projected
-    speed equal the retired ``Chart(coord).line_domain()`` / ``Chart.beam_density`` / ``Chart.projected_speed`` bit for
-    bit. First red `[M]` 2026-12-16 (pass 2): one ulp moved in the sphere's line density misses its digest."""
+def test_the_line_box_reads_the_retired_chart(name: str) -> None:
+    """[S1] The axes exactly; the representative lines' feet and directions (sampled in the capture's bounds), the
+    density, the beam density and the projected speed equal the retired ``Chart(coord).line_domain()`` /
+    ``Chart.beam_density`` / ``Chart.projected_speed`` at the 16 recorded points within 4 ulp."""
     forms, record = BodyForms(CoordSystem[name]), CHART_LINES[name]
     box = forms.line_box
     assert box.axes == record["axes"]
     q = _points(0, _unhex(record["bounds"]))
     lines = box.lines(q)
-    assert _digest(lines.foot) == record["foot"]
-    assert _digest(lines.direction) == record["direction"]
-    assert _digest(box.density(q)) == record["density"]
+    _assert_reads(lines.foot, record["foot"], "foot")
+    _assert_reads(lines.direction, record["direction"], "direction")
+    _assert_reads(box.density(q)[:, None], record["density"], "density")
     b = np.random.default_rng(1).uniform(0.0, 3.0, 2001)
     omega = np.random.default_rng(2).normal(size=(2001, 3))
     omega /= np.linalg.norm(omega, axis=1)[:, None]
-    assert _digest(forms.beam_density(b, omega)) == record["beam_density"]
-    assert _digest(forms.projected_speed(omega)) == record["projected_speed"]
+    _assert_reads(forms.beam_density(b, omega)[:, None], record["beam_density"], "beam density")
+    _assert_reads(forms.projected_speed(omega)[:, None], record["projected_speed"], "projected speed")
 
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("key", sorted(DIRECTION_DOMAIN), ids=[k.lower().replace(":", "_") for k in sorted(DIRECTION_DOMAIN)])
-def test_the_direction_box_reads_the_retired_chart_bitwise(key: str) -> None:
-    """[S1] At each of the capture's ten points, the stratum flag, the axes, the bounds, the density and the
-    representative directions equal the retired ``Chart(coord).directions_at(c)`` bit for bit."""
+def test_the_direction_box_reads_the_retired_chart(key: str) -> None:
+    """[S1] At each of the capture's ten points, the stratum flag, the axes, the bounds and the density exactly, and
+    the representative directions at the 16 recorded points within 4 ulp, equal the retired
+    ``Chart(coord).directions_at(c)``."""
     name, c = key.split(":")
     box = BodyForms(CoordSystem[name]).directions_at(float(c))
     record = DIRECTION_DOMAIN[key]
@@ -150,14 +163,17 @@ def test_the_direction_box_reads_the_retired_chart_bitwise(key: str) -> None:
     assert box.axes == record["axes"]
     assert _hexbounds(box.bounds) == record["bounds"]
     assert float(box.density).hex() == record["density"]
-    assert _digest(box.direction(_points(0, box.bounds))) == record["direction"]
+    _assert_reads(box.direction(_points(0, box.bounds)), record["direction"], "direction")
 
 
 @pytest.mark.foundation
-def test_the_digest_reading_moves_with_one_ulp() -> None:
-    """X1 for the two bitwise rows: one ulp moved in one reading misses the record."""
+def test_the_recorded_reading_refuses_a_value_moved_past_its_tolerance() -> None:
+    """X1 for the two recorded rows: the sphere's line density read as recorded passes, and one value moved by twice
+    the tolerance (8 ulp of ``max(1, |value|)``) is refused."""
     box = _SPH.line_box
-    density = box.density(_points(0, _unhex(CHART_LINES["SPHERICAL"]["bounds"])))
-    assert _digest(density) == CHART_LINES["SPHERICAL"]["density"]
-    density[5] = np.nextafter(density[5], np.inf)
-    assert _digest(density) != CHART_LINES["SPHERICAL"]["density"]
+    density = box.density(_points(0, _unhex(CHART_LINES["SPHERICAL"]["bounds"])))[:, None]
+    _assert_reads(density, CHART_LINES["SPHERICAL"]["density"], "density")
+    scale = float(np.maximum(1.0, np.abs(density[:_RECORDED])).max())
+    density[5] += 2 * _ULPS * _EPS * scale
+    with pytest.raises(AssertionError):
+        _assert_reads(density, CHART_LINES["SPHERICAL"]["density"], "density")
