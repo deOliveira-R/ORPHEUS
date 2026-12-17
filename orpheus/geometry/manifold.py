@@ -372,7 +372,7 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
 _Arm = TypeVar("_Arm", bound="Quotient", covariant=True)
 
 
-class _NamesArm(Protocol[_Arm]):
+class _NamesArm(Protocol[_Arm]):  # concept: orbit | role: interface | kind: set
     """A base that names the arm of its orbit spaces (:meth:`PointSpace._arm`): the one table of the arms, read by the
     door at run time and by the type of :meth:`PointSpace.quotient` for the type checker."""
 
@@ -2074,7 +2074,7 @@ def quotient_onto(source: Manifold, target: Manifold) -> ManifoldMap | None:
 
 
 @dataclass(frozen=True)
-class _Induced:
+class _Induced:  # concept: orbit | role: part | kind: morphism
     r"""The apply of the induced map :math:`M/K \to M/H` (:math:`K \subseteq H`): a point of the source, in either of its
     coordinate systems (:meth:`Quotient._given_as_base_points`), sent to the target's orbit coordinate.  A point of the
     base is read by the target as it stands; a chart point of the source is lifted to the base first by the source's
