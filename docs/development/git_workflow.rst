@@ -383,9 +383,8 @@ wins, and the file holds options only, no command and no other profile.
 The same line with ``--plain`` after ``tools.jobs gate`` (and
 ``--out $JOB_OUT/gate`` unchanged) runs the tree under the plain
 interpreter, the one the CI plain job uses, and compares against
-``tools/jobs/baselines/c3_not_slow_plain.json``: 183 red of 22,686 collected,
-the 182 of the ``-O`` baseline and one gate that demanded ``-O`` in its first
-line and no longer does (run ``20261216-002940-gate-plain-base``, 2026-12-15).
+``tools/jobs/baselines/c3_not_slow_plain.json``: 182 red of 23,122 collected
+(run ``20261217-020309-gate-waveC3-plain``, 2026-12-16).
 ``gate compare`` refuses a run against a baseline of the other interpreter and
 names both.
 

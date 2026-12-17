@@ -1,17 +1,17 @@
 {
- "about": "The not-slow gate without -O at 3e0d1cad9, c3-highcpu-22, 2026-12-15.",
+ "about": "The not-slow gate without -O at e84034549, c3-standard-8, 2026-12-16.",
  "host": {
   "cpu_model": "Intel(R) Xeon(R) Platinum 8481C CPU @ 2.70GHz",
   "machine": "x86_64",
   "system": "Linux"
  },
- "commit": "3e0d1cad910609ae91d0133a4f34da2bd40d73a4",
+ "commit": "e84034549074f9ff31b1b29196f5ef9804495f69",
  "marker": "not slow",
  "interpreter": "plain",
  "targets": [
   "tests/gates"
  ],
- "collected_count": 22686,
+ "collected_count": 23122,
  "red": [
   "tests/gates/cp/test_cp_boundary_carry.py::test_the_carry_of_the_cp_solves[cylinder-white_1.0]",
   "tests/gates/cp/test_cp_boundary_carry.py::test_the_carry_of_the_cp_solves[slab-vacuum]",
@@ -140,7 +140,6 @@
   "tests/gates/numerics/test_invariance_composition.py::TestAgreementWithTheRecord::test_the_rule_did_not_move[registry|ProductQuadrature|n_mu=10,n_phi=19]",
   "tests/gates/numerics/test_invariance_composition.py::TestAgreementWithTheRecord::test_the_rule_did_not_move[registry|ProductQuadrature|n_mu=9,n_phi=17]",
   "tests/gates/numerics/test_level_symmetric_nodes.py::test_S2_is_BIT_IDENTICAL_to_the_pre_337_rule",
-  "tests/gates/numerics/w1/test_frame_measure_sign.py::test_a_frame_refuses_an_indefinite_gram",
   "tests/gates/sn/architecture/test_sn_boundary_binding.py::test_the_hollow_inner_witness",
   "tests/gates/sn/architecture/test_wave2_carry.py::test_the_carry_of_the_slab_inflow",
   "tests/gates/sn/architecture/test_wave2_carry.py::test_the_carry_of_the_solves[cylinder-mirror]",
