@@ -187,7 +187,7 @@ fingerprint = "blake2b:9da12f58ae2d6dfa2158811d6f2ff028f04ba284253ab4daa973e0fb5
 
 [[seed]]
 class = "orpheus/numerics/basis/descent.py::Descent"
-fingerprint = "blake2b:52a4037d208911be10749c3ae6dcaccb9776bc9eef2930d3e2c36b562c118cdd"
+fingerprint = "blake2b:6f82dd592843dba55fa17ca79dbdbe7940108d197eb3603a668e8da972771914"
 
 [[seed]]
 class = "orpheus/numerics/coupled_system.py::CoupledField"

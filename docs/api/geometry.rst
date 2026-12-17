@@ -233,7 +233,15 @@ the space the motions act on, and
 :data:`~orpheus.geometry.manifold.ORIENTED_LINES`), each with its own
 ``quotient``. Their orbit spaces share the head
 :class:`~orpheus.geometry.manifold.OrbitSpace` (a base, a group and the
-name ``base/by``). The orbit space of the lines is a
+name ``base/by``). The orbit space of a point space is a
+:class:`~orpheus.geometry.manifold.Quotient`, built by the arm its base
+names once: :class:`~orpheus.geometry.manifold.FlatQuotient` on
+:math:`\mathbb{R}^d` (a flat section and its chamber),
+:class:`~orpheus.geometry.manifold.SphereQuotient` on the sphere (the level
+set of the flat one, for every group, the trivial one included, with the
+orbit barycentre), and :class:`~orpheus.geometry.manifold.TrivialQuotient`
+for the trivial group on a base no derivation reads (the circle, the
+interval, the ball, which it maps onto themselves). The orbit space of the lines is a
 :class:`~orpheus.geometry.manifold.LineQuotient`, a bundle over the
 directions whose fibre over a direction,
 :meth:`~orpheus.geometry.manifold.LineQuotient.over`, is a
@@ -280,7 +288,18 @@ theory page cites.
    :members: name
 
 .. autoclass:: orpheus.geometry.manifold.PointSpace
-   :members: quotient, ambient_points, acting_dimension
+   :members: quotient, acting_dimension
+
+.. autoclass:: orpheus.geometry.manifold.Quotient
+   :members: carry, representative, coordinates, isotropy
+
+.. autoclass:: orpheus.geometry.manifold.FlatQuotient
+   :members: section, orbit_volume, angular_chart
+
+.. autoclass:: orpheus.geometry.manifold.SphereQuotient
+   :members: section, barycentre, orbit_barycentres
+
+.. autoclass:: orpheus.geometry.manifold.TrivialQuotient
 
 .. autoclass:: orpheus.geometry.manifold.OrientedLines
    :members: quotient, line, columns
@@ -377,7 +396,7 @@ The orbit volume
 
 :class:`~orpheus.geometry.orbit_volume.OrbitVolume` is the density :math:`c\,T'(r)` of Lebesgue measure on the orbit space
 of a group acting on :math:`\mathbb{R}^d`, derived from the group by
-:attr:`Quotient.orbit_volume <orpheus.geometry.manifold.Quotient.orbit_volume>` (the derivation is
+:attr:`FlatQuotient.orbit_volume <orpheus.geometry.manifold.FlatQuotient.orbit_volume>` (the derivation is
 :ref:`manifold-orbit-space-key`).
 
 .. automodule:: orpheus.geometry.orbit_volume
