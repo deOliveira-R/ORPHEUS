@@ -64,7 +64,7 @@ import numpy as np
 from orpheus.geometry.colouring import coordinates_agree
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
-from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, Quotient, RealSpace
+from orpheus.geometry.manifold import ORIENTED_LINES, FlatQuotient, LineQuotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import scaled_norm
@@ -312,13 +312,13 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         The rigid motion carrying the canonical frame to space; the identity by default.
     """
 
-    quotient: Quotient
+    quotient: FlatQuotient
     levels: LevelCuts
     pose: RigidMotion = field(default_factory=lambda: RigidMotion.identity(3))
 
     def __post_init__(self) -> None:
         q = self.quotient
-        if not (isinstance(q, Quotient) and q.base == RealSpace(3) and q.section.dimension == 1):
+        if not (isinstance(q, FlatQuotient) and q.base == RealSpace(3) and q.section.dimension == 1):
             raise ValueError(
                 f"a concentric partition cuts the one-dimensional orbit coordinate of a spatial orbit space of R^3; got "
                 f"{getattr(q, 'name', q)!r}"
@@ -871,7 +871,7 @@ def _level_cuts(breakpoints: "tuple[float, ...] | list[float] | np.ndarray") -> 
         raise ValueError(f"a concentric partition has at least two breakpoints, its two ends; got {r!r}")
     return LevelCuts(Level.axis(0), r[1:-1], Bounded(r[0]), Bounded(r[-1]))
 
-def _line_image(quotient: Quotient, line: Line) -> "RadialImage | AxialImage":
+def _line_image(quotient: FlatQuotient, line: Line) -> "RadialImage | AxialImage":
     """The body of :meth:`ConcentricPartition.image`, on lines of the canonical frame."""
     kept = list(quotient.by.transverse_axes)
     kept_foot = line.foot[..., kept]

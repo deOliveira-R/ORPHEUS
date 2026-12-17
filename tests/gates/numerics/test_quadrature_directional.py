@@ -293,12 +293,14 @@ def test_q4_5_every_derived_mirror_permutation_really_is_its_reflection(
     q = build()
     # The canonical R^3 embedding, from its one home. This line used to
     # hand-roll it as ``column_stack([q.axis_cosines(a) for a in range(3)])``
-    # — a Pattern-2 duplicate of the support's ``ambient_points``, and one that only worked
+    # — a Pattern-2 duplicate of where a node sits (``direction_points``), and one that only worked
     # because ``axis_cosines`` silently padded a suppressed axis with zeros.
     # Phase 0.2 made that padding a refusal, which is what surfaced the
     # duplicate: applying a RigidMotion needs POINTS of R^3, and minting them
     # is the embedding's job, not an accessor's.
-    nodes3 = q.support.ambient_points(q.nodes)
+    from tests.gates.geometry._geometry_oracles import direction_points
+
+    nodes3 = direction_points(q.support, q.nodes)
     available = []
     for axis in (0, 1, 2):
         pi = q.ordinate_permutation(_mirror(axis))

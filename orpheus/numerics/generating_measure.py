@@ -220,11 +220,12 @@ from .recurrence import (
 from orpheus.geometry.manifold import (
     COSINE_INTERVAL,
     HALF_LINE,
+    FlatQuotient,
     Interval,
     Manifold,
     Quotient,
-    RealSpace,
-    Sphere,
+    SphereQuotient,
+    TrivialQuotient,
 )
 
 # The two working precisions (decimal digits) a rule is computed at. Each
@@ -952,10 +953,9 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
       group's name: any transitive action lands there.
 
     ``None`` keeps one meaning: no shipped ``ReferenceMeasure`` spells this
-    pushforward.  Every other (base, group) pair is refused, so an
-    orbit space the law does not admit cannot silently read as "no reference".
-    The admission law (``manifold._admit``) is the only door that mints a ``Quotient``, and the answer is read from the
-    structure it admits, never from a list of groups:
+    pushforward.  The answer is read from the arm of the orbit space, which its base names
+    (:meth:`PointSpace.quotient <orpheus.geometry.manifold.PointSpace.quotient>`), and from the structure the arm's
+    admission law lets in, never from a list of groups:
 
     * on the sphere, a group with a continuous rotation that fixes its axis pointwise (``rotation_axis``, the
       :math:`O(2)_a`) answers ``LEGENDRE``; every other entry answers ``None``: the mirror groups' weighted disks, half
@@ -963,26 +963,24 @@ def pushforward_reference(orbit_space: Quotient) -> ReferenceMeasure | None:
       :math:`[0, 1]` (the uniform cosine folded at the equator: Lebesgue on the interval up to the constant 2, which no
       exactness claim carries, but no ``ReferenceMeasure`` names the half of ``LEGENDRE``'s support), and the point;
     * on a flat base every orbit space answers ``None`` (the declared pushforward boundary, below);
-    * any other base is refused, so an orbit space a later law admits cannot silently read as "no reference".
+    * on a base no orbit-space engine reads (the trivial arm) the orbit space is the base, and the answer is ``None``;
+    * an arm outside the closed sum is refused, so an orbit space a later arm admits cannot silently read as "no
+      reference".
     """
-    match orbit_space.base, orbit_space.by:
-        case _, group if group.is_trivial:
+    match orbit_space:
+        case TrivialQuotient():
             return None
-        case Sphere(), group if group.rotation_axis is not None:
+        case SphereQuotient(by=group) if group.rotation_axis is not None:
             return LEGENDRE
-        case Sphere(), _:
+        case SphereQuotient():
             return None
-        case RealSpace(), _:
+        case FlatQuotient():
             # SCOPE-BOUNDARY[pushforward] machinery: a ReferenceMeasure on a half-line (r**2 dr, 2 pi r dr on [0, inf));
-            # ruling: the orchestrator, 2026-12-15, ontology_w6_spec 2.2: the orbit volume (Quotient.orbit_volume) is the
-            # density, and no shipped measure type spells its pushforward;
+            # ruling: the orchestrator, 2026-12-15, ontology_w6_spec 2.2: the orbit volume (FlatQuotient.orbit_volume) is
+            # the density, and no shipped measure type spells its pushforward;
             # revisit: when the half-line measures are minted.
             return None
-        case _:
-            raise NotImplementedError(
-                f"no pushforward reference is derived for the orbit space {orbit_space.name}: the law admits orbit spaces "
-                "of the sphere (LEGENDRE for S^2/O(2)_a, None for the rest) and of a flat base (None)."
-            )
+    raise TypeError(f"{orbit_space.name} is no arm of the closed sum FlatQuotient | SphereQuotient | TrivialQuotient")
 
 
 __all__ = [

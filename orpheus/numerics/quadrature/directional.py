@@ -114,7 +114,7 @@ from .rules_sphere import LevelStructure, lebedev_sphere, level_symmetric_sn
 #: names a real axis this rule has quotiented away (mean zero, a genuine
 #: answer), while ``i >= 3`` names no axis at all. Matches the width of the
 #: base's ambient space every orbit-space entry lifts into
-#: (:meth:`~orpheus.geometry.manifold.Quotient.orbit_barycentres`).
+#: (:meth:`~orpheus.geometry.manifold.SphereQuotient.orbit_barycentres`).
 _DIRECTION_AMBIENT_DIM = 3
 
 

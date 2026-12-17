@@ -10,12 +10,12 @@ the section of a transitive group was spelled; its orbit is all of space, one po
 rotation and its translations), never :class:`~orpheus.geometry.orbit_volume.OrbitVolume` nor the section's derived data:
 
 - the orbit volume through a section point, counted or measured from the orbit itself, against ``orbit_volume.at`` read at
-  the point's :attr:`~orpheus.geometry.manifold.Quotient.radial_column`;
+  the point's :attr:`~orpheus.geometry.manifold.FlatQuotient.radial_column`;
 - the section lift is a right inverse of the orbit coordinate, bitwise;
 - the orbit coordinate is constant on orbits, under sampled elements with random rotation angles and translations;
 - the orbit space's dimension is 3 minus the generic orbit dimension;
-- the barycentre answers exactly where the orbit mean is injective (no translation, no lattice, every section axis fixed by
-  every element).
+- the flat orbit space has no barycentre, and the reason is the oracle's: the orbit mean is injective (no translation, no
+  lattice, every section axis fixed by every element) for the trivial group alone among the tabled groups.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.manifold import Quotient, RealSpace
+from orpheus.geometry.manifold import SPHERE, Quotient, RealSpace
 from orpheus.geometry.spatial_group import Section, group_of
 from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from orpheus.geometry.transformation import RigidMotion
@@ -109,7 +109,7 @@ def _mean_is_injective(g: Realization, section_axes: "tuple[int, ...]") -> bool:
     )
 
 
-def _fail(bad: "list[tuple]") -> None:
+def _fail(bad: "list[tuple] | list[str]") -> None:
     if bad:
         groups = sorted({b if isinstance(b, str) else b[0] for b in bad})
         pytest.fail(f"{len(groups)} law-admitted quotient(s) disagree with the oracle ({len(bad)} readings): {groups}; first: {bad[:3]}")
@@ -181,18 +181,21 @@ def test_the_dimension_law(law: "list[Realization]") -> None:
     _fail(bad)
 
 
-def test_the_barycentre_answers_exactly_where_the_orbit_mean_is_injective(law: "list[Realization]") -> None:
-    verdicts = collections.Counter()
-    for g in law:
-        q = E3.quotient(g)
-        try:
-            q.barycentre
-            answered = True
-        except ValueError:
-            answered = False
-        verdicts[(answered, _mean_is_injective(g, q.section.subspace.axes))] += 1
-    assert set(verdicts) <= {(True, True), (False, False)}, dict(verdicts)
-    assert verdicts[(True, True)] >= 1 and verdicts[(False, False)] >= 1, dict(verdicts)  # both arms are reached
+def test_the_flat_arm_has_no_barycentre_because_the_mean_identifies_only_the_trivial_group_s_orbits(
+    law: "list[Realization]",
+) -> None:
+    """The orbit mean is a member of the sphere's orbit spaces, not of the flat ones, and the injectivity oracle
+    (``_mean_is_injective``) is the reason: among the tabled groups it admits the trivial group and no other.  A linear
+    group that moves something has vectors whose orbit mean is 0, the mean of the origin's orbit, and a group with
+    translations or a lattice has orbits with no mean, so on a flat base the mean tells the orbits apart for the trivial
+    group alone, where it is the identity.  On the sphere the norm gives back what the mean loses for some groups, so the
+    sphere arm keeps the member with its named refusal (``test_spatial_quotient.py``, G3k).  The positive control: the
+    sphere arm has the member.  Reddens: a flat orbit space that answers a barycentre, or a tabled group other than the
+    trivial one whose orbit mean the oracle calls injective."""
+    assert hasattr(SPHERE.quotient(Realization.mirror("x")), "barycentre")
+    _fail([g.name for g in law if hasattr(E3.quotient(g), "barycentre")])
+    admitted = {g.name for g in law if _mean_is_injective(g, E3.quotient(g).section.subspace.axes)}
+    assert admitted == {Realization.trivial().name}, admitted
 
 
 #: The scales of the isotropy law, from the least subnormal to near the largest double.

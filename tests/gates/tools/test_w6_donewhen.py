@@ -311,7 +311,7 @@ def test_dw1_reads_its_target_on_its_planted_module_and_a_lost_control_exits_two
     returns 0; the same row with the module absent returns 1. With one static row's ``control`` replaced by a
     module that does not trigger it, ``main`` returns 2 even though the other rows are red (2 takes
     precedence over 1)."""
-    from orpheus.geometry.manifold import Quotient
+    from orpheus.geometry.manifold import FlatQuotient
     mod = script()
     name = "_w6_dw1_control"
     (tmp_path / f"{name}.py").write_text(textwrap.dedent("""\
@@ -327,7 +327,7 @@ def test_dw1_reads_its_target_on_its_planted_module_and_a_lost_control_exits_two
 
     class StubSpace:
         def quotient(self, g: object) -> object:
-            return object.__new__(Quotient)
+            return object.__new__(FlatQuotient)  # a concrete arm: the head is abstract
 
     dw1 = tuple(row for row in mod.ROWS if row.id == "DW1")
     assert len(dw1) == 1

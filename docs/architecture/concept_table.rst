@@ -97,27 +97,27 @@ Summary
    * - quantity
      - count
    * - classes
-     - 702
+     - 707
    * - concepts
      - 89
    * - classes by role: ``head``
      - 65
    * - classes by role: ``arm``
-     - 127
+     - 130
    * - classes by role: ``weld``
      - 75
    * - classes by role: ``part``
-     - 128
+     - 129
    * - classes by role: ``component``
      - 76
    * - classes by role: ``interface``
-     - 32
+     - 33
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 89
+     - 93
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -125,7 +125,7 @@ Summary
    * - classes by kind: ``element``
      - 209
    * - classes by kind: ``morphism``
-     - 197
+     - 198
    * - classes by kind: ``record``
      - 161
    * - classes by kind: ``apparatus``
@@ -849,12 +849,12 @@ The concepts
      - W6
      - O23
      - ``OrbitSpace`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 2, part 1, component 5, annex 1
+     - head 1, arm 5, part 2, component 5, interface 1, annex 1
      - - ``orpheus.geometry.orbit_volume.OrbitVolume.at`` (``orpheus/geometry/orbit_volume.py``)
        - ``orpheus.geometry.manifold.LineQuotient.over`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.LineFibre.density`` (``orpheus/geometry/manifold.py``)
-       - ``orpheus.geometry.manifold.Quotient.orbit_volume`` (``orpheus/geometry/manifold.py``)
-       - ``orpheus.geometry.manifold.Quotient.angular_chart`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.FlatQuotient.orbit_volume`` (``orpheus/geometry/manifold.py``)
+       - ``orpheus.geometry.manifold.FlatQuotient.angular_chart`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.Quotient.invariant_presentation`` (``orpheus/geometry/manifold.py``)
        - :ref:`manifold-orbit-space <manifold-orbit-space>`
        - :ref:`manifold-orbit-space-stabiliser <manifold-orbit-space-stabiliser>`
@@ -2506,12 +2506,16 @@ orbit
 
 .. rubric:: arm
 
+- ``FlatQuotient`` (``orpheus/geometry/manifold.py``) ``set``
 - ``LineQuotient`` (``orpheus/geometry/manifold.py``) ``set``
 - ``Quotient`` (``orpheus/geometry/manifold.py``) ``set``
+- ``SphereQuotient`` (``orpheus/geometry/manifold.py``) ``set``
+- ``TrivialQuotient`` (``orpheus/geometry/manifold.py``) ``set``
 
 .. rubric:: part
 
 - ``FundamentalDomain`` (``orpheus/geometry/manifold.py``) ``set``
+- ``_Induced`` (``orpheus/geometry/manifold.py``) ``morphism``
 
 .. rubric:: component
 
@@ -2520,6 +2524,10 @@ orbit
 - ``LineFibre`` (``orpheus/geometry/manifold.py``) ``set``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``
 - ``Section`` (``orpheus/geometry/spatial_group.py``) ``element``
+
+.. rubric:: interface
+
+- ``_NamesArm`` (``orpheus/geometry/manifold.py``) ``set``
 
 .. rubric:: annex
 

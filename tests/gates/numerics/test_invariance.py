@@ -45,8 +45,11 @@ from orpheus.geometry.symmetry import _distinct_azimuths, _maximal
 
 
 def _embedded(measure):
-    """The measure's ambient points (``PointSpace.ambient_points``; ``_embedded_nodes`` until S5)."""
-    return measure.support.ambient_points(measure.nodes)
+    """Where the measure's nodes sit in R^3 (``direction_points``; ``PointSpace.ambient_points`` from S5 until the orbit spaces were split by their base,
+    ``_embedded_nodes`` before)."""
+    from tests.gates.geometry._geometry_oracles import direction_points
+
+    return direction_points(measure.support, measure.nodes)
 
 
 def candidate_groups(measure):
@@ -934,3 +937,58 @@ class TestR2OrdinatePermutationIsUnchanged:
                 np.testing.assert_array_equal(np.asarray(pi.indices), want)
 
 
+
+
+def _trivial_points() -> "dict[str, tuple]":
+    """The 8 point spaces of ambient dimension below 3, each with three points of its own and its own trivial group."""
+    from orpheus.geometry.manifold import CIRCLE, COSINE_INTERVAL, HALF_LINE, REAL_LINE, Ball, Interval, RealSpace
+
+    t = np.array([0.3, 1.7, 4.0])
+    line = np.array([[-0.5], [0.25], [0.75]])
+    return {
+        "S^1": (CIRCLE, np.column_stack([np.cos(t), np.sin(t)])),
+        "[-1,1]": (COSINE_INTERVAL, line), "[0,inf)": (HALF_LINE, np.abs(line)), "R": (REAL_LINE, line),
+        "[0,1]": (Interval(0.0, 1.0), np.abs(line)), "R^1": (RealSpace(1), line),
+        "R^2": (RealSpace(2), np.array([[0.5, -1.0], [2.0, 0.25], [-3.0, 1.5]])),
+        "D^2": (Ball(2), np.array([[0.5, -0.25], [0.0, 0.5], [-0.25, 0.125]])),
+    }
+
+
+@pytest.mark.parametrize("label", ["S^1", "[-1,1]", "[0,inf)", "R", "[0,1]", "R^1", "R^2", "D^2"])
+def test_the_unfolded_points_of_a_trivial_orbit_space_are_its_points(label: str) -> None:
+    """On the trivial group of a space acted on in dimension 1 or 2, the points a measure reads its candidate groups from
+    (``_unfolded_points``) are the points given: the trivial group has one image of each.  Reddens: the trivial group of
+    space (dimension 3) taken on a base of lower dimension, whose images index a column the base does not have (an
+    ``IndexError`` on all 8 bases before each base was given its own trivial group)."""
+    from orpheus.numerics.measure import _unfolded_points
+
+    base, points = _trivial_points()[label]
+    got = np.asarray(_unfolded_points(base.quotient(Realization.trivial(base.acting_dimension)), points))
+    assert got.shape == points.shape, (got.shape, points.shape)
+    np.testing.assert_allclose(got, points, rtol=0.0, atol=1e-15)
+
+
+def test_the_unfolded_points_refuse_an_arm_they_do_not_name() -> None:
+    """The candidate points are read by the arm's own case: the flat arm by a continuous group is refused at the declared
+    boundary, and an orbit space of an arm the reader does not name is refused as such, never read as a flat one.
+    Reddens: the flat refusal spelled as the head's case, which answers a new arm with the flat arm's message."""
+    from orpheus.geometry.manifold import Quotient, RealSpace
+    from orpheus.numerics.measure import _unfolded_points
+
+    nodes = np.array([[0.0, 0.6, 0.8]])
+    with pytest.raises(ValueError, match="candidate-points"):
+        _unfolded_points(RealSpace(3).quotient(Realization.o2("z")), nodes)
+
+    class _AnotherArm(Quotient):  # an arm of the head the reader does not name
+        def _admit(self) -> None: ...
+        def _realization(self): return RealSpace(3)
+        def orbit_coordinates(self, points): return points
+        def _section_lift(self, chart): return chart
+        fundamental_domain = None  # type: ignore[assignment]
+        def isotropy(self, point): return self.by
+
+    stray = object.__new__(_AnotherArm)
+    object.__setattr__(stray, "base", RealSpace(3))
+    object.__setattr__(stray, "by", Realization.o2("z"))
+    with pytest.raises(TypeError, match="no arm of"):
+        _unfolded_points(stray, nodes)

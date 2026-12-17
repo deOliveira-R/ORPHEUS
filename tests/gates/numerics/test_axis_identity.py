@@ -24,7 +24,7 @@ from orpheus.numerics.index_set import IndexSet
 from orpheus.numerics.metric import NoForm
 from orpheus.values.content import content_digest
 from orpheus.numerics.frame import GalerkinFrame, PetrovGalerkinFrame
-from orpheus.geometry.manifold import SPHERE, Quotient
+from orpheus.geometry.manifold import SPHERE, Quotient, SphereQuotient
 from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.quadrature import Quadrature
@@ -288,7 +288,8 @@ def test_O3_the_direction_reads_are_the_declared_sites():
 
     def _is_door_function(fn) -> bool:
         """A function that tests BOTH ``Sphere`` and ``Quotient`` by class, in any spelling: one ``isinstance`` over the pair, two separate ``isinstance`` calls, ``case Sphere() | Quotient(base=Sphere())``."""
-        return {"Sphere", "Quotient"} <= _tested_class_names(fn)
+        names = _tested_class_names(fn)
+        return "Sphere" in names and bool(names & {"Quotient", "FlatQuotient", "SphereQuotient", "TrivialQuotient"})
 
     for f in root.rglob("*.py"):
         tree = ast.parse(f.read_text())
@@ -315,6 +316,7 @@ def test_O3_the_direction_reads_are_the_declared_sites():
         ("orpheus/numerics/measure.py", "phase"),
         ("orpheus/numerics/frame_faces.py", "_harmonic_basis"),
         ("orpheus/numerics/quadrature/directional.py", "reading_of"),
+        ("orpheus/geometry/manifold.py", "is_direction_set"),  # TrivialQuotient: M/{e} is a direction set iff M is
     }
     planted = ast.parse("def f(x):\n    match x:\n        case FromQuadrature(q):\n            pass\n")
     assert any(_is_case_spelling(n) for n in ast.walk(planted)), "CENSUS BROKEN: the case spelling is blind to a planted member"
@@ -327,6 +329,7 @@ def test_O3_the_direction_reads_are_the_declared_sites():
         "two separate isinstance calls": "def f(m):\n    if isinstance(m, Sphere):\n        return 1\n    if isinstance(m, Quotient):\n        return 2\n",
         "case Quotient(base=Sphere()) beside isinstance Sphere": "def f(m):\n    if isinstance(m, Sphere):\n        return 1\n    match m:\n        case Quotient(base=Sphere()):\n            return 2\n",
         "isinstance over a tuple and a case": "def f(m):\n    match m:\n        case Sphere():\n            pass\n    return isinstance(m, (Quotient,))\n",
+        "an arm of the point quotient beside Sphere": "def f(m):\n    return isinstance(m, (Sphere, SphereQuotient))\n",
     }
     blind = [name for name, src in spellings.items() if not any(_is_door_function(fn) for fn in ast.walk(ast.parse(src)) if isinstance(fn, ast.FunctionDef))]
     assert not blind, f"CENSUS BROKEN: the door walker is blind to the planted spellings {blind}"
@@ -360,10 +363,10 @@ def test_Q1_a_quotient_has_a_content_digest_and_its_sympy_fields_are_not_content
     assert content_digest(sx) == content_digest(gauss_legendre_on_polar_orbit(8, "x").support)
     # The quotient IS its key, so its fields are exactly (base, by), both compared; the SymPy presentation and
     # every other datum are derived members, cached on the instance and never part of its value or its content.
-    compare = {f.name: f.compare for f in dataclasses.fields(Quotient)}
+    compare = {f.name: f.compare for f in dataclasses.fields(SphereQuotient)}
     assert compare == {"base": True, "by": True}
-    untouched = Quotient(SPHERE, Realization.o2("x"))
-    touched = Quotient(SPHERE, Realization.o2("x"))
+    untouched = SphereQuotient(SPHERE, Realization.o2("x"))
+    touched = SphereQuotient(SPHERE, Realization.o2("x"))
     touched.invariant_presentation, touched.section, touched.realization  # noqa: B018 -- fill the instance caches
     assert "invariant_presentation" in vars(touched) and "invariant_presentation" not in vars(untouched)
     assert content_digest(touched) == content_digest(untouched) == content_digest(sx)

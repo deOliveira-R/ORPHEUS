@@ -33,7 +33,7 @@ import collections
 import numpy as np
 import pytest
 
-from orpheus.geometry.manifold import SPHERE, Quotient
+from orpheus.geometry.manifold import SPHERE, SphereQuotient
 from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from orpheus.geometry.transformation import RigidMotion
 from tests.gates.geometry._orbit_population import sphere_hand_count, translation_free_groups
@@ -41,7 +41,8 @@ from tests.gates.geometry._orbit_population import sphere_hand_count, translatio
 _E = np.eye(3)
 
 #: The hand table of the realizations: (dimension, measure of the chart set, the label after the base's name).  The
-#: measure is the length of an interval or the area of a planar set as a fraction of the unit disk's.
+#: measure is the length of an interval or the area of a planar set as a fraction of the unit disk's; ``None`` where the
+#: chart is no planar set (the trivial group's, which is the sphere itself, and the point).
 SHAPE = {
     "Trivial": (2, None, None),
     "sigma_x": (2, 1.0, "D^2"), "sigma_y": (2, 1.0, "D^2"), "sigma_z": (2, 1.0, "D^2"),
@@ -62,7 +63,7 @@ def _admitted_by_the_door(group: Realization) -> bool:
 
 
 @pytest.fixture(scope="module")
-def entries() -> "dict[str, Quotient]":
+def entries() -> "dict[str, SphereQuotient]":
     return {name: SPHERE.quotient(g) for name, g in sphere_hand_count().items()}
 
 
@@ -106,9 +107,12 @@ def _sampled_linears(group: Realization, rng: np.random.Generator, n: int = 6) -
     return out
 
 
-def _chart_grid(q: Quotient) -> np.ndarray:
-    """The points of a 41-per-axis grid of [-1, 1]^k that the realization admits, in the chart's own shape."""
+def _chart_grid(q: SphereQuotient) -> np.ndarray:
+    """The points of a 41-per-axis grid of [-1, 1]^k that the realization admits, in the chart's own shape; on a chart
+    that is the sphere itself (the trivial group's, three columns) a seeded set of points of the sphere."""
     k = q.realization.ambient_dim
+    if k == 3:
+        return _sphere_points(400, 5)
     t = np.linspace(-1.0, 1.0, 41)
     if k == 1:
         return t[np.array([bool(q.realization.contains(np.array([v]))) for v in t])]
@@ -136,10 +140,10 @@ def test_the_sphere_law_admits_exactly_the_hand_count() -> None:
     assert not missing and not extra, f"refused but in the hand count: {missing}; admitted outside it: {extra}"
 
 
-def test_the_section_lift_is_a_right_inverse_onto_the_fundamental_domain(entries: "dict[str, Quotient]") -> None:
+def test_the_section_lift_is_a_right_inverse_onto_the_fundamental_domain(entries: "dict[str, SphereQuotient]") -> None:
     bad = []
     for name, q in entries.items():
-        if q.by.is_trivial or q.realization.dim == 0:
+        if q.realization.dim == 0:
             continue
         c = _chart_grid(q)
         lifted = np.asarray(q.section_lift(c))
@@ -150,7 +154,7 @@ def test_the_section_lift_is_a_right_inverse_onto_the_fundamental_domain(entries
     _fail(bad)
 
 
-def test_the_orbit_coordinate_is_constant_on_orbits(entries: "dict[str, Quotient]") -> None:
+def test_the_orbit_coordinate_is_constant_on_orbits(entries: "dict[str, SphereQuotient]") -> None:
     rng, bad = np.random.default_rng(20261216), []
     for name, q in entries.items():
         x = _sphere_points(200, 1)
@@ -162,12 +166,10 @@ def test_the_orbit_coordinate_is_constant_on_orbits(entries: "dict[str, Quotient
     _fail(bad)
 
 
-def test_the_orbit_coordinate_separates_orbits(entries: "dict[str, Quotient]") -> None:
+def test_the_orbit_coordinate_separates_orbits(entries: "dict[str, SphereQuotient]") -> None:
     """Two points with one coordinate are in one orbit: the lift of a point's coordinate lies in the point's orbit."""
     bad = []
     for name, q in entries.items():
-        if q.by.is_trivial:
-            continue
         x = _sphere_points(400, 2)
         lifted = np.asarray(q.section_lift(q.orbit_coordinates(x)))
         n = sum(not _same_orbit(q.by, a, b) for a, b in zip(x, lifted))
@@ -176,17 +178,21 @@ def test_the_orbit_coordinate_separates_orbits(entries: "dict[str, Quotient]") -
     _fail(bad)
 
 
-def test_the_realization_is_the_image_of_the_sphere(entries: "dict[str, Quotient]") -> None:
+def test_the_realization_is_the_image_of_the_sphere(entries: "dict[str, SphereQuotient]") -> None:
     bad = []
     full = _chart_grid(SPHERE.quotient(Realization.mirror("x")))  # the unit disk on the grid
     for name, q in entries.items():
         dim, measure, _ = SHAPE[name]
         if q.dim != dim:
             bad.append((name, "dimension", q.dim))
-        if q.by.is_trivial or dim == 0:
+        if dim == 0:
             continue
         if not q.realization.contains(np.asarray(q.orbit_coordinates(_sphere_points(400, 3)))):
             bad.append((name, "a sphere point lands outside the realization"))
+        if measure is None:  # the chart is the sphere itself, no planar set: the realization is the base, by hand
+            if q.realization != SPHERE:
+                bad.append((name, "the chart of the trivial group is not the sphere", q.realization.name))
+            continue
         grid = _chart_grid(q)
         got = (grid.max() - grid.min()) if dim == 1 else len(grid) / len(full)
         if abs(got - measure) > (1e-12 if dim == 1 else 0.06):
@@ -194,7 +200,7 @@ def test_the_realization_is_the_image_of_the_sphere(entries: "dict[str, Quotient
     _fail(bad)
 
 
-def test_an_axial_chart_keeps_its_rotation_axis(entries: "dict[str, Quotient]") -> None:
+def test_an_axial_chart_keeps_its_rotation_axis(entries: "dict[str, SphereQuotient]") -> None:
     """On every axial entry the chart reads the axial coordinate (on D_inf,h, |Omega_a|), whatever the axis: the unit norm
     determines the orbit circle's radius, the wall that is not the rotation axis."""
     bad = []
@@ -209,12 +215,12 @@ def test_an_axial_chart_keeps_its_rotation_axis(entries: "dict[str, Quotient]") 
         assert np.array_equal(lifted[:, a], w)
 
 
-def test_every_nontrivial_entry_has_a_wall(entries: "dict[str, Quotient]") -> None:
-    walled = [name for name, q in entries.items() if not q.by.is_trivial and q.section.chamber]
+def test_every_nontrivial_entry_has_a_wall(entries: "dict[str, SphereQuotient]") -> None:
+    walled = [name for name, q in entries.items() if q.section.chamber]
     assert len(walled) == 14, walled
 
 
-def test_the_realization_is_labelled_by_its_walls(entries: "dict[str, Quotient]") -> None:
+def test_the_realization_is_labelled_by_its_walls(entries: "dict[str, SphereQuotient]") -> None:
     bad = [(name, q.realization.name) for name, q in entries.items()
            if SHAPE[name][2] is not None and q.realization.name != SHAPE[name][2]]
     _fail(bad)
@@ -267,7 +273,7 @@ def _conjugate(group: Realization, P: np.ndarray) -> Realization:
 
 
 def test_the_dropped_column_is_equivariant_except_on_the_finite_groups_with_several_walls(
-        entries: "dict[str, Quotient]") -> None:
+        entries: "dict[str, SphereQuotient]") -> None:
     """The dropped column is a theorem on the axial and full rotation groups and a declared convention on a finite group
     (the first wall): over the 15 entries and the 6 permutations of the axes (90 pairs), the conjugate entry
     :math:`P G P^T` keeps the image under :math:`P` of the columns :math:`G` keeps on 77 pairs, and on 13 it does not,
@@ -283,7 +289,7 @@ def test_the_dropped_column_is_equivariant_except_on_the_finite_groups_with_seve
             conjugate = _conjugate(q.by, P)
             assert conjugate in by_group, (name, perm)
             pairs += 1
-            if q.by.is_trivial or q.realization.dim == 0:
+            if q.realization.dim == 0:
                 continue
             image = sorted(int(np.flatnonzero(P[:, c])[0]) for c in q._chart_columns)
             if image != sorted(entries[by_group[conjugate]]._chart_columns):

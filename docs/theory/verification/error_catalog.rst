@@ -7042,7 +7042,7 @@ older entries classify against.
      point of :math:`S^2`. Now that every entry's lift is that same
      projector, the one-sentence restatement covers the whole catalogue
      rather than one family, and the type that refuses it is
-     the codomain of :attr:`~orpheus.geometry.manifold.Quotient.barycentre`
+     the codomain of :attr:`~orpheus.geometry.manifold.SphereQuotient.barycentre`
      (once a stored field ``lift_codomain``, now derived from the base: the ball on a sphere base),
      read by the consumer, rather than a literal a call site asserts
      (:ref:`manifold-lift`).
@@ -7097,7 +7097,7 @@ older entries classify against.
      *field* rather than something a call site asserts. Three arrows
      were typed, and one of them is exactly this defect's:
      ``barycentre`` (since retired in favour of
-     :attr:`Quotient.barycentre <orpheus.geometry.manifold.Quotient.barycentre>`, then called ``lift``), the orbit-barycentre
+     :attr:`SphereQuotient.barycentre <orpheus.geometry.manifold.SphereQuotient.barycentre>`, then called ``lift``), the orbit-barycentre
      map :math:`\mu \mapsto \mu\,\hat e_a` out of
      :math:`S^2/O(2)_a`, whose codomain is
      :class:`~orpheus.geometry.manifold.Ball`\ ``(3)`` — because
@@ -7121,8 +7121,8 @@ older entries classify against.
      (`[M]` bit-identical on 12 rows), so the Pattern-2 twin was
      collapsed and only the forgery remained. ⚠ Since #429 tracker 2.2b
      (2026-09-02) that read goes one hop further, through the entry's
-     own :attr:`Quotient.barycentre
-     <orpheus.geometry.manifold.Quotient.barycentre>` (then ``lift``) — and since #434 R4
+     own :attr:`SphereQuotient.barycentre
+     <orpheus.geometry.manifold.SphereQuotient.barycentre>` (then ``lift``) — and since #434 R4
      (2026-09-03) that lift is a stored **field** rather than a branch
      on the group's tag, and it is the barycentre on **every**
      catalogued entry rather than on the axial family alone: one
@@ -7134,7 +7134,7 @@ older entries classify against.
      it. `[M]` the identity is unmoved across both steps:
      ``array_equal`` on the same 12 rows, on a pinned pre-change tree,
      on the 2.2b tree and after R4 alike; and the ENTRY POINT is now
-     :meth:`~orpheus.geometry.manifold.Quotient.orbit_barycentres`,
+     :meth:`~orpheus.geometry.manifold.SphereQuotient.orbit_barycentres`,
      renamed from ``ambient_representatives`` because on the ambient
      width it no longer passes points through as representatives — it
      projects them, which is what makes the name true on both arms

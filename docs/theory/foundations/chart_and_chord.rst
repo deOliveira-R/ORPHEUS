@@ -45,8 +45,8 @@ Key facts
   coordinate map of that orbit space, the orbit coordinate; no class
   carries the name (:ref:`chart-and-chord-chart`).
 - **The measure has one density, and it is the area of a level set.**
-  The orbit volume :attr:`Quotient.orbit_volume
-  <orpheus.geometry.manifold.Quotient.orbit_volume>` and
+  The orbit volume :attr:`FlatQuotient.orbit_volume
+  <orpheus.geometry.manifold.FlatQuotient.orbit_volume>` and
   :meth:`CoordSystem.measure_density
   <orpheus.geometry.coord.CoordSystem.measure_density>` both read the
   derivative of the one definition, :math:`c_d\,d\,r^{d-1}`
@@ -2485,7 +2485,9 @@ of two kinds. :class:`~orpheus.geometry.manifold.PointSpace` is a space
 whose points are points of an ambient Euclidean space the motions act on
 (the sphere, the ball, the circle, the interval, :math:`\mathbb{R}^n`, and
 a :class:`~orpheus.geometry.manifold.Quotient` of one of them), and it
-owns ``ambient_points``. :class:`~orpheus.geometry.manifold.OrientedLines`
+names the arm of its orbit spaces once (the flat arm on
+:math:`\mathbb{R}^n`, the sphere arm on the sphere, the trivial arm on a
+base no derivation reads). :class:`~orpheus.geometry.manifold.OrientedLines`
 is the lines, the one instance
 :data:`~orpheus.geometry.manifold.ORIENTED_LINES` (name ``lines_R3``,
 dimension 4, ambient dimension 6, acted on by the motions of

@@ -78,12 +78,17 @@ def _measure_from_1d_quad(q) -> DiscreteMeasure:
 
 
 def _candidates_of(measure: DiscreteMeasure):
-    """The candidate groups of a measure: ``symmetry.candidate_groups`` on its ambient
-    points, at the old default position window (S5: until then the free
-    ``invariance.candidate_groups(measure)``)."""
-    return candidate_groups(
-        measure.support.ambient_points(measure.nodes), atol=_node_window(WEIGHT_ATOL)
-    )
+    """The candidate groups of a measure, the set the measure reads them from: ``symmetry.candidate_groups`` on its
+    unfolded points (``_unfolded_points``: on a fold by a finite group, every image of every node's representative; the
+    orbit barycentres by a continuous group; the nodes off an orbit space), at the old default position window (S5: until
+    then the free ``invariance.candidate_groups(measure)``).  Until the orbit spaces were split by their base this read
+    the orbit barycentres on every fold (``PointSpace.ambient_points``, since retired), a point set the measure does not
+    read; on a fold by a finite group the unfolded points have more distinct azimuths, so the set grows by the cyclic and
+    dihedral groups of their divisors, every one a ``False`` verdict, and the verdict of every group the old set held is
+    unchanged."""
+    from orpheus.numerics.measure import _unfolded_points
+
+    return candidate_groups(_unfolded_points(measure.support, measure.nodes), atol=_node_window(WEIGHT_ATOL))
 
 
 # ============================================================================
@@ -1470,6 +1475,8 @@ class TestTheFoldIsInvariantUnderExactlyTheGroupsThatDescendAndClose:
         "Dinfh": False, "Ih": False,
         "O2_x": False, "O2_y": False, "O2_z": False, "O3": False, "Oh": False,
         "SO2_x": False, "SO2_y": False, "SO2_z": False, "SO3": False,
+        # the unfolded points of the fold (16 nodes, 8 azimuths) offer the divisor groups the barycentres did not
+        "C_4": False, "C_8": False, "D_4h": False, "D_8h": False,
     }
 
     @pytest.mark.foundation
@@ -1624,11 +1631,11 @@ class TestTheWalkOnAFoldReportsTheGroupTheGeometryOwes:
         assert walk == ["D_2h"]
 
     @pytest.mark.foundation
-    def test_the_candidate_SET_is_derived_from_the_barycentres(self):
-        """`[M]` 20 names until R2 of #434; the barycentre projection zeroes
-        the fold's y column, so its azimuth count falls 4 -> 2 and ``C_4`` /
-        ``D_4h`` are no longer offered.  (Named "untouched by the carve" until
-        2026-09-03, which R2 made false.)"""
+    def test_the_candidate_SET_is_derived_from_the_unfolded_points(self):
+        """The set the measure reads its candidates from: the images of the fold's representatives under its group
+        (``_unfolded_points``), whose 8 distinct azimuths offer ``C_4``, ``C_8``, ``D_4h`` and ``D_8h``.  `[M]` 20 names
+        until R2 of #434; 18 from R2, when the candidates were read from the orbit barycentres, whose projection zeroes the
+        fold's y column and halves its azimuths; 22 since the barycentres stopped being read on a finite fold."""
         m = Quadrature.folded_product(4, 8)
         names = sorted(g.name for g in _candidates_of(m))
         assert names == sorted(
@@ -1637,6 +1644,7 @@ class TestTheWalkOnAFoldReportsTheGroupTheGeometryOwes:
                 "C_2", "D_1h", "D_2h", "Dinfh", "Ih",
                 "O2_x", "O2_y", "O2_z", "O3", "Oh", "SO2_x", "SO2_y", "SO2_z",
                 "SO3", "Trivial", "sigma_x", "sigma_y", "sigma_z",
+                "C_4", "C_8", "D_4h", "D_8h",
             ]
         )
 
@@ -1766,7 +1774,7 @@ class TestR4OrbitBarycentresIsOneConceptOnBothWidths:
     @pytest.mark.foundation
     def test_the_HARNESS_fold_answer_now_agrees_with_the_kernel(self) -> None:
         r"""⭐ ``tests/_harness/references.py``'s partner map is derived from
-        ``_embedded_nodes`` (``PointSpace.ambient_points`` since S5), so R4 moves ONE of its 33 (rule × axis) answers per
+        ``_embedded_nodes`` (``PointSpace.ambient_points`` from S5, retired since), so R4 moves ONE of its 33 (rule × axis) answers per
         fold — and it moves it INTO agreement with the kernel.
 
         ``[M]`` 2026-09-03: 31 of 33 answers unchanged; the 2 that move are

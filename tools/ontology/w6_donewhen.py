@@ -827,12 +827,17 @@ def read_dw1(context: RuntimeContext, owner: object | None = None) -> Reading:
 
 
 def dw1_control_found(source: str, expected_count: int) -> bool:
-    """The planted module alone, with a stub space that answers a ``Quotient``, reads the expected count."""
+    """The planted module alone, with a stub space that answers a ``Quotient`` (an instance of one of its concrete
+    arms, found through the head so the script names no arm: the head is abstract), reads the expected count."""
+    import inspect
+
     from orpheus.geometry.manifold import Quotient
+
+    arm = next(c for c in Quotient.__subclasses__() if not inspect.isabstract(c))
 
     class StubSpace:
         def quotient(self, group: object) -> object:
-            return object.__new__(Quotient)
+            return object.__new__(arm)
 
     with tempfile.TemporaryDirectory() as scratch:
         path = pathlib.Path(scratch) / "_w6_dw1_planted.py"

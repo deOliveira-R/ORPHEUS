@@ -106,6 +106,7 @@ from orpheus.geometry.manifold import (
     COSINE_INTERVAL,
     DoesNotMap,
     DoesNotNormalise,
+    FlatQuotient,
     Interval,
     Manifold,
     ManifoldMap,
@@ -113,6 +114,7 @@ from orpheus.geometry.manifold import (
     PointSpace,
     Quotient,
     RealSpace,
+    SphereQuotient,
 )
 from orpheus.numerics.coordinate_space import leading_coordinates
 from orpheus.numerics.index_set import EnergyGroups, IndexSet
@@ -2038,12 +2040,36 @@ __all__ = [
 ]
 
 
+#: The edge of the points a measure's candidate groups are read from (:func:`_unfolded_points`).
+#: SCOPE-BOUNDARY[candidate-points] machinery: candidate groups read from the orbits of a continuous group (its
+#: invariants) instead of from points; ruling: the orchestrator, 2026-12-16, with the rulings on the orbit-space split,
+#: on the maintainer's list of boundaries; revisit: a flat orbit space by a continuous group whose candidates are asked.
+_CANDIDATE_POINTS_BOUNDARY = "SCOPE-BOUNDARY[candidate-points]"
+
+
 def _unfolded_points(support: PointSpace, nodes: np.ndarray) -> np.ndarray:
-    r"""The ambient points a candidate set is read from: on an orbit space by a FINITE group, every image of every node's
-    representative (:meth:`~orpheus.geometry.manifold.Quotient.representative`: the node carried onto the section when it
-    is given as a point of the base, lifted when it is given in the chart; the unfolded support, the points the folded
-    rule came from); by a continuous group, the orbit barycentres (a circle's finite carrier is its centre on the axis);
-    on a bare point space, the nodes."""
-    if isinstance(support, Quotient) and support.by.is_finite and not support.by.is_trivial:
-        return np.concatenate(support.by.generic_images(support.representative(nodes)))
-    return support.ambient_points(nodes)
+    r"""The ambient points a candidate set is read from, by the support's own cases: on an orbit space by a FINITE group
+    (the trivial one included), every image of every node's representative
+    (:meth:`~orpheus.geometry.manifold.Quotient.representative`: the node carried onto the section when it is given as a
+    point of the base, lifted when it is given in the chart; the unfolded support, the points the folded rule came
+    from); on the sphere's orbit space by a continuous group, the orbit barycentres
+    (:meth:`~orpheus.geometry.manifold.SphereQuotient.orbit_barycentres`; a circle's finite carrier is its centre on the
+    axis); on a space that is no orbit space, the nodes.
+
+    A flat orbit space by a continuous group has no such points, and is refused: the orbit mean of a circle loses its
+    radius and a lattice orbit has no mean, so no point stands for the orbit (the boundary declared at
+    ``_CANDIDATE_POINTS_BOUNDARY``)."""
+    match support:
+        case Quotient(by=group) if group.is_finite:
+            return np.concatenate(group.generic_images(support.representative(nodes)))
+        case SphereQuotient():
+            return support.orbit_barycentres(nodes)
+        case FlatQuotient():
+            raise ValueError(
+                f"{_CANDIDATE_POINTS_BOUNDARY}: no points to read candidate groups from on {support.name}: the orbit mean "
+                f"does not identify the orbits of a continuous group on a flat base"
+            )
+        case Quotient():
+            raise TypeError(f"{support.name} is no arm of the closed sum FlatQuotient | SphereQuotient | TrivialQuotient")
+        case _:
+            return np.asarray(nodes, dtype=float)
