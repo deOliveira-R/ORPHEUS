@@ -152,3 +152,10 @@ tests/gates/geometry/test_orbit_volume_invariants.py
 tests/gates/numerics/test_spatial_quotient_measures.py
 tests/gates/cross_method/test_group_memo_round_trip.py
 tests/gates/cross_method/test_group_head_reads.py
+tests/gates/geometry/test_quotient_rows.py
+tests/gates/geometry/test_chart_retired.py
+tests/gates/geometry/test_quotient_carry.py
+tests/gates/derivations/test_body_forms.py
+tests/gates/derivations/test_body_forms_agree.py
+tests/gates/derivations/test_body_forms_directions.py
+tests/gates/derivations/test_body_forms_lines.py
