@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **23828**
+Total tests collected: **23983**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2303, 9.7%
-   L1, 3047, 12.8%
+   L0, 2303, 9.6%
+   L1, 3047, 12.7%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 17961, 75.4%
-   unmarked, 432, 1.8%
+   foundation, 18106, 75.5%
+   unmarked, 442, 1.8%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23317
+   explicit, 23462
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 432
+   unmarked, 442
 
 Module × level grid
 -------------------
@@ -387,21 +387,21 @@ Module × level grid
    geometry/test_kernel_corroboration, 0, 0, 0, 0, 0, 3
    geometry/test_line, 0, 0, 0, 0, 9, 0
    geometry/test_line_measure, 0, 12, 0, 0, 0, 0
-   geometry/test_manifold, 0, 0, 0, 0, 222, 0
+   geometry/test_manifold, 0, 0, 0, 0, 218, 0
    geometry/test_measure_density, 6, 0, 0, 0, 0, 0
    geometry/test_named_face_constructors, 0, 0, 0, 0, 62, 0
-   geometry/test_orbit_space, 0, 0, 0, 0, 7, 0
+   geometry/test_orbit_space, 0, 0, 0, 0, 61, 0
    geometry/test_orbit_stabiliser_translations, 0, 0, 0, 0, 0, 25
    geometry/test_orbit_volume_invariants, 0, 0, 0, 0, 18, 0
    geometry/test_oriented_lines, 1, 36, 0, 0, 173, 2
    geometry/test_point_section, 0, 0, 0, 0, 0, 12
-   geometry/test_quotient_carry, 0, 0, 0, 0, 162, 2
+   geometry/test_quotient_carry, 0, 0, 0, 0, 163, 2
    geometry/test_quotient_rows, 4, 0, 0, 0, 18, 0
    geometry/test_rays, 16, 0, 0, 0, 7, 0
    geometry/test_region_partition, 0, 0, 0, 0, 0, 8
    geometry/test_roots_of_unity, 0, 0, 0, 0, 251, 0
    geometry/test_spatial_group, 0, 0, 0, 0, 0, 14
-   geometry/test_spatial_quotient, 0, 0, 0, 0, 0, 68
+   geometry/test_spatial_quotient, 0, 0, 0, 0, 0, 69
    geometry/test_spatial_quotient_law, 0, 0, 0, 0, 0, 8
    geometry/test_sphere_quotient_law, 0, 0, 0, 0, 0, 10
    geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
@@ -554,8 +554,8 @@ Module × level grid
    numerics/test_indicator_basis_orientation, 0, 0, 0, 0, 2, 0
    numerics/test_inner_product_functional, 6, 0, 0, 0, 0, 0
    numerics/test_interval_legendre_basis, 0, 0, 0, 0, 66, 0
-   numerics/test_invariance, 0, 0, 0, 0, 107, 0
-   numerics/test_invariance_composition, 0, 0, 0, 0, 1080, 0
+   numerics/test_invariance, 0, 0, 0, 0, 107, 9
+   numerics/test_invariance_composition, 0, 0, 0, 0, 1174, 0
    numerics/test_invariance_verdicts, 0, 0, 0, 0, 91, 0
    numerics/test_inverse_universal, 0, 0, 0, 0, 23, 0
    numerics/test_iteration, 0, 0, 0, 0, 42, 0
@@ -2123,7 +2123,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**432 tests** have no V&V level marker.
+**442 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2136,7 +2136,7 @@ taxonomy.
    :widths: 60, 10
 
    ``tests/gates/geometry/test_group_encoding.py``, 94
-   ``tests/gates/geometry/test_spatial_quotient.py``, 68
+   ``tests/gates/geometry/test_spatial_quotient.py``, 69
    ``tests/gates/cross_method/test_group_memo_round_trip.py``, 40
    ``tests/gates/geometry/test_orbit_stabiliser_translations.py``, 25
    ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
@@ -2146,6 +2146,7 @@ taxonomy.
    ``tests/gates/geometry/test_spatial_group.py``, 14
    ``tests/gates/geometry/test_point_section.py``, 12
    ``tests/gates/geometry/test_sphere_quotient_law.py``, 10
+   ``tests/gates/numerics/test_invariance.py``, 9
    ``tests/gates/geometry/test_region_partition.py``, 8
    ``tests/gates/geometry/test_spatial_quotient_law.py``, 8
    ``tests/gates/numerics/test_concept_order.py``, 8
