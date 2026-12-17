@@ -7,7 +7,7 @@ table it reads, one row per member a production reader of ``StructuredGeometry``
 ==================  =====================================================================
 ``breakpoints``     ``regions.factors[0].breakpoints``
 ``mat_ids``         ``materials``
-``face_roles``      ``roles`` in the order of ``faces``
+``face_roles``      ``roles`` in the order of ``faces`` (a factory's positional ``face_roles`` is its ``roles`` keyed by face)
 ``boundary_points`` ``box.position(face)`` for each face
 ``tags``            the ``int`` roles
 ``measure(edges)``  ``quotient.orbit_volume.cell_measures(edges)``
@@ -24,6 +24,9 @@ import pytest
 def _factory_cases():
     from orpheus.geometry.coord import CoordSystem as C
     from orpheus.geometry.deck import MirrorDeck as M, TranslationDeck as T
+    from orpheus.geometry.face import Face
+
+    low, high = Face(0, -1), Face(0, +1)
 
     return (
         ("slab", (), dict(breakpoints=(0.0, 0.7, 2.1), mat_ids=(0, 1), left=0, right=1)),
@@ -38,21 +41,26 @@ def _factory_cases():
         ("uniform_boundary", (C.CYLINDRICAL, (0.5, 1.0), (0,), 2), {}),
         ("from_homogeneous", (2.0, M()), {}),
         ("from_homogeneous", (1.5, 0), {}),
-        ("from_thicknesses", (), dict(coord=C.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), face_roles=(M(), 0))),
-        ("from_thicknesses", (), dict(coord=C.SPHERICAL, thicknesses=(0.5, 0.25), mat_ids=(0, 1), face_roles=(0,))),
-        ("from_thicknesses", (), dict(coord=C.CYLINDRICAL, thicknesses=(0.5, 0.25), mat_ids=(0, 1), face_roles=(1, 0), r_0=0.1)),
+        ("from_thicknesses", (), dict(coord=C.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), face_roles=(M(), 0)),
+         dict(roles={low: M(), high: 0})),
+        ("from_thicknesses", (), dict(coord=C.SPHERICAL, thicknesses=(0.5, 0.25), mat_ids=(0, 1), face_roles=(0,)),
+         dict(roles={high: 0})),
+        ("from_thicknesses", (), dict(coord=C.CYLINDRICAL, thicknesses=(0.5, 0.25), mat_ids=(0, 1), face_roles=(1, 0), r_0=0.1),
+         dict(roles={low: 1, high: 0})),
         ("wigner_seitz_pin_cell", (), {}),
         ("wigner_seitz_pin_cell", (), dict(r_fuel=0.41, r_clad=0.475, pitch=1.26)),
         ("pwr_slab_half_cell", (), {}),
     )
 
 
-_CASES = _factory_cases()
+#: Each case is (factory, args, the old keyword arguments, the domain's roles keyed by face where the old factory takes a
+#: positional ``face_roles``, else None): the parity gate spells both forms.
+_CASES = tuple(c if len(c) == 4 else (*c, None) for c in _factory_cases())
 
 
 @pytest.mark.foundation
-@pytest.mark.parametrize("name,args,kwargs", _CASES, ids=[f"{c[0]}-{i}" for i, c in enumerate(_CASES)])
-def test_g7m_the_eight_factories_agree_member_by_member(name, args, kwargs) -> None:
+@pytest.mark.parametrize("name,args,kwargs,keyed", _CASES, ids=[f"{c[0]}-{i}" for i, c in enumerate(_CASES)])
+def test_g7m_the_eight_factories_agree_member_by_member(name, args, kwargs, keyed) -> None:
     """Every member of the successor table equal, bitwise (floats by bytes, motions by their arrays)."""
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.domain import Domain
@@ -60,7 +68,8 @@ def test_g7m_the_eight_factories_agree_member_by_member(name, args, kwargs) -> N
     from orpheus.geometry.structured_geometry import StructuredGeometry
 
     old = getattr(StructuredGeometry, name)(*args, **kwargs)
-    new = getattr(Domain, name)(*args, **kwargs)
+    new_kwargs = kwargs if keyed is None else {k: v for k, v in kwargs.items() if k != "face_roles"} | keyed
+    new = getattr(Domain, name)(*args, **new_kwargs)
     breakpoints = new.regions.factors[0].breakpoints
     assert breakpoints == tuple(old.breakpoints)
     assert np.asarray(breakpoints).tobytes() == np.asarray(old.breakpoints).tobytes()

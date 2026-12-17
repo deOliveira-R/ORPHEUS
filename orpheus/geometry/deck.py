@@ -59,7 +59,8 @@ from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
 from collections.abc import Iterable
-from typing import ClassVar, Mapping, TypeAlias, assert_never, get_args
+from fractions import Fraction
+from typing import TYPE_CHECKING, ClassVar, Mapping, TypeAlias, assert_never, get_args
 
 import numpy as np
 
@@ -67,6 +68,10 @@ from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES, face_normal, face_opposite
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
+
+if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
+    from orpheus.geometry.region_partition import Box
 
 __all__ = [
     "DEFERRED_DECKS",
@@ -81,6 +86,8 @@ __all__ = [
     "TranslationDeck",
     "admitted_decks",
     "check_pairings_close",
+    "deck_motion",
+    "exact_deck_motion",
     "mirror_motion",
     "pairing_of",
     "parse_face_role",
@@ -320,6 +327,33 @@ def pairing_of(deck: DeckTransformation, face: str, *, dimension: int) -> FacePa
             return FacePairing(face, face_opposite(face), translation_motion(face, dimension))
         case _:
             assert_never(deck)
+
+
+def exact_deck_motion(deck: DeckTransformation, face: "Face", box: "Box") -> tuple[int, Fraction]:
+    r"""The motion of ``deck`` on ``face`` of ``box``, exact, as the pair :math:`(s, t)` of the map
+    :math:`x_a \mapsto s\,x_a + t` on the face's axis :math:`a` (every other coordinate fixed); one exhaustive match.
+
+    A mirror is the reflection in the face's plane at :math:`p`: :math:`(-1, 2p)`. A translation carries the opposite face
+    onto this one: :math:`(+1, \pm w)`, :math:`w` the box's exact width on the axis and the sign the face's. :math:`p` and
+    :math:`w` are the exact rationals of the box's doubles, so a motion read here is never rounded; the double motion
+    (:func:`deck_motion`) is derived from this one.
+    """
+    match deck:
+        case MirrorDeck():
+            return -1, 2 * Fraction(box.position(face))
+        case TranslationDeck():
+            return 1, face.sign * box.width(face.axis)
+        case _:
+            assert_never(deck)
+
+
+def deck_motion(deck: DeckTransformation, face: "Face", box: "Box") -> RigidMotion:
+    """The motion of ``deck`` on ``face`` of ``box`` in doubles, in the box's coordinates: :func:`exact_deck_motion` rounded
+    once, for the questions a group of motions answers in doubles (``is_normalised_by``)."""
+    s, t = exact_deck_motion(deck, face, box)
+    linear = np.eye(box.dimension)
+    linear[face.axis, face.axis] = s
+    return RigidMotion(linear, float(t) * np.eye(box.dimension)[face.axis])
 
 
 def admitted_decks(coord: CoordSystem, axis: int) -> frozenset[type[DeckTransformation]]:

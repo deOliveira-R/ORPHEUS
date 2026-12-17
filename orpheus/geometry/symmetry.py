@@ -2213,13 +2213,14 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
                 f"its translations (coordinates {sorted(moved)}); only a group of signed permutations, or a point on its "
                 f"rotation axis, moves"
             )
-        if elements is not None:
+        finite = self.finite
+        if isinstance(finite, NamedPointGroup):
             return self
         shifts = tuple(
             tuple(s[i] + c[i] - sum(Q[i * d + j] * c[j] for j in range(d)) for i in range(d))
-            for Q, s in zip(self.finite.linears, self.finite.shifts)
+            for Q, s in zip(finite.linears, finite.shifts)
         )
-        motions = tuple(RigidMotion(np.array(Q, dtype=float).reshape(d, d)) for Q in self.finite.linears)
+        motions = tuple(RigidMotion(np.array(Q, dtype=float).reshape(d, d)) for Q in finite.linears)
         return Realization(self.component, _canonical_cosets(self.component, self.lattice, motions, shifts), self.lattice)
 
     def generic_orbit_dimension(self, points: np.ndarray) -> int:

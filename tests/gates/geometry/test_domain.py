@@ -82,16 +82,17 @@ def test_g7a_the_faces_are_the_box_faces_off_the_walls_of_w(label, build, faces)
 def test_g7b_a_deck_is_admitted_iff_its_motion_normalises_w() -> None:
     """A mirror on the curved outer face of a cylinder and on its hollow inner face is refused (x -> 2R - x does not normalise
     W = {+-x}; its linear part does); a translation deck on one face of a slab only is refused; the mirror on a slab face and
-    on the axial faces of (r, z) are admitted.
+    on the axial faces of (r, z) are admitted. The refusal says what is true of every group (the motion does not map the
+    orbit space to itself) and names its scope boundary; it names no kind of wall.
     Reddened by: admitting through the motion's linear part alone."""
     from orpheus.geometry.deck import DeckError
 
     C, M, T, Domain, Face, box_domain = _parts()
-    with pytest.raises(DeckError, match="does not normalise the Weyl group"):
-        Domain.cylinder((0.0, 1.0), (0,), outer=M())
-    with pytest.raises(DeckError, match="does not normalise the Weyl group"):
-        Domain.cylinder((0.5, 1.0), (0,), outer=0, inner=M())
-    with pytest.raises(DeckError, match="needs a TranslationDeck on the opposite face"):
+    for build in (lambda: Domain.cylinder((0.0, 1.0), (0,), outer=M()), lambda: Domain.cylinder((0.5, 1.0), (0,), outer=0, inner=M())):
+        with pytest.raises(DeckError, match=r"does not map the orbit space to itself.*SCOPE-BOUNDARY\[deck-lift\]") as info:
+            build()
+        assert "curved" not in str(info.value)
+    with pytest.raises(DeckError, match="carries a TranslationDeck but its partner 'xmax' carries 0"):
         Domain.slab((0.0, 1.0), (0,), left=T(), right=0)
     Domain.slab((0.0, 1.0), (0,), left=M(), right=0)
     box_domain(C.CYLINDRICAL, (0.0, 0.0), (1.0, 2.0), {Face(0, 1): 0, Face(1, -1): M(), Face(1, 1): M()})
@@ -286,3 +287,94 @@ def test_g7g_the_symmetry_is_the_origin_group_moved_to_the_exact_centre() -> Non
     width = Fraction(3.3 + 0.3) - Fraction(3.3)
     mirror = Realization.generated_by((RigidMotion(np.diag([-1.0])),), (), Lattice(CoordinateSubspace(1, (0,)), (2 * width,)))
     assert slab.deck_group == mirror.about((Fraction(3.3),)) == mirror.about((Fraction(3.3 + 0.3),))
+
+    # The shift asserted by hand, through the group's own representatives: the x-mirror about the exact centre is
+    # x -> -x + (0.1 + 0.8) in rationals, a shift no double holds; a sign flip of the move gives -(0.1 + 0.8).
+    exact = Fraction(0.1) + Fraction(0.1 + 0.7)
+    assert exact != Fraction(float(exact)), "the witness needs a shift no double holds"
+    finite = square.symmetry.finite
+    mirror_x = [s for L, s in zip(finite.linears, finite.shifts) if tuple(L) == (-1, 0, 0, 1)]
+    assert mirror_x == [(exact, Fraction(0))], mirror_x
+
+
+@pytest.mark.foundation
+def test_g7g_the_merge_reads_every_factor() -> None:
+    """On [0, 4]^2 the factor on x is cut at 2 (materials 0 | 1) and the factor on y at 1 and 2 with one material along y: the
+    y-factor merges to one interval, so y -> 4 - y is a symmetry (2 elements); unmerged, its cells (1, 1, 2) are not mirrored.
+    Reddened by: merging only the first factor (``merge_first_axis_only``)."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
+    from orpheus.geometry.spatial_group import group_of
+    from orpheus.geometry.transformation import RigidMotion
+
+    C, _, _, Domain, Face, _ = _parts()
+    regions = RegionPartition(
+        (LevelCuts(Level.axis(0), (2.0,), Bounded(0.0), Bounded(4.0)), LevelCuts(Level.axis(1), (1.0, 2.0), Bounded(0.0), Bounded(4.0))),
+        Box((0.0, 0.0), (4.0, 4.0)),
+    )
+    domain = Domain(RealSpace(3).quotient(group_of(C.CARTESIAN, 2)), regions, (0, 0, 0, 1, 1, 1),
+                    {f: 0 for f in (Face(0, -1), Face(0, 1), Face(1, -1), Face(1, 1))})
+    assert len(domain.symmetry.elements) == 2
+    assert domain.symmetry.contains_element(RigidMotion(np.diag([1.0, -1.0]), np.array([0.0, 4.0])))
+
+
+@pytest.mark.foundation
+def test_g7c_a_single_mirror_sits_on_its_own_face() -> None:
+    """``slab((0, 1), left=0, right=MirrorDeck())``: the deck group holds the reflection at 1 and not the one at 0.
+    Reddened by: placing a single mirror at the box's lower edge (``single_mirror_at_lower``)."""
+    from orpheus.geometry.transformation import RigidMotion
+
+    _, M, _, Domain, _, _ = _parts()
+    group = Domain.slab((0.0, 1.0), (0,), left=0, right=M()).deck_group
+    assert group.contains_element(RigidMotion.reflection(normal=[1.0], offset=1.0))
+    assert not group.contains_element(RigidMotion.reflection(normal=[1.0], offset=0.0))
+
+
+@pytest.mark.foundation
+def test_g7g_the_symmetry_normalises_w_on_a_hollow_body() -> None:
+    """The uniform hollow cylinder [0.5, 1] with equal tags: x -> 1.5 - x keeps the box, both colourings and the roles, and
+    does not normalise W = {+-x}, so the symmetry is the identity alone.
+    Reddened by: a symmetry that drops the normaliser test (``no_weyl_in_symmetry``)."""
+    _, _, _, Domain, _, _ = _parts()
+    assert len(Domain.cylinder((0.5, 1.0), (0,), outer=0, inner=0).symmetry.elements) == 1
+
+
+@pytest.mark.foundation
+def test_g7f_an_end_the_box_makes_idle_is_refused() -> None:
+    """One domain, one spelling: an end of a factor that no point of the box reaches is a second spelling, refused.
+
+    * an axis factor's ``Unbounded`` end (qa's witness, the slab [0, 4] cut at 1 and 3, materials 0, 1, 0: the open spelling
+      lost the mirror), the message naming ``Bounded`` at the box edge;
+    * on the 3-4-5 box [0, 3] x [0, 4] about the origin (the farthest distance exactly 5): a radial upper end ``Bounded(5.0)``
+      and past it, while ``Unbounded()`` builds;
+    * on [3, 4] x [4, 5] about the origin (the nearest distance exactly 5): a radial lower end ``Bounded(5.0)`` and below it
+      (positive), while ``Bounded(0.0)`` and ``Bounded(5.5)`` (a hole the box reaches) build.
+    Reddened by: admitting an idle end; deciding reach with a strict inequality at the exact boundary."""
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+    from orpheus.geometry.spatial_group import group_of
+
+    C, _, _, Domain, Face, _ = _parts()
+    slab_q = RealSpace(3).quotient(group_of(C.CARTESIAN, 1))
+    two = {Face(0, -1): 0, Face(0, 1): 0}
+    for lower, upper in ((Bounded(0.0), Unbounded()), (Unbounded(), Bounded(4.0)), (Unbounded(), Unbounded())):
+        regions = RegionPartition((LevelCuts(Level.axis(0), (1.0, 3.0), lower, upper),), Box((0.0,), (4.0,)))
+        with pytest.raises(ValueError, match=r"is Unbounded\(\).*spell it Bounded\((0\.0|4\.0)\), the box edge"):
+            Domain(slab_q, regions, (0, 1, 0), two)
+    plane_q = RealSpace(3).quotient(group_of(C.CARTESIAN, 2))
+    four = {f: 0 for f in (Face(0, -1), Face(0, 1), Face(1, -1), Face(1, 1))}
+
+    def radial(lower, upper, cuts, box):
+        return Domain(plane_q, RegionPartition((LevelCuts(Level.radial((0, 1), (0.0, 0.0)), cuts, lower, upper),), box), (0, 1), four)
+
+    far = Box((0.0, 0.0), (3.0, 4.0))
+    for v in (5.0, 5.5):
+        with pytest.raises(ValueError, match=rf"upper end Bounded\({v}\), which no point of the box passes.*Unbounded\(\)"):
+            radial(Bounded(0.0), Bounded(v), (2.0,), far)
+    radial(Bounded(0.0), Unbounded(), (2.0,), far)
+    near = Box((3.0, 4.0), (4.0, 5.0))
+    for v in (5.0, 4.5):
+        with pytest.raises(ValueError, match=rf"lower end Bounded\({v}\), which no point of the box lies below.*Bounded\(0\.0\)"):
+            radial(Bounded(v), Unbounded(), (6.0,), near)
+    radial(Bounded(0.0), Unbounded(), (6.0,), near)
+    Domain(plane_q, RegionPartition((LevelCuts(Level.radial((0, 1), (0.0, 0.0)), (6.0,), Bounded(5.5), Unbounded()),), near), (0, 1), four)
