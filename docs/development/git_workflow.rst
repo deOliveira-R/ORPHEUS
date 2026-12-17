@@ -362,7 +362,7 @@ more than the CPUs the process may use.
 **The submit line.** From a checkout whose newest commit is pushed (a pushed
 ancestor is enough)::
 
-   JOB_OWNER=orpheus job submit --worktree . --name <name> --array <N> --retry --high-mem --time-cap <minutes> --checkpoint 10 --data orpheus-micro-xs-h5:src/orpheus/data/micro_xs --setup 'uv python install 3.14' --setup 'uv venv --python 3.14 .venv' --setup 'uv pip install --python .venv/bin/python -e ".[dev]" "pytest==9.0.2"' -- '.venv/bin/python -m tools.jobs gate --shard $JOB_TASK/$JOB_TASKS --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; rc=$?; tail -3 $JOB_OUT/gate.log; exit $rc'
+   job submit --project auto-git --worktree . --name <name> --array <N> --retry --high-mem --time-cap <minutes> --checkpoint 10 --data orpheus-micro-xs-h5:src/orpheus/data/micro_xs --setup 'uv python install 3.14' --setup 'uv venv --python 3.14 .venv' --setup 'uv pip install --python .venv/bin/python -e ".[dev]" "pytest==9.0.2"' -- '.venv/bin/python -m tools.jobs gate --shard $JOB_TASK/$JOB_TASKS --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; rc=$?; tail -3 $JOB_OUT/gate.log; exit $rc'
 
 The submit line above spells every option out and is the Colab shard form.
 The repository root holds a ``.job-profiles`` file whose ``[gate]`` profile
@@ -371,7 +371,7 @@ c3-highcpu-22 --retry --time-cap 90 --checkpoint 10``, the ``--data`` and the
 three ``--setup`` steps below), so one run on it, with the comparison chained
 so that the job's exit code is the comparison's, is::
 
-   JOB_OWNER=orpheus job submit --profile gate --worktree . --name <name> --fetch <folder> -- '.venv/bin/python -m tools.jobs gate --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; tail -3 $JOB_OUT/gate.log; .venv/bin/python -m tools.jobs gate compare $JOB_OUT/gate --baseline tools/jobs/baselines/c3_not_slow.json'
+   job submit --project auto-git --profile gate --worktree . --name <name> --fetch <folder> -- '.venv/bin/python -m tools.jobs gate --workers auto --batch-timeout 3000 --durations tools/jobs/durations_colab.json --out $JOB_OUT/gate -m "not slow" tests/gates > $JOB_OUT/gate.log 2>&1; tail -3 $JOB_OUT/gate.log; .venv/bin/python -m tools.jobs gate compare $JOB_OUT/gate --baseline tools/jobs/baselines/c3_not_slow.json'
 
 The gate's own exit code is dropped on purpose: a red set is expected on this
 platform, and the exit code of the last command, ``gate compare``, is 0 when
@@ -390,8 +390,9 @@ names both.
 
 The parts of the long form, in order:
 
-- ``JOB_OWNER=orpheus`` names the owner of the run, so ``job ls --mine`` and
-  ``job cancel`` can tell it from another project's.
+- ``--project auto-git`` names the project of the run after the repository
+  (``orpheus``). ``job cancel`` and ``job extend`` read the same name from
+  ``JOB_PROJECT=auto-git``, so they can tell the run from another project's.
 - ``--worktree .`` runs the working tree as it stands: the newest pushed
   ancestor of ``HEAD`` is the revision, and everything after it (uncommitted
   changes and untracked, not-ignored files included) travels as a patch.
@@ -404,7 +405,10 @@ The parts of the long form, in order:
 - ``--retry`` lets the tool resubmit a task whose runtime was lost.
 - ``--high-mem`` selects the 8-CPU, 52 GB runtime shape (0.26 compute units
   per hour at the time of writing); the standard shape has 2 CPUs.
-- ``--time-cap <minutes>`` stops the run at that age. It is always given.
+- ``--time-cap <minutes>`` is always given. At the cap the login node writes
+  to the session that submitted the run, and stops the run when as long again
+  has passed (at least 15 and at most 60 minutes), keeping its output;
+  ``job extend <id> <minutes>`` moves the cap while the run goes on.
 - ``--checkpoint 10`` copies ``$JOB_OUT`` to the job bucket every 10 minutes,
   so a lost runtime leaves its last checkpoint and ``job peek <id>`` shows
   the files of a running job.
@@ -536,8 +540,8 @@ refused when the run records another).
 **Prohibitions.** The login node is shared by several projects.
 
 - Use only ``job submit``, ``job wait``, ``job fetch``, ``job peek``,
-  ``job log``, ``job status`` and ``job ls``; ``job cancel`` only on an id
-  you submitted.
+  ``job log``, ``job status`` and ``job ls``; ``job cancel`` and
+  ``job extend`` only on an id you submitted.
 - Never ``ssh`` to the node, and never call ``colab`` or ``pueue`` directly.
 - Never cancel or delete another project's run.
 - Never use ``--cache-save``, ``job cache rm`` or ``job sweep --unknown``.
@@ -545,7 +549,7 @@ refused when the run records another).
 - After a failure of kind ``infrastructure`` do not resubmit in a loop; read
   the log and report.
 - At most two jobs at a time per agent.
-- Always give ``--time-cap``, and always ``JOB_OWNER=orpheus``.
+- Always give ``--time-cap``, and always ``--project auto-git``.
 - The repository is public, so a scratch branch pushed to run a job is
   public.
 
