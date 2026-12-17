@@ -1165,8 +1165,26 @@ Not in the specification's waves: U6's elegance review measured 18 sites of `Quo
 
 ### 6.8 U7a `domain`: `Domain`, its derived deck group and symmetry, added beside `StructuredGeometry` (wave D)
 
-- **Files.** New: `orpheus/geometry/domain.py`, `tests/gates/geometry/test_domain.py`, `tests/gates/geometry/test_domain_parity.py`. Edited: `orpheus/geometry/region_partition.py` (`Box.position(face) -> float`), `docs/theory/foundations/{domain,boundary_conditions}.rst`; `docs/api/geometry.rst` by 5.3. **`geometry/deck.py` and `geometry/colouring.py` are not edited** (2.6). After U1, U2, U3 (the domain reads `Quotient.section`) and U4. **Also edited (the sweep of R12, `[M]` `.venv/bin/python scratch/ontology/w6/spec/amend2/pass3/sweep.py`, 2026-12-15):** `tests/gates/geometry/test_content_identity_geometry.py` (a `Domain` entry, each part perturbed: `Domain` is a `ContentIdentity` subclass, as `StructuredGeometry` is).
-- **Design.** 2.6. `Domain(quotient: Quotient, regions: RegionPartition, materials: tuple[int, ...], roles: FrozenMapping[Face, FaceRole])`; derived on demand and absent from the fields and the digest: `box`, `deck_group -> Realization`, `symmetry -> Realization`; verbs `material_at(points) -> np.ndarray`, `face_permutation(motion) -> FrozenMapping[Face, Face]`, `why_faces_differ(given) -> str`. **The eight factories**, each taking the arguments of the `StructuredGeometry` factory of the same name and calling `group_of`: `Domain.slab`, `.cylinder`, `.sphere`, `.uniform_boundary`, `.from_homogeneous`, `.from_thicknesses`, `.wigner_seitz_pin_cell`, `.pwr_slab_half_cell`. **The successors of `StructuredGeometry`'s members** (the class at `2848698e3`, `[M]` AST):
+The text this section had before the build is at `48e4791a9`; U7b reads the successor table below, which is corrected to what was built.
+
+**As built** (2026-12-17, branch `refactor/ontology-w6-u7a`; the record, its reviews and the rulings R1 to R40: `scratch/ontology/w6/open/U7a/`).
+- **`Domain(quotient, regions, materials, roles)`** (`geometry/domain.py`): a box in the section of an orbit space of R³, one material per region, one role per face off the walls. The four fields are its content. `box`, `faces`, `deck_group` and `symmetry` are derived on each call and never held.
+- **One problem, one value.** The quotient's base is R³ always: a slab is R³ by its slab group, never R¹ by the trivial one (R3). The spellings of a partition that say nothing on the box are refused where they become idle (R23, R30, R34): a radial `Unbounded` lower end in `LevelCuts`; an interval that holds no point of the box in `RegionPartition`, one law for cuts and ends; an idle end in `Domain`.
+- **A motion is moved, not spelled** (R2): `Realization.about(point)` conjugates a group by a translation, exactly. The deck group and the symmetry are groups fixing the origin, moved to a mirror's position and to the box's centre.
+- **Lengths are exact** (R1): a lattice length is a double where its rational is one and a `Fraction` otherwise, because b − a of two doubles is often no double, and a rounded one does not close the group. `Box` answers its exact width and centre (R16).
+- **The symmetry is decided at the partition's tolerance** and then held exactly (R25). Two sides that differ only by rounding count as equal.
+- **`Section` answers its walls**: `weyl`, derived (R10), and `wall_faces` (R14). The chamber check is `Section.lift`.
+- **The deck owns its motion** (R13): `exact_deck_motion` in `geometry/deck.py`, one dispatch on the kind, read by the admission and by `deck_group`.
+- **Faces are keys from the factory inward** (R15); no message asks which body it is (R11, R12). `face_action()` answers the whole action from one derivation, 0.45 s for the 48 elements of a cube, where one derivation per element takes 22.7 s (R21, R36).
+- **Monte Carlo refuses a ring at or past pitch/sqrt(2)** (R31), which the square cell does not cross. It was accepted before, and its material was never met.
+- **Declared edges**, each ruled by the orchestrator on 2026-12-17 unless dated otherwise:
+  - `SCOPE-BOUNDARY[colouring-group]` (2026-12-15): a rotation by an angle that is not a right angle is not searched; #658.
+  - `SCOPE-BOUNDARY[deck-lift]` (R12): a deck is admitted when its motion normalises the mirror group of the section. On a group that already holds a plane mirror, a second mirror face is a legitimate gluing and is refused; the same problem is spelled with the group without the mirror and two mirror faces.
+  - `SCOPE-BOUNDARY[point-weyl]` (R10): no group of motions exists in dimension 0, so the point section has no Weyl group to answer.
+  - `SCOPE-BOUNDARY[off-axis-rotation]` (2026-12-15, R2): a group that rotates about an axis off the origin has no canonical form.
+  - `SCOPE-BOUNDARY[empty-product-cell]` (R35): a product of factors may hold a cell with no point; #821.
+
+**The successors of `StructuredGeometry`'s members** (the class at `2848698e3`, `[M]` AST):
 
 | member | successor |
 |---|---|
@@ -1175,24 +1193,16 @@ Not in the specification's waves: U6's elegance review measured 18 sites of `Quo
 | `mat_ids` | `domain.materials` |
 | `face_roles` (a tuple, low face first) | `domain.roles` (a mapping): `face_roles[0]` is `roles[Face(0, -1)]` on a hollow or slab domain, and the outer face is `roles[Face(0, 1)]` |
 | `is_hollow` | the radial factor's lower end is `Bounded(v)` with v > 0 (2.5) |
-| `boundary_points` | `tuple(domain.box.position(f) for f in domain.roles)`, inner first |
+| `boundary_points` | `tuple(domain.box.position(f) for f in domain.faces)`, inner first |
 | `intervals` | the consecutive pairs of `domain.regions.factors[0].breakpoints` |
 | `measure(edges)` | `domain.quotient.orbit_volume.cell_measures(edges)` |
-| `tags` | `tags_of(domain.roles.values())` |
+| `tags` | the `int` roles of `domain.roles` |
 | `symmetry` (a `ColouringSymmetry`) | `domain.symmetry` (a `Realization`) |
 | the 8 factories | the 8 `Domain` factories above |
 
-- **Gates** (`tests/gates/geometry/test_domain.py` and `test_domain_parity.py`; every gate under `-O` and plain; every refusal unconditional):
-  - **G7a** the face inventory: for each of the six rows of 2.2 built by the factories, `set(domain.roles)` is exactly the box's faces in Σ/W: no face on a wall of W (the 1-D cylinder and the sphere have no `Face(0, -1)` when solid) and the hollow inner face present (`Domain.cylinder` with inner radius 0.5 has `Face(0, -1)`). First red: import-only. Mutation: list the wall face; reddens on the solid cylinder.
-  - **G7b** deck admission: a `MirrorDeck` on the curved outer face of the cylinder and on its hollow inner face raises `DeckError`; a `TranslationDeck` on `Face(0, -1)` only of a slab raises. First red: import-only. Mutation: admit through `linear_part().is_normalised_by` (on the cylinder the linear part of x ↦ 2R − x is −1, which normalises W); reddens.
-  - **G7c** the derived deck group: the slab on the box [1, 4] with mirrors on both faces derives D∞, equal (with equal digests) to `Realization.generated_by` of the mirror at 1 and the translation 6; the fixture is [1, 4] so that the mutation "mirror about the origin" is not inert. First red: import-only. Mutation: mirror about the origin; reddens.
-  - **G7d** the deck group from roles against a hand `RigidMotion` table: the slab with two mirrors, the periodic box with two `TranslationDeck`s on [0, 2] (the translation by 2), and the pin cell with four `TranslationDeck`s (translations by the pitch along x and y). First red: import-only. Mutation: a `TranslationDeck` translating by twice the separation; reddens the periodic box.
-  - **G7e** derived only: `deck_group` and `symmetry` are absent from `dataclasses.fields(Domain)`, from the digest (the digest is unchanged by an access) and from `vars(pickle.loads(pickle.dumps(d)))` after an access. First red: import-only. Mutation: cache `deck_group` in `__dict__`; reddens.
-  - **G7f** totality and refusals: `materials` of length N − 1 raises; a role key outside the inventory raises; `material_at` on a point outside the closed box raises `ValueError`, and on a point of the box returns `materials[locate(point)]`; a `Domain` on a `Sphere` base, a box whose dimension differs from the section's, and the cylinder box [−1, 1] (crossing the wall x = 0) each raise. First red: import-only. Mutation: skip the box check in `material_at`; reddens.
-  - **G7g** the symmetry: the slab (0, 1, 3, 4) with materials (0, 0, 1) has the symmetry of the merged partition (0, 3, 4) with (0, 1), the trivial group with two vacuum faces; the symmetric slab (0, 1, 3, 4) with (0, 1, 0) and equal roles has σ: x ↦ 4 − x, and `face_permutation(σ)` swaps `Face(0, -1)` and `Face(0, 1)`; the pin cell's symmetry is the 8 signed permutations about its centre. First red: import-only. Mutation: do not merge equal neighbours; the first case reddens.
-  - **G7m** parity while two builders exist: for each of the 8 factories on its test arguments, the `Domain` and the `StructuredGeometry` agree member by member through the successor table (breakpoints, materials, roles by face, boundary points, intervals, measures, tags), and `domain.symmetry`'s mirror part equals `ColouringSymmetry`'s; and `Domain`'s deck admission (`quotient.section.weyl.is_normalised_by`) agrees with `geometry/deck.py::admitted_decks` on every pair of a deck role and a face of the six rows, the two admissions that exist side by side until U9. Regression by design (it pins the two spellings while both exist; it retires at U7b with the old class, its invariant carried by G7i). Mutation: build `from_thicknesses` with the materials reversed; reddens.
-- **Retires / re-poses.** Nothing retires here. **Digests:** none (additive). **`derivations/`:** none. **Docs:** `domain.rst` (the domain, the two colourings, the derived deck group and symmetry, why derived only and the amended ruling), `boundary_conditions.rst` where it states "derived and stored". **Retirement audit:** none retires.
-- **Opening measurements.** The test arguments of the 8 factories (`tests/gates/geometry/test_structured_geometry.py` and the specification tests), read for G7m.
+- **Gates.** `test_domain.py`, `test_domain_parity.py` (retires at U7b with the old class) and `test_realization_about.py` run on every push; `test_domain_population.py` (36 groups, about a minute) and `tests/gates/mc/test_mc_ring_past_the_corner.py` run in the full tier. An exact oracle agrees on 589 of 589 domains with dyadic edges. 33 of 33 mutations redden.
+- **Values.** `[M]` cloud, Intel 8481C, at `20a49bbb3`. Not-slow tier: 0 new red in both modes (23,104 passed with `-O`, 23,103 without). Slow tier: 292 of 292 outcomes equal to U3d's run, the 16 carry eigenvalues bitwise equal.
+- **Done-when** `[M]`: DW5 10 to 11 (`Domain.materials`, beside the copies U7b retires); DW2a 46 and DW12 64 do not move.
 
 ### 6.9 U11 `face-strings-and-frame`: `Face` replaces the strings; the trace routes every face frame through the section (wave E)
 
@@ -1515,6 +1525,11 @@ For an (r,z) mesh the trace reads a face's direction from the wrong column of sp
   - A measure's invariance is read on the orbits and not on their centres of mass. No verdict moves; one fold of a product rule that was refused is now answered.
   - Moving a point of an orbit space goes through one route, the section. Eighteen recorded readings move by at most 1.25e-16, all on half-turns.
   - On a geometry with no continuous rotation, the angular chart's polar axis is a declared convention, the section's first axis. It is today's value on all six coordinate words.
+- **Rulings of wave D** (the orchestrator, 2026-12-17; each open to being overturned):
+  - The lines of space modulo a group are refused where the group is not the largest one with the same line orbits. (U6, `SCOPE-BOUNDARY[line-stabiliser]`.)
+  - The orbit space of a set by the trivial group stays, although no production code builds one: the question has an answer, so refusing it would be false. (U3d.)
+  - Two checks on the pair (space, group) stay as checks: the group's dimension is the space's, and the space names the kind of its orbit space. Candidate groups of a continuous fold are still read from points. (U3d.)
+  - When a face may be a mirror, which regions may be empty, and Monte Carlo's refusal of a ring outside its cell: the three entries of 6.8. (U7a.)
 - **Two scope boundaries of pass 2**, ruled by the orchestrator on 2026-12-15: `SCOPE-BOUNDARY[non-reflection-weyl]` (no orbit space by a group whose folds are not generated by mirrors, because the chamber is then not a strict fundamental domain; no geometry in use has one) and `SCOPE-BOUNDARY[barycentre]` (the orbit mean is refused where it does not identify the orbit; no measure on those spaces exists). (U2, U3.)
 
 **What pass 2 minted, collapsed or re-ruled, in plain words.**
