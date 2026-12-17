@@ -72,7 +72,7 @@ def test_a_stored_part_loaded_through_any_receiver_is_found_outside_the_group_mo
     sources = {
         "component": "def f(group: Realization):\n    return group.component.rotation\n",
         "finite": "def f(group):\n    g = group\n    return isinstance(g.finite, NamedPointGroup)\n",
-        "lattice": "def f(section):\n    return section.weyl.lattice.axes.axes\n",
+        "lattice": "def f(section):\n    return section.group.lattice.axes.axes\n",
     }
     assert set(sources) == dw.BY_PARTS
     for part, source in sources.items():

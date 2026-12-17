@@ -15,7 +15,7 @@ forward or reversed. The traversal after one that exits at wall :math:`w` is
 the one entering at the wall's partner (:meth:`~.walls.Walls.partner_at`):
 the wall itself under a mirror, the opposite wall under a wrap. Of the two
 candidates that enter there, the forward transit is taken; both trace the
-same path in the orbit space, because the chart's motion keeps the impact
+same path in the orbit space, because the wall's motion keeps the impact
 parameter and the projected speed. The sequence closes on its first
 traversal after :math:`m \le 2` steps, and :math:`m` is the line's rank: 1 on
 a solid body, on a shell's ray that misses the cavity and on the periodic

@@ -255,7 +255,7 @@ class LineBox:
     on oriented lines is :math:`\mathrm{d}A_\perp\,\mathrm{d}\Omega`, counted per unit measure of the discarded
     columns; :meth:`density` is its density in the box's coordinates, and its integral of a line's chord length through
     a body is :math:`4\pi` times the body's measure (Cauchy).  The cylinder's angle is polar, not its cosine: in
-    :math:`\theta` the density :math:`8\pi\sin^2\theta` is analytic (the user's ruling of 2026-10-06).  The box is
+    :math:`\theta` the density :math:`8\pi\sin^2\theta` is analytic, so a Gauss rule in it converges spectrally.  The box is
     unbounded in :math:`b`: which lines meet a body is the body's question.
 
     Attributes

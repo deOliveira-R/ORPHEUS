@@ -349,7 +349,7 @@ def axial_lift(b: np.ndarray, polar: Quadrature1D) -> tuple[np.ndarray, np.ndarr
     (:attr:`~.transport.TraversalRule.speed`). Returns the in-plane lines'
     coordinates ``(L, 2)``, the speeds :math:`1/\sin\theta_j` of the polar
     nodes ``(V,)``, and the coordinates of the 3-D lines they stand for,
-    ``(V, L, 2)``, at which a measure on the line domain is read.
+    ``(V, L, 2)``, at which a measure on the line box is read.
     """
     b = np.asarray(b, dtype=float)
     theta = np.asarray(polar.pts, dtype=float)

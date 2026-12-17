@@ -1502,7 +1502,7 @@ in arc length, so the orbit coordinate's branch points do not affect it
 therefore sit on a hollow body with a cavity of radius :math:`10^{-5}`,
 where the line turns in an ordinary panel, and the small-radius rows of
 ERR-099 read an even source on the even panel. The gates are ``test_the_even_panel_is_the_one_touching_a_singular_stratum``
-(the panel by hand from the body, not from ``singular_strata``),
+(the panel by hand from the body, not from the orbit space's strata),
 ``test_the_even_panel_spans_the_polynomials_in_c_squared`` (an even
 polynomial of degree :math:`2p` reproduced to 64 ulp, :math:`c^{2p+1}`
 missed by more than :math:`10^{-3}`), and
@@ -6027,7 +6027,7 @@ is assembled:
 
 The cross sections are read with one mixture per interval, in the
 geometry's interval order (``geometry.mat_ids``), and the basis on
-``ConcentricPartition.of(geometry)``. Construction assembles no
+``ConcentricPartition.of(coord, breakpoints)``. Construction assembles no
 transport block: the system's blocks are derived on first use, and the
 gate ``test_a_served_question_constructs_and_assembles_nothing`` counts
 zero block requests for every served question. Its spy wraps

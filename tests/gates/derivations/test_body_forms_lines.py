@@ -79,7 +79,7 @@ def test_the_line_domain_of_each_chart(chart, shape, axes, bounds) -> None:
     assert sorted(s.name for s in produced) == sorted(s.name for s in LineShape)
 
 
-def _grid(chart: Chart) -> np.ndarray:
+def _grid(chart: BodyForms) -> np.ndarray:
     match chart.line_box.shape:
         case LineShape.IMPACT:
             return np.array([[0.0], [0.3], [1.9], [37.0]])
@@ -91,7 +91,7 @@ def _grid(chart: Chart) -> np.ndarray:
     raise AssertionError(chart)
 
 
-def _by_hand(chart: Chart, q: np.ndarray) -> np.ndarray:
+def _by_hand(chart: BodyForms, q: np.ndarray) -> np.ndarray:
     match chart.line_box.shape:
         case LineShape.IMPACT:
             return 8.0 * math.pi ** 2 * q[:, 0]
@@ -144,7 +144,7 @@ def _pieces_in_b(breakpoints) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate(nodes), np.concatenate(weights)
 
 
-def _test_rule(chart: Chart, breakpoints) -> tuple[np.ndarray, np.ndarray]:
+def _test_rule(chart: BodyForms, breakpoints) -> tuple[np.ndarray, np.ndarray]:
     """The test's own rule on the domain (never the reference's ``LineRule``)."""
     x, w = np.polynomial.legendre.leggauss(_N)
     match chart.line_box.shape:
@@ -206,7 +206,7 @@ def test_cauchys_formula_on_the_line_domain(chart, breakpoints) -> None:
 @pytest.mark.rests_on(_HERE + "test_the_line_domain_of_each_chart",
                       "tests/gates/geometry/test_quotient_rows.py::test_the_image_of_a_line_and_its_shift")
 def test_the_representative_lines_carry_their_coordinates(chart) -> None:
-    """[LD4] b of each representative line under ``Chart.image`` is the coordinate b to 2 ulp; cos(theta) its axial
+    """[LD4] b of each representative line under ``ConcentricPartition.image`` is the coordinate b to 2 ulp; cos(theta) its axial
     cosine, bitwise; the slab line's Omega_x is mu, bitwise; every direction a unit vector.
 
     Not bitwise in b (`[M]` 2026-10-06: 1 ulp at b = 0.3, theta = 0.2): a ``Line``

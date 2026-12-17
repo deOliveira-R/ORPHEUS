@@ -28,7 +28,7 @@ cancellation-free length and its panel read from the slot's region code (the
 user's ruling of 2026-10-06, P1 step (b) second rung).
 
 **The mass matrix** is :math:`W_{ij} = \int u_i u_j\,\mathrm{d}V` in the
-chart's volume measure, whose density in the orbit coordinate,
+orbit space's volume measure, whose density in the orbit coordinate,
 :math:`c\,d\,r^{d-1}`, is the kernel's derivative of the one definition of
 the measure (:meth:`~orpheus.derivations.common.body_forms.BodyForms.measure_density`). The
 integrand is a polynomial of degree at most :math:`4p + d - 1` (on the even
@@ -308,7 +308,7 @@ class PanelBasis(ContentIdentity):
         ``function`` maps the coordinates ``(q,)`` to its values ``(..., q)``;
         the load is integrated by Gauss-Legendre with ``points`` per piece, on
         the panel ends and the function's ``steps`` (where it jumps), in the
-        chart's measure, the rule :attr:`mass` is built on. A function of the
+        orbit space's measure, the rule :attr:`mass` is built on. A function of the
         panel space is returned to rounding when ``points`` is at least
         :math:`2(p + 1)`, the rule then integrating its products with the
         basis as exactly as :attr:`mass` does: every per-region polynomial

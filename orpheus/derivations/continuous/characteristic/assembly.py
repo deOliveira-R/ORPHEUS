@@ -209,7 +209,7 @@ class LineRule:
         block has one definition of where emission lives.
 
         **Two tallies.** The line part, :math:`R` and :math:`U` are read on
-        each line's forward traversals: a point of the line domain is an
+        each line's forward traversals: a point of the line box is an
         orbit of oriented lines, and its forward reading is one orientation
         of it (the reversed traversals carry the opposite line's cycle). The
         diffuse walls' transmission and loss are a balance, so they are
@@ -225,7 +225,7 @@ class LineRule:
         per current the rule actually injects, so a line rule that misses
         the unit current by its quadrature error moves neither. :math:`R` is
         per NOMINAL unit current, the injection 1/D with D = A_w/4 from the
-        chart's one density, so the wall's area is read there and nowhere
+        line box's one density, so the wall's area is read there and nowhere
         else; the two normalisations differ by that quadrature error
         (measured 2026-10-06 by the elegance review: the forward injected
         tally misses 1 by 2.7e-14 on the cylinder at 8 points, 1.1e-7 at 4).
