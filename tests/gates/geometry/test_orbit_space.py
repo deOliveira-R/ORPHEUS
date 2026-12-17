@@ -18,7 +18,7 @@ bundle over the directions) are its two arms.
 - Every ``M.quotient(G)`` answers an ``OrbitSpace``; the name is ``f"{base.name}/{by.name}"``, read from the head on both
   arms; nothing the head declares raises on a line quotient; the head cannot be instantiated.
 - A line quotient is not a ``Quotient`` (it has no section, fold, lift or realization), and ``Quotient(ORIENTED_LINES,
-  g)`` is refused at its type check, pointing to ``ORIENTED_LINES.quotient(g)``.
+  g)`` is refused at its type check, pointing to the base's own door, ``OrientedLines.quotient``.
 
 First reds, on the tree before the split: ``PointSpace`` does not exist (a collection error); ``ORIENTED_LINES`` is no
 ``GSpace``, so it has no action.
@@ -123,6 +123,30 @@ def _as_points(lines: Line) -> np.ndarray:
     return np.concatenate([lines.direction, lines.foot], axis=-1)
 
 
+def test_the_line_space_and_its_element_have_one_membership_law() -> None:
+    """``OrientedLines.contains`` answers true exactly for the columns ``OrientedLines.line`` reads: a direction 1e-13 off
+    unit length is refused by both, one 4 ulp off is read by both, and a foot off the impact plane is refused by both;
+    and the identity acts on every member. First red: ``contains`` read the space's own tolerance (1e-12) where the line
+    reads 8 ulp, so a member raised under the identity (the elegance review's A1)."""
+    omega = np.array([0.6, 0.0, 0.8])
+    cases = {"off by 1e-13": np.r_[omega * (1.0 + 1e-13), 0.0, 1.0, 0.0],
+             "off by 4 ulp": np.r_[omega * (1.0 + 4 * np.finfo(float).eps), 0.0, 1.0, 0.0],
+             "foot off the plane": np.r_[omega, 0.0, 1.0, 1e-9],
+             "a member": np.r_[omega, 0.0, 1.0, 0.0]}
+    verdicts = {}
+    for name, columns in cases.items():
+        try:
+            ORIENTED_LINES.line(columns[None, :])
+            read = True
+        except ValueError:
+            read = False
+        assert ORIENTED_LINES.contains(columns[None, :]) == read, name
+        verdicts[name] = read
+        if read:
+            ORIENTED_LINES.action(RigidMotion.identity(3)).apply(columns[None, :])
+    assert verdicts == {"off by 1e-13": False, "off by 4 ulp": True, "foot off the plane": False, "a member": True}
+
+
 def test_the_action_on_lines_moves_their_point_sets() -> None:
     """The action is held to what neither of its spellings provides: the line's point set. On 32 seeded lines and 6
     seeded motions (``default_rng(11)``, orthogonal parts from QR, both determinants), two points of each line at seeded
@@ -199,5 +223,5 @@ def test_a_line_quotient_is_not_a_quotient() -> None:
     assert not isinstance(q, Quotient)
     for verb in ("section", "section_lift", "orbit_coordinates", "realization", "isotropy", "orbit_volume", "key"):
         assert not hasattr(q, verb), verb
-    with pytest.raises(TypeError, match=r"ORIENTED_LINES\.quotient"):
+    with pytest.raises(TypeError, match=r"OrientedLines\.quotient"):
         Quotient(ORIENTED_LINES, group_of(CoordSystem.CYLINDRICAL, 1))  # type: ignore[arg-type]

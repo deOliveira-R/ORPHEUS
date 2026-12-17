@@ -64,19 +64,30 @@ class Line:  # concept: manifold | role: component | kind: element
                 f"a line's direction and moment are (..., 3) arrays of one shape; "
                 f"got {omega.shape} and {m.shape}"
             )
-        departure = np.abs(np.sqrt(np.sum(omega * omega, axis=-1)) - 1.0)
-        # Written as "all within", not "any beyond": a NaN departure fails every
-        # comparison, so only the first spelling refuses a non-finite direction.
-        if not np.all(departure <= _UNIT_ULPS * np.finfo(float).eps):
-            raise ValueError(
-                f"a line's direction is a finite unit vector; the largest departure from "
-                f"unit length is {float(np.nanmax(np.where(np.isfinite(departure), departure, np.inf))):.3e} "
-                f"(a direction is refused, never renormalised)"
-            )
+        refusal = Line.direction_refusal(omega)
+        if refusal is not None:
+            raise ValueError(refusal)
         if not np.all(np.isfinite(m)):
             raise ValueError("a line's moment is finite (its base point is a finite point)")
         object.__setattr__(self, "direction", omega)
         object.__setattr__(self, "moment", m)
+
+    @staticmethod
+    def direction_refusal(directions: np.ndarray) -> "str | None":
+        """Why ``directions`` ``(..., 3)`` are not the directions of lines, or ``None``: a direction is a finite unit
+        vector to :data:`_UNIT_ULPS` ulp, refused and never renormalised.  The one membership law of a line's direction,
+        which the space of oriented lines asks too (:meth:`~orpheus.geometry.manifold.OrientedLines.contains`)."""
+        omega = np.asarray(directions, dtype=float)
+        departure = np.abs(np.sqrt(np.sum(omega * omega, axis=-1)) - 1.0)
+        # Written as "all within", not "any beyond": a NaN departure fails every
+        # comparison, so only the first spelling refuses a non-finite direction.
+        if np.all(departure <= _UNIT_ULPS * np.finfo(float).eps):
+            return None
+        return (
+            f"a line's direction is a finite unit vector; the largest departure from "
+            f"unit length is {float(np.nanmax(np.where(np.isfinite(departure), departure, np.inf))):.3e} "
+            f"(a direction is refused, never renormalised)"
+        )
 
     @classmethod
     def through(cls, points: np.ndarray, directions: np.ndarray) -> "Line":

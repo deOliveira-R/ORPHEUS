@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 701
+     - 702
    * - concepts
      - 89
    * - classes by role: ``head``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 128
    * - classes by role: ``component``
-     - 75
+     - 76
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 208
+     - 209
    * - classes by kind: ``morphism``
      - 197
    * - classes by kind: ``record``
@@ -849,7 +849,7 @@ The concepts
      - W6
      - O23
      - ``OrbitSpace`` (``orpheus/geometry/manifold.py``)
-     - head 1, arm 2, part 1, component 4, annex 1
+     - head 1, arm 2, part 1, component 5, annex 1
      - - ``orpheus.geometry.orbit_volume.OrbitVolume.at`` (``orpheus/geometry/orbit_volume.py``)
        - ``orpheus.geometry.manifold.LineQuotient.over`` (``orpheus/geometry/manifold.py``)
        - ``orpheus.geometry.manifold.LineFibre.density`` (``orpheus/geometry/manifold.py``)
@@ -2515,6 +2515,7 @@ orbit
 
 .. rubric:: component
 
+- ``ImpactAxes`` (``orpheus/geometry/manifold.py``) ``element``
 - ``InvariantPresentation`` (``orpheus/geometry/manifold.py``) ``element``
 - ``LineFibre`` (``orpheus/geometry/manifold.py``) ``set``
 - ``OrbitVolume`` (``orpheus/geometry/orbit_volume.py``) ``element``

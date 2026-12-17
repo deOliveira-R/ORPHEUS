@@ -1,0 +1,132 @@
+r"""The carrying element of an orbit space: the motion of the group that takes a point to its representative.
+
+:meth:`~orpheus.geometry.manifold.Quotient.carry` answers, for a point :math:`x` of the base, an element :math:`g` of the
+group with :math:`g x` in the fundamental domain, built by the fold (the translations dropped, the turn about the rotation
+axis or onto the radial ray, the reflections into the chamber). :meth:`~orpheus.geometry.manifold.Quotient.representative`
+answers the point of the section that stands for each orbit, whichever way the orbit was given: a base point is carried,
+a chart point is lifted. The gates:
+
+- the carrying element is an element of the group, read by the group's own membership verb, on seeded points and on the
+  points where it is not unique (a wall, the rotation axis, the origin, the antipode of the radial ray), for the 37 tabled
+  groups on the flat base and the 15 orbit spaces of the sphere;
+- it takes the point to its representative to a few ulp, and the representative lies in the fundamental domain;
+- the representative of a base point and of its chart point are one point, to the accuracy the chart can give (the
+  test's own bound, below);
+- near the rotation axis the representative keeps the transverse component of the point to a few ulp, at
+  :math:`s = 10^{-6}` and :math:`10^{-8}`.
+
+The chart of a sphere's orbit space drops the column the unit norm determines and rebuilds it as
+:math:`\sqrt{1 - u^2}`: an error of one ulp in :math:`u` is an error :math:`\varepsilon / d` in the rebuilt column
+:math:`d`, and at most :math:`\sqrt{\varepsilon}` where :math:`d` is below :math:`\sqrt{\varepsilon}`. That is the bound
+the two readings of the representative are held to on the sphere; on the flat base the chart keeps every section column
+and the bound is a few ulp.
+
+First red: ``Quotient`` has no ``carry`` and no ``representative`` (``AttributeError``). Mutation (in process,
+``pass4/probes``): the representative of a base point spelled as the round trip ``section_lift(orbit_coordinates(x))``
+reddens the conditioning row here and the two fibre rows of ``test_oriented_lines.py`` (the fibre is a function of the
+orbit; a direction on a mirror keeps its isotropy).
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from orpheus.geometry.manifold import SPHERE, RealSpace
+from orpheus.geometry.symmetry import Realization
+from tests.gates.geometry._orbit_population import sphere_hand_count
+from tests.gates.geometry._spatial_population import tabled_groups
+
+_EPS = float(np.finfo(float).eps)
+_FLAT = [RealSpace(3).quotient(g) for g in tabled_groups()]
+_SPHERE = [SPHERE.quotient(g) for g in sphere_hand_count().values() if not g.is_trivial]
+_ALL = _FLAT + _SPHERE
+
+
+def _points(q, n: int, seed: int) -> np.ndarray:
+    """Seeded points of the base, then the points where the carrying element is not unique: a coordinate on a wall of
+    the chamber, the rotation axis, the origin (flat base) and the antipode of the radial ray."""
+    rng = np.random.default_rng(seed)
+    x = rng.standard_normal((n, 3))
+    special = [x[0] * np.array([0.0, 1.0, 1.0]), x[1] * np.array([1.0, 0.0, 1.0]), x[2] * np.array([1.0, 1.0, 0.0]),
+               np.array([0.0, 0.0, -0.8]), np.array([0.0, -0.8, 0.0]), np.array([-0.8, 0.0, 0.0])]
+    x = np.concatenate([x, np.array(special)])
+    if q.base == SPHERE:
+        return x / np.linalg.norm(x, axis=1)[:, None]
+    return np.concatenate([x, np.zeros((1, 3))])
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("q", _ALL, ids=[q.name for q in _ALL])
+def test_the_carrying_element_is_an_element_of_the_group(q) -> None:
+    """``q.by.contains_element(q.carry(x))`` on 16 seeded points (``default_rng(47)``) and the 6 or 7 points where the
+    element is not unique; it is the identity at the representative, bitwise."""
+    for x in _points(q, 16, 47):
+        g = q.carry(x)
+        assert q.by.contains_element(g), (q.name, x.tolist())
+        y = np.asarray(q.representative(x[None, :]), dtype=float)[0]
+        np.testing.assert_array_equal(q.carry(y).linear, np.eye(3))
+        np.testing.assert_array_equal(q.carry(y).translation, np.zeros(3))
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("q", _ALL, ids=[q.name for q in _ALL])
+def test_the_carrying_element_takes_a_point_to_its_representative(q) -> None:
+    """``carry(x) x == representative(x)`` to 4 ulp of ``|x|``, and the representative lies in the fundamental domain."""
+    x = _points(q, 16, 48)
+    rep = np.asarray(q.representative(x), dtype=float)
+    carried = np.stack([q.carry(p).on_points(p[None, :])[0] for p in x])
+    np.testing.assert_allclose(carried, rep, rtol=0.0, atol=4 * _EPS * max(1.0, float(np.abs(x).max())))
+    assert q.fundamental_domain.contains(rep), q.name
+
+
+def _chart_bound(q, rep: np.ndarray) -> np.ndarray:
+    """The accuracy the chart can give, per point: on the sphere ``min(8 eps / d, 4 sqrt(eps))`` in the rebuilt column
+    ``d``, else 4 ulp."""
+    if q.base != SPHERE:
+        return np.full(rep.shape[0], 4 * _EPS * max(1.0, float(np.abs(rep).max())))
+    dropped = [c for c in q.section.subspace.axes if c not in q._chart_columns]
+    if not dropped:
+        return np.full(rep.shape[0], 4 * _EPS)
+    d = np.abs(rep[:, dropped[0]])
+    with np.errstate(divide="ignore"):
+        return np.minimum(8 * _EPS / d, 4 * math.sqrt(_EPS))
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("q", _ALL, ids=[q.name for q in _ALL])
+def test_the_representative_of_a_point_and_of_its_chart_point_agree(q) -> None:
+    """``representative(x)`` and ``representative(orbit_coordinates(x))`` are one point to the chart's accuracy, on 16
+    seeded points (``default_rng(49)``) and the special points."""
+    x = _points(q, 16, 49)
+    rep = np.asarray(q.representative(x), dtype=float)
+    from_chart = np.asarray(q.representative(q.orbit_coordinates(x)), dtype=float).reshape(rep.shape)
+    bound = _chart_bound(q, rep)
+    assert np.all(np.abs(from_chart - rep).max(axis=1) <= bound), (q.name, float(np.abs(from_chart - rep).max()))
+
+
+def test_the_orbit_spaces_whose_chart_is_as_wide_as_the_base() -> None:
+    """Where a chart point and a base point have one width the width reads both as base points, and both readings of
+    the representative are the carry of a point of the chamber (the row above holds them equal). The population: 8 of the
+    37 flat orbit spaces, exactly those by a finite group with no translation (the trivial group and the seven groups of
+    coordinate mirrors, whose section is the whole space), and none of the 14 of the sphere."""
+    wide = {q.name for q in _FLAT if q.realization.ambient_dim == q.base.ambient_dim}
+    rule = {q.name for q in _FLAT if q.by.is_finite and not q.by.translation_axes}
+    assert wide == rule and len(wide) == 8, sorted(wide)
+    assert not [q.name for q in _SPHERE if q.realization.ambient_dim == q.base.ambient_dim]
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("s", [1e-6, 1e-8])
+def test_the_representative_is_conditioned_near_the_axis(s: float) -> None:
+    """On ``S^2/Dinfh_z`` a direction at transverse size ``s`` off the axis, reached from outside the chamber
+    (negative axial component, transverse part in the third quadrant): the representative's transverse component equals
+    ``s`` to 4 ulp of ``s``, and its axial component is the point's, negated, exactly."""
+    q = SPHERE.quotient(Realization.dinfh("z"))
+    phi = 4.0
+    omega = np.array([s * math.cos(phi), s * math.sin(phi), -math.sqrt((1.0 - s) * (1.0 + s))])
+    rep = np.asarray(q.representative(omega[None, :]), dtype=float)[0]
+    transverse = math.hypot(omega[0], omega[1])
+    assert abs(math.hypot(rep[0], rep[1]) - transverse) <= 4 * _EPS * transverse, rep.tolist()
+    assert rep[2] == -omega[2]

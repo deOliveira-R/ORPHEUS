@@ -49,7 +49,7 @@ from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, RealSpace
 from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
 from orpheus.geometry.spatial_group import group_of
-from orpheus.geometry.symmetry import AxisRotation, FullRotation, Realization
+from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from tests.gates.geometry._spatial_population import tabled_groups
 
 _E = np.eye(3)
@@ -299,6 +299,137 @@ def test_the_fibre_lifts_and_reads_its_coordinates(group: Realization) -> None:
 
 
 _FIXED = "a translation along each line fixes it"
+
+
+def _directions(seed: int) -> np.ndarray:
+    """8 seeded directions (``default_rng(seed)``), then each with one coordinate set to 0 (a direction on a coordinate
+    plane, a mirror of many groups), then the three axes, each in both senses."""
+    rng = np.random.default_rng(seed)
+    v = rng.standard_normal((8, 3))
+    on_planes = v.copy()
+    on_planes[np.arange(8), np.arange(8) % 3] = 0.0
+    out = np.concatenate([v, on_planes, _E, -_E])
+    return out / np.linalg.norm(out, axis=1)[:, None]
+
+
+def _turns(g: Realization, rng: np.random.Generator) -> "list[np.ndarray]":
+    """Seeded linear elements of ``g``, not from the carry: each coset representative's linear part, times a seeded turn
+    about the rotation axis, or times a seeded proper rotation when every rotation is in the group."""
+    out = []
+    for m in g.representatives:
+        Q = m.linear
+        match g.rotation_subgroup:
+            case AxisRotation(axis=a):
+                Q = _rotation(a, float(rng.uniform(0.0, 2.0 * math.pi))) @ Q
+            case FullRotation():
+                R, r = np.linalg.qr(rng.standard_normal((3, 3)))
+                R = R * np.sign(np.diag(r))
+                Q = (R if np.linalg.det(R) > 0 else -R) @ Q
+        out.append(Q)
+    return out
+
+
+def _fibre_or_none(lines: LineQuotient, omega: np.ndarray):
+    try:
+        return lines.over(omega)
+    except ValueError as refusal:
+        assert _FIXED in str(refusal)
+        return None
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("group", _LAW, ids=[g.name for g in _LAW])
+def test_the_fibre_is_a_function_of_the_orbit(group: Realization) -> None:
+    """``over(Q Omega)`` and ``over(Omega)`` have one orbit volume, one speed (to 4 ulp) and one planar dimension, for the
+    seeded linear elements ``Q`` of the group (``_turns``, ``default_rng(40)``) at the directions of ``_directions(40)``:
+    seeded ones, ones on a coordinate plane, and the axes. A direction in the span of the translations is refused on
+    both sides alike. First red, on the tree before the carry: the fibre over a direction reached from outside the
+    chamber onto a mirror read the trivial isotropy (qa's N1, 9 of 37 groups at least)."""
+    lines = ORIENTED_LINES.quotient(group)
+    rng = np.random.default_rng(40)
+    bad = []
+    for omega in _directions(40):
+        here = _fibre_or_none(lines, omega)
+        for Q in _turns(group, rng):
+            there = _fibre_or_none(lines, Q @ omega)
+            if here is None or there is None:
+                assert here is None and there is None, (omega.tolist(), Q.tolist())
+                continue
+            if (there.plane.orbit_volume != here.plane.orbit_volume
+                    or abs(there.speed - here.speed) > 4 * np.finfo(float).eps
+                    or there.plane.dim != here.plane.dim):
+                bad.append((omega.round(3).tolist(), str(here.plane.orbit_volume), str(there.plane.orbit_volume)))
+    assert not bad, bad[:4]
+
+
+_MIRROR_GROUPS = [g for g in _LAW if isinstance(g.rotation_subgroup, NoRotation)]
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("group", _MIRROR_GROUPS, ids=[g.name for g in _MIRROR_GROUPS])
+def test_a_direction_on_a_mirror_keeps_its_isotropy(group: Realization) -> None:
+    """On a group with no rotation, the representative of a direction is the direction with its chamber's columns made
+    non-negative, exactly; so the isotropy read at the representative of a direction on a coordinate plane, reached
+    from outside the chamber, is the isotropy at that exact point (``_directions(41)``, each negated)."""
+    df = ORIENTED_LINES.quotient(group).direction_factor
+    for omega in -_directions(41):
+        hand = omega.copy()
+        for column, _ in df.section.chamber:
+            hand[column] = abs(hand[column])
+        rep = np.asarray(df.representative(omega[None, :]), dtype=float)[0]
+        assert df.isotropy(rep) == df.isotropy(hand), (group.name, omega.tolist(), rep.tolist())
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("group", _LAW, ids=[g.name for g in _LAW])
+def test_the_fibre_over_an_asked_direction_reads_back_its_lines(group: Realization) -> None:
+    """The fibre answers for the direction asked, off the chamber too (``-_GENERIC`` and ``_directions(42)`` negated): its
+    direction is the one asked, bitwise; its lines run along it; ``coordinates(lines(c)) == c`` to 8 ulp; and its density
+    equals the density of the fibre over the representative to 4 ulp."""
+    lines = ORIENTED_LINES.quotient(group)
+    df = lines.direction_factor
+    rng = np.random.default_rng(42)
+    for omega in np.concatenate([-_GENERIC[None, :], -_directions(42)]):
+        fibre = _fibre_or_none(lines, omega)
+        if fibre is None:
+            continue
+        np.testing.assert_array_equal(fibre.direction, omega)
+        k = fibre.plane.section.dimension
+        c = np.abs(rng.uniform(0.1, 1.5, size=(8, k)))
+        drawn = fibre.lines(c)
+        np.testing.assert_allclose(drawn.direction, np.broadcast_to(omega, drawn.direction.shape), atol=2 * np.finfo(float).eps)
+        np.testing.assert_allclose(fibre.coordinates(drawn), c, rtol=8 * np.finfo(float).eps, atol=8 * np.finfo(float).eps)
+        rep = np.asarray(df.representative(omega[None, :]), dtype=float)[0]
+        np.testing.assert_allclose(fibre.density(c), lines.over(rep).density(c), rtol=4 * np.finfo(float).eps)
+
+
+_FRAME_ROWS = [g for g in _LAW if g.name in ("D_2h", "T_yz:O2_x")]
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("group", _FRAME_ROWS, ids=[g.name for g in _FRAME_ROWS])
+def test_the_impact_axes_on_a_finite_group_and_on_two_translations(group: Realization) -> None:
+    """The fibre's impact axes at a direction of the chamber are orthonormal, normal to the direction and right-handed
+    (``e1 = e2 x Omega``), and the projected translations lie in the span of the axes the steps name and are normal to
+    the others. The rows the Cauchy law cannot see: on a finite group and on two translations the orbit volume is the
+    same in any frame, so a frame with its axes exchanged passes the law and reddens here (qa's blind spot)."""
+    assert len(_FRAME_ROWS) == 2
+    for omega in _directions(43)[:8]:
+        omega = np.abs(omega)
+        fibre = _fibre_or_none(ORIENTED_LINES.quotient(group), omega)
+        if fibre is None:
+            continue
+        e = fibre.axes.columns
+        np.testing.assert_allclose(e.T @ e, np.eye(2), atol=4 * np.finfo(float).eps)
+        np.testing.assert_allclose(omega @ e, 0.0, atol=4 * np.finfo(float).eps)
+        np.testing.assert_allclose(e[:, 0], np.cross(e[:, 1], omega), atol=4 * np.finfo(float).eps)
+        others = [j for j in range(2) if j not in fibre.axes.steps]
+        for u in group.translation_axes:
+            projected = _E[u] - omega * omega[u]
+            np.testing.assert_allclose(projected @ e[:, others], 0.0, atol=4 * np.finfo(float).eps)
+        assert len(fibre.axes.steps) == len(group.translation_axes)
+
+
 
 
 def test_a_direction_in_the_span_of_the_translations_is_refused_by_name() -> None:

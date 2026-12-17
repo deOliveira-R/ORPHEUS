@@ -1271,7 +1271,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
             return None
         return pi
 
-    def _gspace(self) -> PointSpace:
+    def _point_space(self) -> PointSpace:
         """The support as a point space (a G-space whose elements are points), or the refusal that it is not one.
 
         ELEGANCE-DEBT[guard] #624 — retires when the measure is typed by its
@@ -1292,7 +1292,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
 
         ELEGANCE-DEBT[guard] #624 — retires when the measure is typed by its
         support, so an O(d) verb exists only where the support is acted on in d."""
-        support = self._gspace()
+        support = self._point_space()
         if support.acting_dimension != dimension:
             raise _no_action(support, dimension)
         return support
@@ -1320,7 +1320,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
             If the support is not a G-space, or is not acted on by motions of
             ``motion``'s dimension (``no O(d) action``).
         """
-        support = self._gspace()
+        support = self._point_space()
         match support.refusal(motion):
             case None:
                 return self.relabelling_to(self.pushforward(support.action(motion)), atol=atol)
@@ -1619,7 +1619,7 @@ class DiscreteMeasure(FormedIndexSet[Points]):  # concept: measure | role: head 
         # section coordinate system (``Quotient.contains`` accepts both).
         retraction = ManifoldMap(
             domain=self.support,
-            codomain=self._gspace().quotient(group),
+            codomain=self._point_space().quotient(group),
             apply=lambda nodes: nodes[representative],
         )
         return self.pushforward(retraction).consolidate()
@@ -2040,9 +2040,10 @@ __all__ = [
 
 def _unfolded_points(support: PointSpace, nodes: np.ndarray) -> np.ndarray:
     r"""The ambient points a candidate set is read from: on an orbit space by a FINITE group, every image of every node's
-    section lift (the unfolded support, the points the folded rule came from); by a continuous group, the orbit
-    barycentres (a circle's finite carrier is its centre on the axis); on a bare point space, the nodes."""
+    representative (:meth:`~orpheus.geometry.manifold.Quotient.representative`: the node carried onto the section when it
+    is given as a point of the base, lifted when it is given in the chart; the unfolded support, the points the folded
+    rule came from); by a continuous group, the orbit barycentres (a circle's finite carrier is its centre on the axis);
+    on a bare point space, the nodes."""
     if isinstance(support, Quotient) and support.by.is_finite and not support.by.is_trivial:
-        lifted = np.asarray(support.section_lift(support.coordinates(nodes)), dtype=float)
-        return np.concatenate(support.by.generic_images(lifted))
+        return np.concatenate(support.by.generic_images(support.representative(nodes)))
     return support.ambient_points(nodes)

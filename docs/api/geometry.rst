@@ -240,7 +240,11 @@ directions whose fibre over a direction,
 :class:`~orpheus.geometry.manifold.LineFibre`: the impact plane modulo the
 direction's isotropy and the projected translations, with its coordinates,
 its representative lines and the density of the invariant measure on
-lines.
+lines, read in the :class:`~orpheus.geometry.manifold.ImpactAxes` of the
+plane. The fibre answers for the direction asked: the direction
+quotient's :meth:`~orpheus.geometry.manifold.Quotient.carry` gives the
+motion onto the chamber, and
+:meth:`~orpheus.geometry.manifold.Quotient.representative` the point there.
 
 :class:`~orpheus.geometry.line.Line` is a batch of
 oriented lines in Plücker coordinates.
@@ -286,6 +290,9 @@ theory page cites.
 
 .. autoclass:: orpheus.geometry.manifold.LineFibre
    :members: lines, density, coordinates
+
+.. autoclass:: orpheus.geometry.manifold.ImpactAxes
+   :members: at, carried_by
 
 .. automodule:: orpheus.geometry.line
    :members:

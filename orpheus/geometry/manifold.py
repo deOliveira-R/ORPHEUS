@@ -101,7 +101,7 @@ import functools
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -121,11 +121,8 @@ from orpheus.geometry.symmetry import (
     scaled_norm,
 )
 
-if TYPE_CHECKING:  # RigidMotion is annotation-only here (transformation
-    # imports only orpheus.values and symmetry already loads it, so a runtime
-    # import would close no cycle: the guard is a choice)
-    from orpheus.geometry.line import Line
-    from orpheus.geometry.transformation import RigidMotion
+from orpheus.geometry.line import Line
+from orpheus.geometry.transformation import RigidMotion
 
 __all__ = [
     "Manifold",
@@ -148,6 +145,7 @@ __all__ = [
     "OrientedLines",
     "LineQuotient",
     "LineFibre",
+    "ImpactAxes",
     "ORIENTED_LINES",
     "SPHERE",
     "CIRCLE",
@@ -334,9 +332,8 @@ class GSpace(Manifold):  # concept: manifold | role: arm | kind: set
 
         A typed value rather than an exception, so a caller that turns "this
         motion is no symmetry here" into ``None`` branches on the KIND and
-        cannot swallow an unrelated error (the S5 elegance review, 2026-10-19:
-        an ``except ValueError`` around :meth:`action` read an internal bug as
-        "not a symmetry").  The kinds are a closed sum:
+        cannot swallow an unrelated error (an ``except ValueError`` around
+        :meth:`action` would read an internal bug as "not a symmetry").  The kinds are a closed sum:
         :class:`OutOfDimension`, :class:`DoesNotMap`, :class:`DoesNotNormalise`.
         """
         if motion.dimension != self.acting_dimension:
@@ -414,17 +411,15 @@ class PointSpace(GSpace):  # concept: manifold | role: arm | kind: set
     * :meth:`~Manifold.coordinates` — the point identity, inherited from
       :class:`Manifold` (every manifold has one; a quotient overrides it);
     * :meth:`ambient_points` — where a point sits in the space the motions act
-      on: the orbit barycentre on a quotient, the point itself elsewhere
-      (ruling 46).
+      on: the orbit barycentre on a quotient, the point itself elsewhere.
     """
 
     def quotient(self, group: Realization) -> "Quotient":
         r"""The orbit space :math:`M/H`: ``Quotient(self, group)``, interned.
 
-        On a G-space only (S5, 2026-10-19): an orbit space is the set of
-        orbits of a group ACTING on the manifold, and a manifold no rigid
-        motion acts on has none — until then this lived on :class:`Manifold`
-        and ``ENERGY.quotient(Trivial)`` built an entry.
+        On a G-space only: an orbit space is the set of orbits of a group
+        ACTING on the manifold, and a manifold no rigid motion acts on has
+        none.
 
         An orbit space is its base and its group: every datum it answers is
         derived from the pair (:class:`Quotient`).  One law admits a group on
@@ -451,25 +446,23 @@ class PointSpace(GSpace):  # concept: manifold | role: arm | kind: set
             — the largest subgroup with its orbits.  A smaller orbit-equivalent
             group names the same point set, so it is not a second entry
             but a second spelling, and it is refused with the theorem
-            (`[M]` ``SPHERE.quotient(Realization.so2("x"))`` is refused
-            naming ``O2("x")``; #432, 2026-09-02).  And when ``self`` is
-            already an orbit space and ``group`` lies in the group it spent:
-            such a group acts TRIVIALLY here, the quotient is the identity,
-            and ``S^2/sigma_y/sigma_y`` would be a second spelling of
-            ``S^2/sigma_y`` (#429 tracker 2.2b) — refused naming the orbit
-            space the caller already has.
+            (``SPHERE.quotient(Realization.so2("x"))`` is refused naming
+            ``O2("x")``).  And when ``self`` is already an orbit space and
+            ``group`` lies in the group it spent: such a group acts TRIVIALLY
+            here, the quotient is the identity, and ``S^2/sigma_y/sigma_y``
+            would be a second spelling of ``S^2/sigma_y``, refused naming the
+            orbit space the caller already has.
         NotImplementedError
             When the base is neither a sphere nor flat (an orbit space of an
-            orbit space, a circle, an interval, a ball), naming the missing
-            WORK rather than the gap, so a fresh session can pick it up.
+            orbit space, a circle, an interval, a ball): the section is derived
+            on those two alone.
 
         Notes
         -----
-        Interned on ``(self, group)``: a quotient is built ONCE, and since
-        2026-09-01 every slab quadrature carries one (tracker 2.4), so a
-        derivation per rule construction would put ~6 ms of SymPy on the
-        path of every slab solve (the invariant presentation, built on
-        demand, is the part that costs). Every :class:`Manifold` is a frozen
+        Interned on ``(self, group)``: a quotient is built ONCE, and every
+        slab quadrature carries one, so a derivation per rule construction
+        would put ~6 ms of SymPy on the path of every slab solve (the
+        invariant presentation, built on demand, is the part that costs). Every :class:`Manifold` is a frozen
         value type and hashable, which is what the intern requires. The
         returned object is shared, which is safe for the same reason.
         """
@@ -974,6 +967,7 @@ class OrbitSpace(ABC, Generic[_B]):  # concept: orbit | role: head | kind: set
 
     @property
     def name(self) -> str:
+        """``base/by``: the base's name and the group's, which together are the orbit space's key."""
         return f"{self.base.name}/{self.by.name}"
 
 
@@ -1005,15 +999,12 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
     by: Realization
 
     def _admission(self) -> None:
-        if isinstance(self.base, OrientedLines):
-            raise TypeError(
-                f"an oriented line is not a point, so the lines have no Quotient: their orbit space under {self.by.name} is "
-                f"ORIENTED_LINES.quotient(...), a LineQuotient."
-            )
         if not isinstance(self.base, PointSpace):
+            door = f"; its orbit space under {self.by.name} is its own door, {type(self.base).__name__}.quotient(...)" if (
+                isinstance(self.base, GSpace)) else ""
             raise TypeError(
                 f"the base {getattr(self.base, 'name', self.base)!r} is not a point space, so no group acts on its points "
-                f"and it has no Quotient."
+                f"and it has no Quotient{door}."
             )
         _admit(self)
 
@@ -1254,7 +1245,7 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         r"""The isotropy group :math:`G_x = \{Q \in \mathrm{lin}(G) : (I - Q)x \in U\}` at a point ``x`` of
         :math:`(\Sigma \cap C) + U`, the section's image moved by the translations (a translation changes no linear
         isotropy); a point reached from it only by a rotation has a conjugate isotropy that is not coordinate-aligned, so
-        pass its section representative ``section_lift(coordinates(x))``. Returned as a :class:`Realization` with no
+        pass its representative (:meth:`representative`). Returned as a :class:`Realization` with no
         translations.
 
         The action is linear, so :math:`G_{\lambda x} = G_x` for every :math:`\lambda > 0`, and the group is read at the
@@ -1366,19 +1357,59 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         lifted = np.asarray(self._barycentre(chart), dtype=float)
         return lifted if lifted.ndim == 2 else lifted[:, None]
 
-    def _chart_of(self, arr: NDArray) -> NDArray:
-        """Chart coordinates from ``(n, w)`` points of either width: the orbit coordinate of base points, the points
-        themselves when they are chart points (the base's width wins where the two widths agree: the fold is the identity on
-        the chamber)."""
+    def _given_as_base_points(self, arr: NDArray) -> bool:
+        """Whether ``(n, w)`` points are given in the base's coordinates (``True``) or the chart's (``False``), read off
+        their width: the one place the two coordinate systems are told apart.  The base's width wins where the two widths
+        agree (a flat orbit space whose section is the whole space, and the trivial group), which is right there: a chart
+        point is then a point of the chamber, which the fold and the carry leave where it is."""
         width = arr.shape[1]
         if width == self.base.ambient_dim:
-            return np.asarray(self.orbit_coordinates(arr))
+            return True
         if width == self.realization.ambient_dim:
-            return arr[:, 0] if width == 1 else arr
+            return False
         raise ValueError(
             f"{self.name}: points of width {width} are in neither the base's coordinates ({self.base.ambient_dim}) nor the "
             f"chart's ({self.realization.ambient_dim})."
         )
+
+    def _chart_of(self, arr: NDArray) -> NDArray:
+        """Chart coordinates from ``(n, w)`` points of either width: the orbit coordinate of base points, the points
+        themselves when they are chart points."""
+        if self._given_as_base_points(arr):
+            return np.asarray(self.orbit_coordinates(arr))
+        return arr[:, 0] if arr.shape[1] == 1 else arr
+
+    def carry(self, point: ArrayLike) -> RigidMotion:
+        r"""The element :math:`g` of the group that carries the base point ``point`` onto its representative,
+        :math:`g x \in \Sigma \cap C` (plus nothing of the translations): built by the fold (:func:`_folding`), the
+        identity on the fundamental domain.
+
+        Where the point has an isotropy the element is not unique, and the one answered takes no step that is not
+        needed: no reflection in a wall the point lies on, no turn of a point on the rotation axis, the identity at the
+        origin, and at the antipode of a full rotation group's radial ray the half-turn of :func:`_onto_ray`.  The same on
+        a flat base and on the sphere: the fold reads only the group and the section (a base the section is not derived
+        on is refused by :attr:`section`)."""
+        x = self._base_points(np.asarray(point, dtype=float).reshape(1, -1))
+        if self.by.is_trivial:
+            return RigidMotion.identity(self.base.ambient_dim)
+        _, Q, t = _folding(self.by, self.section, x)
+        return RigidMotion(Q[0], t[0])
+
+    def representative(self, points: ArrayLike) -> NDArray:
+        r"""The point of the section's image that stands for each orbit, ``(n, base.ambient_dim)``, whichever way the
+        orbit is given: a base point is carried (:meth:`carry`; the value is the fold's, the carry's image evaluated in
+        ``hypot`` and ``abs``, exact to an ulp), a chart point is lifted (:attr:`section_lift`, the one map that answers
+        a point from coordinates alone; on the sphere it rebuilds the dropped column as :math:`\sqrt{1 - u^2}`, so it is
+        accurate to :math:`\varepsilon / d` in that column :math:`d`).  The width tells the two apart
+        (:meth:`_given_as_base_points`)."""
+        arr = np.asarray(points, dtype=float)
+        if arr.ndim == 1:
+            arr = arr[:, None] if self.realization.ambient_dim == 1 and self.base.ambient_dim != 1 else arr[None, :]
+        if self.by.is_trivial:
+            return arr
+        if self._given_as_base_points(arr):
+            return _fold(self.by, self.section, arr)
+        return self._section_lift(arr[:, 0] if arr.shape[1] == 1 else arr)
 
     @property
     def acting_dimension(self) -> int:
@@ -1853,8 +1884,6 @@ _BARYCENTRE_BOUNDARY = "SCOPE-BOUNDARY[barycentre]"
 
 
 def _rigid(Q: NDArray) -> "RigidMotion":
-    from orpheus.geometry.transformation import RigidMotion
-
     return RigidMotion(Q)
 
 
@@ -1865,29 +1894,81 @@ def _in_plane_axis(section: Section, axis: int) -> "int | None":
 
 
 def _fold(group: Realization, section: Section, points: NDArray) -> NDArray:
-    """Project base points onto the section and fold them into its closed chamber: drop the translations, turn each
-    point about the rotation axis onto the section's axis in the rotation plane (or onto the radial ray, for a full rotation
-    group), then reflect into the chamber."""
+    """Project base points onto the section and fold them into its closed chamber (:func:`_folding`'s points)."""
+    return _folding(group, section, points)[0]
+
+
+def _folding(group: Realization, section: Section, points: NDArray) -> "tuple[NDArray, NDArray, NDArray]":
+    r"""The fold of base points ``(n, d)`` into the section's closed chamber and the element of the group that performs
+    it, in one body: ``(folded, Q, t)`` with ``folded`` :math:`= Q x + t` per point, ``Q`` ``(n, d, d)``, ``t`` ``(n, d)``.
+
+    Three steps, each an element of the group: drop the translations (the shift :math:`-x_U`); turn the point about the
+    rotation axis onto the section's axis in the rotation plane (the turn by the angle :math:`\operatorname{atan2}(x_c,
+    x_b)`), or, for a full rotation group, onto the radial ray (:func:`_onto_ray`); then reflect into the chamber (the
+    mirror of each wall the point lies behind).  The folded values are computed by ``hypot``, the norm and ``abs``, exact
+    to an ulp; the element is built from the same quantities.  Where the element is not unique it is the one with no
+    step that is not needed: no reflection in a wall the point lies on, no turn of a point on the rotation axis, the
+    identity at the origin, and the half-turn :func:`_onto_ray` names at the antipode of the radial ray."""
     p = np.array(points, dtype=float)
+    n, d = p.shape
+    Q = np.broadcast_to(np.eye(d), (n, d, d)).copy()
+    shift = np.zeros_like(p)
     U = group.translation_axes
     if U:
+        shift[:, list(U)] = -p[:, list(U)]
         p[:, list(U)] = 0.0
     axes = section.subspace.axes
     match group.rotation_subgroup:
         case AxisRotation(axis=axis):
             b = _in_plane_axis(section, axis)
             c = next((i for i in range(3) if i not in (axis, b)), None)
-            if b is not None and c not in axes:
-                p[:, b] = np.hypot(p[:, b], p[:, c])
+            if b is not None and c is not None and c not in axes:
+                r = np.hypot(p[:, b], p[:, c])
+                turned = r > 0.0
+                safe = np.where(turned, r, 1.0)
+                cos, sin = np.where(turned, p[:, b] / safe, 1.0), np.where(turned, p[:, c] / safe, 0.0)
+                Q[:, b, b], Q[:, b, c], Q[:, c, b], Q[:, c, c] = cos, sin, -sin, cos
+                p[:, b] = r
                 p[:, c] = 0.0
-        case FullRotation():  # every rotation of the space or of the plane
+        case FullRotation() if axes:  # every rotation of the space or of the plane (with translations spanning the
+            # space the section is the origin, where the translations have already carried the point)
+            Q = _onto_ray(p, axes[0])
             p[:, axes[0]] = np.linalg.norm(p, axis=1)
-            p[:, [i for i in range(p.shape[1]) if i != axes[0]]] = 0.0
+            p[:, [i for i in range(d) if i != axes[0]]] = 0.0
+        case FullRotation():
+            pass
         case NoRotation():
             pass
     for column, _ in section.chamber:
+        behind = p[:, column] < 0.0
+        Q[behind, column, :] *= -1.0
         p[:, column] = np.abs(p[:, column])
-    return p
+    return p, Q, np.einsum("nij,nj->ni", Q, shift)
+
+
+def _onto_ray(points: NDArray, axis: int) -> NDArray:
+    r"""Proper rotations ``(n, d, d)`` carrying each point :math:`x` onto :math:`|x| e_a`, built from one Householder
+    reflection and one coordinate mirror: :math:`D_a H` with :math:`H` the reflection taking :math:`x` to
+    :math:`-|x| e_a` when :math:`x_a \ge 0` (no cancellation, and the identity on the ray), else :math:`D_j H` with
+    :math:`H` taking :math:`x` to :math:`|x| e_a` and :math:`j` the first other axis (at the antipode
+    :math:`x = -|x| e_a` this is the half-turn about :math:`e_k`, :math:`k` the remaining axis, in 3-D; the mirror
+    :math:`D_j` in the plane).  The identity at the origin."""
+    n, d = points.shape
+    e = np.eye(d)[axis]
+    r = np.linalg.norm(points, axis=1)
+    front = points[:, axis] >= 0.0
+    w = points + np.where(front, r, -r)[:, None] * e
+    ww = np.sum(w * w, axis=1)
+    safe = np.where(ww > 0.0, ww, 1.0)
+    H = np.eye(d)[None, :, :] - 2.0 * np.einsum("ni,nj->nij", w, w) / safe[:, None, None]
+    H[ww == 0.0] = np.eye(d)
+    j = next(i for i in range(d) if i != axis)
+    D = np.broadcast_to(np.eye(d), (n, d, d)).copy()
+    D[front, axis, axis] = -1.0
+    D[~front, j, j] = -1.0
+    R = D @ H
+    R[r == 0.0] = np.eye(d)
+    return R
 
 
 def _dropped_column(group: Realization, section: Section) -> int:
@@ -2309,6 +2390,23 @@ def _fmt(v: float) -> str:
     return str(int(v)) if float(v).is_integer() else repr(v)
 
 
+def _column_refusal(columns: NDArray) -> "str | None":
+    r"""Why six columns ``(..., 6)`` are not oriented lines, or ``None``: the direction is a line's
+    (:meth:`Line.direction_refusal <orpheus.geometry.line.Line.direction_refusal>`), and the foot is a finite point of
+    its impact plane, :math:`|\Omega \cdot p| \le 10^{-12} \max(1, |p|_\infty)`.  The one membership law of the
+    line space: :meth:`OrientedLines.contains` and :meth:`OrientedLines.line` both ask it."""
+    omega, foot = columns[..., :3], columns[..., 3:]
+    refusal = Line.direction_refusal(omega)
+    if refusal is not None:
+        return refusal
+    if not np.all(np.isfinite(foot)):
+        return "a line's foot is a finite point"
+    off = np.abs(np.sum(omega * foot, axis=-1))
+    if not np.all(off <= _MEMBERSHIP_ATOL * np.maximum(1.0, np.abs(foot).max(axis=-1, initial=0.0))):
+        return f"a line's foot lies in its impact plane; the largest departure is {float(off.max()):.3e}"
+    return None
+
+
 def _move_lines(motion: "RigidMotion", points: NDArray) -> NDArray:
     r"""``motion`` on oriented lines given as six columns :math:`(\Omega, p)`, shape kept: the columns read as a
     :class:`~orpheus.geometry.line.Line`, moved by :meth:`~orpheus.geometry.line.Line.moved_by` (the one spelling of the
@@ -2346,13 +2444,9 @@ class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
         return "lines_R3"
 
     def contains(self, points: ArrayLike) -> bool:
-        arr = self._as_points(points, 6)
-        omega, foot = arr[:, :3], arr[:, 3:]
-        return bool(
-            np.all(np.isfinite(arr))
-            and np.all(np.abs(np.sum(omega * omega, axis=1) - 1.0) <= _MEMBERSHIP_ATOL)
-            and np.all(np.abs(np.sum(omega * foot, axis=1)) <= _MEMBERSHIP_ATOL * np.maximum(1.0, np.abs(foot).max(axis=1)))
-        )
+        """Whether the six columns are lines: exactly the columns :meth:`line` reads (:func:`_column_refusal`, whose
+        direction law is the line's own, :meth:`Line.direction_refusal <orpheus.geometry.line.Line.direction_refusal>`)."""
+        return _column_refusal(self._as_points(points, 6)) is None
 
     @property
     def acting_dimension(self) -> int:
@@ -2369,9 +2463,10 @@ class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
     @staticmethod
     def line(points: ArrayLike) -> "Line":
         """The oriented lines whose six columns are ``points`` ``(..., 6)``: direction, then foot."""
-        from orpheus.geometry.line import Line
-
         arr = np.asarray(points, dtype=float)
+        refusal = _column_refusal(arr)
+        if refusal is not None:
+            raise ValueError(f"lines_R3: {refusal}")
         return Line.through(arr[..., 3:], arr[..., :3])
 
     @staticmethod
@@ -2385,6 +2480,12 @@ class OrientedLines(GSpace):  # concept: manifold | role: arm | kind: set
 
 
 ORIENTED_LINES = OrientedLines()
+
+
+#: machinery: the stabiliser of the line orbits (the largest group with a group's line orbits).
+#: ruling: the orchestrator, 2026-12-16, reported to the maintainer, recorded on the theory page of lines and chords.
+#: revisit: a reader that asks the lines modulo a group which is not the symmetry group of a body.
+_LINE_STABILISER_BOUNDARY = "SCOPE-BOUNDARY[line-stabiliser]"
 
 
 @dataclass(frozen=True)
@@ -2403,10 +2504,15 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
     unit of :math:`U` (``tests/gates/geometry/test_oriented_lines.py``).
 
     **Admission.** A line orbit space is admitted where the group's point orbit space and its direction orbit space are:
-    the group of a body is its own point stabiliser, and its linear part has an orbit space of the sphere.  ⚠ The point
-    law is not the line law: :math:`SO(2)_z` with the axial translations has the point orbits of :math:`O(2)_z` with them
-    and not their line orbits (the moment's axial component is invariant under the first and flipped by a mirror of the
-    second), so a line quotient keyed by the point stabiliser is the quotient by the stabiliser.
+    the group of a body is its own point stabiliser (a body invariant under a group is invariant under the group's point
+    stabiliser, which has the same point orbits), and its linear part has an orbit space of the sphere.  ⚠ The point law
+    is not the line law: :math:`SO(2)_z` with the axial translations has the point orbits of :math:`D_{\infty h}` with
+    them and not their line orbits (the moment's axial component is invariant under the first and flipped by a mirror of
+    the second).  So a group that is not its own point stabiliser is refused: its line orbit space is another space, which
+    is not built.  SCOPE-BOUNDARY[line-stabiliser] machinery: the stabiliser of the line orbits (the largest group with a
+    group's line orbits), which would admit such a group under its own name.
+    ruling: the orchestrator, 2026-12-16, reported to the maintainer; recorded on the theory page of lines and chords.
+    revisit: a reader that asks the lines modulo a group which is not the symmetry group of a body.
 
     Attributes
     ----------
@@ -2421,8 +2527,9 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
         stabiliser = self.by.orbit_stabiliser
         if stabiliser != self.by:
             raise ValueError(
-                f"{self.name}: the group of a body is its own point stabiliser, and a line quotient is keyed by it; spell "
-                f"{stabiliser.name}."
+                f"{self.name}: {_LINE_STABILISER_BOUNDARY}: a line quotient is built for the symmetry group of a body, "
+                f"which is its own point stabiliser; {self.by.name} is not (its point stabiliser is {stabiliser.name}), and "
+                f"its line orbits are not {stabiliser.name}'s, so its line orbit space is another space, which is not built."
             )
         self.spatial  # noqa: B018  the point orbit space's admission is the line quotient's first
         self.direction_factor  # noqa: B018  and the direction orbit space's the second
@@ -2439,15 +2546,14 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
 
     def over(self, direction: ArrayLike) -> "LineFibre":
         r"""The fibre over the unit ``direction`` :math:`\Omega`: :math:`\Omega^\perp` modulo :math:`H_\Omega` and
-        :math:`P_\Omega U`, as an orbit space of the plane in a frame of :math:`\Omega^\perp` (:class:`LineFibre`).
+        :math:`P_\Omega U`, as an orbit space of the plane in impact axes of :math:`\Omega^\perp` (:class:`LineFibre`).
 
-        A direction off the direction quotient's chamber is first carried onto its representative there (the isotropy is
-        read on the chamber), so the fibre's lines run along that representative.  The frame is
-        :math:`(e_1, e_2)` with :math:`e_2 = P_\Omega e_a / |P_\Omega e_a|` and :math:`e_1 = e_2 \times \Omega`, where
-        :math:`a` is the translation axis least aligned with :math:`\Omega`, else the group's rotation axis, else the
-        coordinate axis least aligned with :math:`\Omega` (the last on a tie): the projected translations then lie along
-        :math:`e_2`, and a mirror of :math:`H_\Omega` through the rotation axis reverses :math:`e_1`, so the planar group
-        has a coordinate section.
+        The fibre answers for the direction asked.  Its group is read at the direction's representative
+        :math:`\Omega_0 = g\Omega` on the direction quotient's chamber, where the isotropy is coordinate-aligned
+        (:meth:`Quotient.carry` gives :math:`g`, :meth:`Quotient.representative` the point, exact to an ulp): the impact
+        axes are built at :math:`\Omega_0` (:meth:`ImpactAxes.at`) and carried back by :math:`g^{-1}`, so the planar
+        group, read in the axes, is the same at :math:`\Omega` and at :math:`\Omega_0`, and the fibre over every direction
+        of an orbit has one orbit volume.
 
         ⚠ The fibre's orbit volume is the fibre's own.  At a direction with a larger isotropy than the generic one (on a
         mirror, on the rotation axis) it is that fibre's orbit volume, which is not the density of the disintegration of
@@ -2461,83 +2567,103 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
             When :math:`\Omega` lies in the span :math:`U` of the translations (the slab's in-plane directions, the
             cylinder's axis, every direction of :math:`E(3)`): a translation along each line then fixes it, so the line's
             stabiliser is not compact and the lines carry no measure per unit measure of :math:`U`.  This is exactly
-            where :math:`P_\Omega U` loses rank.
+            where :math:`P_\Omega U` loses rank, and where the speed :math:`|P_{U^\perp}\Omega|` vanishes.
         """
         omega = np.asarray(direction, dtype=float).reshape(-1)
         if omega.shape != (3,) or abs(float(scaled_norm(omega)) - 1.0) > _MEMBERSHIP_ATOL:
             raise ValueError(f"{self.name}: the fibre is asked over a unit direction of R^3; got {omega.tolist()}")
         speed = float(self.by.projected_speed(omega))
-        df = self.direction_factor
-        if not df.by.is_trivial and not df.fundamental_domain.contains(omega[None, :]):
-            omega = df.section_lift(df.orbit_coordinates(omega[None, :]))[0]
         translations = self.by.translation_axes
-        if translations and speed <= _MEMBERSHIP_ATOL:
+        if speed <= _MEMBERSHIP_ATOL:
             raise ValueError(
                 f"{self.name}: the direction {omega.tolist()} lies in the span of the translations along "
                 f"{[AXIS_NAMES[u] for u in translations]}, so a translation along each line fixes it: the stabiliser of a "
                 f"line is not compact and the lines have no measure per unit measure of the translations"
             )
-        isotropy = Realization.trivial() if df.by.is_trivial else df.isotropy(omega)
-        frame = _impact_frame(omega, translations, self.by.rotation_subgroup)
-        motions = tuple(_rigid(frame.T @ m.linear @ frame) for m in isotropy.representatives)
-        twists = tuple((frame.T @ W @ frame, np.zeros(2)) for W in isotropy.rotation_generators)
-        moved = ((1,) if len(translations) == 1 else (0, 1)) if translations else ()
-        twists += tuple((np.zeros((2, 2)), np.eye(2)[j]) for j in moved)
+        df = self.direction_factor
+        g = df.carry(omega)
+        representative = df.representative(omega[None, :])[0]
+        isotropy = Realization.trivial() if df.by.is_trivial else df.isotropy(representative)
+        axes = ImpactAxes.at(representative, translations)
+        e = axes.columns
+        motions = tuple(_rigid(e.T @ m.linear @ e) for m in isotropy.representatives)
+        twists = tuple((e.T @ W @ e, np.zeros(2)) for W in isotropy.rotation_generators)
+        twists += tuple((np.zeros((2, 2)), np.eye(2)[j]) for j in axes.steps)
         planar = Realization.generated_by(motions, twists, Lattice(CoordinateSubspace(2, ()), ()))
-        return LineFibre(self, omega, frame, RealSpace(2).quotient(planar.orbit_stabiliser), speed)
+        return LineFibre(self, omega, axes.carried_by(g.linear.T), RealSpace(2).quotient(planar.orbit_stabiliser), speed)
 
 
-def _impact_frame(omega: NDArray, translations: "tuple[int, ...]", rotation: "NoRotation | AxisRotation | FullRotation") -> NDArray:
-    r"""The frame :math:`(e_1, e_2)` of :math:`\Omega^\perp` of :meth:`LineQuotient.over`, as the columns of a ``(3, 2)``
-    array."""
-    least_aligned = sorted(range(3), key=lambda i: (abs(omega[i]), -i))
-    candidates = [a for a in least_aligned if a in translations]
-    if isinstance(rotation, AxisRotation):
-        candidates.append(rotation.axis)
-    along = next(v for v in (np.eye(3)[a] - omega * omega[a] for a in candidates + least_aligned)
-                 if float(scaled_norm(v)) > _MEMBERSHIP_ATOL)  # two coordinate axes never both lie along a unit Omega
-    e2 = along / scaled_norm(along)
-    e1 = np.cross(e2, omega)
-    return np.stack([e1 / scaled_norm(e1), e2], axis=1)
+@dataclass(frozen=True, eq=False)
+class ImpactAxes:  # concept: orbit | role: component | kind: element
+    r"""An orthonormal pair :math:`(e_1, e_2)` of the impact plane :math:`\Omega^\perp` of a fibre, with the axes among
+    them that the projected translations :math:`P_\Omega U` span: the two facts the fibre's planar group is read in.
+
+    Attributes
+    ----------
+    columns:
+        :math:`(e_1, e_2)` as the columns of a ``(3, 2)`` array.
+    steps:
+        The indices of the axes the projected translations span: ``()`` with no translation, ``(1,)`` with one (it lies
+        along :math:`e_2`), ``(0, 1)`` with two (they span the plane, since :math:`\Omega \notin U`).
+    """
+
+    columns: NDArray
+    steps: "tuple[int, ...]"
+
+    @classmethod
+    def at(cls, omega: NDArray, translations: "tuple[int, ...]") -> "ImpactAxes":
+        r"""The axes at :math:`\Omega`: :math:`e_2 = P_\Omega e_a / |P_\Omega e_a|` and :math:`e_1 = e_2 \times \Omega`
+        (right-handed), where :math:`a` is the translation axis least aligned with :math:`\Omega`, else the coordinate axis
+        least aligned with it (the last on a tie); a single projected translation then lies along :math:`e_2`."""
+        least_aligned = sorted(range(3), key=lambda i: (abs(omega[i]), -i))
+        candidates = [a for a in least_aligned if a in translations] + least_aligned
+        along = next(v for v in (np.eye(3)[a] - omega * omega[a] for a in candidates)
+                     if float(scaled_norm(v)) > _MEMBERSHIP_ATOL)  # two coordinate axes never both lie along a unit Omega
+        e2 = along / scaled_norm(along)
+        e1 = np.cross(e2, omega)
+        steps = {0: (), 1: (1,), 2: (0, 1)}[len(translations)]
+        return cls(np.stack([e1 / scaled_norm(e1), e2], axis=1), steps)
+
+    def carried_by(self, linear: NDArray) -> "ImpactAxes":
+        """The axes moved by an orthogonal map, which commutes with the translations (an element of the group's linear
+        part): the columns move and the steps stay."""
+        return ImpactAxes(linear @ self.columns, self.steps)
 
 
 @dataclass(frozen=True, eq=False)
 class LineFibre:  # concept: orbit | role: component | kind: set
     r"""The fibre of a line quotient over one direction :math:`\Omega`: the lines along :math:`\Omega`, modulo the group,
-    as the orbit space ``plane`` of the impact plane in the ``frame`` :math:`(e_1, e_2)` (:meth:`LineQuotient.over`).
+    as the orbit space ``plane`` of the impact plane in the impact ``axes`` :math:`(e_1, e_2)` (:meth:`LineQuotient.over`).
 
-    A line along :math:`\Omega` is its foot in :math:`\Omega^\perp`, and the foot read in the frame is a point of
+    A line along :math:`\Omega` is its foot in :math:`\Omega^\perp`, and the foot read in the axes is a point of
     :math:`\mathbb{R}^2`; so the fibre's coordinates are the plane's orbit coordinates, its lines are the plane's section
-    lift carried by the frame, and its density is the plane's orbit volume times the speed the group answers.
+    lift carried by the axes, and its density is the plane's orbit volume times the speed the group answers.
 
     Attributes
     ----------
     quotient:
         The line quotient it is a fibre of.
     direction:
-        The direction :math:`\Omega`, ``(3,)``, on the direction quotient's chamber.
-    frame:
-        :math:`(e_1, e_2)` as the columns of a ``(3, 2)`` array, orthonormal and normal to :math:`\Omega`.
+        The direction :math:`\Omega` asked, ``(3,)``.
+    axes:
+        The impact axes of :math:`\Omega^\perp`: built at the direction's representative on the chamber and carried back
+        to :math:`\Omega`, so they are right-handed with :math:`\Omega` where the carrying element is a rotation.
     plane:
-        :math:`\mathbb{R}^2` modulo the isotropy and the projected translations read in the frame.
+        :math:`\mathbb{R}^2` modulo the isotropy and the projected translations read in the axes.
     speed:
-        :math:`|P_{U^\perp}\Omega|` as the group answers it, read at the direction asked: it is constant on the
-        direction's orbit, and the representative on the chamber is reached through the direction quotient's
-        coordinates, which lose digits near the axis (``test_the_line_measure_is_the_references``).
+        :math:`|P_{U^\perp}\Omega|` as the group answers it at :math:`\Omega`, constant on the direction's orbit.
     """
 
     quotient: LineQuotient
     direction: NDArray
-    frame: NDArray
+    axes: ImpactAxes
     plane: Quotient
     speed: float
 
-    def lines(self, coordinates: ArrayLike) -> "Line":
+    def lines(self, coordinates: ArrayLike) -> Line:
         """The representative lines at the plane's orbit coordinates ``(..., k)``: through the section lift carried by the
-        frame, along the fibre's direction."""
-        from orpheus.geometry.line import Line
-
-        foot = self.plane.section_lift(np.asarray(coordinates, dtype=float)) @ self.frame.T
+        axes, along the fibre's direction."""
+        foot = self.plane.section_lift(np.asarray(coordinates, dtype=float)) @ self.axes.columns.T
         return Line.through(foot, np.broadcast_to(self.direction, foot.shape))
 
     def density(self, coordinates: ArrayLike) -> NDArray:
@@ -2548,11 +2674,11 @@ class LineFibre:  # concept: orbit | role: component | kind: set
         radius = scaled_norm(self.plane.section_lift(np.asarray(coordinates, dtype=float)))
         return self.plane.orbit_volume.at(radius) * self.speed
 
-    def coordinates(self, lines: "Line") -> NDArray:
-        """The plane's orbit coordinates of lines along the fibre's direction: their feet read in the frame."""
+    def coordinates(self, lines: Line) -> NDArray:
+        """The plane's orbit coordinates of lines along the fibre's direction: their feet read in the axes."""
         if not np.all(np.abs(lines.direction - self.direction) <= _MEMBERSHIP_ATOL):
             raise ValueError(f"{self.quotient.name}: the fibre over {self.direction.tolist()} holds the lines along it alone")
-        return self.plane.orbit_coordinates(lines.foot.reshape(-1, 3) @ self.frame).reshape(*lines.shape, -1)
+        return self.plane.orbit_coordinates(lines.foot.reshape(-1, 3) @ self.axes.columns).reshape(*lines.shape, -1)
 
 
 @functools.cache
