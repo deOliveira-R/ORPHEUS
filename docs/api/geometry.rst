@@ -279,7 +279,7 @@ theory page cites.
    :members: quotient, ambient_points, acting_dimension
 
 .. autoclass:: orpheus.geometry.manifold.OrientedLines
-   :members: quotient
+   :members: quotient, line, columns
 
 .. autoclass:: orpheus.geometry.manifold.LineQuotient
    :members: over, spatial, direction_factor
