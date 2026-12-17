@@ -260,17 +260,21 @@ cylinder :math:`[0, R]` has one face, its outer surface; a hollow one
 position, since its :math:`W` has no wall.
 
 When a declaration's faces differ from the domain's, the refusal names the
-reason in one of two wordings. A cylindrical or spherical group (the groups
-the parse table of :func:`~orpheus.geometry.spatial_group.group_of` names
-curved) is worded as a body: "the centre :math:`r = 0` of a solid body is an
-interior point and carries no role", or "a hollow body has an inner surface,
-which needs its own role". Every other group, the admitted groups no word names
-included, is worded by the face and the wall ("the face ``xmin`` lies on a wall
-of the orbit space, where the group folds space onto itself"), because a group
-that is not a body has no centre to speak of, and a wording that names a body
-the group does not have would be a wrong statement. The parse table is asked
-inside a ``try``, so a group it does not hold reaches the second wording and
-no refusal itself raises (:meth:`Domain.why_faces_differ`).
+reason, one wording per mismatch, and asks nothing of which group it is: the
+fact is the same for every group. A face given on a wall "lies on a wall of the
+orbit space, where the group folds space onto itself, as at the centre
+:math:`r = 0` of a solid body or on the plane of a mirror: it is interior and
+carries no role"; a face of the domain off the wall on a walled axis left
+without a role "lies off the wall of the orbit space on its axis, so it bounds
+the domain, as the inner surface of a hollow body does, and needs its own
+role" (:meth:`Domain.why_faces_differ`). An earlier wording chose between a
+body's words and a face's words by asking the coordinate word of the group
+(``coord_of``); it was withdrawn, because the coordinate word is read only at
+the parse edge, where a factory reads the user's word, and the distinction it
+drew was a difference of words over one fact. Over the 72 boxes of the
+population, 101 wrong key sets are refused, and the 71 refusals that give a
+reason each name a face that is given and is no face of the domain, or a face
+of the domain that is not given.
 
 .. _domain-deck-admission:
 

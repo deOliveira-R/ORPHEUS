@@ -164,32 +164,32 @@ def test_g7r_no_domain_is_posed_on_the_point_orbit_space() -> None:
 @pytest.mark.foundation
 def test_g7r_the_faces_on_the_admitted_groups_are_the_faces_off_the_walls() -> None:
     """On 72 boxes (36 groups, two boxes each) ``Domain`` accepts exactly the faces the element oracle says carry a role;
-    every wrong key set raises the domain's ``ValueError`` (never an error of its wording), naming a body only on the
-    cylindrical and spherical rows of ``group_of``'s table.
-    Reddened by: listing the wall faces; the body's wording on every group."""
-    from orpheus.geometry.face import Face
-    from orpheus.geometry.spatial_group import coord_of
+    every wrong key set raises the domain's ``ValueError`` (never an error of its wording), and where it gives a reason the
+    reason names a face that is given and is no face of the domain, or a face of the domain that is not given. The wording
+    asks nothing of which group it is.
+    Reddened by: listing the wall faces; a reason naming a face of the right key set."""
+    import re
 
-    C, _, _, _, _, _ = _parts()
-    boxes = refusals = walls = 0
+    from orpheus.geometry.face import Face
+
+    boxes = refusals = reasons = walls = 0
     for g, q, lower, upper in _law_boxes():
         faces = _oracle_faces(q.section, lower, upper, g)
         every = [Face(a, s) for a in range(len(lower)) for s in (-1, 1)]
         assert _unit_box(q, lower, upper, {f: 0 for f in faces}).faces == tuple(faces), g.name
         boxes += 1
         walls += len(every) - len(faces)
-        try:
-            curved = coord_of(g) in (C.CYLINDRICAL, C.SPHERICAL)
-        except ValueError:
-            curved = False
         for wrong in (every, faces[1:]):
             if set(wrong) == set(faces):
                 continue
             with pytest.raises(ValueError, match=r"are not the faces") as caught:
                 _unit_box(q, lower, upper, {f: 0 for f in wrong})
-            assert ("body" in str(caught.value)) <= curved, (g.name, str(caught.value))
+            named = re.search(r"\(the face (\w+) lies", str(caught.value))
+            if named is not None:
+                assert Face.parse(named.group(1)) in set(wrong) ^ set(faces), (g.name, str(caught.value))
+                reasons += 1
             refusals += 1
-    assert (boxes, walls, refusals) == (72, 40, 101), (boxes, walls, refusals)
+    assert (boxes, walls, refusals, reasons) == (72, 40, 101, 71), (boxes, walls, refusals, reasons)
 
 
 @pytest.mark.foundation

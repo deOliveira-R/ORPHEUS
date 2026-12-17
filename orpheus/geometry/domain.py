@@ -42,7 +42,7 @@ from orpheus.geometry.deck import DeckError, FaceRole, MirrorDeck, TranslationDe
 from orpheus.geometry.face import Face
 from orpheus.geometry.manifold import Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition
-from orpheus.geometry.spatial_group import Section, coord_of, group_of
+from orpheus.geometry.spatial_group import Section, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
@@ -56,7 +56,7 @@ def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
     on_wall = set()
     for column, sign in section.chamber:
         axis = section.subspace.axes.index(column)
-        face = Face(axis, -sign)
+        face = Face(axis, 1 if sign < 0 else -1)
         if box.position(face) == 0.0:
             on_wall.add(face)
     return frozenset(on_wall)
@@ -356,14 +356,15 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         """The 1-D domain of a coordinate word: the breakpoints cut one axis level, and the roles go to the faces in order."""
         quotient, regions = _interval_parts(coord, breakpoints)
         inventory = _inventory(quotient.section, regions.box)
-        roles = tuple(parse_entries(roles, "Domain.roles", "face roles"))
-        if len(roles) != len(inventory):
-            given = (Face(0, -1), Face(0, +1))[-len(roles):] if roles else ()
+        entries = parse_entries(roles, "Domain.roles", "face roles")
+        if len(entries) != len(inventory):
+            given = (Face(0, -1), Face(0, +1))[-len(entries):] if entries else ()
             reason = _why_faces_differ(quotient, regions.box, given)
             raise ValueError(
-                f"Domain.roles: {len(inventory)} face(s) {[f.name for f in inventory]}, {len(roles)} role(s) given{reason}"
+                f"Domain.roles: {len(inventory)} face(s) {[f.name for f in inventory]}, {len(entries)} role(s) given{reason}"
             )
-        return cls(quotient, regions, tuple(mat_ids), FrozenMapping(dict(zip(inventory, roles, strict=True))))
+        parsed = {f: parse_face_role(r, f"Domain.roles[{f.name}]") for f, r in zip(inventory, entries, strict=True)}
+        return cls(quotient, regions, tuple(mat_ids), FrozenMapping(parsed))
 
 
 def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[Quotient, RegionPartition]:
@@ -382,7 +383,7 @@ def _face_image(face: Face, Q: np.ndarray) -> Face:
     """The face a signed permutation ``Q`` carries ``face`` onto: :math:`Q\\,s\\,e_a = s'\\,e_b`."""
     column = Q[:, face.axis]
     b = int(np.argmax(np.abs(column)))
-    return Face(b, int(face.sign * np.sign(column[b])))
+    return Face(b, 1 if face.sign * column[b] > 0 else -1)
 
 
 def _merged(regions: RegionPartition, materials: tuple[int, ...]) -> tuple[RegionPartition, tuple[int, ...]]:
@@ -400,36 +401,25 @@ def _merged(regions: RegionPartition, materials: tuple[int, ...]) -> tuple[Regio
 
 def _why_faces_differ(quotient: Quotient, box: Box, given: tuple[Face, ...]) -> str:
     """The one wording of the two count mismatches of a box in an orbit space: a face given on a wall of :math:`W`, and a
-    face of the domain off every wall but on a chamber axis left without a role.
+    face of the domain off the wall on a walled axis left without a role.
 
-    A curved body (a group the table of :func:`~orpheus.geometry.spatial_group.group_of` names cylindrical or spherical)
-    is worded as a body, its centre and its inner surface; every other group, the admitted groups no row names included,
-    is worded by the face and the wall, so no wording names a body the group does not have. The parse table is asked
-    inside a ``try``: a group it does not hold reaches the second wording, so no refusal itself raises.
+    The fact is the same for every group, so the wording is one per mismatch and asks nothing of which group it is: the
+    centre :math:`r = 0` of a solid body and the plane of a mirror are both a wall, and the inner surface of a hollow body
+    is a face off the wall of its axis.
     """
     section = quotient.section
-    try:
-        coord: CoordSystem | None = coord_of(quotient.by)
-    except ValueError:
-        coord = None
-    curved = coord in (CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL)
-    word = f"{coord.value} " if curved and coord is not None else ""
     walls = _wall_faces(section, box)
     on_wall = [f for f in given if f in walls]
     if on_wall:
-        if curved:
-            return f" (the centre r = 0 of a solid {word}body is an interior point and carries no role)"
         return (
-            f" (the face {on_wall[0].name} lies on a wall of the orbit space, where the group folds space onto itself, "
-            f"and carries no role)"
+            f" (the face {on_wall[0].name} lies on a wall of the orbit space, where the group folds space onto itself, as "
+            f"at the centre r = 0 of a solid body or on the plane of a mirror: it is interior and carries no role)"
         )
-    radial_axes = {section.subspace.axes.index(c) for c, _ in section.chamber}
-    missing = [f for f in _inventory(section, box) if f not in given and f.axis in radial_axes]
+    walled_axes = {section.subspace.axes.index(c) for c, _ in section.chamber}
+    missing = [f for f in _inventory(section, box) if f not in given and f.axis in walled_axes]
     if missing:
-        if curved:
-            return f" (a hollow {word}body has an inner surface, which needs its own role)"
         return (
-            f" (the face {missing[0].name} lies off the wall of the orbit space on its axis, so it bounds the domain "
-            f"and needs its own role)"
+            f" (the face {missing[0].name} lies off the wall of the orbit space on its axis, so it bounds the domain, as the "
+            f"inner surface of a hollow body does, and needs its own role)"
         )
     return ""
