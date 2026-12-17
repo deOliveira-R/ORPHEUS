@@ -1679,12 +1679,18 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
-    def o2_plane(cls) -> "Realization":
-        r""":math:`O(2)` of the plane :math:`\mathbb{R}^2`: the rotations about the origin and the mirror :math:`x \mapsto -x`."""
+    def orthogonal(cls, dimension: int) -> "Realization":
+        r""":math:`O(d)` of :math:`\mathbb{R}^d`: every rotation (the twists :math:`E_{ji} - E_{ij}`, :math:`i < j`, which
+        span :math:`\mathfrak{so}(d)`) and the mirror :math:`x_0 \mapsto -x_0`.  One law for the plane and for space."""
+        d = _whole(dimension, "dimension")
+        twists = []
+        for i in range(d):
+            for j in range(i + 1, d):
+                A = np.zeros((d, d))
+                A[j, i], A[i, j] = 1.0, -1.0
+                twists.append((A, np.zeros(d)))
         return cls.generated_by(
-            (RigidMotion(np.diag([-1.0, 1.0])),),
-            ((np.array([[0.0, -1.0], [1.0, 0.0]]), np.zeros(2)),),
-            Lattice(CoordinateSubspace(2, ()), ()),
+            (RigidMotion(np.diag([-1.0] + [1.0] * (d - 1))),), tuple(twists), Lattice(CoordinateSubspace(d, ()), ())
         )
 
     @classmethod
@@ -1708,10 +1714,8 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
     def o3(cls) -> "Realization":
-        r""":math:`O(3)`: :math:`SO(3)` and the inversion."""
-        return cls.generated_by(
-            (RigidMotion.inversion(3),), tuple((_skew(e), np.zeros(3)) for e in np.eye(3)), cls._no_lattice()
-        )
+        r""":math:`O(3)`: :math:`SO(3)` and the inversion (:meth:`orthogonal` in space)."""
+        return cls.orthogonal(3)
 
     @classmethod
     @functools.lru_cache(maxsize=None, typed=True)
@@ -2168,10 +2172,8 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         if self.translation_axes:
             return self._stabiliser_with_translations()
         match self.rotation_subgroup:
-            case FullRotation(ambient=2):
-                return Realization.o2_plane()
-            case FullRotation():
-                return Realization.o3()
+            case FullRotation(ambient=d):
+                return Realization.orthogonal(d)
             case AxisRotation(axis=a):
                 letter = AXIS_NAMES[a]
                 flips = any(m.linear[a, a] < 0.0 for m in self.representatives)

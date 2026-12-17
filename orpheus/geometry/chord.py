@@ -64,7 +64,7 @@ import numpy as np
 from orpheus.geometry.colouring import coordinates_agree
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
-from orpheus.geometry.manifold import RealSpace, Quotient
+from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import scaled_norm
@@ -155,9 +155,7 @@ class RadialImage:  # concept: locate | role: component | kind: morphism
         a point advanced along the line) is held to that level, the scale its
         rounding was made on. `[M]` 2026-10-08: at most 8 ulp over about
         400 000 lines of the characteristic reference's line and point rules
-        (spheres and cylinders, solid and hollow;
-        ``scratch/characteristic_architecture/p1_step_b5b/main/level_tolerance.py``).
-        `[M]` 2026-10-13 (P3 step 3f, the test-architect's red): held to
+        (spheres and cylinders, solid and hollow).  Held to
         :math:`b` instead, a point rule's line levelled at its point and
         re-levelled at an inner crossing disagreed by 75 to 100 ulp of the
         inner radius's square, the disagreement the point's level already
@@ -454,6 +452,12 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         chord = self.chord(lines, level)
         return Rays(chord=chord, start=chord.image.parameters_at(c[..., None], side[..., None])[..., 0], side=side, orbit_coordinate=c)
 
+    @property
+    def lines(self) -> LineQuotient:
+        """The oriented lines modulo the partition's group: the line orbit space whose fibres a transport method
+        integrates over (:meth:`LineQuotient.over <orpheus.geometry.manifold.LineQuotient.over>`)."""
+        return ORIENTED_LINES.quotient(self.quotient.by)
+
     def image(self, line: Line) -> "RadialImage | AxialImage":
         r"""The image of lines in the partition's orbit space, read in its canonical frame (the pose undone), with every
         parameter measured from the canonical foot.
@@ -480,8 +484,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         whose group fixes the kept space: an axial image's parameters are
         formed without a half-chord.
         """
-        canonical = line.moved_by(self.pose.inverse())
-        image = _line_image(self.quotient, canonical)
+        image = self.image(line)
         match image, level:
             case RadialImage(), None:
                 crossings, slot_length = _radial_chord(image, self._r)
@@ -492,7 +495,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
                 crossings, slot_length = _axial_chord(image, self._r)
             case AxialImage(), _:
                 raise ValueError("a level is a radius and a half-chord; a slab's lines have neither")
-        shift = line.parameter_of(self.pose.on_points(canonical.foot))
+        shift = line.parameter_of(self.pose.on_points(line.moved_by(self.pose.inverse()).foot))
         return Chord(
             partition=self,
             line=line,

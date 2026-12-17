@@ -49,7 +49,6 @@ from scipy.special import expn
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.cell_xs import CellXS, assemble_cell_xs
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.manifold import ORIENTED_LINES
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.geometry.manifold import Interval, ManifoldMap
@@ -262,7 +261,7 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         cylindrical or spherical meshes."""
         p = self.params
         partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
-        lines = ORIENTED_LINES.quotient(partition.quotient.by)
+        lines = partition.lines
         rule = _composite_gauss_legendre(partition, p.n_quad_y)
         pts, wts = rule.nodes, rule.weights
         # The fibre of the line space over the direction e_x, normal to the axis (|P Omega| = 1): its coordinate is the
