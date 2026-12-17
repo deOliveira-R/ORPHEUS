@@ -2679,7 +2679,10 @@ the sign change of each walled axis, with no translation and no lattice, of orde
 :attr:`~orpheus.geometry.spatial_group.Section.weyl_order` :math:`= 2^{\#\text{walls}}`. A wall is stored as an ambient column
 of :math:`\mathbb{R}^3`, and the generator acts on that column's index among the section's axes: the section of
 :math:`O(2)_y` is spanned by the columns 1 and 2 and its wall is column 2, which is section axis 1; the section of the
-tabled group ``T_x:Dinfh_x`` is column 1 alone, with its wall at column 1, section axis 0. Reading the column as the axis gives a sign change out of range or on the wrong axis. It is derived from the chamber on every read and never stored: the walls are the one datum, and a
+tabled group ``T_x:Dinfh_x`` is column 1 alone, with its wall at column 1, section axis 0. Reading the column as the axis gives a sign change out of range or on the wrong axis. That reading is spelled once, by
+:attr:`~orpheus.geometry.spatial_group.Section.wall_faces`: each wall as the face of a box in the section whose outward
+normal points into the wall, on the section axis its column is; ``weyl`` takes its walled axes from it, and the domain
+reads its faces on the walls from it. It is derived from the chamber on every read and never stored: the walls are the one datum, and a
 stored group beside them is a second spelling a construction could make disagree (a stored ``weyl`` was retired once for
 exactly that). A caller asks it once and asks its questions of it; the domain admits a deck by
 ``section.weyl.is_normalised_by(motion)`` (:ref:`domain-deck-admission`), so the normaliser has one body. The point section

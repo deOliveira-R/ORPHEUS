@@ -70,7 +70,13 @@ tuple of factors and the closed
 its box**: the bounded end of an axis factor must equal the box's edge on that
 axis, which is refused at construction otherwise. An unbounded end is legal in a
 box, and every cut of an axis factor lies strictly inside the box side it cuts, because
-a cut beyond it bounds an empty region.
+a cut beyond it bounds an empty region. The same holds of a radial factor: each of its cuts is a distance that some
+point of the box lies nearer than and some point lies farther than, decided exactly (:meth:`Box.reaches_below
+<orpheus.geometry.region_partition.Box.reaches_below>` and :meth:`Box.reaches_beyond
+<orpheus.geometry.region_partition.Box.reaches_beyond>` compare squared distances of the corners and the centre read as
+rationals), so on the box :math:`[0, 3] \times [0, 4]` about the origin, whose farthest distance is exactly 5, the cut
+5.0 is refused and 4.9 builds. A radial factor refuses the lower end ``Unbounded()`` with no box involved: a distance is
+never negative, so it reads as ``Bounded(0.0)`` everywhere, one factor with two spellings.
 
 **One partition, one spelling.** A radial level over one axis :math:`a` about a centre :math:`c` reads
 :math:`|x_a - c|`. When :math:`c` is not strictly inside the box side :math:`(\ell_a, u_a)`, that distance is monotone
@@ -82,9 +88,11 @@ locates :math:`0.5`, :math:`3.5` and :math:`2.0` in regions 1, 1 and 0, while ab
 refused (``test_a_radial_level_over_one_axis_monotone_on_the_box_is_refused``). No production builder spells a one-axis
 radial level: the shells of Monte Carlo and of the characteristics geometry are radial over two axes.
 
-**An unbounded end on an axis factor stays legal.** It is not a second spelling of a bounded one: the extent of a domain is
-its box, and the box is asked whether a point is in the domain before any factor reads it, so the open end is never asked
-about a point the domain has refused. Three production builders use it: the two slab partitions of the Monte Carlo solver
+**An unbounded end on an axis factor stays legal in a partition.** The partition is a function on all of the space, and
+there the open end is not a second spelling of a bounded one: its box is asked whether a point is in it before any factor
+reads the point, so the open end is never asked about a point the box has refused. Restricted to a box, as a domain reads
+it, the open end says nothing the box edge does not, and the domain refuses it as a second spelling of itself and names
+``Bounded`` at the edge (:ref:`one domain, one spelling <domain-one-spelling>`). Three production builders use it: the two slab partitions of the Monte Carlo solver
 (``orpheus/mc/solver.py``) and the indicator basis's cells (``orpheus/numerics/basis/indicator_basis.py``). Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
 box)``: one radial factor with the ends ``Bounded(0.0)`` and ``Unbounded()``.
 

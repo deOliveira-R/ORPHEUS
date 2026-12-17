@@ -22,9 +22,11 @@ Key facts
   :meth:`Realization.about <orpheus.geometry.symmetry.Realization.about>`,
   :math:`T_c G T_c^{-1}`, with the point and the lattice lengths held as exact
   rationals; neither is stored (:ref:`domain-derived-groups`).
-* **A deck is admitted iff its motion normalises** :math:`W`. On the radial
-  axis of a cylinder or a sphere no deck motion does, so a reflecting curved
-  wall is a response bound to a tag, never a deck (:ref:`domain-deck-admission`).
+* **A deck is admitted iff its motion normalises** :math:`W`: then it maps the
+  orbit space to itself. A face whose deck motion does not is a tag, and the
+  problem binds an exterior condition to it (:ref:`domain-deck-admission`).
+* **One domain, one spelling.** An end of a level that the box makes idle is
+  refused, so two values never describe one domain (:ref:`one domain, one spelling <domain-one-spelling>`).
 
 * **A face is a pair of integers.** A face of an axis-aligned box in the
   orbit space :math:`\Sigma` is a codimension-1 cell of the box's cubical
@@ -215,17 +217,66 @@ face. The fields are exactly these four, ``quotient``, ``regions``,
 in which a caller gives the roles is not content: the constructor stores them
 in the order of the faces.
 
-The constructor refuses, each with its own message, a quotient of a base other
-than :math:`\mathbb{R}^3`, a box whose dimension is not the section's, a box
-that leaves the closed chamber (on a radial axis the first breakpoint is a
-radius :math:`r_0 \ge 0`), a material count that is not the region count, a
+The constructor refuses, each with its own message and in this order, a
+quotient of a base other than :math:`\mathbb{R}^3`, a box whose dimension is
+not the section's, a box that leaves the closed chamber (asked of the two
+corners through :meth:`Section.lift
+<orpheus.geometry.spatial_group.Section.lift>`; on a radial axis the first
+breakpoint is a radius :math:`r_0 \ge 0`, so a negative :math:`r_0` is refused
+as a radius before any role is read), an end its box makes idle
+(:ref:`one domain, one spelling <domain-one-spelling>`), a material count that is not the region count, a
 role on a face that is not a face of the domain or a face without a role, and a
 deck that is not admitted. The eight factories (``slab``, ``cylinder``,
 ``sphere``, ``uniform_boundary``, ``from_homogeneous``, ``from_thicknesses``,
 ``wigner_seitz_pin_cell``, ``pwr_slab_half_cell``) build the one-dimensional
 domains from a coordinate word and its breakpoints through one body, and they
 agree member by member with the layered geometry they stand beside
-(``tests/gates/geometry/test_domain_parity.py``).
+(``tests/gates/geometry/test_domain_parity.py``). Each keys its roles by face
+from the start: ``slab`` reads ``left`` and ``right`` as the faces
+:math:`(0, -1)` and :math:`(0, +1)`, ``cylinder`` and ``sphere`` read ``outer``
+and, for a hollow body, ``inner`` the same way, and ``from_thicknesses`` takes a
+mapping ``roles`` from face to role where the layered geometry takes a tuple in
+the order of its faces. No factory counts roles or guesses which face a
+positional role meant; the constructor parses each role once and names the face
+of any mismatch. An iterator of breakpoints is read once at the factory's edge,
+and a factory that derives its breakpoints (``wigner_seitz_pin_cell``,
+``from_thicknesses``) refuses in the names of its own arguments.
+
+.. _domain-one-spelling:
+
+**One domain, one spelling.** A factor of the partition is a function on all of
+:math:`\Sigma`, and the domain reads it on the box alone, so an end or a cut that
+no point of the box reaches says nothing there, and the factor with it would be
+a second value describing the same domain. Each such spelling is refused where
+it first becomes a second one:
+
+* a radial factor's lower end ``Unbounded()`` equals ``Bounded(0.0)``
+  everywhere, a distance being never negative: the factor
+  (:class:`~orpheus.geometry.region_partition.LevelCuts`) refuses it with no box
+  involved;
+* a radial cut that no point of the box lies on both sides of bounds an empty
+  region, the twin of an axis cut outside the open box side: the partition
+  refuses both (:doc:`region_partition`);
+* an end the box makes idle is refused by the domain: an axis factor's
+  ``Unbounded`` end (the box edge bounds it; the message names ``Bounded`` at
+  the edge), a radial upper end ``Bounded(v)`` that no point of the box passes,
+  and a radial lower end ``Bounded(v)`` with :math:`0 < v \le d_{\min}`, the
+  least distance the box reaches.
+
+The canonical radial ends are therefore ``Bounded(0.0)`` below and
+``Unbounded()`` above, what :meth:`RegionPartition.shells
+<orpheus.geometry.region_partition.RegionPartition.shells>` emits. Reach is
+decided exactly, by :meth:`Box.reaches_below
+<orpheus.geometry.region_partition.Box.reaches_below>` and
+:meth:`Box.reaches_beyond
+<orpheus.geometry.region_partition.Box.reaches_beyond>`, which compare squared
+distances of the box's corners and the centre read as rationals, so the 3-4-5
+box :math:`[0, 3] \times [0, 4]` about the origin, whose farthest distance is
+exactly 5, refuses the upper end ``Bounded(5.0)``. The second spellings matter:
+on the slab :math:`[0, 4]` cut at 1 and 3 with materials :math:`(0, 1, 0)`, the
+spelling with an open end lost the mirror (its symmetry had one element against
+two), while the radial second spellings measured on two boxes kept the symmetry
+and differed only in the digest (``[M]`` 2026-12-17).
 
 **The point orbit space has no domain.** The whole Euclidean group
 :math:`E(3)` acts transitively: its orbit space is a point, its section has no
@@ -300,17 +351,38 @@ permutes the walled axes among themselves and :math:`s` vanishes on them: a
 shift along a walled axis moves the wall off the origin. So on the radial axis
 of a cylinder or a sphere neither the mirror at :math:`r = R` nor any
 translation normalises :math:`W = \{\pm 1\}`: :math:`N(W)/W` is trivial on
-that axis, and a reflecting curved wall is a *response* a problem binds to an
+that axis, and a wall that reflects there is a *response* a problem binds to an
 integer tag (the specular exterior condition), never a deck. On a slab every
 mirror and every translation is admitted. The domain asks the question of
 :attr:`Section.weyl <orpheus.geometry.spatial_group.Section.weyl>` through
 :meth:`Realization.is_normalised_by
 <orpheus.geometry.symmetry.Realization.is_normalised_by>`, the one normaliser
-body; a ``TranslationDeck`` also needs a ``TranslationDeck`` on the opposite
-face.
+body, and the refusal says what is true of every group: the deck's motion does
+not map the orbit space to itself. A ``TranslationDeck`` also needs a
+``TranslationDeck`` on the opposite face, the pair law of
+:func:`~orpheus.geometry.deck.check_pairings_close`.
+
+The motion is the deck's, spelled once and exactly by
+:func:`~orpheus.geometry.deck.exact_deck_motion`: on the face's axis
+:math:`a` it is the map :math:`x_a \mapsto s\,x_a + t`, the pair
+:math:`(-1, 2p)` for a mirror at the face's position :math:`p` and
+:math:`(+1, \pm w)` for a translation by the box's exact width :math:`w`, the
+sign the face's. Admission reads it rounded once
+(:func:`~orpheus.geometry.deck.deck_motion`), and the deck group reads it exact.
+
+**What the criterion leaves out.** A group that already holds a plane mirror,
+say :math:`x \mapsto -x`, and a domain on its half-slab :math:`[0, 2]` with a
+mirror face at :math:`x = 2`: the two mirrors generate :math:`D_\infty`, a
+legitimate gluing, and the mirror at 2 does not normalise :math:`W`, so the
+criterion refuses it. Admitting it needs the fundamental domain of the group
+generated by :math:`G` and the lifted decks, machinery not built, a declared
+scope boundary (``SCOPE-BOUNDARY[deck-lift]``). Nothing is answered wrongly and
+no reader is blocked: the same problem is spelled on the group without the
+mirror with two mirror decks, and :func:`~orpheus.geometry.spatial_group.group_of`
+answers only such groups.
 
 The admission is asked of the whole motion. Asked of its linear part, the
-translation by the separation passes on every axis, a curved one included: the
+translation by the separation passes on every axis, the radial one included: the
 linear part of a translation is the identity, which normalises every group.
 The gate ``test_g7b_a_deck_is_admitted_iff_its_motion_normalises_w`` reddens on
 that substitution, and so do the population gate of the 36 admitted groups and
@@ -405,15 +477,23 @@ are rationals a double rounds. The separation of the faces of the slab
 :math:`[0.1, 0.4]` is
 :math:`\tfrac{10808639105689191}{36028797018963968}` exactly, while
 ``0.4 - 0.1`` is the double ``0.30000000000000004``; the group of two mirrors
-holds twice that separation, and with the rounded length the mirror at
-:math:`0.4` is not an element of the group the mirror at :math:`0.1` generates.
+holds twice that separation, and with the rounded length it is another group:
+a different value with a different digest, and the two mirrors spelled as
+doubles do not close under the invariant I2 of
+:meth:`Realization.generated_by
+<orpheus.geometry.symmetry.Realization.generated_by>` (``[M]`` 2026-12-17, with
+no lattice and with the rounded one alike). Membership alone does not tell
+them apart: asked at its tolerance, the group of the rounded length answers that
+the mirror at :math:`0.4` is an element.
 Over :math:`10\,000` boxes with lower face in :math:`(0.01, 1)` and upper face
 in :math:`(1, 10)`, :math:`8\,349` have a separation that no double holds. So a
 :class:`~orpheus.geometry.symmetry.Lattice` length admits a
 :class:`~fractions.Fraction`, stored as the double when the rational is one
-(every existing lattice keeps its spelling and its digest), and the domain
-computes each width as the difference of the exact rationals of its faces. The
-centre is the same: the square :math:`[0.1, 0.8] \times [0, 0.7]` has the
+(every existing lattice keeps its spelling and its digest), and the box answers
+each width as the difference of the exact rationals of its faces
+(:meth:`Box.width <orpheus.geometry.region_partition.Box.width>`). The
+centre is the same (:attr:`Box.centre
+<orpheus.geometry.region_partition.Box.centre>`): the square :math:`[0.1, 0.8] \times [0, 0.7]` has the
 centre :math:`(0.45, 0.35)` that a double rounds on its first coordinate
 (:math:`(0.1 + 0.8)/2` in rationals is not the double ``0.45``), and its
 symmetry is the eight signed permutations moved to the exact centre, a
@@ -430,10 +510,17 @@ motions (a ``shifts=`` keyword on ``generated_by``) was considered and refused:
 it would hold one datum, the position of the group, twice, once in the motions
 and once in the shifts.
 
-The tests of the symmetry read the candidate motion about the centre in doubles
-(the partition's permutation, the colouring, the normaliser, the roles), which
-is exact for a signed permutation about a centre whose doubles reproduce the
-box; the group itself is held exactly by the move.
+**Membership in doubles, the group held exactly.** Which motions belong to the
+symmetry is decided at the partition's tolerance (its one constant
+``_ATOL``, :math:`10^{-12}`), in doubles: the four tests read the candidate
+motion about the centre as a double motion. The group so found is then held
+exactly by the move. The two are different claims, and the first is not exact:
+on the slab :math:`[0.1, 0.7]` cut at 0.3 and 0.5 with materials
+:math:`(0, 1, 0)`, the mirror about the centre carries the cut 0.3 to
+:math:`0.1 + 0.7 - 0.3`, which as a rational differs from 0.5 by about
+:math:`2.8 \times 10^{-17}`; the code finds the mirror (two elements), and an
+exact oracle would find the identity alone (``[M]`` 2026-12-17). A box whose
+cuts a double rounds is read as the box the caller meant.
 
 **Neither group is stored.** :attr:`Domain.deck_group` and
 :attr:`Domain.symmetry` are properties, recomputed on every read and absent
@@ -443,7 +530,11 @@ disagree with the four data, and a pickling hazard; the four data are the one
 source. The face permutation a symmetry element induces is a verb,
 :meth:`Domain.face_permutation`, which raises unless the motion is an element
 of the symmetry and returns the image of each face, :math:`(a, s) \mapsto
-(b, s\,\operatorname{sign} Q_{ba})` for the column :math:`a` of :math:`Q`.
+(b, s\,\operatorname{sign} Q_{ba})` for the column :math:`a` of :math:`Q`. It
+derives the group on each call, so a caller that walks the whole group asks
+:meth:`Domain.face_action` once, which pairs every element with its permutation
+from one derivation (``[M]`` 2026-12-17, a :math:`4 \times 4 \times 4` box of 48
+elements: 0.46 s for the action against 0.47 s per ``face_permutation`` call).
 
 The laws of the move
 --------------------
@@ -463,8 +554,14 @@ the translations, is a twist with an axis off the origin, which the canonical
 form does not hold; a named point group (whose stored form holds no shift)
 moves only by a point every element fixes modulo the translations. Any other
 point raises ``ValueError`` tagged ``SCOPE-BOUNDARY[off-axis-rotation]``,
-never an approximation (18 refusals in the gate). The domain never meets it:
-its groups are signed permutations.
+never an approximation (18 refusals in the gate). Both cases are one formula:
+each rotation part answers the coordinate axes all its rotations fix (every
+axis for no rotation, its own axis for a rotation about one, none for every
+rotation of the space), a named point group narrows them to the axes every
+element fixes, and the point is refused iff a coordinate off the continuous
+translations and off those fixed axes is nonzero; :attr:`Realization.fixed_axes
+<orpheus.geometry.symmetry.Realization.fixed_axes>` reads the same answer. The
+domain never meets the refusal: its groups are signed permutations.
 
 The population
 --------------
