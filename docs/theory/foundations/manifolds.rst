@@ -2890,8 +2890,9 @@ An orbit space is its base and its group
 **The law.** A :class:`~orpheus.geometry.manifold.Quotient` holds two fields, ``base`` (a G-space) and ``by`` (a
 :class:`~orpheus.geometry.symmetry.Realization`), and nothing else. Two quotients with the same base and the same group are
 one value, they hash alike, and they encode exactly (the content digest reads the two fields). Every other datum an orbit
-space answers is *derived* from the pair, so none can disagree with another. The admission is one law,
-``manifold._admit``, applied where a quotient is written:
+space answers is *derived* from the pair, so none can disagree with another. The admission is one law, run by the
+constructor (:meth:`OrbitSpace.__post_init__ <orpheus.geometry.manifold.OrbitSpace.__post_init__>`: the base's type, the
+group's dimension, the arm the base names, then the arm's ``_admit``), applied where a quotient is written:
 
 1. the trivial group is admitted on every base (:math:`M/\{e\} = M`);
 2. any other group must act on the base: the base answers whether each of the group's generators
@@ -3039,7 +3040,8 @@ The sphere's quotients, by the same law
 mathematics: the sphere :math:`S^2 \subset \mathbb{R}^3` is invariant under every linear isometry, so a linear group that
 has a section on :math:`\mathbb{R}^3` has one on the sphere, :math:`\Sigma \cap C \cap S^2`, and the orbit coordinate of a
 unit vector is the flat orbit coordinate read with one column fewer. One law now admits a group on both bases
-(``manifold._admit``): the trivial group on every base; otherwise the base answers that each of the group's generators maps
+(``_admit_by_section``, which the flat arm's ``_admit`` runs and the sphere arm's reaches through its cone,
+:math:`\mathbb{R}^3/H`): the trivial group on every base; otherwise the base answers that each of the group's generators maps
 it onto itself (the sphere's own law, :math:`g(S^2) = S^2` iff :math:`g` fixes the origin, refuses a translation, a lattice,
 a shift or a pitch, and every base refuses a motion of another dimension), the group is its own stabiliser, and it has a
 section (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, and its tagged refusal is re-raised with
@@ -3047,7 +3049,8 @@ the orbit space's name). The sphere's condition was first written into ``_admit`
 lattice or shift"; it was the sphere's law spelled a second time (`[M]` 0 of 129 groups on which the two disagreed), and
 the admission now asks the base. A base that is neither flat nor a sphere (an orbit space of
 an orbit space, a circle, an interval, a ball) is refused with a ``NotImplementedError`` naming the engine's work
-(:ref:`manifold-refusal-names-the-work`), under a ``SCOPE-BOUNDARY[guard]`` on ``_admit``.
+(:ref:`manifold-refusal-names-the-work`), under a ``SCOPE-BOUNDARY[guard]`` on ``_engine_boundary``, which the trivial
+arm's ``_admit`` raises for every group but the trivial one.
 
 **What the law admits on the sphere.** The population is generated, not listed (``tests/gates/geometry/_orbit_population.py``):
 the 98 subgroups of the 48 signed permutations of the three axes, each with the five rotation kinds (none, about
@@ -3407,7 +3410,7 @@ not the orbit space's. Since U3b the realization is DERIVED from the section's c
 state a dimension of its own, and the law is a property of the derivation that a gate reads
 (``test_G3h_the_dimension_law_is_a_theorem_of_the_derivation``, over the sixteen entries, and ``test_spatial_quotient_law.py``,
 over every group the law admits). The one dimension refusal left at construction is the base's: a group that acts on
-:math:`\mathbb{R}^k` quotients no :math:`\mathbb{R}^d` with :math:`k \ne d` (``_admit``, pinned by
+:math:`\mathbb{R}^k` quotients no :math:`\mathbb{R}^d` with :math:`k \ne d` (``_assert_group_dimension``, pinned by
 ``test_G3h_a_group_of_another_dimension_than_the_base_is_refused``). The rank is read off the group's own realization
 (:ref:`manifold-realization`) — its identity component's skew generators
 applied to a generic point of the base — so the law is computed from
@@ -3476,7 +3479,7 @@ per clause, each run against the live tree:
      - *"the fundamental domain … has dim 1 but the realization 'D^2'
        has dim 2"*
 
-⭐ **What stands now.** Since U3b ``_admit`` asks two things of a group, and the base's dimension: is the group its own
+⭐ **What stands now.** Since U3b the admission (each arm's ``_admit``) asks two things of a group, and the base's dimension: is the group its own
 stabiliser (clause 1, unchanged and pinned by ``test_G3i_the_cylinder_spelled_with_SO2_is_refused``), and does a section
 exist (:meth:`Section.of <orpheus.geometry.spatial_group.Section.of>` answers, else its tagged refusal propagates).
 Clauses 2 to 4 have no input to reject: the realization, the lift and the fundamental domain are derived from the key, so
@@ -5174,7 +5177,7 @@ and the invariant presentation of an admitted entry no builder derives,
    'S^2/sigma_y', 'S^2/sigma_z']. Derive it once (minimal invariants
    p_1..p_k of R[x]^H; syzygy ideal I by elimination; Procesi-Schwarz
    P_ij = <grad p_i, grad p_j> with P >= 0; intersect with the ideal of
-   S^2) and register its builder in orpheus/geometry/manifold.py's
+   S^2); register its builder in orpheus/geometry/manifold.py's
    _sphere_presentations, or implement the derivation engine.
 
 Four things are in those messages and all four are load-bearing: which
@@ -7406,11 +7409,12 @@ the base's Lebesgue measure is a fact about measures, so the edge
 ``manifold → measure layer`` points the wrong way in the concept order
 (``tests/gates/numerics/test_concept_order.py``).
 
-The function is a ``match`` on the (base, group) pair with an explicit
-default that raises, so an orbit space outside the covered families is
-refused rather than read as "no reference". The orbit-space admission
-(``manifold._admit``, run by :class:`Quotient`'s constructor) is the
-only door that mints a :class:`Quotient`. Until U3b the door was a catalogue
+The function is a ``match`` on the arm of the orbit space (flat, sphere,
+trivial), and an arm outside that closed sum is refused rather than read
+as "no reference". The orbit-space admission (each arm's ``_admit``, run
+by the constructor, :meth:`OrbitSpace.__post_init__
+<orpheus.geometry.manifold.OrbitSpace.__post_init__>`) is the only door
+that mints a quotient. Until U3b the door was a catalogue
 (`[M]` 2026-10-19: the three ``Quotient(...)`` constructions in ``orpheus/`` were
 the three derivation functions; `[M]` 2026-10-26 they were four, the point entry's
 ``_sphere_mod_o3`` added, and the function gained the arm for an orbit
