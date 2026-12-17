@@ -4538,5 +4538,5 @@ Development history
        replaces the round trip through the orbit coordinates, which lost
        :math:`\varepsilon/s^2` near an axis and took a direction off its
        mirror.
-     - ``37d1883e``, ``2f74d06a``, ``1771808e``
+     - ``9030e812``, ``6c61d365``, ``7edde932``
      - none (plan ``ontology_chart.md``)
