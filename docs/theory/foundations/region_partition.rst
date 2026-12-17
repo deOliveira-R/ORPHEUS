@@ -71,7 +71,7 @@ its box**: the bounded end of an axis factor must equal the box's edge on that
 axis, which is refused at construction otherwise. An unbounded end is legal in a
 box, and every cut of an axis factor lies strictly inside the box side it cuts, because
 a cut beyond it bounds an empty region. A radial factor obeys one law for its cuts and its ends: **every interval of it
-holds points of the box**, that is, the interval :math:`[a, b)` from its lower end through its cuts to its upper end
+holds points of the box**, that is, the interval :math:`(a, b]` (inner-owns) from its lower end through its cuts to its upper end
 (``Unbounded()`` read as infinity) meets the open range :math:`(d_{\min}, d_{\max})` of the distances from the centre to
 the box in positive length, :math:`a < d_{\max}` and :math:`b > d_{\min}`. It refuses a cut the box does not cross (the
 ring on one side of it is empty) and an end that leaves the whole box out (an upper end at or below :math:`d_{\min}`, a

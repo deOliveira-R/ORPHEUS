@@ -421,10 +421,10 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
 
         Every interval of the factor, from its lower end through its cuts to its upper end (``Unbounded()`` read as
         infinity), meets the open range :math:`(d_{\min}, d_{\max})` of the distances from the centre to the box in
-        positive length, that is :math:`a < d_{\max}` and :math:`b > d_{\min}` for the interval :math:`[a, b)`; decided
-        exactly by :meth:`Box.reaches_beyond` and :meth:`Box.reaches_below`. It refuses a cut the box does not cross (the
-        ring on one side of it is empty) and an end that leaves the whole box out (an upper end at or below
-        :math:`d_{\min}`, a lower end at or beyond :math:`d_{\max}`)."""
+        positive length, that is :math:`a < d_{\max}` and :math:`b > d_{\min}` for the interval :math:`(a, b]` (the
+        partition is inner-owns); decided exactly by :meth:`Box.reaches_beyond` and :meth:`Box.reaches_below`. It refuses a
+        cut the box does not cross (the ring on one side of it is empty) and an end that leaves the whole box out (an upper
+        end at or below :math:`d_{\min}`, a lower end at or beyond :math:`d_{\max}`)."""
         axes = factor.level.axes
         lower = factor.lower.value if isinstance(factor.lower, Bounded) else 0.0
         upper = factor.upper.value if isinstance(factor.upper, Bounded) else None
