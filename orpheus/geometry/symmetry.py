@@ -562,6 +562,11 @@ _DIMENSION_BOUNDARY = "SCOPE-BOUNDARY[dimension]"
 #: (none is in use).
 _OBLIQUE_GROUP = "SCOPE-BOUNDARY[oblique-group]"
 
+#: SCOPE-BOUNDARY[off-axis-rotation] machinery: a canonical form of a group whose rotation axis does not pass through the
+#: origin modulo its translations (a twist with an off-origin axis); ruling: R2, the orchestrator, 2026-12-16,
+#: ontology_w6_spec section 6.8; revisit: a domain whose symmetry turns about an axis off the origin.
+_OFF_AXIS_ROTATION = "SCOPE-BOUNDARY[off-axis-rotation]"
+
 
 def _whole(value: object, label: str) -> int:
     """``value`` as an ``int``: an integer or a numpy integer, never a ``bool``, a float or a string."""
@@ -582,6 +587,19 @@ def _exact(value: object, label: str) -> Fraction:
     if not np.isfinite(x):
         raise ValueError(f"{label} must be finite, got {x!r}")
     return Fraction(x)
+
+
+def _exact_length(value: object) -> Fraction:
+    """A lattice length as its exact rational: a real (:func:`_exact`) or a :class:`~fractions.Fraction`."""
+    if isinstance(value, Fraction):
+        return value
+    return _exact(value, "a lattice length")
+
+
+def _one_spelling(x: Fraction) -> "float | Fraction":
+    """The double where the rational is one, else the rational: one spelling, so one digest, per length."""
+    as_double = float(x)
+    return as_double if Fraction(as_double) == x else x
 
 
 @dataclass(frozen=True, eq=False)
@@ -616,10 +634,17 @@ class CoordinateSubspace(ContentIdentity):  # concept: group | role: component |
 
 @dataclass(frozen=True, eq=False)
 class Lattice(ContentIdentity):  # concept: group | role: component | kind: element
-    r"""A discrete group of translations :math:`\Lambda`, one positive length along each coordinate axis of ``axes``."""
+    r"""A discrete group of translations :math:`\Lambda`, one positive length along each coordinate axis of ``axes``.
+
+    A length is exact: a double, or a :class:`~fractions.Fraction` where the length is not a double.  The separation of
+    two faces of a box at the doubles :math:`a < b` is the rational :math:`b - a`, which a double rounds when :math:`a`
+    is not zero; the group the two faces generate (two mirrors, a periodic pair) holds that rational, and a rounded length
+    gives a group of which the second mirror is not an element.  A Fraction that equals a double is stored as the double,
+    so a length has one spelling and one digest.
+    """
 
     axes: CoordinateSubspace
-    lengths: "tuple[float, ...]"
+    lengths: "tuple[float | Fraction, ...]"
 
     def __post_init__(self) -> None:
         if not isinstance(self.axes, CoordinateSubspace):
@@ -628,8 +653,8 @@ class Lattice(ContentIdentity):  # concept: group | role: component | kind: elem
             raise ValueError(
                 f"a lattice has one length per axis: {len(self.axes.axes)} axes, {len(self.lengths)} lengths"
             )
-        lengths = tuple(float(_exact(x, "a lattice length")) for x in self.lengths)
-        if any(x <= 0.0 for x in lengths):
+        lengths = tuple(_one_spelling(_exact_length(x)) for x in self.lengths)
+        if any(x <= 0 for x in lengths):
             raise ValueError(f"every lattice length must be positive, got {lengths}")
         object.__setattr__(self, "lengths", lengths)
 
@@ -2037,7 +2062,7 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
                 continue
             x = shift[:, i]
             if i in self.lattice.axes.axes:
-                length = self.lattice.lengths[self.lattice.axes.axes.index(i)]
+                length = float(self.lattice.lengths[self.lattice.axes.axes.index(i)])
                 ok &= np.abs(x - length * np.round(x / length)) <= atol
             elif isinstance(kind, AxisRotation) and i == kind.axis and pitch != 0.0:
                 b, c = (i + 1) % 3, (i + 2) % 3
@@ -2051,7 +2076,7 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
     def _lattice_translations(self) -> "tuple[RigidMotion, ...]":
         d = self.dimension
         return tuple(
-            RigidMotion.translation_by(length * np.eye(d)[a]) for a, length in zip(self.lattice.axes.axes, self.lattice.lengths)
+            RigidMotion.translation_by(float(length) * np.eye(d)[a]) for a, length in zip(self.lattice.axes.axes, self.lattice.lengths)
         )
 
     def contains(self, other: "Realization", *, atol: float = _ELEMENT_ATOL) -> bool:
@@ -2141,6 +2166,61 @@ class Realization(ContentIdentity):  # concept: group | role: head | kind: set
         return Realization.generated_by(
             tuple(RigidMotion(m.linear) for m in self.finite.motions), twists, Lattice(CoordinateSubspace(d, ()), ())
         )
+
+    def about(self, point: "tuple[object, ...] | np.ndarray") -> "Realization":
+        r"""The group moved to ``point``: :math:`T_c\,G\,T_c^{-1}`, every motion :math:`x \mapsto Qx + s` becoming
+        :math:`x \mapsto Qx + s + (I - Q)c`, in exact rationals.
+
+        ``point`` holds one real or :class:`~fractions.Fraction` per coordinate, each read as its exact rational (a double is
+        a dyadic rational), so a group about a centre a double rounds, :math:`c = (a + b)/2`, is held exactly.  This is the
+        one way a group about a point off the origin is built: spelled as motions about a rounded centre, the shifts
+        :math:`(I - Q)c` are doubles whose products do not close (invariant I2), and a second door taking the exact shifts
+        beside the motions would hold one datum twice.  The lattice and the continuous translations do not move; the moved
+        shifts are reduced modulo them, and the representatives chosen, by the one canonical-form body.
+
+        A continuous rotation moves off its axis unless :math:`(I - P)c` lies in the translations for every rotation
+        :math:`P` of the identity component, and a named point group (whose stored form holds no shift) moves only by a
+        point every element fixes modulo the translations; any other point raises ``ValueError`` with the tag
+        :data:`_OFF_AXIS_ROTATION`, never an approximation.
+
+        Laws (``tests/gates/geometry/test_realization_about.py``): ``about(0)`` is the group; ``about(a).about(b) ==
+        about(a + b)``; :math:`g \in G` iff :math:`T_c g T_c^{-1} \in` ``about(c)``; ``about(t)`` is the group iff the
+        translation by :math:`t` normalises it.
+        """
+        d = self.dimension
+        values = list(np.asarray(point, dtype=object).ravel()) if isinstance(point, np.ndarray) else list(point)
+        if len(values) != d:
+            raise ValueError(f"a point of a {d}-dimensional group has {d} coordinates, got {len(values)}")
+        c = tuple(x if isinstance(x, Fraction) else _exact(x, "a coordinate of the point") for x in values)
+        U = set(self.component.translations.axes)
+        rotation = self.component.rotation
+        if isinstance(rotation, AxisRotation):
+            plane = [j for j in range(d) if j != rotation.axis]
+            moved = [] if set(plane) <= U else [j for j in plane if c[j] != 0]
+        elif isinstance(rotation, FullRotation):
+            moved = [j for j in range(d) if j not in U and c[j] != 0]
+        else:
+            moved = []
+        if isinstance(self.finite, NamedPointGroup):
+            # The stored form holds no shift: the group moves only by a point every element fixes, read exactly (each
+            # coordinate the point does not vanish on is a column of every element that is the unit vector, 0 and 1 exact).
+            off = [j for j in range(d) if j not in U and c[j] != 0]
+            moved += [j for j in off if j not in moved and not all(
+                np.array_equal(m.linear[:, j], np.eye(d)[j]) for m in _named_elements(self.finite.tag))]
+        if moved:
+            raise ValueError(
+                f"{_OFF_AXIS_ROTATION}: {self.name} moved to {tuple(map(str, c))} turns about an axis off the origin modulo "
+                f"its translations (coordinates {sorted(moved)}); only a group of signed permutations, or a point on its "
+                f"rotation axis, moves"
+            )
+        if isinstance(self.finite, NamedPointGroup):
+            return self
+        shifts = tuple(
+            tuple(s[i] + c[i] - sum(Q[i * d + j] * c[j] for j in range(d)) for i in range(d))
+            for Q, s in zip(self.finite.linears, self.finite.shifts)
+        )
+        motions = tuple(RigidMotion(np.array(Q, dtype=float).reshape(d, d)) for Q in self.finite.linears)
+        return Realization(self.component, _canonical_cosets(self.component, self.lattice, motions, shifts), self.lattice)
 
     def generic_orbit_dimension(self, points: np.ndarray) -> int:
         r"""The dimension of this group's generic orbit through ``points``: the largest :math:`G^0`-orbit over the probe set

@@ -11,6 +11,8 @@ are values of the transport layer (``WallCondition`` and its network), gated in 
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -324,9 +326,13 @@ _LATTICE = Entry(
         "lengths": (
             leg("another length", lambda: _lattice(lengths=(2.5,))),
             leg("one ulp", lambda: _lattice(lengths=(float(np.nextafter(2.0, 3.0)),))),
+            leg("a length no double holds", lambda: _lattice(lengths=(Fraction(2) + Fraction(1, 3),))),
         ),
     },
-    pairs=(("two builds", _lattice, _lattice), ("an int length", _lattice, lambda: _lattice(lengths=(2,)))),
+    pairs=(
+        ("two builds", _lattice, _lattice), ("an int length", _lattice, lambda: _lattice(lengths=(2,))),
+        ("a Fraction that is a double", _lattice, lambda: _lattice(lengths=(Fraction(2),))),
+    ),
 )
 
 
