@@ -2550,7 +2550,14 @@ The fibre over a direction
 :meth:`~orpheus.geometry.manifold.LineQuotient.over` builds the fibre in
 five steps, and returns it as a
 :class:`~orpheus.geometry.manifold.LineFibre` (its quotient, the
-direction asked, its impact axes, its plane and its speed).
+direction asked, its impact axes, its plane and its speed). The
+direction is admitted first, by the law of a line's direction,
+:meth:`Line.direction_refusal <orpheus.geometry.line.Line.direction_refusal>`
+(a finite unit vector to 8 ulp, refused and never renormalised), the one
+law the space of oriented lines also asks: ``over`` keeps no tolerance of
+its own, so a direction 1e-13 off unit length is refused at ``over`` and
+not later at ``fibre.lines``
+(``test_over_admits_exactly_the_directions_of_lines``).
 
 1. **The speed** :math:`|P_{U^\perp}\Omega|` is asked of the group,
    :meth:`Realization.projected_speed
@@ -2742,7 +2749,14 @@ translations dropped, the turn about an axis read from :math:`(x, y)` by
 walls the point lies behind), which returns the folded point and the
 motion together; the folded point is the representative, so
 :math:`gx` and the representative agree to a few ulp by construction, and
-the gate holds it on 51 orbit spaces (37 flat, 14 of the sphere). Where
+the gate holds it on 51 orbit spaces (37 flat, 14 of the sphere). Every
+length in the fold is taken by the scaled norm
+(:func:`~orpheus.geometry.symmetry.scaled_norm`), the Householder vector
+of the turn onto the ray included, so the fold is homogeneous: for
+:math:`O(3)` on :math:`\mathbb{R}^3` the representative of :math:`cx` is
+:math:`c` times that of :math:`x` and the carry is the same, to 4 ulp, at
+:math:`c = 10^{-170}` and :math:`10^{170}`, where the squares of the
+coordinates underflow or overflow (``test_the_fold_is_homogeneous``). Where
 the carrying element is not unique (a point on a wall, on an axis, at the
 origin) it answers the one the fold builds: the identity on the axis, no
 reflection in a wall the point lies on.
@@ -2750,11 +2764,23 @@ reflection in a wall the point lies on.
 :meth:`Quotient.representative <orpheus.geometry.manifold.Quotient.representative>`
 answers the point of the section that stands for each orbit, whichever
 way the orbit is given: a base point is folded, a chart point (orbit
-coordinates) is lifted by the section. The two are told apart by width,
-in the one place the chart reader also uses. Where the chart is as wide
-as the base, 8 of the 37 flat orbit spaces (the trivial group and the
-seven groups of coordinate mirrors, whose section is the whole space)
-and none of the sphere's, the width reads every point as a base point;
+coordinates) is lifted by the section. The points are a set, read by one
+rule in every verb that reads a set (``representative``,
+``orbit_barycentres``, ``coordinates``, the action, and the measure's
+unfolding of its nodes): an array of shape :math:`(n,)` is :math:`n`
+points of one coordinate, always, and one point of :math:`d` coordinates
+is spelled :math:`(1, d)`; a width that is neither the base's nor the
+chart's is refused with that spelling in the message. Until 2026-12-16
+the reading of :math:`(n,)` was decided per verb, so on a chart as wide
+as the base ``representative`` read it as one point where
+``orbit_barycentres`` read :math:`n` points and refused them.
+:meth:`Quotient.carry <orpheus.geometry.manifold.Quotient.carry>` reads
+one point, :math:`(d,)` or :math:`(1, d)`, and refuses more. The base
+point and the chart point are told apart by width, in the one place the
+chart reader also uses. Where the chart is as wide as the base, 9 of the
+52 orbit spaces (on the flat base the trivial group and the seven groups
+of coordinate mirrors, whose section is the whole space; on the sphere
+the trivial group), the width reads every point as a base point;
 there the representative of a chamber point is the point itself, so both
 readings agree (``test_quotient_carry.py``).
 

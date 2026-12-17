@@ -466,3 +466,17 @@ def test_g6d_the_verb_successors_on_the_three_rows() -> None:
         assert q.orbit_volume.exponent == d
         np.testing.assert_array_equal(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_density(np.array([0.5, 1.5])))
         assert ORIENTED_LINES.quotient(q.by).direction_factor.by.name == factor
+
+
+@pytest.mark.foundation
+def test_over_admits_exactly_the_directions_of_lines() -> None:
+    """``over`` reads the law of a line's direction (``Line.direction_refusal``), not a tolerance of its own: on the
+    cylinder's line space a direction 1e-13 off unit length is refused at ``over``, one 2 ulp off is admitted and its
+    fibre's ``lines`` answer. First red (the review's S52): ``over`` admitted within 1e-12, and the refusal came later,
+    from ``fibre.lines``."""
+    lines = ORIENTED_LINES.quotient(group_of(CoordSystem.CYLINDRICAL, 1))
+    omega = np.array([0.6, 0.0, 0.8])
+    with pytest.raises(ValueError, match="unit vector"):
+        lines.over(omega * (1.0 + 1e-13))
+    fibre = lines.over(omega * (1.0 + 2 * np.finfo(float).eps))
+    assert np.asarray(fibre.lines(np.array([[0.3]])).direction).shape == (1, 3)

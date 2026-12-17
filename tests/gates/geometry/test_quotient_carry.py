@@ -108,13 +108,17 @@ def test_the_representative_of_a_point_and_of_its_chart_point_agree(q) -> None:
 
 def test_the_orbit_spaces_whose_chart_is_as_wide_as_the_base() -> None:
     """Where a chart point and a base point have one width the width reads both as base points, and both readings of
-    the representative are the carry of a point of the chamber (the row above holds them equal). The population: 8 of the
-    37 flat orbit spaces, exactly those by a finite group with no translation (the trivial group and the seven groups of
-    coordinate mirrors, whose section is the whole space), and none of the 14 of the sphere."""
-    wide = {q.name for q in _FLAT if q.realization.ambient_dim == q.base.ambient_dim}
-    rule = {q.name for q in _FLAT if q.by.is_finite and not q.by.translation_axes}
-    assert wide == rule and len(wide) == 8, sorted(wide)
-    assert not [q.name for q in _SPHERE if q.realization.ambient_dim == q.base.ambient_dim]
+    the representative are the carry of a point of the chamber (the row above holds them equal). The population: 9 of the
+    52 orbit spaces (the 37 flat ones and the 15 of the sphere, its trivial group included): on the flat base exactly
+    those by a finite group with no translation (the trivial group and the seven groups of coordinate mirrors, whose
+    section is the whole space), on the sphere the trivial group alone. First red: the sphere's population read without
+    its trivial group (8, the review's S54)."""
+    sphere = [SPHERE.quotient(g) for g in sphere_hand_count().values()]
+    wide = {q.name for q in _FLAT + sphere if q.realization.ambient_dim == q.base.ambient_dim}
+    rule = {q.name for q in _FLAT if q.by.is_finite and not q.by.translation_axes} | {
+        q.name for q in sphere if q.by.is_trivial}
+    assert len(_FLAT) + len(sphere) == 52
+    assert wide == rule and len(wide) == 9, sorted(wide)
 
 
 @pytest.mark.foundation
@@ -130,3 +134,67 @@ def test_the_representative_is_conditioned_near_the_axis(s: float) -> None:
     transverse = math.hypot(omega[0], omega[1])
     assert abs(math.hypot(rep[0], rep[1]) - transverse) <= 4 * _EPS * transverse, rep.tolist()
     assert rep[2] == -omega[2]
+
+
+_ONE_COORDINATE = np.array([0.3, 0.5, 0.9])
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("q", [RealSpace(3).quotient(
+    next(g for g in tabled_groups() if g.name == "T_xz:O2_y")), SPHERE.quotient(Realization.dinfh("z")),
+    SPHERE.quotient(Realization.o2("x")), RealSpace(3).quotient(Realization.mirror("x")),
+    RealSpace(3).quotient(next(g for g in tabled_groups() if g.name == "T_x:sigma_x"))],
+    ids=["T_xz:O2_y", "S^2/Dinfh", "S^2/O2_x", "sigma_x", "T_x:sigma_x"])
+def test_a_one_dimensional_array_is_a_set_of_one_coordinate_points(q) -> None:
+    """One rule for an array of shape ``(n,)`` in every verb that reads a set of points: ``n`` points of one coordinate.
+    ``representative``, ``orbit_barycentres``, the action and ``_unfolded_points`` each read ``(3,)`` as the three chart
+    points ``(3, 1)`` or refuse; never one point in one verb and three in another. First red (the review's S51): the
+    reading of ``(3,)`` was decided per verb, so on ``sigma_x`` (a chart as wide as the base) ``representative`` read
+    one point where ``orbit_barycentres`` read three one-coordinate points and refused them; on a one-column chart the
+    verbs agreed already."""
+    from orpheus.geometry.transformation import RigidMotion
+    from orpheus.numerics.measure import _unfolded_points
+
+    column = _ONE_COORDINATE[:, None]
+    verbs = {"representative": q.representative, "orbit_barycentres": q.orbit_barycentres,
+             "action": q.action(RigidMotion.identity(3)).apply, "_unfolded_points": lambda a: _unfolded_points(q, a)}
+    answered = 0
+    for name, verb in verbs.items():
+        try:
+            as_set = np.asarray(verb(column), dtype=float)
+        except ValueError:
+            with pytest.raises(ValueError):
+                verb(_ONE_COORDINATE)
+            continue
+        flat = np.asarray(verb(_ONE_COORDINATE), dtype=float)
+        np.testing.assert_array_equal(flat.reshape(as_set.shape), as_set, err_msg=f"{q.name}: {name}")
+        assert as_set.shape[0] >= 3, (q.name, name, as_set.shape)
+        answered += 1
+    assert answered >= 2 or q.realization.ambient_dim != 1, q.name  # on a one-column chart representative and the
+    # action answer
+
+
+def test_one_point_of_several_coordinates_is_spelled_as_a_row() -> None:
+    """Where one coordinate is neither the base's width nor the chart's, an array ``(d,)`` is refused, and the refusal
+    says how to spell one point: ``(1, d)``. ``carry`` reads one point, and refuses two."""
+    q = RealSpace(3).quotient(Realization.mirror("x"))
+    with pytest.raises(ValueError, match=r"\(1, 3\)"):
+        q.representative(_ONE_COORDINATE)
+    np.testing.assert_array_equal(q.representative(_ONE_COORDINATE[None, :]), [[0.3, 0.5, 0.9]])
+    with pytest.raises(ValueError, match="one point"):
+        q.carry(np.stack([_ONE_COORDINATE, _ONE_COORDINATE]))
+
+
+@pytest.mark.foundation
+@pytest.mark.parametrize("c", [1e-170, 1e170])
+def test_the_fold_is_homogeneous(c: float) -> None:
+    """For ``O(3)`` on ``R^3`` the representative and the carry of ``c x`` are ``c`` times and the same as those of
+    ``x``, to 4 ulp, at ``c = 1e-170`` and ``1e170``, where the squares of the coordinates underflow or overflow (16
+    seeded points, ``default_rng(53)``). First red (the review's S53): the norm taken by ``np.linalg.norm`` and the
+    Householder vector by its squares."""
+    q = RealSpace(3).quotient(Realization.o3())
+    x = np.random.default_rng(53).standard_normal((16, 3))
+    rep, rep_c = np.asarray(q.representative(x)), np.asarray(q.representative(c * x))
+    np.testing.assert_allclose(rep_c / c, rep, rtol=4 * _EPS, atol=0.0)
+    for p in x:
+        np.testing.assert_allclose(q.carry(c * p).linear, q.carry(p).linear, rtol=0.0, atol=4 * _EPS)

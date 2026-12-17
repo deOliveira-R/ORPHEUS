@@ -1354,10 +1354,19 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
     def orbit_barycentres(self, points: ArrayLike) -> NDArray:
         r"""The orbit barycentre of each point, in the base's ambient space, from a point in either of the quotient's
         coordinate systems (the base's or the chart's, told apart by width); raises where :attr:`barycentre` does."""
+        return self._onto_fixed_axes(np.asarray(self.representative(points), dtype=float))
+
+    def _point_set(self, points: ArrayLike) -> NDArray:
+        """A set of points as ``(n, w)``: the one reading of an array for every verb that reads a set (:meth:`representative`,
+        :meth:`orbit_barycentres`, :meth:`coordinates`, the action).  An array ``(n,)`` is ``n`` points of one
+        coordinate, always; one point of ``d`` coordinates is ``(1, d)``.  The width then says which coordinates
+        (:meth:`_given_as_base_points`), and refuses one that is neither."""
         arr = np.asarray(points, dtype=float)
         if arr.ndim == 1:
-            arr = arr[:, None]
-        return self._onto_fixed_axes(np.asarray(self.representative(arr), dtype=float))
+            return arr[:, None]
+        if arr.ndim != 2:
+            raise ValueError(f"{self.name}: a set of points is an array (n, w) or (n,); got shape {arr.shape}")
+        return arr
 
     def _given_as_base_points(self, arr: NDArray) -> bool:
         """Whether ``(n, w)`` points are given in the base's coordinates (``True``) or the chart's (``False``), read off
@@ -1371,7 +1380,8 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
             return False
         raise ValueError(
             f"{self.name}: points of width {width} are in neither the base's coordinates ({self.base.ambient_dim}) nor the "
-            f"chart's ({self.realization.ambient_dim})."
+            f"chart's ({self.realization.ambient_dim}); an array (n,) is n points of one coordinate, and one point of d "
+            f"coordinates is spelled (1, d), here (1, {self.base.ambient_dim}) or (1, {self.realization.ambient_dim})."
         )
 
     def _chart_of(self, arr: NDArray) -> NDArray:
@@ -1390,8 +1400,11 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
         needed: no reflection in a wall the point lies on, no turn of a point on the rotation axis, the identity at the
         origin, and at the antipode of a full rotation group's radial ray the half-turn of :func:`_onto_ray`.  The same on
         a flat base and on the sphere: the fold reads only the group and the section (a base the section is not derived
-        on is refused by :attr:`section`)."""
-        x = self._base_points(np.asarray(point, dtype=float).reshape(1, -1))
+        on is refused by :attr:`section`).  It reads one point, ``(d,)`` or ``(1, d)``, and refuses more."""
+        arr, d = np.asarray(point, dtype=float), self.base.ambient_dim
+        if arr.shape not in ((d,), (1, d)):
+            raise ValueError(f"{self.name}: carry reads one point of the base, of shape ({d},) or (1, {d}); got shape {arr.shape}")
+        x = self._base_points(arr.reshape(1, d))
         if self.by.is_trivial:
             return RigidMotion.identity(self.base.ambient_dim)
         _, Q, t = _folding(self.by, self.section, x)
@@ -1400,16 +1413,16 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
     def representative(self, points: ArrayLike) -> NDArray:
         r"""The point of the section's image that stands for each orbit, ``(n, base.ambient_dim)``, whichever way the
         orbit is given: a base point is carried (:meth:`carry`; the value is the fold's, the carry's image evaluated in
-        ``hypot`` and ``abs``, exact to an ulp), a chart point is lifted (:attr:`section_lift`, the one map that answers
+        ``hypot``, the scaled norm and ``abs``, exact to an ulp), a chart point is lifted (:attr:`section_lift`, the one map that answers
         a point from coordinates alone; on the sphere it rebuilds the dropped column as :math:`\sqrt{1 - u^2}`, so it is
-        accurate to :math:`\varepsilon / d` in that column :math:`d`).  The width tells the two apart
+        accurate to :math:`\varepsilon / d` in that column :math:`d`).  The points are a set (:meth:`_point_set`: an
+        array ``(n,)`` is ``n`` points of one coordinate), and their width tells the two apart
         (:meth:`_given_as_base_points`)."""
-        arr = np.asarray(points, dtype=float)
-        if arr.ndim == 1:
-            arr = arr[:, None] if self.realization.ambient_dim == 1 and self.base.ambient_dim != 1 else arr[None, :]
+        arr = self._point_set(points)
+        as_base = self._given_as_base_points(arr)
         if self.by.is_trivial:
             return arr
-        if self._given_as_base_points(arr):
+        if as_base:
             return _fold(self.by, self.section, arr)
         return self._section_lift(arr[:, 0] if arr.shape[1] == 1 else arr)
 
@@ -1449,13 +1462,13 @@ class Quotient(OrbitSpace["PointSpace"], PointSpace):  # concept: orbit | role: 
 
     def coordinates(self, points: ArrayLike) -> NDArray:
         r"""The orbit's chart coordinates from a point in either of the quotient's coordinate systems: the orbit coordinate
-        of a base point (project, then fold), and the identity on a chart point."""
-        arr = np.asarray(points, dtype=float)
+        of a base point (project, then fold), and the identity on a chart point; the points are a set
+        (:meth:`_point_set`)."""
+        arr = self._point_set(points)
         if self.by.is_trivial:
+            self._given_as_base_points(arr)
             return arr
-        if arr.ndim == 1 and self.realization.ambient_dim == 1:
-            return np.asarray(self._chart_of(arr[:, None]), dtype=float)
-        return np.asarray(self._chart_of(np.atleast_2d(arr) if arr.ndim == 1 else arr), dtype=float)
+        return np.asarray(self._chart_of(arr), dtype=float)
 
     def ambient_points(self, points: ArrayLike) -> NDArray:
         """The orbit barycentre in the BASE's ambient space (:meth:`orbit_barycentres`)."""
@@ -1839,8 +1852,7 @@ def _act_through(orbit_space: Quotient, motion: "RigidMotion", points: NDArray) 
     of each orbit (:meth:`Quotient.representative`: a base point folded, a chart point lifted by the section, a right
     inverse of :math:`\pi` on every entry, where the barycentre is one only where it identifies the orbits); a
     module-level function partially applied so the arrow is picklable."""
-    arr = np.asarray(points, dtype=float)
-    return orbit_space.orbit_coordinates(motion.on_points(orbit_space.representative(arr[:, None] if arr.ndim == 1 else arr)))
+    return orbit_space.orbit_coordinates(motion.on_points(orbit_space.representative(points)))
 
 
 def _all_coordinates(points: NDArray) -> NDArray:
@@ -1907,8 +1919,9 @@ def _folding(group: Realization, section: Section, points: NDArray) -> "tuple[ND
     Three steps, each an element of the group: drop the translations (the shift :math:`-x_U`); turn the point about the
     rotation axis onto the section's axis in the rotation plane (the turn by the angle :math:`\operatorname{atan2}(x_c,
     x_b)`), or, for a full rotation group, onto the radial ray (:func:`_onto_ray`); then reflect into the chamber (the
-    mirror of each wall the point lies behind).  The folded values are computed by ``hypot``, the norm and ``abs``, exact
-    to an ulp; the element is built from the same quantities.  Where the element is not unique it is the one with no
+    mirror of each wall the point lies behind).  The folded values are computed by ``hypot``, the scaled norm
+    (:func:`~orpheus.geometry.symmetry.scaled_norm`) and ``abs``, exact to an ulp and homogeneous (no square underflows
+    or overflows); the element is built from the same quantities.  Where the element is not unique it is the one with no
     step that is not needed: no reflection in a wall the point lies on, no turn of a point on the rotation axis, the
     identity at the origin, and the half-turn :func:`_onto_ray` names at the antipode of the radial ray."""
     p = np.array(points, dtype=float)
@@ -1935,7 +1948,7 @@ def _folding(group: Realization, section: Section, points: NDArray) -> "tuple[ND
         case FullRotation() if axes:  # every rotation of the space or of the plane (with translations spanning the
             # space the section is the origin, where the translations have already carried the point)
             Q = _onto_ray(p, axes[0])
-            p[:, axes[0]] = np.linalg.norm(p, axis=1)
+            p[:, axes[0]] = scaled_norm(p)
             p[:, [i for i in range(d) if i != axes[0]]] = 0.0
         case FullRotation():
             pass
@@ -1957,13 +1970,13 @@ def _onto_ray(points: NDArray, axis: int) -> NDArray:
     :math:`D_j` in the plane).  The identity at the origin."""
     n, d = points.shape
     e = np.eye(d)[axis]
-    r = np.linalg.norm(points, axis=1)
+    r = scaled_norm(points)
     front = points[:, axis] >= 0.0
     w = points + np.where(front, r, -r)[:, None] * e
-    ww = np.sum(w * w, axis=1)
-    safe = np.where(ww > 0.0, ww, 1.0)
-    H = np.eye(d)[None, :, :] - 2.0 * np.einsum("ni,nj->nij", w, w) / safe[:, None, None]
-    H[ww == 0.0] = np.eye(d)
+    length = scaled_norm(w)
+    u = w / np.where(length > 0.0, length, 1.0)[:, None]
+    H = np.eye(d)[None, :, :] - 2.0 * np.einsum("ni,nj->nij", u, u)
+    H[length == 0.0] = np.eye(d)
     j = next(i for i in range(d) if i != axis)
     D = np.broadcast_to(np.eye(d), (n, d, d)).copy()
     D[front, axis, axis] = -1.0
@@ -2572,8 +2585,9 @@ class LineQuotient(OrbitSpace[OrientedLines]):  # concept: orbit | role: arm | k
             where :math:`P_\Omega U` loses rank, and where the speed :math:`|P_{U^\perp}\Omega|` vanishes.
         """
         omega = np.asarray(direction, dtype=float).reshape(-1)
-        if omega.shape != (3,) or abs(float(scaled_norm(omega)) - 1.0) > _MEMBERSHIP_ATOL:
-            raise ValueError(f"{self.name}: the fibre is asked over a unit direction of R^3; got {omega.tolist()}")
+        refusal = Line.direction_refusal(omega) if omega.shape == (3,) else "a direction of R^3 has three components"
+        if refusal is not None:
+            raise ValueError(f"{self.name}: the fibre is asked over the direction of a line; {refusal}; got {omega.tolist()}")
         speed = float(self.by.projected_speed(omega))
         translations = self.by.translation_axes
         if speed <= _MEMBERSHIP_ATOL:
