@@ -3,25 +3,30 @@ r"""The orbit space M/G is one concept whatever M is, and the one door to it is 
 :class:`~orpheus.geometry.manifold.GSpace` is a manifold a group of rigid motions acts on; its one verb ``quotient``
 answers an :class:`~orpheus.geometry.manifold.OrbitSpace`, and each base narrows the type returned. Two kinds of G-space
 are in the closed sum: a :class:`~orpheus.geometry.manifold.PointSpace`, whose elements are points of the space the
-motions act on or orbits of such points (it answers ``ambient_points``), and the oriented lines, whose elements are not
+motions act on or orbits of such points, and the oriented lines, whose elements are not
 points (a motion acts on a line by :math:`(\Omega, p) \mapsto (Q\Omega, P_{(Q\Omega)^\perp}(Qp + t))`).
 :class:`~orpheus.geometry.manifold.OrbitSpace` is the head of the concept ``orbit``: it holds the base, the group and the
-name, and is abstract through its admission, which each arm answers. :class:`~orpheus.geometry.manifold.Quotient` (data
-derived from a flat section, on a flat base or the unit sphere) and :class:`~orpheus.geometry.manifold.LineQuotient` (a
-bundle over the directions) are its two arms.
+name, and is abstract through its admission, which each arm answers. :class:`~orpheus.geometry.manifold.Quotient` (the
+orbit space of a point space) and :class:`~orpheus.geometry.manifold.LineQuotient` (a bundle over the directions) are its
+two arms, and :class:`~orpheus.geometry.manifold.Quotient` is itself abstract, with three arms chosen by the base:
+:class:`~orpheus.geometry.manifold.FlatQuotient` (a flat section), :class:`~orpheus.geometry.manifold.SphereQuotient`
+(the level set of the flat one, for every group, the trivial one included) and
+:class:`~orpheus.geometry.manifold.TrivialQuotient` (the trivial group on a base no engine reads).
 
 - Every G-space class in the closed sum is a ``PointSpace`` or the oriented lines, and none raises on a member its type
-  declares, read on an instance of each.
+  declares, read on an instance of each, the flat arm on a non-trivial group; none answers ``ambient_points``.
 - The action on lines moves each line's point set (two points of a line, moved as points, lie on the image line in the
   order of its direction), and it is a group action: identity, composition, inverse, on seeded motions and lines. It is
   spelled once, ``Line.moved_by``, through the space's ``line`` and ``columns``, so it is held to neither spelling.
 - Every ``M.quotient(G)`` answers an ``OrbitSpace``; the name is ``f"{base.name}/{by.name}"``, read from the head on both
   arms; nothing the head declares raises on a line quotient; the head cannot be instantiated.
-- A line quotient is not a ``Quotient`` (it has no section, fold, lift or realization), and ``Quotient(ORIENTED_LINES,
-  g)`` is refused at its type check, pointing to the base's own door, ``OrientedLines.quotient``.
+- A line quotient is not a ``Quotient`` (it has no section, fold, lift or realization), and an arm built on the lines is
+  refused at its type check, pointing to the base's own door, ``OrientedLines.quotient``.
+- The base names its arm once, and the head admits a base under the arm it names only; the group of every orbit space is
+  a group of the motions its base is acted on by (one law at the two ways in); ``S^2/{e}`` is the sphere arm's; the
+  trivial groups of three spaces have three names.
 
-First reds, on the tree before the split: ``PointSpace`` does not exist (a collection error); ``ORIENTED_LINES`` is no
-``GSpace``, so it has no action.
+The arms are imported inside the rows that read them (``_arms``), so the file collects on a tree with the one class.
 """
 from __future__ import annotations
 
@@ -71,27 +76,39 @@ def _orbit_spaces() -> list[OrbitSpace]:
     return spaces
 
 
+def _arms() -> "tuple[type[Quotient], type[Quotient], type[Quotient]]":
+    """The three arms of :class:`Quotient`, imported where they are read, so that the file collects on a tree that has
+    the one class only."""
+    from orpheus.geometry.manifold import FlatQuotient, SphereQuotient, TrivialQuotient
+
+    return FlatQuotient, SphereQuotient, TrivialQuotient
+
+
 def _instances() -> dict[type, GSpace]:
-    """One instance of each concrete G-space class, with a member of it."""
+    """One instance of each concrete G-space class, with a member of it: each arm of the point orbit space on a
+    non-trivial group where its base has one (the flat arm on a mirror, not on the trivial group, whose quotient map is
+    the identity and would hide a member that answers only on the trivial group)."""
+    FlatQuotient, SphereQuotient, TrivialQuotient = _arms()
     return {
         type(SPHERE): SPHERE, type(CIRCLE): CIRCLE, type(COSINE_INTERVAL): COSINE_INTERVAL, RealSpace: RealSpace(3),
-        Ball: Ball(2), Quotient: SPHERE.quotient(Realization.o2("x")), OrientedLines: ORIENTED_LINES,
+        Ball: Ball(2), SphereQuotient: SPHERE.quotient(Realization.o2("x")), OrientedLines: ORIENTED_LINES,
+        FlatQuotient: RealSpace(3).quotient(Realization.mirror("x")), TrivialQuotient: Ball(3).quotient(Realization.trivial(3)),
     }
 
 
 def _a_member(space: GSpace) -> np.ndarray:
     if isinstance(space, OrientedLines):
         return np.array([[0.0, 0.6, 0.8, 0.3, 0.8, -0.6]])
-    if isinstance(space, Quotient):
-        return np.array([[0.3]])
     return {3: np.array([[0.0, 0.6, 0.8]]), 2: np.array([[0.6, 0.8]]), 1: np.array([[0.5]])}[space.ambient_dim]
 
 
 def test_every_g_space_is_a_point_space_or_the_lines() -> None:
     """The closed sum: every concrete G-space class is a ``PointSpace`` or ``OrientedLines`` (the population is the
     subclass walk, and its control is that it holds both kinds), and each answers its type's members on a member."""
+    FlatQuotient, SphereQuotient, TrivialQuotient = _arms()
     concrete = {c for c in _walk(GSpace) if not inspect.isabstract(c)}
-    assert OrientedLines in concrete and Quotient in concrete and RealSpace in concrete
+    assert OrientedLines in concrete and RealSpace in concrete
+    assert {FlatQuotient, SphereQuotient, TrivialQuotient} <= concrete and Quotient not in concrete
     assert all(issubclass(c, PointSpace) or c is OrientedLines for c in concrete), concrete
     instances = _instances()
     assert set(instances) == concrete, concrete ^ set(instances)
@@ -102,9 +119,10 @@ def test_every_g_space_is_a_point_space_or_the_lines() -> None:
         motion = identity if space.acting_dimension == 3 else RigidMotion.identity(space.acting_dimension)
         assert space.refusal(motion) is None, cls.__name__
         np.testing.assert_allclose(np.reshape(space.action(motion).apply(member), member.shape), member)
-        if isinstance(space, PointSpace):
-            space.ambient_points(member)
-    assert not hasattr(ORIENTED_LINES, "ambient_points")
+        space.coordinates(member)
+    # where an element sits in R^d is no member of a G-space: the orbit mean is the sphere arm's barycentre, and the
+    # points a measure's candidate groups are read from are the measure's question
+    assert not any(hasattr(c, "ambient_points") for c in concrete)
 
 
 def _seeded_lines(n: int, seed: int) -> Line:
@@ -190,9 +208,10 @@ def test_the_action_on_lines_is_a_group_action() -> None:
 def test_every_quotient_verb_answers_an_orbit_space_named_by_the_head() -> None:
     """Every ``M.quotient(G)`` answers an ``OrbitSpace`` of one of the two arms; the name is read from the head on both;
     equality is equality of (base, by)."""
+    FlatQuotient, SphereQuotient, _ = _arms()
     assert "name" not in vars(Quotient) and "name" not in vars(LineQuotient)
     spaces = _orbit_spaces()
-    assert {type(q) for q in spaces} == {Quotient, LineQuotient}
+    assert {type(q) for q in spaces} == {FlatQuotient, SphereQuotient, LineQuotient}
     for q in spaces:
         assert isinstance(q, OrbitSpace)
         assert q.name == f"{q.base.name}/{q.by.name}"
@@ -223,5 +242,124 @@ def test_a_line_quotient_is_not_a_quotient() -> None:
     assert not isinstance(q, Quotient)
     for verb in ("section", "section_lift", "orbit_coordinates", "realization", "isotropy", "orbit_volume", "key"):
         assert not hasattr(q, verb), verb
+    FlatQuotient, _, _ = _arms()
     with pytest.raises(TypeError, match=r"OrientedLines\.quotient"):
-        Quotient(ORIENTED_LINES, group_of(CoordSystem.CYLINDRICAL, 1))  # type: ignore[arg-type]
+        FlatQuotient(ORIENTED_LINES, group_of(CoordSystem.CYLINDRICAL, 1))  # type: ignore[arg-type]
+
+
+def test_the_trivial_quotient_of_every_base_maps_onto_its_base() -> None:
+    """``M/{e} -> M`` is the identity arrow on every arm: ``R^3/{e}`` and a line fibre's plane ``R^2/{e}`` (the flat arm)
+    as much as ``S^2/{e}`` (the sphere arm, with no wall) and ``[-1,1]/{e}`` (the trivial arm).  Being trivial is the
+    group's property, not an arm's, so ``quotient_onto`` asks the group.  Reddens: a clause asking the class
+    ``TrivialQuotient``, which answers ``None`` on the three that are not trivial-arm members."""
+    from orpheus.geometry.manifold import quotient_onto
+
+    FlatQuotient, SphereQuotient, TrivialQuotient = _arms()
+    e = Realization.trivial()
+    plane = ORIENTED_LINES.quotient(e).over(np.array([0.36, 0.48, 0.8])).plane
+    spaces = (RealSpace(3).quotient(e), plane, SPHERE.quotient(e), COSINE_INTERVAL.quotient(Realization.trivial(1)))
+    assert {type(q) for q in spaces} == {FlatQuotient, SphereQuotient, TrivialQuotient}
+    for q in spaces:
+        arrow = quotient_onto(q, q.base)
+        assert arrow is not None, q.name
+        x = np.array([[0.1, 0.2, 0.3][: q.ambient_dim]])
+        np.testing.assert_array_equal(arrow.apply(x), x)
+
+
+def test_the_sphere_arm_answers_the_trivial_group() -> None:
+    """``S^2/{e}`` is a :class:`SphereQuotient`: the sphere is the level set of ``R^3/{e}`` as of every other flat orbit
+    space, and what the trivial group lacks is a chamber wall, whose column the unit norm would determine.  So nothing is
+    dropped: the chart is the sphere itself, the section and the fold are the cone's, and the lift is the identity on the
+    sphere, bitwise; the barycentre is the identity too, onto the sphere.  Reddens: the sphere arm refusing a group
+    whose chamber has no wall, and a dropped column on the trivial group."""
+    _, SphereQuotient, _ = _arms()
+    q = SPHERE.quotient(Realization.trivial())
+    assert type(q) is SphereQuotient
+    assert q._dropped_column is None and q.realization == SPHERE and q.section == q.cone.section
+    x = np.array([[0.0, 0.6, 0.8], [0.36, 0.48, -0.8], [1.0, 0.0, 0.0]])
+    assert q.section_lift.apply(q.orbit_coordinates(x)).tobytes() == x.tobytes()
+    assert q.barycentre.codomain == SPHERE and q.barycentre.apply(x).tobytes() == x.tobytes()
+
+
+def _arm_bases() -> "dict[str, tuple[PointSpace, Realization]]":
+    """One base per arm it names, each with a group of its own motions: the flat base and the sphere on a mirror, three
+    bases no engine reads on their trivial groups, and an orbit space, whose quotients its own door answers."""
+    return {
+        "R^3": (RealSpace(3), Realization.mirror("x")),
+        "S^2": (SPHERE, Realization.mirror("x")),
+        "S^1": (CIRCLE, Realization.trivial(2)),
+        "[-1,1]": (COSINE_INTERVAL, Realization.trivial(1)),
+        "D^3": (Ball(3), Realization.trivial()),
+        "S^2/O2_x": (SPHERE.quotient(Realization.o2("x")), Realization.trivial()),
+    }
+
+
+def test_the_base_names_its_arm_once_and_the_head_admits_only_that_arm() -> None:
+    """The one admission law of the arms: the base names the arm of its orbit spaces once (``_arm``: the flat arm on
+    ``R^d``, the sphere arm on ``S^2``, the trivial arm on a base no engine reads, none on an orbit space, whose own door
+    answers), the door builds that arm from the base and the group, and the head admits a base under an arm iff the arm
+    the base names is the class being built.  Over the 6 bases by the 3 arms: the 5 named pairs answer what the door
+    answers, and the other 13 are refused by the law's message, before any arm's own admission.  Reddens: the head's
+    check dropped (9 of the 13 are then admitted silently, each a second spelling or a space no derivation holds: a
+    sphere arm on R^3 and on a ball, a flat arm on the sphere, a circle, an interval and a ball, and each of the three arms
+    on an orbit space; the other 4 meet an arm's own refusal)."""
+    arms = _arms()
+    named = {"R^3": arms[0], "S^2": arms[1], "S^1": arms[2], "[-1,1]": arms[2], "D^3": arms[2], "S^2/O2_x": None}
+    built = refused = 0
+    for label, (base, group) in _arm_bases().items():
+        assert base._arm() is named[label], label
+        for arm in arms:
+            if arm is named[label]:
+                q = arm(base, group)
+                assert q == base.quotient(group) and type(base.quotient(group)) is arm, label
+                built += 1
+                continue
+            with pytest.raises(TypeError, match="the orbit spaces of"):
+                arm(base, group)
+            refused += 1
+    assert (built, refused) == (5, 13)
+
+
+#: The bases of the dimension law, each asked for the trivial group of a space it is not acted on by: the flat arm
+#: (``R^2``), the sphere arm (``S^2``), the trivial arm (an interval, a circle), the lines, and the head's own door
+#: ``(M/H)/K``.  Keyed by name, so that collection builds no group.
+_MISMATCHES = ("flat", "lines", "orbit-space", "sphere", "trivial-circle", "trivial-interval")
+
+
+def _mismatch(label: str) -> "tuple[GSpace, Realization]":
+    return {
+        "flat": (RealSpace(2), Realization.trivial(3)),
+        "sphere": (SPHERE, Realization.trivial(2)),
+        "trivial-interval": (COSINE_INTERVAL, Realization.trivial(3)),
+        "trivial-circle": (CIRCLE, Realization.trivial(1)),
+        "lines": (ORIENTED_LINES, Realization.trivial(2)),
+        "orbit-space": (SPHERE.quotient(Realization.o2("x")), Realization.trivial(1)),
+    }[label]
+
+
+@pytest.mark.parametrize("label", _MISMATCHES)
+def test_every_door_admits_only_a_group_of_its_base_s_motions(label: str) -> None:
+    """The one dimension law of the head: ``M.quotient(G)`` holds only when ``G`` is a group of the motions of ``R^d``
+    that ``M`` is acted on by, ``d = M.acting_dimension``; the base's own trivial group is
+    ``Realization.trivial(dimension=d)``.  One law, one function, asked at the two ways in: the point door (every
+    ``PointSpace.quotient``) and ``OrbitSpace.__post_init__`` (the lines' door and a direct construction).  The positive
+    control: each base admits its own trivial group.  Reddens: the law dropped at the point door (the ``orbit-space``
+    case, whose door answers without constructing), dropped in ``__post_init__`` (the ``lines`` case), dropped at both
+    (also the two trivial-arm cases, admitted silently)."""
+    base, alien = _mismatch(label)
+    own = base.quotient(Realization.trivial(base.acting_dimension))
+    assert isinstance(own, OrbitSpace) and own.by.dimension == base.acting_dimension
+    with pytest.raises(ValueError, match="name the base's own group"):
+        base.quotient(alien)
+
+
+def test_the_trivial_groups_of_three_spaces_have_three_names() -> None:
+    """A name identifies: the trivial groups of ``R^1``, ``R^2`` and ``R^3`` are three groups, named ``Trivial(R^1)``,
+    ``Trivial(R^2)`` and ``Trivial``, and each ``repr`` is the constructor call that rebuilds an equal group.  Reddens: a
+    trivial group of the line or the plane named or spelled as space's."""
+    groups = [Realization.trivial(d) for d in (1, 2, 3)]
+    assert [g.name for g in groups] == ["Trivial(R^1)", "Trivial(R^2)", "Trivial"]
+    assert groups[2] == Realization.trivial() and len({g.name for g in groups}) == 3
+    assert all(a != b for i, a in enumerate(groups) for b in groups[i + 1:])
+    for g in groups:
+        assert eval(repr(g), {"Realization": Realization}) == g, repr(g)  # noqa: S307  the repr is a constructor call

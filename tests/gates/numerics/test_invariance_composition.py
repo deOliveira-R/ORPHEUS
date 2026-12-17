@@ -494,26 +494,10 @@ class TestTheGSpaceFamily:
         assert not hasattr(Quotient, "induced_action")
 
 
-class TestAmbientPoints:
-    """Ruling 46: ``PointSpace.ambient_points`` is TOTAL. The identity on every G-space that is
-    not a quotient (an Interval's points in R^1, a Circle's in R^2); the orbit barycentre in
-    the base's ambient space on a Quotient. Expected values are closed forms, not
-    ``orbit_barycentres``."""
-
-    @pytest.mark.parametrize("member", ["sphere", "ball", "real_1", "real_2", "real_3",
-                                        "interval", "circle"])
-    def test_the_identity_off_a_quotient(self, member):
-        support, pts = {
-            "sphere": (SPHERE, Quadrature.lebedev(7).nodes),
-            "ball": (Ball(3), 0.5 * Quadrature.lebedev(7).nodes),
-            "real_1": (RealSpace(1), np.array([[-2.0], [0.5], [3.0]])),
-            "real_2": (RealSpace(2), np.array([[1.0, -2.0], [0.0, 3.0]])),
-            "real_3": (RealSpace(3), np.array([[1.0, -2.0, 4.0]])),
-            "interval": (COSINE_INTERVAL, gauss_legendre_on_mu(4).nodes),
-            "circle": (CIRCLE, periodic_trapezoid(8, shift=NODE_ALIGNED).nodes),
-        }[member]
-        got = np.asarray(_method(support, "ambient_points")(pts))
-        np.testing.assert_array_equal(got.reshape(np.shape(pts)), pts)
+class TestTheOrbitBarycentres:
+    """Ruling 46 made ``PointSpace.ambient_points`` TOTAL; it is retired, because a flat orbit space's orbit mean does
+    not identify its orbits (36 of 36 non-trivial flat groups refused it).  The orbit barycentre is the sphere arm's
+    member (``SphereQuotient.orbit_barycentres``), pinned here on closed forms."""
 
     def test_the_barycentre_on_S2_mod_sigma_y(self):
         """A representative p of an orbit {p, sigma_y p} has barycentre (x, 0, z)."""
@@ -521,14 +505,14 @@ class TestAmbientPoints:
         reps = Quadrature.folded_product(4, 8).nodes
         assert np.all(reps[:, 1] != 0)
         want = reps * np.array([1.0, 0.0, 1.0])
-        np.testing.assert_array_equal(np.asarray(_method(fold, "ambient_points")(reps)), want)
+        np.testing.assert_array_equal(np.asarray(_method(fold, "orbit_barycentres")(reps)), want)
 
     def test_the_barycentre_on_S2_mod_O2x(self):
         """A chart point mu of S^2/O2_x has barycentre (mu, 0, 0), the centre of its circle."""
         entry = SPHERE.quotient(Realization.o2("x"))
         mu = gauss_legendre_on_polar_orbit(4, "x").nodes
         want = np.column_stack([mu, np.zeros(4), np.zeros(4)])
-        np.testing.assert_array_equal(np.asarray(_method(entry, "ambient_points")(mu)), want)
+        np.testing.assert_array_equal(np.asarray(_method(entry, "orbit_barycentres")(mu)), want)
 
 
 def test_the_polar_mirror_spelled_twice_agrees():
@@ -1057,16 +1041,19 @@ def test_the_record_is_downward_closed(label):
                 assert v[small], (label, big, small)
 
 
-def test_candidate_groups_reads_ambient_points():
-    """``symmetry.candidate_groups(points)`` on the ambient barycentres equals the record
-    on every answered rule."""
+def test_candidate_groups_reads_the_unfolded_points():
+    """``symmetry.candidate_groups(points)`` on the points the measure reads its candidates from (``_unfolded_points``)
+    equals the record on every answered rule.  The record was taken on the orbit barycentres (``ambient_points``, since
+    retired), a point set the measure does not read on a fold by a finite group; it grew by the divisor groups the
+    unfolded points offer there (26 of 101 rules, every added group a ``False`` verdict), and the verdict of every group
+    it held is unchanged (``test_the_record_is_downward_closed`` and the verdict rows read the same record)."""
     candidate_groups = _api(symmetry, "candidate_groups")
     # the node window the measure asks at: symmetry sits below the measure that
     # owns it, so the window is the caller's to state (orchestrator, 2026-10-19)
     window = _api(measure, "WEIGHT_ATOL") * 100.0
     for label in _ANSWERED:
         m, _ = _built(label)
-        pts = _method(m.support, "ambient_points")(m.nodes)   # ruling 46
+        pts = _api(measure, "_unfolded_points")(m.support, m.nodes)
         assert sorted(g.name for g in candidate_groups(pts, atol=window)) == RULES[label]["candidates"], label
 
 
