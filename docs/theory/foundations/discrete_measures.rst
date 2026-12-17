@@ -1376,7 +1376,8 @@ stabilisers answer identically, ``O2('x')`` **True** / ``O2('y')``,
 ``O2('z')`` **False**. One true row of three, not
 a vacuous yes. The embedding is read off the support: a rule on
 :math:`S^2/O(2)_a` sits at its orbit barycentre :math:`\mu\,\hat e_a`
-(:meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`). ⛔ This
+(:meth:`~orpheus.geometry.manifold.SphereQuotient.orbit_barycentres`, the
+points the measure reads for a continuous group). ⛔ This
 sentence went on *"(column 0 is the convention only for a bare interval,
 which names no axis)"* until S5 (2026-10-19); since S5 a bare interval is
 not asked an :math:`O(3)` question at all — it is acted on by the motions
@@ -1779,16 +1780,20 @@ The walk does not test every subgroup of :math:`O(3)`; it tests the
 :math:`C_n` rotation with :math:`n > 1` fixes no azimuth, so :math:`n`
 divides that count). Until R2 the count was taken on the **stored** node
 array, which meant one fold had two candidate sets depending on how its
-nodes happened to be spelled. It is now taken on the orbit
-**barycentres** — the same points the kernel itself reads. Since S5
-(2026-10-19) that is spelled
+nodes happened to be spelled. From R2 it was taken on the orbit
+**barycentres**, and from S5 (2026-10-19) it was spelled
 :func:`symmetry.candidate_groups(points)
 <orpheus.geometry.symmetry.candidate_groups>` over
-``support.ambient_points(nodes)``
-(:meth:`~orpheus.geometry.manifold.PointSpace.ambient_points`, ruling 46): the
+``support.ambient_points(nodes)`` (ruling 46): the
 candidate set is a statement about a point set in :math:`\mathbb{R}^3`
 and needs no measure, so it moved below the measure with the lattice
-walk.
+walk. Since the orbit spaces of points were split by their base (the flat
+arm, the sphere arm and the trivial arm, 2026-12-17), ``ambient_points`` is
+retired, because the orbit mean of a flat orbit space does not identify its
+orbits, and the point set is the measure's own, ``_unfolded_points``, by the
+cases of the note below; on a fold by a finite group the candidate set grew
+by the cyclic and dihedral groups of the unfolded azimuths, every one a
+``False`` verdict, and no verdict of a group already offered moved.
 
 .. note::
 
@@ -1803,8 +1808,8 @@ walk.
 The justification is the projector, not a convention. A fold's
 barycentre map is the **Reynolds projector**
 :math:`P_H = \frac{1}{|H|}\sum_{h \in H} \rho(h)`, and `[M]` 2026-09-03
-:meth:`Quotient.orbit_barycentres
-<orpheus.geometry.manifold.Quotient.orbit_barycentres>` is
+:meth:`SphereQuotient.orbit_barycentres
+<orpheus.geometry.manifold.SphereQuotient.orbit_barycentres>` is
 ``np.array_equal`` to that sum computed directly from the group's
 realized matrices, on both shipped folds (:ref:`manifold-lift`). Two
 properties follow, and together they are the whole argument:
