@@ -315,17 +315,21 @@ reason, one wording per mismatch, and asks nothing of which group it is: the
 fact is the same for every group. A face given on a wall "lies on a wall of the
 orbit space, where the group folds space onto itself, as at the centre
 :math:`r = 0` of a solid body or on the plane of a mirror: it is interior and
-carries no role"; a face of the domain off the wall on a walled axis left
-without a role "lies off the wall of the orbit space on its axis, so it bounds
+carries no role"; a face of the domain that would be a wall face (the face
+of a wall's axis on the wall's side) but lies off the wall, left without a role,
+"lies off the wall of the orbit space on its axis, so it bounds
 the domain, as the inner surface of a hollow body does, and needs its own
 role" (:meth:`Domain.why_faces_differ`). An earlier wording chose between a
 body's words and a face's words by asking the coordinate word of the group
 (``coord_of``); it was withdrawn, because the coordinate word is read only at
 the parse edge, where a factory reads the user's word, and the distinction it
 drew was a difference of words over one fact. Over the 72 boxes of the
-population, 101 wrong key sets are refused, and the 71 refusals that give a
+population, 101 wrong key sets are refused, and the 50 refusals that give a
 reason each name a face that is given and is no face of the domain, or a face
-of the domain that is not given.
+of the domain that is not given. A missing face on the other side of a walled
+axis (the outer surface, opposite the wall) is given no reason: the inner
+surface's wording would mislead there, and 21 refusals of the population are of
+that kind (``[M]`` 2026-12-17).
 
 .. _domain-deck-admission:
 

@@ -404,8 +404,8 @@ def test_g4f_the_partition_owns_a_closed_box() -> None:
             (LevelCuts(Level.axis(0), (1.0,), Unbounded(), Unbounded()), LevelCuts(Level.axis(0), (2.0,), Unbounded(), Unbounded())),
             Box((0.0,), (3.6,)),
         )
-    with pytest.raises(ValueError, match="never negative"):
-        LevelCuts(Level.radial((0,), (0.0,)), (-1.0, 1.0), Unbounded(), Unbounded())
+    with pytest.raises(ValueError, match="never negative; got the cuts"):
+        LevelCuts(Level.radial((0,), (0.0,)), (-1.0, 1.0), Bounded(0.0), Unbounded())
     with pytest.raises(ValueError, match="never negative"):
         LevelCuts(Level.radial((0,), (0.0,)), (1.0,), Bounded(-2.0), Unbounded())
     flush = RegionPartition((LevelCuts(Level.axis(0), (1.0,), Bounded(0.0), Bounded(3.6)),), box)

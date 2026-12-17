@@ -288,12 +288,14 @@ def test_g7g_the_symmetry_is_the_origin_group_moved_to_the_exact_centre() -> Non
     mirror = Realization.generated_by((RigidMotion(np.diag([-1.0])),), (), Lattice(CoordinateSubspace(1, (0,)), (2 * width,)))
     assert slab.deck_group == mirror.about((Fraction(3.3),)) == mirror.about((Fraction(3.3 + 0.3),))
 
-    # The shift asserted by hand, through the group's own representatives: the x-mirror about the exact centre is
-    # x -> -x + (0.1 + 0.8) in rationals, a shift no double holds; a sign flip of the move gives -(0.1 + 0.8).
+    # The shift asserted by hand, through the group's public content (its canonical coset representatives, each a
+    # row-major linear part with its exact shift): the x-mirror about the exact centre is x -> -x + (0.1 + 0.8) in
+    # rationals, a shift no double holds; a sign flip of the move gives -(0.1 + 0.8).
     exact = Fraction(0.1) + Fraction(0.1 + 0.7)
     assert exact != Fraction(float(exact)), "the witness needs a shift no double holds"
-    finite = square.symmetry.finite
-    mirror_x = [s for L, s in zip(finite.linears, finite.shifts) if tuple(L) == (-1, 0, 0, 1)]
+    kind, cosets = dict(square.symmetry.content_parts())["finite"]
+    assert kind == "cosets"
+    mirror_x = [shift for linear, shift in cosets if tuple(linear) == (-1, 0, 0, 1)]
     assert mirror_x == [(exact, Fraction(0))], mirror_x
 
 
