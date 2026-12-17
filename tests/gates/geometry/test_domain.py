@@ -410,3 +410,44 @@ def test_g7f_a_factory_reads_its_arguments_once_and_refuses_in_their_names() -> 
         Domain.wigner_seitz_pin_cell(pitch=1.0)
     with pytest.raises(ValueError, match="leaves the closed chamber"):
         Domain.from_thicknesses(coord=C.CYLINDRICAL, thicknesses=(1.0,), mat_ids=(0,), roles={Face(0, 1): 0}, r_0=-0.5)
+
+
+@pytest.mark.foundation
+def test_g7g_face_permutation_reads_the_face_action() -> None:
+    """``face_permutation`` answers from ``face_action``: on every element of the symmetry of a 2-D square (8 elements) and
+    of a 3-D box with three different sides (8 elements) the two agree, the action lists every element once, and each
+    permutation is the geometric one, the motion carrying a point of a face onto a point of its image face (an oracle
+    independent of both). Reddened by: an empty face action; a face action whose permutations are the identity."""
+    C, _, _, _, Face, box_domain = _parts()
+
+    def faces(k):
+        return {Face(a, s): 0 for a in range(k) for s in (-1, 1)}
+
+    for domain in (box_domain(C.CARTESIAN, (0.0, 0.0), (2.0, 2.0), faces(2)), box_domain(C.CARTESIAN, (0.0, 0.0, 0.0), (1.0, 2.0, 3.0), faces(3))):
+        elements = domain.symmetry.elements
+        action = domain.face_action()
+        assert len(elements) == 8 and len(action) == len(elements)
+        box, centre = domain.box, np.array([float(c) for c in domain.box.centre])
+        for motion, permutation in action:
+            assert domain.face_permutation(motion) == permutation
+            for face, image in permutation.items():
+                point = centre.copy()
+                point[face.axis] = box.position(face)
+                moved = np.asarray(motion.linear) @ point + np.asarray(motion.translation)
+                assert moved[image.axis] == pytest.approx(box.position(image), abs=1e-12)
+
+
+@pytest.mark.foundation
+def test_g7f_roles_is_a_mapping_or_a_type_error_that_names_it() -> None:
+    """``roles`` is a mapping from faces to roles: the constructor and ``from_thicknesses`` refuse anything else with a
+    ``TypeError`` that names the argument, the retired positional pair ``(0, 0)``, ``None`` and a list or an iterator of
+    ``(Face, role)`` pairs alike; a dict builds. Reddened by: dropping either refusal (the factory's falls to the
+    mapping wrapper's own message, which names nothing; the constructor's admits a list of pairs)."""
+    C, _, _, Domain, Face, box_domain = _parts()
+    pairs = [(Face(0, -1), 0), (Face(0, 1), 0)]
+    for roles in ((0, 0), None, pairs, iter(pairs)):
+        with pytest.raises(TypeError, match=r"Domain\.from_thicknesses: roles maps each Face to its role"):
+            Domain.from_thicknesses(coord=C.CARTESIAN, thicknesses=(1.0,), mat_ids=(0,), roles=roles)
+    built = Domain.from_thicknesses(coord=C.CARTESIAN, thicknesses=(1.0,), mat_ids=(0,), roles=dict(pairs))
+    with pytest.raises(TypeError, match=r"Domain\.roles maps each Face to its role, got list"):
+        Domain(built.quotient, built.regions, built.materials, pairs)

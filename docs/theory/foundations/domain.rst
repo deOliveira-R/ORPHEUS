@@ -254,14 +254,17 @@ it first becomes a second one:
   everywhere, a distance being never negative: the factor
   (:class:`~orpheus.geometry.region_partition.LevelCuts`) refuses it with no box
   involved;
-* a radial cut that no point of the box lies on both sides of bounds an empty
+* an interval of a radial factor that holds no point of the box is an empty
   region, the twin of an axis cut outside the open box side: the partition
-  refuses both (:doc:`region_partition`);
+  refuses both (:doc:`region_partition`), the radial one by one law that
+  covers a cut the box does not cross and an end that leaves the whole box out
+  (an upper end at or below :math:`d_{\min}`, a lower end at or beyond
+  :math:`d_{\max}`);
 * an end the box makes idle is refused by the domain: an axis factor's
   ``Unbounded`` end (the box edge bounds it; the message names ``Bounded`` at
-  the edge), a radial upper end ``Bounded(v)`` that no point of the box passes,
-  and a radial lower end ``Bounded(v)`` with :math:`0 < v \le d_{\min}`, the
-  least distance the box reaches.
+  the edge), a radial upper end ``Bounded(v)`` with :math:`v \ge d_{\max}`,
+  which no point of the box passes, and a radial lower end ``Bounded(v)`` with
+  :math:`0 < v \le d_{\min}`, the least distance the box reaches.
 
 The canonical radial ends are therefore ``Bounded(0.0)`` below and
 ``Unbounded()`` above, what :meth:`RegionPartition.shells
@@ -535,7 +538,8 @@ source. The face permutation a symmetry element induces is a verb,
 :meth:`Domain.face_permutation`, which raises unless the motion is an element
 of the symmetry and returns the image of each face, :math:`(a, s) \mapsto
 (b, s\,\operatorname{sign} Q_{ba})` for the column :math:`a` of :math:`Q`. It
-derives the group on each call, so a caller that walks the whole group asks
+reads that image from the face action (the entry whose element has the motion's
+linear part), so the two verbs have one source; it derives the group on each call, so a caller that walks the whole group asks
 :meth:`Domain.face_action` once, which pairs every element with its permutation
 from one derivation (``[M]`` 2026-12-17, a :math:`4 \times 4 \times 4` box of 48
 elements: 0.46 s for the action against 0.47 s per ``face_permutation`` call).

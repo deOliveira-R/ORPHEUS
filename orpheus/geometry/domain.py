@@ -256,8 +256,16 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         one region of it (the coarsest product partition that carries the same function). A rotation by an angle that is
         not a right angle is not searched.
 
+        Membership is decided in doubles, the group then held exactly: the tests read each candidate motion about the
+        centre as a double motion, at the partition's tolerance ``_ATOL`` (:math:`10^{-12}`), and the group they pass is
+        moved exactly. The two claims differ, and the first is not exact: on the slab :math:`[0.1, 0.7]` cut at 0.3 and
+        0.5 with materials :math:`(0, 1, 0)`, the mirror about the centre carries 0.3 to a rational about
+        :math:`2.8 \times 10^{-17}` from 0.5, so the code finds two elements where an exact oracle finds the identity
+        alone. A box whose cuts a double rounds is read as the box the caller meant.
+
         SCOPE-BOUNDARY[colouring-group] machinery: the colouring group over a continuous candidate set; ruling: the
-        orchestrator, 2026-12-15 (R5); revisit: #658, the colouring group of a 2-D structured mesh.
+        orchestrator, 2026-12-15, .claude/plans/ontology_w6_spec.md section 6.8; revisit: #658, the colouring group of a
+        2-D structured mesh.
         """
         k = self.box.dimension
         linear_group = Realization.generated_by(self._symmetry_linears(), (), Lattice(CoordinateSubspace(k, ()), ()))
@@ -314,15 +322,27 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         """The action of :attr:`symmetry` on the faces of the domain: each element with the permutation it induces, from one
         derivation of the group (a caller that walks the group asks this once, never :meth:`face_permutation` per element,
         which derives the group on each call)."""
+        return self._face_action(self.symmetry)
+
+    def _face_action(self, symmetry: Realization) -> tuple[tuple[RigidMotion, FrozenMapping[Face, Face]], ...]:
         faces = self.faces
-        return tuple((m, _face_permutation(faces, m)) for m in self.symmetry.elements)
+        return tuple((m, _face_permutation(faces, m)) for m in symmetry.elements)
 
     def face_permutation(self, motion: RigidMotion) -> FrozenMapping[Face, Face]:
-        """The permutation a motion of :attr:`symmetry` induces on the faces of the domain; raises unless it is one."""
+        """The permutation a motion of :attr:`symmetry` induces on the faces of the domain, read from :meth:`face_action`:
+        the entry whose element has the motion's linear part, the part a face permutation depends on. Raises unless the
+        motion is an element of the symmetry."""
         symmetry = self.symmetry
         if not symmetry.contains_element(motion):
             raise ValueError(f"Domain.face_permutation: the motion is not an element of the domain's symmetry {symmetry.name}")
-        return _face_permutation(self.faces, motion)
+        linear = np.rint(np.asarray(motion.linear))
+        for element, permutation in self._face_action(symmetry):
+            if np.array_equal(np.rint(np.asarray(element.linear)), linear):
+                return permutation
+        raise ValueError(
+            f"Domain.face_permutation: the motion is an element of the symmetry {symmetry.name}, but its face action holds "
+            f"no element with its linear part"
+        )
 
     def why_faces_differ(self, given: Iterable[Face]) -> str:
         """The reason a declaration's faces differ from the domain's, when there is one (else ``""``)."""
@@ -363,7 +383,9 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         r_0: float = 0.0,
     ) -> "Domain":
         r"""The 1-D domain whose intervals have the given widths from ``r_0``: the left fold :math:`r_{k+1} = r_k + t_k`, with
-        ``roles`` keyed by the faces of the domain."""
+        ``roles`` keyed by the faces of the domain: a mapping, never a sequence of pairs (a ``TypeError`` names it)."""
+        if not isinstance(roles, Mapping):
+            raise TypeError(f"Domain.from_thicknesses: roles maps each Face to its role, got {type(roles).__name__}")
         breakpoints = tuple(itertools.accumulate(
             (parse_positive_real(t, "Domain.from_thicknesses", f"thicknesses[{k}]") for k, t in enumerate(thicknesses)),
             initial=parse_real(r_0, "Domain.from_thicknesses: r_0"),
