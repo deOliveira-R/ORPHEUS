@@ -70,7 +70,22 @@ tuple of factors and the closed
 its box**: the bounded end of an axis factor must equal the box's edge on that
 axis, which is refused at construction otherwise. An unbounded end is legal in a
 box, and every cut of an axis factor lies strictly inside the box side it cuts, because
-a cut beyond it bounds an empty region. Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
+a cut beyond it bounds an empty region.
+
+**One partition, one spelling.** A radial level over one axis :math:`a` about a centre :math:`c` reads
+:math:`|x_a - c|`. When :math:`c` is not strictly inside the box side :math:`(\ell_a, u_a)`, that distance is monotone
+on the box, so the level orders the points exactly as the axis level does and the factor is the axis factor spelled a
+second way, with a second digest for one partition. The constructor refuses it and names the spelling to use,
+``LevelCuts(Level.axis(a), ...)`` with the box edges as its ends. With :math:`c` strictly inside, the distance folds the
+side about :math:`c`, the level is not the axis level, and it builds: on the box :math:`[0, 4]` the radial level about 2
+locates :math:`0.5`, :math:`3.5` and :math:`2.0` in regions 1, 1 and 0, while about 0, :math:`-1`, 4 and 5.5 it is
+refused (``test_a_radial_level_over_one_axis_monotone_on_the_box_is_refused``). No production builder spells a one-axis
+radial level: the shells of Monte Carlo and of the characteristics geometry are radial over two axes.
+
+**An unbounded end on an axis factor stays legal.** It is not a second spelling of a bounded one: the extent of a domain is
+its box, and the box is asked whether a point is in the domain before any factor reads it, so the open end is never asked
+about a point the domain has refused. Three production builders use it: the two slab partitions of the Monte Carlo solver
+(``orpheus/mc/solver.py``) and the indicator basis's cells (``orpheus/numerics/basis/indicator_basis.py``). Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
 box)``: one radial factor with the ends ``Bounded(0.0)`` and ``Unbounded()``.
 
 
