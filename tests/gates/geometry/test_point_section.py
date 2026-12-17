@@ -245,6 +245,31 @@ def test_the_weyl_group_is_the_sign_changes_of_the_walled_axes_by_hand():
         assert len(section.weyl.elements) == section.weyl_order == len(hand), name
 
 
+#: The walls of nine sections as faces of a box in the section, written by hand: the face on the section axis of each walled
+#: column whose outward normal points into the wall (every chamber here is ``x_c >= 0``).
+_WALL_FACES_BY_HAND = {
+    "Trivial": (),
+    "sigma_x": ((0, -1),),
+    "T_x:sigma_x": (),
+    "O2_y": ((1, -1),),
+    "T_x:Dinfh_x": ((0, -1),),
+    "O3": ((0, -1),),
+    "Dinfh_y": ((0, -1), (1, -1)),
+    "T_z:D_2h": ((0, -1), (1, -1)),
+    "D_2h": ((0, -1), (1, -1), (2, -1)),
+}
+
+
+def test_the_walls_are_faces_in_the_sections_own_coordinates_by_hand():
+    """``Section.wall_faces`` against a hand table; two rows (``O2_y``, ``T_x:Dinfh_x``) have a wall whose ambient column
+    is not its section axis, so reading the column as the axis reddens them."""
+    from orpheus.geometry.face import Face
+
+    rows = {g.name: g for g in tabled_groups()}
+    for name, hand in _WALL_FACES_BY_HAND.items():
+        assert Section.of(rows[name]).wall_faces == tuple(Face(a, s) for a, s in hand), name
+
+
 def test_the_weyl_group_is_the_groups_own_on_every_section_with_an_axis():
     """Over the 47 admitted sections less the point section (46): the elements of ``weyl`` are the sign changes the group's
     own elements restrict to on the section, and their number is ``weyl_order``."""
