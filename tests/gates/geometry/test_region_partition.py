@@ -550,3 +550,23 @@ def test_a_radial_level_over_one_axis_monotone_on_the_box_is_refused() -> None:
             RegionPartition((LevelCuts(Level.radial((0,), (centre,)), (1.0,), Bounded(0.0), Unbounded()),), box)
     folded = RegionPartition((LevelCuts(Level.radial((0,), (2.0,)), (1.0,), Bounded(0.0), Unbounded()),), box)
     assert folded.locate(np.array([[0.5], [3.5], [2.0]])).tolist() == [1, 1, 0]
+
+
+@pytest.mark.foundation
+def test_a_radial_cut_the_box_does_not_cross_is_refused() -> None:
+    """A radial cut no point of the box lies on both sides of bounds an empty region, the twin of an axis cut outside the
+    open box side, and is refused; reach is decided exactly. On the 3-4-5 box [0, 3] x [0, 4] about the origin (distances
+    0 to exactly 5) the cuts 5.0 and 6.0 are refused and 4.9 builds; on [3, 4] x [4, 5] (distances exactly 5 to about 6.4)
+    the cuts 5.0 and 4.0 are refused and 6.0 builds. A radial lower end ``Unbounded()`` equals ``Bounded(0.0)`` with no box
+    involved, and is refused by the factor.
+    Reddened by: admitting an unreached radial cut; a strict comparison at the exact boundary; an open radial lower end."""
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+
+    level = Level.radial((0, 1), (0.0, 0.0))
+    for box, refused, built in ((Box((0.0, 0.0), (3.0, 4.0)), (5.0, 6.0), 4.9), (Box((3.0, 4.0), (4.0, 5.0)), (5.0, 4.0), 6.0)):
+        for c in refused:
+            with pytest.raises(ValueError, match="is a distance the box does not cross"):
+                RegionPartition((LevelCuts(level, (c,), Bounded(0.0), Unbounded()),), box)
+        assert RegionPartition((LevelCuts(level, (built,), Bounded(0.0), Unbounded()),), box).count == 2
+    with pytest.raises(ValueError, match=r"lower end Unbounded\(\) reads as Bounded\(0\.0\) everywhere"):
+        LevelCuts(level, (1.0,), Unbounded(), Unbounded())

@@ -27,6 +27,7 @@ from __future__ import annotations
 import functools
 import math
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -103,6 +104,38 @@ class Box(ContentIdentity):  # concept: regions | role: component | kind: set
             if not low <= x <= up:
                 return False
         return True
+
+    def width(self, axis: int) -> Fraction:
+        """The exact width of the box along ``axis``: the difference of the exact rationals of its two corners, which a
+        double rounds when the lower corner is not zero (``0.4 - 0.1`` is ``0.30000000000000004``)."""
+        if not 0 <= axis < self.dimension:
+            raise ValueError(f"a {self.dimension}-dimensional box has no axis {axis}")
+        return Fraction(self.upper[axis]) - Fraction(self.lower[axis])
+
+    @property
+    def centre(self) -> tuple[Fraction, ...]:
+        """The exact centre of the box, :math:`(\\ell_i + u_i)/2` in rationals, which a double rounds (``(0.1 + 0.8)/2``)."""
+        return tuple((Fraction(low) + Fraction(up)) / 2 for low, up in zip(self.lower, self.upper))
+
+    def _squared_reach(self, axes: tuple[int, ...], centre: tuple[float, ...]) -> tuple[Fraction, Fraction]:
+        """The least and the greatest squared distance from ``centre`` (in the coordinates ``axes``) that a point of the
+        closed box reaches, exact: the corners and the centre read as their rationals."""
+        near2, far2 = Fraction(0), Fraction(0)
+        for a, c in zip(axes, centre):
+            low, up, mid = Fraction(self.lower[a]), Fraction(self.upper[a]), Fraction(c)
+            far2 += max(abs(low - mid), abs(up - mid)) ** 2
+            near2 += 0 if low <= mid <= up else min(abs(low - mid), abs(up - mid)) ** 2
+        return near2, far2
+
+    def reaches_below(self, axes: tuple[int, ...], centre: tuple[float, ...], distance: float) -> bool:
+        """Whether a point of the closed box lies strictly nearer than ``distance`` to ``centre`` (in the coordinates
+        ``axes``), decided exactly: the corners, the centre and the distance read as their rationals, compared squared."""
+        return self._squared_reach(axes, centre)[0] < Fraction(distance) ** 2
+
+    def reaches_beyond(self, axes: tuple[int, ...], centre: tuple[float, ...], distance: float) -> bool:
+        """Whether a point of the closed box lies strictly farther than ``distance`` from ``centre`` (in the coordinates
+        ``axes``), decided exactly as :meth:`reaches_below`."""
+        return self._squared_reach(axes, centre)[1] > Fraction(distance) ** 2
 
     def position(self, face: "Face") -> float:
         """The coordinate of a face of the box along its own axis: the lower corner's on a ``-1`` face, the upper's on a ``+1``.
@@ -239,6 +272,11 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
                 raise ValueError(f"an end is Bounded or Unbounded; got {type(end).__name__}")
         cuts = _reals(self.cuts, "the cuts")
         if self.level.centre is not None:
+            if isinstance(self.lower, Unbounded):
+                raise ValueError(
+                    "a radial level is a distance, never negative, so its lower end Unbounded() reads as Bounded(0.0) "
+                    "everywhere: one factor, two spellings; spell it Bounded(0.0)"
+                )
             ends = [e.value for e in (self.lower, self.upper) if isinstance(e, Bounded)]
             if any(v < 0.0 for v in (*cuts, *ends)):
                 raise ValueError(f"a radial level is a distance, never negative; got the cuts {cuts!r} and the bounded ends {ends!r}")
@@ -256,6 +294,25 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
     def count(self) -> int:
         """The number of intervals, ``len(cuts) + 1``."""
         return len(self.cuts) + 1
+        near2, far2 = Fraction(0), Fraction(0)
+        for a, c in zip(level.axes, level.centre):
+            low, up, centre = Fraction(box.lower[a]), Fraction(box.upper[a]), Fraction(c)
+            far2 += max(abs(low - centre), abs(up - centre)) ** 2
+            near2 += 0 if low <= centre <= up else min(abs(low - centre), abs(up - centre)) ** 2
+        where = f"the radial factor over the axes {level.axes!r} about {level.centre!r}"
+        for cut in self.cuts:
+            if not near2 < Fraction(cut) ** 2 < far2:
+                return (f"{where} has the cut {cut!r}, which the box does not cross (its squared distances run from {float(near2)!r} "
+                        f"to {float(far2)!r}); an interval of it holds no point of the box")
+        if isinstance(self.upper, Bounded) and Fraction(self.upper.value) ** 2 >= far2:
+            return (f"{where} has the upper end Bounded({self.upper.value!r}), which no point of the box passes (its squared "
+                    f"distances reach {float(far2)!r}); spell it Unbounded()")
+        if isinstance(self.lower, Unbounded):
+            return f"{where} has the lower end Unbounded(); a distance is never negative, so spell it Bounded(0.0)"
+        if 0 < self.lower.value and Fraction(self.lower.value) ** 2 <= near2:
+            return (f"{where} has the lower end Bounded({self.lower.value!r}), which no point of the box lies below (its squared "
+                    f"distances start at {float(near2)!r}); spell it Bounded(0.0)")
+        return ""
 
     @property
     def below(self) -> int:
@@ -358,6 +415,13 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                         f"a radial level over the one axis {a} about {c!r}, which is not strictly inside the box side "
                         f"({self.box.lower[a]!r}, {self.box.upper[a]!r}), is monotone on the box: it is the axis level, a second "
                         f"spelling of one partition; spell it LevelCuts(Level.axis({a}), ...) with the box edges as its ends"
+                    )
+            if f.level.centre is not None:
+                axes, centre = f.level.axes, f.level.centre
+                if any(not (self.box.reaches_below(axes, centre, c) and self.box.reaches_beyond(axes, centre, c)) for c in f.cuts):
+                    raise ValueError(
+                        f"a cut of the radial factor over the axes {axes!r} about {centre!r} is a distance the box does not "
+                        f"cross (no point of it lies on both sides), and it bounds an empty region; got {f.cuts!r}"
                     )
             if f.level.is_axis:
                 (a,) = f.level.axes
