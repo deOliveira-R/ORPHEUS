@@ -18,6 +18,9 @@ Both directions are failures by design:
 
 from __future__ import annotations
 
+import json
+import subprocess
+
 import pytest
 
 from tests._harness.pyright_ratchet import (
@@ -84,3 +87,12 @@ def test_pyright_error_counts_never_increase():
             + f". Nice — now tighten the ratchet so it sticks: {UPDATE_CMD}"
             + version_hint
         )
+
+
+def test_a_run_that_reads_no_module_is_refused(monkeypatch):
+    """A count of 0 over 0 files is not a clean package: the state every worktree was in while pyright took the main
+    checkout's configuration."""
+    empty = json.dumps({"version": "0", "generalDiagnostics": [], "summary": {"filesAnalyzed": 0}})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=empty, stderr=""))
+    with pytest.raises(RuntimeError, match="its count says nothing"):
+        collect_module_diagnostics("pyright")

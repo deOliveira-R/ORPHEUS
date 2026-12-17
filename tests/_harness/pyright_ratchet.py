@@ -20,9 +20,14 @@ surfaces the recorded version in its failure message as a triage
 hint (it does NOT skip on mismatch — a silent skip would un-ratchet
 every machine with a newer pyright).
 
-Faithful-analysis recipe (validated in #226): per-checkout venv +
-run pyright FROM the checkout root, so worktree sessions never see
-main-rooted cross-tree artifacts.
+Faithful-analysis recipe: the run names its own configuration, this
+checkout's ``pyproject.toml``, and its own interpreter, the one running
+it. Left to search, pyright prefers a ``pyrightconfig.json`` in an
+ANCESTOR directory, and a git worktree under ``.claude/worktrees/`` has
+one, generated at the main root with ``**/.*`` excluded: every run from
+a worktree then read 0 files and, against a baseline of 0 errors, passed.
+A run that did not read every module of ``orpheus/`` is therefore refused,
+whatever its count.
 """
 
 from __future__ import annotations
@@ -57,7 +62,7 @@ def collect_module_diagnostics(pyright: str) -> tuple[dict[str, list[str]], str]
     pyright there.
     """
     proc = subprocess.run(
-        [pyright, "--outputjson", "orpheus/"],
+        [pyright, "--outputjson", "-p", str(REPO_ROOT / "pyproject.toml"), "--pythonpath", sys.executable, "orpheus/"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -66,6 +71,9 @@ def collect_module_diagnostics(pyright: str) -> tuple[dict[str, list[str]], str]
     # pyright exits 1 when it finds errors — that IS the expected
     # state during the burn-down; only refuse unparseable output.
     report = json.loads(proc.stdout)
+    modules, read = sum(1 for _ in (REPO_ROOT / "orpheus").rglob("*.py")), report["summary"]["filesAnalyzed"]
+    if read < modules:
+        raise RuntimeError(f"pyright read {read} of the {modules} modules under {REPO_ROOT / 'orpheus'}: its count says nothing")
 
     diagnostics: dict[str, list[str]] = {}
     for diag in report["generalDiagnostics"]:
