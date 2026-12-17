@@ -428,8 +428,7 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         axes = factor.level.axes
         lower = factor.lower.value if isinstance(factor.lower, Bounded) else 0.0
         upper = factor.upper.value if isinstance(factor.upper, Bounded) else None
-        ends = (lower, *factor.cuts, upper)
-        for a, b in zip(ends, ends[1:]):
+        for a, b in zip((lower, *factor.cuts), (*factor.cuts, upper)):
             if self.box.reaches_beyond(axes, centre, a) and (b is None or self.box.reaches_below(axes, centre, b)):
                 continue
             near2, far2 = self.box._squared_reach(axes, centre)
