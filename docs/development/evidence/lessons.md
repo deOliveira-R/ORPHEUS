@@ -2756,7 +2756,10 @@ The comparison against `main` is then per file (the branch's count minus `main`'
   error and read 1; from a worktree, confirm the worktree's own `pyrightconfig.json` is
   the one in use. This is X1 (`instrument-doctrine`): a type checker that checked nothing
   and a clean tree print the same line.
-- Tracked: [#640](https://github.com/deOliveira-R/ORPHEUS/issues/640) (the ratchet's
-  `filesAnalyzed > 0` witness, and the hook's fix).
+- Repaired for the ratchet 2026-12-16
+  ([#640](https://github.com/deOliveira-R/ORPHEUS/issues/640)): it passes this checkout's
+  `pyproject.toml` and the running interpreter to pyright, and raises when the run read
+  fewer files than `orpheus/` has modules. A bare pyright in a worktree still takes the
+  main root's file: name `-p pyproject.toml` and `--pythonpath`.
 - Related: [L22](#l22-worktree-not-main) (in a worktree, read the worktree), the
   `nexus-tools` rule's worktree note (the graph has the same hazard).
