@@ -294,25 +294,6 @@ class LevelCuts(ContentIdentity):  # concept: regions | role: component | kind: 
     def count(self) -> int:
         """The number of intervals, ``len(cuts) + 1``."""
         return len(self.cuts) + 1
-        near2, far2 = Fraction(0), Fraction(0)
-        for a, c in zip(level.axes, level.centre):
-            low, up, centre = Fraction(box.lower[a]), Fraction(box.upper[a]), Fraction(c)
-            far2 += max(abs(low - centre), abs(up - centre)) ** 2
-            near2 += 0 if low <= centre <= up else min(abs(low - centre), abs(up - centre)) ** 2
-        where = f"the radial factor over the axes {level.axes!r} about {level.centre!r}"
-        for cut in self.cuts:
-            if not near2 < Fraction(cut) ** 2 < far2:
-                return (f"{where} has the cut {cut!r}, which the box does not cross (its squared distances run from {float(near2)!r} "
-                        f"to {float(far2)!r}); an interval of it holds no point of the box")
-        if isinstance(self.upper, Bounded) and Fraction(self.upper.value) ** 2 >= far2:
-            return (f"{where} has the upper end Bounded({self.upper.value!r}), which no point of the box passes (its squared "
-                    f"distances reach {float(far2)!r}); spell it Unbounded()")
-        if isinstance(self.lower, Unbounded):
-            return f"{where} has the lower end Unbounded(); a distance is never negative, so spell it Bounded(0.0)"
-        if 0 < self.lower.value and Fraction(self.lower.value) ** 2 <= near2:
-            return (f"{where} has the lower end Bounded({self.lower.value!r}), which no point of the box lies below (its squared "
-                    f"distances start at {float(near2)!r}); spell it Bounded(0.0)")
-        return ""
 
     @property
     def below(self) -> int:
@@ -405,6 +386,12 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         shells = [tuple(sorted(zip(f.level.axes, f.level.centre))) for f in factors if f.level.centre is not None]
         if len(set(shells)) != len(shells):
             raise ValueError(f"two factors read the same distance, and their product holds empty regions; got (axis, centre) {shells!r}")
+        # A product of factors that share an axis may still hold an empty cell (two disjoint pins: no point lies in both
+        # rings), and the material on it is read by nobody. Two pins share an axis legally, so it is declared, not refused.
+        # No factory builds one; deciding it needs the emptiness of an intersection of rings and slabs in a box, exactly.
+        # SCOPE-BOUNDARY[empty-product-cell] machinery: the regions as the non-empty cells of the product, decided exactly;
+        # ruling: the orchestrator, 2026-12-17, .claude/plans/ontology_w6_spec.md section 6.8;
+        # revisit: #821, the first domain posed on a partition of two factors that share an axis.
         for f in factors:
             if max(f.level.axes) >= self.box.dimension:
                 raise ValueError(f"a level reads the axes {f.level.axes!r}, beyond the {self.box.dimension} axes of the box")
@@ -417,15 +404,7 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                         f"spelling of one partition; spell it LevelCuts(Level.axis({a}), ...) with the box edges as its ends"
                     )
             if f.level.centre is not None:
-                axes, centre = f.level.axes, f.level.centre
-                for c in f.cuts:
-                    if not (self.box.reaches_below(axes, centre, c) and self.box.reaches_beyond(axes, centre, c)):
-                        raise ValueError(
-                            f"the radius {c!r} about the centre {centre!r} (over the axes {axes!r}) is a distance the box "
-                            f"{self.box.lower!r} to {self.box.upper!r} does not cross: every point of the box lies on one side "
-                            f"of that circle, so the ring it bounds holds no point of the box (an empty region); a radius "
-                            f"lies strictly between the least and the greatest distance from the centre to the box"
-                        )
+                self._refuse_an_empty_ring(f, f.level.centre)
             if f.level.is_axis:
                 (a,) = f.level.axes
                 if any(not self.box.lower[a] < c < self.box.upper[a] for c in f.cuts):
@@ -436,6 +415,31 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                 if isinstance(f.upper, Bounded) and f.upper.value != self.box.upper[a]:
                     raise ValueError(f"the upper end {f.upper.value!r} of the factor on axis {a} is not the box edge {self.box.upper[a]!r}")
         object.__setattr__(self, "factors", factors)
+
+    def _refuse_an_empty_ring(self, factor: LevelCuts, centre: tuple[float, ...]) -> None:
+        r"""Refuse a radial factor with an interval that holds no point of the box: one law for its cuts and its ends.
+
+        Every interval of the factor, from its lower end through its cuts to its upper end (``Unbounded()`` read as
+        infinity), meets the open range :math:`(d_{\min}, d_{\max})` of the distances from the centre to the box in
+        positive length, that is :math:`a < d_{\max}` and :math:`b > d_{\min}` for the interval :math:`[a, b)`; decided
+        exactly by :meth:`Box.reaches_beyond` and :meth:`Box.reaches_below`. It refuses a cut the box does not cross (the
+        ring on one side of it is empty) and an end that leaves the whole box out (an upper end at or below
+        :math:`d_{\min}`, a lower end at or beyond :math:`d_{\max}`)."""
+        axes = factor.level.axes
+        lower = factor.lower.value if isinstance(factor.lower, Bounded) else 0.0
+        upper = factor.upper.value if isinstance(factor.upper, Bounded) else None
+        ends = (lower, *factor.cuts, upper)
+        for a, b in zip(ends, ends[1:]):
+            if self.box.reaches_beyond(axes, centre, a) and (b is None or self.box.reaches_below(axes, centre, b)):
+                continue
+            near2, far2 = self.box._squared_reach(axes, centre)
+            span = f"from {a!r} outward" if b is None else f"from {a!r} to {b!r}"
+            raise ValueError(
+                f"the ring {span} about the centre {centre!r} (over the axes {axes!r}) holds no point of the box "
+                f"{self.box.lower!r} to {self.box.upper!r}, whose distances from the centre run from {math.sqrt(near2)!r} to "
+                f"{math.sqrt(far2)!r}: an empty region; every interval of a radial factor, between its cuts and its ends, "
+                f"meets that range in positive length"
+            )
 
     @property
     def count(self) -> int:

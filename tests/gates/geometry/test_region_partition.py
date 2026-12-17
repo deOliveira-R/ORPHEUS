@@ -554,7 +554,7 @@ def test_a_radial_level_over_one_axis_monotone_on_the_box_is_refused() -> None:
 
 @pytest.mark.foundation
 def test_a_radial_cut_the_box_does_not_cross_is_refused() -> None:
-    """A radial cut no point of the box lies on both sides of bounds an empty region, the twin of an axis cut outside the
+    """A radial cut no point of the box lies on both sides of bounds a ring that holds no point of the box (an empty region), the twin of an axis cut outside the
     open box side, and is refused; reach is decided exactly. On the 3-4-5 box [0, 3] x [0, 4] about the origin (distances
     0 to exactly 5) the cuts 5.0 and 6.0 are refused and 4.9 builds; on [3, 4] x [4, 5] (distances exactly 5 to about 6.4)
     the cuts 5.0 and 4.0 are refused and 6.0 builds. A radial lower end ``Unbounded()`` equals ``Bounded(0.0)`` with no box
@@ -565,8 +565,29 @@ def test_a_radial_cut_the_box_does_not_cross_is_refused() -> None:
     level = Level.radial((0, 1), (0.0, 0.0))
     for box, refused, built in ((Box((0.0, 0.0), (3.0, 4.0)), (5.0, 6.0), 4.9), (Box((3.0, 4.0), (4.0, 5.0)), (5.0, 4.0), 6.0)):
         for c in refused:
-            with pytest.raises(ValueError, match="is a distance the box .* does not cross"):
+            with pytest.raises(ValueError, match=rf"the ring from .*{c!r}.* holds no point of the box"):
                 RegionPartition((LevelCuts(level, (c,), Bounded(0.0), Unbounded()),), box)
         assert RegionPartition((LevelCuts(level, (built,), Bounded(0.0), Unbounded()),), box).count == 2
     with pytest.raises(ValueError, match=r"lower end Unbounded\(\) reads as Bounded\(0\.0\) everywhere"):
         LevelCuts(level, (1.0,), Unbounded(), Unbounded())
+
+
+@pytest.mark.foundation
+def test_a_radial_end_that_leaves_the_whole_box_out_is_refused() -> None:
+    """The law of the cuts read at the ends: every interval of a radial factor holds points of the box, so an upper end at or
+    below the least distance and a lower end at or beyond the greatest one are refused, in the message of a cut. On
+    [3, 4] x [4, 5] about the origin (distances exactly 5 to sqrt(41), about 6.40) the upper ends 0.5 and 5.0 and the lower
+    ends 7.0 and sqrt(41) rounded up are refused; the upper end 5.5 and the lower end 6.0 build (a domain refuses them later
+    as idle, a separate law). With a cut, the message names the empty interval: the cut 6.5 past the box leaves [6.5, 7.0) empty.
+    First red, on the tree before the law: all four builds. Reddened by: the law read at the cuts only."""
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+
+    level, box = Level.radial((0, 1), (0.0, 0.0)), Box((3.0, 4.0), (4.0, 5.0))
+    far = float(np.nextafter(np.sqrt(41.0), np.inf))
+    for lower, upper in ((Bounded(0.0), Bounded(0.5)), (Bounded(0.0), Bounded(5.0)), (Bounded(7.0), Unbounded()), (Bounded(far), Unbounded())):
+        with pytest.raises(ValueError, match=r"the ring from .* holds no point of the box \(3\.0, 4\.0\) to \(4\.0, 5\.0\)"):
+            RegionPartition((LevelCuts(level, (), lower, upper),), box)
+    for lower, upper in ((Bounded(0.0), Bounded(5.5)), (Bounded(6.0), Unbounded())):
+        assert RegionPartition((LevelCuts(level, (), lower, upper),), box).count == 1
+    with pytest.raises(ValueError, match=r"the ring from 6\.5 to 7\.0 about"):
+        RegionPartition((LevelCuts(level, (6.5,), Bounded(5.5), Bounded(7.0)),), box)

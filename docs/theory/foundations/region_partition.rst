@@ -70,12 +70,19 @@ tuple of factors and the closed
 its box**: the bounded end of an axis factor must equal the box's edge on that
 axis, which is refused at construction otherwise. An unbounded end is legal in a
 box, and every cut of an axis factor lies strictly inside the box side it cuts, because
-a cut beyond it bounds an empty region. The same holds of a radial factor: each of its cuts is a distance that some
-point of the box lies nearer than and some point lies farther than, decided exactly (:meth:`Box.reaches_below
-<orpheus.geometry.region_partition.Box.reaches_below>` and :meth:`Box.reaches_beyond
+a cut beyond it bounds an empty region. A radial factor obeys one law for its cuts and its ends: **every interval of it
+holds points of the box**, that is, the interval :math:`[a, b)` from its lower end through its cuts to its upper end
+(``Unbounded()`` read as infinity) meets the open range :math:`(d_{\min}, d_{\max})` of the distances from the centre to
+the box in positive length, :math:`a < d_{\max}` and :math:`b > d_{\min}`. It refuses a cut the box does not cross (the
+ring on one side of it is empty) and an end that leaves the whole box out (an upper end at or below :math:`d_{\min}`, a
+lower end at or beyond :math:`d_{\max}`), with one message naming the empty ring, the centre and the box. Reach is decided
+exactly (:meth:`Box.reaches_below <orpheus.geometry.region_partition.Box.reaches_below>` and :meth:`Box.reaches_beyond
 <orpheus.geometry.region_partition.Box.reaches_beyond>` compare squared distances of the corners and the centre read as
 rationals), so on the box :math:`[0, 3] \times [0, 4]` about the origin, whose farthest distance is exactly 5, the cut
-5.0 is refused and 4.9 builds. A radial factor refuses the lower end ``Unbounded()`` with no box involved: a distance is
+5.0 is refused and 4.9 builds; on :math:`[3, 4] \times [4, 5]` (distances exactly 5 to :math:`\sqrt{41}`) the upper end
+``Bounded(5.0)`` and the lower end ``Bounded(7.0)`` are refused. A product of factors may still hold an empty cell: two
+pins that share an axis are legal, and no point lies in both rings. That case is declared and not refused
+(``SCOPE-BOUNDARY[empty-product-cell]``, #821); no factory builds one. A radial factor refuses the lower end ``Unbounded()`` with no box involved: a distance is
 never negative, so it reads as ``Bounded(0.0)`` everywhere, one factor with two spellings.
 
 **One partition, one spelling.** A radial level over one axis :math:`a` about a centre :math:`c` reads
