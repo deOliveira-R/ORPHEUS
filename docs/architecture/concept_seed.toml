@@ -435,7 +435,7 @@ fingerprint = "blake2b:c1949c669f932e1cfe22a1e97634c64e6cc1bd99628fef24c39be749b
 
 [[seed]]
 class = "orpheus/transport/boundary_conditions/admission.py::FaceSite"
-fingerprint = "blake2b:74cc4212b27a64d2525f8e96b81e3a4be25aee92e8146b8f2283962c94486409"
+fingerprint = "blake2b:b71478d66f6224ddb0e38aa9f08e44c12ec071441181110b59cdd3bd53ecd502"
 
 [[seed]]
 class = "orpheus/transport/boundary_conditions/binding.py::Binding"

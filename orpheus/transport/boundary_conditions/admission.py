@@ -61,6 +61,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from orpheus.geometry.domain import face_inventory
 from orpheus.geometry.face import Face
 from orpheus.geometry.manifold import FlatQuotient
 from orpheus.geometry.region_partition import Box
@@ -196,11 +197,26 @@ class FaceSite:  # concept: domain | role: twin | kind: element
     before a method space exists.
 
     The box places the face: a deck's motion at the face is read from it (:func:`~orpheus.geometry.deck.pairing_of`, the
-    mirror's plane at the face's position and the translation the box's width)."""
+    mirror's plane at the face's position and the translation the box's width).
+
+    Raises
+    ------
+    ValueError
+        If ``face`` is not a face of ``box`` in ``space`` (:func:`~orpheus.geometry.domain.face_inventory`, the one rule
+        the face record and the domain also read): a face off the section, or one on a wall of the chamber such as the
+        pole of a solid radial body."""
 
     face: Face
     space: FlatQuotient
     box: Box
+
+    def __post_init__(self) -> None:
+        faces = face_inventory(self.space, self.box)
+        if self.face not in faces:
+            raise ValueError(
+                f"FaceSite {self.face.name}: not a face of the box {self.box.lower} to {self.box.upper} in {self.space.name}; "
+                f"the faces are {[face.name for face in faces]}"
+            )
 
     @property
     def is_curved(self) -> bool:

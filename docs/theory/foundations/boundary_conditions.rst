@@ -884,6 +884,9 @@ pin: ``vacuum`` (the empty network, ``specular(0.0)`` and ``white(0.0)`` include
 ``specular 0.5 over inflow 1.0`` (``specular(0.5) + uniform(1.0)``). The sites are the three geometric classes of
 :class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face and its
 orbit space, :meth:`Quotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`, and never stored).
+A site is a face of its box in its orbit space: the constructor refuses, in both modes, a face off the section (``ymax``
+of a 1-D cylinder) or one on a wall of the chamber (the pole of a solid sphere) by
+:func:`~orpheus.geometry.domain.face_inventory`, the one rule the face record and the domain also read.
 
 .. list-table:: SN and diffusion (Cartesian, radial outer and hollow inner faces)
    :header-rows: 1
