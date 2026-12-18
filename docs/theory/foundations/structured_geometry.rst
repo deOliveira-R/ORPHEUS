@@ -468,7 +468,7 @@ needs the same deck type there: a translation on ``xmin`` with a tag on
    try:
        StructuredGeometry.slab((0.0, 2.0), (0,), left=TranslationDeck(), right=0)
    except DeckError as err:
-       assert "carries a TranslationDeck but its partner 'xmax' carries 0" in str(err)
+       assert "carries a TranslationDeck but its partner xmax carries 0" in str(err)
    else:
        raise AssertionError("a lone translation face was admitted")
 
@@ -1303,7 +1303,7 @@ no parameter that supplies a role or fills a face. `[M]` 2026-10-24
 carve tip): 5 of 5 have ``boundary_conditions`` and 0 of 5 have a
 ``boundary_condition`` parameter; an ``SNProblem`` over a slab whose two
 faces carry the tags 0 and 1, given no conditions, raises
-``UnboundTagError: face 'xmin' carries tag 0 and no condition is
+``UnboundTagError: face xmin carries tag 0 and no condition is
 declared for it``, and given a condition for a third tag
 ``UnusedConditionError: a condition is declared for tag 2 and no face
 carries it (carried tags: [0, 1])``.

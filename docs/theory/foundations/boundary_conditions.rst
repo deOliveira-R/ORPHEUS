@@ -355,15 +355,17 @@ and returns a :class:`~orpheus.geometry.deck.FacePairing` ``(face, partner, moti
 :func:`~orpheus.geometry.deck.exact_deck_motion` is the map :math:`x_a \mapsto s\,x_a + t` on the face's axis :math:`a`, exact
 (one exhaustive ``match`` that ends in ``assert_never``, so the day a third deck is minted the type checker fails that match until it
 decides, ``test_every_deck_match_ends_in_assert_never``): a mirror is the reflection in the face's plane at its position :math:`p`,
-:math:`(-1, 2p)`; a translation carries the opposite face onto this one, :math:`(+1, \pm w)`, :math:`w` the box's width and the sign the
+:math:`(-1, 2p)`; a translation carries the opposite face onto this one, :math:`(+1, \pm w)`, :math:`w` the box's exact width and the sign the
 face's. :func:`~orpheus.geometry.deck.deck_motion` rounds it once to doubles in the box's coordinates, and the section lifts it into
 the ambient space (:meth:`Section.lift_motion <orpheus.geometry.spatial_group.Section.lift_motion>`), so the motion acts on
 :math:`\mathbb R^3` whatever the section's dimension and the face ``ymax`` of the (r, z) section is mirrored about z.
-:class:`~orpheus.geometry.deck.FacePairing` states the whole law, read from its section, so a hand-built value cannot spell what
-``pairing_of`` cannot: a face paired with itself carries exactly the reflection in its own plane (the reflection of the column the
-section names for the face, any translation along that column); a pair of distinct faces joined by a translation is the periodic
+:class:`~orpheus.geometry.deck.FacePairing` states the law its section can read: a face paired with itself carries the reflection of
+the column the section names for the face, with a translation along that column only; a pair of distinct faces joined by a translation is the periodic
 gluing, with the partner opposite and the translation along the face's column with its outward sign; a distinct-face pair joined by
-anything else belongs to a deferred class and is refused. A realizer that needs only how a pairing moves directions reads the
+anything else belongs to a deferred class and is refused. What the law cannot read is the position of the face, which is the
+box's and not the pairing's: a hand-built self-mirror may place its plane anywhere along the column (a translation :math:`2q` for any
+:math:`q`), while ``pairing_of`` places it at the face, :math:`q = p`. The lengths of a pairing built by ``pairing_of`` are the exact
+lengths of ``exact_deck_motion`` rounded once to doubles. A realizer that needs only how a pairing moves directions reads the
 motion's linear part (:attr:`~orpheus.geometry.transformation.RigidMotion.linear_part`), so two boxes of different widths give two
 motions and one ordinate permutation. The pairing seen from the partner is the adjoint's pairing, :math:`G_g^\sharp = G_{g^{-1}}`:
 
@@ -883,7 +885,7 @@ pin: ``vacuum`` (the empty network, ``specular(0.0)`` and ``white(0.0)`` include
 ``white 0.5`` and ``white 1.0``, ``both 0.3 0.5`` (``from_amplitudes(0.3, 0.5)``), ``inflow 1.0`` (``uniform(1.0)``) and
 ``specular 0.5 over inflow 1.0`` (``specular(0.5) + uniform(1.0)``). The sites are the three geometric classes of
 :class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face and its
-orbit space, :meth:`Quotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`, and never stored).
+orbit space, :meth:`FlatQuotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`, and never stored).
 A site is a face of its box in its orbit space: the constructor refuses, in both modes, a face off the section (``ymax``
 of a 1-D cylinder) or one on a wall of the chamber (the pole of a solid sphere) by
 :func:`~orpheus.geometry.domain.face_inventory`, the one rule the face record and the domain also read.
@@ -7676,7 +7678,7 @@ identity of the empty network, and the two exact-cover refusals:
 
    {Face(axis=0, sign=1): MirrorDeck()} {Face(axis=0, sign=-1): 1} (Face(axis=0, sign=-1), Face(axis=0, sign=1))
    True
-   UnboundTagError: face 'xmin' carries tag 1 and no condition is declared for it
+   UnboundTagError: face xmin carries tag 1 and no condition is declared for it
    UnusedConditionError: a condition is declared for tag 2 and no face carries it (carried tags: [1])
 
 
@@ -10018,14 +10020,15 @@ Issue #220 allowed either a ``dict[str, ...]`` keyed by face name or
 a ``dict[FaceLabel, ...]`` keyed by the structural label directly.
 C4 chose **string-keyed**, isomorphic to
 :attr:`CoproductLayout.blocks <orpheus.numerics.coproduct_layout.CoproductLayout>`,
-for one reason: **every consumer iterates ``trace.layout.blocks``
+for one reason: at C4 **every consumer iterated ``trace.layout.blocks``
 (strings)**. The within-group operator
-:class:`~orpheus.sn.operators.boundary.SNBoundaryOperator` (it reads
+:class:`~orpheus.sn.operators.boundary.SNBoundaryOperator` (it read
 ``problem.bc[face]``; its C4-era helper was ``_face_laws``) and the schedule's
-``reflective_faces`` both walk the trace layout's face-name strings
-and index the BC by that string. A ``FaceLabel``-keyed dict would
-force a reverse ``name → label`` lookup at *every* consumer, re-deriving
-the very crosswalk C4 single-sources.
+``reflective_faces`` both walked the trace layout's face-name strings
+and indexed the BC by that string. A ``FaceLabel``-keyed dict would have
+forced a reverse ``name → label`` lookup at *every* consumer, re-deriving
+the very crosswalk C4 single-sourced. The choice is history; the next
+paragraph says what retired it.
 
 ``FaceLabel`` remained the **structural source** at C4
 — it was the load-bearing key for the dim-agnostic face inventory,

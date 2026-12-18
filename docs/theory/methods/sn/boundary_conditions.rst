@@ -154,7 +154,7 @@ script of :ref:`bc-sn-resolution-table`):
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles['xmax']: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
 
 (truncated at 118 characters of the message; the message goes on to name the
 response that replaces the deck). The specular wall the curved face takes is
@@ -722,7 +722,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles['xmax']: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
    outer vacuum -> ZeroMap
    outer specular(1.0) -> ScaledOrdinatePermutation
    outer white(0.5) -> refused: PLUMBING 653
