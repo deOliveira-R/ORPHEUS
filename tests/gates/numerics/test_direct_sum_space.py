@@ -170,3 +170,25 @@ def test_the_flat_chart_is_parsed_at_the_composite():
     space = DirectSumSpace.of_pairs(((BULK, _bulk()), (TRACE, _trace())))
     with pytest.raises(ValueError, match="shape"):
         space.apply_metric(np.ones(space.shape[0] - 1))
+
+
+@pytest.mark.foundation
+def test_a_sum_is_generic_in_its_label_type_and_its_labels_are_of_one_type() -> None:
+    """The label type is a parameter of the sum: a sum keyed by faces (a hashable value that is not a string) holds its faces
+    as its labels, reads a summand by a face, and names a summand by the label's text, so the name of a face-keyed sum is the
+    name of the same sum keyed by the face names. The labels of one sum are of one type, a string label is not empty, and an
+    unhashable label is refused. First red at 20a49bbb3: a label was a non-empty string, so the face-keyed sum was refused."""
+    from orpheus.geometry.face import Face
+
+    low, high = _trace(4), _trace(6)
+    faces = DirectSumSpace.of_pairs(((Face(0, -1), low), (Face(0, +1), high)))
+    assert faces.summand_labels == (Face(0, -1), Face(0, +1))
+    assert faces.summand(Face(0, +1)) is high and faces.slice_of(Face(0, +1)) == slice(4, 10)
+    named = DirectSumSpace.of_pairs((("xmin", low), ("xmax", high)))
+    assert faces.name == named.name and faces != named  # the text agrees, the labels (and so the identity) do not
+    with pytest.raises(TypeError, match="of one type"):
+        DirectSumSpace.of_pairs((("xmin", low), (Face(0, +1), high)))
+    with pytest.raises(TypeError, match="a string label is not empty"):
+        DirectSumSpace.of_pairs((("", low),))
+    with pytest.raises(TypeError, match="hashable"):
+        DirectSumSpace.of_pairs(((["xmin"], low),))  # type: ignore[arg-type]

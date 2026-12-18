@@ -49,6 +49,22 @@ def test_the_face_names_round_trip_and_come_in_the_stated_order() -> None:
 
 
 @pytest.mark.foundation
+def test_the_faces_are_ordered_as_their_inventory_and_read_as_their_names() -> None:
+    """A face owns its order: ``sorted`` of any faces is the order of ``Face.all()`` (the axis first, the ``-1`` face first),
+    from every starting order, and the text of a face is its name. The name order differs (``xmax`` sorts before ``xmin``),
+    so a sort that read the names would fail the first assertion. First red at 20a49bbb3: a face was not orderable
+    (``TypeError``)."""
+    from orpheus.geometry.face import Face
+
+    faces = Face.all()
+    assert sorted(faces) == list(faces)
+    assert sorted(reversed(faces)) == list(faces)
+    assert sorted(faces, key=lambda f: f.name) != list(faces)  # X1: the name order is another order
+    assert Face(0, -1) < Face(0, +1) < Face(1, -1)
+    assert [str(f) for f in faces] == [f.name for f in faces]
+
+
+@pytest.mark.foundation
 @pytest.mark.parametrize("bad", ["xmid", "inner", "outer", "", "XMIN", "x", "xmin "])
 def test_the_parse_edge_refuses_every_other_string(bad: str) -> None:
     from orpheus.geometry.face import Face
