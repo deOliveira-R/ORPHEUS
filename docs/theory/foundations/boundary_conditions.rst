@@ -342,42 +342,54 @@ arms in every method.
 **A deck has no field.** :class:`~orpheus.geometry.deck.MirrorDeck` and :class:`~orpheus.geometry.deck.TranslationDeck` store
 nothing and compare equal to themselves by type. The face fixes the mirror plane, the partner and the direction of the translation,
 so a deck that disagrees with its face (the class of defect in which a mirror carried an axis different from its face's) cannot be
-spelled. The position of a mirror plane is not stored either (a 1-D mirror acts on directions only, and the offset is invisible to
-every discrete quantity), and the length of a translation is not content (a deck does not know the domain's extent).
+spelled. The position of a mirror plane and the length of a translation are not the deck's either: a deck does not know the
+domain's extent, and the pairing below reads both from the box of the face (the ordinate permutation a realizer reads does not depend
+on them, since it is the action of the motion's linear part on directions).
 
 **What a realizer reads of a deck** is its pairing, derived and never stored:
-:func:`~orpheus.geometry.deck.pairing_of` takes a deck, a face and a dimension and returns a
-:class:`~orpheus.geometry.deck.FacePairing` ``(face, partner, motion)`` through one exhaustive ``match`` that ends in
-``assert_never``, so the day a third deck is minted the type checker fails that match until it decides
-(``test_every_deck_match_ends_in_assert_never``). The motion is :func:`~orpheus.geometry.deck.mirror_motion` for a mirror (the
-reflection whose plane is normal to the face's axis; the partner is the face itself) and ``translation_motion`` for a translation
-(signed by the face, so ``xmin`` carries :math:`-\hat e_x` and ``xmax`` carries :math:`+\hat e_x`, and the partner is
-the opposite face, :attr:`Face.opposite <orpheus.geometry.face.Face.opposite>`). :class:`~orpheus.geometry.deck.FacePairing` states the whole law, so a hand-built value cannot spell what
-``pairing_of`` cannot: a face paired with itself carries exactly the reflection in its own plane; a pair of distinct faces joined by
-a translation is the periodic gluing, with the partner opposite and the translation along the face's axis with its outward sign; a
-distinct-face pair joined by anything else belongs to a deferred class and is refused. The pairing seen from the partner is the
-adjoint's pairing, :math:`G_g^\sharp = G_{g^{-1}}`:
+:func:`~orpheus.geometry.deck.pairing_of` takes a deck, a face, the section of the face's orbit space and the box the face bounds,
+and returns a :class:`~orpheus.geometry.deck.FacePairing` ``(face, partner, motion, section)``. The partner is the deck's own
+(``deck.partner(face)``: a mirror pairs a face with itself, a translation with its opposite,
+:attr:`Face.opposite <orpheus.geometry.face.Face.opposite>`), read without a frame, so
+:func:`~orpheus.geometry.deck.check_pairings_close` reads the same partner. The motion is derived once:
+:func:`~orpheus.geometry.deck.exact_deck_motion` is the map :math:`x_a \mapsto s\,x_a + t` on the face's axis :math:`a`, exact
+(one exhaustive ``match`` that ends in ``assert_never``, so the day a third deck is minted the type checker fails that match until it
+decides, ``test_every_deck_match_ends_in_assert_never``): a mirror is the reflection in the face's plane at its position :math:`p`,
+:math:`(-1, 2p)`; a translation carries the opposite face onto this one, :math:`(+1, \pm w)`, :math:`w` the box's width and the sign the
+face's. :func:`~orpheus.geometry.deck.deck_motion` rounds it once to doubles in the box's coordinates, and the section lifts it into
+the ambient space (:meth:`Section.lift_motion <orpheus.geometry.spatial_group.Section.lift_motion>`), so the motion acts on
+:math:`\mathbb R^3` whatever the section's dimension and the face ``ymax`` of the (r, z) section is mirrored about z.
+:class:`~orpheus.geometry.deck.FacePairing` states the whole law, read from its section, so a hand-built value cannot spell what
+``pairing_of`` cannot: a face paired with itself carries exactly the reflection in its own plane (the reflection of the column the
+section names for the face, any translation along that column); a pair of distinct faces joined by a translation is the periodic
+gluing, with the partner opposite and the translation along the face's column with its outward sign; a distinct-face pair joined by
+anything else belongs to a deferred class and is refused. A realizer that needs only how a pairing moves directions reads the
+motion's linear part (:attr:`~orpheus.geometry.transformation.RigidMotion.linear_part`), so two boxes of different widths give two
+motions and one ordinate permutation. The pairing seen from the partner is the adjoint's pairing, :math:`G_g^\sharp = G_{g^{-1}}`:
 
 .. code-block:: python
 
    from orpheus.geometry.coord import CoordSystem
    from orpheus.geometry.deck import MirrorDeck, TranslationDeck, admitted_decks, pairing_of
+   from orpheus.geometry.domain import orbit_space_of
    from orpheus.geometry.face import Face
+   from orpheus.geometry.region_partition import Box
 
+   section, box = orbit_space_of(CoordSystem.CARTESIAN, 1).section, Box((0.0,), (2.0,))
    for deck in (MirrorDeck(), TranslationDeck()):
        for face in (Face.parse("xmin"), Face.parse("xmax")):
-           pairing = pairing_of(deck, face, dimension=1)
-           partner_pairing = pairing_of(deck, pairing.partner, dimension=1)
+           pairing = pairing_of(deck, face, section=section, box=box)
+           partner_pairing = pairing_of(deck, pairing.partner, section=section, box=box)
            print(type(deck).__name__, face, pairing.partner, pairing.motion.translation.tolist(), pairing.inverse == partner_pairing)
    print(sorted(d.__name__ for d in admitted_decks(CoordSystem.CARTESIAN, 0)))
    print(sorted(d.__name__ for d in admitted_decks(CoordSystem.CYLINDRICAL, 0)))
 
 .. code-block:: text
 
-   MirrorDeck xmin xmin [0.0] True
-   MirrorDeck xmax xmax [0.0] True
-   TranslationDeck xmin xmax [-1.0] True
-   TranslationDeck xmax xmin [1.0] True
+   MirrorDeck xmin xmin [0.0, 0.0, 0.0] True
+   MirrorDeck xmax xmax [4.0, 0.0, 0.0] True
+   TranslationDeck xmin xmax [-2.0, 0.0, 0.0] True
+   TranslationDeck xmax xmin [2.0, 0.0, 0.0] True
    ['MirrorDeck', 'TranslationDeck']
    []
 
@@ -539,6 +551,8 @@ was run at the carve tip, and its output is pasted:
 .. code-block:: python
 
    from orpheus.geometry.coord import CoordSystem
+   from orpheus.geometry.domain import orbit_space_of
+   from orpheus.geometry.region_partition import Box
    from orpheus.sn.boundary.realizer import SN_REALIZERS
    from orpheus.geometry.face import Face
    from orpheus.transport.boundary_conditions import BoundaryError, BoundaryRefused, FaceSite, WallCondition as W
@@ -551,7 +565,7 @@ was run at the carve tip, and its output is pasted:
        W.specular(1.2)
    except BoundaryError as error:
        print(type(error).__name__)
-   outer = FaceSite(Face.parse("xmax"), CoordSystem.CYLINDRICAL, 1)
+   outer = FaceSite(Face.parse("xmax"), orbit_space_of(CoordSystem.CYLINDRICAL, 1), Box((0.0,), (1.0,)))
    print(SN_REALIZERS.admit(W.specular(1.0), outer))
    print(SN_REALIZERS.admit(W.white(0.5), outer).axis, SN_REALIZERS.admit(W.white(0.5), outer).issue)
    try:
@@ -866,8 +880,8 @@ were read from the live tables by one probe at the carve tip (:ref:`bc-aor-admis
 pin: ``vacuum`` (the empty network, ``specular(0.0)`` and ``white(0.0)`` included), ``specular 1.0`` and ``specular 0.5``,
 ``white 0.5`` and ``white 1.0``, ``both 0.3 0.5`` (``from_amplitudes(0.3, 0.5)``), ``inflow 1.0`` (``uniform(1.0)``) and
 ``specular 0.5 over inflow 1.0`` (``specular(0.5) + uniform(1.0)``). The sites are the three geometric classes of
-:class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face name and
-the coordinate system and never stored).
+:class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face and its
+orbit space, :meth:`Quotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`, and never stored).
 
 .. list-table:: SN and diffusion (Cartesian, radial outer and hollow inner faces)
    :header-rows: 1
@@ -1074,7 +1088,7 @@ binding. Four statements make that true, and the fourth is the one a consumer re
    therefore its realization on the reversed ordinates (``test_reciprocity`` in
    ``tests/gates/sn/architecture/test_realized_boundary.py``).
 #. **A deck's adjoint is its partner's deck**: :math:`G_g^\sharp = G_{g^{-1}}`, which is the deck on the partner face,
-   ``pairing_of(d, f).inverse == pairing_of(d, partner(f))``; it holds for a translation because ``translation_motion`` is signed by
+   ``pairing_of(d, f).inverse == pairing_of(d, partner(f))``; it holds for a translation because ``exact_deck_motion`` is signed by
    the face (``test_pairing_of_and_its_adjoint`` in ``tests/gates/geometry/test_deck.py``; the code block of
    :ref:`bc-aor-deck-family` prints the equality).
 #. **The inflow** :math:`q` **is not adjointed.** ``solve_sn_adjoint_fixed_source`` builds a zero ``AngularBoundarySourceSink`` and
@@ -1435,7 +1449,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
      - :class:`~orpheus.geometry.deck.FacePairing`, read through :func:`~orpheus.geometry.deck.pairing_of`
    * - R12
      - ``_mirror_motion``
-     - :func:`~orpheus.geometry.deck.mirror_motion`
+     - :func:`~orpheus.geometry.transformation.mirror_motion`
    * - R13
      - ``WhiteBoundary``
      - :meth:`~orpheus.transport.boundary_conditions.WallCondition.white`
@@ -2925,7 +2939,7 @@ touches:
 * **A spatial wrap acts only on the SPATIAL coordinate.** Ordinate
   :math:`n` at face :math:`f'` feeds ordinate :math:`n` at face
   :math:`f`, untouched — which is why the wrap's pairing
-  (``pairing_of(TranslationDeck(), face, dimension=d)``) answers
+  (``pairing_of(TranslationDeck(), face, section=..., box=...)``) answers
   ``permutes_ordinates = False``, DERIVED from its motion's identity
   linear part (``not motion.is_translation``) rather than declared. **Every angular
   discretization is therefore trivially equivariant under it.** Periodic is the more
@@ -8230,7 +8244,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
    problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
    space = problem.method_space
-   site = FaceSite(Face.parse("xmax"), CoordSystem.CARTESIAN, 1)
+   site = problem.face_site(Face.parse("xmax"))   # the face, the problem's orbit space and its box
    op = SN_REALIZERS.realize(marshak, site, space)
    print(type(op).__name__, [(type(t).__name__, t.return_fraction) for t in op.terms])
    print(op.domain.shape, op.codomain.shape)
@@ -8383,7 +8397,7 @@ The output of the walker was already normal: the operator ``+`` and scalar ``α�
    def realize(self, declared, site, space):
        self.require(declared, site, space)
        if isinstance(declared, DeckTransformation):
-           return self._deck.realize(declared, pairing_of(declared, site.face, dimension=site.dimension), site, space)
+           return self._deck.realize(declared, pairing_of(declared, site.face, section=site.space.section, box=site.box), site, space)
        return reduce(operator.add, (self._responses[key].realize(unit, weight, site, space) for key, unit, weight in _units(declared)))
 
 ``require`` is ``admit`` followed by the raise of ``BoundaryRefused`` iff the admission is ``Refused``, so the question "is this admitted here" and the construction cannot disagree: no realizer body raises on its own for an admission reason. ``_units`` is the one decomposition that ``admit`` (the meet over the units) and ``realize`` (the sum over the images) share: one ``(key, unit, weight)`` triple per chain of a wall, or the ``ZeroNetwork`` marker when the network is empty, or the one method-only condition under its own exact type. A table is keyed by TYPE, filled by realizers that register through a class keyword (``class SNSpecularChain(ResponseRealizer, table=SN_REALIZERS, realizes=SpecularChain)``) and closed by ``seal()`` at module scope after the last registration of the method's defining module (the last line of the module for SN, diffusion and MoC; in ``orpheus/cp/solver.py`` and ``orpheus/mc/solver.py`` the ``seal()`` call precedes later code, but every registration of those two tables comes before it), so anyone holding the table has executed every registration. Lookup is by exact type and never through the method resolution order: a subclass is a new declaration and owes its own entry. The five tables are ``SN_REALIZERS``, ``DIFFUSION_REALIZERS``, ``CP_REALIZERS``, ``MOC_REALIZERS`` and ``MC_REALIZERS``.
@@ -8412,8 +8426,8 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
-   space = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions).method_space
-   site = FaceSite(Face.parse("xmax"), CoordSystem.CARTESIAN, 1)
+   problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
+   space, site = problem.method_space, problem.face_site(Face.parse("xmax"))
 
    # A right-kind declaration the method does not realize: a refusal that names its axis.
    try:
@@ -9969,10 +9983,10 @@ Wave 2 made the class unspellable instead of correct by derivation: no
 declaration carries an axis name. A reflecting Cartesian face is a
 ``MirrorDeck()`` and a reflecting curved wall a ``WallCondition.specular(...)``;
 :func:`~orpheus.geometry.deck.pairing_of` reads the mirror's plane from the
-face itself (``mirror_motion(AXIS_NAMES[face.axis], dimension)``), and the SN
-realizer mints the ordinate permutation from the face's ambient column, the
-column the section of the face's orbit space names
-(``ordinate_pairing(quadrature, mirror_motion(AXIS_NAMES[column], 3))``), so the
+face and the section of its orbit space (the deck's motion at the face, lifted
+into the ambient space by the section), and the SN realizer mints the ordinate
+permutation from the linear part of that motion
+(``ordinate_pairing(quadrature, pairing.motion.linear_part)``), so the
 ``ymax`` face of the (r, z) section is mirrored about z. The d=2 pin ``test_2d_reflective_y_face_builds_y_axis_permutation``
 (below) still asserts that the ``ymin`` / ``ymax`` faces get the y mirror.
 

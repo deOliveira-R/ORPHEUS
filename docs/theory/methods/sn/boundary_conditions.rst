@@ -31,7 +31,7 @@ The roles are declared on the
 :class:`~orpheus.mesh.mesher.Mesher` carries them onto the mesh:
 :class:`~orpheus.mesh.structured.Mesh1D` and
 :class:`~orpheus.mesh.structured.Mesh2D` both carry ``face_roles``, a
-:class:`~orpheus.mesh.face_roles.FaceRoles` mapping from face name to role
+:class:`~orpheus.mesh.face_roles.FaceRoles` mapping from face (a :class:`~orpheus.geometry.face.Face`) to role
 over exactly their boundary faces (``xmin`` and ``xmax`` on a slab or a hollow
 body, ``xmax`` alone on a solid one, whose centre :math:`r = 0` is an interior
 point and carries no role, and ``ymin``/``ymax`` added in 2-D;
@@ -188,8 +188,10 @@ appropriate direction cosine).  The pairing is derived from the mirror
 motion by each :term:`quadrature`'s
 :meth:`~orpheus.numerics.quadrature.Quadrature.ordinate_permutation`
 (:eq:`quadrature-ordinate-permutation`) and **certified** by
-``ordinate_pairing(quadrature, mirror_motion(axis, dimension))``
-(``orpheus/numerics/quadrature/ordinate_pairing.py``), which folds onto that
+``ordinate_pairing(quadrature, pairing.motion.linear_part)``, the linear part
+of the face's mirror pairing (:func:`~orpheus.geometry.deck.pairing_of`, the
+reflection in the face's plane lifted into :math:`\mathbb R^3` by the section
+of its orbit space; ``orpheus/numerics/quadrature/ordinate_pairing.py``), which folds onto that
 permutation and asserts three independent claims on it: the trace measure
 :math:`w\,|\mu_a|` is preserved to ``MEASURE_RTOL`` (ERR-042), the pairing is
 an involution (ERR-044), and every non-tangential ordinate pairs with the

@@ -134,7 +134,7 @@ later, in :mod:`orpheus.transport.boundary_conditions`).
 Both :class:`~orpheus.mesh.structured.Mesh1D` and
 :class:`~orpheus.mesh.structured.Mesh2D` store their roles as one value,
 ``face_roles``, a :class:`~orpheus.mesh.face_roles.FaceRoles`: a frozen,
-ordered, picklable mapping from face name to role over exactly the faces
+ordered, picklable mapping from face (a :class:`~orpheus.geometry.face.Face`) to role over exactly the faces
 that :func:`~orpheus.geometry.domain.face_inventory` derives. A
 ``Mesh1D`` has ``xmin`` and ``xmax`` on a slab or a hollow body and
 ``xmax`` alone on a solid cylinder or sphere, whose centre is an

@@ -10992,7 +10992,7 @@ description of a capability rather than of a repair.
        consumer existed before the field did — the opposite of the
        situation the lift was in. Since the wave-2 carve (2026-10-24)
        the first is no longer a hand-rolled spelling: ``_mirror_motion``
-       retired into :func:`~orpheus.geometry.deck.mirror_motion`, the one
+       retired into :func:`~orpheus.geometry.transformation.mirror_motion`, the one
        axis-letter to mirror spelling, and
        :func:`~orpheus.geometry.deck.pairing_of` derives a minted deck's
        :class:`~orpheus.geometry.deck.FacePairing` from it; MoC's

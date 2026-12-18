@@ -564,11 +564,13 @@ keyed to the three ways a role count can be wrong, each naming the
 reason in its message:
 
 * **a role at the centre** — two roles on a solid cylinder or sphere:
-  *"the centre r = 0 of a solid … body is an interior point and
-  carries no role"*;
+  *"the face xmin lies on a wall of the orbit space, where the group
+  folds space onto itself, as at the centre r = 0 of a solid body or on
+  the plane of a mirror: it is interior and carries no role"*;
 * **a hollow body missing its inner role** — one role with
-  :math:`r_0 > 0`: *"a hollow … body has an inner surface, which needs
-  its own role"*;
+  :math:`r_0 > 0`: *"the face xmin lies off the wall of the orbit space
+  on its axis, so it bounds the domain, as the inner surface of a
+  hollow body does, and needs its own role"*;
 * **a slab with one role**: *"a slab has two boundary points (left,
   right)"*;
 
@@ -968,7 +970,7 @@ has one. Its construction laws, each a refusal with a keyed message:
   become one region, so the mesher and the adapter build unequal meshes
   for such a body (``slab((0, 1, 2), (0, 0))``: labels ``[0, 1]`` against
   ``[0, 0]``), where both once stored only ``mat_ids`` ``[0, 0]``;
-* ``face_roles`` are any mapping from face name to role over exactly the
+* ``face_roles`` are any mapping from face (a :class:`~orpheus.geometry.face.Face`) to role over exactly the
   mesh's face inventory: ``xmin`` and ``xmax`` on a slab or a hollow
   cylinder or sphere, ``xmax`` alone on a solid one. Each role is a deck
   or an ``int`` tag, a deck only where the face's axis admits one on the
@@ -2879,7 +2881,7 @@ joined it.) The table lists the classes whose parts this page states:
        stored as read-only copies with ``-0.0`` canonicalised
    * - ``FaceRoles``
      - a ``FrozenMapping`` subclass: one part, ``items``, the mapping
-       from face name to role, so the order of the faces is not content
+       from face to role, so the order of the faces is not content
    * - ``CellEdges``
      - ``edges``
    * - ``Axis``, ``EnergyAxis``
