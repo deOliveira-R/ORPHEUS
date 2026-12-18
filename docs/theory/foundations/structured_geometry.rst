@@ -577,7 +577,7 @@ reason in its message:
 and, once the count is right, each role through the one element parser
 :func:`~orpheus.geometry.deck.parse_face_role_on` (the roles of a whole
 declaration through :func:`~orpheus.geometry.deck.parse_face_roles`,
-which then closes the pairings): *"StructuredGeometry.face_roles['xmax']:
+which then closes the pairings): *"StructuredGeometry.face_roles[xmax]:
 a face role is a MirrorDeck, a TranslationDeck or an int tag, got None of
 type NoneType"*. ``None`` is refused because it means nothing there: a
 geometry declares the problem, and a default is a method's, not the
@@ -976,7 +976,7 @@ has one. Its construction laws, each a refusal with a keyed message:
   or an ``int`` tag, a deck only where the face's axis admits one on the
   coordinate system (none on the radial first axis of a cylinder or a
   sphere); ``None`` is refused with the message the geometry gives
-  (*"Mesh1D.face_roles['xmin']: a face role is a MirrorDeck, a
+  (*"Mesh1D.face_roles[xmin]: a face role is a MirrorDeck, a
   TranslationDeck or an int tag, got None of type NoneType"*), because
   every declaration goes through one element parser,
   :func:`~orpheus.geometry.deck.parse_face_role_on`. The mesh stores a
@@ -1158,7 +1158,7 @@ for a caller that omits it) and which refuses, each with a keyed message:
   adds the reason when the difference is ``xmin``: the centre of a solid
   body carries no role, or a hollow body's inner surface needs its own;
 * ``None``, or any object that is not a deck or an ``int`` tag, on a
-  face, through the one element parser (*"Mesh2D.face_roles['xmax']: a
+  face, through the one element parser (*"Mesh2D.face_roles[xmax]: a
   face role is a MirrorDeck, a TranslationDeck or an int tag, got None of
   type NoneType"*); a string such as ``"vacuum"`` is not a tag and is
   refused too;

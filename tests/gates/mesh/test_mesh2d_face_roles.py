@@ -191,14 +191,14 @@ class TestRefusals:
         roles = _roles(_INVENTORIES["xy"][2]) | {face: None}
         with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag, got None") as info:
             _mesh2d(face_roles=roles)
-        assert repr(face.name) in str(info.value)
+        assert f"[{face}]" in str(info.value)
 
     @pytest.mark.parametrize("bad", ["vacuum", 1.5, True, object()], ids=["string", "float", "bool", "object"])
     def test_a_non_role_object(self, bad):
         roles = _roles(_INVENTORIES["xy"][2]) | {Face(1, -1): bad}
         with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag") as info:
             _mesh2d(face_roles=roles)
-        assert "'ymin'" in str(info.value)
+        assert "[ymin]" in str(info.value)
 
     def test_the_positional_tuple(self):
         """The positional tuple is retired on both meshes (``Mesh1D``'s row is
@@ -278,11 +278,11 @@ def _build_geometry(low, high):
 
 #: (owner, the builder, the slot name the refusal names).
 _OWNERS: list[tuple[str, Callable[[object, object], object], str]] = [
-    ("Mesh1D", _build_mesh1d, "Mesh1D.face_roles['xmin']"),
-    ("Mesh2D", _build_mesh2d, "Mesh2D.face_roles['xmin']"),
+    ("Mesh1D", _build_mesh1d, "Mesh1D.face_roles[xmin]"),
+    ("Mesh2D", _build_mesh2d, "Mesh2D.face_roles[xmin]"),
     ("AxisMesh", _build_axis, "AxisMesh.role_low"),
     ("RadialAxisMesh", _build_radial, "RadialAxisMesh.role_outer"),
-    ("StructuredGeometry", _build_geometry, "StructuredGeometry.face_roles['xmin']"),
+    ("StructuredGeometry", _build_geometry, "StructuredGeometry.face_roles[xmin]"),
 ]
 
 
