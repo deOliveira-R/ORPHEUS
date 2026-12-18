@@ -382,9 +382,9 @@ _SAMPLE = tuple(f"{_MODULE}::{name}" for name in (
     "test_f0_1_axismesh_endpoints_min_max",
     "test_f0_1_axismesh_monotonicity_validated",
     "test_f0_5_face_shape_2d_each_face",
-    "test_f0_6_face_outflow_ordinates_matches_inline_expression_1d",
-    "test_f0_6_face_outflow_ordinates_2d_LS4",
-    "test_f0_6_face_outflow_ordinates_radial",
+    "test_f0_6_face_outflow_half_range_matches_inline_expression_1d",
+    "test_f0_6_face_outflow_half_range_2d_LS4",
+    "test_f0_6_face_outflow_half_range_radial",
     "test_f0_7_synthetic_3d_face_outflow_axis_beyond_quad_dim_is_empty",
     "test_f0_8_full_field_size_slab",
     "test_f0_8_full_field_size_2d_cartesian",
@@ -470,7 +470,7 @@ def _select_ids(root: Path) -> frozenset[str]:
 def test_sg4_control_1_exact_on_the_production_tree(tmp_path: Path) -> None:
     """SG4 (positive control 1 exact, production tree). In a clone of the repository, the sample is captured, then
     ``_ENDPOINT_SIGN`` (``orpheus/mesh/axis.py``, read only by ``face_of_endpoint``; it was ``_OUTWARD_ENDPOINTS``, read only by
-    ``face_outflow_ordinates``, until the outflow reader read the face's normal from the section) is edited: ``select``
+    ``face_outflow_ordinates``, a reader since retired) is edited: ``select``
     lists exactly the sample's tests whose run started that def, by an independent monitor. The sample holds at least
     one reader and one test that imports ``axis.py`` and never reaches the reader, or exactness is vacuous. RED
     at B1: every test of the sample was selected (each pinned ``axis.py``'s skeleton)."""

@@ -5,8 +5,9 @@ F0.2 — :class:`RadialAxisMesh` endpoints are ``("outer",)``.
 F0.3 — :meth:`SNProblem.from_axes` 2-D shape + 4 face labels.
 F0.4 — Spherical/cylindrical 1-D mesh has 1 face label (the pole is NOT a face).
 F0.5 — :func:`face_shape` derivation matches per-axis cell counts.
-F0.6 — :func:`face_outflow_ordinates` mask matches the inline expression at
-       the 5+ legacy sites (``np.where(sign * mu_axis > 0.0)[0]``).
+F0.6 — the outflow of a face, the owner at the face's normal in the axes' section
+       (``half_range(quad, column, sign=sign).outflow`` at ``section.normal(face)``), matches the inline
+       expression ``np.where(sign * mu_axis > 0.0)[0]``.
 F0.7 — Synthetic 3-D admission: ``(AxisMesh(5), AxisMesh(7), AxisMesh(9))``
        produces 6 face labels via the pure shape functions (no SNProblem).
 F0.8 — The production full field ``SNProblem.full_field_space`` of a problem
@@ -39,12 +40,12 @@ from orpheus.mesh import (
     face_of_endpoint,
     RadialAxisMesh,
     face_labels,
-    face_outflow_ordinates,
     face_shape,
     spatial_shape,
 )
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
+from orpheus.numerics.tangential import half_range
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -263,46 +264,52 @@ def test_f0_5_face_shape_radial_solid_no_inner_face() -> None:
     assert face_shape(axes, labels[0]) == ()
 
 
+
+def _outflow_at(section, face, quad) -> np.ndarray:
+    """The ordinates leaving ``face``: the owner :func:`~orpheus.numerics.tangential.half_range` at the face's normal in ``section``."""
+    column, sign = section.normal(face)
+    return half_range(quad, column, sign=sign).outflow.array()
+
 # ─── F0.6 ────────────────────────────────────────────────────────────────
 
 
-def test_f0_6_face_outflow_ordinates_matches_inline_expression_1d() -> None:
+def test_f0_6_face_outflow_half_range_matches_inline_expression_1d() -> None:
     """Outflow ordinate mask matches np.where(sign * mu > 0.0)."""
     axes = (AxisMesh(edges=np.linspace(0.0, 1.0, 11), role_low=_REFLECTIVE, role_high=_REFLECTIVE),)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    out_max = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
-    out_min = face_outflow_ordinates(_section(axes), Face(0, -1), quad)
+    out_max = _outflow_at(_section(axes), Face(0, +1), quad)
+    out_min = _outflow_at(_section(axes), Face(0, -1), quad)
     np.testing.assert_array_equal(out_max, np.where(quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_min, np.where(-quad.mu_x > 0.0)[0])
     # In 1-D GL even-N the two are complementary halves of (0..N-1).
     assert out_max.size == out_min.size == quad.n_ordinates // 2
 
 
-def test_f0_6_face_outflow_ordinates_2d_LS4() -> None:
+def test_f0_6_face_outflow_half_range_2d_LS4() -> None:
     """2-D LS4: outflow at each face is the half-sphere of that axis."""
     axes = (
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
     )
     quad = _level_symmetric_quad_2d(order=4)
-    out_xmax = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
-    out_xmin = face_outflow_ordinates(_section(axes), Face(0, -1), quad)
-    out_ymax = face_outflow_ordinates(_section(axes), Face(1, +1), quad)
-    out_ymin = face_outflow_ordinates(_section(axes), Face(1, -1), quad)
+    out_xmax = _outflow_at(_section(axes), Face(0, +1), quad)
+    out_xmin = _outflow_at(_section(axes), Face(0, -1), quad)
+    out_ymax = _outflow_at(_section(axes), Face(1, +1), quad)
+    out_ymin = _outflow_at(_section(axes), Face(1, -1), quad)
     np.testing.assert_array_equal(out_xmax, np.where(quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_xmin, np.where(-quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_ymax, np.where(quad.mu_y > 0.0)[0])
     np.testing.assert_array_equal(out_ymin, np.where(-quad.mu_y > 0.0)[0])
 
 
-def test_f0_6_face_outflow_ordinates_radial() -> None:
+def test_f0_6_face_outflow_half_range_radial() -> None:
     """Solid sphere outer-face outflow uses the polar GL cosines."""
     axes = (RadialAxisMesh(
         edges=np.linspace(0.0, 1.0, 11),
         coord=AxisCoord.RADIAL_SPHERICAL, role_outer=0,
     ),)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    out_outer = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
+    out_outer = _outflow_at(_section(axes), Face(0, +1), quad)
     np.testing.assert_array_equal(out_outer, np.where(quad.mu_x > 0.0)[0])
 
 
@@ -359,12 +366,12 @@ def test_f0_7_synthetic_3d_face_outflow_axis_beyond_quad_dim_is_empty() -> None:
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     # GL1D's measure is 1-D scalar — only axis 0 carries real cosines.
     assert quad.nodes.ndim == 1
-    out_xmax = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
+    out_xmax = _outflow_at(_section(axes), Face(0, +1), quad)
     assert out_xmax.size == quad.n_ordinates // 2   # axis 0 is the polar μ — real cosines
     # Axes 1 and 2 are beyond the quadrature's intrinsic dim — outflow is empty.
     for axis_idx in (1, 2):
-        out_max = face_outflow_ordinates(_section(axes), Face(axis_idx, +1), quad)
-        out_min = face_outflow_ordinates(_section(axes), Face(axis_idx, -1), quad)
+        out_max = _outflow_at(_section(axes), Face(axis_idx, +1), quad)
+        out_min = _outflow_at(_section(axes), Face(axis_idx, -1), quad)
         assert out_max.size == 0
         assert out_min.size == 0
 
@@ -382,8 +389,8 @@ def test_f0_7_synthetic_3d_face_outflow_axis_2_ls4_native_mu_z() -> None:
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
     )
     quad = _level_symmetric_quad_2d(order=4)
-    out_zmax = face_outflow_ordinates(_section(axes), Face(2, +1), quad)
-    out_zmin = face_outflow_ordinates(_section(axes), Face(2, -1), quad)
+    out_zmax = _outflow_at(_section(axes), Face(2, +1), quad)
+    out_zmin = _outflow_at(_section(axes), Face(2, -1), quad)
     np.testing.assert_array_equal(out_zmax, np.where(quad.mu_z > 0.0)[0])
     np.testing.assert_array_equal(out_zmin, np.where(-quad.mu_z > 0.0)[0])
     # LS4 is symmetric over the unit sphere: half the ordinates have

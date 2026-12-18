@@ -247,9 +247,8 @@ def partition_refusal_violations(half_range_cls, coord_cls) -> list[str]:
 # ``ast`` arms
 # ─────────────────────────────────────────────────────────────────────
 
-#: The 10 consumer functions of G02a's call arm: ``(path under orpheus/, dotted qualified name)``.
+#: The 9 consumer functions of G02a's call arm (the mesh's ``face_outflow_ordinates`` retired with no production caller): ``(path under orpheus/, dotted qualified name)``.
 CONSUMERS: tuple[tuple[str, str], ...] = (
-    ("mesh/axis.py", "face_outflow_ordinates"),
     ("numerics/quadrature/ordinate_pairing.py", "ordinate_pairing"),
     ("numerics/quadrature/directional.py", "Quadrature.octants"),
     ("sn/operators/loss_kernel_gauge.py", "_reflection_orbits"),
@@ -299,7 +298,7 @@ def calls_name(node: ast.AST, name: str) -> bool:
 
 
 def consumer_calls(root: Path, name: str) -> list[tuple[str, str, bool | None]]:
-    r"""``(file, qualname, calls)`` for each of the 10 consumers: ``calls`` is ``None`` when the function is not found in its file."""
+    r"""``(file, qualname, calls)`` for each of the 9 consumers: ``calls`` is ``None`` when the function is not found in its file."""
     out: list[tuple[str, str, bool | None]] = []
     for rel, qual in CONSUMERS:
         fn = find_function(ast.parse((root / rel).read_text()), qual)

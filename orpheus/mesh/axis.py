@@ -19,7 +19,7 @@ This module declares the per-axis primitive used to build that product:
 
 The dim-agnostic shape primitives are exposed as **pure functions on
 axis tuples** — :func:`spatial_shape`, :func:`face_labels`,
-:func:`face_shape`, :func:`face_outflow_ordinates`. The :class:`~orpheus.sn.problem.SNProblem` class
+:func:`face_shape`. The :class:`~orpheus.sn.problem.SNProblem` class
 delegates to these so 3-D admission gates can exercise the shape
 algebra on a synthetic axis tuple without instantiating a full SN
 phase space — no ``Mesh3D`` exists today, and the pure-function form
@@ -41,7 +41,6 @@ import numpy as np
 
 if TYPE_CHECKING:
     from orpheus.geometry.region_partition import Box
-    from orpheus.geometry.spatial_group import Section
 
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.deck import (
@@ -80,7 +79,6 @@ class AxisCoord(StrEnum):  # concept: coord | role: twin | kind: set
 #: tuples, re-exported from :data:`orpheus.geometry.coord.AXIS_NAMES`.
 from orpheus.geometry.coord import AXIS_NAMES  # noqa: E402
 from orpheus.geometry.face import Face  # noqa: E402
-from orpheus.numerics.tangential import half_range  # noqa: E402
 
 #: The outward sign of the face an axis endpoint label stands for: a solid radial axis's single ``"outer"`` endpoint is the
 #: ``+1`` face of its axis (the outer radius is ``xmax``). Any other endpoint label (an :class:`AxisMesh` with an
@@ -437,27 +435,6 @@ def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[Face, tuple[int, 
     spatial factor. The pole of a radial axis is not a face and never appears.
     """
     return tuple((face, face_shape(axes, face)) for face in face_labels(axes))
-
-
-def face_outflow_ordinates(section: "Section", face: Face, quad) -> np.ndarray:
-    r"""Ordinate indices whose direction-cosine is OUTWARD at this face.
-
-    The ``outflow`` part of the face's half-range
-    (:func:`~orpheus.numerics.tangential.half_range`) on the ambient column and sign of the face's normal in ``section``
-    (:meth:`~orpheus.geometry.spatial_group.Section.normal`): ordinates with :math:`\sigma_f\,\Omega\cdot e_{c_f} > 0` are
-    outflowing. The column is the section's and never the face's axis index: on the (r, z) section the face ``ymax`` is
-    normal to the column z. The comparison
-    with zero is exact, so ordinates exactly tangent to the face are excluded:
-    they contribute neither inflow nor outflow at the boundary and are skipped
-    by every consumer (the sweep, the matvec, and the pack convention).
-    """
-    # The half-range reads ``mean_axis_cosine``, not ``axis_cosines`` (phase
-    # 0.2): "is this ordinate outflowing at this face?" is a FLUX question, so
-    # on an axis the rule has suppressed, zero is the answer — and every such
-    # ordinate is then tangential: neither inflow nor outflow.
-    column, sign = section.normal(face)
-    half = half_range(quad, column, sign=sign)
-    return half.outflow.array()
 
 
 def coord_system(axes: tuple[Axis1D, ...]):

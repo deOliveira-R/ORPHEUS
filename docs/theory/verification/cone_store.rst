@@ -886,8 +886,8 @@ The evidence for B2
   ``test_f0_8_full_field_size_2d_cartesian``), 75 s. Until the face of an
   axis mesh's end became a typed face, the gate edited
   ``_OUTWARD_ENDPOINTS`` and watched ``face_outflow_ordinates``, which
-  read the face normal at the face's axis index; that reader now reads
-  the normal from the section, and `[M]` 2026-11-02 it read 6 tests
+  read the face normal at the face's axis index; that reader has since
+  retired (no production caller), and `[M]` 2026-11-02 it read 6 tests
   selected, the 6 readers, where B1 selected 9 of 9 (44 s, red).
 * **The memo's warm count** (gate 4 of the plan, the precision B2 exists
   for). Before, `[M]` the test-architect on ``e9df7ed9`` with

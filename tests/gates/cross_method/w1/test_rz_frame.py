@@ -75,11 +75,12 @@ def test_g11a_i_the_face_form_is_the_section_column() -> None:
 def test_g11a_ii_the_half_range_partition_is_the_section_column() -> None:
     q = _rule()
     z = np.asarray(q.mean_axis_cosine(2))
-    from orpheus.mesh.axis import face_outflow_ordinates
+    from orpheus.numerics.tangential import half_range
 
     section = orbit_space_of(CoordSystem.CYLINDRICAL, 2).section
-    assert face_outflow_ordinates(section, YMAX, q).tolist() == np.flatnonzero(z > 0).tolist()
-    assert face_outflow_ordinates(section, YMIN, q).tolist() == np.flatnonzero(z < 0).tolist()
+    for face, leaving in ((YMAX, z > 0), (YMIN, z < 0)):
+        column, sign = section.normal(face)
+        assert half_range(q, column, sign=sign).outflow.array().tolist() == np.flatnonzero(leaving).tolist(), face
 
 
 def test_g11a_iii_the_door_refuses_a_leg_weighed_on_the_wrong_column() -> None:

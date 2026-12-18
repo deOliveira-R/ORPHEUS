@@ -270,9 +270,8 @@ quad = Quadrature.gauss_legendre(n_ordinates=8)
 if TRACED == "face_labels":
     value, manifest = trace_call(axis.face_labels, axes)
 else:
-    section = orbit_space_of(CoordSystem.CARTESIAN, 1).section
-    value, manifest = trace_call(axis.face_outflow_ordinates, section, Face(0, +1), quad)
-print("STMT-TRACE " + json.dumps({"value": repr(list(value)), "manifest": manifest.to_json()}))
+    value, manifest = trace_call(axis.box_of_axes, axes)
+print("STMT-TRACE " + json.dumps({"value": repr(value), "manifest": manifest.to_json()}))
 '''
 
 _SHADOW_VALIDATE = r'''
@@ -287,7 +286,7 @@ print("STMT-VALID " + json.dumps({"reasons": list(validate(Manifest.from_json(js
 
 
 def _axis_judged(tmp_path: Path, old: str, new: str, traced: str) -> list[str]:
-    """Trace ``traced`` (``face_labels`` or ``face_outflow_ordinates``) on the production tree (``orpheus/mesh/axis.py`` imported BEFORE the trace,
+    """Trace ``traced`` (``face_labels`` or ``box_of_axes``) on the production tree (``orpheus/mesh/axis.py`` imported BEFORE the trace,
     so only the def that ran pins the file), write an edited copy of ``axis.py`` under a shadow root that the
     validating process puts first on ``sys.path`` (the production file is never touched), and return the reasons
     (every reason, whatever pin gave it)."""
@@ -326,14 +325,13 @@ def test_control_1_memo_the_read_constant_is_pinned(tmp_path: Path) -> None:
 
 def test_control_1_memo_an_unread_constant_of_the_same_module_is_not_pinned(tmp_path: Path) -> None:
     """Control 1 (precision leg, memo level). ``_ENDPOINT_SIGN`` is bound at import and read by no code
-    ``face_outflow_ordinates`` runs (the outflow reads the face's normal from the section): editing its value leaves the
-    manifest valid. The same edit reddens the recall leg, whose trace reads it, so the two legs differ only in what ran.
-    Re-pointed from ``_ENDPOINT_SUFFIX`` when that constant retired. Red at B1 (`e9df7ed9`) (the skeleton
+    ``box_of_axes`` runs (the box reads the axes' edges): editing its value leaves the manifest valid. The same edit reddens the recall leg, whose trace reads it, so the two legs differ only in what ran.
+    Re-pointed from ``_ENDPOINT_SUFFIX`` when that constant retired, and traced on ``box_of_axes`` since ``face_outflow_ordinates`` retired. Red at B1 (`e9df7ed9`) (the skeleton
     of ``axis.py`` moves). ``[M]`` ``ta/probe_axis_e.py`` (the first design's prototype): ``_ENDPOINT_SUFFIX`` is not in
     the run's closure names (|E'| = 73), while ``_OUTWARD_ENDPOINTS`` is. Every reason
     counts, so a misfiring import-outcome check (whose reason names no file) cannot pass the row."""
     reasons = _axis_judged(tmp_path, '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": +1}',
-                         '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": -1}', "face_outflow_ordinates")
+                         '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": -1}', "box_of_axes")
     assert not reasons, f"an edit to a constant the run never reads made the manifest stale: {reasons}"
 
 
