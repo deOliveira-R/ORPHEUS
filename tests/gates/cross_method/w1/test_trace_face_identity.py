@@ -198,7 +198,7 @@ def test_the_builders_spatial_axis_is_the_c_order_axis_of_the_faces_measure() ->
         hand_area = np.broadcast_to(np.asarray(g_face_area(mesh, f.key), dtype=float), f.cell_shape)
 
         def minted(nodes, weights=hand_area.reshape(-1)):
-            return Axis.of_measure(DiscreteMeasure(nodes=nodes, weights=weights, support=RealSpace(mesh.ndim)), "spatial", f.cell_shape)
+            return Axis.of_measure(DiscreteMeasure(nodes=nodes, weights=weights, support=f.space), "spatial", f.cell_shape)
 
         live = trace.summand(f.key).factor("spatial").axis
         if live != minted(c_order):

@@ -30,7 +30,7 @@ from numpy.typing import NDArray
 
 from orpheus.geometry.coord import AXIS_NAMES
 from orpheus.geometry.face import Face
-from orpheus.geometry.manifold import Quotient, RealSpace
+from orpheus.geometry.manifold import Quotient
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
@@ -167,14 +167,14 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
 def _face_spatial(face: FaceSpec, weights: NDArray) -> Factor:
     r"""The face-spatial factor: the axis ``"spatial"`` minted from the discrete measure on the face's cells.
 
-    The atoms are the face-cell positions and the weights are ``weights`` (one per cell, in C order over the cell shape), so the
-    face is in the axis's content.
+    The atoms are the face-cell positions, points of the orbit space ``face.space`` (the measure's support), and the weights are
+    ``weights`` (one per cell, in C order over the cell shape), so the face and the frame of its normal are in the axis's content.
     """
     cells = int(np.prod(face.cell_shape, dtype=np.int64))
     flat = np.asarray(weights, dtype=float).reshape(-1)
     if flat.size != cells:
         raise ValueError(f"face {face.key.name}: {flat.size} weights for {cells} face cells")
-    measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=RealSpace(int(face.positions.shape[1])))
+    measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=face.space)
     axis = Axis.of_measure(measure, "spatial", face.cell_shape)
     return Factor(axis, _MEASURE_DENSITY, Subquotient.whole(cells))
 
@@ -426,15 +426,18 @@ def _face_cosine(nodes: NDArray, column: int) -> NDArray:
 
 
 def _face_normal(key: Hashable, summand: TensorSpace) -> tuple[int, int] | None:
-    r"""The axis index and sign of the outward normal of the face leg ``(key, summand)``, read from its key; ``None`` when the leg is no face leg: its
-    key is not a :class:`~orpheus.geometry.face.Face`, or it has no face-spatial measure."""
+    r"""The ambient column and sign of the outward normal of the face leg ``(key, summand)``, read from the section of the orbit space its face-spatial
+    measure is supported on (:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>`), the one place a face's frame is read; ``None`` when
+    the leg is no face leg: its key is not a :class:`~orpheus.geometry.face.Face`, or it has no face-spatial measure supported on an orbit space (a bulk
+    space keyed by a face carries no frame)."""
     if not isinstance(key, Face) or "spatial" not in summand.labels:
         return None
-    return key.axis, key.sign
+    support = summand.axis("spatial").support
+    return support.section.normal(key) if isinstance(support, Quotient) else None
 
 
 def _is_face_leg(key: Hashable, summand: TensorSpace) -> bool:
-    r"""The leg is keyed by a face and carries a face-spatial measure (:func:`_face_normal`): the content both face doors ask before their family's own."""
+    r"""The leg is keyed by a face and framed by the section of its face-spatial support (:func:`_face_normal`): the content both face doors ask before their family's own."""
     return _face_normal(key, summand) is not None
 
 
