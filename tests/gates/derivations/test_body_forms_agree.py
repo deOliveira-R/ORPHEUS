@@ -86,13 +86,19 @@ def test_the_line_measure_is_the_references(coord: CoordSystem) -> None:
 @pytest.mark.parametrize("coord", _WORDS, ids=[c.name.lower() for c in _WORDS])
 def test_the_orbit_space_is_the_references_body(coord: CoordSystem) -> None:
     """The orbit space's volume density, its exponent and its radial flag are the references' (the density bit for
-    bit: both read ``MeasureCoordinate``, the shared part); the references' strata are where production's section has a
+    bit on the slab and the cylinder, within 2 ulp on the sphere: the references spell c*T'(r), production the closed-form area); the references' strata are where production's section has a
     chamber wall (0 on a radial body, none on the slab). First red (pass 2, in process): the references' slab marked
     radial."""
     forms = BodyForms(coord)
     quotient = RealSpace(3).quotient(group_of(coord, 1))
     c = np.random.default_rng(13).uniform(0.0, 3.0, 4001)
-    np.testing.assert_array_equal(quotient.orbit_volume.at(c), forms.measure_density(c))
+    # production's `at` is the closed-form area (S_(p-1)/2 |W| r**(p-1)); the references' `measure_density` is c*T'(r) from the chart's own
+    # constant and exponent (two rounded factors): bitwise on the slab and the cylinder, within 2 ulp on the sphere (1861 of 4001 draws differ)
+    if coord is CoordSystem.SPHERICAL:
+        np.testing.assert_allclose(quotient.orbit_volume.at(c), forms.measure_density(c), rtol=2 * np.finfo(float).eps, atol=0)
+        assert np.any(quotient.orbit_volume.at(c) != forms.measure_density(c)), "control: the two bodies are two roundings, not one body"
+    else:
+        np.testing.assert_array_equal(quotient.orbit_volume.at(c), forms.measure_density(c))
     radial = quotient.section.is_folded
     assert radial is forms.radial
     assert forms.strata == ((0.0,) if radial else ())

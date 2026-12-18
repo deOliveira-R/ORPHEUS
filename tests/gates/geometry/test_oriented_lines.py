@@ -464,7 +464,7 @@ def test_g6d_the_verb_successors_on_the_three_rows() -> None:
         acts, d, factor = table[name]
         assert q.section.is_folded is acts
         assert q.orbit_volume.exponent == d
-        np.testing.assert_array_equal(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_density(np.array([0.5, 1.5])))
+        np.testing.assert_allclose(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_constant * coord.measure_coordinate.derivative(np.array([0.5, 1.5])), rtol=4 * np.finfo(float).eps, atol=0)  # `at` is the closed-form area; c*T' is its derivation, within 2 ulp on the sphere
         assert ORIENTED_LINES.quotient(q.by).direction_factor.by.name == factor
 
 

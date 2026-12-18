@@ -96,11 +96,14 @@ def test_G3a_a_mirror_added_to_the_slab_doubles_its_constant() -> None:
 def test_G3a_the_density_is_the_coordinate_words_bytes(name: str) -> None:
     v = _row(name).orbit_volume
     got = v.at(RADII)
-    assert np.array_equal(got, _unhex(COORD_MEASURES.DENSITY[ONE_D[name]]))
+    density = _unhex(COORD_MEASURES.DENSITY[ONE_D[name]])
+    # `at` is the closed-form AREA of the orbit; the frozen DENSITY is the retired ``measure_density`` c*T'(r), a second rounding of the same
+    # quantity: bitwise on the slab and the cylinder, within 2 ulp on the sphere (4 pi/3 * 3 r**2 against 4 pi * r**2)
+    assert np.array_equal(got, density) if name != "sphere" else _ulps(got, density).max() <= 2
     closed = {"slab": np.ones_like(RADII), "cylinder": 2.0 * np.pi * RADII, "sphere": 4.0 * np.pi * RADII**2}[name]
-    assert _ulps(got, closed).max() <= 2
-    # the face areas (``compute_areas_1d``, a second spelling: 4 pi r**2 on the sphere, where the density reads (4 pi/3) 3 r**2)
-    assert _ulps(v.at(EDGES_1D), _unhex(COORD_MEASURES.AREAS[ONE_D[name]])).max() <= 1
+    assert np.array_equal(got, closed)  # the closed forms are what `at` evaluates, bitwise on all three rows
+    # the face areas (the frozen table of the retired ``compute_areas_1d``): bitwise on all three rows
+    assert np.array_equal(v.at(EDGES_1D), _unhex(COORD_MEASURES.AREAS[ONE_D[name]]))
     shells = _unhex(COORD_MEASURES.SHELLS[ONE_D[name]])
     assert np.array_equal(v.cell_measures(EDGES_1D), shells)
 

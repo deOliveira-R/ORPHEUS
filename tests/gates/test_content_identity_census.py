@@ -401,3 +401,15 @@ def test_s5_7_the_production_digest_bytes_are_recorded() -> None:
             f"{name}: the digest bytes moved ({got[name]} != {pin}): every cache key of P3 "
             f"is invalidated; re-pin only with the reason",
         )
+
+
+@pytest.mark.rests_on(_HERE + "::test_s5_7_the_production_digest_bytes_are_recorded")
+def test_g7j_the_recorded_geometry_digest_is_its_hand_encoding() -> None:
+    """G7j. The recorded digests are the digests of a canonical encoding written by hand in ``tests/_harness/hand_encoding.py`` (the module
+    docstring of ``values/content.py`` read a second time), not values copied from the built objects. The hand encoder is first shown to
+    reproduce a recorded digest (the mixture), so that its agreement on the geometry carries information.
+    Mutation: put a wrong literal in ``_PINNED``; this row and ``test_s5_7`` redden."""
+    from tests._harness.hand_encoding import hand_digest
+
+    values = _fingerprint_values()
+    require(hand_digest(values["mixture A 2g"]) == _PINNED["mixture A 2g"], "control: the hand encoder reproduces a record")

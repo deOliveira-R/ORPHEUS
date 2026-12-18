@@ -390,3 +390,14 @@ def test_s8_5_the_digest_bytes_are_recorded() -> None:
     for name, pin in _PINNED.items():
         require(got[name] == pin, f"{name}: the digest bytes moved ({got[name]} != {pin}): every "
                                   f"cache key holding a specification is invalidated; re-pin only with the reason")
+
+
+@pytest.mark.rests_on(f"{_HERE}::test_s8_5_the_digest_bytes_are_recorded")
+def test_g7j_the_recorded_specification_digest_is_its_hand_encoding() -> None:
+    """G7j. Each recorded digest equals the hand encoding of ``tests/_harness/hand_encoding.py``: the infinite medium is the control that the
+    hand encoder reproduces a record, and the fixed-source slab, whose geometry is a ``Domain``, is the one whose literal the geometry fixes.
+    Mutation: put a wrong literal in ``_PINNED``; this row and ``test_s8_5`` redden."""
+    from tests._harness.hand_encoding import hand_digest
+
+    for name, value in _fingerprint_values().items():
+        require(hand_digest(value) == _PINNED[name], f"{name}: the recorded digest is not its hand encoding")
