@@ -277,7 +277,7 @@ A few notes the table is too compact to capture:
   ``Mixture``'s channels and lives in :mod:`orpheus.data`;
   :class:`~orpheus.geometry.extent.GeometryExtent` names an interval and
   lives in :mod:`orpheus.geometry`
-  (:ref:`structured-geometry-specification-coordinates`).
+  (:ref:`reference-specification-coordinates`).
 
 * **L0** sits below **L2** and above every layer beneath it: ``values``,
   ``geometry``, ``numerics``, ``data``, the input layer (``mesh`` and

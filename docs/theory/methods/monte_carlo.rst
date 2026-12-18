@@ -20,7 +20,7 @@ Key Facts
 - Russian roulette (w < threshold) and splitting (w > threshold) for population control
 - keff estimator: :math:`k = \sum w_{\text{end}} / \sum w_{\text{start}}` per cycle
 - Statistical: :math:`\sigma \sim 1/\sqrt{N_{\text{active}}}` (CLT). Use z-score for verification.
-- Geometry: ``ConcentricPinCell`` (cylindrical) and ``SlabPinCell`` with periodic BC
+- Geometry: ``concentric_pin_cell`` (cylindrical) and ``slab_pin_cell``, two-dimensional ``Domain`` values on the pitch box with periodic BC
 - **Gotcha**: 1G homogeneous has σ = 0 (all neutrons see identical XS) — not a useful test
 - **Gotcha**: pitch formula is ``2 * r_outer``, NOT ``4 * area`` (ERR-017: 24% error + NaN)
 - Direction sampling must be truly isotropic: ``cos(θ) = 1 - 2ξ``, ``φ = 2πξ`` (ERR-018)
@@ -129,9 +129,9 @@ The MC solver follows the same three-layer geometry pattern as CP and SN:
      then mapped to cell index by the same ``RegionPartition.locate_point``
      (a point on a circle belongs to the inner annulus).
 
-3. **Solver** --- :func:`solve_monte_carlo` receives an :class:`MCGeometry`
-   protocol object (satisfied by :class:`MCMesh`, :class:`ConcentricPinCell`,
-   or :class:`SlabPinCell`).
+3. **Solver** --- :func:`solve_monte_carlo` receives a pin-cell
+   :class:`~orpheus.geometry.domain.Domain` (from ``concentric_pin_cell`` or
+   ``slab_pin_cell``) or an :class:`MCGeometry` protocol object (satisfied by :class:`MCMesh`).
 
 **Design rationale (MT-20260406-001).**  Delta-tracking only needs the
 material at the collision point --- no distance-to-surface calculation.
@@ -144,16 +144,15 @@ This makes the geometry interface minimal:
        pitch: float
        def material_id_at(self, x: float, y: float) -> int: ...
 
-The :class:`MCGeometry` protocol is runtime-checkable, enabling both
-:class:`MCMesh` (wrapping ``Mesh1D``) and direct geometry classes
-(:class:`ConcentricPinCell`, :class:`SlabPinCell`) to be used
-interchangeably.  Verified by
+The :class:`MCGeometry` protocol is runtime-checkable, enabling
+:class:`MCMesh` (wrapping ``Mesh1D``) to be used where a pin-cell
+:class:`~orpheus.geometry.domain.Domain` is, the walk reading the material at a point of either.  Verified by
 ``test_mc_properties.py::test_mcmesh_satisfies_protocol``.
 
 **MCMesh vs standalone geometry classes.**  The standalone classes
 predate the unified geometry module.  :class:`MCMesh` integrates with the
 same ``Mesh1D`` factories used by CP and SN (e.g.,
-:meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell`), enabling cross-method
+:meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`), enabling cross-method
 comparisons on identical base geometry.  Verified:
 ``test_mc_properties.py::test_mcmesh_cylindrical_matches_concentric``
 shows zero mismatches over 10,000 random sample points.
@@ -329,7 +328,7 @@ cylinder, white BCs), the cell areas must match:
 
 
 .. implements:: ws-pitch
-   :by: orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell
+   :by: orpheus.geometry.domain.Domain.wigner_seitz_pin_cell
 
    **Implemented by** 2 sites. Every symbol that executes this
    equation's arithmetic is declared, not only the canonical one: a
@@ -338,9 +337,9 @@ cylinder, white BCs), the cell areas must match:
    others.
 
 .. implements:: ws-pitch
-   :by: orpheus.mc.solver.ConcentricPinCell.default_pwr
+   :by: orpheus.mc.solver.default_concentric_pin_cell
 
-This is the convention used by :meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell`
+This is the convention used by :meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`
 (``r_cell = pitch / sqrt(pi)``).
 
 **ERR-017 investigation history.**  The pre-existing heterogeneous tests
@@ -670,7 +669,7 @@ weight; every other wall and a mirror deck are ``Refused(PLUMBING,
 whose cavity MC's material lookup would fill with the innermost material,
 and so is a mesh that is neither Cartesian nor cylindrical, before any
 condition is read.  The table of what each method reads is
-:ref:`structured-geometry-hollow-inner-law`.
+:ref:`hollow-inner-law`.
 
 The unit cell is a square of side length :math:`p` (``pitch``).  When a
 neutron exits the cell, its position wraps via the modulo operation:
@@ -1369,9 +1368,9 @@ eliminates distance-to-surface calculations, simplifying the geometry
 interface to ``material_id_at(x, y)``.  The cost is virtual collisions in
 low-density regions.
 
-**The locator is the partition's point form.**  The three ``material_id_at`` (the concentric pin cell, the slab and the
+**The locator is the partition's point form.**  The three locators (the concentric pin cell, the slab and the
 one-dimensional mesh) hold a :class:`~orpheus.geometry.region_partition.RegionPartition` of the closed pitch box and call
-its ``locate_point``, so an interface point belongs to the inner region in all three.  ``SlabPinCell`` and ``MCMesh`` read
+its ``locate_point``, so an interface point belongs to the inner region in all three.  the slab cell and ``MCMesh`` read
 the outer region there before; a flight lands on an interface with probability zero, so no estimate changes.  A point
 beyond the last radius and inside the box (a corner of the cell, 9.007 % of 200000 uniform points of the default cell, seed 0) is a legal
 collision and reads the outermost region.  The box is closed, because the periodic wrap of a point just below zero lands

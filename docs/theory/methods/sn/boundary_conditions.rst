@@ -26,7 +26,7 @@ each retired name of the trace-law architecture maps to its successor in
 
 **Stage 1 --- Geometry declares face roles.**
 The roles are declared on the
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry` (its
+:class:`~orpheus.geometry.domain.Domain` (its
 ``face_roles``), one per boundary point, and the
 :class:`~orpheus.mesh.mesher.Mesher` carries them onto the mesh:
 :class:`~orpheus.mesh.structured.Mesh1D` and
@@ -35,7 +35,7 @@ The roles are declared on the
 over exactly their boundary faces (``xmin`` and ``xmax`` on a slab or a hollow
 body, ``xmax`` alone on a solid one, whose centre :math:`r = 0` is an interior
 point and carries no role, and ``ymin``/``ymax`` added in 2-D;
-:ref:`structured-geometry-face-laws`). A role is a
+:ref:`mesh-contract-face-laws`). A role is a
 :class:`~orpheus.geometry.deck.MirrorDeck`, a
 :class:`~orpheus.geometry.deck.TranslationDeck` or an ``int`` tag, and
 ``None`` is no role, refused on every face. A deck has no field: the face fixes
@@ -46,7 +46,7 @@ admits the mirror and the translation, and a **curved axis admits no deck**
 (the curved-face rule below). The inner face of a hollow radial body is a tag
 like any other, with one difference that decides its admission: the radial
 axis has one trace slot, the outer surface, so the inner tag has no trace and
-no operator to land in (:ref:`structured-geometry-hollow-inner-law`).
+no operator to land in (:ref:`hollow-inner-law`).
 
 **Stage 2 --- the Problem binds and realizes.**
 :class:`SNProblem` takes ``boundary_conditions``, a
@@ -99,12 +99,12 @@ infinite-lattice eigenvalue problem declares mirror decks on its faces (or
 binds ``WallCondition.specular(1.0)``, the same operator;
 :ref:`sn-loss-kernel-gauge`). A tagged face with no condition is refused
 loudly, so a face cannot be left undeclared
-(:ref:`structured-geometry-no-default-law`).
+(:ref:`mesh-contract-no-default-law`).
 
 .. code-block:: python
 
    from orpheus.data.macro_xs.synthetic import get_mixture
-   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry import CoordSystem, Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
@@ -112,7 +112,7 @@ loudly, so a face cannot be left undeclared
    from orpheus.transport.boundary_conditions import WallCondition
 
    def slab(roles):
-       geometry = StructuredGeometry(coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 2.0), mat_ids=(0,), face_roles=roles)
+       geometry = Domain.slab((0.0, 2.0), (0,), left=roles[0], right=roles[1])
        return Mesher(geometry).partition(CellsByCount.uniform_volume(8)).mesh
 
    quadrature = Quadrature.gauss_legendre(n_ordinates=8)
@@ -149,15 +149,15 @@ decks of a chart are :math:`N(G_c)/G_c`, the normaliser of the chart's own
 continuous symmetry group modulo that group, and for the radial axis of a
 cylinder or a sphere that quotient is trivial: the rotation group already acts
 on the face and the mirror it would add is not a new symmetry of the domain.
-The geometry refuses the declaration at construction (``[M]`` 2026-10-24, the
-script of :ref:`bc-sn-resolution-table`):
+The domain refuses the declaration at construction (``[M]`` 2026-12-18, the
+script of :ref:`bc-sn-resolution-table`, re-run on the domain):
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - Domain.roles[xmax]: the motion of a MirrorDeck on this face does not normalise the Weyl group W of spatial_R3/T_z:Dinf
 
-(truncated at 118 characters of the message; the message goes on to name the
-response that replaces the deck). The specular wall the curved face takes is
+(truncated at 118 characters of the message; the message goes on to say that a deck of the face needs a motion in
+the normaliser of the Weyl group, and so a reflecting curved wall is a tag). The specular wall the curved face takes is
 admitted at the outer face, and is the only specular wall admitted at a hollow
 body's inner face (below).
 
@@ -668,7 +668,7 @@ At :math:`r = 0`:
 
 This means the curvilinear sweep does not need an explicit boundary
 condition at :math:`r = 0` --- the geometry handles it naturally, and a solid
-radial body carries no face role there (:ref:`structured-geometry-face-laws`).
+radial body carries no face role there (:ref:`mesh-contract-face-laws`).
 
 The **outer face** of a curvilinear body admits the vacuum and any specular wall,
 ``WallCondition.specular(alpha)``, and refuses the diffuse chain and every inflow
@@ -682,7 +682,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
 .. code-block:: python
 
    from orpheus.data.macro_xs.synthetic import get_mixture
-   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry import CoordSystem, Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
@@ -691,7 +691,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    from orpheus.transport.boundary_conditions import BoundaryRefused, WallCondition
 
    def cylinder(breakpoints, roles):
-       geometry = StructuredGeometry(coord=CoordSystem.CYLINDRICAL, breakpoints=breakpoints, mat_ids=(0,), face_roles=roles)
+       geometry = Domain.cylinder(breakpoints, (0,), outer=roles[-1], **({"inner": roles[0]} if len(roles) == 2 else {}))
        return Mesher(geometry).partition(CellsByCount.uniform_volume(8)).mesh
 
    quadrature = Quadrature.folded_product(n_mu=4, n_phi=8)
@@ -722,7 +722,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - Domain.roles[xmax]: the motion of a MirrorDeck on this face does not normalise the Weyl group W of spatial_R3/T_z:Dinf
    outer vacuum -> ZeroMap
    outer specular(1.0) -> ScaledOrdinatePermutation
    outer white(0.5) -> refused: PLUMBING 653

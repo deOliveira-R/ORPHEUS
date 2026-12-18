@@ -28,7 +28,7 @@ phase = "posing"
 layer = "numerics"
 ruling = "O23"
 sum = "orpheus/numerics/mesh_free_function.py:MeshFreeFunction"
-theory = ["ref:structured-geometry-mesh-free-functions", "ref:structured-geometry-two-lifts-branch-1"]
+theory = ["ref:mesh-free-functions", "ref:mesh-free-two-lifts-branch-1"]
 
 [[concept]]
 id = "EXT:enclosure"
@@ -88,7 +88,7 @@ layer = "specification"
 wave = "W5"
 ruling = "O23"
 sum = "orpheus/specification/specification.py:Specification"
-theory = ["ref:structured-geometry-specification", "ref:structured-geometry-specification-layer", "ref:structured-geometry-specification-canonical"]
+theory = ["ref:reference-specification", "ref:reference-specification-layer", "ref:reference-specification-canonical"]
 
 [[concept]]
 id = "EXT:subclass-registry"
@@ -218,7 +218,7 @@ layer = "geometry"
 wave = "W6"
 ruling = "O23"
 functions = ["orpheus.geometry.coord.CoordSystem.measure", "orpheus.geometry.coord.CoordSystem.angular_chart"]
-theory = ["eq:geometry-radial-coordinate", "eq:geometry-measure-density", "ref:structured-geometry-angular-chart"]
+theory = ["eq:geometry-radial-coordinate", "eq:geometry-measure-density", "ref:mesh-free-angular-chart"]
 
 [[concept]]
 id = "covector"
@@ -671,7 +671,7 @@ wave = "W5"
 ruling = "O29"
 missing = true
 arms = ["orpheus/geometry/extent.py::GeometryExtent", "orpheus/data/cells.py::CellCoefficient"]
-theory = ["ref:structured-geometry-specification-coordinates"]
+theory = ["ref:reference-specification-coordinates"]
 
 [[concept]]
 id = "pencil"
@@ -715,7 +715,7 @@ layer = "numerics"
 wave = "W5"
 ruling = "O23"
 sum = "orpheus/numerics/question.py:Question"
-theory = ["ref:structured-geometry-question-values", "ref:structured-geometry-question-values-role"]
+theory = ["ref:question-values", "ref:question-values-role"]
 
 [[concept]]
 id = "rate"
@@ -960,7 +960,7 @@ phase = "structure"
 layer = "values"
 wave = "W2"
 ruling = "O23"
-theory = ["ref:structured-geometry-question-values-point"]
+theory = ["ref:question-values-point"]
 
 [[concept]]
 id = "walllaw"

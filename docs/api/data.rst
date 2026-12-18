@@ -22,7 +22,7 @@ Mixture
    * ``==`` and ``hash`` are by **content**, not identity: two mixtures
      built from equal data compare equal and hash equal, in every
      process.  The content is the one encoder's digest
-     (:ref:`structured-geometry-content-identity`): ``-0.0`` is
+     (:ref:`content-identity`): ``-0.0`` is
      ``+0.0``, a sparse block is the matrix and not its storage (an
      explicitly stored zero equals its absence), and a NaN in any array
      is refused at construction, naming the field.  Before 2026-09-12
@@ -70,7 +70,7 @@ mixtures or raises
 :exc:`~orpheus.data.materials.InconsistentMaterialsError`.
 ``MaterialMesh.ng`` calls it over its whole declaration; the reference
 specification calls it over the materials its geometry assigns
-(:ref:`structured-geometry-specification-group-count`). The exception
+(:ref:`reference-specification-group-count`). The exception
 lived in ``orpheus.transport.mesh.material_mesh`` until #405 P1 step 8.
 
 .. py:module:: orpheus.data.materials
@@ -112,7 +112,7 @@ cells scaled together (k is every fission-emission cell). The reference
 specification resolves a key to its explicit non-zero cells with
 :meth:`~orpheus.data.cells.CellCoefficient.resolve`. The theory, with why
 only the emission channels are cells today and what carrying a cell
-means, is :ref:`structured-geometry-specification-coordinates`.
+means, is :ref:`reference-specification-coordinates`.
 
 .. automodule:: orpheus.data.cells
 

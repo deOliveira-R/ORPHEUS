@@ -30,7 +30,7 @@ is the sharp case: it needs the *spatial* factor :math:`R` but **no**
 recurrence and no differencing coefficient is ever formed.  ⟹ :math:`\alpha` is
 S\ :sub:`N`'s; :math:`R` is shared with any method that discretizes an angular
 variable in a rotating frame.  Full argument and its falsification conditions:
-:doc:`/theory/foundations/structured_geometry`, "Who needs a connection
+:doc:`/theory/foundations/connection_coefficients`, "Who needs a connection
 coefficient — and who does not".
 
 **History.**  This module was carved out of ``orpheus/geometry/reduced_operator.py``
@@ -94,7 +94,7 @@ geometry**: the geometry lives entirely in the *angular cell partition*
 it reads.  The canonical definition-of-record and the partition are on
 the theory page — see :eq:`morel-montry-closure` (the closure) and
 :eq:`angular-cell-partition` (the partition) in
-:doc:`/theory/foundations/structured_geometry`, the retired-absorber
+:doc:`/theory/foundations/connection_coefficients`, the retired-absorber
 account at :ref:`sn-tau-absorber-retirement`, and the comprehensive W1
 vindication at :ref:`sn-curvilinear-aniso-norm-reconciliation` in
 :doc:`/theory/verification/sn`.
@@ -199,7 +199,7 @@ See also
   why :func:`alpha_dome` and :func:`_assert_alpha_dome_closes` are two
   functions: a guard welded into the recursion would make that analysis
   unspellable.
-* :doc:`/theory/foundations/structured_geometry` — the architecture page.
+* :doc:`/theory/foundations/connection_coefficients` — the architecture page.
 """
 
 from __future__ import annotations

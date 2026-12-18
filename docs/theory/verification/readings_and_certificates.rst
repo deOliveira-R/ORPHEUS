@@ -1203,7 +1203,7 @@ equations (:math:`AA^{-1} = I`, :math:`F\varphi = kA\varphi` with zero
 residual). Its flux is read at a production density of 100 per unit
 volume, the production being the one the question declares
 (``Eigen.gauge``: by default fission and (n,2n) emission, since
-2026-10-08; :ref:`structured-geometry-question-values-gauge`). Every
+2026-10-08; :ref:`question-values-gauge`). Every
 rational reading (k, a flux integral of a tabulated weight) is ``Exact``; a symbolic weight whose value SymPy cannot certify
 reads ``Uncertified``. Its certificate claims k and each group's flux at a
 target of :math:`10^{-12}` relative (the rationals' only error is their
@@ -1326,7 +1326,7 @@ the weight's steps (:meth:`~orpheus.numerics.mesh_free_function.Symbolic.steps`)
 The region labels exist for this reading: a region is not a material
 (the two outer regions of A|B|A share one material), so a per-region
 weight read through the cells' materials would merge regions
-(:ref:`the structured-geometry chapter <structured-geometry-mesh>`). Gate
+(:ref:`the structured-geometry chapter <mesh-contract>`). Gate
 R7b2.9.5 reads a reflective homogeneous slab's k against the exact
 infinite medium's reading at :math:`10\times` the eigenvalue tolerance
 (`[M]` :math:`\lvert\Delta k\rvert = 6.8\times10^{-14}` at

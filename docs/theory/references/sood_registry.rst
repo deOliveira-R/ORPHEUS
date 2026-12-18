@@ -57,7 +57,7 @@ Key Facts
     / ``mixture.SigS`` / ``mixture.SigP``).
   * Production discrete solvers (CP, SN, MOC) — accept the
     ``materials`` dict + the
-    :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+    :class:`~orpheus.geometry.domain.Domain`
     built by :meth:`La13511Case.to_geometry` directly.
 - **Cross-references**: :ref:`theory-fn-method` consumes
   ``SOOD2003_CASES`` for slab/sphere F_N pinning;
@@ -244,7 +244,7 @@ these fields, in declaration order:
      - One of ``"slab"`` / ``"sphere"`` / ``"cylinder"`` /
        ``"infinite"``. The :meth:`La13511Case.to_geometry` method
        materialises a
-       :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+       :class:`~orpheus.geometry.domain.Domain`
        for the finite kinds (raises for ``"infinite"``); the published
        critical dimension lives on ``truth`` (below).
    * - ``scattering_order``
@@ -269,7 +269,7 @@ the published critical dimension lives on ``truth``
 system, boundary-condition defaults, and material-id default are
 folded into the :meth:`La13511Case.to_geometry` adapter, which
 materialises a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 (see :ref:`sood-case-to-geometry` below for the per-kind conventions).
 Living the critical dimension on ``truth`` and not on a geometry
 carrier mirrors the architectural fact that the value is a *truth
@@ -412,8 +412,8 @@ precision), and the citations already sit where that split puts them,
 the problem's on the case and the values' on the truth.
 
 
-Case → StructuredGeometry adapter
----------------------------------
+Case → Domain adapter
+---------------------
 
 Historically a single ``GeometrySpec`` carrier entangled the
 *structural* description (kind, regions, BCs) with the *truth* values
@@ -428,7 +428,7 @@ demand via :meth:`La13511Case.to_geometry`:
 .. code-block:: python
 
    geom = case.to_geometry()
-   # Returns StructuredGeometry with cm = mfp / Σ_t, the coordinate
+   # Returns a Domain with cm = mfp / Σ_t, the coordinate
    # system CARTESIAN / SPHERICAL / CYLINDRICAL, and the face roles:
    #   slab    → breakpoints (0, 2a), roles (0, 0): the one tag 0 on both faces
    #   sphere  → breakpoints (0, R), role (0,) at the outer
@@ -524,7 +524,7 @@ Case-to-geometry conventions
 ============================
 
 The :meth:`La13511Case.to_geometry` method materialises a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 matching the published critical configuration. It reads the published
 critical dimension in mfp off :attr:`La13511Truth.critical_dimension_mfp`
 and the primary material's :math:`\Sigma_t` (group 0), converts to cm
@@ -907,7 +907,7 @@ claims about the underlying physics. Examples:
   bit-for-bit because consumers read the values off the ``Mixture``
   and depend on them not changing silently.
 * ":meth:`La13511Case.to_geometry` returns a
-  :class:`StructuredGeometry` with the right geometry" is a software
+  :class:`~orpheus.geometry.domain.Domain` with the right geometry" is a software
   invariant of the case-to-geometry interface.
 
 These are all **foundation-tagged** because they don't claim

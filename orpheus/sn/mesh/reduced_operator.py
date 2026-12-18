@@ -67,7 +67,7 @@ name every one of them.  That is not an unfinished migration.
 
 ⚠ The exact patterns, the root, the occurrence semantics and the
 positive control are published **as a runnable predicate rather than a
-table of counts**, at ``docs/theory/foundations/structured_geometry.rst``
+table of counts**, at ``docs/theory/foundations/connection_coefficients.rst``
 ``§connection-coefficient-census``.  Do not copy counts back here: a
 control's value carries no part of the argument (only its non-zeroness
 does), and it moves under any edit to those packages — including this
@@ -89,7 +89,7 @@ cylindrical mesh (``moc/geometry.py`` ``MOCMesh``), CP ships a real
 sphere (``cp/solver.py`` ``_setup_spherical``) and MC a real cylinder
 (``mc/solver.py`` ``MCMesh``) — all three with no α anywhere.  Full
 argument and falsification conditions:
-``docs/theory/foundations/structured_geometry.rst``,
+``docs/theory/foundations/connection_coefficients.rst``,
 "Who needs a connection coefficient — and who does not".
 
 Per Cardinal Rule 2 (architecture), this primitive **MUST NOT** be
@@ -192,7 +192,7 @@ See also
 * :class:`~orpheus.transport.spatial.scheme.StreamingTerms` — the packet this
   operator's :meth:`~ReducedStreamingOperator.streaming_terms` produces, now
   beside the scheme contract that consumes it.
-* :doc:`/theory/foundations/structured_geometry` — the architecture page; see
+* :doc:`/theory/foundations/connection_coefficients` — the architecture page; see
   "Connection coefficients (reduced streaming operator)".
 """
 

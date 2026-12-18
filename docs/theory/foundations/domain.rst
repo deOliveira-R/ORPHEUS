@@ -27,6 +27,12 @@ Key facts
   problem binds an exterior condition to it (:ref:`domain-deck-admission`).
 * **One domain, one spelling.** An end of a level that the box makes idle is
   refused, so two values never describe one domain (:ref:`one domain, one spelling <domain-one-spelling>`).
+* **A one-axis domain is spelled by its factory.** ``Domain.slab``, ``Domain.cylinder`` and ``Domain.sphere`` take the breakpoints,
+  one material id per region and the roles of the faces; the coordinate word is the group of the orbit space, read back by
+  :func:`~orpheus.geometry.spatial_group.coord_of` where a word is still the key, and the retired one-axis geometry class has no member
+  on a domain (:ref:`domain-one-axis`).
+* **The measure of a domain is its orbit volume.** The face areas and the cell measures of a mesh of a domain are the density and the
+  cell measures of ``domain.quotient.orbit_volume``; the density is the area of the orbit in closed form (:eq:`manifold-orbit-volume`).
 
 * **A face is a pair of integers.** A face of an axis-aligned box in the
   orbit space :math:`\Sigma` is a codimension-1 cell of the box's cubical
@@ -226,9 +232,9 @@ role on a face that is not a face of the domain or a face without a role, and a
 deck that is not admitted. The eight factories (``slab``, ``cylinder``,
 ``sphere``, ``uniform_boundary``, ``from_homogeneous``, ``from_thicknesses``,
 ``wigner_seitz_pin_cell``, ``pwr_slab_half_cell``) build the one-dimensional
-domains from a coordinate word and its breakpoints through one body, and they
-agree member by member with the layered geometry they stand beside
-(``tests/gates/geometry/test_domain_parity.py``). Each keys its roles by face
+domains from a coordinate word and its breakpoints through one body; their
+laws, the faces read off the box, the cell measures and the face areas are
+gated in ``tests/gates/geometry/test_domain_factories.py``. Each keys its roles by face
 from the start: ``slab`` reads ``left`` and ``right`` as the faces
 :math:`(0, -1)` and :math:`(0, +1)`, ``cylinder`` and ``sphere`` read ``outer``
 and, for a hollow body, ``inner`` the same way, and ``from_thicknesses`` takes a
@@ -580,3 +586,435 @@ its translation axes), never the section's chamber nor the domain's code
 (``tests/gates/geometry/test_domain_population.py``). The hand-built gates of
 each object, with the mutation each reddens on, are
 ``tests/gates/geometry/test_domain.py``.
+
+.. _domain-one-axis:
+
+The one-axis domain: coordinate word, breakpoints, materials, roles
+===================================================================
+
+The description of a layered body that a reference solver or a mesher reads is a :class:`~orpheus.geometry.domain.Domain` of one axis:
+an interval of positions in one coordinate system, cut into material intervals, with a role at every face of its box that is a boundary.
+It is the four data of the domain, spelled by the factory of the coordinate word:
+
+.. list-table:: The four data of a one-axis domain
+   :header-rows: 1
+   :widths: 16 34 50
+
+   * - Datum
+     - Type and constraint
+     - What it carries, and why it is spelled this way
+   * - ``quotient``
+     - the orbit space of :math:`\mathbb{R}^3` by the group of the coordinate word, a
+       :class:`~orpheus.geometry.manifold.FlatQuotient`; any other kind of orbit space is a ``TypeError`` (an unconditional check, so a
+       domain never reaches the orbit volume or the angular chart of an orbit space that has none)
+     - The measure of an interval (length, annulus area, shell volume) and the topology of its boundary. The factories take the word
+       from the method that names it, ``slab``, ``cylinder`` or ``sphere``, so a domain and the mesh built from it cannot disagree on the chart.
+   * - ``regions``
+     - a partition of the box in the section: at least two breakpoints, finite, strictly increasing, with the first at or above the
+       origin on a radial word (a box that leaves the closed chamber is refused); stored as floats bit for bit as given, except that
+       ``-0.0`` is stored as ``+0.0``
+     - The positions :math:`r_0 < r_1 < \dots < r_R` where one material interval ends and the next begins, the first and the last being the
+       ends of the box. A slab admits any :math:`r_0`, since a position on a line has no preferred origin.
+   * - ``materials``
+     - one ``int`` per region; a ``bool`` or a ``float`` is a ``TypeError``, a wrong count a ``ValueError``
+     - The key of the material filling :math:`[r_k, r_{k+1}]`, into the ``materials`` mapping that consumers receive beside the domain.
+       Inside-out on a cylinder or a sphere, left to right on a slab. Adjacent intervals may share a material.
+   * - ``roles``
+     - a mapping keyed by :class:`~orpheus.geometry.face.Face`, one entry for each face of the box off the walls of the orbit space,
+       each a deck (:class:`~orpheus.geometry.deck.MirrorDeck`, :class:`~orpheus.geometry.deck.TranslationDeck`) or an ``int`` tag
+     - The role each boundary face carries (:ref:`domain-face-role`).
+
+The factories keep the keyword names of the class they replaced: ``Domain.slab(breakpoints, mat_ids, left=, right=)``,
+``Domain.cylinder`` and ``Domain.sphere(breakpoints, mat_ids, outer=, inner=)`` (``inner`` only on a hollow body),
+``Domain.uniform_boundary(coord, breakpoints, mat_ids, role)``, ``Domain.from_homogeneous(width, boundary)``,
+``Domain.from_thicknesses(coord=, thicknesses=, mat_ids=, roles=, r_0=)`` and the two conventional pin-cell shapes
+``Domain.wigner_seitz_pin_cell`` and ``Domain.pwr_slab_half_cell``. What a one-axis domain no longer carries as a member is
+what is derived from the four: the breakpoints are ``domain.regions.factors[0].breakpoints``, the material ids ``domain.materials``,
+the roles ``domain.roles`` (one per face, not one per boundary point in a tuple), the tags ``tags_of(domain.roles.values())``, the cell
+measure ``domain.quotient.orbit_volume.cell_measures``, and a domain is hollow when its word is radial and its first breakpoint positive.
+A coordinate string is refused at the door of the group: ``group_of reads a CoordSystem, got str``. (The retired class refused the kind
+tags ``"SLB"``, ``"CYL"`` and ``"SPH"`` with a message that named the three members of ``CoordSystem`` that replaced them; the text is kept in
+``tests/gates/_retired/rows_w6_u7b.py``.)
+
+**The domain never interprets a role.** It checks that each entry is a deck or a tag, that the orbit space admits the deck and that
+every face of the box off the walls has one role; what a tag means (what a white wall does to the returning flux, whether a method supports
+an albedo) is the binding's, a condition per tag supplied with the problem, and each method's realizer table, which answers admission and
+realization together at the method's own door (:ref:`bc-architecture-of-record`). The geometry layer cannot hold the response even if it
+wanted to: the response is the transport layer's vocabulary (an affine map on a face's half-traces), and imports flow only from more
+knowledge to less (:ref:`architecture-layering`).
+
+**What is not here, and where it lives instead.** No cell counts and no discretisation rule: those are the mesh layer's, the interval rules
+a ``Mesher`` applies (:ref:`mesh-contract`). No critical dimension: that is a registry's truth record. No group count: that is the
+materials'. No infinite medium: an infinite medium is either a problem with no geometry or a finite domain with mirror decks.
+
+A declaration for each shape of boundary:
+
+.. code-block:: python
+
+   from orpheus.geometry import Domain
+   from orpheus.geometry.deck import tags_of
+
+   # A bare sphere: one region, one role at the outer surface (the tag 0).
+   sphere = Domain.sphere((0.0, 2.872), (0,), outer=0)
+   assert (sphere.box.lower, sphere.box.upper) == ((0.0,), (2.872,)) and len(sphere.faces) == 1
+
+   # A reflected slab (reflector | core | reflector): two faces, one tag.
+   slab = Domain.slab((0.0, 0.5, 2.5, 3.0), (1, 0, 1), left=0, right=0)
+   assert slab.regions.factors[0].breakpoints == (0.0, 0.5, 2.5, 3.0) and len(slab.faces) == 2
+
+   # A hollow sphere: an inner and an outer role, two tags.
+   shell = Domain.sphere((0.5, 1.0, 2.0), (1, 0), outer=0, inner=1)
+   assert (shell.box.lower, shell.box.upper) == ((0.5,), (2.0,))
+   assert tags_of(shell.roles.values()) == frozenset({0, 1})
+
+Two faces carrying the same tag, as the slab's do, are two faces of one exterior model: the binding gives one condition to the tag, and the
+symmetry of the domain (:ref:`domain-colouring-symmetry`) is what makes that a checked statement.
+
+
+.. _domain-face-role:
+
+The face role: a deck or a tag
+------------------------------
+
+A role says what the face is: a **deck** (``MirrorDeck``, ``TranslationDeck``) says the domain continues across the face, by a reflection or by
+a translation, and a **tag** (an ``int``) says the domain ends there and names the exterior model the problem binds to the face. A deck on a
+face of a radial orbit space is a :class:`~orpheus.geometry.deck.DeckError` (a face on the wall of the orbit space is not a boundary at all and
+carries no role), and a translation needs a translation on the opposite face (:ref:`domain-deck-admission`). A tag is an integer and never a
+typed function, so a domain always has content identity (:ref:`content-identity`), whatever the exterior model is, and a role is the exact twin
+of a material id. The tags the faces carry, with the decks excluded, are ``tags_of(domain.roles.values())``; the exterior of a reference
+specification must cover them exactly (:ref:`reference-specification`).
+
+.. _domain-derived-boundary:
+
+The boundary is derived, not declared
+-------------------------------------
+
+The faces of a domain are the faces of its box off the walls of the orbit space (:ref:`domain-faces`), and nothing else is stated: a slab has
+two (``xmin`` and ``xmax``), a hollow cylinder or sphere has two (the inner and outer surface), and a solid one has one, the outer surface,
+because the axis or the centre of a radial orbit space is a wall of its chamber and not a boundary. ``Domain.faces`` is that inventory,
+``Domain.roles`` is keyed by exactly it, and a role given at the centre is refused as a face that is not one. A hollow body without a role at
+its inner face and a slab with one role are refused for the same reason: the keys are not the faces.
+
+.. _domain-colouring-symmetry:
+
+The symmetry: read from the domain, never from the mesh
+-------------------------------------------------------
+
+The symmetry of a domain is :attr:`Domain.symmetry <orpheus.geometry.domain.Domain.symmetry>`, a
+:class:`~orpheus.geometry.symmetry.Realization` generated at the origin and moved to the box (:ref:`domain-derived-groups`): the isometries
+of the box that preserve the orbit space, the material colouring of its regions and the role colouring of its faces. It is derived on demand and
+never stored. The colouring symmetry that a mesh carries, :class:`~orpheus.geometry.colouring.ColouringSymmetry`, is a second object with a
+second reader: ``Mesh1D.symmetry`` and ``MaterialMesh.symmetry`` still compute it from the cells and the face roles of the mesh, and the two are
+compared against hand-written tables of the group the body must have, never one against the call that produced the other (a slab with one
+material and equal roles has the identity and the mirror that swaps its two faces; a body whose two faces carry different tags has only the
+identity; three partitions of one domain have one group).
+
+.. _domain-stored-breakpoints:
+
+Breakpoints are stored, never re-derived
+----------------------------------------
+
+The breakpoints of a domain are floats stored bit for bit as given. A factory that builds them from thicknesses
+(``Domain.from_thicknesses``) takes the left fold of the thicknesses from :math:`r_0` once, at construction, and stores the result: the
+thicknesses ``(0.1, 0.5, 0.1, 0.2)`` give the last breakpoint ``0.8999999999999999``, and the width of the right reflector of a layered slab,
+:math:`r_3 - r_2`, is a difference of two rounded sums that is not in general bit-equal to the left one. A reader that needs "equal widths"
+therefore asks for them up to the rounding of the breakpoints and not bitwise (:ref:`reference-bodies`). Re-deriving the breakpoints
+from the widths at each read would give a second spelling of one quantity.
+
+.. _domain-history:
+
+Development history
+===================
+
+Reverse-chronological (latest first) changelog of this page's subject,
+the geometry value. Entries marked *(in development)* live on an
+unmerged feature branch and have no landed merge-to-``main`` hash yet;
+trust ``git`` over this table for merge status.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 54 10 26
+
+   * - When
+     - Milestone
+     - Issue
+     - Where
+   * - 2026-12-18
+     - **The domain replaces the structured geometry.** ``StructuredGeometry`` retired into :class:`~orpheus.geometry.domain.Domain`
+       everywhere (the mesher, the specification, CP, MoC, MC, the references, the examples); its coordinate word, breakpoints, material
+       ids and roles became the domain's quotient, regions, materials and roles. The orbit volume's density became the closed-form area
+       of the orbit, ``(|W|/2) S_(p-1) r**(p-1)``, so the face areas and the 2-D cell volumes of the meshes read it, and
+       ``compute_areas_1d``, ``compute_volumes_2d`` and ``CoordSystem.measure_density`` retired. ``SlabPinCell`` and ``ConcentricPinCell`` became
+       two periodic cells of a 2-D Cartesian domain (``slab_pin_cell`` and ``concentric_pin_cell``). No numerical value moved; the two recorded
+       digests that walked the class moved to the digests of the domain, computed by a second encoder written by hand.
+     - —
+     - not yet merged
+   * - 2026-10-24
+     - **The geometry declares a deck or a tag per face, never a boundary
+       model.** ``StructuredGeometry.boundaries`` became ``face_roles``:
+       a ``MirrorDeck`` or a ``TranslationDeck`` where the domain
+       continues across a face, an ``int`` tag where it ends, the exact
+       twin of a material id. The ``BC`` tag, ``BoundaryTraceLaw``, the
+       seven registered laws with ``LawSum`` and ``LawScaled``, the
+       ``BoundaryRealizer`` Protocol and the string registries retired
+       from the geometry layer (``orpheus/geometry/boundary/``): the
+       exterior model is the transport layer's one affine wall condition,
+       bound to the tags where the method is known, with one realizer
+       table per method answering admission and realization together.
+       ``Mesh1D`` and ``Mesh2D`` store a ``FaceRoles`` (``FaceLaws``
+       retired, ``outer_law`` became ``outer_role``); the axis slots
+       became ``role_low``, ``role_high``, ``role_outer`` and
+       ``role_inner``, the last the hollow inner tag the radial axis
+       carries and its trace inventory does not list. The geometry gained
+       ``symmetry``, the colouring stabiliser read from its breakpoints,
+       material ids and end roles
+       (:ref:`domain-colouring-symmetry`), and
+       ``wigner_seitz_pin_cell`` became ``cylinder(outer=0)`` with the
+       white wall bound by its consumer. The hollow-body and CP guards
+       moved into the realizer tables as ``Refused`` rows. The
+       fingerprint's hollow-sphere digest moved (``eea5d62f`` to
+       ``42c18f89``). The retired names and their successors:
+       :ref:`bc-wave2-crosswalk`; the candidate refused:
+       :ref:`mesh-contract-refuted`, 10.
+     - #511, #513, #514
+     - the carve's range ``6b090ff9`` (slice S1) to ``471c4737``;
+       specification ``.claude/plans/wave2_boundary_carve.md``
+   * - 2026-10-10
+     - **Three generators read the body classification.** ``Billiard``,
+       the trajectory resolvent's generator, was deleted with its family
+       at P1 step (e2) of the characteristic reference campaign, with 12
+       of the 59 rows of the reference-body gates. Its successor, the
+       characteristic reference, reads a body as breakpoints and a
+       region map and a wall from its law's factors, so it serves the
+       hollow and layered bodies and the white walls without the
+       classification.
+     - #405
+     - ``5aa8cb88``
+   * - 2026-10-08
+     - **The eigen gauge is declared on the question.** ``Eigen`` gained
+       ``gauge``, the production an eigen flux is scaled by; the
+       specification resolves it, defaulting to ``EIGEN_GAUGE`` (fission
+       and (n,2n) emission, S\ :sub:`N`'s functional) and to ``None``
+       where nothing produces. The references read it; the production
+       solvers follow in #517. Ruling: the user, 2026-10-08, after the
+       characteristic reference's fission-only gauge was found to differ
+       from S\ :sub:`N`'s (:ref:`question-values-gauge`).
+     - #405, #517
+     - ``fe977a90``
+   * - 2026-10-02
+     - **The reference specification: a question with its materials,
+       keyed, and the layer it is posed at is its type.**
+       :mod:`orpheus.specification` landed with
+       ``InfiniteMediumSpecification(material_id, mixture, question)``,
+       posed on energy alone, and ``GeometrySpecification(materials,
+       geometry, question)``, admitted in a canonical form (spectators
+       dropped, every key resolved to explicit non-zero cells, the datum
+       fitted to the problem's groups, regions and readable coordinates),
+       with the coordinates :class:`~orpheus.data.cells.Channel` and
+       :class:`~orpheus.data.cells.CellCoefficient` in ``data`` and
+       :class:`~orpheus.geometry.extent.GeometryExtent` in ``geometry``,
+       :meth:`Symbolic.depends_on
+       <orpheus.numerics.mesh_free_function.Symbolic.depends_on>`, and the
+       group-count rule's one home, :meth:`Materials.uniform_group_count
+       <orpheus.data.materials.Materials.uniform_group_count>`, with
+       ``InconsistentMaterialsError`` moved from ``transport`` to
+       ``data`` (no shim). Ruled the same day (the user): the cells are the
+       three emission channels, an extent is one interval's width, the
+       nuclide density is deferred, and the infinite medium is the point
+       in phase space, so the first build's ``geometry | None`` and the
+       proposed geometry value for the infinite medium were both retired
+       for a second type. Record:
+       :ref:`reference-specification`.
+     - #405
+     - ``29fe4266`` (the specification), ``eaa74163`` (the two types),
+       ``2bc2e8c2`` (the re-review fixes), ``65b533fe`` (the physics docs)
+   * - 2026-10-02
+     - **What is asked is a physics-free value, and a real number has one
+       definition.** :mod:`orpheus.numerics.question` landed with
+       ``Eigen(parameter, point, mode)``, ``FixedSource(source, point)``,
+       ``Response(detector, point)`` and the modes ``Fundamental`` and
+       ``Nearest``, content-identity values admitted at construction.
+       Ruled the same day (the user): a parameter's direction is a set of
+       reaction-grid cells scaled together, the point is a frozen mapping
+       of offsets from the physical value, and the adjoint fixed-source
+       question is its own type, with no adjoint flag on any value. The
+       2026-09-25 cases ``Eigen(k)``, ``Eigen(c)``, ``FixedSource(σ)`` and
+       ``CriticalParameter``, each with a forward and an adjoint, were
+       retired before any was built. ``orpheus/geometry/scalars.py``
+       moved to ``orpheus.numerics.scalars`` (no shim; since 2026-10-22
+       :mod:`orpheus.values.scalars`) and became the
+       one conversion the parsers, the encoder and ``Mixture`` make; the
+       frozen encoder refuses a ``MappingProxyType`` part. Records:
+       :ref:`question-values`,
+       :ref:`content-identity-one-real-parser`.
+     - #405, #559, #561
+     - ``6b179059``, ``31a2dc46``, ``8122abc6``, ``1fde7b59`` on ``main``
+   * - 2026-10-02
+     - **The source and the detector a specification states are
+       mesh-free functions.** :mod:`orpheus.numerics.mesh_free_function`
+       landed with ``RegionwiseConstant`` (a per-(region, group) table on
+       the angle-integrated space) and ``Symbolic`` (one SymPy expression
+       per group on phase space, stored as ``srepr`` text, the SymPy
+       version a content part, the text parsed through an AST whitelist,
+       only real scalar functions admitted, isotropy decided by
+       substitution). Ruled the same day (the user): the :math:`4\pi` is
+       the measure, so a table's role picks its arrow into phase space,
+       the section for a source and the retraction's adjoint for a
+       detector, and neither type carries a density.
+       :attr:`CoordSystem.angular_chart
+       <orpheus.geometry.coord.CoordSystem.angular_chart>` declares the
+       chart per coordinate system (no azimuth reference on the sphere).
+       Branch 1: :mod:`orpheus.derivations.common.angular_measure`. SymPy
+       became a core dependency. Record:
+       :ref:`mesh-free-functions`.
+     - #405
+     - ``61f82a18`` on ``main``
+   * - 2026-10-02
+     - **Equality and hash are content, through one encoder.**
+       ``orpheus.numerics.content`` landed (since 2026-10-22
+       :mod:`orpheus.values.content`): ``encode``,
+       ``content_digest`` (blake2b-256), ``ContentlessError`` and the
+       ``ContentIdentity`` mixin, with a schema tag per class (the
+       user's ruling of 2026-10-01: a key covers the schema, so an
+       entry written under an older schema misses) and canonical forms
+       that follow ``==`` (the user's ruling of 2026-10-02). ``Mixture``,
+       ``Materials`` (no longer compared by identity; ids coerced to
+       ``int``; picklable), ``BC`` (hashable, read-only real-valued
+       ``params``), every boundary law with ``LawSum`` and
+       ``LawScaled``, ``StructuredGeometry``, ``FaceLaws`` (no longer
+       equal to a plain ``dict``), ``CellEdges``, ``Mesh1D`` (hashable)
+       and ``Mesh2D`` (read-only copied arrays, ``==`` works) moved onto
+       it, with the ``Axis`` family and the five space-name digests.
+       NaN is refused when a value is constructed. ``FrozenMapping``
+       became the one frozen mapping (``Materials.mixtures``,
+       ``BC.params``, and the base of ``FaceLaws``), ``name_digest`` the
+       one space-name digest, and pickling goes through the constructor.
+       The encoder refuses a mutable part, an identity-compared
+       dataclass and a complex array. Retired:
+       ``Axis._identity_key``, ``Axis._structural_bytes``, the axis's
+       ``content_parts`` overrides, ``Mixture._identity_key``,
+       ``Mesh1D``'s hand-written ``__eq__``, the ``MappingProxyType``
+       stores and ``__reduce__`` methods of ``Materials`` and ``BC``,
+       and the ``BC`` branch of ``MaterialMesh``'s law key. Gates:
+       spec §1.5 of ``.claude/plans/reference_p1_spec.md``; record:
+       :ref:`content-identity`.
+     - #405
+     - ``a5113ac0`` on ``main``
+   * - 2026-09-30
+     - **CP's slab left face is the mirror its kernel computes.** The
+       guard ``_refuse_a_law_cp_drops`` admitted a slab whose left law
+       equalled its right law, on the claim that equal laws are what CP
+       computes; Census A measured a white left law solved as a mirror
+       (CP 1.212883 against S\ :sub:`N` reflective | white 1.212884 and
+       white | white 1.212537), so the guard now admits only a reflective
+       left law, and the CP gates declare it (the test helper
+       ``cp_body``). Ruling: the user, 2026-09-30,
+       ``.claude/plans/boundary_law_ontology.md``, "Third exchange".
+     - #513
+     - ``8f9300b2`` on ``main``
+   * - 2026-09-30
+     - **No boundary law is undeclared.** ``None`` retired as a boundary
+       declaration everywhere: ``Mesh2D``'s four ``bc_*`` fields gave
+       way to ``face_laws``, a mapping from face name to law over the
+       inventory the 1-D topology law derives axis by axis; the axis
+       classes' laws became required and parsed; one element parser,
+       ``parse_boundary_law``, replaced ``_check_boundary_declaration``
+       (which admitted ``None``). The S\ :sub:`N` entries'
+       ``boundary_condition=`` parameter, the ``_apply_default_bcs``
+       fill, the axes' ``with_uniform_bc`` and the shared resolver's
+       reflective default retired; ``pwr_pin_2d`` takes a required
+       ``law``. After review, both meshes store one ``FaceLaws`` (a
+       frozen, ordered, picklable mapping from face name to law) over
+       one inventory rule, ``face_inventory``: ``Mesh1D``'s positional
+       tuple and ``boundary_faces`` (renamed ``boundary_points``) and
+       ``Mesh2D.boundary_faces`` retired; ``wigner_seitz_pin_cell`` and
+       ``pwr_slab_half_cell`` lost ``boundaries=``, their laws being
+       part of the model. Rulings: the user, 2026-09-29 and 2026-09-30,
+       P1 step 3c of ``.claude/plans/reference_cache.md``; the refused
+       candidates are 5 to 9 of :ref:`mesh-contract-refuted`.
+     - #405
+     - ``4318adc5``
+   * - 2026-09-29
+     - **The mesh refines the geometry, and a Mesher builds it.** The
+       measure got one definition, ``CoordSystem.measure``, asked
+       through the geometry. The interval rules (``CellsByCount``,
+       ``CellsByMaxWidth``, ``Refined`` as ``k * rule`` for :math:`k` a
+       power of two, ``CellEdges``) and the spacing rules
+       (``EqualWidth``, ``EqualVolume``, one body in the measure
+       coordinate) replaced ``RegionMesh``; one rule or one per interval,
+       so mixed spacing became spellable. ``Mesh1D`` became
+       ``(coord, edges, volumes, mat_ids, face_laws)`` with no geometry,
+       stored volumes checked against the measure within :math:`2p + 5`
+       ulp, and one declared law per boundary face; ``from_geometry``,
+       ``precomputed_volumes``, ``bc_left`` / ``bc_right``, the subdivision
+       helper and ``None`` as a ``Mesh1D`` face law retired. The
+       ``Mesher`` session (``partition``, ``refine``, ``mesh``) became the
+       only construction path. #495 was fixed at its root (on a slab the
+       two spacings are one body), and ERR-020's fix became the stored
+       share :math:`m/n`. The named-face geometry constructors
+       (``slab``, ``cylinder``, ``sphere``, ``uniform_boundary``,
+       ``from_homogeneous``) landed with it. Rulings: the user,
+       2026-09-29, P1 step 3 of ``.claude/plans/reference_cache.md``;
+       what was refuted on the way: :ref:`mesh-contract-refuted`.
+     - #405, #495, #539
+     - ``3a6468e6``
+   * - 2026-09-29
+     - **Each reference generator serves the bodies its solvers
+       solve.** The ``homogeneous_body`` reading, which refused every
+       multi-material or hollow geometry for all four generators,
+       retired in favour of
+       :func:`~orpheus.derivations.common.reference_body.reference_body`,
+       a total classification into four shapes, and one refusal door,
+       :func:`~orpheus.derivations.common.reference_body.refuse_unserved`.
+       ``Billiard`` gained reachable multi-region sphere, hollow
+       sphere and annulus arms, and a new multi-region cylinder arm;
+       ``MomentSpace`` gained the symmetric reflected slab, and the
+       cross-method adapter for Sood's problem 4 went through it
+       instead of calling the solver. The boundary laws joined what a
+       generator serves: one reader,
+       ``specular_albedo`` (retired at the wave-2 carve, slice S5),
+       turns a law into a specular albedo; ``Billiard``'s ``alpha``
+       parameter and ``with_alpha`` retired, and ``Spectrum``'s
+       ``_extract_R_refl`` with them. The multi-region sphere's
+       fixed-source arm lost a defect on the way (ERR-091). The step
+       closed #190 and #421.
+       Rulings: the user, 2026-09-29, P1 step 2b of
+       ``.claude/plans/reference_cache.md``.
+     - #405, #190, #421, #536
+     - ``1aab17a6``
+   * - 2026-09-29
+     - **The geometry value is (coordinate system, breakpoints,
+       material per interval, law per boundary point).** The string
+       kind tag (``"SLB"`` / ``"CYL"`` / ``"SPH"``), the ``Region``
+       class, and the ``regions``, ``bcs`` and ``n_endpoints`` fields
+       retired, with the tag maps ``_GEOMETRY_TO_COORD`` and
+       ``_GEOMETRY_TO_N_ENDPOINTS``. The law count became derived from
+       the topological boundary (so hollow cylinders and spheres became
+       declarable, and the S\ :sub:`N` / diffusion inner-law guard of
+       #511 landed with them); breakpoints became stored rather than
+       re-added from thicknesses; ``Mesh1D.from_geometry`` lost its
+       ``origin=`` argument (the first breakpoint is the origin); the
+       four one-material reference generators gained the shared
+       ``homogeneous_body`` reading, which refused the multi-material
+       geometry they had read as its first region's material. CP,
+       MoC and MC gained refusals of the laws they drop (#513, #514),
+       and the admitted S\ :sub:`N` inner law gained its void-cavity
+       witness. Rulings: the
+       user, 2026-09-29, P1 step 2 of ``.claude/plans/reference_cache.md``;
+       gates S2.1 to S2.5 of ``.claude/plans/reference_p1_spec.md``.
+     - #405, #511, #513, #514
+     - ``b91f1591``
+   * - 2026-05-04
+     - **Phase F: the geometry layer separates from the registry and
+       mesh layers.** ``StructuredGeometry`` was then a kind tag, a
+       tuple of ``Region(mat_id, outer_thickness_cm)`` and a tuple of
+       endpoint ``bcs`` whose length the tag fixed (``SLB`` 2, ``CYL``
+       and ``SPH`` 1, the centreline described as "implicit
+       reflective"). The endpoint count was justified by the billiard's
+       orbit-space rank, and hollow bodies were anticipated as new tags
+       (``HSPH``, ``ANN``). Both readings were superseded on
+       2026-09-29: the count follows from :math:`r_0`, not from the
+       coordinate system alone, so no new tag is needed, and the centre
+       of a solid body is an interior point, not a reflecting surface.
+     - —
+     - plan ``.claude/plans/dazzling-cuddling-boot.md``

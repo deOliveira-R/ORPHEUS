@@ -248,7 +248,7 @@ refuses anything else (a cylinder, a hollow or layered body, a
 reflecting law) through
 :func:`~orpheus.derivations.common.reference_body.refuse_unserved`; the
 table over the four reference generators is
-:ref:`structured-geometry-reference-body`.
+:ref:`reference-bodies`.
 
 The angular flux as an element of L²([0, R] × [-1, +1])
 --------------------------------------------------------
@@ -792,7 +792,7 @@ The pre-Phase-D ``TransportSolver`` Protocol (in
 ``orpheus.derivations.common.solver_protocol``) was retired in the
 architectural reset — it conflated continuous reference generators
 with discrete production solvers, which have functionally different
-roles. The reference solvers now consume :class:`StructuredGeometry`
+roles. The reference solvers now consume a one-axis :class:`~orpheus.geometry.domain.Domain`
 directly via their frozen ``__init__``; the production solvers
 consume ``(materials, mesh, params)`` via the canonical free
 functions ``solve_cp`` / ``solve_sn`` / ``solve_moc``.

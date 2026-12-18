@@ -100,7 +100,7 @@ deterministic solvers:
 1. **Base geometry** --- :class:`~orpheus.mesh.structured.Mesh1D` with
    ``CoordSystem.CYLINDRICAL``: a solid cylinder at the Wigner–Seitz
    radii with a reflective outer law, built with
-   :meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.cylinder`
+   :meth:`~orpheus.geometry.domain.Domain.cylinder`
    and meshed by a :class:`~orpheus.mesh.mesher.Mesher`
    (``solve_moc``'s default is
    :func:`~orpheus.moc.solver.default_pin_cell_mesh`).  Stores radial cell
@@ -138,7 +138,7 @@ Inverse Wigner-Seitz Geometry
 -----------------------------
 
 The base ``Mesh1D`` takes the radii of
-:meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell`,
+:meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`,
 which approximates the square unit cell (side = pitch) by a cylinder of
 equal area, under a reflective outer law (the Wigner–Seitz model's own
 law is white, which MoC does not link; ERR-093):
@@ -639,7 +639,7 @@ track linking of the square cell (:meth:`MOCMesh._link_tracks`); it is
 because MoC links its tracks by specular reflection at the walls of the
 square of area equal to the cylinder's (#547), a different shape from the
 declared cylinder.  A pin cell meshed for MoC is therefore built with
-``StructuredGeometry.cylinder(..., outer=0)`` and constructed with
+``Domain.cylinder(..., outer=0)`` and constructed with
 ``boundary_conditions={0: WallCondition.specular(1.0)}``;
 :func:`solve_moc` with no mesh binds that declaration to the default pin
 cell itself.  A specular wall of weight below one, a white wall, a vacuum
@@ -652,7 +652,7 @@ refused.
 square pin cell, so any other mesh (a slab, a sphere, a hollow
 cylinder) is refused at construction with ``NotImplementedError``
 naming #514, rather than reinterpreted. The table of what each method
-reads is :ref:`structured-geometry-hollow-inner-law`.
+reads is :ref:`hollow-inner-law`.
 
 For a pin cell with reflective BCs, each ray that exits through a cell
 wall re-enters as a reflected ray.  The outgoing angular flux from one
@@ -1302,7 +1302,7 @@ geometry class for the square cell + annuli combination.
 
 **Advantage of the current approach:** The same cylindrical radii,
 those of
-:meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell`,
+:meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`,
 serve CP, SN, MC and MOC; only the outer law differs by method (white
 for CP's Wigner–Seitz model, reflective for MoC's ray links).  The pitch
 is encoded in the outer Wigner-Seitz radius, and each solver's augmented

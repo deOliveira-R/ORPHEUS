@@ -91,17 +91,18 @@ The population-control functions
 Geometry
 --------
 
-Two concrete :class:`~orpheus.mc.solver.MCGeometry` implementations
-ship with the module:
+A periodic square cell is a two-dimensional Cartesian :class:`~orpheus.geometry.domain.Domain` on the pitch box
+:math:`[0, p]^2` with a translation deck on each of its four faces, built by four functions of the module (a
+:class:`~orpheus.mc.solver.MCMesh` is the other geometry the solver takes):
 
-* :class:`~orpheus.mc.solver.ConcentricPinCell` — nested annuli
+* :func:`~orpheus.mc.solver.concentric_pin_cell` ``(radii, mat_ids, pitch)`` — nested annuli
   inside a square lattice, material looked up by radial distance
-  from the cell centre.
-* :class:`~orpheus.mc.solver.SlabPinCell` — Cartesian slab layout
-  (the ``default_pwr`` constructor lays down the mirrored FULL cell
+  from the cell centre; :func:`~orpheus.mc.solver.default_concentric_pin_cell` is the standard PWR pin cell.
+* :func:`~orpheus.mc.solver.slab_pin_cell` ``(boundaries, mat_ids, pitch)`` — Cartesian slab layout
+  (the :func:`~orpheus.mc.solver.default_slab_pin_cell` function lays down the mirrored FULL cell
   ``cool | clad | fuel | clad | cool`` of the
-  :meth:`StructuredGeometry.pwr_slab_half_cell
-  <orpheus.geometry.structured_geometry.StructuredGeometry.pwr_slab_half_cell>`
+  :meth:`Domain.pwr_slab_half_cell
+  <orpheus.geometry.domain.Domain.pwr_slab_half_cell>`
   geometry used by the deterministic solvers — its default boundaries
   ``[0.7, 0.9, 2.7, 2.9]`` at ``pitch = 3.6`` are the half-cell's
   ``fuel_half = 0.9`` / ``clad_thick = 0.2`` / ``cool_thick = 0.7``

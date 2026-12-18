@@ -124,7 +124,7 @@ vacuum tag on both faces (the 2-D manufactured boxes of the same module
 carry it on all four), because the manufactured solution vanishes on the
 boundary, and the caller binds that tag to ``WallCondition.vacuum()``, which
 the Problem realizes to the zero map on each face.  The entry supplies no
-condition of its own (:ref:`structured-geometry-no-default-law`).  In the
+condition of its own (:ref:`mesh-contract-no-default-law`).  In the
 1-D cumprod path, the recurrence starts from zero; in the 2-D wavefront
 path, the incoming-face angular fluxes stay at their zero initialisation
 (the zero map contributes nothing to them).
@@ -1407,7 +1407,7 @@ longer a prerequisite for retiring the clamp.  The equation-of-record now
 carries the geometry in the **partition**
 (:eq:`angular-cell-partition`), not in the closure
 (:eq:`morel-montry-closure`) — see
-:doc:`/theory/foundations/structured_geometry`, whose
+:doc:`/theory/foundations/connection_coefficients`, whose
 :ref:`sn-tau-absorber-retirement` section holds the full refutation, the
 solve-free ν-closure evidence, and the honest accuracy trade.
 
@@ -1452,7 +1452,7 @@ norm is the wrong instrument for a closure decision.  The cylinder's
 side of the story, including the solve-free ν-closure diagnostic that
 *can* discriminate a derived τ from a fabricated one, is at
 :ref:`sn-tau-absorber-retirement` in
-:doc:`/theory/foundations/structured_geometry`.
+:doc:`/theory/foundations/connection_coefficients`.
 
 Iso solves are unchanged in real
 arithmetic (the clamp is silent on flat-in-:math:`\mu` fields) but
@@ -1590,7 +1590,7 @@ Closing the cylinder floor entirely would require a genuine 2-D
    floor and attributed it to half-angle-thread interpolation, not an open
    work item.  Full treatment:
    :ref:`sn-tau-absorber-retirement` in
-   :doc:`/theory/foundations/structured_geometry`.
+   :doc:`/theory/foundations/connection_coefficients`.
 
 **The sphere–cylinder asymmetry.**  The sphere DOES have a pre-floor
 :math:`\mathcal{O}(h^2)` window: at S16 the coarse orders clear 1.99 and

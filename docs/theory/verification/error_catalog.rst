@@ -802,7 +802,7 @@ older entries classify against.
    against the measure of its cell within :math:`2p + 5` ulp, so a stored
    volume can be exact without being unchecked. The measure itself has
    one definition, ``CoordSystem.measure``
-   (:ref:`structured-geometry-mesh`).
+   (:ref:`mesh-contract`).
 
    **Test that catches it:**
    ``tests/gates/mesh/test_mesher.py::TestMeshingAGeometry::test_equal_volume_multi_region_invariant``
@@ -817,7 +817,7 @@ older entries classify against.
    ``tests/gates/mesh/test_partition.py::TestEqualVolume::test_measures_are_the_interval_measure_over_n``
    and ``::TestEqualVolume::test_each_interval_takes_its_own_share``.
    The four in ``test_mesher.py`` build their mesh through a
-   ``StructuredGeometry`` and a ``Mesher`` (``Mesh1D.from_geometry`` until
+   a one-axis ``Domain`` (then ``StructuredGeometry``) and a ``Mesher`` (``Mesh1D.from_geometry`` until
    P1 step 3b), as production does, and assert region by region
    that the cell volumes are EXACTLY equal (``==``, not a tolerance) and sum to
    the closed-form region volume at ``rtol=1e-14``. The multi-region meshes are
@@ -9099,7 +9099,7 @@ older entries classify against.
    pin cell carries.
 
    **What happened.**  With no mesh, ``solve_moc`` built
-   ``StructuredGeometry.wigner_seitz_pin_cell()`` and meshed it with a
+   ``Domain.wigner_seitz_pin_cell()`` and meshed it with a
    ``Mesher`` (10, 3 and 7 equal-volume cells). That cell's outer law is
    ``BC("white")``, and ``MOCMesh`` resolves the outer law against a
    registry holding only ``"reflective"``, so ``solve_moc(materials)``
@@ -9118,7 +9118,7 @@ older entries classify against.
 
    **Fix.**  :func:`~orpheus.moc.solver.default_pin_cell_mesh`: the
    Wigner–Seitz radii and materials under a reflective outer law, built
-   with ``StructuredGeometry.cylinder`` and the same 10 / 3 / 7 rule.
+   with ``Domain.cylinder`` and the same 10 / 3 / 7 rule.
    `[M]` 2026-09-30: ``solve_moc`` with every default argument runs, and
    returns :math:`k = 1.1267968960885864` on ``get_mixture`` A / A / B,
    one group (111 s).

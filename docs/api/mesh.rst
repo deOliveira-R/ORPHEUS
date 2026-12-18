@@ -123,7 +123,7 @@ measure of its cell, :meth:`~orpheus.geometry.coord.CoordSystem.measure`,
 within a band of :math:`2p + 5` ulp derived from the rounding of the
 edge placement (7 on a slab, 9 on a cylinder, 11 on a sphere), and
 refuses a non-positive volume. The derivation and its measurements are
-on :ref:`structured-geometry-mesh`.
+on :ref:`mesh-contract`.
 
 **Boundary roles on the faces.**
 Each boundary face of a structured mesh carries a role: a deck (the
@@ -146,7 +146,7 @@ endpoint too. ``None`` is not a role on
 any of them, as on a geometry: every declaration passes one element
 parser, :func:`~orpheus.geometry.deck.parse_face_roles`, and no consumer
 supplies a default for an unstated face
-(:ref:`structured-geometry-no-default-law`). The roles and the tags of a
+(:ref:`mesh-contract-no-default-law`). The roles and the tags of a
 mesh are geometry-layer concepts, documented on :doc:`/api/geometry`; the
 condition each tag carries, and its realization by each method, are on
 :doc:`/api/transport`.
@@ -156,7 +156,7 @@ Construction — the geometry to mesh path
 ----------------------------------------
 
 The 1-D construction path is **two-layered**: declare a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 (pure shape: a coordinate system, breakpoints, one material id per
 interval and one role per boundary
 point), then mesh it with a :class:`~orpheus.mesh.mesher.Mesher`:
@@ -172,11 +172,11 @@ the rules handed to the mesher.
 
 .. code-block:: python
 
-   from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry import Domain
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
-   geom = StructuredGeometry.sphere((0.0, 5.0), (0,), outer=0)
+   geom = Domain.sphere((0.0, 5.0), (0,), outer=0)
    mesher = Mesher(geom).partition(CellsByCount.uniform_volume(64))
    mesh = mesher.mesh
    finer = mesher.refine(2).mesh
@@ -192,11 +192,11 @@ mesher.
 
 This split is what lets **reference** solution generators (``CharacteristicDerivation``,
 ``MomentSpace``, ``Spectrum``, ``BasisSpace``) consume the
-:class:`StructuredGeometry` directly — they need no mesh — while
+a :class:`~orpheus.geometry.domain.Domain` directly — they need no mesh — while
 **discrete production** solvers (``solve_sn`` / ``solve_cp`` /
 ``solve_moc`` / ``solve_mc``) consume the resulting
 :class:`~orpheus.mesh.structured.Mesh1D`. The two conventional PWR
-shapes that ship as :class:`StructuredGeometry` classmethods, and the
+shapes that ship as :class:`Domain` classmethods, and the
 material ID convention, are on :doc:`/api/geometry`.
 
 Interval rules
@@ -228,7 +228,7 @@ system:
   :math:`r_k = \sqrt[3]{r_0^3 + (k/n)\,(r_n^3 - r_0^3)}`.
 
 The theory (the one measure, the volume band, the Mesher's design and
-the candidates it replaced) is :ref:`structured-geometry-mesh`.
+the candidates it replaced) is :ref:`mesh-contract`.
 
 .. note:: **Retired 1-D factory and mesh surfaces.**
 
@@ -237,7 +237,7 @@ the candidates it replaced) is :ref:`structured-geometry-mesh`.
    and ``slab_fuel_moderator`` from the factories module (then
    ``orpheus.geometry.factories``, now :mod:`orpheus.mesh.factories`).
    Their jobs were split between the geometry layer (the
-   :class:`StructuredGeometry` classmethods) and the mesh layer, then
+   :class:`Domain` classmethods) and the mesh layer, then
    ``Mesh1D.from_geometry`` with one ``RegionMesh`` per interval, which
    removed the old "a factory both shapes AND meshes the problem"
    conflation. P1 step 3 of #405 (2026-09-29) retired
@@ -281,7 +281,7 @@ Interval rules and spacing rules
 The 2-D mesh and its factory
 ----------------------------
 
-There is no 2-D :class:`StructuredGeometry` yet, so a
+The :class:`~orpheus.mesh.mesher.Mesher` meshes a domain of one axis only, so a
 :class:`~orpheus.mesh.structured.Mesh2D` is constructed directly from
 its edges, its material map and its roles:
 ``Mesh2D(edges_x, edges_y, mat_map, *, face_roles, coord=CARTESIAN)``.
@@ -314,7 +314,7 @@ order, so ``tuple(mesh.face_roles)`` is the inventory:
    assert mesh.face_roles.tags == {0}
 
 The design, the inventory table and the candidates it replaced are
-:ref:`structured-geometry-face-laws`.
+:ref:`mesh-contract-face-laws`.
 
 The one 2-D factory, :func:`~orpheus.mesh.factories.pwr_pin_2d`, builds
 a Cartesian ``Mesh2D`` on a uniform grid with material IDs assigned by

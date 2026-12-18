@@ -18,7 +18,7 @@ The region partition — one product of level cuts in a closed box
       role: "the one form of a finite cover of a box by regions: a product of level cuts, each factor cutting one real function of the points at interior values into intervals, with the interface convention (inner-owns), the two exterior codes of a level at a bounded end and the one exterior code of a product, the closed box, and the permutation of the regions under a rigid motion"
       code: [orpheus.geometry.region_partition]
       depends_on: [chart_and_chord]
-      related: [structured_geometry]
+      related: [domain]
 
 
 Key facts

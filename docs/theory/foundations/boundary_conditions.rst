@@ -624,7 +624,7 @@ is known. The role of a face is the sum ``FaceRole = DeckTransformation | int``,
 and anything else is a ``TypeError`` naming where. A ``bool`` is not a tag, for the reason it is not a material id.
 
 The geometry declares its roles at its constructors, which take a role per end face:
-:meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.slab` takes ``left`` and ``right``, ``cylinder`` and ``sphere`` take
+:meth:`~orpheus.geometry.domain.Domain.slab` takes ``left`` and ``right``, ``cylinder`` and ``sphere`` take
 ``outer`` and, for a hollow body, ``inner``. The inner face of a hollow body is a tag (ruling D5: a deck folds the domain onto
 itself and the cavity's face does not, so it is a true boundary, and no void region stands in for it; in 1-D radial geometry no face
 is a deck at all). A mesh stores the same roles, one per face over the inventory the coordinate system and the extent determine
@@ -664,17 +664,17 @@ that was refused, so a test compares the object and not a spelling. The code bel
 
 .. code-block:: python
 
-   from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry import Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.transport.boundary_conditions import WallCondition as W, bind, BoundaryError
 
    def mesh(left, right):
-       geometry = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=left, right=right)
+       geometry = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=left, right=right)
        return Mesher(geometry).partition((CellsByCount.uniform_volume(2), CellsByCount.uniform_volume(2))).mesh
 
-   symmetric = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 0), left=0, right=0)
+   symmetric = Domain.slab((0.0, 1.0, 2.0), (0, 0), left=0, right=0)
    print(symmetric.face_roles, len(symmetric.symmetry.elements))
    m = mesh(0, 1)
    print(dict(m.face_roles), len(m.symmetry.elements))
@@ -1509,10 +1509,10 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
    * - R14
      - ``face_laws``
      - ``face_roles`` (of a mesh, :class:`~orpheus.mesh.face_roles.FaceRoles`; of a geometry,
-       ``StructuredGeometry.face_roles``)
+       ``Domain.roles``)
    * - R14
      - ``boundaries (of a geometry)``
-     - :attr:`~orpheus.geometry.structured_geometry.StructuredGeometry.face_roles`
+     - ``Domain.roles``
    * - R14
      - ``bc_low``
      - :attr:`~orpheus.mesh.axis.AxisMesh.role_low`
@@ -7611,14 +7611,14 @@ mesher carries both onto the mesh's first and last face, keyed by the faces
 
 .. code-block:: python
 
-   from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry import Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
    xmin, xmax = Face.parse("xmin"), Face.parse("xmax")   # a face name enters through its one door
 
-   geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=MirrorDeck())
+   geometry = Domain.slab((0.0, 1.0), (0,), left=1, right=MirrorDeck())
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
    print(geometry.face_roles, sorted(geometry.tags))
    print(dict(mesh.face_roles))
@@ -7641,13 +7641,13 @@ method-agnostic: it holds no condition.
 
    **History: the tag was a** ``BC`` **and the geometry carried the law's
    name.** Until wave 2 the same step read
-   ``StructuredGeometry.slab((0.0, 1.0), (0,), left=BC("vacuum"),
+   ``Domain.slab((0.0, 1.0), (0,), left=BC("vacuum"),
    right=BC("reflective"))`` and ``mesh.face_laws`` held
    ``{"xmin": BC("vacuum"), "xmax": BC("reflective")}``. ``BC`` was a thin
    wrapper ``BC(kind: str, params: Mapping[str, float])`` whose kind named a
    boundary law, so the geometry already said what the exterior was and a
    misspelt kind was a runtime lookup failure of a later step. Its equality and
-   hash were its content (:ref:`structured-geometry-content-identity`).
+   hash were its content (:ref:`content-identity`).
 
 Step 2 — binding the tags to conditions
 ---------------------------------------
@@ -7849,7 +7849,7 @@ pair of wraps:
 
    from orpheus.geometry.deck import TranslationDeck
 
-   periodic = StructuredGeometry.slab((0.0, 1.0), (0,), left=TranslationDeck(), right=TranslationDeck())
+   periodic = Domain.slab((0.0, 1.0), (0,), left=TranslationDeck(), right=TranslationDeck())
    periodic_mesh = Mesher(periodic).partition(CellsByCount.uniform_width(10)).mesh
    wrapped = SNProblem(periodic_mesh, Quadrature.gauss_legendre(4), {0: mixture})
    print({face: (type(op).__name__, op.domain_face) for face, op in wrapped.bc.items()})
@@ -8230,7 +8230,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    from scipy.sparse import csr_matrix
 
    from orpheus.data.macro_xs.mixture import Mixture
-   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry import CoordSystem, Domain
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
@@ -8249,7 +8249,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    mixture = Mixture(SigT=np.array([1.0]), SigC=np.array([0.2]), SigL=np.zeros(1), SigF=np.zeros(1), SigP=np.zeros(1),
                      SigS=[csr_matrix(np.array([[0.8]]))], Sig2=[csr_matrix(np.zeros((1, 1)))], chi=np.zeros(1))
    quad = Quadrature.lebedev(17)
-   geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
+   geometry = Domain.slab((0.0, 1.0), (0,), left=1, right=2)
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
    problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
@@ -8421,7 +8421,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
 
    from orpheus.data.macro_xs.mixture import Mixture
    from orpheus.diffusion.zero_flux import ZeroFluxCondition
-   from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry import CoordSystem, Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
@@ -8433,7 +8433,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    mixture = Mixture(SigT=np.array([1.0]), SigC=np.array([0.2]), SigL=np.zeros(1), SigF=np.zeros(1), SigP=np.zeros(1),
                      SigS=[csr_matrix(np.array([[0.8]]))], Sig2=[csr_matrix(np.zeros((1, 1)))], chi=np.zeros(1))
    quad = Quadrature.lebedev(17)
-   geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
+   geometry = Domain.slab((0.0, 1.0), (0,), left=1, right=2)
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
    problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
@@ -9846,7 +9846,7 @@ is bound to. A face with a trace slot goes to the method's hook,
 meets the table through ``require``, which raises the same refusal. Every axis
 carries a role on each endpoint (``None`` is not a role, and the axis
 constructors refuse it), so the declaration is read verbatim and there is no
-default to fall back on (:ref:`structured-geometry-no-default-law`).
+default to fall back on (:ref:`mesh-contract-no-default-law`).
 
 The C4-era body of this loop was ``resolve_boundary_conditions``: for each label
 it read ``axes[label.axis_index].bc[label.endpoint]``, turned the tag into a law
@@ -10663,7 +10663,7 @@ None``) on the d-generic
   the declaration, on both surfaces: each axis declares a role (a deck or a
   tag) on each endpoint, the exterior conditions come from the
   ``boundary_conditions`` keyword, and no entry fills a face
-  (:ref:`structured-geometry-no-default-law`).
+  (:ref:`mesh-contract-no-default-law`).
 
 .. note::
 

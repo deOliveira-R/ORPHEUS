@@ -278,7 +278,7 @@ second layer has grown.
    ``Mesh2D`` carries ``face_roles`` over ``xmin``/``xmax``/``ymin``/``ymax``;
    both are one value, a :class:`~orpheus.mesh.face_roles.FaceRoles`. ``None`` is refused on both, and the solver supplies
    no default condition: every tag is bound
-   (:ref:`structured-geometry-no-default-law`).
+   (:ref:`mesh-contract-no-default-law`).
    See :ref:`boundary-conditions` for details.
 
 2. **The Problem** --- :class:`SNProblem` pairs the spatial mesh
@@ -797,7 +797,7 @@ Reproduce it by counting both constructors around a solve:
    import numpy as np
    from scipy.sparse import csr_matrix
    from orpheus.data.macro_xs.mixture import Mixture
-   from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry import Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
@@ -812,7 +812,7 @@ Reproduce it by counting both constructors around a solve:
                       SigP=np.array([0.12, 0.25]), SigS=[S],
                       Sig2=[csr_matrix(np.zeros((2, 2)))], chi=np.array([1.0, 0.0]))}
    nx = 200
-   geometry = StructuredGeometry.slab(
+   geometry = Domain.slab(
        (0.0, 10.0), (0,), left=MirrorDeck(), right=0,   # a mirror at x = 0, the vacuum tag 0 at x = 10
    )
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
@@ -1130,7 +1130,7 @@ The member list, once, so no second copy can drift:
   axis's), both
   face labels, and a radial axis's chart.  Then the ``mat_map``'s shape
   and bytes, and the materials as ``(id, mixture.content_digest)`` over
-  sorted ids (:ref:`structured-geometry-content-identity`).  An
+  sorted ids (:ref:`content-identity`).  An
   ``SNProblem`` appends the quadrature's own content key — nodes, weights,
   support, invariance group, exactness claim, level structure, folding —
   and ``type(scheme).__qualname__``.
@@ -1672,7 +1672,7 @@ The degenerate ordinates are those the half-range along the radial axis reads as
 ``abs_mu`` populated from the **global ordinate**
 :math:`|\eta|` on the streaming-terms packet (resolved through
 ``level_indices`` for cylindrical geometry — see
-:doc:`/theory/foundations/structured_geometry`, "Connection coefficients (reduced
+:doc:`/theory/foundations/connection_coefficients`, "Connection coefficients (reduced
 streaming operator)").  In this case
 :meth:`SNProblem.dag_walk
 <orpheus.sn.problem.SNProblem.dag_walk>` yields visits with
@@ -2033,7 +2033,7 @@ See also
 * :mod:`orpheus.transport.spatial.diamond` — the
   :class:`~orpheus.transport.spatial.diamond.DiamondDifference` concrete
   strategy.
-* :doc:`/theory/foundations/structured_geometry`, "Connection coefficients (reduced
+* :doc:`/theory/foundations/connection_coefficients`, "Connection coefficients (reduced
   streaming operator)" — the upstream side of the contract: where the
   per-cell, per-direction streaming-terms packet is built.
 

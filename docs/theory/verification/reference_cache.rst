@@ -20,7 +20,7 @@ The reference cache: a traced memo keyed on what ran
    Not owned here: the ontology of a reading, a claim and a certificate
    (readings_and_certificates.rst, verification-reference-architecture);
    the content encoder's canonical forms
-   (structured-geometry-content-identity); the trajectory resolvent's
+   (content-identity); the trajectory resolvent's
    reading (references/characteristic_origins.rst,
    characteristic-origins-history-reading); the slab routing's physics
    (references/peierls_nystrom.rst, theory-peierls-slab-polar-g5-routing).
@@ -587,7 +587,7 @@ mean different things.
 **Exact against content equality** (the user's ruling of 2026-10-04,
 Q2). The content encoder :func:`~orpheus.values.content.encode` follows
 ``==`` by the user's ruling of 2026-10-02
-(:ref:`structured-geometry-content-identity`): two values that are the
+(:ref:`content-identity`): two values that are the
 same physics are one value. A function can still tell such values apart,
 so a key that followed ``==`` could serve one call another call's answer.
 :func:`~orpheus.values.content.encode_exact` is the same walk of the
@@ -2585,7 +2585,7 @@ should hold the mixture so that its content can key a memo) does not
 arise, and ``ExactInfiniteMediumDerivation`` kept its one field,
 ``medium``. Since 2026-10-08 it carries a second, ``gauge``, the
 production per unit flux of each group that the question declares
-(:ref:`structured-geometry-question-values-gauge`); its content is still
+(:ref:`question-values-gauge`); its content is still
 derived from the specification, and the rule above does not change.
 
 The rule this ruling sets for later clients: **a reading cheaper than one
@@ -2866,7 +2866,7 @@ are unchanged.
 *The posing.* ``_given_by_the_door``, beside the in-process ``_given`` in
 ``tests/gates/derivations/test_characteristic_reading.py``, takes
 ``_given``'s arguments and returns its type. It poses a
-``GeometrySpecification``: a solid ``StructuredGeometry`` behind one outer
+``GeometrySpecification``: a solid one-axis ``Domain`` behind one outer
 tag (bound in the ``exterior`` to the vacuum wall at albedo 0, a partial specular wall otherwise), pure
 absorbers of the row's total cross sections, and the question
 ``FixedSource(RegionwiseConstant(q))``. It reads that specification at the

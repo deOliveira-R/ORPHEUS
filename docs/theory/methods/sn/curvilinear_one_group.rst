@@ -772,7 +772,7 @@ laundered into a finite wrong answer) or a quadrature incompatible
 with the arm's edge convention (a raw 3-D ``level_symmetric`` rule on
 the 1-D spherical arm — 23 of 24 :math:`\tau` outside, previously
 consumed *unclamped*; #336, and the measured detail at the guard's
-doctrine home in :doc:`/theory/foundations/structured_geometry`).
+doctrine home in :doc:`/theory/foundations/connection_coefficients`).
 
 * **Sphere** — unclamped since W1.  On Gauss--Legendre quadrature
   :math:`\tau_n \in [0.39, 0.61]` (never 0), so the closure
@@ -797,7 +797,7 @@ doctrine home in :doc:`/theory/foundations/structured_geometry`).
   :math:`\tau_m + \tau_{M-1-m} = 1` to 64 ULP.  Derivation,
   measurements, and gates: :eq:`morel-montry-folded-arc` and
   :ref:`sn-tau-absorber-retirement` in
-  :doc:`/theory/foundations/structured_geometry`.
+  :doc:`/theory/foundations/connection_coefficients`.
 
 :math:`\tau` lives **inside the angular closure**, in
 :func:`~orpheus.sn.angular.closure.morel_montry_tau_per_level`
@@ -3265,7 +3265,7 @@ cell edges the closure *implies* — the :math:`\tau`-implied march
 (1-\tau_n)\tilde\mu_{n-\frac12}\bigr)/\tau_n`, the same recursion the
 solve-free :math:`\nu`-closure diagnostic marches (see
 :ref:`the absorber retirement <sn-tau-absorber-retirement>` in
-:doc:`/theory/foundations/structured_geometry`; there it is written
+:doc:`/theory/foundations/connection_coefficients`; there it is written
 :math:`\nu` and asked to land on the level's far endpoint, here it is
 written :math:`\tilde\mu` and summed).  Its **anchor** is the starting
 cosine, :math:`\tilde\mu_{1/2} = -1`.
@@ -4066,7 +4066,7 @@ a deletion.  All four verified on the rendered scan:
      :ref:`sn-tau-absorber-provenance`, and the replacement partition
      (midpoint in :math:`\omega`) is defined at
      :ref:`angular-cell-partition-section` — both on
-     :doc:`/theory/foundations/structured_geometry`.
+     :doc:`/theory/foundations/connection_coefficients`.
 
    ⟹ cite Eq. (52) for the **order of a level**, never for how the
    level is **cut**.
