@@ -704,8 +704,8 @@ is structurally correct.
    descriptor; the realizer produces a strict 1-arg operator — see
    :ref:`bc-trace-law-descriptor-model`), and the per-attribute
    ``bc_<face>`` surface by C4 / #220 in favour of the
-   face-name-keyed :attr:`SNProblem.bc` dict
-   (``problem.bc["xmin"].apply(psi)`` — see
+   face-name-keyed :attr:`SNProblem.bc` dict, since keyed by the
+   :class:`~orpheus.geometry.face.Face` itself (``problem.bc[Face(0, -1)].apply(psi)`` — see
    :ref:`bc-face-name-carve`). The blocks are preserved verbatim
    because they document the *L7-trap structure* the Wave-2 carve
    closed, which is independent of the storage spelling.

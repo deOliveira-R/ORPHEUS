@@ -106,10 +106,11 @@ Key facts
   reads a name the statement binds) or by EFFECT (the statement does more
   than bind, and runs for every importer). An edit to a constant selects
   the tests whose code reads it, not every importer of its module: on the
-  production tree, an edit to one tolerance of ``orpheus/mesh/axis.py``
-  selects the 6 tests of ``test_axis_primitive.py`` that ran its reader,
-  where module grain selected 9 (`[M]` gate SG4, 2026-11-02;
-  :ref:`verification-cone-store-statements`).
+  production tree, an edit to one constant of ``orpheus/mesh/axis.py``
+  selects the 2 tests of ``test_axis_primitive.py`` that ran its reader
+  (`[M]` gate SG4, 2026-12-17; on 2026-11-02, on the constant the reader
+  of that day read, it selected 6, where module grain selected all 9 of the
+  sample; :ref:`verification-cone-store-statements`).
 * **A cone is captured with the test alone, by fork** (rulings 32 and 38).
   In one pytest process caches hide most of a cone: 127 of 177 in-suite
   cones of a 200-test sample missed defs the same test entered when run
@@ -875,11 +876,19 @@ The evidence for B2
   SG4 (``slow``), control 1 exact on the production tree; SG5, a store in
   B1's form. **SG4**: a copy-on-write clone of ``orpheus/``, ``tests/`` and
   ``tools/``, the tests of ``tests/gates/sn/primitives/test_axis_primitive.py``
-  captured, ``_OUTWARD_ENDPOINTS`` of ``orpheus/mesh/axis.py`` edited in the
+  captured, ``_ENDPOINT_SIGN`` of ``orpheus/mesh/axis.py`` edited in the
   clone, and ``select`` required to equal the readers found by an
   independent monitor (each test alone in a fresh interpreter, a
-  ``sys.monitoring`` watch on ``face_outflow_ordinates``). `[M]` 2026-11-02:
-  6 tests selected, the 6 readers; B1 selected 9 of 9 (44 s, red).
+  ``sys.monitoring`` watch on ``face_of_endpoint``, the one def that reads
+  the constant). `[M]` 2026-12-17, under ``-O`` and plain alike: no edit
+  selects 0, the edit selects 2 tests, the 2 readers
+  (``test_f0_8_full_field_size_slab`` and
+  ``test_f0_8_full_field_size_2d_cartesian``), 75 s. Until the face of an
+  axis mesh's end became a typed face, the gate edited
+  ``_OUTWARD_ENDPOINTS`` and watched ``face_outflow_ordinates``, which
+  read the face normal at the face's axis index; that reader now reads
+  the normal from the section, and `[M]` 2026-11-02 it read 6 tests
+  selected, the 6 readers, where B1 selected 9 of 9 (44 s, red).
 * **The memo's warm count** (gate 4 of the plan, the precision B2 exists
   for). Before, `[M]` the test-architect on ``e9df7ed9`` with
   ``ta/warm_count.py`` over ``orpheus/numerics/metric.py``'s

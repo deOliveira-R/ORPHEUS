@@ -682,6 +682,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    from orpheus.data.macro_xs.synthetic import get_mixture
    from orpheus.geometry import CoordSystem, StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
    from orpheus.sn.problem import SNProblem
@@ -705,7 +706,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    for name, wall in (("vacuum", WallCondition.vacuum()), ("specular(1.0)", WallCondition.specular(1.0)), ("white(0.5)", WallCondition.white(0.5))):
        try:
            problem = SNProblem(cylinder((0.0, 1.0), (0,)), quadrature, materials, boundary_conditions={0: wall})
-           print("outer", name, "->", type(problem.bc["xmax"]).__name__)
+           print("outer", name, "->", type(problem.bc[Face(0, +1)]).__name__)
        except BoundaryRefused as refusal:
            print("outer", name, "-> refused:", refusal.admission.axis.name, refusal.admission.issue)
 
@@ -713,7 +714,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    for name, wall in (("vacuum", WallCondition.vacuum()), ("specular(1.0)", WallCondition.specular(1.0))):
        try:
            problem = SNProblem(cylinder((0.5, 1.0), (1, 0)), quadrature, materials, boundary_conditions={1: wall, 0: WallCondition.vacuum()})
-           print("inner", name, "-> admitted; faces with a trace:", sorted(problem.bc))
+           print("inner", name, "-> admitted; faces with a trace:", [str(face) for face in sorted(problem.bc)])
        except BoundaryRefused as refusal:
            print("inner", name, "-> refused:", refusal.admission.axis.name, refusal.admission.issue, "on", refusal.face)
 

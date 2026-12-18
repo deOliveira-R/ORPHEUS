@@ -320,7 +320,7 @@ in the principled ``(N, ng, nx, ny)`` layout
   folded into this one per-ordinate source.
 * **Boundary state** — carried as the typed
   :class:`~orpheus.transport.fields.angular_boundary_flux.AngularBoundaryFlux`
-  face views on ``rhs.boundary`` (keyed by face name); the sweep seeds
+  face views on ``rhs.boundary`` (keyed by face, a :class:`~orpheus.geometry.face.Face`); the sweep seeds
   its mutable boundary buffer from these trace slots and persists
   reflective/pole state through them between outer iterations.
 

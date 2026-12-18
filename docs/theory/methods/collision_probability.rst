@@ -503,9 +503,9 @@ face and calls the table:
    cp = CPMesh(mesh, boundary_conditions={0: WallCondition.white()})
 
    # Realization (in CPMesh.__init__, through Mesh1DMethodMesh)
-   cp.bc["xmax"]          # the closure: CPMesh._apply_white_bc
+   cp.bc[Face(0, +1)]     # the closure on the outer face xmax: CPMesh._apply_white_bc
 
-:meth:`CPMesh.compute_pinf_group` applies ``self.bc["xmax"]`` to
+:meth:`CPMesh.compute_pinf_group` applies ``self.bc[Face(0, +1)]`` (the outer face ``xmax``) to
 :math:`P^{\text{cell}}`.  The table holds, for the outer face:
 
 .. list-table:: CP Boundary Conditions

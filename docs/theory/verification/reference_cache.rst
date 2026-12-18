@@ -2795,7 +2795,7 @@ run at import, beside the distribution pins of numpy and scipy). Since B2
 of the cone store a module is pinned by the import-time statements the
 run observes, so an edit to an import or to another effect statement
 anywhere in ``orpheus.numerics``'s loaded modules or in the geometry they
-load (``orpheus.geometry.faces`` included) regenerates both routes, and
+load regenerates both routes, and
 so does an edit to a constant or a signature the run reads, about 993 s at
 the profile's per-point figures (`[R]`); an edit to a constant nothing the
 run executed reads does not. It costs minutes and never changes a value: by

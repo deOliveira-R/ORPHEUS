@@ -3892,7 +3892,8 @@ older entries classify against.
 
    * the LADDER side, ``tests/gates/cross_method/w1/test_trace_selectors.py::TestTheInflowHalfSpaceIsTheIncomingOrdinates`` (the
      per-face predicate is written out from the quadrature's own direction cosines, a route that shares no code with
-     ``face_normal``; `[M]` 2026-11-29, the half-range returning its two tiers swapped, the ladder form of the swapped
+     the reading of the face's normal (``face_normal`` at the time, the section's
+     :meth:`~orpheus.geometry.spatial_group.Section.normal` since the face strings retired); `[M]` 2026-11-29, the half-range returning its two tiers swapped, the ladder form of the swapped
      ``(inflow, outflow)`` annotation, reddens 3 of 3 inflow rows and 3 of 3 outflow rows; flipping the sign in ``face_normal``
      reddens 0 of the class's 9 rows, because the class reads the sign through its own written-out table, and the inflow door returning
      the outflow tier reddens the 3 inflow rows only);

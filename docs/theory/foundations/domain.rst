@@ -56,9 +56,9 @@ Key facts
   ``orpheus.geometry.coord.AXIS_INDEX``), the lowest module that every
   user of a letter already imports. The face module imports them from there
   and ``coord`` imports nothing from a face module. The string-keyed
-  functions of :mod:`orpheus.geometry.faces` (``face_name``,
-  ``face_normal``, ``face_opposite``) delegate to :class:`Face`, and
-  ``FACE_NAMES`` is derived from :meth:`Face.all` in ``face.py``.
+  functions of the retired ``orpheus.geometry.faces`` (``face_name``,
+  ``face_normal``, ``face_opposite``) are gone: a face is a :class:`Face`
+  everywhere, and ``FACE_NAMES`` is derived from :meth:`Face.all` in ``face.py``.
 * **A different thing carries the same word.** The enumeration of the two
   statements of a dense metric, ``METRIC`` and ``GRAM``, is
   :class:`~orpheus.numerics.metric.MetricSide`, and the keyword of
@@ -90,9 +90,7 @@ The constructor of :class:`Face` raises unless the axis is an integer in
 :math:`\{0, 1, 2\}` and the sign is the integer :math:`-1` or :math:`+1`. An
 integer is anything ``operator.index`` accepts, so a numpy integer passes and
 is stored as the ``int`` it indexes; a ``bool`` is not an integer here, and a
-float or a string is refused with ``TypeError``. The string-keyed
-``face_name`` hands its arguments to the constructor unchanged, so it refuses
-the same inputs. There is no state
+float or a string is refused with ``TypeError``. There is no state
 of the type that is not a face.
 
 The face across the box
@@ -111,12 +109,11 @@ Why a value and not a string
 ----------------------------
 
 A face written as a string admits any text, and its axis and sign are re-parsed
-at every reader (``face_normal``), so a misspelt face survives until the first
+at every reader (the retired ``face_normal``), so a misspelt face survives until the first
 reader that parses it. The value refuses at construction, compares by value,
 and makes the axis and the sign attributes that no reader recomputes. The
-strings remain at the edges that speak them (boundary-condition dictionaries,
-messages, the string-keyed functions of :mod:`orpheus.geometry.faces`) through
-:meth:`Face.parse` and :attr:`Face.name`.
+strings remain only at the edges that speak them: a name enters through
+:meth:`Face.parse`, the one door, and leaves through :attr:`Face.name` in messages.
 
 .. _domain-frame-law:
 
