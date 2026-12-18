@@ -50,7 +50,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realized_operators import RankOneReemission, ScaledOrdinatePermutation, ZeroMap, _crossing
 from orpheus.sn.boundary.realizer import SN_REALIZERS
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, RefusalAxis, WallCondition
+from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, Realized, RefusalAxis, WallCondition
 from tests._harness.float_bounds import gamma
 from tests._harness.references import mirror_partner_indices
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -580,6 +580,16 @@ class TestVacuumRealizesOnTheTrace:
         assert _realize(declared, on) is not None
         with pytest.raises(refusal, match="Unknown face"):
             SN_REALIZERS.realize(declared, hand_face_site(Face(1, +1), CoordSystem.CARTESIAN, 2), on.space)
+
+    def test_a_specular_chain_on_a_face_the_trace_does_not_hold_is_refused_at_admit(self):
+        """The specular chain's admission looks the face up in the holder before it builds the face's mirror, so a face the
+        trace does not hold (``ymax`` of a 2-D site on the slab trace) is the holder's ``KeyError`` at ``admit``, not an
+        admission. Without the lookup the mirror certifies on the slab rule and ``admit`` answers ``Realized``
+        (`[M]` 2026-12-18, the lookup cut in process). Positive control: the traced face admits."""
+        on = _on(Quadrature.gauss_legendre(8), Face(0, +1))
+        assert isinstance(SN_REALIZERS.admit(WallCondition.specular(1.0), hand_face_site(Face(0, +1), CoordSystem.CARTESIAN, 1), on.space), Realized)
+        with pytest.raises(KeyError, match="Unknown face"):
+            SN_REALIZERS.admit(WallCondition.specular(1.0), hand_face_site(Face(1, +1), CoordSystem.CARTESIAN, 2), on.space)
 
 
 # ─────────────────────────────────────────────────────────────────────

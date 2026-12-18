@@ -206,6 +206,39 @@ def test_a_pairing_reads_its_law_from_its_section() -> None:
         FacePairing(YMAX, YMIN, RigidMotion.translation_by([0.0, 2.0, 0.0]), rz)
 
 
+def test_a_pairing_refuses_a_motion_of_another_dimension_and_a_translation_off_its_column() -> None:
+    """Two refusals of the pairing's law, each reached by an input no earlier check refuses: on the 2-D (x, y) section a
+    motion of the section's dimension (2) in place of the ambient one (3), and a periodic gluing of ``xmin`` to ``xmax``
+    whose translation has the face's sign along x but also a component along y. Controls: the same gluing in the ambient
+    dimension and on the column is admitted. Each refusal removed in turn reddens this test."""
+    from orpheus.geometry.deck import DeckError, FacePairing
+    from orpheus.geometry.domain import orbit_space_of
+    from orpheus.geometry.transformation import RigidMotion
+
+    xy = orbit_space_of(CoordSystem.CARTESIAN, 2).section
+    xmin, xmax = Face(0, -1), Face(0, +1)
+    with pytest.raises(DeckError, match=r"face xmin is paired by a motion of dimension 2, not one of the ambient space of dimension 3"):
+        FacePairing(xmin, xmax, RigidMotion.translation_by([-0.5, 0.0]), xy)
+    with pytest.raises(DeckError, match=r"face xmin is glued to xmax by a translation \[-0.5, 0.1, 0.0\]"):
+        FacePairing(xmin, xmax, RigidMotion.translation_by([-0.5, 0.1, 0.0]), xy)
+    assert FacePairing(xmin, xmax, RigidMotion.translation_by([-0.5, 0.0, 0.0]), xy).partner == xmax
+
+
+def test_a_site_refuses_a_box_that_leaves_the_chamber() -> None:
+    """The site reads the domain's own check of its box (:func:`~orpheus.geometry.domain.require_box_in_chamber`): a box
+    of a 1-D cylinder from r = -1 crosses the wall r = 0, and a 2-D box on a 1-D section has an axis too many; both are
+    refused as the domain refuses them. First red: the site admitted both."""
+    from orpheus.geometry.domain import orbit_space_of
+    from orpheus.geometry.region_partition import Box
+    from orpheus.transport.boundary_conditions.admission import FaceSite
+
+    cylinder = orbit_space_of(CoordSystem.CYLINDRICAL, 1)
+    with pytest.raises(ValueError, match=r"FaceSite xmax: the box \(-1.0,\) to \(1.0,\) leaves the closed chamber"):
+        FaceSite(Face(0, +1), cylinder, Box((-1.0,), (1.0,)))
+    with pytest.raises(ValueError, match=r"FaceSite xmax: the box has 2 axes and the section of .* has 1"):
+        FaceSite(Face(0, +1), cylinder, Box((0.5, 0.0), (1.0, 1.0)))
+
+
 def test_a_site_is_a_face_of_its_box_in_its_section() -> None:
     """A site refuses, at construction and in both modes, a face that is not a face of its box in its section: one rule
     (:func:`~orpheus.geometry.domain.face_inventory`, which reads :meth:`Section.on_wall`), three readers (the inventory,
