@@ -103,7 +103,7 @@ def angular_bulk_space(mesh: MaterialMesh, quadrature: Quadrature) -> TensorSpac
     )
 
 
-def with_face_carrier(space: "DirectSumSpace[TensorSpace]", flux_class: type) -> "DirectSumSpace[TensorSpace]":
+def with_face_carrier(space: "DirectSumSpace[str, TensorSpace]", flux_class: type) -> "DirectSumSpace[str, TensorSpace]":
     r"""``space`` with the face family's carrier installed: the sum mints the ``flux_class`` field from its packed coordinates, and its dual a plain :class:`~orpheus.numerics.space.Covector`.
 
     The numerics builders of the face sums name no transport class, so the layer that owns the leaves installs the carrier (the member seam). The role classes (the source/sink and the residual share the
@@ -113,7 +113,7 @@ def with_face_carrier(space: "DirectSumSpace[TensorSpace]", flux_class: type) ->
 
 def angular_trace_over_faces(
     faces: "tuple[FaceSpec, ...]", mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> "DirectSumSpace[TensorSpace]":
+) -> "DirectSumSpace[str, TensorSpace]":
     r"""The angular boundary trace over the given ``faces``: :func:`~orpheus.numerics.trace.trace_space`, the energy factor the mesh's own bulk energy factor and the
     face-moment tail the scheme's within-cell basis (:meth:`~orpheus.transport.spatial.scheme.DiscretizationSchemeBase.cell_basis`).
 
@@ -129,7 +129,7 @@ def angular_trace_over_faces(
 
 def angular_trace_space(
     mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> "DirectSumSpace[TensorSpace]":
+) -> "DirectSumSpace[str, TensorSpace]":
     r"""The angular boundary trace of ``mesh``: :func:`angular_trace_over_faces` over :func:`trace_faces`.
 
     One summand ``<angular, energy, spatial[, moments]>`` per traced face. Its metric is the partial-current surface measure
@@ -138,7 +138,7 @@ def angular_trace_space(
     return angular_trace_over_faces(trace_faces(mesh), mesh, quadrature, scheme)
 
 
-def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[TensorSpace]":
+def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[str, TensorSpace]":
     r"""The scalar boundary trace: :func:`~orpheus.numerics.trace.hemispheric_trace` over :func:`trace_faces`.
 
     One summand ``<angular_2, energy, spatial>`` per traced face: a ``(J⁺, J⁻)`` pair per group, the pair being the two points of the

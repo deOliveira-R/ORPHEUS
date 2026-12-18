@@ -228,7 +228,7 @@ def _moments_factor(face_moments, axis_index: int) -> Factor | None:
     return Factor(Axis.on_finite_set("moments", tail), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
 
 
-def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[TensorSpace]:
+def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[str, TensorSpace]:
     return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))
 
 
@@ -243,7 +243,7 @@ def _parsed_faces(faces: Sequence[FaceSpec]) -> tuple[FaceSpec, ...]:
     return tuple(sorted(parsed, key=lambda face: (face.axis_index, face.sign)))
 
 
-def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
+def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[str, TensorSpace]:
     r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
 
     The face-spatial weights are the face's measure :math:`A_f` (``FaceSpec.measure``, minted once by ``trace_faces``), so the metric diagonal of a
@@ -266,7 +266,7 @@ def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_m
     return _sum_of(parsed, summands)
 
 
-def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpace[TensorSpace]:
+def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpace[str, TensorSpace]:
     r"""The diffusion trace: per face a summand ``<angular_2, energy, spatial>`` over the two-point angular axis (outflow ``{0}``, inflow ``{1}``).
 
     The angular form is ``Diag(1)`` and the variance ``(MEASURE, INTEGRATED)``, so the stored coordinates are partial currents; the

@@ -78,13 +78,13 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
     """
 
     face: Optional[str] = None
-    trace: "Optional[DirectSumSpace[TensorSpace]]" = None
+    trace: "Optional[DirectSumSpace[str, TensorSpace]]" = None
 
     @classmethod
     def for_face(
         cls,
         *,
-        trace: "DirectSumSpace[TensorSpace]",
+        trace: "DirectSumSpace[str, TensorSpace]",
         face: str,
     ) -> "DiffusionMethodSpace":
         r"""Build the method space for one boundary face of ``trace``.

@@ -108,7 +108,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         self.__dict__["_trace"] = angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)
 
     @property
-    def trace(self) -> "DirectSumSpace[TensorSpace]":
+    def trace(self) -> "DirectSumSpace[str, TensorSpace]":
         r"""The angular boundary trace of the problem's rule over its faces, minted by the constructor with the one builder, so a trace of another rule or of a scalar family cannot be passed.
 
         A property over the stored value, because the method space meets the protocol

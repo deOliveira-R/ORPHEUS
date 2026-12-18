@@ -274,7 +274,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         total_cross_section: "CrossSectionField",
         *,
         bulk_space: "FunctionSpace",
@@ -1079,7 +1079,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         *,
         coord: "CoordSystem",
         angular_bulk_space: "TensorSpace",
@@ -1594,7 +1594,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         self,
         emission_kernel: "_EmissionKernel",
         *,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         full_field_space: "DirectSumSpace",
         angular_bulk_space: "TensorSpace",
         angular_trace: "FunctionSpace",

@@ -38,7 +38,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from functools import cached_property
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from typing import Any, Callable, Generic, Optional, TypeAlias, TypeGuard, TypeIs, TypeVar, cast, final
 
 import numpy as np
@@ -82,9 +82,15 @@ INTERIOR = "interior"
 BOUNDARY = "boundary"
 
 #: The type of the summands of a sum: :class:`~orpheus.numerics.space.FunctionSpace` unless the builder states a narrower one (a trace whose
-#: summands are all tensor spaces is ``DirectSumSpace[TensorSpace]``), so :meth:`DirectSumSpace.summand` returns what the sum was built from.
+#: summands are all tensor spaces is ``DirectSumSpace[Face, TensorSpace]``), so :meth:`DirectSumSpace.summand` returns what the sum was built from.
 #: Covariant: a sum is frozen, so a sum of tensor spaces is a sum of function spaces.
 SummandT = TypeVar("SummandT", bound=FunctionSpace, default=FunctionSpace, covariant=True)
+
+#: The type of the labels of a sum: ``str`` on the full field, the coupled system and the radial legs, and
+#: :class:`~orpheus.geometry.face.Face` on a boundary trace (``DirectSumSpace[Face, TensorSpace]``), so a reader of a trace's labels holds faces
+#: by type and never narrows a label. Invariant: a label is an argument of :meth:`DirectSumSpace.summand`. Every label of one sum is of one
+#: type (the constructor's invariant), and a label's text in the sum's name is ``str(label)``.
+LabelT = TypeVar("LabelT", bound=Hashable)
 
 
 #: No mint installed: the carrier of a sum whose builder installed none. The sum refuses ``zero()`` and ``member()`` (a plain ``Member`` has no ``blocks``, so the sum would cut it as coordinates and not reach its blocks).
@@ -117,7 +123,7 @@ def with_values(block: Any, values: NDArray) -> Any:
 
 
 #: What the door of a verb makes of an argument: ``(parts, rebuild)``, the operands of the summands (``(label, summand, operand, typed)`` in label order) and the function that puts their answers back as the argument's own kind.
-_Cut: TypeAlias = "tuple[tuple[tuple[str, FunctionSpace, Any, bool], ...], Callable[[Sequence[Any]], Any]]"
+_Cut: TypeAlias = "tuple[tuple[tuple[Hashable, FunctionSpace, Any, bool], ...], Callable[[Sequence[Any]], Any]]"
 
 
 def _carries_blocks(x: Any) -> bool:
@@ -125,20 +131,21 @@ def _carries_blocks(x: Any) -> bool:
     return declares(x, "summand_labels") and declares(x, "blocks")
 
 
-def _is_sum(space: Any) -> TypeIs["DirectSumSpace"]:
+def _is_sum(space: Any) -> TypeIs["DirectSumSpace[Any]"]:
     return isinstance(space, DirectSumSpace)
 
 
 @final
 @dataclass(frozen=True, eq=False, repr=False)
-class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role: arm | kind: space
+class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: space | role: arm | kind: space
     r"""The direct sum :math:`V = \bigoplus_l V_l` of labelled summand spaces, with the block-diagonal metric.
 
     Parameters
     ----------
-    summands : tuple[tuple[str, SummandT], ...]
-        The ordered ``(label, space)`` pairs. At least one; the labels are non-empty strings, pairwise distinct. A summand that is itself a sum
-        nests. The summands are typed by the type parameter ``SummandT`` (:class:`~orpheus.numerics.space.FunctionSpace` by default); no runtime check refuses another object (a misuse is the
+    summands : tuple[tuple[LabelT, SummandT], ...]
+        The ordered ``(label, space)`` pairs. At least one; the labels are hashable values of one type, the type parameter ``LabelT``
+        (strings, or the faces (:class:`~orpheus.geometry.face.Face`) of a boundary trace), pairwise distinct, and a string label is not
+        empty. A summand that is itself a sum nests. The summands are typed by the type parameter ``SummandT`` (:class:`~orpheus.numerics.space.FunctionSpace` by default); no runtime check refuses another object (a misuse is the
         caller's, and the formal path is :meth:`of_pairs`).
     carrier : CarrierSpec, keyword-only, default :data:`NO_MINT`
         The mints of the sum's elements and of its dual's (``compare=False``, no part of the identity). The default installs none, and the doors :meth:`zero` and :meth:`dual_zero`
@@ -146,12 +153,12 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     Attributes
     ----------
-    layout : CoproductLayout[str]
+    layout : CoproductLayout[LabelT]
         The labelled slices of the flat chart, derived from the summands' sizes (``init=False``).
     """
 
-    summands: tuple[tuple[str, SummandT], ...]
-    layout: CoproductLayout[str] = field(init=False, repr=False, compare=False)
+    summands: tuple[tuple[LabelT, SummandT], ...]
+    layout: CoproductLayout[LabelT] = field(init=False, repr=False, compare=False)
     carrier: CarrierSpec = field(default=NO_MINT, repr=False, compare=False, kw_only=True)
 
     def __post_init__(self) -> None:
@@ -161,12 +168,17 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         for pair in pairs:
             if not (isinstance(pair, tuple) and len(pair) == 2):
                 raise TypeError(f"a direct sum is built from (label, space) pairs; got {pair!r}")
-            if not (isinstance(pair[0], str) and pair[0]):
-                raise TypeError(f"a summand label is a non-empty string; got {pair[0]!r}")
+            label = pair[0]
+            if not isinstance(label, Hashable) or (isinstance(label, str) and not label):
+                raise TypeError(f"a summand label is a hashable value and a string label is not empty; got {label!r}")
+            if type(label) is not type(pairs[0][0]):
+                raise TypeError(
+                    f"the labels of a direct sum are of one type, its label type: {label!r} is a {type(label).__name__} and the first label {pairs[0][0]!r} a {type(pairs[0][0]).__name__}"
+                )
         labels = [label for label, _ in pairs]
-        repeated = sorted({l for l in labels if labels.count(l) > 1})
+        repeated = sorted({str(l) for l in labels if labels.count(l) > 1})
         if repeated:
-            raise ValueError(f"the labels of a direct sum are pairwise distinct; {repeated} repeat in {labels}")
+            raise ValueError(f"the labels of a direct sum are pairwise distinct; {repeated} repeat in {[str(l) for l in labels]}")
         if not isinstance(self.carrier, CarrierSpec):
             raise TypeError(f"carrier must be a CarrierSpec, got {type(self.carrier).__name__}")
         layout = CoproductLayout(tuple((label, tuple(s.shape)) for label, s in pairs))
@@ -184,8 +196,8 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
 
     @cached_property
     def _name(self) -> str:
-        digest = name_digest(tuple((label, s.name, s.shape) for label, s in self.summands))
-        return f"dsum({' ⊕ '.join(self.summand_labels)})#{digest}"
+        digest = name_digest(tuple((str(label), s.name, s.shape) for label, s in self.summands))
+        return f"dsum({' ⊕ '.join(str(label) for label in self.summand_labels)})#{digest}"
 
     @property
     def name(self) -> str:
@@ -197,18 +209,18 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
     # ------------------------------------------------------------------
 
     @classmethod
-    def of[S: FunctionSpace](cls, **summands: S) -> "DirectSumSpace[S]":
+    def of[S: FunctionSpace](cls, **summands: S) -> "DirectSumSpace[str, S]":
         r"""The sum of the keyword summands, in keyword order: ``of(x=A, y=B)``."""
         return cls.of_pairs(tuple(summands.items()))
 
     @classmethod
-    def of_pairs[S: FunctionSpace](
-        cls, pairs: "tuple[tuple[str, S], ...]", *, carrier: Optional[CarrierSpec] = None,
-    ) -> "DirectSumSpace[S]":
+    def of_pairs[L: Hashable, S: FunctionSpace](
+        cls, pairs: "tuple[tuple[L, S], ...]", *, carrier: Optional[CarrierSpec] = None,
+    ) -> "DirectSumSpace[L, S]":
         r"""The sum of ``(label, space)`` pairs, in order. The carrier is keyword-only on this door alone, so no summand label can collide with it."""
         return DirectSumSpace(summands=tuple(pairs), carrier=NO_MINT if carrier is None else carrier)
 
-    def with_carrier(self, carrier: CarrierSpec) -> "DirectSumSpace[SummandT]":
+    def with_carrier(self, carrier: CarrierSpec) -> "DirectSumSpace[LabelT, SummandT]":
         r"""This sum with the carrier ``carrier`` installed: the same summands, so the same identity (the carrier is no part of it)."""
         return DirectSumSpace(summands=self.summands, carrier=carrier)
 
@@ -217,22 +229,22 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         return ("dsum", tuple((label, s.identity_key()) for label, s in self.summands))
 
     @property
-    def summand_labels(self) -> tuple[str, ...]:
+    def summand_labels(self) -> tuple[LabelT, ...]:
         r"""The summand labels, in order."""
         return tuple(label for label, _ in self.summands)
 
     @cached_property
-    def _by_label(self) -> dict[str, SummandT]:
+    def _by_label(self) -> dict[LabelT, SummandT]:
         return dict(self.summands)
 
-    def summand(self, label: str) -> SummandT:
+    def summand(self, label: LabelT) -> SummandT:
         r"""The summand labelled ``label`` (a constant-time lookup); a ``KeyError`` listing the labels otherwise."""
         try:
             return self._by_label[label]
         except KeyError:
-            raise KeyError(f"{label!r} is not a summand label; the labels are {list(self.summand_labels)}") from None
+            raise KeyError(f"{label!r} is not a summand label; the labels are {[str(held) for held in self.summand_labels]}") from None
 
-    def label_holding(self, space: FunctionSpace) -> str:
+    def label_holding(self, space: FunctionSpace) -> LabelT:
         r"""The label of the one summand whose space equals ``space``: the label a field living on ``space`` carries when it is lifted onto this sum as a one-system
         element. A lookup, as :meth:`summand` is: a ``ValueError`` by name when ``space`` is the space of no summand (the caller is posing a field on a space this sum does
         not hold) or of several (the space does not say which summand the field is), with the fragment "pose q on the operator's ends" in both."""
@@ -244,8 +256,10 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
             )
         return labels[0]
 
-    def leaf(self, *path: str) -> FunctionSpace:
-        r"""The summand at a nested label path: ``leaf("a", "b")`` is ``summand("a").summand("b")``."""
+    def leaf(self, *path: Any) -> FunctionSpace:
+        r"""The summand at a nested label path: ``leaf("a", "b")`` is ``summand("a").summand("b")``. A path crosses sums of several
+        label types (the full field's ``"trace"``, then a face of the trace), so its entries are typed by no one sum's label type, and
+        each is looked up by its own sum, which refuses a label it does not hold."""
         found: FunctionSpace = self
         for label in path:
             if not _is_sum(found):
@@ -267,14 +281,14 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         parts, rebuild = self._cut_coordinates(x, np.asarray(self.leading_coordinates_of(x)))
         return rebuild([s.sharp_on(v, held) for (_, s, v, _), held in zip(parts, self._held(labels), strict=True)])
 
-    def with_summand(self, label: str, space: FunctionSpace) -> "DirectSumSpace":
+    def with_summand(self, label: LabelT, space: FunctionSpace) -> "DirectSumSpace[LabelT]":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,
         when the result equals one of them (the carrier kept); otherwise a sum with no carrier: whether this sum's mints make elements of the new summand is its builder's knowledge (a mint that builds on the space it is handed does,
         a mint that closes over the old summand does not), so the caller that knows re-installs the carrier with :meth:`with_carrier`, as the codomain of :class:`~orpheus.numerics.coupled_system.SystemRestrictionOperator` does."""
         self.summand(label)
         return self._settled(DirectSumSpace.of_pairs(tuple((l, space if l == label else s) for l, s in self.summands)))
 
-    def slice_of(self, label: str) -> slice:
+    def slice_of(self, label: LabelT) -> slice:
         r"""The slice of the flat chart that holds summand ``label``."""
         return self.layout.slice_of(label)
 
@@ -289,7 +303,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The injections summed: the flat chart of the parts ``{label: array of the summand's shape (and the common payload)}``."""
         return self.layout.pack(parts)
 
-    def unpack(self, flat: Any) -> dict[str, NDArray]:
+    def unpack(self, flat: Any) -> dict[LabelT, NDArray]:
         r"""The projections: ``{label: the summand's part of the flat chart}``, as views."""
         return self.layout.unpack(flat)
 
@@ -378,7 +392,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         self.admit_labels(labels, f"DirectSumSpace.{verb}")
         return blocks
 
-    def admit_labels(self, labels: Sequence[str], owner: str) -> None:
+    def admit_labels(self, labels: Sequence[Hashable], owner: str) -> None:
         r"""The one comparison of an element's labels with the sum's: the elements of a sum are admitted by label, never by position. A refusal is a ``ValueError`` naming ``owner``,
         the two label tuples and the rule; the typed verbs of the sum and the two doors of the coupled operators (``CoupledOperator`` and ``SystemRestrictionOperator``) all call it."""
         if tuple(labels) != self.summand_labels:
@@ -387,7 +401,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
                 f"the blocks are admitted by label, never by position."
             )
 
-    def _block_forms(self, x: Any, verb: str) -> tuple[tuple[str, FunctionSpace, Any, bool], ...]:
+    def _block_forms(self, x: Any, verb: str) -> tuple[tuple[LabelT, FunctionSpace, Any, bool], ...]:
         r"""``(label, summand, block, flat)`` for each block of the typed element ``x``: the ONE place the form of a block is decided, and it is decided by the SUMMAND: a summand that is a tensor space
         holds a leaf member (its ``values`` are the summand's flat chart, acted on through the summand's chart-level verbs and rebuilt through :func:`with_values`), a summand that is itself a sum
         holds a carrier (it goes to the summand's typed verbs). ``flat`` is True for the first case. No admission by the block's space is made here (the #666 tag of :meth:`_blocks_of`)."""
@@ -434,7 +448,7 @@ class DirectSumSpace(FunctionSpace, Generic[SummandT]):  # concept: space | role
         r"""The one refusal of an element that is not a member of this sum: ``where`` says what the element is on (its space) or what it is a block of."""
         return ValueError(f"{type(x).__name__} {where} is not a member of {self!r}.")
 
-    def _block_cut(self, label: str, summand: FunctionSpace, block: Any, verb: str) -> _Cut:
+    def _block_cut(self, label: Hashable, summand: FunctionSpace, block: Any, verb: str) -> _Cut:
         r"""The cut of the block that this sum hands to its summand ``label``, which is a sum: the block must be a carrier (it declares ``blocks`` and ``summand_labels``), else it is refused as a non-member of that
         summand, whole and named; a carrier is cut by the summand's typed half, :meth:`_cut_composite`, with no admission by space (the #666 debt of :meth:`_blocks_of`)."""
         if not _carries_blocks(block):

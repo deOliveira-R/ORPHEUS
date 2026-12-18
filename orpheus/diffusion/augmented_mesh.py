@@ -330,7 +330,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
     # ── The method layer's spaces ──────────────────────────────────────
 
     @property
-    def scalar_trace(self) -> "DirectSumSpace[TensorSpace]":
+    def scalar_trace(self) -> "DirectSumSpace[str, TensorSpace]":
         r"""The scalar boundary-trace space — per-face ``(J⁺, J⁻)`` pairs.
 
         Built once at construction from the mesh's own axis data

@@ -301,7 +301,7 @@ def require_legs_of_levels(space: DirectSumSpace, levels, owner: str) -> None:
             )
 
 
-def _radial_sum(levels, spatial: Factor, energy: Factor) -> DirectSumSpace[TensorSpace]:
+def _radial_sum(levels, spatial: Factor, energy: Factor) -> DirectSumSpace[str, TensorSpace]:
     r"""The radial sum over the legs of ``levels``: one summand ``<energy, spatial>`` per leg, labelled by :func:`leg_label`, in the walk's order.
 
     ``energy`` is the problem's own bulk energy factor, reused as the energy factor of every summand; ``spatial`` is the sum's spatial factor, minted once.
@@ -315,13 +315,13 @@ def _extent(energy: Factor) -> int:
     return int(np.prod(energy.axis.shape, dtype=np.int64))
 
 
-def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
+def radial_interior_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[str, TensorSpace]:
     r"""The psi-half interior sum: per leg ``(level, sign)`` of the walk the tensor space ``<energy, cells>`` of shape ``(ng, nx)``, the cells under ``Diag(V_cell)``; ``energy`` is the problem's bulk energy factor."""
     levels, volumes = _validate_ray_space_inputs("radial_interior_space", levels, _extent(energy), nx, cell_volumes)
     return _radial_sum(levels, _cells_factor(nx, volumes), energy)
 
 
-def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[TensorSpace]:
+def radial_boundary_space(levels: tuple[int, ...], energy: Factor, nx: int, cell_volumes: NDArray) -> DirectSumSpace[str, TensorSpace]:
     r"""The psi-half boundary sum: per leg the tensor space ``<energy, corner>`` of shape ``(ng,)``, the corner (index shape ``()``) under ``Diag(V(R))``, ``V(R)`` the outer cell volume; ``energy`` is the problem's bulk energy factor."""
     levels, volumes = _validate_ray_space_inputs("radial_boundary_space", levels, _extent(energy), nx, cell_volumes)
     return _radial_sum(levels, _corner_factor(volumes), energy)

@@ -804,7 +804,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         outer_face: "RealizedBoundary",
         *,
         levels: "Iterable[int]",

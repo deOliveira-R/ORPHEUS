@@ -830,7 +830,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @property
-    def angular_trace(self) -> "DirectSumSpace[TensorSpace]":
+    def angular_trace(self) -> "DirectSumSpace[str, TensorSpace]":
         r"""The angular boundary trace: the direct sum :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces` over :attr:`faces`, one summand per face.
 
         One trace for the whole boundary :math:`\Gamma`, built from this problem's quadrature, its traced faces
@@ -945,7 +945,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def radial_characteristic_interior_space(
         self,
-    ) -> "DirectSumSpace[TensorSpace] | None":
+    ) -> "DirectSumSpace[str, TensorSpace] | None":
         r"""The ψ½ INTERIOR (cells) space — System B's interior block, or ``None``.
 
         The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`:
@@ -970,7 +970,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def radial_characteristic_boundary_space(
         self,
-    ) -> "DirectSumSpace[TensorSpace] | None":
+    ) -> "DirectSumSpace[str, TensorSpace] | None":
         r"""The ψ½ BOUNDARY (corner) space — System B's boundary block, or ``None``.
 
         The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`:
@@ -1182,7 +1182,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @cached_property
-    def radial_characteristic_field_space(self) -> "DirectSumSpace[DirectSumSpace[TensorSpace]] | None":
+    def radial_characteristic_field_space(self) -> "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None":
         r"""System B's member space — the ψ½ ``interior ⊕ boundary`` composite, or ``None``.
 
         The :class:`~orpheus.numerics.space.FunctionSpace` the re-typed

@@ -1223,7 +1223,7 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
     # narrowing of the base ``space`` field): an angular boundary field's
     # space IS the angular trace, a direct sum of tensor spaces, so consumers
     # of its face layout and its summands type-check without re-narrowing.
-    space: "DirectSumSpace[TensorSpace]"
+    space: "DirectSumSpace[str, TensorSpace]"
 
     # ── Construction validation (angular narrowing) ──────────────────
 
@@ -1240,7 +1240,7 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
     # ── The angular trace-space source (``mesh.angular_trace``) ──────────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[str, TensorSpace]":
         space = getattr(mesh, "angular_trace", None)
         if space is None:
             raise ValueError(
@@ -1284,7 +1284,7 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     # The static twin of the __post_init__ content check below (a covariant
     # narrowing of the base ``space`` field): a scalar boundary field's space
     # IS the hemispheric trace, a direct sum of tensor spaces.
-    space: "DirectSumSpace[TensorSpace]"
+    space: "DirectSumSpace[str, TensorSpace]"
 
     # ── Construction validation (scalar narrowing) ────────────────────
 
@@ -1303,7 +1303,7 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     # ── The scalar trace-space source (``mesh.scalar_trace``) ─────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[str, TensorSpace]":
         space = getattr(mesh, "scalar_trace", None)
         if space is None:
             raise ValueError(
