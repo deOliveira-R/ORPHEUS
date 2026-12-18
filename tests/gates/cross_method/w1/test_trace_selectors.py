@@ -12,7 +12,7 @@ own direction cosines (a strict sign), a route that shares no code with ``face_n
 * the shape of the trace is the sum of its summands' sizes;
 * a z face against a rule with no genuine third cosine is refused ("rank-mismatch"), and a face key outside the axis world is refused by
   ``FaceSpec``;
-* the geometric parse ``face_normal`` carries all six faces, and no cosine of a shipped quadrature lies in the band between round-off and
+* the face's key (a ``Face``) carries all six faces, and no cosine of a shipped quadrature lies in the band between round-off and
   genuine, so that the exact comparisons of ``half_range`` read the classes a round-off band would.
 
 Exact on any host: integer index sets, a diagonal weight broadcast and a parse; the sums compare with a stated ``approx``.
@@ -147,10 +147,17 @@ def test_a_z_face_on_a_two_cosine_quadrature_is_refused() -> None:
 
 @pytest.mark.foundation
 def test_a_face_key_outside_the_axis_world_is_refused() -> None:
-    """A name outside the six is refused at the one door from a name to a face, and a name is not a face key."""
+    """A name outside the six is refused at the one door from a name to a face."""
     with pytest.raises(ValueError, match="Unknown face name"):
         Face.parse("wmin")
-    with pytest.raises(TypeError, match="FaceSpec key must be a Face"):
+
+
+@pytest.mark.foundation
+@pytest.mark.skipif(not __debug__, reason="the refusal of a name as a face key is a misuse check under if __debug__:")
+def test_a_name_is_not_a_face_key() -> None:
+    """A name is not a face key: the face record refuses it by the one misuse check (``require_face``); the strip-verified
+    companion is ``test_under_minus_o_the_misuse_check_of_the_face_record_is_compiled_out`` in ``test_face_door.py``."""
+    with pytest.raises(TypeError, match="FaceSpec: 'xmin' is not a Face"):
         FaceSpec("xmin", (1,), np.ones(1), np.zeros((1, 3)), space=hand_orbit_space(3))  # type: ignore[arg-type]  (the refusal under test)
 
 

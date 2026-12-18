@@ -176,9 +176,11 @@ def test_a_face_record_on_a_wall_of_the_chamber_is_refused_and_one_off_it_is_adm
 
 
 def test_each_refusal_of_the_face_record_names_its_offender() -> None:
-    """Each refusal of a face record is built from its typed offender: a face off the section (``Face(2, +1)`` on the 2-D
-    (x, y) section), positions of the wrong width, and the wall face of the test above. First red at c49dba1ad: the wall face
-    was admitted."""
+    """Each refusal of a face record names its offender, the face, by its name: a face off the section (``Face(2, +1)`` on
+    the 2-D (x, y) section), positions of the wrong width, the wall face of the test above, a bool cell extent, a zero
+    extent, a measure of the wrong shape and a non-finite position (the non-positive measure is a misuse check under
+    ``if __debug__:``, gated in ``tests/gates/cross_method/w1/test_trace_selectors.py``). First red at c49dba1ad: the wall
+    face was admitted. Each refusal removed in turn reddens this test (the battery ``facespec_drop_<k>``)."""
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.domain import orbit_space_of
 
@@ -189,16 +191,33 @@ def test_each_refusal_of_the_face_record_names_its_offender() -> None:
         _record(Face(1, +1), [[0.5, 1.0, 0.0]], xy, (1,))
     with pytest.raises(ValueError, match="zmin lies on a wall of the chamber|xmin lies on a wall of the chamber"):
         _record(Face(0, -1), [[0.0]], orbit_space_of(CoordSystem.CYLINDRICAL, 1))
+    slab = orbit_space_of(CoordSystem.CARTESIAN, 1)
+    with pytest.raises(TypeError, match=r"FaceSpec xmax: a cell extent is an integer and not a bool"):
+        FaceSpec(Face(0, +1), (True,), np.ones(1), np.ones((1, 1)), space=slab)
+    with pytest.raises(ValueError, match=r"FaceSpec xmax: cell_shape must be positive extents, got \(0,\)"):
+        FaceSpec(Face(0, +1), (0,), np.ones((0,)), np.zeros((0, 1)), space=slab)
+    with pytest.raises(ValueError, match=r"FaceSpec xmax: measure has shape \(2,\), expected the cell shape \(1,\)"):
+        FaceSpec(Face(0, +1), (1,), np.ones(2), np.ones((1, 1)), space=slab)
+    with pytest.raises(ValueError, match="FaceSpec xmax: measure and positions must be finite"):
+        _record(Face(0, +1), [[np.inf]], slab, (1,))
 
 
 @pytest.mark.skipif(not __debug__, reason="the refusal of a value that is not a Face is a misuse check under if __debug__:")
 def test_a_value_that_is_not_a_face_is_refused_by_the_one_check_in_both_records() -> None:
-    """The face record and the pairing refuse a name in place of a face by the one misuse check (one message)."""
+    """The face record, the pairing and the section's normal refuse a name in place of a face by the one misuse check (one
+    message, naming the caller)."""
     from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import FacePairing
     from orpheus.geometry.domain import orbit_space_of
+    from orpheus.geometry.transformation import mirror_motion
 
-    with pytest.raises(TypeError, match="is not a Face"):
-        _record("xmax", [[1.0]], orbit_space_of(CoordSystem.CARTESIAN, 1))  # type: ignore[arg-type]
+    slab = orbit_space_of(CoordSystem.CARTESIAN, 1)
+    with pytest.raises(TypeError, match="FaceSpec: 'xmax' is not a Face"):
+        _record("xmax", [[1.0]], slab)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="FacePairing: 'xmax' is not a Face"):
+        FacePairing("xmax", "xmax", mirror_motion("x", 3), slab.section)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="Section.normal: 'xmax' is not a Face"):
+        slab.section.normal("xmax")  # type: ignore[arg-type]
 
 
 @pytest.mark.skipif(__debug__, reason="strip-verified companion: under -O the misuse check is compiled out")
@@ -220,7 +239,7 @@ def test_the_refusal_of_a_value_that_is_not_a_face_is_spelled_once() -> None:
     from orpheus.mesh.face_roles import FaceRoles
 
     assert callable(face_module.require_face)
-    with pytest.raises(TypeError, match="Domain.roles: 'xmax' is not a Face"):
+    with pytest.raises(TypeError, match="Domain.roles: 'xmin' is not a Face"):
         Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0,), mat_ids=(0,), roles={"xmin": 0, "xmax": 0})  # type: ignore[dict-item]
     from orpheus.geometry.region_partition import Box
 
@@ -229,7 +248,15 @@ def test_the_refusal_of_a_value_that_is_not_a_face_is_spelled_once() -> None:
     sources = {p: (REPO_ROOT / p).read_text() for p in ("orpheus/geometry/deck.py", "orpheus/numerics/trace.py", "orpheus/mesh/face_roles.py",
                                                          "orpheus/transport/boundary_conditions/binding.py", "orpheus/geometry/domain.py",
                                                          "orpheus/geometry/spatial_group.py")}
-    spelled = {p for p, s in sources.items() if "not isinstance(" in s and "Face)" in s.split("not isinstance(", 1)[1][:200]}
+    def refuses_a_non_face(node: ast.AST) -> bool:
+        """``if not isinstance(<x>, Face): raise ...``, the refusal spelled in place."""
+        test = node.test if isinstance(node, ast.If) else None
+        return (isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not) and isinstance(test.operand, ast.Call)
+                and ast.unparse(test.operand).startswith("isinstance(") and ast.unparse(test.operand).endswith(", Face)")
+                and any(isinstance(n, ast.Raise) for n in node.body))
+
+    assert refuses_a_non_face(ast.parse("if not isinstance(k, Face):\n    raise TypeError(k)\n").body[0])  # X1
+    spelled = {p for p, s in sources.items() if any(refuses_a_non_face(n) for n in ast.walk(ast.parse(s)))}
     assert not spelled, spelled
 
 
@@ -237,7 +264,8 @@ def test_the_refusal_of_a_value_that_is_not_a_face_is_spelled_once() -> None:
 
 def _repr_sites(source: str) -> list[int]:
     """The message sites printing a face by its representation: a ``!r`` conversion of a bare face (a name or attribute
-    ``face``/``partner``), outside a ``__repr__``, and a name sort (``sorted(<x>.name ...)`` or ``sorted(str(<x>) ...)``) of faces."""
+    ``face``/``partner``), outside a ``__repr__``, and a name sort of faces (``sorted(<x>.name for <x> in ...)`` or
+    ``sorted(str(<x>) for <x> in ...)``, ``<x>`` one of ``face``, ``f``, ``held``, the names the tree gives a face)."""
     import re
 
     tree = ast.parse(source)
@@ -250,7 +278,7 @@ def _repr_sites(source: str) -> list[int]:
                 found.append(node.lineno)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sorted" and node.args:
             segment = ast.get_source_segment(source, node.args[0]) or ""
-            if re.match(r"(?:\w+\.name|str\(\w+\)) for \w+ in", segment):
+            if re.match(r"\(?(?:(face|f|held)\.name|str\((face|f|held)\)) for (face|f|held) in", segment):
                 found.append(node.lineno)
     return found
 
@@ -283,7 +311,8 @@ def test_the_face_adapters_take_the_orbit_space_and_the_domain_reads_the_word_on
     for qual, fn in dw.functions(tree):
         if any(isinstance(n, ast.Name) and n.id == "CoordSystem" for n in ast.walk(fn)):
             readers.add(qual)
-    factories = {"Domain.slab", "Domain.cylinder", "Domain.sphere", "Domain.wigner_seitz_pin_cell", "Domain.pwr_slab_half_cell"}
+    factories = {"Domain.slab", "Domain.cylinder", "Domain.sphere", "Domain.uniform_boundary", "Domain.from_thicknesses",
+                 "Domain.wigner_seitz_pin_cell", "Domain.pwr_slab_half_cell", "Domain._interval", "_interval_parts"}
     assert readers <= factories | {"orbit_space_of"}, readers - factories
 
 

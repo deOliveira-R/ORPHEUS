@@ -270,3 +270,22 @@ def test_g11a_vi_every_door_that_refuses_an_rz_problem_still_refuses(door: str) 
     assert tuple(doors) == _RZ_DOORS
     with pytest.raises(NotImplementedError, match="2-D non-Cartesian"):
         doors[door]()
+
+
+_CURVED = {  # by hand: the faces whose normal the rotations of the group move
+    (CoordSystem.CARTESIAN, 1): {Face(0, -1): False, Face(0, +1): False},
+    (CoordSystem.CYLINDRICAL, 1): {Face(0, -1): True, Face(0, +1): True},
+    (CoordSystem.SPHERICAL, 1): {Face(0, -1): True, Face(0, +1): True},
+    (CoordSystem.CARTESIAN, 2): {f: False for f in Face.all() if f.axis < 2},
+    (CoordSystem.CYLINDRICAL, 2): {Face(0, -1): True, Face(0, +1): True, YMIN: False, YMAX: False},
+    (CoordSystem.CARTESIAN, 3): {f: False for f in Face.all()},
+}
+
+
+@pytest.mark.parametrize("geometry", list(_CURVED), ids=lambda g: f"{g[0].name.lower()}-{g[1]}" if isinstance(g, tuple) else str(g))
+def test_the_orbit_space_says_which_faces_are_curved(geometry) -> None:
+    """A face is curved iff the rotations of the group move its normal, the column the section names: the table over the six
+    geometries and every face, written by hand. Mutation: read the face's section axis as the column; ``ymax`` of (r, z)
+    (axis 1, column z) then reads the y column, which the rotations about z move. First red at c49dba1ad: no such verb."""
+    space = orbit_space_of(*geometry)
+    assert {face: space.is_curved(face) for face in _CURVED[geometry]} == _CURVED[geometry]

@@ -6,7 +6,9 @@ to the test file that carries that fragment (the shortest distinctive one, so a 
 a string constant of the block's own ``raise``) and against the witness (the file exists and its text carries the fragment).
 
 At the opening the census reads 10 blocks in 6 files; ``SNMethodSpace.__post_init__`` (``sn/mesh/method_space.py``) retires with the unit (its three claims are true by construction), leaving 9 in 5 files, and the one block with
-no witness was ``CoupledField``'s, whose witness is ``tests/gates/cross_method/w1/test_coupled_field_labels_door.py``.
+no witness was ``CoupledField``'s, whose witness is ``tests/gates/cross_method/w1/test_coupled_field_labels_door.py``. The face's one misuse
+check (``require_face``) adds three blocks, in the face record, the pairing and the section's normal, read by
+``tests/gates/cross_method/w1/test_face_door.py``: 12 blocks in 7 files.
 
 Mutation: a planted 10th block in a copy of a module (``test_a_planted_block_is_found``): the census finds it, named.
 """
@@ -28,7 +30,10 @@ TABLE: dict[tuple[str, int], tuple[str, str, str]] = {
     ("numerics/coupled_system.py", 0): ("summand_labels must be a tuple with one distinct label per system", "tests/gates/cross_method/w1/test_coupled_field_labels_door.py", "summand_labels must be a tuple with one distinct label per system"),
     ("numerics/metric.py", 0): ("a kept eigenvalue is not positive", "tests/gates/numerics/w1/test_n04_review_repairs.py", "kept eigenvalue is not positive"),
     ("numerics/spaces/radial_characteristic_space.py", 0): ("address the legs", "tests/gates/cross_method/w1/test_radial_levels_routes.py", 'refused: " + type(error).__name__'),
-    ("numerics/trace.py", 0): ("every face-cell measure must be positive", "tests/gates/transport/fields/test_scalar_boundary_flux.py", "every face-cell measure must be positive"),
+    ("geometry/deck.py", 0): ("FacePairing", "tests/gates/cross_method/w1/test_face_door.py", "FacePairing: 'xmax' is not a Face"),
+    ("geometry/spatial_group.py", 0): ("Section.normal", "tests/gates/cross_method/w1/test_face_door.py", "Section.normal: 'xmax' is not a Face"),
+    ("numerics/trace.py", 0): ("FaceSpec", "tests/gates/cross_method/w1/test_face_door.py", "FaceSpec: 'xmax' is not a Face"),
+    ("numerics/trace.py", 1): ("every face-cell measure must be positive", "tests/gates/transport/fields/test_scalar_boundary_flux.py", "every face-cell measure must be positive"),
     ("transport/fields/_bases.py", 0): ("requires a face space that is a direct sum", "tests/gates/cross_method/w1/test_family_doors.py", "requires a face space that is a direct sum"),
     ("transport/fields/_bases.py", 1): ("the angular boundary trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the angular boundary trace"),
     ("transport/fields/_bases.py", 2): ("the hemispheric trace", "tests/gates/cross_method/w1/test_family_doors.py", "requires the hemispheric trace"),
@@ -60,7 +65,7 @@ def _orpheus_sources() -> dict[str, str]:
 
 
 def test_every_debug_block_has_a_witness() -> None:
-    """G14. The ``ast`` pass finds exactly the blocks of the table (9: 0 unmapped, 0 stale); each block's message carries its fragment; each witness file exists and carries its fragment."""
+    """G14. The ``ast`` pass finds exactly the blocks of the table (12: 0 unmapped, 0 stale); each block's message carries its fragment; each witness file exists and carries its fragment."""
     sources = _orpheus_sources()
     found = census(sources)
     problems: list[str] = []
@@ -80,8 +85,8 @@ def test_every_debug_block_has_a_witness() -> None:
             problems.append(f"{key}: the witness {witness} does not exist")
         elif witness_fragment not in path.read_text():
             problems.append(f"{key}: the witness {witness} does not carry {witness_fragment!r}")
-    if len(TABLE) != 9:
-        problems.append(f"the table holds {len(TABLE)} rows, expected 9")
+    if len(TABLE) != 12:
+        problems.append(f"the table holds {len(TABLE)} rows, expected 12")
     if problems:
         pytest.fail("\n".join(problems))
 
