@@ -49,7 +49,7 @@ from orpheus.geometry.deck import (
     parse_face_role,
 )
 from orpheus.geometry.face import Face
-from orpheus.geometry.manifold import Quotient, RealSpace
+from orpheus.geometry.manifold import FlatQuotient, Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition, Unbounded
 from orpheus.geometry.spatial_group import Section, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
@@ -57,7 +57,7 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 
-__all__ = ["Domain"]
+__all__ = ["Domain", "orbit_space_of"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
@@ -69,6 +69,12 @@ def _inventory(section: Section, box: Box) -> tuple[Face, ...]:
     """The faces of the domain, axis by axis, the ``-1`` face first: the faces of the box less those on a wall of :math:`W`."""
     walls = _wall_faces(section, box)
     return tuple(Face(a, s) for a in range(box.dimension) for s in (-1, +1) if Face(a, s) not in walls)
+
+
+def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
+    r"""The orbit space a coordinate word poses in ``dimension`` dimensions: :math:`\mathbb{R}^3` modulo
+    :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space."""
+    return RealSpace(3).quotient(group_of(coord, dimension))
 
 
 #: A deck whose motion does not normalise W is refused, though some such gluings are legitimate: a mirror at x = 2 on the
@@ -439,7 +445,7 @@ def _radial_roles(outer: FaceRole, inner: FaceRole | None) -> dict[Face, FaceRol
 
 def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[Quotient, RegionPartition]:
     """The orbit space of a 1-D coordinate word and the partition of its breakpoints (at least two, strictly increasing)."""
-    quotient = RealSpace(3).quotient(group_of(coord, 1))
+    quotient = orbit_space_of(coord, 1)
     parsed = tuple(float(b) for b in parse_positions(_once(breakpoints), "Domain.breakpoints"))
     if len(parsed) < 2:
         raise ValueError(f"Domain needs at least 2 breakpoints (one interval); got {len(parsed)}")

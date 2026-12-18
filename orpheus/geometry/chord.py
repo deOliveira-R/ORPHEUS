@@ -66,7 +66,7 @@ from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import ORIENTED_LINES, FlatQuotient, LineQuotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts
-from orpheus.geometry.spatial_group import group_of
+from orpheus.geometry.domain import orbit_space_of
 from orpheus.geometry.symmetry import scaled_norm
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
@@ -336,13 +336,13 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
     def of(cls, coord: CoordSystem, breakpoints: "tuple[float, ...] | np.ndarray", pose: RigidMotion | None = None) -> "ConcentricPartition":
         r"""The partition of the coordinate system ``coord``'s orbit coordinate at ``breakpoints`` :math:`r_0 < \dots < r_n`.
 
-        The one door: the coordinate word is posed once, as the orbit space of its group at section dimension 1
-        (:func:`~orpheus.geometry.spatial_group.group_of`), and the partition's identity is that orbit space, never the
+        The one door: the coordinate word is posed once, as its orbit space at section dimension 1
+        (:func:`~orpheus.geometry.domain.orbit_space_of`, the one door from a coordinate word to an orbit space), and the partition's identity is that orbit space, never the
         word.  The order and the finiteness are :class:`~orpheus.geometry.region_partition.LevelCuts`'s own law; this
         door refuses only what a level cut cannot receive, fewer than two breakpoints (a level cut has two ends).  A
         caller holding a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry` reads it:
         ``of(geometry.coord, geometry.breakpoints)``."""
-        return cls(RealSpace(3).quotient(group_of(coord, 1)), _level_cuts(breakpoints), pose or RigidMotion.identity(3))
+        return cls(orbit_space_of(coord, 1), _level_cuts(breakpoints), pose or RigidMotion.identity(3))
 
     @property
     def _distance(self) -> bool:
