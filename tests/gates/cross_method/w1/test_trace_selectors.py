@@ -2,7 +2,8 @@ r"""The half-ranges of a face as the trace reads them: the incoming and the outg
 
 The laws of the retired whole-boundary trace class that survive as laws of its successor, posed on ``trace_space`` and the tier functions
 ``outflow`` and ``inflow`` of ``orpheus/numerics/trace.py`` over ``half_range``, with the oracles written out per face from the quadrature's
-own direction cosines (a strict sign), a route that shares no code with ``face_normal`` or ``half_range``:
+own direction cosines (a strict sign), a route that shares no code with ``half_range`` or with the section's
+``normal`` (the face's column, which on these Cartesian fixtures is the face's axis):
 
 * each tier of a face keeps exactly the ordinates that leave (outflow) or enter (inflow) through it, the tangential ordinates of the face
   stay in neither tier (ERR-040, ERR-041), and the two tiers partition the ordinates where no cosine is zero;
@@ -253,7 +254,7 @@ class TestTheInflowHalfSpaceIsTheIncomingOrdinates:
     returns a same-shaped array whatever the orientation). The claim is made on the tier spaces the typed operators read.
 
     Kind: REFERENCE (the incoming set is read from the quadrature's own direction cosines by a per-face written-out predicate, a route
-    that shares no code with ``face_normal`` or ``half_range``). Layer: model. Activation: every face of the layout, the tangential
+    that shares no code with ``half_range`` or with the section's ``normal``). Layer: model. Activation: every face of the layout, the tangential
     ordinates of each axis (excluded from both halves), and on the 3-D rules all three axes with both signs. Mutation (measured, 2026-11-29): the half-range
     returning its two tiers swapped reddens 3 of 3 inflow rows and 3 of 3 outflow rows; the catalogued swap of the zero map's domain and codomain reddens the 2 realizer rows and 0 of the
     6 ladder rows.

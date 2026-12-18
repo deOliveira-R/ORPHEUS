@@ -93,7 +93,7 @@ def test_g7b_a_deck_is_admitted_iff_its_motion_normalises_w() -> None:
         with pytest.raises(DeckError, match=r"does not map the orbit space to itself.*SCOPE-BOUNDARY\[deck-lift\]") as info:
             build()
         assert "curved" not in str(info.value)
-    with pytest.raises(DeckError, match="carries a TranslationDeck but its partner 'xmax' carries 0"):
+    with pytest.raises(DeckError, match="carries a TranslationDeck but its partner xmax carries 0"):
         Domain.slab((0.0, 1.0), (0,), left=T(), right=0)
     Domain.slab((0.0, 1.0), (0,), left=M(), right=0)
     box_domain(C.CYLINDRICAL, (0.0, 0.0), (1.0, 2.0), {Face(0, 1): 0, Face(1, -1): M(), Face(1, 1): M()})

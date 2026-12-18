@@ -744,7 +744,7 @@ def _block_support(
         transverse = tuple(spatial[c] for c in range(ndim) if c != axis)
         if tuple(slot.shape[2:]) != transverse:
             raise ValueError(
-                f"face {face.name!r} has slot shape {slot.shape}, whose "
+                f"face {face} has slot shape {slot.shape}, whose "
                 f"trailing axes {tuple(slot.shape[2:])} are not the transverse "
                 f"cell counts {transverse}. A multi-moment closure carries an "
                 f"extra trailing axis — but such a closure DAMPS the face mode, "

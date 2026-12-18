@@ -57,7 +57,7 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 
-__all__ = ["Domain", "face_inventory", "orbit_space_of", "why_faces_differ"]
+__all__ = ["Domain", "face_inventory", "orbit_space_of", "require_box_in_chamber", "why_faces_differ"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
@@ -73,6 +73,23 @@ def _inventory(section: Section, box: Box) -> tuple[Face, ...]:
     """The faces of the domain, axis by axis, the ``-1`` face first: the faces of the box less those on a wall of :math:`W`."""
     walls = _wall_faces(section, box)
     return tuple(face for face in _box_faces(box) if face not in walls)
+
+
+def require_box_in_chamber(space: Quotient, box: Box, where: str) -> None:
+    """Refuse a box that is not a box of the orbit space ``space``: its axes are not the section's, or a corner leaves the
+    closed chamber of the Weyl group (:meth:`Section.lift <orpheus.geometry.spatial_group.Section.lift>`). The one rule the
+    domain and the face site read; ``where`` names the reader."""
+    section = space.section
+    if box.dimension != section.dimension:
+        raise ValueError(f"{where}: the box has {box.dimension} axes and the section of {space.name} has {section.dimension}")
+    for corner in (box.lower, box.upper):
+        try:
+            section.lift(corner)
+        except ValueError as refusal:
+            raise ValueError(
+                f"{where}: the box {box.lower!r} to {box.upper!r} leaves the closed chamber of the Weyl group ({refusal}): "
+                f"a box in the orbit space crosses no wall; on a radial axis the first breakpoint is a radius r_0 >= 0"
+            ) from refusal
 
 
 def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
@@ -178,18 +195,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
             raise TypeError(f"Domain.regions is a RegionPartition, got {type(self.regions).__name__}")
         section = self.quotient.section
         box = self.regions.box
-        if box.dimension != section.dimension:
-            raise ValueError(
-                f"Domain: the box has {box.dimension} axes and the section of {self.quotient.name} has {section.dimension}"
-            )
-        for corner in (box.lower, box.upper):
-            try:
-                section.lift(corner)
-            except ValueError as refusal:
-                raise ValueError(
-                    f"Domain: the box {box.lower!r} to {box.upper!r} leaves the closed chamber of the Weyl group ({refusal}): "
-                    f"a box in the orbit space crosses no wall; on a radial axis the first breakpoint is a radius r_0 >= 0"
-                ) from refusal
+        require_box_in_chamber(self.quotient, box, "Domain")
         _refuse_idle_ends(self.regions)
         where = "Domain.materials"
         materials = tuple(

@@ -134,7 +134,7 @@ def bind(carrier: BoundaryCarrier, conditions: BoundaryConditions | Mapping[int,
             tags[face] = role
     for face, tag in tags.items():
         if tag not in declared:
-            raise UnboundTagError(f"face {face.name!r} carries tag {tag} and no condition is declared for it", tag=tag, face=face)
+            raise UnboundTagError(f"face {face} carries tag {tag} and no condition is declared for it", tag=tag, face=face)
     carried = set(tags.values())
     for tag in declared:
         if tag not in carried:

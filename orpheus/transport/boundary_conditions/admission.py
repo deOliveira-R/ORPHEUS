@@ -61,7 +61,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.domain import face_inventory, require_box_in_chamber
 from orpheus.geometry.face import Face
 from orpheus.geometry.manifold import FlatQuotient
 from orpheus.geometry.region_partition import Box
@@ -202,15 +202,17 @@ class FaceSite:  # concept: domain | role: twin | kind: element
     Raises
     ------
     ValueError
-        If ``face`` is not a face of ``box`` in ``space`` (:func:`~orpheus.geometry.domain.face_inventory`, the one rule
-        the face record and the domain also read): a face off the section, or one on a wall of the chamber such as the
-        pole of a solid radial body."""
+        If ``box`` is not a box of ``space`` (:func:`~orpheus.geometry.domain.require_box_in_chamber`, the domain's own
+        check), or ``face`` is not a face of ``box`` in ``space`` (:func:`~orpheus.geometry.domain.face_inventory`, the one
+        rule the face record and the domain also read): a face off the section, or one on a wall of the chamber such as
+        the pole of a solid radial body."""
 
     face: Face
     space: FlatQuotient
     box: Box
 
     def __post_init__(self) -> None:
+        require_box_in_chamber(self.space, self.box, f"FaceSite {self.face.name}")
         faces = face_inventory(self.space, self.box)
         if self.face not in faces:
             raise ValueError(

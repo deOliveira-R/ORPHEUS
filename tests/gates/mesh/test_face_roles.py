@@ -152,7 +152,7 @@ class TestFaceRolesOver:
         with pytest.raises(TypeError, match="mapping"):
             over(_SLAB_BOX, (0, 0), "m.face_roles", coord=_CART)
         for bad in (True, np.False_, None, 1.0, "vacuum"):
-            with pytest.raises(TypeError, match=r"m\.face_roles\['xmax'\]"):
+            with pytest.raises(TypeError, match=r"m\.face_roles\[xmax\]"):
                 over(_SLAB_BOX, {Face(0, -1): 0, Face(0, +1): bad}, "m.face_roles", coord=_CART)
 
     def test_it_is_a_content_value(self) -> None:
@@ -387,7 +387,7 @@ class TestFaceRoles:
         assert mesh.face_roles[Face(0, +1)] == 0
 
     def test_mesh2d_bc_invalid_type_raises(self):
-        with pytest.raises(TypeError, match=r"face_roles\['xmin'\]: a face role is a MirrorDeck"):
+        with pytest.raises(TypeError, match=r"face_roles\[xmin\]: a face role is a MirrorDeck"):
             Mesh2D(
                 edges_x=[0, 1], edges_y=[0, 1], mat_map=np.array([[0]]),
                 face_roles={

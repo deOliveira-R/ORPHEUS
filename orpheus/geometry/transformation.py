@@ -964,7 +964,8 @@ def mirror_motion(axis: str, dimension: int) -> RigidMotion:
     It is :meth:`RigidMotion.reflection` with the normal :math:`\hat e_a`, :math:`a` the index of the axis letter: the
     lookup from a letter to an axis, and its refusal, are the only part this function adds. The one axis-letter to mirror
     spelling: ``orpheus/geometry/symmetry.py`` (``_reflections``) delegates here, keeping its message's fragment "axis must
-    be one of". It lives beside the reflection it names, below the groups and the decks that read it.
+    be one of". It lives beside the reflection it names, below its two readers: the groups (``symmetry.py``) and the
+    loss representation's pole continuation (``orpheus/sn/loss_representation``).
 
     The axis letter is resolved through :data:`~orpheus.geometry.coord.AXIS_INDEX` and refused here, so a
     mis-named axis cannot be constructed and fail later holding a quadrature. The plane passes through the origin.
