@@ -182,3 +182,17 @@ def test_coord_imports_nothing_from_the_face_modules() -> None:
     """``coord.py`` is the lower module: ``face.py`` imports the letters from it, never the reverse."""
     assert _COORD.is_file()
     assert _imports_a_face_module(_COORD.read_text(encoding="utf-8")) == []
+
+
+def test_the_partner_of_a_face_is_the_decks() -> None:
+    """A mirror glues a face to itself and a translation to its opposite: the partner is the deck's, read without a frame by
+    the pairing and by the closure of the pairings. First red at c49dba1ad: the partner was read from a pairing minted in a
+    dimension made up for it (``face.axis + 1``)."""
+    from orpheus.geometry.deck import MirrorDeck, TranslationDeck
+
+    for face in Face.all():
+        assert MirrorDeck().partner(face) == face
+        assert TranslationDeck().partner(face) == face.opposite
+    source = (pathlib.Path(__file__).resolve().parents[3] / "orpheus" / "geometry" / "deck.py").read_text()
+    closes = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef) and n.name == "check_pairings_close")
+    assert "pairing_of" not in ast.unparse(closes) and "axis + 1" not in ast.unparse(closes)

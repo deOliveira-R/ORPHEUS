@@ -217,6 +217,21 @@ def d(face):
     return mean_axis_cosine(ax)
 def e(q, face):
     return half_range(q, axis=face.axis)
+def f(q, face):
+    nodes = q.nodes
+    return nodes[:, face.axis]
+def g(q, face):
+    return q.axis_cosines(face.axis)
+def h(face):
+    return mirror_motion(AXIS_NAMES[face.axis], 3)
+def i(problem):
+    mu = _direction_cosines(problem)
+    reflective = problem.reflective_axes
+    for axis in reflective:
+        mirrored = mu.copy()
+        mirrored[:, axis] *= -1.0
+def j(self):
+    return tuple(self.quad.axis_cosines(a) for a, w in enumerate(self.axis_widths))
 '''
 CONTROL_DW12 = '''\
 def a(q):
@@ -714,17 +729,80 @@ def is_frame_source(expr: ast.AST) -> bool:
     return isinstance(expr, ast.Call) and call_name(expr) == "face_normal"
 
 
+#: The iterables whose elements are the axes of a mesh or of a section, never columns of R³: a loop over one of them binds a
+#: section axis.  The population: an attribute ``reflective_axes``, ``axis_widths`` or ``axes``, ``range``/``enumerate``
+#: of an expression that names one of them or ``ndim``, and a local name assigned from one of these.  A loop over ``range(3)``, ``range(d)`` or any other iterable binds
+#: no frame index.
+SECTION_AXIS_ITERABLES = frozenset({"reflective_axes", "axis_widths", "axes", "ndim"})
+#: The direction arrays, whose columns are columns of R³: a name bound from one of these (or from such a name's ``copy``)
+#: indexed by a section axis reads the frame at the axis index.
+DIRECTION_SOURCES = frozenset({"nodes", "directions", "_direction_cosines", "mu_x", "mu_y", "mu_z"})
+#: The calls that mint a motion of R³ from an axis letter.
+MOTION_MINTERS = frozenset({"mirror_motion", "translation_motion"})
+
+
+def _names(node: ast.AST) -> set[str]:
+    return {x.id if isinstance(x, ast.Name) else x.attr for x in ast.walk(node) if isinstance(x, (ast.Name, ast.Attribute))}
+
+
+def is_section_axis_iterable(expr: ast.AST) -> bool:
+    if isinstance(expr, ast.Attribute) and expr.attr in SECTION_AXIS_ITERABLES:
+        return True
+    return isinstance(expr, ast.Call) and call_name(expr) in ("range", "enumerate") and bool(_names(expr) & SECTION_AXIS_ITERABLES)
+
+
+def _first_target(target: ast.AST) -> set[str]:
+    """The name an axis loop binds: the target itself, or the first element of an ``enumerate`` pair."""
+    if isinstance(target, ast.Name):
+        return {target.id}
+    if isinstance(target, ast.Tuple) and target.elts and isinstance(target.elts[0], ast.Name):
+        return {target.elts[0].id}
+    return set()
+
+
 def reads_frame_unrouted(fn: ast.AST) -> bool:
+    """A function reads a direction's component at a section axis: a frame reader (:data:`FRAME_READERS`, ``axis_cosines``)
+    called at a frame index, a motion minted from ``AXIS_NAMES`` subscripted by one, or a direction array (:data:`DIRECTION_SOURCES`) indexed by
+    one.  A frame index is a face's axis (:func:`is_frame_source`), a name bound from one, or a name a loop over a section's
+    axes binds (:func:`is_section_axis_iterable`)."""
     bound: set[str] = set()
+    directions: set[str] = set()
+    iterables = {t.id for node in own_nodes(fn) if isinstance(node, ast.Assign) and is_section_axis_iterable(node.value)
+                 for t in node.targets if isinstance(t, ast.Name)}
     for node in own_nodes(fn):
         if isinstance(node, ast.Assign) and is_frame_source(node.value):
             for target in node.targets:
                 bound |= {x.id for x in ast.walk(target) if isinstance(x, ast.Name)}
+        if isinstance(node, (ast.For, ast.comprehension)) and (
+                is_section_axis_iterable(node.iter) or (isinstance(node.iter, ast.Name) and node.iter.id in iterables)):
+            bound |= _first_target(node.target)
+    for _ in range(2):
+        for node in own_nodes(fn):
+            if isinstance(node, ast.Assign) and (_names(node.value) & (DIRECTION_SOURCES | directions)):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        directions.add(target.id)
+
+    def frame_index(arg: ast.AST) -> bool:
+        return is_frame_source(arg) or (isinstance(arg, ast.Name) and arg.id in bound)
+
     for node in own_nodes(fn):
-        if isinstance(node, ast.Call) and call_name(node) in FRAME_READERS:
-            for arg in [*node.args, *(k.value for k in node.keywords)]:
-                if is_frame_source(arg) or (isinstance(arg, ast.Name) and arg.id in bound):
-                    return True
+        if isinstance(node, ast.Call) and call_name(node) in MOTION_MINTERS:
+            # A face's letter names its section axis (``Face.name``); it names a column of R³ only where a motion is minted from it.
+            if any(isinstance(arg, ast.Subscript) and _names(arg.value) & {"AXIS_NAMES"} and frame_index(arg.slice) for arg in node.args):
+                return True
+        if isinstance(node, ast.Call) and call_name(node) in (FRAME_READERS | {"axis_cosines"}):
+            if any(frame_index(arg) for arg in [*node.args, *(k.value for k in node.keywords)]):
+                return True
+        if isinstance(node, ast.Subscript):
+            index = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            receiver = node.value
+            if not any(frame_index(i) for i in index):
+                continue
+            if (isinstance(receiver, ast.Attribute) and receiver.attr == "axis_cosines") or (
+                    isinstance(receiver, ast.Name) and receiver.id in directions | DIRECTION_SOURCES) or (
+                    isinstance(receiver, ast.Attribute) and receiver.attr in DIRECTION_SOURCES):
+                return True
     return False
 
 
@@ -881,7 +959,7 @@ ROWS: tuple[Row, ...] = (
     StaticRow("DW7", scan_dw7, count_zero, CONTROL_DW7, 5, tuple(f"{PP}::{n}" for n in sorted(SECOND_HEADS))),
     StaticRow("DW8", scan_dw8, count_zero, CONTROL_DW8, 2, (f"{PP}:1 store", f"{PP}:3 load")),
     StaticRow("DW9", scan_dw9, target_dw9, CONTROL_DW9, 4, tuple(f"{PP}::{n}" for n in ("A", "B", "C", "AxisCoord"))),
-    StaticRow("DW10", scan_dw10, count_zero, CONTROL_DW10, 5, tuple(f"{PP}::{n}" for n in "abcde")),
+    StaticRow("DW10", scan_dw10, count_zero, CONTROL_DW10, 10, tuple(f"{PP}::{n}" for n in "abcdefghij")),
     StaticRow("DW12", scan_dw12, target_dw12, CONTROL_DW12, 5, (
         f"read {PP}::a: 1", f"outside the verbs {PP}::a: 1", f"read {PP}::b: 1", f"read {PP}::c: 1",
         f"read {PP}::f: 1", f"outside the verbs {PP}::f: 1", f"SubgroupOfO3 named in {PP}")),

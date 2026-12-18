@@ -141,7 +141,7 @@ def test_the_script_has_one_row_per_row_of_the_wave() -> None:
 # read back from the script: every arm of a row's predicate holds one member of its control, so a lost arm
 # lowers the count.
 COUNTS = {"DW2a": 5, "DW2b": 6, "DW3a": 1, "DW3b": 3, "DW3c": 3, "DW4": 3, "DW5": 3, "DW6": 2, "DW7": 5,
-          "DW8": 2, "DW9": 4, "DW10": 5, "DW12": 5}
+          "DW8": 2, "DW9": 4, "DW10": 10, "DW12": 5}
 
 
 def test_every_static_rows_control_is_found_and_a_clean_module_reads_zero() -> None:

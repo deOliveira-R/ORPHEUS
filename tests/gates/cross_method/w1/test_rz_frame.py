@@ -97,26 +97,135 @@ def test_g11a_iii_the_door_refuses_a_leg_weighed_on_the_wrong_column() -> None:
 
 
 def test_g11a_iv_the_mirror_of_a_face_is_the_section_column() -> None:
-    """The ordinate pairing of a mirror on a face reflects the column the section names, minted in the ambient space. On the
-    (x, y) section the face ``ymax`` is mirrored about y; on the (r, z) section it is mirrored about z. First red at 20a49bbb3:
-    the (r, z) call minted the y mirror (the face's axis index) and the folded rule refused it (``PairingDoesNotCrossError``:
-    the fold spent sigma_y), so a specular axial wall of an (r, z) problem was refused for the wrong reason."""
-    from orpheus.geometry.deck import mirror_motion
+    """The ordinate pairing of a mirror on a face reflects the column the section names: the realizer reads the pairing's
+    motion, the deck's motion at the face lifted into the ambient space. On the (x, y) section the face ``ymax`` is mirrored
+    about y; on the (r, z) section it is mirrored about z. First red at 20a49bbb3: the (r, z) call minted the y mirror (the
+    face's axis index) and the folded rule refused it (``PairingDoesNotCrossError``: the fold spent sigma_y)."""
+    from orpheus.geometry.deck import MirrorDeck, pairing_of
+    from orpheus.geometry.region_partition import Box
+    from orpheus.geometry.transformation import RigidMotion
     from orpheus.numerics.quadrature.ordinate_pairing import ordinate_pairing
     from orpheus.sn.boundary.realizer import _SNSites
 
+    def column_mirror(column: int) -> RigidMotion:
+        return RigidMotion.reflection(normal=np.eye(3)[column])
+
     # The (x, y) control needs a rule closed under the y mirror: the folded rule spent it (its fold is sigma_y).
     full = Quadrature.level_symmetric(sn_order=4)
-    xy = types.SimpleNamespace(quadrature=full, normal=orbit_space_of(CoordSystem.CARTESIAN, 2).section.normal)
-    y_mirror = ordinate_pairing(full, mirror_motion("y", 3)).indices.tolist()
-    assert y_mirror != ordinate_pairing(full, mirror_motion("z", 3)).indices.tolist()  # X1: the two mirrors differ
-    assert _SNSites.mirror_pairing(xy, YMAX).indices.tolist() == y_mirror
+    xy = orbit_space_of(CoordSystem.CARTESIAN, 2).section
+    y_mirror = ordinate_pairing(full, column_mirror(1)).indices.tolist()
+    assert y_mirror != ordinate_pairing(full, column_mirror(2)).indices.tolist()  # X1: the two mirrors differ
+    on_xy = pairing_of(MirrorDeck(), YMAX, section=xy, box=Box((0.0, 0.0), (1.0, 3.0)))
+    assert _SNSites.mirror_pairing(types.SimpleNamespace(quadrature=full), on_xy).indices.tolist() == y_mirror
     q = _rule()
-    rz = types.SimpleNamespace(quadrature=q, normal=orbit_space_of(CoordSystem.CYLINDRICAL, 2).section.normal)
-    got = _SNSites.mirror_pairing(rz, YMAX).indices
-    np.testing.assert_array_equal(got, ordinate_pairing(q, mirror_motion("z", 3)).indices)
+    rz = orbit_space_of(CoordSystem.CYLINDRICAL, 2).section
+    on_rz = pairing_of(MirrorDeck(), YMAX, section=rz, box=Box((0.0, 0.0), (2.0, 3.0)))
+    got = _SNSites.mirror_pairing(types.SimpleNamespace(quadrature=q), on_rz).indices
+    np.testing.assert_array_equal(got, ordinate_pairing(q, column_mirror(2)).indices)
     z = np.asarray(q.mean_axis_cosine(2))
     np.testing.assert_array_equal(z[got], -z)
+
+
+def test_the_section_lifts_a_motion_of_its_coordinates_into_the_ambient_space() -> None:
+    """``Section.lift_motion`` is a homomorphism from the motions of the section's coordinates into the motions of R³, the
+    identity on the columns off the section: identity to identity, a product to the product, and on the (r, z) section the
+    reflection and the translation of the section's axis 1 to those of the column z. First red at c49dba1ad: no such verb."""
+    from orpheus.geometry.transformation import RigidMotion
+
+    rz = orbit_space_of(CoordSystem.CYLINDRICAL, 2).section
+    flip = RigidMotion(np.diag([1.0, -1.0]), np.array([0.0, 4.0]))
+    shift = RigidMotion.translation_by([0.0, 3.0])
+    assert rz.lift_motion(RigidMotion.identity(2)) == RigidMotion.identity(3)
+    assert rz.lift_motion(flip @ shift) == rz.lift_motion(flip) @ rz.lift_motion(shift)
+    assert rz.lift_motion(flip) == RigidMotion(np.diag([1.0, 1.0, -1.0]), np.array([0.0, 0.0, 4.0]))
+    assert rz.lift_motion(shift) == RigidMotion.translation_by([0.0, 0.0, 3.0])
+    with pytest.raises(ValueError, match="a motion of the section's 2 coordinates"):
+        rz.lift_motion(RigidMotion.identity(3))
+
+
+def test_a_pairing_is_the_deck_motion_at_the_face_lifted_and_its_lengths_are_the_exact_ones() -> None:
+    """The motion of a pairing is :func:`deck_motion` (from :func:`exact_deck_motion`) lifted by the section: the mirror's
+    plane sits at the face's position and the translation is the box's width, in R³. Two boxes of different widths give one
+    ordinate permutation, read from the linear part. First red at c49dba1ad: ``pairing_of`` took a dimension and minted a
+    unit translation and a mirror through the origin, in the section's coordinates."""
+    from fractions import Fraction
+
+    from orpheus.geometry.deck import MirrorDeck, TranslationDeck, deck_motion, pairing_of
+    from orpheus.geometry.region_partition import Box
+    from orpheus.numerics.quadrature.ordinate_pairing import ordinate_pairing
+
+    rz = orbit_space_of(CoordSystem.CYLINDRICAL, 2).section
+    box = Box((0.0, 0.1), (2.0, 0.3))
+    for deck in (MirrorDeck(), TranslationDeck()):
+        pairing = pairing_of(deck, YMAX, section=rz, box=box)
+        assert pairing.motion == rz.lift_motion(deck_motion(deck, YMAX, box))
+        assert pairing.motion.dimension == 3 and pairing.section == rz
+    wrap = pairing_of(TranslationDeck(), YMAX, section=rz, box=box).motion.translation
+    assert wrap.tolist() == [0.0, 0.0, float(Fraction(0.3) - Fraction(0.1))]
+    mirror = pairing_of(MirrorDeck(), YMAX, section=rz, box=box).motion.translation
+    assert mirror.tolist() == [0.0, 0.0, float(2 * Fraction(0.3))]
+    q = _rule()
+    wide = pairing_of(MirrorDeck(), YMAX, section=rz, box=Box((0.0, 0.0), (2.0, 7.0)))
+    narrow = pairing_of(MirrorDeck(), YMAX, section=rz, box=box)
+    assert wide.motion != narrow.motion and wide.motion.linear_part == narrow.motion.linear_part
+    assert ordinate_pairing(q, wide.motion.linear_part) == ordinate_pairing(q, narrow.motion.linear_part)
+
+
+@pytest.mark.parametrize("dimension", [1, 2, 3])
+def test_the_realizer_and_the_pairing_give_one_ordinate_permutation_on_every_cartesian_face(dimension: int) -> None:
+    """On every face of the Cartesian sections the realizer's ordinate permutation is the one of the pairing's motion, which is
+    the mirror of the column the face's axis is."""
+    from orpheus.geometry.deck import MirrorDeck, pairing_of
+    from orpheus.geometry.region_partition import Box
+    from orpheus.geometry.transformation import RigidMotion
+    from orpheus.numerics.quadrature.ordinate_pairing import ordinate_pairing
+    from orpheus.sn.boundary.realizer import _SNSites
+
+    q = Quadrature.level_symmetric(sn_order=4)
+    section = orbit_space_of(CoordSystem.CARTESIAN, dimension).section
+    box = Box((0.0,) * dimension, (1.0,) * dimension)
+    for face in (f for f in Face.all() if f.axis < dimension):
+        pairing = pairing_of(MirrorDeck(), face, section=section, box=box)
+        expected = ordinate_pairing(q, RigidMotion.reflection(normal=np.eye(3)[face.axis]))
+        assert _SNSites.mirror_pairing(types.SimpleNamespace(quadrature=q), pairing) == expected, face
+
+
+def test_a_pairing_reads_its_law_from_its_section() -> None:
+    """A hand-built pairing whose mirror or translation stands on another column than the one its section names is refused:
+    on the (r, z) section the face ``ymax`` mirrored about y, or glued along y, is not its own mirror nor its periodic
+    gluing. First red at c49dba1ad: the pairing carried no section, and its law read the face's axis as a column."""
+    from orpheus.geometry.deck import DeckError, FacePairing
+    from orpheus.geometry.transformation import RigidMotion
+
+    rz = orbit_space_of(CoordSystem.CYLINDRICAL, 2).section
+    assert FacePairing(YMAX, YMAX, RigidMotion.reflection(normal=np.eye(3)[2]), rz).is_self_paired
+    with pytest.raises(DeckError, match="not the reflection in its own plane"):
+        FacePairing(YMAX, YMAX, RigidMotion.reflection(normal=np.eye(3)[1]), rz)
+    assert not FacePairing(YMAX, YMIN, RigidMotion.translation_by([0.0, 0.0, 2.0]), rz).is_self_paired
+    with pytest.raises(DeckError, match="along its axis"):
+        FacePairing(YMAX, YMIN, RigidMotion.translation_by([0.0, 2.0, 0.0]), rz)
+
+
+def test_a_site_holds_its_face_its_orbit_space_and_its_box_and_reads_curvature_from_the_group() -> None:
+    """A site is the face, the orbit space and the box (what a domain answers for one of its faces); a face is curved iff the
+    continuous part of the group moves its normal. On the (r, z) section ``xmax`` is curved and ``ymax`` is not; every face
+    of a Cartesian section is flat; the radial faces of the cylinder and the sphere are curved. First red at c49dba1ad: the
+    site held a coordinate word and a dimension, and curvature read the word."""
+    import dataclasses
+
+    from orpheus.geometry.region_partition import Box
+    from orpheus.transport.boundary_conditions import FaceSite
+
+    assert tuple(f.name for f in dataclasses.fields(FaceSite)) == ("face", "space", "box")
+    rz = orbit_space_of(CoordSystem.CYLINDRICAL, 2)
+    box2 = Box((0.0, 0.0), (1.0, 1.0))
+    assert FaceSite(Face(0, +1), rz, box2).is_curved and not FaceSite(YMAX, rz, box2).is_curved
+    for coord in (CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL):
+        assert FaceSite(Face(0, +1), orbit_space_of(coord, 1), Box((0.0,), (1.0,))).is_curved
+    for dimension in (1, 2, 3):
+        flat = orbit_space_of(CoordSystem.CARTESIAN, dimension)
+        box = Box((0.0,) * dimension, (1.0,) * dimension)
+        assert not any(FaceSite(f, flat, box).is_curved for f in Face.all() if f.axis < dimension)
 
 
 def test_g11a_v_a_trace_is_the_boundary_of_one_orbit_space() -> None:

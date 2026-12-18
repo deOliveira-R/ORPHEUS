@@ -192,3 +192,19 @@ def test_a_sum_is_generic_in_its_label_type_and_its_labels_are_of_one_type() -> 
         DirectSumSpace.of_pairs((("", low),))
     with pytest.raises(TypeError, match="hashable"):
         DirectSumSpace.of_pairs(((["xmin"], low),))  # type: ignore[arg-type]
+
+
+def test_a_lookup_by_a_label_of_another_type_names_both_types() -> None:
+    """A lookup that fails because the key is of another type than the sum's labels says so: the message names the type of
+    the key and the type of the labels, and lists the labels by their text. First red at c49dba1ad: the message named
+    neither type."""
+    from orpheus.geometry.face import Face
+    from orpheus.numerics.coproduct_layout import CoproductLayout
+
+    faces = DirectSumSpace.of_pairs(((Face(0, -1), _trace(4)), (Face(0, +1), _trace(6))))
+    with pytest.raises(KeyError, match=r"'xmax' \(a str\) is not a summand label; the labels \(each a Face\) are \['xmin', 'xmax'\]"):
+        faces.summand("xmax")
+    layout = faces.layout
+    assert isinstance(layout, CoproductLayout)
+    with pytest.raises(KeyError, match=r"'xmax' \(a str\) is not a block; the blocks \(each a Face\) are \['xmin', 'xmax'\]"):
+        layout.slice_of("xmax")

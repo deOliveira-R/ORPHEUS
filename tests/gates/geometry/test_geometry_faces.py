@@ -28,7 +28,7 @@ import pytest
 
 from orpheus.geometry import MirrorDeck, StructuredGeometry
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.domain import face_inventory, orbit_space_of
 from orpheus.geometry.region_partition import Box
 from tests.gates._content_identity_helpers import require
 from tests.gates.geometry._face_fixtures import FIRST_AXIS as _FIRST_AXIS
@@ -41,7 +41,7 @@ pytestmark = pytest.mark.foundation
 
 
 class TestTheOneInventoryRule:
-    """The rule itself: ``face_inventory(coord, box)`` is ``boundary_points`` along the first axis and both ends along
+    """The rule itself: ``face_inventory(orbit_space_of(coord, d), box)`` is ``boundary_points`` along the first axis and both ends along
     every further axis (the box's further sides are off every wall). First red: a solid radial first axis given ``xmin``
     (the pre-``FaceRoles`` ``_faces_2d`` shape)."""
 
@@ -49,10 +49,14 @@ class TestTheOneInventoryRule:
     def test_the_rule_itself(self, case):
         coord, edges, faces = _FIRST_AXIS[case]
         first = (edges[0], edges[-1])
-        assert face_inventory(coord, Box((first[0],), (first[1],))) == faces
-        assert face_inventory(coord, Box((first[0], 1.0), (first[1], 2.0))) == faces + (Face(1, -1), Face(1, +1))
-        if coord is CoordSystem.CARTESIAN:  # the cylindrical group has no three-dimensional orbit space
-            assert face_inventory(coord, Box((first[0], 1.0, 1.0), (first[1], 2.0, 2.0))) == faces + (Face(1, -1), Face(1, +1), Face(2, -1), Face(2, +1))
+        assert face_inventory(orbit_space_of(coord, 1), Box((first[0],), (first[1],))) == faces
+        assert face_inventory(orbit_space_of(coord, 2), Box((first[0], 1.0), (first[1], 2.0))) == faces + (Face(1, -1), Face(1, +1))
+        box3 = Box((first[0], 1.0, 1.0), (first[1], 2.0, 2.0))
+        if coord is CoordSystem.CARTESIAN:
+            assert face_inventory(orbit_space_of(coord, 3), box3) == faces + (Face(1, -1), Face(1, +1), Face(2, -1), Face(2, +1))
+        else:  # the cylindrical group has no three-dimensional orbit space: the door refuses it
+            with pytest.raises(ValueError, match="no group for the coordinate word CYLINDRICAL with an orbit space of dimension 3"):
+                orbit_space_of(coord, 3)
 
 
 @pytest.mark.rests_on("tests/gates/geometry/test_colouring_symmetry.py::test_colouring_symmetry_reads_runs_and_roles")
