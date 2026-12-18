@@ -78,6 +78,22 @@ def test_the_roles_are_the_axes_roles_inner_included() -> None:
 
 
 @pytest.mark.rests_on(f"{_THIS}::test_the_roles_are_the_axes_roles_inner_included")
+def test_roles_declared_off_the_faces_of_the_box_are_refused() -> None:
+    r"""``roles_of_axes`` keys the roles by the faces of the domain rule (``face_inventory`` of the axes' box), and an axis
+    tuple whose declared ends are not those faces is refused, naming both lists. The offender is a solid radial axis
+    carrying an inner role: its own constructor refuses that, so the test bypasses it (``object.__setattr__``) to reach the
+    second reader of the same fact, the domain rule. First red: an inner role on the pole was keyed as a face.
+    """
+    from orpheus.mesh.axis import roles_of_axes
+
+    solid, _ = _material_mesh("cylinder", (0.0, 1.0, 2.0), (0, 1), outer=2)
+    (radial,) = solid.axes
+    object.__setattr__(radial, "role_inner", 1)
+    with pytest.raises(ValueError, match=r"the axes declare roles on the faces \['xmin', 'xmax'\], not on the faces \['xmax'\] of their box"):
+        roles_of_axes((radial,))
+
+
+@pytest.mark.rests_on(f"{_THIS}::test_the_roles_are_the_axes_roles_inner_included")
 def test_there_is_one_reader_of_the_roles() -> None:
     r"""The property reads ``roles_of_axes`` (its docstring's "reads" is true), and ``roles_of_axes`` is DEFINED once in
     ``orpheus/`` (S1 made it public: do not add a second reader). The scanner is validated by a planted second definition.

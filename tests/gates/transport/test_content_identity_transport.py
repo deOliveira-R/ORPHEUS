@@ -279,7 +279,7 @@ _PARTS = (
     Entry(
         cls=bc.FaceSite, base=lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1), parts=("face", "space", "box"),
         perturb={
-            "face": (leg("another face", lambda: hand_face_site(Face(1, +1), CoordSystem.CYLINDRICAL, 1)),),
+            "face": (leg("another face (the inner face of the hollow box)", lambda: hand_face_site(Face(0, -1), CoordSystem.CYLINDRICAL, 1)),),
             "space": (leg("another chart", lambda: hand_face_site(Face(0, +1), CoordSystem.SPHERICAL, 1)),),
             "box": (leg("another box", lambda: bc.FaceSite(Face(0, +1), orbit_space_of(CoordSystem.CYLINDRICAL, 1), Box((0.25,), (1.0,)))),),
         },
