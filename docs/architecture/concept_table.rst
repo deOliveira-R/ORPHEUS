@@ -414,7 +414,6 @@ The concepts
      - ``CoordSystem`` (``orpheus/geometry/coord.py``)
      - head 1, component 2, twin 1
      - - ``orpheus.geometry.coord.CoordSystem.measure`` (``orpheus/geometry/coord.py``)
-       - ``orpheus.geometry.coord.CoordSystem.measure_density`` (``orpheus/geometry/coord.py``)
        - ``orpheus.geometry.coord.CoordSystem.angular_chart`` (``orpheus/geometry/coord.py``)
        - :eq:`geometry-radial-coordinate`
        - :eq:`geometry-measure-density`

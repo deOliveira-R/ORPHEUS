@@ -1,9 +1,10 @@
 """The geometry's measure formulas: cell volumes and face areas.
 
 Tests cover the closed-form volume of a cell and area of a face for every
-coordinate system: :meth:`CoordSystem.measure` and :func:`compute_areas_1d` in
-1-D (slab, cylinder, sphere), :func:`compute_volumes_2d` in 2-D (Cartesian and
-cylindrical ``(r, z)``), and the refusal of a spherical 2-D chart.
+coordinate system: :meth:`CoordSystem.measure` and the density
+:meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at` of the orbit space in
+1-D (slab, cylinder, sphere), its :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.cell_measures` in 2-D
+(Cartesian and cylindrical ``(r, z)``), and the refusal of a spherical 2-D chart.
 
 The mesh classes this file held (``TestMesh1D``, ``TestMesh2D``,
 ``TestFaceRoles``, ``TestPWRPin2D``, ``TestPWRPin2DEdgeCases``) moved to
@@ -20,11 +21,19 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import (
-    CoordSystem,
-    compute_areas_1d,
-    compute_volumes_2d,
-)
+from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
+
+
+def _areas(coord: CoordSystem, edges: np.ndarray) -> np.ndarray:
+    """The face areas at the edges: the density of the orbit space's volume."""
+    return orbit_space_of(coord, 1).orbit_volume.at(edges)
+
+
+def _volumes_2d(coord: CoordSystem, edges_x: np.ndarray, edges_y: np.ndarray) -> np.ndarray:
+    """The ``(x, y)`` or ``(r, z)`` cell volumes: the first axis' cell measures times the second axis' widths."""
+    return orbit_space_of(coord, 2).orbit_volume.cell_measures(edges_x)[:, None] * np.diff(edges_y)[None, :]
+
 
 # Every test in this file is a FOUNDATION test — it verifies a
 # software invariant of orpheus.geometry (the closed-form volume and
@@ -100,18 +109,18 @@ class TestSurfaces1D:
 
     def test_cartesian(self):
         edges = np.array([0.0, 1.0, 3.0])
-        surf = compute_areas_1d(CoordSystem.CARTESIAN, edges)
+        surf = _areas(CoordSystem.CARTESIAN, edges)
         np.testing.assert_allclose(surf, [1.0, 1.0, 1.0])
 
     def test_cylindrical(self):
         edges = np.array([0.0, 0.5, 1.0])
-        surf = compute_areas_1d(CoordSystem.CYLINDRICAL, edges)
+        surf = _areas(CoordSystem.CYLINDRICAL, edges)
         expected = 2.0 * np.pi * edges
         np.testing.assert_allclose(surf, expected)
 
     def test_spherical(self):
         edges = np.array([0.0, 0.5, 1.0])
-        surf = compute_areas_1d(CoordSystem.SPHERICAL, edges)
+        surf = _areas(CoordSystem.SPHERICAL, edges)
         expected = 4.0 * np.pi * edges**2
         np.testing.assert_allclose(surf, expected)
 
@@ -126,7 +135,7 @@ class TestVolumes2D:
     def test_cartesian_uniform(self):
         edges_x = np.array([0.0, 1.0, 2.0])
         edges_y = np.array([0.0, 0.5, 1.5])
-        vol = compute_volumes_2d(CoordSystem.CARTESIAN, edges_x, edges_y)
+        vol = _volumes_2d(CoordSystem.CARTESIAN, edges_x, edges_y)
         expected = np.array([[0.5, 1.0], [0.5, 1.0]])
         np.testing.assert_allclose(vol, expected)
 
@@ -134,11 +143,11 @@ class TestVolumes2D:
         # r-z: V = pi*(r_out^2 - r_in^2) * dz
         edges_r = np.array([0.0, 1.0, 2.0])
         edges_z = np.array([0.0, 3.0])
-        vol = compute_volumes_2d(CoordSystem.CYLINDRICAL, edges_r, edges_z)
+        vol = _volumes_2d(CoordSystem.CYLINDRICAL, edges_r, edges_z)
         expected = np.pi * np.array([[1.0], [3.0]]) * 3.0
         np.testing.assert_allclose(vol, expected)
 
     def test_spherical_raises(self):
         edges = np.array([0.0, 1.0])
-        with pytest.raises(ValueError, match="2-D volumes not defined"):
-            compute_volumes_2d(CoordSystem.SPHERICAL, edges, edges)
+        with pytest.raises(ValueError, match="no group for the coordinate word SPHERICAL"):
+            _volumes_2d(CoordSystem.SPHERICAL, edges, edges)

@@ -18,7 +18,7 @@ derivations of one quantity.
 
 **What the two sides share at run time**, and so what that gate is not evidence for:
 
-- the measure coordinate :math:`T = r^d`: :meth:`~orpheus.geometry.coord.CoordSystem.measure_density` here,
+- the measure coordinate :math:`T = r^d`: :attr:`~orpheus.geometry.coord.CoordSystem.measure_coordinate` here,
   :class:`~orpheus.geometry.coord.MeasureCoordinate` under the orbit volume there;
 - :class:`~orpheus.geometry.line.Line`, whose foot and direction both sides read back;
 - the chord: the references' line kernels read
@@ -86,9 +86,10 @@ class BodyForms:
         return np.isin(orbit_coordinate, self.strata)
 
     def measure_density(self, orbit_coordinate: np.ndarray) -> np.ndarray:
-        r"""The density of the measure in the coordinate, the area of its level set
-        (:meth:`~orpheus.geometry.coord.CoordSystem.measure_density`)."""
-        return self.coord.measure_density(orbit_coordinate)
+        r"""The density :math:`c\,T'(r)` of the measure in the coordinate, the area of its level set: the constant and the derivative
+        of the one measure coordinate, spelled from the chart's own two members (the reference does not read production's
+        :class:`~orpheus.geometry.orbit_volume.OrbitVolume`, so the gate that compares the two is an agreement)."""
+        return self.coord.measure_constant * self.coord.measure_coordinate.derivative(orbit_coordinate)
 
     def projected_speed(self, directions: np.ndarray) -> np.ndarray:
         r"""The length :math:`|P\Omega|` of the kept components of unit directions ``(..., 3)``, ``(...,)``: the speed of a

@@ -37,7 +37,8 @@ import pytest
 
 import orpheus.mesh
 import orpheus.mesh.structured as structured_module
-from orpheus.geometry import CoordSystem, compute_areas_1d
+from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import Mesh1D
 from tests.gates.geometry._measure import EXPONENT as _EXPONENT
@@ -337,7 +338,7 @@ class TestTheValue:
         mesh = _mesh(coord=coord, edges=edges)
         np.testing.assert_array_equal(mesh.widths, np.diff(edges))
         np.testing.assert_array_equal(mesh.centers, 0.5 * (edges[:-1] + edges[1:]))
-        np.testing.assert_array_equal(mesh.areas, compute_areas_1d(coord, edges))
+        np.testing.assert_array_equal(mesh.areas, orbit_space_of(coord, 1).orbit_volume.at(edges))
         assert mesh.N == len(edges) - 1 and mesh.total_width == edges[-1] - edges[0]
 
     def test_with_distinct_cell_ids(self):

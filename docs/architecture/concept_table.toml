@@ -217,7 +217,7 @@ phase = "structure"
 layer = "geometry"
 wave = "W6"
 ruling = "O23"
-functions = ["orpheus.geometry.coord.CoordSystem.measure", "orpheus.geometry.coord.CoordSystem.measure_density", "orpheus.geometry.coord.CoordSystem.angular_chart"]
+functions = ["orpheus.geometry.coord.CoordSystem.measure", "orpheus.geometry.coord.CoordSystem.angular_chart"]
 theory = ["eq:geometry-radial-coordinate", "eq:geometry-measure-density", "ref:structured-geometry-angular-chart"]
 
 [[concept]]

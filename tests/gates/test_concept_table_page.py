@@ -60,7 +60,7 @@ MODULE = "tools.concept_table.page"
 # The 107 occurrences of the replaced table, 5 of them repeats, are conserved by the builder's one-time check.
 THEORY_TARGETS_CARRIED = 104  # 102 until the orbit row named the derivation of the orbit space and its orbit volume
 # 42 since 2026-12-05: the `trace` row lists its three views as head functions (the user's ruling on the role law).
-FUNCTIONS_ENTRIES = 49  # 46 until the orbit row named orbit_volume, angular_chart and invariant_presentation
+FUNCTIONS_ENTRIES = 48  # 49 until CoordSystem.measure_density retired onto OrbitVolume.at; 46 until the orbit row named orbit_volume, angular_chart and invariant_presentation
 BULLET = re.compile(r"^- ``(?P<qualname>[^`]+)`` \(``(?P<file>[^`]+\.py)``\) ``(?P<kind>[a-z.]+)``(?: \[welded: (?P<welded>[^\]]*)\])?$")
 PYTHON_ROLES = re.compile(r":(?:py:)?(?:class|func|meth|mod|attr|obj|data|exc):`")
 

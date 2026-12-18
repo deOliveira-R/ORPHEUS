@@ -32,11 +32,8 @@ import numpy as np
 
 from orpheus.geometry.colouring import ColouringSymmetry, UncomputedSymmetries, colouring_symmetry
 from orpheus.geometry.deck import FaceRole
-from orpheus.geometry.coord import (
-    CoordSystem,
-    compute_areas_1d,
-    compute_volumes_2d,
-)
+from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
 from orpheus.values.scalars import parse_entries, parse_index, parse_integer, parse_positions
 from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Box
@@ -212,7 +209,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         region_ids.flags.writeable = False
         widths = np.diff(edges)
         centers = 0.5 * (edges[:-1] + edges[1:])
-        areas = compute_areas_1d(self.coord, edges)
+        areas = orbit_space_of(self.coord, 1).orbit_volume.at(edges)
         for name, value in (
             ("edges", edges), ("volumes", volumes), ("region_ids", region_ids),
             ("region_materials", region_materials), ("face_roles", face_roles), ("widths", widths), ("centers", centers),
@@ -544,8 +541,8 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 
     @property
     def volumes(self) -> np.ndarray:
-        """Cell volumes, shape (Nx, Ny).  Formula depends on *coord*."""
-        return compute_volumes_2d(self.coord, self.edges_x, self.edges_y)
+        """Cell volumes, shape (Nx, Ny): the first axis' cell measures of the orbit space ``coord`` poses, times the second axis' widths."""
+        return orbit_space_of(self.coord, 2).orbit_volume.cell_measures(self.edges_x)[:, np.newaxis] * np.diff(self.edges_y)[np.newaxis, :]
 
     @property
     def volume_measure(self):

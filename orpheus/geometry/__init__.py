@@ -46,7 +46,7 @@ from .deck import (
     pairing_of,
     parse_face_role,
 )
-from .coord import AngularChart, CoordSystem, MeasureCoordinate, compute_areas_1d, compute_volumes_2d
+from .coord import AngularChart, CoordSystem, MeasureCoordinate
 from .structured_geometry import StructuredGeometry
 from .transformation import (
     NotAFinitePointGroupError,
@@ -80,8 +80,6 @@ __all__ = [
     "check_pairings_close",
     "close_group",
     "colouring_symmetry",
-    "compute_areas_1d",
-    "compute_volumes_2d",
     "mirror_motion",
     "pairing_of",
     "parse_face_role",

@@ -47,7 +47,7 @@ import pytest
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, RealSpace
-from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
+from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume, unit_sphere_area
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from tests.gates.geometry._spatial_population import tabled_groups
@@ -216,7 +216,11 @@ def _ratios_with_constant(monkeypatch: pytest.MonkeyPatch, weyl: int) -> dict[st
     def constant(self) -> float:
         return unit_ball_volume(self.exponent) * weyl / 2.0
 
+    def area_constant(self) -> float:
+        return unit_sphere_area(self.exponent) * weyl / 2.0
+
     monkeypatch.setattr(OrbitVolume, "constant", property(constant))
+    monkeypatch.setattr(OrbitVolume, "area_constant", property(area_constant))  # `at` reads the area form, `cell_measures` the volume form
     try:
         return {g.name: _cauchy_ratio(g, n=64) for g in _LAW}
     finally:

@@ -9,7 +9,8 @@ bit for bit where both spell the same float operations and within a stated ulp b
 **What the two sides share at run time (X4).** These agreements are not independent evidence for the parts both read:
 
 - :class:`~orpheus.geometry.coord.MeasureCoordinate` (``T = c^d``) and its derivative: ``BodyForms.measure_density``
-  reads it through ``CoordSystem.measure_density``, production's ``OrbitVolume.at`` reads it directly;
+  is the chart's constant times that derivative, while production's ``OrbitVolume.at`` is the closed-form area and does not read it
+  (the two are one quantity in two roundings: bitwise on the slab and the cylinder, within 2 ulp on the sphere);
 - :class:`~orpheus.geometry.line.Line`: both sides return their representative lines as one;
 - the chord, :meth:`~orpheus.geometry.chord.ConcentricPartition.chord`: the references' line kernels and production's
   collision-probability solver both read it (not read here; named because a Cauchy or chord gate on either side does).

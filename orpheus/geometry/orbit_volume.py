@@ -25,29 +25,45 @@ from dataclasses import dataclass
 import numpy as np
 
 from orpheus.geometry.coord import MeasureCoordinate
+from orpheus.values.scalars import parse_integer
 
-__all__ = ["OrbitVolume", "unit_ball_volume"]
+__all__ = ["OrbitVolume", "unit_ball_volume", "unit_sphere_area"]
+
+
+def unit_sphere_area(p: int) -> float:
+    r"""The area :math:`S_{p-1}` of the unit sphere :math:`S^{p-1} \subset \mathbb{R}^p`: :math:`S_0 = 2` (two points), :math:`S_1 = 2\pi`,
+    :math:`S_{p-1} = S_{p-3}\,2\pi/(p-2)`.
+
+    Defined for :math:`p \ge 1`: the zero-dimensional space has no sphere (the recurrence would divide by zero), and a ball of it is its own arm
+    in :func:`unit_ball_volume`. One recurrence serves the area and the volume, :math:`V_p = S_{p-1}/p`.
+    """
+    p = parse_integer(p, "unit_sphere_area", "the dimension p")
+    if p < 1:
+        raise ValueError(f"unit_sphere_area: the unit sphere S^(p-1) needs p >= 1, got {p}")
+    a = 2.0 if p % 2 == 1 else 2.0 * np.pi
+    for k in range(3 if p % 2 == 1 else 4, p + 1, 2):
+        a = a * 2.0 * np.pi / (k - 2)
+    return a
 
 
 def unit_ball_volume(p: int) -> float:
-    r"""The volume :math:`V_p` of the unit ball of :math:`\mathbb{R}^p`: :math:`V_0 = 1`, :math:`V_1 = 2`,
-    :math:`V_p = V_{p-2}\,2\pi/p`."""
+    r"""The volume :math:`V_p = S_{p-1}/p` of the unit ball of :math:`\mathbb{R}^p`, from the same recurrence as :func:`unit_sphere_area`;
+    :math:`V_0 = 1` is its own arm, the ball of the zero-dimensional space being one point."""
+    p = parse_integer(p, "unit_ball_volume", "the dimension p")
     if p < 0:
         raise ValueError(f"the unit ball has a dimension of at least 0, got {p}")
-    v = 1.0 if p % 2 == 0 else 2.0
-    for k in range(2 if p % 2 == 0 else 3, p + 1, 2):
-        v = v * 2.0 * np.pi / k
-    return v
+    return 1.0 if p == 0 else unit_sphere_area(p) / p
 
 
 @dataclass(frozen=True)
 class OrbitVolume:  # concept: orbit | role: component | kind: element
-    r"""The orbit volume :math:`\rho(r) = c\,T'(r)` of a group acting on space, per unit measure of its translations.
+    r"""The orbit volume :math:`\rho(r) = c\,T'(r)` of a group acting on space, per unit measure of its translations: the area of the orbit
+    through the position :math:`r`, :math:`\rho(r) = (|W|/2)\,S_{p-1}\,r^{p-1}`.
 
     ``exponent`` is :math:`p` (1, 2 or 3), ``weyl_order`` is :math:`|W|`, and ``translation_rank`` is :math:`\dim U`, the
     dimension the volume is stated per unit measure of (per unit area on the slab, per unit height on the 1-D cylinder).
-    The :attr:`constant` :math:`c = V_p |W| / 2` is derived from the first two, so a constant no group produces cannot be
-    written.
+    The :attr:`constant` :math:`c = V_p |W| / 2` and the :attr:`area_constant` :math:`(|W|/2)\,S_{p-1} = p\,c` are derived from the first
+    two, so a constant no group produces cannot be written.
     Data, not a callable, so that it encodes; :meth:`at` and :meth:`cell_measures` each call the one definition of
     :math:`T`.
     """
@@ -68,9 +84,18 @@ class OrbitVolume:  # concept: orbit | role: component | kind: element
         r"""The constant :math:`c = V_p\,|W|/2`."""
         return unit_ball_volume(self.exponent) * self.weyl_order / 2.0
 
+    @property
+    def area_constant(self) -> float:
+        r"""The constant :math:`(|W|/2)\,S_{p-1}` of the orbit's area :math:`\rho(r) = (|W|/2)\,S_{p-1}\,r^{p-1}`; :math:`c` is this over :math:`p`."""
+        return unit_sphere_area(self.exponent) * self.weyl_order / 2.0
+
     def at(self, r: np.ndarray) -> np.ndarray:
-        r"""The density :math:`c\,T'(r)` at the radii ``r``."""
-        return self.constant * MeasureCoordinate(self.exponent).derivative(r)
+        r"""The density at the radii ``r``: the area of the orbit, :math:`(|W|/2)\,S_{p-1}\,r^{p-1}`.
+
+        This is :math:`c\,T'(r)` with :math:`c = V_p|W|/2` and :math:`T' = p\,r^{p-1}` (the identity :math:`p V_p = S_{p-1}`), but it is evaluated
+        from the closed form, so that the area is one rounded constant times one power and not the product of two rounded numbers.
+        """
+        return self.area_constant * np.asarray(r, dtype=float) ** (self.exponent - 1)
 
     def cell_measures(self, edges: np.ndarray) -> np.ndarray:
         r"""The measures :math:`c\,(T(b) - T(a))` of the cells between consecutive ``edges``."""

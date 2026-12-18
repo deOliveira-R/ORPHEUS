@@ -67,7 +67,7 @@ nowhere the sole evidence.
   array" is why that gate needed no migration: it was already computing
   the product rather than reading the cache.)
 * ``face_areas`` — ``tests/gates/geometry/test_geometry.py`` pins the
-  producer ``compute_areas_1d`` against the closed form; the
+  producer ``OrbitVolume.at`` against the closed form; the
   snapshots pin that the factory forwards it.
 
 These tests are tagged ``@pytest.mark.foundation`` — software
@@ -367,7 +367,7 @@ class TestProperties:
         under the comment *"The SPATIAL chart is still absent for a slab"*,
         two lines below the paragraph above celebrating the same upgrade on
         the ANGULAR half.  It was not absent — it was underived.
-        ``compute_areas_1d`` returns a real unit cross-section on CARTESIAN,
+        ``OrbitVolume.at`` returns a real unit cross-section on CARTESIAN,
         so the slab's face areas are ``ones(nx+1)`` and its connection
         integral is ``zeros(nx)``: **a slab has no AREA CHANGE, which is
         what "no curvature" means.**  Spelling it is what let
@@ -449,7 +449,7 @@ class TestStreamingTermsExtraction:
         # ``1.0`` / ``1.0`` / ``0.0`` and this restated them — a tautology.
         # That arm is retired; the values now come from ``mesh.areas``
         # through the one shared body, so these lines test that the face-area
-        # path reaches the packet.  A wrong ``compute_areas_1d`` on CARTESIAN
+        # path reaches the packet.  A wrong ``OrbitVolume.at`` on CARTESIAN
         # reddens here (the producer itself is pinned independently, against
         # a hand-written literal, at ``tests/gates/geometry/test_geometry.py``
         # ``TestSurfaces1D::test_cartesian``).

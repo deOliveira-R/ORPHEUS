@@ -4,8 +4,7 @@ datum is derived (the gates G3a to G3e and G3h to G3m of the U3b specification, 
 The quotients of :math:`\mathbb{R}^3` by the six groups of :func:`~orpheus.geometry.spatial_group.group_of` exist here for
 the first time; the sphere's eight entries of before keep their numbers, and two sphere entries are new (S²/Dinfh,
 S²/D_1h).  ``COORD_MEASURES`` (``_tables/coord_measures.py``) is the record of ``CoordSystem``'s measure bodies, captured
-by ``_tables/capture_u3.py`` before the orbit volume was derived, so that the derived density is compared with the bytes
-the coordinate word produced.
+before the orbit volume was derived, so that the derived density is compared with the bytes the coordinate word produced.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import encode_exact
 from tests.gates.geometry._tables import coord_measures as COORD_MEASURES
-from tests.gates.geometry._tables.capture_u3 import CELLS_2D, EDGES_1D, RADII, edges_2d
+from tests.gates.geometry._tables.coord_measures import CELLS_2D, EDGES_1D, RADII, edges_2d
 
 E3 = RealSpace(3)
 ROWS = {

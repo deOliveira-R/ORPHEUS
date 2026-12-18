@@ -56,7 +56,6 @@ KEPT: tuple[Kept, ...] = (  # Kept(file, qualname, keeper): the keeper is the wa
     Kept('orpheus/geometry/chord.py', 'Rays.to_wall', 'derivations/ (A2): 6 reads'),  # row 20
     Kept('orpheus/geometry/chord.py', 'Rays.orbit_coordinate_at', 'derivations/ (A2)'),  # row 21
     Kept('orpheus/geometry/chord.py', 'Rays.advanced', 'derivations/ (A2): characteristic/transport.py:459'),  # row 22
-    Kept('orpheus/geometry/coord.py', 'CoordSystem.measure_density', 'derivations/ (A2) through Chart.measure_density'),  # row 23
     Kept('orpheus/geometry/deck.py', 'ISOMETRY_CLASSES_BY_DIMENSION', 'W6 (declared deferral table, read with DEFERRED_DECKS)'),  # row 25
     Kept('orpheus/geometry/deck.py', 'DEFERRED_DECKS', "W6: SCOPE-BOUNDARY table named by production's DeckError message (geometry/deck.py:293)"),  # row 26
     Kept('orpheus/geometry/structured_geometry.py', 'StructuredGeometry.is_hollow', 'derivations/ (A2): common/reference_body.py:164,188'),  # row 29
