@@ -141,7 +141,7 @@ def test_the_script_has_one_row_per_row_of_the_wave() -> None:
 # read back from the script: every arm of a row's predicate holds one member of its control, so a lost arm
 # lowers the count.
 COUNTS = {"DW2a": 5, "DW2b": 6, "DW3a": 1, "DW3b": 3, "DW3c": 3, "DW4": 3, "DW5": 3, "DW6": 2, "DW7": 5,
-          "DW8": 2, "DW9": 4, "DW10": 10, "DW12": 5}
+          "DW8": 2, "DW9": 4, "DW10": 12, "DW12": 5}
 
 
 def test_every_static_rows_control_is_found_and_a_clean_module_reads_zero() -> None:
@@ -238,6 +238,9 @@ def test_each_rows_target_reads_true_at_a_planted_target_tree_and_false_off_it()
     assert not verdict("DW6", tree_of(mesh, "orpheus/derivations/_p.py")), "derivations classes are not counted"
     assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/mesh/_p.py")).census) == {"mesh": 1}
     assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/derivations/_p.py")).census) == {"derivations": 1}
+    # DW10: the face's own module, whose name is the section's letter of its axis, is exempt; the same read elsewhere is not.
+    letter = 'def name(face):\n    return f"{AXIS_NAMES[face.axis]}max"\n'
+    assert verdict("DW10", tree_of(letter, mod.FACE_MODULE)) and not verdict("DW10", tree_of(letter, "orpheus/geometry/other.py"))
     # DW9: every holder is in sn and AxisCoord is gone.
     holder = "class K:\n    coord: CoordSystem\n"
     assert verdict("DW9", tree_of(holder, "orpheus/sn/_p.py")) and verdict("DW9", tree_of(CLEAN))

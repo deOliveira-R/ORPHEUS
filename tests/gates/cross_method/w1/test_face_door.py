@@ -47,8 +47,10 @@ def test_the_scans_read_a_planted_face_name_a_planted_parser_and_a_planted_index
     assert dw.scan_dw10(_planted("def f(q, face):\n    return q.axis_cosines(face.axis)\n")).count == 1
     assert dw.scan_dw10(_planted("def f(face):\n    return mirror_motion(AXIS_NAMES[face.axis], 3)\n")).count == 1
     assert dw.scan_dw10(_planted("def f(p):\n    mu = _direction_cosines(p)\n    for a in p.reflective_axes:\n        mu[:, a] *= -1\n")).count == 1
-    # A face's letter names its section axis: the name of a face is not a frame read.
-    assert dw.scan_dw10(_planted("def f(face):\n    return AXIS_NAMES[face.axis] + 'min'\n")).count == 0
+    # A face's letter read off its axis is a frame read anywhere but the face's own module, whose name is that letter.
+    letter = "def f(face):\n    return AXIS_NAMES[face.axis] + 'min'\n"
+    assert dw.scan_dw10(_planted(letter)).count == 1
+    assert dw.scan_dw10(_planted(letter, dw.FACE_MODULE)).count == 0
 
 
 def test_g11b_one_face_class_and_no_face_name_outside_its_door() -> None:
@@ -189,7 +191,7 @@ def test_each_refusal_of_the_face_record_names_its_offender() -> None:
         _record(Face(2, +1), [[0.5, 0.5]], xy, (1,))
     with pytest.raises(ValueError, match=r"positions has shape \(1, 3\), expected \(1, 2\)"):
         _record(Face(1, +1), [[0.5, 1.0, 0.0]], xy, (1,))
-    with pytest.raises(ValueError, match="zmin lies on a wall of the chamber|xmin lies on a wall of the chamber"):
+    with pytest.raises(ValueError, match="xmin lies on a wall of the chamber"):
         _record(Face(0, -1), [[0.0]], orbit_space_of(CoordSystem.CYLINDRICAL, 1))
     slab = orbit_space_of(CoordSystem.CARTESIAN, 1)
     with pytest.raises(TypeError, match=r"FaceSpec xmax: a cell extent is an integer and not a bool"):
