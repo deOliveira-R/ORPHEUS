@@ -237,7 +237,7 @@ class RealizerTable(Generic[SpaceT, OpT]):  # concept: realizer | role: head | k
     def _admit_deck(self, deck: DeckTransformation, site: FaceSite, space: SpaceT | None) -> Admission:
         if self._deck is None:
             return Refused(RefusalAxis.PLUMBING, f"{self.method} registers no deck realizer", self.unregistered_issue)
-        return self._deck.admit(deck, pairing_of(deck, site.face, dimension=site.dimension), site, space)
+        return self._deck.admit(deck, pairing_of(deck, site.face, section=site.space.section, box=site.box), site, space)
 
     def admit(self, declared: DeckTransformation | BoundaryCondition | InflowTerms, site: FaceSite, space: SpaceT | None = None) -> Admission:
         """ONE door, per face and per value. ``space=None`` is the type- and site-level answer (the front end).
@@ -282,7 +282,7 @@ class RealizerTable(Generic[SpaceT, OpT]):  # concept: realizer | role: head | k
         self.require(declared, site, space)
         if isinstance(declared, DeckTransformation):
             assert self._deck is not None  # require() passed: a deck realizer is registered  # noqa: S101
-            return self._deck.realize(declared, pairing_of(declared, site.face, dimension=site.dimension), site, space)
+            return self._deck.realize(declared, pairing_of(declared, site.face, section=site.space.section, box=site.box), site, space)
         assert isinstance(declared, BoundaryCondition)  # require() passed: admit raised TypeError for anything else  # noqa: S101
         return reduce(operator.add, (self._responses[key].realize(unit, weight, site, space) for key, unit, weight in _units(declared)))
 

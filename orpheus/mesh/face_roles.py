@@ -36,8 +36,8 @@ from collections.abc import Mapping
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.deck import FaceRole, parse_face_roles, tags_of
-from orpheus.geometry.domain import face_inventory, why_faces_differ
-from orpheus.geometry.face import Face
+from orpheus.geometry.domain import face_inventory, orbit_space_of, why_faces_differ
+from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.region_partition import Box
 from orpheus.values.content import FrozenMapping
 
@@ -66,30 +66,30 @@ class FaceRoles(FrozenMapping[Face, FaceRole]):  # concept: mesh | role: compone
     ) -> "FaceRoles":
         """The roles of ``roles`` (a mapping from face to role) over the faces of ``box`` on ``coord``, or a keyed refusal.
 
-        The faces are :func:`face_inventory` ``(coord, box)``. A key is a :class:`~orpheus.geometry.face.Face`; a face name is
+        The faces are :func:`face_inventory` of ``box`` in the orbit space ``coord`` poses (:func:`orbit_space_of`). A key is a :class:`~orpheus.geometry.face.Face`; a face name is
         read at its one door, :meth:`Face.parse <orpheus.geometry.face.Face.parse>`, before it reaches this one.
         ``coord`` is required: a default of ``CARTESIAN`` would admit a mirror on a radial face for a caller that
         omits it. Each role is a deck or an ``int`` tag; a deck must be one the face's axis admits on ``coord``
         (:func:`~orpheus.geometry.deck.admitted_decks`) and the pairings close
         (:func:`~orpheus.geometry.deck.parse_face_roles`).
         """
-        inventory = face_inventory(coord, box)
+        space = orbit_space_of(coord, box.dimension)
+        inventory = face_inventory(space, box)
         names = tuple(face.name for face in inventory)
         if not isinstance(roles, Mapping):
             raise TypeError(
                 f"{where} is a mapping from face to role over the faces "
                 f"{names}, got {type(roles).__name__}"
             )
-        named = tuple(key for key in roles if not isinstance(key, Face))
-        if named:
-            raise TypeError(f"{where}: a role is keyed by a Face, got {named!r}; read a face name with Face.parse")
+        for key in roles:
+            require_face(key, where)
         keyed = dict(roles)
         given = tuple(keyed)
         if set(given) != set(inventory):
             raise ValueError(
                 f"{where}: this {coord.name.lower()} mesh has the boundary faces "
                 f"{names}, one role each; got the faces {tuple(face.name for face in given)}"
-                + why_faces_differ(coord, box, given)
+                + why_faces_differ(space, box, given)
             )
         parsed = parse_face_roles({face: keyed[face] for face in inventory}, coord, where)
         return cls(tuple(parsed.items()))

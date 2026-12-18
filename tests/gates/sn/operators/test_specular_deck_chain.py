@@ -110,7 +110,7 @@ from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.quadrature import Quadrature
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace

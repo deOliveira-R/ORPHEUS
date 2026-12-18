@@ -100,7 +100,8 @@ from __future__ import annotations
 from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar, Generic, Protocol, TypeVar, runtime_checkable
 
-from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, face_labels
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, box_of_axes, face_labels
 from orpheus.transport.boundary_conditions import FaceSite, bind
 from orpheus.transport.mesh.material_mesh import MaterialMesh, conditions_key
 
@@ -224,8 +225,8 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
     realize is a closure over the cell volumes (CP), a track-linking rule (MoC) or a wrap marker (MC), built from the mesh itself, so
     the mesh is the *method space* the realizer table receives. Until this base existed the three heads spelled, identically, the
     same three things: the step ``axes_from_legacy_mesh``, then :func:`~orpheus.transport.boundary_conditions.bind`, then
-    :func:`realize_boundary`; the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, whose dimension is the
-    length of the axis tuple, 1 here); and the per-face hook that hands ``self`` to the table. A change to any of the three (a field
+    :func:`realize_boundary`; the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, its orbit space and its box read from
+    the axis tuple); and the per-face hook that hands ``self`` to the table. A change to any of the three (a field
     on ``FaceSite``, a second carrier) edited three copies; it edits this class.
 
     A subclass declares its realizer table as the class variable ``boundary_realizers`` and calls :meth:`_bind_and_realize` once its
@@ -249,8 +250,8 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
         self.bc = realize_boundary(self)
 
     def face_site(self, face: "Face") -> FaceSite:
-        """Where ``face`` sits: its name, the mesh's coordinate system and the axis count (the table's site key)."""
-        return FaceSite(face, self.mesh.coord, len(self.axes))
+        """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key)."""
+        return FaceSite(face, orbit_space_of(self.mesh.coord, len(self.axes)), box_of_axes(self.axes))
 
     def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> OpT:
         """Realize one declaration on ``face``: the arm of the shared :func:`realize_boundary` body, the mesh being the method space."""

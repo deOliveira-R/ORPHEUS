@@ -48,7 +48,7 @@ from orpheus.geometry.deck import (
     exact_deck_motion,
     parse_face_role,
 )
-from orpheus.geometry.face import Face
+from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.manifold import FlatQuotient, Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition, Unbounded
 from orpheus.geometry.spatial_group import Section, group_of
@@ -61,38 +61,42 @@ __all__ = ["Domain", "face_inventory", "orbit_space_of", "why_faces_differ"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
-    """The faces of ``box`` that lie on a wall of the closed chamber of ``section``'s Weyl group."""
-    return frozenset(face for face in section.wall_faces if box.position(face) == 0.0)
+    """The faces of ``box`` that lie on a wall of the closed chamber of ``section``'s Weyl group (:meth:`Section.on_wall`)."""
+    return frozenset(face for face in _box_faces(box) if section.on_wall(face, box.position(face)))
+
+
+def _box_faces(box: Box) -> tuple[Face, ...]:
+    return tuple(Face(a, s) for a in range(box.dimension) for s in (-1, +1))
 
 
 def _inventory(section: Section, box: Box) -> tuple[Face, ...]:
     """The faces of the domain, axis by axis, the ``-1`` face first: the faces of the box less those on a wall of :math:`W`."""
     walls = _wall_faces(section, box)
-    return tuple(Face(a, s) for a in range(box.dimension) for s in (-1, +1) if Face(a, s) not in walls)
+    return tuple(face for face in _box_faces(box) if face not in walls)
 
 
 def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
     r"""The orbit space a coordinate word poses in ``dimension`` dimensions: :math:`\mathbb{R}^3` modulo
-    :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space."""
+    :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space.
+
+    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the structured geometry, the legacy meshes, the mesher, the colouring) hold a coordinate word and read their orbit space here, then their faces from :func:`face_inventory`.
+    machinery: the carrier posed on a :class:`Domain`, whose :attr:`Domain.faces` it then reads
+    ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the done-when script of the specification rises
+    revisit: when the structured geometry is posed on a domain
+    """
     return RealSpace(3).quotient(group_of(coord, dimension))
 
 
-def face_inventory(coord: CoordSystem, box: Box) -> tuple[Face, ...]:
-    r"""The faces of ``box`` posed on the coordinate word ``coord``: the faces of a domain (:attr:`Domain.faces`), axis by axis, the
-    ``-1`` face first, read by the one rule of :func:`_inventory` in the orbit space :func:`orbit_space_of` poses.
-
-    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the structured geometry, the legacy meshes, the colouring) read their faces here from a coordinate word.
-    machinery: the carrier posed on a :class:`Domain`, whose :attr:`Domain.faces` it then reads
-    ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the geometry wave's done-when script rises
-    revisit: when the structured geometry is posed on a domain
-    """
-    return _inventory(orbit_space_of(coord, box.dimension).section, box)
+def face_inventory(space: Quotient, box: Box) -> tuple[Face, ...]:
+    r"""The faces of ``box`` in the orbit space ``space``: the faces of a domain (:attr:`Domain.faces`), axis by axis, the ``-1``
+    face first, read by the one rule of :func:`_inventory`."""
+    return _inventory(space.section, box)
 
 
-def why_faces_differ(coord: CoordSystem, box: Box, given: Iterable[Face]) -> str:
-    r"""The reason the faces ``given`` differ from :func:`face_inventory` of ``box`` on ``coord``, when there is one (else ``""``): the
-    one wording of :meth:`Domain.why_faces_differ`, for the carriers :func:`face_inventory` serves."""
-    return _why_faces_differ(orbit_space_of(coord, box.dimension), box, tuple(given))
+def why_faces_differ(space: Quotient, box: Box, given: Iterable[Face]) -> str:
+    r"""The reason the faces ``given`` differ from :func:`face_inventory` of ``box`` in ``space``, when there is one (else ``""``):
+    the one wording of :meth:`Domain.why_faces_differ`, for the carriers :func:`face_inventory` serves."""
+    return _why_faces_differ(space, box, tuple(given))
 
 
 #: A deck whose motion does not normalise W is refused, though some such gluings are legitimate: a mirror at x = 2 on the
@@ -202,8 +206,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         if not isinstance(self.roles, Mapping):
             raise TypeError(f"Domain.roles maps each Face to its role, got {type(self.roles).__name__}")
         for face in self.roles:
-            if not isinstance(face, Face):
-                raise TypeError(f"Domain.roles is keyed by Face, got {face!r} of type {type(face).__name__}")
+            require_face(face, "Domain.roles")
         inventory = _inventory(section, box)
         given = tuple(self.roles)
         if set(given) != set(inventory):

@@ -87,13 +87,14 @@ def method_of(quadrature: Any, faces: tuple[str, ...] = (Face(0, -1), Face(0, +1
 def site(face: Any, *, curved: bool = False, dimension: int = 1) -> Any:
     """The ``FaceSite`` of a Cartesian face, or of a radial body's outer face when ``curved``."""
     from orpheus.geometry import CoordSystem
+    from tests.gates._face_site import hand_face_site
 
-    return bc().FaceSite(face, CoordSystem.CYLINDRICAL if curved else CoordSystem.CARTESIAN, dimension)
+    return hand_face_site(face, CoordSystem.CYLINDRICAL if curved else CoordSystem.CARTESIAN, dimension)
 
 
 def mirror_pairing(quadrature: Any, face: Any, dimension: int = 1) -> Any:
     """The certified mirror permutation of ``face``'s own plane (``ordinate_pairing`` of ``mirror_motion``)."""
-    from orpheus.geometry.deck import mirror_motion
+    from orpheus.geometry.transformation import mirror_motion
     from orpheus.geometry.coord import AXIS_NAMES
     from orpheus.numerics.quadrature.ordinate_pairing import ordinate_pairing
 

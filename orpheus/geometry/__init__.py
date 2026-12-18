@@ -43,10 +43,8 @@ from .deck import (
     TranslationDeck,
     admitted_decks,
     check_pairings_close,
-    mirror_motion,
     pairing_of,
     parse_face_role,
-    translation_motion,
 )
 from .coord import AngularChart, CoordSystem, MeasureCoordinate, compute_areas_1d, compute_volumes_2d
 from .structured_geometry import StructuredGeometry
@@ -55,6 +53,7 @@ from .transformation import (
     Permutation,
     RigidMotion,
     close_group,
+    mirror_motion,
 )
 
 __all__ = [
@@ -86,5 +85,4 @@ __all__ = [
     "mirror_motion",
     "pairing_of",
     "parse_face_role",
-    "translation_motion",
 ]

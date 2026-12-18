@@ -30,6 +30,10 @@ Mutations (on a COPY of the module): drop ``symmetry`` from ``Binding`` (the par
 
 from __future__ import annotations
 
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.region_partition import Box
+from tests.gates._face_site import hand_box, hand_face_site
+
 import inspect
 from typing import get_args
 
@@ -273,13 +277,13 @@ _PARTS = (
         content_identity=False,
     ),
     Entry(
-        cls=bc.FaceSite, base=lambda: bc.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1), parts=("face", "coord", "dimension"),
+        cls=bc.FaceSite, base=lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1), parts=("face", "space", "box"),
         perturb={
-            "face": (leg("another face", lambda: bc.FaceSite(Face(1, +1), CoordSystem.CYLINDRICAL, 1)),),
-            "coord": (leg("another chart", lambda: bc.FaceSite(Face(0, +1), CoordSystem.SPHERICAL, 1)),),
-            "dimension": (leg("another dimension", lambda: bc.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 2)),),
+            "face": (leg("another face", lambda: hand_face_site(Face(1, +1), CoordSystem.CYLINDRICAL, 1)),),
+            "space": (leg("another chart", lambda: hand_face_site(Face(0, +1), CoordSystem.SPHERICAL, 1)),),
+            "box": (leg("another box", lambda: bc.FaceSite(Face(0, +1), orbit_space_of(CoordSystem.CYLINDRICAL, 1), Box((0.25,), (1.0,)))),),
         },
-        pairs=(("two builds", lambda: bc.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1), lambda: bc.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1)),),
+        pairs=(("two builds", lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1), lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1)),),
         content_identity=False,
     ),
 )

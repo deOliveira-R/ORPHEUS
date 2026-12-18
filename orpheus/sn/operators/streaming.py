@@ -860,10 +860,10 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         seed_boundary = rhs.boundary
         # Per-face copy via L2 face_view — works for slab (xmin, xmax),
         # curvilinear (xmax only), and 2-D Cartesian (all 4).
-        for face_name in boundary_buf.layout.blocks:
-            if face_name in seed_boundary.layout.blocks:
-                boundary_buf.face_view(face_name)[:] = (
-                    seed_boundary.face_view(face_name)
+        for face in boundary_buf.layout.blocks:
+            if face in seed_boundary.layout.blocks:
+                boundary_buf.face_view(face)[:] = (
+                    seed_boundary.face_view(face)
                 )
 
         # ── Sweep on the operator's ONE representation — the SAME
@@ -905,13 +905,13 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         # residual and the convergence-claim check refused the claim).
         # Tangential rows (excluded from both selectors) keep their
         # seeded copy untouched — the identity-row inverse.
-        for face_name in boundary_buf.space.summand_labels:
-            if face_name not in seed_boundary.layout.blocks:
+        for face in boundary_buf.space.summand_labels:
+            if face not in seed_boundary.layout.blocks:
                 continue
-            out_rows = problem.half_range(face_name).outflow.array()
+            out_rows = problem.half_range(face).outflow.array()
             if out_rows.size:
-                boundary_buf.face_view(face_name)[out_rows] -= (
-                    seed_boundary.face_view(face_name)[out_rows]
+                boundary_buf.face_view(face)[out_rows] -= (
+                    seed_boundary.face_view(face)[out_rows]
                 )
         # The sweep output carries the trailing 2^d spatial-moment axis at a
         # multi-moment closure (the φ̂ iterate, #240 D5b-S3); the typed wrap
@@ -1027,13 +1027,13 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         # random boundaries pre-fix, and red the completion's absence.)
         # Physical adjoint paths are bit-inert here for the same reason
         # the forward is: their sources carry zero on these rows.
-        for face_name in boundary_out.space.summand_labels:
-            if face_name not in b.boundary.layout.blocks:
+        for face in boundary_out.space.summand_labels:
+            if face not in b.boundary.layout.blocks:
                 continue
-            out_rows = problem.half_range(face_name).outflow.array()
+            out_rows = problem.half_range(face).outflow.array()
             if out_rows.size:
-                boundary_out.face_view(face_name)[out_rows] -= (
-                    b.boundary.face_view(face_name)[out_rows]
+                boundary_out.face_view(face)[out_rows] -= (
+                    b.boundary.face_view(face)[out_rows]
                 )
         return FullField(
             interior=AngularFlux(

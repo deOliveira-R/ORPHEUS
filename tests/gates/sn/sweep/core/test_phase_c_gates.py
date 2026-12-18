@@ -50,7 +50,7 @@ from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesher
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import (
     StreamingOperator,

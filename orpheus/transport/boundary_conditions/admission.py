@@ -61,8 +61,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.face import Face
+from orpheus.geometry.manifold import FlatQuotient
+from orpheus.geometry.region_partition import Box
 
 __all__ = ["Admission", "Approximated", "FaceSite", "Realized", "RefusalAxis", "Refused", "SiteClass", "hollow_inner_refusal"]
 
@@ -179,7 +180,7 @@ def _rank(member: Admission) -> int:
             raise TypeError(f"not an Admission: {member!r}")
 
 
-class SiteClass(Enum):  # concept: face | role: component | kind: set
+class SiteClass(Enum):  # concept: domain | role: component | kind: set
     """The three GEOMETRIC classes of a face of the admission table."""
 
     CART = "cartesian"
@@ -188,17 +189,24 @@ class SiteClass(Enum):  # concept: face | role: component | kind: set
 
 
 @dataclass(frozen=True)
-class FaceSite:  # concept: face | role: twin | kind: element
-    """Where a declaration is placed; derived from the carrier, computable before a method space exists."""
+class FaceSite:  # concept: domain | role: twin | kind: element
+    """Where a declaration is placed: the face, the orbit space it bounds and the box it is a face of. A site is a face of a
+    domain (:class:`~orpheus.geometry.domain.Domain`), the domain without its regions and its roles: what a domain answers
+    for one of its faces, and so a twin of the domain's concept, not of the face's. Derived from the carrier, computable
+    before a method space exists.
+
+    The box places the face: a deck's motion at the face is read from it (:func:`~orpheus.geometry.deck.pairing_of`, the
+    mirror's plane at the face's position and the translation the box's width)."""
 
     face: Face
-    coord: CoordSystem
-    dimension: int
+    space: FlatQuotient
+    box: Box
 
     @property
     def is_curved(self) -> bool:
-        """The coordinate system is not Cartesian and the face is not a Cartesian-axis face of a radial mesh."""
-        return self.coord is not CoordSystem.CARTESIAN and self.face.axis == 0
+        """The rotations of the group move the face's normal (:meth:`FlatQuotient.is_curved
+        <orpheus.geometry.manifold.FlatQuotient.is_curved>`)."""
+        return self.space.is_curved(self.face)
 
     @property
     def site_class(self) -> SiteClass:

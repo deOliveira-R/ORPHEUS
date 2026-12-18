@@ -28,6 +28,8 @@ What it builds
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 import types
 from typing import Any
 
@@ -71,11 +73,11 @@ def site(kind: str, face: str = Face(0, +1)) -> Any:
     B = bc()
     match kind:
         case "CART":
-            return B.FaceSite(face, CoordSystem.CARTESIAN, 1)
+            return hand_face_site(face, CoordSystem.CARTESIAN, 1)
         case "RAD_OUTER":
-            return B.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
         case "RAD_INNER":
-            return B.FaceSite(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
     raise ValueError(kind)
 
 

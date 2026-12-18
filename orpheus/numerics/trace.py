@@ -29,7 +29,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from orpheus.geometry.coord import AXIS_NAMES
-from orpheus.geometry.face import Face
+from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.manifold import Quotient
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
@@ -114,8 +114,13 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
     Raises
     ------
     ValueError
-        If ``key`` is not a :class:`~orpheus.geometry.face.Face` of the section of ``space``, or the shapes disagree; under ``if __debug__:`` also if a face-cell measure is not positive
-        (a raw-constructor misuse check, not a guarantee).
+        If the axis of ``key`` is not an axis of the section of ``space``, the shapes disagree, or the face lies on a wall of
+        the chamber (:meth:`Section.on_wall <orpheus.geometry.spatial_group.Section.on_wall>` at every cell: the pole of a
+        solid sphere is not a face of its orbit space, the inner face of a hollow one is); under ``if __debug__:`` also if a
+        face-cell measure is not positive (a raw-constructor misuse check, not a guarantee).
+    TypeError
+        Under ``if __debug__:``, if ``key`` is not a :class:`~orpheus.geometry.face.Face` (a misuse check; the type checker reads
+        ``key: Face``).
     """
 
     key: Face
@@ -131,8 +136,8 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
         return self.space.section.normal(self.key)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.key, Face):
-            raise TypeError(f"FaceSpec key must be a Face, got {self.key!r} of type {type(self.key).__name__}")
+        if __debug__:
+            require_face(self.key, "FaceSpec")
         section = self.space.section
         if self.key.axis >= section.dimension:
             raise ValueError(f"FaceSpec {self.key.name}: the face's axis {self.key.axis} is not an axis of the {section.dimension}-dimensional section of {self.space.name}")
@@ -152,6 +157,11 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
             )
         if not (bool(np.isfinite(measure).all()) and bool(np.isfinite(positions).all())):
             raise ValueError(f"FaceSpec {self.key.name}: measure and positions must be finite")
+        if all(section.on_wall(self.key, float(c)) for c in positions[:, self.key.axis]):
+            raise ValueError(
+                f"FaceSpec {self.key.name} lies on a wall of the chamber of {self.space.name} (coordinate 0 on a walled axis): an "
+                f"interior point of the orbit space, as the centre of a solid body is, and not a face of it"
+            )
         if __debug__:
             # ELEGANCE-DEBT[guard] #706: a face cell of non-positive measure is refused by the raw constructor under ``if __debug__:``; it retires when a metric
             # refuses a non-positive weight where one is not admitted, so that the face-cell measure reaches the metric checked.

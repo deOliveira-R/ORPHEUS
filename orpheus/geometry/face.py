@@ -24,7 +24,7 @@ from typing import Literal
 
 from orpheus.geometry.coord import AXIS_NAMES
 
-__all__ = ["FACE_NAMES", "Face"]
+__all__ = ["FACE_NAMES", "Face", "require_face"]
 
 _SUFFIX_OF_SIGN: dict[int, str] = {-1: "min", +1: "max"}
 
@@ -95,6 +95,18 @@ class Face:  # concept: face | role: head | kind: set
         if face is None:
             raise ValueError(f"Unknown face name {s!r}; valid faces are {sorted(_FACE_OF_NAME)}")
         return face
+
+
+def require_face(value: object, where: str) -> Face:
+    r"""``value`` if it is a :class:`Face`; otherwise the one refusal of a value that is not a face, a ``TypeError`` naming
+    ``where``, the value and its type, and the door a face name enters by (:meth:`Face.parse`).
+
+    Called unconditionally at an input boundary (the roles a caller declares, a binding) and under ``if __debug__:`` in a
+    record whose field is typed ``Face`` (a misuse check, the type checker its witness).
+    """
+    if not isinstance(value, Face):
+        raise TypeError(f"{where}: {value!r} is not a Face (a {type(value).__name__}); Face.parse reads a face name")
+    return value
 
 
 #: Every canonical face name, in axis-then-endpoint order, derived from :meth:`Face.all`.

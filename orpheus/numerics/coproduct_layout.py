@@ -68,11 +68,10 @@ class LayoutBlock(Generic[K]):  # concept: layout | role: part | kind: set
     Parameters
     ----------
     key : K
-        The block's identity in the owning :class:`CoproductLayout`: a ``str``
-        face name (``"xmin"`` / ``"xmax"`` / ``"ymin"`` / ``"ymax"`` for SN
-        Cartesian spatial traces), a summand label of a direct sum, or a
-        structured key when the blocks are not stringly named (the ψ½
-        starting-direction space keys each slot by ``(level, sign, part)``).
+        The block's identity in the owning :class:`CoproductLayout`: a summand
+        label of a direct sum (a :class:`~orpheus.geometry.face.Face` for the
+        faces of a trace), or a structured key (the ψ½ starting-direction space
+        keys each slot by ``(level, sign, part)``).
     shape : tuple[int, ...]
         The block's shape. The flat region is reshaped to this shape (plus the
         trailing payload axes of the buffer) when sliced.
@@ -188,7 +187,8 @@ class CoproductLayout(Generic[K]):  # concept: layout | role: arm | kind: set
         """
         if key not in self.blocks:
             raise KeyError(
-                f"CoproductLayout.slice_of: {key!r} is not a block; blocks are {list(self.blocks)!r}"
+                f"CoproductLayout.slice_of: {key!r} (a {type(key).__name__}) is not a block; the blocks (each a "
+                f"{' or '.join(sorted({type(held).__name__ for held in self.blocks}))}) are {[str(held) for held in self.blocks]}"
             )
         return self.blocks[key].region
 

@@ -823,10 +823,8 @@ def g_bulk_measure(sn: "SNProblem") -> np.ndarray:
 def face_omega_dot_n(sn: "SNProblem") -> np.ndarray:
     r"""The signed direction cosine :math:`\Omega\cdot\hat n_f` of every ordinate through every traced face, shape ``(n_faces, N)``, rows in the order of the problem's trace labels.
 
-    Built from the raw quadrature: the outward sign of the face (read from its key by ``face_normal``) times the quadrature's mean cosine along the face's axis.
+    Built from the raw quadrature: the outward sign of the face (its key's ``sign``) times the quadrature's mean cosine along the face's axis.
     """
-    pass
-
     rows = []
     for key in sn.angular_trace.summand_labels:
         axis_index, sign = (key.axis, key.sign)

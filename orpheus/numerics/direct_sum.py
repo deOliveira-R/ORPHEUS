@@ -242,7 +242,10 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
         try:
             return self._by_label[label]
         except KeyError:
-            raise KeyError(f"{label!r} is not a summand label; the labels are {[str(held) for held in self.summand_labels]}") from None
+            raise KeyError(
+                f"{label!r} (a {type(label).__name__}) is not a summand label; the labels (each a "
+                f"{' or '.join(sorted({type(held).__name__ for held in self.summand_labels}))}) are {[str(held) for held in self.summand_labels]}"
+            ) from None
 
     def label_holding(self, space: FunctionSpace) -> LabelT:
         r"""The label of the one summand whose space equals ``space``: the label a field living on ``space`` carries when it is lifted onto this sum as a one-system

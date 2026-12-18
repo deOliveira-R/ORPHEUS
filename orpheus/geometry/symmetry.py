@@ -128,11 +128,11 @@ from orpheus.geometry.transformation import (
     Permutation,
     RigidMotion,
     close_group as _close_rigid_motions,
+    mirror_motion,
 )
 
 from orpheus.values.content import ContentIdentity
 
-from .deck import mirror_motion
 from .coord import AXIS_INDEX, AXIS_NAMES
 from .roots_of_unity import roots_of_unity
 

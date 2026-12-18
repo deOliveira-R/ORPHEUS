@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.face import Face
+from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.symmetry import (
     CoordinateSubspace,
     Lattice,
@@ -227,9 +227,39 @@ class Section:  # concept: orbit | role: component | kind: element
 
     def normal(self, face: Face) -> "tuple[int, int]":
         """The ambient column and the sign of the outward normal of ``face``, a face of a box in the section."""
-        if not isinstance(face, Face):
-            raise TypeError(f"normal takes a Face, got {type(face).__name__}")
+        if __debug__:
+            require_face(face, "Section.normal")
         return (self.direction(face.axis), face.sign)
+
+    def on_wall(self, face: Face, coordinate: float) -> bool:
+        r"""Whether ``face``, at ``coordinate`` on its axis, lies on a wall of the closed chamber: it is one of
+        :attr:`wall_faces` and the coordinate is 0. Such a face is an interior point of the orbit space (the centre of a solid
+        body, the plane of a mirror of the group) and not a face of it; the inner face of a hollow body is off the wall.
+
+        The one rule of a face on a wall, read by the faces of a domain and by a face record."""
+        return face in self.wall_faces and coordinate == 0.0
+
+    def lift_motion(self, motion: RigidMotion) -> RigidMotion:
+        r"""The motion of the ambient space whose action on the section's coordinates is ``motion`` and which fixes every
+        other coordinate: the linear part acts on the columns :attr:`subspace` names (in their order) and is the identity on
+        the others, and the translation lies along those columns. A homomorphism from the motions of the section's
+        coordinates into the motions of the ambient space; on the (r, z) section the reflection of the section's axis 1 is the
+        reflection of the column z.
+
+        Raises
+        ------
+        ValueError
+            If ``motion`` is not a motion of the section's coordinates.
+        """
+        k = self.dimension
+        if motion.dimension != k:
+            raise ValueError(f"lift_motion takes a motion of the section's {k} coordinates, got one of dimension {motion.dimension}")
+        columns = list(self.subspace.axes)
+        linear = np.eye(self.subspace.ambient)
+        linear[np.ix_(columns, columns)] = motion.linear
+        translation = np.zeros(self.subspace.ambient)
+        translation[columns] = motion.translation
+        return RigidMotion(linear, translation)
 
     def lift(self, c: "tuple[float, ...] | np.ndarray") -> np.ndarray:
         """The point of the ambient space whose section coordinates are ``c`` and whose other coordinates are 0, defined on the

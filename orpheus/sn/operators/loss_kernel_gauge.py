@@ -587,12 +587,13 @@ def _reflection_orbits(
     """
     mu = _direction_cosines(problem)
     reflective = problem.reflective_axes
+    column_of = problem.orbit_space.section.direction  # a mesh axis's column of R^3: the section's, never the axis index
     node_of = {tuple(np.round(row, 10)): n for n, row in enumerate(mu)}
 
     partners: dict[int, NDArray] = {}
     for axis in reflective:
         mirrored = mu.copy()
-        mirrored[:, axis] *= -1.0
+        mirrored[:, column_of(axis)] *= -1.0
         found = np.array(
             [node_of.get(tuple(np.round(row, 10)), -1) for row in mirrored],
             dtype=np.intp,
@@ -608,7 +609,7 @@ def _reflection_orbits(
         partners[axis] = found
 
     # An axis whose cosine is tangential (exactly zero) for the orbit's representative leaves its active set ``S``.
-    tangential = {axis: set(half_range(problem.quad, axis).tangential.indices) for axis in reflective}
+    tangential = {axis: set(half_range(problem.quad, column_of(axis)).tangential.indices) for axis in reflective}
     seen = np.zeros(mu.shape[0], dtype=bool)
     orbits: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
     for start in range(mu.shape[0]):
@@ -813,6 +814,7 @@ def _block_generators(
         return indices, np.zeros((0, 0))
 
     mu = _direction_cosines(problem)
+    column_of = problem.orbit_space.section.direction  # a mesh axis's column of R^3: the section's
     spatial = tuple(int(n) for n in problem.spatial_shape)
     checkers = {axis: _transverse_checker(problem, axis) for axis in active}
     generators = _pair_generators(spatial, active, int(problem.ndim))
@@ -835,7 +837,7 @@ def _block_generators(
             if array is None:
                 continue
             phi = (place.sawtooth_sign * array * checkers[place.axis]
-                   / (abs(mu[place.ordinate, place.axis]) * place.measure))
+                   / (abs(mu[place.ordinate, column_of(place.axis)]) * place.measure))
             columns[place.rows, column] = phi.ravel()
 
     return indices, columns

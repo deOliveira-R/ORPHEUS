@@ -189,6 +189,7 @@ def test_the_partner_of_a_face_is_the_decks() -> None:
     the pairing and by the closure of the pairings. First red at c49dba1ad: the partner was read from a pairing minted in a
     dimension made up for it (``face.axis + 1``)."""
     from orpheus.geometry.deck import MirrorDeck, TranslationDeck
+    from orpheus.geometry.face import Face
 
     for face in Face.all():
         assert MirrorDeck().partner(face) == face

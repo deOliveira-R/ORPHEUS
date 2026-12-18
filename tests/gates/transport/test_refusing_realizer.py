@@ -9,6 +9,8 @@ broken class, which reddens it.
 """
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 import pytest
 
 from orpheus.transport.boundary_conditions import (
@@ -28,7 +30,7 @@ from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
-_SITE = FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
+_SITE = hand_face_site(Face(0, +1), CoordSystem.CARTESIAN, 1)
 
 
 def test_a_registered_refusing_realizer_must_state_a_refusal() -> None:

@@ -55,7 +55,7 @@ import pytest
 from scipy.optimize import linear_sum_assignment
 
 from orpheus.geometry import manifold, symmetry
-from orpheus.geometry.deck import mirror_motion, translation_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.geometry.manifold import (
     CIRCLE,
@@ -407,7 +407,7 @@ class TestTheGSpaceFamily:
     def test_the_sphere_refuses_a_translation(self):
         """A wrap is an isometry of R^3 that does not map S^2 onto itself. Not in the
         design's table (it names only the dimension): spec §4, boundary B-T."""
-        wrap = translation_motion(Face(0, +1), 3)
+        wrap = RigidMotion.translation_by([1.0, 0.0, 0.0])
         assert np.any(wrap.translation != 0)
         with pytest.raises(ValueError, match=FRAG_DOES_NOT_MAP):
             _method(SPHERE, "action")(wrap)
@@ -485,7 +485,7 @@ class TestTheGSpaceFamily:
         base's law comes first here), so a wrap is refused as the sphere's own action refuses it."""
         entry = SPHERE.quotient(Realization.o2("x"))
         with pytest.raises(ValueError, match=FRAG_DOES_NOT_MAP):
-            _method(entry, "action")(translation_motion(Face(0, +1), 3))
+            _method(entry, "action")(RigidMotion.translation_by([1.0, 0.0, 0.0]))
 
     def test_the_quotient_refuses_a_non_normaliser_with_the_pinned_fragment(self):
         fold = SPHERE.quotient(Realization.mirror("y"))
@@ -956,7 +956,7 @@ def test_an_affine_motion_is_None_not_a_raise(rule):
     and ``permutation_under`` must turn that refusal into None."""
     m = {"gauss_legendre_8": lambda: Quadrature.gauss_legendre(8),
          "lebedev_7": lambda: Quadrature.lebedev(7)}[rule]()
-    wrap = translation_motion(Face(0, +1), 3)
+    wrap = RigidMotion.translation_by([1.0, 0.0, 0.0])
     assert m.permutation_under(wrap) is None
 
 

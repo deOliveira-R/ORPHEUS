@@ -63,7 +63,7 @@ from typing import Protocol, runtime_checkable
 
 from orpheus.geometry.colouring import Symmetries, UncomputedSymmetries
 from orpheus.geometry.deck import DeckTransformation, FaceRole
-from orpheus.geometry.face import Face
+from orpheus.geometry.face import Face, require_face
 from orpheus.transport.boundary_conditions.condition import BoundaryCondition
 from orpheus.transport.boundary_conditions.declared import BoundaryConditions
 from orpheus.transport.boundary_conditions.errors import NonInvariantConditionError, UnboundTagError, UnusedConditionError
@@ -99,10 +99,9 @@ class Binding(ContentIdentity):  # concept: walllaw | role: weld | kind: element
 
     def __post_init__(self) -> None:
         if set(self.decks) & set(self.tags):
-            raise ValueError(f"Binding: the faces {sorted(f.name for f in set(self.decks) & set(self.tags))} are both a deck and a tag")
-        unknown = [face for face in (*self.decks, *self.tags) if not isinstance(face, Face)]
-        if unknown:
-            raise ValueError(f"Binding: {unknown!r} are not faces (a face is a Face; Face.parse reads a face name)")
+            raise ValueError(f"Binding: the faces {[f.name for f in sorted(set(self.decks) & set(self.tags))]} are both a deck and a tag")
+        for face in (*self.decks, *self.tags):
+            require_face(face, "Binding")
         if set(self.tags.values()) != set(self.declared.tags):
             raise ValueError(f"Binding: the tags {sorted(set(self.tags.values()))} the faces carry are not the declared tags {sorted(self.declared.tags)}")
         _refuse_non_invariant(self.decks, self.tags, self.declared, self.symmetry)
@@ -164,7 +163,7 @@ def _refuse_non_invariant(decks: Mapping[Face, DeckTransformation], tags: Mappin
     held = {*decks, *tags}
     for isometry in symmetry.elements:
         if set(isometry.faces) != held:
-            raise ValueError(f"Binding: an isometry acts on the faces {sorted(face.name for face in isometry.faces)}, not on the faces {sorted(face.name for face in held)} of this binding (another carrier's group)")
+            raise ValueError(f"Binding: an isometry acts on the faces {[face.name for face in sorted(isometry.faces)]}, not on the faces {[face.name for face in sorted(held)]} of this binding (another carrier's group)")
         if isometry.is_identity:
             continue
         for tag, condition in declared.items():

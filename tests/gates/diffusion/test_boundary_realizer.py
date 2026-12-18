@@ -27,6 +27,8 @@ derives the map through the realizer classes, the tests hand-list it).
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 import numpy as np
 import pytest
 
@@ -49,7 +51,7 @@ from orpheus.geometry.face import Face
 # term-level physics claims against the P1 partial-current dictionary (J⁻ = 0 for vacuum, φ_Γ = 2(J⁺+J⁻) = 0 for zero-flux,
 # J⁺ − J⁻ = 0 for a mirror, J⁻ ≥ 0 for the physical sub-family).
 
-_SITE = FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
+_SITE = hand_face_site(Face(0, +1), CoordSystem.CARTESIAN, 1)
 
 
 @pytest.fixture

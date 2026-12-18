@@ -21,7 +21,7 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.geometry.structured_geometry import StructuredGeometry
-from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.domain import face_inventory, orbit_space_of
 from orpheus.geometry.region_partition import Box
 from orpheus.mesh.partition import IntervalRule
 from orpheus.mesh.structured import Mesh1D
@@ -89,7 +89,7 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
             region_ids=region_ids,
             region_materials=tuple(self._geometry.mat_ids),
             face_roles=dict(zip(
-                face_inventory(self._geometry.coord, Box((float(edges[0]),), (float(edges[-1]),))),
+                face_inventory(orbit_space_of(self._geometry.coord, 1), Box((float(edges[0]),), (float(edges[-1]),))),
                 self._geometry.face_roles, strict=True,
             )),
         )

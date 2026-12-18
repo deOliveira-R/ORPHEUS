@@ -42,15 +42,19 @@ emission guards all live there. The complements this module adds are:
   second production object) rather than that ``.H`` is self-consistent with
   itself.
 
-⚠ **Known blindness, MEASURED rather than assumed.** Flipping the outward-normal
-convention (``face_normal`` returns ``-sign``) reddens **7** of the 37 rows:
-:meth:`TestTheDomainIsGammaPlus.test_the_half_traces_are_the_hand_spelled_ones`
-on all five cases, the classifier row, and the ``gl8`` conservation row —
-*nothing else*. Every other claim here is **symmetric in the two hemispheres**
+⚠ **Known blindness, MEASURED rather than assumed.** This file reads each face's
+outward sign from its key (``_half_traces``, ``_Trace.half``), so it is blind to
+the outward-normal convention of the section: flipping
+:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>` to return
+``-sign`` reddens **0** of its 37 rows (`[M]` 2026-12-17, a pytest plugin
+patching the method). Every claim here is **symmetric in the two hemispheres**
 (the average of a constant is the constant whichever half you average;
-:math:`J^- = J^+` and the mirror-face reciprocity both swap into themselves), so
-they cannot see the flip in principle. Credit the convention to
-``test_the_half_traces_are_the_hand_spelled_ones`` and to nothing else.
+:math:`J^- = J^+` and the mirror-face reciprocity both swap into themselves).
+The convention is gated where the half-ranges are read from the section:
+``tests/gates/sn/primitives/test_axis_primitive.py`` (the ``f0_6``/``f0_7``
+rows), ``tests/gates/mesh/w1/test_half_range_selectors.py`` and
+``tests/gates/cross_method/w1/test_rz_frame.py``, which the same flip reddens
+(12 of 52 rows over the three files).
 """
 
 from __future__ import annotations

@@ -30,11 +30,12 @@ from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 pytestmark = pytest.mark.foundation
 
 
-#: The (r, z) section of the cylindrical group: the same positions on another orbit space are another face.
+#: The (r, z) section of the cylindrical group: the same positions on another orbit space are another face. The base face
+#: sits at x = 1/2, off the wall r = 0 of that section, so the leg moves the orbit space alone (a face on the wall is refused).
 _RZ = orbit_space_of(CoordSystem.CYLINDRICAL, 2)
 
 
-def _face(key=Face(0, -1), cell_shape=(2,), measure=(0.5, 1.0), positions=((0.0, 0.25), (0.0, 0.75)), space=None) -> FaceSpec:
+def _face(key=Face(0, -1), cell_shape=(2,), measure=(0.5, 1.0), positions=((0.5, 0.25), (0.5, 0.75)), space=None) -> FaceSpec:
     return FaceSpec(key=key, cell_shape=cell_shape, measure=np.asarray(measure), positions=np.asarray(positions),
                     space=hand_orbit_space(np.asarray(positions).shape[1]) if space is None else space)
 
@@ -48,7 +49,7 @@ _FACE = Entry(
         ),
         "cell_shape": (leg("another cell shape", lambda: _face(cell_shape=(1, 2), measure=((0.5, 1.0),)), "measure"),),
         "measure": (leg("another measure", lambda: _face(measure=(0.5, 2.0))),),
-        "positions": (leg("another position", lambda: _face(positions=((0.0, 0.25), (0.0, 0.5)))),),
+        "positions": (leg("another position", lambda: _face(positions=((0.5, 0.25), (0.5, 0.5)))),),
         "space": (leg("another orbit space (the (r, z) section)", lambda: _face(space=_RZ)),),
     },
     pairs=(("two builds", lambda: _face(), lambda: _face()),),

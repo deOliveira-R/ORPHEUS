@@ -32,6 +32,8 @@ or a gate of the new tree owns it):
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 from fractions import Fraction
 from typing import NamedTuple
 
@@ -72,7 +74,7 @@ def _on(quadrature, face: str, faces=(Face(0, -1), Face(0, +1)), ng: int = 1, ce
 def _realize(declared, on: _On, face: str | None = None):
     """The face operator of ``declared`` on ``face`` (default: ``on.face``), through the door a problem uses."""
     face = face if face is not None else on.face
-    site = FaceSite(face, CoordSystem.CARTESIAN, 1 + face.axis)
+    site = hand_face_site(face, CoordSystem.CARTESIAN, 1 + face.axis)
     return SN_REALIZERS.realize(declared, site, on.space)
 
 
@@ -567,16 +569,17 @@ class TestVacuumRealizesOnTheTrace:
         [(WallCondition.vacuum(), KeyError), (WallCondition.white(0.5), KeyError), (WallCondition.specular(1.0), KeyError)],
         ids=["vacuum", "white", "specular"],
     )
-    def test_unknown_face_name_is_refused_at_realize(self, declared, refusal):
+    def test_unknown_face_is_refused_at_realize(self, declared, refusal):
         """A face the trace does not hold is refused by the realizer itself, at ``realize``, whatever the declaration, with the holder's one ``KeyError``
         sentence (``SNMethodSpace.half_range``: "Unknown face"): the vacuum and white arms read the face from the method space, and the specular arm looks
-        the face up in the holder before it parses the face's label (it parsed first and met ``face_normal``'s ``ValueError``; qa-A A6). The site is built by hand, not through ``face_normal``, which would refuse ``"right"`` itself before the realizer
-        runs. Positive control: a known face realizes. Mutation (`[M]` 2026-10-24, in-process): ``ZeroMap.__post_init__`` made a no-op reddens
+        the face up in the holder before it builds the face's mirror (it parsed first and met ``face_normal``'s ``ValueError``; qa-A A6). The face is ``ymax``,
+        a face of the 2-D Cartesian site that the slab trace does not hold (a name in place of a face is refused earlier, by the one
+        misuse check ``require_face``, and is not this test's input). Positive control: a known face realizes. Mutation (`[M]` 2026-10-24, in-process): ``ZeroMap.__post_init__`` made a no-op reddens
         the vacuum case."""
         on = _on(Quadrature.gauss_legendre(8), Face(0, +1))
         assert _realize(declared, on) is not None
         with pytest.raises(refusal, match="Unknown face"):
-            SN_REALIZERS.realize(declared, FaceSite("right", CoordSystem.CARTESIAN, 1), on.space)
+            SN_REALIZERS.realize(declared, hand_face_site(Face(1, +1), CoordSystem.CARTESIAN, 2), on.space)
 
 
 # ─────────────────────────────────────────────────────────────────────

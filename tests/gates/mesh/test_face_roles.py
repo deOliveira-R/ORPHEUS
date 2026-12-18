@@ -301,10 +301,10 @@ class TestFaceLawsIsRetired:
         require(hasattr(mesh_package, "FaceRoles") and "FaceRoles" in mesh_package.__all__, "FaceRoles is")
 
     def test_the_inventory_has_one_home(self) -> None:
-        from orpheus.geometry.domain import face_inventory
+        from orpheus.geometry.domain import face_inventory, orbit_space_of
 
         require(face_roles.face_inventory is face_inventory, "the mesh reads the domain's inventory, not a copy")
-        require(face_inventory(_CYL, _PLANE_BOX) == (Face(0, +1), Face(1, -1), Face(1, +1)), "unchanged: a solid (r, z) mesh")
+        require(face_inventory(orbit_space_of(_CYL, 2), _PLANE_BOX) == (Face(0, +1), Face(1, -1), Face(1, +1)), "unchanged: a solid (r, z) mesh")
 
     def test_no_source_names_the_retired_spellings(self) -> None:
         """No ``FaceLaws``, ``face_laws`` or ``outer_law`` identifier in ``orpheus/mesh`` (an ``ast`` walk; strings and

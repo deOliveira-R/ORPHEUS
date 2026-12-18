@@ -56,7 +56,7 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
     Mesh1D mapping (per coordinate system):
 
     * ``CARTESIAN`` → ``(AxisMesh(edges=mesh.edges,
-      role_low=mesh.face_roles["xmin"], role_high=mesh.face_roles["xmax"]),)``.
+      role_low=mesh.face_roles[Face(0, -1)], role_high=mesh.face_roles[Face(0, +1)]),)``.
     * ``SPHERICAL`` → ``(RadialAxisMesh(edges=mesh.edges,
       coord=RADIAL_SPHERICAL, role_outer=mesh.outer_role,
       role_inner=...),)``. A solid body has one face (the centre is an
@@ -73,7 +73,7 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
     * ``CARTESIAN`` → ``(AxisMesh(edges=mesh.edges_x,
       role_low=face_roles[Face(0, -1)], role_high=face_roles[Face(0, +1)]),
       AxisMesh(edges=mesh.edges_y, role_low=face_roles[Face(1, -1)],
-      role_high=face_roles["ymax"]))``.
+      role_high=face_roles[Face(1, +1)]))``.
     """
     if isinstance(mesh, Mesh1D):
         if mesh.coord == CoordSystem.CARTESIAN:

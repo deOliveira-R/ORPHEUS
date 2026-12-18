@@ -468,7 +468,7 @@ The concepts
      - W6
      - O23
      - ``Domain`` (``orpheus/geometry/domain.py``)
-     - head 1
+     - head 1, component 1, twin 1
      -
    * - :ref:`driver <concept-driver>`
      - Driver
@@ -513,7 +513,7 @@ The concepts
      - W6
      - O23
      - ``Face`` (``orpheus/geometry/face.py``)
-     - head 1, component 1, twin 1
+     - head 1
      -
    * - :ref:`faces <concept-faces>`
      - Frame faces
@@ -1726,6 +1726,14 @@ domain
 
 - ``Domain`` (``orpheus/geometry/domain.py``) ``set``
 
+.. rubric:: component
+
+- ``SiteClass`` (``orpheus/transport/boundary_conditions/admission.py``) ``set``
+
+.. rubric:: twin
+
+- ``FaceSite`` (``orpheus/transport/boundary_conditions/admission.py``) ``element``
+
 .. _concept-driver:
 
 driver
@@ -1806,14 +1814,6 @@ face
 .. rubric:: head
 
 - ``Face`` (``orpheus/geometry/face.py``) ``set``
-
-.. rubric:: component
-
-- ``SiteClass`` (``orpheus/transport/boundary_conditions/admission.py``) ``set``
-
-.. rubric:: twin
-
-- ``FaceSite`` (``orpheus/transport/boundary_conditions/admission.py``) ``element``
 
 .. _concept-faces:
 

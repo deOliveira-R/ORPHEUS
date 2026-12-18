@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 import numpy as np
 
 if TYPE_CHECKING:
+    from orpheus.geometry.region_partition import Box
     from orpheus.geometry.spatial_group import Section
 
 from orpheus.geometry import CoordSystem
@@ -378,21 +379,38 @@ def face_labels(axes: tuple[Axis1D, ...]) -> tuple[Face, ...]:
     )
 
 
-def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[Face, FaceRole]":
-    """The role of every boundary face of an axis tuple, keyed by the face, inner face first.
+def box_of_axes(axes: tuple[Axis1D, ...]) -> "Box":
+    """The box an axis tuple spans in the coordinates of its section: the first and the last edge of each axis."""
+    from orpheus.geometry.region_partition import Box
 
-    :func:`face_labels` names the faces that carry a trace; this adds the one role a trace inventory omits, the
-    inner tag of a hollow :class:`RadialAxisMesh` (``role_inner``, #511: the radial axis has no inner-surface
-    trace). Hollowness is read from ``role_inner is not None``, which the axis's own constructor ties to
-    ``edges[0] > 0``. The legacy adapter reads its roles here, and the material mesh's ``face_roles`` is to (slice S2b).
+    return Box(tuple(float(axis.edges[0]) for axis in axes), tuple(float(axis.edges[-1]) for axis in axes))
+
+
+def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[Face, FaceRole]":
+    """The role of every boundary face of an axis tuple, keyed by the faces of the domain rule and in their order.
+
+    The faces are :func:`~orpheus.geometry.domain.face_inventory` of the tuple's box (:func:`box_of_axes`) in the orbit space
+    its coordinate system poses, the one rule of the faces of a box: the pole of a solid radial axis is on a wall and has no
+    role, the inner face of a hollow one does. Each face's role is read from its axis: the inner tag of a hollow
+    :class:`RadialAxisMesh` (``role_inner``, #511: the radial axis has no inner-surface trace) or the role of the endpoint
+    the face is (:func:`face_of_endpoint`). An axis tuple whose declared ends are not those faces is refused.
     """
-    roles: dict[Face, FaceRole] = {}
+    from orpheus.geometry.domain import face_inventory, orbit_space_of
+
+    declared: dict[Face, FaceRole] = {}
     for i, axis in enumerate(axes):
         if isinstance(axis, RadialAxisMesh) and axis.role_inner is not None:
-            roles[Face(i, -1)] = axis.role_inner
+            declared[Face(i, -1)] = axis.role_inner
         for endpoint, role in axis.roles.items():
-            roles[face_of_endpoint(i, endpoint)] = role
-    return roles
+            declared[face_of_endpoint(i, endpoint)] = role
+    box = box_of_axes(axes)
+    inventory = face_inventory(orbit_space_of(coord_system(axes), len(axes)), box)
+    if set(declared) != set(inventory):
+        raise ValueError(
+            f"the axes declare roles on the faces {[f.name for f in sorted(declared)]}, not on the faces "
+            f"{[f.name for f in inventory]} of their box"
+        )
+    return {face: declared[face] for face in inventory}
 
 
 def face_shape(

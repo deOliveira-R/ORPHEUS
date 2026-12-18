@@ -275,8 +275,8 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
             :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`) and
             the restriction of each face onto its inflow half-trace
             (:meth:`~orpheus.sn.mesh.method_space.SNMethodSpace.restriction`).
-        face_values : Mapping[str, NDArray]
-            ``{face_name: values}`` where ``values`` is the full per-face
+        face_values : Mapping[Face, NDArray]
+            ``{face: values}`` where ``values`` is the full per-face
             slot, shape ``(N, ng, *face_shape[, 2^{d-1}])`` over all
             ordinates (the trailing transverse-moment axis present only
             for a moment-resolved LD trace, #251). Only the inflow
@@ -312,8 +312,8 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         for face, values in face_values.items():
             if face not in known:
                 raise ValueError(
-                    f"{cls.__name__}.prescribed_inflow: {face!r} is not a "
-                    f"face of the layout; available: {sorted(str(held) for held in known)!r}"
+                    f"{cls.__name__}.prescribed_inflow: {face} is not a "
+                    f"face of the layout; available: {[held.name for held in sorted(known)]}"
                 )
             view = bss.face_view(face)  # full per-face slot, mem-shared with bss
             arr = np.asarray(values, dtype=float)
@@ -336,7 +336,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
                 view[..., AVERAGE_MOMENT] = gamma_in.apply_transpose(gamma_in.apply(arr))
             else:
                 raise ValueError(
-                    f"{cls.__name__}.prescribed_inflow: face {face!r} values "
+                    f"{cls.__name__}.prescribed_inflow: face {face} values "
                     f"shape {arr.shape!r} does not match the layout slot "
                     f"shape {view.shape!r} (expected the full per-face slot, or "
                     f"a scalar {view.shape[:-1]!r} onto a moment-resolved slot)."
@@ -392,7 +392,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         for face, terms in binding.sources.items():
             if face not in known:
                 raise ValueError(
-                    f"{cls.__name__}.from_method: the source of {face!r} names no face of the layout; available: {sorted(str(held) for held in known)!r}"
+                    f"{cls.__name__}.from_method: the source of {face} names no face of the layout; available: {[held.name for held in sorted(known)]}"
                 )
             # ⭐ the verb is handed the method space and the realizer samples on Γ₋(f) ITSELF, not a shape tuple: the space is the
             # discretization — its rows ARE the inflow ordinates, its ``directions`` are those rows' Ω (so an angular source is

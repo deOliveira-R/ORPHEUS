@@ -115,7 +115,7 @@ import numpy as np
 # lives IN this module — ``sweep.py`` dissolved; selector and bodies share
 # one home, so the historical load-time import cycle is gone.
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.numerics.basis import AVERAGE_MOMENT
 from orpheus.numerics.space import factor_tail
 from orpheus.numerics.tangential import half_range

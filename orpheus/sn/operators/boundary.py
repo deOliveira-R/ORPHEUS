@@ -330,7 +330,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         faces = self.problem.angular_trace.summand_labels
         domains = {face: self.problem.bc[face].domain_face for face in faces}
         if collections.Counter(domains.values()) != collections.Counter(domains.keys()):
-            unknown = sorted(face.name for face in set(domains.values()) - set(faces))
+            unknown = [face.name for face in sorted(set(domains.values()) - set(faces))]
             detail = (
                 f"{unknown} name no face of this mesh"
                 if unknown
@@ -339,7 +339,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
             raise ValueError(
                 f"SNBoundaryOperator: the per-face domain map {({face.name: domain.name for face, domain in domains.items()})!r} is "
                 f"not a permutation of this mesh's boundary faces "
-                f"{sorted(face.name for face in faces)} — {detail}. Every face's outflow must feed "
+                f"{[face.name for face in sorted(faces)]} — {detail}. Every face's outflow must feed "
                 f"exactly one law. A periodic pair must be declared on BOTH "
                 f"its faces: the translation quotient is symmetric, so a face "
                 f"glued to a partner that is not glued back is not an "
@@ -600,7 +600,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
                 # the refusal loud if a caller bypasses the predicate.
                 if not adjointable(face_action):
                     raise MissingAdjoint(
-                        f"SNBoundaryOperator.apply_transpose: face {face!r} "
+                        f"SNBoundaryOperator.apply_transpose: face {face} "
                         f"law {type(law).__name__} has no Euclidean "
                         f"transpose — reachable only when every face law is "
                         f"adjointable (see is_adjointable)."
@@ -798,7 +798,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
         the split ψ½ spaces); ``None`` (a seedless pose) is refused.
     outer_face : RealizedBoundary
         The outer-radius face's realized boundary operator
-        (``problem.bc["xmax"]``).
+        (``problem.bc[Face(0, +1)]``).
     levels : Iterable of int
         The level indices whose corners the operator reflects,
         ``problem.radial_characteristic_levels`` in the problem's order; kept
@@ -1111,8 +1111,8 @@ class SNMaskedBoundaryOperator(LinearOperator["FullField", "FullField"]):  # con
         if unknown:
             raise ValueError(
                 f"SNMaskedBoundaryOperator.reflect_rows_inplace: face(s) "
-                f"{sorted(str(face) for face in unknown)} are not boundary faces of this mesh; "
-                f"available faces: {sorted(face.name for face in self.inner._face_operators)}."
+                f"{[str(face) for face in faces if face in unknown]} are not boundary faces of this mesh; "
+                f"available faces: {[face.name for face in sorted(self.inner._face_operators)]}."
             )
         selected = {
             face: self.rows[face]

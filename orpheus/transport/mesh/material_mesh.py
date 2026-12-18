@@ -58,7 +58,7 @@ from orpheus.mesh import Mesh1D, Mesh2D
 # The SPACE-FACTOR axis vocabulary (campaign 1, CS1) — aliased because this
 # module's own ``Axis1D``/``self.axes`` are GEOMETRIC axes (a different
 # concept; the naming coordination is the Q3 rename issue).
-from orpheus.geometry.manifold import Quotient, RealSpace
+from orpheus.geometry.manifold import FlatQuotient, RealSpace
 from orpheus.numerics.axis import Axis as SpaceFactorAxis
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
@@ -74,7 +74,7 @@ from orpheus.mesh import (
     spatial_shape as _axis_spatial_shape,
 )
 from orpheus.geometry.colouring import UncomputedSymmetries, colouring_symmetry
-from orpheus.mesh.axis import roles_of_axes
+from orpheus.mesh.axis import box_of_axes, roles_of_axes
 from orpheus.transport.boundary_conditions.admission import FaceSite
 from orpheus.transport.mesh.material_xs_field import MaterialXSField
 from orpheus.geometry.domain import orbit_space_of
@@ -753,12 +753,12 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         )
 
     def face_site(self, face: "Face") -> FaceSite:
-        r"""Where ``face`` sits: its name, this carrier's coordinate system and dimension (the admission tables' site key).
+        r"""Where ``face`` sits: the face, this carrier's orbit space and its box (the admission tables' site key).
 
         Computable from the carrier alone, before any method space exists, so the site-level admission of a face with no trace slot
         (a hollow body's inner face) needs nothing the method has not built yet.
         """
-        return FaceSite(face, self.coord, self.ndim)
+        return FaceSite(face, self.orbit_space, box_of_axes(self.axes))
 
     @property
     def ndim(self) -> int:
@@ -766,7 +766,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         return len(self.axes)
 
     @functools.cached_property
-    def orbit_space(self) -> "Quotient":
+    def orbit_space(self) -> "FlatQuotient":
         r"""The orbit space the mesh's faces are points of: :math:`\mathbb{R}^3` modulo the group of :attr:`coord` in :attr:`ndim`
         dimensions (:func:`~orpheus.geometry.domain.orbit_space_of`, the one place that quotient is formed). Its section is the frame of every face
         (:meth:`~orpheus.geometry.spatial_group.Section.normal`), which the trace reads through
@@ -774,7 +774,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
 
         SCOPE-BOUNDARY[face-adapter] the orbit space is derived here from the coordinate word and the dimension, once per mesh.
         machinery: the carrier posed on a :class:`~orpheus.geometry.domain.Domain`, whose quotient it then reads
-        ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the geometry wave's done-when script rises; ``orbit_space_of`` is the one door from a coordinate word and a dimension to an orbit space
+        ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the done-when script of the specification rises; ``orbit_space_of`` is the one door from a coordinate word and a dimension to an orbit space
         revisit: when the meshes are posed on a domain
         """
         return orbit_space_of(self.coord, self.ndim)

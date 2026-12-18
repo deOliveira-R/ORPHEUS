@@ -47,7 +47,7 @@ from numpy.typing import NDArray
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.deck import DeckTransformation, FaceRole
-from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.domain import face_inventory, orbit_space_of
 from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Box
 from orpheus.geometry.transformation import RigidMotion
@@ -183,7 +183,7 @@ def colouring_symmetry(
     # The identity fixes the faces the carrier HAS: both ends on a slab and on a hollow radial body, the outer surface alone on a
     # solid one (its centre is an interior point, not a face), the one inventory rule of ``face_inventory``. A group acting on a
     # face the carrier does not have would be refused by ``Binding`` as another carrier's group.
-    identity = FaceIsometry(RigidMotion.identity(1), FrozenMapping({face: face for face in face_inventory(coord, Box((low,), (high,)))}))
+    identity = FaceIsometry(RigidMotion.identity(1), FrozenMapping({face: face for face in face_inventory(orbit_space_of(coord, 1), Box((low,), (high,)))}))
     if coord is not CoordSystem.CARTESIAN:
         return ColouringSymmetry((identity,))
 

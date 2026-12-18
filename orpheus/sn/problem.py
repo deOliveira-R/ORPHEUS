@@ -33,7 +33,6 @@ from orpheus.mesh import (
     Axis1D,
     axes_from_legacy_mesh,
     face_labels as _axis_face_labels,
-    face_outflow_ordinates as _axis_face_outflow_ordinates,
     face_shape as _axis_face_shape,
     legacy_mesh_from_axes,
 )
@@ -172,8 +171,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         :attr:`face_labels` (C4, #220). Each value is a typed
         :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary` whose facts (``return_fraction``, ``permutes_ordinates``,
         ``domain_face``, ``is_vacuum``) are properties of its TYPE, so a consumer asks the operator what the face DOES and never the
-        law it came from. The face inventory IS the trace inventory: slab ``{"xmin", "xmax"}``; **a solid sphere / cylinder has only
-        ONE entry** (``"xmax"``, the outer radius; the pole r=0 is the angular closure's regularity condition, not a face, so it has
+        law it came from. The face inventory IS the trace inventory: slab ``{Face(0, -1), Face(0, +1)}``; **a solid sphere / cylinder has
+        only ONE entry** (``Face(0, +1)``, the outer radius; the pole r=0 is the angular closure's regularity condition, not a face, so it has
         NO entry rather than a ``None``); a hollow body's inner face is a TAG with no trace and so no entry either (#511);
         2-D Cartesian all four faces.
     """
@@ -623,21 +622,6 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         per-axis cell count of those axes in axis-index order.
         """
         return _axis_face_shape(self.axes, face)
-
-    def face_outflow_ordinates(self, face: Face) -> np.ndarray:
-        r"""Ordinate indices whose direction-cosine is OUTWARD at ``face``.
-
-        Outflow is :math:`\sigma_f\,\Omega\cdot e_{c_f} > 0`, the column :math:`c_f` and sign :math:`\sigma_f` the face's normal in
-        the section of :attr:`orbit_space` (exact comparisons: the outflow part of
-        :func:`~orpheus.numerics.tangential.half_range`). Ordinates exactly tangent to
-        the face contribute neither inflow nor outflow.
-
-        This method is the canonical producer for the per-face
-        outflow mask used by the pack convention (C3),
-        :class:`AngularBoundaryFlux.face_buffers` (C4), and the sweep DAG
-        face-trace state (C5).
-        """
-        return _axis_face_outflow_ordinates(self.orbit_space.section, face, self.quad)
 
     @classmethod
     def from_axes(
@@ -1920,15 +1904,17 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         ``g`` without DD's factor.
 
         Precomputing avoids per-ordinate per-cell divisions in the inner
-        sweep loop.  Built over ``range(ndim)`` from the canonical per-axis
-        accessors (``quad.axis_cosines(a)`` — the legacy ``mu_x`` / ``mu_y``
-        names are property views of exactly these columns), with NO phantom
+        sweep loop.  Built over the mesh's axes from the canonical per-column
+        accessor (``quad.axis_cosines(c)``, ``c`` the column of R³ the section
+        names for the axis, :meth:`Section.direction
+        <orpheus.geometry.spatial_group.Section.direction>`; the legacy ``mu_x`` /
+        ``mu_y`` names are property views of the columns), with NO phantom
         axis: a 1-D mesh carries one streaming array, not an ``ny=1`` second.
         """
         # _streaming_axes[a][n, i] = |μ_a[n]| / Δa[i] — the RAW down-face
         # streaming g (shape (N_ord, n_a)); the scheme owns its closure factor.
         self._streaming_axes: tuple[np.ndarray, ...] | None = tuple(
-            np.abs(self.quad.axis_cosines(a))[:, None]
+            np.abs(self.quad.axis_cosines(self.orbit_space.section.direction(a)))[:, None]
             / widths[None, :]
             for a, widths in enumerate(self.axis_widths)
         )

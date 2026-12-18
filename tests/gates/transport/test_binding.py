@@ -277,7 +277,7 @@ def test_binding_invariants() -> None:
 def test_a_direct_binding_holds_the_laws_of_the_door() -> None:
     """``Binding(...)`` built directly refuses what ``bind`` refuses: a condition that is not invariant under the
     group (``NonInvariantConditionError``), a group acting on other faces than the binding's (``ValueError``: another
-    carrier's group) and a face outside the face inventory (``ValueError``, no silent drop from ``faces`` and no bare
+    carrier's group) and a key that is not a face (``TypeError``, the one misuse check ``require_face``, no silent drop from ``faces`` and no bare
     ``KeyError`` from ``bind``). Controls: the same faces with a face-local condition build; the same faces with the
     group of the same faces build.
 
@@ -293,7 +293,7 @@ def test_a_direct_binding_holds_the_laws_of_the_door() -> None:
         bc.Binding(nodeck, both, bc.BoundaryConditions({0: _lab()}), sym)
     with pytest.raises(ValueError, match="another carrier"):
         bc.Binding(nodeck, FrozenMapping({Face(0, +1): 0}), white, sym)
-    with pytest.raises(ValueError, match="not faces"):
+    with pytest.raises(TypeError, match="Binding: 'outer' is not a Face"):
         bc.Binding(nodeck, FrozenMapping({"outer": 0}), white, UncomputedSymmetries("Mesh2D"))
-    with pytest.raises(ValueError, match="not faces"):
+    with pytest.raises(TypeError, match="Binding: 'outer' is not a Face"):
         bc.bind(Carrier({"outer": 0}, UncomputedSymmetries("Mesh2D")), {0: bc.WallCondition.white(0.5)})

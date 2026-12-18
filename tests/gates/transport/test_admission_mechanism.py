@@ -27,7 +27,7 @@ layer per row (``vv-principles``):
 * (h) ``test_the_functor_law`` (law L-L): the image of the empty network is the ``ZeroNetwork`` realizer's, the image
   of one chain is that chain's realizer's with the weight beside it, the image of a sum is the sum of the images
   (in ``CHAIN_ORDER``), the zero network is consulted only for an empty network, the source only for a nonzero one.
-* (i) ``test_face_site``: the three geometric site classes are derived once, from ``(face, coord, dimension)``;
+* (i) ``test_face_site``: the three geometric site classes are derived once, from ``(face, space, box)``;
   that the hollow inner face is derived (a ``RAD_INNER`` site class), not a stored field, was pinned by a
   ``hollow_inner`` test retired with the property, 2026-11-20.
 * (j) ``test_the_source_verb``: ``sample_inflow`` is ``require`` plus the registered ``SourceRealizer.sample`` on the method
@@ -58,6 +58,8 @@ inputs that redden each row once the package exists are the mutations below, eac
 """
 
 from __future__ import annotations
+
+from tests.gates._face_site import hand_face_site
 
 import dataclasses
 import itertools
@@ -512,7 +514,7 @@ def test_catalogue_is_an_upper_bound() -> None:
 
 @pytest.mark.rests_on(_DOOR, _PAIRING)
 def test_the_deck_arm() -> None:
-    """The deck realizer receives ``pairing_of(deck, site.face, dimension=site.dimension)`` (the geometry's, not a
+    """The deck realizer receives ``pairing_of(deck, site.face, section=site.space.section, box=site.box)`` (the geometry's, not a
     re-derivation); ``admit`` is its match (the mirror admitted, the translation refused on the topology axis);
     ``realize`` goes through the same door; a foreign object reaches ``assert_never`` (``AssertionError``).
 
@@ -528,7 +530,7 @@ def test_the_deck_arm() -> None:
     admit_calls = [entry for entry in built.spies.deck if entry[0] == "admit"]
     require(len(admit_calls) == 2, f"the deck realizer was called {len(admit_calls)} times")
     for _, deck, pairing, seen_site, space in admit_calls:
-        require(pairing == pairing_of(deck, where.face, dimension=where.dimension), f"the pairing passed for {type(deck).__name__} is {pairing!r}")
+        require(pairing == pairing_of(deck, where.face, section=where.space.section, box=where.box), f"the pairing passed for {type(deck).__name__} is {pairing!r}")
         require(seen_site == where and space is None, "the site or the space was not passed through")
     require(t.realize(mirror, where, SPACE) == Img((("deck:MirrorDeck", 1.0),)), "the mirror's image is the deck realizer's")
     with pytest.raises(bc.BoundaryRefused):
@@ -538,7 +540,7 @@ def test_the_deck_arm() -> None:
 
     foreign = built.DeckR()
     with pytest.raises(AssertionError):
-        foreign.admit(object(), pairing_of(mirror, where.face, dimension=1), where)  # type: ignore[arg-type]  # the exhaustiveness input
+        foreign.admit(object(), pairing_of(mirror, where.face, section=where.space.section, box=where.box), where)  # type: ignore[arg-type]  # the exhaustiveness input
 
 
 # ── (h) the functor ──────────────────────────────────────────────────────────
@@ -628,7 +630,7 @@ def test_the_functor_law() -> None:
 
 
 def test_face_site() -> None:
-    """``FaceSite`` is constructible from ``(face, coord, dimension)`` before any method space exists;
+    """``FaceSite`` is constructible from ``(face, space, box)`` before any method space exists;
     ``is_curved`` and ``site_class`` are derived once: a Cartesian face is ``CART`` and not curved; the outer face of a
     cylinder or sphere is ``RAD_OUTER`` and curved; the inner face of a hollow body is ``RAD_INNER`` and curved; a
     Cartesian-axis face (z) of a radial (r, z) mesh is ``CART`` and not curved. The three classes are exactly the
@@ -645,14 +647,14 @@ def test_face_site() -> None:
     ]
     seen = set()
     for args, curved, klass in rows:
-        s = bc.FaceSite(*args)
+        s = hand_face_site(*args)
         require(s.is_curved is curved, f"{args}: is_curved {s.is_curved}, expected {curved}")
         require(s.site_class is bc.SiteClass[klass], f"{args}: site_class {s.site_class}, expected {klass}")
         seen.add(s.site_class.name)
     require(seen == {m.name for m in bc.SiteClass} == {"CART", "RAD_OUTER", "RAD_INNER"}, f"the classes are {sorted(m.name for m in bc.SiteClass)}, the rows saw {sorted(seen)}")
-    require(bc.FaceSite(Face(0, +1), Cart, 1) == bc.FaceSite(Face(0, +1), Cart, 1), "FaceSite is a value")
+    require(hand_face_site(Face(0, +1), Cart, 1) == hand_face_site(Face(0, +1), Cart, 1), "FaceSite is a value")
     with pytest.raises(dataclasses.FrozenInstanceError):
-        bc.FaceSite(Face(0, +1), Cart, 1).face = Face(0, -1)  # type: ignore[misc]
+        hand_face_site(Face(0, +1), Cart, 1).face = Face(0, -1)  # type: ignore[misc]
 
 
 # ── (j) the source verb ──────────────────────────────────────────────────────
@@ -726,7 +728,7 @@ def test_an_embedded_source_is_admitted_at_site_level_and_a_bare_one_with_the_me
             raise AssertionError("not called")
 
     table.seal()
-    site_ = bc.FaceSite(Face(0, -1), CoordSystem.CARTESIAN, 1)
+    site_ = hand_face_site(Face(0, -1), CoordSystem.CARTESIAN, 1)
     method_space = object()
     table.admit(bc.WallCondition.uniform(1.0), site_, method_space)
     table.admit(bc.InflowTerms(1.0, ()), site_, method_space)

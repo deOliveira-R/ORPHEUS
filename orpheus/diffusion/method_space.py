@@ -10,7 +10,7 @@ carries a face label that no realizer reads (the same two-encodings
 exposure; #661 holds the collapse trigger). What it
 carries differs because the method does:
 
-* :attr:`~orpheus.diffusion.method_space.DiffusionMethodSpace.face` -- the face label (``"xmin"`` / ``"xmax"`` / …).
+* :attr:`~orpheus.diffusion.method_space.DiffusionMethodSpace.face` -- the face (a :class:`~orpheus.geometry.face.Face`, ``Face(0, -1)`` / ``Face(0, +1)`` / …).
   Identifies WHICH face the realized BC operates on.
 * :attr:`trace` -- the hemispheric trace, the direct sum
   :func:`~orpheus.numerics.trace.hemispheric_trace`
@@ -108,9 +108,8 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
             (:func:`~orpheus.numerics.trace.hemispheric_trace`),
             whose labels are the face inventory.
         face
-            Face name (``"{axis}{min|max}"`` — e.g. ``"xmin"``; a
-            radial outer face renders ``"xmax"``; the pole is not a
-            face).
+            The face (a :class:`~orpheus.geometry.face.Face`; a radial
+            outer face is ``Face(0, +1)``; the pole is not a face).
 
         Raises
         ------
