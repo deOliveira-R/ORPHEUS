@@ -206,6 +206,26 @@ def test_a_pairing_reads_its_law_from_its_section() -> None:
         FacePairing(YMAX, YMIN, RigidMotion.translation_by([0.0, 2.0, 0.0]), rz)
 
 
+def test_a_site_is_a_face_of_its_box_in_its_section() -> None:
+    """A site refuses, at construction and in both modes, a face that is not a face of its box in its section: one rule
+    (:func:`~orpheus.geometry.domain.face_inventory`, which reads :meth:`Section.on_wall`), three readers (the inventory,
+    the face record, the site). Typed offenders: ``ymax`` on a 1-D cylinder (off the section) and ``xmin`` of a solid
+    sphere (the pole, on a wall of the chamber). Controls: the outer face of the solid sphere and the inner face of a
+    hollow one are admitted. First red: the site admitted both offenders."""
+    from orpheus.geometry.domain import orbit_space_of
+    from orpheus.geometry.region_partition import Box
+    from orpheus.transport.boundary_conditions.admission import FaceSite
+
+    cylinder, sphere = orbit_space_of(CoordSystem.CYLINDRICAL, 1), orbit_space_of(CoordSystem.SPHERICAL, 1)
+    solid, hollow = Box((0.0,), (1.0,)), Box((0.5,), (1.0,))
+    with pytest.raises(ValueError, match=r"FaceSite ymax: not a face of the box .* the faces are \['xmin', 'xmax'\]"):
+        FaceSite(Face(1, +1), cylinder, hollow)
+    with pytest.raises(ValueError, match=r"FaceSite xmin: not a face of the box .* the faces are \['xmax'\]"):
+        FaceSite(Face(0, -1), sphere, solid)
+    assert FaceSite(Face(0, +1), sphere, solid).face == Face(0, +1)
+    assert FaceSite(Face(0, -1), sphere, hollow).face == Face(0, -1)
+
+
 def test_a_site_holds_its_face_its_orbit_space_and_its_box_and_reads_curvature_from_the_group() -> None:
     """A site is the face, the orbit space and the box (what a domain answers for one of its faces); a face is curved iff the
     continuous part of the group moves its normal. On the (r, z) section ``xmax`` is curved and ``ymax`` is not; every face
