@@ -3,7 +3,9 @@ r"""The typed face of an axis-aligned box: an axis index and an outward sign.
 A face of a box in the section's coordinates is a codimension-1 cell of the box's cubical complex, and an axis-aligned
 face is completely described by its OUTWARD NORMAL, :math:`\hat n_f = \mathrm{sign}\cdot\hat e_{\rm axis}`, stored
 sparsely as the pair ``(axis, sign)``. :class:`Face` is that pair as a value: two integers, compared and hashed by value,
-refused at construction unless the axis is one of the three named axes and the sign is :math:`\pm 1`.
+refused at construction unless the axis is one of the three named axes and the sign is :math:`\pm 1`. The faces are
+ordered by the pair, the axis first and the sign second, so ``sorted`` of any faces is the order of :meth:`Face.all`
+(``xmin, xmax, ymin, ymax, zmin, zmax``), and the text of a face (``str``) is its name.
 
 The letter of :attr:`Face.name` (``"xmin"``, ``"ymax"``, ``"zmax"``) is the position of a section coordinate, never a
 column of :math:`\mathbb{R}^3`: on an :math:`(r, z)` mesh the letter ``y`` names the axial coordinate, which is column 2
@@ -27,11 +29,13 @@ __all__ = ["FACE_NAMES", "Face"]
 _SUFFIX_OF_SIGN: dict[int, str] = {-1: "min", +1: "max"}
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class Face:  # concept: face | role: head | kind: set
     r"""A face of an axis-aligned box: the axis of its outward normal and the sign of that normal.
 
-    ``Face(1, +1)`` is ``ymax``. A face is a plain value: two integers, exact equality, no roster entry.
+    ``Face(1, +1)`` is ``ymax``. A face is a plain value: two integers, exact equality, no roster entry. Faces are ordered
+    as the pairs ``(axis, sign)`` are, which is the order of :meth:`all`; ``str(face)`` is :attr:`name`, so a face reads
+    as its name wherever it is written as text (the name of a sum labelled by faces, a message).
 
     Raises
     ------
@@ -63,6 +67,9 @@ class Face:  # concept: face | role: head | kind: set
     def name(self) -> str:
         r"""The canonical name: the axis letter and ``min`` or ``max``, ``Face(0, -1).name == "xmin"``."""
         return f"{AXIS_NAMES[self.axis]}{_SUFFIX_OF_SIGN[self.sign]}"
+
+    def __str__(self) -> str:
+        return self.name
 
     @property
     def opposite(self) -> Face:
