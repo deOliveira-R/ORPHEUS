@@ -48,6 +48,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 
 def _check(cond: bool, msg: str) -> None:
@@ -68,10 +69,10 @@ def _mesh_2d(scheme):
         mat_map=np.zeros((3, 4), dtype=int),
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return Posed(MaterialMesh(mesh, placeholder_materials(ng=2)), Quadrature.level_symmetric(4), scheme)

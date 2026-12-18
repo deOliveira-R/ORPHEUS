@@ -81,6 +81,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -108,10 +109,10 @@ def problem() -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, _NY + 1),
         mat_map=mat,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(
@@ -561,10 +562,10 @@ def _sn_mesh_with_n2n() -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, _NY + 1),
         mat_map=mat,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(mesh, Quadrature.level_symmetric(sn_order=4), {0: mix}, scattering_order=_L, boundary_conditions=conditions_for(mesh, _CONDITIONS))

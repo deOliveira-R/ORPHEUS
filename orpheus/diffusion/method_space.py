@@ -53,6 +53,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import TensorSpace
 
@@ -77,15 +78,15 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
     against the trace's inventory.
     """
 
-    face: Optional[str] = None
-    trace: "Optional[DirectSumSpace[str, TensorSpace]]" = None
+    face: Optional[Face] = None
+    trace: "Optional[DirectSumSpace[Face, TensorSpace]]" = None
 
     @classmethod
     def for_face(
         cls,
         *,
-        trace: "DirectSumSpace[str, TensorSpace]",
-        face: str,
+        trace: "DirectSumSpace[Face, TensorSpace]",
+        face: Face,
     ) -> "DiffusionMethodSpace":
         r"""Build the method space for one boundary face of ``trace``.
 
@@ -118,8 +119,8 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
         """
         if face not in trace.summand_labels:
             raise ValueError(
-                f"DiffusionMethodSpace.for_face: face {face!r} is not a "
+                f"DiffusionMethodSpace.for_face: face '{face}' is not a "
                 f"boundary face of the mesh's hemispheric trace; "
-                f"available: {trace.summand_labels}."
+                f"available: {tuple(face.name for face in trace.summand_labels)}."
             )
         return cls(face=face, trace=trace)

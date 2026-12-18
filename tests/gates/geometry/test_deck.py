@@ -44,7 +44,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, deck
-from orpheus.geometry.faces import FACE_NAMES, face_normal, face_opposite
+from orpheus.geometry.face import Face
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import content_digest
 from tests.gates._content_identity_helpers import require
@@ -213,7 +213,7 @@ def test_every_deck_match_ends_in_assert_never() -> None:
 
     population, violations, sites = 0, [], []
     files = sorted((_ROOT / "orpheus").rglob("*.py"))
-    require(len(files) > 100 and (_ROOT / "orpheus/geometry/faces.py") in files, f"the scan read {len(files)} files")
+    require(len(files) > 100 and (_ROOT / "orpheus/geometry/face.py") in files, f"the scan read {len(files)} files")
     for path in files:
         n, bad = _matches_on_a_deck(path.read_text(encoding="utf-8"))
         population += n
@@ -291,20 +291,20 @@ def test_pairings_close() -> None:
     """
     t, m = deck.TranslationDeck(), deck.MirrorDeck()
     for roles in (
-        {"xmin": t, "xmax": 0},
-        {"xmin": t, "xmax": m},
-        {"xmin": m, "xmax": t},
-        {"xmin": 3, "xmax": t},
-        {"ymin": t, "ymax": 1, "xmin": 0, "xmax": 0},
+        {Face(0, -1): t, Face(0, +1): 0},
+        {Face(0, -1): t, Face(0, +1): m},
+        {Face(0, -1): m, Face(0, +1): t},
+        {Face(0, -1): 3, Face(0, +1): t},
+        {Face(1, -1): t, Face(1, +1): 1, Face(0, -1): 0, Face(0, +1): 0},
     ):
         with pytest.raises(deck.DeckError, match="where-token"):
             deck.check_pairings_close(roles, "where-token")
     for roles in (
-        {"xmin": t, "xmax": t},
-        {"xmin": m, "xmax": 0},
-        {"xmin": m, "xmax": m},
-        {"xmin": 1, "xmax": 1},
-        {"ymin": t, "ymax": t, "xmin": 0, "xmax": 2},
+        {Face(0, -1): t, Face(0, +1): t},
+        {Face(0, -1): m, Face(0, +1): 0},
+        {Face(0, -1): m, Face(0, +1): m},
+        {Face(0, -1): 1, Face(0, +1): 1},
+        {Face(1, -1): t, Face(1, +1): t, Face(0, -1): 0, Face(0, +1): 2},
     ):
         require(deck.check_pairings_close(roles, "where-token") is None, f"a closed pairing {roles} was refused")
     require(issubclass(deck.DeckError, ValueError), "DeckError is a ValueError")
@@ -327,8 +327,8 @@ def test_pairing_of_and_its_adjoint() -> None:
     mirror, translation = deck.MirrorDeck(), deck.TranslationDeck()
     rows = 0
     for dimension in (1, 2, 3):
-        for face in FACE_NAMES:
-            axis, sign = face_normal(face)
+        for face in Face.all():
+            axis, sign = face.axis, face.sign
             if axis >= dimension:
                 continue
             m = deck.pairing_of(mirror, face, dimension=dimension)
@@ -342,7 +342,7 @@ def test_pairing_of_and_its_adjoint() -> None:
             require(m.inverse == m, f"{face}: the mirror is its own adjoint")
 
             t = deck.pairing_of(translation, face, dimension=dimension)
-            partner = face_opposite(face)
+            partner = face.opposite
             require(t.face == face and t.partner == partner and not t.is_self_paired, f"{face}: partner {t.partner}")
             require(not t.permutes_ordinates and t.motion.is_translation, f"{face}: a translation moves no direction")
             vector = t.motion.translation
@@ -358,51 +358,51 @@ def test_pairing_of_and_its_adjoint() -> None:
     require(rows == 2 * (2 + 4 + 6), f"the loop read {rows} rows, expected {2 * (2 + 4 + 6)}")
 
     # the two spellings of the pole: the named rows of the spec
-    xmax = deck.pairing_of(mirror, "xmax", dimension=3)
+    xmax = deck.pairing_of(mirror, Face(0, +1), dimension=3)
     require(xmax.is_self_paired and xmax.permutes_ordinates, "pairing_of(MirrorDeck, xmax) is self-paired")
-    xmin_t = deck.pairing_of(translation, "xmin", dimension=3)
-    xmax_t = deck.pairing_of(translation, "xmax", dimension=3)
-    require(xmin_t.partner == "xmax" and np.array_equal(np.sign(xmin_t.motion.translation), [-1.0, 0.0, 0.0]), "xmin: -e_x")
+    xmin_t = deck.pairing_of(translation, Face(0, -1), dimension=3)
+    xmax_t = deck.pairing_of(translation, Face(0, +1), dimension=3)
+    require(xmin_t.partner == Face(0, +1) and np.array_equal(np.sign(xmin_t.motion.translation), [-1.0, 0.0, 0.0]), "xmin: -e_x")
     require(np.array_equal(np.sign(xmax_t.motion.translation), [1.0, 0.0, 0.0]), "xmax: +e_x")
 
     # the motion builders are the ONE spelling
     require(np.array_equal(deck.mirror_motion("y", 3).linear, np.diag([1.0, -1.0, 1.0])), "mirror_motion('y', 3)")
     require(np.array_equal(deck.mirror_motion("x", 1).linear, [[-1.0]]), "mirror_motion('x', 1)")
     require(
-        np.array_equal(deck.translation_motion("xmin", 2).translation, -deck.translation_motion("xmax", 2).translation),
+        np.array_equal(deck.translation_motion(Face(0, -1), 2).translation, -deck.translation_motion(Face(0, +1), 2).translation),
         "translation_motion is odd under the face's opposite",
     )
-    for build, args in ((deck.mirror_motion, ("w", 3)), (deck.mirror_motion, ("z", 2)), (deck.translation_motion, ("zmax", 2))):
+    for build, args in ((deck.mirror_motion, ("w", 3)), (deck.mirror_motion, ("z", 2)), (deck.translation_motion, (Face(2, +1), 2))):
         with pytest.raises(ValueError):
             build(*args)
 
     # the parsed invariant: a face paired with itself carries an involution, never a quarter turn
     turn = RigidMotion(np.array([[0.0, -1.0], [1.0, 0.0]]))  # a rotation of order 4
     with pytest.raises(ValueError):
-        deck.FacePairing("xmin", "xmin", turn)
+        deck.FacePairing(Face(0, -1), Face(0, -1), turn)
 
     # the whole law, not the linear part: each of these constructed before the amendment
     identity2 = RigidMotion.identity(2)
     bad = {
-        "self-paired by the identity": ("xmin", "xmin", identity2),
-        "self-paired by a translation": ("xmin", "xmin", deck.translation_motion("xmin", 2)),
-        "a mirror on the wrong axis": ("xmin", "xmin", deck.mirror_motion("y", 2)),
-        "a mirror carrying a position": ("xmin", "xmin", RigidMotion.reflection(normal=np.array([1.0, 0.0]), offset=1.0)),
+        "self-paired by the identity": (Face(0, -1), Face(0, -1), identity2),
+        "self-paired by a translation": (Face(0, -1), Face(0, -1), deck.translation_motion(Face(0, -1), 2)),
+        "a mirror on the wrong axis": (Face(0, -1), Face(0, -1), deck.mirror_motion("y", 2)),
+        "a mirror carrying a position": (Face(0, -1), Face(0, -1), RigidMotion.reflection(normal=np.array([1.0, 0.0]), offset=1.0)),
         "a name that is no face": ("banana", "kiwi", identity2),
-        "distinct faces glued by the identity": ("xmin", "xmax", identity2),
-        "a translation to a non-opposite face": ("xmin", "ymax", deck.translation_motion("xmin", 2)),
-        "a translation with the wrong sign": ("xmin", "xmax", deck.translation_motion("xmax", 2)),
-        "a translation along the wrong axis": ("xmin", "xmax", deck.translation_motion("ymin", 2)),
-        "a quarter turn between distinct faces (a deferred deck)": ("xmin", "xmax", turn),
-        "a quarter turn between adjacent faces (a deferred deck)": ("xmin", "ymin", turn),
-        "the mirror of the face's own axis between opposite faces": ("xmin", "xmax", deck.mirror_motion("x", 2)),
+        "distinct faces glued by the identity": (Face(0, -1), Face(0, +1), identity2),
+        "a translation to a non-opposite face": (Face(0, -1), Face(1, +1), deck.translation_motion(Face(0, -1), 2)),
+        "a translation with the wrong sign": (Face(0, -1), Face(0, +1), deck.translation_motion(Face(0, +1), 2)),
+        "a translation along the wrong axis": (Face(0, -1), Face(0, +1), deck.translation_motion(Face(1, -1), 2)),
+        "a quarter turn between distinct faces (a deferred deck)": (Face(0, -1), Face(0, +1), turn),
+        "a quarter turn between adjacent faces (a deferred deck)": (Face(0, -1), Face(1, -1), turn),
+        "the mirror of the face's own axis between opposite faces": (Face(0, -1), Face(0, +1), deck.mirror_motion("x", 2)),
     }
     for name, args in bad.items():
         with pytest.raises(deck.DeckError):
             deck.FacePairing(*args)
             raise AssertionError(f"{name}: constructed")  # noqa: B904 (a red)
-    require(deck.FacePairing("xmin", "xmax", deck.translation_motion("xmin", 2)).partner == "xmax", "positive control: the signed translation")
-    require(deck.FacePairing("ymax", "ymax", deck.mirror_motion("y", 2)).is_self_paired, "positive control: the mirror of its own axis")
+    require(deck.FacePairing(Face(0, -1), Face(0, +1), deck.translation_motion(Face(0, -1), 2)).partner == Face(0, +1), "positive control: the signed translation")
+    require(deck.FacePairing(Face(1, +1), Face(1, +1), deck.mirror_motion("y", 2)).is_self_paired, "positive control: the mirror of its own axis")
 
 
 # ── gate 10 (the part that needs no roster): a deck is its type ──────────────

@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -195,7 +196,7 @@ def _family_spaces() -> dict[str, object]:
         "radial_interior": radial_interior_space((0, 1), energy, 4, volumes),
         "radial_boundary": radial_boundary_space((0, 1), energy, 4, volumes),
         "plain": plain,
-        "sum of bulk angular": DirectSumSpace.of_pairs((("xmin", angular_bulk_space(mesh, Quadrature.gauss_legendre(4))),)),
+        "sum of bulk angular": DirectSumSpace.of_pairs(((Face(0, -1), angular_bulk_space(mesh, Quadrature.gauss_legendre(4))),)),
         "sum of plain": DirectSumSpace.of_pairs((("a", plain), ("b", plain))),
     }
 

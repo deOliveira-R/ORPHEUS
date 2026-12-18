@@ -72,6 +72,7 @@ from tests.gates.sn._test_helpers import (
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -780,7 +781,7 @@ def test_bc_trace_contract_capture_and_compare_sphere(bc_kind):
     captured_inputs: list[np.ndarray] = []
     # (a realized boundary is a frozen value, so the spy goes on its CLASS; the sphere has the one outer face, so every call is
     # that face's)
-    bc_class = type(problem.bc["xmax"])
+    bc_class = type(problem.bc[Face(0, +1)])
     original_apply = bc_class.apply
 
     def capture_apply(self, inp):
@@ -806,8 +807,8 @@ def test_bc_trace_contract_capture_and_compare_sphere(bc_kind):
     # outflow.  Pin it bit-exact against the independent WDD chain on the
     # outflow ordinates of the outer face (the §16A.3 substance, relocated
     # to the matvec's emission).
-    outflow_idx = problem.half_range("xmax").outflow.array()
-    got_outflow = _sysA(out).boundary.face_view("xmax")[outflow_idx, :]   # (M, ng)
+    outflow_idx = problem.half_range(Face(0, +1)).outflow.array()
+    got_outflow = _sysA(out).boundary.face_view(Face(0, +1))[outflow_idx, :]   # (M, ng)
     expected_outflow_face = expected_outflow.T[outflow_idx, :]      # (M, ng)
     assert np.allclose(
         got_outflow, expected_outflow_face, rtol=1e-14, atol=1e-14,

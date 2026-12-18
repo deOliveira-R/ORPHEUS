@@ -14,7 +14,6 @@ agreement row; each is installed on a module that binds the name, and the same `
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -23,10 +22,15 @@ from orpheus.mesh import axis as mesh_axis
 from orpheus.mesh.axis import face_outflow_ordinates
 from orpheus.numerics.quadrature import directional
 from tests.gates import _half_range_helpers as H
+from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
-_FACES = (("xmin", "min", -1), ("xmax", "max", +1))
+_FACES = ((Face(0, -1), -1), (Face(0, +1), +1))
+#: The slab's section, whose column 0 is the normal of both faces.
+_SLAB = orbit_space_of(CoordSystem.CARTESIAN, 1).section
 
 
 def _owner():
@@ -40,10 +44,9 @@ def disagreements(quad) -> list[str]:
     x_label = H.octant_labels(quad)
     x_label = x_label if x_label.ndim == 1 else x_label[:, 0]
     bad: list[str] = []
-    for face, endpoint, sign in _FACES:
-        label = SimpleNamespace(axis_index=0, endpoint=endpoint)
+    for face, sign in _FACES:
         out = {
-            "face_outflow_ordinates": tuple(face_outflow_ordinates((), label, quad).tolist()),
+            "face_outflow_ordinates": tuple(face_outflow_ordinates(_SLAB, face, quad).tolist()),
             "octant label": tuple(np.flatnonzero(x_label == sign).tolist()),
         }
         inn = {
@@ -65,10 +68,9 @@ def test_every_selector_reads_the_owner_on_a_nudged_fixture() -> None:
     assert not bad, f"the readers disagree among themselves: {bad}"
 
     half_range = _owner()
-    for face, endpoint, sign in _FACES:
+    for face, sign in _FACES:
         half = half_range(quad, 0, sign=sign)
-        label = SimpleNamespace(axis_index=0, endpoint=endpoint)
-        assert tuple(face_outflow_ordinates((), label, quad).tolist()) == tuple(half.outflow.indices)
+        assert tuple(face_outflow_ordinates(_SLAB, face, quad).tolist()) == tuple(half.outflow.indices)
     xmax = half_range(quad, 0, sign=+1)
     assert (len(xmax.outflow.indices), len(xmax.inflow.indices)) == (6, 2), (xmax.outflow.indices, xmax.inflow.indices)
 
@@ -103,7 +105,6 @@ def test_the_four_eps_copy_does_not_redden_the_agreement_row_at_the_round_off_co
 
 def test_face_outflow_ordinates_refuses_a_non_finite_cosine() -> None:
     r"""Today the selector accepts ``[nan, 0.5]`` and ``[inf, -0.5]`` and returns ``[1]`` and ``[0]``; the owner refuses them."""
-    label = SimpleNamespace(axis_index=0, endpoint="max")
     for cosines in ([np.nan, 0.5], [np.inf, -0.5]):
         with pytest.raises(ValueError, match="non-finite direction cosine"):
-            face_outflow_ordinates((), label, H.CosineStub(cosines))
+            face_outflow_ordinates(_SLAB, Face(0, +1), H.CosineStub(cosines))

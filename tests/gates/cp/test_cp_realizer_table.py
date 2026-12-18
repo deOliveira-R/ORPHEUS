@@ -56,6 +56,7 @@ import pytest
 from orpheus.cp import solver
 from tests.gates.cp import _cp_s4_helpers as CP
 from tests.gates.transport import _wave2_s4_helpers as H
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/cp/test_cp_realizer_table.py"
 _TABLE = f"{_THIS}::test_the_cp_table_is_sealed_and_the_old_registry_is_gone"
@@ -136,7 +137,7 @@ def test_cp_left_face_is_a_forced_mirror(label: str) -> None:
     declared = {"vacuum": W.vacuum(), "white 1.0": W.white(1.0), "white 0.5": W.white(0.5), "specular 0.7": W.specular(0.7), "specular 1.0": W.specular(1.0)}
     with pytest.raises(H.bc().BoundaryRefused) as info:
         _slab_with_left(1, {1: declared[label], 0: W.white(1.0)})
-    assert info.value.face == "xmin", f"{label}: refused at {info.value.face!r}, the left face is xmin"
+    assert info.value.face == Face(0, -1), f"{label}: refused at {info.value.face!r}, the left face is xmin"
     admission = info.value.admission
     assert admission.axis is H.bc().RefusalAxis.PLUMBING and admission.issue == 513, f"{label}: {admission!r}"
 
@@ -158,7 +159,7 @@ def test_cp_left_face_admits_the_mirror_deck_and_refuses_the_translation() -> No
         _slab_with_left(None, {0: right})  # builds: the default left of cp_mesh is MirrorDeck()
     with pytest.raises(B.BoundaryRefused) as info:
         CP.cp_head(CP.cp_mesh("slab", left=TranslationDeck(), outer=TranslationDeck()))
-    assert info.value.face == "xmin" and info.value.admission.issue == 513 and info.value.admission.axis is B.RefusalAxis.PLUMBING
+    assert info.value.face == Face(0, -1) and info.value.admission.issue == 513 and info.value.admission.axis is B.RefusalAxis.PLUMBING
 
 
 @pytest.mark.l1
@@ -178,7 +179,7 @@ def test_cp_albedo_below_one_is_refused(chart: str) -> None:
         with pytest.raises(B.BoundaryRefused) as at_head:
             CP.cp_head(CP.cp_mesh(chart), {0: declared})
         assert at_head.value.admission.axis is B.RefusalAxis.PLUMBING and at_head.value.admission.issue == 654, f"{chart} / {label}: {at_head.value.admission!r}"
-        assert at_head.value.face == "xmax"
+        assert at_head.value.face == Face(0, +1)
         with pytest.raises(B.BoundaryRefused):
             CP.cp_solve(CP.cp_mesh(chart), {0: declared})
 

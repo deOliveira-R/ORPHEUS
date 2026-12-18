@@ -48,6 +48,7 @@ from orpheus.mesh import (
     legacy_mesh_from_axes,
 )
 from tests.gates._content_identity_helpers import require
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -83,8 +84,8 @@ class TestTheHollowInnerFaceIsATag:
         geometry = build((0.5, 1.0, 2.0), (0, 1), outer=0, inner=1)
         require(geometry.face_roles == (1, 0), f"inner first: {geometry.face_roles!r}")
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
-        require(dict(mesh.face_roles) == {"xmin": 1, "xmax": 0}, f"{dict(mesh.face_roles)}")
-        require(tuple(mesh.face_roles) == ("xmin", "xmax"), "in inventory order")
+        require(dict(mesh.face_roles) == {Face(0, -1): 1, Face(0, +1): 0}, f"{dict(mesh.face_roles)}")
+        require(tuple(mesh.face_roles) == (Face(0, -1), Face(0, +1)), "in inventory order")
 
     def test_the_axis_carries_it_and_the_trace_inventory_does_not(self, kind: str) -> None:
         _, coord = _RADIAL[kind]
@@ -103,21 +104,21 @@ class TestTheHollowInnerFaceIsATag:
             (axis,) = axes_from_legacy_mesh(mesh)
             require(isinstance(axis, RadialAxisMesh) and axis.role_inner == inner and axis.role_outer == 0, f"inner={inner}: {axis!r}")
             back = legacy_mesh_from_axes((axis,))
-            require(dict(back.face_roles) == {"xmin": inner, "xmax": 0}, f"inner={inner}: {dict(back.face_roles)}")
+            require(dict(back.face_roles) == {Face(0, -1): inner, Face(0, +1): 0}, f"inner={inner}: {dict(back.face_roles)}")
             require(np.array_equal(back.edges, mesh.edges), "and the same cells")
 
     def test_the_adapter_synthesizes_no_cavity(self, kind: str) -> None:
         _, coord = _RADIAL[kind]
         built = legacy_mesh_from_axes((_axis(_HOLLOW, coord, role_outer=3, role_inner=5),))
-        require(built.face_roles["xmin"] == 5, f"the inner role is the axis's, got {built.face_roles['xmin']!r}")
+        require(built.face_roles[Face(0, -1)] == 5, f"the inner role is the axis's, got {built.face_roles[Face(0, -1)]!r}")
         solid = legacy_mesh_from_axes((_axis(_SOLID, coord, role_outer=3),))
-        require(tuple(solid.face_roles) == ("xmax",) and solid.face_roles["xmax"] == 3, f"{dict(solid.face_roles)}")
+        require(tuple(solid.face_roles) == (Face(0, +1),) and solid.face_roles[Face(0, +1)] == 3, f"{dict(solid.face_roles)}")
 
     def test_a_solid_body_round_trips_without_an_inner_role(self, kind: str) -> None:
         mesh = _mesh(kind, hollow=False, outer=4)
         (axis,) = axes_from_legacy_mesh(mesh)
         require(axis.role_inner is None and axis.role_outer == 4, f"{axis!r}")
-        require(dict(legacy_mesh_from_axes((axis,)).face_roles) == {"xmax": 4}, "and back")
+        require(dict(legacy_mesh_from_axes((axis,)).face_roles) == {Face(0, +1): 4}, "and back")
 
 
 @pytest.mark.rests_on(_HERE + "::TestTheHollowInnerFaceIsATag::test_the_axis_carries_it_and_the_trace_inventory_does_not")
@@ -193,7 +194,7 @@ class TestTheCartesianAxis:
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
         (axis,) = axes_from_legacy_mesh(mesh)
         require(axis.roles == {"min": MirrorDeck(), "max": 6}, f"{axis.roles}")
-        require(dict(legacy_mesh_from_axes((axis,)).face_roles) == {"xmin": MirrorDeck(), "xmax": 6}, "and back")
+        require(dict(legacy_mesh_from_axes((axis,)).face_roles) == {Face(0, -1): MirrorDeck(), Face(0, +1): 6}, "and back")
 
 
 class TestTheAdapterHoldsNoCavityAndNoGuard:

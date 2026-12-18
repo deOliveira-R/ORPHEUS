@@ -140,6 +140,7 @@ from tests.gates.sn.regression._regression_assert import assert_regression
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -455,10 +456,10 @@ class TestVacuumMatvecBitIdentity:
             mat_map=np.zeros((nx, ny), dtype=int),
             coord=CoordSystem.CARTESIAN,
             face_roles={
-                "xmin": 0,
-                "xmax": 0,
-                "ymin": 0,
-                "ymax": 0,
+                Face(0, -1): 0,
+                Face(0, +1): 0,
+                Face(1, -1): 0,
+                Face(1, +1): 0,
             },
         )
         quad = Quadrature.level_symmetric(sn_order=4)
@@ -646,8 +647,8 @@ class TestLFullReadsInflow:
         def _state(inflow_scale: float) -> TimedFullField:
             b = AngularBoundaryFlux.zeros(problem.angular_trace)
             # populate the OUTER-face inflow slots with a non-zero trace.
-            inflow = problem.half_range("xmax").inflow.array()
-            face = b.face_view("xmax")
+            inflow = problem.half_range(Face(0, +1)).inflow.array()
+            face = b.face_view(Face(0, +1))
             if inflow.size:
                 face[inflow, :] = inflow_scale
             return TimedFullField(
@@ -716,11 +717,11 @@ class TestLFullOutflowDefectKept:
                 dst[inflow, :] = src[inflow, :]
         out2 = _LpC_apply(problem, state2, sigma_t)
 
-        outer_outflow = problem.half_range("xmax").outflow.array()
+        outer_outflow = problem.half_range(Face(0, +1)).outflow.array()
         if outer_outflow.size:
-            a = out.boundary.face_view("xmax")[outer_outflow, :]
-            b = out2.boundary.face_view("xmax")[outer_outflow, :]
-            stored = state.boundary.face_view("xmax")[outer_outflow, :]
+            a = out.boundary.face_view(Face(0, +1))[outer_outflow, :]
+            b = out2.boundary.face_view(Face(0, +1))[outer_outflow, :]
+            stored = state.boundary.face_view(Face(0, +1))[outer_outflow, :]
             # streamed(A) == streamed(B) ⟹ (streamed − 0) − (streamed − v) = v.
             np.testing.assert_allclose(
                 b - a, stored, rtol=1e-13, atol=1e-14,
@@ -770,19 +771,19 @@ class TestVacuumBoundaryDefectKept:
 
         def _run(outflow_fill: float) -> np.ndarray:
             b = AngularBoundaryFlux.zeros(problem.angular_trace)
-            outflow = problem.half_range("xmax").outflow.array()
+            outflow = problem.half_range(Face(0, +1)).outflow.array()
             if outflow.size:
-                b.face_view("xmax")[outflow, :] = outflow_fill
+                b.face_view(Face(0, +1))[outflow, :] = outflow_fill
             st = TimedFullField(
                 interior=AngularFlux(values=bulk.copy(), space=problem.angular_bulk_space),
                 boundary=b,
                 _history=(), history_depth=2,
             )
             out = _LpC_apply(problem, st, sigma_t)
-            outflow_idx = problem.half_range("xmax").outflow.array()
-            return out.boundary.face_view("xmax")[outflow_idx, :].copy()
+            outflow_idx = problem.half_range(Face(0, +1)).outflow.array()
+            return out.boundary.face_view(Face(0, +1))[outflow_idx, :].copy()
 
-        outer_outflow = problem.half_range("xmax").outflow.array()
+        outer_outflow = problem.half_range(Face(0, +1)).outflow.array()
         if outer_outflow.size:
             a = _run(0.0)   # streamed − 0
             b = _run(3.0)   # streamed − 3

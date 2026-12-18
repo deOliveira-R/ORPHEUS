@@ -28,6 +28,7 @@ from typing import Any
 
 from orpheus.transport import boundary_conditions
 from tests.gates.transport import _carry_cases as carry
+from orpheus.geometry.face import Face
 
 
 def bc() -> types.ModuleType:
@@ -42,13 +43,13 @@ def site(label: str) -> Any:
     B = bc()
     match label:
         case "CART_XMIN":
-            return B.FaceSite("xmin", CoordSystem.CARTESIAN, 1)
+            return B.FaceSite(Face(0, -1), CoordSystem.CARTESIAN, 1)
         case "CART_XMAX" | "CART":
-            return B.FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+            return B.FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
         case "RAD_OUTER":
-            return B.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)
+            return B.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
         case "RAD_INNER":
-            return B.FaceSite("xmin", CoordSystem.CYLINDRICAL, 1)
+            return B.FaceSite(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
     raise ValueError(label)
 
 

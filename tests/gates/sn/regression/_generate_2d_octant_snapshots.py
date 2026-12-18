@@ -82,6 +82,7 @@ from tests.gates.sn.sweep.cartesian_2d.test_2d_octant_sweep_equivalence import (
     _snapshot_path,
     run_sweeps,
 )
+from orpheus.geometry.face import Face
 
 
 def _git_short_sha() -> str:
@@ -117,10 +118,10 @@ def generate_one(
     payload = dict(
         angular_flux=np.asarray(angular_flux, dtype=np.float64),
         scalar_flux=np.asarray(scalar_flux, dtype=np.float64),
-        face_xmin=np.asarray(bf.face_view("xmin"), dtype=np.float64),
-        face_xmax=np.asarray(bf.face_view("xmax"), dtype=np.float64),
-        face_ymin=np.asarray(bf.face_view("ymin"), dtype=np.float64),
-        face_ymax=np.asarray(bf.face_view("ymax"), dtype=np.float64),
+        face_xmin=np.asarray(bf.face_view(Face(0, -1)), dtype=np.float64),
+        face_xmax=np.asarray(bf.face_view(Face(0, +1)), dtype=np.float64),
+        face_ymin=np.asarray(bf.face_view(Face(1, -1)), dtype=np.float64),
+        face_ymax=np.asarray(bf.face_view(Face(1, +1)), dtype=np.float64),
         case_id=np.array(case.case_id),
         case_description=np.array(case.description),
         failure_mode=np.array(case.failure_mode),

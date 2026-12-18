@@ -22,6 +22,7 @@ import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
 from tests.gates.sn._test_helpers import g_face_area
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -69,10 +70,10 @@ def test_the_slab_mirror_views_differ_while_their_angular_factors_are_equal() ->
     mesh, q = _populations()["slab"]
     faces, trace = g.build_trace(mesh, q)
     by = {f.key: f for f in faces}
-    lo, hi = by["xmin"], by["xmax"]
+    lo, hi = by[Face(0, -1)], by[Face(0, +1)]
     from orpheus.numerics.trace import inflow, outflow
 
-    o, i = outflow(trace.summand("xmin"), g.half_of(q, lo)), inflow(trace.summand("xmax"), g.half_of(q, hi))
+    o, i = outflow(trace.summand(Face(0, -1)), g.half_of(q, lo)), inflow(trace.summand(Face(0, +1)), g.half_of(q, hi))
     if o == i:
         pytest.fail("outflow(xmin) == inflow(xmax) on the slab")
     if o.factor("angular") != i.factor("angular"):
@@ -100,8 +101,8 @@ def test_the_legitimate_cross_face_map_composes() -> None:
 
     mesh, q = _populations()["slab"]
     faces, trace = g.build_trace(mesh, q)
-    lo, hi = {f.key: f for f in faces}["xmin"], {f.key: f for f in faces}["xmax"]
-    s_lo, s_hi = trace.summand("xmin"), trace.summand("xmax")
+    lo, hi = {f.key: f for f in faces}[Face(0, -1)], {f.key: f for f in faces}[Face(0, +1)]
+    s_lo, s_hi = trace.summand(Face(0, -1)), trace.summand(Face(0, +1))
     h_lo, h_hi = g.half_of(q, lo), g.half_of(q, hi)
     n = s_hi.factor("angular").axis.shape[0]
     r_out = TraceRestrictionOperator.onto(outflow(s_hi, h_hi), s_hi)

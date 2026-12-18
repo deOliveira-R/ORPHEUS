@@ -34,6 +34,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.measure import IndexSet, Points
 from orpheus.numerics.metric import DiagonalMetric
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -148,7 +149,7 @@ def test_the_transport_mesh_package_re_exports_no_mesh_name() -> None:
     as an import statement it was a mesh gate importing transport)."""
     import orpheus.transport.mesh as transport_mesh
 
-    names = ("AxisMesh", "RadialAxisMesh", "Axis1D", "AxisCoord", "FaceLabel", "AXIS_NAMES")
+    names = ("AxisMesh", "RadialAxisMesh", "Axis1D", "AxisCoord", "face_of_endpoint", "AXIS_NAMES")
     leaked = [name for name in names if hasattr(transport_mesh, name)]
     assert not leaked, f"orpheus.transport.mesh still exports {leaked}; import them from orpheus.mesh"
 
@@ -272,7 +273,7 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     carrier = MaterialMesh(
         Mesh2D(
             edges_x=np.linspace(0.0, 1.0, 3), edges_y=np.linspace(0.0, 2.0, 4), mat_map=np.zeros((2, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
         ),
         placeholder_materials(ng=2),
     )

@@ -360,6 +360,7 @@ from tests.gates.sn.regression._regression_assert import assert_regression
 from orpheus.geometry.deck import MirrorDeck, FaceRole
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -456,10 +457,10 @@ def _cart2d() -> Mesh2D:
         edges_y=np.linspace(0.0, 10.0, 5),
         mat_map=mat,
         face_roles={
-            "xmin": 1,
-            "xmax": 1,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 1,
+            Face(0, +1): 1,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
 

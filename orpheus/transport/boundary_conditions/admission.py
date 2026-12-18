@@ -62,7 +62,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.faces import face_normal
+from orpheus.geometry.face import Face
 
 __all__ = ["Admission", "Approximated", "FaceSite", "Realized", "RefusalAxis", "Refused", "SiteClass", "hollow_inner_refusal"]
 
@@ -191,14 +191,14 @@ class SiteClass(Enum):  # concept: face | role: component | kind: set
 class FaceSite:  # concept: face | role: twin | kind: element
     """Where a declaration is placed; derived from the carrier, computable before a method space exists."""
 
-    face: str
+    face: Face
     coord: CoordSystem
     dimension: int
 
     @property
     def is_curved(self) -> bool:
         """The coordinate system is not Cartesian and the face is not a Cartesian-axis face of a radial mesh."""
-        return self.coord is not CoordSystem.CARTESIAN and face_normal(self.face)[0] == 0
+        return self.coord is not CoordSystem.CARTESIAN and self.face.axis == 0
 
     @property
     def site_class(self) -> SiteClass:
@@ -208,7 +208,7 @@ class FaceSite:  # concept: face | role: twin | kind: element
         """
         if not self.is_curved:
             return SiteClass.CART
-        return SiteClass.RAD_INNER if face_normal(self.face)[1] < 0 else SiteClass.RAD_OUTER
+        return SiteClass.RAD_INNER if self.face.sign < 0 else SiteClass.RAD_OUTER
 
 
 def hollow_inner_refusal(reason: str) -> Refused:

@@ -35,9 +35,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from orpheus.geometry.spatial_group import Section
 
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.deck import (
@@ -68,91 +71,41 @@ class AxisCoord(StrEnum):  # concept: coord | role: twin | kind: set
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# FaceLabel — canonical key for face buffers, BCs, ordinate masks
+# The faces of an axis tuple: typed faces, read from the axes' endpoints
 # ═══════════════════════════════════════════════════════════════════════
 
-#: Spatial axis names, positional-by-axis — the same axis order as
-#: :attr:`SNProblem.axes`, ``OctantLabel.signs``, and the per-axis kernel
-#: tuples. Re-exported from its C5.3 home
-#: :data:`orpheus.geometry.coord.AXIS_NAMES` (moved down so the
-#: geometry-blind trace space shares the crosswalk without an sn-ward
-#: import); SN consumers keep importing it from here, next to the axis
-#: primitives it names.
-from orpheus.geometry.faces import AXIS_NAMES  # noqa: E402
+#: Spatial axis names, positional-by-axis: the same axis order as
+#: :attr:`SNProblem.axes`, ``OctantLabel.signs`` and the per-axis kernel
+#: tuples, re-exported from :data:`orpheus.geometry.coord.AXIS_NAMES`.
+from orpheus.geometry.coord import AXIS_NAMES  # noqa: E402
+from orpheus.geometry.face import Face  # noqa: E402
 from orpheus.numerics.tangential import half_range  # noqa: E402
 
-#: Canonical ``FaceLabel.endpoint`` → face-name suffix crosswalk. A
-#: solid radial axis's single ``"outer"`` endpoint renders as the
-#: ``max`` face of its axis (the historical curvilinear convention:
-#: the outer radius IS ``xmax``). Any other endpoint label — e.g. an
-#: :class:`AxisMesh` with overridden ``label_low`` / ``label_high`` —
-#: has NO face name and fails loud in :attr:`FaceLabel.face_name`,
-#: rather than silently desynchronizing from the ``"{axis}{min|max}"``
-#: world that :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`,
-#: the trace space, and the sweep schedule all key on.
-_ENDPOINT_SUFFIX = {"min": "min", "max": "max", "outer": "max"}
+#: The outward sign of the face an axis endpoint label stands for: a solid radial axis's single ``"outer"`` endpoint is the
+#: ``+1`` face of its axis (the outer radius is ``xmax``). Any other endpoint label (an :class:`AxisMesh` with an
+#: overridden ``label_low`` or ``label_high``) stands for no face and is refused by :func:`face_of_endpoint`.
+_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": +1}
 
 
-@dataclass(frozen=True, slots=True)
-class FaceLabel:  # concept: face | role: twin | kind: element
-    r"""Canonical key identifying one boundary face of a D-dim SN mesh.
+def face_of_endpoint(axis_index: int, endpoint: str) -> Face:
+    r"""The face at the endpoint ``endpoint`` of the axis ``axis_index``: the one reading of an endpoint label as a face.
 
-    A face is identified by *which axis it lies on* (``axis_index``)
-    and *which endpoint of that axis* (``endpoint`` — ``"min"`` /
-    ``"max"`` for Cartesian, ``"outer"`` for solid radial).
+    An axis mesh labels its two ends with words (``AxisMesh.label_low``, ``AxisMesh.label_high``), and this is where a
+    word becomes a face; it is not a second door from a face name (that door is :meth:`Face.parse
+    <orpheus.geometry.face.Face.parse>`, and an endpoint word is no face name). It retires with the endpoint words, when an
+    axis mesh's ends are faces.
 
-    This dataclass is the load-bearing key for every dim-agnostic
-    boundary-keyed lookup in the SN module: ``AngularBoundaryFlux.face_buffers``
-    (C4), ``SNProblem.bc`` (C4), the outflow-ordinate mask cache (C1),
-    and the sweep DAG's face-trace state (C5). It exists so that all
-    those consumers share ONE definition of "which face" rather than
-    each rolling its own ad-hoc identifier (Pattern 2 — single source
-    of truth).
-
-    Parameters
-    ----------
-    axis_index : int
-        Position of the axis in :attr:`SNProblem.axes`.
-    endpoint : str
-        Endpoint label on that axis (``"min"``, ``"max"``, ``"outer"``).
+    Raises
+    ------
+    ValueError
+        If ``endpoint`` is not one of the canonical labels ``"min"``, ``"max"``, ``"outer"``: an overridden endpoint label has no
+        face name.
     """
-
-    axis_index: int
-    endpoint: str
-
-    def __str__(self) -> str:
-        return f"face_{self.axis_index}_{self.endpoint}"
-
-    @property
-    def face_name(self) -> str:
-        r"""Cross-module face-name rendering, ``"{axis}{min|max}"``.
-
-        The single-sourced crosswalk from the structural identity
-        ``(axis_index, endpoint)`` to the string key that
-        :class:`~orpheus.numerics.coproduct_layout.CoproductLayout`, the trace
-        space, :attr:`SNProblem.bc`, and the sweep schedule all share:
-        axis name from :data:`AXIS_NAMES`, endpoint suffix from
-        :data:`_ENDPOINT_SUFFIX` (``"outer"`` renders as ``max`` — a
-        solid radial axis's outer surface IS its ``max`` face).
-
-        Raises
-        ------
-        ValueError
-            If ``endpoint`` is not one of the canonical labels
-            (``"min"`` / ``"max"`` / ``"outer"``) — an overridden
-            axis endpoint label has no face name and must fail loud
-            rather than silently desynchronize the face-name world.
-        IndexError
-            If ``axis_index`` exceeds the named-axis inventory.
-        """
-        suffix = _ENDPOINT_SUFFIX.get(self.endpoint)
-        if suffix is None:
-            canonical = ", ".join(f"'{e}'" for e in _ENDPOINT_SUFFIX)
-            raise ValueError(
-                f"FaceLabel endpoint '{self.endpoint}' has no face name; "
-                f"canonical endpoints are {canonical}."
-            )
-        return f"{AXIS_NAMES[self.axis_index]}{suffix}"
+    sign = _ENDPOINT_SIGN.get(endpoint)
+    if sign is None:
+        canonical = ", ".join(f"'{e}'" for e in _ENDPOINT_SIGN)
+        raise ValueError(f"the endpoint '{endpoint}' of axis {axis_index} has no face name; canonical endpoints are {canonical}.")
+    return Face(axis_index, sign)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -275,7 +228,7 @@ class AxisMesh:  # concept: mesh | role: twin | kind: set
             object.__setattr__(
                 self, name, parse_face_role(getattr(self, name), f"AxisMesh.{name}"),
             )
-        check_pairings_close({"xmin": self.role_low, "xmax": self.role_high}, "AxisMesh.roles (the low face is named xmin and the high face xmax whatever its label)")
+        check_pairings_close({Face(0, -1): self.role_low, Face(0, +1): self.role_high}, "AxisMesh.roles (the low face is named xmin and the high face xmax whatever its label)")
 
     @property
     def coord(self) -> AxisCoord:
@@ -410,8 +363,8 @@ def spatial_shape(axes: tuple[Axis1D, ...]) -> tuple[int, ...]:
     return tuple(a.n for a in axes)
 
 
-def face_labels(axes: tuple[Axis1D, ...]) -> tuple[FaceLabel, ...]:
-    """Canonical face inventory derived from each axis's endpoints.
+def face_labels(axes: tuple[Axis1D, ...]) -> tuple[Face, ...]:
+    """The faces that carry a trace, read from each axis's endpoints (:func:`face_of_endpoint`).
 
     The iteration order is ``(axis_index ascending, endpoint in
     axis.endpoints order)``. This order is the canonical concatenation
@@ -419,44 +372,44 @@ def face_labels(axes: tuple[Axis1D, ...]) -> tuple[FaceLabel, ...]:
     iteration order for :attr:`AngularBoundaryFlux.face_buffers` (C4).
     """
     return tuple(
-        FaceLabel(axis_index=i, endpoint=ep)
+        face_of_endpoint(i, ep)
         for i, axis in enumerate(axes)
         for ep in axis.endpoints
     )
 
 
-def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[str, FaceRole]":
-    """The role of every boundary face of an axis tuple, keyed by face name, inner face first.
+def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[Face, FaceRole]":
+    """The role of every boundary face of an axis tuple, keyed by the face, inner face first.
 
     :func:`face_labels` names the faces that carry a trace; this adds the one role a trace inventory omits, the
     inner tag of a hollow :class:`RadialAxisMesh` (``role_inner``, #511: the radial axis has no inner-surface
     trace). Hollowness is read from ``role_inner is not None``, which the axis's own constructor ties to
     ``edges[0] > 0``. The legacy adapter reads its roles here, and the material mesh's ``face_roles`` is to (slice S2b).
     """
-    roles: dict[str, FaceRole] = {}
+    roles: dict[Face, FaceRole] = {}
     for i, axis in enumerate(axes):
         if isinstance(axis, RadialAxisMesh) and axis.role_inner is not None:
-            roles[FaceLabel(i, "min").face_name] = axis.role_inner
+            roles[Face(i, -1)] = axis.role_inner
         for endpoint, role in axis.roles.items():
-            roles[FaceLabel(i, endpoint).face_name] = role
+            roles[face_of_endpoint(i, endpoint)] = role
     return roles
 
 
 def face_shape(
-    axes: tuple[Axis1D, ...], label: FaceLabel,
+    axes: tuple[Axis1D, ...], face: Face,
 ) -> tuple[int, ...]:
     """Spatial shape of one boundary face.
 
-    The face on ``axes[label.axis_index]`` lies in the codimension-1
+    The face on ``axes[face.axis]`` lies in the codimension-1
     hyperplane spanned by the other axes; its shape is the per-axis
     cell count of those axes in axis-index order.
     """
     return tuple(
-        axes[j].n for j in range(len(axes)) if j != label.axis_index
+        axes[j].n for j in range(len(axes)) if j != face.axis
     )
 
 
-def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[FaceLabel, tuple[int, ...]], ...]:
+def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[Face, tuple[int, ...]], ...]:
     """Every boundary face that carries a trace, with its spatial shape, in :func:`face_labels` order.
 
     The one spelling of the traced-face list both trace spaces are built over, through :func:`~orpheus.transport.phase_spaces.trace_faces`: the angular trace
@@ -465,21 +418,17 @@ def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[FaceLabel, tuple[
     (:func:`~orpheus.transport.phase_spaces.scalar_trace_space`) is :func:`~orpheus.numerics.trace.hemispheric_trace` over the same faces, the face's measure the weights of its
     spatial factor. The pole of a radial axis is not a face and never appears.
     """
-    return tuple((label, face_shape(axes, label)) for label in face_labels(axes))
+    return tuple((face, face_shape(axes, face)) for face in face_labels(axes))
 
 
-_OUTWARD_ENDPOINTS = frozenset({"max", "outer"})
-
-
-def face_outflow_ordinates(
-    axes: tuple[Axis1D, ...], label: FaceLabel, quad,
-) -> np.ndarray:
+def face_outflow_ordinates(section: "Section", face: Face, quad) -> np.ndarray:
     r"""Ordinate indices whose direction-cosine is OUTWARD at this face.
 
     The ``outflow`` part of the face's half-range
-    (:func:`~orpheus.numerics.tangential.half_range`): at the ``max`` /
-    ``outer`` endpoint of an axis, ordinates with :math:`\mu_{axis} > 0` are
-    outflowing; at ``min``, outflow is :math:`\mu_{axis} < 0`. The comparison
+    (:func:`~orpheus.numerics.tangential.half_range`) on the ambient column and sign of the face's normal in ``section``
+    (:meth:`~orpheus.geometry.spatial_group.Section.normal`): ordinates with :math:`\sigma_f\,\Omega\cdot e_{c_f} > 0` are
+    outflowing. The column is the section's and never the face's axis index: on the (r, z) section the face ``ymax`` is
+    normal to the column z. The comparison
     with zero is exact, so ordinates exactly tangent to the face are excluded:
     they contribute neither inflow nor outflow at the boundary and are skipped
     by every consumer (the sweep, the matvec, and the pack convention).
@@ -488,8 +437,8 @@ def face_outflow_ordinates(
     # 0.2): "is this ordinate outflowing at this face?" is a FLUX question, so
     # on an axis the rule has suppressed, zero is the answer — and every such
     # ordinate is then tangential: neither inflow nor outflow.
-    sign = +1 if label.endpoint in _OUTWARD_ENDPOINTS else -1
-    half = half_range(quad, label.axis_index, sign=sign)
+    column, sign = section.normal(face)
+    half = half_range(quad, column, sign=sign)
     return half.outflow.array()
 
 

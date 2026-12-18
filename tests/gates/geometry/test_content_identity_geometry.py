@@ -167,7 +167,7 @@ _TRANSLATION_DECK = Entry(
 )
 
 
-def _swap(left: str = "xmin", right: str = "xmax") -> FrozenMapping:
+def _swap(left: str = Face(0, -1), right: str = Face(0, +1)) -> FrozenMapping:
     return FrozenMapping({left: right, right: left})
 
 
@@ -187,20 +187,20 @@ _FACE_ISOMETRY = Entry(
             leg("a translation for the reflection", lambda: _face_isometry(motion=RigidMotion.translation_by(np.array([3.0])))),
         ),
         "faces": (
-            leg("the identity permutation", lambda: _face_isometry(faces=FrozenMapping({"xmin": "xmin", "xmax": "xmax"}))),
-            leg("another axis", lambda: _face_isometry(faces=_swap("ymin", "ymax"))),
+            leg("the identity permutation", lambda: _face_isometry(faces=FrozenMapping({Face(0, -1): Face(0, -1), Face(0, +1): Face(0, +1)}))),
+            leg("another axis", lambda: _face_isometry(faces=_swap(Face(1, -1), Face(1, +1)))),
         ),
     },
     pairs=(
         ("two builds", _face_isometry, _face_isometry),
         ("the permutation's insertion order", _face_isometry,
-         lambda: _face_isometry(faces=FrozenMapping({"xmax": "xmin", "xmin": "xmax"}))),
+         lambda: _face_isometry(faces=FrozenMapping({Face(0, +1): Face(0, -1), Face(0, -1): Face(0, +1)}))),
     ),
 )
 
 
 def _identity_element() -> FaceIsometry:
-    return FaceIsometry(RigidMotion.identity(1), FrozenMapping({"xmin": "xmin", "xmax": "xmax"}))
+    return FaceIsometry(RigidMotion.identity(1), FrozenMapping({Face(0, -1): Face(0, -1), Face(0, +1): Face(0, +1)}))
 
 
 def _colouring(**over) -> ColouringSymmetry:

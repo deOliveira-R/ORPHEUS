@@ -36,6 +36,7 @@ from typing import Any, Callable, Iterator
 
 import numpy as np
 import pytest
+from orpheus.geometry.face import Face
 
 ANCHOR = Path(__file__).with_name("source_chart_anchor.npz")
 THETA = 1.0 / 3.0  # LM-1989 Eq. 4.3b, typed (never read from the scheme: the scheme and its metric share one basis)
@@ -92,7 +93,7 @@ def _mesh_2d():
     mat = np.zeros((5, 3), dtype=int)
     mat[:2, :] = 1
     return Mesh2D(edges_x=edges_x, edges_y=edges_y, mat_map=mat,
-                  face_roles={"xmin": MirrorDeck(), "xmax": 1, "ymin": MirrorDeck(), "ymax": MirrorDeck()})
+                  face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
 
 
 def problems() -> dict[str, Callable[[], Any]]:

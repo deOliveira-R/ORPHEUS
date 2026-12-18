@@ -74,6 +74,7 @@ _SEED_SCRIPT = textwrap.dedent(
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry.face import Face
     from orpheus.mesh import Mesh2D
     from orpheus.numerics.axis import EnergyAxis
     from orpheus.values.content import content_digest
@@ -93,7 +94,7 @@ _SEED_SCRIPT = textwrap.dedent(
             coord=CoordSystem.SPHERICAL, breakpoints=(0.5, 1.0, 2.0), mat_ids=(0, 1),
             face_roles=(1, 0)),
         "mesh2d": Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), np.array([[0], [1]]),
-            face_roles={"xmin": 0, "xmax": 1, "ymin": 0, "ymax": 1}),
+            face_roles={Face(0, -1): 0, Face(0, +1): 1, Face(1, -1): 0, Face(1, +1): 1}),
     }
     for name, value in values.items():
         print("DIGEST", name, content_digest(value).hex())

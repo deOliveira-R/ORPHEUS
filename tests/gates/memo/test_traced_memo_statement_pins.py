@@ -258,13 +258,20 @@ import json
 import numpy as np
 import orpheus.mesh.axis as axis
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import AxisMesh, FaceLabel
+from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.face import Face
+from orpheus.mesh import AxisMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.memo.traced_memo import trace_call
 
 axes = (AxisMesh(edges=np.linspace(0.0, 1.0, 5), role_low=MirrorDeck(), role_high=MirrorDeck()),)
 quad = Quadrature.gauss_legendre(n_ordinates=8)
-value, manifest = trace_call(axis.face_outflow_ordinates, axes, FaceLabel(0, "max"), quad)
+if TRACED == "face_labels":
+    value, manifest = trace_call(axis.face_labels, axes)
+else:
+    section = orbit_space_of(CoordSystem.CARTESIAN, 1).section
+    value, manifest = trace_call(axis.face_outflow_ordinates, section, Face(0, +1), quad)
 print("STMT-TRACE " + json.dumps({"value": repr(list(value)), "manifest": manifest.to_json()}))
 '''
 
@@ -279,17 +286,17 @@ print("STMT-VALID " + json.dumps({"reasons": list(validate(Manifest.from_json(js
 '''
 
 
-def _axis_judged(tmp_path: Path, old: str, new: str) -> list[str]:
-    """Trace ``face_outflow_ordinates`` on the production tree (``orpheus/mesh/axis.py`` imported BEFORE the trace,
+def _axis_judged(tmp_path: Path, old: str, new: str, traced: str) -> list[str]:
+    """Trace ``traced`` (``face_labels`` or ``face_outflow_ordinates``) on the production tree (``orpheus/mesh/axis.py`` imported BEFORE the trace,
     so only the def that ran pins the file), write an edited copy of ``axis.py`` under a shadow root that the
     validating process puts first on ``sys.path`` (the production file is never touched), and return the reasons
     (every reason, whatever pin gave it)."""
     root = tmp_path / "axis"
     root.mkdir()
-    found = _run(root, _AXIS_TRACE, tag="TRACE")
+    found = _run(root, f"TRACED = {traced!r}\n" + _AXIS_TRACE, tag="TRACE")
     manifest = found["manifest"]
-    if not any(row[0] == "DefPin" and row[1].endswith(_AXIS) and row[2] == "face_outflow_ordinates" for row in manifest):
-        pytest.fail(f"the trace did not run face_outflow_ordinates: {[r for r in manifest if r[0] == 'DefPin'][:5]}")
+    if not any(row[0] == "DefPin" and row[1].endswith(_AXIS) and row[2] == traced for row in manifest):
+        pytest.fail(f"the trace did not run {traced}: {[r for r in manifest if r[0] == 'DefPin'][:5]}")
     shadow = tmp_path / "shadow"
     target = shadow / _AXIS
     target.parent.mkdir(parents=True)
@@ -307,22 +314,26 @@ def _axis_judged(tmp_path: Path, old: str, new: str) -> list[str]:
 
 
 def test_control_1_memo_the_read_constant_is_pinned(tmp_path: Path) -> None:
-    """Control 1 (recall leg, memo level). ``_OUTWARD_ENDPOINTS`` is read by ``face_outflow_ordinates``: editing it
-    makes the manifest stale through a module or statement pin (the def's own digest names the constant, not its
-    value). Green at B1 and after B2."""
-    reasons = _axis_judged(tmp_path, '_OUTWARD_ENDPOINTS = frozenset({"max", "outer"})', '_OUTWARD_ENDPOINTS = frozenset({"outer", "max"})')
+    """Control 1 (recall leg, memo level). ``_ENDPOINT_SIGN`` is read by ``face_labels`` (through ``face_of_endpoint``):
+    editing it makes the manifest stale through a module or statement pin (the def's own digest names the constant, not
+    its value). Green at B1 and after B2; re-pointed from ``_OUTWARD_ENDPOINTS`` and ``face_outflow_ordinates`` when the
+    face became a typed value and the outflow reader stopped reading an endpoint label."""
+    reasons = _axis_judged(tmp_path, '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": +1}',
+                           '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"outer": +1, "min": -1, "max": +1}', "face_labels")
     named = [r for r in reasons if _AXIS in r.replace("\\", "/")]
     assert not_by_def(named) and not [r for r in named if r.startswith("function ")], reasons
 
 
 def test_control_1_memo_an_unread_constant_of_the_same_module_is_not_pinned(tmp_path: Path) -> None:
-    """Control 1 (precision leg, memo level). ``_ENDPOINT_SUFFIX`` (``axis.py`` line ~93) is bound at import and read
-    by no code ``face_outflow_ordinates`` runs: editing its value leaves the manifest valid. Red at B1 (`e9df7ed9`) (the skeleton
+    """Control 1 (precision leg, memo level). ``_ENDPOINT_SIGN`` is bound at import and read by no code
+    ``face_outflow_ordinates`` runs (the outflow reads the face's normal from the section): editing its value leaves the
+    manifest valid. The same edit reddens the recall leg, whose trace reads it, so the two legs differ only in what ran.
+    Re-pointed from ``_ENDPOINT_SUFFIX`` when that constant retired. Red at B1 (`e9df7ed9`) (the skeleton
     of ``axis.py`` moves). ``[M]`` ``ta/probe_axis_e.py`` (the first design's prototype): ``_ENDPOINT_SUFFIX`` is not in
     the run's closure names (|E'| = 73), while ``_OUTWARD_ENDPOINTS`` is. Every reason
     counts, so a misfiring import-outcome check (whose reason names no file) cannot pass the row."""
-    reasons = _axis_judged(tmp_path, '_ENDPOINT_SUFFIX = {"min": "min", "max": "max", "outer": "max"}',
-                         '_ENDPOINT_SUFFIX = {"min": "min", "max": "max", "outer": "outer"}')
+    reasons = _axis_judged(tmp_path, '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": +1}',
+                         '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": -1}', "face_outflow_ordinates")
     assert not reasons, f"an edit to a constant the run never reads made the manifest stale: {reasons}"
 
 

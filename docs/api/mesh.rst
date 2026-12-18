@@ -15,10 +15,10 @@ The package holds seven modules:
 * :mod:`orpheus.mesh.structured`: the structured meshes
   :class:`~orpheus.mesh.structured.Mesh1D` and
   :class:`~orpheus.mesh.structured.Mesh2D`.
-* :mod:`orpheus.mesh.face_roles`: the face inventory rule
-  :func:`~orpheus.mesh.face_roles.face_inventory` and the value
+* :mod:`orpheus.mesh.face_roles`: the value
   :class:`~orpheus.mesh.face_roles.FaceRoles` both meshes store their
-  boundary roles in.
+  boundary roles in, over the faces the one inventory rule
+  :func:`~orpheus.geometry.domain.face_inventory` derives.
 * :mod:`orpheus.mesh.mesher`: the :class:`~orpheus.mesh.mesher.Mesher`,
   the meshing session that builds a ``Mesh1D`` from a geometry and
   interval rules, and the only way one is built.
@@ -35,8 +35,7 @@ The package holds seven modules:
 * :mod:`orpheus.mesh.axis`: the per-axis primitives
   (:class:`~orpheus.mesh.axis.AxisMesh`,
   :class:`~orpheus.mesh.axis.RadialAxisMesh`,
-  :class:`~orpheus.mesh.axis.AxisCoord`,
-  :class:`~orpheus.mesh.axis.FaceLabel`) whose tensor product is a
+  :class:`~orpheus.mesh.axis.AxisCoord`) whose tensor product is a
   structured phase-space mesh, and the pure shape functions on tuples of
   axes.
 * :mod:`orpheus.mesh.legacy_adapter`: the translation between a tuple of
@@ -136,11 +135,11 @@ Both :class:`~orpheus.mesh.structured.Mesh1D` and
 :class:`~orpheus.mesh.structured.Mesh2D` store their roles as one value,
 ``face_roles``, a :class:`~orpheus.mesh.face_roles.FaceRoles`: a frozen,
 ordered, picklable mapping from face name to role over exactly the faces
-that :func:`~orpheus.mesh.face_roles.face_inventory` derives. A
+that :func:`~orpheus.geometry.domain.face_inventory` derives. A
 ``Mesh1D`` has ``xmin`` and ``xmax`` on a slab or a hollow body and
 ``xmax`` alone on a solid cylinder or sphere, whose centre is an
 interior point; ``boundary_points`` gives the faces' positions and
-``outer_role`` reads ``face_roles["xmax"]``. A ``Mesh2D`` adds ``ymin``
+``outer_role`` reads ``face_roles[Face(0, +1)]``. A ``Mesh2D`` adds ``ymin``
 and ``ymax``; a solid :math:`(r, z)` mesh has no ``xmin``, its axis
 :math:`r = 0` being interior. The axis primitives declare a role on each
 endpoint too. ``None`` is not a role on
@@ -174,6 +173,7 @@ the rules handed to the mesher.
 .. code-block:: python
 
    from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
    geom = StructuredGeometry.sphere((0.0, 5.0), (0,), outer=0)
@@ -181,7 +181,7 @@ the rules handed to the mesher.
    mesh = mesher.mesh
    finer = mesher.refine(2).mesh
    assert (mesh.N, finer.N) == (64, 128)
-   assert dict(mesh.face_roles) == {"xmax": 0}
+   assert dict(mesh.face_roles) == {Face(0, +1): 0}
 
 The general constructor
 ``Mesh1D(coord, edges, volumes, region_ids, region_materials, face_roles)`` is what the
@@ -285,11 +285,13 @@ There is no 2-D :class:`StructuredGeometry` yet, so a
 :class:`~orpheus.mesh.structured.Mesh2D` is constructed directly from
 its edges, its material map and its roles:
 ``Mesh2D(edges_x, edges_y, mat_map, *, face_roles, coord=CARTESIAN)``.
-``face_roles`` is keyword-only and required: any mapping from face name
-to role whose keys are exactly the faces ``face_inventory`` derives
-(the rule ``Mesh1D`` uses, with both ends of the second axis added).
-The faces are named by :class:`~orpheus.mesh.axis.FaceLabel`, the names
-S\ :sub:`N`'s realized boundary table (``SNProblem.bc``) uses. A missing
+``face_roles`` is keyword-only and required: any mapping from face
+(:class:`~orpheus.geometry.face.Face`) to role whose keys are exactly the
+faces :func:`~orpheus.geometry.domain.face_inventory` derives (the rule
+``Mesh1D`` uses, with both ends of the second axis added). The faces are
+the keys S\ :sub:`N`'s realized boundary table (``SNProblem.bc``) uses; a
+face name such as ``"xmin"`` is read into a face at
+:meth:`Face.parse <orpheus.geometry.face.Face.parse>` and nowhere else. A missing
 face, an extra face (``xmin`` on a solid :math:`(r, z)` mesh among them),
 ``None``, a non-role object and a non-mapping are refused, and so is a
 deck the face's axis does not admit on the coordinate system. The roles
@@ -300,14 +302,15 @@ order, so ``tuple(mesh.face_roles)`` is the inventory:
 
    import numpy as np
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import Mesh2D
 
    mesh = Mesh2D(
        [0.0, 1.0, 2.0], [0.0, 1.0], np.zeros((2, 1), dtype=int),
-       face_roles={"xmin": MirrorDeck(), "xmax": 0,
-                   "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+       face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0,
+                   Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
    )
-   assert tuple(mesh.face_roles) == ("xmin", "xmax", "ymin", "ymax")
+   assert [face.name for face in mesh.face_roles] == ["xmin", "xmax", "ymin", "ymax"]
    assert mesh.face_roles.tags == {0}
 
 The design, the inventory table and the candidates it replaced are

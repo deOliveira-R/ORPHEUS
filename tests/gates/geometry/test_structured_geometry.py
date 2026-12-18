@@ -186,7 +186,7 @@ class TestTheBoundaryIsDerived:
 
     @pytest.mark.parametrize("coord", _CURVILINEAR, ids=lambda c: c.name.lower())
     def test_a_hollow_body_without_an_inner_role_is_refused(self, coord):
-        with pytest.raises(ValueError, match="inner surface, which needs its own role"):
+        with pytest.raises(ValueError, match="inner surface of a hollow body does, and needs its own role"):
             StructuredGeometry(
                 coord=coord, breakpoints=(0.5, 2.0), mat_ids=(0,),
                 face_roles=(0,),

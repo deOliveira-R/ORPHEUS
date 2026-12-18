@@ -39,6 +39,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -76,10 +77,10 @@ def _2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> SNProblem:
         edges_y=np.linspace(0, 1, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -97,28 +98,28 @@ class TestBoundaryFaceLayout:
         layout = m.angular_trace.layout
         N = m.quad.n_ordinates
         assert isinstance(layout, CoproductLayout)
-        assert set(layout.blocks) == {"xmin", "xmax"}
-        assert layout.blocks["xmin"].shape == (N, 2)
-        assert layout.blocks["xmax"].shape == (N, 2)
+        assert set(layout.blocks) == {Face(0, -1), Face(0, +1)}
+        assert layout.blocks[Face(0, -1)].shape == (N, 2)
+        assert layout.blocks[Face(0, +1)].shape == (N, 2)
         assert layout.total_size == 2 * N * 2
 
     def test_sphere_layout_has_only_xmax(self) -> None:
         m = _spherical_mesh(nx=5, ng=2)
         layout = m.angular_trace.layout
         N = m.quad.n_ordinates
-        assert set(layout.blocks) == {"xmax"}
-        assert layout.blocks["xmax"].shape == (N, 2)
+        assert set(layout.blocks) == {Face(0, +1)}
+        assert layout.blocks[Face(0, +1)].shape == (N, 2)
         assert layout.total_size == N * 2
 
     def test_2d_layout_has_four_faces(self) -> None:
         m = _2d_mesh(nx=3, ny=2, ng=2)
         layout = m.angular_trace.layout
         N = m.quad.n_ordinates
-        assert set(layout.blocks) == {"xmin", "xmax", "ymin", "ymax"}
-        assert layout.blocks["xmin"].shape == (N, 2, 2)
-        assert layout.blocks["xmax"].shape == (N, 2, 2)
-        assert layout.blocks["ymin"].shape == (N, 2, 3)
-        assert layout.blocks["ymax"].shape == (N, 2, 3)
+        assert set(layout.blocks) == {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}
+        assert layout.blocks[Face(0, -1)].shape == (N, 2, 2)
+        assert layout.blocks[Face(0, +1)].shape == (N, 2, 2)
+        assert layout.blocks[Face(1, -1)].shape == (N, 2, 3)
+        assert layout.blocks[Face(1, +1)].shape == (N, 2, 3)
         assert layout.total_size == N * 2 * (2 * 2 + 2 * 3)
 
     def test_2d_layout_excludes_interior_cells(self) -> None:

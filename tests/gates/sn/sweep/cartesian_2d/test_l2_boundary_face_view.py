@@ -41,6 +41,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -75,10 +76,10 @@ def _cartesian_2d_mesh() -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, 4),
         mat_map=np.zeros((3, 3), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -86,9 +87,9 @@ def _cartesian_2d_mesh() -> SNProblem:
 
 
 GEOMETRY_FACE_TABLE = [
-    ("slab_1d", _slab_mesh, ("xmin", "xmax")),
-    ("sphere_1d", _spherical_mesh, ("xmax",)),
-    ("cartesian_2d", _cartesian_2d_mesh, ("xmin", "xmax", "ymin", "ymax")),
+    ("slab_1d", _slab_mesh, (Face(0, -1), Face(0, +1))),
+    ("sphere_1d", _spherical_mesh, (Face(0, +1),)),
+    ("cartesian_2d", _cartesian_2d_mesh, (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))),
 ]
 
 
@@ -202,6 +203,6 @@ def test_face_view_writable_independent_of_geometry_face_count() -> None:
     """
     sphere_mesh = _spherical_mesh()
     boundary = AngularBoundaryFlux.zeros(sphere_mesh.angular_trace)
-    view = boundary.face_view("xmax")
+    view = boundary.face_view(Face(0, +1))
     view[...] = 3.14
-    assert np.allclose(boundary.face_view("xmax"), 3.14)
+    assert np.allclose(boundary.face_view(Face(0, +1)), 3.14)

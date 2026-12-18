@@ -2,8 +2,10 @@ r"""The typed face and the one home of the axis letters (U1 of the geometry wave
 
 A face of a box is named by an axis index and an outward sign, :class:`orpheus.geometry.face.Face`, a plain frozen
 dataclass compared by value. The letters ``x``, ``y``, ``z`` name the position of a section coordinate, and their one
-table lives in :mod:`orpheus.geometry.coord`, imported by :mod:`orpheus.geometry.faces` (the lowest module every user
-of a letter already imports, so ``coord`` imports nothing from the face modules).
+table lives in :mod:`orpheus.geometry.coord`, imported by :mod:`orpheus.geometry.face` (the lowest module every user
+of a letter already imports, so ``coord`` imports nothing from the face module). The one door from a face name to a face
+is :meth:`Face.parse <orpheus.geometry.face.Face.parse>`; the word-keyed helpers of the retired ``orpheus.geometry.faces``
+(``face_name``, ``face_normal``, ``face_opposite``) were the second door and are gone (G11b).
 
 Every name the unit mints is imported inside the test bodies, so the file collects before the unit lands. Both gates
 are interpreter class U: every refusal is an unconditional ``raise`` and every assertion is a plain ``assert`` in a
@@ -12,8 +14,8 @@ collected test module, so ``python -O`` and the plain interpreter read the same.
 * G1a ``test_the_face_*``: round trip of the six names, their order, the derived ``FACE_NAMES``, the refusals, the
   involution of ``opposite``, value equality and hash. First red: the import (``orpheus.geometry.face`` does not exist).
   Mutation: drop the sign flip in ``opposite``; ``test_opposite_is_an_involution_on_the_same_axis`` reddens.
-* G1b ``test_the_axis_letters_*``: one object in ``coord`` and ``faces``, and no import of a face module in
-  ``coord.py``. First red: ``coord.py`` has no ``AXIS_NAMES`` today. Mutation: a second tuple in ``faces.py``; the
+* G1b ``test_the_axis_letters_*``: one object in ``coord`` and ``face``, and no import of a face module in
+  ``coord.py``. First red: ``coord.py`` has no ``AXIS_NAMES`` today. Mutation: a second tuple in ``face.py``; the
   identity reddens.
 
 Every test is ``foundation``; claim kind THEOREM (laws of a two-integer value type and one definition site).
@@ -84,14 +86,11 @@ def test_the_constructor_refuses_a_non_face(axis: int, sign: int) -> None:
 
 @pytest.mark.foundation
 @pytest.mark.parametrize("axis, sign", [(True, 1), (0, True), (1.0, 1), (0, 1.0), (0.7, 1)])
-def test_the_type_refusal_is_a_type_error_and_the_string_door_shares_it(axis: object, sign: object) -> None:
+def test_the_type_refusal_is_a_type_error(axis: object, sign: object) -> None:
     from orpheus.geometry.face import Face
-    from orpheus.geometry.faces import face_name
 
     with pytest.raises(TypeError):
         Face(axis, sign)  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
-        face_name(axis, sign)  # type: ignore[arg-type]
 
 
 @pytest.mark.foundation
@@ -99,11 +98,10 @@ def test_a_numpy_integer_is_a_face_and_is_stored_as_an_int() -> None:
     import numpy as np
 
     from orpheus.geometry.face import Face
-    from orpheus.geometry.faces import face_name
 
     f = Face(np.int64(1), np.int64(-1))
     assert f == Face(1, -1) and hash(f) == hash(Face(1, -1)) and type(f.axis) is int and type(f.sign) is int
-    assert face_name(np.int64(1), np.int64(1)) == "ymax"
+    assert Face(np.int64(1), np.int64(1)).name == "ymax"
 
 
 @pytest.mark.foundation
@@ -135,15 +133,17 @@ def test_a_face_is_a_frozen_value_compared_by_value() -> None:
 
 
 @pytest.mark.foundation
-def test_the_axis_letters_are_one_object_in_coord_and_faces() -> None:
-    from orpheus.geometry import coord, face, faces
+def test_the_axis_letters_are_one_object_in_coord_and_face() -> None:
+    import importlib.util
 
-    assert faces.AXIS_NAMES is coord.AXIS_NAMES
-    assert faces.AXIS_INDEX is coord.AXIS_INDEX
+    from orpheus.geometry import coord, face
+
+    assert face.AXIS_NAMES is coord.AXIS_NAMES
     assert coord.AXIS_NAMES == ("x", "y", "z")
     assert dict(coord.AXIS_INDEX) == {"x": 0, "y": 1, "z": 2}
-    # FACE_NAMES has one definition, in face.py, read by faces.py
-    assert faces.FACE_NAMES is face.FACE_NAMES
+    # the word-keyed face module retired: FACE_NAMES has one definition, in face.py
+    assert importlib.util.find_spec("orpheus.geometry.faces") is None
+    assert face.FACE_NAMES == tuple(f.name for f in face.Face.all())
 
 
 def _imports_a_face_module(source: str) -> list[str]:

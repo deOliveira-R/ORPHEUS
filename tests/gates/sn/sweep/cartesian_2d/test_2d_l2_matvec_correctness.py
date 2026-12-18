@@ -48,6 +48,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -69,10 +70,10 @@ def _homogeneous_reflective_2d(nx: int = 4, ny: int = 4) -> SNProblem:
         edges_y=np.linspace(0.0, 2.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -93,10 +94,10 @@ def _vacuum_xy_2d_with_scatter(nx: int = 4, ny: int = 4) -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -130,10 +131,10 @@ def _reflective_y_2d_for_1d_reduction(nx: int = 4, ny: int = 2) -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)

@@ -41,6 +41,7 @@ from orpheus.geometry import CoordSystem, compute_areas_1d
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import Mesh1D
 from tests.gates.geometry._measure import EXPONENT as _EXPONENT
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -69,7 +70,7 @@ def _mesh(coord=_SLAB, edges=(0.0, 0.5, 2.0), volumes=None, region_ids=None, reg
         # the vacuum tag is 0; a reflecting face is a mirror deck on a slab and a tag (1) on a curved body (rule R2)
         solid = isinstance(coord, CoordSystem) and coord is not _SLAB and e[0] == 0.0
         reflective = MirrorDeck() if coord is _SLAB else 1
-        face_roles = {"xmax": 0} if solid else {"xmin": reflective, "xmax": 0}
+        face_roles = {Face(0, +1): 0} if solid else {Face(0, -1): reflective, Face(0, +1): 0}
     return Mesh1D(coord=coord, edges=edges, volumes=volumes, region_ids=region_ids, region_materials=region_materials,
                   face_roles=face_roles)
 
@@ -126,23 +127,23 @@ _REFUSALS: list[tuple[str, Callable[[], object], type[Exception], str]] = [
     # S3.11's material-id count and type rows moved to R7b2.0.2 (#405 P2 step 7b.2.0): the
     # mesh's labels and its region -> material map carry them (test_mesh1d_regions.py)
     # the face roles are a mapping over the face inventory (step 3c's FaceLaws, renamed FaceRoles at wave 2)
-    ("slab-one-role", lambda: _mesh(face_roles={"xmax": 0}),
+    ("slab-one-role", lambda: _mesh(face_roles={Face(0, +1): 0}),
      ValueError, "Mesh1D.face_roles: this cartesian mesh has the boundary faces ('xmin', 'xmax')"),
-    ("role-at-the-centre", lambda: _mesh(coord=_SPHERE, face_roles={"xmin": 0, "xmax": 0}),
-     ValueError, "the centre r = 0 of a solid spherical body is an interior point"),
-    ("hollow-one-role", lambda: _mesh(coord=_CYLINDER, edges=(0.5, 1.0, 2.0), face_roles={"xmax": 0}),
-     ValueError, "a hollow cylindrical body has an inner surface"),
+    ("role-at-the-centre", lambda: _mesh(coord=_SPHERE, face_roles={Face(0, -1): 0, Face(0, +1): 0}),
+     ValueError, "at the centre r = 0 of a solid body or on the plane of a mirror: it is interior and carries no role"),
+    ("hollow-one-role", lambda: _mesh(coord=_CYLINDER, edges=(0.5, 1.0, 2.0), face_roles={Face(0, +1): 0}),
+     ValueError, "inner surface of a hollow body does, and needs its own role"),
     # step 3c: the positional tuple is retired
     ("tuple-roles", lambda: _mesh(face_roles=(MirrorDeck(), 0)),
-     TypeError, "Mesh1D.face_roles is a mapping from face name to role"),
+     TypeError, "Mesh1D.face_roles is a mapping from face to role"),
     # S3.10: None is not a role
-    ("none-role", lambda: _mesh(face_roles={"xmin": None, "xmax": 0}), TypeError,
+    ("none-role", lambda: _mesh(face_roles={Face(0, -1): None, Face(0, +1): 0}), TypeError,
      "a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"),
     # S3.11, re-posed: the old ``bc_left`` type row
-    ("string-role", lambda: _mesh(face_roles={"xmin": "vacuum", "xmax": 0}),
+    ("string-role", lambda: _mesh(face_roles={Face(0, -1): "vacuum", Face(0, +1): 0}),
      TypeError, "a face role is a MirrorDeck, a TranslationDeck or an int tag, got 'vacuum'"),
     # wave 2: a reflecting curved wall is a response, never a deck (rule R2)
-    ("deck-on-a-curved-wall", lambda: _mesh(coord=_SPHERE, face_roles={"xmax": MirrorDeck()}),
+    ("deck-on-a-curved-wall", lambda: _mesh(coord=_SPHERE, face_roles={Face(0, +1): MirrorDeck()}),
      ValueError, "a reflecting curved wall is a response; bind a specular exterior condition to a tag"),
 ]
 
@@ -176,9 +177,9 @@ class TestConstructionLaws:
     @pytest.mark.parametrize(
         "coord, edges, faces",
         [
-            pytest.param(_SLAB, (-1.0, 0.3, 2.0), ("xmin", "xmax"), id="slab"),
-            pytest.param(_CYLINDER, (0.0, 0.3, 2.0), ("xmax",), id="solid-cylinder"),
-            pytest.param(_SPHERE, (0.5, 0.9, 2.0), ("xmin", "xmax"), id="hollow-sphere"),
+            pytest.param(_SLAB, (-1.0, 0.3, 2.0), (Face(0, -1), Face(0, +1)), id="slab"),
+            pytest.param(_CYLINDER, (0.0, 0.3, 2.0), (Face(0, +1),), id="solid-cylinder"),
+            pytest.param(_SPHERE, (0.5, 0.9, 2.0), (Face(0, -1), Face(0, +1)), id="hollow-sphere"),
         ],
     )
     def test_the_positive_legs(self, coord, edges, faces):
@@ -189,7 +190,7 @@ class TestConstructionLaws:
         assert tuple(mesh.face_roles) == faces
         assert mesh.boundary_points == coord.boundary_points(edges[0], edges[-1])
         assert len(mesh.boundary_points) == len(faces)
-        assert mesh.outer_role is mesh.face_roles["xmax"]
+        assert mesh.outer_role is mesh.face_roles[Face(0, +1)]
 
 
 class TestTheVolumeLaw:
@@ -288,7 +289,7 @@ class TestTheValue:
         assert a == b
         assert a != _mesh(coord=_SPHERE, volumes=_off_by(_SPHERE, (0.0, 0.5, 2.0), 1, 1.0))
         assert a != _mesh(coord=_SPHERE, region_ids=[0, 1])
-        assert a != _mesh(coord=_SPHERE, face_roles={"xmax": 1})
+        assert a != _mesh(coord=_SPHERE, face_roles={Face(0, +1): 1})
         assert a != _mesh(coord=_SLAB, edges=(0.0, 0.5, 2.0))  # another coordinate system
         assert (a == (0.0, 0.5, 2.0)) is False
 
@@ -341,12 +342,12 @@ class TestTheValue:
 
     def test_with_distinct_cell_ids(self):
         role = 3
-        mesh = _mesh(coord=_SPHERE, edges=(0.5, 0.9, 2.0), region_ids=[0, 0], region_materials=(4,), face_roles={"xmin": 1, "xmax": role})
+        mesh = _mesh(coord=_SPHERE, edges=(0.5, 0.9, 2.0), region_ids=[0, 0], region_materials=(4,), face_roles={Face(0, -1): 1, Face(0, +1): role})
         relabelled = mesh.with_distinct_cell_ids()
         np.testing.assert_array_equal(relabelled.mat_ids, [0, 1])
         np.testing.assert_array_equal(relabelled.edges, mesh.edges)
         np.testing.assert_array_equal(relabelled.volumes, mesh.volumes)
-        assert relabelled.face_roles["xmax"] == role
+        assert relabelled.face_roles[Face(0, +1)] == role
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -419,7 +420,7 @@ class TestMesh1D:
         mesh = Mesh1D(
             coord=CoordSystem.CARTESIAN, edges=[0, 1, 2], volumes=[1, 1],  # type: ignore[arg-type]  # the coercion is the subject
             region_ids=[0, 1], region_materials=(0, 1),  # type: ignore[arg-type]  # the coercion is the subject
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()},
         )
         assert mesh.edges.dtype == float
         assert mesh.region_ids.dtype == int

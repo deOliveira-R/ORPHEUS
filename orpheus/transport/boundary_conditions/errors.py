@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from orpheus.geometry.colouring import FaceIsometry
+    from orpheus.geometry.face import Face
     from orpheus.transport.boundary_conditions.admission import Refused
 
 __all__ = [
@@ -72,7 +73,7 @@ class BoundaryResponseNotPositiveError(BoundaryError):  # concept: walllaw | rol
 class BoundaryRefused(BoundaryError):  # concept: realizer | role: annex | kind: record
     """A method's realizer table refused a declaration; the ``admission`` says on which axis and under which issue."""
 
-    def __init__(self, message: str, declaration: object = None, *, method: str, face: str, admission: Refused) -> None:
+    def __init__(self, message: str, declaration: object = None, *, method: str, face: Face, admission: Refused) -> None:
         super().__init__(message, declaration)
         self.method = method
         self.face = face
@@ -82,7 +83,7 @@ class BoundaryRefused(BoundaryError):  # concept: realizer | role: annex | kind:
 class UnboundTagError(BoundaryError):  # concept: walllaw | role: annex | kind: record
     """A face carries a tag with no declared condition."""
 
-    def __init__(self, message: str, declaration: object = None, *, tag: int, face: str) -> None:
+    def __init__(self, message: str, declaration: object = None, *, tag: int, face: Face) -> None:
         super().__init__(message, declaration)
         self.tag = tag
         self.face = face
@@ -99,7 +100,7 @@ class UnusedConditionError(BoundaryError):  # concept: walllaw | role: annex | k
 class NonInvariantConditionError(BoundaryError):  # concept: walllaw | role: annex | kind: record
     """A condition is not invariant under the colouring group of its carrier (``isometry`` is None where the group is not computed)."""
 
-    def __init__(self, message: str, declaration: object = None, *, tag: int, isometry: FaceIsometry | None, faces: tuple[str, ...]) -> None:
+    def __init__(self, message: str, declaration: object = None, *, tag: int, isometry: FaceIsometry | None, faces: tuple[Face, ...]) -> None:
         super().__init__(message, declaration)
         self.tag = tag
         self.isometry = isometry

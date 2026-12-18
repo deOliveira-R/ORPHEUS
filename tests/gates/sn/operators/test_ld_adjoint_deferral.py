@@ -65,6 +65,7 @@ from tests.gates.sn.operators.test_g_adjoint_reciprocity import _random_composit
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -104,10 +105,10 @@ def _ld2d_mesh() -> SNProblem:
         edges_y=np.array([0.0, 0.9, 2.0]),
         mat_map=np.zeros((3, 2), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return SNProblem(

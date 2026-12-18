@@ -27,6 +27,7 @@ from orpheus.diffusion.augmented_mesh import DiffusionMesh
 from orpheus.geometry import CoordSystem
 from orpheus.transport.boundary_conditions import BoundaryRefused, WallCondition
 from tests.gates.transport._hollow_inner_helpers import _REFUSED_INNER_LAWS, _conditions, _hollow_mesh, _materials
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -45,4 +46,4 @@ def test_diffusion_admits_the_unit_specular_cavity_at_the_inner_site():
     """The positive control of the leg above: the one condition both tables admit at the inner site constructs (so the refusal is
     the inner site's and not a construction that is broken)."""
     mesh = _hollow_mesh(CoordSystem.SPHERICAL)
-    assert DiffusionMesh(mesh, _materials(), boundary_conditions=_conditions(WallCondition.specular(1.0))).bc.keys() == {"xmax"}
+    assert DiffusionMesh(mesh, _materials(), boundary_conditions=_conditions(WallCondition.specular(1.0))).bc.keys() == {Face(0, +1)}

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.faces import face_normal
+pass
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ def reversal_hand(sn) -> ReversalHand:
     cells = int(np.prod(bulk_shape[2:]))
     perm[:n_bulk] = (reverse[:, None] * ng * cells + np.arange(ng * cells)[None, :]).ravel()
     for face, slot in trace.layout.blocks.items():
-        axis, out = face_normal(face)
+        axis, out = (face.axis, face.sign)
         index = np.arange(n_trace)[slot.region].reshape(slot.shape)
         perm[n_bulk + index.ravel()] = n_bulk + index[reverse].ravel()
         c = out * directions[:, axis]

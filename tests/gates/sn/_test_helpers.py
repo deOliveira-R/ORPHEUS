@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
@@ -37,6 +37,8 @@ from tests.gates._reference_pairing import conditions_of
 from tests.gates.transport._materials import CURVED_REFLECTIVE, material_xs_from_raw, placeholder_materials, reflective_role  # noqa: F401  (re-exported: re-homed in layer DAG Phase 4)
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 if TYPE_CHECKING:
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -154,7 +156,7 @@ def stamp_capability_marker(items, conftest_file: str, capability: str) -> None:
 # ── B3.2: face-ful method spaces for mesh-less realizer tests ────────
 
 
-def point_faces(faces=("xmin", "xmax"), cell_shape: tuple[int, ...] = ()):
+def point_faces(faces=(Face(0, -1), Face(0, +1)), cell_shape: tuple[int, ...] = ()):
     r"""The traced faces of a mesh-less test: one face of unit measure per name, in the order given, each of ``cell_shape`` cells (``()`` is a point face).
 
     A face's identity is the content of its face-spatial axis (its atoms are the cell positions), so the atoms of a face carry its side: the coordinate on the face's own axis is the
@@ -166,9 +168,9 @@ def point_faces(faces=("xmin", "xmax"), cell_shape: tuple[int, ...] = ()):
     out = []
     for name in faces:
         positions = np.zeros((cells, 3))
-        axis_index, sign = face_normal(name)
+        axis_index, sign = (name.axis, name.sign)
         positions[:, axis_index] = float(sign)
-        out.append(FaceSpec(key=name, cell_shape=cell_shape, measure=np.ones(cell_shape), positions=positions))
+        out.append(FaceSpec(key=name, cell_shape=cell_shape, measure=np.ones(cell_shape), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1])))
     return tuple(out)
 
 
@@ -181,13 +183,14 @@ def plain_energy_factor(ng: int = 1):
     return Factor(Axis.on_finite_set("energy", (ng,), NoForm()), FormlessVariance.MEASURE, Subquotient.whole(ng))
 
 
-def face_trace(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()):
+def face_trace(quadrature, faces=(Face(0, -1), Face(0, +1)), ng: int = 1, cell_shape: tuple[int, ...] = ()):
     r"""The angular boundary trace of ``quadrature`` over the point faces ``faces``, ``ng`` groups: :func:`~orpheus.numerics.trace.trace_space`.
 
     Campaign phase **B3.2** typed the SN boundary law :math:`\Gamma_+ \to \Gamma_-`, so realizing one needs the face's OUTFLOW ordinates (its
     domain) as well as its inflow ordinates (its codomain) — face-orientation data a quadrature alone cannot supply. Every mesh-less
     realizer test therefore needs a face, and this is the ONE place the trace is stood up (Pattern 2: a per-file copy of the layout
-    incantation is a drift habitat). ``trace_space`` reads the outward normal of a face from its key, so no mesh is needed.
+    incantation is a drift habitat). ``trace_space`` reads the outward normal of a face through the section of its orbit space (the
+    Cartesian space of the positions' width, :func:`point_faces`), so no mesh is needed.
     """
     from orpheus.numerics.trace import trace_space
 
@@ -234,7 +237,7 @@ class MeshlessMesh:
         self.bulk_space = TensorSpace.of_axes(plain_energy_factor(ng))
 
 
-def face_method_space(quadrature, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = (), scheme=None):
+def face_method_space(quadrature, faces=(Face(0, -1), Face(0, +1)), ng: int = 1, cell_shape: tuple[int, ...] = (), scheme=None):
     r"""The :class:`SNMethodSpace` of ``quadrature`` over the point faces ``faces`` (both half-traces of every face): the mesh-less spelling of ``SNMethodSpace(mesh, quadrature, faces, scheme)``.
 
     The space names no face: the face a realization acts on is the ``FaceSite`` handed to ``realize`` beside it, so a test that needs
@@ -340,10 +343,10 @@ def cart2d_2g_nonsquare(nx: int = 5, ny: int = 7) -> "SNProblem":
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=2))
@@ -468,9 +471,9 @@ def legacy_proxy_matvec(
     # function signature for legacy back-compat but ignored.
     del bc_outer, angular_closure  # explicitly mark unused
     boundary = AngularBoundaryFlux.zeros(problem.angular_trace)
-    boundary.face_view("xmax")[:] = psi_view[:, :, -1]
-    if "xmin" in boundary.layout.blocks:
-        boundary.face_view("xmin")[:] = psi_view[:, :, 0]
+    boundary.face_view(Face(0, +1))[:] = psi_view[:, :, -1]
+    if Face(0, -1) in boundary.layout.blocks:
+        boundary.face_view(Face(0, -1))[:] = psi_view[:, :, 0]
     # #282 route (a): the "legacy proxy" pins the PRE-route-(a) matvec
     # convention (seed = the input field extrapolated in μ to the level's
     # edge — the retired AngularEdgeExtrapolation-of-the-iterate).  On a
@@ -822,11 +825,11 @@ def face_omega_dot_n(sn: "SNProblem") -> np.ndarray:
 
     Built from the raw quadrature: the outward sign of the face (read from its key by ``face_normal``) times the quadrature's mean cosine along the face's axis.
     """
-    from orpheus.geometry.faces import face_normal
+    pass
 
     rows = []
     for key in sn.angular_trace.summand_labels:
-        axis_index, sign = face_normal(key)
+        axis_index, sign = (key.axis, key.sign)
         rows.append(sign * np.asarray(sn.quad.mean_axis_cosine(axis_index), dtype=float))
     return np.stack(rows)
 
@@ -853,9 +856,9 @@ def g_face_area(sn: "SNProblem", key: str) -> np.ndarray:
     r"""The area of every face cell of the face ``key``, by hand from the raw edges and the coord system (independent of ``FaceSpec.measure``):
     a 1-D face is the outer surface (1, ``2 pi r``, ``4 pi r^2``), a face of a box is the outer product of the transverse widths in ascending axis order."""
     from orpheus.geometry import CoordSystem
-    from orpheus.geometry.faces import face_normal
+    pass
 
-    axis, sign = face_normal(key)
+    axis, sign = (key.axis, key.sign)
     edges = [np.asarray(a.edges, dtype=float) for a in sn.axes]
     if sn.ndim == 1:
         r = edges[0][0 if sign < 0 else -1]
@@ -1192,4 +1195,4 @@ def realized_slab_faces(quadrature, left: str = "vacuum", right: str = "vacuum")
         mesh, quadrature, placeholder_materials(),
         boundary_conditions={0: WallCondition.vacuum()} if 0 in (role[left], role[right]) else {},
     )
-    return problem.bc["xmin"], problem.bc["xmax"]
+    return problem.bc[Face(0, -1)], problem.bc[Face(0, +1)]

@@ -34,6 +34,7 @@ from orpheus.cp.solver import CPMesh
 from orpheus.geometry import CoordSystem, MirrorDeck
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, WallCondition
 from tests.gates.transport._dropped_laws_helpers import _hollow, _slab
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -63,7 +64,7 @@ class TestCP:
         mesh, conditions = _slab(left, right)
         with pytest.raises(BoundaryRefused) as info:
             CPMesh(mesh, boundary_conditions=conditions)
-        assert info.value.face == "xmin"
+        assert info.value.face == Face(0, -1)
         assert info.value.admission.axis is RefusalAxis.PLUMBING and info.value.admission.issue == 513
 
     @pytest.mark.parametrize("right", [WallCondition.white(), WallCondition.vacuum()], ids=["white", "vacuum"])
@@ -79,4 +80,4 @@ class TestCP:
         at ``xmin`` (today's refusal, re-keyed by face; the same cell is pinned by ``test_cp_realizer_table``)."""
         with pytest.raises(BoundaryRefused) as info:
             CPMesh(_hollow(coord), boundary_conditions={1: WallCondition.white(), 0: WallCondition.white()})
-        assert info.value.face == "xmin" and info.value.admission.issue == 513
+        assert info.value.face == Face(0, -1) and info.value.admission.issue == 513

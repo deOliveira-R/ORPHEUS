@@ -24,12 +24,12 @@ mesh and a quadrature, and no problem, builds the same space here: equal content
 """
 from __future__ import annotations
 
+from collections.abc import Hashable
 from functools import reduce
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.geometry.faces import face_normal
 from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
@@ -38,6 +38,7 @@ from orpheus.numerics.space import CarrierSpec, TensorSpace
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
 if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.quadrature.directional import Quadrature
     from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -53,16 +54,18 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     cylinder, :math:`4\pi R^2` sphere, a 0-d array), and on a mesh of two or more axes the outer product of the OTHER axes' edge
     widths in ascending axis order (2-D: the single transverse width vector; 3-D: the ``(n_t0, n_t1)`` transverse-area product).
     ``positions`` lists the face-cell positions in C order over ``cell_shape``: the face coordinate on the face's axis and the
-    cell centres of the transverse axes, ascending.
+    cell centres of the transverse axes, ascending, as points of the mesh's orbit space (``mesh.orbit_space``), which every face
+    carries as its ``space`` and whose section is the frame of its normal.
 
-    SCOPE-BOUNDARY[face-adapter] the faces are read from the mesh's axes and labels by this function; the mesh holds no typed face.
-    machinery: a typed ``Face`` of the mesh (W6)
-    ruling: ``.claude/plans/ontology_w1_spec.md`` section 4, contract 2 (amended at the opening of N06)
-    revisit: W6, which types the faces
+    SCOPE-BOUNDARY[face-adapter] the faces are read from the mesh's axes by this function; the mesh is not yet posed on a domain whose faces it would read.
+    machinery: the faces of a domain (:attr:`~orpheus.geometry.domain.Domain.faces`) carried by the mesh posed on it
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 4, contract 2 (amended at the opening of N06); the faces became typed values at the retirement of the face names
+    revisit: when the mesh is posed on a domain
     """
     out = []
-    for label, cell_shape in trace_face_shapes(mesh.axes):
-        axis_index, sign = face_normal(label.face_name)
+    space = mesh.orbit_space
+    for face, cell_shape in trace_face_shapes(mesh.axes):
+        axis_index, sign = face.axis, face.sign
         edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
         coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
         if mesh.ndim == 1:
@@ -78,7 +81,7 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
                 columns.append(np.full(centres[0].size, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1))
             positions = np.stack(columns, axis=1)
         out.append(FaceSpec(
-            key=label.face_name, cell_shape=tuple(cell_shape), measure=measure, positions=positions,
+            key=face, cell_shape=tuple(cell_shape), measure=measure, positions=positions, space=space,
         ))
     return tuple(out)
 
@@ -103,7 +106,7 @@ def angular_bulk_space(mesh: MaterialMesh, quadrature: Quadrature) -> TensorSpac
     )
 
 
-def with_face_carrier(space: "DirectSumSpace[str, TensorSpace]", flux_class: type) -> "DirectSumSpace[str, TensorSpace]":
+def with_face_carrier[L: Hashable](space: "DirectSumSpace[L, TensorSpace]", flux_class: type) -> "DirectSumSpace[L, TensorSpace]":
     r"""``space`` with the face family's carrier installed: the sum mints the ``flux_class`` field from its packed coordinates, and its dual a plain :class:`~orpheus.numerics.space.Covector`.
 
     The numerics builders of the face sums name no transport class, so the layer that owns the leaves installs the carrier (the member seam). The role classes (the source/sink and the residual share the
@@ -113,7 +116,7 @@ def with_face_carrier(space: "DirectSumSpace[str, TensorSpace]", flux_class: typ
 
 def angular_trace_over_faces(
     faces: "tuple[FaceSpec, ...]", mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> "DirectSumSpace[str, TensorSpace]":
+) -> "DirectSumSpace[Face, TensorSpace]":
     r"""The angular boundary trace over the given ``faces``: :func:`~orpheus.numerics.trace.trace_space`, the energy factor the mesh's own bulk energy factor and the
     face-moment tail the scheme's within-cell basis (:meth:`~orpheus.transport.spatial.scheme.DiscretizationSchemeBase.cell_basis`).
 
@@ -129,7 +132,7 @@ def angular_trace_over_faces(
 
 def angular_trace_space(
     mesh: MaterialMesh, quadrature: Quadrature, scheme: DiscretizationSchemeBase,
-) -> "DirectSumSpace[str, TensorSpace]":
+) -> "DirectSumSpace[Face, TensorSpace]":
     r"""The angular boundary trace of ``mesh``: :func:`angular_trace_over_faces` over :func:`trace_faces`.
 
     One summand ``<angular, energy, spatial[, moments]>`` per traced face. Its metric is the partial-current surface measure
@@ -138,7 +141,7 @@ def angular_trace_space(
     return angular_trace_over_faces(trace_faces(mesh), mesh, quadrature, scheme)
 
 
-def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[str, TensorSpace]":
+def scalar_trace_space(mesh: MaterialMesh) -> "DirectSumSpace[Face, TensorSpace]":
     r"""The scalar boundary trace: :func:`~orpheus.numerics.trace.hemispheric_trace` over :func:`trace_faces`.
 
     One summand ``<angular_2, energy, spatial>`` per traced face: a ``(J⁺, J⁻)`` pair per group, the pair being the two points of the

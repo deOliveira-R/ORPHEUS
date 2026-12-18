@@ -54,6 +54,7 @@ from orpheus.transport.spatial import LinearDiscontinuous
 from tests.gates.transport._materials import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.metric import DiagonalMetric
+from orpheus.geometry.face import Face
 
 
 pytestmark = pytest.mark.foundation
@@ -64,10 +65,10 @@ def _ld_2d() -> Posed:
         edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 1.0, 3),
         mat_map=np.zeros((3, 2), dtype=int), coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return Posed(MaterialMesh(mesh, placeholder_materials(ng=2)), Quadrature.level_symmetric(4), LinearDiscontinuous())

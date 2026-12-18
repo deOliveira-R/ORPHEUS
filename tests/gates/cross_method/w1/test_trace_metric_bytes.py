@@ -46,6 +46,6 @@ def test_the_flat_weight_of_each_face_slot_is_the_cosine_weighted_form_with_the_
         if flat.shape != expected.shape or flat.tobytes() != expected.tobytes():
             pytest.fail(f"{name} {face.key}: the flat weight differs from |c| w broadcast angular-leading")
         n = summand.shape[0]
-        control = np.tile(g.hand_face_form(q, face.axis_index), expected.size // n)
+        control = np.tile(g.hand_face_form(q, face.normal[0]), expected.size // n)
         if control.tobytes() == expected.tobytes():
             pytest.fail(f"{name} {face.key}: the group-first control is blind here and cannot enter the population")

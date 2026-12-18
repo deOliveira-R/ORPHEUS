@@ -3,11 +3,11 @@ r"""Tests for the SNProblem BC-resolution wiring (Wave 8 + C188.3 + C4 + #290 P7
 The Wave-8 SNProblem routes BC resolution through the realizer table
 (:data:`~orpheus.sn.boundary.realizer.SN_REALIZERS`, one door) for every supported mesh. C4 (#220) made
 the resolution surface dimension-generic: ONE loop over the face
-labels populates the face-name-keyed :attr:`SNProblem.bc` dict
-(``sn.bc["xmin"]`` …), whose keys equal
+labels populates the face-keyed :attr:`SNProblem.bc` dict
+(``sn.bc[Face(0, -1)]`` …), whose keys equal
 ``angular_trace.layout.blocks`` by construction (both derived from
 ``face_labels`` through the single-sourced
-:attr:`FaceLabel.face_name` crosswalk). Since #290 P7b that loop is
+:func:`~orpheus.mesh.axis.face_of_endpoint` crosswalk). Since #290 P7b that loop is
 the ONE shared ``TransportMethod`` body
 (:func:`orpheus.transport.method.realize_boundary`), and the SN realizer
 table is the arm it dispatches. Each entry is a typed
@@ -57,6 +57,7 @@ from tests.gates.sn._test_helpers import local_positions, placeholder_materials
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -128,14 +129,14 @@ def test_2d_cartesian_vacuum_xmin_is_the_zero_map(quad_2d):
         edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
         mat_map=np.zeros((4, 3), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-    assert isinstance(sn.bc["xmin"], ZeroMap)
+    assert isinstance(sn.bc[Face(0, -1)], ZeroMap)
 
     rng = np.random.default_rng(42)
     # S4-amendment: the probe is an HONEST Γ₊ element — (ng=1, ny=3)
@@ -144,7 +145,7 @@ def test_2d_cartesian_vacuum_xmin_is_the_zero_map(quad_2d):
     psi = rng.uniform(0.5, 2.0, size=(quad_2d.n_ordinates, 1, 3))
     inflow = np.flatnonzero(quad_2d.mu_x > 0.0)
     outflow = np.flatnonzero(quad_2d.mu_x < 0.0)
-    out = sn.bc["xmin"].apply(psi[outflow])
+    out = sn.bc[Face(0, -1)].apply(psi[outflow])
     assert out.shape == (inflow.size, 1, 3), (
         f"vacuum on xmin emitted {out.shape}; the narrowed codomain is Γ₋."
     )
@@ -166,21 +167,21 @@ def test_2d_cartesian_reflective_ymax_returns_narrowed_permutation(quad_2d):
         edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
         mat_map=np.zeros((4, 3), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-    assert isinstance(sn.bc["ymax"], ScaledOrdinatePermutation) and sn.bc["ymax"].alpha == 1.0
+    assert isinstance(sn.bc[Face(1, +1)], ScaledOrdinatePermutation) and sn.bc[Face(1, +1)].alpha == 1.0
 
     rng = np.random.default_rng(1)
     psi = rng.standard_normal(size=(quad_2d.n_ordinates, 4, 2))
-    inflow = sn.half_range("ymax").inflow.array()
-    outflow = sn.half_range("ymax").outflow.array()
+    inflow = sn.half_range(Face(1, +1)).inflow.array()
+    outflow = sn.half_range(Face(1, +1)).outflow.array()
     expected = psi[mirror_partner_indices(quad_2d, "y")][inflow]
-    np.testing.assert_array_equal(sn.bc["ymax"].apply(psi[outflow]), expected)
+    np.testing.assert_array_equal(sn.bc[Face(1, +1)].apply(psi[outflow]), expected)
 
 
 def test_2d_reflective_y_face_builds_y_axis_permutation(quad_2d):
@@ -207,15 +208,15 @@ def test_2d_reflective_y_face_builds_y_axis_permutation(quad_2d):
         edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
         mat_map=np.zeros((4, 3), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     for face, axis, wrong_axis in (
-        ("ymin", "y", "x"), ("ymax", "y", "x"), ("xmin", "x", "y"),
+        (Face(1, -1), "y", "x"), (Face(1, +1), "y", "x"), (Face(0, -1), "x", "y"),
     ):
         inflow = sn.half_range(face).inflow.array()
         outflow = sn.half_range(face).outflow.array()
@@ -249,14 +250,14 @@ def test_2d_cartesian_construction_populates_trace(quad_2d):
     mesh = Mesh2D(
         edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
         mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert sn.method_space.trace is not None
-    assert tuple(face.key for face in sn.faces) == ("xmin", "xmax", "ymin", "ymax")
+    assert tuple(face.key for face in sn.faces) == (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
     # xmin: inflow ordinates have mu_x > 0
     np.testing.assert_array_equal(
-        sn.half_range("xmin").inflow.array(),
+        sn.half_range(Face(0, -1)).inflow.array(),
         np.flatnonzero(quad_2d.mu_x > 0.0),
     )
 
@@ -276,13 +277,13 @@ def test_1d_cartesian_vacuum_right_is_the_zero_map(quad_1d):
     geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(8)).mesh
     sn = SNProblem(mesh, quad_1d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-    assert isinstance(sn.bc["xmax"], ZeroMap)
+    assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
     # S4-amendment: an honest Γ₊ element carries the declared ng=1 tail.
     psi = np.arange(quad_1d.n_ordinates, dtype=float).reshape(quad_1d.n_ordinates, 1)
     inflow = np.flatnonzero(quad_1d.mu_x < 0.0)
     outflow = np.flatnonzero(quad_1d.mu_x > 0.0)
-    out = sn.bc["xmax"].apply(psi[outflow])
+    out = sn.bc[Face(0, +1)].apply(psi[outflow])
     assert out.shape == (inflow.size, 1)
     np.testing.assert_array_equal(out, 0.0)
 
@@ -296,7 +297,7 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
     """``set(sn.bc) == set(angular_trace.layout.blocks)`` — by construction.
 
     Both sides derive from ``face_labels`` through the SAME
-    ``FaceLabel.face_name`` crosswalk, so the BC inventory and the
+    ``face_of_endpoint`` crosswalk, so the BC inventory and the
     face layout cannot drift. Entry counts: slab 2, 2-D Cartesian 4,
     sphere 1, cylinder 1 (issue #220 acceptance). The 1-D inventories
     carry NO y-entries — the pre-C4 degenerate y-placeholders (a
@@ -312,7 +313,7 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
     two_d = SNProblem(
         (_carrier1 := Mesh2D(edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
                mat_map=np.zeros((4, 3), dtype=int),
-               face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")})),
+               face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})),
         quad_2d, placeholder_materials(), boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
     )
     sphere = SNProblem(
@@ -328,10 +329,10 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
         Quadrature.folded_product(n_mu=4, n_phi=8), placeholder_materials(), boundary_conditions=_REFLECTING_CURVED,
     )
     expected = {
-        "slab": (slab, {"xmin", "xmax"}),
-        "2d": (two_d, {"xmin", "xmax", "ymin", "ymax"}),
-        "sphere": (sphere, {"xmax"}),
-        "cylinder": (cylinder, {"xmax"}),
+        "slab": (slab, {Face(0, -1), Face(0, +1)}),
+        "2d": (two_d, {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}),
+        "sphere": (sphere, {Face(0, +1)}),
+        "cylinder": (cylinder, {Face(0, +1)}),
     }
     for name, (sn, faces) in expected.items():
         if set(sn.bc) != faces:
@@ -354,7 +355,7 @@ def test_bc_dict_misses_and_retired_attributes_fail_loud(quad_1d):
         quad_1d, placeholder_materials(),
     )
     with pytest.raises(KeyError):
-        slab.bc["ymin"]
+        slab.bc[Face(1, -1)]
     for retired in (
         "bc_left", "bc_right", "bc_xmin", "bc_xmax", "bc_ymin", "bc_ymax",
     ):
@@ -388,29 +389,29 @@ def test_1d_spherical_vacuum_routes_through_realizer(quad_1d):
     # Realizer path: the entry is the realized 1-arg op — since B3.2 the honest
     # ``Γ₊ → Γ₋`` zero map (no tensor-product lift: there is no full-face
     # projector left to decompose).
-    assert isinstance(sn.bc["xmax"], ZeroMap)
-    assert isinstance(sn.bc["xmax"].inner, ZeroMorphism)
+    assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
+    assert isinstance(sn.bc[Face(0, +1)].inner, ZeroMorphism)
     # Issue #176 / C176.1 dropped the _quadrature attribute entirely.
-    assert not hasattr(sn.bc["xmax"], "_quadrature")
+    assert not hasattr(sn.bc[Face(0, +1)], "_quadrature")
     # ONE boundary: no inner-face entry at the pole (C4 — structurally
     # absent, not None).
-    assert set(sn.bc) == {"xmax"}
+    assert set(sn.bc) == {Face(0, +1)}
     # The unified trace carries only the outer ``xmax`` face.
     assert sn.method_space.trace is not None
-    assert tuple(face.key for face in sn.faces) == ("xmax",)
+    assert tuple(face.key for face in sn.faces) == (Face(0, +1),)
     # The outer-face inflow indices are the mu_x < 0 ordinates
     # (Ω · n_xmax = +mu_x; inflow iff Ω · n < 0).
     expected_inflow = np.flatnonzero(quad_1d.mu_x < 0.0)
     np.testing.assert_array_equal(
-        sn.half_range("xmax").inflow.array(),
+        sn.half_range(Face(0, +1)).inflow.array(),
         expected_inflow,
     )
 
     # B3.2: the zero map onto Γ₋ — the whole image, not a masked full face.
     # S4-amendment: an honest Γ₊ element carries the declared ng=1 tail.
     psi = np.arange(quad_1d.n_ordinates, dtype=float).reshape(quad_1d.n_ordinates, 1) + 1.0
-    outflow = sn.half_range("xmax").outflow.array()
-    out = sn.bc["xmax"].apply(psi[outflow])
+    outflow = sn.half_range(Face(0, +1)).outflow.array()
+    out = sn.bc[Face(0, +1)].apply(psi[outflow])
     assert out.shape == (expected_inflow.size, 1)
     np.testing.assert_array_equal(out, 0.0)
 
@@ -440,17 +441,17 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     # ONE boundary: no inner-face entry at the pole (the inner-face
     # law on the mesh is ignored — the axis is the pole
     # closure's regularity condition, always symmetric by geometry).
-    assert set(sn.bc) == {"xmax"}
+    assert set(sn.bc) == {Face(0, +1)}
     assert sn.method_space.trace is not None
-    assert tuple(face.key for face in sn.faces) == ("xmax",)
+    assert tuple(face.key for face in sn.faces) == (Face(0, +1),)
     # Outer face: realizer path; the entry is a realized 1-arg op,
     # post-T.1 lifted into ``Permutation ⊗ Identity``.
-    assert isinstance(sn.bc["xmax"], ScaledOrdinatePermutation)
-    outer_perm = _angular_factor(sn.bc["xmax"].inner)
+    assert isinstance(sn.bc[Face(0, +1)], ScaledOrdinatePermutation)
+    outer_perm = _angular_factor(sn.bc[Face(0, +1)].inner)
     assert isinstance(outer_perm, PermutationOperator)
-    assert not hasattr(sn.bc["xmax"], "_quadrature")
-    inflow = sn.half_range("xmax").inflow.array()
-    outflow = sn.half_range("xmax").outflow.array()
+    assert not hasattr(sn.bc[Face(0, +1)], "_quadrature")
+    inflow = sn.half_range(Face(0, +1)).inflow.array()
+    outflow = sn.half_range(Face(0, +1)).outflow.array()
     np.testing.assert_array_equal(
         outer_perm.perm,
         local_positions(mirror_partner_indices(quad, "x")[inflow], outflow),
@@ -463,7 +464,7 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     rng = np.random.default_rng(7)
     psi = rng.standard_normal(size=(quad.n_ordinates, 2))
     np.testing.assert_array_equal(
-        sn.bc["xmax"].apply(psi[outflow]),
+        sn.bc[Face(0, +1)].apply(psi[outflow]),
         psi[mirror_partner_indices(quad, "x")][inflow],
     )
 

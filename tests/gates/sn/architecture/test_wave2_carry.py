@@ -56,6 +56,7 @@ import pytest
 
 from tests.gates.sn.architecture import _sn_consumers_helpers as S
 from tests.gates.transport import _carry_cases as carry
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/sn/architecture/test_wave2_carry.py"
 _CASES = carry.declared_cases()
@@ -218,7 +219,7 @@ def test_the_carry_of_the_slab_inflow() -> None:
 
 @pytest.mark.l1
 @pytest.mark.rests_on(f"{_THIS}::test_the_fixture_is_the_head_capture")
-@pytest.mark.parametrize("face", ("xmin", "xmax"))
+@pytest.mark.parametrize("face", (Face(0, -1), Face(0, +1)))
 @pytest.mark.parametrize("declaration", carry.DECLARATIONS["slab"], ids=[carry.tag(d) for d in carry.DECLARATIONS["slab"]])
 def test_the_carry_of_the_face_operators(declaration: tuple, face: str) -> None:
     r"""The dense matrix of the realized operator of each face of an S16 slab equals the HEAD matrix bit-for-bit, for every
@@ -242,8 +243,8 @@ def test_the_carry_of_the_face_operators(declaration: tuple, face: str) -> None:
 # The seven equivalence snapshots (R-10): the bit-equal carry of the realizer's images
 # ═════════════════════════════════════════════════════════════════════════════
 
-_FOUR = ("xmin", "xmax", "ymin", "ymax")
-_TWO = ("xmin", "xmax")
+_FOUR = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
+_TWO = (Face(0, -1), Face(0, +1))
 
 
 def _snapshot_cases() -> dict[str, tuple]:
@@ -259,13 +260,13 @@ def _snapshot_cases() -> dict[str, tuple]:
         return S.bc().WallCondition
 
     return {
-        "vacuum_lebedev17": (lambda: q().lebedev(17), "xmin", _TWO, lambda: w().vacuum()),
-        "specular_x_lebedev17": (lambda: q().lebedev(17), "xmax", _FOUR, lambda: w().specular(1.0)),
-        "specular_y_partial_07_LS6": (lambda: q().level_symmetric(sn_order=6), "ymax", _FOUR, lambda: w().specular(0.7)),
-        "white_xmax_LS4": (lambda: q().level_symmetric(sn_order=4), "xmax", _FOUR, lambda: w().white(1.0)),
-        "white_xmin_partial_03_GL": (lambda: q().gauss_legendre(n_ordinates=8), "xmin", _TWO, lambda: w().white(0.3)),
-        "mixed_30spec_70white_LS4": (lambda: q().level_symmetric(sn_order=4), "xmax", _FOUR, lambda: w().from_amplitudes(0.3, 0.7)),
-        "periodic_lebedev17": (lambda: q().lebedev(17), "xmin", _TWO, lambda: TranslationDeck()),
+        "vacuum_lebedev17": (lambda: q().lebedev(17), Face(0, -1), _TWO, lambda: w().vacuum()),
+        "specular_x_lebedev17": (lambda: q().lebedev(17), Face(0, +1), _FOUR, lambda: w().specular(1.0)),
+        "specular_y_partial_07_LS6": (lambda: q().level_symmetric(sn_order=6), Face(1, +1), _FOUR, lambda: w().specular(0.7)),
+        "white_xmax_LS4": (lambda: q().level_symmetric(sn_order=4), Face(0, +1), _FOUR, lambda: w().white(1.0)),
+        "white_xmin_partial_03_GL": (lambda: q().gauss_legendre(n_ordinates=8), Face(0, -1), _TWO, lambda: w().white(0.3)),
+        "mixed_30spec_70white_LS4": (lambda: q().level_symmetric(sn_order=4), Face(0, +1), _FOUR, lambda: w().from_amplitudes(0.3, 0.7)),
+        "periodic_lebedev17": (lambda: q().lebedev(17), Face(0, -1), _TWO, lambda: TranslationDeck()),
     }
 
 

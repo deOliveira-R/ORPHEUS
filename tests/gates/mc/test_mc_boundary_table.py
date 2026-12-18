@@ -62,6 +62,7 @@ from tests.gates.mc import test_gaps, test_properties
 from tests.gates.transport import _carry_cases as carry
 from tests.gates.mc import _mc_s4_helpers as MC
 from tests.gates.transport import _wave2_s4_helpers as H
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/mc/test_mc_boundary_table.py"
 _TABLE = f"{_THIS}::test_the_mc_table_is_sealed_and_the_old_registry_is_gone"
@@ -107,7 +108,7 @@ def test_mc_refuses_a_specular_wall_on_a_cylinder_for_every_weight(weight: float
     admission = info.value.admission
     assert admission.axis is B.RefusalAxis.TOPOLOGY and admission.issue == 547, f"w = {weight}: {admission!r}"
     assert MC.MC_TORUS_FRAGMENT in admission.reason, f"the refusal must name what MC computes: {admission.reason!r}"
-    assert info.value.face == "xmax"
+    assert info.value.face == Face(0, +1)
 
 
 @pytest.mark.l1

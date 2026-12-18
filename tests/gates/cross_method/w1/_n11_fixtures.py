@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from tests.gates.numerics.w1 import _pairing_probe as pairing_probe
+from orpheus.geometry.face import Face
 
 EPS = float(np.finfo(float).eps)
 SPACE_NAMES = ("sn.bulk", "sn.full", "sn.trace", "dm.bulk", "dm.full", "dm.trace", "hp")
@@ -63,7 +64,7 @@ def space(name: str) -> Any:
     if hub not in ("sn", "dm") or part not in ("bulk", "full", "trace"):
         raise KeyError(name)
     full = (sn() if hub == "sn" else dm()).full_field_space
-    return {"bulk": lambda: full.summand("bulk"), "full": lambda: full, "trace": lambda: full.leaf("trace", "xmin")}[part]()
+    return {"bulk": lambda: full.summand("bulk"), "full": lambda: full, "trace": lambda: full.leaf("trace", Face(0, -1))}[part]()
 
 
 def is_sum(V: Any) -> bool:
@@ -95,7 +96,7 @@ def _sn_face(key: str) -> tuple[np.ndarray, int]:
     return form * float(np.asarray(g_face_area(p, key))), 2
 
 
-def _leaf_hand(name: str, V: Any, face: str = "xmin") -> tuple[np.ndarray, np.ndarray]:
+def _leaf_hand(name: str, V: Any, face: str = Face(0, -1)) -> tuple[np.ndarray, np.ndarray]:
     """``(diagonal, k)`` of one tensor leaf of the production space ``name``, in the shape of ``V``."""
     if name == "sn.bulk":
         p = sn()
@@ -119,7 +120,7 @@ def hand(name: str) -> tuple[np.ndarray, np.ndarray]:
     """``(diagonal, k)`` flat in slot order of the production space ``name`` (a sum: the leaves' in depth-first order)."""
     V = space(name)
     if name == "sn.full":
-        parts = [_leaf_hand("sn.bulk", space("sn.bulk")), *[(lambda d, k: (d, np.full(d.shape, k)))(*_sn_face(f)) for f in ("xmin", "xmax")]]
+        parts = [_leaf_hand("sn.bulk", space("sn.bulk")), *[(lambda d, k: (d, np.full(d.shape, k)))(*_sn_face(f)) for f in (Face(0, -1), Face(0, +1))]]
     elif name == "dm.full":
         parts = [_leaf_hand("dm.bulk", space("dm.bulk")), *[_leaf_hand("dm.trace", s) for s in leaves(V.summand("trace"))]]
     else:

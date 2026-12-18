@@ -31,6 +31,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 from tests.gates.numerics._declared_support import declared_axis
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 pytestmark = pytest.mark.foundation
 
@@ -177,25 +179,25 @@ def test_face_weighted_quadrature_axis() -> None:
 
     def face_axis(q, key):
         positions = np.zeros((1, 3))
-        return trace_space((FaceSpec(key, (1,), np.ones(1), positions),), q, g.hand_energy_factor(1)).summand(key).axis("angular")
+        return trace_space((FaceSpec(key, (1,), np.ones(1), positions, space=hand_orbit_space(np.asarray(positions).shape[1])),), q, g.hand_energy_factor(1)).summand(key).axis("angular")
 
     q = Quadrature.product(2, 4)
     w = np.asarray(q.weights)
-    for k, key in enumerate(("xmin", "ymin", "zmin")):
+    for k, key in enumerate((Face(0, -1), Face(1, -1), Face(2, -1))):
         c = np.asarray(q.mean_axis_cosine(k))
         a = face_axis(q, key)
         fw = np.asarray(a.form.weights)
         _require(np.array_equal(fw, np.abs(c) * w + 0.0), f"face {key}: the form is not abs(cosine) * w")
         _require(bool(np.array_equal(c == 0.0, fw == 0.0)), f"face {key}: the zeros of the form are not the zeros of the cosine")
-    _require(face_axis(q, "xmin") != Axis.of_quadrature(q), "the face-weighted axis has the identity of the bulk axis")
+    _require(face_axis(q, Face(0, -1)) != Axis.of_quadrature(q), "the face-weighted axis has the identity of the bulk axis")
     try:
-        face_axis(q, "wmin")
-    except ValueError:
+        face_axis(q, "xmin")
+    except TypeError:
         pass
     else:
-        pytest.fail("a face key naming no coordinate was accepted")
+        pytest.fail("a face name was accepted as a face key (the one door from a name is Face.parse)")
     try:
-        face_axis(Quadrature.gauss_legendre(4), "ymin")
+        face_axis(Quadrature.gauss_legendre(4), Face(1, -1))
     except ValueError as e:
         _require("genuine mu_y cosines" in str(e), f"the face of a 1-D rule along y is refused for another reason: {e}")
     else:

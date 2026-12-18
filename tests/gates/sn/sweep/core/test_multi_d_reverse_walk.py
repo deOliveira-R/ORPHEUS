@@ -121,6 +121,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics._declared_support import declared_axis
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -145,10 +146,10 @@ def _cart2d_probe_mesh() -> SNProblem:
         edges_y=np.array([0.0, 0.7, 1.5]),
         mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return SNProblem(
@@ -167,10 +168,10 @@ def _cart2d_square_uniform_mesh() -> SNProblem:
         edges_y=np.linspace(0.0, 2.0, 4),
         mat_map=np.zeros((3, 3), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return SNProblem(
@@ -544,10 +545,10 @@ def test_assembled_mt_2d_per_ordinate_block():
             edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
             mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
             face_roles={
-                "xmin": 0,
-                "xmax": 0,
-                "ymin": 0,
-                "ymax": 0,
+                Face(0, -1): 0,
+                Face(0, +1): 0,
+                Face(1, -1): 0,
+                Face(1, +1): 0,
             },
         )),
         Quadrature.level_symmetric(sn_order=4),
@@ -828,10 +829,10 @@ def _ld2d_probe_mesh() -> SNProblem:
         edges_y=np.array([0.0, 0.7, 1.5]),
         mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return SNProblem(
@@ -850,10 +851,10 @@ def _ld2d_reflective_mesh() -> SNProblem:
         edges_y=np.array([0.0, 0.9, 2.0]),
         mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(

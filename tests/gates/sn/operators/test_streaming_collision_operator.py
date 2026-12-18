@@ -66,6 +66,7 @@ from orpheus.transport.radial_characteristic_field import RadialCharacteristicFi
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -616,10 +617,10 @@ class TestSolveTimedFullField:
         rhs = TimedFullField.zeros(interior=AngularFlux, boundary=AngularBoundaryFlux, space=sn.full_field_space)
         rhs_boundary = rhs.boundary
         layout = rhs_boundary.layout
-        if "xmax" in layout.blocks:
-            rhs_boundary.face_view("xmax")[:] = 0.7
-        if "xmin" in layout.blocks:
-            rhs_boundary.face_view("xmin")[:] = 0.3
+        if Face(0, +1) in layout.blocks:
+            rhs_boundary.face_view(Face(0, +1))[:] = 0.7
+        if Face(0, -1) in layout.blocks:
+            rhs_boundary.face_view(Face(0, -1))[:] = 0.3
 
         # Outcome-level spy: capture the boundary_buf as the
         # representation sweep sees it.  The seed must already be in
@@ -643,8 +644,8 @@ class TestSolveTimedFullField:
             # ``initial_guess`` retired with the dead seed threading,
             # #280 2.5c.)
             captured.append((
-                boundary_flux.face_view("xmax").copy(),
-                boundary_flux.face_view("xmin").copy(),
+                boundary_flux.face_view(Face(0, +1)).copy(),
+                boundary_flux.face_view(Face(0, -1)).copy(),
             ))
             return original(self, Q, sigma, boundary_flux)
 
@@ -1042,7 +1043,7 @@ class TestStreamingCollisionSolveBridgeRegression:
         B_b = (
             RadialCharacteristicBoundaryOperator(
                 problem.radial_characteristic_field_space,
-                problem.bc["xmax"],
+                problem.bc[Face(0, +1)],
                 levels=problem.radial_characteristic_levels,
             )
             if carrying

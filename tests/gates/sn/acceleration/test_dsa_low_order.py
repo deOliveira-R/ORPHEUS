@@ -51,6 +51,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -194,7 +195,7 @@ class TestAdmissionTeeth:
 
     @pytest.mark.catches("ERR-094")
     @pytest.mark.parametrize(
-        "face", ("xmin", "xmax"), ids=lambda f: f"{f}-albedo-specular",
+        "face", (Face(0, -1), Face(0, +1)), ids=lambda f: f"{f}-albedo-specular",
     )
     def test_a_partial_specular_reflector_is_refused(self, face):
         r"""A specular law of amplitude 0.7 permutes ordinates like the mirror,
@@ -216,8 +217,8 @@ class TestAdmissionTeeth:
         partial reflector is the inconsistent low-order system of the
         diffusive regime.
         """
-        roles = {"xmin": _ROLE["vacuum"], "xmax": _ROLE["vacuum"], face: _ROLE["partial"]}
-        problem = _four_cell_problem(roles["xmin"], roles["xmax"])
+        roles = {Face(0, -1): _ROLE["vacuum"], Face(0, +1): _ROLE["vacuum"], face: _ROLE["partial"]}
+        problem = _four_cell_problem(roles[Face(0, -1)], roles[Face(0, +1)])
         with pytest.raises(
             NotImplementedError,
             match=rf"{re.escape(repr(problem.bc[face]))}.*Marshak-albedo",

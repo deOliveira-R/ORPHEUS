@@ -28,15 +28,16 @@ import pytest
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.sn._test_helpers import face_method_space
+from orpheus.geometry.face import Face
 
 
 pytestmark = pytest.mark.l0
 
 #: The axis and the sign of the outward normal of each face, written out (a literal table, not ``face_normal``).
-_AXIS_AND_SIGN = {"xmin": ("mu_x", -1), "xmax": ("mu_x", +1), "ymin": ("mu_y", -1), "ymax": ("mu_y", +1), "zmin": ("mu_z", -1), "zmax": ("mu_z", +1)}
+_AXIS_AND_SIGN = {Face(0, -1): ("mu_x", -1), Face(0, +1): ("mu_x", +1), Face(1, -1): ("mu_y", -1), Face(1, +1): ("mu_y", +1), Face(2, -1): ("mu_z", -1), Face(2, +1): ("mu_z", +1)}
 
 
-def _space(quad, faces=("xmin", "xmax")):
+def _space(quad, faces=(Face(0, -1), Face(0, +1))):
     return face_method_space(quad, faces)
 
 
@@ -68,14 +69,14 @@ def test_the_four_inputs_are_required():
 def test_the_space_mints_its_trace_once_over_the_rule_it_was_given():
     """Positive control: the trace is minted once, over the rule given (the angular axis of every summand stores the rule's own points), and a face's inflow is the written-out incoming half-space."""
     quad = Quadrature.lebedev(17)
-    space = _space(quad, ("xmin", "xmax", "ymin", "ymax"))
+    space = _space(quad, (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
     assert space.trace is space.trace and space.quadrature is quad
     for key in space.trace.summand_labels:
         assert space.trace.summand(key).axis("angular").formed.index_set is quad.index_set
-    assert space.trace.summand_labels == ("xmin", "xmax", "ymin", "ymax")
-    np.testing.assert_array_equal(space.half_range("xmin").inflow.array(), np.flatnonzero(quad.mu_x > 0.0))
-    np.testing.assert_array_equal(space.half_range("ymax").inflow.array(), np.flatnonzero(quad.mu_y < 0.0))
-    np.testing.assert_array_equal(np.asarray(space.kept("xmin", "inflow").indices), np.flatnonzero(quad.mu_x > 0.0))
+    assert space.trace.summand_labels == (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
+    np.testing.assert_array_equal(space.half_range(Face(0, -1)).inflow.array(), np.flatnonzero(quad.mu_x > 0.0))
+    np.testing.assert_array_equal(space.half_range(Face(1, +1)).inflow.array(), np.flatnonzero(quad.mu_y < 0.0))
+    np.testing.assert_array_equal(np.asarray(space.kept(Face(0, -1), "inflow").indices), np.flatnonzero(quad.mu_x > 0.0))
 
 
 @pytest.mark.parametrize("make", [lambda: Quadrature.gauss_legendre(4), lambda: Quadrature.lebedev(17), lambda: Quadrature.product(4, 4)], ids=["gl4", "leb17", "prod4x4"])
@@ -86,7 +87,7 @@ def test_the_derived_half_range_is_the_strict_sign_of_the_cosine_on_the_faces_ow
     cosine along the axis is not identically zero), and the expected set differs from the flipped one.
     """
     quad = make()
-    keys = tuple(k for k, (axis, _) in _AXIS_AND_SIGN.items() if np.any(getattr(quad, axis) != 0.0)) if quad.mu_z is not None else ("xmin", "xmax")
+    keys = tuple(k for k, (axis, _) in _AXIS_AND_SIGN.items() if np.any(getattr(quad, axis) != 0.0)) if quad.mu_z is not None else (Face(0, -1), Face(0, +1))
     space = _space(quad, keys)
     for key in keys:
         axis, sign = _AXIS_AND_SIGN[key]
@@ -109,26 +110,26 @@ def test_the_two_faces_of_one_axis_are_unequal_spaces_and_a_restriction_refuses_
     quad = Quadrature.gauss_legendre(4)
     space = _space(quad)
     trace = space.trace
-    assert trace.summand("xmin") != trace.summand("xmax")
-    assert TraceRestrictionOperator.onto(space.inflow("xmax"), trace.summand("xmax")) is not None
+    assert trace.summand(Face(0, -1)) != trace.summand(Face(0, +1))
+    assert TraceRestrictionOperator.onto(space.inflow(Face(0, +1)), trace.summand(Face(0, +1))) is not None
     with pytest.raises(ValueError, match="it belongs to another face or was cut from another axis"):
-        TraceRestrictionOperator.onto(space.inflow("xmax"), trace.summand("xmin"))
+        TraceRestrictionOperator.onto(space.inflow(Face(0, +1)), trace.summand(Face(0, -1)))
 
 
 def test_the_half_ranges_of_the_two_faces_of_an_axis_differ():
     """The two faces of ``x`` cut the ordinates the other way round: the half-range is the face's own, read from its key."""
-    four = _space(Quadrature.lebedev(17), ("xmin", "xmax", "ymin", "ymax"))
-    assert four.half_range("ymax") != four.half_range("ymin")
-    assert four.half_range("xmax").outflow == four.half_range("xmin").inflow
+    four = _space(Quadrature.lebedev(17), (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
+    assert four.half_range(Face(1, +1)) != four.half_range(Face(1, -1))
+    assert four.half_range(Face(0, +1)).outflow == four.half_range(Face(0, -1)).inflow
 
 
 def test_every_door_answers_an_unknown_face_with_the_one_key_error_sentence():
     """``half_range``, the four tiers, the restriction and the record of the cut: the same sentence naming the traced faces (qa-A A6: ``full`` and ``current`` read the summand's own message before)."""
-    space = _space(Quadrature.lebedev(17), ("xmin", "xmax", "ymin", "ymax"))
+    space = _space(Quadrature.lebedev(17), (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
     doors = {
-        "half_range": lambda: space.half_range("zmax"), "full": lambda: space.full("zmax"), "outflow": lambda: space.outflow("zmax"),
-        "inflow": lambda: space.inflow("zmax"), "current": lambda: space.current("zmax"),
-        "restriction": lambda: space.restriction("zmax", "inflow"), "kept": lambda: space.kept("zmax", "inflow"),
+        "half_range": lambda: space.half_range(Face(2, +1)), "full": lambda: space.full(Face(2, +1)), "outflow": lambda: space.outflow(Face(2, +1)),
+        "inflow": lambda: space.inflow(Face(2, +1)), "current": lambda: space.current(Face(2, +1)),
+        "restriction": lambda: space.restriction(Face(2, +1), "inflow"), "kept": lambda: space.kept(Face(2, +1), "inflow"),
     }
     for name, call in doors.items():
         with pytest.raises(KeyError, match=r"Unknown face 'zmax': the traced faces are \['xmin', 'xmax', 'ymin', 'ymax'\]"):
@@ -143,8 +144,8 @@ def test_the_tier_dispatch_is_closed_on_the_two_half_tiers(tier):
     quad = Quadrature.lebedev(17)
     space = _space(quad)
     for good in ("outflow", "inflow"):
-        assert space.kept("xmin", good).indices is not None and space.restriction("xmin", good) is not None
+        assert space.kept(Face(0, -1), good).indices is not None and space.restriction(Face(0, -1), good) is not None
     with pytest.raises(AssertionError):
-        space.kept("xmin", tier)
+        space.kept(Face(0, -1), tier)
     with pytest.raises(AssertionError):
-        space.restriction("xmin", tier)
+        space.restriction(Face(0, -1), tier)

@@ -21,6 +21,8 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import FaceSpec, trace_space
 from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1._pair_probe import D, F, M, cell, energy_axis
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 pytestmark = pytest.mark.foundation
 
@@ -29,9 +31,9 @@ POSITIONS = np.array([[0.0, 1 / 6], [0.0, 1 / 2], [0.0, 5 / 6]])
 
 
 def _summand() -> TensorSpace:
-    face = FaceSpec(key="xmin", cell_shape=(3,), measure=np.full(3, 1 / 3), positions=POSITIONS)
+    face = FaceSpec(key=Face(0, -1), cell_shape=(3,), measure=np.full(3, 1 / 3), positions=POSITIONS, space=hand_orbit_space(np.asarray(POSITIONS).shape[1]))
     energy = Factor(energy_axis(2), FormlessVariance.MEASURE, Subquotient.whole(2))
-    return trace_space((face,), Quadrature.product(4, 4), energy).summand("xmin")
+    return trace_space((face,), Quadrature.product(4, 4), energy).summand(Face(0, -1))
 
 
 def _test_of(summand: TensorSpace) -> TensorSpace:

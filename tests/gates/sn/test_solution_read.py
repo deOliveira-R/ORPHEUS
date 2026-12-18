@@ -45,6 +45,7 @@ from orpheus.sn.solution import AdjointSolution, Solution
 from orpheus.specification.specification import InfiniteMediumSpecification
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``). A Cartesian mirror is a deck and needs none; the A|B|A
@@ -252,7 +253,7 @@ def test_r7b2_9_4_a_2d_problem_refuses_a_flux_integral() -> None:
     mesh = Mesh2D(
         edges_x=np.array([0.0, 0.5, 1.0]), edges_y=np.array([0.0, 0.5, 1.0]), mat_map=np.zeros((2, 2), dtype=int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": MirrorDeck(), "xmax": 0, "ymin": MirrorDeck(), "ymax": 0},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
     quadrature = Quadrature.level_symmetric(sn_order=4)
     n = len(np.asarray(quadrature.weights))
@@ -313,7 +314,7 @@ def _two_d_source_answer():
     mesh = Mesh2D(
         edges_x=np.array([0.0, 0.5, 1.0]), edges_y=np.array([0.0, 0.5, 1.0]), mat_map=np.zeros((2, 2), dtype=int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": MirrorDeck(), "xmax": 0, "ymin": MirrorDeck(), "ymax": 0},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
     quadrature = Quadrature.level_symmetric(sn_order=4)
     n = len(np.asarray(quadrature.weights))

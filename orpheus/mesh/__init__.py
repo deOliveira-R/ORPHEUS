@@ -35,7 +35,7 @@ from orpheus.mesh.axis import (
     Axis1D,
     AxisCoord,
     AxisMesh,
-    FaceLabel,
+    face_of_endpoint,
     RadialAxisMesh,
     coord_system,
     face_labels,
@@ -59,7 +59,7 @@ from orpheus.mesh.partition import (
     Spacing,
 )
 from orpheus.mesh.mesher import Mesher
-from orpheus.mesh.face_roles import FaceRoles, face_inventory
+from orpheus.mesh.face_roles import FaceRoles
 from orpheus.mesh.structured import Mesh1D, Mesh2D
 
 __all__ = [
@@ -72,10 +72,9 @@ __all__ = [
     "CountedRule",
     "EqualVolume",
     "EqualWidth",
-    "FaceLabel",
+    "face_of_endpoint",
     "IntervalRule",
     "FaceRoles",
-    "face_inventory",
     "Mesh1D",
     "Mesh2D",
     "Mesher",

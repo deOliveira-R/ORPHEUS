@@ -29,6 +29,7 @@ from tests.gates._exterior import conditions_for
 from tests.gates.cross_method.w1 import _trace_area_population as population
 from tests.gates.sn._test_helpers import face_omega_dot_n, g_face_area
 from tests.gates.sn.eigenvalue import test_keff_estimator_gate as keff_gate
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.l1, pytest.mark.rests_on("tests/gates/sn/eigenvalue/test_keff_estimator_gate.py")]
 
@@ -159,7 +160,7 @@ def test_the_vacuum_leakage_is_the_analytic_area_times_the_outward_current(shape
         outward = np.where(cosines[labels.index(face)] > 0.0, cosines[labels.index(face)], 0.0) * weights
         if shape == "box3d":
             edges = [np.diff(np.asarray(axis.edges, dtype=float)) for axis in problem.axes]
-            axis_index = "xyz".index(face[0])
+            axis_index = "xyz".index(face.name[0])
             transverse = [w for k, w in enumerate(edges) if k != axis_index]
             area = np.multiply.outer(transverse[0], transverse[1])
         else:
@@ -239,7 +240,7 @@ def test_the_sign_is_a_function_not_a_metric(alpha: float) -> None:
     weights = np.asarray(problem.quad.weights, dtype=float)
     cosines = face_omega_dot_n(problem)
     labels = list(problem.angular_trace.summand_labels)
-    face = "xmax"
+    face = Face(0, +1)
     view = np.asarray(trace.face_view(face))
     area = float(np.asarray(g_face_area(problem, face)))
     lead = (slice(None),) + (None,) * (view.ndim - 1)

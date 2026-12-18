@@ -57,7 +57,7 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 
-__all__ = ["Domain", "orbit_space_of"]
+__all__ = ["Domain", "face_inventory", "orbit_space_of", "why_faces_differ"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
@@ -75,6 +75,24 @@ def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
     r"""The orbit space a coordinate word poses in ``dimension`` dimensions: :math:`\mathbb{R}^3` modulo
     :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space."""
     return RealSpace(3).quotient(group_of(coord, dimension))
+
+
+def face_inventory(coord: CoordSystem, box: Box) -> tuple[Face, ...]:
+    r"""The faces of ``box`` posed on the coordinate word ``coord``: the faces of a domain (:attr:`Domain.faces`), axis by axis, the
+    ``-1`` face first, read by the one rule of :func:`_inventory` in the orbit space :func:`orbit_space_of` poses.
+
+    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the structured geometry, the legacy meshes, the colouring) read their faces here from a coordinate word.
+    machinery: the carrier posed on a :class:`Domain`, whose :attr:`Domain.faces` it then reads
+    ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the geometry wave's done-when script rises
+    revisit: when the structured geometry is posed on a domain
+    """
+    return _inventory(orbit_space_of(coord, box.dimension).section, box)
+
+
+def why_faces_differ(coord: CoordSystem, box: Box, given: Iterable[Face]) -> str:
+    r"""The reason the faces ``given`` differ from :func:`face_inventory` of ``box`` on ``coord``, when there is one (else ``""``): the
+    one wording of :meth:`Domain.why_faces_differ`, for the carriers :func:`face_inventory` serves."""
+    return _why_faces_differ(orbit_space_of(coord, box.dimension), box, tuple(given))
 
 
 #: A deck whose motion does not normalise W is refused, though some such gluings are legitimate: a mirror at x = 2 on the
@@ -202,7 +220,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
                     f"Weyl group W of {self.quotient.name}, so it does not map the orbit space to itself; give the face an "
                     f"int tag and bind an exterior condition to it ({_DECK_LIFT})"
                 )
-        check_pairings_close({face.name: role for face, role in roles.items()}, "Domain.roles")
+        check_pairings_close(roles, "Domain.roles")
         return FrozenMapping(roles)
 
     # -- derived ------------------------------------------------------------------------------------------------------

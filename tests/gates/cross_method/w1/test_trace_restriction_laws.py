@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -26,7 +27,7 @@ NG = 2
 def _setup():
     mesh, q = g.cart2d(), g.rule("product(4,4)")
     out = {}
-    for key in ("xmin", "xmax", "ymin"):
+    for key in (Face(0, -1), Face(0, +1), Face(1, -1)):
         positions, shape = g.cart2d_face_positions(mesh, key)
         summand = g.hand_summand(q, key, positions, shape, NG)
         axis_index, sign = g.hand_face_axis_and_sign(key)
@@ -39,7 +40,7 @@ def test_onto_satisfies_the_restriction_laws_on_the_x_face() -> None:
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
     q, s = _setup()
-    summand, view, outflow = s["xmin"]
+    summand, view, outflow = s[Face(0, -1)]
     R = TraceRestrictionOperator.onto(view, summand)
     n = summand.shape[0]
     if tuple(R.codomain.shape) != (len(outflow), NG, 2):
@@ -57,7 +58,7 @@ def test_onto_satisfies_the_restriction_laws_on_the_x_face() -> None:
     if np.any(projected[~keep] != 0.0) or not np.array_equal(projected[keep], x[keep]):
         pytest.fail("E R is not the projector onto the outflow rows")
     # R.H = E under the diagonal face form |c| w: <R x, y>_view = <x, E y>_summand, computed with hand weights.
-    w = g.hand_flat_weight(q, "xmin", tuple(summand.shape)).reshape(summand.shape)
+    w = g.hand_flat_weight(q, Face(0, -1), tuple(summand.shape)).reshape(summand.shape)
     wv = w[list(outflow)]
     left = float(np.sum(wv * R.apply(x) * y))
     right = float(np.sum(w * x * E.apply(y)))
@@ -70,18 +71,18 @@ def test_onto_refuses_a_view_whose_kernel_the_summand_cannot_restrict_to() -> No
 
     _, s = _setup()
     with pytest.raises(ValueError, match="needs the quotient by its kernel"):
-        TraceRestrictionOperator.onto(s["ymin"][1], s["xmin"][0])
+        TraceRestrictionOperator.onto(s[Face(1, -1)][1], s[Face(0, -1)][0])
 
 
 def test_onto_refuses_the_view_of_another_face_with_the_same_indices() -> None:
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
     _, s = _setup()
-    accepted = TraceRestrictionOperator.onto(s["xmin"][1], s["xmin"][0])
+    accepted = TraceRestrictionOperator.onto(s[Face(0, -1)][1], s[Face(0, -1)][0])
     if accepted is None:
         pytest.fail("onto refuses the face's own view")
     with pytest.raises(ValueError):
-        TraceRestrictionOperator.onto(s["xmax"][1], s["xmin"][0])
+        TraceRestrictionOperator.onto(s[Face(0, +1)][1], s[Face(0, -1)][0])
 
 
 @pytest.mark.catches("ERR-077")
@@ -89,9 +90,9 @@ def test_the_index_constructor_refuses_a_codomain_view_of_another_face() -> None
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
     _, s = _setup()
-    summand, _, outflow = s["xmin"]
+    summand, _, outflow = s[Face(0, -1)]
     with pytest.raises(ValueError, match="same extent,"):
-        TraceRestrictionOperator(np.asarray(outflow), n_total=summand.shape[0], axis=0, domain=summand, codomain=s["ymin"][1])
+        TraceRestrictionOperator(np.asarray(outflow), n_total=summand.shape[0], axis=0, domain=summand, codomain=s[Face(1, -1)][1])
 
 
 def test_onto_gathers_along_the_angular_slot_of_a_summand_whose_angular_slot_is_not_leading() -> None:
@@ -100,7 +101,7 @@ def test_onto_gathers_along_the_angular_slot_of_a_summand_whose_angular_slot_is_
     from orpheus.numerics.space import TensorSpace
 
     q, s = _setup()
-    summand, _view, outflow = s["xmin"]
+    summand, _view, outflow = s[Face(0, -1)]
     n = int(summand.factor("angular").axis.shape[0])
     moved = TensorSpace.of_axes(g.hand_energy_factor(n), summand.factor("angular"), summand.factor("spatial"))
     view = moved.restricted_on("angular", tuple(int(i) for i in outflow))
@@ -122,9 +123,9 @@ def test_the_index_constructor_refuses_a_gather_whose_rows_differ_from_the_codom
     from orpheus.numerics.quadrature import Quadrature
 
     q = {"gauss_legendre(4)": lambda: Quadrature.gauss_legendre(4), "product(4,4)": lambda: g.rule("product(4,4)"), "lebedev(17)": lambda: g.rule("lebedev(17)")}[rule_name]()
-    positions, shape = g.cart2d_face_positions(g.cart2d(), "xmin")
-    summand = g.hand_summand(q, "xmin", positions, shape, NG)
-    outflow = g.hand_outflow(q, "xmin")
+    positions, shape = g.cart2d_face_positions(g.cart2d(), Face(0, -1))
+    summand = g.hand_summand(q, Face(0, -1), positions, shape, NG)
+    outflow = g.hand_outflow(q, Face(0, -1))
     view = g.view_of(summand, outflow)
     honest = np.asarray(outflow, dtype=np.intp)
     shifted = honest.copy()
@@ -147,9 +148,9 @@ def _rule(rule_name: str):
 
 def _xmin(q):
     r"""``(summand, outflow indices, view)`` of the face ``xmin`` of cart2d under ``q``, by hand."""
-    positions, shape = g.cart2d_face_positions(g.cart2d(), "xmin")
-    summand = g.hand_summand(q, "xmin", positions, shape, NG)
-    outflow = g.hand_outflow(q, "xmin")
+    positions, shape = g.cart2d_face_positions(g.cart2d(), Face(0, -1))
+    summand = g.hand_summand(q, Face(0, -1), positions, shape, NG)
+    outflow = g.hand_outflow(q, Face(0, -1))
     return summand, outflow, g.view_of(summand, outflow)
 
 
@@ -200,7 +201,7 @@ def test_the_two_halves_of_one_face_do_not_compose(rule_name: str) -> None:
 
     q = _rule(rule_name)
     summand, outflow, out_view = _xmin(q)
-    inflow = g.hand_inflow(q, "xmin")
+    inflow = g.hand_inflow(q, Face(0, -1))
     gamma_out = TraceRestrictionOperator.onto(out_view, summand)
     gamma_in = TraceRestrictionOperator.onto(g.view_of(summand, inflow), summand)
     if not g.composes(gamma_out, gamma_out.H):

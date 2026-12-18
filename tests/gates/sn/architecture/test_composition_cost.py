@@ -180,6 +180,7 @@ from orpheus.transport.spatial.diamond import DiamondDifference
 from tests.gates.sn.architecture._config import (
     anisotropic_mixture, random_state, record_for, system_a,
 )
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
@@ -359,10 +360,10 @@ def _cart2d(nx: int, ny: int, *, ng: int = 2, sn_order: int = 4) -> SNProblem:
         mat_map=mat_map,
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": 0,
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): 0,
         },
     )
     materials = _two_region_materials() if ng == 2 else _ng_generic_materials(ng)

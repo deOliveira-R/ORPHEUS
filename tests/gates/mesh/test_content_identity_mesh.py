@@ -38,6 +38,8 @@ from tests.gates._content_identity_helpers import (
     perturbation_ids,
     require,
 )
+from orpheus.geometry.face import Face
+from orpheus.geometry.region_partition import Box
 
 pytestmark = pytest.mark.foundation
 
@@ -47,13 +49,13 @@ _S51 = f"{_ENCODER}::test_s5_1_digests_and_hashes_are_seed_stable"
 _S54 = f"{_ENCODER}::TestS54EncoderCanonicalForms"
 
 _SLAB, _CYL = CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL
-_ROLES_1D = {"xmin": 1, "xmax": 0}
-_ROLES_2D = {"xmin": 1, "xmax": 0, "ymin": 1, "ymax": 0}
+_ROLES_1D = {Face(0, -1): 1, Face(0, +1): 0}
+_ROLES_2D = {Face(0, -1): 1, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 0}
 _UP = float(np.nextafter(1.0, 2.0))
 
 
-def _face_roles(roles=None, inventory=("xmin", "xmax")) -> FaceRoles:
-    return FaceRoles.over(inventory, dict(_ROLES_1D if roles is None else roles), "test", coord=_SLAB)
+def _face_roles(roles=None, box=None) -> FaceRoles:
+    return FaceRoles.over(Box((0.0,), (1.0,)) if box is None else box, dict(_ROLES_1D if roles is None else roles), "test", coord=_SLAB)
 
 
 def _m1(coord=_SLAB, edges=(0.5, 1.0, 2.0), volumes=None, region_ids=(0, 1), region_materials=(0, 1), roles=None) -> Mesh1D:
@@ -94,16 +96,16 @@ _FACE_ROLES = Entry(
     cls=FaceRoles, base=_face_roles, parts=("items",), fields_are_parts=False,
     perturb={
         "items": (
-            leg("a tag changed", lambda: _face_roles({"xmin": 1, "xmax": 2})),
-            leg("the tags swapped between faces", lambda: _face_roles({"xmin": 0, "xmax": 1})),
-            leg("a deck for the tag", lambda: _face_roles({"xmin": MirrorDeck(), "xmax": 0})),
-            leg("a face dropped", lambda: _face_roles({"xmax": 0}, inventory=("xmax",))),
+            leg("a tag changed", lambda: _face_roles({Face(0, -1): 1, Face(0, +1): 2})),
+            leg("the tags swapped between faces", lambda: _face_roles({Face(0, -1): 0, Face(0, +1): 1})),
+            leg("a deck for the tag", lambda: _face_roles({Face(0, -1): MirrorDeck(), Face(0, +1): 0})),
+            leg("a face dropped", lambda: FaceRoles(((Face(0, +1), 0),))),
         ),
     },
     pairs=(
         ("two builds", _face_roles, _face_roles),
-        ("item order", _face_roles, lambda: FaceRoles((("xmax", 0), ("xmin", 1)))),
-        ("numpy tags", _face_roles, lambda: _face_roles({"xmin": np.int64(1), "xmax": np.int32(0)})),
+        ("item order", _face_roles, lambda: FaceRoles(((Face(0, +1), 0), (Face(0, -1), 1)))),
+        ("numpy tags", _face_roles, lambda: _face_roles({Face(0, -1): np.int64(1), Face(0, +1): np.int32(0)})),
     ),
 )
 
@@ -128,13 +130,13 @@ _MESH1D = Entry(
         # R7b2.0.5 in test_mesh1d_regions.py (two regions of one material relabelled).
         "region_ids": (leg("two labels swapped, the map with them", lambda: _m1(region_ids=(1, 0), region_materials=(1, 0)), "region_materials"),),
         "region_materials": (leg("a region's material", lambda: _m1(region_materials=(0, 2))),),
-        "face_roles": (leg("the outer tag", lambda: _m1(roles={"xmin": 1, "xmax": 2})),),
+        "face_roles": (leg("the outer tag", lambda: _m1(roles={Face(0, -1): 1, Face(0, +1): 2})),),
     },
     pairs=(
         ("two builds", _m1, _m1),
         ("edges as a tuple vs an array", _m1, lambda: _m1(edges=np.array([0.5, 1.0, 2.0]))),
         ("the mesher vs the constructor", _m1, _meshed),
-        ("numpy-integer tags", _m1, lambda: _m1(roles={"xmin": np.int64(1), "xmax": np.int64(0)})),
+        ("numpy-integer tags", _m1, lambda: _m1(roles={Face(0, -1): np.int64(1), Face(0, +1): np.int64(0)})),
     ),
 )
 
@@ -144,7 +146,7 @@ _MESH2D = Entry(
         "edges_x": (leg("an interior edge", lambda: _m2(edges_x=(0.5, 1.5, 2.0))),),
         "edges_y": (leg("the top edge", lambda: _m2(edges_y=(0.0, 2.0))),),
         "mat_map": (leg("a material id", lambda: _m2(mat_map=((0,), (2,)))),),
-        "face_roles": (leg("one role", lambda: _m2(roles={**_ROLES_2D, "ymax": 3})),),
+        "face_roles": (leg("one role", lambda: _m2(roles={**_ROLES_2D, Face(1, +1): 3})),),
         "coord": (leg("cylinder", lambda: _m2(coord=_CYL)),),
     },
     pairs=(

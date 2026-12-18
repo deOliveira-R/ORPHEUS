@@ -118,6 +118,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from scipy.linalg import lu_factor, lu_solve
 
+from orpheus.geometry.face import Face
 from orpheus.numerics.operator import LinearOperator
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.transport.fields.cross_section_field import CrossSectionField
@@ -228,7 +229,7 @@ class DSALowOrderSystem:  # concept: EXT:coarse-correction | role: component | k
         # excluded by FAMILY, not by its current q: its inflow is a free parameter the low-order edge system has no row for, so
         # admitting it on its zero linear image (a ZeroMap, whose ``is_vacuum`` is True) would build a Marshak row and silently drop
         # the source (read from the binding: the realized operator is the linear part only).
-        faces = (problem.bc["xmin"], problem.bc["xmax"])
+        faces = (problem.bc[Face(0, -1)], problem.bc[Face(0, +1)])
         unsupported = sorted({
             repr(face) for name, face in problem.bc.items()
             if name in problem.binding.sources
@@ -557,7 +558,7 @@ class DSACorrection(LinearOperator["FullField", "FullField"]):  # concept: EXT:c
         *,
         full_field_space: "DirectSumSpace",
         angular_bulk_space: "TensorSpace",
-        angular_trace: "DirectSumSpace[str, TensorSpace]",
+        angular_trace: "DirectSumSpace[Face, TensorSpace]",
         scattering_order: int = 0,
     ):
         self._low_order = low_order
@@ -709,10 +710,10 @@ class DSACorrection(LinearOperator["FullField", "FullField"]):  # concept: EXT:c
         # contribution was naming the space — bound here instead).
         trace = AngularBoundaryFlux(
             values=self._angular_trace.layout.pack({
-                "xmin": np.broadcast_to(
+                Face(0, -1): np.broadcast_to(
                     f0_edges[None, :, 0] / self._sum_w, (n_ord, ng)
                 ).copy(),
-                "xmax": np.broadcast_to(
+                Face(0, +1): np.broadcast_to(
                     f0_edges[None, :, -1] / self._sum_w, (n_ord, ng)
                 ).copy(),
             }),

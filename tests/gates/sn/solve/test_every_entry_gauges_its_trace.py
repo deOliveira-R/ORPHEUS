@@ -76,7 +76,7 @@ from orpheus.numerics.evidence import Measured
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.mesh import Mesh2D
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solver as solver_module
 from orpheus.sn.operators.loss_kernel_gauge import (
@@ -90,6 +90,7 @@ from orpheus.sn.solver import (
 )
 from orpheus.mesh import AxisMesh
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 _R = MirrorDeck()
 _QUAD = Quadrature.level_symmetric(sn_order=4)
@@ -115,7 +116,7 @@ def _reflective_mesh2d(cells):
         edges_x=np.linspace(0.0, 1.0, cells[0] + 1),
         edges_y=np.linspace(0.0, 2.0, cells[1] + 1),
         mat_map=np.zeros(cells, dtype=int),
-        face_roles={"xmin": _R, "xmax": _R, "ymin": _R, "ymax": _R},
+        face_roles={Face(0, -1): _R, Face(0, +1): _R, Face(1, -1): _R, Face(1, +1): _R},
     )
 
 
@@ -144,7 +145,7 @@ def _currents(solution, problem) -> dict[tuple[str, str], float]:
                1: np.asarray(problem.quad.mu_y, dtype=float)}
     out: dict[tuple[str, str], float] = {}
     for face in problem.angular_trace.summand_labels:
-        axis, _ = face_normal(face)
+        axis, _ = (face.axis, face.sign)
         block = trace_face_block(problem.angular_trace, trace, face)
         per_ordinate = block.reshape(block.shape[0], -1).sum(1)
         for component in (0, 1):

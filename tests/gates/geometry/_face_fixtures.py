@@ -19,15 +19,16 @@ from typing import Any
 
 from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
 from orpheus.geometry.colouring import colouring_symmetry
+from orpheus.geometry.face import Face
 
 _CART = CoordSystem.CARTESIAN
 _CYL = CoordSystem.CYLINDRICAL
 
 #: (coord, first-axis edges, the first-axis faces written by hand).
 FIRST_AXIS = {
-    "slab": (_CART, (0.0, 1.0, 2.0), ("xmin", "xmax")),
-    "solid-cylinder": (_CYL, (0.0, 0.5, 1.0), ("xmax",)),
-    "hollow-cylinder": (_CYL, (0.25, 0.5, 1.0), ("xmin", "xmax")),
+    "slab": (_CART, (0.0, 1.0, 2.0), (Face(0, -1), Face(0, +1))),
+    "solid-cylinder": (_CYL, (0.0, 0.5, 1.0), (Face(0, +1),)),
+    "hollow-cylinder": (_CYL, (0.25, 0.5, 1.0), (Face(0, -1), Face(0, +1))),
 }
 
 

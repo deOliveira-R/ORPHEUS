@@ -129,7 +129,7 @@ def _refuse_a_boundary_source(problem: "SNProblem", entry: str) -> None:
     admissibility k-solve reads the homogeneous pencil on purpose and does not
     pass through here.
     """
-    sourced = sorted(problem.binding.sources)
+    sourced = sorted(face.name for face in problem.binding.sources)
     if sourced:
         raise ValueError(
             f"{entry} poses an eigenvalue question, which has no source term, "

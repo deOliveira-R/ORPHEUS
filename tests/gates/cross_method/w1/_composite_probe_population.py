@@ -21,6 +21,7 @@ from __future__ import annotations
 import numpy as np
 
 from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap
+from orpheus.geometry.face import Face
 
 Key = tuple[str, str]
 
@@ -181,7 +182,7 @@ def gauge_problems() -> dict[str, object]:
         nx, ny = fx.BOX_CELLS[0], 3
         mesh = Mesh2D(
             edges_x=np.linspace(0.0, fx.BOX_EXTENTS[0], nx + 1), edges_y=np.linspace(0.0, fx.BOX_EXTENTS[1], ny + 1), mat_map=np.zeros((nx, ny), dtype=int),
-            face_roles={"xmin": 0, "xmax": 0, "ymin": 0, "ymax": 0})
+            face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0})
         out[f"gauge_box_{name}"] = SNProblem(
             mesh, Quadrature.level_symmetric(sn_order=4), {0: mixture}, scheme=None, scattering_order=0,
             boundary_conditions=fx.conditions_for(mesh, {0: WallCondition.specular(fx.SPECULAR_ALBEDO)}))

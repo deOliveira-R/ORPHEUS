@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -29,7 +30,7 @@ def _meshes():
 
 def _hand_area(mesh, face):
     if mesh.ndim == 1:
-        return np.asarray(mesh.areas[0] if face.sign < 0 else mesh.areas[-1], dtype=float)
+        return np.asarray(mesh.areas[0] if face.key.sign < 0 else mesh.areas[-1], dtype=float)
     return np.asarray(g.hand_face_area_cart2d_like(mesh, face.key), dtype=float)
 
 
@@ -56,7 +57,7 @@ def test_a_box_face_area_is_the_boundary_layer_volume_over_its_width() -> None:
         mesh = _meshes()[name]
         volumes = np.asarray(mesh.volumes, dtype=float).reshape(tuple(len(np.asarray(a.edges)) - 1 for a in mesh.axes))
         for face in trace_faces(mesh):
-            axis, last = face.axis_index, face.sign > 0
+            axis, last = face.key.axis, face.key.sign > 0
             edges = np.asarray(mesh.axes[axis].edges, dtype=float)
             width = edges[-1] - edges[-2] if last else edges[1] - edges[0]
             layer = np.take(volumes, -1 if last else 0, axis=axis)
@@ -75,11 +76,11 @@ def test_the_positions_are_the_face_cell_atoms_in_c_order() -> None:
         positions = np.asarray(face.positions)
         if positions.shape != (int(np.prod(face.cell_shape)), mesh.ndim):
             pytest.fail(f"{face.key}: positions has shape {positions.shape}")
-        transverse = [i for i in range(mesh.ndim) if i != face.axis_index]
+        transverse = [i for i in range(mesh.ndim) if i != face.key.axis]
         edges = [np.asarray(mesh.axes[i].edges, dtype=float) for i in range(mesh.ndim)]
         centre = {i: (edges[i][:-1] + edges[i][1:]) / 2 for i in transverse}
         want = np.empty(mesh.ndim)
-        want[face.axis_index] = edges[face.axis_index][-1] if face.sign > 0 else edges[face.axis_index][0]
+        want[face.key.axis] = edges[face.key.axis][-1] if face.key.sign > 0 else edges[face.key.axis][0]
         want[transverse[0]], want[transverse[1]] = centre[transverse[0]][0], centre[transverse[1]][1]
         if positions[1].tobytes() != want.tobytes():
             pytest.fail(f"{face.key}: the atom of slot (0, 1) is {positions[1]}, expected {want}")
@@ -98,15 +99,12 @@ def test_a_face_spec_has_content_identity_and_read_only_arrays() -> None:
     face = a[0]
     if not (isinstance(face, FaceSpec) and face == b[0] and hash(face) == hash(b[0])):
         pytest.fail("two builds of a face are not equal and hash-equal")
-    def _opposite(key: str) -> str:
-        return key[0] + ("max" if key.endswith("min") else "min")
-
     moved = np.array(face.positions)
     moved[0, 0] += 1.0
     for label, other in (
         ("a position", dataclasses.replace(face, positions=moved)),
         ("the measure", dataclasses.replace(face, measure=np.asarray(face.measure) * 2.0)),
-        ("the sign (the opposite face's key)", dataclasses.replace(face, key=_opposite(face.key))),
+        ("the sign (the opposite face's key)", dataclasses.replace(face, key=face.key.opposite)),
     ):
         if other == face:
             pytest.fail(f"a face differing in {label} compares equal")
@@ -116,20 +114,22 @@ def test_a_face_spec_has_content_identity_and_read_only_arrays() -> None:
 
 
 def test_the_axis_and_the_sign_of_a_face_are_read_from_its_key_and_stored_nowhere_else() -> None:
-    from orpheus.geometry.faces import face_normal
+    """On the 3-D box the section is the identity, so a face's normal is its key's axis and sign; the face stores neither beside the
+    key and its orbit space (the normal is a property read through the section, and the (r, z) row of
+    ``test_rz_frame.py`` is where the column differs from the axis)."""
     from orpheus.numerics.trace import FaceSpec
     from orpheus.transport.phase_spaces import trace_faces
 
     mesh = g.box3d_problem()
     for face in trace_faces(mesh):
-        if (face.axis_index, face.sign) != face_normal(face.key):
-            pytest.fail(f"{face.key}: (axis_index, sign) is not the normal of the key")
+        if face.normal != (face.key.axis, face.key.sign):
+            pytest.fail(f"{face.key}: the normal {face.normal} is not the key's axis and sign on the box")
     names = {f.name for f in dataclasses.fields(FaceSpec)}
-    if names & {"axis_index", "sign"}:
-        pytest.fail(f"FaceSpec stores {names & {'axis_index', 'sign'}} beside the key")
+    if names & {"axis_index", "sign", "normal"}:
+        pytest.fail(f"FaceSpec stores {names & {'axis_index', 'sign', 'normal'}} beside the key")
     face = trace_faces(mesh)[0]
     with pytest.raises(ValueError):
-        dataclasses.replace(face, key="north")
+        dataclasses.replace(face, key=Face.parse("north"))
 
 
 def test_a_non_integer_extent_of_the_cell_shape_is_refused_and_not_truncated() -> None:
@@ -140,7 +140,7 @@ def test_a_non_integer_extent_of_the_cell_shape_is_refused_and_not_truncated() -
         dataclasses.replace(face, cell_shape=(3.5, 2))
 
 
-@pytest.mark.parametrize("geometry, keys", [("slab", ("xmin", "xmax")), ("sphere", ("xmax",)), ("cylinder", ("xmax",)), ("hollow_sphere", ("xmax",))], ids=["slab", "sphere", "cylinder", "hollow_sphere"])
+@pytest.mark.parametrize("geometry, keys", [("slab", (Face(0, -1), Face(0, +1))), ("sphere", (Face(0, +1),)), ("cylinder", (Face(0, +1),)), ("hollow_sphere", (Face(0, +1),))], ids=["slab", "sphere", "cylinder", "hollow_sphere"])
 def test_the_traced_faces_of_a_curvilinear_body_are_its_outer_face_alone(geometry: str, keys: tuple[str, ...]) -> None:
     r"""A solid sphere or cylinder traces ``xmax`` alone (the pole at r = 0 is the angular closure's regularity condition, not a face), the slab traces both ends: an assertion on the face
     list of the mesh itself, the keys written out here (the bare material mesh, so no boundary condition of a problem names a face that the list could be checked against by a raise).

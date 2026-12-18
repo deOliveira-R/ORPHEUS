@@ -56,6 +56,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -106,7 +107,7 @@ def test_kinf_3d_equals_2d_equals_1d_homogeneous_reflective(ng_key) -> None:
             edges_x=np.linspace(0.0, 0.5, 3),
             edges_y=np.linspace(0.0, 0.75, 4),
             mat_map=np.zeros((2, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
         )),
         quad3, keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(_carrier2, _CONDITIONS),
     )
@@ -370,6 +371,6 @@ def test_axes_declared_laws_are_taken_verbatim() -> None:
         {face: ("vacuum" if isinstance(problem.bc[face], ZeroMap)
                 else "reflective" if isinstance(problem.bc[face], ScaledOrdinatePermutation) and problem.bc[face].alpha == 1.0
                 else type(problem.bc[face]).__name__) for face in problem.bc},
-        {"xmin": "vacuum", "xmax": "reflective", "ymin": "reflective",
-         "ymax": "vacuum", "zmin": "vacuum", "zmax": "vacuum"},
+        {Face(0, -1): "vacuum", Face(0, +1): "reflective", Face(1, -1): "reflective",
+         Face(1, +1): "vacuum", Face(2, -1): "vacuum", Face(2, +1): "vacuum"},
     )

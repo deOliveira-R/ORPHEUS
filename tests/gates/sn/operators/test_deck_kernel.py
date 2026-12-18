@@ -57,6 +57,7 @@ from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.geometry._geometry_oracles import direction_points, permutes
 from tests.gates.sn._test_helpers import face_method_space
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l1
 
@@ -65,8 +66,8 @@ _NG = 2
 #: The measured witness tolerance for a rotation deck (see the module docstring). The mirror and the wrap are asserted bit-exact.
 _ROTATION_ATOL = 1e-15
 
-_X_FACES = ("xmin", "xmax")
-_XY_FACES = ("xmin", "xmax", "ymin", "ymax")
+_X_FACES = (Face(0, -1), Face(0, +1))
+_XY_FACES = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
 
 
 #: ``name -> (factory, layout_faces)``.
@@ -216,12 +217,12 @@ class TestTheGatherIsThePreimage:
     ) -> None:
         """`[M]` residual exactly 0.0 — a signed permutation is IEEE-exact."""
         quad, _, method_space, gamma_out, nodes = _deck_fixture(
-            case, face="xmin", domain_face="xmin"
+            case, face=Face(0, -1), domain_face=Face(0, -1)
         )
         motion = _mirror("x")
         kernel = _kernel(quad, method_space, gamma_out, motion=motion,
-                         face="xmin", domain_face="xmin", law_key="reflective")
-        inflow = _inflow(method_space, "xmin")
+                         face=Face(0, -1), domain_face=Face(0, -1), law_key="reflective")
+        inflow = _inflow(method_space, Face(0, -1))
         gather = _global_gather(kernel, gamma_out)
         np.testing.assert_array_equal(
             nodes[gather],
@@ -242,14 +243,14 @@ class TestTheGatherIsThePreimage:
         partner face feeds ordinate ``n`` here, at the SAME angle.
         """
         quad, _, method_space, gamma_out, nodes = _deck_fixture(
-            case, face="xmin", domain_face="xmax"
+            case, face=Face(0, -1), domain_face=Face(0, +1)
         )
         kernel = _kernel(
             quad, method_space, gamma_out,
             motion=RigidMotion.translation_by([1.0, 0.0, 0.0]),
-            face="xmin", domain_face="xmax", law_key="periodic",
+            face=Face(0, -1), domain_face=Face(0, +1), law_key="periodic",
         )
-        inflow = _inflow(method_space, "xmin")
+        inflow = _inflow(method_space, Face(0, -1))
         gather = _global_gather(kernel, gamma_out)
         np.testing.assert_array_equal(nodes[gather], nodes[inflow])
 
@@ -270,12 +271,12 @@ class TestTheGatherIsThePreimage:
         why the discrimination has its own row below.
         """
         quad, _, method_space, gamma_out, nodes = _deck_fixture(
-            case, face="xmin", domain_face="ymin"
+            case, face=Face(0, -1), domain_face=Face(1, -1)
         )
         motion = _rotation_90()
         kernel = _kernel(quad, method_space, gamma_out, motion=motion,
-                         face="xmin", domain_face="ymin", law_key="sector")
-        inflow = _inflow(method_space, "xmin")
+                         face=Face(0, -1), domain_face=Face(1, -1), law_key="sector")
+        inflow = _inflow(method_space, Face(0, -1))
         gather = _global_gather(kernel, gamma_out)
         np.testing.assert_allclose(
             nodes[gather],
@@ -333,11 +334,11 @@ class TestTheGatherIsThePreimage:
             f"when 4 | n_phi; this fixture cannot host the keystone"
         )
         quad, _, method_space, gamma_out, _ = _deck_fixture(
-            case, face="xmin", domain_face="ymin"
+            case, face=Face(0, -1), domain_face=Face(1, -1)
         )
         kernel = _kernel(quad, method_space, gamma_out, motion=_rotation_90(),
-                         face="xmin", domain_face="ymin", law_key="sector")
-        inflow = _inflow(method_space, "xmin")
+                         face=Face(0, -1), domain_face=Face(1, -1), law_key="sector")
+        inflow = _inflow(method_space, Face(0, -1))
         level, p = np.divmod(inflow, n_phi)
         expected_global = level * n_phi + (p - n_phi // 4) % n_phi
         np.testing.assert_array_equal(
@@ -361,10 +362,10 @@ class TestTheGatherIsThePreimage:
         the two sides are different expressions.
         """
         quad, _, method_space, gamma_out, _ = _deck_fixture(
-            case, face="xmin", domain_face="ymin"
+            case, face=Face(0, -1), domain_face=Face(1, -1)
         )
         kernel = _kernel(quad, method_space, gamma_out, motion=_rotation_90(),
-                         face="xmin", domain_face="ymin", law_key="sector")
+                         face=Face(0, -1), domain_face=Face(1, -1), law_key="sector")
         gather = _global_gather(kernel, gamma_out)
         expected_local = np.searchsorted(
             np.sort(np.asarray(gamma_out.indices)), gather
@@ -394,10 +395,10 @@ class TestTheGatherIsThePreimage:
         this row says so.
         """
         quad, _, method_space, gamma_out, _ = _deck_fixture(
-            case, face="xmin", domain_face="ymin"
+            case, face=Face(0, -1), domain_face=Face(1, -1)
         )
         kernel = _kernel(quad, method_space, gamma_out, motion=_rotation_90(),
-                         face="xmin", domain_face="ymin", law_key="sector")
+                         face=Face(0, -1), domain_face=Face(1, -1), law_key="sector")
         np.testing.assert_array_equal(kernel.perm, np.arange(kernel.n))
 
     # -- the discrimination itself ----------------------------------------
@@ -422,11 +423,11 @@ class TestTheGatherIsThePreimage:
         sector consumer (#178).
         """
         quad, _, method_space, gamma_out, nodes = _deck_fixture(
-            case, face="xmin", domain_face="ymin"
+            case, face=Face(0, -1), domain_face=Face(1, -1)
         )
         pi = permutes(_linear_part(_rotation_90()), nodes, atol=1e-13)
         assert pi is not None
-        inflow = _inflow(method_space, "xmin")
+        inflow = _inflow(method_space, Face(0, -1))
         forward = pi.indices[inflow]
         backward = pi.inverse().indices[inflow]
         assert not np.array_equal(forward, backward), (

@@ -26,11 +26,11 @@ def test_the_angular_axis_carries_the_face_form_and_each_view_restricts_it(rule:
         summand = trace.summand(face.key)
         angular = summand.factor("angular")
         form = np.asarray(angular.axis.form.weights)
-        expected = g.hand_face_form(q, face.axis_index)
+        expected = g.hand_face_form(q, face.normal[0])
         if form.tobytes() != expected.tobytes():
             pytest.fail(f"{rule} {face.key}: the angular form is not |c| w byte for byte")
         kernel = tuple(int(i) for i in angular.sk.K.indices)
-        if kernel != g.hand_tangential(q, face.axis_index):
+        if kernel != g.hand_tangential(q, face.normal[0]):
             pytest.fail(f"{rule} {face.key}: the kernel {kernel} is not the exact zero set of the form")
         half = g.half_of(q, face)
         for name, view_of, indices in (("outflow", outflow, g.hand_outflow(q, face.key)), ("inflow", inflow, g.hand_inflow(q, face.key))):

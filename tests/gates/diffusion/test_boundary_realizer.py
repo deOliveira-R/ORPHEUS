@@ -40,6 +40,7 @@ from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.operator import IdentityOperator, ZeroOperator
 from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryRefused, FaceSite, RefusalAxis, WallCondition
+from orpheus.geometry.face import Face
 
 # V&V LEVELS — B0.3 REPAIR (2026-07-30). This file used to carry a module-level ``pytestmark = [pytest.mark.foundation]`` blanket
 # while ``TestRulingThreeSemantics`` also carried ``@pytest.mark.l0``. The two stack, so all FOUR tests in that class resolved with
@@ -48,7 +49,7 @@ from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryRef
 # term-level physics claims against the P1 partial-current dictionary (J⁻ = 0 for vacuum, φ_Γ = 2(J⁺+J⁻) = 0 for zero-flux,
 # J⁺ − J⁻ = 0 for a mirror, J⁻ ≥ 0 for the physical sub-family).
 
-_SITE = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+_SITE = FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
 
 
 @pytest.fixture
@@ -254,8 +255,8 @@ class TestDiffusionMethodSpace:
         cached scalar trace, the single source), and the method space
         holds no mesh."""
         mesh = self._mesh()
-        ms = DiffusionMethodSpace.for_face(trace=mesh.scalar_trace, face="xmax")
-        assert ms.face == "xmax"
+        ms = DiffusionMethodSpace.for_face(trace=mesh.scalar_trace, face=Face(0, +1))
+        assert ms.face == Face(0, +1)
         assert ms.trace is mesh.scalar_trace
         assert not hasattr(ms, "mesh")
 
@@ -264,9 +265,9 @@ class TestDiffusionMethodSpace:
         the mirror of SN's for_face deriving (and thereby validating)
         per-face indices from its trace."""
         with pytest.raises(ValueError, match="ymax"):
-            DiffusionMethodSpace.for_face(trace=self._mesh().scalar_trace, face="ymax")
+            DiffusionMethodSpace.for_face(trace=self._mesh().scalar_trace, face=Face(1, +1))
 
     def test_frozen(self):
         ms = DiffusionMethodSpace()
         with pytest.raises(AttributeError):
-            ms.face = "xmin"  # type: ignore[misc]
+            ms.face = Face(0, -1)  # type: ignore[misc]

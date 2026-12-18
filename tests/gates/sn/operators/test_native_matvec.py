@@ -93,6 +93,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -160,7 +161,7 @@ def _uniform_flux(problem: SNProblem, value: float = 1.0) -> TimedFullField:
         interior=AngularFlux, boundary=AngularBoundaryFlux, space=problem.full_field_space,
     )
     state.interior.values[:] = value
-    for face in ("xmin", "xmax"):
+    for face in (Face(0, -1), Face(0, +1)):
         if face in state.boundary.layout.blocks:
             state.boundary.face_view(face)[:] = value
     # #282 route (a) → B.2d: the CONSISTENT ψ½ seed for a per-ordinate flat
@@ -195,10 +196,10 @@ class TestZeroInputZeroOutput:
         )
         # Face residual at outflow positions = (WDD-propagated 0) - (stored 0)
         # = 0; at inflow positions = 0 by default.  Whole array zero.
-        xmax_view = result.boundary.face_view("xmax")
+        xmax_view = result.boundary.face_view(Face(0, +1))
         np.testing.assert_array_equal(xmax_view, np.zeros_like(xmax_view))
-        if "xmin" in result.boundary.layout.blocks:
-            xmin_view = result.boundary.face_view("xmin")
+        if Face(0, -1) in result.boundary.layout.blocks:
+            xmin_view = result.boundary.face_view(Face(0, -1))
             np.testing.assert_array_equal(xmin_view, np.zeros_like(xmin_view))
 
 
@@ -297,9 +298,9 @@ class TestLinearity:
         def _random_state() -> TimedFullField:
             state = TimedFullField.zeros(interior=AngularFlux, boundary=AngularBoundaryFlux, space=problem.full_field_space)
             state.interior.values[:] = rng.standard_normal((N, ng, *problem.spatial_shape))
-            state.boundary.face_view("xmax")[:] = rng.standard_normal((N, ng))
-            if "xmin" in state.boundary.layout.blocks:
-                state.boundary.face_view("xmin")[:] = rng.standard_normal((N, ng))
+            state.boundary.face_view(Face(0, +1))[:] = rng.standard_normal((N, ng))
+            if Face(0, -1) in state.boundary.layout.blocks:
+                state.boundary.face_view(Face(0, -1))[:] = rng.standard_normal((N, ng))
             return state
 
         # ψ + φ with random face state too — linearity must hold
@@ -312,14 +313,14 @@ class TestLinearity:
         # M(αψ + βφ)
         sum_psi = TimedFullField.zeros(interior=AngularFlux, boundary=AngularBoundaryFlux, space=problem.full_field_space)
         sum_psi.interior.values[:] = alpha * psi.interior.values + beta * phi.interior.values
-        sum_psi.boundary.face_view("xmax")[:] = (
-            alpha * psi.boundary.face_view("xmax")
-            + beta * phi.boundary.face_view("xmax")
+        sum_psi.boundary.face_view(Face(0, +1))[:] = (
+            alpha * psi.boundary.face_view(Face(0, +1))
+            + beta * phi.boundary.face_view(Face(0, +1))
         )
-        if "xmin" in sum_psi.boundary.layout.blocks:
-            sum_psi.boundary.face_view("xmin")[:] = (
-                alpha * psi.boundary.face_view("xmin")
-                + beta * phi.boundary.face_view("xmin")
+        if Face(0, -1) in sum_psi.boundary.layout.blocks:
+            sum_psi.boundary.face_view(Face(0, -1))[:] = (
+                alpha * psi.boundary.face_view(Face(0, -1))
+                + beta * phi.boundary.face_view(Face(0, -1))
             )
         m_sum = _LC_matvec(sum_psi, sigma_t, problem=problem)
 
@@ -334,9 +335,9 @@ class TestLinearity:
             err_msg=f"{name}: linearity violated on cell slot",
         )
         np.testing.assert_allclose(
-            m_sum.boundary.face_view("xmax"),
-            alpha * m_psi.boundary.face_view("xmax")
-            + beta * m_phi.boundary.face_view("xmax"),
+            m_sum.boundary.face_view(Face(0, +1)),
+            alpha * m_psi.boundary.face_view(Face(0, +1))
+            + beta * m_phi.boundary.face_view(Face(0, +1)),
             rtol=1e-12, atol=1e-13,
             err_msg=f"{name}: linearity violated on xmax_face",
         )
@@ -371,7 +372,7 @@ class TestOutputShape:
             problem.quad.n_ordinates, problem.ng, *problem.spatial_shape,
         )
         # Outer face: (N, ng) for every geometry.
-        assert result.boundary.face_view("xmax").shape == (
+        assert result.boundary.face_view(Face(0, +1)).shape == (
             problem.quad.n_ordinates, problem.ng,
         )
         # Inner face: (N, ng) for slab; absent for curvilinear.
@@ -381,12 +382,12 @@ class TestOutputShape:
         # this branch silently mean "slab" for every mesh once the field
         # went away.
         if problem.is_cartesian:
-            assert "xmin" in result.boundary.layout.blocks
-            assert result.boundary.face_view("xmin").shape == (
+            assert Face(0, -1) in result.boundary.layout.blocks
+            assert result.boundary.face_view(Face(0, -1)).shape == (
                 problem.quad.n_ordinates, problem.ng,
             )
         else:
-            assert "xmin" not in result.boundary.layout.blocks
+            assert Face(0, -1) not in result.boundary.layout.blocks
 
 
 # ── Pin 5: face residual zero at non-outflow ────────────────────────
@@ -425,11 +426,11 @@ class TestFaceResidualMask:
         psi.interior.values[:] = rng.standard_normal(
             (problem.quad.n_ordinates, ng, *problem.spatial_shape),
         )
-        psi.boundary.face_view("xmax")[:] = rng.standard_normal(
+        psi.boundary.face_view(Face(0, +1))[:] = rng.standard_normal(
             (problem.quad.n_ordinates, ng),
         )
-        if "xmin" in psi.boundary.layout.blocks:
-            psi.boundary.face_view("xmin")[:] = rng.standard_normal(
+        if Face(0, -1) in psi.boundary.layout.blocks:
+            psi.boundary.face_view(Face(0, -1))[:] = rng.standard_normal(
                 (problem.quad.n_ordinates, ng),
             )
 
@@ -439,8 +440,8 @@ class TestFaceResidualMask:
         eps = 1e-15
         inflow_outer = mu_x <= -eps  # μ_x < 0 = inflow at outer face
         np.testing.assert_array_equal(
-            result.boundary.face_view("xmax")[inflow_outer, :],
-            psi.boundary.face_view("xmax")[inflow_outer, :],
+            result.boundary.face_view(Face(0, +1))[inflow_outer, :],
+            psi.boundary.face_view(Face(0, +1))[inflow_outer, :],
             err_msg=(
                 f"{name}: outer-face inflow-ordinate output (μ_x < 0) is "
                 f"NOT the input ψ.inflow identity.  Post-extraction L_full "
@@ -463,10 +464,10 @@ class TestFaceResidualMask:
         psi.interior.values[:] = rng.standard_normal(
             (problem.quad.n_ordinates, ng, *problem.spatial_shape),
         )
-        psi.boundary.face_view("xmax")[:] = rng.standard_normal(
+        psi.boundary.face_view(Face(0, +1))[:] = rng.standard_normal(
             (problem.quad.n_ordinates, ng),
         )
-        psi.boundary.face_view("xmin")[:] = rng.standard_normal(
+        psi.boundary.face_view(Face(0, -1))[:] = rng.standard_normal(
             (problem.quad.n_ordinates, ng),
         )
 
@@ -477,8 +478,8 @@ class TestFaceResidualMask:
         # Inflow at xmin face: μ_x > 0 (right-going).
         inflow_inner = mu_x >= +eps
         np.testing.assert_array_equal(
-            result.boundary.face_view("xmin")[inflow_inner, :],
-            psi.boundary.face_view("xmin")[inflow_inner, :],
+            result.boundary.face_view(Face(0, -1))[inflow_inner, :],
+            psi.boundary.face_view(Face(0, -1))[inflow_inner, :],
             err_msg=(
                 "slab inner-face inflow-ordinate output (μ_x > 0) is NOT "
                 "the input ψ.inflow identity.  Post-extraction the inflow "
@@ -527,10 +528,10 @@ class TestTwoDCartesianRaises:
             mat_map=np.zeros((2, 2), dtype=int),
             coord=CoordSystem.CARTESIAN,
             face_roles={
-                "xmin": 0,
-                "xmax": 0,
-                "ymin": 0,
-                "ymax": 0,
+                Face(0, -1): 0,
+                Face(0, +1): 0,
+                Face(1, -1): 0,
+                Face(1, +1): 0,
             },
         )
         # A genuine-2-D quadrature is required: the y-faces need ordinates

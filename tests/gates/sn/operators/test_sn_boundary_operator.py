@@ -88,6 +88,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -166,10 +167,10 @@ def _sn_2d(nx: int = 4, ny: int = 4, ng: int = 2) -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((ny, nx), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=ng))
@@ -200,7 +201,7 @@ def _boundary_under_test(declared: WallCondition):
         mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
         boundary_conditions={0: declared, 1: WallCondition.vacuum()},
     )
-    return sn.bc["xmin"]
+    return sn.bc[Face(0, -1)]
 
 
 class TestBoundaryLeaves:
@@ -218,10 +219,10 @@ class TestBoundaryLeaves:
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.vacuum(), 1: WallCondition.uniform(2.5)},
         )
-        vacuum, prescribed = sn.bc["xmin"], sn.bc["xmax"]
+        vacuum, prescribed = sn.bc[Face(0, -1)], sn.bc[Face(0, +1)]
         assert type(prescribed) is type(vacuum)
         # one holder, so the content of the bound views is comparable: each operator is bound to its OWN face's half-traces.
-        for face, op in (("xmin", vacuum), ("xmax", prescribed)):
+        for face, op in ((Face(0, -1), vacuum), (Face(0, +1), prescribed)):
             assert op.domain == sn.method_space.outflow(face)
             assert op.codomain == sn.method_space.inflow(face)
         # …and the source amplitude is invisible here, which is the point: the LINEAR factor cannot depend on q.
@@ -393,20 +394,20 @@ class TestApply:
         # psi3 = psi with ONLY the xmin slot replaced (xmax slot identical to psi).
         b3 = replace(psi.boundary, values=psi.boundary.values.copy())
         psi3 = replace(psi, boundary=b3)
-        psi3.boundary.face_view("xmin")[:] = other.boundary.face_view("xmin")
+        psi3.boundary.face_view(Face(0, -1))[:] = other.boundary.face_view(Face(0, -1))
 
         out = B.apply(psi)
         out3 = B.apply(psi3)
         # xmax output unchanged — it depends only on the (identical) xmax input.
         np.testing.assert_array_equal(
-            out.boundary.face_view("xmax"),
-            out3.boundary.face_view("xmax"),
+            out.boundary.face_view(Face(0, +1)),
+            out3.boundary.face_view(Face(0, +1)),
         )
         # Sanity: the xmin perturbation actually changed the xmin output (else
         # the block-diagonal claim would be vacuous).
         assert not np.array_equal(
-            out.boundary.face_view("xmin"),
-            out3.boundary.face_view("xmin"),
+            out.boundary.face_view(Face(0, -1)),
+            out3.boundary.face_view(Face(0, -1)),
         )
 
 
@@ -507,7 +508,7 @@ class TestApplyTransposeCapability:
         """
 
         sn = _sn(CoordSystem.CARTESIAN, (_V, _R))
-        _n_inflow = sn.half_range("xmin").inflow.array().size
+        _n_inflow = sn.half_range(Face(0, -1)).inflow.array().size
 
         class _NoTransposeLaw(LinearOperator):
             # Honest per-axis predicates (the caps frozenset retired with
@@ -603,7 +604,7 @@ class TestTheFaceActionIsCOMPOSED:
         class _BWithSwappedDomains(SNBoundaryOperator):
             @property
             def _face_domains(self):
-                return {"xmin": "xmax", "xmax": "xmin"}
+                return {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)}
 
         with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):  # S2 n-ary wording
             _BWithSwappedDomains(sn).apply(_random_state(sn))
@@ -612,7 +613,7 @@ class TestTheFaceActionIsCOMPOSED:
         """The positive control (vv anti-#11): the same path, right wiring."""
         sn = self._slab()
         assert SNBoundaryOperator(sn)._face_domains == {
-            "xmin": "xmin", "xmax": "xmax",
+            Face(0, -1): Face(0, -1), Face(0, +1): Face(0, +1),
         }
         SNBoundaryOperator(sn).apply(_random_state(sn))  # MUST NOT raise
 
@@ -637,14 +638,14 @@ class TestTheFaceActionIsCOMPOSED:
         """
         sn = self._slab()
         method = sn.method_space
-        law = sn.bc["xmin"]
+        law = sn.bc[Face(0, -1)]
         # The right one composes...
-        assert (law @ method.restriction("xmin", "outflow")).codomain == (
-            method.inflow("xmin")
+        assert (law @ method.restriction(Face(0, -1), "outflow")).codomain == (
+            method.inflow(Face(0, -1))
         )
         # ...and the wrong one cannot be formed.
         with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):  # S2 n-ary wording
-            _ = law @ method.restriction("xmin", "inflow")
+            _ = law @ method.restriction(Face(0, -1), "inflow")
 
     @pytest.mark.parametrize("case_id", list(_CASES))
     def test_composing_changed_no_ARITHMETIC(self, case_id) -> None:
@@ -701,14 +702,14 @@ class TestTheFaceActionIsCOMPOSED:
         ``|Γ₊| == |Γ₋|``) — now cannot even be FORMED.
         """
         sn = TestPeriodicReadsThePartnerFace._periodic_slab()
-        law = sn.bc["xmin"]
+        law = sn.bc[Face(0, -1)]
         method = sn.method_space
-        assert law.domain == method.outflow("xmax")
-        assert law.codomain == method.inflow("xmin")
-        composed = law @ method.restriction("xmax", "outflow")
-        assert composed.codomain == method.inflow("xmin")
+        assert law.domain == method.outflow(Face(0, +1))
+        assert law.codomain == method.inflow(Face(0, -1))
+        composed = law @ method.restriction(Face(0, +1), "outflow")
+        assert composed.codomain == method.inflow(Face(0, -1))
         with pytest.raises(IncompatibleOperatorComposition):
-            law @ method.restriction("xmin", "outflow")
+            law @ method.restriction(Face(0, -1), "outflow")
 
 
 class TestNarrowedLawDomain:
@@ -953,25 +954,25 @@ class TestFaceRestrictedReflect:
         assert isinstance(boundary, AngularBoundaryFlux)
         mask = self._full_inflow_mask(sn)
         only_xmax = self._inflow_zeroed(sn, boundary)
-        mask.reflect_rows_inplace(only_xmax, ("xmax",))
+        mask.reflect_rows_inplace(only_xmax, (Face(0, +1),))
         full = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(full, tuple(full.layout.blocks))
-        xmax_inflow = sn.half_range("xmax").inflow.array()
-        xmin_inflow = sn.half_range("xmin").inflow.array()
+        xmax_inflow = sn.half_range(Face(0, +1)).inflow.array()
+        xmin_inflow = sn.half_range(Face(0, -1)).inflow.array()
         # Selected face: bit-identical to the whole-trace reflect (the exact
         # restriction — each target row is written independently from the
         # same input trace).
         np.testing.assert_array_equal(
-            only_xmax.face_view("xmax")[xmax_inflow], full.face_view("xmax")[xmax_inflow],
+            only_xmax.face_view(Face(0, +1))[xmax_inflow], full.face_view(Face(0, +1))[xmax_inflow],
         )
         # Unselected face: its inflow rows stay at the zero they were set to.
-        assert not only_xmax.face_view("xmin")[xmin_inflow].any(), (
+        assert not only_xmax.face_view(Face(0, -1))[xmin_inflow].any(), (
             "reflect_rows_inplace(faces=('xmax',)) emitted on the unselected "
             "xmin face — the restriction is not clean."
         )
         # Sanity: the selected face actually carries non-zero reflected inflow
         # (else the restriction claim would be vacuous).
-        assert only_xmax.face_view("xmax")[xmax_inflow].any()
+        assert only_xmax.face_view(Face(0, +1))[xmax_inflow].any()
 
     def test_subset_partitions_the_whole_trace_reflect(self) -> None:
         """Single-face reflects sum EXACTLY (on the inflow rows) to the
@@ -985,9 +986,9 @@ class TestFaceRestrictedReflect:
         full = self._inflow_zeroed(sn, boundary)
         mask.reflect_rows_inplace(full, tuple(full.layout.blocks))
         xmin_only = self._inflow_zeroed(sn, boundary)
-        mask.reflect_rows_inplace(xmin_only, ("xmin",))
+        mask.reflect_rows_inplace(xmin_only, (Face(0, -1),))
         xmax_only = self._inflow_zeroed(sn, boundary)
-        mask.reflect_rows_inplace(xmax_only, ("xmax",))
+        mask.reflect_rows_inplace(xmax_only, (Face(0, +1),))
         for face in full.layout.blocks:
             rows = sn.half_range(face).inflow.array()
             np.testing.assert_array_equal(
@@ -1036,7 +1037,7 @@ class TestPeriodicReadsThePartnerFace:
         """``_face_domains`` IS the block index — and it is the face-level
         trace digraph the SCC criterion (#324) needs."""
         B = SNBoundaryOperator(self._periodic_slab())
-        assert B._face_domains == {"xmin": "xmax", "xmax": "xmin"}
+        assert B._face_domains == {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)}
 
     def test_each_face_receives_its_PARTNERS_outflow(self) -> None:
         r"""The requirement: :math:`\gamma_-\psi|_f = \gamma_+\psi|_{f'}`.
@@ -1051,7 +1052,7 @@ class TestPeriodicReadsThePartnerFace:
         B = SNBoundaryOperator(sn)
         psi = _random_state(sn, seed=11)
         out = B.apply(psi)
-        for face, partner in (("xmin", "xmax"), ("xmax", "xmin")):
+        for face, partner in ((Face(0, -1), Face(0, +1)), (Face(0, +1), Face(0, -1))):
             got = out.boundary.face_view(face)[
                 sn.half_range(face).inflow.array()
             ]
@@ -1101,7 +1102,7 @@ class TestPeriodicReadsThePartnerFace:
         another problem into a vacuum one: the certification is now a guard on a mutated ``problem.bc``, not on a declaration.
         """
         sn = _sn(CoordSystem.CARTESIAN, (_V, _V))
-        sn.bc["xmin"] = self._periodic_slab().bc["xmin"]
+        sn.bc[Face(0, -1)] = self._periodic_slab().bc[Face(0, -1)]
         with pytest.raises(ValueError, match="not a permutation"):
             SNBoundaryOperator(sn)._face_domains
 

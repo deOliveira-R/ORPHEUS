@@ -12,7 +12,7 @@ whose content is stated in a frame the face does not supply (a prescribed inflow
 **The types.**
 
 * :class:`BoundaryCarrier` (a ``Protocol``): the object that owns the faces AND their colouring symmetry (decision 51;
-  the carrier ruling of 2026-10-23). ``face_roles`` is a ``Mapping[str, FaceRole]`` (the contract is what ``bind``
+  the carrier ruling of 2026-10-23). ``face_roles`` is a ``Mapping[Face, FaceRole]`` (the contract is what ``bind``
   reads: it iterates face to role; the tags predicate the meshes' ``tags`` properties read is the free function ``orpheus.geometry.deck.tags_of``; ``bind`` partitions the roles once) and
   ``symmetry`` is the colouring group of THE SAME faces. ``Mesh1D`` and ``Mesh2D`` conform with no edit (they store a
   ``FrozenMapping`` of roles), ``MaterialMesh`` conforms through ``roles_of_axes``. Passing the carrier,
@@ -63,7 +63,7 @@ from typing import Protocol, runtime_checkable
 
 from orpheus.geometry.colouring import Symmetries, UncomputedSymmetries
 from orpheus.geometry.deck import DeckTransformation, FaceRole
-from orpheus.geometry.faces import FACE_NAMES
+from orpheus.geometry.face import Face
 from orpheus.transport.boundary_conditions.condition import BoundaryCondition
 from orpheus.transport.boundary_conditions.declared import BoundaryConditions
 from orpheus.transport.boundary_conditions.errors import NonInvariantConditionError, UnboundTagError, UnusedConditionError
@@ -78,7 +78,7 @@ class BoundaryCarrier(Protocol):  # concept: mesh | role: interface | kind: set
     """The object that owns the faces and their colouring symmetry."""
 
     @property
-    def face_roles(self) -> Mapping[str, FaceRole]:
+    def face_roles(self) -> Mapping[Face, FaceRole]:
         """The face inventory with each face's role (a deck or a tag)."""
         ...
 
@@ -92,33 +92,33 @@ class BoundaryCarrier(Protocol):  # concept: mesh | role: interface | kind: set
 class Binding(ContentIdentity):  # concept: walllaw | role: weld | kind: element | welded: walllaw, role
     """The declared conditions joined to a carrier's faces: ``decks``, ``tags``, ``declared`` and the ``symmetry``."""
 
-    decks: FrozenMapping[str, DeckTransformation]
-    tags: FrozenMapping[str, int]
+    decks: FrozenMapping[Face, DeckTransformation]
+    tags: FrozenMapping[Face, int]
     declared: BoundaryConditions
     symmetry: Symmetries
 
     def __post_init__(self) -> None:
         if set(self.decks) & set(self.tags):
-            raise ValueError(f"Binding: the faces {sorted(set(self.decks) & set(self.tags))} are both a deck and a tag")
-        unknown = sorted(face for face in (*self.decks, *self.tags) if face not in FACE_NAMES)
+            raise ValueError(f"Binding: the faces {sorted(f.name for f in set(self.decks) & set(self.tags))} are both a deck and a tag")
+        unknown = [face for face in (*self.decks, *self.tags) if not isinstance(face, Face)]
         if unknown:
-            raise ValueError(f"Binding: {unknown} are not faces (the face names are {list(FACE_NAMES)})")
+            raise ValueError(f"Binding: {unknown!r} are not faces (a face is a Face; Face.parse reads a face name)")
         if set(self.tags.values()) != set(self.declared.tags):
             raise ValueError(f"Binding: the tags {sorted(set(self.tags.values()))} the faces carry are not the declared tags {sorted(self.declared.tags)}")
         _refuse_non_invariant(self.decks, self.tags, self.declared, self.symmetry)
 
     @property
-    def faces(self) -> tuple[str, ...]:
-        """Every face, decks and tagged faces merged, in the inventory order of ``FACE_NAMES``."""
+    def faces(self) -> tuple[Face, ...]:
+        """Every face, decks and tagged faces merged, in the order of :meth:`Face.all <orpheus.geometry.face.Face.all>`."""
         held = {*self.decks, *self.tags}
-        return tuple(face for face in FACE_NAMES if face in held)
+        return tuple(face for face in Face.all() if face in held)
 
-    def condition_of(self, face: str) -> BoundaryCondition:
+    def condition_of(self, face: Face) -> BoundaryCondition:
         """The condition of a tagged face: ``declared[tags[face]]``."""
         return self.declared[self.tags[face]]
 
     @property
-    def sources(self) -> FrozenMapping[str, InflowTerms]:
+    def sources(self) -> FrozenMapping[Face, InflowTerms]:
         """The tagged faces whose condition has a nonzero source, read through ``BoundaryCondition.source`` of every condition."""
         return FrozenMapping({face: self.condition_of(face).source for face in self.faces if face in self.tags and not self.condition_of(face).source.is_zero})
 
@@ -126,8 +126,8 @@ class Binding(ContentIdentity):  # concept: walllaw | role: weld | kind: element
 def bind(carrier: BoundaryCarrier, conditions: BoundaryConditions | Mapping[int, BoundaryCondition]) -> Binding:
     """Bind ``conditions`` to the faces of ``carrier``: the face-aware exact cover here, then the type's own checks (see the module docstring)."""
     declared = BoundaryConditions.of(conditions)
-    decks: dict[str, DeckTransformation] = {}
-    tags: dict[str, int] = {}
+    decks: dict[Face, DeckTransformation] = {}
+    tags: dict[Face, int] = {}
     for face, role in carrier.face_roles.items():
         if isinstance(role, DeckTransformation):
             decks[face] = role
@@ -135,7 +135,7 @@ def bind(carrier: BoundaryCarrier, conditions: BoundaryConditions | Mapping[int,
             tags[face] = role
     for face, tag in tags.items():
         if tag not in declared:
-            raise UnboundTagError(f"face {face!r} carries tag {tag} and no condition is declared for it", tag=tag, face=face)
+            raise UnboundTagError(f"face {face.name!r} carries tag {tag} and no condition is declared for it", tag=tag, face=face)
     carried = set(tags.values())
     for tag in declared:
         if tag not in carried:
@@ -143,7 +143,7 @@ def bind(carrier: BoundaryCarrier, conditions: BoundaryConditions | Mapping[int,
     return Binding(FrozenMapping(decks), FrozenMapping(tags), declared, carrier.symmetry)
 
 
-def _refuse_non_invariant(decks: Mapping[str, DeckTransformation], tags: Mapping[str, int], declared: BoundaryConditions, symmetry: Symmetries) -> None:
+def _refuse_non_invariant(decks: Mapping[Face, DeckTransformation], tags: Mapping[Face, int], declared: BoundaryConditions, symmetry: Symmetries) -> None:
     """Raise :class:`NonInvariantConditionError` for a condition that a non-identity element of the group does not fix.
 
     Also checks that each isometry acts on exactly the faces of the binding (a group of ANOTHER carrier is refused).
@@ -164,7 +164,7 @@ def _refuse_non_invariant(decks: Mapping[str, DeckTransformation], tags: Mapping
     held = {*decks, *tags}
     for isometry in symmetry.elements:
         if set(isometry.faces) != held:
-            raise ValueError(f"Binding: an isometry acts on the faces {sorted(isometry.faces)}, not on the faces {sorted(held)} of this binding (another carrier's group)")
+            raise ValueError(f"Binding: an isometry acts on the faces {sorted(face.name for face in isometry.faces)}, not on the faces {sorted(face.name for face in held)} of this binding (another carrier's group)")
         if isometry.is_identity:
             continue
         for tag, condition in declared.items():

@@ -67,6 +67,7 @@ from numpy.typing import NDArray
 from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE, net_current
 from orpheus.numerics.units import SCALAR_FLUX_UNITS, Unit
 from orpheus.transport.fields._bases import ScalarBoundaryField
+from orpheus.geometry.face import Face
 
 
 __all__ = ["ScalarBoundaryFlux"]
@@ -106,7 +107,7 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
 
     # ── Named component views (the P1 dictionary lives HERE) ──────────
 
-    def outflow_view(self, face: str) -> NDArray:
+    def outflow_view(self, face: "Face") -> NDArray:
         r"""``J⁺`` on ``face`` — shape ``(ng, *face_spatial)``, a VIEW.
 
         The outgoing partial current through the face's outward normal.
@@ -115,7 +116,7 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
         """
         return self.face_view(face)[HEMISPHERIC_HALF_RANGE.outflow.indices[0]]
 
-    def inflow_view(self, face: str) -> NDArray:
+    def inflow_view(self, face: "Face") -> NDArray:
         r"""``J⁻`` on ``face`` — shape ``(ng, *face_spatial)``, a VIEW.
 
         The incoming partial current (the BC datum: the albedo family
@@ -123,7 +124,7 @@ class ScalarBoundaryFlux(ScalarBoundaryField):  # concept: fluxsrc | role: twin 
         """
         return self.face_view(face)[HEMISPHERIC_HALF_RANGE.inflow.indices[0]]
 
-    def net_current(self, face: str) -> NDArray:
+    def net_current(self, face: "Face") -> NDArray:
         r"""Net OUTWARD current ``J = J⁺ − J⁻`` on ``face`` (a copy): the functional :func:`~orpheus.numerics.trace.net_current` of the face's summand read on
         :data:`~orpheus.numerics.trace.HEMISPHERIC_HALF_RANGE`, the one net current the angular trace's faces have too.
 

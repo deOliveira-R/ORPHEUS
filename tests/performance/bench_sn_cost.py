@@ -29,6 +29,7 @@ from orpheus.transport.fields import AngularSourceSink
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -65,10 +66,10 @@ class CompositionOverhead:
             edges_x=_graded_edges(2.0, nx, ratio=1.02), edges_y=_graded_edges(3.0, ny, ratio=1.03),
             mat_map=mat_map, coord=CoordSystem.CARTESIAN,
             face_roles={
-                "xmin": MirrorDeck(),
-                "xmax": 0,
-                "ymin": MirrorDeck(),
-                "ymax": 0,
+                Face(0, -1): MirrorDeck(),
+                Face(0, +1): 0,
+                Face(1, -1): MirrorDeck(),
+                Face(1, +1): 0,
             },
         )
         problem = SNProblem(
@@ -171,7 +172,7 @@ class SolverComponents:
         mesh = Mesh2D(
             edges_x=np.linspace(0, nx * delta, nx + 1), edges_y=np.linspace(0, ny * delta, ny + 1),
             mat_map=mat,
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         problem = SNProblem(mesh, Quadrature.lebedev(order=17), {2: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
         self.solver = SNSolver(problem)

@@ -41,6 +41,7 @@ from orpheus.transport.operators.isotropic_transfer import IsotropicFission
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 
 pytestmark = pytest.mark.foundation
@@ -77,7 +78,7 @@ def _mat_xs():
         edges_x=np.arange(_NX + 1, dtype=float),
         edges_y=np.arange(2, dtype=float),
         mat_map=mat_map,
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     return MaterialMesh(mesh, materials).mat_xs
 

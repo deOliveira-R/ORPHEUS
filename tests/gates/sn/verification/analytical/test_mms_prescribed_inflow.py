@@ -60,6 +60,7 @@ from tests.gates.sn._test_helpers import build_nonvacuum_fixed_source, volume_we
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 from tests.gates._exterior import conditions_for
 from tests.gates._reference_pairing import conditions_of
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``). The manufactured cases' meshes carry the one tag
@@ -193,7 +194,7 @@ def test_mms_prescribed_inflow_slab_converges_second_order(case_kind: str):
         )
 
         # (3) Inflow-honoured spot-check on the finest mesh.
-        for face, x_face in (("xmin", 0.0), ("xmax", case.slab_length)):
+        for face, x_face in ((Face(0, -1), 0.0), (Face(0, +1), case.slab_length)):
             inflow = sn_f.half_range(face).inflow.array()
             got = psi_f.boundary.face_view(face)[inflow, g]
             want = (case.A(x_face, g) + mu[inflow] * case.B(x_face, g)) / W
@@ -296,7 +297,7 @@ def test_sphere_nonvacuum_inflow_honoured_and_redistribution_live():
     mu = case.quadrature.mu_x
 
     # (1) inflow honoured at r=R (the sphere's only boundary face).
-    face = "xmax"
+    face = Face(0, +1)
     inflow = sn.half_range(face).inflow.array()
     got = psi.boundary.face_view(face)[inflow, 0]
     R = case.radius

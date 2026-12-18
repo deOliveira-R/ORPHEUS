@@ -51,6 +51,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryRefused, WallCondition
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.method import TransportMethod
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -109,10 +110,10 @@ class TestSharedRealizeBody:
         state-cone axis, without importing the diffusion type (the unregistered-unit door)."""
         with pytest.raises(BoundaryRefused, match=r"sn realizes .*; not ZeroFluxCondition \(STATE_CONE") as info:
             _sn_mesh(right=ZeroFluxCondition())
-        assert info.value.method == "sn" and info.value.face == "xmax"
+        assert info.value.method == "sn" and info.value.face == Face(0, +1)
 
     def test_diffusion_refuses_what_its_table_does_not_admit_naming_the_method(self):
         """A boundary source has no channel in diffusion (#656): the table of ``diffusion`` refuses it on the plumbing axis."""
         with pytest.raises(BoundaryRefused, match=r"diffusion realizes .*; not WallCondition \(PLUMBING") as info:
             _diffusion_mesh(right=WallCondition.uniform(1.0))
-        assert info.value.method == "diffusion" and info.value.face == "xmax"
+        assert info.value.method == "diffusion" and info.value.face == Face(0, +1)

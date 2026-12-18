@@ -205,7 +205,7 @@ def _radial_refusals(name: str):
         ("inner-on-a-solid-body", lambda: build((0.0, 2.0), (0,), outer=_LAW_A, inner=_LAW_B),
          ValueError, "the centre r = 0"),
         ("hollow-without-inner", lambda: build((0.5, 2.0), (0,), outer=_LAW_A),
-         ValueError, "inner surface, which needs its own role"),
+         ValueError, "inner surface of a hollow body does, and needs its own role"),
         ("none-outer", lambda: build((0.0, 2.0), (0,), outer=None), TypeError, "a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"),
         ("negative-radius", lambda: build((-0.5, 2.0), (0,), outer=_LAW_A),
          ValueError, "starts at r_0 >= 0"),

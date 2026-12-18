@@ -41,7 +41,6 @@ TAG_MARKS = ("ELEGANCE-DEBT[", "SCOPE-BOUNDARY[")
 DEFAULT_DW1_MODULE = "orpheus.geometry.spatial_group"
 PLANTED_PATH = "orpheus/geometry/_planted.py"
 FACE_MODULE = "orpheus/geometry/face.py"
-PARSER_MODULE = "orpheus/geometry/faces.py"
 CERTIFICATE_MODULE = "orpheus/reference/certificate.py"
 
 # DW2a: the members and tag strings of the coordinate word, and the two functions that are the parse edge.
@@ -56,7 +55,8 @@ PARSE_EDGE = frozenset({("orpheus/geometry/spatial_group.py", "group_of"),
 # DW2b: the attributes that relabel the coordinate word.
 RELABEL = frozenset({"kept_columns", "acts_on_kept_space", "is_cartesian", "is_curvilinear", "kept_axes",
                      "orbit_dimension", "orbit_rank", "radial_block_dimension"})
-# DW3: the face-name strings and the three functions of the string parser.
+# DW3: the face-name strings and the three functions of the retired string parser; the home of the strings, the typed face, is the one
+# module exempt (the parser's own module is deleted, so a parser re-created at its path is counted like any other call).
 FACE_STRINGS = frozenset({"xmin", "xmax", "ymin", "ymax", "zmin", "zmax"})
 FACE_PARSERS = frozenset({"face_normal", "face_name", "face_opposite"})
 # DW4: the routines that scan a partition without being a locator, and the home of the one locator.
@@ -575,7 +575,7 @@ def scan_dw3b(tree: Tree) -> Reading:
 
 def scan_dw3c(tree: Tree) -> Reading:
     found = [(rel, sum(1 for n in ast.walk(mod.syntax) if isinstance(n, ast.Call) and call_name(n) in FACE_PARSERS))
-             for rel, mod in tree.items() if rel not in (FACE_MODULE, PARSER_MODULE)]
+             for rel, mod in tree.items() if rel != FACE_MODULE]
     return Reading(sum(n for _, n in found), tuple(Member(rel, kind="site", number=n) for rel, n in found if n))
 
 

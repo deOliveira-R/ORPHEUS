@@ -22,6 +22,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, MirrorDeck
 from orpheus.mesh import Mesh2D
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -38,7 +39,7 @@ class TestMesh2D:
             edges_x=np.array([0.0, 1.0, 3.0]),
             edges_y=np.array([0.0, 0.5]),
             mat_map=np.array([[0], [1]]),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         np.testing.assert_allclose(mesh.dx, [1.0, 2.0])
         np.testing.assert_allclose(mesh.dy, [0.5])
@@ -48,7 +49,7 @@ class TestMesh2D:
             edges_x=np.array([0.0, 2.0]),
             edges_y=np.array([0.0, 3.0]),
             mat_map=np.array([[0]]),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         np.testing.assert_allclose(mesh.volumes, [[6.0]])
 
@@ -58,7 +59,7 @@ class TestMesh2D:
             edges_y=np.array([0.0, 5.0]),   # axial
             mat_map=np.array([[0]]),
             coord=CoordSystem.CYLINDRICAL,
-            face_roles={"xmax": 0, "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         np.testing.assert_allclose(mesh.volumes, [[np.pi * 5.0]])
 
@@ -68,7 +69,7 @@ class TestMesh2D:
             edges_x=np.array([0.0, 1.0, 2.0]),
             edges_y=np.array([0.0, 1.0, 2.0]),
             mat_map=mat_map,
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         np.testing.assert_array_equal(mesh.mat_ids, [0, 1, 2, 3])
 
@@ -77,7 +78,7 @@ class TestMesh2D:
             edges_x=np.linspace(0, 1, 4),
             edges_y=np.linspace(0, 1, 6),
             mat_map=np.zeros((3, 5), dtype=int),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         assert mesh.nx == 3
         assert mesh.ny == 5
@@ -87,7 +88,7 @@ class TestMesh2D:
             edges_x=np.array([0.0, 1.0]),
             edges_y=np.array([0.0, 1.0]),
             mat_map=np.array([[0]]),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         with pytest.raises(AttributeError):
             mesh.edges_x = np.array([0.0, 2.0])
@@ -98,7 +99,7 @@ class TestMesh2D:
                 edges_x=np.array([0.0, 1.0, 2.0]),
                 edges_y=np.array([0.0, 1.0]),
                 mat_map=np.array([[0, 1]]),  # should be (2, 1)
-                face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+                face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
             )
 
     def test_spherical_2d_raises(self):
@@ -108,5 +109,5 @@ class TestMesh2D:
                 edges_y=np.array([0.0, 1.0]),
                 mat_map=np.array([[0]]),
                 coord=CoordSystem.SPHERICAL,
-                face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+                face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
             )

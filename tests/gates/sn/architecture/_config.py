@@ -60,6 +60,7 @@ from orpheus.transport.full_field import FullField
 from orpheus.transport.operators.multiplication_operator import (
     MultiplicationOperator,
 )
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -119,10 +120,10 @@ def cart2d_seedless() -> SNProblem:
         mat_map=mat_map,
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": 0,
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): 0,
         },
     )
     return SNProblem(

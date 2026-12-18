@@ -76,6 +76,7 @@ from orpheus.transport.fields import AngularSourceSink
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -304,9 +305,9 @@ class TestReturnTypeContract:
         state = result.angular_flux
         assert isinstance(state, TimedFullField)
         # Sphere has xmax face only (no xmin face; pole at r=0).
-        assert "xmax" in state.boundary.layout.blocks
-        assert state.boundary.face_view("xmax").shape == (quad.n_ordinates, 1)
-        assert "xmin" not in state.boundary.layout.blocks  # sphere has no inner face
+        assert Face(0, +1) in state.boundary.layout.blocks
+        assert state.boundary.face_view(Face(0, +1)).shape == (quad.n_ordinates, 1)
+        assert Face(0, -1) not in state.boundary.layout.blocks  # sphere has no inner face
 
 
 # ── Pin 5: no legacy eq_map machinery — retired with D-J 2026-05-30

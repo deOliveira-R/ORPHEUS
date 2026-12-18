@@ -24,10 +24,11 @@ from orpheus.transport.boundary_conditions import (
     ZeroNetwork,
 )
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
-_SITE = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+_SITE = FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
 
 
 def test_a_registered_refusing_realizer_must_state_a_refusal() -> None:

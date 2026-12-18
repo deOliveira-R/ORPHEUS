@@ -80,6 +80,7 @@ from orpheus.transport.fields import (
     ScalarBoundarySourceSink,
     ScalarSourceSink,
 )
+from orpheus.geometry.face import Face
 
 # Per-class V&V marks (the stencil gate is l0 term-verification; the
 # rest foundation) — a file-level mark would conflict with the class
@@ -209,9 +210,9 @@ _NG, _NX = 2, 4
 _N_BULK = _NG * _NX
 # Trace flat layout, hand-transcribed from the crosswalk storage table
 # ((2, ng) slots C-raveled; faces in axis-ascending min/max order):
-_JP = {"xmin": [8, 9], "xmax": [12, 13]}     # J⁺ columns per group
-_JM = {"xmin": [10, 11], "xmax": [14, 15]}   # J⁻ columns per group
-_EDGE = {"xmin": 0, "xmax": _NX - 1}
+_JP = {Face(0, -1): [8, 9], Face(0, +1): [12, 13]}     # J⁺ columns per group
+_JM = {Face(0, -1): [10, 11], Face(0, +1): [14, 15]}   # J⁻ columns per group
+_EDGE = {Face(0, -1): 0, Face(0, +1): _NX - 1}
 
 
 def _hand_posed_loss(albedo_by_face: dict[str, float]) -> np.ndarray:
@@ -269,15 +270,15 @@ def _hand_posed_loss(albedo_by_face: dict[str, float]) -> np.ndarray:
 _CONFIGS = {
     "zero_flux/zero_flux": (
         (ZeroFluxCondition(), ZeroFluxCondition()),
-        {"xmin": -1.0, "xmax": -1.0},
+        {Face(0, -1): -1.0, Face(0, +1): -1.0},
     ),
     "reflective/marshak_vacuum": (
         (MirrorDeck(), WallCondition.vacuum()),
-        {"xmin": 1.0, "xmax": 0.0},
+        {Face(0, -1): 1.0, Face(0, +1): 0.0},
     ),
     "albedo(0.3)/reflective": (
         (WallCondition.white(0.3), MirrorDeck()),
-        {"xmin": 0.3, "xmax": 1.0},
+        {Face(0, -1): 0.3, Face(0, +1): 1.0},
     ),
 }
 
@@ -593,7 +594,7 @@ class TestDiffusionBoundaryOperator:
         B = DiffusionBoundaryOperator(mesh)
         out = B.apply(flux)
         np.testing.assert_array_equal(out.interior.values, 0.0)
-        for face, alb in (("xmin", 0.3), ("xmax", -1.0)):
+        for face, alb in ((Face(0, -1), 0.3), (Face(0, +1), -1.0)):
             slot = out.boundary.face_view(face)
             np.testing.assert_array_equal(slot[0], 0.0)      # no outflow emission
             np.testing.assert_allclose(

@@ -70,6 +70,7 @@ from tests.gates.sn._test_helpers import SN_TESTS_ROOT
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -105,10 +106,10 @@ def _homogeneous_reflective_2d(nx: int = 4, ny: int = 4) -> SNProblem:
         edges_y=np.linspace(0.0, 2.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -122,10 +123,10 @@ def _vacuum_2d(nx: int = 4, ny: int = 4) -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -550,16 +551,16 @@ class TestBoundaryResidual2DResponds:
         base = self._perturbable_state(problem, seed=7)
         pert = self._copy_state(base, problem)
         delta = 0.37
-        in_idx = problem.half_range("xmin").inflow.array()
-        pert.boundary.face_view("xmin")[in_idx] += delta
+        in_idx = problem.half_range(Face(0, -1)).inflow.array()
+        pert.boundary.face_view(Face(0, -1))[in_idx] += delta
 
         r_base = L.apply(base)
         r_pert = L.apply(pert)
 
         # (1) inflow-identity slot moves by exactly δ.
         dident = (
-            r_pert.boundary.face_view("xmin")[in_idx]
-            - r_base.boundary.face_view("xmin")[in_idx]
+            r_pert.boundary.face_view(Face(0, -1))[in_idx]
+            - r_base.boundary.face_view(Face(0, -1))[in_idx]
         )
         np.testing.assert_allclose(
             dident, delta, atol=1e-13,
@@ -597,16 +598,16 @@ class TestBoundaryResidual2DResponds:
         base = self._perturbable_state(problem, seed=7)
         pert = self._copy_state(base, problem)
         delta = 0.37
-        in_idx = problem.half_range("xmin").inflow.array()
-        out_idx = problem.half_range("xmin").outflow.array()
-        pert.boundary.face_view("xmin")[out_idx] += delta
+        in_idx = problem.half_range(Face(0, -1)).inflow.array()
+        out_idx = problem.half_range(Face(0, -1)).outflow.array()
+        pert.boundary.face_view(Face(0, -1))[out_idx] += delta
 
         r_base = L.apply(base)
         r_pert = L.apply(pert)
 
         dident = (
-            r_pert.boundary.face_view("xmin")[in_idx]
-            - r_base.boundary.face_view("xmin")[in_idx]
+            r_pert.boundary.face_view(Face(0, -1))[in_idx]
+            - r_base.boundary.face_view(Face(0, -1))[in_idx]
         )
         np.testing.assert_allclose(
             dident, 0.0, atol=1e-13,

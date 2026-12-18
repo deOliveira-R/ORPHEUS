@@ -26,6 +26,7 @@ from fractions import Fraction
 
 import numpy as np
 import pytest
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/geometry/test_domain.py"
 _A = f"{_THIS}::test_g7a_the_faces_are_the_box_faces_off_the_walls_of_w"
@@ -53,12 +54,12 @@ def _parts():
 
 #: The six rows of the face inventory: the factory call and the faces, by name, the domain must have.
 _INVENTORY = (
-    ("slab", lambda D: D.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=1), ("xmin", "xmax")),
-    ("solid cylinder", lambda D: D.cylinder((0.0, 1.0), (0,), outer=0), ("xmax",)),
-    ("hollow cylinder", lambda D: D.cylinder((0.5, 1.0), (0,), outer=0, inner=1), ("xmin", "xmax")),
-    ("solid sphere", lambda D: D.sphere((0.0, 1.0), (0,), outer=0), ("xmax",)),
-    ("hollow sphere", lambda D: D.sphere((0.5, 1.0), (0,), outer=0, inner=0), ("xmin", "xmax")),
-    ("pin cell (Wigner-Seitz)", lambda D: D.wigner_seitz_pin_cell(), ("xmax",)),
+    ("slab", lambda D: D.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=1), (Face(0, -1), Face(0, +1))),
+    ("solid cylinder", lambda D: D.cylinder((0.0, 1.0), (0,), outer=0), (Face(0, +1),)),
+    ("hollow cylinder", lambda D: D.cylinder((0.5, 1.0), (0,), outer=0, inner=1), (Face(0, -1), Face(0, +1))),
+    ("solid sphere", lambda D: D.sphere((0.0, 1.0), (0,), outer=0), (Face(0, +1),)),
+    ("hollow sphere", lambda D: D.sphere((0.5, 1.0), (0,), outer=0, inner=0), (Face(0, -1), Face(0, +1))),
+    ("pin cell (Wigner-Seitz)", lambda D: D.wigner_seitz_pin_cell(), (Face(0, +1),)),
 )
 
 
@@ -70,10 +71,10 @@ def test_g7a_the_faces_are_the_box_faces_off_the_walls_of_w(label, build, faces)
     Reddened by: listing the wall face (``_wall_faces`` empty)."""
     C, _, _, Domain, Face, box_domain = _parts()
     domain = build(Domain)
-    assert tuple(f.name for f in domain.roles) == faces
-    assert tuple(f.name for f in domain.faces) == faces
+    assert tuple(domain.roles) == faces
+    assert domain.faces == faces
     rz = box_domain(C.CYLINDRICAL, (0.0, 0.0), (1.0, 2.0), {Face(0, 1): 0, Face(1, -1): 0, Face(1, 1): 0})
-    assert tuple(f.name for f in rz.faces) == ("xmax", "ymin", "ymax")
+    assert rz.faces == (Face(0, +1), Face(1, -1), Face(1, +1))
     with pytest.raises(ValueError, match="carries no role"):
         box_domain(C.CYLINDRICAL, (0.0, 0.0), (1.0, 2.0), {Face(0, -1): 0, Face(0, 1): 0, Face(1, -1): 0, Face(1, 1): 0})
 
@@ -232,7 +233,7 @@ def test_g7g_the_symmetry_preserves_both_colourings_on_the_merged_partition() ->
     symmetric = Domain.slab((0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=0, right=0)
     sigma = RigidMotion.reflection(normal=[1.0], offset=2.0)
     assert symmetric.symmetry.contains_element(sigma)
-    assert {k.name: v.name for k, v in symmetric.face_permutation(sigma).items()} == {"xmin": "xmax", "xmax": "xmin"}
+    assert dict(symmetric.face_permutation(sigma)) == {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)}
     assert len(Domain.slab((0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=0, right=1).symmetry.elements) == 1
     pitch = 1.26
     for upper, order in (((pitch, pitch), 8), ((pitch, 1.5 * pitch), 4)):

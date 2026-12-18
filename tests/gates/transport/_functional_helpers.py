@@ -43,6 +43,7 @@ from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._phase_space_cases import slab_mesh  # noqa: F401  (re-exported: the one slab builder)
+from orpheus.geometry.face import Face
 
 
 # ───────────────────────────────────────────────────────────────────────
@@ -106,10 +107,10 @@ def cartesian_2d_mesh(nx: int = 5, ny: int = 3, ng: int = 2) -> MaterialMesh:
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))

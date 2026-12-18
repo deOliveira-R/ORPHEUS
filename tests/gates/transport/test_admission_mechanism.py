@@ -70,6 +70,7 @@ from orpheus.geometry.deck import MirrorDeck, TranslationDeck, pairing_of
 from tests.gates._content_identity_helpers import require
 from tests.gates.transport._admission_helpers import SITES, SPACE, Img, make_table, site, values
 from tests.gates.transport._boundary_conditions_helpers import bc, function_space, local, node, weights
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -307,7 +308,7 @@ def test_one_door() -> None:
 
         def __init__(self, admission):
             Exception.__init__(self, "refused in the body")
-            self.declaration, self.method, self.face, self.admission = None, "planted", "xmax", admission
+            self.declaration, self.method, self.face, self.admission = None, "planted", Face(0, +1), admission
 
     class SelfRefusing(bc.ResponseRealizer, table=planted, realizes=bc.SpecularChain):
         status = bc.Realized(True)
@@ -324,7 +325,7 @@ def test_one_door() -> None:
     with pytest.raises(bc.BoundaryRefused) as caught_error:
         t.realize(white, where, SPACE)
     err = caught_error.value
-    require(isinstance(err, bc.BoundaryError) and err.method == "mech" and err.face == "xmax", f"the error carries method {err.method!r}, face {err.face!r}")
+    require(isinstance(err, bc.BoundaryError) and err.method == "mech" and err.face == Face(0, +1), f"the error carries method {err.method!r}, face {err.face!r}")
     require(isinstance(err.admission, bc.Refused) and err.admission.axis is bc.RefusalAxis.PLUMBING and err.admission.issue == 653, f"the admission is {err.admission!r}")
     text = str(err)
     for fragment in ("mech realizes", "not WallCondition", "PLUMBING", err.admission.reason, "SpecularChain", "DiffuseChain", "ZeroNetwork", "InflowTerms"):
@@ -637,10 +638,10 @@ def test_face_site() -> None:
     """
     Cart, Cyl, Sph = CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL
     rows = [
-        (("xmin", Cart, 1), False, "CART"), (("xmax", Cart, 1), False, "CART"), (("ymax", Cart, 2), False, "CART"),
-        (("xmax", Cyl, 1), True, "RAD_OUTER"), (("xmax", Sph, 1), True, "RAD_OUTER"),
-        (("xmin", Cyl, 1), True, "RAD_INNER"), (("xmin", Sph, 1), True, "RAD_INNER"),
-        (("xmax", Cyl, 2), True, "RAD_OUTER"), (("ymin", Cyl, 2), False, "CART"), (("ymax", Cyl, 2), False, "CART"),
+        ((Face(0, -1), Cart, 1), False, "CART"), ((Face(0, +1), Cart, 1), False, "CART"), ((Face(1, +1), Cart, 2), False, "CART"),
+        ((Face(0, +1), Cyl, 1), True, "RAD_OUTER"), ((Face(0, +1), Sph, 1), True, "RAD_OUTER"),
+        ((Face(0, -1), Cyl, 1), True, "RAD_INNER"), ((Face(0, -1), Sph, 1), True, "RAD_INNER"),
+        ((Face(0, +1), Cyl, 2), True, "RAD_OUTER"), ((Face(1, -1), Cyl, 2), False, "CART"), ((Face(1, +1), Cyl, 2), False, "CART"),
     ]
     seen = set()
     for args, curved, klass in rows:
@@ -649,9 +650,9 @@ def test_face_site() -> None:
         require(s.site_class is bc.SiteClass[klass], f"{args}: site_class {s.site_class}, expected {klass}")
         seen.add(s.site_class.name)
     require(seen == {m.name for m in bc.SiteClass} == {"CART", "RAD_OUTER", "RAD_INNER"}, f"the classes are {sorted(m.name for m in bc.SiteClass)}, the rows saw {sorted(seen)}")
-    require(bc.FaceSite("xmax", Cart, 1) == bc.FaceSite("xmax", Cart, 1), "FaceSite is a value")
+    require(bc.FaceSite(Face(0, +1), Cart, 1) == bc.FaceSite(Face(0, +1), Cart, 1), "FaceSite is a value")
     with pytest.raises(dataclasses.FrozenInstanceError):
-        bc.FaceSite("xmax", Cart, 1).face = "xmin"  # type: ignore[misc]
+        bc.FaceSite(Face(0, +1), Cart, 1).face = Face(0, -1)  # type: ignore[misc]
 
 
 # ── (j) the source verb ──────────────────────────────────────────────────────
@@ -725,7 +726,7 @@ def test_an_embedded_source_is_admitted_at_site_level_and_a_bare_one_with_the_me
             raise AssertionError("not called")
 
     table.seal()
-    site_ = bc.FaceSite("xmin", CoordSystem.CARTESIAN, 1)
+    site_ = bc.FaceSite(Face(0, -1), CoordSystem.CARTESIAN, 1)
     method_space = object()
     table.admit(bc.WallCondition.uniform(1.0), site_, method_space)
     table.admit(bc.InflowTerms(1.0, ()), site_, method_space)

@@ -39,6 +39,7 @@ import pytest
 from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
 from orpheus.mesh import AxisCoord, AxisMesh, CellsByCount, Mesh1D, Mesher, RadialAxisMesh
 from orpheus.values.content import content_digest
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -51,7 +52,7 @@ _SLAB, _CYLINDER, _SPHERE = CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL, Coor
 
 def _mesh(region_ids=(0, 1, 2), region_materials=(0, 1, 0), edges=(0.0, 0.5, 1.5, 2.0), coord=_SLAB) -> Mesh1D:
     e = np.asarray(edges, dtype=float)
-    roles = {"xmax": 0} if coord is not _SLAB and e[0] == 0.0 else {"xmin": MirrorDeck() if coord is _SLAB else 1, "xmax": 0}
+    roles = {Face(0, +1): 0} if coord is not _SLAB and e[0] == 0.0 else {Face(0, -1): MirrorDeck() if coord is _SLAB else 1, Face(0, +1): 0}
     return Mesh1D(
         coord=coord, edges=e, volumes=coord.measure(e), region_ids=region_ids,
         region_materials=region_materials, face_roles=roles,
@@ -83,7 +84,7 @@ def test_r7b2_0_1_the_constructor_takes_the_labels() -> None:
     with pytest.raises(TypeError):
         Mesh1D(  # the retired spelling is the subject
             coord=_SLAB, edges=np.array([0.0, 1.0]), volumes=np.array([1.0]),
-            mat_ids=np.array([0]), face_roles={"xmin": 0, "xmax": 0},  # pyright: ignore[reportCallIssue]
+            mat_ids=np.array([0]), face_roles={Face(0, -1): 0, Face(0, +1): 0},  # pyright: ignore[reportCallIssue]
         )
 
 
@@ -288,6 +289,6 @@ def test_r7b2_0_7_with_distinct_cell_ids() -> None:
 def test_r7b2_0_7_replace_keeps_the_labels() -> None:
     """``dataclasses.replace(mesh, face_roles=...)``, the spelling 9 test sites use, keeps labels and map."""
     mesh = _mesh(region_ids=(2, 1, 0), region_materials=(4, 9, 3))
-    other = dataclasses.replace(mesh, face_roles={"xmin": 0, "xmax": 0})
+    other = dataclasses.replace(mesh, face_roles={Face(0, -1): 0, Face(0, +1): 0})
     np.testing.assert_array_equal(other.region_ids, mesh.region_ids)
     assert other.region_materials == mesh.region_materials

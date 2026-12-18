@@ -101,7 +101,7 @@ orpheus/
         sweep_graph.py       Upwind sweep dependency graph (octant wavefronts)
         operator.py          Typed transport operator algebra (L + C − S − F)
         geometry.py          Augmented SN mesh (SNMesh)
-        axis.py              Dimension-agnostic axis primitives (Axis1D, FaceLabel)
+        axis.py              Dimension-agnostic axis primitives (Axis1D, face_of_endpoint)
     moc/                     Method of characteristics (2D)
     mc/                      Monte Carlo with Woodcock delta tracking
     cp/                      Collision probability (slab + cylindrical)

@@ -24,6 +24,8 @@ import numpy as np
 import pytest
 
 from tests.gates.numerics.w1 import _tensor_probe as tp
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 pytestmark = pytest.mark.foundation
 
@@ -62,7 +64,7 @@ def face_trace() -> Any:
 
     positions = np.zeros((3, 2))
     positions[:, 1] = np.arange(3)
-    return trace_space((FaceSpec("xmin", (3,), np.ones(3), positions),), Quadrature.product(n_mu=4, n_phi=4), g.hand_energy_factor(2))
+    return trace_space((FaceSpec(Face(0, -1), (3,), np.ones(3), positions, space=hand_orbit_space(np.asarray(positions).shape[1])),), Quadrature.product(n_mu=4, n_phi=4), g.hand_energy_factor(2))
 
 
 def harmonic_head(order: int) -> Any:

@@ -20,9 +20,9 @@ Everything else a realizer reads is a function of the trace and of the key:
 
 * the face keys are :attr:`trace.summand_labels <orpheus.numerics.direct_sum.DirectSumSpace.summand_labels>`;
 * the half-range (:class:`~orpheus.numerics.tangential.HalfRange`) of a face is the partition of the rule's ordinates by the sign of
-  :math:`\sigma_f\,\mu_{a_f}`, where :math:`(a_f, \sigma_f)` is the outward normal read from the face's key
-  (:func:`~orpheus.geometry.faces.face_normal`): the face is the key of the summand, not a field of its axis; :meth:`~SNMethodSpace.half_range`
-  reads one by the face's key.
+  :math:`\sigma_f\,\Omega\cdot e_{c_f}`, where :math:`(c_f, \sigma_f)` is the outward normal the section of the face's orbit space names
+  (:attr:`FaceSpec.normal <orpheus.numerics.trace.FaceSpec.normal>`): the face is the key of the summand, not a field of its axis; :meth:`~SNMethodSpace.half_range`
+  reads one by the face (:class:`~orpheus.geometry.face.Face`).
 
 A half-range of the wrong sign, of another face, a missing one, a face set that differs from the trace's and a rule that differs from the
 trace's are therefore not refused: there is no argument to pass them by. The pair (summand, half-range) of a face is made in ONE place, here: the doors
@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Literal, assert_never
 
-from orpheus.geometry.faces import face_normal
+from orpheus.geometry.face import Face
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.tangential import half_range
 from orpheus.numerics.trace import cell_average_net_current, current, full, inflow, outflow
@@ -108,7 +108,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         self.__dict__["_trace"] = angular_trace_over_faces(self.faces, self.mesh, self.quadrature, self.scheme)
 
     @property
-    def trace(self) -> "DirectSumSpace[str, TensorSpace]":
+    def trace(self) -> "DirectSumSpace[Face, TensorSpace]":
         r"""The angular boundary trace of the problem's rule over its faces, minted by the constructor with the one builder, so a trace of another rule or of a scalar family cannot be passed.
 
         A property over the stored value, because the method space meets the protocol
@@ -117,50 +117,52 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         return self.__dict__["_trace"]
 
     @cached_property
-    def _half_ranges(self) -> "dict[str, HalfRange]":
-        r"""The half-range of every face, keyed by the face's key: the partition of the rule's ordinates by the sign of :math:`\sigma_f\,\mu_{a_f}`, :math:`(a_f, \sigma_f)` read from the key."""
-        out: dict[str, HalfRange] = {}
-        for label in self.trace.summand_labels:
-            axis_index, sign = face_normal(label)
-            out[label] = half_range(self.quadrature, axis_index, sign=sign)
+    def _half_ranges(self) -> "dict[Face, HalfRange]":
+        r"""The half-range of every face, keyed by the face: the partition of the rule's ordinates by the sign of :math:`\sigma_f\,\Omega\cdot e_{c_f}`,
+        the ambient column :math:`c_f` and the sign :math:`\sigma_f` the face's normal in the section of its orbit space (:attr:`FaceSpec.normal
+        <orpheus.numerics.trace.FaceSpec.normal>`), never its axis index."""
+        out: dict[Face, HalfRange] = {}
+        for face in self.faces:
+            column, sign = face.normal
+            out[face.key] = half_range(self.quadrature, column, sign=sign)
         return out
 
-    def _summand(self, key: str) -> "TensorSpace":
+    def _summand(self, key: Face) -> "TensorSpace":
         r"""The summand of the face keyed ``key``, by the one ``KeyError`` sentence of :meth:`half_range` when ``key`` is not a face of the trace."""
         self.half_range(key)
         return self.trace.summand(key)
 
-    def full(self, key: str) -> "TensorSpace":
+    def full(self, key: Face) -> "TensorSpace":
         r""":math:`\Gamma(f)`, the whole ordinate slot of the face keyed ``key``: its summand."""
         return full(self._summand(key))
 
-    def outflow(self, key: str) -> "TensorSpace":
+    def outflow(self, key: Face) -> "TensorSpace":
         r""":math:`\Gamma_+(f)`, the outflow half-trace of the face keyed ``key``."""
         return outflow(self._summand(key), self.half_range(key))
 
-    def inflow(self, key: str) -> "TensorSpace":
+    def inflow(self, key: Face) -> "TensorSpace":
         r""":math:`\Gamma_-(f)`, the inflow half-trace of the face keyed ``key``."""
         return inflow(self._summand(key), self.half_range(key))
 
-    def current(self, key: str) -> "TensorSpace":
+    def current(self, key: Face) -> "TensorSpace":
         r""":math:`S(f)`, the angle-integrated trace of the face keyed ``key``."""
         return current(self._summand(key))
 
-    def net_current(self, key: str) -> "LinearOperator":
+    def net_current(self, key: Face) -> "LinearOperator":
         r""":math:`N_f`, the oriented current of the face keyed ``key``: its own summand with its own half-range (:func:`~orpheus.numerics.trace.cell_average_net_current`, which refuses a face-moment tail)."""
         return cell_average_net_current(key, self._summand(key), self.half_range(key))
 
     @cached_property
-    def _restrictions(self) -> "dict[tuple[str, str], TraceRestrictionOperator]":
+    def _restrictions(self) -> "dict[tuple[str, Face], TraceRestrictionOperator]":
         r"""The restriction of every face's summand onto its two half-traces, keyed ``(tier, key)``: built once, on the first read."""
-        out: dict[tuple[str, str], TraceRestrictionOperator] = {}
+        out: dict[tuple[str, Face], TraceRestrictionOperator] = {}
         for key in self.trace.summand_labels:
             summand = self.trace.summand(key)
             out[("outflow", key)] = TraceRestrictionOperator.onto(self.outflow(key), summand)
             out[("inflow", key)] = TraceRestrictionOperator.onto(self.inflow(key), summand)
         return out
 
-    def restriction(self, key: str, tier: Literal["outflow", "inflow"]) -> TraceRestrictionOperator:
+    def restriction(self, key: Face, tier: Literal["outflow", "inflow"]) -> TraceRestrictionOperator:
         r"""The restriction :math:`\gamma_\pm` of the face keyed ``key`` onto its ``tier`` half-trace (``"outflow"`` or ``"inflow"``, the
         two half tiers of :data:`~orpheus.numerics.trace.TraceRole`).
 
@@ -178,7 +180,7 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
             case _:
                 assert_never(tier)
 
-    def kept(self, key: str, tier: Literal["outflow", "inflow"]) -> "Restriction":
+    def kept(self, key: Face, tier: Literal["outflow", "inflow"]) -> "Restriction":
         r"""The record of the cut of the face keyed ``key`` onto its ``tier`` half-trace: the ordinates the view keeps, with
         :meth:`~orpheus.numerics.axis.Restriction.positions_of`, the inverse of the view's injection. Equal by content to the restriction
         the view's angular axis stores; the holder hands it because it made the cut."""
@@ -192,7 +194,19 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
                 assert_never(tier)
         return self._summand(key).axis("angular").restriction_at(rows.indices)
 
-    def half_range(self, key: str) -> "HalfRange":
+    def normal(self, key: Face) -> tuple[int, int]:
+        r"""The outward normal of the face ``key`` in the ambient space, ``(column, sign)``: :attr:`FaceSpec.normal
+        <orpheus.numerics.trace.FaceSpec.normal>` of the face, read from the section of its orbit space.
+
+        Raises
+        ------
+        KeyError
+            If ``key`` is not the key of a traced face (the one sentence of :meth:`half_range`).
+        """
+        self.half_range(key)
+        return next(face.normal for face in self.faces if face.key == key)
+
+    def half_range(self, key: Face) -> "HalfRange":
         r"""The half-range of the face keyed ``key``.
 
         Raises
@@ -203,4 +217,4 @@ class SNMethodSpace:  # concept: hub | role: component | kind: element
         try:
             return self._half_ranges[key]
         except KeyError:
-            raise KeyError(f"Unknown face {key!r}: the traced faces are {list(self.trace.summand_labels)}") from None
+            raise KeyError(f"Unknown face '{key}': the traced faces are {[face.name for face in self.trace.summand_labels]}") from None

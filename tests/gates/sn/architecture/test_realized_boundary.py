@@ -64,12 +64,13 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.trace import face_form_weights
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/sn/architecture/test_realized_boundary.py"
 
 #: Slab traces of the four quadratures of the B3.4c measurement, per face.
 _QUADS = ("gl8", "product(2,4)", "ls6", "lebedev17")
-_FACES = ("xmin", "xmax")
+_FACES = (Face(0, -1), Face(0, +1))
 
 
 def _build(kind: str, quad_name: str, face: str, *, alpha: float = 0.7):
@@ -82,7 +83,7 @@ def _build(kind: str, quad_name: str, face: str, *, alpha: float = 0.7):
     elif kind == "specular":
         op = H.scaled_ordinate_permutation(alpha, H.mirror_pairing(quad, face), face, face, method)
     elif kind == "translation":
-        partner = "xmax" if face == "xmin" else "xmin"
+        partner = Face(0, +1) if face == Face(0, -1) else Face(0, -1)
         op = H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), face, partner, method)
     elif kind == "diffuse":
         op = R.RankOneReemission(alpha=alpha, face=face, method=method)
@@ -138,7 +139,7 @@ def test_the_mass_census_inflow_equals_outflow_on_every_registry_rule() -> None:
     assert population == 70, f"the census population changed: {population} pairs"
     assert frozenset(unequal) == DECLARED_MASS_EXCEPTIONS, f"{len(unequal)} of {population} (quadrature, face) pairs have M_+ != M_-: {unequal}; list them in R-11"
     proxy, method = H.asymmetric_method()
-    m_out, m_in = H.trace_weights(method, "xmax")
+    m_out, m_in = H.trace_weights(method, Face(0, +1))
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the control: the scaled trace must read M_+ != M_-"
 
 
@@ -197,7 +198,7 @@ def test_the_typed_operators_answer_from_their_type(quad_name: str, face: str) -
     assert mirror.return_fraction == 0.7 and mirror.domain_face == face
 
     wrap, _, _ = _build("translation", quad_name, face)
-    partner = "xmax" if face == "xmin" else "xmin"
+    partner = Face(0, +1) if face == Face(0, -1) else Face(0, -1)
     assert wrap.permutes_ordinates is False and wrap.return_fraction == 1.0 and wrap.domain_face == partner
 
     diffuse, _, _ = _build("diffuse", quad_name, face, alpha=0.3)
@@ -226,23 +227,23 @@ def test_alpha_is_a_scale_in_the_half_open_unit_interval_and_the_sum_is_parsed()
     R = H.ro()
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    pairing = H.mirror_pairing(quad, "xmax")
+    pairing = H.mirror_pairing(quad, Face(0, +1))
     for bad in (0.0, -0.1, 1.0000000000000002, 2.0, float("nan"), float("inf")):
         with pytest.raises(ValueError):
-            H.scaled_ordinate_permutation(bad, pairing, "xmax", "xmax", method)
+            H.scaled_ordinate_permutation(bad, pairing, Face(0, +1), Face(0, +1), method)
         with pytest.raises(ValueError):
-            R.RankOneReemission(alpha=bad, face="xmax", method=method)
+            R.RankOneReemission(alpha=bad, face=Face(0, +1), method=method)
     for good in (1.0, 1e-12):
-        H.scaled_ordinate_permutation(good, pairing, "xmax", "xmax", method)
-        R.RankOneReemission(alpha=good, face="xmax", method=method)
-    a = H.scaled_ordinate_permutation(0.2, pairing, "xmax", "xmax", method)
-    b = R.RankOneReemission(alpha=0.3, face="xmax", method=method)
-    c = R.RankOneReemission(alpha=0.3, face="xmin", method=method)
+        H.scaled_ordinate_permutation(good, pairing, Face(0, +1), Face(0, +1), method)
+        R.RankOneReemission(alpha=good, face=Face(0, +1), method=method)
+    a = H.scaled_ordinate_permutation(0.2, pairing, Face(0, +1), Face(0, +1), method)
+    b = R.RankOneReemission(alpha=0.3, face=Face(0, +1), method=method)
+    c = R.RankOneReemission(alpha=0.3, face=Face(0, -1), method=method)
     R.RealizedSum(terms=(a, b))
     with pytest.raises(ValueError):
         R.RealizedSum(terms=(a,))
     with pytest.raises(ValueError):
-        R.RealizedSum(terms=(a, R.ZeroMap(face="xmax", method=method)))
+        R.RealizedSum(terms=(a, R.ZeroMap(face=Face(0, +1), method=method)))
     with pytest.raises(ValueError):
         R.RealizedSum(terms=(a, c))
 
@@ -258,17 +259,17 @@ def test_a_fact_cannot_be_set_by_hand() -> None:
     settable field.
     """
     R = H.ro()
-    op, quad, method = _build("specular", "gl8", "xmax", alpha=0.7)
-    for name, value in (("alpha", 0.2), ("return_fraction", 0.2), ("permutes_ordinates", False), ("domain_face", "xmin"), ("inner", None)):
+    op, quad, method = _build("specular", "gl8", Face(0, +1), alpha=0.7)
+    for name, value in (("alpha", 0.2), ("return_fraction", 0.2), ("permutes_ordinates", False), ("domain_face", Face(0, -1)), ("inner", None)):
         with pytest.raises(AttributeError):
             setattr(op, name, value)
-    n = H.n_outflow(method, "xmax")
+    n = H.n_outflow(method, Face(0, +1))
     before = H.dense(op, n)
     rebuilt = dataclasses.replace(op, alpha=0.3)
     after = H.dense(rebuilt, n)
     assert rebuilt.return_fraction == 0.3 and after.max() == 0.3 and before.max() == 0.7
     assert isinstance(rebuilt, R.ScaledOrdinatePermutation)
-    diffuse, _, _ = _build("diffuse", "gl8", "xmax", alpha=0.7)
+    diffuse, _, _ = _build("diffuse", "gl8", Face(0, +1), alpha=0.7)
     scaled = dataclasses.replace(diffuse, alpha=0.35)
     assert scaled.return_fraction == 0.35
     np.testing.assert_allclose(H.dense(scaled, n), 0.5 * H.dense(diffuse, n), rtol=4 * np.finfo(float).eps, atol=0.0)
@@ -370,15 +371,15 @@ def test_the_algebra_object_delegates(kind: str) -> None:
 
     Red input: the module does not exist at the base tip. Mutation: a ``__eq__`` that keeps the string arm.
     """
-    op, quad, method = _build(kind, "gl8", "xmax")
-    n_out = H.n_outflow(method, "xmax") if kind != "translation" else H.n_outflow(method, op.domain_face)
+    op, quad, method = _build(kind, "gl8", Face(0, +1))
+    n_out = H.n_outflow(method, Face(0, +1)) if kind != "translation" else H.n_outflow(method, op.domain_face)
     x = H.positive_outflow(n_out)
     np.testing.assert_array_equal(op.apply(x), op.inner.apply(x))
     y = np.asarray(op.apply(x))
     np.testing.assert_array_equal(op.apply_transpose(y), op.inner.apply_transpose(y))
     assert op.domain == op.inner.domain and op.codomain == op.inner.codomain
 
-    twin, _, _ = _build(kind, "gl8", "xmax")
+    twin, _, _ = _build(kind, "gl8", Face(0, +1))
     assert twin == op and hash(twin) == hash(op), "equal parameters must compare and hash equal"
     assert op != op.inner and op.inner != op, "a type is not its builder's bare operator"
     for text in ("reflective", "vacuum", "white", "specular", "albedo"):
@@ -404,24 +405,24 @@ def test_equality_reads_the_partner_the_alpha_the_permutation_and_the_trace() ->
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
     ident = H.identity_pairing(quad)
-    mirror = H.mirror_pairing(quad, "xmin")
+    mirror = H.mirror_pairing(quad, Face(0, -1))
 
-    def make(alpha=1.0, permutation=ident, face="xmin", partner="xmax"):
+    def make(alpha=1.0, permutation=ident, face=Face(0, -1), partner=Face(0, +1)):
         return H.scaled_ordinate_permutation(alpha, permutation, face, partner, method)
 
     base = make()
     assert base == make()
-    assert base != make(permutation=mirror, partner="xmin")
+    assert base != make(permutation=mirror, partner=Face(0, -1))
     assert base != make(alpha=0.5)
-    assert base != make(face="xmax", partner="xmin")
+    assert base != make(face=Face(0, +1), partner=Face(0, -1))
 
     R = H.ro()
     other = H.quadrature_class().gauss_legendre(n_ordinates=4)
     other_method = H.method_of(other)
     pairs = (
-        (R.ZeroMap(face="xmin", method=method), R.ZeroMap(face="xmin", method=other_method)),
-        (R.RankOneReemission(alpha=0.5, face="xmin", method=method), R.RankOneReemission(alpha=0.5, face="xmin", method=other_method)),
-        (make(permutation=mirror, partner="xmin"), H.scaled_ordinate_permutation(1.0, H.mirror_pairing(other, "xmin"), "xmin", "xmin", other_method)),
+        (R.ZeroMap(face=Face(0, -1), method=method), R.ZeroMap(face=Face(0, -1), method=other_method)),
+        (R.RankOneReemission(alpha=0.5, face=Face(0, -1), method=method), R.RankOneReemission(alpha=0.5, face=Face(0, -1), method=other_method)),
+        (make(permutation=mirror, partner=Face(0, -1)), H.scaled_ordinate_permutation(1.0, H.mirror_pairing(other, Face(0, -1)), Face(0, -1), Face(0, -1), other_method)),
     )
     for left, right in pairs:
         assert left != right and hash(left) != hash(right), f"{type(left).__name__} on two discretizations compares equal"
@@ -505,9 +506,9 @@ def test_the_rider_on_a_trace_whose_masses_differ() -> None:
     """
     R = H.ro()
     proxy, method = H.asymmetric_method()
-    m_out, m_in = H.trace_weights(method, "xmax")
+    m_out, m_in = H.trace_weights(method, Face(0, +1))
     assert float(np.sum(m_out)) != float(np.sum(m_in)), "the fixture must carry M_+ != M_-"
-    op = R.RankOneReemission(alpha=0.3, face="xmax", method=method)
+    op = R.RankOneReemission(alpha=0.3, face=Face(0, +1), method=method)
     got = np.asarray(op.apply_transpose(m_in))
     ulps = np.max(np.abs(got - 0.3 * m_out) / np.spacing(np.abs(0.3 * m_out)))
     assert ulps <= math.ceil(m_out.size / 3), f"rho moved: {ulps} ulp"
@@ -582,10 +583,10 @@ def test_the_sum_is_parsed_as_the_declared_cone() -> None:
     method = H.method_of(quad)
 
     def perm(alpha, q=quad, me=method):
-        return H.scaled_ordinate_permutation(alpha, H.mirror_pairing(q, "xmin"), "xmin", "xmin", me)
+        return H.scaled_ordinate_permutation(alpha, H.mirror_pairing(q, Face(0, -1)), Face(0, -1), Face(0, -1), me)
 
     def diff(alpha, me=method):
-        return R.RankOneReemission(alpha=alpha, face="xmin", method=me)
+        return R.RankOneReemission(alpha=alpha, face=Face(0, -1), method=me)
 
     assert (perm(0.5) + diff(0.5)).return_fraction == 1.0
     assert (perm(0.3) + diff(0.5)).return_fraction == 0.8
@@ -600,18 +601,18 @@ def test_the_sum_is_parsed_as_the_declared_cone() -> None:
         _ = perm(0.3) + diff(0.3, H.method_of(ls6))
     with pytest.raises(ValueError, match="different trace"):  # the parse of a sum built directly, not through ``a + b``
         R.RealizedSum(terms=(perm(0.3), diff(0.3, H.method_of(ls6))))
-    zero = R.ZeroMap(face="xmin", method=method)
+    zero = R.ZeroMap(face=Face(0, -1), method=method)
     one = perm(0.7)
     assert zero + one == one and one + zero == one and zero + zero == zero
     assert (zero + perm(0.3) + diff(0.5)).return_fraction == 0.8
     with pytest.raises(ValueError, match="different faces"):
-        _ = R.ZeroMap(face="xmax", method=method) + one
+        _ = R.ZeroMap(face=Face(0, +1), method=method) + one
     # The zero map is the identity only on its own face and discretization (the S2b integration, 2026-10-23: two zero maps on
     # different faces summed to the first, and a zero map on ls6 vanished from a gl8 sum, both unrefused).
     with pytest.raises(ValueError, match="different faces"):
-        _ = R.ZeroMap(face="xmin", method=method) + R.ZeroMap(face="xmax", method=method)
+        _ = R.ZeroMap(face=Face(0, -1), method=method) + R.ZeroMap(face=Face(0, +1), method=method)
     with pytest.raises(ValueError, match="different inflow spaces"):
-        _ = R.ZeroMap(face="xmin", method=H.method_of(ls6)) + one
+        _ = R.ZeroMap(face=Face(0, -1), method=H.method_of(ls6)) + one
 
 
 @pytest.mark.foundation
@@ -632,18 +633,18 @@ def test_a_pairing_that_does_not_cross_or_moves_measure_is_refused_at_constructi
 
     quad = H.QUADRATURES["gl8"]()
     method = H.method_of(quad)
-    H.scaled_ordinate_permutation(1.0, H.mirror_pairing(quad, "xmin"), "xmin", "xmin", method)
-    H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), "xmin", "xmax", method)
+    H.scaled_ordinate_permutation(1.0, H.mirror_pairing(quad, Face(0, -1)), Face(0, -1), Face(0, -1), method)
+    H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), Face(0, -1), Face(0, +1), method)
     with pytest.raises(ValueError, match="ERR-045"):
-        H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), "xmin", "xmin", method)
+        H.scaled_ordinate_permutation(1.0, H.identity_pairing(quad), Face(0, -1), Face(0, -1), method)
     # a mirror followed by a transposition of two OUTFLOW ordinates of different measure: pi o sigma still maps inflow into outflow
     # (so it crosses) and moves measure, which is exactly the uncertified permutation a mirror-plus-shift would be.
-    outflow = np.asarray(method.half_range("xmin").outflow.indices)
-    weights = face_form_weights(method.outflow("xmin"))
+    outflow = np.asarray(method.half_range(Face(0, -1)).outflow.indices)
+    weights = face_form_weights(method.outflow(Face(0, -1)))
     first = 0
     second = next(j for j in range(1, len(outflow)) if weights[j] != weights[first])
     sigma = np.arange(quad.n_ordinates)
     sigma[outflow[first]], sigma[outflow[second]] = outflow[second], outflow[first]
-    moved = Permutation(H.mirror_pairing(quad, "xmin").indices[sigma])
+    moved = Permutation(H.mirror_pairing(quad, Face(0, -1)).indices[sigma])
     with pytest.raises(ValueError, match="measure"):
-        H.scaled_ordinate_permutation(1.0, moved, "xmin", "xmin", method)
+        H.scaled_ordinate_permutation(1.0, moved, Face(0, -1), Face(0, -1), method)

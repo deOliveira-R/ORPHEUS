@@ -47,6 +47,7 @@ from tests.gates.sn.operators._composite_operand import bulk_apply, transpose_va
 from dataclasses import replace
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._transfer_oracles import on_basis
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -61,7 +62,7 @@ def _uniform_2d(nx, ny, delta, mat_map):
         edges_x=np.linspace(0, nx * delta, nx + 1),
         edges_y=np.linspace(0, ny * delta, ny + 1),
         mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
 
 

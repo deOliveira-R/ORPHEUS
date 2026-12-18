@@ -117,6 +117,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
+from orpheus.geometry.face import Face
 
 pytestmark = [
     pytest.mark.foundation,
@@ -199,7 +200,7 @@ def _cart2d(nx: int = 4, ny: int = 5, ng: int = 2, bc: str = "reflective") -> SN
         edges_y=np.linspace(0.0, 2.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={face: _role(bc, cartesian=True) for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: _role(bc, cartesian=True) for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     return SNProblem(mesh, Quadrature.level_symmetric(sn_order=4), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

@@ -47,7 +47,9 @@ from numpy.typing import NDArray
 
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.deck import DeckTransformation, FaceRole
-from orpheus.geometry.faces import face_inventory, face_name
+from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.face import Face
+from orpheus.geometry.region_partition import Box
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 
@@ -96,7 +98,7 @@ class FaceIsometry(ContentIdentity):  # concept: group | role: component | kind:
     """
 
     motion: RigidMotion
-    faces: FrozenMapping[str, str]
+    faces: FrozenMapping[Face, Face]
 
     def __post_init__(self) -> None:
         if set(self.faces.values()) != set(self.faces):
@@ -128,7 +130,7 @@ class UncomputedSymmetries(ContentIdentity):  # concept: group | role: annex | k
 
 Symmetries: TypeAlias = ColouringSymmetry | UncomputedSymmetries
 
-_END_FACES = (face_name(0, -1), face_name(0, +1))
+_END_FACES = (Face(0, -1), Face(0, +1))
 
 
 def _same_role(low: FaceRole, high: FaceRole) -> bool:
@@ -181,7 +183,7 @@ def colouring_symmetry(
     # The identity fixes the faces the carrier HAS: both ends on a slab and on a hollow radial body, the outer surface alone on a
     # solid one (its centre is an interior point, not a face), the one inventory rule of ``face_inventory``. A group acting on a
     # face the carrier does not have would be refused by ``Binding`` as another carrier's group.
-    identity = FaceIsometry(RigidMotion.identity(1), FrozenMapping({face: face for face in face_inventory(coord, (low, high), 1)}))
+    identity = FaceIsometry(RigidMotion.identity(1), FrozenMapping({face: face for face in face_inventory(coord, Box((low,), (high,)))}))
     if coord is not CoordSystem.CARTESIAN:
         return ColouringSymmetry((identity,))
 

@@ -36,6 +36,7 @@ from orpheus.transport.spatial import DiamondDifference
 from orpheus.transport.spatial.scheme import DiscretizationSchemeBase, StreamingTerms
 from tests.gates.transport._materials import anisotropic_mixture, placeholder_materials
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from orpheus.geometry.face import Face
 
 
 class Posed(NamedTuple):
@@ -164,7 +165,7 @@ def cart2d(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
     mesh = Mesh2D(
         edges_x=np.linspace(0.0, 1.0, nx + 1), edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
@@ -243,7 +244,7 @@ def cart2d_two_region_mesh() -> Mesh2D:
     return Mesh2D(
         edges_x=np.array([0.0, 0.1, 0.35, 0.9, 1.6]), edges_y=np.array([0.0, 0.2, 0.5, 1.4]),
         mat_map=mat_map, coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": MirrorDeck(), "xmax": 0, "ymin": MirrorDeck(), "ymax": 0},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
 
 

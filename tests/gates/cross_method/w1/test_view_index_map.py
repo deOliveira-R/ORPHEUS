@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -32,9 +33,9 @@ def _mirror_x_partners(q, rows) -> np.ndarray:
 def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d() -> None:
     q = g.rule("lebedev(17)")
     parent = g.hand_face_angular_axis(q, 0)
-    outflow = np.asarray(g.hand_outflow(q, "xmin"))
+    outflow = np.asarray(g.hand_outflow(q, Face(0, -1)))
     view = parent.restricted(tuple(int(i) for i in outflow))
-    rows = _mirror_x_partners(q, np.asarray(g.hand_inflow(q, "xmin")))
+    rows = _mirror_x_partners(q, np.asarray(g.hand_inflow(q, Face(0, -1))))
     positions = np.asarray(view.restriction.positions_of(rows))
     if not np.array_equal(np.asarray(view.restriction.indices)[positions], rows):
         pytest.fail("indices[positions_of(g)] != g")
@@ -47,8 +48,8 @@ def test_positions_of_is_the_inverse_of_the_injection_and_not_a_prefix_on_cart2d
 def test_a_row_outside_the_kept_set_is_refused_with_the_err_045_sentence() -> None:
     q = g.rule("lebedev(17)")
     parent = g.hand_face_angular_axis(q, 0)
-    view = parent.restricted(tuple(int(i) for i in g.hand_outflow(q, "xmin")))
-    crossed = np.asarray(g.hand_inflow(q, "xmin"))
+    view = parent.restricted(tuple(int(i) for i in g.hand_outflow(q, Face(0, -1))))
+    crossed = np.asarray(g.hand_inflow(q, Face(0, -1)))
     with pytest.raises(ValueError, match="are not ordinates of"):
         view.restriction.positions_of(crossed)
 
@@ -61,9 +62,9 @@ def test_the_gather_of_a_mirror_is_the_inverse_of_the_injection_by_the_definitio
 
     q = g.rule(rule)
     permutation = q.ordinate_permutation(RigidMotion.reflection(normal=np.eye(3)[0]))
-    method = face_method_space(q, ("xmin", "xmax"))
-    live = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face="xmin", partner="xmin", method=method)._gather
-    outflow, inflow = np.sort(np.asarray(g.hand_outflow(q, "xmin"))), np.asarray(g.hand_inflow(q, "xmin"))
+    method = face_method_space(q, (Face(0, -1), Face(0, +1)))
+    live = ScaledOrdinatePermutation(alpha=1.0, permutation=permutation, face=Face(0, -1), partner=Face(0, -1), method=method)._gather
+    outflow, inflow = np.sort(np.asarray(g.hand_outflow(q, Face(0, -1)))), np.asarray(g.hand_inflow(q, Face(0, -1)))
     preimage = np.argsort(np.asarray(permutation.indices))[inflow]
     expected = np.searchsorted(outflow, preimage)
     if rule == "lebedev(17)" and np.array_equal(expected, np.arange(len(expected))):

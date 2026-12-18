@@ -84,7 +84,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.geometry.faces import face_name
+from orpheus.geometry.face import Face
 from .sweep_graph import OctantLabel
 
 if TYPE_CHECKING:
@@ -116,7 +116,7 @@ class OctantSweepGroup:  # concept: schedule | role: component | kind: set
     """
 
     sweeps: tuple[OctantSweep, ...]
-    reflect_faces: tuple[str, ...]
+    reflect_faces: tuple[Face, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +159,7 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
         cls,
         ndim: int,
         octants: "tuple[DiscreteMeasurePartition, ...]",
-        reflective: frozenset[str],
+        reflective: frozenset[Face],
     ) -> "SweepSchedule":
         """One group per in-plane octant, in quadrature sweep order; each group
         re-reflects the reflective faces its octants outflow through.
@@ -199,12 +199,12 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
         # the LAST outflowing group fixes this; octants reading the face that
         # are swept BEFORE its reflect keep the lagged seed (the cyclic
         # back-edge → partial one-pass G-S), which is always valid.
-        last_group_for_face: dict[str, int] = {}
+        last_group_for_face: dict[Face, int] = {}
         for gi, label in enumerate(ordered):
             for f in _outgoing_faces(label):
                 if f in reflective:
                     last_group_for_face[f] = gi   # later gi wins → the last
-        reflect_by_group: dict[int, list[str]] = {
+        reflect_by_group: dict[int, list[Face]] = {
             gi: [] for gi in range(len(ordered))
         }
         for face, gi in last_group_for_face.items():
@@ -219,7 +219,7 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
         )
         return cls(groups=groups, kind="gauss_seidel")
 
-    def lower_inflow_rows(self, problem: "SNProblem") -> dict[str, np.ndarray]:
+    def lower_inflow_rows(self, problem: "SNProblem") -> dict[Face, np.ndarray]:
         r"""Per-face inflow ordinate rows that read the CURRENT iterate under
         this schedule — the row support of the strictly-lower boundary part
         :math:`B_{\rm lower}` in the splitting
@@ -248,7 +248,7 @@ class SweepSchedule:  # concept: schedule | role: head | kind: set
             for gi, group in enumerate(self.groups)
             for face in group.reflect_faces
         }
-        rows: dict[str, np.ndarray] = {}
+        rows: dict[Face, np.ndarray] = {}
         for face, gi_f in reflect_gi.items():
             fresh_ordinates = np.array(
                 [
@@ -289,7 +289,7 @@ def _octant_sweep(entry, ndim: int) -> OctantSweep:
     )
 
 
-def _outgoing_faces(label: OctantLabel) -> tuple[str, ...]:
+def _outgoing_faces(label: OctantLabel) -> tuple[Face, ...]:
     """The boundary faces an octant OUTFLOWS through (strict sign — a grazing
     ``sign == 0`` axis contributes no net outflow on that axis).
 
@@ -299,13 +299,13 @@ def _outgoing_faces(label: OctantLabel) -> tuple[str, ...]:
     of date when a third axis arrives.
     """
     return tuple(
-        face_name(a, +1 if s > 0 else -1)
+        Face(a, +1 if s > 0 else -1)
         for a, s in enumerate(label.signs)
         if s != 0
     )
 
 
-def reflective_faces(problem: "SNProblem") -> frozenset[str]:
+def reflective_faces(problem: "SNProblem") -> frozenset[Face]:
     """The mesh's face operators that RELABEL ordinates (the specular mirror family).
 
     The question is *does this face's realized operator RELABEL ordinates?* — a specular
@@ -327,6 +327,6 @@ def reflective_faces(problem: "SNProblem") -> frozenset[str]:
     """
     return frozenset(
         face
-        for face in problem.angular_trace.layout.blocks
+        for face in problem.angular_trace.summand_labels
         if problem.bc[face].permutes_ordinates
     )

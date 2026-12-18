@@ -71,8 +71,8 @@ pytestmark = [pytest.mark.foundation]
 class _Loci(NamedTuple):
     """The two codim-1 loci of one sphere: its angular boundary trace and its ψ½ pole (interior) space."""
 
-    angular_trace: DirectSumSpace[str, TensorSpace]
-    pole_space: DirectSumSpace[str, TensorSpace]
+    angular_trace: DirectSumSpace[Face, TensorSpace]
+    pole_space: DirectSumSpace[Face, TensorSpace]
 
 
 def _sphere_mesh() -> _Loci:

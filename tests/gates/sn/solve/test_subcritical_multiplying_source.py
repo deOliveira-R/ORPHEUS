@@ -28,6 +28,7 @@ from orpheus.sn.solver import (
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -173,7 +174,7 @@ def _gauge_singular_box():
     mesh = Mesh2D(
         edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 2.0, 5),
         mat_map=np.zeros((3, 4), dtype=int),
-        face_roles={"xmin": reflective, "xmax": reflective, "ymin": reflective, "ymax": reflective},
+        face_roles={Face(0, -1): reflective, Face(0, +1): reflective, Face(1, -1): reflective, Face(1, +1): reflective},
     )
     source = np.full((quadrature.weights.size, 2, 3, 4), 1.0 / float(quadrature.weights.sum()))
     return {0: _dilute_fissile()}, mesh, quadrature, source

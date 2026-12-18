@@ -21,6 +21,7 @@ from orpheus.diffusion import ZeroFluxCondition, solve_diffusion_1d
 from orpheus.geometry import StructuredGeometry
 from orpheus.transport.boundary_conditions import BoundaryCondition, WallCondition
 from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l0  # Diffusion property checks (BC law, positivity, symmetry)
 
@@ -59,7 +60,7 @@ def test_vacuum_means_zero_incoming_current():
     result = _bare_slab(WallCondition.vacuum())
     trace = result.flux.boundary
     scale = float(np.abs(trace.values).max())
-    for face in ("xmin", "xmax"):
+    for face in (Face(0, -1), Face(0, +1)):
         np.testing.assert_allclose(
             trace.inflow_view(face), 0.0, atol=1e-12 * scale,
         )
@@ -87,6 +88,6 @@ def test_flux_symmetry():
         )
     trace = result.flux.boundary
     np.testing.assert_allclose(
-        trace.net_current("xmin"), trace.net_current("xmax"), rtol=1e-10,
+        trace.net_current(Face(0, -1)), trace.net_current(Face(0, +1)), rtol=1e-10,
         err_msg="Outward net currents differ across the mirror plane",
     )

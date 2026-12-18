@@ -21,6 +21,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -68,29 +69,29 @@ class TestSNBCResolution:
     def test_declared_reflective(self, slab_mesh, quad):
         """The mirror deck declared on both faces resolves to the unit ordinate permutation."""
         sn = SNProblem(slab_mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(slab_mesh, _CONDITIONS))
-        for face in ("xmin", "xmax"):
+        for face in (Face(0, -1), Face(0, +1)):
             assert isinstance(sn.bc[face], ScaledOrdinatePermutation) and sn.bc[face].alpha == 1.0
 
     def test_explicit_vacuum(self, slab_mesh, quad):
-        mesh = replace(slab_mesh, face_roles={"xmin": 0, "xmax": 0})
+        mesh = replace(slab_mesh, face_roles={Face(0, -1): 0, Face(0, +1): 0})
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        assert isinstance(sn.bc["xmin"], ZeroMap)
-        assert isinstance(sn.bc["xmax"], ZeroMap)
+        assert isinstance(sn.bc[Face(0, -1)], ZeroMap)
+        assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
     def test_mixed_bcs(self, slab_mesh, quad):
-        mesh = replace(slab_mesh, face_roles={"xmin": MirrorDeck(), "xmax": 0})
+        mesh = replace(slab_mesh, face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0})
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        assert isinstance(sn.bc["xmin"], ScaledOrdinatePermutation)
-        assert isinstance(sn.bc["xmax"], ZeroMap)
+        assert isinstance(sn.bc[Face(0, -1)], ScaledOrdinatePermutation)
+        assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
     def test_white_is_realized_now(self, slab_mesh, quad):
         """Meaning change at wave 2 S2b. ``test_unknown_bc_raises`` pinned the REFUSAL of a white face ("does not support ...
         'white'"): the string registry listed two kinds. The diffuse chain is registered in the realizer table, so a white wall on a
         Cartesian face realizes to the rank-one re-emission; what SN still refuses is the diffuse chain on a RADIAL outer surface
         (issue #653, below)."""
-        mesh = replace(slab_mesh, face_roles={"xmin": 1, "xmax": MirrorDeck()})
+        mesh = replace(slab_mesh, face_roles={Face(0, -1): 1, Face(0, +1): MirrorDeck()})
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        assert isinstance(sn.bc["xmin"], RankOneReemission)
+        assert isinstance(sn.bc[Face(0, -1)], RankOneReemission)
 
     def test_a_diffuse_wall_on_a_radial_outer_surface_is_refused(self, quad):
         """Re-posed from ``test_error_lists_supported`` (the refusal listed the registry's supported kinds when a periodic tag was
@@ -116,17 +117,17 @@ class TestSNBCResolution:
             edges_y=np.linspace(0, 2, 3),
             mat_map=np.zeros((2, 2), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(),
-                "xmax": 0,
-                "ymin": MirrorDeck(),
-                "ymax": 0,
+                Face(0, -1): MirrorDeck(),
+                Face(0, +1): 0,
+                Face(1, -1): MirrorDeck(),
+                Face(1, +1): 0,
             },
         )
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        assert isinstance(sn.bc["xmin"], ScaledOrdinatePermutation)
-        assert isinstance(sn.bc["xmax"], ZeroMap)
-        assert isinstance(sn.bc["ymin"], ScaledOrdinatePermutation)
-        assert isinstance(sn.bc["ymax"], ZeroMap)
+        assert isinstance(sn.bc[Face(0, -1)], ScaledOrdinatePermutation)
+        assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
+        assert isinstance(sn.bc[Face(1, -1)], ScaledOrdinatePermutation)
+        assert isinstance(sn.bc[Face(1, +1)], ZeroMap)
 
     def test_curvilinear_vacuum_resolves(self, quad):
         """Spherical/cylindrical accept vacuum; sweep enforces zero-incoming
@@ -136,7 +137,7 @@ class TestSNBCResolution:
         geom = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)
         mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        assert isinstance(sn.bc["xmax"], ZeroMap)
+        assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -161,7 +162,7 @@ def _err052_fixture():
     mesh_refl = Mesher(StructuredGeometry.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_volume(20)).mesh
-    mesh_vac = replace(mesh_refl, face_roles={"xmin": 0, "xmax": 0})
+    mesh_vac = replace(mesh_refl, face_roles={Face(0, -1): 0, Face(0, +1): 0})
     # The fixture mixture is (n,2n)-free, so total production IS fission
     # production — asserted here so the hand formula below stays honest
     # if the reference case ever gains a Σ₂ channel.

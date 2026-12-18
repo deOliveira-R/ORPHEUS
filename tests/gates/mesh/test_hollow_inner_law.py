@@ -19,6 +19,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem
 from orpheus.mesh import Mesh1D
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -33,7 +34,7 @@ def _direct_hollow_mesh(coord: CoordSystem, inner_role) -> Mesh1D:
     edges = np.linspace(0.5, 2.0, 9)
     return Mesh1D(
         coord=coord, edges=edges, volumes=coord.measure(edges),
-        region_ids=np.zeros(8, int), region_materials=(0,), face_roles={"xmin": inner_role, "xmax": _OUTER},
+        region_ids=np.zeros(8, int), region_materials=(0,), face_roles={Face(0, -1): inner_role, Face(0, +1): _OUTER},
     )
 
 

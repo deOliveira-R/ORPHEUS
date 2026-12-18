@@ -29,6 +29,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport import phase_spaces
 from tests.gates.transport import _phase_space_cases as cases
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -48,7 +49,7 @@ def _poses():
 
 def test_the_control_poses_read_the_honest_order() -> None:
     angular, scalar = _poses()
-    if angular != ["xmin", "xmax"] or scalar != ["xmin", "xmax"]:
+    if angular != [Face(0, -1), Face(0, +1)] or scalar != [Face(0, -1), Face(0, +1)]:
         pytest.fail(f"control: the slab traces read {angular} and {scalar}")
 
 
@@ -65,9 +66,9 @@ def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> 
     angular, scalar = _poses()
     if not calls:
         pytest.fail("activation: neither pose called the list through phase_spaces")
-    if angular != ["xmax", "xmin"]:
+    if angular != [Face(0, +1), Face(0, -1)]:
         pytest.fail(f"the SN angular faces did not move with the list: {angular}")
-    if scalar != ["xmin", "xmax"]:
+    if scalar != [Face(0, -1), Face(0, +1)]:
         pytest.fail(f"the diffusion scalar trace is not packed in the canonical order of the face keys under the decoy: {scalar}")
     mm = cases.slab()
     before = len(calls)
@@ -85,12 +86,12 @@ def test_both_traces_read_the_list_trace_faces_returns(monkeypatch: pytest.Monke
     def labels():
         return list(phase_spaces.angular_trace_space(mm, quadrature, DiamondDifference()).summand_labels), list(phase_spaces.scalar_trace_space(mm).summand_labels)
 
-    if labels() != (["xmin", "xmax"], ["xmin", "xmax"]):
+    if labels() != ([Face(0, -1), Face(0, +1)], [Face(0, -1), Face(0, +1)]):
         pytest.fail(f"control: the full list reads {labels()}")
     honest = phase_spaces.trace_faces
     monkeypatch.setattr(phase_spaces, "trace_faces", lambda mesh: honest(mesh)[:1])
     angular, scalar = labels()
-    if angular != ["xmin"] or scalar != ["xmin"]:
+    if angular != [Face(0, -1)] or scalar != [Face(0, -1)]:
         pytest.fail(f"with a face dropped from the list the angular trace reads {angular} and the scalar trace {scalar}, expected ['xmin'] both")
 
 

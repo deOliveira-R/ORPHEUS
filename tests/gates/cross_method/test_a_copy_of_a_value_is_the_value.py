@@ -29,6 +29,7 @@ import pkgutil
 
 import numpy as np
 import pytest
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -79,12 +80,12 @@ def _values() -> dict[str, object]:
 
     problem, _ = fx.sn_problem("slab", 2)
     q = Quadrature.gauss_legendre(n_ordinates=4)
-    summand = problem.angular_trace.summand("xmin")
+    summand = problem.angular_trace.summand(Face(0, -1))
     return {
         "frame": angular_frame(q, 1),
         "axis": summand.axis("angular"),
         "face spec": problem.faces[0],
-        "restriction": problem.method_space.kept("xmin", "inflow"),
+        "restriction": problem.method_space.kept(Face(0, -1), "inflow"),
         "space": summand,
         "dual metric": DiagonalMetric(np.array([1.0, 2.0, 4.0])).dual(),
     }
@@ -118,7 +119,7 @@ def test_a_deep_copy_of_a_field_shares_its_space_and_owns_its_array() -> None:
     problem, _ = fx.sn_problem("sphere", 2)
     field = AngularBoundaryFlux(values=np.arange(problem.angular_trace.n_coordinates, dtype=float), space=problem.angular_trace)
     twin = copy.deepcopy(field)
-    if twin.space != field.space or any(a is not b for a, b in zip(twin.space.summand("xmax").axes, field.space.summand("xmax").axes)):
+    if twin.space != field.space or any(a is not b for a, b in zip(twin.space.summand(Face(0, +1)).axes, field.space.summand(Face(0, +1)).axes)):
         pytest.fail("the deep copy of a field does not have an equal space over the same axes")
     if np.shares_memory(twin.values, field.values) or not np.array_equal(twin.values, field.values):
         pytest.fail("the deep copy of a field does not own an equal copy of its array")

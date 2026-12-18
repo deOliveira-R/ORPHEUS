@@ -130,6 +130,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields import AngularBoundarySourceSink
 from orpheus.transport.timed_full_field import TimedFullField
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -411,16 +412,16 @@ def test_the_fixture_activates_B_on_the_reflective_face_alone() -> None:
     out = SNBoundaryOperator(sn).apply(_random_flux(sn, 7))
 
     np.testing.assert_array_equal(
-        np.asarray(out.boundary.face_view("xmin")), 0.0,
+        np.asarray(out.boundary.face_view(Face(0, -1))), 0.0,
         err_msg=(
             "the PRESCRIBED face contributes to B. Its realized law must be "
             "the zero morphism — a non-zero reading is the affine operator "
             "back in the boundary block (ERR-075)."
         ),
     )
-    reflective_rows = sn.half_range("xmax").inflow.array()
+    reflective_rows = sn.half_range(Face(0, +1)).inflow.array()
     live = float(np.max(np.abs(
-        np.asarray(out.boundary.face_view("xmax"))[reflective_rows]
+        np.asarray(out.boundary.face_view(Face(0, +1)))[reflective_rows]
     )))
     assert live > 1e-3, (
         f"the REFLECTIVE face contributes |B(x)| = {live:.3e} ≈ 0, so B is "

@@ -86,7 +86,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.coord import AXIS_NAMES
 from orpheus.numerics.basis.base import Basis, GramStructure
 from orpheus.numerics.coefficient_layout import LegendreLayout
 

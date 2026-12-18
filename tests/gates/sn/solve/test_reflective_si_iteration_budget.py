@@ -56,6 +56,7 @@ from orpheus.mesh import AxisMesh
 
 from tests.gates.numerics.test_default_iteration_budget import _MEASURED_D3_ABSORBER
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 pytestmark = [
     pytest.mark.l1,
@@ -92,7 +93,7 @@ def _mesh(d: int):
                       edges_y=np.linspace(0.0, 2.0, 5),
                       mat_map=np.zeros((3, 4), dtype=int),
                       face_roles={face: MirrorDeck()
-                                 for face in ("xmin", "xmax", "ymin", "ymax")}), (3, 4)
+                                 for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))}), (3, 4)
     return tuple(
         AxisMesh(edges=np.linspace(0.0, ext, n + 1), role_low=MirrorDeck(), role_high=MirrorDeck())
         for ext, n in zip((1.0, 2.0, 3.0), (3, 4, 5))

@@ -26,6 +26,7 @@ from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import _as_problem
+from orpheus.geometry.face import Face
 from orpheus.mesh import AxisMesh
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -41,7 +42,7 @@ def _sn_mesh_2d(conditions=None, **face_roles) -> SNProblem:
     mesh = Mesh2D(
         edges_x=_EDGES, edges_y=_EDGES,
         mat_map=np.zeros((3, 3), dtype=int),
-        face_roles=face_roles,
+        face_roles={Face.parse(name): role for name, role in face_roles.items()},
     )
     return SNProblem(
         mesh, Quadrature.level_symmetric(4), {0: get_mixture("B", "2g")},

@@ -53,6 +53,7 @@ from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, SubmarkovViolationError, UnboundTagError, WallCondition
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates._exterior import declare_sides
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -80,19 +81,19 @@ class TestRealizedBoundaryConditions:
         zero-flux J⁻=−J⁺ — realized operators, not stored tags."""
         dm = _diffusion_mesh(WallCondition.vacuum(), ZeroFluxCondition())
         np.testing.assert_array_equal(
-            np.asarray(dm.bc["xmin"].apply(_PROBE)), 0.0,
+            np.asarray(dm.bc[Face(0, -1)].apply(_PROBE)), 0.0,
         )
         np.testing.assert_array_equal(
-            np.asarray(dm.bc["xmax"].apply(_PROBE)), -_PROBE,
+            np.asarray(dm.bc[Face(0, +1)].apply(_PROBE)), -_PROBE,
         )
 
     def test_mirror_and_albedo_actions(self):
         dm = _diffusion_mesh(MirrorDeck(), WallCondition.white(0.3))
         np.testing.assert_array_equal(
-            np.asarray(dm.bc["xmin"].apply(_PROBE)), _PROBE,
+            np.asarray(dm.bc[Face(0, -1)].apply(_PROBE)), _PROBE,
         )
         np.testing.assert_allclose(
-            np.asarray(dm.bc["xmax"].apply(_PROBE)), 0.3 * _PROBE,
+            np.asarray(dm.bc[Face(0, +1)].apply(_PROBE)), 0.3 * _PROBE,
             rtol=1e-15,
         )
 
@@ -111,8 +112,8 @@ class TestRealizedBoundaryConditions:
         ).partition(CellsByCount.uniform_width(3)).mesh
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         dm = DiffusionMesh(sphere, _MATS, boundary_conditions={0: WallCondition.specular(1.0)})
-        assert dm.scalar_trace.summand_labels == ("xmax",)
-        assert set(dm.bc) == {"xmax"}
+        assert dm.scalar_trace.summand_labels == (Face(0, +1),)
+        assert set(dm.bc) == {Face(0, +1)}
 
 
 class TestSpaces:
@@ -153,7 +154,7 @@ class TestPromotion:
         assert dm.ng == mm.ng
         # The conditions realized: vacuum on xmin (J⁻ = 0).
         np.testing.assert_array_equal(
-            np.asarray(dm.bc["xmin"].apply(_PROBE)), 0.0,
+            np.asarray(dm.bc[Face(0, -1)].apply(_PROBE)), 0.0,
         )
 
 
@@ -163,7 +164,7 @@ class TestAdmissionRefusals:
             edges_x=np.array([0.0, 1.0, 2.0]),
             edges_y=np.array([0.0, 1.0]),
             mat_map=np.zeros((2, 1), dtype=int),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         with pytest.raises(ValueError, match="1-D"):
             DiffusionMesh(mesh2d, _MATS)
@@ -173,7 +174,7 @@ class TestAdmissionRefusals:
             edges_x=np.array([0.0, 1.0, 2.0]),
             edges_y=np.array([0.0, 1.0]),
             mat_map=np.zeros((2, 1), dtype=int),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         with pytest.raises(ValueError, match="1-D"):
             DiffusionMesh.from_material_mesh(MaterialMesh(mesh2d, _MATS))
@@ -184,8 +185,8 @@ class TestAdmissionRefusals:
         ``specular(0.5)`` realize one operator, 𝒜 = 0.5."""
         white = _diffusion_mesh(WallCondition.white(0.5), WallCondition.vacuum())
         specular = _diffusion_mesh(WallCondition.specular(0.5), WallCondition.vacuum())
-        np.testing.assert_array_equal(np.asarray(white.bc["xmin"].apply(_PROBE)), 0.5 * _PROBE)
-        np.testing.assert_array_equal(np.asarray(white.bc["xmin"].apply(_PROBE)), np.asarray(specular.bc["xmin"].apply(_PROBE)))
+        np.testing.assert_array_equal(np.asarray(white.bc[Face(0, -1)].apply(_PROBE)), 0.5 * _PROBE)
+        np.testing.assert_array_equal(np.asarray(white.bc[Face(0, -1)].apply(_PROBE)), np.asarray(specular.bc[Face(0, -1)].apply(_PROBE)))
 
     def test_an_albedo_that_is_not_a_physical_number_is_not_constructible(self):
         """Re-posed from the retired "albedo without parameter" refusal: the albedo is the argument of the facade and is parsed at
@@ -202,7 +203,7 @@ class TestAdmissionRefusals:
         """A boundary source has no channel in diffusion yet: ``Refused(PLUMBING, #656)`` at construction, naming the face."""
         with pytest.raises(BoundaryRefused) as info:
             _diffusion_mesh(WallCondition.uniform(1.0), WallCondition.vacuum())
-        assert info.value.admission.axis is RefusalAxis.PLUMBING and info.value.admission.issue == 656 and info.value.face == "xmin"
+        assert info.value.admission.axis is RefusalAxis.PLUMBING and info.value.admission.issue == 656 and info.value.face == Face(0, -1)
 
     def test_a_translation_deck_is_refused_as_topological_at_construction(self):
         """The periodic slab couples two faces, which a per-face scalar cannot hold: ``Refused(TOPOLOGY)`` at construction."""
@@ -231,11 +232,11 @@ class TestPromotionFromABoundCarrier:
         mesh, conditions = _mesh1d(WallCondition.white(0.5), MirrorDeck())
         sn = SNProblem.from_material_mesh(MaterialMesh(mesh, _MATS), Quadrature.gauss_legendre(4), boundary_conditions=conditions)
         dm = DiffusionMesh.from_material_mesh(sn)
-        np.testing.assert_allclose(np.asarray(dm.bc["xmin"].apply(_PROBE)), 0.5 * _PROBE, rtol=1e-15)
-        np.testing.assert_array_equal(np.asarray(dm.bc["xmax"].apply(_PROBE)), _PROBE)
+        np.testing.assert_allclose(np.asarray(dm.bc[Face(0, -1)].apply(_PROBE)), 0.5 * _PROBE, rtol=1e-15)
+        np.testing.assert_array_equal(np.asarray(dm.bc[Face(0, +1)].apply(_PROBE)), _PROBE)
         assert dm.binding.declared == sn.binding.declared
         overridden = DiffusionMesh.from_material_mesh(sn, boundary_conditions={tag: WallCondition.vacuum() for tag in conditions})
-        np.testing.assert_array_equal(np.asarray(overridden.bc["xmin"].apply(_PROBE)), 0.0)
+        np.testing.assert_array_equal(np.asarray(overridden.bc[Face(0, -1)].apply(_PROBE)), 0.0)
 
     def test_a_bare_material_mesh_with_tags_is_still_refused_without_conditions(self):
         """The default is the carrier's binding, and a bare carrier has none: control for the leg above (X1)."""

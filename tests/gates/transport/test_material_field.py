@@ -31,6 +31,7 @@ from tests.gates.transport._materials import material_xs_from_raw
 from orpheus.transport.kernels import TransferKernel
 from orpheus.transport.material_field import MaterialField, TransferMaterialField
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -582,7 +583,7 @@ class TestFissionIndependentReference:
             edges_x=np.arange(_NX + 1, dtype=float),
             edges_y=np.arange(2, dtype=float),
             mat_map=mat_map,
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         mat_xs = MaterialMesh(mesh, materials).mat_xs
         ff = FissionMaterialField.from_material_xs(mat_xs)

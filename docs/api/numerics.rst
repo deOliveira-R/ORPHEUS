@@ -932,7 +932,7 @@ The module docstring of ``orpheus/numerics/trace.py`` is the short form of :ref:
 half-range constant of the hemispheric axis, the two builders and the tier functions; each function below is rendered from its own docstring.
 
 .. autoclass:: orpheus.numerics.trace.FaceSpec
-   :members: axis_index, sign
+   :members: normal
 
 The three classes that the trace's pages cross-reference are rendered here, class docstring only, so that the references resolve:
 

@@ -116,6 +116,7 @@ from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation
 from orpheus.sn.mesh.method_space import SNMethodSpace
 from tests.gates.sn._test_helpers import face_method_space
 from tests.gates.numerics._euclidean_pairing import pair
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l1
 
@@ -126,18 +127,18 @@ _NG = 2
 # to separate. It appears only where a case explicitly wants that degeneracy.
 _CASES: dict[str, tuple] = {
     "gauss_legendre(8) xmin": (
-        lambda: Quadrature.gauss_legendre(n_ordinates=8), "xmin", "x",
+        lambda: Quadrature.gauss_legendre(n_ordinates=8), Face(0, -1), "x",
     ),
     "gauss_legendre(8) xmax": (
-        lambda: Quadrature.gauss_legendre(n_ordinates=8), "xmax", "x",
+        lambda: Quadrature.gauss_legendre(n_ordinates=8), Face(0, +1), "x",
     ),
     "product(4,4) xmin": (
-        lambda: Quadrature.product(n_mu=4, n_phi=4), "xmin", "x",
+        lambda: Quadrature.product(n_mu=4, n_phi=4), Face(0, -1), "x",
     ),
     "level_symmetric(6) xmin": (
-        lambda: Quadrature.level_symmetric(sn_order=6), "xmin", "x",
+        lambda: Quadrature.level_symmetric(sn_order=6), Face(0, -1), "x",
     ),
-    "lebedev(17) xmin": (lambda: Quadrature.lebedev(order=17), "xmin", "x"),
+    "lebedev(17) xmin": (lambda: Quadrature.lebedev(order=17), Face(0, -1), "x"),
 }
 
 
@@ -164,7 +165,7 @@ def _fixture(case: str):
     """``(quad, trace, method_space, gamma_out, P, axis, face)`` for a case."""
     factory, face, axis = _CASES[case]
     quad = factory()
-    method_space = face_method_space(quad, ("xmin", "xmax"), _NG)
+    method_space = face_method_space(quad, (Face(0, -1), Face(0, +1)), _NG)
     trace = method_space.trace
     gamma_out = method_space.restriction(face, "outflow")
     kernel = _mirror_kernel(quad, method_space, axis=axis, face=face, domain_face=face)
@@ -318,11 +319,11 @@ class TestTheBindingIsTheRightWayRound:
         all rather than checking lengths.
         """
         _, _, method_space, _, kernel, _, _ = _fixture("gauss_legendre(8) xmin")
-        assert kernel.domain != method_space.outflow("xmax")
-        assert kernel.codomain != method_space.inflow("xmax")
+        assert kernel.domain != method_space.outflow(Face(0, +1))
+        assert kernel.codomain != method_space.inflow(Face(0, +1))
         assert (
-            method_space.outflow("xmin").shape
-            == method_space.outflow("xmax").shape
+            method_space.outflow(Face(0, -1)).shape
+            == method_space.outflow(Face(0, +1)).shape
         ), (
             "if these shapes ever differ, the cross-face claim above stops "
             "being the space check's exclusive territory — re-read the gate"
@@ -579,8 +580,8 @@ def test_the_unbound_twin_is_the_control_of_every_refusal() -> None:
     itself, so every refusal in this module is attributable to the bound spaces, never to the permutation.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    with_trace = face_method_space(quad, ("xmin", "xmax"), _NG)
-    bound = _mirror_kernel(quad, with_trace, axis="x", face="xmin", domain_face="xmin")
+    with_trace = face_method_space(quad, (Face(0, -1), Face(0, +1)), _NG)
+    bound = _mirror_kernel(quad, with_trace, axis="x", face=Face(0, -1), domain_face=Face(0, -1))
     unbound_twin = PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
     assert unbound_twin.domain is None
     assert (unbound_twin @ unbound_twin).domain is None
@@ -606,7 +607,7 @@ def test_the_realized_operator_carries_the_binding() -> None:
     outside the binding gates.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    method_space = face_method_space(quad, ("xmin", "xmax"), _NG)
-    realized = _mirror_kernel(quad, method_space, axis="x", face="xmin", domain_face="xmin")
-    assert realized.domain == method_space.outflow("xmin")
-    assert realized.codomain == method_space.inflow("xmin")
+    method_space = face_method_space(quad, (Face(0, -1), Face(0, +1)), _NG)
+    realized = _mirror_kernel(quad, method_space, axis="x", face=Face(0, -1), domain_face=Face(0, -1))
+    assert realized.domain == method_space.outflow(Face(0, -1))
+    assert realized.codomain == method_space.inflow(Face(0, -1))

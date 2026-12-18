@@ -46,6 +46,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -77,7 +78,7 @@ def _ld_2d():
     from tests.gates.transport._materials import placeholder_materials
 
     mesh = Mesh2D(edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 1.0, 3), mat_map=np.zeros((3, 2), dtype=int),
-                  coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in ("xmin", "xmax", "ymin", "ymax")})
+                  coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
     return MaterialMesh(mesh, placeholder_materials(ng=2))
 
 

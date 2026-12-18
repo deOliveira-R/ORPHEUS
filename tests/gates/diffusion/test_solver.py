@@ -46,6 +46,7 @@ from orpheus.numerics.eigenvalue import ProductionRateSolver
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates.numerics._dense_eigen_oracle import direct_eigenvalue
+from orpheus.geometry.face import Face
 
 # ═══════════════════════════════════════════════════════════════════════
 # Materials — heterogeneous asymmetric 2G (the P4 anti-degeneracy tables)
@@ -240,7 +241,7 @@ class TestSolutionTraceSemantics:
         )
         trace = result.flux.boundary
         atol = 1e-12 * self._trace_scale(trace)
-        for face in ("xmin", "xmax"):
+        for face in (Face(0, -1), Face(0, +1)):
             np.testing.assert_allclose(
                 trace.inflow_view(face), 0.0, atol=atol,
             )
@@ -253,8 +254,8 @@ class TestSolutionTraceSemantics:
         )
         trace = result.flux.boundary
         np.testing.assert_allclose(
-            trace.inflow_view("xmax"),
-            alpha * trace.outflow_view("xmax"),
+            trace.inflow_view(Face(0, +1)),
+            alpha * trace.outflow_view(Face(0, +1)),
             rtol=1e-10,
         )
 
@@ -264,7 +265,7 @@ class TestSolutionTraceSemantics:
         )
         trace = result.flux.boundary
         atol = 1e-12 * self._trace_scale(trace)
-        for face in ("xmin", "xmax"):
+        for face in (Face(0, -1), Face(0, +1)):
             np.testing.assert_allclose(
                 trace.net_current(face), 0.0, atol=atol,
             )
@@ -275,7 +276,7 @@ class TestSolutionTraceSemantics:
         )
         trace = result.flux.boundary
         atol = 1e-12 * self._trace_scale(trace)
-        for face in ("xmin", "xmax"):
+        for face in (Face(0, -1), Face(0, +1)):
             np.testing.assert_allclose(
                 p1_boundary_scalar_flux(trace, face), 0.0, atol=atol,
             )
@@ -288,9 +289,9 @@ class TestSolutionTraceSemantics:
         )
         trace = result.flux.boundary
         atol = 1e-12 * self._trace_scale(trace)
-        np.testing.assert_allclose(trace.net_current("xmin"), 0.0, atol=atol)
+        np.testing.assert_allclose(trace.net_current(Face(0, -1)), 0.0, atol=atol)
         np.testing.assert_allclose(
-            p1_boundary_scalar_flux(trace, "xmax"), 0.0, atol=atol,
+            p1_boundary_scalar_flux(trace, Face(0, +1)), 0.0, atol=atol,
         )
         # The flux sags toward the Dirichlet sink: higher at the
         # reflective edge than at the zero-flux edge, every group.
@@ -306,10 +307,10 @@ class TestSolutionTraceSemantics:
         trace = result.flux.boundary
         # Boundary slots are the axis-signed trace net currents …
         np.testing.assert_array_equal(
-            result.current[:, 0], -trace.net_current("xmin"),
+            result.current[:, 0], -trace.net_current(Face(0, -1)),
         )
         np.testing.assert_array_equal(
-            result.current[:, -1], +trace.net_current("xmax"),
+            result.current[:, -1], +trace.net_current(Face(0, +1)),
         )
         # … and the reflective face carries none, while the sink drains
         # rightward (positive axis-signed current at xmax).
@@ -340,8 +341,8 @@ class TestBalanceAndOrdering:
         trace = result.flux.boundary
         areas = material_mesh.areas
         leakage = float(
-            areas[0] * trace.net_current("xmin").sum()
-            + areas[-1] * trace.net_current("xmax").sum()
+            areas[0] * trace.net_current(Face(0, -1)).sum()
+            + areas[-1] * trace.net_current(Face(0, +1)).sum()
         )
 
         lhs = production / result.keff

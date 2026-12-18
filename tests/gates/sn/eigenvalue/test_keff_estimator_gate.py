@@ -60,6 +60,7 @@ from orpheus.sn.solver import SNSolver, _as_problem
 from orpheus.mesh import AxisMesh
 from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from dataclasses import replace
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -306,7 +307,7 @@ class TestFaceAreaObjectPin:
         )
         widths = [np.diff(e) for e in _D3_EDGES]
         for axis, prefix in enumerate("xyz"):
-            for face, layer in ((f"{prefix}min", 0), (f"{prefix}max", -1)):
+            for face, layer in ((Face(axis, -1), 0), (Face(axis, +1), -1)):
                 area = np.asarray(measures[face])
                 # Trace authority: the summand is (N, ng, *face_spatial).
                 np.testing.assert_equal(
@@ -339,8 +340,8 @@ class TestFaceAreaObjectPin:
             {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(axes, _CONDITIONS),
         )
         measures = {spec.key: spec.measure for spec in sn.faces}
-        np.testing.assert_array_equal(measures["xmin"], np.diff(_D3_EDGES[1]))
-        np.testing.assert_array_equal(measures["ymax"], np.diff(_D3_EDGES[0]))
+        np.testing.assert_array_equal(measures[Face(0, -1)], np.diff(_D3_EDGES[1]))
+        np.testing.assert_array_equal(measures[Face(1, +1)], np.diff(_D3_EDGES[0]))
 
 
 # ═══════════════════════════════════════════════════════════════════════

@@ -20,6 +20,7 @@ from orpheus.moc.geometry import MOCMesh
 from orpheus.moc.quadrature import MOCQuadrature
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates.transport._dropped_laws_helpers import _hollow, _slab
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -66,5 +67,5 @@ class TestMOC:
         from orpheus.moc.solver import default_pin_cell_mesh
 
         mesh = default_pin_cell_mesh()
-        assert dict(mesh.face_roles) == {"xmax": 0}
+        assert dict(mesh.face_roles) == {Face(0, +1): 0}
         MOCMesh(mesh, self._QUADRATURE, boundary_conditions=_SPECULAR)

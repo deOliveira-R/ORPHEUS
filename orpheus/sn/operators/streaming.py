@@ -93,6 +93,8 @@ from .sweep_operator import ScheduleTriangularForward, SweepOperator
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from orpheus.geometry.face import Face
     from orpheus.sn.loss_representation import SigmaStratum
 
     from orpheus.transport.fields.angular_flux import AngularFlux
@@ -779,7 +781,7 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "TimedFullField":
         r"""Composite :class:`TimedFullField` body of :meth:`solve`.
 
@@ -903,7 +905,7 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         # residual and the convergence-claim check refused the claim).
         # Tangential rows (excluded from both selectors) keep their
         # seeded copy untouched — the identity-row inverse.
-        for face_name in boundary_buf.layout.blocks:
+        for face_name in boundary_buf.space.summand_labels:
             if face_name not in seed_boundary.layout.blocks:
                 continue
             out_rows = problem.half_range(face_name).outflow.array()
@@ -1025,7 +1027,7 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         # random boundaries pre-fix, and red the completion's absence.)
         # Physical adjoint paths are bit-inert here for the same reason
         # the forward is: their sources carry zero on these rows.
-        for face_name in boundary_out.layout.blocks:
+        for face_name in boundary_out.space.summand_labels:
             if face_name not in b.boundary.layout.blocks:
                 continue
             out_rows = problem.half_range(face_name).outflow.array()

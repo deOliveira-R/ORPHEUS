@@ -25,6 +25,7 @@ from typing import Any
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from tests.gates.transport._boundary_conditions_helpers import bc
+from orpheus.geometry.face import Face
 
 #: The opaque "method space" every realize call receives (the table never reads it).
 SPACE = object()
@@ -34,11 +35,11 @@ def site(kind: str) -> Any:
     """The three geometric sites of section 4.2 as :class:`FaceSite` values."""
     match kind:
         case "CART":
-            return bc.FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+            return bc.FaceSite(Face(0, +1), CoordSystem.CARTESIAN, 1)
         case "RAD_OUTER":
-            return bc.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)
+            return bc.FaceSite(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
         case "RAD_INNER":
-            return bc.FaceSite("xmin", CoordSystem.CYLINDRICAL, 1)
+            return bc.FaceSite(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
     raise ValueError(kind)
 
 

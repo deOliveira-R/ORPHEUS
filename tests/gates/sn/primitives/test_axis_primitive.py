@@ -26,6 +26,8 @@ F0.8 — The production full field ``SNProblem.full_field_space`` of a problem
 
 from __future__ import annotations
 
+from orpheus.geometry.face import Face
+
 import numpy as np
 import pytest
 
@@ -34,7 +36,7 @@ from orpheus.mesh import (
     Axis1D,
     AxisCoord,
     AxisMesh,
-    FaceLabel,
+    face_of_endpoint,
     RadialAxisMesh,
     face_labels,
     face_outflow_ordinates,
@@ -170,10 +172,10 @@ def test_f0_3_from_axes_2d_cartesian_shape_and_face_labels() -> None:
     assert mesh.ndim == 2
     assert mesh.spatial_shape == (10, 7)
     assert mesh.face_labels == (
-        FaceLabel(0, "min"),
-        FaceLabel(0, "max"),
-        FaceLabel(1, "min"),
-        FaceLabel(1, "max"),
+        Face(0, -1),
+        Face(0, +1),
+        Face(1, -1),
+        Face(1, +1),
     )
 
 
@@ -205,8 +207,8 @@ def test_f0_4_solid_radial_mesh_has_one_face_label(coord, make_quad) -> None:
     )
     assert mesh.ndim == 1
     assert mesh.spatial_shape == (20,)
-    assert mesh.face_labels == (FaceLabel(0, "outer"),)
-    # The pole is structurally absent — no FaceLabel(0, "pole") or
+    assert mesh.face_labels == (Face(0, +1),)
+    # The pole is structurally absent — no face_of_endpoint(0, "pole") or
     # similar. The Carlson coupled-pole sweep in
     # MorelMontryAngularSweep carries the pole's regularity.
 
@@ -220,7 +222,7 @@ def test_f0_4_slab_1d_has_two_face_labels() -> None:
         quadrature=Quadrature.gauss_legendre(n_ordinates=8),
         materials={0: _one_group_mixture()}, boundary_conditions=conditions_for(axes, _CONDITIONS),
     )
-    assert mesh.face_labels == (FaceLabel(0, "min"), FaceLabel(0, "max"))
+    assert mesh.face_labels == (Face(0, -1), Face(0, +1))
 
 
 # ─── F0.5 ────────────────────────────────────────────────────────────────
@@ -232,10 +234,10 @@ def test_f0_5_face_shape_2d_each_face() -> None:
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),   # n=5
         AxisMesh(edges=np.linspace(0.0, 1.0, 8), role_low=_REFLECTIVE, role_high=_REFLECTIVE),   # n=7
     )
-    assert face_shape(axes, FaceLabel(0, "min")) == (7,)
-    assert face_shape(axes, FaceLabel(0, "max")) == (7,)
-    assert face_shape(axes, FaceLabel(1, "min")) == (5,)
-    assert face_shape(axes, FaceLabel(1, "max")) == (5,)
+    assert face_shape(axes, Face(0, -1)) == (7,)
+    assert face_shape(axes, Face(0, +1)) == (7,)
+    assert face_shape(axes, Face(1, -1)) == (5,)
+    assert face_shape(axes, Face(1, +1)) == (5,)
 
 
 def test_f0_5_face_shape_3d_synthetic() -> None:
@@ -245,9 +247,9 @@ def test_f0_5_face_shape_3d_synthetic() -> None:
         AxisMesh(edges=np.linspace(0.0, 1.0, 8), role_low=_REFLECTIVE, role_high=_REFLECTIVE),   # n=7
         AxisMesh(edges=np.linspace(0.0, 1.0, 10), role_low=_REFLECTIVE, role_high=_REFLECTIVE),  # n=9
     )
-    assert face_shape(axes, FaceLabel(0, "min")) == (7, 9)
-    assert face_shape(axes, FaceLabel(1, "min")) == (5, 9)
-    assert face_shape(axes, FaceLabel(2, "min")) == (5, 7)
+    assert face_shape(axes, Face(0, -1)) == (7, 9)
+    assert face_shape(axes, Face(1, -1)) == (5, 9)
+    assert face_shape(axes, Face(2, -1)) == (5, 7)
 
 
 def test_f0_5_face_shape_radial_solid_no_inner_face() -> None:
@@ -257,7 +259,7 @@ def test_f0_5_face_shape_radial_solid_no_inner_face() -> None:
         coord=AxisCoord.RADIAL_SPHERICAL, role_outer=0,
     ),)
     labels = face_labels(axes)
-    assert labels == (FaceLabel(0, "outer"),)
+    assert labels == (Face(0, +1),)
     assert face_shape(axes, labels[0]) == ()
 
 
@@ -268,8 +270,8 @@ def test_f0_6_face_outflow_ordinates_matches_inline_expression_1d() -> None:
     """Outflow ordinate mask matches np.where(sign * mu > 0.0)."""
     axes = (AxisMesh(edges=np.linspace(0.0, 1.0, 11), role_low=_REFLECTIVE, role_high=_REFLECTIVE),)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    out_max = face_outflow_ordinates(axes, FaceLabel(0, "max"), quad)
-    out_min = face_outflow_ordinates(axes, FaceLabel(0, "min"), quad)
+    out_max = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
+    out_min = face_outflow_ordinates(_section(axes), Face(0, -1), quad)
     np.testing.assert_array_equal(out_max, np.where(quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_min, np.where(-quad.mu_x > 0.0)[0])
     # In 1-D GL even-N the two are complementary halves of (0..N-1).
@@ -283,10 +285,10 @@ def test_f0_6_face_outflow_ordinates_2d_LS4() -> None:
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
     )
     quad = _level_symmetric_quad_2d(order=4)
-    out_xmax = face_outflow_ordinates(axes, FaceLabel(0, "max"), quad)
-    out_xmin = face_outflow_ordinates(axes, FaceLabel(0, "min"), quad)
-    out_ymax = face_outflow_ordinates(axes, FaceLabel(1, "max"), quad)
-    out_ymin = face_outflow_ordinates(axes, FaceLabel(1, "min"), quad)
+    out_xmax = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
+    out_xmin = face_outflow_ordinates(_section(axes), Face(0, -1), quad)
+    out_ymax = face_outflow_ordinates(_section(axes), Face(1, +1), quad)
+    out_ymin = face_outflow_ordinates(_section(axes), Face(1, -1), quad)
     np.testing.assert_array_equal(out_xmax, np.where(quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_xmin, np.where(-quad.mu_x > 0.0)[0])
     np.testing.assert_array_equal(out_ymax, np.where(quad.mu_y > 0.0)[0])
@@ -300,7 +302,7 @@ def test_f0_6_face_outflow_ordinates_radial() -> None:
         coord=AxisCoord.RADIAL_SPHERICAL, role_outer=0,
     ),)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
-    out_outer = face_outflow_ordinates(axes, FaceLabel(0, "outer"), quad)
+    out_outer = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
     np.testing.assert_array_equal(out_outer, np.where(quad.mu_x > 0.0)[0])
 
 
@@ -324,9 +326,9 @@ def test_f0_7_synthetic_3d_admission_six_face_labels() -> None:
     assert spatial_shape(axes) == (5, 7, 9)
     labels = face_labels(axes)
     assert labels == (
-        FaceLabel(0, "min"), FaceLabel(0, "max"),
-        FaceLabel(1, "min"), FaceLabel(1, "max"),
-        FaceLabel(2, "min"), FaceLabel(2, "max"),
+        Face(0, -1), Face(0, +1),
+        Face(1, -1), Face(1, +1),
+        Face(2, -1), Face(2, +1),
     )
     assert len(labels) == 6
 
@@ -357,12 +359,12 @@ def test_f0_7_synthetic_3d_face_outflow_axis_beyond_quad_dim_is_empty() -> None:
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     # GL1D's measure is 1-D scalar — only axis 0 carries real cosines.
     assert quad.nodes.ndim == 1
-    out_xmax = face_outflow_ordinates(axes, FaceLabel(0, "max"), quad)
+    out_xmax = face_outflow_ordinates(_section(axes), Face(0, +1), quad)
     assert out_xmax.size == quad.n_ordinates // 2   # axis 0 is the polar μ — real cosines
     # Axes 1 and 2 are beyond the quadrature's intrinsic dim — outflow is empty.
     for axis_idx in (1, 2):
-        out_max = face_outflow_ordinates(axes, FaceLabel(axis_idx, "max"), quad)
-        out_min = face_outflow_ordinates(axes, FaceLabel(axis_idx, "min"), quad)
+        out_max = face_outflow_ordinates(_section(axes), Face(axis_idx, +1), quad)
+        out_min = face_outflow_ordinates(_section(axes), Face(axis_idx, -1), quad)
         assert out_max.size == 0
         assert out_min.size == 0
 
@@ -380,8 +382,8 @@ def test_f0_7_synthetic_3d_face_outflow_axis_2_ls4_native_mu_z() -> None:
         AxisMesh(edges=np.linspace(0.0, 1.0, 6), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
     )
     quad = _level_symmetric_quad_2d(order=4)
-    out_zmax = face_outflow_ordinates(axes, FaceLabel(2, "max"), quad)
-    out_zmin = face_outflow_ordinates(axes, FaceLabel(2, "min"), quad)
+    out_zmax = face_outflow_ordinates(_section(axes), Face(2, +1), quad)
+    out_zmin = face_outflow_ordinates(_section(axes), Face(2, -1), quad)
     np.testing.assert_array_equal(out_zmax, np.where(quad.mu_z > 0.0)[0])
     np.testing.assert_array_equal(out_zmin, np.where(-quad.mu_z > 0.0)[0])
     # LS4 is symmetric over the unit sphere: half the ordinates have
@@ -494,3 +496,11 @@ def test_f0_8_full_field_size_3d_cartesian() -> None:
         interior=N * ng * 5 * 7 * 9,
         trace=2 * N * ng * (7 * 9 + 5 * 9 + 5 * 7),  # x faces over (y, z), y faces over (x, z), z faces over (x, y)
     )
+
+
+def _section(axes):
+    """The section of the orbit space an axis tuple is posed on: the frame every face's normal is read in."""
+    from orpheus.geometry.domain import orbit_space_of
+    from orpheus.mesh.axis import coord_system
+
+    return orbit_space_of(coord_system(axes), len(axes)).section

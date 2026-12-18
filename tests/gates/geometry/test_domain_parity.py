@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from orpheus.geometry.face import Face
 
 
 def _factory_cases():
@@ -78,7 +79,7 @@ def test_g7m_the_eight_factories_agree_member_by_member(name, args, kwargs, keye
     assert tuple(new.box.position(f) for f in new.faces) == tuple(old.boundary_points)
     assert frozenset(r for r in new.roles.values() if isinstance(r, int)) == old.tags
     assert coord_of(new.quotient.by) is old.coord
-    assert ("xmin" in [f.name for f in new.faces] and old.coord is not CoordSystem.CARTESIAN) == old.is_hollow
+    assert (Face(0, -1) in new.faces and old.coord is not CoordSystem.CARTESIAN) == old.is_hollow
     edges = np.linspace(breakpoints[0], breakpoints[-1], 9)
     assert new.quotient.orbit_volume.cell_measures(edges).tobytes() == np.asarray(old.measure(edges), dtype=float).tobytes()
 
@@ -86,8 +87,8 @@ def test_g7m_the_eight_factories_agree_member_by_member(name, args, kwargs, keye
         return {(np.asarray(m.linear).tobytes(), np.asarray(m.translation).tobytes()) for m in elements}
 
     assert motions(new.symmetry.elements) == motions(e.motion for e in old.symmetry.elements)
-    mine = {tuple(sorted((k.name, v.name) for k, v in new.face_permutation(m).items())) for m in new.symmetry.elements}
-    assert mine == {tuple(sorted(e.faces.items())) for e in old.symmetry.elements}
+    mine = {frozenset(new.face_permutation(m).items()) for m in new.symmetry.elements}
+    assert mine == {frozenset(e.faces.items()) for e in old.symmetry.elements}
 
 
 @pytest.mark.foundation

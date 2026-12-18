@@ -101,6 +101,7 @@ from orpheus.transport.method import MethodMesh, TransportMethod, realize_bounda
 from orpheus.mesh import axes_from_legacy_mesh
 from orpheus.transport import phase_spaces
 from orpheus.transport.mesh.material_mesh import MaterialMesh
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -237,7 +238,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         # inventory with a trace IS the ``bc`` inventory by construction: operator coverage ≡ trace-face coverage, with no
         # separate validation to drift.
         self.binding: "Binding" = bind(self, boundary_conditions)
-        self.bc: "dict[str, LinearOperator]" = realize_boundary(self)
+        self.bc: "dict[Face, LinearOperator]" = realize_boundary(self)
 
     # ── Promotion (the data/behavior join) ────────────────────────────
 
@@ -295,7 +296,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
     # replaced the twin ``SNProblem._resolve_bcs`` / ``DiffusionMesh._resolve_bcs``
     # loops). Only the genuinely diffusion-specific arm remains here:
 
-    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: str) -> "LinearOperator":
+    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> "LinearOperator":
         r"""Realize one declaration (a deck, or the condition the face's tag is bound to) on ``face`` — the diffusion arm
         of the :class:`~orpheus.transport.method.TransportMethod` hook.
 
@@ -330,7 +331,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
     # ── The method layer's spaces ──────────────────────────────────────
 
     @property
-    def scalar_trace(self) -> "DirectSumSpace[str, TensorSpace]":
+    def scalar_trace(self) -> "DirectSumSpace[Face, TensorSpace]":
         r"""The scalar boundary-trace space — per-face ``(J⁺, J⁻)`` pairs.
 
         Built once at construction from the mesh's own axis data

@@ -34,12 +34,14 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space, scalar_trace_space, trace_faces
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from tests.gates.transport import _phase_space_cases as cases
 from orpheus.numerics.metric import DiagonalMetric
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -62,10 +64,10 @@ def _hand_volumes(name: str, mesh) -> np.ndarray:
 
 #: The hand traced faces: (face name, its spatial shape), in the canonical order.
 _HAND_FACES = {
-    "slab": (("xmin", ()), ("xmax", ())),
-    "sphere": (("xmax", ()),), "hollow_sphere": (("xmax", ()),),
-    "cylinder": (("xmax", ()),), "hollow_cylinder": (("xmax", ()),),
-    "cart2d": (("xmin", (2,)), ("xmax", (2,)), ("ymin", (3,)), ("ymax", (3,))),
+    "slab": ((Face(0, -1), ()), (Face(0, +1), ())),
+    "sphere": ((Face(0, +1), ()),), "hollow_sphere": ((Face(0, +1), ()),),
+    "cylinder": ((Face(0, +1), ()),), "hollow_cylinder": ((Face(0, +1), ()),),
+    "cart2d": ((Face(0, -1), (2,)), (Face(0, +1), (2,)), (Face(1, -1), (3,)), (Face(1, +1), (3,))),
 }
 #: The hand outer-surface areas (R = 1): slab 1 per face, cylinder 2 pi R, sphere 4 pi R^2.
 _HAND_AREAS = {"slab": 1.0, "sphere": 4.0 * math.pi, "hollow_sphere": 4.0 * math.pi,
@@ -90,7 +92,7 @@ def _hand_faces(name: str, mesh) -> tuple[FaceSpec, ...]:
     edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
     out = []
     for key, shape in _HAND_FACES[name]:
-        axis_index, sign = face_normal(key)
+        axis_index, sign = (key.axis, key.sign)
         coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
         cells = int(np.prod(shape, dtype=np.int64))
         if mesh.ndim == 1:
@@ -101,7 +103,8 @@ def _hand_faces(name: str, mesh) -> tuple[FaceSpec, ...]:
             positions = np.stack(
                 [np.full(cells, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1) for j in range(mesh.ndim)], axis=1
             )
-        out.append(FaceSpec(key=key, cell_shape=shape, measure=_hand_face_measures(name, mesh, key, shape), positions=positions))
+        out.append(FaceSpec(key=key, cell_shape=shape, measure=_hand_face_measures(name, mesh, key, shape), positions=positions,
+                            space=orbit_space_of(mesh.coord, mesh.ndim)))
     return tuple(out)
 
 
@@ -207,12 +210,12 @@ def test_the_angular_trace_is_the_numerics_trace_over_the_hand_faces(geometry: s
 # ── scalar_trace_space ──
 
 
-def _hand_face_measures(geometry: str, mesh, key: str, shape: tuple[int, ...]) -> np.ndarray:
+def _hand_face_measures(geometry: str, mesh, key: Face, shape: tuple[int, ...]) -> np.ndarray:
     """The face-cell measures from the geometry: a 1-D face carries its outer-surface area (``_HAND_AREAS``); a face of the rectangle carries the
     width of each cell along the transverse axis, from the cell edges (the face of axis ``k`` has the cells of the other axis)."""
     if mesh.ndim == 1:
         return np.full(shape, _HAND_AREAS[geometry])
-    transverse = 1 - face_normal(key)[0]
+    transverse = 1 - key.axis
     return np.diff(np.asarray(mesh.axes[transverse].edges, dtype=float))
 
 
@@ -222,7 +225,7 @@ def test_the_scalar_trace_is_the_numerics_trace_over_the_hand_faces_and_areas(ge
     mesh = cases.GEOMETRIES[geometry]()
     got = scalar_trace_space(mesh)
     faces = tuple(
-        FaceSpec(key=f.key, cell_shape=f.cell_shape, measure=_hand_face_measures(geometry, mesh, f.key, f.cell_shape), positions=f.positions)
+        FaceSpec(key=f.key, cell_shape=f.cell_shape, measure=_hand_face_measures(geometry, mesh, f.key, f.cell_shape), positions=f.positions, space=f.space)
         for f in _hand_faces(geometry, mesh)
     )
     expected = hemispheric_trace(faces, mesh.bulk_space.factor("energy"))
@@ -242,8 +245,8 @@ def test_the_scalar_trace_of_a_non_uniform_rectangle_carries_the_cell_widths_in_
     def over(reverse: bool):
         faces = tuple(
             FaceSpec(
-                key=f.key, cell_shape=f.cell_shape, positions=f.positions,
-                measure=(lambda w: w[::-1] if reverse else w)(np.diff(np.asarray(mesh.axes[1 - face_normal(f.key)[0]].edges, dtype=float))),
+                key=f.key, cell_shape=f.cell_shape, positions=f.positions, space=f.space,
+                measure=(lambda w: w[::-1] if reverse else w)(np.diff(np.asarray(mesh.axes[1 - f.key.axis].edges, dtype=float))),
             )
             for f in trace_faces(mesh)
         )

@@ -58,6 +58,7 @@ from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``). Tag 0 is the vacuum wall every box here carries.
@@ -79,7 +80,7 @@ def _nonsquare_het_2g_mesh(nx: int = 5, ny: int = 4):
         edges_y=np.linspace(0.0, 0.9, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": 0, "xmax": 0, "ymin": 0, "ymax": 0},
+        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
     )
     return SNProblem(
         mesh, Quadrature.level_symmetric(4), {0: get_mixture("A", "2g")},
@@ -270,7 +271,7 @@ def test_ld_2d_krylov_equals_si_pure_z_quadrature():
         edges_y=np.linspace(0.0, 0.9, ny + 1),
         mat_map=mat_map,
         coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": 0, "xmax": 0, "ymin": 0, "ymax": 0},
+        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
     )
     # Lebedev order 5 (N=14) carries 2 pure-z ordinates (the ±z poles) AND
     # genuine mu_y — the cheap pure-z habitat (the production 2-D Cartesian MMS
@@ -1226,8 +1227,8 @@ def _face_transverse_buffers(case, mesh):
     Lx, Ly = case.length_x, case.length_y
     out: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     specs = {
-        "xmin": ("x", 0.0, ey, cy), "xmax": ("x", Lx, ey, cy),
-        "ymin": ("y", 0.0, ex, cx), "ymax": ("y", Ly, ex, cx),
+        Face(0, -1): ("x", 0.0, ey, cy), Face(0, +1): ("x", Lx, ey, cy),
+        Face(1, -1): ("y", 0.0, ex, cx), Face(1, +1): ("y", Ly, ex, cx),
     }
     for face, (const_axis, const_val, te, tc) in specs.items():
         n_t = len(tc)
@@ -1363,7 +1364,7 @@ def test_ld_2d_boundary_slope_threaded_through_inflow_to_moments():
     # stable single producer site — independent of the eventual shape of the angular trace.)
     bufs = _face_transverse_buffers(case, mesh)
     # Take face xmin's inflow ordinates as a representative moment-resolved face.
-    centre, slope = bufs["xmin"]                       # (N, ng, n_t)
+    centre, slope = bufs[Face(0, -1)]                       # (N, ng, n_t)
     mu_x = case.quadrature.mu_x
     inflow_ord = np.where(mu_x > 0)[0]
     scalar_face = centre[inflow_ord]                   # (N_in, ng, n_t)
@@ -1408,7 +1409,7 @@ def test_ld_2d_boundary_slope_threaded_through_inflow_to_moments():
     # producer→consumer chain.  L11: the reference is `_face_transverse_buffers`
     # → leggauss only, NEVER `case._project_inflow_to_face_moments`.
     bss = mms_prescribed_inflow(case, sn)         # the production boundary source
-    for face in ("xmin", "xmax", "ymin", "ymax"):
+    for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)):
         view = bss.face_view(face)                # (N, ng, n_t, 2)
         _, slope_ref = bufs[face]                 # (N, ng, n_t), leggauss
         inflow_face = sn.half_range(face).inflow.array()
@@ -1439,7 +1440,7 @@ def test_ld_2d_boundary_scalar_inflow_no_op_negative_control():
     rep = default_for(sn, sn.scheme, sn.angular_closure)
 
     bufs = _face_transverse_buffers(case, mesh)
-    centre, _ = bufs["xmin"]
+    centre, _ = bufs[Face(0, -1)]
     mu_x = case.quadrature.mu_x
     scalar_face = centre[np.where(mu_x > 0)[0]]        # (N_in, ng, n_t) — scalar
 
@@ -1548,7 +1549,7 @@ def test_ld_2d_boundary_trace_rejects_wrong_transverse_width():
     rep = default_for(sn, sn.scheme, sn.angular_closure)
 
     bufs = _face_transverse_buffers(case, mesh)
-    centre, _ = bufs["xmin"]
+    centre, _ = bufs[Face(0, -1)]
     scalar_face = centre[np.where(case.quadrature.mu_x > 0)[0]]  # (N_in, ng, n_t)
     # A moment-resolved inflow with a WRONG trailing width (3 ≠ 2^{d-1} = 2).
     bad_width = np.zeros((*scalar_face.shape, 3))

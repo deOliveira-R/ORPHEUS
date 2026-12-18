@@ -148,6 +148,7 @@ from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.full_field import FullField
+from orpheus.geometry.face import Face
 from orpheus.mesh import face_labels
 from orpheus.transport.fields import (
     ScalarBoundarySourceSink,
@@ -221,7 +222,7 @@ def _boundary_closure(
 
 
 def _trace_dof_columns(
-    n_interior: int, layout: CoproductLayout[str], face: str, row: int,
+    n_interior: int, layout: CoproductLayout[Face], face: Face, row: int,
 ) -> np.ndarray:
     r"""Flat composite DOF indices of one trace component row on ``face``.
 
@@ -321,12 +322,12 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         # (single source — a curvilinear pole is not a face and never
         # appears here, leaving its flow slot at zero: A(r=0)·J = 0).
         nx = h.size
-        closures: dict[str, _FaceClosure] = {}
-        for label in face_labels(mesh.axes):
-            is_min = label.endpoint == "min"
+        closures: dict[Face, _FaceClosure] = {}
+        for face in face_labels(mesh.axes):
+            is_min = face.sign < 0
             edge = 0 if is_min else nx - 1
             c_phi, c_inflow = _boundary_closure(D[:, edge], float(h[edge]))
-            closures[label.face_name] = _FaceClosure(
+            closures[face] = _FaceClosure(
                 edge=edge,
                 flow_slot=0 if is_min else nx,
                 axis_sign=-1.0 if is_min else +1.0,
@@ -569,7 +570,7 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
 
     def __init__(self, mesh: "DiffusionMesh") -> None:
         self.mesh = mesh
-        self.face_laws: "Mapping[str, LinearOperator]" = dict(mesh.bc)
+        self.face_laws: "Mapping[Face, LinearOperator]" = dict(mesh.bc)
 
     @property
     def domain(self) -> "Optional[FunctionSpace]":

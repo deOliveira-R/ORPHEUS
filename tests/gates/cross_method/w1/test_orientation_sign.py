@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from orpheus.geometry.face import Face
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
@@ -40,8 +41,8 @@ RECORD = Path(__file__).resolve().parent / "trace_probes" / "trace_probes.npz"
 _VIEW_SEED = 5
 
 
-def _record_row(recorded, fixture: str, face: str) -> np.ndarray:
-    return recorded[f"{fixture}::{face}.net_current"]
+def _record_row(recorded, fixture: str, face: Face) -> np.ndarray:
+    return recorded[f"{fixture}::{face.name}.net_current"]
 
 
 def test_the_net_current_output_is_the_recorded_bytes_on_the_harness_problems() -> None:

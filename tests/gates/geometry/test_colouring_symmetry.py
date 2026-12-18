@@ -45,6 +45,7 @@ import pytest
 from orpheus.geometry import CoordSystem, chord, colouring, deck
 from orpheus.values.content import content_digest
 from tests.gates._content_identity_helpers import require
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -73,7 +74,7 @@ def _is_mirror(group, breaks) -> bool:
     els = group.elements
     if len(els) != 2 or not els[0].is_identity or els[1].is_identity:
         return False
-    if dict(els[1].faces) != {"xmin": "xmax", "xmax": "xmin"} or not np.array_equal(els[1].motion.linear, [[-1.0]]):
+    if dict(els[1].faces) != {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)} or not np.array_equal(els[1].motion.linear, [[-1.0]]):
         return False
     ends = np.array([[breaks[0]], [breaks[-1]]])
     return bool(np.allclose(els[1].motion.on_points(ends), ends[::-1], rtol=0.0, atol=1e-12 * max(abs(breaks[0]), abs(breaks[-1]))))
@@ -380,12 +381,12 @@ def test_the_colouring_values_state_their_invariants() -> None:
     from orpheus.geometry.transformation import RigidMotion
     from orpheus.values.content import FrozenMapping
 
-    swapped = FrozenMapping({"xmin": "xmax", "xmax": "xmin"})
-    fixed = FrozenMapping({"xmin": "xmin", "xmax": "xmax"})
+    swapped = FrozenMapping({Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)})
+    fixed = FrozenMapping({Face(0, -1): Face(0, -1), Face(0, +1): Face(0, +1)})
     require(not colouring.FaceIsometry(RigidMotion.identity(1), swapped).is_identity, "an identity motion with swapped faces is not the identity")
     require(colouring.FaceIsometry(RigidMotion.identity(1), fixed).is_identity, "the identity motion with fixed faces is")
     with pytest.raises(ValueError):
-        colouring.FaceIsometry(RigidMotion.identity(1), FrozenMapping({"xmin": "xmax", "xmax": "xmax"}))
+        colouring.FaceIsometry(RigidMotion.identity(1), FrozenMapping({Face(0, -1): Face(0, +1), Face(0, +1): Face(0, +1)}))
     with pytest.raises(ValueError):
         colouring.ColouringSymmetry(())
     with pytest.raises(ValueError):

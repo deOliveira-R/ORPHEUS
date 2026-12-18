@@ -52,6 +52,8 @@ from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 pytestmark = [pytest.mark.foundation]
 
@@ -82,11 +84,11 @@ class TestScalarTrace:
         """1-D slab: 2 faces × 2 components × ng DOFs; unit-area metric."""
         ts = scalar_trace_space(_slab_mesh())
         np.testing.assert_array_equal(ts.shape, (2 * 2 * 2,))
-        if ts.summand_labels != ("xmin", "xmax"):
+        if ts.summand_labels != (Face(0, -1), Face(0, +1)):
             pytest.fail(f"slab faces should be (xmin, xmax); got {ts.summand_labels}")
         assert ts.layout is not None
-        if ts.layout.blocks["xmax"].shape != (2, 2):
-            pytest.fail(f"slot shape should be (2, ng); got {ts.layout.blocks['xmax'].shape}")
+        if ts.layout.blocks[Face(0, +1)].shape != (2, 2):
+            pytest.fail(f"slot shape should be (2, ng); got {ts.layout.blocks[Face(0, +1)].shape}")
         # Slab boundary areas are exactly 1 → the metric is exactly ones.
         np.testing.assert_array_equal(
             np.asarray(ts.metric_diagonal()), np.ones(ts.shape)
@@ -100,7 +102,7 @@ class TestScalarTrace:
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         mm = MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
         ts = scalar_trace_space(mm)
-        if ts.summand_labels != ("xmax",):
+        if ts.summand_labels != (Face(0, +1),):
             pytest.fail(f"sphere trace must have only xmax; got {ts.summand_labels}")
         # Same-source claim: the metric IS mesh.areas[-1] broadcast.
         np.testing.assert_array_equal(
@@ -123,12 +125,12 @@ class TestScalarTrace:
         constructor's misuse check of :class:`~orpheus.numerics.trace.FaceSpec`, under ``__debug__`` (it does not run under ``-O``); the
         control builds the same face with positive measures."""
         positions = np.array([[0.0, 0.25], [0.0, 0.75]])
-        FaceSpec(key="xmin", cell_shape=(2,), measure=np.array([0.5, 1.0]), positions=positions)
+        FaceSpec(key=Face(0, -1), cell_shape=(2,), measure=np.array([0.5, 1.0]), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
         if __debug__:
             with pytest.raises(ValueError, match="every face-cell measure must be positive"):
-                FaceSpec(key="xmin", cell_shape=(2,), measure=np.array(measure), positions=positions)
+                FaceSpec(key=Face(0, -1), cell_shape=(2,), measure=np.array(measure), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
         else:
-            face = FaceSpec(key="xmin", cell_shape=(2,), measure=np.array(measure), positions=positions)
+            face = FaceSpec(key=Face(0, -1), cell_shape=(2,), measure=np.array(measure), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
             np.testing.assert_array_equal(face.measure, np.array(measure))
 
     def test_a_point_face_of_non_positive_measure_is_refused_under_debug_and_accepted_under_O(self):
@@ -136,9 +138,9 @@ class TestScalarTrace:
         positions = np.array([[0.0]])
         if __debug__:
             with pytest.raises(ValueError, match="every face-cell measure must be positive"):
-                FaceSpec(key="xmin", cell_shape=(), measure=np.array(0.0), positions=positions)
+                FaceSpec(key=Face(0, -1), cell_shape=(), measure=np.array(0.0), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
         else:
-            FaceSpec(key="xmin", cell_shape=(), measure=np.array(0.0), positions=positions)
+            FaceSpec(key=Face(0, -1), cell_shape=(), measure=np.array(0.0), positions=positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -154,18 +156,18 @@ class TestPartialCurrentLaws:
         j_minus = np.array([[1.0, 0.25]])
         pc = ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm),
             {
-                "xmin": np.zeros((2, 2)),
-                "xmax": np.vstack([j_plus, j_minus]),
+                Face(0, -1): np.zeros((2, 2)),
+                Face(0, +1): np.vstack([j_plus, j_minus]),
             },
         )
         np.testing.assert_array_equal(
-            pc.net_current("xmax"), (j_plus - j_minus)[0]
+            pc.net_current(Face(0, +1)), (j_plus - j_minus)[0]
         )
         np.testing.assert_array_equal(
-            2.0 * (pc.outflow_view("xmax") + pc.inflow_view("xmax")), 2.0 * (j_plus + j_minus)[0]
+            2.0 * (pc.outflow_view(Face(0, +1)) + pc.inflow_view(Face(0, +1))), 2.0 * (j_plus + j_minus)[0]
         )
         np.testing.assert_array_equal(
-            p1_boundary_scalar_flux(pc, "xmax"), 2.0 * (j_plus + j_minus)[0]
+            p1_boundary_scalar_flux(pc, Face(0, +1)), 2.0 * (j_plus + j_minus)[0]
         )
 
     def test_albedo_family_identities(self):
@@ -176,31 +178,31 @@ class TestPartialCurrentLaws:
 
         def with_albedo(albedo: float) -> ScalarBoundaryFlux:
             slot = np.vstack([j_plus, albedo * j_plus])
-            return ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {"xmin": np.zeros((2, 2)), "xmax": slot},
+            return ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {Face(0, -1): np.zeros((2, 2)), Face(0, +1): slot},
             )
 
         vacuum = with_albedo(0.0)
-        np.testing.assert_array_equal(vacuum.inflow_view("xmax"), np.zeros(2))
+        np.testing.assert_array_equal(vacuum.inflow_view(Face(0, +1)), np.zeros(2))
         np.testing.assert_array_equal(
-            p1_boundary_scalar_flux(vacuum, "xmax"),
-            2.0 * vacuum.net_current("xmax"),
+            p1_boundary_scalar_flux(vacuum, Face(0, +1)),
+            2.0 * vacuum.net_current(Face(0, +1)),
         )
         reflective = with_albedo(1.0)
         np.testing.assert_array_equal(
-            reflective.net_current("xmax"), np.zeros(2)
+            reflective.net_current(Face(0, +1)), np.zeros(2)
         )
         zero_flux = with_albedo(-1.0)
         np.testing.assert_array_equal(
-            p1_boundary_scalar_flux(zero_flux, "xmax"), np.zeros(2)
+            p1_boundary_scalar_flux(zero_flux, Face(0, +1)), np.zeros(2)
         )
 
     def test_views_share_backing_buffer(self):
         """outflow/inflow views are zero-copy into the flat buffer."""
         mm = _slab_mesh()
         pc = ScalarBoundaryFlux.zeros(scalar_trace_space(mm))
-        pc.outflow_view("xmin")[:] = 7.0
+        pc.outflow_view(Face(0, -1))[:] = 7.0
         np.testing.assert_array_equal(
-            pc.face_view("xmin")[HEMISPHERIC_HALF_RANGE.outflow.indices[0]],
+            pc.face_view(Face(0, -1))[HEMISPHERIC_HALF_RANGE.outflow.indices[0]],
             np.full(2, 7.0),
         )
         if float(pc.values.sum()) != 14.0:
@@ -281,7 +283,7 @@ class TestPartialCurrentGuards:
         and refused +)."""
         mm = _slab_mesh()
         a = ScalarBoundaryFlux.zeros(scalar_trace_space(mm))
-        b = ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {"xmin": np.ones((2, 2)), "xmax": np.ones((2, 2))},
+        b = ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {Face(0, -1): np.ones((2, 2)), Face(0, +1): np.ones((2, 2))},
         )
         step = b - a
         if type(step) is not ScalarBoundaryFlux:
@@ -299,7 +301,7 @@ class TestPartialCurrentGuards:
     def test_from_face_arrays_rejects_wrong_faces(self):
         mm = _slab_mesh()
         with pytest.raises(ValueError, match="parts keys"):
-            ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {"xmax": np.zeros((2, 2))})
+            ScalarBoundaryFlux.from_face_arrays_on(scalar_trace_space(mm), {Face(0, +1): np.zeros((2, 2))})
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -345,8 +347,8 @@ class TestScalarComposite:
         mm = _slab_mesh()
         bulk = ScalarFlux.zeros(mm.bulk_space)
         pc = ScalarBoundaryFlux.zeros(scalar_trace_space(mm))
-        pc.outflow_view("xmax")[:] = [3.0, 1.0]
-        pc.inflow_view("xmax")[:] = [1.0, 0.25]
+        pc.outflow_view(Face(0, +1))[:] = [3.0, 1.0]
+        pc.inflow_view(Face(0, +1))[:] = [1.0, 0.25]
         full = FullField(interior=bulk, boundary=pc)
         ffs = DirectSumSpace.of_pairs(((BULK, bulk.space), (TRACE, scalar_trace_space(mm))))
         np.testing.assert_array_equal(

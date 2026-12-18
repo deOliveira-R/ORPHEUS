@@ -87,6 +87,7 @@ from orpheus.transport.fields import (
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -125,10 +126,10 @@ def _cartesian_2d_mesh() -> SNProblem:
         edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
         mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -402,10 +403,10 @@ def _ld_mesh(geometry: str) -> SNProblem:
         edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
         mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from orpheus.geometry.face import Face
 from orpheus.geometry.deck import FaceRole
 from orpheus.mesh.structured import Mesh2D
 
@@ -71,7 +72,7 @@ def pwr_pin_2d(
 
     return Mesh2D(
         edges, edges, mat_map,
-        face_roles={face: role for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: role for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
 
 

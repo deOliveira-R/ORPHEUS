@@ -47,6 +47,7 @@ from orpheus.moc import geometry, solver
 from tests.gates.transport import _carry_cases as carry
 from tests.gates.moc import _moc_s4_helpers as MOC
 from tests.gates.transport import _wave2_s4_helpers as H
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/moc/test_moc_boundary_table.py"
 _TABLE = f"{_THIS}::test_the_moc_table_is_sealed_and_the_old_registry_is_gone"
@@ -86,7 +87,7 @@ def test_the_preset_declares_a_unit_specular_wall() -> None:
     Red input at the base tip: ``ImportError``. Mutation: M-preset-vacuum.
     """
     mesh = solver.default_pin_cell_mesh()
-    assert dict(mesh.face_roles) == {"xmax": 0}, f"the preset's roles are {dict(mesh.face_roles)}, not the tag 0 on the outer face"
+    assert dict(mesh.face_roles) == {Face(0, +1): 0}, f"the preset's roles are {dict(mesh.face_roles)}, not the tag 0 on the outer face"
     from orpheus.data.macro_xs.synthetic import get_mixture
 
     materials = {2: get_mixture("A", "2g"), 1: get_mixture("B", "2g"), 0: get_mixture("B", "2g")}

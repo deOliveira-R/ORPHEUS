@@ -82,6 +82,7 @@ import pytest
 from orpheus.diffusion import augmented_mesh, boundary_realizer
 from tests.gates.diffusion import _wave2_helpers as H
 from tests.gates.transport._boundary_conditions_helpers import local
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/diffusion/test_diffusion_realizer_table.py"
 _TABLE = f"{_THIS}::test_the_table_registers_the_six_realizers_and_is_sealed"
@@ -394,10 +395,10 @@ def test_the_mesh_reads_the_binding_through_the_shared_door(monkeypatch: pytest.
     assert len(calls) == 1 and calls[0] is mesh, "the mesh did not realize its binding through the shared realize_boundary exactly once"
     assert isinstance(mesh, TransportMethod)
     assert mesh.boundary_realizers is H.table() and isinstance(mesh.binding, B.Binding)
-    assert set(mesh.bc) == {"xmin", "xmax"} and set(mesh.binding.decks) == {"xmin"} and dict(mesh.binding.tags) == {"xmax": 0}
-    np.testing.assert_array_equal(H.realized_action(mesh.bc["xmin"]), H.PROBE)  # the mirror deck, A = 1
-    np.testing.assert_array_equal(H.realized_action(mesh.bc["xmax"]), 0.5 * H.PROBE)  # the white(0.5) tag, A = 0.5
-    arm = mesh.realize_boundary_role(W.white(0.5), "xmax")
+    assert set(mesh.bc) == {Face(0, -1), Face(0, +1)} and set(mesh.binding.decks) == {Face(0, -1)} and dict(mesh.binding.tags) == {Face(0, +1): 0}
+    np.testing.assert_array_equal(H.realized_action(mesh.bc[Face(0, -1)]), H.PROBE)  # the mirror deck, A = 1
+    np.testing.assert_array_equal(H.realized_action(mesh.bc[Face(0, +1)]), 0.5 * H.PROBE)  # the white(0.5) tag, A = 0.5
+    arm = mesh.realize_boundary_role(W.white(0.5), Face(0, +1))
     np.testing.assert_array_equal(H.realized_action(arm), 0.5 * H.PROBE)
 
     with pytest.raises(B.UnboundTagError):

@@ -41,7 +41,7 @@ ideal, and under this shape it cannot be asked for one.
 since R2 of #434 (2026-09-03).**  A :class:`Quotient` is a manifold and a
 group, so this module imports :class:`~orpheus.geometry.symmetry.Realization`
 like any other dependency (and, since layer DAG WP-B of 2026-10-22, the axis
-table from :mod:`orpheus.geometry.faces`, its one home); ``symmetry`` imports
+table from :mod:`orpheus.geometry.coord`, its one home); ``symmetry`` imports
 only :mod:`orpheus.geometry.transformation`, the axis table and the roots of
 unity.  Until R2 the direction ran the other
 way — ``symmetry`` held the invariance kernel and therefore imported
@@ -106,7 +106,7 @@ from typing import Any, Generic, Protocol, TypeVar, cast
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
+from orpheus.geometry.coord import AXIS_INDEX, AXIS_NAMES
 from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.geometry.coord import AngularChart
 from orpheus.geometry.spatial_group import Section
@@ -1804,7 +1804,7 @@ POINT = Point()
 # ---------------------------------------------------------------------------
 
 # The axis table (``AXIS_NAMES`` / ``AXIS_INDEX``) lives in
-# :mod:`orpheus.geometry.coord` (``faces`` re-exports it) and is imported above. It lived HERE from
+# :mod:`orpheus.geometry.coord` and is imported above. It lived HERE from
 # 2026-09-02 to 2026-09-03 because this module could not import ``symmetry``
 # at module scope, and moved back to ``symmetry`` (as ``AXIS_LETTER``) with R2
 # of #434 when the import direction reversed (`[M]` keeping it here under the

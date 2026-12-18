@@ -138,6 +138,7 @@ from orpheus.numerics.basis import AVERAGE_MOMENT
 from orpheus.numerics.units import ANGULAR_FLUX_UNITS, Unit
 from orpheus.transport.fields._bases import AngularBoundaryField
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -158,9 +159,9 @@ class AngularTierDoors(Protocol):  # concept: hub | role: interface | kind: elem
     the angular trace and the restriction of a face's summand onto one of its two half-traces. ``SNMethodSpace`` meets it."""
 
     @property
-    def trace(self) -> "DirectSumSpace[str, TensorSpace]": ...
+    def trace(self) -> "DirectSumSpace[Face, TensorSpace]": ...
 
-    def restriction(self, key: str, tier: Literal["outflow", "inflow"]) -> "TraceRestrictionOperator": ...
+    def restriction(self, key: "Face", tier: Literal["outflow", "inflow"]) -> "TraceRestrictionOperator": ...
 
 
 SpaceT = TypeVar("SpaceT", bound=AngularTierDoors)
@@ -178,7 +179,7 @@ class AngularTraceMethod(Protocol[SpaceT_co]):  # concept: hub | role: interface
 
     boundary_realizers: ClassVar["RealizerTable"]
 
-    def face_site(self, face: str) -> "FaceSite": ...
+    def face_site(self, face: "Face") -> "FaceSite": ...
 
     @property
     def method_space(self) -> SpaceT_co: ...
@@ -231,7 +232,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
     def prescribed_inflow(
         cls,
         problem: "AngularTraceMethod[SpaceT]",
-        face_values: "Mapping[str, NDArray]",
+        face_values: "Mapping[Face, NDArray]",
     ) -> "AngularBoundarySourceSink":
         r"""Build a prescribed-inflow source :math:`q` from per-face values.
 
@@ -297,7 +298,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         return cls.prescribed_inflow_on(problem.method_space, face_values)
 
     @classmethod
-    def prescribed_inflow_on(cls, method_space: "AngularTierDoors", face_values: "Mapping[str, NDArray]") -> "AngularBoundarySourceSink":
+    def prescribed_inflow_on(cls, method_space: "AngularTierDoors", face_values: "Mapping[Face, NDArray]") -> "AngularBoundarySourceSink":
         r"""The ONE packing rule: the inflow ordinate rows of each named face are written, everything else is zero.
 
         Shared by :meth:`prescribed_inflow` (known per-face arrays) and :meth:`from_method` (declared terms sampled through the
@@ -312,7 +313,7 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
             if face not in known:
                 raise ValueError(
                     f"{cls.__name__}.prescribed_inflow: {face!r} is not a "
-                    f"face of the layout; available: {sorted(known)!r}"
+                    f"face of the layout; available: {sorted(str(held) for held in known)!r}"
                 )
             view = bss.face_view(face)  # full per-face slot, mem-shared with bss
             arr = np.asarray(values, dtype=float)
@@ -386,12 +387,12 @@ class AngularBoundarySourceSink(AngularBoundaryField, flux=AngularBoundaryFlux):
         """
         binding, method_space, realizers, face_site = method.binding, method.method_space, method.boundary_realizers, method.face_site
         trace = method_space.trace
-        face_values: "dict[str, NDArray]" = {}
+        face_values: "dict[Face, NDArray]" = {}
         known = set(trace.layout.blocks.keys())
         for face, terms in binding.sources.items():
             if face not in known:
                 raise ValueError(
-                    f"{cls.__name__}.from_method: the source of {face!r} names no face of the layout; available: {sorted(known)!r}"
+                    f"{cls.__name__}.from_method: the source of {face!r} names no face of the layout; available: {sorted(str(held) for held in known)!r}"
                 )
             # ⭐ the verb is handed the method space and the realizer samples on Γ₋(f) ITSELF, not a shape tuple: the space is the
             # discretization — its rows ARE the inflow ordinates, its ``directions`` are those rows' Ω (so an angular source is

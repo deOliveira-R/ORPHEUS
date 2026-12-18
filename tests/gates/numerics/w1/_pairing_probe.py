@@ -20,6 +20,7 @@ from orpheus.numerics.factor import Factor, Subquotient, Variance
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics.w1 import _pair_probe as pp
 from tests.gates.numerics.w1._pair_probe import D, F, I, M, fn3, trial3
+from orpheus.geometry.face import Face
 
 W = np.array((0.7, 1.3, 0.45, 2.1))
 ANG: frozenset[str] = frozenset({"angular"})
@@ -41,7 +42,7 @@ def pairing_module_source() -> str:
 
 def sum_of(space: Any) -> DirectSumSpace:
     """``bulk (+) trace(xmin (+) xmax)``: the shape of the production flux sum, every leaf ``space``."""
-    return DirectSumSpace.of_pairs((("bulk", space), ("trace", DirectSumSpace.of_pairs((("xmin", space), ("xmax", space))))))
+    return DirectSumSpace.of_pairs((("bulk", space), ("trace", DirectSumSpace.of_pairs(((Face(0, -1), space), (Face(0, +1), space))))))
 
 
 def hetero_sum() -> DirectSumSpace:

@@ -4,7 +4,7 @@ Three claims about a :class:`~orpheus.geometry.StructuredGeometry` and its faces
 alone (the layer-DAG re-filing, ``.claude/plans/layer_dag.md``, 2026-10-26, candidate 2 of the Phase 3 sub-cone report:
 they lived in ``tests/gates/mesh/`` beside the mesh rows that compare a mesh with them).
 
-* ``TestTheOneInventoryRule``: :func:`~orpheus.geometry.faces.face_inventory` names the faces by the topology law in
+* ``TestTheOneInventoryRule``: :func:`~orpheus.geometry.domain.face_inventory` names the faces by the topology law in
   one, two and three dimensions; the expected faces are written by hand
   (``tests/gates/geometry/_face_fixtures.py::FIRST_AXIS``). Its two-mesh rows (both meshes name the same first-axis
   faces, both constructors ask the one rule) stay in ``tests/gates/mesh/test_mesh2d_face_roles.py::TestTheOneInventoryRule``.
@@ -27,27 +27,32 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import MirrorDeck, StructuredGeometry
-from orpheus.geometry.faces import face_inventory
+from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.domain import face_inventory
+from orpheus.geometry.region_partition import Box
 from tests.gates._content_identity_helpers import require
 from tests.gates.geometry._face_fixtures import FIRST_AXIS as _FIRST_AXIS
 from tests.gates.geometry._face_fixtures import SLABS as _SLABS
 from tests.gates.geometry._face_fixtures import reference_group as _reference
 from tests.gates.geometry._face_fixtures import slab_geometry as _geometry
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
 
 class TestTheOneInventoryRule:
-    """The rule itself: ``face_inventory(coord, first_axis_edges, dimension)`` is ``boundary_points`` along the first
-    axis and both ends along every further axis, each named by ``FaceLabel(axis_index, endpoint).face_name``. First red:
-    a solid radial first axis given ``xmin`` (the pre-``FaceRoles`` ``_faces_2d`` shape)."""
+    """The rule itself: ``face_inventory(coord, box)`` is ``boundary_points`` along the first axis and both ends along
+    every further axis (the box's further sides are off every wall). First red: a solid radial first axis given ``xmin``
+    (the pre-``FaceRoles`` ``_faces_2d`` shape)."""
 
     @pytest.mark.parametrize("case", list(_FIRST_AXIS))
     def test_the_rule_itself(self, case):
         coord, edges, faces = _FIRST_AXIS[case]
-        assert face_inventory(coord, np.asarray(edges), 1) == faces
-        assert face_inventory(coord, np.asarray(edges), 2) == faces + ("ymin", "ymax")
-        assert face_inventory(coord, np.asarray(edges), 3) == faces + ("ymin", "ymax", "zmin", "zmax")
+        first = (edges[0], edges[-1])
+        assert face_inventory(coord, Box((first[0],), (first[1],))) == faces
+        assert face_inventory(coord, Box((first[0], 1.0), (first[1], 2.0))) == faces + (Face(1, -1), Face(1, +1))
+        if coord is CoordSystem.CARTESIAN:  # the cylindrical group has no three-dimensional orbit space
+            assert face_inventory(coord, Box((first[0], 1.0, 1.0), (first[1], 2.0, 2.0))) == faces + (Face(1, -1), Face(1, +1), Face(2, -1), Face(2, +1))
 
 
 @pytest.mark.rests_on("tests/gates/geometry/test_colouring_symmetry.py::test_colouring_symmetry_reads_runs_and_roles")

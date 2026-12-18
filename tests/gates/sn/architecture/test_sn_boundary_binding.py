@@ -32,6 +32,7 @@ import pytest
 
 from tests.gates.sn.architecture import _sn_consumers_helpers as S
 from tests.gates.transport import _carry_cases as carry
+from orpheus.geometry.face import Face
 
 _THIS = "tests/gates/sn/architecture/test_sn_boundary_binding.py"
 _CARRY = "tests/gates/sn/architecture/test_wave2_carry.py"
@@ -73,13 +74,13 @@ def test_bc_holds_realized_boundaries_and_the_binding() -> None:
     quad = S.quadrature_of("slab", 8)
     mats = _one_material()
     vac = S.problem(_slab(0, 0), quad, {0: B.WallCondition.vacuum()}, mats)
-    assert set(vac.bc) == {"xmin", "xmax"} and all(isinstance(op, R.ZeroMap) for op in vac.bc.values())
-    assert isinstance(vac.binding, B.Binding) and set(vac.binding.tags) == {"xmin", "xmax"} and not vac.binding.decks
+    assert set(vac.bc) == {Face(0, -1), Face(0, +1)} and all(isinstance(op, R.ZeroMap) for op in vac.bc.values())
+    assert isinstance(vac.binding, B.Binding) and set(vac.binding.tags) == {Face(0, -1), Face(0, +1)} and not vac.binding.decks
     assert vac.reflective_axes == ()
 
     mirrored = S.problem(_slab(MirrorDeck(), MirrorDeck()), quad, None, mats)
     assert all(isinstance(op, R.ScaledOrdinatePermutation) and op.return_fraction == 1.0 and op.permutes_ordinates for op in mirrored.bc.values())
-    assert set(mirrored.binding.decks) == {"xmin", "xmax"} and mirrored.reflective_axes == (0,)
+    assert set(mirrored.binding.decks) == {Face(0, -1), Face(0, +1)} and mirrored.reflective_axes == (0,)
 
     half = S.problem(_slab(MirrorDeck(), 0), quad, {0: B.WallCondition.vacuum()}, mats)
     assert half.reflective_axes == (), "a deck on one face only does not make the axis reflective"
@@ -88,8 +89,8 @@ def test_bc_holds_realized_boundaries_and_the_binding() -> None:
     assert all(isinstance(op, R.RankOneReemission) for op in diffuse.bc.values())
 
     hollow = S.problem(S.mesh_of("hollow_cylinder", outer=0, inner=1), S.quadrature_of("hollow_cylinder"), {0: B.WallCondition.vacuum(), 1: B.WallCondition.specular(1.0)})
-    assert set(hollow.bc) == {"xmax"}, "the hollow inner face has no trace and no bc entry"
-    assert set(hollow.binding.tags) == {"xmin", "xmax"} and hollow.binding.tags["xmin"] == 1
+    assert set(hollow.bc) == {Face(0, +1)}, "the hollow inner face has no trace and no bc entry"
+    assert set(hollow.binding.tags) == {Face(0, -1), Face(0, +1)} and hollow.binding.tags[Face(0, -1)] == 1
 
 
 @pytest.mark.foundation
@@ -111,10 +112,10 @@ def test_the_empty_default_is_safe() -> None:
     assert info.value.tag in (0, 1)
     with pytest.raises(B.UnboundTagError) as only_left:
         S.problem(mesh, quad, {1: B.WallCondition.vacuum()}, mats)
-    assert (only_left.value.tag, only_left.value.face) == (0, "xmin")
+    assert (only_left.value.tag, only_left.value.face) == (0, Face(0, -1))
     with pytest.raises(B.UnboundTagError) as only_right:
         S.problem(mesh, quad, {0: B.WallCondition.vacuum()}, mats)
-    assert (only_right.value.tag, only_right.value.face) == (1, "xmax")
+    assert (only_right.value.tag, only_right.value.face) == (1, Face(0, +1))
     S.problem(mesh, quad, {0: B.WallCondition.vacuum(), 1: B.WallCondition.vacuum()}, mats)
     with pytest.raises(B.UnusedConditionError) as unused:
         S.problem(mesh, quad, {0: B.WallCondition.vacuum(), 1: B.WallCondition.vacuum(), 5: B.WallCondition.vacuum()}, mats)
@@ -126,7 +127,7 @@ def test_the_empty_default_is_safe() -> None:
 
     half_cell = Mesher(StructuredGeometry.pwr_slab_half_cell()).partition(tuple(CellsByCount.uniform_volume(3) for _ in range(3))).mesh
     deck_only = S.problem(half_cell, S.quadrature_of("slab", 8), None, {2: get_mixture("A", "2g"), 1: get_mixture("B", "2g"), 0: get_mixture("C", "2g")})
-    assert not deck_only.binding.tags and set(deck_only.binding.decks) == {"xmin", "xmax"}
+    assert not deck_only.binding.tags and set(deck_only.binding.decks) == {Face(0, -1), Face(0, +1)}
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -158,7 +159,7 @@ def test_the_binding_through_sn() -> None:
 
     with pytest.raises(B.NonInvariantConditionError) as info:
         S.problem(_slab(0, 0), quad, {0: lab}, one)
-    assert info.value.tag == 0 and set(info.value.faces) == {"xmin", "xmax"}
+    assert info.value.tag == 0 and set(info.value.faces) == {Face(0, -1), Face(0, +1)}
 
     S.problem(_slab(0, 0), quad, {0: B.WallCondition.uniform(1.0)}, one)
     S.problem(_slab(0, 0), quad, {0: face}, one)
@@ -188,7 +189,7 @@ def test_a_certification_failure_names_its_axis() -> None:
     mats = _one_material()
 
     def mesh2d() -> Any:
-        return Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: MirrorDeck() for f in ("xmin", "xmax", "ymin", "ymax")})
+        return Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
 
     from tests.gates.sn.architecture import _realized_boundary_helpers as H
 
@@ -196,7 +197,7 @@ def test_a_certification_failure_names_its_axis() -> None:
     S.problem(mesh2d(), Q.product(n_mu=2, n_phi=4), None, mats)
     with pytest.raises(B.BoundaryRefused) as info:
         S.problem(mesh2d(), Q.product(n_mu=2, n_phi=3), None, mats)
-    assert info.value.admission.axis is B.RefusalAxis.ANGULAR_RESOLUTION and info.value.face in {"xmin", "xmax"}
+    assert info.value.admission.axis is B.RefusalAxis.ANGULAR_RESOLUTION and info.value.face in {Face(0, -1), Face(0, +1)}
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -234,7 +235,7 @@ def test_curvilinear_refusals_are_at_admit(body: str, label: str) -> None:
         S.problem(mesh, quad, {0: control(B.WallCondition)})
     with pytest.raises(B.BoundaryRefused) as info:
         S.problem(mesh, quad, {0: _REFUSED_ON_A_RADIAL_OUTER[label](B.WallCondition)})
-    assert info.value.admission.axis is B.RefusalAxis.PLUMBING and info.value.admission.issue == 653 and info.value.face == "xmax"
+    assert info.value.admission.axis is B.RefusalAxis.PLUMBING and info.value.admission.issue == 653 and info.value.face == Face(0, +1)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -266,7 +267,7 @@ def test_the_hollow_inner_witness() -> None:
     for label, inner in (("vacuum", B.WallCondition.vacuum()), ("white 0.5", B.WallCondition.white(0.5)), ("specular 0.5", B.WallCondition.specular(0.5)), ("inflow", B.WallCondition.uniform(1.0))):
         with pytest.raises(B.BoundaryRefused) as info:
             S.problem(mesh, quad, {0: B.WallCondition.vacuum(), 1: inner})
-        assert info.value.admission.axis is B.RefusalAxis.PLUMBING and info.value.admission.issue == 511 and info.value.face == "xmin", label
+        assert info.value.admission.axis is B.RefusalAxis.PLUMBING and info.value.admission.issue == 511 and info.value.face == Face(0, -1), label
 
 
 

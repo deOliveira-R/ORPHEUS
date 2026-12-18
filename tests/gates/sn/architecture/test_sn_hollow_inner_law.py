@@ -37,6 +37,7 @@ from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, WallCondition
 from tests.gates.mesh.test_hollow_inner_law import _CURVILINEAR, _INNER, _OUTER, _direct_hollow_mesh
 from tests.gates.transport._hollow_inner_helpers import _REFUSED_INNER_LAWS, _conditions, _hollow_mesh, _materials
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -54,7 +55,7 @@ def test_sn_refuses_a_declared_inner_law_it_would_drop(coord, law):
     mesh = _hollow_mesh(coord)
     with pytest.raises(BoundaryRefused) as info:
         SNProblem(mesh, _quadrature(coord), _materials(), boundary_conditions=_conditions(_REFUSED_INNER_LAWS[law]))
-    assert info.value.admission.axis is RefusalAxis.PLUMBING and info.value.admission.issue == 511 and info.value.face == "xmin"
+    assert info.value.admission.axis is RefusalAxis.PLUMBING and info.value.admission.issue == 511 and info.value.face == Face(0, -1)
 
 
 @pytest.mark.parametrize("coord", _CURVILINEAR, ids=lambda c: c.name.lower())

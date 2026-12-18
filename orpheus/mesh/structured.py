@@ -38,7 +38,9 @@ from orpheus.geometry.coord import (
     compute_volumes_2d,
 )
 from orpheus.values.scalars import parse_entries, parse_index, parse_integer, parse_positions
-from orpheus.mesh.face_roles import FaceRoles, face_inventory
+from orpheus.geometry.face import Face
+from orpheus.geometry.region_partition import Box
+from orpheus.mesh.face_roles import FaceRoles
 from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 
@@ -109,7 +111,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         because an external mesh has none (the user's ruling of 2026-10-03).
     face_roles : mapping of face name to FaceRole
         The role on each boundary face (a deck or an ``int`` tag), over
-        exactly the mesh's :func:`~orpheus.mesh.face_roles.face_inventory`:
+        exactly the mesh's :func:`~orpheus.geometry.domain.face_inventory`:
         ``xmin`` and ``xmax`` on a slab or a hollow body, ``xmax`` alone on a
         solid cylinder or sphere, whose centre carries no role. No radial face
         is a deck. Stored as a :class:`~orpheus.mesh.face_roles.FaceRoles`, the
@@ -132,7 +134,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     volumes: np.ndarray
     region_ids: np.ndarray
     region_materials: tuple[int, ...]
-    face_roles: "Mapping[str, FaceRole]"
+    face_roles: "Mapping[Face, FaceRole]"
 
     # Derived from the content, so not content (``compare=False``).
     mat_ids: np.ndarray = field(init=False, repr=False, compare=False)
@@ -204,7 +206,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
                 f"every region is some cells' label"
             )
         face_roles = FaceRoles.over(
-            face_inventory(self.coord, edges, 1), self.face_roles,
+            Box((float(edges[0]),), (float(edges[-1]),)), self.face_roles,
             "Mesh1D.face_roles", coord=self.coord,
         )
         region_ids.flags.writeable = False
@@ -315,7 +317,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     @property
     def outer_role(self) -> FaceRole:
         r"""The role on the outer face, :math:`r = r_R` (a slab's right face)."""
-        return self.face_roles["xmax"]
+        return self.face_roles[Face(0, +1)]
 
     @property
     def symmetry(self) -> ColouringSymmetry:
@@ -417,7 +419,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     """Two-dimensional mesh: Cartesian (x, y) or cylindrical (r, z).
 
     The boundary faces follow the one topology rule of
-    :func:`~orpheus.mesh.face_roles.face_inventory`, as :class:`Mesh1D`'s do:
+    :func:`~orpheus.geometry.domain.face_inventory`, as :class:`Mesh1D`'s do:
     along the first axis the :meth:`CoordSystem.boundary_points` of its edges
     (both ends on (x, y) and on a hollow (r, z); only the outer surface on a
     solid (r, z), whose axis :math:`r = 0` is interior and carries no role),
@@ -438,7 +440,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         Integer material ID for each cell.
     face_roles : mapping of face name to FaceRole
         Keyword-only. One role (a deck or an ``int`` tag) per boundary face of
-        the mesh's :func:`~orpheus.mesh.face_roles.face_inventory`, exactly: a
+        the mesh's :func:`~orpheus.geometry.domain.face_inventory`, exactly: a
         missing face and an extra face are both refused, and ``None`` is not a
         role (:func:`~orpheus.geometry.deck.parse_face_role`). Stored as a
         :class:`~orpheus.mesh.face_roles.FaceRoles`, in inventory order, the
@@ -461,7 +463,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     edges_y: np.ndarray
     mat_map: np.ndarray
     _: KW_ONLY
-    face_roles: "Mapping[str, FaceRole]"
+    face_roles: "Mapping[Face, FaceRole]"
     coord: CoordSystem = CoordSystem.CARTESIAN
 
     def __post_init__(self) -> None:
@@ -498,7 +500,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
             )
 
         face_roles = FaceRoles.over(
-            face_inventory(self.coord, edges_x, 2), self.face_roles,
+            Box((float(edges_x[0]), float(edges_y[0])), (float(edges_x[-1]), float(edges_y[-1]))), self.face_roles,
             "Mesh2D.face_roles", coord=self.coord,
         )
 
