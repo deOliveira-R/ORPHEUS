@@ -35,6 +35,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -86,10 +87,10 @@ def test_d2_metadata_byte_identical_axis_vs_legacy() -> None:
             edges_x=edges_x, edges_y=edges_y, mat_map=mat_map,
             coord=CoordSystem.CARTESIAN,
             face_roles={
-                "xmin": 0,
-                "xmax": 0,
-                "ymin": MirrorDeck(),
-                "ymax": 0,
+                Face(0, -1): 0,
+                Face(0, +1): 0,
+                Face(1, -1): MirrorDeck(),
+                Face(1, +1): 0,
             },
         )),
         quad, _MATERIALS, boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
@@ -144,10 +145,10 @@ def test_1d_slab_metadata_byte_identical_axis_vs_legacy() -> None:
     np.testing.assert_array_equal(native.volumes, legacy.volumes)
     np.testing.assert_array_equal(native.areas, legacy.areas)
     np.testing.assert_array_equal(native.mat_map, legacy.mat_map)
-    np.testing.assert_equal(sorted(native.bc), ["xmax", "xmin"])
-    np.testing.assert_equal(native.bc["xmin"].is_vacuum, True)
+    np.testing.assert_equal(sorted(native.bc), [Face(0, -1), Face(0, +1)])
+    np.testing.assert_equal(native.bc[Face(0, -1)].is_vacuum, True)
     np.testing.assert_equal(
-        (native.bc["xmax"].permutes_ordinates, native.bc["xmax"].return_fraction), (True, 1.0),
+        (native.bc[Face(0, +1)].permutes_ordinates, native.bc[Face(0, +1)].return_fraction), (True, 1.0),
     )  # the mirror deck: a permutation returning everything
 
 
@@ -174,8 +175,8 @@ def test_from_axes_stores_axes_verbatim() -> None:
 def test_from_axes_custom_labels_fail_loud() -> None:
     """Custom endpoint labels RAISE at construction (pre-C5.1: silently reset).
 
-    The bc dict is keyed by ``FaceLabel.face_name``, which has no
-    rendering for a non-canonical endpoint (C4 doctrine). The
+    The bc dict is keyed by the face ``face_of_endpoint`` reads, which has no
+    face for a non-canonical endpoint (C4 doctrine). The
     pre-C5.1 round-trip masked this by silently normalizing the
     labels back to ``min``/``max`` — a lossy rewrite of the caller's
     declaration.
@@ -278,12 +279,12 @@ def test_d3_cartesian_builds_trace_and_bc_inventory() -> None:
     m = SNProblem.from_axes(
         (_carrier6 := _d3_axes()), Quadrature.level_symmetric(sn_order=4), _MATERIALS, boundary_conditions=conditions_for(_carrier6, _CONDITIONS),
     )
-    six = ("xmin", "xmax", "ymin", "ymax", "zmin", "zmax")
+    six = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1), Face(2, -1), Face(2, +1))
     np.testing.assert_equal(tuple(m.angular_trace.layout.blocks), six)
     np.testing.assert_equal(tuple(m.angular_trace.layout.blocks), six)
-    np.testing.assert_equal(sorted(m.bc), sorted(six))
+    np.testing.assert_equal(sorted(m.bc), list(six))
     np.testing.assert_equal(
-        tuple(label.face_name for label in m.face_labels), six,
+        tuple(m.face_labels), six,
     )
 
 
@@ -409,9 +410,9 @@ def test_2d_cylindrical_mesh_refused_at_construction() -> None:
         mat_map=np.zeros((3, 3), dtype=int),
         coord=CoordSystem.CYLINDRICAL,
         face_roles={
-            "xmax": _REFLECTIVE_CURVED,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, +1): _REFLECTIVE_CURVED,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     with pytest.raises(NotImplementedError, match="non-Cartesian"):
@@ -421,7 +422,7 @@ def test_2d_cylindrical_mesh_refused_at_construction() -> None:
 def test_d2_trace_builds_for_every_constructible_geometry() -> None:
     """C5-G8: trace is UNCONDITIONAL — every constructible SNProblem has one."""
     slab = _slab_sn()
-    np.testing.assert_equal(sorted(slab.angular_trace.layout.blocks), ["xmax", "xmin"])
+    np.testing.assert_equal(sorted(slab.angular_trace.layout.blocks), [Face(0, -1), Face(0, +1)])
     sphere = SNProblem.from_axes(
         (_carrier10 := (RadialAxisMesh(
             edges=np.linspace(0.0, 1.0, 4),
@@ -429,4 +430,4 @@ def test_d2_trace_builds_for_every_constructible_geometry() -> None:
         ),)),
         Quadrature.gauss_legendre(n_ordinates=8), _MATERIALS, boundary_conditions=conditions_for(_carrier10, _CURVED),
     )
-    np.testing.assert_equal(tuple(sphere.angular_trace.layout.blocks), ("xmax",))
+    np.testing.assert_equal(tuple(sphere.angular_trace.layout.blocks), (Face(0, +1),))

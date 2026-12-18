@@ -36,7 +36,7 @@ provides the *locus + family* axes as ABCs; the *role* leaves
      └─ FaceField[K] (ABC)        codim-1 (faces/edges): flat single-buffer + CoproductLayout[K]
          │                        slice-views + layout guards + space_on via _face_space_of. STRUCTURE only — the metric descends PER LEAF
          │                        (spatial |Ω·n̂|·w·A_f; pole V_cell), never on this ABC (ERR-067).
-         ├─ BoundaryField (ABC, FaceField[str])   SPATIAL faces (keyed by name) + from_face_arrays;
+         ├─ BoundaryField (ABC, FaceField[Face])  SPATIAL faces (keyed by Face) + from_face_arrays;
          │   │                    the FullField boundary-slot discriminator (the pole is NOT one)
          │   ├─ AngularBoundaryField (ABC)   an SNProblem-carried angular trace, a direct sum (mesh.angular_trace)
          │   │   ├─ AngularBoundaryFlux          role leaf  (flux)
@@ -98,6 +98,7 @@ from typing import TYPE_CHECKING, Generic, Mapping, Self, TypeVar, Protocol, cas
 import numpy as np
 from numpy.typing import NDArray
 
+from orpheus.geometry.face import Face
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.field import Field
 from orpheus.numerics.axis import Coefficients, EnergyAxis
@@ -968,8 +969,8 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     codim-0 cell centres. It owns, ONCE, the flat-buffer discipline the two
     codim-1 loci share: the single-buffer storage contract
     (``values.shape == (layout.total_size,)``), per-face slice-view access
-    keyed by the layout key ``K`` (a ``str`` face name for the spatial trace,
-    a ``str`` leg label for the ψ½ pole edge), the cross-mesh /
+    keyed by the layout key ``K``, the label type of its sum (a
+    :class:`~orpheus.geometry.face.Face` for the spatial trace, a ``str`` leg label for the ψ½ pole edge), the cross-mesh /
     cross-layout arithmetic guards, the read-through :attr:`layout` property,
     and the single :meth:`_face_space_of` space hook — the family's cached
     face-space read behind :meth:`space_on` and the family diagnoses (the
@@ -991,8 +992,8 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     its boundary slot by ``isinstance(·, BoundaryField)``, a test the ψ½ pole
     must FAIL):
 
-    * :class:`BoundaryField` — the **spatial** faces (``FaceField[str]``): the
-      boundary of the SPATIAL domain, keyed by face name.
+    * :class:`BoundaryField` — the **spatial** faces (``FaceField[Face]``): the
+      boundary of the SPATIAL domain, keyed by face.
     * the ψ½ split loci (:class:`RadialCharacteristicInteriorField` /
       :class:`RadialCharacteristicBoundaryField`) — the **angular** edge
       (``FaceField[str]``): the ψ½ pole seed, the boundary of
@@ -1008,8 +1009,9 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     algebra. Abstract — instantiate a concrete role leaf of one of the loci.
     """
 
-    # The static twin of the floor in ``__post_init__`` (a covariant narrowing of the base ``space`` field): a face field's space IS a direct sum, which carries the layout.
-    space: "DirectSumSpace"
+    # The static twin of the floor in ``__post_init__`` (a covariant narrowing of the base ``space`` field): a face field's space IS a direct sum, which carries the layout,
+    # labelled by the field's key type ``K``.
+    space: "DirectSumSpace[K]"
 
     # ── The per-family face-space source ─────────────────────────────
 
@@ -1070,7 +1072,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
     # ── Per-face access (slice views into the flat buffer) ───────────
 
     @property
-    def layout(self) -> "CoproductLayout[str]":
+    def layout(self) -> "CoproductLayout[K]":
         r"""The per-geometry :class:`CoproductLayout`, read off the space.
 
         The layout lives on the face space (``space.layout``), not as a
@@ -1080,7 +1082,7 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         """
         return self.space.layout
 
-    def face_view(self, key: str) -> NDArray:
+    def face_view(self, key: K) -> NDArray:
         r"""Return a per-face slice view into the flat backing buffer.
 
         The returned ndarray shares memory with :attr:`values`.
@@ -1092,19 +1094,19 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
         """
         if key not in self.layout.blocks:
             raise KeyError(
-                f"{type(self).__name__}: no face keyed {key!r} in layout; "
-                f"available: {list(self.layout.blocks)!r}"
+                f"{type(self).__name__}: no face keyed {str(key)!r} in layout; "
+                f"available: {[str(held) for held in self.layout.blocks]!r}"
             )
         return self.layout.blocks[key].slice_view(self.values)
 
     # ── The element of its sum: the carrier protocol of DirectSumSpace ─────────────────────────────
 
     @property
-    def summand_labels(self) -> tuple[str, ...]:
+    def summand_labels(self) -> tuple[K, ...]:
         r"""The labels of the sum this field is an element of, in block order (the face keys, or the leg labels of a radial sum): the label set the sum admits an element by."""
         return self.space.summand_labels
 
-    def block(self, key: str) -> Member:
+    def block(self, key: K) -> Member:
         r"""The element of one face summand, minted by the summand's own ``member`` (a :class:`Member` on a primal face, a :class:`Covector` on a dual one) from :meth:`face_view`, a view of the packed buffer, so that ``space`` is the face summand."""
         return self.space.summand(key).member(self.face_view(key))
 
@@ -1125,11 +1127,11 @@ class FaceField(RolePair, Field, Generic[K]):  # concept: member | role: arm | k
 
 
 @dataclass(frozen=True, eq=False, kw_only=True, repr=False)
-class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: element.member
+class BoundaryField(FaceField[Face]):  # concept: member | role: arm | kind: element.member
     r"""Spatial-face storage base — the SPATIAL locus of :class:`FaceField`.
 
-    The boundary of the SPATIAL domain: codim-1 faces keyed by name
-    (``"xmin"`` / ``"xmax"`` / ...), under the partial-current
+    The boundary of the SPATIAL domain: codim-1 faces keyed by
+    :class:`~orpheus.geometry.face.Face`, under the partial-current
     ``|Ω·n̂|·w·A_f`` metric. The flat-buffer discipline (storage, slice views,
     mesh/layout guards, the :meth:`~FaceField.space_on` hook) is
     inherited from :class:`FaceField`; this
@@ -1159,7 +1161,7 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
 
     @classmethod
     def from_face_arrays(
-        cls, mesh: "MaterialMesh", face_arrays: Mapping[str, NDArray],
+        cls, mesh: "MaterialMesh", face_arrays: Mapping[Face, NDArray],
     ):
         r"""Construct from per-face ndarrays, packing into the flat layout.
 
@@ -1183,7 +1185,7 @@ class BoundaryField(FaceField[str]):  # concept: member | role: arm | kind: elem
         return cls.from_face_arrays_on(cls._face_space_of(mesh), face_arrays)
 
     @classmethod
-    def from_face_arrays_on(cls, space: DirectSumSpace, face_arrays: Mapping[str, NDArray]):
+    def from_face_arrays_on(cls, space: "DirectSumSpace[Face]", face_arrays: Mapping[Face, NDArray]):
         r"""Construct on the trace ``space`` from per-face ndarrays, packed by its face layout.
 
         The space-keyed form of :meth:`from_face_arrays`: the caller holds the trace space (built by
@@ -1223,7 +1225,7 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
     # narrowing of the base ``space`` field): an angular boundary field's
     # space IS the angular trace, a direct sum of tensor spaces, so consumers
     # of its face layout and its summands type-check without re-narrowing.
-    space: "DirectSumSpace[TensorSpace]"
+    space: "DirectSumSpace[Face, TensorSpace]"
 
     # ── Construction validation (angular narrowing) ──────────────────
 
@@ -1240,7 +1242,7 @@ class AngularBoundaryField(BoundaryField):  # concept: member | role: arm | kind
     # ── The angular trace-space source (``mesh.angular_trace``) ──────────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[Face, TensorSpace]":
         space = getattr(mesh, "angular_trace", None)
         if space is None:
             raise ValueError(
@@ -1284,7 +1286,7 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     # The static twin of the __post_init__ content check below (a covariant
     # narrowing of the base ``space`` field): a scalar boundary field's space
     # IS the hemispheric trace, a direct sum of tensor spaces.
-    space: "DirectSumSpace[TensorSpace]"
+    space: "DirectSumSpace[Face, TensorSpace]"
 
     # ── Construction validation (scalar narrowing) ────────────────────
 
@@ -1303,7 +1305,7 @@ class ScalarBoundaryField(BoundaryField):  # concept: member | role: arm | kind:
     # ── The scalar trace-space source (``mesh.scalar_trace``) ─────────
 
     @classmethod
-    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[TensorSpace]":
+    def _face_space_of(cls, mesh: "MaterialMesh") -> "DirectSumSpace[Face, TensorSpace]":
         space = getattr(mesh, "scalar_trace", None)
         if space is None:
             raise ValueError(

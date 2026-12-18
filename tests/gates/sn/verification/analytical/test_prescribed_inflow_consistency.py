@@ -59,6 +59,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``). Tag 0 is the vacuum wall; the 2-D box's reflective
@@ -184,10 +185,10 @@ def test_prescribed_inflow_consistency_si_jacobi_gs_krylov(config: str):
             mat_map=np.zeros((n, n), dtype=int),
             coord=CoordSystem.CARTESIAN,
             face_roles={
-                "xmin": 0,
-                "xmax": 0,
-                "ymin": MirrorDeck(),
-                "ymax": MirrorDeck(),
+                Face(0, -1): 0,
+                Face(0, +1): 0,
+                Face(1, -1): MirrorDeck(),
+                Face(1, +1): MirrorDeck(),
             },
         )
         run_gs = True
@@ -205,7 +206,7 @@ def test_prescribed_inflow_consistency_si_jacobi_gs_krylov(config: str):
     )  # the record's factors, by role
     n_dof = quad.n_ordinates * sn.ng * int(np.prod(sn.spatial_shape)) + int(sn.angular_trace.layout.total_size)
 
-    face = "xmin"
+    face = Face(0, -1)
     q_ext = _prescribed_inflow_source(sn, psi_in=psi_in, face=face)
     inflow = sn.half_range(face).inflow.array()
 

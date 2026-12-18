@@ -108,12 +108,13 @@ import orpheus
 print("file " + orpheus.__file__)
 from tests.gates.cross_method.w1 import _fixtures as fx
 from orpheus.sn.operators.boundary import RadialCharacteristicBoundaryOperator
+from orpheus.geometry.face import Face
 p, _ = fx.sn_problem("cylinder", 2)
 levels = tuple(p.radial_characteristic_levels)
 space = p.radial_characteristic_field_space
 for name, given in (("extra_level", (*levels, 99)), ("missing_level", levels[:-1])):
     try:
-        RadialCharacteristicBoundaryOperator(space, p.bc["xmax"], levels=given)
+        RadialCharacteristicBoundaryOperator(space, p.bc[Face(0, +1)], levels=given)
         print(name + " accepted")
     except Exception as error:
         print(name + " refused: " + type(error).__name__)

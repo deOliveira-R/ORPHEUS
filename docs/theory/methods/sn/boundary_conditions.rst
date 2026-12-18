@@ -31,7 +31,7 @@ The roles are declared on the
 :class:`~orpheus.mesh.mesher.Mesher` carries them onto the mesh:
 :class:`~orpheus.mesh.structured.Mesh1D` and
 :class:`~orpheus.mesh.structured.Mesh2D` both carry ``face_roles``, a
-:class:`~orpheus.mesh.face_roles.FaceRoles` mapping from face name to role
+:class:`~orpheus.mesh.face_roles.FaceRoles` mapping from face (a :class:`~orpheus.geometry.face.Face`) to role
 over exactly their boundary faces (``xmin`` and ``xmax`` on a slab or a hollow
 body, ``xmax`` alone on a solid one, whose centre :math:`r = 0` is an interior
 point and carries no role, and ``ymin``/``ymax`` added in 2-D;
@@ -154,7 +154,7 @@ script of :ref:`bc-sn-resolution-table`):
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles['xmax']: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
 
 (truncated at 118 characters of the message; the message goes on to name the
 response that replaces the deck). The specular wall the curved face takes is
@@ -188,8 +188,10 @@ appropriate direction cosine).  The pairing is derived from the mirror
 motion by each :term:`quadrature`'s
 :meth:`~orpheus.numerics.quadrature.Quadrature.ordinate_permutation`
 (:eq:`quadrature-ordinate-permutation`) and **certified** by
-``ordinate_pairing(quadrature, mirror_motion(axis, dimension))``
-(``orpheus/numerics/quadrature/ordinate_pairing.py``), which folds onto that
+``ordinate_pairing(quadrature, pairing.motion.linear_part)``, the linear part
+of the face's mirror pairing (:func:`~orpheus.geometry.deck.pairing_of`, the
+reflection in the face's plane lifted into :math:`\mathbb R^3` by the section
+of its orbit space; ``orpheus/numerics/quadrature/ordinate_pairing.py``), which folds onto that
 permutation and asserts three independent claims on it: the trace measure
 :math:`w\,|\mu_a|` is preserved to ``MEASURE_RTOL`` (ERR-042), the pairing is
 an involution (ERR-044), and every non-tangential ordinate pairs with the
@@ -682,6 +684,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    from orpheus.data.macro_xs.synthetic import get_mixture
    from orpheus.geometry import CoordSystem, StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
    from orpheus.sn.problem import SNProblem
@@ -705,7 +708,7 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    for name, wall in (("vacuum", WallCondition.vacuum()), ("specular(1.0)", WallCondition.specular(1.0)), ("white(0.5)", WallCondition.white(0.5))):
        try:
            problem = SNProblem(cylinder((0.0, 1.0), (0,)), quadrature, materials, boundary_conditions={0: wall})
-           print("outer", name, "->", type(problem.bc["xmax"]).__name__)
+           print("outer", name, "->", type(problem.bc[Face(0, +1)]).__name__)
        except BoundaryRefused as refusal:
            print("outer", name, "-> refused:", refusal.admission.axis.name, refusal.admission.issue)
 
@@ -713,13 +716,13 @@ three declarations over the cylinder (a solid body ``(0, 1)`` and a hollow one
    for name, wall in (("vacuum", WallCondition.vacuum()), ("specular(1.0)", WallCondition.specular(1.0))):
        try:
            problem = SNProblem(cylinder((0.5, 1.0), (1, 0)), quadrature, materials, boundary_conditions={1: wall, 0: WallCondition.vacuum()})
-           print("inner", name, "-> admitted; faces with a trace:", sorted(problem.bc))
+           print("inner", name, "-> admitted; faces with a trace:", [str(face) for face in sorted(problem.bc)])
        except BoundaryRefused as refusal:
            print("inner", name, "-> refused:", refusal.admission.axis.name, refusal.admission.issue, "on", refusal.face)
 
 .. code-block:: text
 
-   DeckError - StructuredGeometry.face_roles['xmax']: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
+   DeckError - StructuredGeometry.face_roles[xmax]: a MirrorDeck on axis 0 of a cylindrical chart: W = N(G_c)/G_c is trivial on the
    outer vacuum -> ZeroMap
    outer specular(1.0) -> ScaledOrdinatePermutation
    outer white(0.5) -> refused: PLUMBING 653

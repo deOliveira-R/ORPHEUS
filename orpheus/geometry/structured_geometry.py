@@ -116,7 +116,9 @@ from .coord import CoordSystem
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 from .colouring import ColouringSymmetry, colouring_symmetry
 from .deck import FaceRole, MirrorDeck, parse_face_roles, tags_of
-from .faces import face_inventory, face_name, why_faces_differ
+from .domain import face_inventory, orbit_space_of, why_faces_differ
+from .face import Face
+from .region_partition import Box
 
 
 @dataclass(frozen=True, kw_only=True, eq=False)
@@ -531,11 +533,13 @@ def _parse_face_roles(geometry: StructuredGeometry) -> tuple[FaceRole, ...]:
     where = "StructuredGeometry.face_roles"
     roles = parse_entries(geometry.face_roles, where, "face roles")
     points = geometry.boundary_points
-    faces = face_inventory(geometry.coord, geometry.breakpoints, 1)
+    box = Box((float(geometry.breakpoints[0]),), (float(geometry.breakpoints[-1]),))
+    space = orbit_space_of(geometry.coord, box.dimension)
+    faces = face_inventory(space, box)
     if len(roles) != len(faces):
-        # The names a declaration of this many roles would carry: the last ones of (xmin, xmax), as the mesh reads them.
-        given = (face_name(0, -1), face_name(0, +1))[-len(roles):] if roles else ()
-        reason = why_faces_differ(geometry.coord, faces, given) or (
+        # The faces a declaration of this many roles would carry: the last ones of (xmin, xmax), as the mesh reads them.
+        given = (Face(0, -1), Face(0, +1))[-len(roles):] if roles else ()
+        reason = why_faces_differ(space, box, given) or (
             " (a slab has two boundary points (left, right))" if geometry.coord is CoordSystem.CARTESIAN
             else f" (a {geometry.coord.name.lower()} body has {len(faces)} boundary faces)"
         )

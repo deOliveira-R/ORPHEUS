@@ -115,7 +115,7 @@ import numpy as np
 # lives IN this module — ``sweep.py`` dissolved; selector and bodies share
 # one home, so the historical load-time import cycle is gone.
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.numerics.basis import AVERAGE_MOMENT
 from orpheus.numerics.space import factor_tail
 from orpheus.numerics.tangential import half_range
@@ -134,7 +134,7 @@ from ..sweep.scan import (
     ordinate_scan_transpose,
 )
 from ..sweep.cache import CollisionCache, StreamingCoefficientCache
-from orpheus.geometry.faces import face_name, face_opposite
+from orpheus.geometry.face import Face
 from .sweep_graph import (
     OctantLabel,
     SweepDependencyGraph,
@@ -155,6 +155,11 @@ from .sweep_schedule import SweepSchedule
 #: mutates it), so one shared instance is safe and avoids a per-cell allocation.
 _MATVEC_ZERO_SOURCE = np.zeros((1, 1, 1))
 
+
+
+#: The two faces of the first axis: the lower (the inner surface of a hollow radial body, a slab's left face) and the upper.
+_XMIN = Face(0, -1)
+_XMAX = Face(0, +1)
 
 def frame_signs_for(
     scheme: "DiscretizationSchemeBase", signs: tuple[int, ...],
@@ -278,7 +283,7 @@ class LossRepresentation(Protocol):  # concept: algorithm | role: interface | ki
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray | None]":
         """Perform one within-group transport sweep on this strategy's mesh.
 
@@ -833,7 +838,7 @@ class _LossRepresentation:  # concept: algorithm | role: weld | kind: element | 
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray | None]":
         """One within-group sweep — every concrete strategy implements it."""
         raise NotImplementedError(
@@ -933,22 +938,22 @@ def _assert_face_moment_width(face: "np.ndarray", n: int, *, where: str) -> None
         )
 
 
-def _inflow_faces(signs_eff: tuple[int, ...]) -> tuple[str, ...]:
+def _inflow_faces(signs_eff: tuple[int, ...]) -> tuple[Face, ...]:
     """Per-axis domain faces an octant's streaming ENTERS through.
 
     An octant streaming in the ``+a`` direction enters at the ``a``-min face
-    (``("xmin", "ymin")`` for the ``(+1, +1)`` octant); a ``−a`` octant at
+    (``(xmin, ymin)`` for the ``(+1, +1)`` octant); a ``−a`` octant at
     the ``a``-max face.  ``signs_eff`` carries the EFFECTIVE signs (grazing
     ``0`` already mapped to ``+1`` — the streaming coefficient is zero, so
     the WDD result is sign-independent).
     """
     return tuple(
-        face_name(a, -1 if s >= 0 else +1)
+        Face(a, -1 if s >= 0 else +1)
         for a, s in enumerate(signs_eff)
     )
 
 
-def _outflow_faces(signs_eff: tuple[int, ...]) -> tuple[str, ...]:
+def _outflow_faces(signs_eff: tuple[int, ...]) -> tuple[Face, ...]:
     """Per-axis domain faces an octant's streaming EXITS through — the
     face-by-face OPPOSITE of :func:`_inflow_faces`.
 
@@ -959,7 +964,7 @@ def _outflow_faces(signs_eff: tuple[int, ...]) -> tuple[str, ...]:
     are the two faces normal to ``a``. A sign flip in either body was a live
     edit away from silently disagreeing with the other.
     """
-    return tuple(face_opposite(face) for face in _inflow_faces(signs_eff))
+    return tuple(face.opposite for face in _inflow_faces(signs_eff))
 
 
 def _reverse_octant_traversal(
@@ -1182,8 +1187,8 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         self,
         sweeps: "tuple[OctantSweep, ...]",
         *,
-        inflow_of: "Callable[[str], np.ndarray]",
-        shed: "Callable[[str, np.ndarray, np.ndarray], None]",
+        inflow_of: "Callable[[Face], np.ndarray]",
+        shed: "Callable[[Face, np.ndarray, np.ndarray], None]",
         pure_z: "Callable[[np.ndarray], None]",
         interior: "Callable[[np.ndarray, tuple[int, ...], tuple[np.ndarray, ...]], tuple[np.ndarray, ...]]",
     ) -> None:
@@ -1272,7 +1277,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         ) -> tuple["np.ndarray", ...]:
             return interior(operands, emit, oct_idx, signs_eff, inflow)
 
-        def shed(face: str, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
+        def shed(face: Face, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
             boundary_flux.face_view(face)[oct_idx] = capture_a
 
         self._interior_walk(
@@ -1367,7 +1372,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
             LpC[oct_idx] = LpC_oct
             return capture
 
-        def shed(face: str, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
+        def shed(face: Face, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
             streamed[face][oct_idx] = capture_a
 
         (jacobi_group,) = SweepSchedule.jacobi(problem.ndim, problem.quad.octants).groups
@@ -1486,8 +1491,8 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
         b_bar = phi.boundary
 
         # ── reverse the boundary writeback (see the docstring's algebra) ──
-        streamed_bar: dict[str, "np.ndarray"] = {}
-        trace_cot: dict[str, "np.ndarray"] = {}
+        streamed_bar: dict[Face, "np.ndarray"] = {}
+        trace_cot: dict[Face, "np.ndarray"] = {}
         for face in face_keys:
             given_bar = b_bar.face_view(face)
             seeded = np.zeros_like(given_bar)
@@ -1520,7 +1525,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
             psi_cot[oct_idx] = psi_cot_oct
             return capture
 
-        def shed(face: str, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
+        def shed(face: Face, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
             # ACCUMULATE onto the identity rows (mirror of the 1-D
             # ``fi_bar[leg.ordinates] += f_bar.T``); distinct octants own
             # disjoint ordinate slices of a face, so each row receives
@@ -1640,7 +1645,7 @@ class _OctantWalk:  # concept: algorithm | role: weld | kind: element | welded: 
             source_cot[oct_idx] = source_cot_oct
             return capture
 
-        def shed(face: str, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
+        def shed(face: Face, oct_idx: "np.ndarray", capture_a: "np.ndarray") -> None:
             trace_cot[face][oct_idx] += capture_a
 
         (jacobi_group,) = SweepSchedule.jacobi(ndim, problem.quad.octants).groups
@@ -1710,7 +1715,7 @@ class CumprodScan(_LossRepresentation):  # concept: algorithm | role: arm | kind
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray]":
         if moment_frame is not None:
             # Moment output is the 2-D windowed-SI peak-memory optimization;
@@ -1909,7 +1914,7 @@ class MovingFrontierWindow(_DAGWavefront):  # concept: algorithm | role: arm | k
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray | None]":
         sig_t = stratum.sig_t
         if schedule is None:
@@ -2342,7 +2347,7 @@ class FullFieldWavefront(_DAGWavefront):  # concept: algorithm | role: arm | kin
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray | None]":
         sig_t = stratum.sig_t
         if moment_frame is not None:
@@ -2739,7 +2744,7 @@ class ScanMarch(_LossRepresentation):  # concept: algorithm | role: arm | kind: 
         *,
         moment_frame: "FrameBase | None" = None,
         schedule: "SweepSchedule | None" = None,
-        reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+        reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     ) -> "tuple[np.ndarray, np.ndarray | None]":
         sig_t = stratum.sig_t
         if self.problem.is_1d:
@@ -3652,9 +3657,9 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         sigma_gx = sigma
 
         boundary = psi.boundary
-        has_inner_face = "xmin" in boundary.layout.blocks
-        face_outer = boundary.face_view("xmax")
-        face_inner = boundary.face_view("xmin") if has_inner_face else None
+        has_inner_face = _XMIN in boundary.layout.blocks
+        face_outer = boundary.face_view(_XMAX)
+        face_inner = boundary.face_view(_XMIN) if has_inner_face else None
 
         if is_cartesian and face_inner is None:
             raise ValueError(
@@ -3885,27 +3890,27 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         # partitions of the face's half-range, ``problem.half_range(face)``
         # (the single source of truth).
         m_boundary = AngularBoundarySourceSink.zeros(problem.angular_trace)
-        outer_outflow = problem.half_range("xmax").outflow.array()
+        outer_outflow = problem.half_range(_XMAX).outflow.array()
         if outer_outflow.size:
-            m_boundary.face_view("xmax")[outer_outflow, :] = (
+            m_boundary.face_view(_XMAX)[outer_outflow, :] = (
                 outflow_at_boundary[:, outer_outflow].T
                 - face_outer[outer_outflow, :]
             )
-        outer_inflow = problem.half_range("xmax").inflow.array()
+        outer_inflow = problem.half_range(_XMAX).inflow.array()
         if outer_inflow.size:
-            m_boundary.face_view("xmax")[outer_inflow, :] = (
+            m_boundary.face_view(_XMAX)[outer_inflow, :] = (
                 face_outer[outer_inflow, :]
             )
         if face_inner is not None:
-            inner_outflow = problem.half_range("xmin").outflow.array()
+            inner_outflow = problem.half_range(_XMIN).outflow.array()
             if inner_outflow.size:
-                m_boundary.face_view("xmin")[inner_outflow, :] = (
+                m_boundary.face_view(_XMIN)[inner_outflow, :] = (
                     outflow_at_inner[:, inner_outflow].T
                     - face_inner[inner_outflow, :]
                 )
-            inner_inflow = problem.half_range("xmin").inflow.array()
+            inner_inflow = problem.half_range(_XMIN).inflow.array()
             if inner_inflow.size:
-                m_boundary.face_view("xmin")[inner_inflow, :] = (
+                m_boundary.face_view(_XMIN)[inner_inflow, :] = (
                     face_inner[inner_inflow, :]
                 )
 
@@ -4006,7 +4011,7 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         A = problem.areas
         V = problem.volumes
         sgx = sigma                                  # (ng, nx)
-        has_inner_face = "xmin" in phi.boundary.layout.blocks
+        has_inner_face = _XMIN in phi.boundary.layout.blocks
 
         # #282 route (a) → B.2d → step 6: this is the ray-decoupled (A,A)ᵀ
         # block action on a carrying mesh — the bulk/trace reversal is
@@ -4016,7 +4021,7 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         # the within-group grid's ``CoupledOperator.apply_transpose``.
 
         out_bar = phi.interior.values.swapaxes(0, 1)   # (ng, N, nx[, 2^d])
-        fo = phi.boundary.face_view("xmax")                       # (N, ng)
+        fo = phi.boundary.face_view(_XMAX)                       # (N, ng)
 
         # The unified moment adjoint (#310 C2 — mirror of _apply_walk): a
         # multi-moment closure (LD) carries the trailing 2^d spatial-moment
@@ -4055,17 +4060,17 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         # m.outflow = (swept outflow) − ψ.outflow;  m.inflow = ψ.inflow.
         outflow_boundary_bar = np.zeros((ng, N))    # +1 sweep outflow → xmax
         outflow_inner_bar = np.zeros((ng, N))       # −1 sweep outflow → xmin (slab); pole-discarded (curv)
-        oo = problem.half_range("xmax").outflow.array()
-        oi = problem.half_range("xmax").inflow.array()
+        oo = problem.half_range(_XMAX).outflow.array()
+        oi = problem.half_range(_XMAX).inflow.array()
         if oo.size:
             outflow_boundary_bar[:, oo] += fo[oo].T
             fo_bar[oo] += -fo[oo]
         if oi.size:
             fo_bar[oi] += fo[oi]
         if has_inner_face:
-            fi = phi.boundary.face_view("xmin")                   # (N, ng)
-            io = problem.half_range("xmin").outflow.array()
-            ii = problem.half_range("xmin").inflow.array()
+            fi = phi.boundary.face_view(_XMIN)                   # (N, ng)
+            io = problem.half_range(_XMIN).outflow.array()
+            ii = problem.half_range(_XMIN).inflow.array()
             if io.size:
                 outflow_inner_bar[:, io] += fi[io].T
                 fi_bar[io] += -fi[io]
@@ -4259,9 +4264,9 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
 
         # ── assemble the typed composite ──
         m_boundary = AngularBoundarySourceSink.zeros(problem.angular_trace)
-        m_boundary.face_view("xmax")[...] = fo_bar
+        m_boundary.face_view(_XMAX)[...] = fo_bar
         if has_inner_face:
-            m_boundary.face_view("xmin")[...] = fi_bar
+            m_boundary.face_view(_XMIN)[...] = fi_bar
         return FullField(
             interior=AngularSourceSink(
                 values=psi_bar.swapaxes(0, 1),
@@ -4453,8 +4458,8 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
             # the view propagate to the flat backing buffer.  Per-cell-call
             # outflow persistence below (``xmin_face[ords] = ...``)
             # mutates these views in place.
-            xmin_face = boundary_flux.face_view("xmin")   # (N, ng)
-            xmax_face = boundary_flux.face_view("xmax")  # (N, ng)
+            xmin_face = boundary_flux.face_view(_XMIN)   # (N, ng)
+            xmax_face = boundary_flux.face_view(_XMAX)  # (N, ng)
             inflow_left = xmin_face    # incoming-ord slots = seeded inflow
             inflow_right = xmax_face  # incoming-ord slots = seeded inflow
 
@@ -4627,7 +4632,7 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
             # ``xmax`` face (the geometric pole at r=0 is a regularity
             # condition, not a BC face).  Writable view into the L2 flat
             # backing buffer.
-            bc_outer = boundary_flux.face_view("xmax")  # (N, ng)
+            bc_outer = boundary_flux.face_view(_XMAX)  # (N, ng)
             inflow_full = bc_outer  # incoming-ord slots = seeded inflow (bare sweep)
             sigma_t_gx = sig_t_p                                  # (ng, nx)
             if is_sphere:
@@ -4962,10 +4967,10 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
 
         # ── SLAB reverse-scan (no angular thread, no seed) ────────────────
         if is_slab:
-            xmin_cot = boundary_cot.face_view("xmin")            # (N, ng)
-            xmax_cot = boundary_cot.face_view("xmax")
-            xmin_bar = m_boundary.face_view("xmin")
-            xmax_bar = m_boundary.face_view("xmax")
+            xmin_cot = boundary_cot.face_view(_XMIN)            # (N, ng)
+            xmax_cot = boundary_cot.face_view(_XMAX)
+            xmin_bar = m_boundary.face_view(_XMIN)
+            xmax_bar = m_boundary.face_view(_XMAX)
             forward_ords = np.where(mu >= 0)[0]
             backward_ords = np.where(mu < 0)[0]
 
@@ -5119,8 +5124,8 @@ class _OneDimScanWalk:  # concept: algorithm | role: weld | kind: element | weld
         weights = quad.weights
         sigma_gx = sigma                                         # (ng, nx)
         mirror = self._ensure_pole_mirror()
-        bc_outer_cot = boundary_cot.face_view("xmax")            # (N, ng)
-        bc_outer_bar = m_boundary.face_view("xmax")              # (N, ng) — written
+        bc_outer_cot = boundary_cot.face_view(_XMAX)            # (N, ng)
+        bc_outer_bar = m_boundary.face_view(_XMAX)              # (N, ng) — written
         pole_outflow_bar = np.zeros((mu.size, ng))               # reverse coupled-pole
 
         # ── level structure (mirror _run) ──
@@ -5263,7 +5268,7 @@ def _sweep_scheduled(
     spatial_closure: "DiscretizationSchemeBase",
     angular_closure: "AngularClosureBase",
     schedule: "SweepSchedule",
-    reflect: "Callable[[AngularBoundaryFlux, tuple[str, ...]], None] | None" = None,
+    reflect: "Callable[[AngularBoundaryFlux, tuple[Face, ...]], None] | None" = None,
     moment_frame: "FrameBase | None" = None,
     interior: "Callable" ,
 ) -> "tuple[np.ndarray, np.ndarray | None]":

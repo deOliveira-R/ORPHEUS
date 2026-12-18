@@ -25,6 +25,7 @@ import pytest
 from orpheus.geometry import CoordSystem, StructuredGeometry
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.sn.problem import SNProblem
+from orpheus.geometry.face import Face
 
 
 def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
@@ -132,8 +133,8 @@ class TestSNProblem:
             edges_y=np.linspace(0, 0.5, 3),
             mat_map=np.zeros((3, 2), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         quad = Quadrature.lebedev(order=17)
@@ -152,8 +153,8 @@ class TestSNProblem:
             edges_y=np.linspace(0, 1, 3),
             mat_map=np.zeros((2, 2), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         problem = SNProblem(
@@ -176,8 +177,8 @@ class TestSNProblem:
             edges_y=np.linspace(0, 0.5, 3),  # 2 cells, dy=0.25
             mat_map=np.zeros((3, 2), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         quad = Quadrature.lebedev(order=17)
@@ -213,8 +214,8 @@ class TestSNProblem:
             edges_y=np.linspace(0, 1, 3),
             mat_map=np.zeros((3, 2), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         quad = Quadrature.lebedev(order=17)
@@ -309,8 +310,8 @@ class TestSNProblem:
             edges_y=np.array([0.0, 1.0]),
             mat_map=np.zeros((10, 1), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         quad_2d = Quadrature.product(n_mu=8, n_phi=4)

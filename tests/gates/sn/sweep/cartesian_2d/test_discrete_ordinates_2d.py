@@ -8,6 +8,7 @@ from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 # 2D SN mesh convergence — L2 integration check.
 pytestmark = [
@@ -72,8 +73,8 @@ def test_do_mesh_convergence(ng_key, label):
             edges_y=np.linspace(0, ny * delta, ny + 1),
             mat_map=mat,
             face_roles={
-                "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
             },
         )
         result = solve_sn(

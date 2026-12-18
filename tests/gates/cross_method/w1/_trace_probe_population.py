@@ -23,6 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
+from orpheus.geometry.face import Face
+
 from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap
 
 Key = tuple[str, str]
@@ -93,42 +95,42 @@ class _Reader:
         self.method, self.quadrature = method_space, quadrature
         self.trace = method_space.trace
 
-    def faces(self) -> tuple[str, ...]:
+    def faces(self) -> tuple[Face, ...]:
         return self.method.trace.summand_labels
 
-    def summand(self, face: str):
+    def summand(self, face: Face):
         return self.method.full(face)
 
-    def outflow(self, face: str):
+    def outflow(self, face: Face):
         return self.method.outflow(face)
 
-    def inflow(self, face: str):
+    def inflow(self, face: Face):
         return self.method.inflow(face)
 
-    def current(self, face: str):
+    def current(self, face: Face):
         return self.method.current(face)
 
-    def outflow_positions(self, face: str) -> np.ndarray:
+    def outflow_positions(self, face: Face) -> np.ndarray:
         return np.asarray(self.method.half_range(face).outflow.indices)
 
-    def inflow_positions(self, face: str) -> np.ndarray:
+    def inflow_positions(self, face: Face) -> np.ndarray:
         return np.asarray(self.method.half_range(face).inflow.indices)
 
-    def tangential_indices(self, face: str) -> np.ndarray:
+    def tangential_indices(self, face: Face) -> np.ndarray:
         return np.asarray(self.method.half_range(face).tangential.indices)
 
-    def outflow_restriction(self, face: str):
+    def outflow_restriction(self, face: Face):
         return self.method.restriction(face, "outflow")
 
-    def inflow_restriction(self, face: str):
+    def inflow_restriction(self, face: Face):
         return self.method.restriction(face, "inflow")
 
-    def net_current(self, face: str, view: np.ndarray) -> np.ndarray:
+    def net_current(self, face: Face, view: np.ndarray) -> np.ndarray:
         from orpheus.numerics.trace import net_current
 
         return net_current(self.trace.summand(face), self.method.half_range(face)).apply(view)
 
-    def slot_shape(self, face: str) -> tuple[int, ...]:
+    def slot_shape(self, face: Face) -> tuple[int, ...]:
         return tuple(self.trace.layout.blocks[face].shape)
 
 
@@ -169,27 +171,27 @@ def _trace_arrays(reader: _Reader) -> dict[str, np.ndarray]:
     out["trace.dual.apply_metric"] = snap._apply(dual, "apply_metric", v)
     out["trace.dual.apply_inverse_metric"] = snap._apply(dual, "apply_inverse_metric", v)
     for face in reader.faces():
-        out[f"{face}.slot_shape"] = np.array(reader.slot_shape(face))
+        out[f"{face.name}.slot_shape"] = np.array(reader.slot_shape(face))
         for tier, space in (("summand", reader.summand(face)), ("outflow", reader.outflow(face)), ("inflow", reader.inflow(face))):
-            _space_verbs(space, f"{face}.{tier}", out, probed=True)
+            _space_verbs(space, f"{face.name}.{tier}", out, probed=True)
         current = reader.current(face)
-        out[f"{face}.current.shape"] = np.array(tuple(current.shape))
+        out[f"{face.name}.current.shape"] = np.array(tuple(current.shape))
         diagonal = current.metric_diagonal()
         if diagonal is not None:
-            out[f"{face}.current.metric_diagonal"] = _flat(diagonal)
+            out[f"{face.name}.current.metric_diagonal"] = _flat(diagonal)
         outflow, inflow = reader.outflow_positions(face), reader.inflow_positions(face)
-        out[f"{face}.index.outflow"] = outflow.astype(np.int64)
-        out[f"{face}.index.inflow"] = inflow.astype(np.int64)
-        out[f"{face}.index.tangential"] = reader.tangential_indices(face).astype(np.int64)
+        out[f"{face.name}.index.outflow"] = outflow.astype(np.int64)
+        out[f"{face.name}.index.inflow"] = inflow.astype(np.int64)
+        out[f"{face.name}.index.tangential"] = reader.tangential_indices(face).astype(np.int64)
         shape = reader.slot_shape(face)
         x = np.random.default_rng(_VIEW_SEED).standard_normal(shape)
         for tier, restriction in (("outflow", reader.outflow_restriction(face)), ("inflow", reader.inflow_restriction(face))):
-            out[f"{face}.restriction.{tier}.apply"] = _flat(restriction.apply(x))
+            out[f"{face.name}.restriction.{tier}.apply"] = _flat(restriction.apply(x))
             y = np.random.default_rng(_VIEW_SEED + 1).standard_normal(tuple(restriction.codomain.shape))
-            out[f"{face}.restriction.{tier}.H.apply"] = _flat(restriction.H.apply(y))
-            out[f"{face}.restriction.{tier}.matrix"] = _matrix_of(restriction, tuple(restriction.domain.shape))
-            out[f"{face}.restriction.{tier}.H.matrix"] = _matrix_of(restriction.H, tuple(restriction.codomain.shape))
-        out[f"{face}.net_current"] = _flat(reader.net_current(face, x))
+            out[f"{face.name}.restriction.{tier}.H.apply"] = _flat(restriction.H.apply(y))
+            out[f"{face.name}.restriction.{tier}.matrix"] = _matrix_of(restriction, tuple(restriction.domain.shape))
+            out[f"{face.name}.restriction.{tier}.H.matrix"] = _matrix_of(restriction.H, tuple(restriction.codomain.shape))
+        out[f"{face.name}.net_current"] = _flat(reader.net_current(face, x))
     return out
 
 

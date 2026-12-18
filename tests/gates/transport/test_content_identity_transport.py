@@ -30,6 +30,10 @@ Mutations (on a COPY of the module): drop ``symmetry`` from ``Binding`` (the par
 
 from __future__ import annotations
 
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.region_partition import Box
+from tests.gates._face_site import hand_box, hand_face_site
+
 import inspect
 from typing import get_args
 
@@ -53,6 +57,7 @@ from tests.gates._content_identity_helpers import (
     require,
 )
 from tests.gates.transport._boundary_conditions_helpers import PACKAGE, ProfileSampler, bc, slab_mesh, walk_subclasses, weights
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -166,10 +171,10 @@ def _binding(
     symmetry: Symmetries | None = None,
 ):
     return bc.Binding(
-        decks=decks if decks is not None else FrozenMapping({"xmin": MirrorDeck()}),
-        tags=tags if tags is not None else FrozenMapping({"xmax": 0}),
+        decks=decks if decks is not None else FrozenMapping({Face(0, -1): MirrorDeck()}),
+        tags=tags if tags is not None else FrozenMapping({Face(0, +1): 0}),
         declared=declared if declared is not None else bc.BoundaryConditions({0: W.white(0.5)}),
-        symmetry=symmetry if symmetry is not None else slab_mesh({"xmin": MirrorDeck(), "xmax": 0}).symmetry,
+        symmetry=symmetry if symmetry is not None else slab_mesh({Face(0, -1): MirrorDeck(), Face(0, +1): 0}).symmetry,
     )
 
 
@@ -177,23 +182,23 @@ _BINDING = Entry(
     cls=bc.Binding, base=_binding, parts=("decks", "tags", "declared", "symmetry"),
     perturb={
         "decks": (
-            leg("no deck", lambda: _binding(decks=FrozenMapping({}), tags=FrozenMapping({"xmin": 0, "xmax": 0}), symmetry=slab_mesh({"xmin": 0, "xmax": 0}).symmetry), "tags", "symmetry"),
-            leg("a second deck", lambda: _binding(decks=FrozenMapping({"xmin": MirrorDeck(), "ymin": MirrorDeck()}), symmetry=UncomputedSymmetries("Mesh2D")), "symmetry"),
+            leg("no deck", lambda: _binding(decks=FrozenMapping({}), tags=FrozenMapping({Face(0, -1): 0, Face(0, +1): 0}), symmetry=slab_mesh({Face(0, -1): 0, Face(0, +1): 0}).symmetry), "tags", "symmetry"),
+            leg("a second deck", lambda: _binding(decks=FrozenMapping({Face(0, -1): MirrorDeck(), Face(1, -1): MirrorDeck()}), symmetry=UncomputedSymmetries("Mesh2D")), "symmetry"),
         ),
         "tags": (
-            leg("a second tagged face", lambda: _binding(tags=FrozenMapping({"xmax": 0, "ymax": 0}), symmetry=UncomputedSymmetries("Mesh2D")), "symmetry"),
+            leg("a second tagged face", lambda: _binding(tags=FrozenMapping({Face(0, +1): 0, Face(1, +1): 0}), symmetry=UncomputedSymmetries("Mesh2D")), "symmetry"),
         ),
         "declared": (
             leg("another condition", lambda: _binding(declared=bc.BoundaryConditions({0: W.white(0.25)}))),
         ),
         "symmetry": (
-            leg("the mirror group", lambda: _binding(symmetry=slab_mesh({"xmin": 0, "xmax": 0}).symmetry)),
+            leg("the mirror group", lambda: _binding(symmetry=slab_mesh({Face(0, -1): 0, Face(0, +1): 0}).symmetry)),
             leg("an uncomputed group", lambda: _binding(symmetry=UncomputedSymmetries("Mesh2D"))),
         ),
     },
     pairs=(
         ("two builds", _binding, _binding),
-        ("bind against the constructor", _binding, lambda: bc.bind(slab_mesh({"xmin": MirrorDeck(), "xmax": 0}), {0: W.white(0.5)})),
+        ("bind against the constructor", _binding, lambda: bc.bind(slab_mesh({Face(0, -1): MirrorDeck(), Face(0, +1): 0}), {0: W.white(0.5)})),
     ),
 )
 
@@ -272,13 +277,13 @@ _PARTS = (
         content_identity=False,
     ),
     Entry(
-        cls=bc.FaceSite, base=lambda: bc.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1), parts=("face", "coord", "dimension"),
+        cls=bc.FaceSite, base=lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1), parts=("face", "space", "box"),
         perturb={
-            "face": (leg("another face", lambda: bc.FaceSite("ymax", CoordSystem.CYLINDRICAL, 1)),),
-            "coord": (leg("another chart", lambda: bc.FaceSite("xmax", CoordSystem.SPHERICAL, 1)),),
-            "dimension": (leg("another dimension", lambda: bc.FaceSite("xmax", CoordSystem.CYLINDRICAL, 2)),),
+            "face": (leg("another face (the inner face of the hollow box)", lambda: hand_face_site(Face(0, -1), CoordSystem.CYLINDRICAL, 1)),),
+            "space": (leg("another chart", lambda: hand_face_site(Face(0, +1), CoordSystem.SPHERICAL, 1)),),
+            "box": (leg("another box", lambda: bc.FaceSite(Face(0, +1), orbit_space_of(CoordSystem.CYLINDRICAL, 1), Box((0.25,), (1.0,)))),),
         },
-        pairs=(("two builds", lambda: bc.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1), lambda: bc.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)),),
+        pairs=(("two builds", lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1), lambda: hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1)),),
         content_identity=False,
     ),
 )

@@ -59,6 +59,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -93,10 +94,10 @@ def _sn_2d(ng: int = 2) -> SNProblem:
         edges_x=np.linspace(0.0, 1.0, 5), edges_y=np.linspace(0.0, 1.0, 4),
         mat_map=np.zeros((4, 3), dtype=int),   # (nx, ny) — deliberately nx != ny
         face_roles={
-            "xmin": 0,
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -132,15 +133,15 @@ def _random_state(sn: SNProblem, seed: int = 11) -> TimedFullField:
 # ── The retired expression, transcribed ───────────────────────────────
 
 
-def _declared_axis(sn: SNProblem, face: str) -> "str | None":
+def _declared_axis(sn: SNProblem, face: Face) -> "str | None":
     """The reflecting axis a face DECLARES, ``None`` for a vacuum face: a mirror deck, or the tag declared the unit specular wall.
 
     Read off the mesh's roles and this file's condition table, never off a realized operator (the independence the old reference had
     by reading the law descriptor)."""
     role = sn.mesh.face_roles[face]
     if isinstance(role, MirrorDeck):
-        return face[0]
-    return face[0] if _CONDITIONS[role] == WallCondition.specular(1.0) else None
+        return face.name[0]
+    return face.name[0] if _CONDITIONS[role] == WallCondition.specular(1.0) else None
 
 
 def _pre_b32_face_action(axis: "str | None", face_in, inflow, quad, transpose: bool):
@@ -363,13 +364,13 @@ class TestEveryLawsDomain:
         this row cannot quietly credit the weaker property as the stronger one.
         """
         sn = _posed_xmax(_LAWS[law_id])
-        n_in = sn.half_range("xmax").inflow.array().size
-        n_out = sn.half_range("xmax").outflow.array().size
+        n_in = sn.half_range(Face(0, +1)).inflow.array().size
+        n_out = sn.half_range(Face(0, +1)).outflow.array().size
         # Fixture non-vacuity, OUTSIDE the claim: if the face were degenerate
         # (|Γ₋| == N) Leg B could never fail and the row would be theatre.
         assert 0 < n_in < _QUAD.n_ordinates and 0 < n_out < _QUAD.n_ordinates
 
-        op = sn.bc["xmax"]
+        op = sn.bc[Face(0, +1)]
         image = op.apply(np.ones((n_out, 1)))
         assert image.shape == (n_in, 1), (
             f"{law_id}: realized operator maps ({n_out}, 1) -> {image.shape}; the "

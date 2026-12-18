@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
 from orpheus.mesh.axis import (
     Axis1D,
@@ -55,7 +56,7 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
     Mesh1D mapping (per coordinate system):
 
     * ``CARTESIAN`` → ``(AxisMesh(edges=mesh.edges,
-      role_low=mesh.face_roles["xmin"], role_high=mesh.face_roles["xmax"]),)``.
+      role_low=mesh.face_roles[Face(0, -1)], role_high=mesh.face_roles[Face(0, +1)]),)``.
     * ``SPHERICAL`` → ``(RadialAxisMesh(edges=mesh.edges,
       coord=RADIAL_SPHERICAL, role_outer=mesh.outer_role,
       role_inner=...),)``. A solid body has one face (the centre is an
@@ -70,17 +71,17 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
     not used by any SN sweep today):
 
     * ``CARTESIAN`` → ``(AxisMesh(edges=mesh.edges_x,
-      role_low=face_roles["xmin"], role_high=face_roles["xmax"]),
-      AxisMesh(edges=mesh.edges_y, role_low=face_roles["ymin"],
-      role_high=face_roles["ymax"]))``.
+      role_low=face_roles[Face(0, -1)], role_high=face_roles[Face(0, +1)]),
+      AxisMesh(edges=mesh.edges_y, role_low=face_roles[Face(1, -1)],
+      role_high=face_roles[Face(1, +1)]))``.
     """
     if isinstance(mesh, Mesh1D):
         if mesh.coord == CoordSystem.CARTESIAN:
             return (
                 AxisMesh(
                     edges=mesh.edges,
-                    role_low=mesh.face_roles["xmin"],
-                    role_high=mesh.face_roles["xmax"],
+                    role_low=mesh.face_roles[Face(0, -1)],
+                    role_high=mesh.face_roles[Face(0, +1)],
                 ),
             )
         if mesh.coord == CoordSystem.SPHERICAL:
@@ -89,7 +90,7 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
                     edges=mesh.edges,
                     coord=AxisCoord.RADIAL_SPHERICAL,
                     role_outer=mesh.outer_role,
-                    role_inner=mesh.face_roles.get("xmin"),
+                    role_inner=mesh.face_roles.get(Face(0, -1)),
                 ),
             )
         if mesh.coord == CoordSystem.CYLINDRICAL:
@@ -98,7 +99,7 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
                     edges=mesh.edges,
                     coord=AxisCoord.RADIAL_CYLINDRICAL,
                     role_outer=mesh.outer_role,
-                    role_inner=mesh.face_roles.get("xmin"),
+                    role_inner=mesh.face_roles.get(Face(0, -1)),
                 ),
             )
         raise ValueError(
@@ -114,8 +115,8 @@ def axes_from_legacy_mesh(mesh) -> tuple[Axis1D, ...]:
             )
         roles = mesh.face_roles
         return (
-            AxisMesh(edges=mesh.edges_x, role_low=roles["xmin"], role_high=roles["xmax"]),
-            AxisMesh(edges=mesh.edges_y, role_low=roles["ymin"], role_high=roles["ymax"]),
+            AxisMesh(edges=mesh.edges_x, role_low=roles[Face(0, -1)], role_high=roles[Face(0, +1)]),
+            AxisMesh(edges=mesh.edges_y, role_low=roles[Face(1, -1)], role_high=roles[Face(1, +1)]),
         )
 
     raise TypeError(

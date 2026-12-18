@@ -28,6 +28,8 @@ What it builds
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 import types
 from typing import Any
 
@@ -37,6 +39,7 @@ from orpheus.diffusion import augmented_mesh, boundary_realizer, method_space, s
 from orpheus.transport import boundary_conditions
 from tests.gates.transport import _carry_cases as carry
 from tests.gates.transport._wave2_s4_helpers import chart_mesh, summary  # noqa: F401  (re-exported: re-homed in layer DAG Phase 4)
+from orpheus.geometry.face import Face
 
 #: A fixed non-symmetric probe of a face operator's input (one outflow current per group; two groups here, but the realized
 #: scalar-multiple-of-identity is shape-agnostic).
@@ -63,18 +66,18 @@ def minimal_space() -> Any:
     return method_space.DiffusionMethodSpace()
 
 
-def site(kind: str, face: str = "xmax") -> Any:
+def site(kind: str, face: str = Face(0, +1)) -> Any:
     """The three geometric sites of section 4.2 as ``FaceSite`` values (a face name overrides the default for ``CART``)."""
     from orpheus.geometry.coord import CoordSystem
 
     B = bc()
     match kind:
         case "CART":
-            return B.FaceSite(face, CoordSystem.CARTESIAN, 1)
+            return hand_face_site(face, CoordSystem.CARTESIAN, 1)
         case "RAD_OUTER":
-            return B.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
         case "RAD_INNER":
-            return B.FaceSite("xmin", CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
     raise ValueError(kind)
 
 

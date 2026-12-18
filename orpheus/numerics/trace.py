@@ -21,15 +21,16 @@ trace, built by the same :func:`_face_summand`.
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, assert_never
+from typing import TYPE_CHECKING, Literal, TypeIs, assert_never
 
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.faces import AXIS_NAMES, face_normal
-from orpheus.geometry.manifold import RealSpace
+from orpheus.geometry.coord import AXIS_NAMES
+from orpheus.geometry.face import Face, require_face
+from orpheus.geometry.manifold import Quotient
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.declaration import Coord
@@ -86,72 +87,86 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
 
     Parameters
     ----------
-    key : str
-        The face's canonical name (``"xmin"``, ``"ymax"``, ...), the label of its summand in the trace. The axis the face lies on
-        and the sign of its outward normal are read from the key (:func:`~orpheus.geometry.faces.face_normal`) and stored nowhere
-        else, so the key and the normal cannot disagree.
+    key : Face
+        The face (:class:`~orpheus.geometry.face.Face`), the label of its summand in the trace: the axis of the orbit space's section
+        the face is normal to, and the sign of its outward normal. Its normal in the ambient space is read from :attr:`space`
+        (:meth:`~orpheus.geometry.spatial_group.Section.normal`) and stored nowhere else.
     cell_shape : tuple[int, ...]
         The shape of the face's cells, ``()`` on a 1-D face (a point).
     measure : NDArray
         The face-cell measure, of shape ``cell_shape`` (a 0-d array on a point face).
     positions : NDArray
-        The face-cell positions, shape ``(prod(cell_shape), ndim)``, in C order over ``cell_shape``: the face coordinate on
-        :attr:`axis_index` and the cell centres on the transverse axes, ascending.
+        The face-cell positions, shape ``(prod(cell_shape), ndim)``, in C order over ``cell_shape``: points of :attr:`space` in the
+        coordinates of its section, the face coordinate on the face's axis and the cell centres on the transverse axes, ascending.
+    space : Quotient
+        The orbit space the positions are points of (``RealSpace(3).quotient(group)``). Its section is the frame of the face: the
+        outward normal of the swept face at a section point lies in the section, along the ambient column
+        :meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>` names, so a reader of a direction's component
+        normal to the face asks the section and never the face's axis index.
 
     The arrays are stored read-only; equality and hash read the content.
 
-    SCOPE-BOUNDARY[face-adapter] a face is a record of four attributes that a function builds from a mesh, not a typed object of the mesh.
-    machinery: a typed ``Face`` of the mesh (W6)
-    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"
-    revisit: W6, which types the faces
+    SCOPE-BOUNDARY[face-adapter] a face is a record that a function builds from a mesh, not an object of the mesh's domain.
+    machinery: the faces of a domain (:attr:`~orpheus.geometry.domain.Domain.faces`) carried by the mesh posed on it
+    ruling: ``.claude/plans/ontology_w1_spec.md`` section 6.7, "FaceSpec and trace_faces"; the face became a typed value at the retirement of the face names
+    revisit: when the mesh is posed on a domain
 
     Raises
     ------
     ValueError
-        If ``key`` is not a canonical face name, or the shapes disagree; under ``if __debug__:`` also if a face-cell measure is not positive
-        (a raw-constructor misuse check, not a guarantee).
+        If the axis of ``key`` is not an axis of the section of ``space``, the shapes disagree, or the face lies on a wall of
+        the chamber (:meth:`Section.on_wall <orpheus.geometry.spatial_group.Section.on_wall>` at every cell: the pole of a
+        solid sphere is not a face of its orbit space, the inner face of a hollow one is); under ``if __debug__:`` also if a
+        face-cell measure is not positive (a raw-constructor misuse check, not a guarantee).
+    TypeError
+        Under ``if __debug__:``, if ``key`` is not a :class:`~orpheus.geometry.face.Face` (a misuse check; the type checker reads
+        ``key: Face``).
     """
 
-    key: str
+    key: Face
     cell_shape: tuple[int, ...]
     measure: NDArray
     positions: NDArray
+    space: Quotient
 
     @property
-    def axis_index(self) -> int:
-        r"""The axis the face lies on, read from :attr:`key`."""
-        return face_normal(self.key)[0]
-
-    @property
-    def sign(self) -> int:
-        r"""The outward normal's sign along :attr:`axis_index`, ``+1`` or ``-1``, read from :attr:`key`."""
-        return face_normal(self.key)[1]
+    def normal(self) -> tuple[int, int]:
+        r"""The outward normal of the face in the ambient space, ``(column, sign)``: the section of :attr:`space` reads it
+        (:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>`), the one place a face's frame is read."""
+        return self.space.section.normal(self.key)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.key, str) or not self.key:
-            raise TypeError(f"FaceSpec key must be a non-empty str, got {self.key!r}")
-        axis_index = face_normal(self.key)[0]
+        if __debug__:
+            require_face(self.key, "FaceSpec")
+        section = self.space.section
+        if self.key.axis >= section.dimension:
+            raise ValueError(f"FaceSpec {self.key.name}: the face's axis {self.key.axis} is not an axis of the {section.dimension}-dimensional section of {self.space.name}")
         if any(isinstance(n, (bool, np.bool_)) for n in self.cell_shape):
-            raise TypeError(f"FaceSpec {self.key!r}: a cell extent is an integer and not a bool, got {self.cell_shape!r}")
+            raise TypeError(f"FaceSpec {self.key.name}: a cell extent is an integer and not a bool, got {self.cell_shape!r}")
         shape = tuple(operator.index(n) for n in self.cell_shape)
         if any(n <= 0 for n in shape):
-            raise ValueError(f"FaceSpec {self.key!r}: cell_shape must be positive extents, got {shape}")
+            raise ValueError(f"FaceSpec {self.key.name}: cell_shape must be positive extents, got {shape}")
         measure = np.array(self.measure, dtype=float)
         if measure.shape != shape:
-            raise ValueError(f"FaceSpec {self.key!r}: measure has shape {measure.shape}, expected the cell shape {shape}")
+            raise ValueError(f"FaceSpec {self.key.name}: measure has shape {measure.shape}, expected the cell shape {shape}")
         positions = np.array(self.positions, dtype=float)
         cells = int(np.prod(shape, dtype=np.int64))
-        if positions.ndim != 2 or positions.shape[0] != cells or positions.shape[1] <= axis_index:
+        if positions.ndim != 2 or positions.shape[0] != cells or positions.shape[1] != section.dimension:
             raise ValueError(
-                f"FaceSpec {self.key!r}: positions has shape {positions.shape}, expected ({cells}, ndim) with ndim > axis_index {axis_index}"
+                f"FaceSpec {self.key.name}: positions has shape {positions.shape}, expected ({cells}, {section.dimension}), the section's dimension"
             )
         if not (bool(np.isfinite(measure).all()) and bool(np.isfinite(positions).all())):
-            raise ValueError(f"FaceSpec {self.key!r}: measure and positions must be finite")
+            raise ValueError(f"FaceSpec {self.key.name}: measure and positions must be finite")
+        if all(section.on_wall(self.key, float(c)) for c in positions[:, self.key.axis]):
+            raise ValueError(
+                f"FaceSpec {self.key.name} lies on a wall of the chamber of {self.space.name} (coordinate 0 on a walled axis): an "
+                f"interior point of the orbit space, as the centre of a solid body is, and not a face of it"
+            )
         if __debug__:
             # ELEGANCE-DEBT[guard] #706: a face cell of non-positive measure is refused by the raw constructor under ``if __debug__:``; it retires when a metric
             # refuses a non-positive weight where one is not admitted, so that the face-cell measure reaches the metric checked.
             if not bool((measure > 0.0).all()):
-                raise ValueError(f"FaceSpec {self.key!r}: every face-cell measure must be positive, got a non-positive entry (minimum {float(measure.min()):g})")
+                raise ValueError(f"FaceSpec {self.key.name}: every face-cell measure must be positive, got a non-positive entry (minimum {float(measure.min()):g})")
         measure.setflags(write=False)
         positions.setflags(write=False)
         object.__setattr__(self, "cell_shape", shape)
@@ -162,14 +177,14 @@ class FaceSpec(ContentIdentity):  # concept: trace | role: component | kind: ele
 def _face_spatial(face: FaceSpec, weights: NDArray) -> Factor:
     r"""The face-spatial factor: the axis ``"spatial"`` minted from the discrete measure on the face's cells.
 
-    The atoms are the face-cell positions and the weights are ``weights`` (one per cell, in C order over the cell shape), so the
-    face is in the axis's content.
+    The atoms are the face-cell positions, points of the orbit space ``face.space`` (the measure's support), and the weights are
+    ``weights`` (one per cell, in C order over the cell shape), so the face and the frame of its normal are in the axis's content.
     """
     cells = int(np.prod(face.cell_shape, dtype=np.int64))
     flat = np.asarray(weights, dtype=float).reshape(-1)
     if flat.size != cells:
-        raise ValueError(f"face {face.key!r}: {flat.size} weights for {cells} face cells")
-    measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=RealSpace(int(face.positions.shape[1])))
+        raise ValueError(f"face {face.key.name}: {flat.size} weights for {cells} face cells")
+    measure = DiscreteMeasure(nodes=face.positions, weights=flat, support=face.space)
     axis = Axis.of_measure(measure, "spatial", face.cell_shape)
     return Factor(axis, _MEASURE_DENSITY, Subquotient.whole(cells))
 
@@ -194,13 +209,16 @@ def _diagonal_face_form(axis: Axis, owner: str) -> DiagonalMetric:
 
 def _angular_factor(face: FaceSpec, quadrature) -> Factor:
     r"""The face-angular factor ``V/K``: the quadrature's axis with the form :math:`|c|\,w`, ``K`` the exact zero set of that form."""
-    cosine = np.asarray(quadrature.mean_axis_cosine(face.axis_index))
+    column, _ = face.normal
+    cosine = np.asarray(quadrature.mean_axis_cosine(column))
     if not np.any(cosine):
         raise ValueError(
-            f"Face {face.key!r} requires genuine mu_{AXIS_NAMES[face.axis_index]} cosines, but every ordinate of the quadrature has "
-            f"mu_{AXIS_NAMES[face.axis_index]} == 0 — a rank-mismatch between the face layout and the angular cubature."
+            f"Face {face.key.name} requires genuine mu_{AXIS_NAMES[column]} cosines, but every ordinate of the quadrature has "
+            f"mu_{AXIS_NAMES[column]} == 0 — a rank-mismatch between the face layout and the angular cubature."
         )
-    # The face is the summand's key (``face_normal(face.key)[0] is face.axis_index``), not a field of the axis: the points are the bulk's own
+    # The cosine is the direction's component along the face's normal, the ambient column the section names (``Section.normal``),
+    # never the face's axis index: on the (r, z) section the face ``ymax`` is normal to the column z.
+    # The face is the summand's key, not a field of the axis: the points are the bulk's own
     # object, and the form :math:`|c|\,w` is computed here, once. It carries no claim (an exactness or an invariance group is about the pair it was
     # made for: 106 of 145 face measures are not certified by the rule's group), and is exactly zero where the cosine is exactly zero.
     axis = Axis.of_measure(
@@ -208,7 +226,7 @@ def _angular_factor(face: FaceSpec, quadrature) -> Factor:
         "angular",
     )
     n = int(axis.shape[0])
-    kernel = _diagonal_face_form(axis, f"Face {face.key!r}").kernel
+    kernel = _diagonal_face_form(axis, f"Face {face.key.name}").kernel
     return Factor(axis, _MEASURE_DENSITY, Subquotient(Coord(n, tuple(range(n))), kernel))
 
 
@@ -228,22 +246,25 @@ def _moments_factor(face_moments, axis_index: int) -> Factor | None:
     return Factor(Axis.on_finite_set("moments", tail), _MEASURE_DENSITY, Subquotient.whole(int(np.prod(tail))))
 
 
-def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[TensorSpace]:
+def _sum_of(faces: tuple[FaceSpec, ...], summands: list[TensorSpace]) -> DirectSumSpace[Face, TensorSpace]:
     return DirectSumSpace.of_pairs(tuple((face.key, summand) for face, summand in zip(faces, summands)))
 
 
 def _parsed_faces(faces: Sequence[FaceSpec]) -> tuple[FaceSpec, ...]:
-    r"""The faces of a trace in the one order a trace lists them, ``(axis_index, sign)`` ascending (the order of :func:`~orpheus.mesh.axis.face_labels`), so two orders of one set of faces are one trace."""
+    r"""The faces of a trace in the one order a trace lists them, the order of the faces themselves (:class:`~orpheus.geometry.face.Face`, the axis first and the sign second), so two orders of one set of faces are one trace."""
     parsed = tuple(faces)
     if not parsed or not all(isinstance(face, FaceSpec) for face in parsed):
         raise TypeError(f"a trace is built over a non-empty sequence of FaceSpec, got {[type(f).__name__ for f in parsed]}")
     keys = [face.key for face in parsed]
     if len(set(keys)) != len(keys):
-        raise ValueError(f"a trace needs one face per key, got the keys {keys}")
-    return tuple(sorted(parsed, key=lambda face: (face.axis_index, face.sign)))
+        raise ValueError(f"a trace needs one face per key, got the keys {[k.name for k in keys]}")
+    spaces = {face.space for face in parsed}
+    if len(spaces) != 1:
+        raise ValueError(f"a trace is the boundary of one orbit space, got faces in {len(spaces)}: {sorted(s.name for s in spaces)}")
+    return tuple(sorted(parsed, key=lambda face: face.key))
 
 
-def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[TensorSpace]:
+def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_moments=None) -> DirectSumSpace[Face, TensorSpace]:
     r"""The angular boundary trace: one summand ``<angular, energy, spatial[, moments]>`` per face, labelled by ``face.key``.
 
     The face-spatial weights are the face's measure :math:`A_f` (``FaceSpec.measure``, minted once by ``trace_faces``), so the metric diagonal of a
@@ -259,14 +280,14 @@ def trace_space(faces: Sequence[FaceSpec], quadrature, energy: Factor, *, face_m
     summands = [
         _face_summand(
             face, _angular_factor(face, quadrature), energy, face.measure,
-            _moments_factor(face_moments, face.axis_index),
+            _moments_factor(face_moments, face.key.axis),
         )
         for face in parsed
     ]
     return _sum_of(parsed, summands)
 
 
-def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpace[TensorSpace]:
+def hemispheric_trace(faces: Sequence[FaceSpec], energy: Factor) -> DirectSumSpace[Face, TensorSpace]:
     r"""The diffusion trace: per face a summand ``<angular_2, energy, spatial>`` over the two-point angular axis (outflow ``{0}``, inflow ``{1}``).
 
     The angular form is ``Diag(1)`` and the variance ``(MEASURE, INTEGRATED)``, so the stored coordinates are partial currents; the
@@ -316,7 +337,7 @@ def net_current(summand: TensorSpace, half_range: HalfRange):
     return AxisRetractionOperator.of(summand, "angular") @ DiagonalOperator(half_range.sign(), shape=summand.shape, spans=(slot,))
 
 
-def require_cell_average_face(face: str, summand: TensorSpace) -> None:
+def require_cell_average_face(face: Face, summand: TensorSpace) -> None:
     r"""Refuse a face summand whose face is not a cell average: the one declared edge of the oriented current, called by :func:`cell_average_net_current` and by no other function.
 
     The oriented current of :func:`net_current` integrates every face-moment slot with the counting form; only slot 0, the transverse average, is the face integral. A summand with a
@@ -334,13 +355,13 @@ def require_cell_average_face(face: str, summand: TensorSpace) -> None:
     """
     if "moments" in summand.labels:
         raise NotImplementedError(
-            f"face current on {face!r}: the trace carries a transverse face-moment tail (factors {summand.labels}, shape {summand.shape}). The oriented current integrates every "
+            f"face current on {face.name}: the trace carries a transverse face-moment tail (factors {summand.labels}, shape {summand.shape}). The oriented current integrates every "
             f"face-moment slot with the counting form, and only the transverse-average moment integrates to the face integral (higher Legendre face moments integrate to zero over each "
             f"face cell), so the face integral needs the typed cell-moment factor (the cell-moment scope boundary of the trace)."
         )
 
 
-def cell_average_net_current(face: str, summand: TensorSpace, half_range: HalfRange):
+def cell_average_net_current(face: Face, summand: TensorSpace, half_range: HalfRange):
     r"""The oriented current of a cell-average face: the refusal of :func:`require_cell_average_face`, then :func:`net_current`.
 
     The one function that gives the current of a face whose coordinates are cell averages; the pairing of ``summand`` with ``half_range`` is the caller's (see :func:`net_current`).
@@ -358,7 +379,7 @@ def oriented_current_covector(current: LinearOperator) -> Covector:
     return integral_pullback_covector(current)
 
 
-def _every_summand(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], together: Callable[[Sequence[tuple[str, TensorSpace]]], bool] = lambda legs: True) -> bool:
+def _every_summand(space: SpaceArms, holds: Callable[[Hashable, TensorSpace], bool], together: Callable[[Sequence[tuple[Hashable, TensorSpace]]], bool] = lambda legs: True) -> bool:
     r"""Whether ``space`` is a direct sum whose every ``(key, summand)`` leg is a tensor space satisfying ``holds(key, summand)`` and whose legs, taken together, satisfy ``together``: the one fold of the leg predicates.
 
     A tensor space is not a sum and answers ``False``; a summand that is not a tensor space (a nested sum) answers ``False``, so the walk does not recurse. ``together`` reads only legs that ``holds`` has admitted.
@@ -378,7 +399,7 @@ def _is_primal(space: SpaceArms) -> bool:
     return _every_summand(space, lambda _key, summand: all(factor.variance.kind is Kind.MEASURE for factor in summand.factors))
 
 
-def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], together: Callable[[Sequence[tuple[str, TensorSpace]]], bool] = lambda legs: True) -> bool:
+def carries(space: SpaceArms, holds: Callable[[Hashable, TensorSpace], bool], together: Callable[[Sequence[tuple[Hashable, TensorSpace]]], bool] = lambda legs: True) -> bool:
     r"""THE door law of the four boundary families: every leg has the family's content (``holds``), the legs together are one family's (``together``, which reads admitted legs only), and the space is primal.
 
     SCOPE-BOUNDARY[guard] the door answers by the CONTENT of the space, and the role classes of ``transport/fields/_bases.py`` consult it under ``__debug__`` (the one refusal, ``FaceField._require_door``).
@@ -387,15 +408,6 @@ def carries(space: SpaceArms, holds: Callable[[str, TensorSpace], bool], togethe
     revisit: W3, when a member's class is a function of its space and the check has nothing left to compare
     """
     return _every_summand(space, holds, together) and _is_primal(space)
-
-
-def _is_face(key: str) -> bool:
-    r"""The leg's key names a face (:func:`~orpheus.geometry.faces.face_normal` parses it)."""
-    try:
-        face_normal(key)
-    except ValueError:
-        return False
-    return True
 
 
 def _directional(axis: Axis) -> bool:
@@ -413,21 +425,37 @@ def _hemispheres(axis: Axis) -> bool:
     return axis.support == _HEMISPHERES
 
 
-def _face_cosine(nodes: NDArray, axis_index: int) -> NDArray:
-    r"""The orbit-mean cosine of the points along the axis ``axis_index``: the column of the nodes, zero on an axis the rule has quotiented away (the reading of :meth:`Quadrature.mean_axis_cosine
+def _face_cosine(nodes: NDArray, column: int) -> NDArray:
+    r"""The orbit-mean cosine of the points along the ambient ``column``: the column of the nodes, zero on a column the rule has quotiented away (the reading of :meth:`Quadrature.mean_axis_cosine
     <orpheus.numerics.quadrature.directional.Quadrature.mean_axis_cosine>`, which this module may not import)."""
     nodes = np.asarray(nodes, dtype=float)
     dim = 1 if nodes.ndim == 1 else nodes.shape[1]
-    if axis_index >= dim:
+    if column >= dim:
         return np.zeros(nodes.shape[0])
-    return nodes if nodes.ndim == 1 else nodes[:, axis_index]
+    return nodes if nodes.ndim == 1 else nodes[:, column]
 
 
-def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
+def _face_normal(key: Hashable, summand: TensorSpace) -> tuple[int, int] | None:
+    r"""The ambient column and sign of the outward normal of the face leg ``(key, summand)``, read from the section of the orbit space its face-spatial
+    measure is supported on (:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>`), the one place a face's frame is read; ``None`` when
+    the leg is no face leg: its key is not a :class:`~orpheus.geometry.face.Face`, or it has no face-spatial measure supported on an orbit space (a bulk
+    space keyed by a face carries no frame)."""
+    if not isinstance(key, Face) or "spatial" not in summand.labels:
+        return None
+    support = summand.axis("spatial").support
+    return support.section.normal(key) if isinstance(support, Quotient) else None
+
+
+def _is_face_leg(key: Hashable, summand: TensorSpace) -> bool:
+    r"""The leg is keyed by a face and framed by the section of its face-spatial support (:func:`_face_normal`): the content both face doors ask before their family's own."""
+    return _face_normal(key, summand) is not None
+
+
+def _faces_are_weighed(legs: Sequence[tuple[Hashable, TensorSpace]]) -> bool:
     r"""The legs of a face-keyed sum are the legs of ONE rule weighed by the face form :math:`|c|\,w`: three conjuncts, each of the CONTENT of the legs and none of how they were made.
 
     (a) every leg's angular axis has the same points (the same support and the same nodes), so a sum of two rules is refused; (b) the form of a leg vanishes wherever the cosine
-    :math:`c` of its key's normal does, so a leg keyed by another face than the one it was weighed for, and a leg weighed by the bulk weights where :math:`c = 0`, are refused; (c) across legs
+    :math:`c` of its key's normal (read from the section of the leg's face-spatial support, :func:`_face_normal`) does, so a leg keyed by another face than the one it was weighed for, and a leg weighed by the bulk weights where :math:`c = 0`, are refused; (c) across legs
     :math:`f / |c|` is one weight vector where two cosines are both non-zero (to :data:`_WEIGHT_RTOL`, the rounding of a product and a quotient), so a bulk-weighted leg beside an honest one is refused.
 
     A sum EVERY leg of which is under the counting form (every weight one) is the completion of a face sum, which changes the form and nothing else: it keeps (a) and is exempt from (b) and (c), so
@@ -453,8 +481,11 @@ def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
     if all(bool(np.all(form == 1.0)) for form in forms):
         return True  # the counting completion of a whole sum: the same points under the counting form, which the rule's weights do not enter (conjuncts b and c read none)
     for (key, summand), form in zip(legs, forms, strict=True):
+        normal = _face_normal(key, summand)
+        if normal is None:
+            return False
         nodes = np.asarray(summand.axis("angular").nodes)
-        cosine = np.abs(_face_cosine(nodes, face_normal(key)[0]))
+        cosine = np.abs(_face_cosine(nodes, normal[0]))
         live = cosine != 0.0
         if bool(np.any(form[~live] != 0.0)):
             return False
@@ -474,25 +505,25 @@ def _faces_are_weighed(legs: Sequence[tuple[str, TensorSpace]]) -> bool:
 _WEIGHT_RTOL = 1e-12
 
 
-def is_angular_trace(space: SpaceArms) -> bool:
+def is_angular_trace(space: SpaceArms) -> TypeIs[DirectSumSpace[Face, TensorSpace]]:
     r"""The door of the angular boundary family: a primal direct sum whose every leg is keyed by a face and has ``(angular, energy, spatial, ...)`` factors with a discrete measure on a direction set as its angular axis,
     and whose legs are the face forms of one rule (:func:`_faces_are_weighed`)."""
     return carries(
         space,
-        lambda key, summand: _is_face(key)
-        and summand.labels[:3] == ("angular", "energy", "spatial")
+        lambda key, summand: summand.labels[:3] == ("angular", "energy", "spatial")
+        and _is_face_leg(key, summand)
         and isinstance(summand.axis("angular").formed, DiscreteMeasure)
         and _directional(summand.axis("angular")),
         _faces_are_weighed,
     )
 
 
-def is_hemispheric_trace(space: SpaceArms) -> bool:
+def is_hemispheric_trace(space: SpaceArms) -> TypeIs[DirectSumSpace[Face, TensorSpace]]:
     r"""The door of the diffusion family: a primal direct sum of face legs ``<angular, energy, spatial>`` whose angular axis is the two hemispheres and whose variance is ``(MEASURE, INTEGRATED)``."""
     return carries(
         space,
-        lambda key, summand: _is_face(key)
-        and summand.labels == ("angular", "energy", "spatial")
+        lambda key, summand: summand.labels == ("angular", "energy", "spatial")
+        and _is_face_leg(key, summand)
         and _hemispheres(summand.axis("angular"))
         and summand.factor("angular").variance == Variance(Kind.MEASURE, VarianceChart.INTEGRATED),
     )

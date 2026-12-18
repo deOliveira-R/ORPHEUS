@@ -33,6 +33,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -97,9 +98,9 @@ def _reflective_faces(sn: SNProblem) -> set[str]:
 # derives, the test hand-lists, so a drift in either is observable —
 # vv L11 structural independence).
 _FACE_OF = {
-    (0, +1): "xmax", (0, -1): "xmin",
-    (1, +1): "ymax", (1, -1): "ymin",
-    (2, +1): "zmax", (2, -1): "zmin",
+    (0, +1): Face(0, +1), (0, -1): Face(0, -1),
+    (1, +1): Face(1, +1), (1, -1): Face(1, -1),
+    (2, +1): Face(2, +1), (2, -1): Face(2, -1),
 }
 
 
@@ -122,8 +123,8 @@ def test_jacobi_is_one_group_no_reflect_slab():
 
 def test_jacobi_is_one_group_no_reflect_box():
     sn = _box(
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                   "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                   Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     sched = SweepSchedule.jacobi(sn.ndim, sn.quad.octants)
     assert len(sched.groups) == 1
@@ -148,8 +149,8 @@ def test_gs_slab_reflective_specular_faces():
     labels = [g.sweeps[0].label for g in sched.groups]
     assert labels == [OctantLabel((-1,)), OctantLabel((+1,))]
     reflect = {g.sweeps[0].label: g.reflect_faces for g in sched.groups}
-    assert reflect[OctantLabel((-1,))] == ("xmin",)
-    assert reflect[OctantLabel((+1,))] == ("xmax",)
+    assert reflect[OctantLabel((-1,))] == (Face(0, -1),)
+    assert reflect[OctantLabel((+1,))] == (Face(0, +1),)
 
 
 def test_gs_slab_vacuum_reflective_only_reflective_face_reflects():
@@ -176,8 +177,8 @@ def test_gs_slab_full_vacuum_no_reflect_anywhere():
 
 def test_gs_box_all_reflective_each_octant_reflects_its_outgoing_faces():
     sn = _box(
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                   "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                   Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     sched = SweepSchedule.gauss_seidel(sn.ndim, sn.quad.octants, reflective_faces(sn))
     labels = [g.sweeps[0].label for g in sched.groups]
@@ -193,24 +194,24 @@ def test_gs_box_all_reflective_each_octant_reflects_its_outgoing_faces():
     # collectively, every reflective box face is reflected by the octant(s) that
     # outflow through it — the full reflective coupling is scheduled, none dropped.
     reflected = {f for g in sched.groups for f in g.reflect_faces}
-    assert reflected == {"xmin", "xmax", "ymin", "ymax"}
+    assert reflected == {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}
 
 
 def test_gs_box_half_reflective_no_reflect_on_vacuum_axis():
     # x reflective (both faces), y vacuum (both faces): only x faces reflect.
     sn = _box(
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                   "ymin": 0, "ymax": 0},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                   Face(1, -1): 0, Face(1, +1): 0},
     )
     sched = SweepSchedule.gauss_seidel(sn.ndim, sn.quad.octants, reflective_faces(sn))
     for g in sched.groups:
-        assert "ymin" not in g.reflect_faces
-        assert "ymax" not in g.reflect_faces
+        assert Face(1, -1) not in g.reflect_faces
+        assert Face(1, +1) not in g.reflect_faces
         label = g.sweeps[0].label
         if label.signs[0] > 0:
-            assert g.reflect_faces == ("xmax",)
+            assert g.reflect_faces == (Face(0, +1),)
         elif label.signs[0] < 0:
-            assert g.reflect_faces == ("xmin",)
+            assert g.reflect_faces == (Face(0, -1),)
 
 
 # ─── diagonal cubature: the shared-face correctness pin (regression) ──
@@ -231,8 +232,8 @@ def test_gs_diagonal_quadrature_shared_face_assigned_to_last_group_only():
     quad = Quadrature.lebedev(order=17)
     sn = _box(
         quad=quad,
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                   "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                   Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     sched = SweepSchedule.gauss_seidel(sn.ndim, sn.quad.octants, reflective_faces(sn))
     order = {g.sweeps[0].label: i for i, g in enumerate(sched.groups)}
@@ -241,7 +242,7 @@ def test_gs_diagonal_quadrature_shared_face_assigned_to_last_group_only():
     for g in sched.groups:
         for f in g.reflect_faces:
             counts[f] = counts.get(f, 0) + 1
-    assert set(counts) == {"xmin", "xmax", "ymin", "ymax"}
+    assert set(counts) == {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}
     assert all(c == 1 for c in counts.values()), f"shared face double-assigned: {counts}"
     # the assigned group must OUTFLOW the face AND be the LAST one to do so.
     for f in counts:
@@ -262,8 +263,8 @@ def test_gs_diagonal_quadrature_shared_face_assigned_to_last_group_only():
 
 def test_jacobi_and_gs_sweep_identical_ordinates():
     sn = _box(
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(),
-                   "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+                   Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     full = list(range(sn.quad.n_ordinates))
     assert _all_indices(SweepSchedule.jacobi(sn.ndim, sn.quad.octants)) == full

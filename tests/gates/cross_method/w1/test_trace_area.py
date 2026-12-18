@@ -72,9 +72,9 @@ def test_the_trace_form_carries_the_area(name: str) -> None:
 def _analytic_area(problem, face: str) -> np.ndarray:
     r"""The analytic area of a face cell, per kind, from the raw edges: slab 1; sphere ``4 pi R^2``; cylinder ``2 pi R`` per unit height; a box face the product of the transverse widths."""
     from orpheus.geometry import CoordSystem
-    from orpheus.geometry.faces import face_normal
+    pass
 
-    axis, sign = face_normal(face)
+    axis, sign = (face.axis, face.sign)
     edges = [np.asarray(a.edges, dtype=float) for a in problem.axes]
     if problem.ndim == 1:
         radius = edges[0][0 if sign < 0 else -1]

@@ -64,7 +64,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.numerics.quadrature import Quadrature
 
 

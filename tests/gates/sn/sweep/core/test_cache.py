@@ -44,6 +44,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -910,8 +911,8 @@ def test_cache_builder_refuses_a_meshless_chain_under_dash_O() -> None:
         edges_y=np.linspace(0.0, 1.0, 4),
         mat_map=np.zeros((3, 3), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(), "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(), "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
         },
     )
     sn2d = SNProblem(

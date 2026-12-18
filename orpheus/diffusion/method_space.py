@@ -10,7 +10,7 @@ carries a face label that no realizer reads (the same two-encodings
 exposure; #661 holds the collapse trigger). What it
 carries differs because the method does:
 
-* :attr:`~orpheus.diffusion.method_space.DiffusionMethodSpace.face` -- the face label (``"xmin"`` / ``"xmax"`` / …).
+* :attr:`~orpheus.diffusion.method_space.DiffusionMethodSpace.face` -- the face (a :class:`~orpheus.geometry.face.Face`, ``Face(0, -1)`` / ``Face(0, +1)`` / …).
   Identifies WHICH face the realized BC operates on.
 * :attr:`trace` -- the hemispheric trace, the direct sum
   :func:`~orpheus.numerics.trace.hemispheric_trace`
@@ -53,6 +53,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import TensorSpace
 
@@ -77,15 +78,15 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
     against the trace's inventory.
     """
 
-    face: Optional[str] = None
-    trace: "Optional[DirectSumSpace[TensorSpace]]" = None
+    face: Optional[Face] = None
+    trace: "Optional[DirectSumSpace[Face, TensorSpace]]" = None
 
     @classmethod
     def for_face(
         cls,
         *,
-        trace: "DirectSumSpace[TensorSpace]",
-        face: str,
+        trace: "DirectSumSpace[Face, TensorSpace]",
+        face: Face,
     ) -> "DiffusionMethodSpace":
         r"""Build the method space for one boundary face of ``trace``.
 
@@ -107,9 +108,8 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
             (:func:`~orpheus.numerics.trace.hemispheric_trace`),
             whose labels are the face inventory.
         face
-            Face name (``"{axis}{min|max}"`` — e.g. ``"xmin"``; a
-            radial outer face renders ``"xmax"``; the pole is not a
-            face).
+            The face (a :class:`~orpheus.geometry.face.Face`; a radial
+            outer face is ``Face(0, +1)``; the pole is not a face).
 
         Raises
         ------
@@ -118,8 +118,8 @@ class DiffusionMethodSpace:  # concept: hub | role: component | kind: element
         """
         if face not in trace.summand_labels:
             raise ValueError(
-                f"DiffusionMethodSpace.for_face: face {face!r} is not a "
+                f"DiffusionMethodSpace.for_face: face '{face}' is not a "
                 f"boundary face of the mesh's hemispheric trace; "
-                f"available: {trace.summand_labels}."
+                f"available: {tuple(face.name for face in trace.summand_labels)}."
             )
         return cls(face=face, trace=trace)

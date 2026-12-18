@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -54,7 +55,7 @@ def test_the_cached_restriction_is_built_once_and_is_the_onto_of_the_door_view()
 def test_an_unknown_face_is_the_holders_key_error() -> None:
     twin, _ = _two_holders()
     with pytest.raises(KeyError, match="Unknown face"):
-        twin.restriction("zmax", "inflow")
+        twin.restriction(Face(2, +1), "inflow")
 
 
 def test_the_holders_record_of_a_cut_is_the_record_the_view_stores() -> None:

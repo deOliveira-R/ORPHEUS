@@ -49,11 +49,12 @@ import pytest
 import orpheus
 from tests.gates.sn.architecture import _realized_boundary_helpers as H
 from tests.gates.transport._boundary_conditions_helpers import local
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l1
 
 _THIS = "tests/gates/sn/architecture/test_sn_realizer_table.py"
-_FACES = ("xmin", "xmax")
+_FACES = (Face(0, -1), Face(0, +1))
 
 #: The walls the shared family realizes on a Cartesian face, as ``(label, builder)``: the three units and a mix.
 _WALLS = {
@@ -116,7 +117,7 @@ def test_the_unregistered_door_names_the_state_cone_without_importing_diffusion(
     B = H.bc()
     probes = local()
     table = H.sn_table()
-    where = H.site("xmax")
+    where = H.site(Face(0, +1))
     negative = table.admit(probes.NegativeProbe(), where)
     assert isinstance(negative, B.Refused) and negative.axis is B.RefusalAxis.STATE_CONE
     plain = table.admit(probes.Probe(0.5), where)
@@ -149,9 +150,9 @@ def test_a_certification_failure_names_its_axis_at_the_table() -> None:
     table = H.sn_table()
     odd = H.quadrature_class().product(n_mu=2, n_phi=3)
     even = H.quadrature_class().product(n_mu=2, n_phi=4)
-    where = H.site("xmin", dimension=2)
+    where = H.site(Face(0, -1), dimension=2)
     for quad, certifies in ((odd, False), (even, True)):
-        space = H.method_of(quad, ("xmin", "xmax", "ymin", "ymax"))
+        space = H.method_of(quad, (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
         for declared in (MirrorDeck(), B.WallCondition.specular(0.5)):
             admission = table.admit(declared, where, space)
             if certifies:
@@ -162,7 +163,7 @@ def test_a_certification_failure_names_its_axis_at_the_table() -> None:
                     table.realize(declared, where, space)
                 assert info.value.admission.axis is B.RefusalAxis.ANGULAR_RESOLUTION
             assert table.admit(declared, where) == B.Realized(True), "the front end (no space) is site-level"
-    odd_space = H.method_of(odd, ("xmin", "xmax", "ymin", "ymax"))
+    odd_space = H.method_of(odd, (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
     assert table.admit(B.WallCondition.white(0.5), where, odd_space) == B.Realized(True)
 
 
@@ -244,8 +245,8 @@ def _sigma(quad, method) -> tuple[np.ndarray, np.ndarray]:
         return p
 
     return (
-        carry(np.asarray(method.half_range("xmin").outflow.indices), np.asarray(method.half_range("xmax").outflow.indices)),
-        carry(np.asarray(method.half_range("xmin").inflow.indices), np.asarray(method.half_range("xmax").inflow.indices)),
+        carry(np.asarray(method.half_range(Face(0, -1)).outflow.indices), np.asarray(method.half_range(Face(0, +1)).outflow.indices)),
+        carry(np.asarray(method.half_range(Face(0, -1)).inflow.indices), np.asarray(method.half_range(Face(0, +1)).inflow.indices)),
     )
 
 
@@ -271,7 +272,7 @@ def test_mirror_naturality(label: str) -> None:
     for face in _FACES:
         op, _, _ = _realize(declared, "gl16", face, method)
         mats[face] = H.dense(op, H.n_outflow(method, face))
-    np.testing.assert_array_equal(s_minus @ mats["xmin"] @ s_plus.T, mats["xmax"])
+    np.testing.assert_array_equal(s_minus @ mats[Face(0, -1)] @ s_plus.T, mats[Face(0, +1)])
 
 
 @pytest.mark.l1
@@ -285,7 +286,7 @@ def test_mirror_naturality_holds_for_the_mirror_deck() -> None:
     method = H.method_of(quad)
     s_plus, s_minus = _sigma(quad, method)
     mats = {face: H.dense(_realize(MirrorDeck(), "gl16", face, method)[0], H.n_outflow(method, face)) for face in _FACES}
-    np.testing.assert_array_equal(s_minus @ mats["xmin"] @ s_plus.T, mats["xmax"])
+    np.testing.assert_array_equal(s_minus @ mats[Face(0, -1)] @ s_plus.T, mats[Face(0, +1)])
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -324,7 +325,7 @@ def test_the_realizer_is_a_homomorphism(s: float, d: float) -> None:
     """
     B = H.bc()
     R = H.ro()
-    face = "xmax"
+    face = Face(0, +1)
     quad = H.QUADRATURES["gl16"]()
     method = H.method_of(quad)
     n = H.n_outflow(method, face)

@@ -82,6 +82,8 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 from tests.gates.numerics._declared_support import declared_axis
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 pytestmark = pytest.mark.foundation
 
@@ -265,12 +267,12 @@ def _space_names() -> dict[str, Callable[[], str]]:
     from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
     def angular() -> DirectSumSpace:
-        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]])) for key, x in (("xmin", 0.0), ("xmax", 1.0)))
+        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]]), space=hand_orbit_space(np.asarray(np.array([[x]])).shape[1])) for key, x in ((Face(0, -1), 0.0), (Face(0, +1), 1.0)))
         return trace_space(faces, Quadrature.gauss_legendre(4), Factor.whole_on(EnergyAxis.synthetic(1), Kind.MEASURE, VarianceChart.DENSITY))
 
     def scalar() -> DirectSumSpace:
         energy = Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY)
-        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]])) for key, x in (("xmin", 0.0), ("xmax", 1.0)))
+        faces = tuple(FaceSpec(key=key, cell_shape=(), measure=np.array(1.0), positions=np.array([[x]]), space=hand_orbit_space(np.asarray(np.array([[x]])).shape[1])) for key, x in ((Face(0, -1), 0.0), (Face(0, +1), 1.0)))
         return hemispheric_trace(faces, energy)
 
     levels, cell_volumes = (0, 2, 5), np.array([1.5, 2.5, 3.5, 4.5])

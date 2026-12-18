@@ -446,7 +446,7 @@ class MirrorEvenSphericalHarmonicBasis(SphericalHarmonicBasis):  # concept: basi
         since it was written had no operands to compare.
         """
         from orpheus.geometry.manifold import SPHERE
-        from orpheus.geometry.faces import AXIS_NAMES
+        from orpheus.geometry.coord import AXIS_NAMES
         from orpheus.geometry.symmetry import Realization
 
         return SPHERE.quotient(Realization.mirror(AXIS_NAMES[self.mirror_axis]))

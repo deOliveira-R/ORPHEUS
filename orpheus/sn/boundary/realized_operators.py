@@ -123,6 +123,7 @@ from orpheus.numerics.trace import face_form_weights
 from orpheus.sn.boundary.angular import IsotropicEmissionOperator, PartialCurrentOperator
 from orpheus.transport.boundary_conditions.network import Chain, DiffuseChain, SpecularChain
 from orpheus.values.scalars import parse_finite_real
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from orpheus.geometry.transformation import Permutation
@@ -212,11 +213,11 @@ class RealizedBoundary(LinearOperator, ABC):  # concept: realized | role: head |
     them; the abstract members below are properties derived from those parameters.
     """
 
-    face: str
+    face: "Face"
 
     @property
     @abstractmethod
-    def domain_face(self) -> str:
+    def domain_face(self) -> "Face":
         """The face whose OUTFLOW half-trace this operator consumes (the partner for a translation wrap, else the face itself)."""
 
     @property
@@ -348,7 +349,7 @@ class ZeroMap(RealizedBoundary):  # concept: realized | role: arm | kind: morphi
         The :class:`~orpheus.sn.mesh.method_space.SNMethodSpace` of the problem; the spaces are read off its doors.
     """
 
-    face: str
+    face: "Face"
     method: "SNMethodSpace" = field(repr=False)
 
     def __post_init__(self) -> None:
@@ -358,7 +359,7 @@ class ZeroMap(RealizedBoundary):  # concept: realized | role: arm | kind: morphi
         self.method.inflow(self.face)
 
     @property
-    def domain_face(self) -> str:
+    def domain_face(self) -> "Face":
         return self.face
 
     @property
@@ -395,7 +396,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
     face
         The face whose inflow it fills.
     partner
-        The face whose outflow it consumes: ``face`` for a mirror, ``face_opposite(face)`` for a translation wrap.
+        The face whose outflow it consumes: ``face`` for a mirror, ``face.opposite`` for a translation wrap.
     method
         The problem's :class:`~orpheus.sn.mesh.method_space.SNMethodSpace`.
 
@@ -408,8 +409,8 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
 
     alpha: float
     permutation: "Permutation" = field(repr=False)
-    face: str
-    partner: str
+    face: "Face"
+    partner: "Face"
     method: "SNMethodSpace" = field(repr=False)
 
     chain: ClassVar[type[Chain]] = SpecularChain
@@ -419,7 +420,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         self._gather  # the pairing crosses and preserves the measure, or the type does not exist
 
     @property
-    def domain_face(self) -> str:
+    def domain_face(self) -> "Face":
         return self.partner
 
     @property
@@ -439,7 +440,7 @@ class ScaledOrdinatePermutation(RealizedBoundary):  # concept: realized | role: 
         exactly. An uncertified permutation that crosses but moves measure (a mirror composed with a shift) reports a false return
         fraction and is refused here.
         """
-        owner = f"ScaledOrdinatePermutation({self.partner!r} -> {self.face!r})"
+        owner = f"ScaledOrdinatePermutation({self.partner} -> {self.face})"
         outflow, inflow = self.method.outflow(self.partner), self.method.inflow(self.face)
         local = _crossing(self.permutation, self.method.kept(self.partner, "outflow"), self.method.kept(self.face, "inflow"), owner)
         carried, wanted = face_form_weights(outflow)[local], face_form_weights(inflow)
@@ -480,7 +481,7 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
     """
 
     alpha: float
-    face: str
+    face: "Face"
     method: "SNMethodSpace" = field(repr=False)
 
     chain: ClassVar[type[Chain]] = DiffuseChain
@@ -488,10 +489,10 @@ class RankOneReemission(RealizedBoundary):  # concept: realized | role: arm | ki
     def __post_init__(self) -> None:
         object.__setattr__(self, "alpha", _parse_alpha(self.alpha, "RankOneReemission"))
         if self.method.inflow(self.face).axis("angular").shape[0] == 0:
-            raise ValueError(f"RankOneReemission: face {self.face!r} has no inflow ordinates, so the re-emitted flux has no Gamma_- to land on")
+            raise ValueError(f"RankOneReemission: face {self.face} has no inflow ordinates, so the re-emitted flux has no Gamma_- to land on")
 
     @property
-    def domain_face(self) -> str:
+    def domain_face(self) -> "Face":
         return self.face
 
     @property
@@ -550,11 +551,11 @@ class RealizedSum(RealizedBoundary):  # concept: realized | role: arm | kind: mo
         object.__setattr__(self, "terms", terms)
 
     @property
-    def face(self) -> str:  # type: ignore[override]
+    def face(self) -> "Face":  # type: ignore[override]
         return self.terms[0].face
 
     @property
-    def domain_face(self) -> str:
+    def domain_face(self) -> "Face":
         return self.terms[0].domain_face
 
     @property

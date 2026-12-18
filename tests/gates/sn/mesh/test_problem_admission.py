@@ -53,6 +53,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.mesh import AxisMesh
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates.transport._materials import placeholder_materials
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -74,7 +75,7 @@ def _legacy_2d() -> MaterialMesh:
         edges_x=np.linspace(0.0, 1.0, 3),
         edges_y=np.linspace(0.0, 2.0, 4),
         mat_map=np.zeros((2, 3), dtype=int),
-        face_roles={"xmin": 0, "xmax": 0, "ymin": 0, "ymax": 0},
+        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
     )
     return MaterialMesh(mesh2d, placeholder_materials(ng=2))
 

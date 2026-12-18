@@ -46,6 +46,7 @@ from orpheus.mesh import (
 )
 from tests.gates.geometry._measure import EXPONENT as _EXPONENT
 from tests.gates.geometry._measure import measure as _measure
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -136,7 +137,7 @@ class TestTheLift:
         # the geometry's roles, one per boundary point inner first, land on the
         # faces named by the inventory rule: xmin/xmax, or xmax alone on a
         # solid radial body (written here by hand, not read from face_inventory)
-        faces = ("xmin", "xmax") if len(g.boundary_points) == 2 else ("xmax",)
+        faces = (Face(0, -1), Face(0, +1)) if len(g.boundary_points) == 2 else (Face(0, +1),)
         assert tuple(mesh.face_roles) == faces
         assert all(mesh.face_roles[f] == role for f, role in zip(faces, g.face_roles, strict=True))
         assert mesh.boundary_points == g.boundary_points
@@ -472,7 +473,7 @@ class TestMeshingAGeometry:
         # stored volume is the equal share m/n (ERR-020's invariant).
         assert np.all(mesh.volumes == mesh.volumes[0])
         # One face role, the outer one: the centre carries none.
-        assert dict(mesh.face_roles) == {"xmax": 0}
+        assert dict(mesh.face_roles) == {Face(0, +1): 0}
 
     def test_single_region_slab_uniform(self):
         g = StructuredGeometry(
@@ -486,7 +487,7 @@ class TestMeshingAGeometry:
         assert mesh.coord == CoordSystem.CARTESIAN
         np.testing.assert_allclose(mesh.edges, [0.0, 1.0, 2.0, 3.0, 4.0])
         # A slab has two faces, left then right.
-        assert dict(mesh.face_roles) == {"xmin": 0, "xmax": MirrorDeck()}
+        assert dict(mesh.face_roles) == {Face(0, -1): 0, Face(0, +1): MirrorDeck()}
 
     def test_multi_region_slab(self):
         g = StructuredGeometry.from_thicknesses(
@@ -534,7 +535,7 @@ class TestMeshingAGeometry:
         assert (mesh.mat_ids == 2).sum() == 10
         assert (mesh.mat_ids == 1).sum() == 3
         assert (mesh.mat_ids == 0).sum() == 7
-        assert dict(mesh.face_roles) == {"xmax": 0}
+        assert dict(mesh.face_roles) == {Face(0, +1): 0}
         _assert_equal_volume_regions(
             mesh,
             mat_ids=(2, 1, 0),
@@ -579,7 +580,7 @@ class TestMeshingAGeometry:
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(4)).mesh
         assert mesh.edges[0] == 0.5
         assert mesh.edges[-1] == 2.0
-        assert dict(mesh.face_roles) == {"xmin": 1, "xmax": 0}
+        assert dict(mesh.face_roles) == {Face(0, -1): 1, Face(0, +1): 0}
         assert mesh.boundary_points == (0.5, 2.0)
 
     @pytest.mark.catches("ERR-020")

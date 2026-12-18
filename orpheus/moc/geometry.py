@@ -28,6 +28,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts, Unbounded
 from orpheus.mesh import Mesh1D
@@ -379,7 +380,7 @@ class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | ki
         self._generate_tracks()
 
         # The outer face's realized rule links the tracks.
-        self.bc["xmax"](self)
+        self.bc[Face(0, +1)](self)
 
     def _generate_tracks(self) -> None:
         """Generate tracks for all azimuthal angles."""

@@ -33,7 +33,7 @@ import sys
 import numpy as np
 import pytest
 
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.geometry import manifold as man
 from orpheus.numerics import measure as mea
 from orpheus.geometry import symmetry as sym

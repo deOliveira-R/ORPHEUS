@@ -63,8 +63,7 @@ from typing import assert_never
 
 import numpy as np
 
-from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck, mirror_motion
-from orpheus.geometry.faces import AXIS_NAMES, face_normal
+from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck, pairing_of
 from orpheus.geometry.transformation import Permutation
 from orpheus.numerics.quadrature.ordinate_pairing import OrdinatePairingError, ordinate_pairing
 from orpheus.sn.boundary.realized_operators import (
@@ -119,11 +118,22 @@ class _SNSites:  # concept: realizer | role: part | kind: morphism
         return Refused(RefusalAxis.PLUMBING, _SNSites._CORNER_REFUSAL, 653)
 
     @staticmethod
-    def mirror_pairing(space: SNMethodSpace, face: str, dimension: int) -> Permutation:
-        r"""The certified ordinate permutation of the mirror of ``face``'s own plane (``ordinate_pairing`` of ``mirror_motion``)."""
-        space.half_range(face)  # the holder's lookup: a face that is not traced is its KeyError, before the face's label is parsed
-        axis, _ = face_normal(face)
-        return ordinate_pairing(space.quadrature, mirror_motion(AXIS_NAMES[axis], dimension))
+    def mirror_pairing(space: SNMethodSpace, pairing: FacePairing) -> Permutation:
+        r"""The certified ordinate permutation of a mirror pairing (``ordinate_pairing`` of the linear part of its motion).
+
+        The pairing's motion is the deck's motion at the face lifted into the ambient space by the section of the face's
+        orbit space (:func:`~orpheus.geometry.deck.pairing_of`), so the mirror's normal is the column the section names,
+        never the face's axis index: the face ``ymax`` of the (r, z) section is mirrored about z. Directions are moved by the
+        linear part alone (:attr:`~orpheus.geometry.transformation.RigidMotion.linear_part`): the plane's position, and so the
+        box, does not move the permutation.
+        """
+        return ordinate_pairing(space.quadrature, pairing.motion.linear_part)
+
+    @staticmethod
+    def own_mirror(site: FaceSite) -> FacePairing:
+        r"""The pairing of the face of ``site`` with itself by the reflection in its own plane, the mirror a specular wall
+        returns the outflow through: :func:`~orpheus.geometry.deck.pairing_of` of a mirror at the site."""
+        return pairing_of(MirrorDeck(), site.face, section=site.space.section, box=site.box)
 
 
 class SNZero(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=ZeroNetwork):  # concept: realizer | role: part | kind: morphism
@@ -159,15 +169,16 @@ class SNSpecularChain(ResponseRealizer, _SNSites, table=SN_REALIZERS, realizes=S
             return Realized(True) if weight == 1.0 else self.inner_refusal()
         if space is None:
             return Realized(True)
+        space.half_range(site.face)  # the holder's lookup first: a face that is not traced is its KeyError
         try:
-            self.mirror_pairing(space, site.face, site.dimension)
+            self.mirror_pairing(space, self.own_mirror(site))
         except OrdinatePairingError as error:
-            return Refused(RefusalAxis.ANGULAR_RESOLUTION, f"the quadrature does not certify the mirror of {site.face!r}: {error}")
+            return Refused(RefusalAxis.ANGULAR_RESOLUTION, f"the quadrature does not certify the mirror of {site.face}: {error}")
         return Realized(True)
 
     def realize(self, unit: SpecularChain, weight: float, site: FaceSite, space: SNMethodSpace) -> ScaledOrdinatePermutation:
         return ScaledOrdinatePermutation(
-            alpha=weight, permutation=self.mirror_pairing(space, site.face, site.dimension), face=site.face, partner=site.face, method=space
+            alpha=weight, permutation=self.mirror_pairing(space, self.own_mirror(site)), face=site.face, partner=site.face, method=space
         )
 
 
@@ -239,9 +250,9 @@ class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer 
                 if space is None:
                     return Realized(True)
                 try:
-                    self.mirror_pairing(space, pairing.face, site.dimension)
+                    self.mirror_pairing(space, pairing)
                 except OrdinatePairingError as error:
-                    return Refused(RefusalAxis.ANGULAR_RESOLUTION, f"the quadrature does not certify the mirror of {pairing.face!r}: {error}")
+                    return Refused(RefusalAxis.ANGULAR_RESOLUTION, f"the quadrature does not certify the mirror of {pairing.face}: {error}")
                 return Realized(True)
             case TranslationDeck():
                 if space is None:
@@ -261,7 +272,7 @@ class SNDecks(DeckRealizer, _SNSites, table=SN_REALIZERS):  # concept: realizer 
     def realize(self, deck: DeckTransformation, pairing: FacePairing, site: FaceSite, space: SNMethodSpace) -> ScaledOrdinatePermutation:
         match deck:
             case MirrorDeck():
-                permutation = self.mirror_pairing(space, pairing.face, site.dimension)
+                permutation = self.mirror_pairing(space, pairing)
             case TranslationDeck():
                 permutation = Permutation.identity(int(space.quadrature.n_ordinates))
             case _:

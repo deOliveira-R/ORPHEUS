@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _trace_gate_fixtures as g
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
 
@@ -29,7 +30,7 @@ def test_the_kernel_is_the_exact_zero_set_on_every_two_dimensional_rule_and_the_
         for face in faces:
             factor = trace.summand(face.key).factor("angular")
             kernel = tuple(int(i) for i in factor.sk.K.indices)
-            if kernel != g.hand_tangential(q, face.axis_index):
+            if kernel != g.hand_tangential(q, face.normal[0]):
                 pytest.fail(f"{name} {face.key}: K is not the zero set of |c| w")
             if kernel != tuple(int(i) for i in g.half_of(q, face).tangential.indices):
                 pytest.fail(f"{name} {face.key}: K differs from the half-range's tangential set on a shipped rule")
@@ -58,7 +59,7 @@ def test_a_zero_weight_on_a_non_tangential_ordinate_is_in_the_kernel_and_a_view_
 
     q = g.rule("product(4,4)")
     weights = np.asarray(q.weights).copy()
-    outflow_row = g.hand_outflow(q, "xmin")[0]
+    outflow_row = g.hand_outflow(q, Face(0, -1))[0]
     weights[outflow_row] = 0.0
     from orpheus.numerics.measure import DiscreteMeasure
 
@@ -67,8 +68,8 @@ def test_a_zero_weight_on_a_non_tangential_ordinate_is_in_the_kernel_and_a_view_
     if not isinstance(synthetic, Quadrature) or g.hand_tangential(synthetic, 0) == g.hand_tangential(q, 0):
         pytest.fail("the synthetic rule's zero set does not differ from the shipped rule's: the control is inert")
     faces, trace = g.build_trace(g.cart2d(), synthetic)
-    face = {f.key: f for f in faces}["xmin"]
-    summand = trace.summand("xmin")
+    face = {f.key: f for f in faces}[Face(0, -1)]
+    summand = trace.summand(Face(0, -1))
     kernel = tuple(int(i) for i in summand.factor("angular").sk.K.indices)
     if outflow_row not in kernel:
         pytest.fail("the zero-weight non-tangential ordinate is not in K")

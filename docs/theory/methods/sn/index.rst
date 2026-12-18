@@ -273,7 +273,7 @@ second layer has grown.
    coordinate system, and the **boundary face roles** (a deck, or an
    integer tag whose condition the Problem binds).
    A ``Mesh1D`` carries one role per boundary face
-   (``face_roles``, keyed by face name, ``xmin``/``xmax``), which the
+   (``face_roles``, keyed by face, the faces ``xmin``/``xmax``), which the
    :class:`~orpheus.mesh.mesher.Mesher` lifts from the geometry. A
    ``Mesh2D`` carries ``face_roles`` over ``xmin``/``xmax``/``ymin``/``ymax``;
    both are one value, a :class:`~orpheus.mesh.face_roles.FaceRoles`. ``None`` is refused on both, and the solver supplies
@@ -304,9 +304,9 @@ second layer has grown.
    the mesh's tagged faces (:attr:`SNProblem.binding`), and each face's
    declaration (its deck, or the condition its tag is bound to) is
    realized by the SN realizer table ``SN_REALIZERS`` into a typed
-   ``RealizedBoundary``, stored in the face-name-keyed
+   ``RealizedBoundary``, stored in the face-keyed
    :attr:`SNProblem.bc` dict
-   (``problem.bc["xmin"]``, ``problem.bc["xmax"]``, ... — the dict
+   (``problem.bc[Face(0, -1)]``, ``problem.bc[Face(0, +1)]``, ... — the dict
    keys are the mesh's boundary faces that carry a trace; see
    :ref:`bc-face-name-carve`). A declaration the table does not admit
    on its face is refused at construction.
@@ -1267,8 +1267,8 @@ branchlessly.  (This replaced the pre-carve procedural branch on the
 ``transport_sweep`` entry; the full carve is documented in
 :doc:`/theory/methods/sn/loss_representation`.)  Boundary conditions are **not** passed as
 a parameter to the sweep --- it reads the realized boundaries
-directly from the face-name-keyed :attr:`SNProblem.bc` dict
-(``problem.bc["xmin"]``, ``problem.bc["xmax"]``, ...; see
+directly from the face-keyed :attr:`SNProblem.bc` dict
+(``problem.bc[Face(0, -1)]``, ``problem.bc[Face(0, +1)]``, ...; see
 :ref:`bc-face-name-carve`).
 
 For 1D meshes (``ny=1``):

@@ -75,7 +75,7 @@ from typing import cast
 import numpy as np
 import pytest
 
-from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.coord import AXIS_NAMES
 from orpheus.geometry.transformation import Permutation, RigidMotion
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature import ordinate_pairing as ordinate_pairing_module

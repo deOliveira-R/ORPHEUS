@@ -58,6 +58,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import csr_matrix
 from orpheus.numerics import frame_faces
+from orpheus.geometry.face import Face
 
 # Ensure the orpheus package on the path when running standalone.
 _REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -108,7 +109,7 @@ def build_p1_solver() -> SNSolver:
         edges_x=np.linspace(0, nx * 0.4, nx + 1),
         edges_y=np.linspace(0, ny * 0.4, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     quad = Quadrature.lebedev(order=17)
     return SNSolver(SNProblem(mesh, quad, {0: mix}, scattering_order=1))
@@ -137,7 +138,7 @@ def build_p3_solver() -> SNSolver:
         edges_x=np.linspace(0, nx * 0.4, nx + 1),
         edges_y=np.linspace(0, ny * 0.4, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     quad = Quadrature.lebedev(order=17)
     return SNSolver(SNProblem(mesh, quad, {0: mix}, scattering_order=3))

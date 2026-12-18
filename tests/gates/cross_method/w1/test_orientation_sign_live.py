@@ -1,6 +1,6 @@
 r"""G06h, the rows of the orientation of a face that are exact on any host (N06, spec 7.7 row G06h; D2, R2, R4; split from ``test_orientation_sign.py`` by N07).
 
-``half_range(q, face.axis_index, sign=face.sign).sign()`` is +1 on outflow, -1 on inflow, 0 on tangential for the four tangential rules; the covector ``sign * |c| w`` equals the outward ``c w`` BY VALUE
+``half_range(q, face.normal[0], sign=face.normal[1]).sign()`` is +1 on outflow, -1 on inflow, 0 on tangential for the four tangential rules; the covector ``sign * |c| w`` equals the outward ``c w`` BY VALUE
 (``np.array_equal``) and byte for byte on the non-tangential rows (the two differ in the sign of zero on the tangential rows of a min face); the problem holds ``half_range(q, axis_index, sign=sign)`` of each face;
 ``ast``: no ``FunctionDef`` named ``net_current`` in class ``AngularBoundaryFlux``, exactly one at module level in ``numerics/trace.py`` with no ``einsum`` in its body (positive control:
 ``ScalarBoundaryFlux.net_current`` is found by the same walk), ``HalfRange(`` is called only inside ``half_range`` and no class named ``Orientation`` exists.
@@ -35,11 +35,11 @@ def test_the_sign_of_a_half_range_and_the_covector_equal_the_outward_cosine_weig
     q = g.rule(rule)
     faces, _ = g.build_trace(g.cart2d(), q)
     for face in faces:
-        sign = half_range(q, face.axis_index, sign=face.sign).sign()
-        c = face.sign * np.asarray(q.mean_axis_cosine(face.axis_index))
+        sign = half_range(q, face.normal[0], sign=face.normal[1]).sign()
+        c = face.normal[1] * np.asarray(q.mean_axis_cosine(face.normal[0]))
         if not np.array_equal(sign, np.sign(c).astype(np.int8)):
             pytest.fail(f"{rule} {face.key}: sign() is not +1 on outflow, -1 on inflow, 0 on tangential")
-        covector = sign * g.hand_face_form(q, face.axis_index)
+        covector = sign * g.hand_face_form(q, face.normal[0])
         outward = c * np.asarray(q.weights)
         if not np.array_equal(covector, outward):
             pytest.fail(f"{rule} {face.key}: sign * |c| w differs by value from the outward c w")

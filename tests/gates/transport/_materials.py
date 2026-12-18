@@ -18,6 +18,7 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_xs
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
+from orpheus.geometry.face import Face
 
 if TYPE_CHECKING:
     from orpheus.transport.mesh.material_xs_field import MaterialXSField
@@ -134,7 +135,7 @@ def material_xs_from_raw(
         edges_x=np.arange(nx + 1, dtype=float),
         edges_y=np.arange(ny + 1, dtype=float),
         mat_map=mat_map,
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     return MaterialMesh(mesh, materials).mat_xs
 

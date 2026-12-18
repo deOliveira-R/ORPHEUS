@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation]
 
@@ -195,7 +196,7 @@ def _family_spaces() -> dict[str, object]:
         "radial_interior": radial_interior_space((0, 1), energy, 4, volumes),
         "radial_boundary": radial_boundary_space((0, 1), energy, 4, volumes),
         "plain": plain,
-        "sum of bulk angular": DirectSumSpace.of_pairs((("xmin", angular_bulk_space(mesh, Quadrature.gauss_legendre(4))),)),
+        "sum of bulk angular": DirectSumSpace.of_pairs(((Face(0, -1), angular_bulk_space(mesh, Quadrature.gauss_legendre(4))),)),
         "sum of plain": DirectSumSpace.of_pairs((("a", plain), ("b", plain))),
     }
 
@@ -208,8 +209,10 @@ def test_each_family_predicate_is_true_of_its_own_space_only() -> None:
     spaces = _family_spaces()
     read = {(p, s): predicates[p](spaces[s]) for p in predicates for s in spaces}
     expected = {(p, s): p == s for p in predicates for s in spaces}
-    # N12 C4 (spec 6.12-c section 7, D1): the door asks for the family's content under a face key, not for the face form, so a bulk-weighted sum KEYED BY A FACE is admitted by the angular predicate; the trace builder is the one mint that prevents it (G12, ``test_the_trace_builder_is_the_only_face_sum_mint``).
-    expected[("angular", "sum of bulk angular")] = True
+    # N12 C4 (spec 6.12-c section 7, D1): the door asks for the family's content under a face key, not for the face form. The frame of a face is
+    # that content too: a face leg's spatial measure lives on an orbit space whose section reads the key's normal, and the bulk angular space lives
+    # on the bare line, so a bulk-weighted sum keyed by a face is no face leg and the angular door refuses it (it admitted it while the normal was
+    # read from the key alone).
     wrong = {k: (read[k], expected[k]) for k in read if read[k] != expected[k]}
     if wrong or len(read) != 28:
         pytest.fail(f"{len(wrong)} of {len(read)} predicate readings differ from the expectation (read, expected): {wrong}")

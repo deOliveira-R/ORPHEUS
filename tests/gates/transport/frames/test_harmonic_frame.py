@@ -68,6 +68,7 @@ from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.metric import DenseMetric
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from orpheus.geometry.face import Face
 
 
 pytestmark = pytest.mark.foundation
@@ -80,7 +81,7 @@ def _2d_mesh(nx: int = 3, ny: int = 3, ng: int = 1) -> MaterialMesh:
         edges_x=np.linspace(0, 1, nx + 1),
         edges_y=np.linspace(0, 1, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 

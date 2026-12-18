@@ -43,6 +43,7 @@ from tests.gates.sn.sweep.core.test_sweep_schedule import _expected_outgoing
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -87,11 +88,11 @@ def test_outgoing_faces_include_z_at_d3():
     """A +z-streaming octant SHEDS zmax — the shed-EXISTENCE hole the
     hand-listed x/y face table left open at d=3."""
     assert _outgoing_faces(OctantLabel((+1, -1, +1))) == (
-        "xmax", "ymin", "zmax",
+        Face(0, +1), Face(1, -1), Face(2, +1),
     )
-    assert _outgoing_faces(OctantLabel((-1, 0, -1))) == ("xmin", "zmin")
+    assert _outgoing_faces(OctantLabel((-1, 0, -1))) == (Face(0, -1), Face(2, -1))
     # d=1 honest 1-tuple labels derive a 1-face set.
-    assert _outgoing_faces(OctantLabel((-1,))) == ("xmin",)
+    assert _outgoing_faces(OctantLabel((-1,))) == (Face(0, -1),)
 
 
 def test_outgoing_faces_match_first_principles_table_all_octants():
@@ -106,7 +107,7 @@ def test_outgoing_faces_match_first_principles_table_all_octants():
 
 # ─── Tier 2: the real Gauss-Seidel assignment loop at d=3 ────────────
 
-_D3_FACES = ("xmin", "xmax", "ymin", "ymax", "zmin", "zmax")
+_D3_FACES = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1), Face(2, -1), Face(2, +1))
 
 
 #: Tag -> whether the realized face relabels ordinates, for the duck-typed mesh below. The schedule's
@@ -117,7 +118,7 @@ _PERMUTES_FOR_TAG = {"vacuum": False, "reflective": True}
 
 
 def _fake_mesh_3d(**bcs: str) -> SimpleNamespace:
-    """Duck-typed 3-axis mesh: exactly the four reads the schedule makes.
+    """Duck-typed 3-axis mesh: exactly the reads the schedule makes (the trace's faces are its summand labels).
 
     ``bcs`` is keyed by plain face name (``xmin="reflective"``); unnamed
     faces default to vacuum.  Post-C4 (#220) the consumer contract is the
@@ -140,9 +141,9 @@ def _fake_mesh_3d(**bcs: str) -> SimpleNamespace:
     return SimpleNamespace(
         ndim=3,
         quad=SimpleNamespace(octants=octants),
-        angular_trace=SimpleNamespace(layout=SimpleNamespace(blocks=_D3_FACES)),
+        angular_trace=SimpleNamespace(layout=SimpleNamespace(blocks=_D3_FACES), summand_labels=_D3_FACES, name="stub trace"),
         bc={
-            face: SimpleNamespace(permutes_ordinates=_PERMUTES_FOR_TAG[bcs.get(face, "vacuum")])
+            face: SimpleNamespace(permutes_ordinates=_PERMUTES_FOR_TAG[bcs.get(face.name, "vacuum")])
             for face in _D3_FACES
         },
     )
@@ -162,13 +163,13 @@ def test_gs_d3_mixed_bc_reflects_only_reflective_axes():
     assert sched.kind == "gauss_seidel"
     assert len(sched.groups) == 8  # one per sign-octant, none merged
     reflected = {f for g in sched.groups for f in g.reflect_faces}
-    assert reflected == {"xmin", "xmax", "zmin", "zmax"}
+    assert reflected == {Face(0, -1), Face(0, +1), Face(2, -1), Face(2, +1)}
     for g in sched.groups:
         label = g.sweeps[0].label
         assert label.ndim == 3
         # a group only ever reflects faces it actually outflows through.
         assert set(g.reflect_faces) <= _expected_outgoing(label)
-        assert not {"ymin", "ymax"} & set(g.reflect_faces)
+        assert not {Face(1, -1), Face(1, +1)} & set(g.reflect_faces)
 
 
 @pytest.mark.catches("ERR-056")
@@ -177,7 +178,7 @@ def test_gs_d3_every_reflective_face_assigned_to_last_outflowing_group():
     4 of the 8 octants) is assigned to EXACTLY ONE group — the LAST in
     sweep order that outflows it (premature reflection would absorb
     not-yet-swept octants' seed values: the original ERR-056)."""
-    fake = _fake_mesh_3d(**{face: "reflective" for face in _D3_FACES})
+    fake = _fake_mesh_3d(**{face.name: "reflective" for face in _D3_FACES})
     sched = SweepSchedule.gauss_seidel(fake.ndim, fake.quad.octants, reflective_faces(fake))
     counts: dict[str, int] = {}
     for g in sched.groups:
@@ -258,5 +259,5 @@ def test_gs_d3_schedule_from_real_mesh():
         assert set(g.reflect_faces) <= _expected_outgoing(label)
         for f in g.reflect_faces:
             counts[f] = counts.get(f, 0) + 1
-    assert set(counts) == {"xmin", "xmax", "zmin", "zmax"}
+    assert set(counts) == {Face(0, -1), Face(0, +1), Face(2, -1), Face(2, +1)}
     assert all(c == 1 for c in counts.values()), counts

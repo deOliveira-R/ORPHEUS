@@ -56,6 +56,7 @@ from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 
 pytestmark = [pytest.mark.foundation]
@@ -92,7 +93,7 @@ def _cartesian_2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
         edges_x=np.linspace(0, 1, nx + 1),
         edges_y=np.linspace(0, 1, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
@@ -212,41 +213,41 @@ class TestCoproductLayoutSliceViews:
         m = slab_mesh(nx=5)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        assert set(bf.layout.blocks) == {"xmin", "xmax"}
+        assert set(bf.layout.blocks) == {Face(0, -1), Face(0, +1)}
 
     def test_sphere_layout_has_only_xmax(self) -> None:
         m = _sphere_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        assert set(bf.layout.blocks) == {"xmax"}
+        assert set(bf.layout.blocks) == {Face(0, +1)}
 
     def test_cartesian_2d_layout_has_four_faces(self) -> None:
         m = _cartesian_2d_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        assert set(bf.layout.blocks) == {"xmin", "xmax", "ymin", "ymax"}
+        assert set(bf.layout.blocks) == {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}
 
     def test_face_view_is_memory_shared_slab(self) -> None:
         """face_view returns a view, NOT a copy — writes propagate."""
         m = slab_mesh(nx=5)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        xmin_view = bf.face_view("xmin")
+        xmin_view = bf.face_view(Face(0, -1))
         # Write through the view; flat buffer reflects the change.
         xmin_view[...] = 7.0
-        flat_start = bf.layout.blocks["xmin"].offset
-        flat_end = flat_start + bf.layout.blocks["xmin"].flat_size
+        flat_start = bf.layout.blocks[Face(0, -1)].offset
+        flat_end = flat_start + bf.layout.blocks[Face(0, -1)].flat_size
         np.testing.assert_array_equal(bf.values[flat_start:flat_end], 7.0)
 
     def test_face_view_is_memory_shared_2d_xmin(self) -> None:
         m = _cartesian_2d_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        xmin_view = bf.face_view("xmin")
+        xmin_view = bf.face_view(Face(0, -1))
         N = posing_quadrature(m).n_ordinates
         assert xmin_view.shape == (N, m.ng, m.spatial_shape[1])
         xmin_view[0, 0, 0] = 9.0
-        flat_idx = bf.layout.blocks["xmin"].offset
+        flat_idx = bf.layout.blocks[Face(0, -1)].offset
         assert bf.values[flat_idx] == 9.0
 
     def test_face_shapes_match_per_geometry(self) -> None:
@@ -254,30 +255,30 @@ class TestCoproductLayoutSliceViews:
         m = slab_mesh(nx=4, ng=2)
         N = posing_quadrature(m).n_ordinates
         bf = AngularBoundaryFlux.zeros(angular_trace_space(m, posing_quadrature(m), posing_scheme(m)))
-        assert bf.face_view("xmin").shape == (N, 2)
-        assert bf.face_view("xmax").shape == (N, 2)
+        assert bf.face_view(Face(0, -1)).shape == (N, 2)
+        assert bf.face_view(Face(0, +1)).shape == (N, 2)
 
         # 1-D sphere.
         m = _sphere_mesh(nx=4, ng=2)
         N = posing_quadrature(m).n_ordinates
         bf = AngularBoundaryFlux.zeros(angular_trace_space(m, posing_quadrature(m), posing_scheme(m)))
-        assert bf.face_view("xmax").shape == (N, 2)
+        assert bf.face_view(Face(0, +1)).shape == (N, 2)
 
         # 2-D Cartesian.
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
         N = posing_quadrature(m).n_ordinates
         bf = AngularBoundaryFlux.zeros(angular_trace_space(m, posing_quadrature(m), posing_scheme(m)))
-        assert bf.face_view("xmin").shape == (N, 2, 2)
-        assert bf.face_view("xmax").shape == (N, 2, 2)
-        assert bf.face_view("ymin").shape == (N, 2, 3)
-        assert bf.face_view("ymax").shape == (N, 2, 3)
+        assert bf.face_view(Face(0, -1)).shape == (N, 2, 2)
+        assert bf.face_view(Face(0, +1)).shape == (N, 2, 2)
+        assert bf.face_view(Face(1, -1)).shape == (N, 2, 3)
+        assert bf.face_view(Face(1, +1)).shape == (N, 2, 3)
 
     def test_unknown_face_raises(self) -> None:
         m = slab_mesh(nx=5)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
         with pytest.raises(KeyError, match="ymin"):
-            bf.face_view("ymin")
+            bf.face_view(Face(1, -1))
 
     def test_total_size_consistent_with_face_sizes_2d(self) -> None:
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
@@ -347,12 +348,12 @@ class TestFlatBufferRoundTrip:
         m = slab_mesh(nx=5)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        bf.face_view("xmin")[...] = 1.0
-        bf.face_view("xmax")[...] = 2.0
-        xmin_off = bf.layout.blocks["xmin"].offset
-        xmin_size = bf.layout.blocks["xmin"].flat_size
-        xmax_off = bf.layout.blocks["xmax"].offset
-        xmax_size = bf.layout.blocks["xmax"].flat_size
+        bf.face_view(Face(0, -1))[...] = 1.0
+        bf.face_view(Face(0, +1))[...] = 2.0
+        xmin_off = bf.layout.blocks[Face(0, -1)].offset
+        xmin_size = bf.layout.blocks[Face(0, -1)].flat_size
+        xmax_off = bf.layout.blocks[Face(0, +1)].offset
+        xmax_size = bf.layout.blocks[Face(0, +1)].flat_size
         np.testing.assert_array_equal(bf.values[xmin_off:xmin_off + xmin_size], 1.0)
         np.testing.assert_array_equal(bf.values[xmax_off:xmax_off + xmax_size], 2.0)
 
@@ -363,7 +364,7 @@ class TestFlatBufferRoundTrip:
         # Write something into the flat buffer; verify face view sees it.
         bf.values[0] = 8.0
         # xmin is the first face → element 0 maps to xmin face's [0, 0, 0].
-        assert bf.face_view("xmin")[0, 0, 0] == 8.0
+        assert bf.face_view(Face(0, -1))[0, 0, 0] == 8.0
 
     def test_round_trip_arithmetic_preserves_face_values(self) -> None:
         """After ``out = bf1 − bf2`` every face of the resulting (same-typed)
@@ -402,14 +403,14 @@ class TestConstruction:
         m = _sphere_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        assert "xmin" not in bf.layout.blocks
+        assert Face(0, -1) not in bf.layout.blocks
         np.testing.assert_array_equal(bf.values, 0.0)
 
     def test_zeros_2d(self) -> None:
         m = _cartesian_2d_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = AngularBoundaryFlux.zeros(trace)
-        assert set(bf.layout.blocks) == {"xmin", "xmax", "ymin", "ymax"}
+        assert set(bf.layout.blocks) == {Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)}
 
     def test_post_init_validates_shape(self) -> None:
         """Constructing with values.shape != (layout.total_size,) raises."""
@@ -443,23 +444,23 @@ class TestConstruction:
         N = posing_quadrature(m).n_ordinates
         xmin_arr = np.full((N, 2), 1.0)
         xmax_arr = np.full((N, 2), 2.0)
-        bf = AngularBoundaryFlux.from_face_arrays_on(trace, {"xmin": xmin_arr, "xmax": xmax_arr})
-        np.testing.assert_array_equal(bf.face_view("xmin"), 1.0)
-        np.testing.assert_array_equal(bf.face_view("xmax"), 2.0)
+        bf = AngularBoundaryFlux.from_face_arrays_on(trace, {Face(0, -1): xmin_arr, Face(0, +1): xmax_arr})
+        np.testing.assert_array_equal(bf.face_view(Face(0, -1)), 1.0)
+        np.testing.assert_array_equal(bf.face_view(Face(0, +1)), 2.0)
 
     def test_from_face_arrays_2d(self) -> None:
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         face_arrays = {
-            "xmin": np.full((N, 2, 2), 1.0),
-            "xmax": np.full((N, 2, 2), 2.0),
-            "ymin": np.full((N, 2, 3), 3.0),
-            "ymax": np.full((N, 2, 3), 4.0),
+            Face(0, -1): np.full((N, 2, 2), 1.0),
+            Face(0, +1): np.full((N, 2, 2), 2.0),
+            Face(1, -1): np.full((N, 2, 3), 3.0),
+            Face(1, +1): np.full((N, 2, 3), 4.0),
         }
         bf = AngularBoundaryFlux.from_face_arrays_on(trace, face_arrays)
-        np.testing.assert_array_equal(bf.face_view("xmin"), 1.0)
-        np.testing.assert_array_equal(bf.face_view("ymax"), 4.0)
+        np.testing.assert_array_equal(bf.face_view(Face(0, -1)), 1.0)
+        np.testing.assert_array_equal(bf.face_view(Face(1, +1)), 4.0)
 
     def test_from_face_arrays_missing_face_raises(self) -> None:
         m = slab_mesh(nx=5)
@@ -467,7 +468,7 @@ class TestConstruction:
         N = posing_quadrature(m).n_ordinates
         # Slab needs both xmin and xmax; omit xmin.
         with pytest.raises(ValueError, match="do not match"):
-            AngularBoundaryFlux.from_face_arrays_on(trace, {"xmax": np.zeros((N, 2))})
+            AngularBoundaryFlux.from_face_arrays_on(trace, {Face(0, +1): np.zeros((N, 2))})
 
     def test_from_face_arrays_extra_face_raises(self) -> None:
         m = _sphere_mesh()
@@ -475,7 +476,7 @@ class TestConstruction:
         N = posing_quadrature(m).n_ordinates
         # Sphere only has xmax; passing xmin should raise.
         with pytest.raises(ValueError, match="do not match"):
-            AngularBoundaryFlux.from_face_arrays_on(trace, {"xmax": np.zeros((N, 2)), "xmin": np.zeros((N, 2))},
+            AngularBoundaryFlux.from_face_arrays_on(trace, {Face(0, +1): np.zeros((N, 2)), Face(0, -1): np.zeros((N, 2))},
             )
 
     def test_from_face_arrays_wrong_shape_raises(self) -> None:
@@ -484,8 +485,8 @@ class TestConstruction:
         N = posing_quadrature(m).n_ordinates
         with pytest.raises(ValueError, match="shape"):
             AngularBoundaryFlux.from_face_arrays_on(trace, {
-                "xmin": np.zeros((N, 3)),   # ng=3 instead of 2
-                "xmax": np.zeros((N, 2)),
+                Face(0, -1): np.zeros((N, 3)),   # ng=3 instead of 2
+                Face(0, +1): np.zeros((N, 2)),
             })
 
 

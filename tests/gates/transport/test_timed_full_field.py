@@ -54,6 +54,7 @@ from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._phase_space_cases import posing_quadrature, posing_scheme
 from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from orpheus.geometry.face import Face
 
 
 pytestmark = [pytest.mark.foundation]
@@ -78,7 +79,7 @@ def _cartesian_2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
         edges_x=np.linspace(0, 1, nx + 1),
         edges_y=np.linspace(0, 1, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
@@ -324,8 +325,8 @@ class TestHistoryShiftRegister:
         state = _filled_state(m, bulk_val=1.0, bound_val=2.0)
         new_bulk = AngularFlux(values=np.full((posing_quadrature(m).n_ordinates, m.ng, *m.spatial_shape), 10.0), space=bulk)
         new_boundary = AngularBoundaryFlux.from_face_arrays_on(trace, {
-                "xmin": np.full((posing_quadrature(m).n_ordinates, m.ng), 20.0),
-                "xmax": np.full((posing_quadrature(m).n_ordinates, m.ng), 20.0),
+                Face(0, -1): np.full((posing_quadrature(m).n_ordinates, m.ng), 20.0),
+                Face(0, +1): np.full((posing_quadrature(m).n_ordinates, m.ng), 20.0),
             },
         )
         advanced = state.advance(new_bulk, new_boundary)
@@ -348,8 +349,8 @@ class TestHistoryShiftRegister:
         for i in range(2, 5):
             new_bulk = AngularFlux(values=np.full((posing_quadrature(m).n_ordinates, m.ng, *m.spatial_shape), float(i)), space=bulk)
             new_boundary = AngularBoundaryFlux.from_face_arrays_on(trace, {
-                    "xmin": np.full((posing_quadrature(m).n_ordinates, m.ng), float(i) * 10),
-                    "xmax": np.full((posing_quadrature(m).n_ordinates, m.ng), float(i) * 10),
+                    Face(0, -1): np.full((posing_quadrature(m).n_ordinates, m.ng), float(i) * 10),
+                    Face(0, +1): np.full((posing_quadrature(m).n_ordinates, m.ng), float(i) * 10),
                 },
             )
             state = state.advance(new_bulk, new_boundary)
@@ -422,8 +423,8 @@ class TestTimeDerivativeStencil:
         state_old = _filled_state(m, bulk_val=1.0, bound_val=2.0)
         new_bulk = AngularFlux(values=np.full((posing_quadrature(m).n_ordinates, m.ng, *m.spatial_shape), 1.5), space=bulk)
         new_boundary = AngularBoundaryFlux.from_face_arrays_on(trace, {
-                "xmin": np.full((posing_quadrature(m).n_ordinates, m.ng), 2.5),
-                "xmax": np.full((posing_quadrature(m).n_ordinates, m.ng), 2.5),
+                Face(0, -1): np.full((posing_quadrature(m).n_ordinates, m.ng), 2.5),
+                Face(0, +1): np.full((posing_quadrature(m).n_ordinates, m.ng), 2.5),
             },
         )
         state = state_old.advance(new_bulk, new_boundary)

@@ -35,13 +35,16 @@ machinery that mints it.
 **A deck has no field.** The face fixes the plane (mirror), the partner and the direction of the translation, so
 :class:`MirrorDeck` and :class:`TranslationDeck` store nothing and compare equal to themselves by type. A wrong
 axis declaration (the class of defect where a mirror carried an axis different from its face's) is unspellable.
-The position of a mirror plane is not stored: a 1-D mirror acts on directions only, because the offset is
-invisible to every discrete quantity.
+The position of a mirror plane is not stored on the deck: it is the box's, and :func:`pairing_of` reads it, so the
+pairing's motion carries the plane at the face (a translation :math:`2p`) while a realizer reads only the motion's
+linear part, on which the offset has no effect.
 
 **Dispatch.** :data:`DeckTransformation` is a closed sum type and there is no registry. Two mechanisms read it,
-and they govern different things. BEHAVIOUR (what a deck does: its pairing) is an exhaustive ``match`` ending in
-``case _: assert_never(...)`` (:func:`pairing_of`), so the day a third deck is minted the type checker fails that
-match until it decides. MEMBERSHIP (is this value a deck, which deck types does a chart admit) reads the alias
+and they govern different things. BEHAVIOUR (what a deck does: its motion at a face) is an exhaustive ``match`` ending
+in ``case _: assert_never(...)`` (:func:`exact_deck_motion`, the one derivation of a deck's motion, which
+:func:`deck_motion` rounds and :func:`pairing_of` lifts into the ambient space), so the day a third deck is minted the
+type checker fails that match until it decides; the partner of a face is a method of each deck (``partner``), read
+without a frame. MEMBERSHIP (is this value a deck, which deck types does a chart admit) reads the alias
 itself, by ``isinstance(x, DeckTransformation)`` and ``get_args(DeckTransformation)``, so a minted deck is a member
 the moment the alias names it and no site re-spells the union by hand.
 
@@ -65,13 +68,13 @@ from typing import TYPE_CHECKING, ClassVar, Mapping, TypeAlias, assert_never, ge
 import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES, face_normal, face_opposite
+from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity
 
 if TYPE_CHECKING:
-    from orpheus.geometry.face import Face
     from orpheus.geometry.region_partition import Box
+    from orpheus.geometry.spatial_group import Section
 
 __all__ = [
     "DEFERRED_DECKS",
@@ -88,12 +91,10 @@ __all__ = [
     "check_pairings_close",
     "deck_motion",
     "exact_deck_motion",
-    "mirror_motion",
     "pairing_of",
     "parse_face_role",
     "parse_face_role_on",
     "parse_face_roles",
-    "translation_motion",
 ]
 
 
@@ -135,16 +136,25 @@ class MirrorDeck(ContentIdentity):  # concept: role | role: arm | kind: element
 
     isometry_class: ClassVar[IsometryClass] = IsometryClass.REFLECTION
 
+    def partner(self, face: Face) -> Face:
+        """The face a mirror glues ``face`` to: the face itself."""
+        return face
+
 
 @dataclass(frozen=True, eq=False)
 class TranslationDeck(ContentIdentity):  # concept: role | role: arm | kind: element
     r"""The face is glued to the opposite face of the same axis by a translation: the domain is periodic.
 
-    No field: the face fixes the partner (:func:`~orpheus.geometry.faces.face_opposite`) and the direction. The
-    length of the translation is not content (a deck does not know the domain's extent).
+    No field: the face fixes the partner (:attr:`~orpheus.geometry.face.Face.opposite`) and the direction. The
+    length of the translation is the box's width, read at the face (:func:`exact_deck_motion`): a deck does not know
+    the domain's extent.
     """
 
     isometry_class: ClassVar[IsometryClass] = IsometryClass.TRANSLATION
+
+    def partner(self, face: Face) -> Face:
+        """The face a translation glues ``face`` to: the opposite face of its axis."""
+        return face.opposite
 
 
 #: The minted decks, a closed sum.
@@ -184,75 +194,33 @@ DEFERRED_DECKS: Mapping[IsometryClass, DeferredDeck] = MappingProxyType(
 )
 
 
-def _axis_index(axis: str, dimension: int, what: str) -> int:
-    try:
-        index = AXIS_INDEX[axis]
-    except KeyError:
-        raise ValueError(f"{what}: axis must be one of {AXIS_NAMES}, got {axis!r}") from None
-    if not 0 <= index < dimension:
-        raise ValueError(f"{what}: axis {axis!r} is index {index}, out of range for dimension {dimension}")
-    return index
-
-
-def mirror_motion(axis: str, dimension: int) -> RigidMotion:
-    r"""The reflection whose plane is normal to the named ``axis``: the geometry's axis-letter to mirror spelling.
-
-    The one axis-letter to mirror spelling: ``orpheus/geometry/symmetry.py`` (``_reflections``) delegates here, keeping its
-    message's fragment "axis must be one of" (``wave2_boundary_carve.md`` section 5.1; wave-2 slice S1; the second
-    delegate, ``_mirror_motion`` of the retired ``orpheus/geometry/boundary/_factors.py``, retired in WF2.4).
-
-    The axis letter is resolved through :data:`~orpheus.geometry.faces.AXIS_INDEX` and refused here, so a
-    mis-named axis cannot be constructed and fail later holding a quadrature. The plane passes through the
-    origin: its position is not content (see the module docstring).
-
-    Raises
-    ------
-    ValueError
-        If ``axis`` is not a letter of :data:`~orpheus.geometry.faces.AXIS_NAMES` or its index is not below
-        ``dimension``.
-    """
-    index = _axis_index(axis, dimension, "mirror_motion")
-    normal = np.zeros(dimension)
-    normal[index] = 1.0
-    return RigidMotion.reflection(normal=normal)
-
-
-def translation_motion(face: str, dimension: int) -> RigidMotion:
-    r"""The unit translation along the outward normal of ``face``: :math:`g_f = \operatorname{sign}\,\hat e_{\rm axis}`.
-
-    SIGNED BY THE FACE. The motion :math:`g_f` carries the partner face onto ``face``, so ``g_xmin`` is
-    :math:`-\hat e_x` and ``g_xmax`` is :math:`+\hat e_x`, and the groupoid law :math:`g_{f'} = g_f^{-1}` closes.
-    The vector's length is not content: readers use ``linear`` and ``is_translation`` only.
-
-    Raises
-    ------
-    ValueError
-        If ``face`` is not a canonical face name or its axis index is not below ``dimension``.
-    """
-    index, sign = face_normal(face)
-    _axis_index(AXIS_NAMES[index], dimension, "translation_motion")
-    vector = np.zeros(dimension)
-    vector[index] = float(sign)
-    return RigidMotion.translation_by(vector)
-
-
 @dataclass(frozen=True)
 class FacePairing:  # concept: role | role: weld | kind: element | welded: role, face
-    r"""What a realizer reads of a deck: the face, its partner and the rigid motion carrying the partner onto it.
+    r"""What a realizer reads of a deck: the face, its partner, the rigid motion of the ambient space carrying the partner
+    onto it, and the section of the orbit space the face bounds.
 
-    Derived from a deck and a face by :func:`pairing_of`, never stored on the deck. The class states the whole law,
-    so a hand-built value cannot spell a defect :func:`pairing_of` cannot:
+    Derived from a deck, a face, a section and a box by :func:`pairing_of`, never stored on the deck. The motion is the
+    deck's motion at the face (:func:`exact_deck_motion`) lifted into the ambient space by the section
+    (:meth:`~orpheus.geometry.spatial_group.Section.lift_motion`): the mirror's plane sits at the face's position and the
+    translation is the box's exact width, rounded once to doubles. The class states the law its section can read:
 
-    * both faces are canonical face names (:func:`~orpheus.geometry.faces.face_normal`);
-    * a face paired with itself carries EXACTLY the reflection in its own plane,
-      ``mirror_motion(axis of the face, dimension)`` (neither the identity, nor a translation, nor a mirror of
-      another axis);
-    * a pair of distinct faces whose motion is a translation (linear part the identity) is the periodic gluing:
-      the partner is ``face_opposite(face)`` and the translation is non-zero, along the face's axis, with the
-      face's outward sign;
-    * a pair of distinct faces whose motion is not a translation (a rotation, a glide, a screw or a
-      rotoreflection) is refused: it belongs to a class of :data:`DEFERRED_DECKS`, and a pairing exists only for
-      a minted deck.
+    * the face and its partner are faces of the section (their axis is an axis of it);
+    * a face paired with itself carries a reflection in its own plane: the linear part is the reflection of the column
+      the section names for the face (:meth:`~orpheus.geometry.spatial_group.Section.normal`), and the translation lies
+      along that column (the plane's position);
+    * a pair of distinct faces whose motion is a translation (linear part the identity) is the periodic gluing: the
+      partner is ``face.opposite`` and the translation is non-zero, along the face's column, with the face's outward
+      sign;
+    * a pair of distinct faces whose motion is not a translation (a rotation, a glide, a screw or a rotoreflection) is
+      refused: it belongs to a class of :data:`DEFERRED_DECKS`, and a pairing exists only for a minted deck.
+
+    What the law cannot read is the face's position, which is the box's and not the pairing's: a hand-built self-mirror
+    may carry its plane anywhere along the column (a translation :math:`2q` for any :math:`q`), where :func:`pairing_of`
+    places it at the face.
+
+    The ordinate permutation a realizer reads is the action of the motion's linear part on directions
+    (:attr:`~orpheus.geometry.transformation.RigidMotion.linear_part`): two boxes of different widths give two motions
+    and one permutation.
 
     SCOPE-BOUNDARY[guard] machinery: the deferred decks of :data:`DEFERRED_DECKS`, each stating its own pairing law here.
     ruling: the orchestrator, wave 2 WF2.2 integration, 2026-10-23 (a pairing exists only for a minted deck; a quarter turn glues adjacent faces, so no law of today's admits it).
@@ -261,43 +229,42 @@ class FacePairing:  # concept: role | role: weld | kind: element | welded: role,
     Raises
     ------
     DeckError
-        If a face name is not canonical, or the law above fails.
+        If the law above fails. Under ``if __debug__:`` also ``TypeError`` if a face is not a
+        :class:`~orpheus.geometry.face.Face` (a misuse check; the type checker reads ``face: Face``).
     """
 
-    face: str
-    partner: str
+    face: Face
+    partner: Face
     motion: RigidMotion
+    section: "Section"
 
     def __post_init__(self) -> None:
-        try:
-            axis, sign = face_normal(self.face)
-            face_normal(self.partner)
-        except ValueError as error:
-            raise DeckError(f"a pairing names a face that is not canonical: {error}") from None
-        dimension = self.motion.linear.shape[0]
-        if axis >= dimension:
-            raise DeckError(f"face {self.face!r} is on axis {axis}, out of range for a motion of dimension {dimension}")
+        if __debug__:
+            for named in (self.face, self.partner):
+                require_face(named, "FacePairing")
+        for named in (self.face, self.partner):
+            if named.axis >= self.section.dimension:
+                raise DeckError(f"face {named} is on axis {named.axis}, not an axis of the {self.section.dimension}-dimensional section")
+        column, sign = self.section.normal(self.face)
+        ambient = self.section.subspace.ambient
+        if self.motion.dimension != ambient:
+            raise DeckError(f"face {self.face} is paired by a motion of dimension {self.motion.dimension}, not one of the ambient space of dimension {ambient}")
+        along = self.motion.translation
+        off_column = np.delete(along, column)
         if self.is_self_paired:
-            expected = mirror_motion(AXIS_NAMES[axis], dimension)
-            if not (
-                np.array_equal(self.motion.linear, expected.linear)
-                and np.array_equal(self.motion.translation, expected.translation)
-            ):
-                raise DeckError(f"face {self.face!r} is paired with itself by a motion that is not the reflection in its own plane")
+            reflection = np.eye(ambient)
+            reflection[column, column] = -1.0
+            if not (np.array_equal(self.motion.linear, reflection) and not np.any(off_column != 0.0)):
+                raise DeckError(f"face {self.face} is paired with itself by a motion that is not the reflection in its own plane")
         elif self.motion.is_translation:
-            direction = np.zeros(dimension)
-            direction[axis] = float(sign)
-            along = self.motion.translation
-            if self.partner != face_opposite(self.face) or not (
-                np.any(along != 0.0) and np.array_equal(np.sign(along), direction)
-            ):
+            if self.partner != self.face.opposite or np.any(off_column != 0.0) or np.sign(along[column]) != sign:
                 raise DeckError(
-                    f"face {self.face!r} is glued to {self.partner!r} by a translation {along.tolist()}: a translation pairs a face "
+                    f"face {self.face} is glued to {self.partner} by a translation {along.tolist()}: a translation pairs a face "
                     f"with its opposite, along its axis, with its outward sign"
                 )
         else:
             raise DeckError(
-                f"face {self.face!r} is glued to {self.partner!r} by a motion that is neither its own mirror nor a translation: "
+                f"face {self.face} is glued to {self.partner} by a motion that is neither its own mirror nor a translation: "
                 f"that is a deferred deck (DEFERRED_DECKS), and a pairing exists only for a minted deck"
             )
 
@@ -314,19 +281,15 @@ class FacePairing:  # concept: role | role: weld | kind: element | welded: role,
     @property
     def inverse(self) -> "FacePairing":
         r"""The pairing seen from the partner: :math:`(f', f, g^{-1})`, the adjoint's pairing (law L-A)."""
-        return FacePairing(self.partner, self.face, self.motion.inverse())
+        return FacePairing(self.partner, self.face, self.motion.inverse(), self.section)
 
 
-def pairing_of(deck: DeckTransformation, face: str, *, dimension: int) -> FacePairing:
-    """The pairing of ``face`` under ``deck`` in a ``dimension``-dimensional space (one exhaustive match)."""
-    match deck:
-        case MirrorDeck():
-            axis, _ = face_normal(face)
-            return FacePairing(face, face, mirror_motion(AXIS_NAMES[axis], dimension))
-        case TranslationDeck():
-            return FacePairing(face, face_opposite(face), translation_motion(face, dimension))
-        case _:
-            assert_never(deck)
+def pairing_of(deck: DeckTransformation, face: Face, *, section: "Section", box: "Box") -> FacePairing:
+    """The pairing of ``face`` of ``box`` under ``deck``: the partner is the deck's (``deck.partner``) and the motion is
+    :func:`deck_motion` lifted into the ambient space by ``section`` (:meth:`Section.lift_motion
+    <orpheus.geometry.spatial_group.Section.lift_motion>`), so its lengths are those of :func:`exact_deck_motion` rounded once to
+    doubles."""
+    return FacePairing(face, deck.partner(face), section.lift_motion(deck_motion(deck, face, box)), section)
 
 
 def exact_deck_motion(deck: DeckTransformation, face: "Face", box: "Box") -> tuple[int, Fraction]:
@@ -363,6 +326,11 @@ def admitted_decks(coord: CoordSystem, axis: int) -> frozenset[type[DeckTransfor
     radial first axis of a cylinder or a sphere admits none: :math:`G_c` absorbs the rotational symmetry and the
     quotient is trivial, so a reflecting curved wall is a response (a tagged face with a specular wall
     condition), never a deck.
+
+    SCOPE-BOUNDARY[face-adapter] the radial axis is read from the coordinate word, a twin of :meth:`FlatQuotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`: of the three carriers that reach it through :func:`parse_face_role_on`, the radial axis mesh holds only the word, while the structured geometry and the mesh's face roles hold an orbit space.
+    machinery: the carriers posed on a :class:`~orpheus.geometry.domain.Domain`, whose quotient answers ``is_curved`` for each face
+    ruling: the orchestrator, 2026-12-18: tagged and reported rather than re-signed while one carrier holds only the word
+    revisit: when the radial axis mesh is posed on a domain
     """
     if coord is not CoordSystem.CARTESIAN and axis == 0:
         return frozenset()
@@ -381,18 +349,17 @@ def parse_face_role(role: object, where: str) -> FaceRole:
     raise TypeError(f"{where}: a face role is a MirrorDeck, a TranslationDeck or an int tag, got {role!r} of type {type(role).__name__}")
 
 
-def check_pairings_close(roles: Mapping[str, FaceRole], where: str) -> None:
+def check_pairings_close(roles: Mapping[Face, FaceRole], where: str) -> None:
     """A deck gluing a face to a DIFFERENT face requires the same deck type there (an involution); else ``DeckError``.
 
-    The partner is read from :func:`pairing_of`, never re-derived (today only the translation glues two faces; a
-    mirror is self-paired and has nothing to close). ``pairing_of`` is asked in the smallest dimension that holds
-    the face's axis: the partner does not depend on the dimension.
+    The partner is the deck's (``deck.partner``), read without a frame (today only the translation glues two faces; a
+    mirror is self-paired and has nothing to close).
     """
     for face, role in roles.items():
         if isinstance(role, DeckTransformation):
-            partner = pairing_of(role, face, dimension=face_normal(face)[0] + 1).partner
+            partner = role.partner(face)
             if partner != face and type(roles.get(partner)) is not type(role):
-                raise DeckError(f"{where}: face {face!r} carries a {type(role).__name__} but its partner {partner!r} carries {roles.get(partner)!r}")
+                raise DeckError(f"{where}: face {face} carries a {type(role).__name__} but its partner {partner} carries {roles.get(partner)!r}")
 
 
 def tags_of(roles: Iterable[FaceRole]) -> frozenset[int]:
@@ -417,13 +384,13 @@ def parse_face_role_on(role: object, coord: CoordSystem, axis: int, where: str) 
     return parsed
 
 
-def parse_face_roles(roles: Mapping[str, object], coord: CoordSystem, where: str) -> dict[str, FaceRole]:
+def parse_face_roles(roles: Mapping[Face, object], coord: CoordSystem, where: str) -> dict[Face, FaceRole]:
     """The roles of named faces, each through :func:`parse_face_role_on` at its own axis, then the pairings closed once.
 
-    ``roles`` maps a canonical face name to its declared role; the order of the result is the order given. The count
+    ``roles`` maps a :class:`~orpheus.geometry.face.Face` to its declared role; the order of the result is the order given. The count
     of faces against the chart's inventory is the caller's (the geometry's boundary points, the mesh's
     ``face_inventory``): this function reads only what each face and its partner carry.
     """
-    parsed = {face: parse_face_role_on(role, coord, face_normal(face)[0], f"{where}[{face!r}]") for face, role in roles.items()}
+    parsed = {face: parse_face_role_on(role, coord, face.axis, f"{where}[{face}]") for face, role in roles.items()}
     check_pairings_close(parsed, where)
     return parsed

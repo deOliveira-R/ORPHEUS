@@ -57,6 +57,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DenseMetric
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -148,10 +149,10 @@ def _ld_2d() -> SNProblem:
         edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 1.0, 3),
         mat_map=np.zeros((3, 2), dtype=int), coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=2), scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))

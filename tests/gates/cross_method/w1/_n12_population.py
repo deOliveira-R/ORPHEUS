@@ -16,6 +16,7 @@ from tests.gates.cross_method import test_member_seam_builders as mb
 from tests.gates.cross_method.w1 import _axis_form_population as pop
 from tests.gates.cross_method.w1 import _face_carrier_population as fp
 from tests.gates.cross_method.w1 import _n11_fixtures as fx
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 
 def face_axis(quadrature: Any, a: int) -> Any:
@@ -45,7 +46,7 @@ def leaves(space: Any, prefix: str = "") -> list[tuple[str, Any]]:
         return [(prefix, space)]
     out: list[tuple[str, Any]] = []
     for label, summand in space.summands:
-        out += leaves(summand, prefix + "/" + label)
+        out += leaves(summand, prefix + "/" + str(label))
     return out
 
 
@@ -112,8 +113,9 @@ def angular_factor(quadrature: Any, a: int) -> Any:
     """The face-angular factor of the face on coordinate ``a`` of ``quadrature``, built by the one face mint."""
     from orpheus.numerics import trace as T
 
-    names = ("x", "y", "z")
-    face = T.FaceSpec(key=names[a] + "max", cell_shape=(), measure=np.array(1.0), positions=np.zeros((1, 3)))
+    from orpheus.geometry.face import Face
+
+    face = T.FaceSpec(key=Face(a, +1), cell_shape=(), measure=np.array(1.0), positions=np.zeros((1, 3)), space=hand_orbit_space(np.asarray(np.zeros((1, 3))).shape[1]))
     return T._angular_factor(face, quadrature)
 
 

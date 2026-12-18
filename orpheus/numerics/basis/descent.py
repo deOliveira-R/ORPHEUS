@@ -56,7 +56,7 @@ from orpheus.numerics.basis.spherical_harmonic_basis import (
     SphericalHarmonicBasis,
 )
 from orpheus.geometry.manifold import Quotient, SPHERE
-from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.coord import AXIS_NAMES
 
 __all__ = ["Descent"]
 

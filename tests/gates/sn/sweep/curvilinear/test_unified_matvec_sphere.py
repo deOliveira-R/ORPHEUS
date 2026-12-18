@@ -53,6 +53,7 @@ from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import legacy_proxy_matvec, placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -101,7 +102,7 @@ def _bc_fill_outer(
         return psi_view
     # Apply BC: outgoing → incoming at the outer face.
     outer_face = psi_view[:, :, -1, 0]  # (N, ng) — current full outer face
-    inflow_full = problem.bc["xmax"].apply(outer_face)  # (N, ng)
+    inflow_full = problem.bc[Face(0, +1)].apply(outer_face)  # (N, ng)
     psi_view = psi_view.copy()
     psi_view[incoming_mask, :, -1, 0] = inflow_full[incoming_mask, :]
     return psi_view

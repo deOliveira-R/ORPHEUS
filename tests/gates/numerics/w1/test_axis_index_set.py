@@ -269,8 +269,8 @@ def _class_nodes(path: Path) -> list[ast.ClassDef]:
 
 def test_the_face_is_the_key_not_a_field_of_the_axis() -> None:
     """G8. No class of ``numerics/axis.py``, ``measure.py`` or ``trace.py`` has a field named ``face_axis`` or ``face``, no function of them takes a ``face_axis`` parameter and no call passes one; ``Axis.of_quadrature`` takes no
-    ``face_axis``; and on the 74 legs the angular axis's form equals ``abs(c[face_normal(key)[0]]) * w`` of the problem's quadrature, byte for byte, and its index set is the bulk's (``is``)."""
-    from orpheus.geometry.faces import face_normal
+    ``face_axis``; and on the 74 legs the angular axis's form equals ``abs(c[key.axis]) * w`` of the problem's quadrature, byte for byte, and its index set is the bulk's (``is``)."""
+    pass
     from orpheus.numerics.axis import Axis
 
     problems: list[str] = []
@@ -297,7 +297,7 @@ def test_the_face_is_the_key_not_a_field_of_the_axis() -> None:
     for sum_name, label, summand in legs:
         q = pop12.leg_rule(sum_name)
         a = summand.axis("angular")
-        expected = np.abs(np.asarray(q.mean_axis_cosine(face_normal(label)[0]), dtype=float)) * np.asarray(q.weights, dtype=float)
+        expected = np.abs(np.asarray(q.mean_axis_cosine(label.axis), dtype=float)) * np.asarray(q.weights, dtype=float)
         form_bad += _bytes(np.asarray(a.form.weights, dtype=float)) != _bytes(expected)
         try:
             index_bad += a.index_set is not q.index_set

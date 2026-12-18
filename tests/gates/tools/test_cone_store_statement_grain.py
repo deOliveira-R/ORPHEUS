@@ -374,24 +374,24 @@ def test_sg3_recall_at_the_store(tree: Path, file: str, old: str, new: str, read
 # ── control 1 on the production tree (slow) ────────────────────────────────────────────────────────────────────
 
 _AXIS = "orpheus/mesh/axis.py"
-_READER = "face_outflow_ordinates"
+_READER = "face_of_endpoint"
 _MODULE = "tests/gates/sn/primitives/test_axis_primitive.py"
-#: The sample: three tests that call the reader directly, six that import ``axis.py`` and (by the monitor's reading,
-#: asserted below) may or may not reach it. Every one imports ``axis.py``, so at B1 an edit to its constant selects all.
+#: The sample: nine tests that import ``axis.py``; which of them reach the reader is the monitor's reading (asserted below to
+#: hold at least one reader and one non-reader). Every one imports ``axis.py``, so at B1 an edit to its constant selects all.
 _SAMPLE = tuple(f"{_MODULE}::{name}" for name in (
     "test_f0_1_axismesh_endpoints_min_max",
     "test_f0_1_axismesh_monotonicity_validated",
     "test_f0_5_face_shape_2d_each_face",
-    "test_f0_6_face_outflow_ordinates_matches_inline_expression_1d",
-    "test_f0_6_face_outflow_ordinates_2d_LS4",
-    "test_f0_6_face_outflow_ordinates_radial",
+    "test_f0_6_face_outflow_half_range_matches_inline_expression_1d",
+    "test_f0_6_face_outflow_half_range_2d_LS4",
+    "test_f0_6_face_outflow_half_range_radial",
     "test_f0_7_synthetic_3d_face_outflow_axis_beyond_quad_dim_is_empty",
     "test_f0_8_full_field_size_slab",
     "test_f0_8_full_field_size_2d_cartesian",
 ))
 
 _MONITOR = r'''
-"""Records whether orpheus/mesh/axis.py:face_outflow_ordinates started, from this plugin's import (before the test
+"""Records whether orpheus/mesh/axis.py:face_of_endpoint started, from this plugin's import (before the test
 module is collected) to the end of the session. Not the store's recorder: a tool id of its own, one code object."""
 import os, sys
 from pathlib import Path
@@ -401,7 +401,7 @@ _HIT = []
 
 
 def _start(code, offset):
-    if code.co_qualname == "face_outflow_ordinates" and code.co_filename.endswith(os.path.join("orpheus", "mesh", "axis.py")):
+    if code.co_qualname == "face_of_endpoint" and code.co_filename.endswith(os.path.join("orpheus", "mesh", "axis.py")):
         _HIT.append(code.co_filename)
     return sys.monitoring.DISABLE
 
@@ -469,7 +469,8 @@ def _select_ids(root: Path) -> frozenset[str]:
 @pytest.mark.rests_on(f"{_GT}::test_t2_a_mechanism_sample_of_the_real_suite_contains_its_alone_cones", _SG0)
 def test_sg4_control_1_exact_on_the_production_tree(tmp_path: Path) -> None:
     """SG4 (positive control 1 exact, production tree). In a clone of the repository, the sample is captured, then
-    ``_OUTWARD_ENDPOINTS`` (``orpheus/mesh/axis.py``, read only by ``face_outflow_ordinates``) is edited: ``select``
+    ``_ENDPOINT_SIGN`` (``orpheus/mesh/axis.py``, read only by ``face_of_endpoint``; it was ``_OUTWARD_ENDPOINTS``, read only by
+    ``face_outflow_ordinates``, a reader since retired) is edited: ``select``
     lists exactly the sample's tests whose run started that def, by an independent monitor. The sample holds at least
     one reader and one test that imports ``axis.py`` and never reaches the reader, or exactness is vacuous. RED
     at B1: every test of the sample was selected (each pinned ``axis.py``'s skeleton)."""
@@ -482,7 +483,7 @@ def test_sg4_control_1_exact_on_the_production_tree(tmp_path: Path) -> None:
     assert readers and non_readers, f"the sample does not discriminate: readers {sorted(readers)}"
     _cone(root, "capture", *_SAMPLE)
     assert _select_ids(root) == frozenset(), "the sample is selected with no edit (the negative leg)"
-    edit(root, _AXIS, '_OUTWARD_ENDPOINTS = frozenset({"max", "outer"})', '_OUTWARD_ENDPOINTS = frozenset({"outer", "max"})')
+    edit(root, _AXIS, '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"min": -1, "max": +1, "outer": +1}', '_ENDPOINT_SIGN: "dict[str, Literal[-1, 1]]" = {"outer": +1, "min": -1, "max": +1}')
     selected = _select_ids(root)
     assert selected == readers, (f"{len(selected)} of {len(_SAMPLE)} selected; extra (non-readers) "
                                  f"{sorted(selected - readers)}; missing {sorted(readers - selected)}")

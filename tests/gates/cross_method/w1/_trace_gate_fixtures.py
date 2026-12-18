@@ -78,29 +78,40 @@ def hand_tangential(q, axis_index: int) -> tuple[int, ...]:
     return tuple(int(k) for k in np.flatnonzero(hand_face_form(q, axis_index) == 0.0))
 
 
-def hand_face_axis_and_sign(key: str) -> tuple[int, int]:
-    """``(axis_index, sign)`` of a face named ``"{x|y|z}{min|max}"``."""
-    return "xyz".index(key[0]), (-1 if key.endswith("min") else 1)
+def hand_face_axis_and_sign(key: "Face") -> tuple[int, int]:
+    """``(axis_index, sign)`` of a face. The hand oracles below read the cosine at the face's axis index, which is the
+    section's column only on a Cartesian section (whose columns are a prefix of ``(0, 1, 2)``): every fixture of this module
+    is one (:func:`hand_orbit_space`)."""
+    return key.axis, key.sign
 
 
-def hand_outflow(q, key: str) -> tuple[int, ...]:
+def hand_orbit_space(width: int):
+    """The orbit space a hand face's positions are points of: the Cartesian section of dimension ``width`` (the width of
+    the positions)."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import orbit_space_of
+
+    return orbit_space_of(CoordSystem.CARTESIAN, width)
+
+
+def hand_outflow(q, key: "Face") -> tuple[int, ...]:
     axis, sign = hand_face_axis_and_sign(key)
     return tuple(int(k) for k in np.flatnonzero(sign * np.asarray(q.mean_axis_cosine(axis)) > 0.0))
 
 
-def hand_inflow(q, key: str) -> tuple[int, ...]:
+def hand_inflow(q, key: "Face") -> tuple[int, ...]:
     axis, sign = hand_face_axis_and_sign(key)
     return tuple(int(k) for k in np.flatnonzero(sign * np.asarray(q.mean_axis_cosine(axis)) < 0.0))
 
 
-def hand_flat_weight(q, key: str, shape: tuple[int, ...]) -> np.ndarray:
+def hand_flat_weight(q, key: "Face", shape: tuple[int, ...]) -> np.ndarray:
     """The flat weight of a face slot of ``shape``: ``|c| w`` along the leading (angular) slot, constant along every other slot, C order."""
     axis, _ = hand_face_axis_and_sign(key)
     form = hand_face_form(q, axis)
     return np.ascontiguousarray(np.broadcast_to(form.reshape((form.shape[0],) + (1,) * (len(shape) - 1)), shape)).reshape(-1)
 
 
-def hand_net_current(q, key: str, view: np.ndarray) -> np.ndarray:
+def hand_net_current(q, key: "Face", view: np.ndarray) -> np.ndarray:
     """``sum_m sign_m |c_m| w_m view[m]``: the covector ``sign * |c| w`` against the view, ``sign`` from the cosines' signs and the face's sign."""
     axis, face_sign = hand_face_axis_and_sign(key)
     c = np.asarray(q.mean_axis_cosine(axis))
@@ -109,7 +120,7 @@ def hand_net_current(q, key: str, view: np.ndarray) -> np.ndarray:
     return np.einsum("m,m...->...", covector, view)
 
 
-def hand_face_area_cart2d_like(mesh, key: str) -> np.ndarray:
+def hand_face_area_cart2d_like(mesh, key: "Face") -> np.ndarray:
     """The face-cell areas of a Cartesian mesh by the definition: the transverse widths, outer product in ascending axis order (the arithmetic of the face area: widths of the transverse axes, multiplied in ascending axis order)."""
     edges = [np.asarray(a.edges, float) for a in mesh.axes]
     axis, _ = hand_face_axis_and_sign(key)
@@ -134,9 +145,9 @@ def view_of(summand, half_indices):
     return TensorSpace.of_axes(restricted, *[summand.factor(label) for label in summand.labels if label != "angular"])
 
 
-def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...], ng: int, tail: tuple[int, ...] = ()):
-    """A face summand built by hand (no ``numerics.trace``) from ``TensorSpace``, ``Factor`` and a ``FromMeasure`` spatial axis, as ``p25`` does; counting weights."""
-    from orpheus.geometry.manifold import RealSpace
+def hand_summand(q, key: "Face", positions: np.ndarray, cell_shape: tuple[int, ...], ng: int, tail: tuple[int, ...] = ()):
+    """A face summand built by hand (no ``numerics.trace``) from ``TensorSpace``, ``Factor`` and a ``FromMeasure`` spatial axis, as ``p25`` does; counting weights.
+    The spatial support is the Cartesian orbit space the positions are points of (:func:`hand_orbit_space`)."""
     from orpheus.numerics.axis import Axis, BasisKind
     from orpheus.numerics.declaration import Coord
     from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
@@ -152,7 +163,7 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
     angular = Factor(angular_axis, md, Subquotient(Coord(n, tuple(range(n))), Coord(n, kernel)))
     cells = int(np.prod(cell_shape)) if cell_shape else 1
     spatial = Factor(
-        Axis.of_measure(DiscreteMeasure(nodes=np.asarray(positions), weights=np.ones(cells), support=RealSpace(np.asarray(positions).shape[1])), "spatial", tuple(cell_shape)),
+        Axis.of_measure(DiscreteMeasure(nodes=np.asarray(positions), weights=np.ones(cells), support=hand_orbit_space(np.asarray(positions).shape[1])), "spatial", tuple(cell_shape)),
         md, Subquotient.whole(cells))
     factors = [angular, hand_energy_factor(ng), spatial]
     if tail:
@@ -160,13 +171,13 @@ def hand_summand(q, key: str, positions: np.ndarray, cell_shape: tuple[int, ...]
     return TensorSpace.of_axes(*factors)
 
 
-def cart2d_face_positions(mesh, key: str) -> tuple[np.ndarray, tuple[int, ...]]:
+def cart2d_face_positions(mesh, key: "Face") -> tuple[np.ndarray, tuple[int, ...]]:
     """The face-cell positions of a 2-D Cartesian face in C order: the face coordinate on the face's axis, the cell centres on the transverse axis."""
     ex, ey = (np.asarray(a.edges, float) for a in mesh.axes)
     cx, cy = (ex[:-1] + ex[1:]) / 2, (ey[:-1] + ey[1:]) / 2
-    if key.startswith("x"):
-        return np.array([[ex[0] if key.endswith("min") else ex[-1], y] for y in cy]), (len(cy),)
-    return np.array([[x, ey[0] if key.endswith("min") else ey[-1]] for x in cx]), (len(cx),)
+    if key.axis == 0:
+        return np.array([[ex[0] if key.sign < 0 else ex[-1], y] for y in cy]), (len(cy),)
+    return np.array([[x, ey[0] if key.sign < 0 else ey[-1]] for x in cx]), (len(cx),)
 
 
 def build_trace(mesh, q, scheme_name: str = "DD"):
@@ -182,7 +193,8 @@ def build_trace(mesh, q, scheme_name: str = "DD"):
 def half_of(q, face):
     from orpheus.numerics.tangential import half_range
 
-    return half_range(q, face.axis_index, sign=face.sign)
+    column, sign = face.normal
+    return half_range(q, column, sign=sign)
 
 
 def chain_operators(summand, half):

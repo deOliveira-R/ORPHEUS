@@ -23,6 +23,7 @@ from typing import ClassVar, Iterator, TYPE_CHECKING
 import numpy as np
 
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.face import Face
 from orpheus.mesh import Mesh1D, Mesh2D
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.sn.angular.redistribution import angular_redistribution
@@ -30,10 +31,8 @@ from orpheus.transport.boundary_conditions import BoundaryConditions, bind
 from orpheus.transport.method import realize_boundary
 from orpheus.mesh import (
     Axis1D,
-    FaceLabel,
     axes_from_legacy_mesh,
     face_labels as _axis_face_labels,
-    face_outflow_ordinates as _axis_face_outflow_ordinates,
     face_shape as _axis_face_shape,
     legacy_mesh_from_axes,
 )
@@ -167,13 +166,13 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     binding : Binding
         The declared conditions joined to this problem's faces by :func:`~orpheus.transport.boundary_conditions.bind` (the carrier
         is this problem: its ``face_roles`` and its colouring ``symmetry``).
-    bc : dict[str, RealizedBoundary]
-        Realized boundary operator per face WITH A TRACE, keyed by the face name, the SAME keys as :attr:`angular_trace`'s ``layout.blocks``, derived from :attr:`face_labels` through the single-sourced
-        :attr:`~orpheus.mesh.axis.FaceLabel.face_name` crosswalk (C4, #220). Each value is a typed
+    bc : dict[Face, RealizedBoundary]
+        Realized boundary operator per face WITH A TRACE, keyed by the face (:class:`~orpheus.geometry.face.Face`), the SAME keys as :attr:`angular_trace`'s ``layout.blocks``, the faces of
+        :attr:`face_labels` (C4, #220). Each value is a typed
         :class:`~orpheus.sn.boundary.realized_operators.RealizedBoundary` whose facts (``return_fraction``, ``permutes_ordinates``,
         ``domain_face``, ``is_vacuum``) are properties of its TYPE, so a consumer asks the operator what the face DOES and never the
-        law it came from. The face inventory IS the trace inventory: slab ``{"xmin", "xmax"}``; **a solid sphere / cylinder has only
-        ONE entry** (``"xmax"``, the outer radius; the pole r=0 is the angular closure's regularity condition, not a face, so it has
+        law it came from. The face inventory IS the trace inventory: slab ``{Face(0, -1), Face(0, +1)}``; **a solid sphere / cylinder has
+        only ONE entry** (``Face(0, +1)``, the outer radius; the pole r=0 is the angular closure's regularity condition, not a face, so it has
         NO entry rather than a ``None``); a hollow body's inner face is a TAG with no trace and so no entry either (#511);
         2-D Cartesian all four faces.
     """
@@ -393,7 +392,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # construction (C4, #220): a face that carries a trace has exactly one entry; the curvilinear pole has none (Pattern 4 —
         # a pole-BC is unrepresentable), and a hollow body's inner face is a tag with no trace, met by the table's ``require``.
         self.binding = bind(self, boundary_conditions)
-        self.bc: dict[str, RealizedBoundary] = realize_boundary(self)
+        self.bc: dict[Face, RealizedBoundary] = realize_boundary(self)
 
         # (Materials-consistency validation — every ``mat_map`` id has a
         # ``materials`` entry, and all materials agree on ``ng`` — plus
@@ -443,7 +442,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     # :func:`~orpheus.transport.method.realize_boundary` (#290 P7b — it replaced the twin
     # ``SNProblem._resolve_bcs`` / ``DiffusionMesh._resolve_bcs`` loops). Only the genuinely SN-specific arm remains here:
 
-    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: str) -> RealizedBoundary:
+    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: Face) -> RealizedBoundary:
         r"""Realize one declaration (a deck, or the condition the face's tag is bound to) on ``face`` — the SN arm of the
         :class:`~orpheus.transport.method.TransportMethod` hook.
 
@@ -600,12 +599,11 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     # method-agnostic data carrier).
 
     @property
-    def face_labels(self) -> tuple[FaceLabel, ...]:
+    def face_labels(self) -> tuple[Face, ...]:
         r"""Canonical boundary-face inventory.
 
-        Each :class:`~orpheus.mesh.axis.FaceLabel` carries an
-        ``axis_index`` and an ``endpoint`` label, derived from the
-        per-axis endpoints. Cartesian 1-D returns 2 labels; spherical
+        Each face is a :class:`~orpheus.geometry.face.Face`, read from the
+        per-axis endpoints (:func:`~orpheus.mesh.axis.face_of_endpoint`). Cartesian 1-D returns 2 labels; spherical
         / cylindrical 1-D returns 1 label (the pole is NOT a face —
         see :class:`~orpheus.mesh.axis.Axis1D` docstring); 2-D Cartesian
         returns 4 labels; synthetic 3-D Cartesian would return 6.
@@ -616,30 +614,14 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         """
         return _axis_face_labels(self.axes)
 
-    def face_shape(self, label: FaceLabel) -> tuple[int, ...]:
-        r"""Spatial shape of the boundary face identified by ``label``.
+    def face_shape(self, face: Face) -> tuple[int, ...]:
+        r"""Spatial shape of the boundary face ``face``.
 
         The face lies in the codimension-1 hyperplane spanned by the
-        axes other than ``label.axis_index``; its shape is the
+        axes other than ``face.axis``; its shape is the
         per-axis cell count of those axes in axis-index order.
         """
-        return _axis_face_shape(self.axes, label)
-
-    def face_outflow_ordinates(self, label: FaceLabel) -> np.ndarray:
-        r"""Ordinate indices whose direction-cosine is OUTWARD at face ``label``.
-
-        At the ``max`` / ``outer`` endpoint of an axis, outflow is
-        :math:`\mu_{axis} > 0`; at ``min``, outflow is
-        :math:`\mu_{axis} < 0` (exact comparisons: the outflow part of
-        :func:`~orpheus.numerics.tangential.half_range`). Ordinates exactly tangent to
-        the face (:math:`\mu_{axis} = 0`) contribute neither inflow nor outflow.
-
-        This method is the canonical producer for the per-face
-        outflow mask used by the pack convention (C3),
-        :class:`AngularBoundaryFlux.face_buffers` (C4), and the sweep DAG
-        face-trace state (C5).
-        """
-        return _axis_face_outflow_ordinates(self.axes, label, self.quad)
+        return _axis_face_shape(self.axes, face)
 
     @classmethod
     def from_axes(
@@ -667,8 +649,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         realizer metadata) — each dissolves across C5.2–C5.5.
 
         Endpoint labels must be canonical (``min``/``max``/``outer``):
-        the :attr:`bc` dict is keyed by
-        :attr:`~orpheus.mesh.axis.FaceLabel.face_name`, which fails loud
+        the :attr:`bc` dict is keyed by the faces
+        :func:`~orpheus.mesh.axis.face_of_endpoint` reads, which fails loud
         on a custom label (C4 doctrine — overridable labels cannot
         silently desync the face-name crosswalk). Custom labels are for
         standalone axis use, not SNProblem construction.
@@ -830,7 +812,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @property
-    def angular_trace(self) -> "DirectSumSpace[TensorSpace]":
+    def angular_trace(self) -> "DirectSumSpace[Face, TensorSpace]":
         r"""The angular boundary trace: the direct sum :func:`~orpheus.transport.phase_spaces.angular_trace_over_faces` over :attr:`faces`, one summand per face.
 
         One trace for the whole boundary :math:`\Gamma`, built from this problem's quadrature, its traced faces
@@ -851,7 +833,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         :func:`~orpheus.mesh.axis.face_labels`. Built once; a consumer that holds this problem and no mesh reads the faces here."""
         return phase_spaces.trace_faces(self)
 
-    def half_range(self, key: str) -> "HalfRange":
+    def half_range(self, key: "Face") -> "HalfRange":
         r"""The half-range of the face keyed ``key``, read from :attr:`method_space`.
 
         Raises
@@ -945,7 +927,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def radial_characteristic_interior_space(
         self,
-    ) -> "DirectSumSpace[TensorSpace] | None":
+    ) -> "DirectSumSpace[str, TensorSpace] | None":
         r"""The ψ½ INTERIOR (cells) space — System B's interior block, or ``None``.
 
         The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_interior_space`:
@@ -970,7 +952,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def radial_characteristic_boundary_space(
         self,
-    ) -> "DirectSumSpace[TensorSpace] | None":
+    ) -> "DirectSumSpace[str, TensorSpace] | None":
         r"""The ψ½ BOUNDARY (corner) space — System B's boundary block, or ``None``.
 
         The direct sum :func:`~orpheus.numerics.spaces.radial_characteristic_space.radial_boundary_space`:
@@ -1007,7 +989,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         Reports closed PAIRS, not faces, and that distinction is
         load-bearing: a *mixed* axis (one face reflective, one vacuum)
         contributes nothing, because the outbound leg escapes.  Derived
-        from :attr:`binding` through :attr:`FaceLabel.face_name` — the same
+        from :attr:`binding` through the faces of :attr:`face_labels` — the same
         single-sourced crosswalk the trace layout and the sweep
         schedule key on — so a face inventory that grows a dimension is
         handled correctly with no edit here.
@@ -1031,8 +1013,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         low-order system asks the same question of the same property.
         """
         by_axis: dict[int, list[bool]] = {}
-        for label in self.face_labels:
-            by_axis.setdefault(label.axis_index, []).append(self.bc[label.face_name].closes_axis)
+        for face in self.face_labels:
+            by_axis.setdefault(face.axis, []).append(self.bc[face].closes_axis)
         return tuple(
             axis for axis, faces in sorted(by_axis.items())
             if len(faces) == 2 and all(faces)
@@ -1182,7 +1164,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         )
 
     @cached_property
-    def radial_characteristic_field_space(self) -> "DirectSumSpace[DirectSumSpace[TensorSpace]] | None":
+    def radial_characteristic_field_space(self) -> "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None":
         r"""System B's member space — the ψ½ ``interior ⊕ boundary`` composite, or ``None``.
 
         The :class:`~orpheus.numerics.space.FunctionSpace` the re-typed
@@ -1922,15 +1904,17 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         ``g`` without DD's factor.
 
         Precomputing avoids per-ordinate per-cell divisions in the inner
-        sweep loop.  Built over ``range(ndim)`` from the canonical per-axis
-        accessors (``quad.axis_cosines(a)`` — the legacy ``mu_x`` / ``mu_y``
-        names are property views of exactly these columns), with NO phantom
+        sweep loop.  Built over the mesh's axes from the canonical per-column
+        accessor (``quad.axis_cosines(c)``, ``c`` the column of R³ the section
+        names for the axis, :meth:`Section.direction
+        <orpheus.geometry.spatial_group.Section.direction>`; the legacy ``mu_x`` /
+        ``mu_y`` names are property views of the columns), with NO phantom
         axis: a 1-D mesh carries one streaming array, not an ``ny=1`` second.
         """
         # _streaming_axes[a][n, i] = |μ_a[n]| / Δa[i] — the RAW down-face
         # streaming g (shape (N_ord, n_a)); the scheme owns its closure factor.
         self._streaming_axes: tuple[np.ndarray, ...] | None = tuple(
-            np.abs(self.quad.axis_cosines(a))[:, None]
+            np.abs(self.quad.axis_cosines(self.orbit_space.section.direction(a)))[:, None]
             / widths[None, :]
             for a, widths in enumerate(self.axis_widths)
         )

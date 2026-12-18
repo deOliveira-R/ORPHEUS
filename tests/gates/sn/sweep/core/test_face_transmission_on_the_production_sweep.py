@@ -33,6 +33,7 @@ from tests.gates.transport.spatial.test_face_transmission_xverif import (
     _assert_transmission,
     _fail_unless,
 )
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry.
 _CONDITIONS = {0: WallCondition.vacuum()}
@@ -72,17 +73,17 @@ def _one_cell_sweep_maps(scheme, d: int):
     stratum = representation.bind_sigma(problem.sigma_t_cell)
     cell_moments = (2**d,) if isinstance(scheme, LinearDiscontinuous) else ()
     ng = _SIGMA_T.size
-    per_face = AngularBoundaryFlux.zeros(problem.angular_trace).face_view("xmin")[n].size // ng
+    per_face = AngularBoundaryFlux.zeros(problem.angular_trace).face_view(Face(0, -1))[n].size // ng
     maps = []
     for group in range(ng):
         columns = []
         for a in range(d):
             for moment in range(per_face):
                 flux = AngularBoundaryFlux.zeros(problem.angular_trace)
-                flux.face_view(f"{_AXES[a]}min")[n].reshape(ng, per_face)[group, moment] = 1.0
+                flux.face_view(Face(a, -1))[n].reshape(ng, per_face)[group, moment] = 1.0
                 representation.sweep(np.zeros((q.n_ordinates, ng) + (1,) * d + cell_moments), stratum, flux)
                 columns.append(np.concatenate([
-                    flux.face_view(f"{_AXES[b]}max")[n].reshape(ng, per_face)[group] for b in range(d)
+                    flux.face_view(Face(b, +1))[n].reshape(ng, per_face)[group] for b in range(d)
                 ]))
         g = [sp.Float(abs(float(cosines[a][n])) / (_WIDTHS[a] * _SIGMA_T[group]), 40) for a in range(d)]
         maps.append((np.array(columns).T, g))

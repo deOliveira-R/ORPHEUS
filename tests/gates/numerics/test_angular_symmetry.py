@@ -540,7 +540,7 @@ def test_the_symmetry_of_a_fold_by_D1h_is_read_on_the_unfolded_points() -> None:
     candidates are read from the unfolded support (every image of every node's section lift) and not from the orbit
     barycentres, which :math:`S^2/D_{1h}` does not admit (the barycentre refuses there).  The first leg is the verdict, the
     second the mirror :math:`\sigma_x` acting on the atoms, which :math:`D_{2h}` contains and :math:`D_{1h}` does not."""
-    from orpheus.geometry.deck import mirror_motion
+    from orpheus.geometry.transformation import mirror_motion
 
     folded = _unfibred_measure_of_a_rule(Quadrature.product(4, 8)).quotient(S.dnh(1))
     assert folded.symmetry_groups() == (S.dnh(2),)

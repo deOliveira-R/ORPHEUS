@@ -45,6 +45,7 @@ from orpheus.numerics import frame_faces
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -93,7 +94,7 @@ def _build_mesh(nx, ny, lvl, ng, bc):
         edges_y=np.linspace(0.0, 2.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={"xmin": _ROLE[bc], "xmax": _ROLE[bc], "ymin": _ROLE[bc], "ymax": _ROLE[bc]},
+        face_roles={Face(0, -1): _ROLE[bc], Face(0, +1): _ROLE[bc], Face(1, -1): _ROLE[bc], Face(1, +1): _ROLE[bc]},
     )
     return SNProblem(
         mesh, Quadrature.level_symmetric(lvl), {0: get_mixture("A", f"{ng}g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS)

@@ -63,6 +63,7 @@ derivation and design rationale.
 
 from __future__ import annotations
 
+import collections
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
@@ -77,6 +78,8 @@ from orpheus.numerics.operator import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+
+    from orpheus.geometry.face import Face
 
     from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.sn.boundary.realized_operators import RealizedBoundary
@@ -268,7 +271,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         self.problem = problem
 
     @property
-    def _face_operators(self) -> dict[str, "RealizedBoundary"]:
+    def _face_operators(self) -> dict[Face, "RealizedBoundary"]:
         """Map each true boundary face → its per-face realized operator.
 
         Read from ``problem.bc`` for the faces the trace carries
@@ -280,11 +283,11 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
         """
         return {
             face: self.problem.bc[face]
-            for face in self.problem.angular_trace.layout.blocks
+            for face in self.problem.angular_trace.summand_labels
         }
 
     @property
-    def _face_domains(self) -> dict[str, str]:
+    def _face_domains(self) -> dict[Face, Face]:
         r"""Each boundary face → the face whose :math:`\Gamma_+` its law consumes.
 
         **``B``'s block structure over faces, named.** Since B3.2 a realized law
@@ -324,19 +327,19 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
           curvilinear mesh carries ``xmax`` alone, so a wrap installed there
           names a partner the trace has no slot for.
         """
-        faces = self.problem.angular_trace.layout.blocks
+        faces = self.problem.angular_trace.summand_labels
         domains = {face: self.problem.bc[face].domain_face for face in faces}
-        if sorted(domains.values()) != sorted(faces):
-            unknown = sorted(set(domains.values()) - set(faces))
+        if collections.Counter(domains.values()) != collections.Counter(domains.keys()):
+            unknown = [face.name for face in sorted(set(domains.values()) - set(faces))]
             detail = (
                 f"{unknown} name no face of this mesh"
                 if unknown
                 else "some face's Γ₊ is consumed twice and another's not at all"
             )
             raise ValueError(
-                f"SNBoundaryOperator: the per-face domain map {domains!r} is "
+                f"SNBoundaryOperator: the per-face domain map {({face.name: domain.name for face, domain in domains.items()})!r} is "
                 f"not a permutation of this mesh's boundary faces "
-                f"{sorted(faces)} — {detail}. Every face's outflow must feed "
+                f"{[face.name for face in sorted(faces)]} — {detail}. Every face's outflow must feed "
                 f"exactly one law. A periodic pair must be declared on BOTH "
                 f"its faces: the translation quotient is symmetric, so a face "
                 f"glued to a partner that is not glued back is not an "
@@ -382,8 +385,8 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
 
     def _reflect_trace(
         self, boundary: "AngularBoundaryFlux", method: str,
-        faces: "Iterable[str] | None" = None,
-        rows: "Mapping[str, np.ndarray] | None" = None,
+        faces: "Iterable[Face] | None" = None,
+        rows: "Mapping[Face, np.ndarray] | None" = None,
     ) -> "AngularBoundarySourceSink":
         r"""Core ``A_ss`` action on the trace ALONE — apply each face's realized boundary
         operator (``law``, the loop's local, a name kept from the trace-law architecture that
@@ -597,7 +600,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
                 # the refusal loud if a caller bypasses the predicate.
                 if not adjointable(face_action):
                     raise MissingAdjoint(
-                        f"SNBoundaryOperator.apply_transpose: face {face!r} "
+                        f"SNBoundaryOperator.apply_transpose: face {face} "
                         f"law {type(law).__name__} has no Euclidean "
                         f"transpose — reachable only when every face law is "
                         f"adjointable (see is_adjointable)."
@@ -624,7 +627,7 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
 
     def _apply_faces(
         self, psi: "FullField", method: str,
-        rows: "Mapping[str, np.ndarray] | None" = None,
+        rows: "Mapping[Face, np.ndarray] | None" = None,
     ) -> "FullField":
         r"""Lift the trace-only :meth:`_reflect_trace` onto the full
         :class:`~orpheus.transport.full_field.FullField` carrier with **zero
@@ -795,7 +798,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
         the split ψ½ spaces); ``None`` (a seedless pose) is refused.
     outer_face : RealizedBoundary
         The outer-radius face's realized boundary operator
-        (``problem.bc["xmax"]``).
+        (``problem.bc[Face(0, +1)]``).
     levels : Iterable of int
         The level indices whose corners the operator reflects,
         ``problem.radial_characteristic_levels`` in the problem's order; kept
@@ -804,7 +807,7 @@ class RadialCharacteristicBoundaryOperator(LinearOperator):  # concept: realized
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         outer_face: "RealizedBoundary",
         *,
         levels: "Iterable[int]",
@@ -1027,7 +1030,7 @@ class SNMaskedBoundaryOperator(LinearOperator["FullField", "FullField"]):  # con
     def __init__(
         self,
         inner: "SNBoundaryOperator",
-        rows: "Mapping[str, np.ndarray]",
+        rows: "Mapping[Face, np.ndarray]",
         schedule: "SweepSchedule",
     ) -> None:
         #: The whole-trace boundary law this is a row restriction of.
@@ -1064,7 +1067,7 @@ class SNMaskedBoundaryOperator(LinearOperator["FullField", "FullField"]):  # con
         return self.inner.is_adjointable
 
     def reflect_rows_inplace(
-        self, boundary_flux: "AngularBoundaryFlux", faces: "Iterable[str]",
+        self, boundary_flux: "AngularBoundaryFlux", faces: "Iterable[Face]",
     ) -> None:
         r"""In place, ADDITIVE, on :attr:`rows` only:
         ``bf[f][rows] += (B·bf)[f][rows]`` for each given face.
@@ -1108,8 +1111,8 @@ class SNMaskedBoundaryOperator(LinearOperator["FullField", "FullField"]):  # con
         if unknown:
             raise ValueError(
                 f"SNMaskedBoundaryOperator.reflect_rows_inplace: face(s) "
-                f"{sorted(unknown)} are not boundary faces of this mesh; "
-                f"available faces: {sorted(self.inner._face_operators)}."
+                f"{[str(face) for face in faces if face in unknown]} are not boundary faces of this mesh; "
+                f"available faces: {[face.name for face in sorted(self.inner._face_operators)]}."
             )
         selected = {
             face: self.rows[face]

@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Callable
 import numpy as np
 from scipy.sparse import csr_matrix
 
+from orpheus.geometry.face import Face
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.geometry.coord import CoordSystem
@@ -83,7 +84,7 @@ if TYPE_CHECKING:
     import sympy as sp
 
 
-_VACUUM_FACES_2D = {face: VACUUM_TAG for face in ("xmin", "xmax", "ymin", "ymax")}
+_VACUUM_FACES_2D = {face: VACUUM_TAG for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))}
 """The face roles of the 2-D manufactured boxes here: each manufactured solution is a
 product of ``sin(pi x / L_x)`` and ``sin(pi y / L_y)`` factors, which vanishes on
 all four faces, so the inflow the solution prescribes is vacuum, and the four faces carry the one
@@ -1638,12 +1639,12 @@ class SN2DCartesianLDStressMMSCase:
         # of (x, y) is fixed so ``_project_inflow_to_face_moments`` can evaluate
         # ψ_{n,g}(face, t) = (A + μ_x B + μ_y C)/W at transverse positions t.
         face_specs = {
-            "xmin": ("x", 0.0, ey, cy),
-            "xmax": ("x", Lx, ey, cy),
-            "ymin": ("y", 0.0, ex, cx),
-            "ymax": ("y", Ly, ex, cx),
+            Face(0, -1): ("x", 0.0, ey, cy),
+            Face(0, +1): ("x", Lx, ey, cy),
+            Face(1, -1): ("y", 0.0, ex, cx),
+            Face(1, +1): ("y", Ly, ex, cx),
         }
-        face_values: dict[str, np.ndarray] = {}
+        face_values: dict[Face, np.ndarray] = {}
         for face, (const_axis, const_val, t_edges, t_centres) in face_specs.items():
             n_t = len(t_centres)               # transverse cell count
             if n_face_moments == 1:
@@ -3396,8 +3397,8 @@ class SNSlabNonVacuumMMSCase:
         mu = self.quadrature.mu_x
         ng = self.n_groups
         N = len(mu)
-        face_values: dict[str, np.ndarray] = {}
-        for face, x_face in {"xmin": 0.0, "xmax": self.slab_length}.items():
+        face_values: dict[Face, np.ndarray] = {}
+        for face, x_face in {Face(0, -1): 0.0, Face(0, +1): self.slab_length}.items():
             vals = np.empty((N, ng))
             for g in range(ng):
                 vals[:, g] = (self.A(x_face, g) + mu * self.B(x_face, g)) / W
@@ -3675,7 +3676,7 @@ class SNSphericalNonVacuumMMSCase:
         A_R = float(self.A(np.array([R]))[0])
         B_R = float(self.B(np.array([R]))[0])
         vals = ((A_R + mu * B_R) / W)[:, None]        # (N, ng=1)
-        return {"xmax": vals}
+        return {Face(0, +1): vals}
 
 def build_sphere_nonvacuum_mms_case(
     sigma_t: float = 1.0,

@@ -42,6 +42,7 @@ from orpheus.sn.boundary.angular import (
     PartialCurrentOperator,
 )
 from tests.gates.numerics._euclidean_pairing import pair
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l0
 
@@ -57,9 +58,9 @@ _SEED = 20260804
 class _Lambertian:
     """The factored chain and its welded predecessor, on one face."""
 
-    def __init__(self, quad_name: str, ng: int = 3, face: str = "xmin") -> None:
+    def __init__(self, quad_name: str, ng: int = 3, face: str = Face(0, -1)) -> None:
         quad = _QUADRATURES[quad_name]()
-        self.trace = _Trace(quad, ("xmin", "xmax"), ng=ng)
+        self.trace = _Trace(quad, (Face(0, -1), Face(0, +1)), ng=ng)
         self.face = face
         self.gamma_plus = self.trace.tier(face, "outflow")
         self.gamma_minus = self.trace.tier(face, "inflow")

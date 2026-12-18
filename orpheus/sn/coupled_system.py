@@ -176,6 +176,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
+from orpheus.geometry.face import Face
 from orpheus.numerics.coupled_system import (
     CoupledField,
     CoupledOperator,
@@ -653,7 +654,7 @@ def build_within_group_system(
         levels=problem.radial_characteristic_levels,
     )
     B_b = RadialCharacteristicBoundaryOperator(
-        member_space, problem.bc["xmax"],
+        member_space, problem.bc[Face(0, +1)],
         levels=problem.radial_characteristic_levels,
     )
     march = RadialCharacteristicOperator(

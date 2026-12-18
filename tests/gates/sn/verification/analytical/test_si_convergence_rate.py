@@ -85,6 +85,7 @@ from orpheus.transport.fields import AngularSourceSink
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -216,10 +217,10 @@ def test_boundary_gs_recovers_reflective_2d_si():
             edges_x=edges, edges_y=edges,
             mat_map=np.zeros((nx, ny), dtype=int),
             face_roles={
-                "xmin": MirrorDeck(),
-                "xmax": MirrorDeck(),
-                "ymin": MirrorDeck(),
-                "ymax": MirrorDeck(),
+                Face(0, -1): MirrorDeck(),
+                Face(0, +1): MirrorDeck(),
+                Face(1, -1): MirrorDeck(),
+                Face(1, +1): MirrorDeck(),
             },
         )
 

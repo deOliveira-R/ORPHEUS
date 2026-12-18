@@ -117,6 +117,7 @@ from typing import TYPE_CHECKING, Optional, Protocol
 
 import numpy as np
 
+from orpheus.geometry.face import Face
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.coordinate_space import coordinates
 from orpheus.numerics.direct_sum import INTERIOR
@@ -274,7 +275,7 @@ class RadialCharacteristicOperator(LinearOperator["RadialCharacteristicField"]):
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         total_cross_section: "CrossSectionField",
         *,
         bulk_space: "FunctionSpace",
@@ -1079,7 +1080,7 @@ class RadialCharacteristicReconstruction(LinearOperator):  # concept: faces | ro
 
     def __init__(
         self,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         *,
         coord: "CoordSystem",
         angular_bulk_space: "TensorSpace",
@@ -1467,7 +1468,7 @@ def radial_characteristic_source_from_angular(
         # trace's most-inward (most negative μ) ordinate on the outer
         # face. Carrying meshes are 1-D curvilinear (R12a), whose one
         # boundary face is "xmax" (the pole r = 0 is not a face).
-        inflow_at_outer = np.asarray(boundary_trace.face_view("xmax"))
+        inflow_at_outer = np.asarray(boundary_trace.face_view(Face(0, +1)))
         for p in problem.radial_characteristic_levels:
             ords = np.asarray(level_indices[p])
             # ords is stored eta-ascending (the level's SORT
@@ -1594,7 +1595,7 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         self,
         emission_kernel: "_EmissionKernel",
         *,
-        field_space: "DirectSumSpace[DirectSumSpace[TensorSpace]] | None",
+        field_space: "DirectSumSpace[str, DirectSumSpace[str, TensorSpace]] | None",
         full_field_space: "DirectSumSpace",
         angular_bulk_space: "TensorSpace",
         angular_trace: "FunctionSpace",

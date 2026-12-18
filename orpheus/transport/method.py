@@ -100,11 +100,13 @@ from __future__ import annotations
 from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar, Generic, Protocol, TypeVar, runtime_checkable
 
-from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, face_labels
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, box_of_axes, face_labels
 from orpheus.transport.boundary_conditions import FaceSite, bind
 from orpheus.transport.mesh.material_mesh import MaterialMesh, conditions_key
 
 if TYPE_CHECKING:
+    from orpheus.geometry.face import Face
     from collections.abc import Mapping
 
     from orpheus.geometry.deck import DeckTransformation
@@ -159,7 +161,7 @@ class TransportMethod(Protocol[OpT_co]):  # concept: hub | role: interface | kin
     boundary_realizers: ClassVar["RealizerTable"]
 
     @property
-    def bc(self) -> "Mapping[str, OpT_co]":
+    def bc(self) -> "Mapping[Face, OpT_co]":
         """Per-face REALIZED boundary operators, keyed by face name.
 
         Built at construction by :func:`realize_boundary` over the faces of the binding that carry a trace: the
@@ -168,7 +170,7 @@ class TransportMethod(Protocol[OpT_co]):  # concept: hub | role: interface | kin
         """
         ...
 
-    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: str) -> OpT_co:
+    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> OpT_co:
         """Realize one declaration on one face with a trace: the per-method arm.
 
         The shared :func:`realize_boundary` body owns the face loop and the choice of the declaration (a deck, or the
@@ -177,7 +179,7 @@ class TransportMethod(Protocol[OpT_co]):  # concept: hub | role: interface | kin
         """
         ...
 
-    def face_site(self, face: str) -> "FaceSite":
+    def face_site(self, face: "Face") -> "FaceSite":
         """Where ``face`` sits (its name, the carrier's coordinate system and dimension): the admission table's site key.
 
         Computable from the carrier alone, before any method space exists, so the type- and site-level admission of a face
@@ -223,8 +225,8 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
     realize is a closure over the cell volumes (CP), a track-linking rule (MoC) or a wrap marker (MC), built from the mesh itself, so
     the mesh is the *method space* the realizer table receives. Until this base existed the three heads spelled, identically, the
     same three things: the step ``axes_from_legacy_mesh``, then :func:`~orpheus.transport.boundary_conditions.bind`, then
-    :func:`realize_boundary`; the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, whose dimension is the
-    length of the axis tuple, 1 here); and the per-face hook that hands ``self`` to the table. A change to any of the three (a field
+    :func:`realize_boundary`; the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, its orbit space and its box read from
+    the axis tuple); and the per-face hook that hands ``self`` to the table. A change to any of the three (a field
     on ``FaceSite``, a second carrier) edited three copies; it edits this class.
 
     A subclass declares its realizer table as the class variable ``boundary_realizers`` and calls :meth:`_bind_and_realize` once its
@@ -238,7 +240,7 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
     mesh: Mesh1D
     axes: tuple["Axis1D", ...]
     binding: "Binding"
-    bc: dict[str, OpT]
+    bc: "dict[Face, OpT]"
     boundary_realizers: ClassVar["RealizerTable"]
 
     def _bind_and_realize(self, mesh: Mesh1D, conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]") -> None:
@@ -247,16 +249,16 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
         self.binding = bind(mesh, conditions)
         self.bc = realize_boundary(self)
 
-    def face_site(self, face: str) -> FaceSite:
-        """Where ``face`` sits: its name, the mesh's coordinate system and the axis count (the table's site key)."""
-        return FaceSite(face, self.mesh.coord, len(self.axes))
+    def face_site(self, face: "Face") -> FaceSite:
+        """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key)."""
+        return FaceSite(face, orbit_space_of(self.mesh.coord, len(self.axes)), box_of_axes(self.axes))
 
-    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: str) -> OpT:
+    def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> OpT:
         """Realize one declaration on ``face``: the arm of the shared :func:`realize_boundary` body, the mesh being the method space."""
         return self.boundary_realizers.realize(role, self.face_site(face), self)
 
 
-def realize_boundary(method: "TransportMethod[OpT]") -> dict[str, OpT]:
+def realize_boundary(method: "TransportMethod[OpT]") -> "dict[Face, OpT]":
     r"""Realize a method-mesh's binding into per-face operators: the ONE generic body behind every method-mesh's ``bc`` table.
 
     Replaces ``resolve_boundary_conditions`` and its tag-to-law parse. For each face of ``method.binding`` (inventory order):
@@ -275,8 +277,8 @@ def realize_boundary(method: "TransportMethod[OpT]") -> dict[str, OpT]:
 
     Returns
     -------
-    dict[str, OpT]
-        Face name to the method's realized operator, in the method's own operator type.
+    dict[Face, OpT]
+        Face to the method's realized operator, in the method's own operator type.
 
     Raises
     ------
@@ -284,8 +286,8 @@ def realize_boundary(method: "TransportMethod[OpT]") -> dict[str, OpT]:
         A declaration the method's table does not admit on its face (the refusal carries the admission and the face).
     """
     table, binding = method.boundary_realizers, method.binding
-    traced = {label.face_name for label in face_labels(method.axes)}
-    realized: dict[str, OpT] = {}
+    traced = set(face_labels(method.axes))
+    realized: dict[Face, OpT] = {}
     for face in binding.faces:
         declared = binding.decks[face] if face in binding.decks else binding.condition_of(face)
         if face in traced:

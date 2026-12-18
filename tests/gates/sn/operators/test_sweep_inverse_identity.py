@@ -45,6 +45,7 @@ from tests.gates.sn.operators._full_space_states import (
     zero_source_composite as _zero_source_composite,
 )
 from tests.gates._coupled_labels import hub_labels
+from orpheus.geometry.face import Face
 
 pytestmark = [
     pytest.mark.foundation,
@@ -268,7 +269,7 @@ class TestSweepInverseIdentity:
         # quadrature directly — the monkeypatched selector is the
         # production read under mutation)
         mu = np.asarray(problem.quad.mu_x)
-        rows = {"xmin": np.flatnonzero(mu < 0), "xmax": np.flatnonzero(mu > 0)}
+        rows = {Face(0, -1): np.flatnonzero(mu < 0), Face(0, +1): np.flatnonzero(mu > 0)}
         for face, out_rows in rows.items():
             boundary.face_view(face)[out_rows] = 1.0
         rhs = FullField(

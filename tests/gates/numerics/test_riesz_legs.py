@@ -71,6 +71,8 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import declared_mod_kernel
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 
 # ── fixtures ──────────────────────────────────────────────────────────────
@@ -330,8 +332,8 @@ def _trace_space(quadrature: Quadrature) -> TensorSpace:
 
     positions = np.zeros((3, 2))
     positions[:, 1] = np.arange(3)
-    face = FaceSpec("xmin", (3,), np.ones(3), positions)
-    return trace_space((face,), quadrature, g.hand_energy_factor(2)).summand("xmin")
+    face = FaceSpec(Face(0, -1), (3,), np.ones(3), positions, space=hand_orbit_space(np.asarray(positions).shape[1]))
+    return trace_space((face,), quadrature, g.hand_energy_factor(2)).summand(Face(0, -1))
 
 
 #: ``level_symmetric`` has NO tangential ordinate, ``product`` has many —

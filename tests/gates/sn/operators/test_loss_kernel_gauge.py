@@ -771,6 +771,7 @@ def test_a_quadrature_not_closed_under_a_mirror_is_REFUSED():
         face_labels=mesh.face_labels,
         bc=mesh.bc,
         reflective_axes=mesh.reflective_axes,
+        orbit_space=mesh.orbit_space,
     )
     with pytest.raises(ValueError, match="not closed under the axis-0 mirror"):
         _reflection_orbits(broken)  # type: ignore[arg-type]  # deliberate stub

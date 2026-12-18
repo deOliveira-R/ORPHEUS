@@ -162,3 +162,5 @@ tests/gates/derivations/test_body_forms.py
 tests/gates/derivations/test_body_forms_agree.py
 tests/gates/derivations/test_body_forms_directions.py
 tests/gates/derivations/test_body_forms_lines.py
+tests/gates/cross_method/w1/test_face_door.py
+tests/gates/cross_method/w1/test_rz_frame.py

@@ -18,7 +18,7 @@
   :class:`MirrorDeck` and :class:`TranslationDeck`; :mod:`~orpheus.geometry.colouring`: the stabiliser of a
   layered geometry's fundamental domain.
 * :mod:`~orpheus.geometry.face`: the typed :class:`~orpheus.geometry.face.Face`, an axis index and an
-  outward sign; :mod:`~orpheus.geometry.faces`: the boundary-face naming bijection, delegating to it
+  outward sign, whose :meth:`~orpheus.geometry.face.Face.parse` is the one door from a face name to a face
   (the axis letters themselves live in :mod:`~orpheus.geometry.coord`).
 
 The last three moved down from :mod:`orpheus.numerics` at layer DAG WP-B
@@ -43,10 +43,8 @@ from .deck import (
     TranslationDeck,
     admitted_decks,
     check_pairings_close,
-    mirror_motion,
     pairing_of,
     parse_face_role,
-    translation_motion,
 )
 from .coord import AngularChart, CoordSystem, MeasureCoordinate, compute_areas_1d, compute_volumes_2d
 from .structured_geometry import StructuredGeometry
@@ -55,6 +53,7 @@ from .transformation import (
     Permutation,
     RigidMotion,
     close_group,
+    mirror_motion,
 )
 
 __all__ = [
@@ -86,5 +85,4 @@ __all__ = [
     "mirror_motion",
     "pairing_of",
     "parse_face_role",
-    "translation_motion",
 ]

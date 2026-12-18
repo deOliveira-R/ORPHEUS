@@ -69,7 +69,7 @@ Between R2 of #434 (2026-09-03) and S5 those lived in a separate
 ``invariance`` module, above ``measure``, which imported it back: a cycle the
 concept-order gate held as pending.  This module imports, from orpheus, only
 :mod:`orpheus.geometry.transformation`, :mod:`orpheus.geometry.deck`,
-:mod:`orpheus.geometry.faces` (the axis letters), :mod:`orpheus.values.content` (the
+:mod:`orpheus.geometry.coord` (the axis letters), :mod:`orpheus.values.content` (the
 content identity of a group) and
 :mod:`~orpheus.geometry.roots_of_unity` — a numpy-only leaf (`[M]`
 2026-10-22: its imports are ``numpy`` and ``numpy.typing``), and it must STAY
@@ -128,12 +128,12 @@ from orpheus.geometry.transformation import (
     Permutation,
     RigidMotion,
     close_group as _close_rigid_motions,
+    mirror_motion,
 )
 
 from orpheus.values.content import ContentIdentity
 
-from .deck import mirror_motion
-from .faces import AXIS_INDEX, AXIS_NAMES
+from .coord import AXIS_INDEX, AXIS_NAMES
 from .roots_of_unity import roots_of_unity
 
 

@@ -67,6 +67,7 @@ from tests.gates.transport._transfer_oracles import on_basis
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -133,7 +134,7 @@ class TestRealizedPrescribedInflowCapabilities:
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.uniform(2.5)},
         )
-        op = sn.bc["xmin"]
+        op = sn.bc[Face(0, -1)]
         if not isinstance(op, ZeroMap):
             pytest.fail(f"a pure-inflow face must realize to a ZeroMap, got {type(op).__name__}")
         return op

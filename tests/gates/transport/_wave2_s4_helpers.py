@@ -20,6 +20,8 @@ gates that span the three tables moved to ``tests/gates/cross_method/``. What st
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 import contextlib
 import io
 import types
@@ -28,6 +30,7 @@ from typing import Any
 
 from orpheus.transport import boundary_conditions
 from tests.gates.transport import _carry_cases as carry
+from orpheus.geometry.face import Face
 
 
 def bc() -> types.ModuleType:
@@ -42,13 +45,13 @@ def site(label: str) -> Any:
     B = bc()
     match label:
         case "CART_XMIN":
-            return B.FaceSite("xmin", CoordSystem.CARTESIAN, 1)
+            return hand_face_site(Face(0, -1), CoordSystem.CARTESIAN, 1)
         case "CART_XMAX" | "CART":
-            return B.FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+            return hand_face_site(Face(0, +1), CoordSystem.CARTESIAN, 1)
         case "RAD_OUTER":
-            return B.FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, +1), CoordSystem.CYLINDRICAL, 1)
         case "RAD_INNER":
-            return B.FaceSite("xmin", CoordSystem.CYLINDRICAL, 1)
+            return hand_face_site(Face(0, -1), CoordSystem.CYLINDRICAL, 1)
     raise ValueError(label)
 
 

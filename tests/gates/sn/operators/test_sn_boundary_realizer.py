@@ -32,6 +32,8 @@ or a gate of the new tree owns it):
 
 from __future__ import annotations
 
+from tests.gates._face_site import hand_face_site
+
 from fractions import Fraction
 from typing import NamedTuple
 
@@ -40,7 +42,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.geometry.transformation import Permutation
 from orpheus.numerics.elementary_operators import PermutationOperator
 from orpheus.numerics.operator import IdentityOperator, OperatorSum, TensorProductOperator, ZeroMorphism
@@ -48,13 +50,14 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realized_operators import RankOneReemission, ScaledOrdinatePermutation, ZeroMap, _crossing
 from orpheus.sn.boundary.realizer import SN_REALIZERS
 from orpheus.sn.mesh.method_space import SNMethodSpace
-from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, RefusalAxis, WallCondition
+from orpheus.transport.boundary_conditions import BoundaryRefused, FaceSite, Realized, RefusalAxis, WallCondition
 from tests._harness.float_bounds import gamma
 from tests._harness.references import mirror_partner_indices
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.trace import face_form_weights
 from tests.gates.sn._test_helpers import face_method_space, face_trace
 from tests.gates.numerics._euclidean_pairing import pair
+from orpheus.geometry.face import Face
 
 
 class _On(NamedTuple):
@@ -64,14 +67,14 @@ class _On(NamedTuple):
     face: str
 
 
-def _on(quadrature, face: str, faces=("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> _On:
+def _on(quadrature, face: str, faces=(Face(0, -1), Face(0, +1)), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> _On:
     return _On(face_method_space(quadrature, faces=faces, ng=ng, cell_shape=cell_shape), face)
 
 
 def _realize(declared, on: _On, face: str | None = None):
     """The face operator of ``declared`` on ``face`` (default: ``on.face``), through the door a problem uses."""
     face = face if face is not None else on.face
-    site = FaceSite(face, CoordSystem.CARTESIAN, 1 + face_normal(face)[0])
+    site = hand_face_site(face, CoordSystem.CARTESIAN, 1 + face.axis)
     return SN_REALIZERS.realize(declared, site, on.space)
 
 
@@ -144,7 +147,7 @@ class TestRealizeVacuum:
 
     def test_lebedev17_xmin_is_the_zero_map_onto_gamma_minus(self):
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmin", ng=4, cell_shape=(2,))  # xmin: outward normal -x, inflow is mu_x > 0
+        space = _on(quad, Face(0, -1), ng=4, cell_shape=(2,))  # xmin: outward normal -x, inflow is mu_x > 0
         rng = np.random.default_rng(42)
         psi = rng.uniform(0.5, 2.0, size=(quad.n_ordinates, 4, 2))
         op = _realize(WallCondition.vacuum(), space)
@@ -158,7 +161,7 @@ class TestRealizeVacuum:
 
     def test_lebedev17_ymax_is_the_zero_map_onto_gamma_minus(self):
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "ymax", faces=("xmin", "xmax", "ymin", "ymax"), ng=3)
+        space = _on(quad, Face(1, +1), faces=(Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)), ng=3)
         # An independent spelling of the face's orientation: Omega.n_ymax = +mu_y, so inflow <=> mu_y < 0.
         np.testing.assert_array_equal(_inflow(space), np.flatnonzero(quad.mu_y < 0.0))
         psi = np.arange(quad.n_ordinates * 3, dtype=float).reshape(quad.n_ordinates, 3)
@@ -171,7 +174,7 @@ class TestRealizeVacuum:
         :math:`\Gamma_+`, both derived from the DECLARED pair. Relying on the endomorphic ``0.0 * x`` echo would be wrong in
         principle and merely lucky in practice (the shapes coincide on every reachable fixture)."""
         quad = Quadrature.gauss_legendre(8)
-        space = _on(quad, "xmin", ng=3)
+        space = _on(quad, Face(0, -1), ng=3)
         op = _realize(WallCondition.vacuum(), space)
         assert isinstance(op.inner, ZeroMorphism)
         np.testing.assert_array_equal(op.apply(np.ones((_outflow(space).size, 3))), np.zeros((_inflow(space).size, 3)))
@@ -180,7 +183,7 @@ class TestRealizeVacuum:
     @pytest.mark.parametrize("spelling", [WallCondition.specular(0.0), WallCondition.white(0.0)], ids=["specular(0)", "white(0)"])
     def test_a_wall_of_zero_weight_is_the_same_zero_map(self, spelling):
         """``specular(0.0)`` and ``white(0.0)`` ARE ``vacuum()`` (one value), so they realize the ``ZeroMap``, not a zero-scaled kernel."""
-        space = _on(Quadrature.gauss_legendre(8), "xmax")
+        space = _on(Quadrature.gauss_legendre(8), Face(0, +1))
         assert _realize(spelling, space) == _realize(WallCondition.vacuum(), space)
 
 
@@ -201,7 +204,7 @@ class TestRealizeSpecular:
         against the reference (``algebra-of-record`` structural independence).
         """
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmin")
+        space = _on(quad, Face(0, -1))
         rng = np.random.default_rng(7)
         psi = rng.uniform(-1.0, 1.0, size=(quad.n_ordinates, 5, 3))
         expected = psi[mirror_partner_indices(quad, "x")][_inflow(space)]
@@ -216,7 +219,7 @@ class TestRealizeSpecular:
         TYPE-VISIBLE on this object, since a revert to the full-``N`` permutation would keep every structural claim green.
         """
         quad = Quadrature.level_symmetric(4)
-        space = _on(quad, "xmin")
+        space = _on(quad, Face(0, -1))
         op = _realize(WallCondition.specular(1.0), space)
         assert isinstance(op, ScaledOrdinatePermutation) and op.permutes_ordinates and op.return_fraction == 1.0
         assert isinstance(op.inner, TensorProductOperator) and len(op.inner.ops) == 2
@@ -226,7 +229,7 @@ class TestRealizeSpecular:
     def test_specular_partial_weight_matches_hand_computed(self):
         """At weight 0.7 the realized op output equals ``0.7 * psi[mirror_partner][inflow]`` bit-exactly."""
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmin")
+        space = _on(quad, Face(0, -1))
         rng = np.random.default_rng(9)
         psi = rng.uniform(-1.0, 1.0, size=(quad.n_ordinates, 5))
         expected = 0.7 * psi[mirror_partner_indices(quad, "x")][_inflow(space)]
@@ -235,7 +238,7 @@ class TestRealizeSpecular:
     def test_specular_partial_weight_returns_scaled_tensor_product(self):
         """At weight != 1 the specular wall's operator is ``alpha * TP`` (the one-term combination), TP the 2-factor product."""
         quad = Quadrature.level_symmetric(4)
-        space = _on(quad, "xmin")
+        space = _on(quad, Face(0, -1))
         alpha, tp = _scaled_parts(_realize(WallCondition.specular(0.5), space).inner)
         assert alpha == 0.5
         assert isinstance(tp, TensorProductOperator) and len(tp.ops) == 2
@@ -250,7 +253,7 @@ class TestRealizeSpecular:
         with itself; the old spelling ``B(B(x))`` worked only while the law was a square endomorphism of the whole face.)
         """
         quad = Quadrature.gauss_legendre(n_ordinates=8)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         x = np.random.default_rng(7).standard_normal((int(_outflow(space).size), 2))
         op = _realize(WallCondition.specular(0.7), space)
         np.testing.assert_allclose(op.apply_transpose(op.apply(x)), 0.7 ** 2 * x, rtol=1e-13, atol=1e-14)
@@ -267,7 +270,7 @@ class TestRealizeSpecular:
         quad = Quadrature.product(n_mu=4, n_phi=5)
         for declared in (WallCondition.specular(1.0), MirrorDeck()):
             with pytest.raises(BoundaryRefused, match="no ordinate pairing about axis") as info:
-                _realize(declared, _on(quad, "xmin"))
+                _realize(declared, _on(quad, Face(0, -1)))
             assert info.value.admission.axis is RefusalAxis.ANGULAR_RESOLUTION
 
     def test_a_pairing_needs_a_bijection_between_the_half_traces(self):
@@ -278,7 +281,7 @@ class TestRealizeSpecular:
         exercised on the crossing check itself with two half-traces of different rules.
         """
         small, large = Quadrature.gauss_legendre(4), Quadrature.gauss_legendre(8)
-        outflow, inflow = face_method_space(small).kept("xmax", "outflow"), face_method_space(large).kept("xmax", "inflow")
+        outflow, inflow = face_method_space(small).kept(Face(0, +1), "outflow"), face_method_space(large).kept(Face(0, +1), "inflow")
         with pytest.raises(ValueError, match=r"BIJECTION"):
             _crossing(Permutation.identity(8), outflow, inflow, "probe")
 
@@ -301,7 +304,7 @@ class TestRealizeWhite:
         r"""At weight 1 the realized op bit-matches :func:`lambertian_reference` (the closed form, divisor the inflow mass: bit-equal
         to the outflow sum on every registry rule, the census of ``test_realized_boundary.py``)."""
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         rng = np.random.default_rng(123)
         psi_out = rng.uniform(0.0, 2.0, size=(quad.n_ordinates, 5, 3))[_outflow(space)]
         got = _realize(WallCondition.white(1.0), space).apply(psi_out)
@@ -311,7 +314,7 @@ class TestRealizeWhite:
     def test_white_unit_weight_returns_tensor_product(self):
         """At weight 1 the derived operator is a 2-factor product ``(the Lambertian chain, IdentityOperator)``."""
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         op = _realize(WallCondition.white(1.0), space)
         assert isinstance(op, RankOneReemission) and not op.permutes_ordinates and op.return_fraction == 1.0
         assert isinstance(op.inner, TensorProductOperator) and len(op.inner.ops) == 2
@@ -320,7 +323,7 @@ class TestRealizeWhite:
 
     def test_white_partial_weight_returns_scaled_tensor_product(self):
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         alpha, tp = _scaled_parts(_realize(WallCondition.white(0.3), space).inner)
         assert alpha == 0.3
         assert isinstance(tp, TensorProductOperator) and len(tp.ops) == 2 and isinstance(tp.ops[1], IdentityOperator)
@@ -330,7 +333,7 @@ class TestRealizeWhite:
         r"""At weight 0.3 the output equals ``0.3 * lambertian_reference`` within ``nulp = 4``: ``(0.3 * TP).apply`` scales the
         inner output from the outside, the hand-computed product may differ by one ULP under IEEE-754 non-associativity."""
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         psi_out = np.random.default_rng(11).uniform(0.0, 2.0, size=(quad.n_ordinates, 4))[_outflow(space)]
         np.testing.assert_array_almost_equal_nulp(
             _realize(WallCondition.white(0.3), space).apply(psi_out), 0.3 * lambertian_reference(quad, "x", +1, psi_out, space), nulp=4,
@@ -340,13 +343,13 @@ class TestRealizeWhite:
         r"""A ``z`` face on a 1-D Gauss-Legendre rule is a RANK MISMATCH between the face and the cubature, and says so where the
         trace is built (the face-angular factor of ``trace_space``, which reads the face's direction cosines), before any realizer runs."""
         with pytest.raises(ValueError, match="requires genuine mu_z"):
-            face_method_space(Quadrature.gauss_legendre(8), faces=("zmin", "zmax")).trace
+            face_method_space(Quadrature.gauss_legendre(8), faces=(Face(2, -1), Face(2, +1))).trace
 
     def test_every_face_of_a_box_realizes_over_its_own_outflow(self):
         r"""Positive control for the retired orientation guard: each of the four 2-D faces realizes the Lambertian, and the kernel's
         domain is THAT face's :math:`\Gamma_+` (the hemisphere is derived from the face name, so no mismatch is spellable)."""
         quad = Quadrature.level_symmetric(4)
-        faces = ("xmin", "xmax", "ymin", "ymax")
+        faces = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
         for face in faces:
             space = _on(quad, face, faces=faces)
             op = _realize(WallCondition.white(1.0), space)
@@ -370,7 +373,7 @@ class TestRealizeTheWeightedWalls:
 
     @staticmethod
     def _space(n_ord: int = 8):
-        return _on(Quadrature.gauss_legendre(n_ord), "xmax")
+        return _on(Quadrature.gauss_legendre(n_ord), Face(0, +1))
 
     def test_weight_one_is_the_bare_kernel_product_and_a_partial_weight_the_scaled_one(self):
         space = self._space()
@@ -411,14 +414,14 @@ class TestRealizeTranslation:
         identity.
         """
         quad = Quadrature.lebedev(17)
-        space = _on(quad, "xmin")
+        space = _on(quad, Face(0, -1))
         op = _realize(TranslationDeck(), space)
-        assert isinstance(op, ScaledOrdinatePermutation) and not op.permutes_ordinates and op.domain_face == "xmax"
+        assert isinstance(op, ScaledOrdinatePermutation) and not op.permutes_ordinates and op.domain_face == Face(0, +1)
         angular, group = op.inner.ops
         assert isinstance(op.inner, TensorProductOperator) and isinstance(angular, PermutationOperator) and isinstance(group, IdentityOperator)
         method = space.space
-        assert op.domain == method.outflow("xmax") and op.codomain == method.inflow("xmin")
-        n_domain = np.asarray(method.half_range("xmax").outflow.indices).size
+        assert op.domain == method.outflow(Face(0, +1)) and op.codomain == method.inflow(Face(0, -1))
+        n_domain = np.asarray(method.half_range(Face(0, +1)).outflow.indices).size
         assert n_domain != quad.n_ordinates
         psi = np.random.default_rng(3).uniform(-1.0, 1.0, size=(n_domain, 5))
         np.testing.assert_array_equal(op.apply(psi), psi)
@@ -455,7 +458,7 @@ class TestTheRealizedFaceIsMETRICCorrect:
     @staticmethod
     def _realized(key, n_ordinates=8):
         quad = Quadrature.gauss_legendre(n_ordinates=n_ordinates)
-        space = _on(quad, "xmax")
+        space = _on(quad, Face(0, +1))
         return _realize(TestTheRealizedFaceIsMETRICCorrect._DECLARED[key](), space), quad
 
     @pytest.mark.parametrize("key", sorted(_DECLARED))
@@ -544,7 +547,7 @@ class TestVacuumRealizesOnTheTrace:
     """
 
     @pytest.mark.catches("ERR-041")
-    @pytest.mark.parametrize("face", ["xmin", "xmax"])
+    @pytest.mark.parametrize("face", [Face(0, -1), Face(0, +1)])
     def test_the_zero_map_runs_outflow_to_inflow_of_its_own_face(self, face):
         """Positive control and the ERR-041 realizer-side catcher: the realized vacuum's domain is the face's outflow space and its
         codomain the face's inflow space, and the codomain holds exactly the written-out incoming ordinates (``mu_x > 0`` through
@@ -557,7 +560,7 @@ class TestVacuumRealizesOnTheTrace:
         method = on.space
         assert op.domain == method.outflow(face)
         assert op.codomain == method.inflow(face)
-        incoming = np.flatnonzero(quad.mu_x > 0.0) if face == "xmin" else np.flatnonzero(quad.mu_x < 0.0)
+        incoming = np.flatnonzero(quad.mu_x > 0.0) if face == Face(0, -1) else np.flatnonzero(quad.mu_x < 0.0)
         np.testing.assert_array_equal(np.asarray(on.space.kept(face, "inflow").indices), incoming)
         np.testing.assert_array_equal(_inflow(on), incoming)
 
@@ -566,16 +569,27 @@ class TestVacuumRealizesOnTheTrace:
         [(WallCondition.vacuum(), KeyError), (WallCondition.white(0.5), KeyError), (WallCondition.specular(1.0), KeyError)],
         ids=["vacuum", "white", "specular"],
     )
-    def test_unknown_face_name_is_refused_at_realize(self, declared, refusal):
+    def test_unknown_face_is_refused_at_realize(self, declared, refusal):
         """A face the trace does not hold is refused by the realizer itself, at ``realize``, whatever the declaration, with the holder's one ``KeyError``
         sentence (``SNMethodSpace.half_range``: "Unknown face"): the vacuum and white arms read the face from the method space, and the specular arm looks
-        the face up in the holder before it parses the face's label (it parsed first and met ``face_normal``'s ``ValueError``; qa-A A6). The site is built by hand, not through ``face_normal``, which would refuse ``"right"`` itself before the realizer
-        runs. Positive control: a known face realizes. Mutation (`[M]` 2026-10-24, in-process): ``ZeroMap.__post_init__`` made a no-op reddens
+        the face up in the holder before it builds the face's mirror (it parsed first and met ``face_normal``'s ``ValueError``; qa-A A6). The face is ``ymax``,
+        a face of the 2-D Cartesian site that the slab trace does not hold (a name in place of a face is refused earlier, by the one
+        misuse check ``require_face``, and is not this test's input). Positive control: a known face realizes. Mutation (`[M]` 2026-10-24, in-process): ``ZeroMap.__post_init__`` made a no-op reddens
         the vacuum case."""
-        on = _on(Quadrature.gauss_legendre(8), "xmax")
+        on = _on(Quadrature.gauss_legendre(8), Face(0, +1))
         assert _realize(declared, on) is not None
         with pytest.raises(refusal, match="Unknown face"):
-            SN_REALIZERS.realize(declared, FaceSite("right", CoordSystem.CARTESIAN, 1), on.space)
+            SN_REALIZERS.realize(declared, hand_face_site(Face(1, +1), CoordSystem.CARTESIAN, 2), on.space)
+
+    def test_a_specular_chain_on_a_face_the_trace_does_not_hold_is_refused_at_admit(self):
+        """The specular chain's admission looks the face up in the holder before it builds the face's mirror, so a face the
+        trace does not hold (``ymax`` of a 2-D site on the slab trace) is the holder's ``KeyError`` at ``admit``, not an
+        admission. Without the lookup the mirror certifies on the slab rule and ``admit`` answers ``Realized``
+        (`[M]` 2026-12-18, the lookup cut in process). Positive control: the traced face admits."""
+        on = _on(Quadrature.gauss_legendre(8), Face(0, +1))
+        assert isinstance(SN_REALIZERS.admit(WallCondition.specular(1.0), hand_face_site(Face(0, +1), CoordSystem.CARTESIAN, 1), on.space), Realized)
+        with pytest.raises(KeyError, match="Unknown face"):
+            SN_REALIZERS.admit(WallCondition.specular(1.0), hand_face_site(Face(1, +1), CoordSystem.CARTESIAN, 2), on.space)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -616,8 +630,8 @@ class TestFacePackingOrderIsBookkeeping:
     """
 
     _QUADS = {
-        "gauss_legendre(8)": (lambda: Quadrature.gauss_legendre(n_ordinates=8), ("xmin", "xmax"), ("xmax", "xmin")),
-        "product(4,4)": (lambda: Quadrature.product(n_mu=4, n_phi=4), ("xmin", "xmax", "ymin", "ymax"), ("ymin", "xmax", "xmin", "ymax")),
+        "gauss_legendre(8)": (lambda: Quadrature.gauss_legendre(n_ordinates=8), (Face(0, -1), Face(0, +1)), (Face(0, +1), Face(0, -1))),
+        "product(4,4)": (lambda: Quadrature.product(n_mu=4, n_phi=4), (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)), (Face(1, -1), Face(0, +1), Face(0, -1), Face(1, +1))),
     }
     _DECLARED = {
         "specular": lambda: WallCondition.specular(1.0),
@@ -649,7 +663,7 @@ class TestFacePackingOrderIsBookkeeping:
         arithmetic changed, so any drift at all is a packing dependence leaking into the math."""
         factory, forward, reversed_ = self._QUADS[quad_name]
         quad = factory()
-        op_a, op_b = (_realize(self._DECLARED[key](), _On(_packed_method(quad, faces), "xmax")) for faces in (forward, reversed_))
+        op_a, op_b = (_realize(self._DECLARED[key](), _On(_packed_method(quad, faces), Face(0, +1))) for faces in (forward, reversed_))
         rng = np.random.default_rng(20260807)
         x = rng.standard_normal(op_a.domain.shape)
         y = rng.standard_normal(op_a.codomain.shape)

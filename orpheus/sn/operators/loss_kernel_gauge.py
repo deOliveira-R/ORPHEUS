@@ -217,7 +217,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
-from orpheus.geometry.faces import face_normal
 from orpheus.numerics.direct_sum import BULK, TRACE
 from orpheus.numerics.fredholm import PredictedKernel
 from orpheus.numerics.kernel_projection_gauge import KernelSummand, diagonal_metric
@@ -588,12 +587,13 @@ def _reflection_orbits(
     """
     mu = _direction_cosines(problem)
     reflective = problem.reflective_axes
+    column_of = problem.orbit_space.section.direction  # a mesh axis's column of R^3: the section's, never the axis index
     node_of = {tuple(np.round(row, 10)): n for n, row in enumerate(mu)}
 
     partners: dict[int, NDArray] = {}
     for axis in reflective:
         mirrored = mu.copy()
-        mirrored[:, axis] *= -1.0
+        mirrored[:, column_of(axis)] *= -1.0
         found = np.array(
             [node_of.get(tuple(np.round(row, 10)), -1) for row in mirrored],
             dtype=np.intp,
@@ -609,7 +609,7 @@ def _reflection_orbits(
         partners[axis] = found
 
     # An axis whose cosine is tangential (exactly zero) for the orbit's representative leaves its active set ``S``.
-    tangential = {axis: set(half_range(problem.quad, axis).tangential.indices) for axis in reflective}
+    tangential = {axis: set(half_range(problem.quad, column_of(axis)).tangential.indices) for axis in reflective}
     seen = np.zeros(mu.shape[0], dtype=bool)
     orbits: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
     for start in range(mu.shape[0]):
@@ -736,14 +736,15 @@ def _block_support(
     stubs: list[tuple[int, int, float, NDArray, tuple[int, ...], NDArray]] = []
     measures = {spec.key: np.asarray(spec.measure, dtype=float) for spec in problem.faces}
     positions = np.arange(layout.total_size, dtype=np.intp)  # the trace's flat positions: a block's own are its view of them
-    for face_name, slot in layout.blocks.items():
-        axis, sign = face_normal(face_name)
+    for face in problem.angular_trace.summand_labels:
+        slot = layout.blocks[face]
+        axis, sign = face.axis, face.sign
         if axis not in active:
             continue
         transverse = tuple(spatial[c] for c in range(ndim) if c != axis)
         if tuple(slot.shape[2:]) != transverse:
             raise ValueError(
-                f"face {face_name!r} has slot shape {slot.shape}, whose "
+                f"face {face} has slot shape {slot.shape}, whose "
                 f"trailing axes {tuple(slot.shape[2:])} are not the transverse "
                 f"cell counts {transverse}. A multi-moment closure carries an "
                 f"extra trailing axis — but such a closure DAMPS the face mode, "
@@ -757,7 +758,7 @@ def _block_support(
             # k = 0 at the min face, k = n_axis at the max face.
             k = 0 if sign < 0 else spatial[axis]
             stubs.append((axis, ordinate, 1.0 if k % 2 == 0 else -1.0,
-                          absolute, transverse, measures[face_name]))
+                          absolute, transverse, measures[face]))
 
     if not raw:
         return np.empty(0, dtype=np.intp), ()
@@ -813,6 +814,7 @@ def _block_generators(
         return indices, np.zeros((0, 0))
 
     mu = _direction_cosines(problem)
+    column_of = problem.orbit_space.section.direction  # a mesh axis's column of R^3: the section's
     spatial = tuple(int(n) for n in problem.spatial_shape)
     checkers = {axis: _transverse_checker(problem, axis) for axis in active}
     generators = _pair_generators(spatial, active, int(problem.ndim))
@@ -835,7 +837,7 @@ def _block_generators(
             if array is None:
                 continue
             phi = (place.sawtooth_sign * array * checkers[place.axis]
-                   / (abs(mu[place.ordinate, place.axis]) * place.measure))
+                   / (abs(mu[place.ordinate, column_of(place.axis)]) * place.measure))
             columns[place.rows, column] = phi.ravel()
 
     return indices, columns
@@ -867,7 +869,8 @@ def _balance_weights(problem: "SNProblem") -> NDArray:
     trace = problem.angular_trace
     method = problem.method_space
     weights = np.zeros(trace.n_coordinates)
-    for face, slot in trace.layout.blocks.items():
+    for face in trace.summand_labels:
+        slot = trace.layout.blocks[face]
         covector = oriented_current_covector(method.net_current(face))  # the oriented current as a covector: (Omega.n_f) w_n A_f
         weights[slot.region] = -np.asarray(covector.values).reshape(-1)
     return np.concatenate([np.ravel(bulk), weights])

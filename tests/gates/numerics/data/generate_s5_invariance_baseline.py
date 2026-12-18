@@ -35,7 +35,7 @@ moved verdict), ``is_invariant_under`` for every candidate (finite and continuou
 certificate's permutations (``indices`` of each element, in the realization's element
 order) or ``None`` for every FINITE candidate, ``singular_set_under`` where a
 certificate exists, ``symmetry_groups`` under both methods, ``ordinate_permutation``
-for the 3-D x/y/z mirrors (``geometry.deck.mirror_motion``, the motion
+for the 3-D x/y/z mirrors (``geometry.transformation.mirror_motion``, the motion
 every specular face uses) plus the pole deck, which is the x mirror again (``MirrorDeck`` carries no motion of its own), and
 one NON-normalising motion (a quarter turn about z), and on every product rule the
 three ``_derived_product_group`` factor verdicts with their permutations.
@@ -58,7 +58,7 @@ import sys
 import numpy as np
 
 import orpheus
-from orpheus.geometry.deck import mirror_motion
+from orpheus.geometry.transformation import mirror_motion
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.numerics import invariance as inv
 from orpheus.numerics.quadrature import Quadrature, quadrature_registry

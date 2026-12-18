@@ -14,6 +14,7 @@ from orpheus.geometry.symmetry import Realization
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 
 _CONDITIONS = {0: WallCondition.vacuum()}
@@ -110,10 +111,10 @@ def _plane_solution():
     mesh = Mesh2D(edges_x=np.linspace(0.0, 2.0, 6), edges_y=np.linspace(0.0, 1.0, 4),
                   mat_map=np.zeros((5, 3), dtype=int), coord=CoordSystem.CARTESIAN,
                   face_roles={
-                      "xmin": 0,
-                      "xmax": 0,
-                      "ymin": 0,
-                      "ymax": 0,
+                      Face(0, -1): 0,
+                      Face(0, +1): 0,
+                      Face(1, -1): 0,
+                      Face(1, +1): 0,
                   })
     source = np.zeros((quad.n_ordinates, 1, 5, 3))
     source[:, :, :2, :1] = 1.0                 # x- AND y-asymmetric corner source

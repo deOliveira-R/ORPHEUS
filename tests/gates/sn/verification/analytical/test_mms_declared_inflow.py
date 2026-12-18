@@ -60,6 +60,7 @@ from orpheus.transport.boundary_conditions import LabFrameInflow, WallCondition
 from orpheus.transport.fields import AngularBoundarySourceSink
 from tests.gates._exterior import conditions_for
 from tests.gates.sn._test_helpers import mms_prescribed_inflow, volume_weighted_l2
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l1
 
@@ -151,8 +152,8 @@ def _face_spec(case, face: str, x_face: float) -> _ManufacturedFaceInflow:
 
 def _declare(mesh0, specs):
     """The mesh with two tags (``xmin`` 0, ``xmax`` 1: one per prescribed face) and the table binding each to its spec."""
-    mesh = replace(mesh0, face_roles={"xmin": 0, "xmax": 1})
-    return mesh, {tag: WallCondition.framed(LabFrameInflow(specs[face])) for tag, face in enumerate(("xmin", "xmax"))}
+    mesh = replace(mesh0, face_roles={Face(0, -1): 0, Face(0, +1): 1})
+    return mesh, {tag: WallCondition.framed(LabFrameInflow(specs[face])) for tag, face in enumerate((Face(0, -1), Face(0, +1)))}
 
 
 def _vacuum_conditions(mesh) -> dict:
@@ -174,7 +175,7 @@ def _declared_solve(case, n_cells: int, inner: str = "source_iteration"):
     mesh0 = case.build_mesh(n_cells)
     specs = {
         face: _face_spec(case, face, x_face)
-        for face, x_face in (("xmin", 0.0), ("xmax", case.slab_length))
+        for face, x_face in ((Face(0, -1), 0.0), (Face(0, +1), case.slab_length))
     }
 
     # ⭐ THE DECLARATION. Each prescribed face carries its OWN tag (rule R1), bound to a condition holding the
@@ -208,7 +209,7 @@ def _expected_trace(case, sn, face: str, x_face: float) -> np.ndarray:
 
 
 def _faces(case):
-    return (("xmin", 0.0), ("xmax", case.slab_length))
+    return ((Face(0, -1), 0.0), (Face(0, +1), case.slab_length))
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -437,14 +438,14 @@ def test_the_spec_is_asked_exactly_ONCE_and_for_gamma_minus_ITSELF() -> None:
     """
     case = build_slab_2g_nonvacuum_mms_case()
     mesh0 = case.build_mesh(20)
-    spec = _face_spec(case, "xmin", 0.0)
+    spec = _face_spec(case, Face(0, -1), 0.0)
 
-    mesh = replace(mesh0, face_roles={"xmin": 0, "xmax": 1})
+    mesh = replace(mesh0, face_roles={Face(0, -1): 0, Face(0, +1): 1})
     conditions = {0: WallCondition.framed(LabFrameInflow(spec)), 1: WallCondition.vacuum()}
     sn = SNProblem(mesh, case.quadrature, case.materials, boundary_conditions=conditions)
     q = AngularBoundarySourceSink.from_method(sn)
 
-    gamma_minus = sn.method_space.inflow("xmin")
+    gamma_minus = sn.method_space.inflow(Face(0, -1))
     _require(
         spec.spaces_seen == [gamma_minus],
         f"the spec was asked for {spec.spaces_seen}; expected exactly one "
@@ -454,9 +455,9 @@ def test_the_spec_is_asked_exactly_ONCE_and_for_gamma_minus_ITSELF() -> None:
     )
     # …and what it returned for that space is what was delivered, so the single
     # call is the REAL one rather than a discarded rehearsal.
-    rows = np.asarray(sn.half_range("xmin").inflow.array())
+    rows = np.asarray(sn.half_range(Face(0, -1)).inflow.array())
     np.testing.assert_array_equal(
-        np.asarray(q.face_view("xmin"))[rows],
+        np.asarray(q.face_view(Face(0, -1)))[rows],
         spec.sample(gamma_minus),
         err_msg="the delivered q_∂ is not what the spec returned for Γ₋(xmin)",
     )

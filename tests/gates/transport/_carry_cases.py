@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 import numpy as np
+from orpheus.geometry.face import Face
 
 #: The commit the fixture is captured at (section 6.0).
 HEAD_COMMIT = "5d04c296"
@@ -71,8 +72,8 @@ class Body:
     def faces(self) -> tuple[str, ...]:
         """The boundary faces the declaration is installed on (the tag side of the new spelling)."""
         if self.coord == "CARTESIAN":
-            return ("xmin", "xmax")
-        return ("xmin", "xmax") if self.hollow else ("xmax",)
+            return (Face(0, -1), Face(0, +1))
+        return (Face(0, -1), Face(0, +1)) if self.hollow else (Face(0, +1),)
 
 
 #: Material 1 is the fuel ("A" of the 2-group library), material 0 the moderator ("B").
@@ -130,8 +131,8 @@ def inflow_key(what: str) -> str:
     return f"{what}/slab/uniform_inflow_{INFLOW_VALUE}"
 
 
-def face_key(declaration: Declaration, face: str) -> str:
-    return f"face_matrix/slab_s16/{tag(declaration)}/{face}"
+def face_key(declaration: Declaration, face: "Face") -> str:
+    return f"face_matrix/slab_s16/{tag(declaration)}/{face.name}"
 
 
 def materials() -> dict[int, Any]:

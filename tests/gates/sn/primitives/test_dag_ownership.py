@@ -41,6 +41,7 @@ from tests.gates.sn.sweep._sweep_graph_faces import face_in_x, face_in_y, face_o
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -56,10 +57,10 @@ def _build_2d_mesh(nx: int = 3, ny: int = 3) -> Mesh2D:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
 

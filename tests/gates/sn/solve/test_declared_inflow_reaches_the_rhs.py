@@ -42,6 +42,7 @@ from orpheus.sn.solver import _build_fixed_source_rhs
 from orpheus.transport.fields import AngularBoundarySourceSink
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
+from orpheus.geometry.face import Face
 
 
 
@@ -100,20 +101,20 @@ class TestOnlyPrescribedInflowContributes:
         r""":math:`q \in \Gamma_-(f)` for the declaring face, zero elsewhere."""
         sn = _slab(xmin=WallCondition.uniform(_VALUE))
         q = sn.declared_boundary_source()
-        inflow = sn.half_range("xmin").inflow.array()
-        view = np.asarray(q.face_view("xmin"))
+        inflow = sn.half_range(Face(0, -1)).inflow.array()
+        view = np.asarray(q.face_view(Face(0, -1)))
 
         np.testing.assert_array_equal(view[inflow], _VALUE)
         np.testing.assert_array_equal(np.delete(view, inflow, axis=0), 0.0)
         # The OTHER face still declares vacuum and must stay untouched — the
         # per-face mapping is not broadcast.
-        np.testing.assert_array_equal(np.asarray(q.face_view("xmax")), 0.0)
+        np.testing.assert_array_equal(np.asarray(q.face_view(Face(0, +1))), 0.0)
 
     def test_two_faces_can_declare_independently(self) -> None:
         """Different faces, different sources — neither overwrites the other."""
         sn = _slab(xmin=WallCondition.uniform(1.0), xmax=WallCondition.uniform(3.0))
         q = sn.declared_boundary_source()
-        for face, value in (("xmin", 1.0), ("xmax", 3.0)):
+        for face, value in ((Face(0, -1), 1.0), (Face(0, +1), 3.0)):
             rows = sn.half_range(face).inflow.array()
             np.testing.assert_array_equal(
                 np.asarray(q.face_view(face))[rows], value
@@ -176,9 +177,9 @@ class TestTheSourceCannotBeSpecifiedTwice:
         from orpheus.transport.fields import AngularSourceSink
         from orpheus.transport.timed_full_field import TimedFullField
 
-        inflow_rows = sn.half_range("xmin").inflow.array()
+        inflow_rows = sn.half_range(Face(0, -1)).inflow.array()
         slot = np.zeros(
-            AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
+            AngularBoundarySourceSink.zeros(sn.angular_trace).face_view(Face(0, -1)).shape
         )
         slot[inflow_rows] = 1.0
         composite = TimedFullField(
@@ -186,7 +187,7 @@ class TestTheSourceCannotBeSpecifiedTwice:
                 np.zeros((sn.ng, *sn.spatial_shape)), sn
             ),
             boundary=AngularBoundarySourceSink.prescribed_inflow(
-                sn, {"xmin": slot}
+                sn, {Face(0, -1): slot}
             ),
             _history=(),
             history_depth=2,
@@ -207,9 +208,9 @@ class TestTheSourceCannotBeSpecifiedTwice:
         from orpheus.transport.fields import AngularSourceSink
         from orpheus.transport.timed_full_field import TimedFullField
 
-        inflow_rows = sn.half_range("xmin").inflow.array()
+        inflow_rows = sn.half_range(Face(0, -1)).inflow.array()
         slot = np.zeros(
-            AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
+            AngularBoundarySourceSink.zeros(sn.angular_trace).face_view(Face(0, -1)).shape
         )
         slot[inflow_rows] = 1.0
         composite = TimedFullField(
@@ -217,7 +218,7 @@ class TestTheSourceCannotBeSpecifiedTwice:
                 np.zeros((sn.ng, *sn.spatial_shape)), sn
             ),
             boundary=AngularBoundarySourceSink.prescribed_inflow(
-                sn, {"xmin": slot}
+                sn, {Face(0, -1): slot}
             ),
             _history=(),
             history_depth=2,
@@ -270,14 +271,14 @@ def _composite(sn: SNProblem, *, boundary_value: float = 0.0,
     from orpheus.transport.timed_full_field import TimedFullField
 
     slot = np.zeros(
-        AngularBoundarySourceSink.zeros(sn.angular_trace).face_view("xmin").shape
+        AngularBoundarySourceSink.zeros(sn.angular_trace).face_view(Face(0, -1)).shape
     )
-    slot[sn.half_range("xmin").inflow.array()] = boundary_value
+    slot[sn.half_range(Face(0, -1)).inflow.array()] = boundary_value
     return TimedFullField(
         interior=AngularSourceSink.from_isotropic(
             np.full((sn.ng, *sn.spatial_shape), bulk_level), sn,
         ),
-        boundary=AngularBoundarySourceSink.prescribed_inflow(sn, {"xmin": slot}),
+        boundary=AngularBoundarySourceSink.prescribed_inflow(sn, {Face(0, -1): slot}),
         _history=(),
         history_depth=2,
     )
@@ -367,7 +368,7 @@ def test_the_declared_boundary_law_holds_on_the_answer(inner: str) -> None:
     sn = _het_slab(xmin=WallCondition.uniform(_VALUE))
     sol = _solve(sn, inner)
 
-    got = _gamma_minus(sol, sn, "xmin")
+    got = _gamma_minus(sol, sn, Face(0, -1))
 
     # Leg 1 — the DELIVERY COUNT, which is what this row is for. ``atol`` is
     # 1e-9 against readings of 0.0 / 2.5 / 5.0: eleven orders of margin, so the
@@ -416,7 +417,7 @@ def test_the_declared_boundary_law_holds_on_the_answer(inner: str) -> None:
     # The other face declares VACUUM, so its inflow trace is zero. Without this
     # leg the row is green against a q broadcast to every face.
     np.testing.assert_array_equal(
-        _gamma_minus(sol, sn, "xmax"), 0.0,
+        _gamma_minus(sol, sn, Face(0, +1)), 0.0,
         err_msg=(
             f"[{inner}] γ₋(xmax) is non-zero on a face declaring vacuum — the "
             f"declared source is reaching faces that did not declare it."
@@ -436,7 +437,7 @@ def test_an_undeclared_face_has_a_zero_inflow_trace(inner: str) -> None:
     """
     sn = _het_slab()  # nothing declared
     sol = _solve(sn, inner)
-    for face in ("xmin", "xmax"):
+    for face in (Face(0, -1), Face(0, +1)):
         np.testing.assert_array_equal(
             _gamma_minus(sol, sn, face), 0.0,
             err_msg=f"[{inner}] γ₋({face}) is non-zero with no law declared",

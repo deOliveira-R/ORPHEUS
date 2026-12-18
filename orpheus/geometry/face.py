@@ -3,7 +3,9 @@ r"""The typed face of an axis-aligned box: an axis index and an outward sign.
 A face of a box in the section's coordinates is a codimension-1 cell of the box's cubical complex, and an axis-aligned
 face is completely described by its OUTWARD NORMAL, :math:`\hat n_f = \mathrm{sign}\cdot\hat e_{\rm axis}`, stored
 sparsely as the pair ``(axis, sign)``. :class:`Face` is that pair as a value: two integers, compared and hashed by value,
-refused at construction unless the axis is one of the three named axes and the sign is :math:`\pm 1`.
+refused at construction unless the axis is one of the three named axes and the sign is :math:`\pm 1`. The faces are
+ordered by the pair, the axis first and the sign second, so ``sorted`` of any faces is the order of :meth:`Face.all`
+(``xmin, xmax, ymin, ymax, zmin, zmax``), and the text of a face (``str``) is its name.
 
 The letter of :attr:`Face.name` (``"xmin"``, ``"ymax"``, ``"zmax"``) is the position of a section coordinate, never a
 column of :math:`\mathbb{R}^3`: on an :math:`(r, z)` mesh the letter ``y`` names the axial coordinate, which is column 2
@@ -22,16 +24,18 @@ from typing import Literal
 
 from orpheus.geometry.coord import AXIS_NAMES
 
-__all__ = ["FACE_NAMES", "Face"]
+__all__ = ["FACE_NAMES", "Face", "require_face"]
 
 _SUFFIX_OF_SIGN: dict[int, str] = {-1: "min", +1: "max"}
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class Face:  # concept: face | role: head | kind: set
     r"""A face of an axis-aligned box: the axis of its outward normal and the sign of that normal.
 
-    ``Face(1, +1)`` is ``ymax``. A face is a plain value: two integers, exact equality, no roster entry.
+    ``Face(1, +1)`` is ``ymax``. A face is a plain value: two integers, exact equality, no roster entry. Faces are ordered
+    as the pairs ``(axis, sign)`` are, which is the order of :meth:`all`; ``str(face)`` is :attr:`name`, so a face reads
+    as its name wherever it is written as text (the name of a sum labelled by faces, a message).
 
     Raises
     ------
@@ -64,6 +68,9 @@ class Face:  # concept: face | role: head | kind: set
         r"""The canonical name: the axis letter and ``min`` or ``max``, ``Face(0, -1).name == "xmin"``."""
         return f"{AXIS_NAMES[self.axis]}{_SUFFIX_OF_SIGN[self.sign]}"
 
+    def __str__(self) -> str:
+        return self.name
+
     @property
     def opposite(self) -> Face:
         r"""The face across the box: the same axis, the opposite outward normal."""
@@ -88,6 +95,18 @@ class Face:  # concept: face | role: head | kind: set
         if face is None:
             raise ValueError(f"Unknown face name {s!r}; valid faces are {sorted(_FACE_OF_NAME)}")
         return face
+
+
+def require_face(value: object, where: str) -> Face:
+    r"""``value`` if it is a :class:`Face`; otherwise the one refusal of a value that is not a face, a ``TypeError`` naming
+    ``where``, the value and its type, and the door a face name enters by (:meth:`Face.parse`).
+
+    Called unconditionally at an input boundary (the roles a caller declares, a binding) and under ``if __debug__:`` in a
+    record whose field is typed ``Face`` (a misuse check, the type checker its witness).
+    """
+    if not isinstance(value, Face):
+        raise TypeError(f"{where}: {value!r} is not a Face (a {type(value).__name__}); Face.parse reads a face name")
+    return value
 
 
 #: Every canonical face name, in axis-then-endpoint order, derived from :meth:`Face.all`.

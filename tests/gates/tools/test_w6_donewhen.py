@@ -141,7 +141,7 @@ def test_the_script_has_one_row_per_row_of_the_wave() -> None:
 # read back from the script: every arm of a row's predicate holds one member of its control, so a lost arm
 # lowers the count.
 COUNTS = {"DW2a": 5, "DW2b": 6, "DW3a": 1, "DW3b": 3, "DW3c": 3, "DW4": 3, "DW5": 3, "DW6": 2, "DW7": 5,
-          "DW8": 2, "DW9": 4, "DW10": 5, "DW12": 5}
+          "DW8": 2, "DW9": 4, "DW10": 12, "DW12": 5}
 
 
 def test_every_static_rows_control_is_found_and_a_clean_module_reads_zero() -> None:
@@ -214,8 +214,9 @@ def test_each_rows_target_reads_true_at_a_planted_target_tree_and_false_off_it()
     assert verdict("DW3b", tree_of('x = "xmin"\n', mod.FACE_MODULE))
     assert verdict("DW3b", tree_of('def f(u):\n    return f"{u} admin", f"{u}_min"\n'))
     assert not verdict("DW3b", tree_of('x = "xmin"\n'))
-    assert verdict("DW3c", tree_of("face_normal(1)\n", mod.PARSER_MODULE))
+    assert verdict("DW3c", tree_of("face_normal(1)\n", mod.FACE_MODULE))
     assert not verdict("DW3c", tree_of("face_normal(1)\n"))
+    assert not verdict("DW3c", tree_of("face_normal(1)\n", "orpheus/geometry/faces.py")), "the retired parser's path is exempt no longer"
     # DW4: the one search (``LevelCuts._search``) and the named non-locators are exempt, a docstring mention is not a scan.
     search = "def interval_of(x, e):\n    return searchsorted(e, x)\n"
     home = "class LevelCuts:\n    def _search(self, x, e):\n        return searchsorted(e, x)\n"
@@ -237,6 +238,9 @@ def test_each_rows_target_reads_true_at_a_planted_target_tree_and_false_off_it()
     assert not verdict("DW6", tree_of(mesh, "orpheus/derivations/_p.py")), "derivations classes are not counted"
     assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/mesh/_p.py")).census) == {"mesh": 1}
     assert dict(reading_at("DW6", tree_of("def f(m):\n    return m.ndim == 1\n", "orpheus/derivations/_p.py")).census) == {"derivations": 1}
+    # DW10: the face's own module, whose name is the section's letter of its axis, is exempt; the same read elsewhere is not.
+    letter = 'def name(face):\n    return f"{AXIS_NAMES[face.axis]}max"\n'
+    assert verdict("DW10", tree_of(letter, mod.FACE_MODULE)) and not verdict("DW10", tree_of(letter, "orpheus/geometry/other.py"))
     # DW9: every holder is in sn and AxisCoord is gone.
     holder = "class K:\n    coord: CoordSystem\n"
     assert verdict("DW9", tree_of(holder, "orpheus/sn/_p.py")) and verdict("DW9", tree_of(CLEAN))
@@ -419,3 +423,15 @@ def test_dw4_the_home_is_the_one_search_and_a_second_search_beside_it_reads() ->
     second = reading_at("DW4", tree_of(two, path))
     assert second.count == 1 and [m.qualname for m in second.members] == ["LevelCuts.interval_of"]
     assert reading_at("DW4", tree_of(moved_back, path)).count == 1
+
+
+def test_dw3c_reads_a_parser_call_planted_in_the_real_tree_at_the_retired_parsers_path() -> None:
+    """DW3c on the tree as it stands, plus one module at the path of the retired string parser that defines ``face_normal``
+    and calls it once: the reading rises by exactly one. The parser's own module was exempt while it existed, and an
+    exemption kept after its deletion would hide a parser re-created at that path (the instrument would read zero on a
+    tree that holds one), so this is the witness that no dead exemption remains."""
+    mod = script()
+    tree = mod.load_tree(REPO_ROOT)
+    assert "orpheus/geometry/faces.py" not in tree, "the string parser's module is retired"
+    planted = {**tree, "orpheus/geometry/faces.py": mod.parse_source('def face_normal(face):\n    return face\n\n\nface_normal("xmin")\n')}
+    assert mod.scan_dw3c(planted).count == mod.scan_dw3c(tree).count + 1

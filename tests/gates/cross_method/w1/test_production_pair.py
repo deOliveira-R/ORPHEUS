@@ -22,6 +22,7 @@ import pytest
 
 from tests.gates.cross_method.w1 import _n11_fixtures as fx
 from tests.gates.numerics.w1 import _source_probe as sp
+from orpheus.geometry.face import Face
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_pairing_four_spaces.py")]
 
@@ -87,9 +88,9 @@ _ROLES = ("flux", "source", "importance", "response")
 def _leaf_tables(hub: str):
     """``[(leaf name, table, accessor of the leaf from a full space)]``."""
     if hub == "sn":
-        return [("bulk", _SN, ("bulk",)), ("trace/xmin", _SN, ("trace", "xmin")), ("trace/xmax", _SN, ("trace", "xmax"))]
+        return [("bulk", _SN, ("bulk",)), ("trace/xmin", _SN, ("trace", Face(0, -1))), ("trace/xmax", _SN, ("trace", Face(0, +1)))]
     if hub == "dm":
-        return [("bulk", _DM_BULK, ("bulk",)), ("trace/xmin", _DM_TRACE, ("trace", "xmin")), ("trace/xmax", _DM_TRACE, ("trace", "xmax"))]
+        return [("bulk", _DM_BULK, ("bulk",)), ("trace/xmin", _DM_TRACE, ("trace", Face(0, -1))), ("trace/xmax", _DM_TRACE, ("trace", Face(0, +1)))]
     return [("space", _HP, ())]
 
 

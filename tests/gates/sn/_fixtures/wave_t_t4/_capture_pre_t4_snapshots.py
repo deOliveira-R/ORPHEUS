@@ -56,6 +56,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.sparse import csr_matrix
+from orpheus.geometry.face import Face
 
 # Ensure the orpheus package on the path when running standalone.
 _REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -179,7 +180,7 @@ def _cart2d_mesh(
         edges_x=np.linspace(0.0, 2.0, nx + 1),
         edges_y=np.linspace(0.0, 2.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={"xmin": bc, "xmax": bc, "ymin": bc, "ymax": bc},
+        face_roles={Face(0, -1): bc, Face(0, +1): bc, Face(1, -1): bc, Face(1, +1): bc},
     )
     quad = Quadrature.level_symmetric(sn_order=sn_order)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))

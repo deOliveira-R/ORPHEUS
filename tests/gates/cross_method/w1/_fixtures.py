@@ -29,6 +29,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.values.content import content_digest
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
+from orpheus.geometry.face import Face
 
 GROUPS = (1, 2, 3)
 SN_KINDS = ("slab", "box", "sphere", "cylinder")
@@ -202,7 +203,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
         material_map[: nx // 2, :] = 2
         mesh = Mesh2D(
             edges_x=np.linspace(0.0, BOX_EXTENTS[0], nx + 1), edges_y=np.linspace(0.0, BOX_EXTENTS[1], ny + 1), mat_map=material_map,
-            face_roles={"xmin": MirrorDeck(), "xmax": 1, "ymin": 0, "ymax": 2})
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): 0, Face(1, +1): 2})
         quad = Quadrature.level_symmetric(sn_order=BOX_LEVEL_SYMMETRIC_ORDER)
         qn = f"Quadrature.level_symmetric(sn_order={BOX_LEVEL_SYMMETRIC_ORDER})"
         mats = {2: m0, 0: m1}

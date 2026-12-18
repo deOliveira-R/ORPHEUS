@@ -43,9 +43,6 @@ class = "orpheus/mesh/axis.py::AxisCoord"
 class = "orpheus/mesh/axis.py::AxisMesh"
 
 [[twin]]
-class = "orpheus/mesh/axis.py::FaceLabel"
-
-[[twin]]
 class = "orpheus/mesh/axis.py::RadialAxisMesh"
 
 [[twin]]

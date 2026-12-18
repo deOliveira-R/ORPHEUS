@@ -43,6 +43,7 @@ from typing import Callable, ClassVar, assert_never
 
 import numpy as np
 
+from orpheus.geometry.face import Face
 from orpheus.transport.kernels import N2N_MULTIPLICITY
 from scipy.special import expn
 
@@ -317,7 +318,7 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
                 rcp = self._compute_radial_rcp(sig_t_g)
 
         P_cell = self._normalize_rcp(rcp, sig_t_g)
-        return self.bc["xmax"](P_cell, sig_t_g)
+        return self.bc[Face(0, +1)](P_cell, sig_t_g)
 
     def _compute_slab_rcp(self, sig_t_g: np.ndarray) -> np.ndarray:
         """Reduced collision probabilities for slab geometry (E₃ kernel).
@@ -499,7 +500,7 @@ def _kernel_mirror(P_cell: np.ndarray, sig_t_g: np.ndarray) -> np.ndarray:
 
 def _is_slab_left(site: FaceSite) -> bool:
     """Whether ``site`` is a slab's left face, where CP's kernel images a mirror whatever is declared."""
-    return site.site_class is SiteClass.CART and site.face == "xmin"
+    return site.site_class is SiteClass.CART and site.face == Face(0, -1)
 
 
 def _dropped_face(site: FaceSite) -> Refused | None:

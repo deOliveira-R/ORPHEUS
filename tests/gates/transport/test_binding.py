@@ -55,6 +55,7 @@ from tests.gates.transport._boundary_conditions_helpers import (
     node,
     slab_mesh,
 )
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -73,7 +74,7 @@ def _lab():
 
 def _symmetric():
     """The slab ``(0, 1, 2)``, material 0 throughout, tag 0 on both faces: the group is ``{e, mirror}``."""
-    return slab_mesh({"xmin": 0, "xmax": 0})
+    return slab_mesh({Face(0, -1): 0, Face(0, +1): 0})
 
 
 # ── gate 14, part 1: the carrier ─────────────────────────────────────────────
@@ -102,8 +103,8 @@ def test_bind_takes_the_carrier() -> None:
         bc.bind(dict(sym_mesh.face_roles), {0: bc.WallCondition.vacuum()})  # type: ignore[arg-type]  # roles are not a carrier
     require(not isinstance(dict(sym_mesh.face_roles), bc.BoundaryCarrier), "a plain mapping of roles is not a carrier")
 
-    own = Carrier({"xmin": 0, "xmax": 0}, sym_mesh.symmetry)
-    mesh_2d = mesh2d({"xmin": 0, "xmax": 0, "ymin": 1, "ymax": 2})
+    own = Carrier({Face(0, -1): 0, Face(0, +1): 0}, sym_mesh.symmetry)
+    mesh_2d = mesh2d({Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 2})
     for carrier in (own, sym_mesh, mesh_2d):
         require(isinstance(carrier, bc.BoundaryCarrier), f"{type(carrier).__name__} does not satisfy the BoundaryCarrier protocol")
     require(isinstance(mesh_2d.symmetry, UncomputedSymmetries) and isinstance(sym_mesh.symmetry, ColouringSymmetry), "control: the two meshes carry the two kinds of group")
@@ -111,9 +112,9 @@ def test_bind_takes_the_carrier() -> None:
     vac = bc.WallCondition.vacuum()
     binding = bc.bind(own, {0: vac})
     require(binding.symmetry is own.symmetry, "the binding holds another group than the carrier's")
-    require(binding.faces == ("xmin", "xmax") and set(binding.tags) == {"xmin", "xmax"}, f"the binding's faces are {binding.faces}")
+    require(binding.faces == (Face(0, -1), Face(0, +1)) and set(binding.tags) == {Face(0, -1), Face(0, +1)}, f"the binding's faces are {binding.faces}")
 
-    trivial = bc.bind(Carrier({"xmin": 0, "xmax": 0}, slab_mesh({"xmin": 0, "xmax": 0}, materials=(0, 1)).symmetry), {0: _lab()})
+    trivial = bc.bind(Carrier({Face(0, -1): 0, Face(0, +1): 0}, slab_mesh({Face(0, -1): 0, Face(0, +1): 0}, materials=(0, 1)).symmetry), {0: _lab()})
     require(isinstance(trivial, bc.Binding) and isinstance(trivial.symmetry, ColouringSymmetry) and len(trivial.symmetry.elements) == 1, "the asymmetric group does not bind the lab-frame source silently")
     with pytest.raises(bc.NonInvariantConditionError):
         bc.bind(own, {0: _lab()})  # the SAME roles, the symmetric carrier's group: refused
@@ -132,12 +133,12 @@ def test_bind_exact_cover() -> None:
     last two rows); a ``bind`` that does not coerce.
     """
     vac = bc.WallCondition.vacuum()
-    two_tags = slab_mesh({"xmin": 0, "xmax": 1})
+    two_tags = slab_mesh({Face(0, -1): 0, Face(0, +1): 1})
 
     with pytest.raises(bc.UnboundTagError) as unbound:
         bc.bind(two_tags, {0: vac})
-    require(unbound.value.tag == 1 and unbound.value.face == "xmax", f"UnboundTagError names tag {unbound.value.tag}, face {unbound.value.face!r}")
-    require("xmax" in str(unbound.value) and "1" in str(unbound.value), f"the message does not name the face and the tag: {unbound.value}")
+    require(unbound.value.tag == 1 and unbound.value.face == Face(0, +1), f"UnboundTagError names tag {unbound.value.tag}, face {unbound.value.face!r}")
+    require(Face(0, +1).name in str(unbound.value) and "1" in str(unbound.value), f"the message does not name the face and the tag: {unbound.value}")
     require(isinstance(unbound.value, bc.BoundaryError), "UnboundTagError is a BoundaryError")
 
     with pytest.raises(bc.UnusedConditionError) as unused:
@@ -156,9 +157,9 @@ def test_bind_exact_cover() -> None:
     require(isinstance(as_mapping.declared, bc.BoundaryConditions), "the binding holds the declaration object")
     require(as_mapping == as_object and content_digest(as_mapping) == content_digest(as_object), "a mapping and a declaration bind to one value")
 
-    half_cell = slab_mesh({"xmin": MirrorDeck(), "xmax": MirrorDeck()})
+    half_cell = slab_mesh({Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()})
     empty = bc.bind(half_cell, bc.BoundaryConditions.empty())
-    require(empty.tags == FrozenMapping({}) and set(empty.decks) == {"xmin", "xmax"}, "a deck-only carrier binds the empty declaration")
+    require(empty.tags == FrozenMapping({}) and set(empty.decks) == {Face(0, -1), Face(0, +1)}, "a deck-only carrier binds the empty declaration")
     with pytest.raises(bc.UnusedConditionError):
         bc.bind(half_cell, {0: vac})
 
@@ -188,7 +189,7 @@ def test_bind_invariance() -> None:
     with pytest.raises(bc.NonInvariantConditionError) as refused:
         bc.bind(_symmetric(), {0: lab})
     err = refused.value
-    require(err.tag == 0 and tuple(err.faces) == ("xmin", "xmax"), f"the refusal names tag {err.tag}, faces {err.faces}")
+    require(err.tag == 0 and tuple(err.faces) == (Face(0, -1), Face(0, +1)), f"the refusal names tag {err.tag}, faces {err.faces}")
     require(err.isometry is not None and not err.isometry.is_identity, "the refusal names the non-identity isometry that moves the faces")
     require(isinstance(err, bc.BoundaryError) and (err.declaration is lab or err.declaration is type(lab)), "the refusal carries the declaration (the object or its type)")
 
@@ -197,12 +198,12 @@ def test_bind_invariance() -> None:
         "uniform source, symmetric slab": (_symmetric(), {0: bc.WallCondition.uniform(1.0)}),
         "face-frame source, symmetric slab": (_symmetric(), {0: bc.WallCondition.framed(bc.FaceFrameInflow(sampler))}),
         "face-local response, symmetric slab": (_symmetric(), {0: bc.WallCondition.white(0.5)}),
-        "lab-frame source, asymmetric slab": (slab_mesh({"xmin": 0, "xmax": 0}, materials=(0, 1)), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler))}),
-        "lab-frame source, two tags": (slab_mesh({"xmin": 0, "xmax": 1}), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler)), 1: bc.WallCondition.vacuum()}),
-        "lab-frame source, one-face tag": (slab_mesh({"xmin": MirrorDeck(), "xmax": 0}), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler))}),
-        "face-local response, uncomputed group": (mesh2d({"xmin": 0, "xmax": 0, "ymin": 1, "ymax": 2}),
+        "lab-frame source, asymmetric slab": (slab_mesh({Face(0, -1): 0, Face(0, +1): 0}, materials=(0, 1)), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler))}),
+        "lab-frame source, two tags": (slab_mesh({Face(0, -1): 0, Face(0, +1): 1}), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler)), 1: bc.WallCondition.vacuum()}),
+        "lab-frame source, one-face tag": (slab_mesh({Face(0, -1): MirrorDeck(), Face(0, +1): 0}), {0: bc.WallCondition.framed(bc.LabFrameInflow(sampler))}),
+        "face-local response, uncomputed group": (mesh2d({Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 2}),
                                                   {0: bc.WallCondition.white(0.5), 1: bc.WallCondition.vacuum(), 2: bc.WallCondition.vacuum()}),
-        "lab-frame source, uncomputed group, one-face tag": (mesh2d({"xmin": 0, "xmax": 0, "ymin": 1, "ymax": 2}),
+        "lab-frame source, uncomputed group, one-face tag": (mesh2d({Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 2}),
                                                             {0: bc.WallCondition.vacuum(), 1: bc.WallCondition.framed(bc.LabFrameInflow(sampler)), 2: bc.WallCondition.vacuum()}),
     }
     for label, (carrier, conditions) in controls.items():
@@ -211,7 +212,7 @@ def test_bind_invariance() -> None:
     require(len(controls) >= 8, "the control population shrank")
 
     with pytest.raises(bc.NonInvariantConditionError) as machinery:
-        bc.bind(mesh2d({"xmin": 0, "xmax": 0, "ymin": 1, "ymax": 2}),
+        bc.bind(mesh2d({Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 2}),
                 {0: lab, 1: bc.WallCondition.vacuum(), 2: bc.WallCondition.vacuum()})
     require(machinery.value.tag == 0 and "colouring" in str(machinery.value).lower(),
             f"the refusal does not name the colouring group as the missing machinery: {machinery.value}")
@@ -232,35 +233,35 @@ def test_binding_invariants() -> None:
     ``isinstance(c, WallCondition)``; a missing set equality (the direct-construction rows build).
     """
     vac, white = bc.WallCondition.vacuum(), bc.WallCondition.white(0.5)
-    mesh = slab_mesh({"xmin": MirrorDeck(), "xmax": 0})
+    mesh = slab_mesh({Face(0, -1): MirrorDeck(), Face(0, +1): 0})
     binding = bc.bind(mesh, {0: white})
-    require(set(binding.decks) == {"xmin"} and set(binding.tags) == {"xmax"} and set(binding.decks).isdisjoint(binding.tags), "decks and tags do not partition the faces")
-    require(binding.decks["xmin"] == MirrorDeck() and binding.tags["xmax"] == 0, "the partition holds the wrong values")
-    require(binding.faces == ("xmin", "xmax"), f"faces are {binding.faces}")
-    require(binding.condition_of("xmax") == white, "condition_of(xmax) is the declared condition of its tag")
-    require(tuple(f for f in binding.faces if binding.tags.get(f) == 0) == ("xmax",) and tuple(f for f in binding.faces if binding.tags.get(f) == 9) == (), "the faces carrying a tag")
+    require(set(binding.decks) == {Face(0, -1)} and set(binding.tags) == {Face(0, +1)} and set(binding.decks).isdisjoint(binding.tags), "decks and tags do not partition the faces")
+    require(binding.decks[Face(0, -1)] == MirrorDeck() and binding.tags[Face(0, +1)] == 0, "the partition holds the wrong values")
+    require(binding.faces == (Face(0, -1), Face(0, +1)), f"faces are {binding.faces}")
+    require(binding.condition_of(Face(0, +1)) == white, "condition_of(xmax) is the declared condition of its tag")
+    require(tuple(f for f in binding.faces if binding.tags.get(f) == 0) == (Face(0, +1),) and tuple(f for f in binding.faces if binding.tags.get(f) == 9) == (), "the faces carrying a tag")
     require(len(binding.sources) == 0, "a source-free binding has sources")
 
-    two = bc.bind(slab_mesh({"xmin": 0, "xmax": 0}), {0: bc.WallCondition.uniform(2.0)})
-    require(set(two.sources) == {"xmin", "xmax"} and all(t.uniform == 2.0 for t in two.sources.values()), "sources lost a face or its weight")
-    require(tuple(f for f in two.faces if two.tags.get(f) == 0) == ("xmin", "xmax"), "the faces carrying a tag keep the inventory order")
-    one = bc.bind(slab_mesh({"xmin": 0, "xmax": 1}), {0: vac, 1: bc.WallCondition.uniform(2.0)})
-    require(set(one.sources) == {"xmax"}, f"sources holds {set(one.sources)}: only the faces whose condition has a nonzero source")
+    two = bc.bind(slab_mesh({Face(0, -1): 0, Face(0, +1): 0}), {0: bc.WallCondition.uniform(2.0)})
+    require(set(two.sources) == {Face(0, -1), Face(0, +1)} and all(t.uniform == 2.0 for t in two.sources.values()), "sources lost a face or its weight")
+    require(tuple(f for f in two.faces if two.tags.get(f) == 0) == (Face(0, -1), Face(0, +1)), "the faces carrying a tag keep the inventory order")
+    one = bc.bind(slab_mesh({Face(0, -1): 0, Face(0, +1): 1}), {0: vac, 1: bc.WallCondition.uniform(2.0)})
+    require(set(one.sources) == {Face(0, +1)}, f"sources holds {set(one.sources)}: only the faces whose condition has a nonzero source")
     sourced = local().SourcedProbe()
-    through_accessor = bc.bind(slab_mesh({"xmin": 0, "xmax": 1}), {0: vac, 1: sourced})
-    require(set(through_accessor.sources) == {"xmax"} and through_accessor.sources["xmax"].uniform == 3.0,
+    through_accessor = bc.bind(slab_mesh({Face(0, -1): 0, Face(0, +1): 1}), {0: vac, 1: sourced})
+    require(set(through_accessor.sources) == {Face(0, +1)} and through_accessor.sources[Face(0, +1)].uniform == 3.0,
             "a method-only condition's source is not read: sources must go through BoundaryCondition.source")
 
     sym = _symmetric().symmetry
     empty_decks = FrozenMapping({})
     for tags, declared in (
-        (FrozenMapping({"xmax": 1}), bc.BoundaryConditions({0: vac})),  # a face joined to a condition of another tag
-        (FrozenMapping({"xmax": 0}), bc.BoundaryConditions({0: vac, 1: vac})),  # a declared tag no face carries
+        (FrozenMapping({Face(0, +1): 1}), bc.BoundaryConditions({0: vac})),  # a face joined to a condition of another tag
+        (FrozenMapping({Face(0, +1): 0}), bc.BoundaryConditions({0: vac, 1: vac})),  # a declared tag no face carries
     ):
         with pytest.raises((ValueError, TypeError)):
             bc.Binding(decks=empty_decks, tags=tags, declared=declared, symmetry=sym)
     with pytest.raises((ValueError, TypeError)):
-        bc.Binding(decks=FrozenMapping({"xmin": MirrorDeck()}), tags=FrozenMapping({"xmin": 0}), declared=bc.BoundaryConditions({0: vac}), symmetry=sym)
+        bc.Binding(decks=FrozenMapping({Face(0, -1): MirrorDeck()}), tags=FrozenMapping({Face(0, -1): 0}), declared=bc.BoundaryConditions({0: vac}), symmetry=sym)
 
     opaque = bc.bind(_symmetric(), {0: bc.WallCondition.framed(bc.FaceFrameInflow(OpaqueSampler()))})
     with pytest.raises(ContentlessError):
@@ -276,7 +277,7 @@ def test_binding_invariants() -> None:
 def test_a_direct_binding_holds_the_laws_of_the_door() -> None:
     """``Binding(...)`` built directly refuses what ``bind`` refuses: a condition that is not invariant under the
     group (``NonInvariantConditionError``), a group acting on other faces than the binding's (``ValueError``: another
-    carrier's group) and a face outside the face inventory (``ValueError``, no silent drop from ``faces`` and no bare
+    carrier's group) and a key that is not a face (``TypeError``, the one misuse check ``require_face``, no silent drop from ``faces`` and no bare
     ``KeyError`` from ``bind``). Controls: the same faces with a face-local condition build; the same faces with the
     group of the same faces build.
 
@@ -284,15 +285,15 @@ def test_a_direct_binding_holds_the_laws_of_the_door() -> None:
     deleted (the second row builds); the face-name parse deleted (the third row builds and ``bind`` raises ``KeyError``).
     """
     sym = _symmetric().symmetry
-    both = FrozenMapping({"xmin": 0, "xmax": 0})
+    both = FrozenMapping({Face(0, -1): 0, Face(0, +1): 0})
     nodeck = FrozenMapping({})
     white = bc.BoundaryConditions({0: bc.WallCondition.white(0.5)})
     require(isinstance(bc.Binding(nodeck, both, white, sym), bc.Binding), "control: a face-local condition on the group's faces does not build")
     with pytest.raises(bc.NonInvariantConditionError):
         bc.Binding(nodeck, both, bc.BoundaryConditions({0: _lab()}), sym)
     with pytest.raises(ValueError, match="another carrier"):
-        bc.Binding(nodeck, FrozenMapping({"xmax": 0}), white, sym)
-    with pytest.raises(ValueError, match="not faces"):
+        bc.Binding(nodeck, FrozenMapping({Face(0, +1): 0}), white, sym)
+    with pytest.raises(TypeError, match="Binding: 'outer' is not a Face"):
         bc.Binding(nodeck, FrozenMapping({"outer": 0}), white, UncomputedSymmetries("Mesh2D"))
-    with pytest.raises(ValueError, match="not faces"):
+    with pytest.raises(TypeError, match="Binding: 'outer' is not a Face"):
         bc.bind(Carrier({"outer": 0}, UncomputedSymmetries("Mesh2D")), {0: bc.WallCondition.white(0.5)})

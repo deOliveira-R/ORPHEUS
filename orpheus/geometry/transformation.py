@@ -132,6 +132,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from orpheus.geometry.coord import AXIS_INDEX, AXIS_NAMES
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import canonical_reals
 
@@ -143,6 +144,7 @@ __all__ = [
     "Permutation",
     "RigidMotion",
     "close_group",
+    "mirror_motion",
     "permutation_between",
 ]
 
@@ -944,3 +946,37 @@ def close_group(
                         )
         frontier = fresh
     return tuple(elements)
+
+
+def _axis_index(axis: str, dimension: int, what: str) -> int:
+    try:
+        index = AXIS_INDEX[axis]
+    except KeyError:
+        raise ValueError(f"{what}: axis must be one of {AXIS_NAMES}, got {axis!r}") from None
+    if not 0 <= index < dimension:
+        raise ValueError(f"{what}: axis {axis!r} is index {index}, out of range for dimension {dimension}")
+    return index
+
+
+def mirror_motion(axis: str, dimension: int) -> RigidMotion:
+    r"""The reflection whose plane is normal to the named ``axis``: the geometry's axis-letter to mirror spelling.
+
+    It is :meth:`RigidMotion.reflection` with the normal :math:`\hat e_a`, :math:`a` the index of the axis letter: the
+    lookup from a letter to an axis, and its refusal, are the only part this function adds. The one axis-letter to mirror
+    spelling: ``orpheus/geometry/symmetry.py`` (``_reflections``) delegates here, keeping its message's fragment "axis must
+    be one of". It lives beside the reflection it names, below its two readers: the groups (``symmetry.py``) and the
+    loss representation's pole continuation (``orpheus/sn/loss_representation``).
+
+    The axis letter is resolved through :data:`~orpheus.geometry.coord.AXIS_INDEX` and refused here, so a
+    mis-named axis cannot be constructed and fail later holding a quadrature. The plane passes through the origin.
+
+    Raises
+    ------
+    ValueError
+        If ``axis`` is not a letter of :data:`~orpheus.geometry.coord.AXIS_NAMES` or its index is not below
+        ``dimension``.
+    """
+    index = _axis_index(axis, dimension, "mirror_motion")
+    normal = np.zeros(dimension)
+    normal[index] = 1.0
+    return RigidMotion.reflection(normal=normal)

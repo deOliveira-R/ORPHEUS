@@ -224,8 +224,8 @@ A few notes the table is too compact to capture:
   is gone. The reverse edge, :mod:`orpheus.numerics` importing
   :mod:`orpheus.geometry`, is the intended direction (layer_dag.md ruling
   1): the point groups (:mod:`orpheus.geometry.symmetry`), the point sets
-  they act on (:mod:`orpheus.geometry.manifold`) and the face naming
-  (:mod:`orpheus.geometry.faces`) are geometry, and numerics' measures,
+  they act on (:mod:`orpheus.geometry.manifold`) and the face
+  (:mod:`orpheus.geometry.face`) are geometry, and numerics' measures,
   quadratures and bases import them. Until layer DAG WP-B (2026-10-22) the
   first two were numerics modules importing
   :mod:`orpheus.geometry.transformation`. The discipline that made the

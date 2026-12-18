@@ -37,6 +37,7 @@ from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck, FaceRole
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -649,10 +650,10 @@ def test_homogenize_2d_rate_preservation(materials):
         edges_x=np.linspace(0.0, 4.0, 5), edges_y=np.linspace(0.0, 4.0, 5),
         mat_map=mat_map, coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": 0,
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -662,10 +663,10 @@ def test_homogenize_2d_rate_preservation(materials):
         edges_x=np.array([0.0, 2.0, 4.0]), edges_y=np.array([0.0, 2.0, 4.0]),
         mat_map=np.zeros((2, 2), dtype=int), coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": 0,
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     mm = sol.homogenize(coarse)

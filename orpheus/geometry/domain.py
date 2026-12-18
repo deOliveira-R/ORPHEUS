@@ -48,8 +48,8 @@ from orpheus.geometry.deck import (
     exact_deck_motion,
     parse_face_role,
 )
-from orpheus.geometry.face import Face
-from orpheus.geometry.manifold import Quotient, RealSpace
+from orpheus.geometry.face import Face, require_face
+from orpheus.geometry.manifold import FlatQuotient, Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition, Unbounded
 from orpheus.geometry.spatial_group import Section, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
@@ -57,18 +57,63 @@ from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 
-__all__ = ["Domain"]
+__all__ = ["Domain", "face_inventory", "orbit_space_of", "require_box_in_chamber", "why_faces_differ"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
-    """The faces of ``box`` that lie on a wall of the closed chamber of ``section``'s Weyl group."""
-    return frozenset(face for face in section.wall_faces if box.position(face) == 0.0)
+    """The faces of ``box`` that lie on a wall of the closed chamber of ``section``'s Weyl group (:meth:`Section.on_wall`)."""
+    return frozenset(face for face in _box_faces(box) if section.on_wall(face, box.position(face)))
+
+
+def _box_faces(box: Box) -> tuple[Face, ...]:
+    return tuple(Face(a, s) for a in range(box.dimension) for s in (-1, +1))
 
 
 def _inventory(section: Section, box: Box) -> tuple[Face, ...]:
     """The faces of the domain, axis by axis, the ``-1`` face first: the faces of the box less those on a wall of :math:`W`."""
     walls = _wall_faces(section, box)
-    return tuple(Face(a, s) for a in range(box.dimension) for s in (-1, +1) if Face(a, s) not in walls)
+    return tuple(face for face in _box_faces(box) if face not in walls)
+
+
+def require_box_in_chamber(space: Quotient, box: Box, where: str) -> None:
+    """Refuse a box that is not a box of the orbit space ``space``: its axes are not the section's, or a corner leaves the
+    closed chamber of the Weyl group (:meth:`Section.lift <orpheus.geometry.spatial_group.Section.lift>`). The one rule the
+    domain and the face site read; ``where`` names the reader."""
+    section = space.section
+    if box.dimension != section.dimension:
+        raise ValueError(f"{where}: the box has {box.dimension} axes and the section of {space.name} has {section.dimension}")
+    for corner in (box.lower, box.upper):
+        try:
+            section.lift(corner)
+        except ValueError as refusal:
+            raise ValueError(
+                f"{where}: the box {box.lower!r} to {box.upper!r} leaves the closed chamber of the Weyl group ({refusal}): "
+                f"a box in the orbit space crosses no wall; on a radial axis the first breakpoint is a radius r_0 >= 0"
+            ) from refusal
+
+
+def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
+    r"""The orbit space a coordinate word poses in ``dimension`` dimensions: :math:`\mathbb{R}^3` modulo
+    :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space.
+
+    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the structured geometry, the legacy meshes, the mesher, the colouring) hold a coordinate word and read their orbit space here, then their faces from :func:`face_inventory`.
+    machinery: the carrier posed on a :class:`Domain`, whose :attr:`Domain.faces` it then reads
+    ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the done-when script of the specification rises
+    revisit: when the structured geometry is posed on a domain
+    """
+    return RealSpace(3).quotient(group_of(coord, dimension))
+
+
+def face_inventory(space: Quotient, box: Box) -> tuple[Face, ...]:
+    r"""The faces of ``box`` in the orbit space ``space``: the faces of a domain (:attr:`Domain.faces`), axis by axis, the ``-1``
+    face first, read by the one rule of :func:`_inventory`."""
+    return _inventory(space.section, box)
+
+
+def why_faces_differ(space: Quotient, box: Box, given: Iterable[Face]) -> str:
+    r"""The reason the faces ``given`` differ from :func:`face_inventory` of ``box`` in ``space``, when there is one (else ``""``):
+    the one wording of :meth:`Domain.why_faces_differ`, for the carriers :func:`face_inventory` serves."""
+    return _why_faces_differ(space, box, tuple(given))
 
 
 #: A deck whose motion does not normalise W is refused, though some such gluings are legitimate: a mirror at x = 2 on the
@@ -150,18 +195,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
             raise TypeError(f"Domain.regions is a RegionPartition, got {type(self.regions).__name__}")
         section = self.quotient.section
         box = self.regions.box
-        if box.dimension != section.dimension:
-            raise ValueError(
-                f"Domain: the box has {box.dimension} axes and the section of {self.quotient.name} has {section.dimension}"
-            )
-        for corner in (box.lower, box.upper):
-            try:
-                section.lift(corner)
-            except ValueError as refusal:
-                raise ValueError(
-                    f"Domain: the box {box.lower!r} to {box.upper!r} leaves the closed chamber of the Weyl group ({refusal}): "
-                    f"a box in the orbit space crosses no wall; on a radial axis the first breakpoint is a radius r_0 >= 0"
-                ) from refusal
+        require_box_in_chamber(self.quotient, box, "Domain")
         _refuse_idle_ends(self.regions)
         where = "Domain.materials"
         materials = tuple(
@@ -178,8 +212,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         if not isinstance(self.roles, Mapping):
             raise TypeError(f"Domain.roles maps each Face to its role, got {type(self.roles).__name__}")
         for face in self.roles:
-            if not isinstance(face, Face):
-                raise TypeError(f"Domain.roles is keyed by Face, got {face!r} of type {type(face).__name__}")
+            require_face(face, "Domain.roles")
         inventory = _inventory(section, box)
         given = tuple(self.roles)
         if set(given) != set(inventory):
@@ -196,7 +229,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
                     f"Weyl group W of {self.quotient.name}, so it does not map the orbit space to itself; give the face an "
                     f"int tag and bind an exterior condition to it ({_DECK_LIFT})"
                 )
-        check_pairings_close({face.name: role for face, role in roles.items()}, "Domain.roles")
+        check_pairings_close(roles, "Domain.roles")
         return FrozenMapping(roles)
 
     # -- derived ------------------------------------------------------------------------------------------------------
@@ -439,7 +472,7 @@ def _radial_roles(outer: FaceRole, inner: FaceRole | None) -> dict[Face, FaceRol
 
 def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[Quotient, RegionPartition]:
     """The orbit space of a 1-D coordinate word and the partition of its breakpoints (at least two, strictly increasing)."""
-    quotient = RealSpace(3).quotient(group_of(coord, 1))
+    quotient = orbit_space_of(coord, 1)
     parsed = tuple(float(b) for b in parse_positions(_once(breakpoints), "Domain.breakpoints"))
     if len(parsed) < 2:
         raise ValueError(f"Domain needs at least 2 breakpoints (one interval); got {len(parsed)}")

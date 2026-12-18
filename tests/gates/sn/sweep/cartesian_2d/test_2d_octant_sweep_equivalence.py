@@ -170,6 +170,7 @@ from tests.gates.sn._test_helpers import (
     placeholder_materials,
     reflect_outflow_into_inflow,
 )
+from orpheus.geometry.face import Face
 
 
 # File-level marker: every case is an L1 equation-equivalence claim
@@ -262,10 +263,10 @@ def _build_2d_mesh(
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=mat_map,
         face_roles={
-            "xmin": _ROLE[xmin],
-            "xmax": _ROLE[xmax],
-            "ymin": _ROLE[ymin],
-            "ymax": _ROLE[ymax],
+            Face(0, -1): _ROLE[xmin],
+            Face(0, +1): _ROLE[xmax],
+            Face(1, -1): _ROLE[ymin],
+            Face(1, +1): _ROLE[ymax],
         },
     )
 
@@ -985,8 +986,8 @@ def test_2d_octant_sweep_equivalence(case: OctantEquivalenceCase) -> None:
     expected_angular = np.asarray(snap["angular_flux"], dtype=np.float64)
     expected_scalar = np.asarray(snap["scalar_flux"], dtype=np.float64)
     expected_faces = {
-        face: np.asarray(snap[f"face_{face}"], dtype=np.float64)
-        for face in ("xmin", "xmax", "ymin", "ymax")
+        face: np.asarray(snap[f"face_{face.name}"], dtype=np.float64)
+        for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
     }
 
     # Bit-identity contract — angular flux, scalar flux, AND the four
@@ -1006,7 +1007,7 @@ def test_2d_octant_sweep_equivalence(case: OctantEquivalenceCase) -> None:
         np.asarray(scalar_flux, dtype=np.float64),
         expected_scalar, nulp=case.nulp,
     )
-    for face in ("xmin", "xmax", "ymin", "ymax"):
+    for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)):
         np.testing.assert_array_almost_equal_nulp(
             np.asarray(inputs.boundary_flux.face_view(face), dtype=np.float64),
             expected_faces[face], nulp=case.nulp,

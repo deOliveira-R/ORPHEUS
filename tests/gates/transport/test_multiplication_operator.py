@@ -94,6 +94,7 @@ from tests.gates.transport._phase_space_cases import posing_quadrature, posing_s
 from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
+from orpheus.geometry.face import Face
 
 
 pytestmark = pytest.mark.foundation
@@ -130,10 +131,10 @@ def _cartesian_2d_mesh(nx: int = 5, ny: int = 3, ng: int = 2) -> MaterialMesh:
         mat_map=np.zeros((nx, ny), dtype=int),
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
@@ -795,7 +796,7 @@ def _ld_2d_case():
     """LD 2-D Cartesian, NONSQUARE and NON-UNIFORM h, het sigma (#310 C5)."""
     mesh2d = Mesh2D(
         edges_x=np.array([0.0, 0.17, 0.45, 0.62, 1.0]), edges_y=np.array([0.0, 0.33, 0.8, 1.4]),
-        mat_map=np.zeros((4, 3), dtype=int), face_roles={f: MirrorDeck() for f in ("xmin", "xmax", "ymin", "ymax")},
+        mat_map=np.zeros((4, 3), dtype=int), face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     mesh = MaterialMesh(mesh2d, placeholder_materials(ng=2))
     nx, ny = mesh.spatial_shape
@@ -814,7 +815,7 @@ def _dd_cart2d_case():
     """DD 2-D Cartesian, reflective NONSQUARE (5 x 7 on 2 x 3), group-varying sigma."""
     mesh2d = Mesh2D(
         edges_x=np.linspace(0.0, 2.0, 6), edges_y=np.linspace(0.0, 3.0, 8), mat_map=np.zeros((5, 7), dtype=int),
-        coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in ("xmin", "xmax", "ymin", "ymax")},
+        coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     mesh = MaterialMesh(mesh2d, placeholder_materials(ng=2))
     return mesh, Quadrature.level_symmetric(4), DiamondDifference(), _group_sigma(mesh.spatial_shape, 1.0)

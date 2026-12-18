@@ -93,6 +93,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._euclidean_pairing import pair
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -306,7 +307,7 @@ def _cart2d_product44_problem(
         edges_y=np.linspace(0.0, _PRODUCT44_EXTENTS[1], ny + 1),
         mat_map=(np.add.outer(np.arange(nx), np.arange(ny)) % 2).astype(int),
         coord=CoordSystem.CARTESIAN,
-        face_roles={face: _PRODUCT44_ROLE[kind] for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: _PRODUCT44_ROLE[kind] for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     return SNProblem(
         mesh, Quadrature.product(4, 4), materials,
@@ -382,10 +383,10 @@ def _make_ld_2d(ng: int = 2, sigma: float = 0.5):
         edges_y=np.array([0.0, 0.33, 0.8, 1.4]),
         mat_map=np.zeros((4, 3), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     sn = SNProblem(
@@ -916,10 +917,10 @@ def _full_loss_case_cart2d():
         mat_map=np.array([[0, 1, 1, 0, 0], [1, 0, 0, 1, 0],
                           [0, 0, 1, 0, 1], [1, 0, 0, 0, 1]]),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     mixtures = {

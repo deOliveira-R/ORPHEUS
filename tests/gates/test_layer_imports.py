@@ -446,9 +446,10 @@ def test_input_layer_imports_numerics_only_by_submodule(package: str) -> None:
         "orpheus.numerics",
         "orpheus.geometry.symmetry",
         # layer DAG WP-B (2026-10-22): the points and the group action moved
-        # down into geometry; the face naming left face_layout for geometry;
+        # down into geometry; the face naming left face_layout for geometry (and
+        # retired with the face names: the typed face is orpheus.geometry.face);
         # the finite index sets stayed in numerics, in their own module.
-        "orpheus.geometry.faces",
+        "orpheus.geometry.face",
         "orpheus.geometry.roots_of_unity",
         "orpheus.numerics.index_set",
         "orpheus.numerics.coproduct_layout",

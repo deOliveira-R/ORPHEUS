@@ -31,6 +31,7 @@ from pathlib import Path
 import pytest
 
 import orpheus
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 _THIS = "tests/gates/transport/test_material_mesh_carrier.py"
@@ -69,11 +70,27 @@ def test_the_roles_are_the_axes_roles_inner_included() -> None:
     from orpheus.mesh.axis import roles_of_axes
 
     slab, _ = _material_mesh("slab", (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=3)
-    assert dict(slab.face_roles) == dict(roles_of_axes(slab.axes)) == {"xmin": MirrorDeck(), "xmax": 3}
+    assert dict(slab.face_roles) == dict(roles_of_axes(slab.axes)) == {Face(0, -1): MirrorDeck(), Face(0, +1): 3}
     solid, _ = _material_mesh("cylinder", (0.0, 1.0, 2.0), (0, 1), outer=2)
-    assert dict(solid.face_roles) == {"xmax": 2}
+    assert dict(solid.face_roles) == {Face(0, +1): 2}
     hollow, _ = _material_mesh("cylinder", (0.5, 1.0, 2.0), (0, 1), outer=0, inner=1)
-    assert dict(hollow.face_roles) == dict(roles_of_axes(hollow.axes)) == {"xmin": 1, "xmax": 0}
+    assert dict(hollow.face_roles) == dict(roles_of_axes(hollow.axes)) == {Face(0, -1): 1, Face(0, +1): 0}
+
+
+@pytest.mark.rests_on(f"{_THIS}::test_the_roles_are_the_axes_roles_inner_included")
+def test_roles_declared_off_the_faces_of_the_box_are_refused() -> None:
+    r"""``roles_of_axes`` keys the roles by the faces of the domain rule (``face_inventory`` of the axes' box), and an axis
+    tuple whose declared ends are not those faces is refused, naming both lists. The offender is a solid radial axis
+    carrying an inner role: its own constructor refuses that, so the test bypasses it (``object.__setattr__``) to reach the
+    second reader of the same fact, the domain rule. First red: an inner role on the pole was keyed as a face.
+    """
+    from orpheus.mesh.axis import roles_of_axes
+
+    solid, _ = _material_mesh("cylinder", (0.0, 1.0, 2.0), (0, 1), outer=2)
+    (radial,) = solid.axes
+    object.__setattr__(radial, "role_inner", 1)
+    with pytest.raises(ValueError, match=r"the axes declare roles on the faces \['xmin', 'xmax'\], not on the faces \['xmax'\] of their box"):
+        roles_of_axes((radial,))
 
 
 @pytest.mark.rests_on(f"{_THIS}::test_the_roles_are_the_axes_roles_inner_included")
@@ -125,7 +142,7 @@ def test_the_symmetry_is_the_colouring_symmetry() -> None:
     radial, _ = _material_mesh("cylinder", (0.0, 1.0, 2.0), (0, 1), outer=0)
     assert isinstance(radial.symmetry, ColouringSymmetry) and len(radial.symmetry.elements) == 1
 
-    plane = Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: 0 for f in ("xmin", "xmax", "ymin", "ymax")})
+    plane = Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: 0 for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
     assert isinstance(MaterialMesh(plane, _materials((0,))).symmetry, UncomputedSymmetries)
 
 
@@ -146,7 +163,7 @@ def test_a_material_mesh_is_a_boundary_carrier() -> None:
     hollow, _ = _material_mesh("cylinder", (0.5, 1.0, 2.0), (0, 1), outer=0, inner=1)
     assert isinstance(hollow, B.BoundaryCarrier)
     binding = B.bind(hollow, {0: B.WallCondition.vacuum(), 1: B.WallCondition.specular(1.0)})
-    assert binding.tags["xmin"] == 1 and binding.tags["xmax"] == 0
+    assert binding.tags[Face(0, -1)] == 1 and binding.tags[Face(0, +1)] == 0
 
     sym, _ = _material_mesh("slab", (0.0, 1.0, 2.0), (0, 0), left=0, right=0)
     lab = B.WallCondition.framed(B.LabFrameInflow(ProfileSampler(1.0)))

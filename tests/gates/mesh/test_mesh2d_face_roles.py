@@ -4,12 +4,12 @@ r"""The face roles of both meshes, and the one element parser (P1 step 3c, #405;
 role per boundary face (the user's ruling of 2026-09-29; the four ``bc_*`` fields
 retire), and since the ruling of 2026-09-30 ``Mesh1D`` and ``Mesh2D`` store one
 value, :class:`~orpheus.mesh.face_roles.FaceRoles`: a frozen, ordered, picklable
-mapping from face name to role (a deck or an ``int`` tag) over the mesh's
-:func:`~orpheus.mesh.face_roles.face_inventory`. The inventory rule: along the
+mapping from face (:class:`~orpheus.geometry.face.Face`) to role (a deck or an ``int`` tag) over the mesh's
+:func:`~orpheus.geometry.domain.face_inventory`. The inventory rule: along the
 first axis the faces are ``CoordSystem.boundary_points`` of its edges (both ends
 on a slab, on (x, y) and on a hollow body; only the outer surface on a solid
 radial body, whose centre is interior), along every further axis both ends,
-each named by ``FaceLabel(axis_index, endpoint).face_name``. The positional
+each named by ``face_of_endpoint(axis_index, endpoint)``. The positional
 tuple, ``Mesh1D.boundary_faces`` (now ``boundary_points``) and
 ``Mesh2D.boundary_faces`` are retired. Two geometry claims that lived here, the inventory rule itself and the
 named cells' roles, moved to ``tests/gates/geometry/test_geometry_faces.py`` in the layer-DAG re-filing (2026-10-26);
@@ -54,6 +54,8 @@ from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry, Transl
 from orpheus.mesh import AxisCoord, AxisMesh, Mesh1D, Mesh2D, RadialAxisMesh
 from orpheus.mesh.face_roles import FaceRoles
 from tests.gates.geometry._face_fixtures import FIRST_AXIS as _FIRST_AXIS
+from orpheus.geometry.face import Face
+from orpheus.geometry.region_partition import Box
 
 pytestmark = pytest.mark.foundation
 
@@ -65,16 +67,16 @@ _CYL = CoordSystem.CYLINDRICAL
 
 #: (edges_x, the inventory written by hand from the topology law).
 _INVENTORIES = {
-    "xy": (_CART, (0.0, 1.0, 2.0), ("xmin", "xmax", "ymin", "ymax")),
-    "rz-solid": (_CYL, (0.0, 0.5, 1.0), ("xmax", "ymin", "ymax")),
-    "rz-hollow": (_CYL, (0.25, 0.5, 1.0), ("xmin", "xmax", "ymin", "ymax")),
+    "xy": (_CART, (0.0, 1.0, 2.0), (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))),
+    "rz-solid": (_CYL, (0.0, 0.5, 1.0), (Face(0, +1), Face(1, -1), Face(1, +1))),
+    "rz-hollow": (_CYL, (0.25, 0.5, 1.0), (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))),
 }
 
 _EDGES_Y = (0.0, 1.0, 2.0, 3.0)
 
 #: Four distinct tags, so a permutation of faces cannot read equal (a deck on a radial face is refused, so the
 #: shared fixture is tags; the decks have their own rows).
-_DISTINCT = {"xmin": 0, "xmax": 1, "ymin": 2, "ymax": 3}
+_DISTINCT = {Face(0, -1): 0, Face(0, +1): 1, Face(1, -1): 2, Face(1, +1): 3}
 
 
 def _roles(faces, source=_DISTINCT) -> dict:
@@ -96,7 +98,7 @@ def _mesh2d(case: str = "xy", **overrides) -> Mesh2D:
 @pytest.mark.parametrize("case", list(_INVENTORIES))
 def test_the_inventory(case):
     """The faces are ``boundary_points`` along x and both ends along y, named by
-    ``FaceLabel.face_name``. First red: the solid row, if the x faces stop
+    ``face_of_endpoint``. First red: the solid row, if the x faces stop
     reading ``boundary_points`` (a solid (r, z) given an ``xmin``)."""
     coord, edges_x, expected = _INVENTORIES[case]
     mesh = _mesh2d(case)
@@ -150,58 +152,58 @@ class TestRefusals:
     def test_a_missing_face(self, case):
         _, _, faces = _INVENTORIES[case]
         roles = _roles(faces)
-        del roles["ymax"]
+        del roles[Face(1, +1)]
         with pytest.raises(ValueError, match="Mesh2D.face_roles") as info:
             _mesh2d(case, face_roles=roles)
         for face in faces:  # the message names the inventory
-            assert repr(face) in str(info.value), (face, str(info.value))
+            assert repr(face.name) in str(info.value), (face, str(info.value))
 
     @pytest.mark.parametrize("case", list(_INVENTORIES))
     def test_an_extra_face(self, case):
         _, _, faces = _INVENTORIES[case]
-        roles = _roles(faces) | {"zmin": 0}
+        roles = _roles(faces) | {Face(2, -1): 0}
         with pytest.raises(ValueError, match="Mesh2D.face_roles") as info:
             _mesh2d(case, face_roles=roles)
         for face in faces:
-            assert repr(face) in str(info.value), (face, str(info.value))
+            assert repr(face.name) in str(info.value), (face, str(info.value))
 
     def test_no_role_on_the_inner_surface_of_a_hollow_rz_mesh(self):
         """A hollow (r, z) without ``xmin``: the reason names the inner surface."""
-        roles = _roles(("xmax", "ymin", "ymax"))
-        with pytest.raises(ValueError, match="has an inner surface, which needs its own role"):
+        roles = _roles((Face(0, +1), Face(1, -1), Face(1, +1)))
+        with pytest.raises(ValueError, match="inner surface of a hollow body does, and needs its own role"):
             _mesh2d("rz-hollow", face_roles=roles)
 
     def test_a_role_on_the_axis_of_a_solid_rz_mesh(self):
         """``xmin`` on a solid (r, z): the axis r = 0 is interior and carries no
         role. The reason is keyed: a hollow mesh missing ``ymax`` does not say it."""
-        roles = _roles(("xmin", "xmax", "ymin", "ymax"))
+        roles = _roles((Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)))
         with pytest.raises(ValueError, match="carries no role") as info:
             _mesh2d("rz-solid", face_roles=roles)
         assert "'xmax', 'ymin', 'ymax'" in str(info.value)
         missing = _roles(_INVENTORIES["rz-hollow"][2])
-        del missing["ymax"]
+        del missing[Face(1, +1)]
         with pytest.raises(ValueError) as other:
             _mesh2d("rz-hollow", face_roles=missing)
         assert "carries no role" not in str(other.value)
 
-    @pytest.mark.parametrize("face", ["xmin", "ymax"])
+    @pytest.mark.parametrize("face", [Face(0, -1), Face(1, +1)])
     def test_none(self, face):
         roles = _roles(_INVENTORIES["xy"][2]) | {face: None}
         with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag, got None") as info:
             _mesh2d(face_roles=roles)
-        assert repr(face) in str(info.value)
+        assert f"[{face}]" in str(info.value)
 
     @pytest.mark.parametrize("bad", ["vacuum", 1.5, True, object()], ids=["string", "float", "bool", "object"])
     def test_a_non_role_object(self, bad):
-        roles = _roles(_INVENTORIES["xy"][2]) | {"ymin": bad}
+        roles = _roles(_INVENTORIES["xy"][2]) | {Face(1, -1): bad}
         with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag") as info:
             _mesh2d(face_roles=roles)
-        assert "'ymin'" in str(info.value)
+        assert "[ymin]" in str(info.value)
 
     def test_the_positional_tuple(self):
         """The positional tuple is retired on both meshes (``Mesh1D``'s row is
         ``tests/gates/mesh/test_mesh1d.py`` ``tuple-laws``)."""
-        with pytest.raises(TypeError, match="Mesh2D.face_roles is a mapping from face name to role"):
+        with pytest.raises(TypeError, match="Mesh2D.face_roles is a mapping from face to role"):
             _mesh2d(face_roles=tuple(_DISTINCT.values()))
 
 
@@ -215,9 +217,9 @@ def test_the_storage_is_read_only():
     caller = _roles(_INVENTORIES["xy"][2])
     mesh = _mesh2d(face_roles=caller)
     with pytest.raises(TypeError):
-        mesh.face_roles["xmin"] = 9  # type: ignore[index]  # the refusal input
-    caller["xmin"] = 9  # the caller's mapping is not the mesh's
-    assert mesh.face_roles["xmin"] == _DISTINCT["xmin"]
+        mesh.face_roles[Face(0, -1)] = 9  # type: ignore[index]  # the refusal input
+    caller[Face(0, -1)] = 9  # the caller's mapping is not the mesh's
+    assert mesh.face_roles[Face(0, -1)] == _DISTINCT[Face(0, -1)]
     with pytest.raises(dataclasses.FrozenInstanceError):
         mesh.face_roles = {}  # type: ignore[misc]  # the refusal input
 
@@ -237,7 +239,7 @@ def test_the_storage_is_in_inventory_order(case):
 def test_a_deck_is_admitted_beside_a_tag():
     """A deck and a tag on one mesh, each stored as declared (the translation pair closes on ``x``).
     First red: a parser admitting only ints."""
-    roles = {"xmin": TranslationDeck(), "xmax": TranslationDeck(), "ymin": MirrorDeck(), "ymax": 3}
+    roles = {Face(0, -1): TranslationDeck(), Face(0, +1): TranslationDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): 3}
     mesh = _mesh2d(face_roles=roles)
     for face, role in roles.items():
         assert mesh.face_roles[face] == role
@@ -254,11 +256,11 @@ _SPH_EDGES = np.array([0.0, 0.5, 2.0])
 
 def _build_mesh1d(low, high):
     return Mesh1D(coord=_CART, edges=_SLAB_EDGES, volumes=_CART.measure(_SLAB_EDGES),
-                  region_ids=np.zeros(2, dtype=int), region_materials=(0,), face_roles={"xmin": low, "xmax": high})
+                  region_ids=np.zeros(2, dtype=int), region_materials=(0,), face_roles={Face(0, -1): low, Face(0, +1): high})
 
 
 def _build_mesh2d(low, high):
-    return _mesh2d(face_roles={"xmin": low, "xmax": high, "ymin": 2, "ymax": 2})
+    return _mesh2d(face_roles={Face(0, -1): low, Face(0, +1): high, Face(1, -1): 2, Face(1, +1): 2})
 
 
 def _build_axis(low, high):
@@ -276,11 +278,11 @@ def _build_geometry(low, high):
 
 #: (owner, the builder, the slot name the refusal names).
 _OWNERS: list[tuple[str, Callable[[object, object], object], str]] = [
-    ("Mesh1D", _build_mesh1d, "Mesh1D.face_roles['xmin']"),
-    ("Mesh2D", _build_mesh2d, "Mesh2D.face_roles['xmin']"),
+    ("Mesh1D", _build_mesh1d, "Mesh1D.face_roles[xmin]"),
+    ("Mesh2D", _build_mesh2d, "Mesh2D.face_roles[xmin]"),
     ("AxisMesh", _build_axis, "AxisMesh.role_low"),
     ("RadialAxisMesh", _build_radial, "RadialAxisMesh.role_outer"),
-    ("StructuredGeometry", _build_geometry, "StructuredGeometry.face_roles['xmin']"),
+    ("StructuredGeometry", _build_geometry, "StructuredGeometry.face_roles[xmin]"),
 ]
 
 
@@ -362,9 +364,9 @@ class TestTheOneInventoryRule:
         coord, edges, faces = _FIRST_AXIS[case]
         one = _mesh1d(coord, edges, _roles(faces))
         two = Mesh2D(np.asarray(edges), np.asarray(_EDGES_Y), np.zeros((2, 3), dtype=int),
-                     face_roles=_roles(faces + ("ymin", "ymax")), coord=coord)
+                     face_roles=_roles(faces + (Face(1, -1), Face(1, +1))), coord=coord)
         assert tuple(one.face_roles) == faces
-        assert tuple(two.face_roles) == faces + ("ymin", "ymax")
+        assert tuple(two.face_roles) == faces + (Face(1, -1), Face(1, +1))
         assert isinstance(one.face_roles, FaceRoles) and isinstance(two.face_roles, FaceRoles)
 
     def test_both_constructors_ask_the_one_rule(self, monkeypatch):
@@ -373,9 +375,9 @@ class TestTheOneInventoryRule:
         original = face_roles_module.face_inventory
         dimensions: list[int] = []
 
-        def spy(coord, first_axis_edges, dimension):
-            dimensions.append(dimension)
-            return original(coord, first_axis_edges, dimension)
+        def spy(coord, box):
+            dimensions.append(box.dimension)
+            return original(coord, box)
 
         rebound = 0
         for module in list(sys.modules.values()):
@@ -383,7 +385,7 @@ class TestTheOneInventoryRule:
                 monkeypatch.setattr(module, "face_inventory", spy)
                 rebound += 1
         assert rebound >= 2, rebound  # the defining module and the mesh module at least
-        _mesh1d(_CART, (0.0, 1.0), _roles(("xmin", "xmax")))
+        _mesh1d(_CART, (0.0, 1.0), _roles((Face(0, -1), Face(0, +1))))
         assert dimensions == [1], dimensions
         _mesh2d()
         assert dimensions == [1, 2], dimensions
@@ -394,7 +396,9 @@ class TestTheOneInventoryRule:
 # FaceRoles: the value both meshes store
 # ─────────────────────────────────────────────────────────────────────
 
-_XY = ("xmin", "xmax", "ymin", "ymax")
+_XY = (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
+#: The box whose faces are _XY on the Cartesian group: no face on a wall.
+_XY_BOX = Box((0.0, 0.0), (1.0, 1.0))
 
 
 class TestFaceRoles:
@@ -408,46 +412,46 @@ class TestFaceRoles:
 
     def test_order_is_the_inventory(self):
         given = {face: _DISTINCT[face] for face in reversed(_XY)}
-        roles = FaceRoles.over(_XY, given, "where", coord=_CART)
+        roles = FaceRoles.over(_XY_BOX, given, "where", coord=_CART)
         assert tuple(roles) == _XY
         assert list(roles.items()) == [(face, _DISTINCT[face]) for face in _XY]
         assert len(roles) == 4
 
     def test_immutability(self):
-        roles = FaceRoles.over(_XY, _roles(_XY), "where", coord=_CART)
+        roles = FaceRoles.over(_XY_BOX, _roles(_XY), "where", coord=_CART)
         with pytest.raises(TypeError):
-            roles["xmin"] = 9  # type: ignore[index]  # the refusal input
+            roles[Face(0, -1)] = 9  # type: ignore[index]  # the refusal input
         with pytest.raises(AttributeError):
             roles._items = ()  # type: ignore[misc]  # the refusal input
         with pytest.raises(AttributeError):
             roles.extra = 1  # type: ignore[attr-defined]  # the refusal input
-        assert roles["xmin"] == _DISTINCT["xmin"]
+        assert roles[Face(0, -1)] == _DISTINCT[Face(0, -1)]
         with pytest.raises(KeyError):
-            roles["zmin"]
+            roles[Face(2, -1)]
 
     def test_mapping_equality(self):
-        a = FaceRoles.over(_XY, _roles(_XY), "where", coord=_CART)
-        b = FaceRoles.over(_XY, {face: _DISTINCT[face] for face in reversed(_XY)}, "where", coord=_CART)
+        a = FaceRoles.over(_XY_BOX, _roles(_XY), "where", coord=_CART)
+        b = FaceRoles.over(_XY_BOX, {face: _DISTINCT[face] for face in reversed(_XY)}, "where", coord=_CART)
         assert a == b and a is not b
         # Content identity (#405 P1 step 5): equal to another FaceRoles of the
         # same items in any order, and no longer to a plain dict (until then
         # a Mapping's equality made it so); its items are the dict.
         assert a != dict(_roles(_XY)) and dict(a) == dict(_roles(_XY))
         assert hash(a) == hash(b)
-        other = _roles(_XY) | {"ymin": 4}
-        assert a != FaceRoles.over(_XY, other, "where", coord=_CART)
-        assert a != FaceRoles.over(("xmin", "xmax"), _roles(("xmin", "xmax")), "where", coord=_CART)
+        other = _roles(_XY) | {Face(1, -1): 4}
+        assert a != FaceRoles.over(_XY_BOX, other, "where", coord=_CART)
+        assert a != FaceRoles.over(Box((0.0,), (1.0,)), _roles((Face(0, -1), Face(0, +1))), "where", coord=_CART)
 
     def test_the_refusals_name_the_where(self):
-        with pytest.raises(TypeError, match="where-tag is a mapping from face name to role"):
-            FaceRoles.over(_XY, tuple(_DISTINCT.values()), "where-tag", coord=_CART)
+        with pytest.raises(TypeError, match="where-tag is a mapping from face to role"):
+            FaceRoles.over(_XY_BOX, tuple(_DISTINCT.values()), "where-tag", coord=_CART)
         with pytest.raises(ValueError, match="where-tag: this cartesian mesh has the boundary faces"):
-            FaceRoles.over(_XY, _roles(("xmin", "xmax", "ymin")), "where-tag", coord=_CART)
+            FaceRoles.over(_XY_BOX, _roles((Face(0, -1), Face(0, +1), Face(1, -1))), "where-tag", coord=_CART)
 
     def test_pickle_round_trip_of_the_value(self):
         import pickle
 
-        roles = FaceRoles.over(_XY, {"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": TranslationDeck(), "ymax": TranslationDeck()},
+        roles = FaceRoles.over(_XY_BOX, {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): TranslationDeck(), Face(1, +1): TranslationDeck()},
                                "where", coord=_CART)
         back = pickle.loads(pickle.dumps(roles))
         assert type(back) is FaceRoles
@@ -456,10 +460,10 @@ class TestFaceRoles:
     def test_pickle_round_trip_of_both_meshes(self):
         import pickle
 
-        one = _mesh1d(_CYL, (0.25, 0.5, 1.0), {"xmin": 1, "xmax": 0})
+        one = _mesh1d(_CYL, (0.25, 0.5, 1.0), {Face(0, -1): 1, Face(0, +1): 0})
         back1 = pickle.loads(pickle.dumps(one))
         assert back1 == one  # Mesh1D's bitwise equality, roles included
-        two = _mesh2d("rz-hollow", face_roles={"xmin": 1, "xmax": 0, "ymin": MirrorDeck(), "ymax": MirrorDeck()})
+        two = _mesh2d("rz-hollow", face_roles={Face(0, -1): 1, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
         back2 = pickle.loads(pickle.dumps(two))
         assert back2.face_roles == two.face_roles and tuple(back2.face_roles) == tuple(two.face_roles)
         assert back2.coord is two.coord

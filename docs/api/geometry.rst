@@ -92,12 +92,13 @@ the wave-2 carve (WF2.4).
 
    from orpheus.geometry import StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
    # A mirror on the left face, boundary tag 0 on the right face.
    geom = StructuredGeometry.slab((0.0, 10.0), (0,), left=MirrorDeck(), right=0)
    mesh = Mesher(geom).partition(CellsByCount.uniform_width(20)).mesh
-   assert dict(mesh.face_roles) == {"xmin": MirrorDeck(), "xmax": 0}
+   assert dict(mesh.face_roles) == {Face.parse("xmin"): MirrorDeck(), Face.parse("xmax"): 0}
    assert mesh.outer_role == 0
 
 

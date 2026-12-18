@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 708
+     - 707
    * - concepts
      - 90
    * - classes by role: ``head``
@@ -113,7 +113,7 @@ Summary
    * - classes by role: ``interface``
      - 33
    * - classes by role: ``twin``
-     - 61
+     - 60
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
@@ -123,7 +123,7 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 209
+     - 208
    * - classes by kind: ``morphism``
      - 198
    * - classes by kind: ``record``
@@ -468,7 +468,7 @@ The concepts
      - W6
      - O23
      - ``Domain`` (``orpheus/geometry/domain.py``)
-     - head 1
+     - head 1, component 1, twin 1
      -
    * - :ref:`driver <concept-driver>`
      - Driver
@@ -513,7 +513,7 @@ The concepts
      - W6
      - O23
      - ``Face`` (``orpheus/geometry/face.py``)
-     - head 1, component 1, twin 2
+     - head 1
      -
    * - :ref:`faces <concept-faces>`
      - Frame faces
@@ -1726,6 +1726,14 @@ domain
 
 - ``Domain`` (``orpheus/geometry/domain.py``) ``set``
 
+.. rubric:: component
+
+- ``SiteClass`` (``orpheus/transport/boundary_conditions/admission.py``) ``set``
+
+.. rubric:: twin
+
+- ``FaceSite`` (``orpheus/transport/boundary_conditions/admission.py``) ``element``
+
 .. _concept-driver:
 
 driver
@@ -1806,15 +1814,6 @@ face
 .. rubric:: head
 
 - ``Face`` (``orpheus/geometry/face.py``) ``set``
-
-.. rubric:: component
-
-- ``SiteClass`` (``orpheus/transport/boundary_conditions/admission.py``) ``set``
-
-.. rubric:: twin
-
-- ``FaceLabel`` (``orpheus/mesh/axis.py``) ``element``
-- ``FaceSite`` (``orpheus/transport/boundary_conditions/admission.py``) ``element``
 
 .. _concept-faces:
 
@@ -3272,8 +3271,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - total
      - per wave
    * - ``twin``
-     - 61
-     - W2 7, W3 20, W4 1, W5 15, W6 6, W7 5, W8a 3, W9 4
+     - 60
+     - W2 7, W3 20, W4 1, W5 15, W6 5, W7 5, W8a 3, W9 4
    * - ``weld``
      - 84
      - W1 1, W2 20, W3 9, W4 14, W5 19, W6 10, W7 5, W8a 6

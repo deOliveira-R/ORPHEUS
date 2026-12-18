@@ -468,7 +468,7 @@ needs the same deck type there: a translation on ``xmin`` with a tag on
    try:
        StructuredGeometry.slab((0.0, 2.0), (0,), left=TranslationDeck(), right=0)
    except DeckError as err:
-       assert "carries a TranslationDeck but its partner 'xmax' carries 0" in str(err)
+       assert "carries a TranslationDeck but its partner xmax carries 0" in str(err)
    else:
        raise AssertionError("a lone translation face was admitted")
 
@@ -554,7 +554,7 @@ first: both ends on a slab and on a cylinder or a sphere with
 :math:`r_0 > 0`, the outer end alone on a solid one. The geometry's
 ``boundary_points``, the mesh's ``boundary_points`` and the face
 inventory of both meshes (:ref:`structured-geometry-face-laws`,
-``face_inventory`` in ``orpheus.geometry.faces``) read it; the
+:func:`~orpheus.geometry.domain.face_inventory`) read it; the
 derived property ``is_hollow`` is true exactly for a cylinder or a
 sphere with :math:`r_0 > 0`, and never for a slab, which has no centre.
 One check requires one role per boundary point of the geometry's
@@ -564,18 +564,20 @@ keyed to the three ways a role count can be wrong, each naming the
 reason in its message:
 
 * **a role at the centre** — two roles on a solid cylinder or sphere:
-  *"the centre r = 0 of a solid … body is an interior point and
-  carries no role"*;
+  *"the face xmin lies on a wall of the orbit space, where the group
+  folds space onto itself, as at the centre r = 0 of a solid body or on
+  the plane of a mirror: it is interior and carries no role"*;
 * **a hollow body missing its inner role** — one role with
-  :math:`r_0 > 0`: *"a hollow … body has an inner surface, which needs
-  its own role"*;
+  :math:`r_0 > 0`: *"the face xmin lies off the wall of the orbit space
+  on its axis, so it bounds the domain, as the inner surface of a
+  hollow body does, and needs its own role"*;
 * **a slab with one role**: *"a slab has two boundary points (left,
   right)"*;
 
 and, once the count is right, each role through the one element parser
 :func:`~orpheus.geometry.deck.parse_face_role_on` (the roles of a whole
 declaration through :func:`~orpheus.geometry.deck.parse_face_roles`,
-which then closes the pairings): *"StructuredGeometry.face_roles['xmax']:
+which then closes the pairings): *"StructuredGeometry.face_roles[xmax]:
 a face role is a MirrorDeck, a TranslationDeck or an int tag, got None of
 type NoneType"*. ``None`` is refused because it means nothing there: a
 geometry declares the problem, and a default is a method's, not the
@@ -610,8 +612,8 @@ The gates of these roles are the foundation rows
 keyed refusals); the mesh routing is
 ``tests/gates/mesh/test_mesher.py::TestMeshingAGeometry``, whose
 ``test_a_hollow_body_propagates_its_inner_role`` pins
-the two roles of a hollow body onto ``face_roles["xmin"]`` and
-``face_roles["xmax"]``, the positions onto ``boundary_points``
+the two roles of a hollow body onto the faces ``xmin`` and
+``xmax`` of ``face_roles``, the positions onto ``boundary_points``
 :math:`= (r_0, r_R)`, and the first edge onto :math:`r_0`.
 
 
@@ -704,6 +706,7 @@ reasons, each load-bearing.
 .. code-block:: python
 
    from orpheus.geometry import MirrorDeck, StructuredGeometry
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
 
@@ -729,7 +732,8 @@ reasons, each load-bearing.
 
    # The mirror swaps the two faces.
    mirror = StructuredGeometry.slab(layers, (1, 0, 1), left=0, right=0).symmetry.elements[1]
-   assert dict(mirror.faces) == {"xmin": "xmax", "xmax": "xmin"}
+   xmin, xmax = Face.parse("xmin"), Face.parse("xmax")
+   assert dict(mirror.faces) == {xmin: xmax, xmax: xmin}
 
    # Refining the mesh cannot change the group: the mesh answers what its geometry answers.
    geometry = StructuredGeometry.slab(layers, (1, 0, 1), left=0, right=0)
@@ -855,6 +859,7 @@ A session reads like this:
 .. code-block:: python
 
    from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellEdges, CellsByCount, CellsByMaxWidth, EqualWidth, Mesher
 
    # The CP and MoC default pin cell: equal-volume cells, 10 / 3 / 7 per region.
@@ -880,7 +885,7 @@ A session reads like this:
    )).mesh
    assert mesh.N == 12
    assert mesh.mat_ids.tolist() == [1, 1] + [0] * 8 + [1, 1]
-   assert dict(mesh.face_roles) == {"xmin": 0, "xmax": 1}
+   assert dict(mesh.face_roles) == {Face.parse("xmin"): 0, Face.parse("xmax"): 1}
    assert mesh.boundary_points == (0.0, 3.0)
 
 
@@ -965,13 +970,13 @@ has one. Its construction laws, each a refusal with a keyed message:
   become one region, so the mesher and the adapter build unequal meshes
   for such a body (``slab((0, 1, 2), (0, 0))``: labels ``[0, 1]`` against
   ``[0, 0]``), where both once stored only ``mat_ids`` ``[0, 0]``;
-* ``face_roles`` are any mapping from face name to role over exactly the
+* ``face_roles`` are any mapping from face (a :class:`~orpheus.geometry.face.Face`) to role over exactly the
   mesh's face inventory: ``xmin`` and ``xmax`` on a slab or a hollow
   cylinder or sphere, ``xmax`` alone on a solid one. Each role is a deck
   or an ``int`` tag, a deck only where the face's axis admits one on the
   coordinate system (none on the radial first axis of a cylinder or a
   sphere); ``None`` is refused with the message the geometry gives
-  (*"Mesh1D.face_roles['xmin']: a face role is a MirrorDeck, a
+  (*"Mesh1D.face_roles[xmin]: a face role is a MirrorDeck, a
   TranslationDeck or an int tag, got None of type NoneType"*), because
   every declaration goes through one element parser,
   :func:`~orpheus.geometry.deck.parse_face_role_on`. The mesh stores a
@@ -980,8 +985,8 @@ has one. Its construction laws, each a refusal with a keyed message:
 
 The derived quantities are ``widths``, ``centers``, ``areas``,
 ``boundary_points`` (the positions of the boundary faces, inner first,
-in the order of ``face_roles``), ``outer_role``, which reads
-``face_roles["xmax"]`` (the role on :math:`r = r_R`, a slab's right face;
+in the order of ``face_roles``), ``outer_role``, which reads the role of
+the face ``xmax``, ``face_roles[Face(0, +1)]`` (the role on :math:`r = r_R`, a slab's right face;
 the axis adapter reads it as the outer role of a radial axis) and
 ``symmetry`` (:ref:`structured-geometry-colouring-symmetry`). Equality and
 hash are the content identity of the six fields
@@ -1084,12 +1089,13 @@ deck or a tag, :ref:`structured-geometry-face-role`). Both meshes,
 :class:`~orpheus.mesh.structured.Mesh2D`, derive the set by one rule
 and store the roles in one value, :class:`~orpheus.mesh.face_roles.FaceRoles`
 in :mod:`orpheus.mesh.face_roles`; the rule itself is the geometry's,
-``face_inventory`` in ``orpheus.geometry.faces``, which the mesh module
-re-exports.
+:func:`~orpheus.geometry.domain.face_inventory`, the rule of a
+:class:`~orpheus.geometry.domain.Domain`'s faces read from a coordinate word,
+which the mesh module imports.
 
 **The inventory rule.**
-``face_inventory(coord, first_axis_edges, dimension)`` names the
-boundary faces of a mesh, axis by axis, inner face first:
+``face_inventory(coord, box)`` names the boundary faces of a mesh whose
+extent is the box ``box``, axis by axis, inner face first:
 
 * along the first axis (:math:`x`, or :math:`r`), the coordinate
   system's boundary points of :math:`[x_0, x_{N}]`,
@@ -1099,9 +1105,9 @@ boundary faces of a mesh, axis by axis, inner face first:
   :math:`r = 0` is interior and carries no role;
 * along every further axis (the :math:`y` of :math:`(x, y)`, the
   :math:`z` of :math:`(r, z)`), both ends;
-* each face is named by the crosswalk
-  :class:`~orpheus.mesh.axis.FaceLabel` (axis index and endpoint give
-  ``face_name``), a solid radial axis's outer surface being ``xmax``.
+* each face is a :class:`~orpheus.geometry.face.Face` ``(axis, sign)``,
+  named by :attr:`~orpheus.geometry.face.Face.name`, a solid radial axis's
+  outer surface being ``xmax``.
 
 .. list-table:: The face inventory, by mesh
    :header-rows: 1
@@ -1129,18 +1135,20 @@ boundary faces of a mesh, axis by axis, inner face first:
      - ``xmin``, ``xmax``, ``ymin``, ``ymax``
      - the inner surface bounds the body
 
-The names are the ones S\ :sub:`N`'s resolved boundary table
+The faces are the keys S\ :sub:`N`'s resolved boundary table
 (``SNProblem.bc``) is keyed by, and the ones the axis adapter reads and
-writes (``axes_from_legacy_mesh`` reads ``face_roles["xmin"]`` and so on
+writes (``axes_from_legacy_mesh`` reads ``face_roles[Face(0, -1)]`` and so on
 into the axes' role slots; ``legacy_mesh_from_axes`` builds the
-mapping from the axes' ``roles_of_axes``), so a face has one name from
-its declaration to its realised operator. A consumer that asks whether a
-body has an inner face asks ``"xmin" in mesh.face_roles``.
+mapping from the axes' ``roles_of_axes``), so a face is one value from
+its declaration to its realised operator; a name is how a face is written
+and read (:attr:`Face.name <orpheus.geometry.face.Face.name>`,
+:meth:`Face.parse <orpheus.geometry.face.Face.parse>`), never a key. A consumer that asks whether a
+body has an inner face asks ``Face(0, -1) in mesh.face_roles``.
 
 **The value.** :class:`~orpheus.mesh.face_roles.FaceRoles` is a frozen,
-ordered, picklable mapping from face name to role, a subclass of
+ordered, picklable mapping from face (a :class:`~orpheus.geometry.face.Face`) to role, a subclass of
 :class:`~orpheus.values.content.FrozenMapping`. A mesh is given its
-roles as any mapping keyed by face name, and builds the value with
+roles as any mapping keyed by face, and builds the value with
 ``FaceRoles.over(inventory, roles, where, coord=)``, whose ``coord`` is
 required (a default of ``CARTESIAN`` would admit a mirror on a radial face
 for a caller that omits it) and which refuses, each with a keyed message:
@@ -1150,7 +1158,7 @@ for a caller that omits it) and which refuses, each with a keyed message:
   adds the reason when the difference is ``xmin``: the centre of a solid
   body carries no role, or a hollow body's inner surface needs its own;
 * ``None``, or any object that is not a deck or an ``int`` tag, on a
-  face, through the one element parser (*"Mesh2D.face_roles['xmax']: a
+  face, through the one element parser (*"Mesh2D.face_roles[xmax]: a
   face role is a MirrorDeck, a TranslationDeck or an int tag, got None of
   type NoneType"*); a string such as ``"vacuum"`` is not a tag and is
   refused too;
@@ -1158,9 +1166,12 @@ for a caller that omits it) and which refuses, each with a keyed message:
   radial first axis of a cylinder or a sphere), and a deck whose partner
   face carries another role: ``DeckError``;
 * a declaration that is not a mapping, the retired positional tuple
-  among them.
+  among them;
+* a key that is not a face, a face name among them (``TypeError``: a name
+  is read into a face by :meth:`Face.parse <orpheus.geometry.face.Face.parse>`
+  before it reaches the mesh).
 
-The value iterates the face names in inventory order, whatever the
+The value iterates the faces in inventory order, whatever the
 order of the caller's mapping, so ``tuple(mesh.face_roles)`` is the
 inventory; assigning to it raises. Its equality and hash are content
 identity (:ref:`structured-geometry-content-identity`): the same faces
@@ -1180,7 +1191,7 @@ raises ``TypeError: cannot pickle 'mappingproxy' object``. The
 whose ``face_roles`` is keyword-only with no default, passes
 ``dimension=2``. ``Mesh1D.boundary_points`` gives the positions of its
 faces (the vocabulary of ``CoordSystem``), and ``Mesh1D.outer_role``
-reads ``face_roles["xmax"]``.
+reads the role of the face ``xmax``.
 
 .. code-block:: python
 
@@ -1188,30 +1199,33 @@ reads ``face_roles["xmax"]``.
 
    import numpy as np
    from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+
+   xmin, xmax, ymin, ymax = (Face.parse(name) for name in ("xmin", "xmax", "ymin", "ymax"))
 
    rod1d = Mesher(StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0)).partition(
        CellsByCount.uniform_volume(4)).mesh
-   assert tuple(rod1d.face_roles) == ("xmax",)
+   assert tuple(rod1d.face_roles) == (xmax,)
    assert rod1d.outer_role == 0
 
    box = Mesh2D(
        [0.0, 1.0, 2.0], [0.0, 1.0], np.zeros((2, 1), dtype=int),
-       face_roles={"ymax": 0, "xmin": MirrorDeck(),
-                   "xmax": 0, "ymin": MirrorDeck()},
+       face_roles={ymax: 0, xmin: MirrorDeck(),
+                   xmax: 0, ymin: MirrorDeck()},
    )
-   assert tuple(box.face_roles) == ("xmin", "xmax", "ymin", "ymax")
-   assert dict(box.face_roles) == {"xmin": MirrorDeck(), "xmax": 0,
-                                   "ymin": MirrorDeck(), "ymax": 0}
+   assert tuple(box.face_roles) == (xmin, xmax, ymin, ymax)
+   assert dict(box.face_roles) == {xmin: MirrorDeck(), xmax: 0,
+                                   ymin: MirrorDeck(), ymax: 0}
    assert box.face_roles.tags == frozenset({0})
 
    # A solid (r, z) mesh: the axis r = 0 carries no role.
    rod = Mesh2D(
        [0.0, 0.5, 1.0], [0.0, 2.0], np.zeros((2, 1), dtype=int),
-       face_roles={"xmax": 0, "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+       face_roles={xmax: 0, ymin: MirrorDeck(), ymax: MirrorDeck()},
        coord=CoordSystem.CYLINDRICAL,
    )
-   assert tuple(rod.face_roles) == ("xmax", "ymin", "ymax")
+   assert tuple(rod.face_roles) == (xmax, ymin, ymax)
 
    assert pickle.loads(pickle.dumps(rod.face_roles)) == rod.face_roles
 
@@ -1220,7 +1234,11 @@ resolved to that tree's ``orpheus/__init__.py``): the block runs to its
 last assertion, and each refusal named above was triggered on a
 ``Mesh2D`` over a solid cylinder (a missing face, an extra ``xmin``, the
 string ``"vacuum"``, ``None`` and a positional tuple), with the
-messages quoted.
+messages quoted. Re-run 2026-12-17 after the faces became typed values,
+on the block keyed by faces: it runs to its last assertion, the five
+refusals read as quoted, and a mapping keyed by the name ``"xmax"`` is
+refused with *"Mesh2D.face_roles: a role is keyed by a Face, got
+('xmax',); read a face name with Face.parse"*.
 
 A ``Mesh2D`` has no geometry value to be built from (there is no 2-D
 :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`), so
@@ -1255,10 +1273,10 @@ object. The places a role is declared are five classes:
    * - ``StructuredGeometry.face_roles``
      - one per boundary point, through ``parse_face_roles``
    * - ``Mesh1D.face_roles``
-     - one per boundary face, keyed by face name, through
+     - one per boundary face, keyed by face (a :class:`~orpheus.geometry.face.Face`), through
        ``FaceRoles.over``
    * - ``Mesh2D.face_roles``
-     - one per boundary face, keyed by face name, through
+     - one per boundary face, keyed by face (a :class:`~orpheus.geometry.face.Face`), through
        ``FaceRoles.over``
    * - ``AxisMesh.role_low``, ``AxisMesh.role_high``
      - both required, parsed at construction
@@ -1285,7 +1303,7 @@ no parameter that supplies a role or fills a face. `[M]` 2026-10-24
 carve tip): 5 of 5 have ``boundary_conditions`` and 0 of 5 have a
 ``boundary_condition`` parameter; an ``SNProblem`` over a slab whose two
 faces carry the tags 0 and 1, given no conditions, raises
-``UnboundTagError: face 'xmin' carries tag 0 and no condition is
+``UnboundTagError: face xmin carries tag 0 and no condition is
 declared for it``, and given a condition for a third tag
 ``UnusedConditionError: a condition is declared for tag 2 and no face
 carries it (carried tags: [0, 1])``.
@@ -1677,8 +1695,8 @@ Hollow bodies, and the roles each method reads (#511, #513, #514)
 A hollow cylinder or sphere (:math:`r_0 > 0`) is a legal geometry:
 it declares two roles, two tags and never decks (the quotient of a radial
 chart is trivial), and a ``Mesher`` builds a mesh whose first edge
-is :math:`r_0` and whose face role ``face_roles["xmin"]`` is the inner
-role. The same routing puts a slab's left role in ``face_roles["xmin"]``.
+is :math:`r_0` and whose role on the face ``xmin`` is the inner
+role. The same routing puts a slab's left role on the face ``xmin``.
 
 The geometry never interprets a role, so what happens to the condition
 bound to the first face is each method's. **No method in the tree today
@@ -2863,7 +2881,7 @@ joined it.) The table lists the classes whose parts this page states:
        stored as read-only copies with ``-0.0`` canonicalised
    * - ``FaceRoles``
      - a ``FrozenMapping`` subclass: one part, ``items``, the mapping
-       from face name to role, so the order of the faces is not content
+       from face to role, so the order of the faces is not content
    * - ``CellEdges``
      - ``edges``
    * - ``Axis``, ``EnergyAxis``

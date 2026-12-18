@@ -23,6 +23,7 @@ from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates._exterior import conditions_for
 from tests.gates.transport._functional_helpers import require
 from tests.gates.transport._materials import mixture_with_n2n
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -37,7 +38,7 @@ class TestN2NActivationInProductionRate:
         mesh = Mesh2D(
             edges_x=np.linspace(0.0, 0.8, 5), edges_y=np.linspace(0.0, 0.6, 4),
             mat_map=np.zeros((4, 3), dtype=int),
-            face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         solver = SNSolver(SNProblem(mesh, Quadrature.lebedev(order=17), {0: mat}, boundary_conditions=conditions_for(mesh, _CONDITIONS)))
         ng = solver.ng

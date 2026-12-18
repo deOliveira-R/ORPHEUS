@@ -48,6 +48,7 @@ from tests.gates.sn.architecture.test_monomorphic_leaves import (
     _two_region_fissile,
 )
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -166,10 +167,10 @@ def _windowed_driver(max_inner: int):
         mat_map=mat_map,
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": 0,
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): 0,
         },
     )
     with warnings.catch_warnings():

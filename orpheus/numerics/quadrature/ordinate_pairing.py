@@ -60,7 +60,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.geometry.faces import AXIS_NAMES
+from orpheus.geometry.coord import AXIS_NAMES
 from orpheus.geometry.manifold import Quotient
 from orpheus.geometry.symmetry import Realization
 from orpheus.numerics.tangential import half_range

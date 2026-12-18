@@ -42,15 +42,19 @@ emission guards all live there. The complements this module adds are:
   second production object) rather than that ``.H`` is self-consistent with
   itself.
 
-⚠ **Known blindness, MEASURED rather than assumed.** Flipping the outward-normal
-convention (``face_normal`` returns ``-sign``) reddens **7** of the 37 rows:
-:meth:`TestTheDomainIsGammaPlus.test_the_half_traces_are_the_hand_spelled_ones`
-on all five cases, the classifier row, and the ``gl8`` conservation row —
-*nothing else*. Every other claim here is **symmetric in the two hemispheres**
+⚠ **Known blindness, MEASURED rather than assumed.** This file reads each face's
+outward sign from its key (``_half_traces``, ``_Trace.half``), so it is blind to
+the outward-normal convention of the section: flipping
+:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>` to return
+``-sign`` reddens **0** of its 37 rows (`[M]` 2026-12-17, a pytest plugin
+patching the method). Every claim here is **symmetric in the two hemispheres**
 (the average of a constant is the constant whichever half you average;
-:math:`J^- = J^+` and the mirror-face reciprocity both swap into themselves), so
-they cannot see the flip in principle. Credit the convention to
-``test_the_half_traces_are_the_hand_spelled_ones`` and to nothing else.
+:math:`J^- = J^+` and the mirror-face reciprocity both swap into themselves).
+The convention is gated where the half-ranges are read from the section:
+``tests/gates/sn/primitives/test_axis_primitive.py`` (the ``f0_6``/``f0_7``
+rows), ``tests/gates/mesh/w1/test_half_range_selectors.py`` and
+``tests/gates/cross_method/w1/test_rz_frame.py``, which the same flip reddens
+(12 of 52 rows over the three files).
 """
 
 from __future__ import annotations
@@ -59,7 +63,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry.faces import face_opposite
+pass
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.tangential import half_range
@@ -70,6 +74,8 @@ from orpheus.sn.boundary.angular import (
     PartialCurrentOperator,
 )
 from tests.gates.numerics._euclidean_pairing import pair
+from orpheus.geometry.face import Face
+from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 #: Group extent of every face slot. >1 so the trailing axis is never degenerate.
 _NG = 3
@@ -79,11 +85,11 @@ _SEED = 20260804
 #: axes, the 1-D slab adapter and two 3-D cubature families — the axis/face
 #: dimension the factored module (``xmin`` only) does not carry.
 _CASES = (
-    ("lebedev17/xmax", lambda: Quadrature.lebedev(17), "xmax"),
-    ("ls4/ymin", lambda: Quadrature.level_symmetric(4), "ymin"),
-    ("gl8/xmax", lambda: Quadrature.gauss_legendre(8), "xmax"),
-    ("ls6/zmax", lambda: Quadrature.level_symmetric(6), "zmax"),
-    ("lebedev11/zmax", lambda: Quadrature.lebedev(11), "zmax"),
+    ("lebedev17/xmax", lambda: Quadrature.lebedev(17), Face(0, +1)),
+    ("ls4/ymin", lambda: Quadrature.level_symmetric(4), Face(1, -1)),
+    ("gl8/xmax", lambda: Quadrature.gauss_legendre(8), Face(0, +1)),
+    ("ls6/zmax", lambda: Quadrature.level_symmetric(6), Face(2, +1)),
+    ("lebedev11/zmax", lambda: Quadrature.lebedev(11), Face(2, +1)),
 )
 _IDS = [case[0] for case in _CASES]
 
@@ -104,16 +110,16 @@ _ADJOINT_RTOL = 1e-14
 # ─────────────────────────────────────────────────────────────────────
 
 
-def _axis_and_sign(face: str) -> tuple[str, int]:
-    r"""``"{axis}{min|max}"`` → ``(axis, outward sign)``, spelled by hand.
+def _axis_and_sign(face: Face) -> tuple[str, int]:
+    r"""The face's name ``"{axis}{min|max}"`` → ``(axis, outward sign)``, spelled by hand from the name's text.
 
     ``…max`` is the upper face (outward normal :math:`+\hat e_{\rm axis}`),
-    ``…min`` the lower. This is the convention the production renderer
-    :func:`~orpheus.geometry.faces.face_name` implements; writing it
+    ``…min`` the lower. This is the convention :class:`~orpheus.geometry.face.Face` (sign ``+1`` the upper face) and the
+    section's :meth:`~orpheus.geometry.spatial_group.Section.normal` implement; writing it
     out here is what keeps the references below independent of it, so a flip
     reddens rather than cancels (the ERR-041 threat class).
     """
-    axis, tag = face[:1], face[1:]
+    axis, tag = face.name[:1], face.name[1:]
     if tag == "max":
         return axis, +1
     if tag == "min":
@@ -121,14 +127,14 @@ def _axis_and_sign(face: str) -> tuple[str, int]:
     raise ValueError(f"not a '{{axis}}{{min|max}}' face name: {face!r}")
 
 
-def _signed_projection(quad: Quadrature, face: str) -> np.ndarray:
+def _signed_projection(quad: Quadrature, face: Face) -> np.ndarray:
     r""":math:`\Omega\cdot\hat n` at ``face``, from the raw cosines."""
     axis, sign = _axis_and_sign(face)
     mu = {"x": quad.mu_x, "y": quad.mu_y, "z": quad.mu_z}[axis]
     return float(sign) * np.asarray(mu, dtype=float)
 
 
-def _half_traces(quad: Quadrature, face: str) -> tuple[np.ndarray, np.ndarray]:
+def _half_traces(quad: Quadrature, face: Face) -> tuple[np.ndarray, np.ndarray]:
     r"""``(Γ₊, Γ₋)`` index arrays for ``face``, by the exact sign of the projection.
 
     The face partition is THREE-way — :math:`\Gamma_+ \sqcup \Gamma_- \sqcup`
@@ -141,7 +147,7 @@ def _half_traces(quad: Quadrature, face: str) -> tuple[np.ndarray, np.ndarray]:
     )
 
 
-def _cosine_weights(quad: Quadrature, rows: np.ndarray, face: str) -> np.ndarray:
+def _cosine_weights(quad: Quadrature, rows: np.ndarray, face: Face) -> np.ndarray:
     r"""``w_n |Ω·n̂|`` restricted to ``rows`` — the partial-current weight."""
     odn = _signed_projection(quad, face)
     return np.asarray(quad.weights, dtype=float)[rows] * np.abs(odn[rows])
@@ -166,7 +172,7 @@ class _Lambertian:
     ``scratch/g6_3b_test_migration.md`` §6.
     """
 
-    def __init__(self, trace: "_Trace", face: str) -> None:
+    def __init__(self, trace: "_Trace", face: Face) -> None:
         self.trace = trace
         self.face = face
         self.gamma_plus = trace.tier(face, "outflow")
@@ -201,23 +207,23 @@ class _Trace:
             axis, sign = _g.hand_face_axis_and_sign(key)
             position = np.zeros((1, 3))
             position[0, axis] = 0.0 if sign < 0 else 1.0
-            specs.append(FaceSpec(key, (), np.ones(()), position))
+            specs.append(FaceSpec(key, (), np.ones(()), position, space=hand_orbit_space(np.asarray(position).shape[1])))
         self.sum = trace_space(tuple(specs), quad, _g.hand_energy_factor(ng))
 
-    def summand(self, face: str):
+    def summand(self, face: Face):
         return self.sum.summand(face)
 
-    def half(self, face: str):
+    def half(self, face: Face):
         axis, sign = _g.hand_face_axis_and_sign(face)
         return half_range(self.quad, axis, sign=sign)
 
     def tier(self, face: str, which: str):
         return (outflow if which == "outflow" else inflow)(self.summand(face), self.half(face))
 
-    def kept_outflow(self, face: str) -> np.ndarray:
+    def kept_outflow(self, face: Face) -> np.ndarray:
         return np.asarray(self.tier(face, "outflow").factor("angular").axis.restriction.indices)
 
-    def kept_inflow(self, face: str) -> np.ndarray:
+    def kept_inflow(self, face: Face) -> np.ndarray:
         return np.asarray(self.tier(face, "inflow").factor("angular").axis.restriction.indices)
 
 
@@ -226,14 +232,14 @@ def _trace(quad: Quadrature, faces) -> "_Trace":
     return _Trace(quad, faces)
 
 
-def _one_face(quad: Quadrature, face: str) -> _Lambertian:
+def _one_face(quad: Quadrature, face: Face) -> _Lambertian:
     return _Lambertian(_trace(quad, (face,)), face)
 
 
-def _mirror_pair(quad: Quadrature, face: str) -> tuple[_Lambertian, _Lambertian]:
+def _mirror_pair(quad: Quadrature, face: Face) -> tuple[_Lambertian, _Lambertian]:
     """This face's chain and the reversed face's, from ONE trace space."""
-    trace = _trace(quad, sorted({face, face_opposite(face)}))
-    return _Lambertian(trace, face), _Lambertian(trace, face_opposite(face))
+    trace = _trace(quad, sorted({face, face.opposite}))
+    return _Lambertian(trace, face), _Lambertian(trace, face.opposite)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -347,16 +353,16 @@ class TestTheDomainIsGammaPlus:
         measure = DiscreteMeasure(nodes, shipped.weights, shipped.support, shipped.invariance_group, shipped.exactness)
         quad = Quadrature._on_fibration(measure, shipped.levels)
 
-        odn = _signed_projection(quad, "xmax")
+        odn = _signed_projection(quad, Face(0, +1))
         nudged = np.flatnonzero((odn > 0.0) & (odn < 4.0 * eps))
         assert nudged.size == 4, f"fixture not activated: cosines in (0, 4 eps) at {nudged.tolist()}"
 
-        trace = _trace(quad, ("xmin", "xmax"))
-        outflow = trace.kept_outflow("xmax")
+        trace = _trace(quad, (Face(0, -1), Face(0, +1)))
+        outflow = trace.kept_outflow(Face(0, +1))
         assert outflow.size == 6, f"the trace outflow tier has {outflow.size} ordinates at xmax, wanted 6: {outflow.tolist()}"
         assert set(nudged.tolist()) <= set(outflow.tolist()), "a cosine of eps is not read as outflow"
 
-        lam = _Lambertian(trace, "xmax")
+        lam = _Lambertian(trace, Face(0, +1))
         assert lam.gamma_plus.shape[0] == 6, f"the chain reads {lam.gamma_plus.shape[0]} rows, wanted 6"
         assert np.all(lam.cos_w > 0.0)
         out = lam.R.apply(np.ones((6, _NG)))
@@ -447,7 +453,7 @@ class TestCosineWeightedCurrentConservation:
         the group axis would be caught here rather than pass by symmetry.
         """
         quad = Quadrature.level_symmetric(6)
-        face = "zmax"
+        face = Face(2, +1)
         lam = _one_face(quad, face)
         outflow, _ = _half_traces(quad, face)
         w_plus, w_minus = self._weights(quad, face)
@@ -485,7 +491,7 @@ class TestReciprocityAgainstTheMirrorFace:
               \bigg|_{\Gamma_-} ,
 
     which is the same form with the two half-traces exchanged — i.e. exactly
-    the chain built on ``face_opposite(f)``, whose :math:`\Gamma_+` IS this
+    the chain built on ``f.opposite``, whose :math:`\Gamma_+` IS this
     face's :math:`\Gamma_-`.
 
     ⭐ **Why this is not a restatement of the flagship gate next door.**
@@ -601,7 +607,7 @@ class TestCapabilityPredicates:
         square-shaped on every reachable fixture, which is exactly why the
         claim needs an assertion rather than an inference.
         """
-        lam = _one_face(Quadrature.lebedev(11), "zmax")
+        lam = _one_face(Quadrature.lebedev(11), Face(2, +1))
         assert lam.gamma_plus.shape == lam.gamma_minus.shape, (
             "activation: |Γ₊| != |Γ₋| here, so 'not invertible' would follow "
             "from the shape alone and the rank-one content would be untested."
@@ -635,9 +641,9 @@ class TestFaceRealizability:
         """
         quad = Quadrature.gauss_legendre(8)
         with pytest.raises(ValueError, match="requires genuine mu_z"):
-            _trace(quad, ("zmax",))
+            _trace(quad, (Face(2, +1),))
         # Positive control — an x face on the same slab rule is fine.
-        lam = _one_face(quad, "xmax")
+        lam = _one_face(quad, Face(0, +1))
         assert lam.gamma_plus.shape[0] > 0
 
 
@@ -670,7 +676,7 @@ class TestContractionGuards:
         refusing everything.
         """
         quad = Quadrature.lebedev(17)
-        face = "xmax"
+        face = Face(0, +1)
         outflow, _ = _half_traces(quad, face)
         odn = _signed_projection(quad, face)
         masked_full = np.where(odn > 0.0, np.asarray(quad.weights) * odn, 0.0)
@@ -748,7 +754,7 @@ class TestDecoupling:
         gets a NON-WRITEABLE stride-0 view of one scalar — this row reds on the
         write, before it can red on the value.
         """
-        lam = _one_face(Quadrature.lebedev(5), "xmax")
+        lam = _one_face(Quadrature.lebedev(5), Face(0, +1))
         psi = np.ones(lam.gamma_plus.shape)
 
         first = np.asarray(lam.R.apply(psi))
@@ -777,7 +783,7 @@ class TestShapeContract:
         one gate rather than two gates.
         """
         quad = Quadrature.lebedev(5)  # N = 14
-        lam = _one_face(quad, "xmax")
+        lam = _one_face(quad, Face(0, +1))
         n_plus = lam.gamma_plus.shape[0]
         assert n_plus < quad.n_ordinates  # activation: the two shapes differ
 
@@ -796,7 +802,7 @@ class TestShapeContract:
         :meth:`test_the_codomain_size_follows_n_inflow_not_the_input` breaks
         that degeneracy directly.
         """
-        lam = _one_face(Quadrature.lebedev(11), "xmax")
+        lam = _one_face(Quadrature.lebedev(11), Face(0, +1))
         rng = np.random.default_rng(_SEED + 3)
         psi = rng.uniform(0.0, 1.0, size=(lam.gamma_plus.shape[0], 5, 3))
 

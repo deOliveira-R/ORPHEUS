@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -46,7 +47,7 @@ def _reflective_solve(order: int) -> Any:
         edges_x=np.linspace(0, 1.3, 3),
         edges_y=np.linspace(0, 0.7, 3),
         mat_map=mat_map,
-        face_roles={"xmin": 0, "xmax": 0, "ymin": 0, "ymax": 0},
+        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

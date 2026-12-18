@@ -73,6 +73,7 @@ from tests.gates.sn.verification.analytical._aba_reference import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -100,7 +101,7 @@ def _bc_fill_outer(psi_view: np.ndarray, problem: SNProblem) -> np.ndarray:
     if not incoming_mask.any():
         return psi_view
     outer_face = psi_view[:, :, -1]
-    inflow_full = problem.bc["xmax"].apply(outer_face)
+    inflow_full = problem.bc[Face(0, +1)].apply(outer_face)
     psi_view = psi_view.copy()
     psi_view[incoming_mask, :, -1] = inflow_full[incoming_mask, :]
     return psi_view
@@ -152,7 +153,7 @@ def _hand_reference_cyl_matvec(
     V = problem.volumes
     mu_x = quad.mu_x
 
-    bc_outer = problem.bc["xmax"]
+    bc_outer = problem.bc[Face(0, +1)]
 
     out = np.zeros((N, ng, nx))
 

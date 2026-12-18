@@ -26,7 +26,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.mesh import AxisMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.operators.loss_kernel_gauge import (
@@ -194,7 +194,7 @@ def _independent_trace_weights(problem) -> np.ndarray:
     ndim = int(problem.ndim)
     out = np.zeros(int(np.prod(problem.angular_trace.shape)))
     for face, slot in problem.angular_trace.layout.blocks.items():
-        axis, sign = face_normal(face)
+        axis, sign = (face.axis, face.sign)
         area = np.ones(())
         for c in (c for c in range(ndim) if c != axis):
             area = np.multiply.outer(area, np.diff(np.asarray(problem.axes[c].edges, float)))

@@ -41,7 +41,7 @@ ideal, and under this shape it cannot be asked for one.
 since R2 of #434 (2026-09-03).**  A :class:`Quotient` is a manifold and a
 group, so this module imports :class:`~orpheus.geometry.symmetry.Realization`
 like any other dependency (and, since layer DAG WP-B of 2026-10-22, the axis
-table from :mod:`orpheus.geometry.faces`, its one home); ``symmetry`` imports
+table from :mod:`orpheus.geometry.coord`, its one home); ``symmetry`` imports
 only :mod:`orpheus.geometry.transformation`, the axis table and the roots of
 unity.  Until R2 the direction ran the other
 way — ``symmetry`` held the invariance kernel and therefore imported
@@ -106,7 +106,8 @@ from typing import Any, Generic, Protocol, TypeVar, cast
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from orpheus.geometry.faces import AXIS_INDEX, AXIS_NAMES
+from orpheus.geometry.coord import AXIS_INDEX, AXIS_NAMES
+from orpheus.geometry.face import Face
 from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.geometry.coord import AngularChart
 from orpheus.geometry.spatial_group import Section
@@ -117,6 +118,7 @@ from orpheus.geometry.symmetry import (
     Lattice,
     NoRotation,
     Realization,
+    Rotation,
     _exp_twist,
     scaled_norm,
 )
@@ -1518,13 +1520,28 @@ class FlatQuotient(Quotient):  # concept: orbit | role: arm | kind: set
         p = 1 + orbit - rank
         return OrbitVolume(p, self.section.weyl_order, rank)
 
+    @functools.cached_property
+    def _rotations(self) -> Rotation:
+        """The rotations of the group (its identity component's rotation part), read once for :attr:`radial_column` and
+        :meth:`is_curved`."""
+        return self.by.rotation_subgroup
+
+    def is_curved(self, face: Face) -> bool:
+        r"""Whether the rotations of the group move the outward normal of ``face`` (a face of a box in the section), so that
+        the surface the group sweeps from the face is curved: the radial face of a cylinder or a sphere, the face ``xmax`` of
+        the (r, z) section. A face whose normal is the axis of the rotations (``ymax`` of the (r, z) section, normal to z) and
+        every face of a group with no rotation are flat. The normal is the column the section names for the face
+        (:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>`), never the face's axis index."""
+        column, _ = self.section.normal(face)
+        return column not in self._rotations.fixed_axes(self.base.d)
+
     @property
     def radial_column(self) -> int:
         r"""The ambient column of the section coordinate the orbit volume and the angular chart read as the radius: the
         section's axis in the plane of the rotation (an axial group), the section's one axis (a full rotation group), else
         its first axis."""
         section = self.section
-        match self.by.rotation_subgroup:
+        match self._rotations:
             case AxisRotation(axis=axis):
                 in_plane = _in_plane_axis(section, axis)
                 if in_plane is not None:
@@ -1804,7 +1821,7 @@ POINT = Point()
 # ---------------------------------------------------------------------------
 
 # The axis table (``AXIS_NAMES`` / ``AXIS_INDEX``) lives in
-# :mod:`orpheus.geometry.coord` (``faces`` re-exports it) and is imported above. It lived HERE from
+# :mod:`orpheus.geometry.coord` and is imported above. It lived HERE from
 # 2026-09-02 to 2026-09-03 because this module could not import ``symmetry``
 # at module scope, and moved back to ``symmetry`` (as ``AXIS_LETTER``) with R2
 # of #434 when the import direction reversed (`[M]` keeping it here under the

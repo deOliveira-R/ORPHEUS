@@ -61,7 +61,7 @@ import numpy as np
 import pytest
 
 from tests.gates.sn._test_helpers import face_omega_dot_n, trace_face_block, trace_metric
-from orpheus.geometry.faces import face_normal
+pass
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.trace import net_current
 from tests.gates.sn.operators._kernel_dimension import predicted_kernel_dimension
@@ -386,7 +386,7 @@ def test_a_kernel_mode_carries_metric_but_no_NET_CURRENT(singular_box):
     omega_dot_n = face_omega_dot_n(problem)
     worst_tangential = 0.0
     for index, name in enumerate(problem.angular_trace.summand_labels):
-        axis, _sign = face_normal(name)
+        axis, _sign = (name.axis, name.sign)
         per_ordinate = trace_face_block(
             problem.angular_trace, mode[n_bulk:], name).reshape(
                 problem.angular_trace.summand(name).shape[0], -1).sum(1)

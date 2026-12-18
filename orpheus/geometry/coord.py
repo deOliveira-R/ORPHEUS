@@ -42,7 +42,7 @@ import numpy as np
 #: :attr:`SNProblem.bc <orpheus.sn.problem.SNProblem.bc>` and the sweep
 #: schedule key on render through it, and no consumer hand-lists
 #: ``("x", ...), ("y", ...)`` pairs (every face-name derivation,
-#: :attr:`FaceLabel.face_name <orpheus.mesh.axis.FaceLabel.face_name>`, the
+#: :attr:`Face.name <orpheus.geometry.face.Face.name>`, the
 #: walk's in/outflow faces, the schedule's outgoing faces, the trace's
 #: outward-normal table, renders through this tuple). The point groups of
 #: :mod:`orpheus.geometry.symmetry` name an axis by its letter, every

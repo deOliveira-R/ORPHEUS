@@ -62,6 +62,7 @@ from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from orpheus.geometry.face import Face
 
 
 pytestmark = [pytest.mark.foundation]
@@ -94,7 +95,7 @@ def _cartesian_2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
         edges_x=np.linspace(0, 1, nx + 1),
         edges_y=np.linspace(0, 1, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={"xmin": MirrorDeck(), "xmax": MirrorDeck(), "ymin": MirrorDeck(), "ymax": MirrorDeck()},
+        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
@@ -105,11 +106,11 @@ class _Doors:
     that half-trace of the face summand, built from the quadrature's half-range of the face. A transport test holds no SN holder."""
 
     def __init__(self, trace, quadrature) -> None:
-        from orpheus.geometry.faces import face_normal
+        pass
         from orpheus.numerics.tangential import half_range
 
         self.trace = trace
-        self.halves = {key: half_range(quadrature, face_normal(key)[0], sign=face_normal(key)[1]) for key in trace.summand_labels}
+        self.halves = {key: half_range(quadrature, key.axis, sign=key.sign) for key in trace.summand_labels}
 
     def restriction(self, key: str, tier: str):
         from orpheus.numerics.elementary_operators import TraceRestrictionOperator
@@ -152,29 +153,29 @@ class TestConstructionInherited:
         m = _sphere_mesh()
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         bf = Leaf.zeros(trace)
-        assert set(bf.layout.blocks) == {"xmax"}
+        assert set(bf.layout.blocks) == {Face(0, +1)}
 
     def test_from_face_arrays_slab(self, Leaf) -> None:
         m = slab_mesh(nx=5)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
-        bf = Leaf.from_face_arrays_on(trace, {"xmin": np.full((N, 2), 1.0), "xmax": np.full((N, 2), 2.0)},
+        bf = Leaf.from_face_arrays_on(trace, {Face(0, -1): np.full((N, 2), 1.0), Face(0, +1): np.full((N, 2), 2.0)},
         )
         assert isinstance(bf, Leaf)
-        np.testing.assert_array_equal(bf.face_view("xmin"), 1.0)
-        np.testing.assert_array_equal(bf.face_view("xmax"), 2.0)
+        np.testing.assert_array_equal(bf.face_view(Face(0, -1)), 1.0)
+        np.testing.assert_array_equal(bf.face_view(Face(0, +1)), 2.0)
 
     def test_from_face_arrays_2d(self, Leaf) -> None:
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         bf = Leaf.from_face_arrays_on(trace, {
-            "xmin": np.full((N, 2, 2), 1.0),
-            "xmax": np.full((N, 2, 2), 2.0),
-            "ymin": np.full((N, 2, 3), 3.0),
-            "ymax": np.full((N, 2, 3), 4.0),
+            Face(0, -1): np.full((N, 2, 2), 1.0),
+            Face(0, +1): np.full((N, 2, 2), 2.0),
+            Face(1, -1): np.full((N, 2, 3), 3.0),
+            Face(1, +1): np.full((N, 2, 3), 4.0),
         })
-        np.testing.assert_array_equal(bf.face_view("ymin"), 3.0)
+        np.testing.assert_array_equal(bf.face_view(Face(1, -1)), 3.0)
 
     def test_post_init_requires_trace_space(self, Leaf) -> None:
         m = slab_mesh(nx=5)
@@ -304,18 +305,18 @@ class TestPrescribedInflowGenerator:
         # Full (N, ng) slot with EVERY ordinate non-zero on purpose: the
         # generator MUST mask the outflow ordinates back to zero.
         vals = np.outer(mu + 2.0, np.array([1.0, 0.5]))  # (N, 2), all non-zero
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": vals})
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {Face(0, -1): vals})
         assert isinstance(bss, AngularBoundarySourceSink)
 
-        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmin")
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows(Face(0, -1))
         outflow = np.setdiff1d(np.arange(N), inflow)
-        view = bss.face_view("xmin")
+        view = bss.face_view(Face(0, -1))
         # inflow ordinates carry the prescribed values ...
         np.testing.assert_array_equal(view[inflow, :], vals[inflow, :])
         # ... outflow ordinates are masked to zero (illegal-state prevention) ...
         np.testing.assert_array_equal(view[outflow, :], 0.0)
         # ... and a face not named is vacuum.
-        np.testing.assert_array_equal(bss.face_view("xmax"), 0.0)
+        np.testing.assert_array_equal(bss.face_view(Face(0, +1)), 0.0)
 
     @pytest.mark.catches("ERR-047")
     def test_sphere_single_face(self) -> None:
@@ -323,10 +324,10 @@ class TestPrescribedInflowGenerator:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         vals = np.full((N, 2), 3.0)
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmax": vals})
-        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmax")
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {Face(0, +1): vals})
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows(Face(0, +1))
         outflow = np.setdiff1d(np.arange(N), inflow)
-        view = bss.face_view("xmax")
+        view = bss.face_view(Face(0, +1))
         np.testing.assert_array_equal(view[inflow, :], 3.0)
         np.testing.assert_array_equal(view[outflow, :], 0.0)
 
@@ -342,7 +343,7 @@ class TestPrescribedInflowGenerator:
         trace = angular_trace_space(m, posing_quadrature(m), posing_scheme(m))
         N = posing_quadrature(m).n_ordinates
         with pytest.raises(ValueError, match="shape"):
-            AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": np.zeros((N, 1))})
+            AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {Face(0, -1): np.zeros((N, 1))})
 
     def test_generator_is_source_role_only(self) -> None:
         """The prescribed-inflow generator is the SOURCE-role leaf's verb;
@@ -361,13 +362,13 @@ class TestPrescribedInflowGenerator:
         m = _cartesian_2d_mesh(nx=3, ny=2, ng=2)
         trace = angular_trace_space(m, posing_quadrature(m), LinearDiscontinuous())
         N = posing_quadrature(m).n_ordinates
-        slot = trace.summand("xmin").shape
+        slot = trace.summand(Face(0, -1)).shape
         assert slot == (N, 2, 2, 2), f"precondition: an LD 2-D face slot carries the transverse moment, got {slot}"
         rng = np.random.default_rng(5)
         vals = rng.uniform(0.5, 1.5, size=(N, 2, 2))  # (N, ng, ny): every entry non-zero
-        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {"xmin": vals})
-        view = bss.face_view("xmin")
-        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows("xmin")
+        bss = AngularBoundarySourceSink.prescribed_inflow_on(_Doors(trace, posing_quadrature(m)), {Face(0, -1): vals})
+        view = bss.face_view(Face(0, -1))
+        inflow = _Doors(trace, posing_quadrature(m)).inflow_rows(Face(0, -1))
         outflow = np.setdiff1d(np.arange(N), inflow)
         assert inflow.size > 0 and outflow.size > 0
         np.testing.assert_array_equal(view[inflow, ..., 0], vals[inflow])

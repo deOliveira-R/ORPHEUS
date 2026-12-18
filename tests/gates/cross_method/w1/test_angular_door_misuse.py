@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -36,6 +37,7 @@ import json, sys, warnings
 warnings.simplefilter("ignore")
 sys.path.insert(0, sys.argv[1])
 import numpy as np
+from orpheus.geometry.face import Face
 from orpheus.numerics import trace as T
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -71,7 +73,7 @@ def field(space):
 
 out = {"debug": __debug__, "honest": {}, "misuse": {}}
 leb, leb13 = Quadrature.lebedev(17), Quadrature.lebedev(13)
-honest_leb = face_trace(leb, ("xmin", "xmax", "ymin"))
+honest_leb = face_trace(leb, (Face(0, -1), Face(0, +1), Face(1, -1)))
 problem = fp.angular_problem_builders()["harness.slab.ng2"]()
 honest_slab = problem.method_space.trace
 sk = honest_slab.summand_labels[0]
@@ -85,25 +87,25 @@ pairs = []
 for k, s in honest_slab.summands:
     pairs.append((k, b_slab if k == sk else s))
 mis["bulk/loop-built list"] = DirectSumSpace.of_pairs(tuple(pairs))
-mis["bulk/lebedev leg"] = honest_leb.with_summand("xmin", bulk_leg(honest_leb.summand("xmin"), leb))
+mis["bulk/lebedev leg"] = honest_leb.with_summand(Face(0, -1), bulk_leg(honest_leb.summand(Face(0, -1)), leb))
 # the bulk weights of gauss_legendre(2) are all one: that leg is the counting leg of the rule, and beside an honest leg it is no completion (the exemption is all or none)
 gl2 = Quadrature.gauss_legendre(2)
-honest_gl2 = face_trace(gl2, ("xmin", "xmax"))
-mis["bulk/gauss_legendre(2) leg"] = honest_gl2.with_summand("xmin", bulk_leg(honest_gl2.summand("xmin"), gl2))
+honest_gl2 = face_trace(gl2, (Face(0, -1), Face(0, +1)))
+mis["bulk/gauss_legendre(2) leg"] = honest_gl2.with_summand(Face(0, -1), bulk_leg(honest_gl2.summand(Face(0, -1)), gl2))
 # one counting leg beside face-weighted legs
-mis["counting leg/beside honest legs"] = honest_leb.with_summand("xmin", honest_leb.summand("xmin").counting())
+mis["counting leg/beside honest legs"] = honest_leb.with_summand(Face(0, -1), honest_leb.summand(Face(0, -1)).counting())
 # (2) a leg re-keyed to another face
-x = honest_leb.summand("xmin")
-mis["rekey/single leg"] = DirectSumSpace.of_pairs((("ymin", x),))
-mis["rekey/with_summand"] = honest_leb.with_summand("ymin", x)
+x = honest_leb.summand(Face(0, -1))
+mis["rekey/single leg"] = DirectSumSpace.of_pairs(((Face(1, -1), x),))
+mis["rekey/with_summand"] = honest_leb.with_summand(Face(1, -1), x)
 mis["rekey/zipped labels"] = DirectSumSpace.of_pairs(tuple(zip(honest_leb.summand_labels, [s for _, s in reversed(honest_leb.summands)])))
-mis["rekey/trace.summands re-assigned"] = DirectSumSpace.of_pairs(tuple(zip(("ymin", "xmin", "xmax"), (s for _, s in honest_leb.summands))))
+mis["rekey/trace.summands re-assigned"] = DirectSumSpace.of_pairs(tuple(zip((Face(1, -1), Face(0, -1), Face(0, +1)), (s for _, s in honest_leb.summands))))
 # (3) a sum mixing two rules
-mis["two rules/of_pairs"] = DirectSumSpace.of_pairs((("xmin", honest_leb.summand("xmin")), ("xmax", face_trace(leb13, ("xmax",)).summand("xmax"))))
-mis["two rules/with_summand"] = honest_leb.with_summand("xmax", face_trace(leb13, ("xmax",)).summand("xmax"))
+mis["two rules/of_pairs"] = DirectSumSpace.of_pairs(((Face(0, -1), honest_leb.summand(Face(0, -1))), (Face(0, +1), face_trace(leb13, (Face(0, +1),)).summand(Face(0, +1)))))
+mis["two rules/with_summand"] = honest_leb.with_summand(Face(0, +1), face_trace(leb13, (Face(0, +1),)).summand(Face(0, +1)))
 # two rules with the SAME node count on the same support (the shared-points conjunct reads the nodes, not the count)
 l3, p23 = Quadrature.lebedev(3), Quadrature.product(2, 3)
-mis["two rules/same node count"] = face_trace(l3, ("xmin", "xmax")).with_summand("xmax", face_trace(p23, ("xmax",)).summand("xmax"))
+mis["two rules/same node count"] = face_trace(l3, (Face(0, -1), Face(0, +1))).with_summand(Face(0, +1), face_trace(p23, (Face(0, +1),)).summand(Face(0, +1)))
 out["same_count"] = [int(l3.n_points), int(p23.n_points)]
 for name, S in cases["honest"].items():
     out["honest"][name] = {"door": door(S), "field": field(S)}
@@ -167,10 +169,10 @@ def test_the_all_bulk_sum_is_the_honest_trace_of_the_rescaled_rule() -> None:
     from tests.gates.sn._test_helpers import face_trace
 
     honest_rule = Quadrature.gauss_legendre(8)
-    honest = face_trace(honest_rule, ("xmin", "xmax"))
+    honest = face_trace(honest_rule, (Face(0, -1), Face(0, +1)))
     mu = np.abs(np.asarray(honest_rule.mean_axis_cosine(0), dtype=float))
     # the weights of q'': the face form of the honest rule, bit for bit, read off the honest legs
-    bulk_weights = np.asarray(honest.summand("xmin").axis("angular").form.weights, dtype=float)
+    bulk_weights = np.asarray(honest.summand(Face(0, -1)).axis("angular").form.weights, dtype=float)
     bulk_rule = Quadrature(index_set=honest_rule.index_set, form=DiagonalMetric(bulk_weights))
     bulk_axis = Axis.of_quadrature(bulk_rule)
     legs = tuple(

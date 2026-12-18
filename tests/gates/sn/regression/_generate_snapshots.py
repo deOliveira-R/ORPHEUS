@@ -47,6 +47,7 @@ from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -273,10 +274,10 @@ def _cartesian_2d(ng: str, n_per_side: int) -> dict:
         edges_y=np.linspace(0.0, L, n_per_side + 1),
         mat_map=np.zeros((n_per_side, n_per_side), dtype=int),
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return dict(
@@ -319,10 +320,10 @@ def _cartesian_2d_het_si(ng: str) -> dict:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=mat,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     return dict(
@@ -376,10 +377,10 @@ def _cartesian_2d_p1_aniso_het_si(ng: str) -> dict:
         # vacuum-x / reflective-y: the x-split + vacuum-x drives a non-flat
         # profile; reflective-y keeps the y-trace exercise (subtlety (c)).
         face_roles={
-            "xmin": 1,
-            "xmax": 1,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 1,
+            Face(0, +1): 1,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quadrature = Quadrature.level_symmetric(sn_order=4)

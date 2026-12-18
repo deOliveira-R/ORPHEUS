@@ -3670,6 +3670,7 @@ single helper :func:`~orpheus.sn.solver._build_fixed_source_rhs`:
 
 .. code-block:: python
 
+   from orpheus.geometry.face import Face
    from orpheus.sn import solve_sn_fixed_source
    from orpheus.sn.problem import SNProblem
    from orpheus.transport.fields import (
@@ -3686,7 +3687,7 @@ single helper :func:`~orpheus.sn.solver._build_fixed_source_rhs`:
    q_bulk = AngularSourceSink(values=Q_ext, space=sn.angular_trial_space)
    # Prescribed inflow: only the named faces' inflow ordinate slots.
    q_bndry = AngularBoundarySourceSink.prescribed_inflow(
-       sn, {"xmin": gamma_minus_xmin, "xmax": gamma_minus_xmax},
+       sn, {Face.parse("xmin"): gamma_minus_xmin, Face.parse("xmax"): gamma_minus_xmax},
    )
    q = TimedFullField(interior=q_bulk, boundary=q_bndry)
 
@@ -3696,7 +3697,10 @@ The legacy ``solve_sn_fixed_source(materials, mesh, quadrature, Q_ext)``
 with a bare ``Q_ext`` array is identical to the above with a vacuum
 ``q_bndry`` (``AngularBoundarySourceSink.zeros(sn.angular_trace)``).
 ``[M]`` the block above runs as written on a 4-cell vacuum slab with
-``N = 4``, ``ng = 2``: :math:`\max\phi = 1.8265`.
+``N = 4``, ``ng = 2``: :math:`\max\phi = 1.8265`. On 2026-12-17 the block's face keys were re-spelled as faces
+(:class:`~orpheus.geometry.face.Face`, read from the names by :meth:`Face.parse <orpheus.geometry.face.Face.parse>`), the key type
+:meth:`~orpheus.transport.fields.angular_boundary_source_sink.AngularBoundarySourceSink.prescribed_inflow` takes since the face
+strings retired; the block was not re-run then (`[R]`: the keys are its only change).
 
 The single construction point — Cardinal Rule 2
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

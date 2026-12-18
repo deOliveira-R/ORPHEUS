@@ -33,6 +33,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
 from tests.gates.cross_method.w1 import _face_carrier_population as fp
 from tests.gates.cross_method.w1 import _snapshot as snap
@@ -158,7 +159,7 @@ def test_a_block_is_the_view_of_its_summand() -> None:
         _require(all(fp.same_bytes(copy.face_view(l), v) for l, v in others.items()), f"{where}: writing through block {first!r} moved another face")
         with pytest.raises(KeyError) as raised:
             field.block("no-such-face")
-        _require(all(l in str(raised.value) for l in labels), f"{where}: the KeyError does not name the faces {labels}")
+        _require(all(str(l) in str(raised.value) for l in labels), f"{where}: the KeyError does not name the faces {labels}")
 
 
 def _kept(S: Any, image: Any) -> bool:

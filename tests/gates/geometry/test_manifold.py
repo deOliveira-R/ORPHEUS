@@ -882,7 +882,7 @@ class TestManifoldMap:
     def test_archimedes_lands_on_the_sphere_and_collapses_the_fibre_at_the_poles(
         self, axis: str
     ) -> None:
-        from orpheus.geometry.faces import AXIS_INDEX
+        from orpheus.geometry.coord import AXIS_INDEX
         from orpheus.geometry.manifold import archimedes
 
         chart = archimedes(axis)
@@ -925,7 +925,7 @@ class TestManifoldMap:
     def test_the_lift_lands_in_the_ball_and_on_the_sphere_only_at_the_poles(
         self, axis: str
     ) -> None:
-        from orpheus.geometry.faces import AXIS_INDEX
+        from orpheus.geometry.coord import AXIS_INDEX
 
         orbit_space = SPHERE.quotient(Realization.o2(axis))
         centre = orbit_space.barycentre
@@ -1126,7 +1126,7 @@ class TestTheEntryCarriesItsQuotientMapAndItsReference:
         r""":math:`\beta_a \circ \pi_a : \Omega \mapsto (\Omega \cdot \hat e_a)
         \hat e_a` — the orbit's centre, and the ERR-080 forgery's honest
         spelling: a point of the ball, on the sphere only at the poles."""
-        from orpheus.geometry.faces import AXIS_INDEX
+        from orpheus.geometry.coord import AXIS_INDEX
 
         q = SPHERE.quotient(Realization.o2(axis))
         composite = q.barycentre @ q.quotient_map
@@ -1558,7 +1558,7 @@ class TestTheOrbitSpaceIsNamedByItsStabiliser:
         and Archimedes' hat-box measure (``LEGENDRE``) as its pushforward
         reference."""
         from orpheus.numerics.generating_measure import LEGENDRE, pushforward_reference
-        from orpheus.geometry.faces import AXIS_INDEX
+        from orpheus.geometry.coord import AXIS_INDEX
 
         stabiliser = Realization.o2(axis)
         entry = SPHERE.quotient(stabiliser)

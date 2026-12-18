@@ -50,6 +50,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -77,10 +78,10 @@ def test_2d_homogeneous_reflective_krylov_hits_q_over_sigma_t() -> None:
         mat_map=np.zeros((4, 4), dtype=int),
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     # Genuine 2-D Cartesian reflective box ⟹ O_h symmetry. The SN-canonical
@@ -141,10 +142,10 @@ def test_2d_heterogeneous_si_krylov_equivalence() -> None:
         mat_map=mat_map,
         coord=CoordSystem.CARTESIAN,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     # SI-vs-Krylov EQUIVALENCE on a genuine 2-D Cartesian (8×4, fuel|mod,

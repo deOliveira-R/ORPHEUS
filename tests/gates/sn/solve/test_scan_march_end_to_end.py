@@ -78,6 +78,7 @@ from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -146,10 +147,10 @@ def _build_2d_aniso_het_vacuum():
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=mat,
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -179,10 +180,10 @@ def _build_2d_het_all_reflective():
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=mat,
         face_roles={
-            "xmin": MirrorDeck(),
-            "xmax": MirrorDeck(),
-            "ymin": MirrorDeck(),
-            "ymax": MirrorDeck(),
+            Face(0, -1): MirrorDeck(),
+            Face(0, +1): MirrorDeck(),
+            Face(1, -1): MirrorDeck(),
+            Face(1, +1): MirrorDeck(),
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -295,7 +296,7 @@ def test_g6_eigenvalue_hits_kinf_window():
         edges_x=np.linspace(0.0, 1.0, 3),
         edges_y=np.linspace(0.0, 1.0, 3),
         mat_map=np.zeros((2, 2), dtype=int),
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     with window_forced() as hits:
         sol = solve_sn(
@@ -327,7 +328,7 @@ def test_g6_si_krylov_heterogeneous_window():
         edges_x=np.linspace(0.0, nx * 0.25, nx + 1),
         edges_y=np.linspace(0.0, ny * 0.25, ny + 1),
         mat_map=mat,
-        face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
     )
     quad = Quadrature.level_symmetric(sn_order=4)
 

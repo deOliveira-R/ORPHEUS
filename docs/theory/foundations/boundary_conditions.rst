@@ -200,8 +200,8 @@ realized operator is a method's, so it lives with its method. ``tests/gates/test
 The face trace and its two closures
 -----------------------------------
 
-Let :math:`F` be the set of boundary faces of a domain :math:`D`; a face is named by the vocabulary of
-``orpheus/geometry/faces.py`` (``xmin``, ``xmax``, ``ymin``, ...). For a face :math:`f` with outward unit normal :math:`\hat n_f`
+Let :math:`F` be the set of boundary faces of a domain :math:`D`; a face is a :class:`~orpheus.geometry.face.Face`, the pair of an
+axis and an outward sign, named ``xmin``, ``xmax``, ``ymin``, ... (:attr:`~orpheus.geometry.face.Face.name`). For a face :math:`f` with outward unit normal :math:`\hat n_f`
 the **outflow half-trace** is :math:`\Gamma_+(f) = f \times \{\Omega : \Omega\cdot\hat n_f > 0\}` and the **inflow half-trace**
 :math:`\Gamma_-(f)` is its complement :math:`\{\Omega\cdot\hat n_f < 0\}`, both carrying the trace measure
 :math:`|\Omega\cdot\hat n_f|\,d\Omega\,dA`. Ordinates with :math:`\Omega\cdot\hat n_f = 0` belong to neither
@@ -342,46 +342,63 @@ arms in every method.
 **A deck has no field.** :class:`~orpheus.geometry.deck.MirrorDeck` and :class:`~orpheus.geometry.deck.TranslationDeck` store
 nothing and compare equal to themselves by type. The face fixes the mirror plane, the partner and the direction of the translation,
 so a deck that disagrees with its face (the class of defect in which a mirror carried an axis different from its face's) cannot be
-spelled. The position of a mirror plane is not stored either (a 1-D mirror acts on directions only, and the offset is invisible to
-every discrete quantity), and the length of a translation is not content (a deck does not know the domain's extent).
+spelled. The position of a mirror plane and the length of a translation are not the deck's either: a deck does not know the
+domain's extent, and the pairing below reads both from the box of the face (the ordinate permutation a realizer reads does not depend
+on them, since it is the action of the motion's linear part on directions).
 
 **What a realizer reads of a deck** is its pairing, derived and never stored:
-:func:`~orpheus.geometry.deck.pairing_of` takes a deck, a face and a dimension and returns a
-:class:`~orpheus.geometry.deck.FacePairing` ``(face, partner, motion)`` through one exhaustive ``match`` that ends in
-``assert_never``, so the day a third deck is minted the type checker fails that match until it decides
-(``test_every_deck_match_ends_in_assert_never``). The motion is :func:`~orpheus.geometry.deck.mirror_motion` for a mirror (the
-reflection whose plane is normal to the face's axis; the partner is the face itself) and ``translation_motion`` for a translation
-(signed by the face, so ``xmin`` carries :math:`-\hat e_x` and ``xmax`` carries :math:`+\hat e_x`, and the partner is
-``face_opposite``). :class:`~orpheus.geometry.deck.FacePairing` states the whole law, so a hand-built value cannot spell what
-``pairing_of`` cannot: a face paired with itself carries exactly the reflection in its own plane; a pair of distinct faces joined by
-a translation is the periodic gluing, with the partner opposite and the translation along the face's axis with its outward sign; a
-distinct-face pair joined by anything else belongs to a deferred class and is refused. The pairing seen from the partner is the
-adjoint's pairing, :math:`G_g^\sharp = G_{g^{-1}}`:
+:func:`~orpheus.geometry.deck.pairing_of` takes a deck, a face, the section of the face's orbit space and the box the face bounds,
+and returns a :class:`~orpheus.geometry.deck.FacePairing` ``(face, partner, motion, section)``. The partner is the deck's own
+(``deck.partner(face)``: a mirror pairs a face with itself, a translation with its opposite,
+:attr:`Face.opposite <orpheus.geometry.face.Face.opposite>`), read without a frame, so
+:func:`~orpheus.geometry.deck.check_pairings_close` reads the same partner. The motion is derived once:
+:func:`~orpheus.geometry.deck.exact_deck_motion` is the map :math:`x_a \mapsto s\,x_a + t` on the face's axis :math:`a`, exact
+(one exhaustive ``match`` that ends in ``assert_never``, so the day a third deck is minted the type checker fails that match until it
+decides, ``test_every_deck_match_ends_in_assert_never``): a mirror is the reflection in the face's plane at its position :math:`p`,
+:math:`(-1, 2p)`; a translation carries the opposite face onto this one, :math:`(+1, \pm w)`, :math:`w` the box's exact width and the sign the
+face's. :func:`~orpheus.geometry.deck.deck_motion` rounds it once to doubles in the box's coordinates, and the section lifts it into
+the ambient space (:meth:`Section.lift_motion <orpheus.geometry.spatial_group.Section.lift_motion>`), so the motion acts on
+:math:`\mathbb R^3` whatever the section's dimension and the face ``ymax`` of the (r, z) section is mirrored about z.
+:class:`~orpheus.geometry.deck.FacePairing` states the law its section can read: a face paired with itself carries the reflection of
+the column the section names for the face, with a translation along that column only; a pair of distinct faces joined by a translation is the periodic
+gluing, with the partner opposite and the translation along the face's column with its outward sign; a distinct-face pair joined by
+anything else belongs to a deferred class and is refused. What the law cannot read is the position of the face, which is the
+box's and not the pairing's: a hand-built self-mirror may place its plane anywhere along the column (a translation :math:`2q` for any
+:math:`q`), while ``pairing_of`` places it at the face, :math:`q = p`. The lengths of a pairing built by ``pairing_of`` are the exact
+lengths of ``exact_deck_motion`` rounded once to doubles. A realizer that needs only how a pairing moves directions reads the
+motion's linear part (:attr:`~orpheus.geometry.transformation.RigidMotion.linear_part`), so two boxes of different widths give two
+motions and one ordinate permutation. The pairing seen from the partner is the adjoint's pairing, :math:`G_g^\sharp = G_{g^{-1}}`:
 
 .. code-block:: python
 
    from orpheus.geometry.coord import CoordSystem
    from orpheus.geometry.deck import MirrorDeck, TranslationDeck, admitted_decks, pairing_of
+   from orpheus.geometry.domain import orbit_space_of
+   from orpheus.geometry.face import Face
+   from orpheus.geometry.region_partition import Box
 
+   section, box = orbit_space_of(CoordSystem.CARTESIAN, 1).section, Box((0.0,), (2.0,))
    for deck in (MirrorDeck(), TranslationDeck()):
-       for face in ("xmin", "xmax"):
-           pairing = pairing_of(deck, face, dimension=1)
-           partner_pairing = pairing_of(deck, pairing.partner, dimension=1)
+       for face in (Face.parse("xmin"), Face.parse("xmax")):
+           pairing = pairing_of(deck, face, section=section, box=box)
+           partner_pairing = pairing_of(deck, pairing.partner, section=section, box=box)
            print(type(deck).__name__, face, pairing.partner, pairing.motion.translation.tolist(), pairing.inverse == partner_pairing)
    print(sorted(d.__name__ for d in admitted_decks(CoordSystem.CARTESIAN, 0)))
    print(sorted(d.__name__ for d in admitted_decks(CoordSystem.CYLINDRICAL, 0)))
 
 .. code-block:: text
 
-   MirrorDeck xmin xmin [0.0] True
-   MirrorDeck xmax xmax [0.0] True
-   TranslationDeck xmin xmax [-1.0] True
-   TranslationDeck xmax xmin [1.0] True
+   MirrorDeck xmin xmin [0.0, 0.0, 0.0] True
+   MirrorDeck xmax xmax [4.0, 0.0, 0.0] True
+   TranslationDeck xmin xmax [-2.0, 0.0, 0.0] True
+   TranslationDeck xmax xmin [2.0, 0.0, 0.0] True
    ['MirrorDeck', 'TranslationDeck']
    []
 
 The last two lines are :func:`~orpheus.geometry.deck.admitted_decks` on the first axis of a slab and of a cylinder: the quotient
-:math:`W` as a table. ``mirror_motion`` is the one axis-letter to mirror spelling; ``orpheus/geometry/symmetry.py`` delegates to it.
+:math:`W` as a table. :func:`~orpheus.geometry.transformation.mirror_motion` is the one axis-letter to mirror spelling: it is
+:meth:`RigidMotion.reflection <orpheus.geometry.transformation.RigidMotion.reflection>` across the plane normal to the named
+axis, and the lookup from the letter to the axis is all it adds; ``orpheus/geometry/symmetry.py`` delegates to it.
 
 **A face role is parsed once, at the chart.** :func:`~orpheus.geometry.deck.parse_face_role_on` is the one place a deck on a face
 whose axis admits none is refused, with a :class:`~orpheus.geometry.deck.DeckError` that names the quotient; the geometry, both
@@ -538,7 +555,10 @@ was run at the carve tip, and its output is pasted:
 .. code-block:: python
 
    from orpheus.geometry.coord import CoordSystem
+   from orpheus.geometry.domain import orbit_space_of
+   from orpheus.geometry.region_partition import Box
    from orpheus.sn.boundary.realizer import SN_REALIZERS
+   from orpheus.geometry.face import Face
    from orpheus.transport.boundary_conditions import BoundaryError, BoundaryRefused, FaceSite, WallCondition as W
 
    print(W.specular(0.0) == W.white(0.0) == W.vacuum())
@@ -549,7 +569,7 @@ was run at the carve tip, and its output is pasted:
        W.specular(1.2)
    except BoundaryError as error:
        print(type(error).__name__)
-   outer = FaceSite("xmax", CoordSystem.CYLINDRICAL, 1)
+   outer = FaceSite(Face.parse("xmax"), orbit_space_of(CoordSystem.CYLINDRICAL, 1), Box((0.0,), (1.0,)))
    print(SN_REALIZERS.admit(W.specular(1.0), outer))
    print(SN_REALIZERS.admit(W.white(0.5), outer).axis, SN_REALIZERS.admit(W.white(0.5), outer).issue)
    try:
@@ -608,8 +628,9 @@ The geometry declares its roles at its constructors, which take a role per end f
 ``outer`` and, for a hollow body, ``inner``. The inner face of a hollow body is a tag (ruling D5: a deck folds the domain onto
 itself and the cavity's face does not, so it is a true boundary, and no void region stands in for it; in 1-D radial geometry no face
 is a deck at all). A mesh stores the same roles, one per face over the inventory the coordinate system and the extent determine
-(:class:`~orpheus.mesh.face_roles.FaceRoles`, built by ``FaceRoles.over``; ``face_inventory`` is the geometry's, written once in
-``orpheus/geometry/faces.py``): along the first axis the faces are the boundary points of its edges (both ends on a slab or a hollow
+(:class:`~orpheus.mesh.face_roles.FaceRoles`, built by ``FaceRoles.over``; the inventory rule is the geometry's, written once in
+:mod:`orpheus.geometry.domain`, read as :attr:`Domain.faces <orpheus.geometry.domain.Domain.faces>` and, by a carrier not yet posed
+on a domain, as :func:`~orpheus.geometry.domain.face_inventory` of its coordinate word): along the first axis the faces are the boundary points of its edges (both ends on a slab or a hollow
 body, the outer surface alone on a solid one, whose centre is an interior point and carries no role), and along every further
 axis both ends. A role per face, and not per side, is the seed for a side whose faces carry different roles.
 
@@ -645,6 +666,7 @@ that was refused, so a test compares the object and not a spelling. The code bel
 
    from orpheus.geometry import StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.transport.boundary_conditions import WallCondition as W, bind, BoundaryError
 
@@ -657,7 +679,7 @@ that was refused, so a test compares the object and not a spelling. The code bel
    m = mesh(0, 1)
    print(dict(m.face_roles), len(m.symmetry.elements))
    b = bind(m, {0: W.vacuum(), 1: W.specular(1.0)})
-   print(dict(b.tags), type(b.condition_of("xmax")).__name__)
+   print(dict(b.tags), type(b.condition_of(Face.parse("xmax"))).__name__)
    try:
        bind(m, {0: W.vacuum()})
    except BoundaryError as error:
@@ -667,12 +689,13 @@ that was refused, so a test compares the object and not a spelling. The code bel
 .. code-block:: text
 
    (0, 0) 2
-   {'xmin': 0, 'xmax': 1} 1
-   {'xmin': 0, 'xmax': 1} WallCondition
+   {Face(axis=0, sign=-1): 0, Face(axis=0, sign=1): 1} 1
+   {Face(axis=0, sign=-1): 0, Face(axis=0, sign=1): 1} WallCondition
    UnboundTagError 1 xmax
-   {'xmin': MirrorDeck(), 'xmax': 1}
+   {Face(axis=0, sign=-1): MirrorDeck(), Face(axis=0, sign=1): 1}
 
-The first line is a symmetric slab with one tag on both faces, whose colouring group has two elements (the identity and the mirror
+`[M]` 2026-12-17, re-run after the faces became typed values: a mesh's roles are keyed by its faces (``Face(axis=0, sign=-1)`` is
+``xmin``), and a face printed alone prints its name. The first line is a symmetric slab with one tag on both faces, whose colouring group has two elements (the identity and the mirror
 :math:`x \mapsto 2 - x`); the second, the same slab with different tags on its two faces, whose group is the identity alone (the
 roles differ). The third and fourth are the binding and the refusal of an unbound tag, and the last is a slab whose left face is a
 mirror deck and whose right face a tag.
@@ -861,8 +884,14 @@ were read from the live tables by one probe at the carve tip (:ref:`bc-aor-admis
 pin: ``vacuum`` (the empty network, ``specular(0.0)`` and ``white(0.0)`` included), ``specular 1.0`` and ``specular 0.5``,
 ``white 0.5`` and ``white 1.0``, ``both 0.3 0.5`` (``from_amplitudes(0.3, 0.5)``), ``inflow 1.0`` (``uniform(1.0)``) and
 ``specular 0.5 over inflow 1.0`` (``specular(0.5) + uniform(1.0)``). The sites are the three geometric classes of
-:class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face name and
-the coordinate system and never stored).
+:class:`~orpheus.transport.boundary_conditions.FaceSite` (``CART``, ``RAD_OUTER``, ``RAD_INNER``, derived from the face and its
+orbit space, :meth:`FlatQuotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`, and never stored).
+A site is a face of its box in its orbit space: the constructor refuses, in both modes, a face off the section (``ymax``
+of a 1-D cylinder) or one on a wall of the chamber (the pole of a solid sphere) by
+:func:`~orpheus.geometry.domain.face_inventory`, the one rule the face record and the domain also read. Before that it
+refuses a box that is not a box of the section (another dimension, or a corner that leaves the closed chamber, such as a
+sphere's box starting at :math:`r = -1`) by :func:`~orpheus.geometry.domain.require_box_in_chamber`, the rule the
+:class:`~orpheus.geometry.domain.Domain` constructor applies to its box, with the same wording.
 
 .. list-table:: SN and diffusion (Cartesian, radial outer and hollow inner faces)
    :header-rows: 1
@@ -1069,7 +1098,7 @@ binding. Four statements make that true, and the fourth is the one a consumer re
    therefore its realization on the reversed ordinates (``test_reciprocity`` in
    ``tests/gates/sn/architecture/test_realized_boundary.py``).
 #. **A deck's adjoint is its partner's deck**: :math:`G_g^\sharp = G_{g^{-1}}`, which is the deck on the partner face,
-   ``pairing_of(d, f).inverse == pairing_of(d, partner(f))``; it holds for a translation because ``translation_motion`` is signed by
+   ``pairing_of(d, f).inverse == pairing_of(d, partner(f))``; it holds for a translation because ``exact_deck_motion`` is signed by
    the face (``test_pairing_of_and_its_adjoint`` in ``tests/gates/geometry/test_deck.py``; the code block of
    :ref:`bc-aor-deck-family` prints the equality).
 #. **The inflow** :math:`q` **is not adjointed.** ``solve_sn_adjoint_fixed_source`` builds a zero ``AngularBoundarySourceSink`` and
@@ -1160,7 +1189,7 @@ Each law below is a statement the types obey, with the gate that fails first whe
    * - L-E naturality of the mirror
      - the slab mirror :math:`\sigma` carries the realization at ``xmin`` onto that at ``xmax``,
        :math:`P_\sigma\,\mathrm{real}(\beta, \texttt{xmin})\,P_\sigma^{-1} = \mathrm{real}(\beta, \texttt{xmax})`, for every shared
-       unit: two realizations compared through a third object, so it does not read ``face_normal``
+       unit: two realizations compared through a third object, so it does not read the face's normal
      - ``test_mirror_naturality``
    * - L-F a deck is not an operand, a condition is not a deck
      - ``0.5 * MirrorDeck()`` and ``vacuum() + TranslationDeck()`` raise Python's own ``TypeError``; no value puts a response in the
@@ -1430,7 +1459,7 @@ The steps ``R1`` to ``R20`` are the rows of the retirement's dependency table, i
      - :class:`~orpheus.geometry.deck.FacePairing`, read through :func:`~orpheus.geometry.deck.pairing_of`
    * - R12
      - ``_mirror_motion``
-     - :func:`~orpheus.geometry.deck.mirror_motion`
+     - :func:`~orpheus.geometry.transformation.mirror_motion`
    * - R13
      - ``WhiteBoundary``
      - :meth:`~orpheus.transport.boundary_conditions.WallCondition.white`
@@ -2920,7 +2949,7 @@ touches:
 * **A spatial wrap acts only on the SPATIAL coordinate.** Ordinate
   :math:`n` at face :math:`f'` feeds ordinate :math:`n` at face
   :math:`f`, untouched — which is why the wrap's pairing
-  (``pairing_of(TranslationDeck(), face, dimension=d)``) answers
+  (``pairing_of(TranslationDeck(), face, section=..., box=...)``) answers
   ``permutes_ordinates = False``, DERIVED from its motion's identity
   linear part (``not motion.is_translation``) rather than declared. **Every angular
   discretization is therefore trivially equivariant under it.** Periodic is the more
@@ -6516,7 +6545,7 @@ the summand restricted at the view's own indices, so a view of another face is r
 
 1. The method space has four fields, the inputs of the trace (the mesh, the rule, the faces and the scheme), and mints its own trace
    (``SNMethodSpace.trace``); the half-range of each face is derived from the rule and the
-   outward normal the face's key names (``face_normal``), and the face is the key of the summand and not a field of its axis, so a half-range of the wrong sign, of another face, a missing one,
+   outward normal of the face's key, read from the section of the orbit space the face is a point of (:meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>`), and the face is the key of the summand and not a field of its axis, so a half-range of the wrong sign, of another face, a missing one,
    a rule that differs from the trace's and a trace of another face list or of a scalar family have no spelling. What stays a trust point is the pairing of a label with its summand, made at :func:`~orpheus.numerics.trace.trace_space`: the face form
    :math:`|c|\,w` does not see the sign, so a trace built by hand with two opposite faces' summands under each other's labels is accepted (and on summands whose
    face-spatial atoms are equal the two are equal spaces). A parse under ``if __debug__:`` refuses a label on another axis than the summand's, two rules and
@@ -6608,9 +6637,12 @@ labels zipped from a trace, a trace's summands re-keyed) nor ``with_summand``; t
 not a guarantee of the type: the door above is what refuses a sum minted elsewhere.
 
 **The trace factory is geometry-blind.** :func:`~orpheus.numerics.trace.trace_space` takes the face records, the angular quadrature
-and the energy factor, and reads every datum from them: the outward normal of a face is read from its key
-(``"{axis}{min|max}"``, ``orpheus.geometry.faces.face_normal``), so the :math:`\Omega\cdot\hat n` of an axis-:math:`a` face is
-:math:`\pm\mu_a`, with the sign from ``min`` / ``max``. It works for every constructible :class:`~orpheus.mesh.structured.Mesh1D`
+and the energy factor, and reads every datum from them: the outward normal of a face is read from the section of the orbit space
+its face-spatial measure is supported on (:attr:`FaceSpec.normal <orpheus.numerics.trace.FaceSpec.normal>`, the ambient column
+:math:`c` and the sign that :meth:`Section.normal <orpheus.geometry.spatial_group.Section.normal>` gives for the face), so the
+:math:`\Omega\cdot\hat n` of a face is :math:`\pm\mu_c`, with the face's own sign. On a Cartesian section the column is the
+face's axis; on the (r, z) section of a cylinder the faces of its second axis are at column 2 (the z direction), which is why the
+normal is read from the section and never from the face's axis index. It works for every constructible :class:`~orpheus.mesh.structured.Mesh1D`
 coord system (``CARTESIAN`` / ``SPHERICAL`` / ``CYLINDRICAL``, all of which share the ``("xmin", "xmax")`` radial-axis face structure,
 with the :math:`\mu_x` of a :meth:`Quadrature.gauss_legendre <orpheus.numerics.quadrature.Quadrature.gauss_legendre>` quadrature as the
 direction cosine along that axis), for 2-D Cartesian and for 3-axis Cartesian. The builder has no geometry refusal; the 2-D cylindrical
@@ -7555,7 +7587,9 @@ through ``SN_REALIZERS``, the realized operator, and its consumption by the
 sweep's face action. The blocks are one script run in order in a single
 namespace (each block uses the names of the earlier ones) and every printed line
 is the real output of that run, `[M]` 2026-10-24, on the tree of this page's
-commit, and re-run on 2026-11-29 after the trace classes were deleted (the blocks whose output changed are dated at the block). The example is a 1-D Cartesian slab; the same chain runs on a 2-D
+commit, re-run on 2026-11-29 after the trace classes were deleted, and re-run on 2026-12-17 after the faces became typed values (the
+blocks whose output changed are dated at the block; a mapping keyed by faces prints each key as its ``Face(axis=..., sign=...)``, a face
+printed alone prints its name). The example is a 1-D Cartesian slab; the same chain runs on a 2-D
 Cartesian mesh with the faces ``xmin`` / ``xmax`` / ``ymin`` / ``ymax``. The
 tree before wave 2 ran a different chain for the same slab (``BC("vacuum")``,
 a law class looked up in a registry, ``SNBoundaryRealizer.realize``, a shim
@@ -7571,14 +7605,18 @@ domain continues across the face: a mirror plane or a translation wrap) or an
 exterior is). The geometry says which faces share an exterior model and never
 what the model is: a tag is a declaration, not an observation. The slab below
 puts tag ``1`` on its left face and a mirror plane on its right face, and the
-mesher carries both onto the mesh's first and last face, keyed by the face names
-``xmin`` and ``xmax``:
+mesher carries both onto the mesh's first and last face, keyed by the faces
+``xmin`` and ``xmax`` (each a :class:`~orpheus.geometry.face.Face`, read from its name by
+:meth:`Face.parse <orpheus.geometry.face.Face.parse>`):
 
 .. code-block:: python
 
    from orpheus.geometry import StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
+
+   xmin, xmax = Face.parse("xmin"), Face.parse("xmax")   # a face name enters through its one door
 
    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=MirrorDeck())
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
@@ -7588,7 +7626,9 @@ mesher carries both onto the mesh's first and last face, keyed by the face names
 .. code-block:: text
 
    (1, MirrorDeck()) [1]
-   {'xmin': 1, 'xmax': MirrorDeck()}
+   {Face(axis=0, sign=-1): 1, Face(axis=0, sign=1): MirrorDeck()}
+
+`[M]` 2026-12-17, the block re-run after the faces became typed values: the mesh's roles are keyed by the faces ``xmin`` and ``xmax``.
 
 
 ``FaceRole = DeckTransformation | int`` is defined in ``orpheus/geometry/deck.py``
@@ -7630,7 +7670,7 @@ identity of the empty network, and the two exact-cover refusals:
    conditions = BoundaryConditions({1: WallCondition.vacuum()})
    binding = bind(mesh, conditions)
    print(dict(binding.decks), dict(binding.tags), binding.faces)
-   print(binding.condition_of("xmin") == WallCondition.specular(0.0) == WallCondition.white(0.0))
+   print(binding.condition_of(xmin) == WallCondition.specular(0.0) == WallCondition.white(0.0))
    for bad in (BoundaryConditions.empty(), BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.white(1.0)})):
        try:
            bind(mesh, bad)
@@ -7639,9 +7679,9 @@ identity of the empty network, and the two exact-cover refusals:
 
 .. code-block:: text
 
-   {'xmax': MirrorDeck()} {'xmin': 1} ('xmin', 'xmax')
+   {Face(axis=0, sign=1): MirrorDeck()} {Face(axis=0, sign=-1): 1} (Face(axis=0, sign=-1), Face(axis=0, sign=1))
    True
-   UnboundTagError: face 'xmin' carries tag 1 and no condition is declared for it
+   UnboundTagError: face xmin carries tag 1 and no condition is declared for it
    UnusedConditionError: a condition is declared for tag 2 and no face carries it (carried tags: [1])
 
 
@@ -7698,16 +7738,16 @@ descriptions of one boundary drift apart.
    trace = problem.angular_trace
    method = problem.method_space
    print(type(trace).__name__, trace.summand_labels)
-   print(trace.summand("xmin").labels, trace.summand("xmin").shape)
+   print(trace.summand(xmin).labels, trace.summand(xmin).shape)
    for face in trace.summand_labels:
        half = method.half_range(face)
        print(face, "inflow", list(half.inflow.indices), "outflow", list(half.outflow.indices), "tangential", list(half.tangential.indices))
-   print(method.outflow("xmin").shape, "->", method.inflow("xmin").shape, method.outflow("xmin") == method.inflow("xmin"))
-   print(method.inflow("xmin") == method.inflow("xmax"), method.outflow("xmin") == method.inflow("xmax"))
+   print(method.outflow(xmin).shape, "->", method.inflow(xmin).shape, method.outflow(xmin) == method.inflow(xmin))
+   print(method.inflow(xmin) == method.inflow(xmax), method.outflow(xmin) == method.inflow(xmax))
 
 .. code-block:: text
 
-   DirectSumSpace ('xmin', 'xmax')
+   DirectSumSpace (Face(axis=0, sign=-1), Face(axis=0, sign=1))
    ('angular', 'energy', 'spatial') (4, 1)
    xmin inflow [2, 3] outflow [0, 1] tangential []
    xmax inflow [0, 1] outflow [2, 3] tangential []
@@ -7716,8 +7756,9 @@ descriptions of one boundary drift apart.
 
 
 `[M]` 2026-11-29, the block run in the namespace of the earlier blocks from outside the repository (``PYTHONPATH=<worktree root>``,
-``orpheus.__file__`` resolved into the worktree), its output pasted. The trace is a direct sum whose summands are labelled by the
-face keys ``('xmin', 'xmax')``; a summand has the factors ``(angular, energy, spatial)`` and a slot of shape ``(4, 1)``: four
+``orpheus.__file__`` resolved into the worktree), its output pasted; re-run 2026-12-17 after the faces became typed values, the
+first line changed. The trace is a direct sum whose summands are labelled by the faces ``xmin`` and ``xmax`` (its label type is
+:class:`~orpheus.geometry.face.Face`); a summand has the factors ``(angular, energy, spatial)`` and a slot of shape ``(4, 1)``: four
 ordinates, one group and a point face. The ``xmin`` face has the outward normal :math:`-\hat x` and ``xmax`` the normal :math:`+\hat x`,
 so on ``xmin`` the inflow ordinates (:math:`\Omega\cdot\hat n < 0`, that is :math:`\mu_x > 0`: rightward-pointing) are the indices
 ``[2, 3]`` and the outflow ordinates ``[0, 1]``, and the half-range of ``xmax`` is the reverse. Each half-trace is a tensor space of
@@ -7764,7 +7805,7 @@ a condition that belongs to another method:
 
    assert problem.boundary_realizers is SN_REALIZERS
    method_space = problem.method_space
-   site = problem.face_site("xmin")
+   site = problem.face_site(xmin)
    print(SN_REALIZERS.admit(WallCondition.vacuum(), site, method_space))
    spellings = {"vacuum": WallCondition.vacuum(), "specular(0.5)": WallCondition.specular(0.5), "white(0.5)": WallCondition.white(0.5),
                 "0.3 specular + 0.4 white": WallCondition.specular(0.3) + WallCondition.white(0.4),
@@ -7785,7 +7826,7 @@ a condition that belongs to another method:
    0.3 specular + 0.4 white   RealizedSum
    uniform(2.5)               ZeroMap
    zero flux                  refused: sn realizes ['DiffuseChain', 'InflowTerms', 'SpecularChain', 'ZeroNetwork']; not ZeroFluxCondition (STATE_CONE: a return fraction -1.0 < 0 is outside
-   {'xmin': 'ZeroMap', 'xmax': 'ScaledOrdinatePermutation'}
+   {Face(axis=0, sign=-1): 'ZeroMap', Face(axis=0, sign=1): 'ScaledOrdinatePermutation'}
 
 
 The wall is realized as a FUNCTOR on its response network: the empty network goes to
@@ -7815,7 +7856,7 @@ pair of wraps:
 
 .. code-block:: text
 
-   {'xmin': ('ScaledOrdinatePermutation', 'xmax'), 'xmax': ('ScaledOrdinatePermutation', 'xmin')}
+   {Face(axis=0, sign=-1): ('ScaledOrdinatePermutation', Face(axis=0, sign=1)), Face(axis=0, sign=1): ('ScaledOrdinatePermutation', Face(axis=0, sign=-1))}
 
 
 .. note::
@@ -7869,8 +7910,8 @@ and ``problem.py``) ask the operator what the face DOES and not which declaratio
        print(face, type(op).__name__, op.domain.shape, "->", op.codomain.shape)
        print("   return_fraction", op.return_fraction, "permutes_ordinates", op.permutes_ordinates,
              "domain_face", op.domain_face, "is_vacuum", op.is_vacuum, "closes_axis", op.closes_axis)
-   unit_specular = SN_REALIZERS.realize(WallCondition.specular(1.0), problem.face_site("xmax"), method_space)
-   print("mirror deck == unit specular wall:", problem.bc["xmax"] == unit_specular)
+   unit_specular = SN_REALIZERS.realize(WallCondition.specular(1.0), problem.face_site(xmax), method_space)
+   print("mirror deck == unit specular wall:", problem.bc[xmax] == unit_specular)
    half = dataclasses.replace(unit_specular, alpha=0.5)
    print("replace(alpha=0.5) rebuilds the operator:", half.return_fraction, half.apply(np.array([[3.0], [4.0]])).ravel())
 
@@ -7951,7 +7992,7 @@ per ordinate:
 .. code-block:: python
 
    psi = np.arange(1.0, 5.0)[:, None]                    # one group, four ordinates of the face slot
-   for face in ("xmin", "xmax"):
+   for face in (xmin, xmax):
        law = problem.bc[face]
        gamma_out = method.restriction(law.domain_face, "outflow")   # gamma_+ of the domain face
        gamma_in = method.restriction(face, "inflow")                # gamma_- of the face
@@ -8001,11 +8042,11 @@ the same composed operator's ``apply_transpose``: :math:`(\text{law}\circ\gamma_
 
    .. code-block:: python
 
-      wrong = problem.bc["xmax"].apply(psi)                  # the whole face slot, not Gamma_+: no raise
+      wrong = problem.bc[xmax].apply(psi)                  # the whole face slot, not Gamma_+: no raise
       print("mirror fed the whole slot:", wrong.ravel(), "(the correct image above is [4. 3.])")
       white = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: mixture}, boundary_conditions={1: WallCondition.white(0.5)})
       try:
-          white.bc["xmin"].apply(psi)
+          white.bc[xmin].apply(psi)
       except ValueError as error:
           print("white fed the whole slot:", str(error).split(". ")[0])
 
@@ -8190,6 +8231,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
 
    from orpheus.data.macro_xs.mixture import Mixture
    from orpheus.geometry import CoordSystem, StructuredGeometry
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
    from orpheus.sn.boundary.realizer import SN_REALIZERS
@@ -8212,7 +8254,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
    problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
    space = problem.method_space
-   site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+   site = problem.face_site(Face.parse("xmax"))   # the face, the problem's orbit space and its box
    op = SN_REALIZERS.realize(marshak, site, space)
    print(type(op).__name__, [(type(t).__name__, t.return_fraction) for t in op.terms])
    print(op.domain.shape, op.codomain.shape)
@@ -8221,7 +8263,7 @@ The standard Marshak boundary (Bell & Glasstone 1970 §1.5), a mix of specular r
    print(psi_in.shape)
 
    # The partition of the 110 ordinates at this face: inflow, outflow, tangential.
-   half = space.half_range("xmax")
+   half = space.half_range(site.face)
    n_in, n_out = len(half.inflow.indices), len(half.outflow.indices)
    print(n_in, n_out, quad.n_ordinates - n_in - n_out)
 
@@ -8365,7 +8407,7 @@ The output of the walker was already normal: the operator ``+`` and scalar ``α�
    def realize(self, declared, site, space):
        self.require(declared, site, space)
        if isinstance(declared, DeckTransformation):
-           return self._deck.realize(declared, pairing_of(declared, site.face, dimension=site.dimension), site, space)
+           return self._deck.realize(declared, pairing_of(declared, site.face, section=site.space.section, box=site.box), site, space)
        return reduce(operator.add, (self._responses[key].realize(unit, weight, site, space) for key, unit, weight in _units(declared)))
 
 ``require`` is ``admit`` followed by the raise of ``BoundaryRefused`` iff the admission is ``Refused``, so the question "is this admitted here" and the construction cannot disagree: no realizer body raises on its own for an admission reason. ``_units`` is the one decomposition that ``admit`` (the meet over the units) and ``realize`` (the sum over the images) share: one ``(key, unit, weight)`` triple per chain of a wall, or the ``ZeroNetwork`` marker when the network is empty, or the one method-only condition under its own exact type. A table is keyed by TYPE, filled by realizers that register through a class keyword (``class SNSpecularChain(ResponseRealizer, table=SN_REALIZERS, realizes=SpecularChain)``) and closed by ``seal()`` at module scope after the last registration of the method's defining module (the last line of the module for SN, diffusion and MoC; in ``orpheus/cp/solver.py`` and ``orpheus/mc/solver.py`` the ``seal()`` call precedes later code, but every registration of those two tables comes before it), so anyone holding the table has executed every registration. Lookup is by exact type and never through the method resolution order: a subclass is a new declaration and owes its own entry. The five tables are ``SN_REALIZERS``, ``DIFFUSION_REALIZERS``, ``CP_REALIZERS``, ``MOC_REALIZERS`` and ``MC_REALIZERS``.
@@ -8381,6 +8423,7 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    from orpheus.diffusion.zero_flux import ZeroFluxCondition
    from orpheus.geometry import CoordSystem, StructuredGeometry
    from orpheus.geometry.deck import MirrorDeck
+   from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
    from orpheus.numerics.quadrature import Quadrature
    from orpheus.sn.boundary.realizer import SN_REALIZERS
@@ -8393,8 +8436,8 @@ A usage block exercising the door at its refusals and at the two ``TypeError`` b
    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=1, right=2)
    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(10)).mesh
    conditions = BoundaryConditions({1: WallCondition.vacuum(), 2: WallCondition.vacuum()})
-   space = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions).method_space
-   site = FaceSite("xmax", CoordSystem.CARTESIAN, 1)
+   problem = SNProblem(mesh, quad, {0: mixture}, boundary_conditions=conditions)
+   space, site = problem.method_space, problem.face_site(Face.parse("xmax"))
 
    # A right-kind declaration the method does not realize: a refusal that names its axis.
    try:
@@ -9566,8 +9609,9 @@ the same ``(axis, endpoint) → "{axis}{min|max}"`` knowledge, and a
 fourth hand-list mapped a face name back to a reflection axis. C4
 (part of the N-D layout campaign, Issue #220) collapses all four to
 **one crosswalk function and one dict-comprehension loop**, keyed by
-the same :class:`~orpheus.mesh.axis.FaceLabel` inventory the trace
-layout already derives from.
+the same ``FaceLabel`` inventory the trace
+layout already derived from (since 2026-12 the inventory is of typed faces,
+:class:`~orpheus.geometry.face.Face`; see the note below).
 
 This is the storage-layer counterpart of the realizer unification
 in :ref:`bc-curvilinear-realizer-unification`: that section made the
@@ -9597,6 +9641,24 @@ built here carries it through unchanged.
    shim are history and say so. The present architecture is
    :ref:`bc-architecture-of-record`; each retired name maps to its successor
    in :ref:`bc-wave2-crosswalk`.
+
+.. note::
+
+   **What the typed face changed (2026-12).** The keys described below as
+   strings are faces: a face is a :class:`~orpheus.geometry.face.Face`
+   ``(axis, sign)``, and the layout, the trace (a direct sum whose label type
+   is the face, ``DirectSumSpace[Face, TensorSpace]``) and :attr:`SNProblem.bc`
+   (``dict[Face, RealizedBoundary]``) are keyed by it. The structural label
+   ``FaceLabel`` ``(axis_index, endpoint)``, its rendering ``face_name``, the
+   suffix table ``_ENDPOINT_SUFFIX`` and the string module
+   ``orpheus.geometry.faces`` are retired: :func:`~orpheus.mesh.axis.face_labels`
+   returns the faces themselves, read from each endpoint word by
+   :func:`~orpheus.mesh.axis.face_of_endpoint`, and a face name enters the
+   code through :meth:`Face.parse <orpheus.geometry.face.Face.parse>` alone. The
+   crosswalk, the ``"outer" → max`` convention, the fail-loud of a renamed
+   endpoint and the key identity :eq:`bc-face-name-key-identity` hold with
+   faces for names; where a passage below spells ``FaceLabel`` or
+   ``label.face_name`` it describes the string era.
 
 The three string-named layers and the single crosswalk
 -------------------------------------------------------
@@ -9661,12 +9723,13 @@ single-sourced rendering on the structural face key:
                raise ValueError(...)
            return f"{AXIS_NAMES[self.axis_index]}{suffix}"
 
-:attr:`FaceLabel.face_name <orpheus.mesh.axis.FaceLabel.face_name>`
-is THE rendering of the structural identity ``(axis_index,
+``FaceLabel.face_name`` (the C4-era code above, retired with the typed face)
+was THE rendering of the structural identity ``(axis_index,
 endpoint)`` into the ``"{axis}{min|max}"`` string world. Both
 producers — the trace layout of the problem's ``angular_trace`` and the shared
 :func:`~orpheus.transport.method.realize_boundary` body (its ``traced`` set
-is ``{label.face_name for label in face_labels(method.axes)}``) — read it, so
+was ``{label.face_name for label in face_labels(method.axes)}``, and is
+``set(face_labels(method.axes))`` today) — read it, so
 a key drift between the face layout and the BC dict is **unrepresentable by
 construction**: they cannot disagree because they read the same function over
 the same :func:`~orpheus.mesh.axis.face_labels` inventory. (Until wave 2 the
@@ -9681,15 +9744,15 @@ per face by ``resolve_boundary_conditions``.)
    C4 — to the bottom of the SN dependency graph, next to the axis
    primitives it names; a later step moved it down again, to
    :mod:`orpheus.numerics.coproduct_layout` (below), and since layer DAG WP-B
-   (2026-10-22) it lived in :mod:`orpheus.geometry.faces`; it is now defined in
-   :mod:`orpheus.geometry.coord`, which ``faces`` re-exports until that module retires, and from which the
+   (2026-10-22) it lived in ``orpheus.geometry.faces``, a module since retired; it is now defined in
+   :mod:`orpheus.geometry.coord`, from which the
    axis module re-exports it. ``sweep_graph`` re-exported it only outward;
    ``sweep_schedule`` and ``loss_representation`` now import it
    downward. At C4 this put the single source of the axis↔name crosswalk
-   in the same module as :class:`~orpheus.mesh.axis.FaceLabel`, the
+   in the same module as ``FaceLabel``, the
    walk's in/outflow-face derivation, and the schedule's
    outgoing-face derivation. Today the crosswalk is single-sourced in
-   :mod:`orpheus.geometry.coord`; ``FaceLabel.face_name`` and the schedule
+   :mod:`orpheus.geometry.coord`; :class:`~orpheus.geometry.face.Face` and the schedule
    read it from there, and no consumer hand-lists
    ``("x", ...), ("y", ...)`` pairs.
 
@@ -9729,18 +9792,18 @@ structure:
 
    SNProblem.axes  (tuple[Axis1D, ...])
         │
-        │  face_labels(axes) — one FaceLabel per (axis, endpoint),
-        │  iterated axis-ascending then endpoint-in-axis-order
+        │  face_labels(axes) — one Face per (axis, endpoint), read by
+        │  face_of_endpoint, iterated axis-ascending then endpoint-in-axis-order
         ▼
-   SNProblem.face_labels  (tuple[FaceLabel, ...])
+   SNProblem.face_labels  (tuple[Face, ...])
         │
-        ├─── angular_trace.layout : one slot per label,
-        │       named  label.face_name,  shaped (N, ng, *face_shape(label), *tail)
+        ├─── angular_trace.layout : one slot per face,
+        │       keyed  the face,  shaped (N, ng, *face_shape(axes, face), *tail)
         │       (the layout of the direct sum that phase_spaces.angular_trace_space builds over trace_face_shapes)
         │
-        └─── bc : one entry per label,
-                keyed  label.face_name,  realized from that face's role
-                axes[label.axis_index].roles[label.endpoint]
+        └─── bc : one entry per face,
+                keyed  the face,  realized from that face's role
+                axes[face.axis].roles[the endpoint word of the face]
                 (a deck, or a tag bound to a condition)
 
 The **declaration** source for each face is its role: each axis carries one
@@ -9766,7 +9829,7 @@ elided):
 
    def realize_boundary(method):
        table, binding = method.boundary_realizers, method.binding
-       traced = {label.face_name for label in face_labels(method.axes)}
+       traced = set(face_labels(method.axes))
        realized = {}
        for face in binding.faces:
            declared = binding.decks[face] if face in binding.decks else binding.condition_of(face)
@@ -9930,9 +9993,11 @@ Wave 2 made the class unspellable instead of correct by derivation: no
 declaration carries an axis name. A reflecting Cartesian face is a
 ``MirrorDeck()`` and a reflecting curved wall a ``WallCondition.specular(...)``;
 :func:`~orpheus.geometry.deck.pairing_of` reads the mirror's plane from the
-face's own name (``face_normal(face)``, then ``mirror_motion(AXIS_NAMES[axis],
-dimension)``), and the ordinate permutation is ``ordinate_pairing(quadrature,
-motion)``. The d=2 pin ``test_2d_reflective_y_face_builds_y_axis_permutation``
+face and the section of its orbit space (the deck's motion at the face, lifted
+into the ambient space by the section), and the SN realizer mints the ordinate
+permutation from the linear part of that motion
+(``ordinate_pairing(quadrature, pairing.motion.linear_part)``), so the
+``ymax`` face of the (r, z) section is mirrored about z. The d=2 pin ``test_2d_reflective_y_face_builds_y_axis_permutation``
 (below) still asserts that the ``ymin`` / ``ymax`` faces get the y mirror.
 
 .. note::
@@ -9958,35 +10023,39 @@ Issue #220 allowed either a ``dict[str, ...]`` keyed by face name or
 a ``dict[FaceLabel, ...]`` keyed by the structural label directly.
 C4 chose **string-keyed**, isomorphic to
 :attr:`CoproductLayout.blocks <orpheus.numerics.coproduct_layout.CoproductLayout>`,
-for one reason: **every consumer iterates ``trace.layout.blocks``
+for one reason: at C4 **every consumer iterated ``trace.layout.blocks``
 (strings)**. The within-group operator
-:class:`~orpheus.sn.operators.boundary.SNBoundaryOperator` (it reads
+:class:`~orpheus.sn.operators.boundary.SNBoundaryOperator` (it read
 ``problem.bc[face]``; its C4-era helper was ``_face_laws``) and the schedule's
-``reflective_faces`` both walk the trace layout's face-name strings
-and index the BC by that string. A ``FaceLabel``-keyed dict would
-force a reverse ``name → label`` lookup at *every* consumer, re-deriving
-the very crosswalk C4 single-sources.
+``reflective_faces`` both walked the trace layout's face-name strings
+and indexed the BC by that string. A ``FaceLabel``-keyed dict would have
+forced a reverse ``name → label`` lookup at *every* consumer, re-deriving
+the very crosswalk C4 single-sourced. The choice is history; the next
+paragraph says what retired it.
 
-:class:`~orpheus.mesh.axis.FaceLabel` remains the **structural source**
-— it is the load-bearing key for the dim-agnostic face inventory,
+``FaceLabel`` remained the **structural source** at C4
+— it was the load-bearing key for the dim-agnostic face inventory,
 the outflow-ordinate mask cache, and the sweep DAG's face-trace
-state. ``face_name`` is its *single rendering* into the string world
-the consumers already speak. One crosswalk function, called by both
-producers, makes the keys of the layout and the BC dict identical by
+state. ``face_name`` was its *single rendering* into the string world
+the consumers then spoke. The typed face retired the choice this section
+records: the key is the :class:`~orpheus.geometry.face.Face` itself, so there
+is no rendering and no reverse lookup, and the consumers read the trace's
+labels (``trace.summand_labels``, faces). One inventory, read by both
+producers, makes the keys of the trace and the BC dict identical by
 construction:
 
 .. math::
    :label: bc-face-name-key-identity
 
-   \operatorname{set}(\texttt{sn\_mesh.bc})
-   = \operatorname{set}(\texttt{boundary\_face\_layout.blocks})
-   = \{\, \ell.\texttt{face\_name} : \ell \in \texttt{face\_labels} \,\}
+   \operatorname{set}(\texttt{problem.bc})
+   = \operatorname{set}(\texttt{angular\_trace.summand\_labels})
+   = \operatorname{set}(\texttt{face\_labels(axes)})
 
 .. (vv-status rationale) Structural by-construction identity: the BC-dict keys,
-   the boundary-face-layout faces, and the FaceLabel.face_name renderings are
-   the same set because both producers call one crosswalk. The crosswalk is
+   the trace's face labels and the faces of face_labels are the same set
+   because both producers read one inventory. The endpoint crosswalk is
    pinned by the foundation gate ``tests/gates/sn/primitives/test_face_name_crosswalk.py``
-   (the exhaustive (axis,endpoint)→face_name table + fail-loud negatives). A
+   (the exhaustive (axis,endpoint)→Face table + fail-loud negatives). A
    single-source-of-truth structural identity, not a solver claim.
 .. vv-status: bc-face-name-key-identity documented
 
@@ -10089,7 +10158,7 @@ C4 closure
 ----------
 
 The face-name carve lands in two parts under Issue #220 (the SN N-D
-layout campaign): C4.1 (the :attr:`FaceLabel.face_name` crosswalk +
+layout campaign): C4.1 (the ``FaceLabel.face_name`` crosswalk +
 the ``boundary_face_layout`` loop collapse, since retired for ``angular_trace.layout``) and the bc-dict
 resolution loop + named-attribute retirement. The carve is byte-identical
 on every numerical output (affine ``sha256`` goldens unchanged) and
@@ -10228,8 +10297,8 @@ construction arm":
    ``"left"`` / ``"right"``). The legacy mesh has no slot for those
    labels, so the round-trip dropped them and the re-derived axes came
    back with default labels — a silent desync of exactly the kind C4's
-   :attr:`FaceLabel.face_name <orpheus.mesh.axis.FaceLabel.face_name>`
-   crosswalk relies on never happening.
+   ``FaceLabel.face_name`` crosswalk (today :func:`~orpheus.mesh.axis.face_of_endpoint`)
+   relies on never happening.
 2. **d=3 had nowhere to round-trip *through*.** A 3-axis tuple cannot
    synthesize a ``Mesh1D`` or ``Mesh2D``, so the inverted flow
    *mandated* a legacy mesh at every dimension — which is exactly the
@@ -10316,9 +10385,9 @@ Custom endpoint labels now fail loud (C4 doctrine)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 With the axes stored verbatim, a custom endpoint label survives
-construction — and therefore reaches the
-:attr:`FaceLabel.face_name <orpheus.mesh.axis.FaceLabel.face_name>`
-crosswalk. A label that is **not** one of the canonical strings
+construction — and therefore reaches the endpoint crosswalk
+(``FaceLabel.face_name`` at C5.1, :func:`~orpheus.mesh.axis.face_of_endpoint`
+today). A label that is **not** one of the canonical strings
 (``"min"`` / ``"max"`` / ``"outer"``) now raises :class:`ValueError`
 **at construction** (the crosswalk's fail-loud — see
 :ref:`bc-face-name-carve`), rather than being silently normalized away
@@ -10425,7 +10494,7 @@ string-name world. :mod:`orpheus.mesh.axis` re-exports it, so SN consumers
 are unchanged; the trace space (a ``numerics`` leaf) then read it
 without depending on ``sn``. Since layer DAG WP-B (2026-10-22) the naming half
 of that crosswalk (``AXIS_NAMES``, ``face_name``, ``face_normal``,
-``face_opposite``) lived in :mod:`orpheus.geometry.faces` from 2026-10-22 (``AXIS_NAMES`` itself is now defined in :mod:`orpheus.geometry.coord`, and ``faces`` re-exports it): a face's name and
+``face_opposite``) lived in ``orpheus.geometry.faces`` from 2026-10-22 until that module retired, when the three string functions gave way to the typed :class:`~orpheus.geometry.face.Face` (its :attr:`~orpheus.geometry.face.Face.name`, its axis and sign, its :attr:`~orpheus.geometry.face.Face.opposite`); ``AXIS_NAMES`` is defined in :mod:`orpheus.geometry.coord`: a face's name and
 normal are statements about the domain and need no measure, so geometry is
 their home, and :mod:`~orpheus.numerics.coproduct_layout` keeps only the
 flat-buffer descriptor and the streaming-normal measure.

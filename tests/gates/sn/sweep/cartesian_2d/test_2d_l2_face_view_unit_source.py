@@ -77,6 +77,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -107,10 +108,10 @@ def _pure_streamer_2d_mesh(nx: int = 4, ny: int = 4) -> SNProblem:
         edges_y=np.linspace(0.0, 1.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
     quad = Quadrature.level_symmetric(sn_order=4)
@@ -135,7 +136,7 @@ def _zero_state_with_unit_face(
 # ── The four positive face-mapping tests ────────────────────────────────
 
 
-@pytest.mark.parametrize("face", ["xmin", "xmax", "ymin", "ymax"])
+@pytest.mark.parametrize("face", [Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)])
 def test_unit_at_face_produces_nonzero_matvec(face: str) -> None:
     r"""Unit at each face MUST produce a nonzero matvec output.
 
@@ -175,7 +176,7 @@ def test_four_faces_produce_distinct_outputs() -> None:
     L = StreamingOperator.pose(mesh)
 
     outputs = {}
-    for face in ("xmin", "xmax", "ymin", "ymax"):
+    for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1)):
         state = _zero_state_with_unit_face(mesh, face)
         outputs[face] = L.apply(state).interior.values.copy()
 
@@ -210,10 +211,10 @@ def _decay_mesh_geom(nx: int = 6, ny: int = 6) -> Mesh2D:
         edges_y=np.linspace(0.0, 3.0, ny + 1),
         mat_map=np.zeros((nx, ny), dtype=int),
         face_roles={
-            "xmin": 0,
-            "xmax": 0,
-            "ymin": 0,
-            "ymax": 0,
+            Face(0, -1): 0,
+            Face(0, +1): 0,
+            Face(1, -1): 0,
+            Face(1, +1): 0,
         },
     )
 

@@ -34,6 +34,7 @@ import numpy as np
 
 from orpheus.sn.boundary import realized_operators, realizer
 from orpheus.transport import boundary_conditions
+from orpheus.geometry.face import Face
 
 #: The four quadratures of the B3.4c measurement, plus the S16 slab of laws L-A (i) and L-E, lazily built.
 QUADRATURES: dict[str, Any] = {
@@ -71,33 +72,33 @@ def bc() -> types.ModuleType:
     return boundary_conditions
 
 
-def trace_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
+def trace_of(quadrature: Any, faces: tuple[str, ...] = (Face(0, -1), Face(0, +1)), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
     """The angular trace of ``quadrature`` over the faces ``faces`` (geometry-blind: the normals come from the keys)."""
     return method_of(quadrature, faces, ng, cell_shape).trace
 
 
-def method_of(quadrature: Any, faces: tuple[str, ...] = ("xmin", "xmax"), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
+def method_of(quadrature: Any, faces: tuple[str, ...] = (Face(0, -1), Face(0, +1)), ng: int = 1, cell_shape: tuple[int, ...] = ()) -> Any:
     """The SN method space of ``quadrature`` over ``faces`` (what ``realize`` receives as ``space``; the face travels in the site): it mints its own trace."""
     from tests.gates.sn._test_helpers import face_method_space
 
     return face_method_space(quadrature, faces, ng, cell_shape)
 
 
-def site(face: str, *, curved: bool = False, dimension: int = 1) -> Any:
+def site(face: Any, *, curved: bool = False, dimension: int = 1) -> Any:
     """The ``FaceSite`` of a Cartesian face, or of a radial body's outer face when ``curved``."""
     from orpheus.geometry import CoordSystem
+    from tests.gates._face_site import hand_face_site
 
-    return bc().FaceSite(face, CoordSystem.CYLINDRICAL if curved else CoordSystem.CARTESIAN, dimension)
+    return hand_face_site(face, CoordSystem.CYLINDRICAL if curved else CoordSystem.CARTESIAN, dimension)
 
 
-def mirror_pairing(quadrature: Any, face: str, dimension: int = 1) -> Any:
+def mirror_pairing(quadrature: Any, face: Any, dimension: int = 1) -> Any:
     """The certified mirror permutation of ``face``'s own plane (``ordinate_pairing`` of ``mirror_motion``)."""
-    from orpheus.geometry.deck import mirror_motion
-    from orpheus.geometry.faces import AXIS_NAMES, face_normal
+    from orpheus.geometry.transformation import mirror_motion
+    from orpheus.geometry.coord import AXIS_NAMES
     from orpheus.numerics.quadrature.ordinate_pairing import ordinate_pairing
 
-    axis, _ = face_normal(face)
-    return ordinate_pairing(quadrature, mirror_motion(AXIS_NAMES[axis], dimension))
+    return ordinate_pairing(quadrature, mirror_motion(AXIS_NAMES[face.axis], dimension))
 
 
 def identity_pairing(quadrature: Any) -> Any:

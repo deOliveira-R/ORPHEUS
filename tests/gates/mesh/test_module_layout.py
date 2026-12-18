@@ -56,5 +56,5 @@ def test_the_mesh_package_exports_the_moved_names() -> None:
     import orpheus.mesh
 
     for name in ("Mesh1D", "Mesh2D", "Mesher", "pwr_pin_2d", "AxisMesh", "RadialAxisMesh",
-                 "Axis1D", "AxisCoord", "FaceLabel"):
+                 "Axis1D", "AxisCoord", "face_of_endpoint"):
         assert getattr(orpheus.mesh, name).__module__.startswith("orpheus.mesh."), name

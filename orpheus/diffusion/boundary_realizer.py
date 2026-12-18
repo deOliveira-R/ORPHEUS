@@ -268,7 +268,7 @@ class DiffusionDecks(DeckRealizer, table=DIFFUSION_REALIZERS):  # concept: reali
             case TranslationDeck():
                 return Refused(
                     RefusalAxis.TOPOLOGY,
-                    f"the wrap couples {pairing.face!r} to its opposite face {pairing.partner!r}: a per-face scalar has no slot for cross-face coupling",
+                    f"the wrap couples {pairing.face} to its opposite face {pairing.partner}: a per-face scalar has no slot for cross-face coupling",
                 )
             case _:
                 assert_never(deck)

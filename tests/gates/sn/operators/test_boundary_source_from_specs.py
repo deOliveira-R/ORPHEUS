@@ -36,6 +36,7 @@ from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import FaceFrameInflow, InflowTerms, WallCondition
 from orpheus.transport.fields import AngularBoundarySourceSink
 from tests.gates.transport._materials import placeholder_materials
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.l1
 
@@ -66,8 +67,8 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         """A constant recipe fills every inflow ordinate of the named face."""
         sn = _slab(xmin=WallCondition.uniform(2.5))
         q = sn.declared_boundary_source()
-        inflow = sn.half_range("xmin").inflow.array()
-        np.testing.assert_array_equal(np.asarray(q.face_view("xmin"))[inflow], 2.5)
+        inflow = sn.half_range(Face(0, -1)).inflow.array()
+        np.testing.assert_array_equal(np.asarray(q.face_view(Face(0, -1)))[inflow], 2.5)
 
     def test_every_other_row_of_that_face_is_zero(self) -> None:
         r"""⭐ The outflow AND tangential rows stay zero.
@@ -80,8 +81,8 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         are ``tests/gates/transport/fields/test_angular_boundary_source_sink_residual.py``'s two ERR-047 rows.
         """
         sn = _slab(xmin=WallCondition.uniform(2.5))
-        inflow = sn.half_range("xmin").inflow.array()
-        view = np.asarray(sn.declared_boundary_source().face_view("xmin"))
+        inflow = sn.half_range(Face(0, -1)).inflow.array()
+        view = np.asarray(sn.declared_boundary_source().face_view(Face(0, -1)))
         others = np.ones(view.shape[0], dtype=bool)
         others[inflow] = False
         assert others.any(), (
@@ -93,7 +94,7 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
     def test_faces_absent_from_the_declarations_stay_vacuum(self) -> None:
         """An undeclared source is untouched — the declaration is not broadcast."""
         sn = _slab(xmin=WallCondition.uniform(2.5))
-        np.testing.assert_array_equal(np.asarray(sn.declared_boundary_source().face_view("xmax")), 0.0)
+        np.testing.assert_array_equal(np.asarray(sn.declared_boundary_source().face_view(Face(0, +1))), 0.0)
 
     @pytest.mark.parametrize("wall", [WallCondition.vacuum(), WallCondition.uniform(0.0)], ids=["vacuum", "zero-source"])
     def test_a_sourceless_boundary_equals_the_zero_trace(self, wall) -> None:
@@ -112,7 +113,7 @@ class TestTheRecipeLandsOnTheInflowSlotsOnly:
         ``sample_terms``."""
         sn = _slab()
         faces = tuple(face.key for face in sn.faces)
-        assert faces == ("xmin", "xmax"), faces
+        assert faces == (Face(0, -1), Face(0, +1)), faces
         for key in faces:
             inflow = sn.method_space.inflow(key)
 
@@ -168,9 +169,9 @@ class TestTheTwoRoutesAgreeByConstruction:
     def test_the_bridge_reproduces_the_recipes_own_values(self, value: float) -> None:
         """Bit-identical to the recipe's own output, on the inflow rows."""
         sn = _slab(xmin=WallCondition.uniform(value))
-        inflow = sn.half_range("xmin").inflow.array()
-        bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
-        direct = value * np.ones(sn.method_space.inflow("xmin").shape)
+        inflow = sn.half_range(Face(0, -1)).inflow.array()
+        bridged = np.asarray(sn.declared_boundary_source().face_view(Face(0, -1)))[inflow]
+        direct = value * np.ones(sn.method_space.inflow(Face(0, -1)).shape)
         np.testing.assert_array_equal(bridged, direct)
 
     def test_a_nonconstant_recipe_also_agrees(self) -> None:
@@ -190,9 +191,9 @@ class TestTheTwoRoutesAgreeByConstruction:
                 return (np.arange(n, dtype=float)[:, None] + 10.0 * np.arange(ng, dtype=float)[None, :]).reshape(shape)
 
         sn = _slab(xmin=WallCondition.framed(FaceFrameInflow(_Ramp())))
-        inflow = sn.half_range("xmin").inflow.array()
-        bridged = np.asarray(sn.declared_boundary_source().face_view("xmin"))[inflow]
-        direct = _Ramp().sample(sn.method_space.inflow("xmin"))
+        inflow = sn.half_range(Face(0, -1)).inflow.array()
+        bridged = np.asarray(sn.declared_boundary_source().face_view(Face(0, -1)))[inflow]
+        direct = _Ramp().sample(sn.method_space.inflow(Face(0, -1)))
 
         np.testing.assert_array_equal(bridged, direct)
         # Activation guard: the fixture must actually vary, or the ordering claim above is vacuous.

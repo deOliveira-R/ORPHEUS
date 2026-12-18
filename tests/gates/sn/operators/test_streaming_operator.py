@@ -68,6 +68,7 @@ from dataclasses import replace
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck, FaceRole
+from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -503,7 +504,7 @@ class TestCompositeInvariants:
             edges_x=np.linspace(0.0, 1.0, 4),
             edges_y=np.linspace(0.0, 1.0, 4),
             mat_map=np.zeros((3, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in ("xmin", "xmax", "ymin", "ymax")},
+            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
         )
         quad = Quadrature.level_symmetric(sn_order=4)
         problem = SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
