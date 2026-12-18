@@ -394,7 +394,9 @@ motions and one ordinate permutation. The pairing seen from the partner is the a
    []
 
 The last two lines are :func:`~orpheus.geometry.deck.admitted_decks` on the first axis of a slab and of a cylinder: the quotient
-:math:`W` as a table. ``mirror_motion`` is the one axis-letter to mirror spelling; ``orpheus/geometry/symmetry.py`` delegates to it.
+:math:`W` as a table. :func:`~orpheus.geometry.transformation.mirror_motion` is the one axis-letter to mirror spelling: it is
+:meth:`RigidMotion.reflection <orpheus.geometry.transformation.RigidMotion.reflection>` across the plane normal to the named
+axis, and the lookup from the letter to the axis is all it adds; ``orpheus/geometry/symmetry.py`` delegates to it.
 
 **A face role is parsed once, at the chart.** :func:`~orpheus.geometry.deck.parse_face_role_on` is the one place a deck on a face
 whose axis admits none is refused, with a :class:`~orpheus.geometry.deck.DeckError` that names the quotient; the geometry, both
