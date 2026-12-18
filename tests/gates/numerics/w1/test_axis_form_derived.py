@@ -190,12 +190,13 @@ def test_face_weighted_quadrature_axis() -> None:
         _require(np.array_equal(fw, np.abs(c) * w + 0.0), f"face {key}: the form is not abs(cosine) * w")
         _require(bool(np.array_equal(c == 0.0, fw == 0.0)), f"face {key}: the zeros of the form are not the zeros of the cosine")
     _require(face_axis(q, Face(0, -1)) != Axis.of_quadrature(q), "the face-weighted axis has the identity of the bulk axis")
-    try:
-        face_axis(q, "xmin")
-    except TypeError:
-        pass
-    else:
-        pytest.fail("a face name was accepted as a face key (the one door from a name is Face.parse)")
+    if __debug__:  # the not-a-face refusal is a misuse check, stripped by -O; its witness is test_face_door.py
+        try:
+            face_axis(q, "xmin")
+        except TypeError:
+            pass
+        else:
+            pytest.fail("a face name was accepted as a face key (the one door from a name is Face.parse)")
     try:
         face_axis(Quadrature.gauss_legendre(4), Face(1, -1))
     except ValueError as e:

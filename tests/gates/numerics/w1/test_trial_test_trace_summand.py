@@ -1,6 +1,6 @@
 r"""G08c: the pair on a trace summand, whose angular factor is a quotient (N08 spec 7.9; rulings R17, R22, R24).
 
-``FaceSpec("xmin", (3,), measure, positions)`` with the hand ``positions`` ``[[0, 1/6], [0, 1/2], [0, 5/6]]`` and
+``FaceSpec(Face(0, -1), (3,), measure, positions, space=...)`` with the hand ``positions`` ``[[0, 1/6], [0, 1/2], [0, 5/6]]`` and
 ``trace_space((face,), Quadrature.product(4, 4), energy)`` (``energy`` formless ``MEASURE``, 2 groups), the summand ``xmin``, built through ``orpheus.numerics.trace`` and no ``transport`` module.
 The face the gate builds on is asserted: the summand's spatial axis reads back the positions array. Its angular factor is the tangential quotient, ``(MEASURE, DENSITY)``, not whole, dimension 8 of 16
 (hand literals). The test is the same factors with the kinds flipped and the same subquotient. With ``node_tested = {angular}`` the residual's angular cell is ``(MEASURE, DENSITY)`` of dimension 8
