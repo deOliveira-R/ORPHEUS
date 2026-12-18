@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.derivations import get
@@ -20,7 +20,7 @@ def _homogeneous_result():
     case = get("moc_cyl1D_1eg_1rg")
     mix = next(iter(case.materials.values()))
     r_cell = 3.6 / np.sqrt(np.pi)
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, r_cell), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
     return solve_moc(
@@ -76,7 +76,7 @@ def test_heterogeneous_flux_depression():
     r_fuel = 0.5
     pitch = 2.0
     ws_r = pitch / np.sqrt(np.pi)
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, r_fuel, ws_r), (2, 0), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
 

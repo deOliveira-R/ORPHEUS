@@ -4,7 +4,7 @@ Phase D
 -------
 
 ``MomentSpace`` is a **reference solution generator**. It consumes a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 directly via its ``__init__`` (no mesh, no cell counts). Infinite-
 medium :math:`k_\infty` is a separate static method
 :meth:`MomentSpace.solve_kinf` that takes a :class:`Mixture` only —
@@ -27,7 +27,7 @@ F_N method needs to commit to before computing a solution:
   Gauss–Legendre path (kept for diagnostic comparison).
 
 The class is intentionally a thin computational specialisation of
-:class:`StructuredGeometry` for the F_N method — it is the *F_N
+:class:`~orpheus.geometry.domain.Domain` for the F_N method — it is the *F_N
 moment space*, not the *F_N solver*. The solve methods are thin
 wrappers around the existing function-level API in
 :mod:`...slab.one_group`, :mod:`...sphere.one_group`,
@@ -84,7 +84,7 @@ from orpheus.derivations.common.reference_body import (
     refuse_unserved,
     require_vacuum,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
 
@@ -134,17 +134,15 @@ class MomentSpace:
     Construction (Phase D)
     ----------------------
 
-    Direct construction with a :class:`StructuredGeometry` (slab or
+    Direct construction with a :class:`~orpheus.geometry.domain.Domain` (slab or
     sphere) and a ``materials: dict[int, Mixture]`` payload::
 
-        from orpheus.geometry import CoordSystem, StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 
-        geom = StructuredGeometry(
-            coord=CoordSystem.CARTESIAN,
-            breakpoints=(0.0, L_full),
-            mat_ids=(0,),
-            face_roles=(0, 0),            # one tag on both faces
+        geom = Domain.slab(
+            (0.0, L_full), (0,),
+            left=0, right=0,              # one tag on both faces
         )
         ms = MomentSpace(geometry=geom, exterior=VACUUM_EXTERIOR, materials={0: mix})
         sol = ms.solve_critical()
@@ -156,7 +154,7 @@ class MomentSpace:
 
     Parameters
     ----------
-    geometry : :class:`StructuredGeometry`
+    geometry : :class:`~orpheus.geometry.domain.Domain`
         Pure-geometry layer object: one material filling a slab
         (``CoordSystem.CARTESIAN``) or a solid sphere
         (``CoordSystem.SPHERICAL``), read by
@@ -178,7 +176,7 @@ class MomentSpace:
         ``"atkinson_nystrom"``.
     """
 
-    geometry: StructuredGeometry
+    geometry: Domain
     exterior: Mapping[int, WallAmplitudes]
     materials: dict[int, Mixture]
     fn_order: int = 9
@@ -349,7 +347,7 @@ class MomentSpace:
                     "takes none of them."
                 )
             return self._solve_critical_reflected_slab(self._body)
-        coord = self.geometry.coord
+        coord = self._body.coord
         mixture = self._mixture
         sig_t = np.asarray(mixture.SigT, dtype=float)
         n_groups = sig_t.shape[0]
@@ -627,14 +625,14 @@ class MomentSpace:
                 "expansion coefficients."
             )
 
-        match self.geometry.coord:
+        match self._body.coord:
             case CoordSystem.CARTESIAN:
                 return self._reconstruct_slab(raw, n_panels, z_eval, critical)
             case CoordSystem.SPHERICAL:
                 return self._reconstruct_sphere(raw, n_panels, z_eval, critical)
         raise NotImplementedError(  # pragma: no cover
             f"MomentSpace.reconstruct_flux: unhandled coordinate system "
-            f"{self.geometry.coord!r}."
+            f"{self._body.coord!r}."
         )
 
     def _reconstruct_slab(

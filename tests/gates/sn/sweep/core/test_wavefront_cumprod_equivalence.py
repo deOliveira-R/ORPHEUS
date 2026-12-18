@@ -73,7 +73,7 @@ import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -112,7 +112,7 @@ _LENGTH = 6.0            # slab thickness (cm)
 def _slab_sn_mesh(nx: int, *, bc: str, ng_key: str = "2g") -> SNProblem:
     """Heterogeneous-capable slab SNProblem, mixture A, Gauss-Legendre S8."""
     mesh = Mesher(
-        StructuredGeometry.slab((0.0, _LENGTH), (0,), left=_ROLE[bc], right=_ROLE[bc]),
+        Domain.slab((0.0, _LENGTH), (0,), left=_ROLE[bc], right=_ROLE[bc]),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, {0: get_mixture("A", ng_key)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -197,7 +197,7 @@ def test_cumprod_path_hits_analytical_kinf():
     # Reflective slab → infinite medium. Thick enough that the eigenvalue is the
     # bulk k_inf (BC leakage negligible).
     nx = 12
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 50.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)

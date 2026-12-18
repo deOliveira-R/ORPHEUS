@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import (
@@ -48,7 +48,7 @@ def _require(cond: object, msg: str) -> None:
 
 def _slab(L: float, right: str = "vacuum"):
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, L / 2, L), (0, 1), left=MirrorDeck(), right=_ROLE[right],
     )).partition(CellsByCount.uniform_width(4)).mesh
     return mats, mesh, Quadrature.gauss_legendre(8)

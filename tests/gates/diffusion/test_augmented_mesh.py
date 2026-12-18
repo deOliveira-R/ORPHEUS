@@ -47,7 +47,7 @@ import pytest
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.diffusion import DiffusionMesh
 from orpheus.diffusion import ZeroFluxCondition
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, SubmarkovViolationError, UnboundTagError, WallCondition
@@ -63,7 +63,7 @@ _MATS = {0: get_mixture("A", "2g")}
 def _mesh1d(left: Any = MirrorDeck(), right: Any = MirrorDeck()) -> tuple[Mesh1D, dict]:
     """The slab and the ``{tag: condition}`` of its tags: a side is a deck or a condition (``declare_sides`` mints the tags, rule R1)."""
     (role_left, role_right), conditions = declare_sides(left, right)
-    geometry = StructuredGeometry.slab((0.0, 10.0), (0,), left=role_left, right=role_right)
+    geometry = Domain.slab((0.0, 10.0), (0,), left=role_left, right=role_right)
     return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, conditions
 
 
@@ -108,7 +108,7 @@ class TestRealizedBoundaryConditions:
         """Curvilinear: the r=0 pole is a regularity condition, not a
         face — bc and trace both carry only the outer face."""
         sphere = Mesher(
-            StructuredGeometry.sphere((0.0, 5.0), (0,), outer=0),
+            Domain.sphere((0.0, 5.0), (0,), outer=0),
         ).partition(CellsByCount.uniform_width(3)).mesh
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         dm = DiffusionMesh(sphere, _MATS, boundary_conditions={0: WallCondition.specular(1.0)})

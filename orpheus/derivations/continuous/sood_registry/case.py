@@ -23,7 +23,7 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations.common.continuous_reference import VACUUM_TAG
 
 if TYPE_CHECKING:
-    from orpheus.geometry.structured_geometry import StructuredGeometry
+    from orpheus.geometry.domain import Domain
 
 
 @dataclass(frozen=True)
@@ -136,7 +136,7 @@ class La13511Case:
     geometry_kind : str
         One of ``"slab"``, ``"sphere"``, ``"cylinder"``, ``"infinite"``.
         Use :meth:`to_geometry` to materialise a
-        :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+        :class:`~orpheus.geometry.domain.Domain`
         for finite kinds (raises for ``"infinite"``).
     scattering_order : int
         Legendre order of the scattering kernel (0 = isotropic,
@@ -173,9 +173,9 @@ class La13511Case:
 
     # ── New-API geometry adapter ───────────────────────────────────
 
-    def to_geometry(self) -> "StructuredGeometry":
+    def to_geometry(self) -> "Domain":
         r"""Convert this case's published mfp values to a cm-form
-        :class:`StructuredGeometry` (the new geometry-layer object).
+        :class:`~orpheus.geometry.domain.Domain` (the new geometry-layer object).
 
         Reads :attr:`La13511Truth.critical_dimension_mfp` and the
         primary material's :math:`\Sigma_t` (group 0) from
@@ -216,7 +216,7 @@ class La13511Case:
 
         Returns
         -------
-        StructuredGeometry
+        Domain
             New-API geometry-layer object.
 
         Raises
@@ -234,7 +234,7 @@ class La13511Case:
         """
         # Local import to avoid a registry → geometry-layer import
         # cycle (the geometry layer doesn't know about cases).
-        from orpheus.geometry import CoordSystem, StructuredGeometry
+        from orpheus.geometry import CoordSystem, Domain
 
         kind = self.geometry_kind
 
@@ -284,20 +284,10 @@ class La13511Case:
 
         if coord is CoordSystem.CARTESIAN:
             # Full slab width (2 × half-thickness), the vacuum tag on both faces.
-            return StructuredGeometry(
-                coord=coord,
-                breakpoints=(0.0, 2.0 * cm),
-                mat_ids=(mat_id,),
-                face_roles=(VACUUM_TAG, VACUUM_TAG),
-            )
+            return Domain.slab((0.0, 2.0 * cm), (mat_id,), left=VACUUM_TAG, right=VACUUM_TAG)
 
         # A solid cylinder or sphere of radius cm; the outer face the vacuum tag.
-        return StructuredGeometry(
-            coord=coord,
-            breakpoints=(0.0, cm),
-            mat_ids=(mat_id,),
-            face_roles=(VACUUM_TAG,),
-        )
+        return Domain.uniform_boundary(coord, (0.0, cm), (mat_id,), VACUUM_TAG)
 
 
 __all__ = ["La13511Case", "La13511Truth"]

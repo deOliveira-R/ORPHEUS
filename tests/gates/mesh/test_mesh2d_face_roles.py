@@ -50,7 +50,8 @@ import numpy as np
 import pytest
 
 import orpheus.geometry.deck as deck_module
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry, TranslationDeck
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck, TranslationDeck
+from tests._harness.interval_domain import interval_domain
 from orpheus.mesh import AxisCoord, AxisMesh, Mesh1D, Mesh2D, RadialAxisMesh
 from orpheus.mesh.face_roles import FaceRoles
 from tests.gates.geometry._face_fixtures import FIRST_AXIS as _FIRST_AXIS
@@ -247,7 +248,7 @@ def test_a_deck_is_admitted_beside_a_tag():
 
 # ─────────────────────────────────────────────────────────────────────
 # The one element parser: Mesh1D, Mesh2D, AxisMesh, RadialAxisMesh and
-# StructuredGeometry all declare through ``parse_face_role``
+# Domain all declare through ``parse_face_role``
 # ─────────────────────────────────────────────────────────────────────
 
 _SLAB_EDGES = np.array([0.0, 0.5, 2.0])
@@ -273,7 +274,7 @@ def _build_radial(low, high):
 
 
 def _build_geometry(low, high):
-    return StructuredGeometry(coord=_CART, breakpoints=(0.0, 2.0), mat_ids=(0,), face_roles=(low, high))
+    return interval_domain(_CART, (0.0, 2.0), (0,), (low, high))
 
 
 #: (owner, the builder, the slot name the refusal names).
@@ -282,7 +283,7 @@ _OWNERS: list[tuple[str, Callable[[object, object], object], str]] = [
     ("Mesh2D", _build_mesh2d, "Mesh2D.face_roles[xmin]"),
     ("AxisMesh", _build_axis, "AxisMesh.role_low"),
     ("RadialAxisMesh", _build_radial, "RadialAxisMesh.role_outer"),
-    ("StructuredGeometry", _build_geometry, "StructuredGeometry.face_roles[xmin]"),
+    ("Domain", _build_geometry, "Domain.roles[xmin]"),
 ]
 
 

@@ -48,7 +48,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.interval_domain import interval_domain_from_thicknesses
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -72,12 +73,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 def _mesh(regions, bc, coord):
     """regions = [(mat_id, thickness_cm, n_cells), ...]; ``bc`` is the role of every face (``_VACUUM`` or ``_REFLECTIVE``)."""
-    geom = StructuredGeometry.from_thicknesses(
-        coord=coord,
-        thicknesses=tuple(t for _, t, _ in regions),
-        mat_ids=tuple(m for m, _, _ in regions),
-        face_roles=(bc, bc) if coord is CoordSystem.CARTESIAN else (bc,),
-    )
+    geom = interval_domain_from_thicknesses(coord, tuple(t for _, t, _ in regions), tuple(m for m, _, _ in regions), (bc, bc) if coord is CoordSystem.CARTESIAN else (bc,))
     return Mesher(geom).partition(
         tuple(CellsByCount.uniform_volume(n) for *_, n in regions),
     ).mesh
@@ -554,17 +550,17 @@ def _posed_mesh(shape: str):
     face, and the one outer face of the sphere and the cylinder)."""
     left, right = 0, 1
     if shape == "slab":
-        return Mesher(StructuredGeometry.slab(
+        return Mesher(Domain.slab(
             (0.0, 4.0, 6.0), (0, 1), left=left, right=right,
         )).partition(
             (CellsByCount.uniform_width(20), CellsByCount.uniform_width(10)),
         ).mesh
     if shape == "sphere":
-        return Mesher(StructuredGeometry.sphere(
+        return Mesher(Domain.sphere(
             (0.0, 4.0), (0,), outer=right,
         )).partition(CellsByCount.uniform_width(20)).mesh
     if shape == "cylinder":
-        return Mesher(StructuredGeometry.cylinder(
+        return Mesher(Domain.cylinder(
             (0.0, 6.0), (0,), outer=right,
         )).partition(CellsByCount.uniform_width(12)).mesh
     raise ValueError(shape)

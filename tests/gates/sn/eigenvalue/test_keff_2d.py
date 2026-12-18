@@ -28,7 +28,7 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -41,7 +41,7 @@ pytestmark = pytest.mark.l0  # SN 2-D eigenvalue component checks
 
 def _reflective_slab_1d():
     """The 1-D homogeneous reflective slab [0, 2], 4 equal-width cells."""
-    return Mesher(StructuredGeometry.from_homogeneous(2.0, MirrorDeck())).partition(
+    return Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(4),
     ).mesh
 

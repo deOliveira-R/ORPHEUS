@@ -50,7 +50,7 @@ from orpheus.derivations.common.eigenvalue import (
     kinf_and_adjoint_spectrum_homogeneous,
 )
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solution import AdjointSolution, Solution
@@ -88,7 +88,7 @@ def _homogeneous_2g(law: FaceRole = MirrorDeck()):
     """The homogeneous 2G slab [0, 5], 10 cells, ``law`` on both faces
     (reflective: the infinite medium)."""
     mix = get_mixture("A", "2g")
-    mesh = Mesher(StructuredGeometry.from_homogeneous(5.0, law)).partition(
+    mesh = Mesher(Domain.from_homogeneous(5.0, law)).partition(
         CellsByCount.uniform_width(10),
     ).mesh
     return {0: mix}, mesh, mix
@@ -227,7 +227,7 @@ class TestSolveSnAdjoint:
 def _het_vacuum_slab():
     r"""2-material heterogeneous VACUUM slab, asymmetric SigS (A/B 2G)."""
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=0, right=0,
     )).partition((
         CellsByCount.uniform_width(2),
@@ -380,7 +380,7 @@ class TestSolveSnAdjointFixedSource:
         r"""The daggered coupled fixed-source arm ships as a REFUSAL, not
         silently unexercised (#276 A4 scope note)."""
         mats = {0: get_mixture("A", "2g")}
-        sphere = Mesher(StructuredGeometry.sphere(
+        sphere = Mesher(Domain.sphere(
             (0.0, 3.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(6)).mesh
         with pytest.raises(NotImplementedError, match="(?i)coupled"):

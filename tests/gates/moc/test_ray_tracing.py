@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.moc.geometry import (
@@ -44,7 +44,7 @@ pytestmark = [pytest.mark.l0, pytest.mark.verifies(
 
 def _ws_mesh(breakpoints, mat_ids) -> Mesh1D:
     """A solid cylinder, one cell per region, reflective at its outer surface."""
-    return Mesher(StructuredGeometry.cylinder(
+    return Mesher(Domain.cylinder(
         breakpoints, mat_ids, outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
 

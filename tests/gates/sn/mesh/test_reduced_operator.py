@@ -94,7 +94,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.numerics.axis import Axis
@@ -124,19 +124,19 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 
 def _slab_mesh() -> Mesh1D:
     """Cartesian slab — 5-cell uniform mesh on [0, 1]."""
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=0, right=0)
+    geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
 
 
 def _spherical_mesh() -> Mesh1D:
     """Spherical 5-cell mesh on [0, 1]."""
-    geometry = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)
+    geometry = Domain.sphere((0.0, 1.0), (0,), outer=0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
 
 
 def _cylindrical_mesh() -> Mesh1D:
     """Cylindrical 5-cell mesh on [0, 1]."""
-    geometry = StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0)
+    geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
 
 
@@ -775,7 +775,7 @@ class TestP4RemTheProducerBindsTheAxis:
         from tests.gates.sn._test_helpers import placeholder_materials
 
         quad = quad_factory()
-        geometry = StructuredGeometry.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
+        geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
         from orpheus.sn.problem import SNProblem
 
@@ -894,7 +894,7 @@ class TestP4RemTheProducerBindsTheAxis:
         cylinder 8/12 packets moved; this row pins those same counts.
         """
         quad = quad_factory()
-        geometry = StructuredGeometry.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
+        geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
         ar_true = angular_redistribution(quad, coord)
         decoy = _scale_decoy(quad)
@@ -959,7 +959,7 @@ def test_the_slab_streaming_terms_are_the_neutral_hand_terms() -> None:
     from orpheus.mesh import CellEdges
     from tests.gates.transport._phase_space_cases import slab_streaming_terms
 
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellEdges(np.array([0.0, 0.1, 0.35, 0.45, 0.8, 1.0])),
     ).mesh
     quad = Quadrature.gauss_legendre(4)

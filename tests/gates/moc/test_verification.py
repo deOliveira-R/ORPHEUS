@@ -30,7 +30,7 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.data.macro_xs.synthetic import make_mixture, get_mixture, get_xs
@@ -63,7 +63,7 @@ pytestmark = pytest.mark.verifies(
 
 def _ws_mesh(breakpoints, mat_ids):
     """A solid Wigner-Seitz cylinder, one cell per region, reflective at its outer surface."""
-    return Mesher(StructuredGeometry.cylinder(
+    return Mesher(Domain.cylinder(
         tuple(float(r) for r in breakpoints), mat_ids, outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
 

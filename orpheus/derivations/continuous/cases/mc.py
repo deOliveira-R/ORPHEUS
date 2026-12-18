@@ -2,7 +2,7 @@ r"""Monte Carlo eigenvalue derivations.
 
 Homogeneous: derived analytically from random walk probability theory.
 
-Heterogeneous: the MC solver is run with the ConcentricPinCell geometry.
+Heterogeneous: the MC solver is run with the concentric pin-cell ``Domain`` (``mc.solver.concentric_pin_cell``).
 The reference eigenvalue comes from the CP cylinder derivation for the
 same geometry (white BC approximation matches MC periodic BC for
 sufficiently large cells). Statistical verification via z-score.

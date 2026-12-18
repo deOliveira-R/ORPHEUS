@@ -41,7 +41,7 @@ from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import scalar_trace_space
 from tests.gates.transport._phase_space_cases import scalar_full_field_space
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellEdges, Mesher
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
@@ -59,7 +59,7 @@ _SIG_S_A = np.array([[0.1900, 0.0160], [0.0, 0.4200]])
 _SIG_S_B = np.array([[0.1000, 0.0020], [0.0, 0.0500]])
 _SIG_F_A = np.array([0.0024, 0.0489])
 # Material A on [0, 0.5] and [3, 5], material B on [0.5, 3] (two cells).
-_GEOMETRY = StructuredGeometry.slab(
+_GEOMETRY = Domain.slab(
     (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=MirrorDeck(), right=0,
 )
 _CELLS = (

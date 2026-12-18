@@ -31,7 +31,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -55,7 +55,7 @@ def _solve(xmin_condition, inner: str = "source_iteration") -> np.ndarray:
     (``xmin_condition`` a deck) needs no condition.
     """
     left = xmin_condition if isinstance(xmin_condition, MirrorDeck) else 0
-    geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=left, right=1)
+    geom = Domain.slab((0.0, 2.0), (0,), left=left, right=1)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(_NX)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
     source = np.ones((quad.n_ordinates, _NG, len(mesh.centers)))

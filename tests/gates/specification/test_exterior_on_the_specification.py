@@ -49,8 +49,9 @@ from collections.abc import Mapping
 import pytest
 
 from orpheus.data.cells import CellCoefficient, Channel
+from orpheus.geometry.deck import tags_of
 from orpheus.data.materials import Materials
-from orpheus.geometry import MirrorDeck, StructuredGeometry
+from orpheus.geometry import Domain, MirrorDeck
 from orpheus.numerics.question import Eigen
 from orpheus.specification import GeometrySpecification
 from orpheus.specification.exterior import WallAmplitudes
@@ -74,21 +75,21 @@ def _materials() -> Materials:
     return Materials({0: fuel(), 1: moderator()})
 
 
-def _spec(geometry: StructuredGeometry, **exterior_kw) -> GeometrySpecification:
+def _spec(geometry: Domain, **exterior_kw) -> GeometrySpecification:
     """The specification of ``geometry``; the exterior is passed by keyword only when the row states one."""
     return GeometrySpecification(_materials(), geometry, _question(), **exterior_kw)
 
 
-def _deck_only() -> StructuredGeometry:
-    return StructuredGeometry.slab((0.0, 1.0, 3.0), (0, 1), left=MirrorDeck(), right=MirrorDeck())
+def _deck_only() -> Domain:
+    return Domain.slab((0.0, 1.0, 3.0), (0, 1), left=MirrorDeck(), right=MirrorDeck())
 
 
-def _two_tag_hollow_sphere() -> StructuredGeometry:
-    return StructuredGeometry.sphere((0.4, 1.0, 3.0), (0, 1), inner=1, outer=2)
+def _two_tag_hollow_sphere() -> Domain:
+    return Domain.sphere((0.4, 1.0, 3.0), (0, 1), inner=1, outer=2)
 
 
-def _shared_tag_slab() -> StructuredGeometry:
-    return StructuredGeometry.slab((0.0, 1.0, 3.0), (0, 1), left=0, right=0)
+def _shared_tag_slab() -> Domain:
+    return Domain.slab((0.0, 1.0, 3.0), (0, 1), left=0, right=0)
 
 
 @pytest.mark.rests_on(_LEAF)
@@ -123,7 +124,7 @@ def test_an_exact_cover_constructs_and_reads_back(make_geometry, exterior) -> No
     refuses everything. Red at base: the ``exterior`` keyword."""
     geometry = make_geometry()
     spec = _spec(geometry, exterior=exterior)
-    require(set(spec.exterior) == set(geometry.tags), f"the tags {set(geometry.tags)} read back as {set(spec.exterior)}")
+    require(set(spec.exterior) == set(tags_of(geometry.roles.values())), f"the tags {set(tags_of(geometry.roles.values()))} read back as {set(spec.exterior)}")
     for tag, wall in exterior.items():
         require(spec.exterior[tag].specular == wall.specular and spec.exterior[tag].diffuse == wall.diffuse, f"tag {tag} reads back {spec.exterior[tag]!r}")
 
@@ -177,7 +178,7 @@ def test_the_cover_is_by_tag_not_by_face() -> None:
     The discriminator between a cover by tag (the specified law) and a cover by face count (a plausible wrong one, ``len(exterior)
     == number of tagged faces``): the shared-tag slab has two tagged faces and one tag. Red at base: the ``exterior`` keyword."""
     geometry = _shared_tag_slab()
-    require(geometry.tags == frozenset({0}), f"control: the fixture carries tags {set(geometry.tags)}, not {{0}}")
+    require(tags_of(geometry.roles.values()) == frozenset({0}), f"control: the fixture carries tags {set(tags_of(geometry.roles.values()))}, not {{0}}")
     _spec(geometry, exterior={0: WallAmplitudes(0.5, 0.0)})
     with pytest.raises(ValueError):
         _spec(geometry, exterior={0: _VACUUM, 1: _VACUUM})

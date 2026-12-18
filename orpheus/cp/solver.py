@@ -1077,7 +1077,7 @@ def solve_cp(
         match every ``mat_id`` referenced by the mesh.
     mesh : Mesh1D, optional
         1-D mesh.  Defaults to a cylindrical PWR pin cell,
-        :meth:`StructuredGeometry.wigner_seitz_pin_cell <orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell>`
+        :meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`
         meshed by a :class:`~orpheus.mesh.mesher.Mesher`.
         CP closes the mesh's outer face only (:data:`CP_REALIZERS`: the white
         wall at unit weight and the empty network), so a face it would drop
@@ -1100,7 +1100,7 @@ def solve_cp(
     t_start = time.perf_counter()
 
     if mesh is None:
-        from orpheus.geometry import StructuredGeometry as _SG
+        from orpheus.geometry import Domain as _SG
         from orpheus.mesh import CellsByCount as _N, Mesher as _Mesher
         mesh = _Mesher(_SG.wigner_seitz_pin_cell()).partition((
             _N.uniform_volume(10),  # fuel

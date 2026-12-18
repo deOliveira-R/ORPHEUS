@@ -28,7 +28,7 @@ def mesh_of(body: str, *, left: Any = None, right: Any = None, outer: Any = None
             breakpoints: tuple[float, ...] | None = None, mat_ids: tuple[int, ...] | None = None, cells: tuple[int, ...] | None = None) -> Any:
     """The mesh of a carried ``body`` with the given ROLES (a slab: ``left`` and ``right``; a radial body: ``outer`` and,
     when hollow, ``inner``). ``breakpoints``/``mat_ids``/``cells`` override the body's."""
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
     b = carry.BODIES[body]
@@ -36,11 +36,11 @@ def mesh_of(body: str, *, left: Any = None, right: Any = None, outer: Any = None
     mats = mat_ids if mat_ids is not None else b.mat_ids
     n = cells if cells is not None else b.cells
     if b.coord == "CARTESIAN":
-        geometry = StructuredGeometry.slab(bps, mats, left=left, right=right)
+        geometry = Domain.slab(bps, mats, left=left, right=right)
     elif b.coord == "CYLINDRICAL":
-        geometry = StructuredGeometry.cylinder(bps, mats, outer=outer, inner=inner)
+        geometry = Domain.cylinder(bps, mats, outer=outer, inner=inner)
     else:
-        geometry = StructuredGeometry.sphere(bps, mats, outer=outer, inner=inner)
+        geometry = Domain.sphere(bps, mats, outer=outer, inner=inner)
     return Mesher(geometry).partition(tuple(CellsByCount.uniform_volume(k) for k in n)).mesh
 
 

@@ -28,7 +28,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realizer import SN_REALIZERS
@@ -44,7 +44,7 @@ pytestmark = pytest.mark.l1
 def _slab(xmin: WallCondition | None = None, xmax: WallCondition | None = None, n_ord: int = 8, ng: int = 2, nx: int = 4) -> SNProblem:
     """A two-face slab, tag 0 on ``xmin`` and tag 1 on ``xmax`` (vacuum unless a condition is given). ``ng = 2`` so the trailing-axis
     broadcast is exercised."""
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(nx)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=n_ord), placeholder_materials(ng=ng),
         boundary_conditions={0: xmin or WallCondition.vacuum(), 1: xmax or WallCondition.vacuum()},

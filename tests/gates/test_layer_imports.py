@@ -864,7 +864,7 @@ _INSULATION_ADMITTED_LEGS = [
     ("derivations/discrete/sn/x.py", "from orpheus.numerics.eigenvalue import power_iteration\n"),
     ("derivations/common/x.py", "import numpy as np\nimport scipy.linalg\n"),
     ("derivations/continuous/mms/sn.py", "from orpheus.mesh import Mesh1D\n"),
-    ("derivations/common/x.py", "from orpheus.geometry import StructuredGeometry\nfrom orpheus.data.materials import Materials\n"),
+    ("derivations/common/x.py", "from orpheus.geometry import Domain\nfrom orpheus.data.materials import Materials\n"),
     ("derivations/common/x.py", "from orpheus.specification import Specification\nfrom orpheus.reference import ReferenceSolution\n"),
 ]
 
@@ -946,7 +946,7 @@ _PRODUCTION_INSULATION_REFUSED_LEGS = [
 # text that names the package and imports nothing; a third-party module named ``derivations``.
 _PRODUCTION_INSULATION_ADMITTED_LEGS = [
     ("sn/x.py", "from orpheus.numerics import quadrature\n"),
-    ("derivations/x.py", "from orpheus.geometry import StructuredGeometry\n"),
+    ("derivations/x.py", "from orpheus.geometry import Domain\n"),
     ("cp/x.py", '"""See orpheus.derivations.common.kernels."""\n'),
     ("sn/x.py", "import derivations\n"),
 ]

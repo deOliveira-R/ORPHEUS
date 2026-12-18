@@ -249,10 +249,10 @@ class TestTheVolumeLaw:
         move it), or the row has lost its witness. The slab's worst, 3.08
         ulp, sits well inside its band of 7: the derivation is conservative
         there (no root, one rounding of the share)."""
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
-        geometry = StructuredGeometry.uniform_boundary(coord, (a, b), (0,), 0)
+        geometry = Domain.uniform_boundary(coord, (a, b), (0,), 0)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_volume(n)).mesh
         unit = np.spacing(coord.measure_constant * coord.measure_coordinate(mesh.edges[1:]))
         gap = float(np.max(np.abs(mesh.volumes - coord.measure(mesh.edges)) / unit))

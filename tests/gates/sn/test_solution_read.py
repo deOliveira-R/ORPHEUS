@@ -33,7 +33,7 @@ import pytest
 from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.derivations.common.exact_homogeneous import exact_infinite_medium_reference
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, PointValue, Ratio
@@ -63,9 +63,7 @@ _REGIONS = (0.5, 1.5, 2.0)
 @functools.cache
 def _aba():
     """The A|B|A sphere eigen solve and its mesh."""
-    g = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), face_roles=(0,),
-    )
+    g = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
     mesh = Mesher(g).partition(tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2))).mesh
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -109,7 +107,7 @@ def test_r7b2_9_1_k_is_the_outcome_k_bit_for_bit() -> None:
 
 @pytest.mark.foundation
 def test_r7b2_9_1_a_source_answer_refuses_the_eigenvalue() -> None:
-    slab = Mesher(StructuredGeometry.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=0)).partition(
+    slab = Mesher(Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=0)).partition(
         CellsByCount.uniform_width(4)).mesh
     quadrature = Quadrature.gauss_legendre(n_ordinates=4)
     fs = solve_sn_fixed_source({0: get_mixture("B", "2g")}, slab, quadrature, np.ones((4, 2, 4)),
@@ -289,7 +287,7 @@ def test_r7b2_9_5_a_reflective_homogeneous_slab_reads_k_infinity() -> None:
     at keff_tol 1e-12. Blind to every spatial and angular operator (flat flux): it pins the eigenvalue reading's
     chart and threading, not transport."""
     keff_tol = 1e-12
-    mesh = Mesher(StructuredGeometry.slab((0.0, 3.0), (0,), left=MirrorDeck(), right=MirrorDeck())).partition(
+    mesh = Mesher(Domain.slab((0.0, 3.0), (0,), left=MirrorDeck(), right=MirrorDeck())).partition(
         CellsByCount.uniform_width(6)).mesh
     mixture = get_mixture("A", "2g")
     with warnings.catch_warnings():

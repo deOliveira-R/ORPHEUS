@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.cells import CellCoefficient, Channel
-from orpheus.geometry import MirrorDeck, StructuredGeometry
+from orpheus.geometry import Domain, MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.question import Eigen
 from orpheus.specification import InfiniteMediumSpecification
@@ -67,7 +67,7 @@ def test_s8_4_the_infinite_medium_k_is_the_dense_pencil_k(lift: str) -> None:
         tol = 50 * np.spacing(k_ref)
     else:
         keff_tol = 1e-10
-        mesh = Mesher(StructuredGeometry.from_homogeneous(0.5, MirrorDeck())).partition(CellsByCount.uniform_width(2)).mesh
+        mesh = Mesher(Domain.from_homogeneous(0.5, MirrorDeck())).partition(CellsByCount.uniform_width(2)).mesh
         k = solve_sn(dict(spec.materials.items()), mesh, Quadrature.gauss_legendre(n_ordinates=8), keff_tol=keff_tol, inner_tol=1e-11).outcome.keff
         tol = 10 * keff_tol
     require(abs(k - k_ref) <= tol, f"{lift}: k {k!r} vs the dense pencil {k_ref!r} (|diff| {abs(k - k_ref):.3e} > {tol:.1e})")

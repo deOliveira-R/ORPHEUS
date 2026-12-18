@@ -38,7 +38,7 @@ import sympy as sp
 
 from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.data.materials import InconsistentMaterialsError, Materials
-from orpheus.geometry import CoordSystem, GeometryExtent, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, GeometryExtent, MirrorDeck
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.question import Eigen, FixedSource, Nearest, Response
 from orpheus.specification import (
@@ -188,10 +188,10 @@ _REFUSALS: list[tuple[str, Callable[[], Any], type[BaseException], str]] = [
      TypeError, r"InfiniteMediumSpecification: the question is an Eigen or FixedSource or Response, got a RegionwiseConstant"),
     ("geometry_none",
      lambda: GeometrySpecification(_two_materials(), None, Eigen(_k())),  # pyright: ignore[reportArgumentType]  # the refusal is the subject
-     TypeError, r"GeometrySpecification: the geometry is a StructuredGeometry, got a NoneType"),
+     TypeError, r"GeometrySpecification: the geometry is a Domain, got a NoneType"),
     ("geometry_tuple",
      lambda: GeometrySpecification(_two_materials(), (0.0, 1.0), Eigen(_k())),  # pyright: ignore[reportArgumentType]  # the refusal is the subject
-     TypeError, r"GeometrySpecification: the geometry is a StructuredGeometry, got a tuple"),
+     TypeError, r"GeometrySpecification: the geometry is a Domain, got a tuple"),
     ("materials_dict",
      lambda: GeometrySpecification({0: fuel(), 1: moderator()}, slab2(), Eigen(_k())),  # pyright: ignore[reportArgumentType]  # the refusal is the subject
      TypeError, r"GeometrySpecification: the materials are a Materials, got a dict"),
@@ -508,7 +508,7 @@ def test_s8_10_the_two_layers_are_two_keys() -> None:
     and are two specifications (two types, two digests): the layer is content."""
     medium = _im(Eigen(_k()))
     slab = _gs(Eigen(_k()), materials=Materials({0: fuel()}),
-               geometry=StructuredGeometry.from_homogeneous(1.0, MirrorDeck()))
+               geometry=Domain.from_homogeneous(1.0, MirrorDeck()))
     require(medium != slab and medium.content_digest != slab.content_digest and len({medium, slab}) == 2, "one key")
     require(medium.question == slab.question, "activation: the two do not ask one question")
 

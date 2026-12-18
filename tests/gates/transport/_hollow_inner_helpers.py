@@ -10,7 +10,8 @@ unchanged; the body's tags ``_INNER`` and ``_OUTER`` stay the mesh gate's and ar
 from __future__ import annotations
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.interval_domain import interval_domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates.mesh.test_hollow_inner_law import _INNER, _OUTER
@@ -32,10 +33,5 @@ def _materials():
 
 def _hollow_mesh(coord: CoordSystem) -> Mesh1D:
     """A hollow body [0.5, 2.0] declared on a geometry, 8 cells; the inner face carries tag 1, the outer face tag 0."""
-    geometry = StructuredGeometry(
-        coord=coord,
-        breakpoints=(0.5, 2.0),
-        mat_ids=(0,),
-        face_roles=(_INNER, _OUTER),
-    )
+    geometry = interval_domain(coord, (0.5, 2.0), (0,), (_INNER, _OUTER))
     return Mesher(geometry).partition(CellsByCount.uniform_volume(8)).mesh

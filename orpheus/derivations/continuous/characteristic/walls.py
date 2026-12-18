@@ -53,8 +53,8 @@ import numpy as np
 from orpheus.derivations.common.body_forms import BodyForms
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import FaceRole, TranslationDeck
-from orpheus.geometry.structured_geometry import StructuredGeometry
-from orpheus.derivations.common.reference_body import amplitudes_at
+from orpheus.geometry.domain import Domain
+from orpheus.derivations.common.reference_body import amplitudes_at, body_coord
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
 
@@ -165,20 +165,20 @@ class Walls:
                 )
 
     @classmethod
-    def of(cls, geometry: StructuredGeometry, exterior: Mapping[int, WallAmplitudes]) -> "Walls":
+    def of(cls, geometry: Domain, exterior: Mapping[int, WallAmplitudes]) -> "Walls":
         r"""The walls of ``geometry``: each boundary face's role read, a deck as itself and a tag through ``exterior``.
 
-        ``exterior`` is admitted as an exact cover of ``geometry.tags`` first
+        ``exterior`` is admitted as an exact cover of the tags of ``geometry.roles`` first
         (:func:`~orpheus.specification.exterior.admit_exterior`), so a missing or an unused tag is refused by number.
         """
         exterior = admit_exterior(exterior, geometry, owner="Walls.of")
-        n = len(geometry.breakpoints) - 1
-        indices = (n,) if len(geometry.boundary_points) == 1 else (0, n)
+        n = geometry.regions.count
+        indices = (n,) if len(geometry.faces) == 1 else (0, n)
         walls = tuple(
             _wall_at_face(role, k, opposite=n - k, exterior=exterior)
-            for role, k in zip(geometry.face_roles, indices, strict=True)
+            for role, k in zip(geometry.roles.values(), indices, strict=True)
         )
-        return cls(walls, n, BodyForms(geometry.coord))
+        return cls(walls, n, BodyForms(body_coord(geometry)))
 
     def on(self, partition: ConcentricPartition) -> "Walls":
         r"""The same walls keyed on ``partition``, a refinement of the body's with the same ends.

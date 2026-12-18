@@ -21,7 +21,6 @@ ROWS: tuple[Row, ...] = (
     Retired('orpheus/geometry/coord.py', 'compute_volumes_1d'),
     Moved('orpheus/geometry/manifold.py', 'UNIT_INTERVAL', 'tests/gates/geometry/_manifold_fixtures.py', 'UNIT_INTERVAL'),  # row 27; a value
     Retired('orpheus/geometry/manifold.py', 'barycentre'),
-    Retired('orpheus/geometry/structured_geometry.py', 'StructuredGeometry.domain_extent_cm'),
     Retired('orpheus/geometry/symmetry.py', 'Realization.identity_component'),
     Moved('orpheus/geometry/symmetry.py', '_group_elements', 'tests/gates/geometry/_geometry_oracles.py', '_group_elements'),  # row 32; free function _group_elements(tag)
     Moved('orpheus/geometry/symmetry.py', 'OrbitCertificate.stabilizer_order', 'tests/gates/geometry/_geometry_oracles.py', 'stabilizer_order'),  # row 33; free function stabilizer_order(orbit_certificate)  # was a property
@@ -58,7 +57,6 @@ KEPT: tuple[Kept, ...] = (  # Kept(file, qualname, keeper): the keeper is the wa
     Kept('orpheus/geometry/chord.py', 'Rays.advanced', 'derivations/ (A2): characteristic/transport.py:459'),  # row 22
     Kept('orpheus/geometry/deck.py', 'ISOMETRY_CLASSES_BY_DIMENSION', 'W6 (declared deferral table, read with DEFERRED_DECKS)'),  # row 25
     Kept('orpheus/geometry/deck.py', 'DEFERRED_DECKS', "W6: SCOPE-BOUNDARY table named by production's DeckError message (geometry/deck.py:293)"),  # row 26
-    Kept('orpheus/geometry/structured_geometry.py', 'StructuredGeometry.is_hollow', 'derivations/ (A2): common/reference_body.py:164,188'),  # row 29
     Kept('orpheus/geometry/transformation.py', 'RigidMotion.seated_at', "W6, concept row 'Symmetry group, translations included' (a subgroup of E(d))"),  # row 35
     Kept('orpheus/numerics/measure.py', 'DiscreteMeasure.singular_set_under', "W8a, concept row 'Discrete measure' (the invariance half of the weld)"),  # row 57
     Kept('orpheus/numerics/measure.py', 'DiscreteMeasure.symmetry_groups', 'W8a, as row 57'),  # row 58

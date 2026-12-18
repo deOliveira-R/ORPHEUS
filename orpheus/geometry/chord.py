@@ -340,7 +340,7 @@ class ConcentricPartition(ContentIdentity):  # concept: locate | role: component
         (:func:`~orpheus.geometry.domain.orbit_space_of`, the one door from a coordinate word to an orbit space), and the partition's identity is that orbit space, never the
         word.  The order and the finiteness are :class:`~orpheus.geometry.region_partition.LevelCuts`'s own law; this
         door refuses only what a level cut cannot receive, fewer than two breakpoints (a level cut has two ends).  A
-        caller holding a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry` reads it:
+        caller holding a :class:`~orpheus.geometry.domain.Domain` reads it:
         ``of(geometry.coord, geometry.breakpoints)``."""
         return cls(orbit_space_of(coord, 1), _level_cuts(breakpoints), pose or RigidMotion.identity(3))
 

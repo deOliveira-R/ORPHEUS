@@ -122,10 +122,10 @@ def test_the_empty_default_is_safe() -> None:
     assert unused.value.tag == 5
 
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    half_cell = Mesher(StructuredGeometry.pwr_slab_half_cell()).partition(tuple(CellsByCount.uniform_volume(3) for _ in range(3))).mesh
+    half_cell = Mesher(Domain.pwr_slab_half_cell()).partition(tuple(CellsByCount.uniform_volume(3) for _ in range(3))).mesh
     deck_only = S.problem(half_cell, S.quadrature_of("slab", 8), None, {2: get_mixture("A", "2g"), 1: get_mixture("B", "2g"), 0: get_mixture("C", "2g")})
     assert not deck_only.binding.tags and set(deck_only.binding.decks) == {Face(0, -1), Face(0, +1)}
 

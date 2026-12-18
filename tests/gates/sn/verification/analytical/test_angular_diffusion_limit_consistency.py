@@ -43,7 +43,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -134,7 +134,7 @@ def solve_uniform_source_ball(*, sigma_t, radius, nx, quad,
                          for t in shipped(q, coord))
         pac.morel_montry_tau_per_level = producer
     try:
-        mesh = Mesher(StructuredGeometry.sphere(
+        mesh = Mesher(Domain.sphere(
             (0.0, radius), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(nx)).mesh
         source = np.full((quad.n_ordinates, 1, nx), 1.0 / float(quad.weights.sum()))

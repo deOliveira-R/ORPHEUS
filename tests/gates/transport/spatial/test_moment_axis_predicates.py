@@ -36,7 +36,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
@@ -128,7 +128,7 @@ def test_spatial_moment_axis_absent_on_hand_built_ld_field() -> None:
     from tests.gates.transport._materials import placeholder_materials
 
     nx = 5
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(4)

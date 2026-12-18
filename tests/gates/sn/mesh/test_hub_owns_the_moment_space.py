@@ -119,7 +119,7 @@ def test_g2_4c_a_carrier_that_owns_no_angular_bulk_space_is_refused_by_name():
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.diffusion.augmented_mesh import DiffusionMesh
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
@@ -129,7 +129,7 @@ def test_g2_4c_a_carrier_that_owns_no_angular_bulk_space_is_refused_by_name():
     from orpheus.transport.fields import AngularSourceSink
 
     mm = MaterialMesh(
-        Mesher(StructuredGeometry.from_homogeneous(10.0, MirrorDeck()))
+        Mesher(Domain.from_homogeneous(10.0, MirrorDeck()))
         .partition(CellsByCount.uniform_width(4)).mesh,
         {0: get_mixture("A", "2g")},
     )

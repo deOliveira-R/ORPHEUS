@@ -4,7 +4,8 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -36,12 +37,7 @@ def test_sn_approaches_cp_reference():
     mod = get_mixture("B", "1g")
     materials = {2: fuel, 0: mod}
 
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(0.5, 0.5),
-        mat_ids=(2, 0),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 0.5), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(40)).mesh
     quad = Quadrature.gauss_legendre(32)
     result = solve_sn(

@@ -41,7 +41,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -77,7 +77,7 @@ _L1_ABS_BAND = 2.3e-16
 
 def _sn() -> MaterialMesh:
     materials = {0: get_mixture("A", "2g")}
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(20),
     ).mesh
     return MaterialMesh(mesh, materials)

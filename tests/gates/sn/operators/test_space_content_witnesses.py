@@ -23,7 +23,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellEdges, CellsByCount, Mesher
@@ -61,7 +61,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 
 def _slab(*, width: float = 1.0, nx: int = 4, ng: int = 2) -> SNProblem:
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, width), (0,), left=0, right=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
@@ -74,7 +74,7 @@ def _sphere(*, power: float = 1.0, nx: int = 5, ng: int = 2) -> SNProblem:
     """Seed-carrying sphere; ``power != 1`` grades the radii (the ray-content
     discriminator — same shape, different Δr, different ray metric)."""
     radii = 4.0 * (np.arange(nx + 1) / nx) ** power
-    geom = StructuredGeometry.sphere((0.0, 4.0), (0,), outer=0)
+    geom = Domain.sphere((0.0, 4.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellEdges(radii)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=ng), boundary_conditions=_CONDITIONS,
@@ -97,7 +97,7 @@ class TestO4DiffusionBoundaryOperator:
         )
 
         def _dmesh(width: float) -> DiffusionMesh:
-            geom = StructuredGeometry.slab(
+            geom = Domain.slab(
                 (0.0, width), (0,), left=MirrorDeck(), right=MirrorDeck(),
             )
             m = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
@@ -124,7 +124,7 @@ class TestO5AdjointEntryDetector:
         with pytest.raises(ValueError, match="space-content"):
             solve_sn_adjoint_fixed_source(
                 base.materials,
-                Mesher(StructuredGeometry.slab(
+                Mesher(Domain.slab(
                     (0.0, 1.0), (0,), left=0, right=0,
                 )).partition(CellsByCount.uniform_width(4)).mesh,
                 Quadrature.gauss_legendre(4),

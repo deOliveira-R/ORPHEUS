@@ -56,13 +56,15 @@ import numpy as np
 import pytest
 
 import orpheus.mesh as mesh_package
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from itertools import pairwise
 from orpheus.geometry.colouring import UncomputedSymmetries
 from orpheus.geometry.deck import DeckError, MirrorDeck, TranslationDeck, tags_of
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher, face_roles
 from orpheus.values.content import content_digest
 from tests.gates._content_identity_helpers import require
 from tests.gates.geometry._face_fixtures import SLABS as _SLABS
+from tests.gates.geometry._face_fixtures import reference_group as _reference
 from tests.gates.geometry._face_fixtures import slab_geometry as _geometry
 from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Box
@@ -171,7 +173,7 @@ _EDGES = np.array([0.0, 1.0, 2.0])
 
 
 def _mesh1d(left: object = 0, right: object = 1) -> Mesh1D:
-    geometry = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=left, right=right)  # type: ignore[arg-type]
+    geometry = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=left, right=right)  # type: ignore[arg-type]
     return Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
 
 
@@ -226,11 +228,11 @@ class TestMeshesStoreFaceRoles:
         ids=["slab", "solid cylinder", "hollow sphere"],
     )
     def test_the_mesher_lifts_the_geometrys_roles(self, coord: CoordSystem, breakpoints: tuple[float, ...], kwargs: dict[str, Any], expected: dict[str, Any]) -> None:
-        build = {_CART: StructuredGeometry.slab, _CYL: StructuredGeometry.cylinder, _SPH: StructuredGeometry.sphere}[coord]
+        build = {_CART: Domain.slab, _CYL: Domain.cylinder, _SPH: Domain.sphere}[coord]
         geometry = build(breakpoints, (0, 1), **kwargs)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
         require(dict(mesh.face_roles) == expected, f"{dict(mesh.face_roles)} vs {expected}")
-        require(tags_of(mesh.face_roles.values()) == geometry.tags, f"mesh tags {tags_of(mesh.face_roles.values())} vs geometry tags {geometry.tags}")
+        require(tags_of(mesh.face_roles.values()) == tags_of(geometry.roles.values()), f"mesh tags {tags_of(mesh.face_roles.values())} vs geometry tags {tags_of(geometry.roles.values())}")
 
     def test_the_factory_takes_one_role(self) -> None:
         from orpheus.mesh import pwr_pin_2d
@@ -246,8 +248,8 @@ class TestMeshesStoreFaceRoles:
 
 # ── gate 6 ───────────────────────────────────────────────────────────────────
 
-def _meshed(geometry: StructuredGeometry, how: str) -> Mesh1D:
-    n = len(geometry.intervals)
+def _meshed(geometry: Domain, how: str) -> Mesh1D:
+    n = len(tuple(pairwise(geometry.regions.factors[0].breakpoints)))
     if how == "refined":
         return Mesher(geometry).partition(CellsByCount.uniform_width(2)).refine(2).mesh
     rule = CellsByCount.uniform_width(3) if how == "uniform" else tuple(
@@ -261,7 +263,7 @@ def _meshed(geometry: StructuredGeometry, how: str) -> Mesh1D:
     "tests/gates/geometry/test_geometry_faces.py::TestTheSymmetryIsTheGeometrys::test_the_geometry_gives_the_reference_group",
 )
 class TestTheSymmetryIsTheGeometrys:
-    """Gate 6: ``Mesh1D.symmetry == StructuredGeometry.symmetry`` for every partition of the same geometry.
+    """Gate 6: ``Mesh1D.symmetry`` is the hand-counted group of the domain (identity first; with a second element, the face-swapping mirror), for every partition of the same geometry. No row compares the mesh with the call ``colouring_symmetry`` the mesh itself makes (retirement audit D.14).
 
     The geometry half (the geometry's group is the direct call's, of the hand-counted order) is
     ``tests/gates/geometry/test_geometry_faces.py::TestTheSymmetryIsTheGeometrys``, which these rows rest on; the slabs
@@ -273,17 +275,24 @@ class TestTheSymmetryIsTheGeometrys:
         (_, breakpoints, ids, low, high, count), = [row for row in _SLABS if row[0] == label]
         geometry = _geometry(breakpoints, ids, low, high)
         mesh = _meshed(geometry, how)
-        require(mesh.symmetry == geometry.symmetry, f"{label} / {how}: mesh and geometry disagree")
-        require(len(mesh.symmetry.elements) == count, f"{label} / {how}: {len(mesh.symmetry.elements)} elements, expected {count}")
+        # the expected group is a HAND table (the mesh computes its symmetry by the call ``colouring_symmetry``, so comparing with that call would
+        # compare a thing with itself): the identity first, fixing both faces; with a second element, the mirror x -> -x that swaps them
+        elements = mesh.symmetry.elements
+        require(len(elements) == count, f"{label} / {how}: {len(elements)} elements, expected {count}")
+        require(elements[0].is_identity and all(k == v for k, v in elements[0].faces.items()), f"{label} / {how}: the identity is first")
+        if count == 2:
+            require(dict(elements[1].faces) == {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)} and not elements[1].motion.is_identity, f"{label} / {how}: the second element is the mirror")
+        # the group does not depend on the cell partition: the three partitions of one geometry give one group
+        require(all(_meshed(geometry, h).symmetry == mesh.symmetry for h in ("uniform", "unsymmetric", "refined")), f"{label} / {how}: the group moved with the partition")
 
     def test_the_mirror_swaps_the_faces(self) -> None:
         mirror = _meshed(_geometry((0.0, 1.0, 2.0), (0, 0), 1, 1), "unsymmetric").symmetry.elements[1]
         require(dict(mirror.faces) == {Face(0, -1): Face(0, +1), Face(0, +1): Face(0, -1)}, f"{dict(mirror.faces)}")
 
     def test_a_radial_mesh_has_the_identity_only(self) -> None:
-        geometry = StructuredGeometry.cylinder((0.0, 1.0, 2.0), (0, 0), outer=0)
+        geometry = Domain.cylinder((0.0, 1.0, 2.0), (0, 0), outer=0)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(3)).mesh
-        require(len(mesh.symmetry.elements) == 1 and mesh.symmetry == geometry.symmetry, "W is trivial on a radial chart")
+        require(len(mesh.symmetry.elements) == 1 and mesh.symmetry.elements[0].is_identity, "W is trivial on a radial chart")
 
     def test_the_2d_mesh_says_it_did_not_compute(self) -> None:
         require(_mesh2d().symmetry == UncomputedSymmetries("Mesh2D"), f"{_mesh2d().symmetry!r}")
@@ -344,7 +353,7 @@ class TestFaceRoles:
     # by ``tests/gates/mesh/test_mesh1d.py`` (S3.10).
 
     def test_mesh1d_bc_explicit(self):
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         assert dict(mesh.face_roles) == {Face(0, -1): MirrorDeck(), Face(0, +1): 0}
@@ -352,7 +361,7 @@ class TestFaceRoles:
         assert mesh.boundary_points == (0.0, 2.0)
 
     def test_mesh1d_bc_frozen(self):
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(1)).mesh
         with pytest.raises(AttributeError):
@@ -366,7 +375,7 @@ class TestFaceRoles:
         inflow, whose content is a function, has no role spelling: the problem
         binds it to a tag (a response is not the geometry's).
         """
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=7, right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(1)).mesh
         assert mesh.face_roles[Face(0, -1)] == 7 and mesh.face_roles[Face(0, +1)] == MirrorDeck()

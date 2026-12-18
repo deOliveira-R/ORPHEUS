@@ -135,18 +135,13 @@ def test_solve_sn_si_vs_krylov_consistency_homogeneous_sphere():
     test_one_full_restart_cycle_solves_a_diffusive_infinite_medium``.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn
 
     fuel = get_mixture("A", "2g")
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
 

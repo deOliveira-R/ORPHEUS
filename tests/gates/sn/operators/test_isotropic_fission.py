@@ -105,7 +105,7 @@ def _scalar_composite_cotangent():
     """
     from orpheus.data.macro_xs.synthetic import make_mixture
     from orpheus.diffusion import DiffusionMesh
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.transport.boundary_conditions import WallCondition
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
@@ -121,7 +121,7 @@ def _scalar_composite_cotangent():
         sig_s=np.array([[0.38, 0.10], [0.05, 0.90]]),
     )
     mesh = DiffusionMesh(
-        Mesher(StructuredGeometry.slab(
+        Mesher(Domain.slab(
             (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
         )).partition(CellsByCount.uniform_width(4)).mesh,
         {0: mix},

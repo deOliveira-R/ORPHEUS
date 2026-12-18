@@ -9,7 +9,7 @@ Relationship to direct math-heart-class construction (Phase D)
 
 The math-heart classes
 (:class:`~orpheus.derivations.continuous.fn_method.moment_space.MomentSpace`)
-are constructed directly with a :class:`StructuredGeometry` plus
+are constructed directly with a :class:`Domain` plus
 ``materials: dict[int, Mixture]``. **The tests in this file
 deliberately keep their names + per-method bodies** — pytest
 collection IDs are preserved (CI / pytest-xdist contract) and the
@@ -81,6 +81,8 @@ pytestmark = [
 
 from dataclasses import replace
 
+from orpheus.geometry.spatial_group import coord_of
+from tests._harness.interval_domain import interval_domain
 from orpheus.geometry import CoordSystem
 
 from .adapters import (
@@ -152,8 +154,9 @@ def _shadow_with_thickness_mfp(
     # Slab: the published critical dimension is the half-thickness and
     # the geometry's extent the FULL slab width. Sphere / cylinder: the
     # published critical dimension IS the radius.
-    extent_cm = 2.0 * cd_cm if base_geom.coord is CoordSystem.CARTESIAN else cd_cm
-    new_geom = replace(base_geom, breakpoints=(0.0, extent_cm), mat_ids=(0,))
+    coord = coord_of(base_geom.quotient.by)
+    extent_cm = 2.0 * cd_cm if coord is CoordSystem.CARTESIAN else cd_cm
+    new_geom = interval_domain(coord, (0.0, extent_cm), (0,), tuple(base_geom.roles.values()))
     return replace(case, structured_geometry=new_geom)
 
 

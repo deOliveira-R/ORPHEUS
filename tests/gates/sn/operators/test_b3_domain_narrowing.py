@@ -45,7 +45,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.interval_domain import interval_domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realizer import SN_REALIZERS
@@ -74,12 +75,7 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _sn_1d(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 2) -> SNProblem:
-    geom = StructuredGeometry(
-        coord=coord,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=bcs,
-    )
+    geom = interval_domain(coord, (0.0, 2.0), (0,), bcs)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = (
         Quadrature.folded_product(n_mu=2, n_phi=4)
@@ -320,7 +316,7 @@ def _posed_xmax(declared) -> SNProblem:
     else:
         left, right = 1, 0
         conditions = {0: declared, 1: WallCondition.vacuum()}
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=left, right=right)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=left, right=right)).partition(CellsByCount.uniform_width(4)).mesh
     return SNProblem(mesh, _QUAD, placeholder_materials(ng=1), boundary_conditions=conditions)
 
 
@@ -406,7 +402,7 @@ class TestEveryLawsDomain:
         from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis
         from tests.gates.transport._boundary_conditions_helpers import local
 
-        mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_width(4)).mesh
+        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_width(4)).mesh
         with pytest.raises(BoundaryRefused) as refused:
             SNProblem(
                 mesh, _QUAD, placeholder_materials(ng=1),

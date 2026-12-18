@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 707
+     - 704
    * - concepts
      - 90
    * - classes by role: ``head``
@@ -105,7 +105,7 @@ Summary
    * - classes by role: ``arm``
      - 130
    * - classes by role: ``weld``
-     - 75
+     - 72
    * - classes by role: ``part``
      - 129
    * - classes by role: ``component``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 94
+     - 91
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -716,7 +716,7 @@ The concepts
      - W6
      - O23
      - ``Chord`` (``orpheus/geometry/chord.py``)
-     - head 1, weld 3, part 4, component 3, interface 1
+     - head 1, weld 1, part 4, component 3, interface 1
      - - ``orpheus.geometry.region_partition.LevelCuts.interval_of`` (``orpheus/geometry/region_partition.py``)
        - ``orpheus.geometry.region_partition.RegionPartition.locate`` (``orpheus/geometry/region_partition.py``)
        - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
@@ -1063,7 +1063,7 @@ The concepts
      - W6
      - O23
      - ``RegionPartition`` (``orpheus/geometry/region_partition.py``)
-     - head 1, weld 1, component 5
+     - head 1, component 5
      -
    * - :ref:`restrict <concept-restrict>`
      - Pullback pair
@@ -2163,8 +2163,6 @@ locate
 
 .. rubric:: weld
 
-- ``ConcentricPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
-- ``SlabPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
 - ``Track`` (``orpheus/moc/geometry.py``) ``set`` [welded: locate, realized]
 
 .. rubric:: part
@@ -2881,10 +2879,6 @@ regions
 
 - ``RegionPartition`` (``orpheus/geometry/region_partition.py``) ``set``
 
-.. rubric:: weld
-
-- ``StructuredGeometry`` (``orpheus/geometry/structured_geometry.py``) ``set`` [welded: regions, coord, role]
-
 .. rubric:: component
 
 - ``Bounded`` (``orpheus/geometry/region_partition.py``) ``element``
@@ -3273,8 +3267,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 60
      - W2 7, W3 20, W4 1, W5 15, W6 5, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 84
-     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 10, W7 5, W8a 6
+     - 81
+     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 7, W7 5, W8a 6
    * - ``role_test``
      - 5
      - W1 2, W6 3

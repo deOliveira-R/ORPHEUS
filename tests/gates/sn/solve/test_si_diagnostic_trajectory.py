@@ -106,7 +106,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
@@ -217,7 +217,7 @@ _RTOL = 1e-12
 
 
 def _build_solver() -> SNSolver:
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, _WIDTH / 2, _WIDTH), (0, 1), left=0, right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(_NX // 2)).mesh

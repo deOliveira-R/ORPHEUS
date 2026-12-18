@@ -13,7 +13,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -39,7 +39,7 @@ def _solve_1g_slab(scheme):
 
     nx = 8
     materials = {0: _make_1g_mixture(1.0, 0.5)}
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(8)

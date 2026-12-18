@@ -50,7 +50,7 @@ from orpheus.transport.fields.radial_characteristic_interior_flux import (
 )
 from typing import NamedTuple
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -82,7 +82,7 @@ def _sphere_mesh() -> _Loci:
     (``[M]`` the SN problem on this mesh reads levels ``(0,)``); the SN problem's own mint of the ψ½ spaces is gated in
     ``tests/gates/sn/mesh/test_radial_characteristic_split_spaces.py``."""
     mesh = MaterialMesh(
-        Mesher(StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_volume(2)).mesh,
+        Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_volume(2)).mesh,
         placeholder_materials(ng=1),
     )
     quadrature = Quadrature.gauss_legendre(2)

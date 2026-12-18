@@ -34,7 +34,7 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -62,7 +62,7 @@ _N_CELLS = 8
 
 def _cylinder_mesh(n_phi: int) -> SNProblem:
     """Cylinder fixture; ``n_phi ≡ 2 (mod 4)`` activates the per-cell path."""
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.01, 2.0), (0,), inner=0, outer=1,
     )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
     quad = Quadrature.folded_product(n_mu=4, n_phi=n_phi)

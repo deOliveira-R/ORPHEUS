@@ -9,7 +9,7 @@ annuli inside a square lattice cell.
 (``WallCondition.specular(1.0)``, the one wall the ray tracer links), meshed by a
 :class:`~orpheus.mesh.mesher.Mesher`, whose outer edge is the Wigner-Seitz
 radius ``r_cell = pitch / sqrt(pi)``. The radii are those of
-:meth:`StructuredGeometry.wigner_seitz_pin_cell <orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell>`,
+:meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`,
 whose own white wall MoC refuses.
 ``MOCMesh`` recovers the pitch and reinterprets the outermost annular
 region as the square border bounded by the cell walls.

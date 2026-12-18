@@ -21,7 +21,7 @@ The vertices of K are named once, here: ``WallAmplitudes.VACUUM`` :math:`(0, 0)`
 
 **The exterior is an exact cover, admitted at one door.** A reference states the
 walls behind a geometry's integer tags as a mapping ``exterior`` from tag to
-:class:`WallAmplitudes`, and that mapping must cover ``geometry.tags`` exactly: a tag
+:class:`WallAmplitudes`, and that mapping must cover the tags of the domain's roles exactly: a tag
 without amplitudes and an entry without a tag are each refused, by tag number.
 :func:`admit_exterior` is that predicate, written once; the specification
 (``GeometrySpecification``) and every reference consumer of the pair (the characteristic reference's ``Walls``, the
@@ -41,7 +41,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from orpheus.geometry.structured_geometry import StructuredGeometry
+from orpheus.geometry.deck import tags_of
+from orpheus.geometry.domain import Domain
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_integer, parse_real
 
@@ -84,8 +85,8 @@ WallAmplitudes.MIRROR = WallAmplitudes(1.0, 0.0)
 WallAmplitudes.WHITE = WallAmplitudes(0.0, 1.0)
 
 
-def admit_exterior(exterior: Any, geometry: StructuredGeometry, *, owner: str) -> FrozenMapping[int, WallAmplitudes]:
-    """The exterior as a frozen copy: an exact cover of ``geometry.tags`` by :class:`WallAmplitudes`, each refusal naming its tag.
+def admit_exterior(exterior: Any, geometry: Domain, *, owner: str) -> FrozenMapping[int, WallAmplitudes]:
+    """The exterior as a frozen copy: an exact cover of the tags of ``geometry.roles`` by :class:`WallAmplitudes`, each refusal naming its tag.
 
     Raises :class:`TypeError` for a non-mapping or a value that is not a ``WallAmplitudes``, and
     :class:`ValueError` for a geometry tag the mapping does not state and for an entry no face carries.
@@ -100,7 +101,7 @@ def admit_exterior(exterior: Any, geometry: StructuredGeometry, *, owner: str) -
         if not isinstance(wall, WallAmplitudes):
             raise TypeError(f"{where} states tag {tag} as a {type(wall).__name__}; a wall is a WallAmplitudes (specular, diffuse)")
         held[tag] = wall
-    tags = geometry.tags
+    tags = tags_of(geometry.roles.values())
     unstated = sorted(tags - held.keys())
     unused = sorted(held.keys() - tags)
     if unstated:

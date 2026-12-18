@@ -51,7 +51,8 @@ from orpheus.derivations import continuous_get
 from orpheus.data.macro_xs.synthetic import mixture_from_diffusion_tables
 from orpheus.diffusion import solve_diffusion_1d
 from orpheus.diffusion import ZeroFluxCondition
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 
 
@@ -95,12 +96,7 @@ def _zero_flux_problem(
     Returns the mesh and the cell-centre coordinates the continuous
     reference is evaluated at.
     """
-    geometry = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=region_heights,
-        mat_ids=range(len(region_heights)),
-        face_roles=(0, 0),
-    )
+    geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=region_heights, mat_ids=range(len(region_heights)), roles={Face(0, -1): 0, Face(0, 1): 0})
     mesh = Mesher(geometry).partition(
         tuple(CellsByCount.uniform_width(round(h / dz)) for h in region_heights),
     ).mesh

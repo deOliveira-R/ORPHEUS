@@ -95,13 +95,13 @@ def _solve_kinf(
     Returns ``Solution.keff``.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn
 
     fuel = get_mixture("A", "2g")
-    geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0)
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     with warnings.catch_warnings():
@@ -229,7 +229,7 @@ def test_one_full_restart_cycle_solves_a_diffusive_infinite_medium() -> None:
     One group and a flat solution null every spatial and group-coupling term; the row's threat is the Krylov
     truncation, which they do not touch. The infinite-medium answer is the structurally independent reference."""
     from orpheus.data.macro_xs.synthetic import make_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn_fixed_source
@@ -241,7 +241,7 @@ def test_one_full_restart_cycle_solves_a_diffusive_infinite_medium() -> None:
         nu=np.array([0.0]), chi=np.array([0.0]), sig_s=np.array([[sigma_t * _DIFFUSIVE_C]]),
     )
     n_cells = 100
-    geometry = StructuredGeometry.slab((0.0, 100.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+    geometry = Domain.slab((0.0, 100.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(n_cells)).mesh
     quadrature = Quadrature.gauss_legendre(n_ordinates=8)
     source = 1.0

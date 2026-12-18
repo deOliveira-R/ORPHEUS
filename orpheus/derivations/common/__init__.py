@@ -22,7 +22,7 @@ discretise.
 
 The legacy :class:`GeometrySpec` carrier was retired in Phase F
 (2026-05-04). The geometry layer now lives in
-:mod:`orpheus.geometry.structured_geometry`; the registry-truth
+:mod:`orpheus.geometry.domain` (``Domain``); the registry-truth
 critical-dimension data lives on
 :class:`~orpheus.derivations.continuous.sood_registry.case.La13511Truth`.
 """

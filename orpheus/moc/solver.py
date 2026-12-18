@@ -87,18 +87,16 @@ def default_pin_cell_mesh() -> Mesh1D:
     """``solve_moc``'s default mesh: the standard PWR pin cell's radii, its outer face the tag 0.
 
     The radii are those of
-    :meth:`StructuredGeometry.wigner_seitz_pin_cell <orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell>`.
+    :meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`.
     The mesh carries the tag and no condition (a tagged mesh must say what its tags mean): :func:`solve_moc` with no mesh binds the tag
     to ``WallCondition.specular(1.0)``, the one wall the ray tracer links, because the Wigner-Seitz model's own white wall is refused
     by :class:`MOCMesh`.
     Fuel, cladding and coolant are meshed into 10, 3 and 7 equal-volume cells.
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    cell = StructuredGeometry.wigner_seitz_pin_cell()
-    body = StructuredGeometry.cylinder(cell.breakpoints, cell.mat_ids, outer=0)
-    return Mesher(body).partition((
+    return Mesher(Domain.wigner_seitz_pin_cell()).partition((
         CellsByCount.uniform_volume(10),  # fuel
         CellsByCount.uniform_volume(3),   # clad
         CellsByCount.uniform_volume(7),   # cool
@@ -128,7 +126,7 @@ def solve_moc(
     mesh : Mesh1D, optional
         Cylindrical 1-D Wigner-Seitz mesh. Defaults to the standard PWR
         pin cell's radii (those of
-        :meth:`StructuredGeometry.wigner_seitz_pin_cell <orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell>`)
+        :meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`)
         meshed by a :class:`~orpheus.mesh.mesher.Mesher`, its outer face the tag 0.
     n_azi : int
         Number of azimuthal angles in [0, pi).

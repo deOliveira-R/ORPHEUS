@@ -44,7 +44,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
@@ -64,7 +64,7 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _legacy_1d() -> MaterialMesh:
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(5),
     ).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=2))

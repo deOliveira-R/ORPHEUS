@@ -54,7 +54,8 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.green_operator import ConvergenceFailure, GreenOperator
 from orpheus.numerics.iteration import SourceIteration, seeded_inverse
@@ -103,12 +104,7 @@ def _mix(sig_t, p0):
 
 def _het_scattering_slab() -> SNProblem:
     """Two-material 2G VACUUM slab, GL-4 — het σ_t AND het asymmetric SigS."""
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(1.0, 2.0),
-        mat_ids=(0, 1),
-        face_roles=(0, 0),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(3)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=4),

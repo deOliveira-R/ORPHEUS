@@ -45,7 +45,7 @@ import pytest
 from tests.gates.sn._test_helpers import rc_march
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -82,7 +82,7 @@ def _mixture(c: float):
 
 
 def _folded_cylinder(c: float = 0.0) -> tuple[SNProblem, Mesh1D]:
-    geom = StructuredGeometry.cylinder((0.0, _RADIUS), (0,), outer=0)
+    geom = Domain.cylinder((0.0, _RADIUS), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
     sn = SNProblem(mesh, Quadrature.folded_product(4, 8), {0: _mixture(c)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     return sn, mesh

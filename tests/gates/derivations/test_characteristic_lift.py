@@ -36,6 +36,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.common.body_forms import BodyForms
+from orpheus.geometry.spatial_group import coord_of
 from orpheus.derivations.continuous.characteristic import PanelBasis, Walls
 from orpheus.derivations.continuous.characteristic import reading as reading_module
 from orpheus.derivations.continuous.characteristic.grading import DYADIC, VANISHING_DEPTH, ExponentialGrading, exponential_ends
@@ -76,7 +77,7 @@ class _Family:
         self.body = body
         posed = T._geometry(body)
         self.geometry = posed.geometry
-        self.basis = PanelBasis.of(BodyForms(self.geometry.coord), self.geometry.breakpoints, *resolution)
+        self.basis = PanelBasis.of(BodyForms(coord_of(self.geometry.quotient.by)), self.geometry.regions.factors[0].breakpoints, *resolution)
         self.walls = Walls.of(*posed)
         self.sigma_t = np.asarray(sigma_t, dtype=float)
         self.b = b
@@ -84,7 +85,7 @@ class _Family:
         self.line = Line.through(np.array([b, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]))
         self.speed = 1.0 / np.asarray(self.sines)
         self.rule = TraversalRule.of(self.line, self.basis, self.walls, self.sigma_t, speed=self.speed)
-        self.planar = R.MpLine("cylinder", self.geometry.breakpoints, (b, 0.0, 0.0), (0.0, 1.0, 0.0),
+        self.planar = R.MpLine("cylinder", self.geometry.regions.factors[0].breakpoints, (b, 0.0, 0.0), (0.0, 1.0, 0.0),
                                extra_radii=self.basis.partition.breakpoints)
 
     def case(self, j: int) -> T._Case:
@@ -345,7 +346,7 @@ def _fold_errors(points: int) -> tuple[float, float, float]:
     from tests.gates.derivations import _posed_walls as walls_of
 
     body = walls_of.cylinder((0.0, _FOLD_R), (0,), outer=walls_of.partial(_FOLD_A))
-    basis = PanelBasis.of(BodyForms(body.geometry.coord), body.geometry.breakpoints, *T._RES)
+    basis = PanelBasis.of(BodyForms(coord_of(body.geometry.quotient.by)), body.geometry.regions.factors[0].breakpoints, *T._RES)
     polar = polar_rule(OpticalScale.of(np.array([0.0, _FOLD_R]), np.array([_FOLD_SIGMA])), points)
     sine = np.sin(polar.pts)
     line = Line.through(np.array([_FOLD_B, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]))

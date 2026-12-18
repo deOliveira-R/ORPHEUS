@@ -35,7 +35,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.convergence import IterationRecord, StoppingCriterion
 from orpheus.numerics.quadrature import Quadrature
@@ -63,7 +63,7 @@ _MATERIALS = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
 
 
 def _mesh1d() -> Mesh1D:
-    return Mesher(StructuredGeometry.sphere(
+    return Mesher(Domain.sphere(
         (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
 

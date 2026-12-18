@@ -37,7 +37,7 @@ from orpheus.diffusion.augmented_mesh import DiffusionMesh
 from orpheus.diffusion.boundary_realizer import DIFFUSION_REALIZERS
 from orpheus.diffusion.method_space import DiffusionMethodSpace
 from orpheus.diffusion.zero_flux import ZeroFluxCondition
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.operator import IdentityOperator, ZeroOperator
@@ -244,7 +244,7 @@ class TestComposition:
 class TestDiffusionMethodSpace:
     @staticmethod
     def _mesh() -> DiffusionMesh:
-        geometry = StructuredGeometry.from_homogeneous(10.0, MirrorDeck())
+        geometry = Domain.from_homogeneous(10.0, MirrorDeck())
         mesh1d = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
         return DiffusionMesh(mesh1d, {0: get_mixture("A", "2g")})
 

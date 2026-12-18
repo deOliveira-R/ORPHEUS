@@ -17,7 +17,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 
@@ -53,7 +53,7 @@ def _sn(family: str = "flat") -> Posed:
     ``"rectangular"`` — ``level_symmetric(4)``: a full-sphere rule, so the head
     is the harmonics' ``(L+1, 2L+1)``.
     """
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(_NX),
     ).mesh
     quadrature = (

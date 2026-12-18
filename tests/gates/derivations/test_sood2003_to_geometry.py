@@ -5,7 +5,7 @@ The Phase B adapter on
 published critical dimension off ``GeometrySpec`` (a registry-truth
 artefact) onto :class:`La13511Truth` and provides
 :meth:`La13511Case.to_geometry` to build a new-API
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 on demand.
 
 These tests cover:
@@ -39,7 +39,9 @@ from orpheus.derivations.continuous.sood_registry import (
     UA_1_0_SP_STUB,
 )
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR, VACUUM_TAG
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry.spatial_group import coord_of
+from orpheus.geometry.deck import tags_of
+from orpheus.geometry import CoordSystem, Domain
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -67,20 +69,20 @@ def test_slab_to_geometry_full_width_with_vacuum_bcs() -> None:
     sigma_t = float(case.materials[0].SigT[0])
     expected_full_width_cm = 2.0 * case.truth.critical_dimension_mfp / sigma_t
 
-    assert isinstance(geom, StructuredGeometry)
-    assert geom.coord is CoordSystem.CARTESIAN
-    assert geom.mat_ids == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.breakpoints[0] == 0.0
-    assert math.isclose(geom.breakpoints[-1], expected_full_width_cm, rel_tol=1e-12)
+    assert isinstance(geom, Domain)
+    assert coord_of(geom.quotient.by) is CoordSystem.CARTESIAN
+    assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
+    assert geom.regions.factors[0].breakpoints[0] == 0.0
+    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_full_width_cm, rel_tol=1e-12)
     assert math.isclose(
-        geom.breakpoints[-1] - geom.breakpoints[0], expected_full_width_cm, rel_tol=1e-12,
+        geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_full_width_cm, rel_tol=1e-12,
     )
 
     # A slab has two boundary points (left, right); both carry the one vacuum tag, which the
     # exterior binds to the vacuum wall (nothing returned).
-    assert geom.boundary_points == (0.0, geom.breakpoints[-1])
-    assert geom.face_roles == (VACUUM_TAG, VACUUM_TAG)
-    assert geom.tags == frozenset(VACUUM_EXTERIOR)
+    assert (geom.box.lower[0], geom.box.upper[0]) == (0.0, geom.regions.factors[0].breakpoints[-1])
+    assert tuple(geom.roles.values()) == (VACUUM_TAG, VACUUM_TAG)
+    assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -105,18 +107,18 @@ def test_sphere_to_geometry_radius_with_vacuum_outer_bc() -> None:
     sigma_t = float(case.materials[0].SigT[0])
     expected_R_cm = case.truth.critical_dimension_mfp / sigma_t
 
-    assert isinstance(geom, StructuredGeometry)
-    assert geom.coord is CoordSystem.SPHERICAL
-    assert geom.mat_ids == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.breakpoints[0] == 0.0
-    assert math.isclose(geom.breakpoints[-1], expected_R_cm, rel_tol=1e-12)
-    assert math.isclose(geom.breakpoints[-1] - geom.breakpoints[0], expected_R_cm, rel_tol=1e-12)
+    assert isinstance(geom, Domain)
+    assert coord_of(geom.quotient.by) is CoordSystem.SPHERICAL
+    assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
+    assert geom.regions.factors[0].breakpoints[0] == 0.0
+    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_R_cm, rel_tol=1e-12)
+    assert math.isclose(geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_R_cm, rel_tol=1e-12)
 
     # A solid body has one boundary point, the outer surface; the centre
     # is an interior point and carries no role.
-    assert geom.boundary_points == (geom.breakpoints[-1],)
-    assert geom.face_roles == (VACUUM_TAG,)
-    assert geom.tags == frozenset(VACUUM_EXTERIOR)
+    assert geom.box.upper[0] == geom.regions.factors[0].breakpoints[-1] and len(geom.faces) == 1
+    assert tuple(geom.roles.values()) == (VACUUM_TAG,)
+    assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -140,18 +142,18 @@ def test_cylinder_to_geometry_radius_with_vacuum_outer_bc() -> None:
     sigma_t = float(case.materials[0].SigT[0])
     expected_R_cm = case.truth.critical_dimension_mfp / sigma_t
 
-    assert isinstance(geom, StructuredGeometry)
-    assert geom.coord is CoordSystem.CYLINDRICAL
-    assert geom.mat_ids == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.breakpoints[0] == 0.0
-    assert math.isclose(geom.breakpoints[-1], expected_R_cm, rel_tol=1e-12)
-    assert math.isclose(geom.breakpoints[-1] - geom.breakpoints[0], expected_R_cm, rel_tol=1e-12)
+    assert isinstance(geom, Domain)
+    assert coord_of(geom.quotient.by) is CoordSystem.CYLINDRICAL
+    assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
+    assert geom.regions.factors[0].breakpoints[0] == 0.0
+    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_R_cm, rel_tol=1e-12)
+    assert math.isclose(geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_R_cm, rel_tol=1e-12)
 
     # A solid body has one boundary point, the outer surface; the centre
     # is an interior point and carries no role.
-    assert geom.boundary_points == (geom.breakpoints[-1],)
-    assert geom.face_roles == (VACUUM_TAG,)
-    assert geom.tags == frozenset(VACUUM_EXTERIOR)
+    assert geom.box.upper[0] == geom.regions.factors[0].breakpoints[-1] and len(geom.faces) == 1
+    assert tuple(geom.roles.values()) == (VACUUM_TAG,)
+    assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -215,7 +217,7 @@ def test_to_geometry_extent_matches_truth_mfp(case_id: str) -> None:
     sigma_t = float(case.materials[0].SigT[0])
     cd_cm = float(case.truth.critical_dimension_mfp) / sigma_t
     expected_cm = 2.0 * cd_cm if case.geometry_kind == "slab" else cd_cm
-    extent = geom.breakpoints[-1] - geom.breakpoints[0]
+    extent = geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0]
     assert math.isclose(extent, expected_cm, rel_tol=1e-12), (
         f"{case_id}: truth-derived extent={expected_cm}, "
         f"to_geometry()={extent}"

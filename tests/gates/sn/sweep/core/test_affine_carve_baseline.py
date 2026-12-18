@@ -86,7 +86,7 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -159,17 +159,17 @@ def _build_sn_mesh(geometry: str) -> SNProblem:
     """
     mats = placeholder_materials(ng=_NG)
     if geometry == "SLB":
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 2.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
     elif geometry == "SPH":
         mesh = Mesher(
-            StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0),
+            Domain.sphere((0.0, 2.0), (0,), outer=0),
         ).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
     elif geometry == "CYL":
-        mesh = Mesher(StructuredGeometry.cylinder(
+        mesh = Mesher(Domain.cylinder(
             (0.01, 2.0), (0,), inner=1, outer=0,
         )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
         quad = Quadrature.folded_product(n_mu=_N_ORD, n_phi=2 * _N_ORD)
@@ -179,7 +179,7 @@ def _build_sn_mesh(geometry: str) -> SNProblem:
         # μ-level (degenerate: no downstream radial face), routing those
         # ordinates through the slow per-cell path — the sole production
         # route into ``scheme.update`` (see _GEOMS_1D note above).
-        mesh = Mesher(StructuredGeometry.cylinder(
+        mesh = Mesher(Domain.cylinder(
             (0.01, 2.0), (0,), inner=1, outer=0,
         )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
         quad = Quadrature.folded_product(n_mu=_N_ORD, n_phi=6)

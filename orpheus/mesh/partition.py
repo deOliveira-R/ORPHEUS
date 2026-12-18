@@ -1,6 +1,6 @@
-r"""Interval rules: how the cells of one interval of a geometry are placed.
+r"""Interval rules: how the cells of one interval of a domain are placed.
 
-A :class:`~orpheus.geometry.StructuredGeometry` cuts its interval of
+A one-dimensional :class:`~orpheus.geometry.domain.Domain` cuts its interval of
 positions at its breakpoints :math:`r_0 < r_1 < \dots < r_R` into material
 intervals. A mesh refines that cut: it divides every interval
 :math:`[r_k, r_{k+1}]` into cells, so every cell lies in exactly one
@@ -8,10 +8,10 @@ interval and every breakpoint is a cell edge. An **interval rule** says how
 one interval is divided; the mesher applies one rule to every interval, or
 one rule per interval, and builds the mesh from the cells.
 
-A rule places edges; the **geometry** gives every measure
-(:meth:`~orpheus.geometry.StructuredGeometry.measure`: lengths on a slab,
+A rule places edges; the **domain** gives every measure
+(:meth:`~orpheus.geometry.orbit_volume.OrbitVolume.cell_measures` of its orbit space: lengths on a slab,
 areas per unit height on a cylinder, volumes on a sphere), so no measure
-exists apart from the geometry whose coordinate system defines it.
+exists apart from the orbit space whose group defines it.
 
 * :class:`CellsByCount`: a number of cells, placed by a spacing rule;
 * :class:`CellsByMaxWidth`: the fewest cells whose nominal widest cell is
@@ -33,13 +33,13 @@ A spacing rule places :math:`n` cells in :math:`[a, b]` at equal steps of a
 
 with both end edges pinned to the breakpoints. :class:`EqualWidth` steps in
 :math:`T(r) = r` in every coordinate system; :class:`EqualVolume` steps in
-the coordinate system's own measure coordinate (:math:`r`, :math:`r^2`,
+the orbit space's own measure coordinate (:math:`r`, :math:`r^2`,
 :math:`r^3`), in which the measure is uniform. When the spacing's
 coordinate is the measure coordinate the cells are equal shares of the
 interval's measure, and each is stored as that share, :math:`m/n`: the
 same volume recomputed from the realised edges differs by about one unit
 in the last place (the ``sqrt``/``cbrt`` round trip), which is ERR-020.
-Otherwise each measure is the geometry's measure of the realised cell. On a
+Otherwise each measure is the domain's measure of the realised cell. On a
 slab both spacings step in :math:`r`, so they are one body and give one
 mesh (#495, fixed at its root).
 """
@@ -52,7 +52,8 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import numpy as np
 
-from orpheus.geometry.coord import CoordSystem, MeasureCoordinate
+from orpheus.geometry.coord import MeasureCoordinate
+from orpheus.geometry.orbit_volume import OrbitVolume
 from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import (
     parse_integer,
@@ -62,7 +63,7 @@ from orpheus.values.scalars import (
 )
 
 if TYPE_CHECKING:
-    from orpheus.geometry.structured_geometry import StructuredGeometry
+    from orpheus.geometry.domain import Domain
 
 Interval = tuple[float, float]
 Cells = tuple[np.ndarray, np.ndarray]
@@ -80,22 +81,23 @@ class Spacing(ABC):  # concept: mesh | role: part | kind: morphism
     r"""The measure coordinate whose equal steps place an interval's cells."""
 
     @abstractmethod
-    def coordinate(self, coord: CoordSystem) -> MeasureCoordinate:
-        r"""The coordinate :math:`T` the cells are equal steps of, in ``coord``."""
+    def coordinate(self, volume: OrbitVolume) -> MeasureCoordinate:
+        r"""The coordinate :math:`T` the cells are equal steps of, in an orbit space of orbit volume ``volume``."""
 
-    def cells(self, geometry: "StructuredGeometry", interval: Interval, n: int) -> Cells:
+    def cells(self, domain: "Domain", interval: Interval, n: int) -> Cells:
         r"""The ``n + 1`` edges and ``n`` measures of ``n`` cells in ``interval``."""
         a, b = interval
-        T = self.coordinate(geometry.coord)
+        volume = domain.quotient.orbit_volume
+        T = self.coordinate(volume)
         t_a, t_b = T(np.array([a, b]))
         edges = T.inverse(t_a + np.linspace(0.0, 1.0, n + 1) * (t_b - t_a))
         edges[0], edges[-1] = a, b
-        if T == geometry.coord.measure_coordinate:
-            share = geometry.measure(np.array([a, b]))[0] / n
+        if T == MeasureCoordinate(volume.exponent):
+            share = volume.cell_measures(np.array([a, b]))[0] / n
             return edges, np.full(n, share)
-        return edges, geometry.measure(edges)
+        return edges, volume.cell_measures(edges)
 
-    def widest_cell(self, coord: CoordSystem, interval: Interval, n: int) -> float:
+    def widest_cell(self, volume: OrbitVolume, interval: Interval, n: int) -> float:
         r"""The nominal width of the widest of ``n`` cells in ``interval``.
 
         The two cases define "nominal" differently. Stepping in :math:`r`,
@@ -106,7 +108,7 @@ class Spacing(ABC):  # concept: mesh | role: part | kind: morphism
         realises it.
         """
         a, b = interval
-        T = self.coordinate(coord)
+        T = self.coordinate(volume)
         if T.exponent == 1:
             return (b - a) / n
         t_a, t_b = T(np.array([a, b]))
@@ -117,16 +119,16 @@ class Spacing(ABC):  # concept: mesh | role: part | kind: morphism
 class EqualWidth(Spacing):  # concept: mesh | role: part | kind: morphism
     r"""Cells of equal width: equal steps of :math:`r` in every coordinate system."""
 
-    def coordinate(self, coord: CoordSystem) -> MeasureCoordinate:
+    def coordinate(self, volume: OrbitVolume) -> MeasureCoordinate:
         return MeasureCoordinate(1)
 
 
 @dataclass(frozen=True)
 class EqualVolume(Spacing):  # concept: mesh | role: part | kind: morphism
-    r"""Cells of equal measure: equal steps of the coordinate system's measure coordinate."""
+    r"""Cells of equal measure: equal steps of the orbit space's measure coordinate."""
 
-    def coordinate(self, coord: CoordSystem) -> MeasureCoordinate:
-        return coord.measure_coordinate
+    def coordinate(self, volume: OrbitVolume) -> MeasureCoordinate:
+        return MeasureCoordinate(volume.exponent)
 
 
 def _parse_spacing(spacing: object, where: str) -> Spacing:
@@ -145,9 +147,9 @@ def _parse_spacing(spacing: object, where: str) -> Spacing:
 
 @runtime_checkable
 class IntervalRule(Protocol):  # concept: mesh | role: interface | kind: morphism
-    """How one interval of a geometry is divided into cells."""
+    """How one interval of a domain is divided into cells."""
 
-    def cells(self, geometry: "StructuredGeometry", interval: Interval) -> Cells:
+    def cells(self, domain: "Domain", interval: Interval) -> Cells:
         """The edges and the measures of the cells of ``interval``."""
         ...
 
@@ -166,11 +168,11 @@ class CountedRule(ABC):  # concept: mesh | role: part | kind: morphism
     """The spacing rule that places the cells."""
 
     @abstractmethod
-    def count(self, geometry: "StructuredGeometry", interval: Interval) -> int:
+    def count(self, domain: "Domain", interval: Interval) -> int:
         """The number of cells this rule places in ``interval``."""
 
-    def cells(self, geometry: "StructuredGeometry", interval: Interval) -> Cells:
-        return self.spacing.cells(geometry, interval, self.count(geometry, interval))
+    def cells(self, domain: "Domain", interval: Interval) -> Cells:
+        return self.spacing.cells(domain, interval, self.count(domain, interval))
 
     def __rmul__(self, factor: object) -> "Refined":
         return Refined(self, _parse_factor(factor))
@@ -200,7 +202,7 @@ class CellsByCount(CountedRule):  # concept: mesh | role: part | kind: morphism
         """``n`` cells of equal measure."""
         return cls(n, EqualVolume())
 
-    def count(self, geometry: "StructuredGeometry", interval: Interval) -> int:
+    def count(self, domain: "Domain", interval: Interval) -> int:
         return self.n_cells
 
 
@@ -224,10 +226,10 @@ class CellsByMaxWidth(CountedRule):  # concept: mesh | role: part | kind: morphi
         )
         _parse_spacing(self.spacing, "CellsByMaxWidth.spacing")
 
-    def count(self, geometry: "StructuredGeometry", interval: Interval) -> int:
+    def count(self, domain: "Domain", interval: Interval) -> int:
         a, b = interval
-        h, coord = self.width, geometry.coord
-        T = self.spacing.coordinate(coord)
+        h, volume = self.width, domain.quotient.orbit_volume
+        T = self.spacing.coordinate(volume)
         t_a, t_ah, t_b = T(np.array([a, a + h, b]))
         if not t_ah > t_a:
             raise ValueError(
@@ -242,9 +244,9 @@ class CellsByMaxWidth(CountedRule):  # concept: mesh | role: part | kind: morphi
                 f"cells in [{a!r}, {b!r}], more than {_MAX_CELLS}"
             )
         n = max(1, math.ceil(estimate))
-        while self.spacing.widest_cell(coord, interval, n) > h:
+        while self.spacing.widest_cell(volume, interval, n) > h:
             n += 1
-        while n > 1 and self.spacing.widest_cell(coord, interval, n - 1) <= h:
+        while n > 1 and self.spacing.widest_cell(volume, interval, n - 1) <= h:
             n -= 1
         return n
 
@@ -296,13 +298,13 @@ class Refined(CountedRule):  # concept: mesh | role: part | kind: morphism
     def spacing(self) -> Spacing:  # type: ignore[override]  # derived, not stored
         return self.rule.spacing
 
-    def count(self, geometry: "StructuredGeometry", interval: Interval) -> int:
-        return self.factor * self.rule.count(geometry, interval)
+    def count(self, domain: "Domain", interval: Interval) -> int:
+        return self.factor * self.rule.count(domain, interval)
 
 
 @dataclass(frozen=True, eq=False)
 class CellEdges(ContentIdentity):  # concept: mesh | role: part | kind: morphism
-    r"""One interval's cell edges, written out; the geometry gives their measures.
+    r"""One interval's cell edges, written out; the domain gives their measures.
 
     For cells no rule places (a grid whose irregularity is the point). The
     first and last edges are the interval's breakpoints, bit for bit.
@@ -318,14 +320,14 @@ class CellEdges(ContentIdentity):  # concept: mesh | role: part | kind: morphism
             )
         object.__setattr__(self, "edges", edges)
 
-    def cells(self, geometry: "StructuredGeometry", interval: Interval) -> Cells:
+    def cells(self, domain: "Domain", interval: Interval) -> Cells:
         a, b = interval
         if self.edges[0] != a or self.edges[-1] != b:
             raise ValueError(
                 f"CellEdges span [{self.edges[0]!r}, {self.edges[-1]!r}], not the "
                 f"interval [{a!r}, {b!r}]: the end edges are the breakpoints, bit for bit"
             )
-        return self.edges.copy(), geometry.measure(self.edges)
+        return self.edges.copy(), domain.quotient.orbit_volume.cell_measures(self.edges)
 
     def __rmul__(self, factor: object) -> "CellEdges":
         raise TypeError(

@@ -24,7 +24,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
 from orpheus.data.materials import Materials
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry, TranslationDeck
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck, TranslationDeck
+from tests._harness.interval_domain import interval_domain, interval_domain_from_thicknesses
 from orpheus.specification.exterior import WallAmplitudes
 from orpheus.specification.specification import GeometrySpecification
 
@@ -57,7 +58,7 @@ def white(albedo: float) -> WallAmplitudes:
 class Posed(NamedTuple):
     """A geometry with its ``exterior``: the two halves of a body a reference specification takes."""
 
-    geometry: StructuredGeometry
+    geometry: Domain
     exterior: dict[int, WallAmplitudes]
 
 
@@ -94,7 +95,7 @@ def _faces(coord: CoordSystem, breakpoints: Sequence[float]) -> int:
     return 2 if not _curved(coord) or breakpoints[0] > 0.0 else 1
 
 
-def geometry(coord: CoordSystem, breakpoints: Sequence[float], mat_ids: Sequence[int], declared: Sequence[Declared] | None = None) -> StructuredGeometry:
+def geometry(coord: CoordSystem, breakpoints: Sequence[float], mat_ids: Sequence[int], declared: Sequence[Declared] | None = None) -> Domain:
     """The geometry with ``declared`` walls as face roles; ``None`` is vacuum on every boundary face."""
     walls = (VACUUM,) * _faces(coord, breakpoints) if declared is None else declared
     return posed(coord, breakpoints, mat_ids, walls).geometry
@@ -104,7 +105,7 @@ def posed(coord: CoordSystem, breakpoints: Sequence[float], mat_ids: Sequence[in
     """The geometry and its ``exterior``, from one list of declared walls."""
     walls = (VACUUM,) * _faces(coord, breakpoints) if declared is None else tuple(declared)
     roles, exterior = _numbered(coord, walls)
-    return Posed(StructuredGeometry(coord=coord, breakpoints=tuple(breakpoints), mat_ids=tuple(mat_ids), face_roles=roles), exterior)
+    return Posed(interval_domain(coord, tuple(breakpoints), tuple(mat_ids), roles), exterior)
 
 
 def from_thicknesses(coord: CoordSystem, thicknesses: Sequence[float], mat_ids: Sequence[int], declared: Sequence[Declared] | None = None, *, r_0: float = 0.0) -> Posed:
@@ -114,7 +115,7 @@ def from_thicknesses(coord: CoordSystem, thicknesses: Sequence[float], mat_ids: 
         breakpoints.append(breakpoints[-1] + t)
     walls = (VACUUM,) * _faces(coord, breakpoints) if declared is None else tuple(declared)
     roles, exterior = _numbered(coord, walls)
-    built = StructuredGeometry.from_thicknesses(coord=coord, thicknesses=thicknesses, mat_ids=mat_ids, face_roles=roles, r_0=r_0)
+    built = interval_domain_from_thicknesses(coord, thicknesses, mat_ids, roles, r_0=r_0)
     return Posed(built, exterior)
 
 

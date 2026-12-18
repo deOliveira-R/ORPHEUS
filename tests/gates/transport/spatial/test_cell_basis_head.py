@@ -61,12 +61,12 @@ _HAND_MASS = {
 
 def _ld_1d():
     """A 5-cell slab material mesh (layer DAG Phase 4: the row reads only ``bulk_space``; no method problem is posed)."""
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.transport._materials import placeholder_materials
 
-    mesh = Mesher(StructuredGeometry.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = Mesher(Domain.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(5)).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=2))
 
 

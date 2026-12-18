@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 
 _SLAB = CoordSystem.CARTESIAN
 _CYLINDER = CoordSystem.CYLINDRICAL
@@ -54,9 +54,9 @@ def r2_edges(p: int, a: float, b: float, n: int) -> np.ndarray:
     return edges
 
 
-def uniform_geometry(coord: CoordSystem, breakpoints: tuple[float, ...]) -> StructuredGeometry:
+def uniform_geometry(coord: CoordSystem, breakpoints: tuple[float, ...]) -> Domain:
     """A geometry with one material per interval and tag 0 on every face (a tag cannot be a deck on a curved face)."""
-    return StructuredGeometry.uniform_boundary(
+    return Domain.uniform_boundary(
         coord, breakpoints, tuple(range(len(breakpoints) - 1)), 0,
     )
 

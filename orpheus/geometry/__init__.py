@@ -1,12 +1,10 @@
 """The geometry layer: shapes, coordinate systems and face roles, with no discretisation.
 
-* :class:`StructuredGeometry`: the 1-D layered geometry (a coordinate
-  system, breakpoints, one material id per interval and one face role per
-  boundary point), a pure shape and boundary description with no cell
-  counts. Reference solvers consume it directly. A role is a deck or an
-  ``int`` tag; the geometry names no response.
-* :class:`CoordSystem` and the volume and area formulas of each coordinate
-  system, and the :class:`AngularChart` each declares for a direction.
+* :class:`~orpheus.geometry.domain.Domain`: a box in an orbit space, its region partition, one material id per region and
+  one role per face off the walls of the orbit space, a pure shape and boundary description with no cell counts.
+  Reference solvers consume it directly. A role is a deck or an ``int`` tag; the domain names no response.
+* :class:`CoordSystem`, the input word of :func:`~orpheus.geometry.spatial_group.group_of`, and the
+  :class:`AngularChart` each orbit space declares for a direction.
 * :mod:`~orpheus.geometry.transformation`: rigid motions and permutations.
 * :mod:`~orpheus.geometry.symmetry`: the closed subgroups of :math:`O(3)`,
   realized; :mod:`~orpheus.geometry.roots_of_unity`, the exact realization of
@@ -28,7 +26,7 @@ reverse.
 The mesh is an overlay on the geometry and lives in its own package,
 :mod:`orpheus.mesh`, which imports this one and never the reverse:
 a :class:`~orpheus.mesh.mesher.Mesher` discretises a
-:class:`StructuredGeometry`.
+:class:`~orpheus.geometry.domain.Domain`.
 """
 
 from .extent import GeometryExtent
@@ -47,7 +45,7 @@ from .deck import (
     parse_face_role,
 )
 from .coord import AngularChart, CoordSystem, MeasureCoordinate
-from .structured_geometry import StructuredGeometry
+from .domain import Domain
 from .transformation import (
     NotAFinitePointGroupError,
     Permutation,
@@ -63,6 +61,7 @@ __all__ = [
     "CoordSystem",
     "DeckError",
     "DeckTransformation",
+    "Domain",
     "FaceIsometry",
     "FacePairing",
     "FaceRole",
@@ -75,7 +74,6 @@ __all__ = [
     "NotAFinitePointGroupError",
     "Permutation",
     "RigidMotion",
-    "StructuredGeometry",
     "admitted_decks",
     "check_pairings_close",
     "close_group",

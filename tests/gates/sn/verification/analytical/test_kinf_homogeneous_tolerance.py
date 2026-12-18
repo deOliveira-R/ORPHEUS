@@ -80,7 +80,7 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_2g_continuous,
     derive_4g_continuous,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -100,7 +100,7 @@ _BUILDERS = {"2eg": derive_2g_continuous, "4eg": derive_4g_continuous}
 
 
 def _mesh(coord: str, mat_id: int, n_cells: int = 10, length: float = 2.0) -> Mesh1D:
-    geom = StructuredGeometry.uniform_boundary(
+    geom = Domain.uniform_boundary(
         _COORD[coord], (0.0, length), (mat_id,), reflective_role(_COORD[coord]),
     )
     return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh

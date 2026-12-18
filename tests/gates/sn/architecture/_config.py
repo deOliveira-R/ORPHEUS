@@ -49,7 +49,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.mesh import Mesh2D
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
@@ -140,7 +140,7 @@ def sphere_carrying() -> SNProblem:
     the campaign's P3 makes the seedless arm match.
     """
     n = 6
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.5, 3.0), (0, 1), outer=0,
     )).partition(CellsByCount.uniform_width(n // 2)).mesh
     return SNProblem(
@@ -151,7 +151,7 @@ def sphere_carrying() -> SNProblem:
 def slab_seedless() -> SNProblem:
     """1-D Cartesian slab — the R7 **trap** control (G-S falls back to Jacobi)."""
     n = 8
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 2.0, 4.0), (0, 1), left=MirrorDeck(), right=0,
     )).partition(CellsByCount.uniform_width(n // 2)).mesh
     return SNProblem(
@@ -171,7 +171,7 @@ def isotropic_slab(*, c: float = 0.9, sig_t: float = 1.0, n: int = 40) -> SNProb
     ``c = 0.9`` is the #215 divergence regime (``ρ = c/(1−c) = 9`` in the
     infinite medium; ≈ 6.91 measured with leakage).
     """
-    mesh = Mesher(StructuredGeometry.from_homogeneous(4.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(4.0, 0)).partition(
         CellsByCount.uniform_width(n),
     ).mesh
     scatter = [[c * sig_t, 0.0], [0.0, c * sig_t]]

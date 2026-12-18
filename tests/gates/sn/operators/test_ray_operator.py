@@ -52,7 +52,7 @@ from tests.gates.sn._test_helpers import rc_march
 
 import orpheus.sn.operators.radial_characteristic as _rc_mod
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellEdges, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -95,7 +95,7 @@ def _mixture(ng: int):
 
 def _sphere(edges: np.ndarray, ng: int = _NG):
     """A seed-carrying sphere (GL S4) on the given radial edges."""
-    geom = StructuredGeometry.sphere((edges[0], edges[-1]), (0,), outer=0)
+    geom = Domain.sphere((edges[0], edges[-1]), (0,), outer=0)
     mesh = Mesher(geom).partition(CellEdges(edges)).mesh
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

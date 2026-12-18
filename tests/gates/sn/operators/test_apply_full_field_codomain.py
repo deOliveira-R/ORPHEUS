@@ -48,7 +48,7 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_1g_continuous,
     derive_2g_continuous,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.operators.boundary import SNBoundaryOperator
@@ -82,7 +82,7 @@ def _get_continuous_case(ng_key: str):
 
 
 def _homogeneous_mesh(coord: str, mat_id: int) -> Mesh1D:
-    geom = StructuredGeometry.uniform_boundary(
+    geom = Domain.uniform_boundary(
         _COORD[coord], (0.0, 2.0), (mat_id,), reflective_role(_COORD[coord]),
     )
     return Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh

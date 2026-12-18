@@ -79,17 +79,17 @@ def chart_mesh(chart: str, *, left: Any = None, right: Any = None, outer: Any = 
 
     A slab takes ``left`` and ``right``; a solid radial body takes ``outer``. A role is an ``int`` tag or a deck.
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
     coord, default_breakpoints = carry.CHARTS[chart]
     bps = breakpoints if breakpoints is not None else default_breakpoints
     if coord == "CARTESIAN":
-        geometry = StructuredGeometry.slab(bps, mat_ids, left=left, right=right)
+        geometry = Domain.slab(bps, mat_ids, left=left, right=right)
     elif coord == "CYLINDRICAL":
-        geometry = StructuredGeometry.cylinder(bps, mat_ids, outer=outer)
+        geometry = Domain.cylinder(bps, mat_ids, outer=outer)
     else:
-        geometry = StructuredGeometry.sphere(bps, mat_ids, outer=outer)
+        geometry = Domain.sphere(bps, mat_ids, outer=outer)
     return Mesher(geometry).partition(tuple(CellsByCount.uniform_volume(n) for n in cells)).mesh
 
 

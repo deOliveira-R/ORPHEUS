@@ -25,7 +25,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher, axes_from_legacy_mesh
 from orpheus.numerics.axis import Axis, BasisKind
@@ -42,7 +42,7 @@ pytestmark = pytest.mark.foundation
 
 
 def _slab_axes():
-    g = StructuredGeometry.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+    g = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     return axes_from_legacy_mesh(Mesher(g).partition(CellsByCount.uniform_width(4)).mesh)
 
 
@@ -54,7 +54,7 @@ def _cart2d_axes():
 
 
 def _sphere_axes():
-    g = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)
+    g = Domain.sphere((0.0, 1.0), (0,), outer=0)
     return axes_from_legacy_mesh(Mesher(g).partition(CellsByCount.uniform_width(4)).mesh)
 
 

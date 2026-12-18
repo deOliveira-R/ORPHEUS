@@ -1,6 +1,6 @@
 r"""The geometry constructors that name each boundary point's role (P1 step 3a; roles at wave 2, slice S1).
 
-``StructuredGeometry.slab(breakpoints, mat_ids, *, left, right)``,
+``Domain.slab(breakpoints, mat_ids, *, left, right)``,
 ``.cylinder(..., *, outer, inner=None)`` and ``.sphere(..., *, outer,
 inner=None)`` name the face each role belongs to, where the bare constructor
 takes a position-coded tuple; ``.uniform_boundary(coord, breakpoints,
@@ -11,7 +11,7 @@ infinite medium (spec S4.1). Ruling 3 of 2026-09-29
 
 Every constructor here is a SPELLING of the bare constructor, never a second
 definition of the geometry: each one equals the bare constructor's value field
-by field (the population is ``dataclasses.fields(StructuredGeometry)``, so a
+by field (the population is ``dataclasses.fields(Domain)``, so a
 field added later is compared without editing this file), and each refusal is
 the bare constructor's own, reached through its one boundary check (the
 message is compared as a string, which is the route witness: a second door
@@ -28,12 +28,14 @@ from fractions import Fraction
 
 import pytest
 
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.spatial_group import coord_of
+from tests._harness.interval_domain import interval_domain
 
 pytestmark = pytest.mark.foundation
 
 _HERE = "tests/gates/geometry/test_named_face_constructors.py"
-_GEOMETRY = "tests/gates/geometry/test_structured_geometry.py"
+_GEOMETRY = "tests/gates/geometry/test_domain_factories.py"
 _S2_1 = f"{_GEOMETRY}::TestBreakpointLaws::test_refusal"
 _S2_2 = f"{_GEOMETRY}::TestTheBoundaryIsDerived::test_boundary_points"
 
@@ -52,17 +54,15 @@ def _typed_law():
     return 2
 
 
-def _bare(coord, breakpoints, mat_ids, face_roles) -> StructuredGeometry:
-    return StructuredGeometry(
-        coord=coord, breakpoints=breakpoints, mat_ids=mat_ids, face_roles=face_roles,
-    )
+def _bare(coord, breakpoints, mat_ids, face_roles) -> Domain:
+    return interval_domain(coord, breakpoints, mat_ids, face_roles)
 
 
-def _assert_same_value(named: StructuredGeometry, bare: StructuredGeometry) -> None:
+def _assert_same_value(named: Domain, bare: Domain) -> None:
     """Field by field over the TYPE's fields."""
-    if type(named) is not StructuredGeometry:
+    if type(named) is not Domain:
         raise AssertionError(f"the named constructor built a {type(named).__name__}")
-    for f in dataclasses.fields(StructuredGeometry):
+    for f in dataclasses.fields(Domain):
         mine, theirs = getattr(named, f.name), getattr(bare, f.name)
         if mine != theirs:
             raise AssertionError(f"field {f.name}: {mine!r} != {theirs!r}")
@@ -102,25 +102,25 @@ class TestSlab:
         mat_ids = tuple(range(len(breakpoints) - 1))
         law = _typed_law()
         _assert_same_value(
-            StructuredGeometry.slab(breakpoints, mat_ids, left=_LAW_A, right=law),
+            Domain.slab(breakpoints, mat_ids, left=_LAW_A, right=law),
             _bare(_SLAB, breakpoints, mat_ids, (_LAW_A, law)),
         )
         _assert_same_value(
-            StructuredGeometry.slab(breakpoints, mat_ids, left=_LAW_B, right=_LAW_A),
+            Domain.slab(breakpoints, mat_ids, left=_LAW_B, right=_LAW_A),
             _bare(_SLAB, breakpoints, mat_ids, (_LAW_B, _LAW_A)),
         )
 
 
 _SLAB_REFUSALS = [
-    ("no-left", lambda: StructuredGeometry.slab((0.0, 1.0), (0,), right=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("no-left", lambda: Domain.slab((0.0, 1.0), (0,), right=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "'left'"),
-    ("no-right", lambda: StructuredGeometry.slab((0.0, 1.0), (0,), left=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("no-right", lambda: Domain.slab((0.0, 1.0), (0,), left=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "'right'"),
-    ("positional-laws", lambda: StructuredGeometry.slab((0.0, 1.0), (0,), _LAW_A, _LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("positional-laws", lambda: Domain.slab((0.0, 1.0), (0,), _LAW_A, _LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "positional argument"),
-    ("none-law", lambda: StructuredGeometry.slab((0.0, 1.0), (0,), left=None, right=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("none-law", lambda: Domain.slab((0.0, 1.0), (0,), left=None, right=_LAW_A),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"),
-    ("breakpoints", lambda: StructuredGeometry.slab((0.0, 0.0), (0,), left=_LAW_A, right=_LAW_A),
+    ("breakpoints", lambda: Domain.slab((0.0, 0.0), (0,), left=_LAW_A, right=_LAW_A),
      ValueError, "strictly increasing"),
 ]
 
@@ -128,9 +128,9 @@ _SLAB_REFUSALS = [
 def test_negative_zero_is_one_position():
     """qa F4: ``-0.0`` is canonicalised to ``+0.0`` by the shared parser, so
     a slab from ``-0.0`` is the slab from ``0.0``, bit for bit."""
-    g = StructuredGeometry.slab((-0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
-    assert math.copysign(1.0, g.breakpoints[0]) == 1.0
-    assert g == StructuredGeometry.slab((0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
+    g = Domain.slab((-0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
+    assert math.copysign(1.0, g.regions.factors[0].breakpoints[0]) == 1.0
+    assert g == Domain.slab((0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
 
 
 class TestSlabRefusals:
@@ -149,11 +149,11 @@ class TestSlabRefusals:
         """The route witness: the same defect, spelled through the bare
         constructor, gives the same message character for character."""
         assert _message(
-            lambda: StructuredGeometry.slab((0.0, 1.0), (0,), left=None, right=_LAW_A),  # type: ignore[arg-type]  # a refusal input
+            lambda: Domain.slab((0.0, 1.0), (0,), left=None, right=_LAW_A),  # type: ignore[arg-type]  # a refusal input
             TypeError,
         ) == _message(lambda: _bare(_SLAB, (0.0, 1.0), (0,), (None, _LAW_A)), TypeError)
         assert _message(
-            lambda: StructuredGeometry.slab((0.0, 0.0), (0,), left=_LAW_A, right=_LAW_A), ValueError,
+            lambda: Domain.slab((0.0, 0.0), (0,), left=_LAW_A, right=_LAW_A), ValueError,
         ) == _message(lambda: _bare(_SLAB, (0.0, 0.0), (0,), (_LAW_A, _LAW_A)), ValueError)
 
 
@@ -169,7 +169,7 @@ class TestRadial:
     @pytest.mark.parametrize("name", _RADIAL)
     def test_a_solid_body_equals_the_bare_constructor(self, name):
         law = _typed_law()
-        build = getattr(StructuredGeometry, name)
+        build = getattr(Domain, name)
         _assert_same_value(
             build((0.0, 0.5, 2.0), (0, 1), outer=law),
             _bare(_RADIAL[name], (0.0, 0.5, 2.0), (0, 1), (law,)),
@@ -180,7 +180,7 @@ class TestRadial:
     def test_a_hollow_body_equals_the_bare_constructor(self, name):
         """The inner role goes first (the bare order), whichever keyword is
         written first."""
-        build = getattr(StructuredGeometry, name)
+        build = getattr(Domain, name)
         _assert_same_value(
             build((0.5, 2.0), (0,), outer=_LAW_A, inner=_LAW_B),
             _bare(_RADIAL[name], (0.5, 2.0), (0,), (_LAW_B, _LAW_A)),
@@ -192,13 +192,13 @@ class TestRadial:
 
     @pytest.mark.parametrize("name", _RADIAL)
     def test_an_absent_inner_is_never_a_stored_none(self, name):
-        g = getattr(StructuredGeometry, name)((0.0, 2.0), (0,), outer=_LAW_A)
-        assert g.face_roles == (_LAW_A,)
-        assert None not in g.face_roles
+        g = getattr(Domain, name)((0.0, 2.0), (0,), outer=_LAW_A)
+        assert tuple(g.roles.values()) == (_LAW_A,)
+        assert None not in tuple(g.roles.values())
 
 
 def _radial_refusals(name: str):
-    build = getattr(StructuredGeometry, name)
+    build = getattr(Domain, name)
     return [
         ("no-outer", lambda: build((0.0, 2.0), (0,)), TypeError, "'outer'"),
         ("positional-law", lambda: build((0.0, 2.0), (0,), _LAW_A), TypeError, "positional argument"),
@@ -208,7 +208,7 @@ def _radial_refusals(name: str):
          ValueError, "inner surface of a hollow body does, and needs its own role"),
         ("none-outer", lambda: build((0.0, 2.0), (0,), outer=None), TypeError, "a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"),
         ("negative-radius", lambda: build((-0.5, 2.0), (0,), outer=_LAW_A),
-         ValueError, "starts at r_0 >= 0"),
+         ValueError, "leaves the closed chamber"),
     ]
 
 
@@ -232,16 +232,16 @@ class TestRadialRefusals:
         """``inner=None`` is the absent keyword: on a hollow body it is
         refused exactly as an omitted ``inner`` is, and on a solid body it
         builds the one-law geometry."""
-        build = getattr(StructuredGeometry, name)
+        build = getattr(Domain, name)
         assert _message(lambda: build((0.5, 2.0), (0,), outer=_LAW_A, inner=None), ValueError) == (
             _message(lambda: build((0.5, 2.0), (0,), outer=_LAW_A), ValueError)
         )
-        assert build((0.0, 2.0), (0,), outer=_LAW_A, inner=None).face_roles == (_LAW_A,)
+        assert tuple(build((0.0, 2.0), (0,), outer=_LAW_A, inner=None).roles.values()) == (_LAW_A,)
 
     @pytest.mark.parametrize("name", _RADIAL)
     def test_the_refusals_are_the_bare_constructors(self, name):
         """The route witness: one boundary check, one message."""
-        build, coord = getattr(StructuredGeometry, name), _RADIAL[name]
+        build, coord = getattr(Domain, name), _RADIAL[name]
         assert _message(lambda: build((0.0, 2.0), (0,), outer=_LAW_A, inner=_LAW_B), ValueError) == (
             _message(lambda: _bare(coord, (0.0, 2.0), (0,), (_LAW_B, _LAW_A)), ValueError)
         )
@@ -279,7 +279,7 @@ class TestUniformBoundary:
         law = _typed_law()
         mat_ids = tuple(range(len(breakpoints) - 1))
         _assert_same_value(
-            StructuredGeometry.uniform_boundary(coord, breakpoints, mat_ids, law),
+            Domain.uniform_boundary(coord, breakpoints, mat_ids, law),
             _bare(coord, breakpoints, mat_ids, (law,) * n_points),
         )
 
@@ -295,26 +295,22 @@ class TestUniformBoundary:
         (``-0.0``), gives the solid geometry the bare constructor parses. A
         second hollowness test on the RAW input refused the Fraction row
         ([M] 2026-09-29, before the fix)."""
-        g = StructuredGeometry.uniform_boundary(coord, (r_0, 1.0), (0,), _LAW_A)
-        assert not g.is_hollow
-        assert g.face_roles == (_LAW_A,)
-        assert math.copysign(1.0, g.breakpoints[0]) == 1.0
+        g = Domain.uniform_boundary(coord, (r_0, 1.0), (0,), _LAW_A)
+        assert not (g.regions.factors[0].breakpoints[0] > 0.0 and coord_of(g.quotient.by) is not CoordSystem.CARTESIAN)
+        assert tuple(g.roles.values()) == (_LAW_A,)
+        assert math.copysign(1.0, g.regions.factors[0].breakpoints[0]) == 1.0
 
     @pytest.mark.parametrize("breakpoints", [(-1.0, 1.0), (0.0, 1.0)], ids=["negative-origin", "origin"])
     def test_a_string_coordinate_gets_the_retirement_refusal(self, breakpoints):
-        """elegance F8: the coordinate is parsed FIRST, so a retired string
-        tag gets the keyed retirement refusal, the bare constructor's own,
-        whatever the breakpoints (with ``(-1, 1)`` it used to raise an
-        ``AttributeError`` from the breakpoint parser)."""
-        with pytest.raises(TypeError, match=re.escape("kind tags ('SLB', 'CYL', 'SPH') are retired")):
-            StructuredGeometry.uniform_boundary("SLB", breakpoints, (0,), _LAW_A)  # type: ignore[arg-type]  # a refusal input
-        assert _message(
-            lambda: StructuredGeometry.uniform_boundary("SLB", breakpoints, (0,), _LAW_A), TypeError,  # type: ignore[arg-type]  # a refusal input
-        ) == _message(lambda: _bare("SLB", breakpoints, (0,), (_LAW_A, _LAW_A)), TypeError)
+        """The coordinate is parsed FIRST, so a retired string tag is refused whatever the breakpoints. The refusal is the
+        door's own (``group_of reads a CoordSystem, got str``): the retirement message that named the kind tags ``('SLB', 'CYL', 'SPH')``
+        went with ``StructuredGeometry``, and its teaching text is kept in the module docstring of ``tests/gates/_retired/rows_w6_u7b.py``."""
+        with pytest.raises(TypeError, match="group_of reads a CoordSystem, got str"):
+            Domain.uniform_boundary("SLB", breakpoints, (0,), _LAW_A)  # type: ignore[arg-type]  # a refusal input
 
     def test_a_none_law_is_refused_by_the_bare_check(self):
         with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"):
-            StructuredGeometry.uniform_boundary(_SPHERE, (0.0, 1.0), (0,), None)  # type: ignore[arg-type]  # a refusal input
+            Domain.uniform_boundary(_SPHERE, (0.0, 1.0), (0,), None)  # type: ignore[arg-type]  # a refusal input
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -334,35 +330,35 @@ class TestFromHomogeneous:
     @pytest.mark.parametrize("width", [2.5, 3, 1e-3], ids=["float", "int", "thin"])
     def test_equals_the_named_slab(self, width):
         law = _typed_law()
-        g = StructuredGeometry.from_homogeneous(width, law)
-        _assert_same_value(g, StructuredGeometry.slab((0.0, width), (0,), left=law, right=law))
-        assert g.breakpoints == (0.0, float(width))
-        assert g.mat_ids == (0,)
-        assert g.coord is _SLAB
-        assert g.face_roles[0] == law and g.face_roles[1] == law
+        g = Domain.from_homogeneous(width, law)
+        _assert_same_value(g, Domain.slab((0.0, width), (0,), left=law, right=law))
+        assert g.regions.factors[0].breakpoints == (0.0, float(width))
+        assert g.materials == (0,)
+        assert coord_of(g.quotient.by) is _SLAB
+        assert tuple(g.roles.values())[0] == law and tuple(g.roles.values())[1] == law
 
     @pytest.mark.parametrize("law", [MirrorDeck(), 0, 7], ids=["mirror", "tag-0", "tag-7"])
     def test_both_faces_carry_the_role(self, law):
-        g = StructuredGeometry.from_homogeneous(1.0, law)
-        assert g.face_roles == (law, law)
+        g = Domain.from_homogeneous(1.0, law)
+        assert tuple(g.roles.values()) == (law, law)
 
 
 _HOMOGENEOUS_REFUSALS = [
-    ("negative-zero", lambda: StructuredGeometry.from_homogeneous(-0.0, _LAW_B),
+    ("negative-zero", lambda: Domain.from_homogeneous(-0.0, _LAW_B),
      ValueError, "the width is positive and finite"),
-    ("zero", lambda: StructuredGeometry.from_homogeneous(0.0, _LAW_B),
+    ("zero", lambda: Domain.from_homogeneous(0.0, _LAW_B),
      ValueError, "the width is positive and finite"),
-    ("negative", lambda: StructuredGeometry.from_homogeneous(-1.0, _LAW_B),
+    ("negative", lambda: Domain.from_homogeneous(-1.0, _LAW_B),
      ValueError, "the width is positive and finite"),
-    ("inf", lambda: StructuredGeometry.from_homogeneous(math.inf, _LAW_B),
+    ("inf", lambda: Domain.from_homogeneous(math.inf, _LAW_B),
      ValueError, "the width is positive and finite"),
-    ("nan", lambda: StructuredGeometry.from_homogeneous(math.nan, _LAW_B),
+    ("nan", lambda: Domain.from_homogeneous(math.nan, _LAW_B),
      ValueError, "is NaN, which is not a number"),  # NaN: parse_real's own refusal since #405 P1 step 5
-    ("string", lambda: StructuredGeometry.from_homogeneous("1.0", _LAW_B),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("string", lambda: Domain.from_homogeneous("1.0", _LAW_B),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "must be a real number"),
-    ("bool", lambda: StructuredGeometry.from_homogeneous(True, _LAW_B),
+    ("bool", lambda: Domain.from_homogeneous(True, _LAW_B),
      TypeError, "must be a real number"),
-    ("none-law", lambda: StructuredGeometry.from_homogeneous(1.0, None),  # type: ignore[arg-type, call-arg]  # a refusal input
+    ("none-law", lambda: Domain.from_homogeneous(1.0, None),  # type: ignore[arg-type, call-arg]  # a refusal input
      TypeError, "a face role is a MirrorDeck, a TranslationDeck or an int tag, got None"),
 ]
 

@@ -10,11 +10,11 @@ states a left role CP would replace (``orpheus.cp.solver._refuse_a_law_cp_drops`
 
 from __future__ import annotations
 
-from orpheus.geometry import CoordSystem, FaceRole, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, FaceRole, MirrorDeck
 
 
-def cp_body(coord: CoordSystem, breakpoints, mat_ids, outer: FaceRole) -> StructuredGeometry:
+def cp_body(coord: CoordSystem, breakpoints, mat_ids, outer: FaceRole) -> Domain:
     """A solid body with ``outer`` on its outer face, and a mirror at a slab's left face."""
     if coord is CoordSystem.CARTESIAN:
-        return StructuredGeometry.slab(breakpoints, mat_ids, left=MirrorDeck(), right=outer)
-    return StructuredGeometry.uniform_boundary(coord, breakpoints, mat_ids, outer)
+        return Domain.slab(breakpoints, mat_ids, left=MirrorDeck(), right=outer)
+    return Domain.uniform_boundary(coord, breakpoints, mat_ids, outer)

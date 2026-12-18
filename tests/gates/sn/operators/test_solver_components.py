@@ -305,12 +305,12 @@ class TestComputeGroupRates:
         regardless of FP reduction order, mesh resolution, or quadrature.
         """
         from orpheus.data.macro_xs.synthetic import get_mixture
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
         from orpheus.numerics.quadrature import Quadrature
 
         fuel = get_mixture("A", "2g")
-        geom = StructuredGeometry.slab(
+        geom = Domain.slab(
             (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
         )
         mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh

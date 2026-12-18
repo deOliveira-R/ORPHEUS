@@ -25,7 +25,7 @@ consumers, and :class:`~orpheus.transport.spatial.scheme.StreamingTerms` carries
 ``mu``, ``abs_mu`` and :math:`\Delta A` divided by a **quadrature weight** — a
 per-direction quantity over a quadrature weight is not geometry.  `[M]` the old
 module was also an island inside its own package: every genuine geometry
-primitive (``CoordSystem``, ``Mesh1D``, ``StructuredGeometry``, ``RigidMotion``)
+primitive (``CoordSystem``, ``Mesh1D``, ``Domain``, ``RigidMotion``)
 had 1-4 intra-``geometry/`` consumers and this one had **0**.
 
 ✅ **The un-weld completed in three ordered moves** (order forced by the

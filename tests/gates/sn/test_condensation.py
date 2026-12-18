@@ -26,7 +26,7 @@ import pytest
 
 from orpheus.data.energy_grid import EnergyGrid
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -73,7 +73,7 @@ def problem(materials):
     """The SHARED (mesh, quad) constituents — the two-entry pairing pattern:
     forward and adjoint solves must be built from the SAME objects for
     ``same_phase_space`` to accept the pair (P6 B2; by CONTENT since 2026-09-12)."""
-    fine = Mesher(StructuredGeometry.slab(
+    fine = Mesher(Domain.slab(
         (0.0, 4.0), (0,), left=0, right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(8)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)

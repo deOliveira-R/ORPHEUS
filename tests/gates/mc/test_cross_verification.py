@@ -13,9 +13,10 @@ import numpy as np
 import pytest
 
 from orpheus.derivations import get
-from orpheus.mc.solver import MCParams, ConcentricPinCell, SlabPinCell, solve_monte_carlo
+from orpheus.mc.solver import MCParams, solve_monte_carlo, concentric_pin_cell, slab_pin_cell
 from orpheus.cp.solver import solve_cp, CPParams
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.boundary_conditions import WallCondition
 
@@ -51,19 +52,14 @@ def test_mc_vs_cp_cylinder():
     # ── CP solve ──────────────────────────────────────────────────────
     # The case states the regions' outer radii, so they are the
     # breakpoints; the mesh layer takes 5 cells per region.
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, *(float(r) for r in radii)),
-        mat_ids=tuple(int(m) for m in mat_ids),
-        face_roles=(0,),  # the tag 0, bound to the white wall at the CP solve (CP realizes vacuum and white only)
-    )
+    geom = Domain.cylinder((0.0, *(float(r) for r in radii)), tuple(int(m) for m in mat_ids), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(5)).mesh
     cp_result = solve_cp(case.materials, mesh=mesh, boundary_conditions={0: WallCondition.white()})
 
     # ── MC solve ──────────────────────────────────────────────────────
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = ConcentricPinCell(radii=radii, mat_ids=mat_ids, pitch=pitch)
+    geom = concentric_pin_cell(radii, mat_ids, pitch)
     mc_params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=500,
         seed=42, geometry=geom,
@@ -103,22 +99,13 @@ def test_mc_vs_cp_slab():
     # ── CP solve (slab half-cell: fuel | moderator) ──────────────────
     t_fuel = 0.9
     t_mod = 0.9
-    geom_cp = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(t_fuel, t_mod),
-        mat_ids=(2, 0),
-        face_roles=(MirrorDeck(), 0),
-    )
+    geom_cp = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
     mesh = Mesher(geom_cp).partition(CellsByCount.uniform_volume(10)).mesh
     cp_result = solve_cp(materials, mesh=mesh, boundary_conditions={0: WallCondition.white()})
 
     # ── MC solve (full cell: mod|fuel|mod for periodic BCs) ──────────
     pitch = 2.0 * (t_fuel + t_mod)  # full cell
-    geom = SlabPinCell(
-        boundaries=[t_mod, t_mod + 2 * t_fuel],  # the two interfaces; the pitch is the cell's edge, not a cut
-        mat_ids=[0, 2, 0],  # mod | fuel | mod
-        pitch=pitch,
-    )
+    geom = slab_pin_cell([t_mod, t_mod + 2 * t_fuel], [0, 2, 0], pitch)
     mc_params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=500,
         seed=42, geometry=geom,

@@ -42,7 +42,7 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.mesh import AxisMesh
@@ -113,11 +113,11 @@ def test_kinf_3d_equals_2d_equals_1d_homogeneous_reflective(ng_key) -> None:
     )
     sol1 = solve_sn(
         materials,
-        Mesher(StructuredGeometry.from_homogeneous(0.5, MirrorDeck())).partition(
+        Mesher(Domain.from_homogeneous(0.5, MirrorDeck())).partition(
             CellsByCount.uniform_width(2),
         ).mesh,
         Quadrature.gauss_legendre(n_ordinates=8),
-        keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(Mesher(StructuredGeometry.from_homogeneous(0.5, MirrorDeck())).partition(
+        keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(Mesher(Domain.from_homogeneous(0.5, MirrorDeck())).partition(
             CellsByCount.uniform_width(2),
         ).mesh, _CONDITIONS),
     )

@@ -41,7 +41,7 @@ from tests.gates.sn.architecture.test_monomorphic_leaves import (
     _sphere,
 )
 from orpheus.numerics import frame_faces
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL
 from orpheus.numerics.quadrature import Quadrature
@@ -159,7 +159,7 @@ def _ld_2d() -> SNProblem:
 
 
 def _ld_1d() -> SNProblem:
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=0, right=0)
+    geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
     return SNProblem(mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=2), scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

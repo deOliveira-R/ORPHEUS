@@ -49,7 +49,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.operator import LinearOperator
 from orpheus.sn.problem import SNProblem
@@ -91,7 +91,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 2) -> SNProblem:
     path-forward matvec (the mesh.ng vs sig_t.ng dimensional sin per
     #205 closes at the test boundary).
     """
-    geom = StructuredGeometry.slab((0.0, length), (0,), left=0, right=0)
+    geom = Domain.slab((0.0, length), (0,), left=0, right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -100,7 +100,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 2) -> SNProblem:
 def _stretched_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """Doubled width, same shape — the VOLUMES differ, so the carrier mints
     an UNEQUAL space (the F2 content discriminator)."""
-    geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=0)
+    geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -111,7 +111,7 @@ def _spherical_mesh(nx: int = 4, radius: float = 1.0, ng: int = 2) -> SNProblem:
 
     R-1 Step 4 Step G0 — see ``_slab_mesh`` re: ``ng`` default.
     """
-    geom = StructuredGeometry.sphere((0.0, radius), (0,), outer=0)
+    geom = Domain.sphere((0.0, radius), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -122,7 +122,7 @@ def _cylindrical_mesh(nx: int = 4, radius: float = 1.0, ng: int = 2) -> SNProble
 
     R-1 Step 4 Step G0 — see ``_slab_mesh`` re: ``ng`` default.
     """
-    geom = StructuredGeometry.cylinder(
+    geom = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
@@ -636,7 +636,7 @@ def _slab_for_snapshot_arm(*, ng: int, left: FaceRole, right: FaceRole) -> SNPro
         )
         mix = replace(mix, SigS=[csr_matrix(p0), csr_matrix(p1)])
 
-    geom = StructuredGeometry.slab((0.0, 4.0), (0,), left=left, right=right)
+    geom = Domain.slab((0.0, 4.0), (0,), left=left, right=right)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(20)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))

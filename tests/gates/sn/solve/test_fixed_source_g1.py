@@ -67,7 +67,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
@@ -92,7 +92,7 @@ pytestmark = [pytest.mark.l1, pytest.mark.catches("ERR-049")]
 
 def _sphere_reflective(nx: int = 10, radius: float = 2.0) -> tuple:
     """Sphere with reflective outer BC + GL N=8."""
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, radius), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
@@ -101,7 +101,7 @@ def _sphere_reflective(nx: int = 10, radius: float = 2.0) -> tuple:
 
 def _cylinder_reflective(nx: int = 10, radius: float = 2.0) -> tuple:
     """Cylinder with reflective outer BC + folded(2,4) quadrature."""
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.01, radius), (0,), inner=0, outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)

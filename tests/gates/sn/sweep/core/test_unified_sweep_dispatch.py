@@ -47,7 +47,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.interval_domain import interval_domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -82,7 +83,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 def _slab_sn_mesh(nx: int = 8, length: float = 1.0) -> SNProblem:
     """Slab SNProblem with vacuum BCs and Gauss-Legendre 1D quadrature."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
@@ -92,7 +93,7 @@ def _slab_sn_mesh(nx: int = 8, length: float = 1.0) -> SNProblem:
 def _spherical_sn_mesh(nx: int = 8, radius: float = 1.0) -> SNProblem:
     """Solid spherical SNProblem with a vacuum outer surface."""
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, radius), (0,), outer=0),
+        Domain.sphere((0.0, radius), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -101,7 +102,7 @@ def _spherical_sn_mesh(nx: int = 8, radius: float = 1.0) -> SNProblem:
 def _cylindrical_sn_mesh(nx: int = 8, radius: float = 1.0) -> SNProblem:
     """Solid cylindrical SNProblem with a vacuum outer surface."""
     mesh = Mesher(
-        StructuredGeometry.cylinder((0.0, radius), (0,), outer=0),
+        Domain.cylinder((0.0, radius), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -245,10 +246,7 @@ class TestHonestCurvilinearSchemeSelection:
             if coord is CoordSystem.SPHERICAL
             else Quadrature.folded_product(n_mu=4, n_phi=8)
         )
-        mesh = Mesher(StructuredGeometry(
-            coord=coord, breakpoints=(0.0, 1.0), mat_ids=(0,),
-            face_roles=(0,),
-        )).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = Mesher(interval_domain(coord, (0.0, 1.0), (0,), (0,))).partition(CellsByCount.uniform_width(8)).mesh
         kwargs = {} if scheme is None else {"scheme": scheme}
         return SNProblem(mesh, quad, placeholder_materials(), **kwargs, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -304,7 +302,7 @@ class TestHonestCurvilinearSchemeSelection:
     def test_slab_ld_still_selects_cumprod_scan(self):
         """Negative control: slab-LD is UNAFFECTED — the gate excludes only
         CURVILINEAR meshes; LD on a Cartesian (slab) mesh is fully supported."""
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(8)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=8)
@@ -710,7 +708,7 @@ class TestDefaultDiscretizationScheme:
     def test_explicit_scheme_honored(self):
         """User-passed ``scheme`` is stored on the mesh."""
         custom = DiamondDifference()  # the only strategy that ships in Wave D
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(8)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=8)

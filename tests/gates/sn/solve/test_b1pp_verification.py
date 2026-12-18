@@ -30,7 +30,7 @@ import pytest
 from scipy.sparse.linalg import LinearOperator as SciLinearOperator
 from scipy.sparse.linalg import gmres
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import (
@@ -63,7 +63,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 
 def _build_cylinder(nx: int, sn_order: int = 4) -> SNProblem:
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.01, 2.0), (0,), inner=0, outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.folded_product(n_mu=sn_order, n_phi=2 * sn_order)
@@ -71,7 +71,7 @@ def _build_cylinder(nx: int, sn_order: int = 4) -> SNProblem:
 
 
 def _build_sphere(nx: int, n_ord: int = 8) -> SNProblem:
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 2.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
@@ -79,7 +79,7 @@ def _build_sphere(nx: int, n_ord: int = 8) -> SNProblem:
 
 
 def _build_slab(nx: int, n_ord: int = 8) -> SNProblem:
-    mesh = Mesher(StructuredGeometry.from_homogeneous(2.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)

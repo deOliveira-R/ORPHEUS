@@ -14,7 +14,7 @@ Cylindrical, and Spherical.
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import CPMesh
 from orpheus.transport.boundary_conditions import WallCondition

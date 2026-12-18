@@ -34,14 +34,14 @@ from orpheus.derivations.continuous.characteristic.walls import Walls
 from orpheus.derivations.continuous.fn_method.moment_space import MomentSpace
 from orpheus.derivations.continuous.galerkin_spectral.basis_space import BasisSpace
 from orpheus.derivations.continuous.singular_eigenfunction.spectrum import Spectrum
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry, TranslationDeck
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck, TranslationDeck
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
 _MIX = make_mixture(
     sig_t=np.array([1.0]), sig_c=np.array([0.0]), sig_f=np.array([0.3]), nu=np.array([2.0]),
     chi=np.array([1.0]), sig_s=np.array([[0.7]]),
 )
-_SLAB = StructuredGeometry(coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 2.0), mat_ids=(0,), face_roles=(0, 0))
+_SLAB = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
 
 
 def _moment(exterior):
@@ -107,7 +107,7 @@ def test_amplitudes_at_reads_a_deck_as_itself_and_a_tag_through_the_exterior() -
 
 
 def test_the_two_readers_agree_on_a_mirror() -> None:
-    mirror_slab = StructuredGeometry(coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 2.0), mat_ids=(0,), face_roles=(MirrorDeck(), MirrorDeck()))
+    mirror_slab = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     walls = Walls.of(mirror_slab, {})
     assert [w.amplitudes for w in walls.walls] == [WallAmplitudes.MIRROR] * 2
     assert specular_albedos(mirror_slab, {}, owner="test") == (1.0, 1.0)

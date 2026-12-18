@@ -31,7 +31,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL
@@ -77,7 +77,7 @@ def _mesh_2d(scheme):
 
 
 def _mesh_1d(scheme):
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=0, right=0)
+    geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh     # nx = 5
     return SNProblem(
         mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=2),

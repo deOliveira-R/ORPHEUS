@@ -75,7 +75,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-from orpheus.geometry import StructuredGeometry, mirror_motion
+from orpheus.geometry import Domain, mirror_motion
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -247,7 +247,7 @@ def test_a_sigma_x_unclosed_rule_refuses_through_the_public_funnel():
     nx = 4
     # Vacuum outer surface: no mirror demand from the boundary tier.
     mesh = Mesher(
-        StructuredGeometry.cylinder((0.0, 2.0), (0,), outer=0),
+        Domain.cylinder((0.0, 2.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.product(n_mu=4, n_phi=5)
     Q = np.full((quad.n_ordinates, 1, nx), 1.0)

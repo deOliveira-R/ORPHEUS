@@ -52,6 +52,7 @@ import json
 from pathlib import Path
 
 import pytest
+from orpheus.geometry.deck import tags_of
 
 from tests.gates._content_identity_helpers import require
 from tests.gates.derivations import _reference_carry_cases as cases
@@ -145,13 +146,13 @@ def test_walls_of_takes_the_geometry_and_the_exterior_and_a_deck_only_body_needs
     import inspect
 
     from orpheus.derivations.continuous.characteristic import Walls
-    from orpheus.geometry import MirrorDeck, StructuredGeometry, TranslationDeck
+    from orpheus.geometry import Domain, MirrorDeck, TranslationDeck
 
     names = [p for p in inspect.signature(Walls.of).parameters]
     require(names == ["geometry", "exterior"], f"Walls.of takes {names}")
-    mirror = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck())
+    mirror = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck())
     require(_read(Walls.of(mirror, {})) == [(0, 1.0, 0.0, 0), (2, 1.0, 0.0, 2)], "a mirror slab")
-    wrap = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=TranslationDeck(), right=TranslationDeck())
+    wrap = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=TranslationDeck(), right=TranslationDeck())
     require(_read(Walls.of(wrap, {})) == [(0, 1.0, 0.0, 2), (2, 1.0, 0.0, 0)], "a wrap slab")
 
 
@@ -335,5 +336,5 @@ def test_the_finite_sood_cases_carry_the_one_vacuum_tag() -> None:
 
     finite = [c for c in SOOD2003_CASES.values() if c.geometry_kind != "infinite" and c.truth.critical_dimension_mfp is not None]
     require(len(finite) > 5, f"control: only {len(finite)} finite cases found")
-    bad = [c.case_id for c in finite if c.to_geometry().tags != frozenset({0}) or any(isinstance(r, int) is False for r in c.to_geometry().face_roles)]
+    bad = [c.case_id for c in finite if tags_of(c.to_geometry().roles.values()) != frozenset({0}) or any(isinstance(r, int) is False for r in c.to_geometry().roles.values())]
     require(not bad, f"{len(bad)} of {len(finite)} finite cases do not carry exactly the tag 0 on every face: {bad[:5]}")

@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import MirrorDeck, StructuredGeometry
+from orpheus.geometry import Domain, MirrorDeck
 from orpheus.geometry.coord import CoordSystem
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.measure import DiscreteMeasure
@@ -20,7 +20,7 @@ from orpheus.geometry.face import Face
 
 def _uniform_mesh(coord: CoordSystem, extent: float, n: int) -> Mesh1D:
     """``n`` equal-width cells on ``[0, extent]``, one material, tag 0 on every face (a tag, not a mirror: the helper is coordinate-generic)."""
-    geometry = StructuredGeometry.uniform_boundary(coord, (0.0, extent), (0,), 0)
+    geometry = Domain.uniform_boundary(coord, (0.0, extent), (0,), 0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(n)).mesh
 
 

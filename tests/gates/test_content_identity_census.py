@@ -368,7 +368,8 @@ _PIN_AFTER_5B = "PIN-AFTER-5B"
 # each old pin byte for byte (the tag alone reproduces 11 of the 14; the commit body lists old -> new).
 _PINNED: dict[str, str] = {
     "mixture A 2g": "905ce741c85384eefb289905ea4dbd8591499002889a16b1e481e73992d845e6",
-    "hollow sphere, three intervals": "42c18f89853f810317774beeb060bc4ddc7186bfcaa8c843c062e3a39fcdb2d9",
+    # Re-pinned: the geometry is a ``Domain``, the value of ``tests._harness.hand_encoding`` (G7j), never taken from the built object.
+    "hollow sphere, three intervals": "123f338e49f6566ac414149528ad7881e0d5dd2a07273c1d7a688348ab298bf4",
     "materials of two mixtures": "3ae54bab38bf8af73ec713740aa69963d2b86aa73ae8b489b6e63b0eae6f34e6",
 }
 
@@ -376,13 +377,11 @@ _PINNED: dict[str, str] = {
 def _fingerprint_values() -> dict[str, object]:
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
 
     return {
         "mixture A 2g": get_mixture("A", "2g"),
-        "hollow sphere, three intervals": StructuredGeometry(
-            coord=CoordSystem.SPHERICAL, breakpoints=(0.25, 0.5, 1.0, 2.0), mat_ids=(0, 1, 0),
-            face_roles=(1, 0)),
+        "hollow sphere, three intervals": Domain.sphere((0.25, 0.5, 1.0, 2.0), (0, 1, 0), outer=0, inner=1),
         "materials of two mixtures": Materials({0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}),
     }
 
@@ -413,3 +412,4 @@ def test_g7j_the_recorded_geometry_digest_is_its_hand_encoding() -> None:
 
     values = _fingerprint_values()
     require(hand_digest(values["mixture A 2g"]) == _PINNED["mixture A 2g"], "control: the hand encoder reproduces a record")
+    require(hand_digest(values["hollow sphere, three intervals"]) == _PINNED["hollow sphere, three intervals"], "the geometry's recorded digest is not its hand encoding")

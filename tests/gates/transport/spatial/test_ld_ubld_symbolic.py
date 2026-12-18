@@ -51,7 +51,7 @@ from orpheus.derivations.discrete.sn.ld_ubld import (
     fin_trace_weight,
     per_cell_solve,
 )
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from tests.gates.transport._phase_space_cases import slab_streaming_terms
 from orpheus.numerics.quadrature import Quadrature
@@ -136,7 +136,7 @@ class TestOracleId1Reduction:
         re-typed copy of its formula (structural-independence of the cross-check).
         """
         # Concrete slab cell + ordinate: the slab terms by hand (the SN operator feeds the same; see slab_streaming_terms).
-        mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
             CellsByCount.uniform_width(5),
         ).mesh
         quad = Quadrature.gauss_legendre(4)

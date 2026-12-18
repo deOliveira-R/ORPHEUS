@@ -39,7 +39,8 @@ from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import compute_macro_xs
 from orpheus.data.micro_xs import load_isotope
 from orpheus.data.micro_xs.isotope import NG
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -70,12 +71,7 @@ def _mixture(name: str, density: float):
 
 
 def _slab(refl_cm: float, core_cm: float, refl_cells: int, core_cells: int) -> Mesh1D:
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(refl_cm, core_cm, refl_cm),
-        mat_ids=(1, 0, 1),
-        face_roles=(0, 0),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(refl_cm, core_cm, refl_cm), mat_ids=(1, 0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
     return Mesher(geom).partition((
         CellsByCount.uniform_volume(refl_cells),
         CellsByCount.uniform_volume(core_cells),

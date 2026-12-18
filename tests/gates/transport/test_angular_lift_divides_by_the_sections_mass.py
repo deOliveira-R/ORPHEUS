@@ -43,7 +43,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.measure import DiscreteMeasure
@@ -66,7 +66,7 @@ _RULES_WHERE_THE_SUMS_AGREE = (4, 8)  # both 2.0: the controls, green before and
 
 def _mesh() -> MaterialMesh:
     """One slab, 20 cells, the two-group mixture ``A``: the fixture of ``tests/gates/transport/test_angular_lift.py``."""
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(20)).mesh
     return MaterialMesh(mesh, {0: get_mixture("A", "2g")})
 
 

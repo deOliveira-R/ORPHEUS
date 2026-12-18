@@ -31,7 +31,7 @@ import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellEdges, Mesher
 from orpheus.numerics.functional import Functional
 from orpheus.numerics.operator import LinearOperator
@@ -53,7 +53,7 @@ def _non_uniform_slab(ng: int) -> MaterialMesh:
     ``∫·dV`` weighting.
     """
     edges = np.array([0.0, 0.1, 0.3, 0.6, 1.0])  # widths 0.1 / 0.2 / 0.3 / 0.4
-    geometry = StructuredGeometry.from_homogeneous(1.0, 0)
+    geometry = Domain.from_homogeneous(1.0, 0)
     mesh = Mesher(geometry).partition(CellEdges(edges)).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
@@ -61,7 +61,7 @@ def _stretched_nonuniform_slab(ng: int) -> MaterialMesh:
     """The non-uniform slab at doubled width — same shape, different cell
     volumes (the F2 content discriminator)."""
     edges = 2.0 * np.array([0.0, 0.1, 0.3, 0.6, 1.0])
-    geometry = StructuredGeometry.from_homogeneous(2.0, 0)
+    geometry = Domain.from_homogeneous(2.0, 0)
     mesh = Mesher(geometry).partition(CellEdges(edges)).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 

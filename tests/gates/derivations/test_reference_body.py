@@ -2,7 +2,7 @@
 serves exactly the shapes its solvers solve (P1 step 2b).
 
 :func:`~orpheus.derivations.common.reference_body.reference_body` reads a
-:class:`~orpheus.geometry.StructuredGeometry` as a homogeneous body, a hollow
+:class:`~orpheus.geometry.Domain` as a homogeneous body, a hollow
 body of one material, a symmetric reflected slab, or a layered body; it is
 total and knows no solver. Each generator matches on the shape and refuses
 the ones it does not serve through the one door,
@@ -28,10 +28,11 @@ from orpheus.derivations.common.reference_body import (
     reference_body,
 )
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
+from orpheus.geometry.spatial_group import coord_of
 from orpheus.derivations.continuous.fn_method.moment_space import MomentSpace
 from orpheus.derivations.continuous.galerkin_spectral.basis_space import BasisSpace
 from orpheus.derivations.continuous.singular_eigenfunction.spectrum import Spectrum
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from tests.gates.derivations import _posed_walls as walls
 from tests.gates.derivations._posed_walls import MIRROR, VACUUM, WHITE, partial
 
@@ -45,7 +46,7 @@ def _body(coord, breakpoints, mat_ids, declared=None) -> walls.Posed:
     return walls.posed(coord, breakpoints, mat_ids, declared)
 
 
-def _geometry(coord, breakpoints, mat_ids, declared=None) -> StructuredGeometry:
+def _geometry(coord, breakpoints, mat_ids, declared=None) -> Domain:
     return _body(coord, breakpoints, mat_ids, declared).geometry
 
 
@@ -244,7 +245,7 @@ class TestSpecularAlbedo:
         """A mirror is a deck on a slab and the tag bound to ``(1, 0)`` on a sphere; both read 1."""
         body = _body(coord, (0.0, 2.0), (0,), (wall,) if coord is _SPH else (wall, wall))
         got = specular_albedos(body.geometry, body.exterior, owner="test")
-        assert got == (albedo,) * len(body.geometry.face_roles)
+        assert got == (albedo,) * len(body.geometry.roles)
 
     @pytest.mark.parametrize("wall", [WHITE, walls.white(0.7), walls.WRAP], ids=["white", "partial-white", "wrap"])
     def test_any_other_wall_is_refused(self, wall):
@@ -307,7 +308,7 @@ class TestReflectedSlabRoute:
         import math
 
         g = _reflected_slab(thicknesses=(0.3, 1.1, 0.3)).geometry
-        bp = g.breakpoints
+        bp = g.regions.factors[0].breakpoints
         assert (bp[1] - bp[0]) != (bp[3] - bp[2])
         assert isinstance(reference_body(g), ReflectedSlab)
         r_3 = bp[3] + 5 * math.ulp(bp[3])

@@ -3,7 +3,7 @@
 CP's slab kernel images a mirror at the left face and reads the outer face of a curved body, so before P1 step 2 a law it did not
 read was dropped silently (``[M]`` 2026-09-25, the P1 specification's probes ``cp_slab_left_law.py`` and
 ``partial_law_readers.py``). Step 2 made a hollow body and a declared inner law expressible on a
-:class:`~orpheus.geometry.StructuredGeometry`, so the refusal landed with it (the specification's S3.12). Since wave 2 (slice S4)
+:class:`~orpheus.geometry.Domain`, so the refusal landed with it (the specification's S3.12). Since wave 2 (slice S4)
 the refusal is the admission table's: the ``xmin`` face of a Cartesian site admits a ``MirrorDeck`` only, ``Refused(PLUMBING,
 #513)``, and the inner face of a hollow body is refused at ``xmin`` the same way.
 

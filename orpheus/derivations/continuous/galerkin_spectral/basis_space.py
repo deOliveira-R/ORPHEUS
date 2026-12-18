@@ -36,7 +36,7 @@ solution:
   saturate against their 7-significant-figure tables.
 
 The class is a thin computational specialisation of the pure-geometry
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry` for
+:class:`~orpheus.geometry.domain.Domain` for
 the Galerkin spectral method — it is the *Galerkin spectral basis
 space*, not the *Galerkin spectral solver*. The solve methods
 (:meth:`BasisSpace.solve_critical`,
@@ -56,7 +56,7 @@ Architectural role and the math-heart pattern
 ``fn_method`` (and what the retired ``Billiard`` was to the
 trajectory-resolvent family): a
 **method-specific computational space** mounted on a method-agnostic
-:class:`StructuredGeometry`. These classes answer the same question
+:class:`~orpheus.geometry.domain.Domain`. These classes answer the same question
 *"What is the critical configuration?"* by populating a
 :class:`CriticalSolution` carrying the eigenvalue + the parameter
 that locates criticality, but each commits to a different
@@ -89,7 +89,7 @@ the load-bearing piece of the unification. The pre-Phase-D
 architectural reset — it conflated continuous reference generators
 with discrete production solvers, which have functionally different
 roles. The reference solvers now consume
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 directly via their frozen ``__init__``; the production solvers
 consume ``(materials, mesh, params)`` via the canonical free
 functions ``solve_cp`` / ``solve_sn`` / ``solve_moc``.
@@ -175,7 +175,7 @@ from orpheus.derivations.common.reference_body import (
     refuse_unserved,
     require_vacuum,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
 
@@ -488,17 +488,15 @@ class BasisSpace:
     Construction (Phase D)
     ----------------------
 
-    Direct construction with a :class:`StructuredGeometry` and a
+    Direct construction with a :class:`~orpheus.geometry.domain.Domain` and a
     ``materials: dict[int, Mixture]`` payload::
 
-        from orpheus.geometry import CoordSystem, StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 
-        geom = StructuredGeometry(
-            coord=CoordSystem.CARTESIAN,
-            breakpoints=(0.0, L_full),
-            mat_ids=(0,),
-            face_roles=(0, 0),            # one tag on both faces
+        geom = Domain.slab(
+            (0.0, L_full), (0,),
+            left=0, right=0,              # one tag on both faces
         )
         bs = BasisSpace(geometry=geom, exterior=VACUUM_EXTERIOR, materials={0: mix})
         sol = bs.solve_critical(d=2.0)
@@ -511,7 +509,7 @@ class BasisSpace:
 
     Parameters
     ----------
-    geometry : :class:`StructuredGeometry`
+    geometry : :class:`~orpheus.geometry.domain.Domain`
         Pure-geometry layer object: one material filling a slab or a
         solid sphere, read by
         :func:`~orpheus.derivations.common.reference_body.reference_body` (a homogeneous body only).
@@ -530,7 +528,7 @@ class BasisSpace:
         Outer Gauss-Legendre quadrature order.
     """
 
-    geometry: StructuredGeometry
+    geometry: Domain
     exterior: Mapping[int, WallAmplitudes]
     materials: dict[int, Mixture]
     basis_order: int = 9
@@ -707,7 +705,7 @@ class BasisSpace:
             ``d=None`` raises :class:`ValueError`. The pre-Phase-D
             fallback that inferred it from the retired carrier's
             ``critical_dimension_mfp`` field was removed with that
-            carrier: :class:`StructuredGeometry`'s role here is
+            carrier: :class:`~orpheus.geometry.domain.Domain`'s role here is
             structural (tag + materials lookup), not parametric, so
             nothing on the geometry supplies the dimension.
         mu_bar : float, optional
@@ -759,13 +757,13 @@ class BasisSpace:
 
         c_material = self.c
 
-        match self.geometry.coord:
+        match self._body.coord:
             case CoordSystem.CARTESIAN:
                 return self._solve_critical_slab(c_material, d, mu_bar)
             case CoordSystem.SPHERICAL:
                 return self._solve_critical_sphere(c_material, d, mu_bar)
         raise NotImplementedError(  # pragma: no cover (validated above)
-            f"unhandled coordinate system {self.geometry.coord!r}"
+            f"unhandled coordinate system {self._body.coord!r}"
         )
 
     def _solve_critical_slab(

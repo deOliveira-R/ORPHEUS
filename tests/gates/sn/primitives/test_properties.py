@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 
 from orpheus.derivations import get
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -20,7 +21,7 @@ from orpheus.geometry.deck import MirrorDeck
 
 def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
     """Single-region Cartesian mesh helper."""
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
     return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
@@ -30,12 +31,7 @@ def _slab_fuel_moderator_mesh(
     n_fuel: int, n_mod: int, t_fuel: float, t_mod: float,
 ) -> Mesh1D:
     """Two-region fuel-moderator slab mesh."""
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(t_fuel, t_mod),
-        mat_ids=(2, 0),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     return Mesher(geom).partition((
         CellsByCount.uniform_volume(n_fuel),
         CellsByCount.uniform_volume(n_mod),

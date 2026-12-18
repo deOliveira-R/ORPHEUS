@@ -65,21 +65,19 @@ def _conditions(mesh):
 
 def _slab_mesh():
     """Fuel 1.0 cm | moderator 2.0 cm, 5 cells each: widths 0.2 and 0.4 (V != 1, V non-uniform)."""
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = StructuredGeometry(coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 1.0, 3.0), mat_ids=(1, 0),
-                              face_roles=(1, MirrorDeck()))
+    geom = Domain.slab((0.0, 1.0, 3.0), (1, 0), left=1, right=MirrorDeck())
     return Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
 
 
 def _sphere_mesh():
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = StructuredGeometry(coord=CoordSystem.SPHERICAL, breakpoints=(0.0, 1.0, 2.0), mat_ids=(1, 0),
-                              face_roles=(1,))
+    geom = Domain.sphere((0.0, 1.0, 2.0), (1, 0), outer=1)
     return Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
 
 

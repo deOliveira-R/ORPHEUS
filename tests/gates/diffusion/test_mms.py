@@ -47,7 +47,7 @@ import sympy as sp
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver, ZeroFluxCondition
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.full_field import FullField
 
@@ -135,7 +135,7 @@ def _solve_mms(
     else:
         d1, d2 = np.asarray(_D1(z), float), np.asarray(_D2(z), float)
 
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         edges, range(n_cells), left=0, right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh

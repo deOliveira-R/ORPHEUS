@@ -87,7 +87,7 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_2g_n2n_continuous,
     derive_4g_continuous,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -139,7 +139,7 @@ def _homogeneous_mesh(coord: str, n_cells: int, length: float, mat_id: int) -> M
     guarantees no neutron leakage so the discrete eigenvalue converges
     to k_inf.
     """
-    geom = StructuredGeometry.uniform_boundary(
+    geom = Domain.uniform_boundary(
         _COORD[coord], (0.0, length), (mat_id,), reflective_role(_COORD[coord]),
     )
     return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh

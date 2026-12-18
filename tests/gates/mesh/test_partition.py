@@ -1,7 +1,7 @@
 r"""The laws of the interval rules and of the one measure (P1 step 3a, round 2).
 
 An interval rule divides ONE interval :math:`[a, b]` of a
-:class:`~orpheus.geometry.StructuredGeometry` into cells:
+:class:`~orpheus.geometry.Domain` into cells:
 ``rule.cells(geometry, (a, b)) -> (edges, measures)``. A rule places the
 edges; the geometry gives every measure, from the one definition owned by its
 coordinate system, :math:`m_j = c\,(T(r_{j+1}) - T(r_j))` with
@@ -46,7 +46,10 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from itertools import pairwise
+from orpheus.geometry.orbit_volume import OrbitVolume
+from orpheus.geometry.domain import orbit_space_of
 from orpheus.geometry.coord import MeasureCoordinate
 from orpheus.mesh import (
     CellEdges,
@@ -71,7 +74,7 @@ from tests.gates.geometry._measure import uniform_geometry as _geometry
 pytestmark = pytest.mark.foundation
 
 _HERE = "tests/gates/mesh/test_partition.py"
-_GEOMETRY = "tests/gates/geometry/test_structured_geometry.py"
+_GEOMETRY = "tests/gates/geometry/test_domain_factories.py"
 _NAMED = "tests/gates/geometry/test_named_face_constructors.py"
 _S2_1 = f"{_GEOMETRY}::TestBreakpointLaws::test_refusal"
 _UNIFORM_BOUNDARY = f"{_NAMED}::TestUniformBoundary::test_equals_the_bare_constructor"
@@ -140,27 +143,27 @@ class TestTheOneMeasure:
 
     @pytest.mark.rests_on(_ONE_MEASURE)
     def test_every_reader_asks_the_one_definition(self, monkeypatch):
-        """A ROUTE gate: with ``CoordSystem.measure`` replaced by a decoy
+        """A ROUTE gate: with ``OrbitVolume.cell_measures`` (the one definition) replaced by a decoy
         (twice the honest measure), the geometry's
         ``measure`` and both kinds of rule measure (equal shares and realised
         shells) all move by exactly that factor."""
         g = _geometry(_SPHERE, (0.5, 2.0))
         edges = _r2_edges(1, 0.5, 2.0, 7)
         honest = {
-            "geometry.measure": g.measure(edges),
+            "geometry.measure": g.quotient.orbit_volume.cell_measures(edges),
             "equal shares": CellsByCount.uniform_volume(7).cells(g, (0.5, 2.0))[1],
             "realised shells": CellsByCount.uniform_width(7).cells(g, (0.5, 2.0))[1],
         }
-        original = CoordSystem.measure
-        monkeypatch.setattr(CoordSystem, "measure", lambda self, e: 2.0 * original(self, e))
+        original = OrbitVolume.cell_measures
+        monkeypatch.setattr(OrbitVolume, "cell_measures", lambda self, e: 2.0 * original(self, e))
         decoyed = {
-            "geometry.measure": g.measure(edges),
+            "geometry.measure": g.quotient.orbit_volume.cell_measures(edges),
             "equal shares": CellsByCount.uniform_volume(7).cells(g, (0.5, 2.0))[1],
             "realised shells": CellsByCount.uniform_width(7).cells(g, (0.5, 2.0))[1],
         }
         for reader, value in honest.items():
             np.testing.assert_array_equal(
-                decoyed[reader], 2.0 * value, err_msg=f"{reader} does not read CoordSystem.measure",
+                decoyed[reader], 2.0 * value, err_msg=f"{reader} does not read OrbitVolume.cell_measures",
             )
 
 
@@ -308,7 +311,7 @@ class TestEqualVolume:
         each interval the shares are that interval's measure over its count,
         so a share computed from the origin reds beyond the first interval."""
         g = _geometry(coord, (0.0, 0.5, 1.5, 2.0))
-        for (a, b), n in zip(g.intervals, (5, 7, 11), strict=True):
+        for (a, b), n in zip(tuple(pairwise(g.regions.factors[0].breakpoints)), (5, 7, 11), strict=True):
             _, measures = CellsByCount(n, EqualVolume()).cells(g, (a, b))
             np.testing.assert_array_equal(
                 measures, np.full(n, _measure(coord, [a, b])[0] / n),
@@ -917,5 +920,6 @@ def test_the_spacing_rules_are_values():
     assert EqualVolume() == EqualVolume()
     assert EqualWidth() != EqualVolume()
     assert isinstance(EqualWidth(), Spacing) and isinstance(EqualVolume(), Spacing)
-    assert EqualWidth().coordinate(_SPHERE) == MeasureCoordinate(1)
-    assert EqualVolume().coordinate(_SPHERE) == MeasureCoordinate(3)
+    _volume = orbit_space_of(_SPHERE, 1).orbit_volume
+    assert EqualWidth().coordinate(_volume) == MeasureCoordinate(1)
+    assert EqualVolume().coordinate(_volume) == MeasureCoordinate(3)

@@ -49,7 +49,7 @@ methods share. Solution types belong here because they describe
 any method's machinery into scope. (The retired ``GeometrySpec``
 carrier lived here for the same reason on the *input* side; Phase F.3
 deleted it in favour of the geometry-layer
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`,
+:class:`~orpheus.geometry.domain.Domain`,
 which every reference solver now consumes directly.)
 
 Why this is **not** a Protocol

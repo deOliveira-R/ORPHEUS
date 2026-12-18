@@ -99,7 +99,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
@@ -268,7 +268,7 @@ def _build_slab():
     fuel = get_mixture("A", "2g")
     mod = get_mixture("B", "2g")
     nx = 16
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx // 2)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)

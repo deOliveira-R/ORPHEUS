@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import functools
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Protocol, assert_never, runtime_checkable
 
@@ -45,7 +45,12 @@ _N2N_MULTIPLICITY = float(N2N_MULTIPLICITY)
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.region_partition import Box, Level, LevelCuts, RegionPartition, Unbounded
+from orpheus.geometry import Domain
+from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.face import Face
+from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+from orpheus.values.content import FrozenMapping
+from orpheus.values.scalars import parse_positions, parse_positive_real
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.mesh import Mesh1D
 from orpheus.transport.boundary_conditions import (
@@ -75,7 +80,7 @@ from orpheus.transport.method import Mesh1DMethodMesh
 
 @runtime_checkable
 class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
-    """Geometry interface for Monte Carlo delta-tracking.
+    """What the walk reads of a geometry that is not a domain: a point locator on the periodic unit cell.
 
     Implementations must provide:
     - ``material_id_at(x, y)`` — return the material ID at position (x, y), for a point in the closed pitch box
@@ -83,7 +88,8 @@ class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
 
     The delta-tracking algorithm only needs the material at the collision
     point, not distance-to-surface. This makes the interface simple and
-    extensible to future CSG implementations.
+    extensible to future CSG implementations. A :class:`~orpheus.geometry.domain.Domain` on the pitch box needs no
+    implementation of it: the walk reads its :meth:`~orpheus.geometry.domain.Domain.material_at`.
     """
 
     @property
@@ -102,119 +108,76 @@ class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
         ...
 
 
-@dataclass(frozen=True)
-class ConcentricPinCell:  # concept: locate | role: weld | kind: set | welded: locate, regions, mesh
-    """Concentric cylindrical pin cell in a square lattice.
+def _cell_domain(
+    partition: RegionPartition, mat_ids: Sequence[int], pitch: float,
+) -> Domain:
+    """The domain of a periodic square unit cell: the pitch box in the plane :math:`xy` (a Cartesian 2-D orbit space), a
+    translation deck on each of its four faces, the regions of ``partition`` coloured by ``mat_ids``."""
+    roles = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
+    return Domain(orbit_space_of(CoordSystem.CARTESIAN, 2), partition, tuple(mat_ids), roles)
 
-    Parameters
-    ----------
-    radii : outer radius of each annular region (innermost first).
-    mat_ids : material ID for each annulus (same length as radii, which a ``ValueError`` at construction enforces).
-        Regions outside the outermost radius get the last material ID.
-    pitch : side length of the square unit cell (cm).
 
-    The cell is immutable and stores its two sequences as tuples: its partition of the pitch box is read from ``radii`` and
-    ``pitch`` once, so a field changed afterwards would leave two sources of truth. The radii increase strictly from a positive
-    first one (the partition refuses others with a ``ValueError``, at construction).
+def slab_pin_cell(boundaries: Sequence[float], mat_ids: Sequence[int], pitch: float) -> Domain:
+    """A 1-D slab embedded in the periodic square cell :math:`[0, p]^2`, material from :math:`x` alone.
+
+    ``boundaries`` are the :math:`x` separating regions; ``mat_ids`` has one more entry than ``boundaries``. An interface
+    point reads the lower region. The two ends of the slab factor are the box edges.
     """
-
-    radii: Sequence[float]
-    mat_ids: Sequence[int]
-    pitch: float
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "radii", tuple(self.radii))
-        object.__setattr__(self, "mat_ids", tuple(self.mat_ids))
-        if len(self.radii) != len(self.mat_ids):
-            raise ValueError(
-                f"a pin cell has one material per annulus: {len(self.radii)} radii and {len(self.mat_ids)} material ids"
-            )
-        self._partition  # built here, so that a cell that cannot be partitioned is refused at construction
-
-    @functools.cached_property
-    def _partition(self) -> RegionPartition:
-        """The pitch box cut into annuli about its centre; the last radius is not a cut (it is the box), so a corner beyond it
-        reads the outermost region."""
-        centre = self.pitch / 2.0
-        return RegionPartition.shells((0, 1), (centre, centre), tuple(float(r) for r in self.radii[:-1]), _pitch_box(self.pitch))
-
-    def material_id_at(self, x: float, y: float) -> int:
-        """Return material ID at (x, y) based on distance from pin center (an interface point reads the inner region).
-
-        Raises ``ValueError`` for a point outside the closed pitch box.
-        """
-        return self.mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))]
-
-    @classmethod
-    def default_pwr(cls, pitch: float = 3.6) -> ConcentricPinCell:
-        """Default PWR geometry matching the original MATLAB layout.
-
-        Fuel:  r ≤ 0.9 cm  (material 2)
-        Clad:  0.9 < r ≤ 1.1 cm  (material 1)
-        Cool:  r > 1.1 cm  (material 0)
-        """
-        return cls(
-            radii=[0.9, 1.1, pitch / np.sqrt(np.pi)],
-            mat_ids=[2, 1, 0],
-            pitch=pitch,
+    boundaries = tuple(float(b) for b in parse_positions(boundaries, "slab_pin_cell.boundaries"))
+    mat_ids = tuple(mat_ids)
+    pitch = parse_positive_real(pitch, "slab_pin_cell", "pitch")
+    if len(mat_ids) != len(boundaries) + 1:
+        raise ValueError(
+            f"a slab has one material per region, one more than its boundaries: "
+            f"{len(boundaries)} boundaries and {len(mat_ids)} material ids"
         )
+    box = _pitch_box(pitch)
+    return _cell_domain(
+        RegionPartition((LevelCuts(Level.axis(0), boundaries, Bounded(0.0), Bounded(float(pitch))),), box), mat_ids, pitch,
+    )
 
 
-@dataclass(frozen=True, eq=False)
-class SlabPinCell:  # concept: locate | role: weld | kind: set | welded: locate, regions, mesh
-    """1D slab geometry embedded in a 2D square cell (for MATLAB compatibility).
+def concentric_pin_cell(radii: Sequence[float], mat_ids: Sequence[int], pitch: float) -> Domain:
+    """Concentric annuli about the centre of the periodic square cell :math:`[0, p]^2`.
 
-    Determines material based on x-coordinate only. Matches the original
-    MATLAB monteCarloPWR.m hard-coded regions.
-
-    Parameters
-    ----------
-    boundaries : list of x-coordinates separating regions.
-    mat_ids : material ID for each region (len = len(boundaries) + 1, which a ``ValueError`` at construction enforces).
-        mat_ids[0] is for x <= boundaries[0], mat_ids[-1] for x > boundaries[-1].
-    pitch : unit cell side length (cm).
-
-    The cell is immutable and stores its two sequences as tuples: its partition of the pitch box is read from ``boundaries`` and
-    ``pitch`` once, so a field changed afterwards would leave two sources of truth. The boundaries increase strictly (the
-    partition refuses others with a ``ValueError``, at construction).
+    ``radii`` are the outer radii of the annuli, innermost first, and ``mat_ids`` has one entry per annulus. The last radius is
+    not a cut (it is the box), so a corner beyond it reads the outermost region.
     """
-
-    boundaries: Sequence[float]
-    mat_ids: Sequence[int]
-    pitch: float
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "boundaries", tuple(self.boundaries))
-        object.__setattr__(self, "mat_ids", tuple(self.mat_ids))
-        if len(self.mat_ids) != len(self.boundaries) + 1:
-            raise ValueError(
-                f"a slab has one material per region, one more than its boundaries: "
-                f"{len(self.boundaries)} boundaries and {len(self.mat_ids)} material ids"
-            )
-        self._partition  # built here, so that a cell that cannot be partitioned is refused at construction
-
-    @functools.cached_property
-    def _partition(self) -> RegionPartition:
-        """The pitch box cut along x at the boundaries, both ends unbounded."""
-        return RegionPartition(
-            (LevelCuts(Level.axis(0), tuple(float(b) for b in self.boundaries), Unbounded(), Unbounded()),), _pitch_box(self.pitch),
+    radii = tuple(float(r) for r in parse_positions(radii, "concentric_pin_cell.radii"))
+    mat_ids = tuple(mat_ids)
+    pitch = parse_positive_real(pitch, "concentric_pin_cell", "pitch")
+    if len(radii) != len(mat_ids):
+        raise ValueError(
+            f"a pin cell has one material per annulus: {len(radii)} radii and {len(mat_ids)} material ids"
         )
+    centre = pitch / 2.0
+    return _cell_domain(
+        RegionPartition.shells((0, 1), (centre, centre), tuple(float(r) for r in radii[:-1]), _pitch_box(pitch)), mat_ids, pitch,
+    )
 
-    def material_id_at(self, x: float, y: float) -> int:
-        """Return the material ID at (x, y) from x alone (an interface point reads the lower region).
 
-        Raises ``ValueError`` for a point outside the closed pitch box.
-        """
-        return self.mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))]
+def default_slab_pin_cell(pitch: float = 3.6) -> Domain:
+    """Original MATLAB slab geometry: cool|clad|fuel|clad|cool."""
+    return slab_pin_cell([0.7, 0.9, 2.7, 2.9], [0, 1, 2, 1, 0], pitch)
 
-    @classmethod
-    def default_pwr(cls, pitch: float = 3.6) -> SlabPinCell:
-        """Original MATLAB slab geometry: cool|clad|fuel|clad|cool."""
-        return cls(
-            boundaries=[0.7, 0.9, 2.7, 2.9],
-            mat_ids=[0, 1, 2, 1, 0],
-            pitch=pitch,
-        )
+
+def default_concentric_pin_cell(pitch: float = 3.6) -> Domain:
+    """Default PWR geometry matching the original MATLAB layout.
+
+    Fuel:  r ≤ 0.9 cm  (material 2)
+    Clad:  0.9 < r ≤ 1.1 cm  (material 1)
+    Cool:  r > 1.1 cm  (material 0)
+    """
+    return concentric_pin_cell([0.9, 1.1, pitch / np.sqrt(np.pi)], [2, 1, 0], pitch)
+
+
+def _pitch_of(domain: Domain) -> float:
+    """The pitch of a domain that is a periodic square cell: its box is :math:`[0, p]^2`."""
+    box = domain.box
+    p = box.upper[0]
+    if box.dimension != 2 or box.lower != (0.0, 0.0) or box.upper[1] != p:
+        raise ValueError(f"MC samples a periodic square cell [0, p]^2, got the box {box.lower!r} to {box.upper!r}")
+    return float(p)
 
 
 def _pitch_box(pitch: float) -> Box:
@@ -610,7 +573,8 @@ def _precompute_xs(materials: dict[int, Mixture]) -> _PrecomputedXS:
 def _random_walk(
     bank: NeutronBank,
     i_n: int,
-    geom: MCGeometry,
+    pitch: float,
+    material_id_at: Callable[[float, float], int],
     materials: dict[int, Mixture],
     xs: _PrecomputedXS,
     rng: np.random.Generator,
@@ -620,7 +584,6 @@ def _random_walk(
     ig = bank.group[i_n]
     nx_, ny_ = bank.x[i_n], bank.y[i_n]
     w = bank.weight[i_n]
-    pitch = geom.pitch
     virtual_collision = False
 
     while True:
@@ -637,7 +600,7 @@ def _random_walk(
         nx_ = nx_ % pitch
         ny_ = ny_ % pitch
 
-        mat_id = geom.material_id_at(nx_, ny_)
+        mat_id = material_id_at(nx_, ny_)
         mat = materials[mat_id]
 
         sig_a = mat.SigF[ig] + mat.SigC[ig] + mat.SigL[ig]
@@ -739,7 +702,7 @@ class MCParams:  # concept: hub | role: weld | kind: element | welded: hub, stra
     n_active: int = 2000         # active cycles (tally accumulation)
     pitch: float = 3.6           # unit cell side length (cm)
     seed: int | None = None      # Rng seed (None = random)
-    geometry: MCGeometry | None = None  # None → use default slab geometry
+    geometry: Domain | MCMesh | None = None  # None → use the default slab cell
 
 
 @dataclass
@@ -786,8 +749,18 @@ def solve_monte_carlo(
 
     geom = params.geometry
     if geom is None:
-        geom = SlabPinCell.default_pwr(params.pitch)
-    pitch = geom.pitch
+        geom = default_slab_pin_cell(params.pitch)
+    if isinstance(geom, Domain):
+        pitch = _pitch_of(geom)
+        # The walk wraps every point into [0, pitch) before it asks, so the box admission of ``Domain.material_at`` (about 20 us a call,
+        # an array verb) has nothing to refuse: the colouring is read straight off the regions (about 1.5 us), as the retired locators did.
+        regions, colours = geom.regions, geom.materials
+
+        def material_id_at(x: float, y: float) -> int:
+            return int(colours[regions.locate_point((x, y))])
+    else:
+        pitch = geom.pitch
+        material_id_at = geom.material_id_at
 
     # Precompute cross-section data
     xs = _precompute_xs(materials)
@@ -812,7 +785,7 @@ def solve_monte_carlo(
 
         # Transport all neutrons
         for i_n in range(bank.n):
-            _random_walk(bank, i_n, geom, materials, xs, rng, tally)
+            _random_walk(bank, i_n, pitch, material_id_at, materials, xs, rng, tally)
 
         # Population control
         _russian_roulette(bank, weight0, rng)

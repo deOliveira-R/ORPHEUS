@@ -42,7 +42,7 @@ from typing import Any, assert_type, cast
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.operators.fission import FissionOperator
 from orpheus.sn.problem import SNProblem
@@ -94,24 +94,14 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _slab_mesh(nx: int = 5, n_ord: int = 4, ng: int = 2) -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere_mesh(nx: int = 5, n_ord: int = 4, ng: int = 2) -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))

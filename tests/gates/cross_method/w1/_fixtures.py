@@ -20,7 +20,8 @@ import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.interval_domain import interval_domain_from_thicknesses
 from orpheus.geometry.deck import DeckTransformation, MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.mesh.axis import roles_of_axes
@@ -175,8 +176,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
     m0, m1, mix_note = _sn_mixtures(ng)
     table = _sn_table()
     if kind == "slab":
-        geometry = StructuredGeometry.from_thicknesses(
-            coord=CoordSystem.CARTESIAN, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), face_roles=(MirrorDeck(), 1))
+        geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): 1})
         mesh = Mesher(geometry).partition(_regions(SLAB_REGION_CELLS)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=GAUSS_LEGENDRE_ORDER)
         qn = f"Quadrature.gauss_legendre(n_ordinates={GAUSS_LEGENDRE_ORDER})"
@@ -184,8 +184,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
         note = f"slab, thicknesses {SLAB_THICKNESSES}, faces (MirrorDeck, tag 1 vacuum)"
     elif kind in ("sphere", "cylinder"):
         coord = CoordSystem.SPHERICAL if kind == "sphere" else CoordSystem.CYLINDRICAL
-        geometry = StructuredGeometry.from_thicknesses(
-            coord=coord, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), face_roles=(0,))
+        geometry = interval_domain_from_thicknesses(coord, SLAB_THICKNESSES, (0, 1, 0), (0,))
         mesh = Mesher(geometry).partition(_regions(SLAB_REGION_CELLS)).mesh
         if kind == "sphere":
             quad = Quadrature.gauss_legendre(n_ordinates=GAUSS_LEGENDRE_ORDER)
@@ -224,7 +223,7 @@ def diffusion_problem(ng: int) -> tuple[DiffusionMesh, DiffusionSolver, str]:
     # The body of ``_het_mesh(WallCondition.vacuum(), WallCondition.white(0.3))`` (tests/gates/diffusion/test_solver.py:101),
     # with the cell edges of this harness in place of the gate's 1 / 2 / 1 cells.
     (role_left, role_right), conditions = declare_sides(WallCondition.vacuum(), WallCondition.white(WHITE_ALBEDO))
-    geometry = StructuredGeometry.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=role_left, right=role_right)
+    geometry = Domain.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=role_left, right=role_right)
     mesh = Mesher(geometry).partition(tuple(CellEdges(np.array(e)) for e in DIFFUSION_CELL_EDGES)).mesh
     if ng == 2:
         mats, note = _het_materials(), "_het_materials() (_fuel_2g, _reflector_2g)"

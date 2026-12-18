@@ -12,7 +12,7 @@ Mesh construction from geometry
 -------------------------------
 
 A :class:`Mesh1D` is built by a :class:`~orpheus.mesh.mesher.Mesher`: load a
-:class:`~orpheus.geometry.StructuredGeometry`, partition it by interval rules
+:class:`~orpheus.geometry.domain.Domain`, partition it by interval rules
 (:mod:`orpheus.mesh.partition`), read the mesh::
 
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(8)).mesh
@@ -73,7 +73,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 
     The general constructor takes exactly what a 1-D discretisation is. A
     mesh is normally built by a :class:`~orpheus.mesh.mesher.Mesher` from a
-    :class:`~orpheus.geometry.StructuredGeometry` and interval rules; the
+    :class:`~orpheus.geometry.domain.Domain` and interval rules; the
     constructor is what the mesher, a relabelling or a refinement calls.
 
     Parameters
@@ -541,7 +541,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 
     @property
     def volumes(self) -> np.ndarray:
-        """Cell volumes, shape (Nx, Ny): the first axis' cell measures of the orbit space ``coord`` poses, times the second axis' widths."""
+        """Cell volumes of shape ``(Nx, Ny)``: the first axis' cell measures of the orbit space ``coord`` poses, times the second axis' widths."""
         return orbit_space_of(self.coord, 2).orbit_volume.cell_measures(self.edges_x)[:, np.newaxis] * np.diff(self.edges_y)[np.newaxis, :]
 
     @property

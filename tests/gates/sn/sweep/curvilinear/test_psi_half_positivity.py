@@ -103,7 +103,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -134,7 +134,7 @@ def _heterogeneous_2g_cylinder(n_phi: int, *, n_mu: int = 4, nx: int = 12):
     a homogeneous or 1-group fixture would null exactly the terms the
     angular recurrence redistributes (`vv-principles` #3/#4).
     """
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, 1.0, 2.0), (0, 1), outer=0,
     )).partition(CellsByCount.uniform_width(nx // 2)).mesh
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)

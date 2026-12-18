@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations import get
-from orpheus.mc.solver import MCParams, SlabPinCell, ConcentricPinCell, solve_monte_carlo
+from orpheus.mc.solver import MCParams, solve_monte_carlo, concentric_pin_cell, slab_pin_cell
 
 # L2 MC convergence tests (L2-MC-001..003 in docstrings).
 pytestmark = [
@@ -37,7 +37,7 @@ def test_sigma_scales_with_sqrt_n():
     """
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
 
     n_active_values = [100, 400, 1600]
     sigmas = []
@@ -83,7 +83,7 @@ def test_bias_decreases_with_histories():
     radii, mat_ids = gp["radii"], gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = ConcentricPinCell(radii=radii, mat_ids=mat_ids, pitch=pitch)
+    geom = concentric_pin_cell(radii, mat_ids, pitch)
 
     n_neutrons_values = [50, 200, 800]
     biases = []
@@ -120,7 +120,7 @@ def test_inactive_cycles_reduce_bias():
     radii, mat_ids = gp["radii"], gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = ConcentricPinCell(radii=radii, mat_ids=mat_ids, pitch=pitch)
+    geom = concentric_pin_cell(radii, mat_ids, pitch)
 
     n_inactive_values = [0, 50, 200]
     biases = []

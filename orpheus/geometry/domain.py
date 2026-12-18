@@ -177,7 +177,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         translation whose opposite face carries no translation are a :class:`~orpheus.geometry.deck.DeckError`.
     """
 
-    quotient: Quotient
+    quotient: FlatQuotient
     regions: RegionPartition
     materials: tuple[int, ...]
     roles: FrozenMapping[Face, FaceRole]
@@ -191,6 +191,8 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
                 f"of a group acting on physical space (a slab is R^3 by its slab group, never R^1 by the trivial one, so one "
                 f"domain has one spelling)"
             )
+        if not isinstance(self.quotient, FlatQuotient):  # narrows the type: only a flat orbit space has an orbit volume and an angular chart (the trivial quotient of R^3 has neither)
+            raise TypeError(f"Domain.quotient is a FlatQuotient (the orbit space of a group acting on R^3), got {type(self.quotient).__name__}")
         if not isinstance(self.regions, RegionPartition):
             raise TypeError(f"Domain.regions is a RegionPartition, got {type(self.regions).__name__}")
         section = self.quotient.section
@@ -428,7 +430,8 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
     @classmethod
     def wigner_seitz_pin_cell(cls, *, r_fuel: float = 0.9, r_clad: float = 1.1, pitch: float = 3.6) -> "Domain":
         r"""The Wigner–Seitz cylinder of a square pin cell: radius :math:`\mathrm{pitch}/\sqrt\pi`, fuel 2, clad 1, coolant 0,
-        outer face tag 0."""
+        outer face tag 0. The tag declares the wall and does not hold it: the model binds it to a white wall
+        (:meth:`~orpheus.transport.boundary_conditions.WallCondition.white`), which a geometry cannot hold."""
         r_cell = float(parse_positive_real(pitch, "Domain.wigner_seitz_pin_cell", "pitch") / np.sqrt(np.pi))
         radii = (parse_positive_real(r_fuel, "Domain.wigner_seitz_pin_cell", "r_fuel"),
                  parse_positive_real(r_clad, "Domain.wigner_seitz_pin_cell", "r_clad"))
@@ -460,7 +463,7 @@ _LOW, _HIGH = Face(0, -1), Face(0, +1)
 
 
 def _once(values: object) -> object:
-    """An iterator read once into a tuple at the factory's edge, as ``StructuredGeometry``'s factories accept one; any other
+    """An iterator read once into a tuple at the factory's edge, as every factory accepts one; any other
     value passes to its parser unchanged, so a mapping or a set is still refused there and not read as its keys."""
     return tuple(values) if isinstance(values, Iterator) else values
 
@@ -470,7 +473,7 @@ def _radial_roles(outer: FaceRole, inner: FaceRole | None) -> dict[Face, FaceRol
     return {_HIGH: outer} if inner is None else {_LOW: inner, _HIGH: outer}
 
 
-def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[Quotient, RegionPartition]:
+def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[FlatQuotient, RegionPartition]:
     """The orbit space of a 1-D coordinate word and the partition of its breakpoints (at least two, strictly increasing)."""
     quotient = orbit_space_of(coord, 1)
     parsed = tuple(float(b) for b in parse_positions(_once(breakpoints), "Domain.breakpoints"))

@@ -170,7 +170,7 @@ from typing import TYPE_CHECKING, Any, Iterator
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellEdges, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import loss_representation as _loss_representation
@@ -379,7 +379,7 @@ def _slab(nx: int, *, n_ord: int = 8) -> SNProblem:
     """
     edges = _stretched_edges(4.0, nx, ratio=1.01)
     split = nx // 2   # the fuel | moderator interface is the edge between the halves
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (edges[0], edges[split], edges[-1]), (0, 1),
         left=MirrorDeck(), right=0,
     )

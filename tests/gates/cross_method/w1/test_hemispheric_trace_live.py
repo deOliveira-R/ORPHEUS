@@ -60,7 +60,7 @@ def _diffusion_meshes():
     yield "slab", fx.diffusion_problem(2)[0]
     for coord in (fx.CoordSystem.SPHERICAL, fx.CoordSystem.CYLINDRICAL):
         (role,), conditions = fx.declare_sides(fx.WallCondition.white(fx.WHITE_ALBEDO))
-        geometry = fx.StructuredGeometry.from_thicknesses(coord=coord, thicknesses=(0.5, 2.5, 2.0), mat_ids=(0, 1, 0), face_roles=(role,))
+        geometry = fx.interval_domain_from_thicknesses(coord, (0.5, 2.5, 2.0), (0, 1, 0), (role,))
         mesh = fx.Mesher(geometry).partition(tuple(fx.CellEdges(np.array(e)) for e in fx.DIFFUSION_CELL_EDGES)).mesh
         yield coord.name.lower(), DiffusionMesh(mesh, fx._het_materials(), boundary_conditions=conditions)
 

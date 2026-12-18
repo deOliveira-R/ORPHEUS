@@ -44,10 +44,7 @@ pytestmark = pytest.mark.verifies(
     "chi-sampling",
 )
 from orpheus.data.macro_xs.synthetic import get_xs, get_mixture
-from orpheus.mc.solver import (
-    MCParams, SlabPinCell, ConcentricPinCell, MCMesh,
-    solve_monte_carlo,
-)
+from orpheus.mc.solver import (MCParams, MCMesh, solve_monte_carlo, slab_pin_cell, concentric_pin_cell)
 
 
 # =====================================================================
@@ -349,7 +346,7 @@ def test_2g_flux_ratio_homogeneous():
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=500,
         seed=42, geometry=geom,
@@ -436,7 +433,7 @@ def test_flux_per_lethargy_nonnegative():
     eg = np.logspace(7, -3, mix.ng + 1)
     mix = replace(mix, eg=eg)
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=100, n_inactive=20, n_active=100,
         seed=7, geometry=geom,
@@ -469,7 +466,7 @@ def test_seed_reproducibility():
     """
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
 
     results = []
     for _ in range(2):
@@ -504,7 +501,7 @@ def test_different_seeds_differ():
     """
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
 
     keffs = []
     for seed in [42, 43]:
@@ -538,7 +535,7 @@ def test_4g_homogeneous_fast():
     case = get("mc_cyl1D_4eg_1rg")
     mix = next(iter(case.materials.values()))
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=200,
         seed=42, geometry=geom,
@@ -660,7 +657,7 @@ def test_splitting_copy_count():
 
 
 # =====================================================================
-# L1-MC-012: MCMesh used in solver gives same keff as ConcentricPinCell
+# L1-MC-012: MCMesh used in solver gives same keff as the concentric pin cell
 # =====================================================================
 
 _REASON_547 = (
@@ -674,7 +671,7 @@ _REASON_547 = (
 @pytest.mark.slow
 @pytest.mark.l1
 def test_mcmesh_vs_concentric_keff():
-    """L1-MC-012: MCMesh and ConcentricPinCell produce consistent keff.
+    """L1-MC-012: MCMesh and the concentric pin cell produce consistent keff.
 
     Same physics, same seed, different geometry implementation.
     Any difference reveals a bug in MCMesh.material_id_at.
@@ -684,7 +681,7 @@ def test_mcmesh_vs_concentric_keff():
     (the same declaration MoC uses on that cell), which MC refuses because what it computes is a periodic square lattice cell, a torus
     wrap that no one-dimensional declaration describes. ``raises=BoundaryRefused`` makes any OTHER failure (a different exception, a
     wrong ``k``) a hard failure. The mesh is built before the first solve so the expected refusal costs nothing. The subject (the
-    ``material_id_at`` lookup against ``ConcentricPinCell``) is also gated by ``test_mcmesh_cylindrical_lookup`` while #547 stands,
+    ``material_id_at`` lookup against the concentric pin cell) is also gated by ``test_mcmesh_cylindrical_lookup`` while #547 stands,
     which carries the same mark: the lookup coverage of a CYLINDER is out until MC takes the geometry value.
     """
     case = get("mc_cyl1D_2eg_2rg")
@@ -695,15 +692,15 @@ def test_mcmesh_vs_concentric_keff():
     pitch = r_cell * np.sqrt(np.pi)
 
     # MCMesh geometry (same radii), built first: its construction is where #547's refusal is raised
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, *(float(r) for r in radii)), mat_ids, outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
     geom_mesh = MCMesh(mesh, pitch=pitch, boundary_conditions={0: WallCondition.specular(1.0)})
 
-    # ConcentricPinCell geometry
-    geom_concentric = ConcentricPinCell(radii=radii, mat_ids=mat_ids, pitch=pitch)
+    # concentric pin cell geometry
+    geom_concentric = concentric_pin_cell(radii, mat_ids, pitch)
     params1 = MCParams(
         n_neutrons=200, n_inactive=50, n_active=300,
         seed=42, geometry=geom_concentric,
@@ -787,7 +784,7 @@ def _n2n_infinite_medium():
 
 def _n2n_infinite_medium_geometry():
     # MC: single homogeneous region, no boundaries -> infinite medium.
-    return SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    return slab_pin_cell([], [0], 3.6)
 
 
 @pytest.mark.slow

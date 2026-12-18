@@ -2,12 +2,12 @@ r"""Foundation tests for the F_N moment space (math-heart class, Phase D).
 
 These are software-invariant tests on the :class:`MomentSpace` facade
 — bit-equality preservation against the function-level API,
-StructuredGeometry input acceptance, and result-type contract
+Domain input acceptance, and result-type contract
 preservation. They are NOT verification claims about the F_N method's
 accuracy: those are owned by ``test_fn_sood2003_*.py`` (which exercise
 the function-level API and are unchanged by this dispatch).
 
-Phase D consumes :class:`StructuredGeometry` directly via
+Phase D consumes :class:`Domain` directly via
 ``MomentSpace(geometry=..., materials=...)``; infinite-medium
 :math:`k_\infty` is a separate static method
 ``MomentSpace.solve_kinf(mixture)`` (no geometry needed).
@@ -78,7 +78,7 @@ def _cylinder_geometry() -> walls_of.Posed:
 
 @pytest.mark.foundation
 def test_moment_space_constructs_with_structured_geometry() -> None:
-    r"""``MomentSpace`` accepts ``StructuredGeometry`` + ``dict[int, Mixture]``."""
+    r"""``MomentSpace`` accepts ``Domain`` + ``dict[int, Mixture]``."""
     mix = _make_1g_mixture(1.0, 0.7, 0.6)
     geom = _ua10sl_geometry()
     ms = MomentSpace(**geom._asdict(), materials={0: mix})

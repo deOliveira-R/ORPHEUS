@@ -13,7 +13,7 @@ posing filtration it is posed at is its TYPE:
   2026-10-02; the theory page ``docs/theory/foundations/infinite_medium.rst``
   derives why this is exact for every question it admits);
 * :class:`GeometrySpecification` is posed on a finite geometry: the materials,
-  a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry` with its
+  a one-dimensional :class:`~orpheus.geometry.domain.Domain` with its
   face roles, a question, and the ``exterior``: for each integer tag the
   geometry's faces carry, the :class:`~orpheus.specification.exterior.WallAmplitudes`
   of the wall behind it, as plain data (below).
@@ -52,7 +52,7 @@ of the domain: it states its own response and needs no entry) or an integer
 tag (the domain ends there, and the tag names an exterior model). The
 specification binds each tag to a ``WallAmplitudes(specular, diffuse)``, the
 cone coordinates of the wall's linear part, and the binding is an exact cover:
-``exterior.keys() == geometry.tags``, so a tag without amplitudes and an entry
+``exterior.keys() ==`` the tags of ``geometry.roles``, so a tag without amplitudes and an entry
 without a tag are each refused by number, here, at construction (the late
 refusals of the reference readers moved to this door). The value is closed: a
 prescribed inflow, a combined specular-and-diffuse wall and a zero flux have no
@@ -83,7 +83,8 @@ from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import Materials
 from orpheus.geometry.extent import GeometryExtent
-from orpheus.geometry.structured_geometry import StructuredGeometry
+from orpheus.geometry.deck import tags_of
+from orpheus.geometry.domain import Domain
 from orpheus.values.content import ContentIdentity, FrozenMapping, content_digest
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, Observable, PointValue, Ratio
@@ -149,21 +150,26 @@ class GeometrySpecification(ContentIdentity):  # concept: EXT:specification | ro
     exterior:
         The wall behind each tag the geometry's faces carry, as a
         :class:`~orpheus.specification.exterior.WallAmplitudes` per integer tag: an exact cover of
-        ``geometry.tags`` (a deck-only geometry takes the empty mapping, the default). Held as a frozen
+        the tags of ``geometry.roles`` (a deck-only domain takes the empty mapping, the default). Held as a frozen
         copy, so a caller's later mutation of the mapping it passed changes nothing.
     """
 
     materials: Materials
-    geometry: StructuredGeometry
+    geometry: Domain
     question: Question
     exterior: Mapping[int, WallAmplitudes] = field(default_factory=FrozenMapping)
 
     def __post_init__(self) -> None:
         if not isinstance(self.materials, Materials):
             raise TypeError(f"GeometrySpecification: the materials are a Materials, got a {type(self.materials).__name__}")
-        if not isinstance(self.geometry, StructuredGeometry):
-            raise TypeError(f"GeometrySpecification: the geometry is a StructuredGeometry, got a {type(self.geometry).__name__}")
-        object.__setattr__(self, "materials", self.materials.restrict(set(self.geometry.mat_ids)))
+        if not isinstance(self.geometry, Domain):
+            raise TypeError(f"GeometrySpecification: the geometry is a Domain, got a {type(self.geometry).__name__}")
+        if self.geometry.box.dimension != 1:
+            raise ValueError(
+                f"GeometrySpecification: a reference specification poses a one-dimensional domain, got a box of dimension "
+                f"{self.geometry.box.dimension}"
+            )
+        object.__setattr__(self, "materials", self.materials.restrict(set(self.geometry.materials)))
         self.n_groups  # the group-count rule, read once over the materials kept, before the keys resolve
         object.__setattr__(self, "exterior", admit_exterior(self.exterior, self.geometry, owner="GeometrySpecification"))
         _admit(self)
@@ -176,12 +182,12 @@ class GeometrySpecification(ContentIdentity):  # concept: EXT:specification | ro
     @property
     def n_regions(self) -> int:
         """One region per interval of the geometry."""
-        return len(self.geometry.intervals)
+        return self.geometry.regions.count
 
     @property
     def unreadable(self) -> tuple["sympy.Symbol", ...]:
         """The azimuth on a chart with no azimuth reference (the sphere); otherwise none."""
-        return (Symbolic.phi,) if self.geometry.coord.angular_chart.azimuth_reference is None else ()
+        return (Symbolic.phi,) if self.geometry.quotient.angular_chart.azimuth_reference is None else ()
 
     def resolve_extent(self, extent: GeometryExtent) -> GeometryExtent:
         return extent.resolve(self.geometry)
@@ -267,7 +273,7 @@ def admit_observable(observable: Observable, specification: Specification) -> No
                 case InfiniteMediumSpecification():
                     raise ValueError(f"{where}: a point value names a position, and the infinite medium has none")
                 case GeometrySpecification():
-                    low, high = specification.geometry.breakpoints[0], specification.geometry.breakpoints[-1]
+                    low, high = specification.geometry.box.lower[0], specification.geometry.box.upper[0]
                     if not low <= observable.position <= high:
                         raise ValueError(
                             f"{where}: the point value's position {observable.position!r} is off the geometry "

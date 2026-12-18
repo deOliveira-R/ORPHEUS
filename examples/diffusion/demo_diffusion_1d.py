@@ -28,7 +28,8 @@ import numpy as np
 
 from orpheus.data.macro_xs.synthetic import mixture_from_diffusion_tables
 from orpheus.diffusion import ZeroFluxCondition, solve_diffusion_1d
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 
 OUTPUT = Path("results")
@@ -64,12 +65,7 @@ def main():
     # 50 cm reflector | 300 cm fuel | 50 cm reflector, dz = 5 cm.
     dz = 5.0
     n_refl, n_fuel = 10, 60
-    geometry = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(n_refl * dz, n_fuel * dz, n_refl * dz),
-        mat_ids=(0, 1, 0),
-        face_roles=(0, 0),
-    )
+    geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(n_refl * dz, n_fuel * dz, n_refl * dz), mat_ids=(0, 1, 0), roles={Face(0, -1): 0, Face(0, 1): 0})
     mesh = Mesher(geometry).partition((
         CellsByCount.uniform_width(n_refl),
         CellsByCount.uniform_width(n_fuel),

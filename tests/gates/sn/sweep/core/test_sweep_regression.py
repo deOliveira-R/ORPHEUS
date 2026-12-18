@@ -22,7 +22,7 @@ right level for a structural-bug guard now that the helpers are gone.
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.geometry.face import Face
@@ -30,12 +30,7 @@ from orpheus.geometry.face import Face
 
 def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
     """Single-region Cartesian mesh helper (replaces legacy ``homogeneous_1d``)."""
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, total_width),
-        mat_ids=(mat_id,),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.slab((0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck())
     return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import sweep_once
@@ -107,7 +102,7 @@ class TestSNProblem:
         """streaming(0)[n,i] is the RAW down-face streaming |μ_x[n]| / dx[i]
         (#240) — the diamond 2 = 1/w_DD is the scheme's, applied in the cell
         kernel, NOT baked into this geometric accessor."""
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 0.1, 0.3, 0.6), (0, 1, 2), left=MirrorDeck(), right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(4)
@@ -194,7 +189,7 @@ class TestSNProblem:
 
     def test_mesh1d_shapes(self):
         """SNProblem from Mesh1D must have rank-1 (N,) shaped mat_map and volumes."""
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             tuple(np.linspace(0, 1, 6)), (0, 1, 2, 1, 0),
             left=MirrorDeck(), right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(1)).mesh
@@ -229,7 +224,7 @@ class TestSNProblem:
 
     def test_cylindrical_requires_level_quadrature(self):
         """Cylindrical coords require a quadrature with level structure."""
-        mesh = Mesher(StructuredGeometry.cylinder(
+        mesh = Mesher(Domain.cylinder(
             (0.0, 1.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(4)
@@ -240,7 +235,7 @@ class TestSNProblem:
         """Spherical SNProblem must precompute face areas and α coefficients."""
         from orpheus.geometry import CoordSystem
 
-        mesh = Mesher(StructuredGeometry.sphere(
+        mesh = Mesher(Domain.sphere(
             (0.0, 0.5, 1.0), (0, 1), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(4)

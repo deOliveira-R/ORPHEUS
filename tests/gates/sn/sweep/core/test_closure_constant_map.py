@@ -40,7 +40,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.mesh.reduced_operator import (
     cylindrical_streaming,
@@ -114,7 +114,7 @@ def test_sphere_closure_map_matches_inline():
     surrogate's cell-independence are both exercised.
     """
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0),
+        Domain.sphere((0.0, 2.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(10)).mesh
     quad = Quadrature.gauss_legendre(8)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -139,7 +139,7 @@ def test_multilevel_cylinder_closure_map_matches_inline():
     wrong block scatter would mis-map a whole level and reds here.
     """
     mesh = Mesher(
-        StructuredGeometry.cylinder((0.0, 1.5), (0,), outer=0),
+        Domain.cylinder((0.0, 1.5), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(8)).mesh
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -183,7 +183,7 @@ def test_slab_closure_map_is_neutral():
     verified via the inline recompute (which also yields the neutral
     values for slab) AND an explicit literal so a non-zero leak reds.
     """
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(5)).mesh
     quad = Quadrature.gauss_legendre(4)

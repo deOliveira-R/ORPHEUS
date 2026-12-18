@@ -38,7 +38,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -106,12 +106,7 @@ def _vacuum_xy_2d_with_scatter(nx: int = 4, ny: int = 4) -> SNProblem:
 
 def _slab_homogeneous_2g(nx: int = 4) -> SNProblem:
     r"""1-D slab counterpart for the 2-D-reflective-y reduction test."""
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))

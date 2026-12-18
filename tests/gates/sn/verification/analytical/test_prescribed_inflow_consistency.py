@@ -51,7 +51,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-from orpheus.geometry import MirrorDeck, StructuredGeometry
+from orpheus.geometry import Domain, MirrorDeck
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.geometry.coord import CoordSystem
 from orpheus.numerics.iteration import SourceIteration
@@ -170,7 +170,7 @@ def test_prescribed_inflow_consistency_si_jacobi_gs_krylov(config: str):
 
     if config == "slab_1d":
         quad = Quadrature.gauss_legendre(n_ordinates=8)
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 2.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(20)).mesh
         run_gs = False

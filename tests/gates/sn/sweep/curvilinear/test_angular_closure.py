@@ -540,13 +540,13 @@ class TestMintedScanConstants:
 
     @staticmethod
     def _mm_cylinder():
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
         from orpheus.numerics.quadrature import Quadrature
         from orpheus.sn.problem import SNProblem
         from tests.gates.sn._test_helpers import placeholder_materials
 
-        mesh = Mesher(StructuredGeometry.cylinder(
+        mesh = Mesher(Domain.cylinder(
             (0.01, 2.0), (0,), inner=0, outer=1,
         )).partition(CellsByCount.uniform_width(8)).mesh
         quad = Quadrature.folded_product(n_mu=4, n_phi=6)

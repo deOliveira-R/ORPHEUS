@@ -47,7 +47,7 @@ G0A = ME + "test_every_static_rows_control_is_found_and_a_clean_module_reads_zer
 # One row per row of section 1 of the specification except DW11 (gated by its own runtime gate).
 ROW_IDS = {"DW1", "DW2a", "DW2b", "DW3a", "DW3b", "DW3c", "DW4", "DW5", "DW6", "DW7", "DW8", "DW9", "DW10", "DW12"}
 CLEAN = "def f():\n    return 0\n"
-DELETED_NAMES = {"SubgroupOfO3", "StructuredGeometry", "Chart", "Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"}
+DELETED_NAMES = {"SubgroupOfO3", "Domain", "Chart", "Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"}
 ALLOWED_ORPHEUS = {
     ("orpheus", None),
     ("orpheus.geometry.manifold", "RealSpace"),

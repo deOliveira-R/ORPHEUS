@@ -40,7 +40,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation, ZeroMap
 from orpheus.numerics.elementary_operators import PermutationOperator
@@ -274,7 +274,7 @@ def test_1d_cartesian_vacuum_right_is_the_zero_map(quad_1d):
     RE-POSED at **B3.2** from "zeros only the inflow rows, passes the rest
     through" — see the 2-D sibling for why the pass-through claim retired.
     """
-    geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)
+    geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(8)).mesh
     sn = SNProblem(mesh, quad_1d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
@@ -305,7 +305,7 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
     code ever read) are retired, dict misses fail loud below.
     """
     slab = SNProblem(
-        Mesher(StructuredGeometry.slab(
+        Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(4)).mesh,
         quad_1d, placeholder_materials(),
@@ -317,13 +317,13 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
         quad_2d, placeholder_materials(), boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
     )
     sphere = SNProblem(
-        Mesher(StructuredGeometry.sphere(
+        Mesher(Domain.sphere(
             (0.1, 1.0), (0,), inner=1, outer=1,
         )).partition(CellsByCount.uniform_width(5)).mesh,
         quad_1d, placeholder_materials(), boundary_conditions=_REFLECTING_CURVED,
     )
     cylinder = SNProblem(
-        Mesher(StructuredGeometry.cylinder(
+        Mesher(Domain.cylinder(
             (0.1, 1.0), (0,), inner=1, outer=1,
         )).partition(CellsByCount.uniform_width(5)).mesh,
         Quadrature.folded_product(n_mu=4, n_phi=8), placeholder_materials(), boundary_conditions=_REFLECTING_CURVED,
@@ -349,7 +349,7 @@ def test_bc_dict_misses_and_retired_attributes_fail_loud(quad_1d):
     cycle).
     """
     slab = SNProblem(
-        Mesher(StructuredGeometry.slab(
+        Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(4)).mesh,
         quad_1d, placeholder_materials(),
@@ -383,7 +383,7 @@ def test_1d_spherical_vacuum_routes_through_realizer(quad_1d):
     Cartesian ones — is what this test is for and it is unchanged; only the
     object at the end of that path moved.
     """
-    geom = StructuredGeometry.sphere((0.1, 1.0), (0,), inner=1, outer=0)
+    geom = Domain.sphere((0.1, 1.0), (0,), inner=1, outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
     sn = SNProblem(mesh, quad_1d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # Realizer path: the entry is the realized 1-arg op — since B3.2 the honest
@@ -432,7 +432,7 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     restricted, with the partner map from the independent geometric
     reference (§7d.3).
     """
-    geom = StructuredGeometry.cylinder(
+    geom = Domain.cylinder(
         (0.1, 1.0), (0,), inner=1, outer=1,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
@@ -491,4 +491,4 @@ def test_a_half_declared_translation_pair_is_refused():
     from orpheus.geometry.deck import DeckError
 
     with pytest.raises(DeckError, match="partner"):
-        StructuredGeometry.slab((0.0, 1.0), (0,), left=TranslationDeck(), right=MirrorDeck())
+        Domain.slab((0.0, 1.0), (0,), left=TranslationDeck(), right=MirrorDeck())

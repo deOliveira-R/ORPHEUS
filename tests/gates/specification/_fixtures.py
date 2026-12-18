@@ -13,9 +13,10 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from orpheus.data.cells import CellCoefficient, Channel
+from orpheus.geometry.deck import tags_of
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import Materials
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.specification.exterior import WallAmplitudes
 
 
@@ -75,30 +76,30 @@ def two_materials() -> Materials:
     return Materials({0: fuel(), 1: moderator()})
 
 
-def slab2(mat_ids: tuple[int, int] = (0, 1)) -> StructuredGeometry:
+def slab2(mat_ids: tuple[int, int] = (0, 1)) -> Domain:
     """A 2-interval slab, reflective | vacuum."""
-    return StructuredGeometry.slab((0.0, 1.0, 3.0), mat_ids, left=MirrorDeck(), right=0)
+    return Domain.slab((0.0, 1.0, 3.0), mat_ids, left=MirrorDeck(), right=0)
 
 
-def body(coord: CoordSystem, mat_ids: tuple[int, ...] = (0, 1)) -> StructuredGeometry:
+def body(coord: CoordSystem, mat_ids: tuple[int, ...] = (0, 1)) -> Domain:
     """A 2-interval solid body in ``coord`` (a slab gets reflective | vacuum)."""
     breakpoints = (0.0, 1.0, 3.0)
     if coord is CoordSystem.CARTESIAN:
-        return StructuredGeometry.slab(breakpoints, mat_ids, left=MirrorDeck(), right=0)
+        return Domain.slab(breakpoints, mat_ids, left=MirrorDeck(), right=0)
     if coord is CoordSystem.CYLINDRICAL:
-        return StructuredGeometry.cylinder(breakpoints, mat_ids, outer=0)
-    return StructuredGeometry.sphere(breakpoints, mat_ids, outer=0)
+        return Domain.cylinder(breakpoints, mat_ids, outer=0)
+    return Domain.sphere(breakpoints, mat_ids, outer=0)
 
 
-def vacuum_exterior(geometry: StructuredGeometry) -> dict[int, WallAmplitudes]:
+def vacuum_exterior(geometry: Domain) -> dict[int, WallAmplitudes]:
     """The exterior that puts vacuum behind every tag the geometry's faces carry (the exact cover; ``{}`` for a deck-only one).
 
     Every fixture of these gates is bare unless a row states another wall: the geometry says which faces share a tag
     and never what the wall is, so a row that does not care binds the tags to nothing returned."""
-    return {tag: WallAmplitudes.VACUUM for tag in sorted(geometry.tags)}
+    return {tag: WallAmplitudes.VACUUM for tag in sorted(tags_of(geometry.roles.values()))}
 
 
-def slab3_repeated() -> StructuredGeometry:
+def slab3_repeated() -> Domain:
     """Three intervals over two distinct materials, ``mat_ids (1, 0, 1)`` (qa F1): a
     row that counts ``len(set(mat_ids))`` instead of the intervals reads 2, not 3."""
-    return StructuredGeometry.slab((0.0, 1.0, 2.5, 3.0), (1, 0, 1), left=0, right=0)
+    return Domain.slab((0.0, 1.0, 2.5, 3.0), (1, 0, 1), left=0, right=0)

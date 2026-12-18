@@ -336,7 +336,7 @@ from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import Mixture, compute_macro_xs
 from orpheus.data.micro_xs import load_isotope
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.mesh import Mesh2D
 from orpheus.numerics.convergence import ConvergenceWarning
@@ -428,12 +428,7 @@ _LIBRARY_N2N = {2: _FUEL, 0: _MOD_N2N}
 
 def _slab(role: FaceRole) -> Mesh1D:
     """moderator | fuel | moderator, 20 cells."""
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(2.0, 6.0, 2.0),
-        mat_ids=(0, 2, 0),
-        face_roles=(role, role),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(2.0, 6.0, 2.0), mat_ids=(0, 2, 0), roles={Face(0, -1): role, Face(0, 1): role})
     return Mesher(geom).partition((
         CellsByCount.uniform_volume(6),
         CellsByCount.uniform_volume(8),
@@ -1579,12 +1574,7 @@ def be_library() -> dict[int, Mixture]:
 @pytest.fixture(scope="module")
 def be_mesh() -> Mesh1D:
     """The #426 §0 fixture verbatim: Be | U-235 metal | Be, vacuum."""
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(3.0, 4.0, 3.0),
-        mat_ids=(1, 0, 1),
-        face_roles=(1, 1),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(3.0, 4.0, 3.0), mat_ids=(1, 0, 1), roles={Face(0, -1): 1, Face(0, 1): 1})
     return Mesher(geom).partition((
         CellsByCount.uniform_volume(12),
         CellsByCount.uniform_volume(16),

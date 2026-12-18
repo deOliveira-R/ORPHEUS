@@ -106,7 +106,7 @@ from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.homogeneous.solver import solve_homogeneous_infinite
 from orpheus.numerics.quadrature import Quadrature
@@ -180,7 +180,7 @@ def _heterogeneous_slab(n_cells_per_zone: int = 4, half_width: float = 2.0) -> M
     The material boundary at ``x = w`` is what makes the reversal thread
     through a per-cell, per-material in-scatter loop (heterogeneous).
     """
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, half_width, 2.0 * half_width), (0, 1),
         left=MirrorDeck(), right=MirrorDeck(),
     )
@@ -292,7 +292,7 @@ class TestSNFixedSourcePermutation:
         # Homogeneous slab, vacuum on both faces. Uniform isotropic source,
         # group-flat so it is invariant under the group reversal.
         mesh = Mesher(
-            StructuredGeometry.slab((0.0, 4.0), (0,), left=0, right=0),
+            Domain.slab((0.0, 4.0), (0,), left=0, right=0),
         ).partition(CellsByCount.uniform_width(8)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         n_cells = 8

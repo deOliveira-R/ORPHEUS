@@ -20,7 +20,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.diffusion import DiffusionMesh, solve_diffusion_1d
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesher
@@ -47,7 +47,7 @@ def _keff(hub: DiffusionMesh) -> float:
 
 def test_a_sigma_variant_hub_reaches_the_diffusion_removal_term() -> None:
     mats = {0: get_mixture("A", "2g")}
-    geometry = StructuredGeometry.slab((0.0, 4.0), (0,), left=MirrorDeck(), right=0)
+    geometry = Domain.slab((0.0, 4.0), (0,), left=MirrorDeck(), right=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(8)).mesh
     hub = DiffusionMesh(mesh, mats, boundary_conditions=_CONDITIONS)
     hub_b = hub.with_cross_sections(3.0 * hub.sigma_t_cell)

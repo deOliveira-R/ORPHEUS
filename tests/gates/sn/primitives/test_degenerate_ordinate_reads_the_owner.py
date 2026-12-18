@@ -30,7 +30,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
@@ -64,7 +64,7 @@ def _nudged() -> Quadrature:
 
 def _cylinder(quad: Quadrature) -> SNProblem:
     mesh = (
-        Mesher(StructuredGeometry.cylinder((0.0, 1.5), (0,), outer=0))
+        Mesher(Domain.cylinder((0.0, 1.5), (0,), outer=0))
         .partition(CellsByCount.uniform_width(NX))
         .mesh
     )

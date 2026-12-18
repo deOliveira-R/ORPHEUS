@@ -6,15 +6,16 @@ Demonstrates the MCMesh augmented geometry, which wraps a base Mesh1D
 lookup for delta-tracking — the same pattern used by CPMesh and SNProblem.
 
 Two cases:
-  1. Cylindrical pin cell via StructuredGeometry.wigner_seitz_pin_cell: MC REFUSES the specular wall declared on a cylinder
+  1. Cylindrical pin cell via Domain.wigner_seitz_pin_cell: MC REFUSES the specular wall declared on a cylinder
      (``Refused(TOPOLOGY, ..., #547)``): what MC computes there is a periodic equal-area square lattice cell (a torus wrap), which
      no one-dimensional declaration describes. The case shows the refusal.
-  2. Cartesian slab, a translation deck on each face (the periodic wrap MC computes), built with StructuredGeometry.from_thicknesses.
+  2. Cartesian slab, a translation deck on each face (the periodic wrap MC computes), built with Domain.from_thicknesses.
 """
 
 from pathlib import Path
 
-from orpheus.geometry import CoordSystem, StructuredGeometry, TranslationDeck
+from orpheus.geometry import CoordSystem, Domain, TranslationDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.data.macro_xs.recipes import borated_water, uo2_fuel, zircaloy_clad
 from orpheus.mc.solver import MCMesh, MCParams, solve_monte_carlo
@@ -57,7 +58,7 @@ def main():
     pitch = 3.6
 
     # ── Case 1: Cylindrical pin cell (Wigner-Seitz) ─────────────────
-    geom_cyl = StructuredGeometry.wigner_seitz_pin_cell(
+    geom_cyl = Domain.wigner_seitz_pin_cell(
         r_fuel=0.9, r_clad=1.1, pitch=pitch,
     )
     mesh_cyl = Mesher(geom_cyl).partition((
@@ -72,10 +73,7 @@ def main():
         print(f"\n  Cylindrical pin cell (MCMesh): refused, {refusal.admission.reason} (#{refusal.admission.issue})")
 
     # ── Case 2: Cartesian slab ──────────────────────────────────────
-    geom_slab = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0),
-        face_roles=(TranslationDeck(), TranslationDeck()),
-    )
+    geom_slab = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), roles={Face(0, -1): TranslationDeck(), Face(0, 1): TranslationDeck()})
     mesh_slab = Mesher(geom_slab).partition((
         CellsByCount.uniform_volume(10),  # fuel
         CellsByCount.uniform_volume(3),   # clad

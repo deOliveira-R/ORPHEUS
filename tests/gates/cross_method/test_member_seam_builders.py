@@ -40,7 +40,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.diffusion import DiffusionMesh
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.coupled_system import CoupledField, SystemRestrictionOperator
@@ -83,7 +83,7 @@ def _sphere():
 
 def _diffusion() -> DiffusionMesh:
     (left, right), conditions = declare_sides(WallCondition.vacuum(), MirrorDeck())
-    geometry = StructuredGeometry.slab((0.0, 10.0), (0,), left=left, right=right)
+    geometry = Domain.slab((0.0, 10.0), (0,), left=left, right=right)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
     return DiffusionMesh(mesh, {0: get_mixture("A", "2g")}, boundary_conditions=conditions)
 

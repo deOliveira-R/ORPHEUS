@@ -34,7 +34,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import DeckError, MirrorDeck, TranslationDeck
 from orpheus.mesh import (
     AxisCoord,
@@ -59,8 +59,8 @@ _ROOT = Path(__file__).resolve().parents[3]
 _HOLLOW = np.array([0.5, 1.0, 1.5, 2.0])
 _SOLID = np.array([0.0, 1.0, 1.5, 2.0])
 _RADIAL = {
-    "cylinder": (StructuredGeometry.cylinder, AxisCoord.RADIAL_CYLINDRICAL),
-    "sphere": (StructuredGeometry.sphere, AxisCoord.RADIAL_SPHERICAL),
+    "cylinder": (Domain.cylinder, AxisCoord.RADIAL_CYLINDRICAL),
+    "sphere": (Domain.sphere, AxisCoord.RADIAL_SPHERICAL),
 }
 _REFUSED = (ValueError, TypeError)
 
@@ -82,7 +82,7 @@ class TestTheHollowInnerFaceIsATag:
     def test_the_geometry_and_the_mesher_carry_it(self, kind: str) -> None:
         build, _ = _RADIAL[kind]
         geometry = build((0.5, 1.0, 2.0), (0, 1), outer=0, inner=1)
-        require(geometry.face_roles == (1, 0), f"inner first: {geometry.face_roles!r}")
+        require(tuple(geometry.roles.values()) == (1, 0), f"inner first: {tuple(geometry.roles.values())!r}")
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
         require(dict(mesh.face_roles) == {Face(0, -1): 1, Face(0, +1): 0}, f"{dict(mesh.face_roles)}")
         require(tuple(mesh.face_roles) == (Face(0, -1), Face(0, +1)), "in inventory order")
@@ -190,7 +190,7 @@ class TestTheCartesianAxis:
             AxisMesh(edges=np.array([0.0, 1.0]), role_low=1, role_high=2, bc_low=1)  # type: ignore[call-arg]
 
     def test_a_slab_mesh_round_trips_its_roles(self) -> None:
-        geometry = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=6)
+        geometry = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=6)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
         (axis,) = axes_from_legacy_mesh(mesh)
         require(axis.roles == {"min": MirrorDeck(), "max": 6}, f"{axis.roles}")

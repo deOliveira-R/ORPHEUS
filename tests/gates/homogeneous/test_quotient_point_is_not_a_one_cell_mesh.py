@@ -38,7 +38,7 @@ def test_quotient_point_and_a_genuine_one_cell_mesh_are_DIFFERENT_spaces() -> No
     # with it.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.homogeneous.solver import _pose_space
     from orpheus.mesh import CellsByCount, Mesher
@@ -47,7 +47,7 @@ def test_quotient_point_and_a_genuine_one_cell_mesh_are_DIFFERENT_spaces() -> No
     mix = get_mixture("A", "2g")
     quotient = _pose_space(mix)
     one_cell_mesh = MaterialMesh(
-        Mesher(StructuredGeometry.from_homogeneous(2.0, MirrorDeck())).partition(
+        Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
             CellsByCount.uniform_width(1),
         ).mesh,
         {0: mix},

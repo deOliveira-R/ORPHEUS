@@ -40,7 +40,7 @@ from tests._harness.float_bounds import gamma
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellEdges, Mesher
 from orpheus.mesh import AxisCoord, AxisMesh, RadialAxisMesh
 from orpheus.numerics.axis import BasisKind, EnergyAxis
@@ -75,7 +75,7 @@ _NG = 2
 
 
 def _slab(*, scheme=None, ng: int = _NG) -> SNProblem:
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (_EDGES[0], _EDGES[-1]), (0,), left=0, right=0,
     )
     mesh = Mesher(geometry).partition(CellEdges(_EDGES)).mesh

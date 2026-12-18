@@ -43,7 +43,7 @@ import pytest
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.diffusion import DiffusionMesh
 from orpheus.diffusion import ZeroFluxCondition
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -59,7 +59,7 @@ _MATS = {0: get_mixture("A", "2g")}
 
 
 def _mesh1d(right: "MirrorDeck | int" = MirrorDeck()) -> Mesh1D:
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 10.0), (0,), left=MirrorDeck(), right=right,
     )
     return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh

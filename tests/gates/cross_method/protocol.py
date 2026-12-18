@@ -46,7 +46,7 @@ from typing import Any, Literal, Mapping, Protocol, runtime_checkable
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
-from orpheus.geometry.structured_geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.specification.exterior import WallAmplitudes
 
 ClaimLayer = Literal["eigenvalue", "flux-shape", "convergence-order"]
@@ -201,11 +201,11 @@ class CrossMethodCase:
         solver convention). MUST be paired with a non-None
         :attr:`structured_geometry`. Defaults to ``None`` for registry-
         backed cases.
-    structured_geometry : StructuredGeometry | None
+    structured_geometry : Domain | None
         Optional inline geometry for cases without a registry
         entry. MUST be paired with non-None :attr:`materials`.
         Defaults to ``None`` for registry-backed cases. The
-        :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+        :class:`~orpheus.geometry.domain.Domain`
         carries ``(geometry, regions, face roles)`` — enough for adapters to
         dispatch all three families uniformly.
     exterior : Mapping[int, WallAmplitudes] | None
@@ -263,7 +263,7 @@ class CrossMethodCase:
     tolerances: Mapping[str, float]
     notes: str = ""
     materials: dict[int, Mixture] | None = None
-    structured_geometry: StructuredGeometry | None = None
+    structured_geometry: Domain | None = None
     exterior: Mapping[int, WallAmplitudes] | None = None
 
     def __post_init__(self) -> None:
@@ -281,7 +281,7 @@ class CrossMethodCase:
            both set, ``registry_case`` is ``None``. The adapter reads
            XS + geometry directly off the case. Multi-region cases
            (NM 1980 reflected slab, layered reactors) live here via
-           the intervals of a :class:`StructuredGeometry`.
+           the intervals of a :class:`Domain`.
         3. **Override** (registry XS + inline geometry): ``registry_case``
            is set AND ``structured_geometry`` is set (with
            ``materials=None``). Used by cross-method agreement tests

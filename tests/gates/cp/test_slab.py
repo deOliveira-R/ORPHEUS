@@ -3,7 +3,8 @@
 import pytest
 
 from orpheus.derivations import get
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import CPParams, solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
@@ -43,10 +44,7 @@ def test_slab_cp_eigenvalue(case_name):
     """Slab CP solver must match the analytical CP eigenvalue."""
     case = get(case_name)
     gp = case.geom_params
-    geometry = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"],
-        mat_ids=gp["mat_ids"], face_roles=(MirrorDeck(), 0),
-    )
+    geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"], mat_ids=gp["mat_ids"], roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
     result = solve_cp(case.materials, mesh,
                       params=CPParams(

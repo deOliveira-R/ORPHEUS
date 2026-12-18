@@ -68,7 +68,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.sn.problem import SNProblem
@@ -163,7 +163,7 @@ def _make_slab(
 ):
     quad = Quadrature.gauss_legendre(4)
     (role_left, role_right), conditions = _declared_faces(left, right)
-    geom = StructuredGeometry.slab((0.0, R), (0,), left=role_left, right=role_right)
+    geom = Domain.slab((0.0, R), (0,), left=role_left, right=role_right)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions)
     # Per-group-varying σ_t so the 2g row is non-degenerate in the group axis
@@ -176,7 +176,7 @@ def _make_slab(
 
 def _make_sphere(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0.5):
     quad = Quadrature.gauss_legendre(4)
-    geom = StructuredGeometry.sphere((0.0, R), (0,), outer=0)
+    geom = Domain.sphere((0.0, R), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(
@@ -196,7 +196,7 @@ def _make_cyl(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0.5):
     re-captured with the swap.)
     """
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
-    geom = StructuredGeometry.cylinder((0.0, R), (0,), outer=0)
+    geom = Domain.cylinder((0.0, R), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.full((ng, nx), sigma)
@@ -225,7 +225,7 @@ def _make_cyl_product(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0
     choice).
     """
     quad = Quadrature.folded_product(n_mu=2, n_phi=6)
-    geom = StructuredGeometry.cylinder((0.0, R), (0,), outer=0)
+    geom = Domain.cylinder((0.0, R), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(
@@ -248,7 +248,7 @@ def _make_ld_slab(ng: int = 2, sigma: float = 0.5):
 
     quad = Quadrature.gauss_legendre(4)
     edges = np.array([0.0, 0.17, 0.45, 0.62, 1.0])       # non-uniform h
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellEdges(edges)).mesh
@@ -846,7 +846,7 @@ def _full_loss_case(
     conditions: dict[int, WallCondition] = {}
     if coord is CoordSystem.CARTESIAN:
         (role_left, role_right), conditions = _declared_faces(left, MirrorDeck())
-        geom = StructuredGeometry.slab(
+        geom = Domain.slab(
             breakpoints, mat_ids, left=role_left, right=role_right,
         )
     else:
@@ -867,7 +867,7 @@ def _full_loss_case(
                 f"dropped. Declare on the outer face, or use a Cartesian case."
             )
         # A curved body's reflecting face is a response (rule R2): the tag 0, declared the unit specular wall.
-        geom = StructuredGeometry.uniform_boundary(
+        geom = Domain.uniform_boundary(
             coord, breakpoints, mat_ids, 0,
         )
         conditions = {0: WallCondition.specular(1.0)}

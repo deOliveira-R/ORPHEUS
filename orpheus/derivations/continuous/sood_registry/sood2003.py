@@ -20,7 +20,7 @@ Each case now carries:
 * **`geometry_kind: str`** — one of ``"slab"``, ``"sphere"``,
   ``"cylinder"`` (finite cases) or ``"infinite"`` (k_inf cases).
   :meth:`La13511Case.to_geometry` materialises a
-  :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+  :class:`~orpheus.geometry.domain.Domain`
   on demand (raises for the infinite kind). Discrete consumers
   build a mesh with a :class:`~orpheus.mesh.mesher.Mesher`; reference solvers
   consume the geometry directly.

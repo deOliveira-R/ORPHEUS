@@ -1,7 +1,7 @@
 r"""The face roles of a structured geometry, and the retirement of the response vocabulary from geometry and mesh
 (wave 2 of the layer DAG, WF2.3 slice S1; ``.claude/plans/wave2_boundary_carve.md`` sections 2.2, 6.1 and 8).
 
-Each face of a ``StructuredGeometry`` carries a ROLE, ``Deck | int``: a deck says the domain continues across the
+Each face of a ``Domain`` carries a ROLE, ``Deck | int``: a deck says the domain continues across the
 face (a mirror, a translation), an integer is a boundary tag whose condition a problem binds later. Geometry names no
 response: no law, no ``BC``. The claims, each with its kind and layer (``vv-principles``):
 
@@ -23,7 +23,7 @@ response: no law, no ``BC``. The claims, each with its kind and layer (``vv-prin
 Gates 5, 6 and 8 live in ``tests/gates/mesh/test_radial_inner_role.py``, ``tests/gates/mesh/test_face_roles.py``
 and the content-identity rosters. The module reads every NEW attribute at run time, so each row's red is its own.
 
-First reds at the base tip ``dec1f9ff`` (each row's own reason): ``StructuredGeometry.slab(... left=MirrorDeck())``
+First reds at the base tip ``dec1f9ff`` (each row's own reason): ``Domain.slab(... left=MirrorDeck())``
 raises ``TypeError("... must be a BC tag or a BoundaryTraceLaw")``, never ``DeckError`` (gate 1); six files under
 ``orpheus/geometry`` and ``orpheus/mesh`` import ``orpheus.geometry.boundary`` (gate 2, the population); the keyword
 ``face_roles`` does not exist (gates 2 L-F, 3, 4, 7); ``orpheus.geometry.BC`` exists and ``parse_boundary_law(s)``
@@ -58,7 +58,9 @@ import numpy as np
 import pytest
 
 import orpheus.geometry as geometry_package
-from orpheus.geometry import CoordSystem, StructuredGeometry, structured_geometry, symmetry
+from orpheus.geometry import CoordSystem, Domain, symmetry
+from orpheus.geometry.deck import tags_of
+from tests._harness.interval_domain import interval_domain
 from orpheus.geometry.deck import DeckError, MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.values.content import content_digest
@@ -74,7 +76,7 @@ _SPH, _CYL, _CART = CoordSystem.SPHERICAL, CoordSystem.CYLINDRICAL, CoordSystem.
 _SOLID = (0.0, 1.0, 2.0)
 _HOLLOW = (0.5, 1.0, 2.0)
 _IDS = (0, 1)
-_REFUSAL = r"N\(G_c\)/G_c"
+_REFUSAL = "does not normalise the Weyl group"
 
 
 class _LawShaped:
@@ -99,9 +101,9 @@ class TestACurvedFaceCarriesNoDeck:
     @pytest.mark.parametrize("deck", [MirrorDeck(), TranslationDeck()], ids=["mirror", "translation"])
     @pytest.mark.parametrize("coord", [_CYL, _SPH], ids=["cylinder", "sphere"])
     def test_a_solid_outer_face(self, coord: CoordSystem, deck: Any) -> None:
-        build = StructuredGeometry.cylinder if coord is _CYL else StructuredGeometry.sphere
+        build = Domain.cylinder if coord is _CYL else Domain.sphere
         built = build(_SOLID, _IDS, outer=0)
-        require(built.face_roles == (0,), f"the control: a solid {coord.name.lower()} with outer tag 0 builds, got {built.face_roles!r}")
+        require(tuple(built.roles.values()) == (0,), f"the control: a solid {coord.name.lower()} with outer tag 0 builds, got {tuple(built.roles.values())!r}")
         with pytest.raises(DeckError, match=_REFUSAL):
             build(_SOLID, _IDS, outer=deck)
 
@@ -110,22 +112,22 @@ class TestACurvedFaceCarriesNoDeck:
     @pytest.mark.parametrize("where", ["inner", "outer"])
     def test_a_hollow_body_either_face(self, coord: CoordSystem, deck: Any, where: str) -> None:
         """The inner face of a hollow body is a tag (D5) and neither of its faces is a deck."""
-        build = StructuredGeometry.cylinder if coord is _CYL else StructuredGeometry.sphere
+        build = Domain.cylinder if coord is _CYL else Domain.sphere
         built = build(_HOLLOW, _IDS, outer=0, inner=1)
-        require(built.face_roles == (1, 0), f"the control: tags on both faces build, inner first, got {built.face_roles!r}")
+        require(tuple(built.roles.values()) == (1, 0), f"the control: tags on both faces build, inner first, got {tuple(built.roles.values())!r}")
         roles = {"inner": 1, "outer": 0, where: deck}
         with pytest.raises(DeckError, match=_REFUSAL):
             build(_HOLLOW, _IDS, outer=roles["outer"], inner=roles["inner"])
 
     def test_the_slab_admits_both_decks_and_closes_the_pairing(self) -> None:
         """A Cartesian face admits both decks; a translation needs a translation on the opposite face."""
-        mirror = StructuredGeometry.slab((0.0, 1.0, 2.0), _IDS, left=MirrorDeck(), right=0)
-        require(mirror.face_roles == (MirrorDeck(), 0), f"mirror on the left, tag on the right: {mirror.face_roles!r}")
-        torus = StructuredGeometry.slab((0.0, 1.0, 2.0), _IDS, left=TranslationDeck(), right=TranslationDeck())
-        require(torus.face_roles == (TranslationDeck(), TranslationDeck()), f"the periodic slab: {torus.face_roles!r}")
+        mirror = Domain.slab((0.0, 1.0, 2.0), _IDS, left=MirrorDeck(), right=0)
+        require(tuple(mirror.roles.values()) == (MirrorDeck(), 0), f"mirror on the left, tag on the right: {tuple(mirror.roles.values())!r}")
+        torus = Domain.slab((0.0, 1.0, 2.0), _IDS, left=TranslationDeck(), right=TranslationDeck())
+        require(tuple(torus.roles.values()) == (TranslationDeck(), TranslationDeck()), f"the periodic slab: {tuple(torus.roles.values())!r}")
         for left, right in ((TranslationDeck(), 0), (0, TranslationDeck()), (TranslationDeck(), MirrorDeck())):
             with pytest.raises(DeckError, match="TranslationDeck"):
-                StructuredGeometry.slab((0.0, 1.0, 2.0), _IDS, left=left, right=right)
+                Domain.slab((0.0, 1.0, 2.0), _IDS, left=left, right=right)
 
 
 # ── gate 2 ───────────────────────────────────────────────────────────────────
@@ -193,7 +195,7 @@ class TestGeometryAndMeshNameNoResponse:
     The scan is validated first, by a planted import of each of the nine shapes it must see and a tree of clean imports (and a
     file inside ``boundary/``) it must not flag.
     Population at base: the findings below name 10 import statements in 7 modules (``geometry/__init__``,
-    ``geometry/structured_geometry`` x3, ``mesh/axis`` x2, ``mesh/face_laws``, ``mesh/factories``,
+    ``geometry/<the one-axis geometry module>`` x3, ``mesh/axis`` x2, ``mesh/face_laws``, ``mesh/factories``,
     ``mesh/legacy_adapter``, ``mesh/structured``). Exclusions: ``orpheus/geometry/boundary/`` itself (deleted at
     WF2.4), string-spelled imports.
     """
@@ -245,17 +247,17 @@ class TestGeometryAndMeshNameNoResponse:
         ``ReflectiveBoundary`` retired with their classes in WF2.4; their successors are the two ``WallCondition`` rows, the response
         type that replaced the law family: a response is not a role.)
         """
-        built = StructuredGeometry(coord=_CART, breakpoints=(0.0, 1.0), mat_ids=(0,), face_roles=(0, 1))
-        require(built.face_roles == (0, 1), f"the control builds: {built.face_roles!r}")
+        built = interval_domain(_CART, (0.0, 1.0), (0,), (0, 1))
+        require(tuple(built.roles.values()) == (0, 1), f"the control builds: {tuple(built.roles.values())!r}")
         with pytest.raises(TypeError, match=re.escape(repr(stand_in))):
-            StructuredGeometry(coord=_CART, breakpoints=(0.0, 1.0), mat_ids=(0,), face_roles=(stand_in, 1))  # type: ignore[call-arg]
+            interval_domain(_CART, (0.0, 1.0), (0,), (stand_in, 1))  # type: ignore[call-arg]
 
 
 # ── gate 3 ───────────────────────────────────────────────────────────────────
 
 
-def _slab(left: object = 0, right: object = 1) -> StructuredGeometry:
-    return StructuredGeometry.slab((0.0, 1.0, 2.0), _IDS, left=left, right=right)  # type: ignore[arg-type]
+def _slab(left: object = 0, right: object = 1) -> Domain:
+    return Domain.slab((0.0, 1.0, 2.0), _IDS, left=left, right=right)  # type: ignore[arg-type]
 
 
 @pytest.mark.rests_on(_HERE + "::TestACurvedFaceCarriesNoDeck::test_the_slab_admits_both_decks_and_closes_the_pairing")
@@ -283,8 +285,8 @@ def test_face_roles_are_content() -> None:
     require(_slab(left=MirrorDeck()) != _slab(left=1), "a deck is not a tag")
     require(content_digest(_slab(left=MirrorDeck())) != content_digest(_slab(left=1)), "nor in digest")
     require(_slab(left=np.int64(3)) == _slab(left=3), "a numpy integer tag is the int tag")
-    sphere = StructuredGeometry.sphere(_SOLID, _IDS, outer=0)
-    require(sphere != StructuredGeometry.sphere(_SOLID, _IDS, outer=1), "a radial outer tag is content")
+    sphere = Domain.sphere(_SOLID, _IDS, outer=0)
+    require(sphere != Domain.sphere(_SOLID, _IDS, outer=1), "a radial outer tag is content")
 
 
 # ── gate 4 ───────────────────────────────────────────────────────────────────
@@ -297,17 +299,17 @@ def test_tags_are_ints_like_material_ids() -> None:
     A ``bool`` role is refused; a numpy integer is the int; negative tags are tags; ``tags`` is the set of tags the
     faces carry (decks excluded). Red at base: no ``face_roles`` and no ``tags``.
     """
-    require(_slab(left=3, right=3).tags == frozenset({3}), "one tag on both faces")
-    require(_slab(left=MirrorDeck(), right=4).tags == frozenset({4}), "a deck carries no tag")
-    require(_slab(left=MirrorDeck(), right=MirrorDeck()).tags == frozenset(), "two decks, no tags")
-    require(_slab(left=-2, right=np.int32(5)).tags == frozenset({-2, 5}), "negative and numpy tags")
-    require(all(type(t) is int for t in _slab(left=np.int64(1), right=2).tags), "tags are plain ints")
+    require(tags_of(_slab(left=3, right=3).roles.values()) == frozenset({3}), "one tag on both faces")
+    require(tags_of(_slab(left=MirrorDeck(), right=4).roles.values()) == frozenset({4}), "a deck carries no tag")
+    require(tags_of(_slab(left=MirrorDeck(), right=MirrorDeck()).roles.values()) == frozenset(), "two decks, no tags")
+    require(tags_of(_slab(left=-2, right=np.int32(5)).roles.values()) == frozenset({-2, 5}), "negative and numpy tags")
+    require(all(type(t) is int for t in tags_of(_slab(left=np.int64(1), right=2).roles.values())), "tags are plain ints")
     for bad in (True, False, np.True_):
-        with pytest.raises(TypeError, match="face_roles"):
+        with pytest.raises(TypeError, match="roles"):
             _slab(left=bad)
-    with pytest.raises(TypeError, match="face_roles"):
+    with pytest.raises(TypeError, match="roles"):
         _slab(right=1.5)
-    require(StructuredGeometry.sphere(_HOLLOW, _IDS, outer=2, inner=7).tags == frozenset({2, 7}), "a hollow body: both tags")
+    require(tags_of(Domain.sphere(_HOLLOW, _IDS, outer=2, inner=7).roles.values()) == frozenset({2, 7}), "a hollow body: both tags")
 
 
 # ── gate 7 ───────────────────────────────────────────────────────────────────
@@ -320,34 +322,15 @@ def test_the_presets() -> None:
     The Wigner-Seitz cell declares tag 0 (the model binds it to a white wall, which a geometry cannot hold); the PWR
     half cell is a lattice's symmetry planes on both faces.
     """
-    wigner_seitz = StructuredGeometry.wigner_seitz_pin_cell()
-    require(wigner_seitz.face_roles == (0,), f"{wigner_seitz.face_roles!r}")
-    half_cell = StructuredGeometry.pwr_slab_half_cell()
-    require(half_cell.face_roles == (MirrorDeck(), MirrorDeck()), f"{half_cell.face_roles!r}")
-    require(half_cell.tags == frozenset() and wigner_seitz.tags == frozenset({0}), "the tags each preset carries")
-    require("WallCondition.white" in (StructuredGeometry.wigner_seitz_pin_cell.__doc__ or ""), "the docstring says the model binds the wall")
+    wigner_seitz = Domain.wigner_seitz_pin_cell()
+    require(tuple(wigner_seitz.roles.values()) == (0,), f"{tuple(wigner_seitz.roles.values())!r}")
+    half_cell = Domain.pwr_slab_half_cell()
+    require(tuple(half_cell.roles.values()) == (MirrorDeck(), MirrorDeck()), f"{tuple(half_cell.roles.values())!r}")
+    require(tags_of(half_cell.roles.values()) == frozenset() and tags_of(wigner_seitz.roles.values()) == frozenset({0}), "the tags each preset carries")
+    require("WallCondition.white" in (Domain.wigner_seitz_pin_cell.__doc__ or ""), "the docstring says the model binds the wall")
 
 
 # ── the retirements and the delegations ─────────────────────────────────────
-
-
-@pytest.mark.rests_on(_HERE + "::TestGeometryAndMeshNameNoResponse::test_no_import_of_the_response_vocabulary")
-def test_the_retired_spellings_are_gone() -> None:
-    """No dual spelling: the old geometry API stops working in S1. Layer: architecture; kind STRUCTURE.
-
-    ``boundaries`` is no field, the keyword and the property are gone, ``parse_boundary_law(s)`` are undefined and
-    the facade's ``BC`` is gone (asserted by the retirement engine's rows, ``tests/gates/_retired``). Each row names the old spelling it rejects; the controls are the new ones.
-    """
-    import dataclasses
-
-    fields = [f.name for f in dataclasses.fields(StructuredGeometry)]
-    require("face_roles" in fields and "boundaries" not in fields, f"the fields are {fields}")
-    structured = structured_geometry
-    for name in ("parse_boundary_law", "parse_boundary_laws"):
-        require(not hasattr(structured, name), f"{name} is retired")
-        require(name not in getattr(structured, "__all__", ()), f"{name} is not exported")
-    with pytest.raises(TypeError, match="boundaries"):
-        StructuredGeometry(coord=_CART, breakpoints=(0.0, 1.0), mat_ids=(0,), boundaries=(0, 1))  # type: ignore[call-arg]
 
 
 def _delegation_body(module: types.ModuleType, name: str) -> list[ast.stmt]:

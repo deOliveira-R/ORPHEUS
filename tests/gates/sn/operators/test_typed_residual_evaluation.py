@@ -28,7 +28,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.quadrature import Quadrature
@@ -78,7 +78,7 @@ def _converged_slab_2g(nx: int = 24, n_ord: int = 8):
     posed, never a re-composed twin)."""
     fuel = get_mixture("A", "2g")
     mod = get_mixture("B", "2g")
-    geom = StructuredGeometry.slab(  # fuel | moderator split
+    geom = Domain.slab(  # fuel | moderator split
         (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx // 2)).mesh
@@ -114,7 +114,7 @@ def test_from_balance_mints_residual_with_correct_type_units_space():
     r"""[L11 paired] well-formed same-class source operands → AngularResidual
     on the ``"angular_residual"`` space; a flux operand (wrong units) RAISES."""
     fuel = get_mixture("A", "2g")
-    geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=0)
+    geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(8)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     problem = SNProblem(mesh, quad, {0: fuel}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -231,7 +231,7 @@ def _slab_2g_het_triple(nx: int = 12, n_ord: int = 8):
     only construction, not the SI fixed point."""
     fuel = get_mixture("A", "2g")
     mod = get_mixture("B", "2g")
-    geom = StructuredGeometry.slab(  # fuel | moderator split
+    geom = Domain.slab(  # fuel | moderator split
         (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx // 2)).mesh
@@ -391,7 +391,7 @@ def test_mis_spaced_collision_reds_the_production_loss_build():
 
 def _tiny_sphere_2g(nx: int = 5):
     fuel = get_mixture("A", "2g")
-    geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0)
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: fuel}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -606,7 +606,7 @@ class TestSolutionRayMember:
 
         # Seedless: the member is None…
         fuel = get_mixture("A", "2g")
-        geom = StructuredGeometry.slab(
+        geom = Domain.slab(
             (0.0, 2.0), (0,), left=0, right=0,
         )
         mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh

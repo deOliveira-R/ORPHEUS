@@ -1,7 +1,7 @@
 r"""The geometric coordinate of the reference questions (#405 P1 step 8).
 
 :class:`GeometryExtent` is a DIRECTION in the system's parameter space: the
-width of one interval of a :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`,
+width of one interval of a one-dimensional :class:`~orpheus.geometry.domain.Domain`,
 in cm, with every interval outside it translated outward (the user's ruling
 of 2026-10-02). On a one-interval body it is the width of that interval,
 the critical radius of a solid sphere or the full width of a bare slab in the
@@ -25,7 +25,7 @@ from orpheus.values.content import ContentIdentity
 from orpheus.values.scalars import parse_integer
 
 if TYPE_CHECKING:
-    from orpheus.geometry.structured_geometry import StructuredGeometry
+    from orpheus.geometry.domain import Domain
 
 __all__ = ["GeometryExtent"]
 
@@ -48,9 +48,9 @@ class GeometryExtent(ContentIdentity):  # concept: parameter | role: arm | kind:
             raise ValueError(f"GeometryExtent: the interval index is non-negative, got {index}")
         object.__setattr__(self, "interval", index)
 
-    def resolve(self, geometry: "StructuredGeometry") -> "GeometryExtent":
+    def resolve(self, geometry: "Domain") -> "GeometryExtent":
         """This coordinate, once ``geometry`` is shown to have the interval it names."""
-        n_intervals = len(geometry.intervals)
+        n_intervals = geometry.regions.count
         if self.interval >= n_intervals:
             raise ValueError(
                 f"GeometryExtent: interval {self.interval} does not exist; "

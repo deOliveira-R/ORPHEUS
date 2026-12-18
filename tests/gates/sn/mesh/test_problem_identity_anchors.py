@@ -57,7 +57,7 @@ import pytest
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.angular.closure import IdentityAngularClosure
@@ -135,7 +135,7 @@ def _hub_independent(d: int = 3, **kw) -> SNProblem:
 
 def _slab_two_region() -> tuple[dict[int, Mixture], Mesh1D, Quadrature]:
     """The two-region 2-group slab the order rows solve on."""
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
@@ -145,7 +145,7 @@ def _slab_two_region() -> tuple[dict[int, Mixture], Mesh1D, Quadrature]:
 #: The closure pair's shared geometry and quadrature — shared by ``is`` so the
 #: pair isolates the CLOSURE and nothing else.
 _SPHERE_MESH = Mesher(
-    StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0),
+    Domain.sphere((0.0, 1.0), (0,), outer=0),
 ).partition(CellsByCount.uniform_width(4)).mesh
 _SPHERE_QUAD = Quadrature.gauss_legendre(4)
 

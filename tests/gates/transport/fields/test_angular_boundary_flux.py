@@ -40,7 +40,7 @@ import numpy as np
 from numpy.typing import NDArray
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.field import Field
 from orpheus.numerics.quadrature import Quadrature
@@ -75,14 +75,14 @@ def face_views(face_field: AngularBoundaryFlux) -> Mapping[str, NDArray]:
 def _quad8_mesh(nx: int = 5, ng: int = 2) -> MaterialMesh:
     """GL(8) sibling of ``_slab_mesh`` — the boundary-trace CONTENT (and
     shape) differs, so the carrier mints an UNEQUAL trace space (F2)."""
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def _sphere_mesh(nx: int = 5, ng: int = 2) -> MaterialMesh:
-    mesh = Mesher(StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)).partition(
+    mesh = Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
