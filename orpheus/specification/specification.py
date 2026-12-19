@@ -165,8 +165,6 @@ class GeometrySpecification(ContentIdentity):  # concept: EXT:specification | ro
         if not isinstance(self.geometry, Domain):
             raise TypeError(f"GeometrySpecification: the geometry is a Domain, got a {type(self.geometry).__name__}")
         try:
-            if self.geometry.box.dimension != 1:
-                raise ValueError(f"a reference specification poses a one-dimensional domain, got a box of dimension {self.geometry.box.dimension}")
             self.geometry.one_axis_factor()
         except ValueError as refusal:
             raise ValueError(f"GeometrySpecification: a reference specification poses a domain of one axis; {refusal}") from refusal

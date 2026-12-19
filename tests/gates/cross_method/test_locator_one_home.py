@@ -227,17 +227,16 @@ def test_g5c_the_closed_pitch_box_is_asked_once(name: str) -> None:
 
 
 @pytest.mark.parametrize("make", [
-    lambda c: c.concentric_pin_cell([0.9, 1.1], [2, 1, 0], 3.6),
-    lambda c: c.concentric_pin_cell([0.9, 1.1, 1.5], [2, 1], 3.6),
+    lambda c: c.concentric_pin_cell([0.9, 1.1, 1.5], [2, 1, 0], 3.6),
+    lambda c: c.concentric_pin_cell([0.9, 1.1], [2, 1], 3.6),
     lambda c: c.slab_pin_cell([0.7, 0.9], [0, 1], 3.6),
     lambda c: c.slab_pin_cell([0.7], [0, 1, 2], 3.6),
-], ids=["pin-cell-interfaces-only", "pin-cell-short", "slab-short", "slab-long"])
+], ids=["pin-cell-a-radius-per-annulus", "pin-cell-too-few-materials", "slab-short", "slab-long"])
 def test_a_material_list_that_does_not_match_the_partition_is_refused_at_construction(make: Any) -> None:
     """The partition's count is known at construction, so a ``mat_ids`` list of another length is a ``ValueError`` there, not an
-    ``IndexError`` in the middle of a random walk, and a pin cell given its interfaces only (``len(radii) == len(mat_ids) - 1``,
-    the slab's convention) does not silently lose its outer material.
-    Named red input (X1): ``concentric_pin_cell([0.9, 1.1], [2, 1, 0], 3.6)`` constructed before the refusal and
-    read material 1 at ``(1.5, 1.5)`` where the base read 0.
+    ``IndexError`` in the middle of a random walk, and a pin cell given a radius for every annulus (``len(radii) == len(mat_ids)``, the
+    retired convention) or too few materials does not silently lose its outer material (the interfaces are one fewer than the materials).
+    Named red input (X1): ``concentric_pin_cell([0.9, 1.1], [2, 1], 3.6)`` read material 1 at ``(1.5, 1.5)`` where the base read 0.
     Mutation for the reviewers: delete a ``len`` comparison of ``__post_init__``; its row reddens.
     """
     import orpheus.mc.solver as solver
@@ -257,18 +256,18 @@ def test_a_pin_cell_is_immutable() -> None:
     for cell in (default_concentric_pin_cell(), default_slab_pin_cell()):
         with pytest.raises(dataclasses.FrozenInstanceError):
             cell.materials = (0,)  # type: ignore[misc]
-    radii, boundaries = [0.9, 1.1, 2.0], [0.7, 0.9]
+    radii, boundaries = [0.9, 1.1], [0.7, 0.9]
     pin = concentric_pin_cell(radii, [2, 1, 0], 3.6)
     slab = slab_pin_cell(boundaries, [0, 1, 2], 3.6)
     radii[0] = boundaries[0] = 0.1
-    again = concentric_pin_cell((0.9, 1.1, 2.0), (2, 1, 0), 3.6)
+    again = concentric_pin_cell((0.9, 1.1), (2, 1, 0), 3.6)
     assert pin == again and hash(pin) == hash(again)
-    assert slab.one_axis_factor().breakpoints == (0.0, 0.7, 0.9, 3.6)
+    assert slab.regions.factors[0].breakpoints == (0.0, 0.7, 0.9, 3.6)  # a partition read: the cell is a box of dimension 2
 
 
 @pytest.mark.parametrize("make", [
-    lambda c: c.concentric_pin_cell([1.1, 0.9, 2.0], [2, 1, 0], 3.6),
-    lambda c: c.concentric_pin_cell([0.0, 0.9, 2.0], [2, 1, 0], 3.6),
+    lambda c: c.concentric_pin_cell([1.1, 0.9], [2, 1, 0], 3.6),
+    lambda c: c.concentric_pin_cell([0.0, 0.9], [2, 1, 0], 3.6),
     lambda c: c.slab_pin_cell([0.9, 0.7], [0, 1, 2], 3.6),
     lambda c: c.slab_pin_cell([0.7, 0.7], [0, 1, 2], 3.6),
 ], ids=["pin-cell-descending", "pin-cell-zero-radius", "slab-descending", "slab-repeated"])

@@ -21,6 +21,7 @@ classes, not the modules it visited, so no row here asserts the roster's members
 
 from __future__ import annotations
 
+import dataclasses
 import enum
 import importlib
 import inspect
@@ -413,3 +414,27 @@ def test_g7j_the_recorded_geometry_digest_is_its_hand_encoding() -> None:
     values = _fingerprint_values()
     require(hand_digest(values["mixture A 2g"]) == _PINNED["mixture A 2g"], "control: the hand encoder reproduces a record")
     require(hand_digest(values["hollow sphere, three intervals"]) == _PINNED["hollow sphere, three intervals"], "the geometry's recorded digest is not its hand encoding")
+
+
+@dataclasses.dataclass(frozen=True)
+class _WithProvenance:
+    """A frozen value whose ``note`` is declared ``compare=False``: provenance, not content."""
+
+    value: float
+    note: str = dataclasses.field(default="", compare=False)
+
+
+@pytest.mark.rests_on(_HERE + "::test_g7j_the_recorded_geometry_digest_is_its_hand_encoding")
+def test_g7j_each_branch_of_the_hand_encoder_has_a_witness() -> None:
+    """The recorded literals' fixtures do not reach two branches of the hand encoder; these witnesses do, each against production's digest.
+    A ``compare=False`` field is no content, and ``-0.0`` is the stored ``+0.0`` (a scalar and an array entry).
+    Mutation: drop the ``f.compare`` filter of the dataclass branch (the first row reddens); drop the ``+ 0.0`` of ``_real`` or of the array
+    branch (the second and third rows redden)."""
+    from tests._harness.hand_encoding import hand_digest
+
+    one, other = _WithProvenance(1.0, "first"), _WithProvenance(1.0, "second")
+    require(content_digest(one) == content_digest(other), "control: production's digest ignores a compare=False field")
+    require(hand_digest(one) == hand_digest(other), "a compare=False field entered the hand encoding")
+    require(hand_digest(-0.0) == hand_digest(0.0) == content_digest(-0.0).hex(), "a scalar -0.0 is not the stored +0.0")
+    negative, positive = np.array([-0.0, 1.0]), np.array([0.0, 1.0])
+    require(hand_digest(negative) == hand_digest(positive) == content_digest(negative).hex(), "an array entry -0.0 is not the stored +0.0")

@@ -126,7 +126,7 @@ def _build_heterogeneous_geom(case):
     mat_ids = gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    return concentric_pin_cell(radii, mat_ids, pitch)
+    return concentric_pin_cell(radii[:-1], mat_ids, pitch)
 
 
 @pytest.mark.slow

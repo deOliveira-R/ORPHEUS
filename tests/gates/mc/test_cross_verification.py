@@ -59,7 +59,7 @@ def test_mc_vs_cp_cylinder():
     # ── MC solve ──────────────────────────────────────────────────────
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = concentric_pin_cell(radii, mat_ids, pitch)
+    geom = concentric_pin_cell(radii[:-1], mat_ids, pitch)
     mc_params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=500,
         seed=42, geometry=geom,

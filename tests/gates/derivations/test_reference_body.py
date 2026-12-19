@@ -340,10 +340,11 @@ def test_the_reference_door_refuses_a_domain_that_is_not_cut_along_one_axis() ->
 
     Mutation: ``_require_one_axis`` returns its argument unchecked."""
     from orpheus.derivations.common.reference_body import axis_breakpoints, body_coord
+    from orpheus.mc.solver import default_slab_pin_cell
     from tests._harness import foreign_domains as foreign
 
     for door in (body_coord, axis_breakpoints):
-        for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes()):
+        for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes(), foreign.plane_cell_of_mirrors(), default_slab_pin_cell()):
             with pytest.raises(ValueError, match=rf"{door.__name__}: .*one axis"):
                 door(domain)
         with pytest.raises(TypeError, match=rf"{door.__name__}: a reference body is read from a Domain"):

@@ -111,7 +111,8 @@ def _plane() -> FlatQuotient:
 
 
 def coordinate_word(domain: "Domain") -> CoordSystem:
-    r"""The coordinate word of a domain of one axis, read back from its group: the reverse of the door :func:`orbit_space_of`, the one
+    r"""The coordinate word of a domain of one axis, read back from its group: :func:`orbit_space_of` at section dimension 1 reads it back to
+    the domain's own orbit space (it does not for the plane or the :math:`(r, z)` space, whose words are not one-dimensional), and this is the one
     place a domain is asked for its word.
 
     SCOPE-BOUNDARY[face-adapter] the meshes and the reference bodies key their tables by the coordinate word, which they read once, here.
@@ -372,8 +373,9 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         return np.asarray(self.materials, dtype=int)[codes]
 
     def one_axis_factor(self) -> LevelCuts:
-        r"""The one axis factor of a domain of one axis cut at its breakpoints, or a refusal: the one answer to "which cuts does this domain
-        have along its axis", asked by the mesher, the specification and the reference door, which each state their own refusal around it.
+        r"""The one axis factor of a domain of one axis (a box of dimension 1, one factor, an axis) cut at its breakpoints, or a refusal: the one
+        answer to "which cuts does this domain have along its axis", asked by the mesher, the specification and the reference door, which each state
+        their own refusal around it. A plane box cut along one axis (every pin cell of the Monte Carlo walk) is refused.
 
         SCOPE-BOUNDARY[guard] a domain cut by a radial level, or along more than one axis, is a legal value that no reader of one axis reads.
         machinery: a mesher and reference readers over a box of more than one axis, with the level of each factor
@@ -382,9 +384,9 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         The factor's ``breakpoints`` are :math:`r_0, \dots, r_R`, the two ends of the box and the cuts between them.
         """
         factors = self.regions.factors
-        if len(factors) != 1 or not factors[0].level.is_axis:
+        if self.box.dimension != 1 or len(factors) != 1 or not factors[0].level.is_axis:
             raise ValueError(
-                f"Domain.one_axis_factor: a domain cut along one axis at its breakpoints is read here; this domain has {len(factors)} "
+                f"Domain.one_axis_factor: a domain of one axis cut at its breakpoints is read here; this domain has {len(factors)} "
                 f"factor(s) over a box of dimension {self.box.dimension}, and a factor is an axis or a radial level (a radial level is not cut along one axis)"
             )
         return factors[0]
@@ -403,11 +405,11 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
 
     def material_at_point(self, point: tuple[float, float]) -> int:
         r"""The material id at one point given as floats, for a caller that has already kept the point in the box (the walk of a periodic
-        cell wraps every position before it asks): the scalar form of :meth:`material_at` without its array admission of the box (about
-        20 microseconds a call against 1.5). A point of the box that no region holds raises ``ValueError``, as :meth:`material_at` does."""
+        cell wraps every position before it asks): the scalar form of :meth:`material_at` without its array admission of the box (`[M]` 2026-12-19,
+        ``python -O``, the default concentric cell, 20000 calls: 21.4 microseconds for ``material_at`` against 2.1 for this form). A point of the box that no region holds raises ``ValueError``, as :meth:`material_at` does."""
         code = self.regions.locate_point(point)
         if code == self.regions.outside:
-            raise ValueError("Domain.material_at_point: a point of the box lies in no region (inside a hole of a level)")
+            raise ValueError("Domain.material_at_point: the point lies in no region: inside a hole of a level, or outside the box where a factor is bounded (the caller keeps the point in the box)")
         return self.materials[code]
 
     def face_action(self) -> tuple[tuple[RigidMotion, FrozenMapping[Face, Face]], ...]:

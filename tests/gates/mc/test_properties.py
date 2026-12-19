@@ -40,7 +40,7 @@ _WHITE_TAG = {0: WallCondition.white()}
 
 def test_concentric_pin_cell_materials():
     """The concentric pin cell must return correct material for known positions."""
-    geom = concentric_pin_cell([0.5, 0.8, 1.2], [2, 1, 0], 3.0)
+    geom = concentric_pin_cell([0.5, 0.8], [2, 1, 0], 3.0)
     center = 1.5
 
     # At center → material 2 (innermost)
@@ -71,7 +71,7 @@ def test_slab_pin_cell_backward_compat():
 
 def test_concentric_4_regions():
     """The concentric pin cell with 4 regions returns all 4 materials."""
-    geom = concentric_pin_cell([0.3, 0.5, 0.7, 1.5], [3, 2, 1, 0], 3.0)
+    geom = concentric_pin_cell([0.3, 0.5, 0.7], [3, 2, 1, 0], 3.0)
     center = 1.5
 
     assert geom.material_at((center, center)) == 3

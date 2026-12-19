@@ -96,20 +96,20 @@ def slab_pin_cell(boundaries: Sequence[float], mat_ids: Sequence[int], pitch: fl
 def concentric_pin_cell(radii: Sequence[float], mat_ids: Sequence[int], pitch: float) -> Domain:
     """Concentric annuli about the centre of the periodic square cell :math:`[0, p]^2`.
 
-    ``radii`` are the outer radii of the annuli, innermost first, and ``mat_ids`` has one entry per annulus. The last radius is
-    not a cut (it is the box), so a corner beyond it reads the outermost region.
+    ``radii`` are the interfaces between the annuli, innermost first (the convention of :func:`slab_pin_cell`), and ``mat_ids`` has one more
+    entry: the outermost annulus fills the box, so a corner beyond the last interface reads it.
     """
     radii = tuple(float(r) for r in parse_positions(radii, "concentric_pin_cell.radii"))
     mat_ids = tuple(mat_ids)
     pitch = parse_positive_real(pitch, "concentric_pin_cell", "pitch")
-    if len(radii) != len(mat_ids):
+    if len(mat_ids) != len(radii) + 1:
         raise ValueError(
-            f"a pin cell has one material per annulus: {len(radii)} radii and {len(mat_ids)} material ids"
+            f"a pin cell has one material per annulus, one more than its interfaces: {len(radii)} radii and {len(mat_ids)} material ids"
         )
     if any(b <= a for a, b in zip((0.0, *radii), radii)):
-        raise ValueError(f"concentric_pin_cell.radii must be positive and strictly increasing (the last one included), got {radii!r}")
+        raise ValueError(f"concentric_pin_cell.radii must be positive and strictly increasing, got {radii!r}")
     centre = pitch / 2.0
-    return Domain.periodic_cell(RegionPartition.shells((0, 1), (centre, centre), radii[:-1], _pitch_box(pitch)), mat_ids)
+    return Domain.periodic_cell(RegionPartition.shells((0, 1), (centre, centre), radii, _pitch_box(pitch)), mat_ids)
 
 
 def default_slab_pin_cell(pitch: float = 3.6) -> Domain:
@@ -124,7 +124,7 @@ def default_concentric_pin_cell(pitch: float = 3.6) -> Domain:
     Clad:  0.9 < r ≤ 1.1 cm  (material 1)
     Cool:  r > 1.1 cm  (material 0)
     """
-    return concentric_pin_cell([0.9, 1.1, pitch / np.sqrt(np.pi)], [2, 1, 0], pitch)
+    return concentric_pin_cell([0.9, 1.1], [2, 1, 0], pitch)
 
 
 def _pitch_of(domain: Domain) -> float:

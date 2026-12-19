@@ -39,3 +39,13 @@ def test_g7j_the_mesh_areas_are_the_orbit_volume_density(coord):
     edges[0] = 0.0
     volume = orbit_space_of(coord, 1).orbit_volume
     assert _mesh(coord, edges).areas.tobytes() == volume.at(edges).tobytes()
+
+
+def test_the_radial_axis_of_a_two_dimensional_mesh_is_its_first() -> None:
+    """``Mesh2D.volumes`` puts the cell measures on the first axis: for both words a 2-D mesh carries the quotient's radial column is the
+    ambient column of its section's first axis. Mutation: the quotient of ``orbit_space_of`` read at another section."""
+    from orpheus.geometry import CoordSystem
+
+    for coord in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL):
+        space = orbit_space_of(coord, 2)
+        assert space.section.direction(0) == space.radial_column, coord

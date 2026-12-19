@@ -88,13 +88,34 @@ def test_the_solver_module_reads_no_coordinate_word_for_a_domain_and_builds_none
     assert "periodic_cell" in inspect.getsource(mc), "control: the module does call the factory"
 
 
-def test_a_concentric_pin_cell_refuses_radii_that_do_not_grow_from_zero() -> None:
-    """The last radius is no cut, yet it is read as a radius: a non-positive or non-increasing list, the last entry included, is refused by name.
-    Mutation: the check dropped (the last radius then goes unread and a decreasing list builds)."""
-    for radii in ((0.5, 0.4, 1.0), (0.5, 1.0, 1.0), (-0.1, 0.5, 1.0), (0.5, 1.0, 0.9)):
+def test_a_concentric_pin_cell_takes_its_interfaces_and_one_more_material() -> None:
+    """``radii`` are the interfaces between annuli (the slab's convention): ``mat_ids`` has one more entry, the outermost annulus filling the box,
+    so every radius is a cut the partition reads. A list that does not grow from zero, or a material count that does not match, is refused.
+    Mutation: the strict-increase check dropped (a decreasing list builds); the material count compared with ``len(radii)``."""
+    for radii in ((0.5, 0.4), (0.5, 0.5), (-0.1, 0.5), (0.0, 0.5)):
         with pytest.raises(ValueError, match="strictly increasing"):
             mc.concentric_pin_cell(radii, (0, 1, 2), foreign.PITCH)
-    assert mc.concentric_pin_cell((0.5, 1.0, 2.0), (0, 1, 2), foreign.PITCH).regions.count == 3
+    for ids in ((0, 1), (0, 1, 2, 3)):
+        with pytest.raises(ValueError, match="one material per"):
+            mc.concentric_pin_cell((0.5, 1.0), ids, foreign.PITCH)
+    cell = mc.concentric_pin_cell((0.5, 1.0), (2, 1, 0), foreign.PITCH)
+    centre = foreign.PITCH / 2.0
+    assert [cell.material_at_point((centre + d, centre)) for d in (0.25, 0.75, 1.25)] == [2, 1, 0]
+    assert cell != mc.concentric_pin_cell((0.5, 1.1), (2, 1, 0), foreign.PITCH), "every radius is read"
+
+
+def test_the_scalar_lookup_is_the_array_lookup_on_every_region_of_both_pin_cells() -> None:
+    """``material_at_point`` and ``material_at`` are two spellings of one lookup: equal on a grid of the pitch box that meets every region of the
+    slab cell and of the concentric cell.
+    Mutation: the scalar form returns the next region's id (the grid rows redden)."""
+    import numpy as np
+
+    axis = np.linspace(0.0, foreign.PITCH, 37)
+    points = [(float(x), float(y)) for x in axis for y in axis]
+    for cell in (mc.default_slab_pin_cell(foreign.PITCH), mc.default_concentric_pin_cell(foreign.PITCH)):
+        by_array = cell.material_at(np.array(points))
+        assert [cell.material_at_point(p) for p in points] == by_array.tolist()
+        assert len(set(by_array.tolist())) == len(set(cell.materials)), "control: the grid meets every material of the cell"
 
 
 def test_the_cylinder_quotient_cannot_carry_a_translation_on_every_face() -> None:

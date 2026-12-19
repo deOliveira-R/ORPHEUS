@@ -30,8 +30,8 @@ def test_a_pin_cell_ring_past_the_corner_is_refused() -> None:
     from orpheus.mc.solver import concentric_pin_cell
 
     with pytest.raises(ValueError, match=r"the ring from 0\.9 (to 1\.0|outward) about the centre \(0\.63, 0\.63\).*the box \(0\.0, 0\.0\) to \(1\.26, 1\.26\)"):
-        concentric_pin_cell((0.5, 0.9, 1.0), (0, 1, 2), _PITCH)
-    assert concentric_pin_cell((0.5, 0.88, 1.0), (0, 1, 2), _PITCH).regions.count == 3
+        concentric_pin_cell((0.5, 0.9), (0, 1, 2), _PITCH)
+    assert concentric_pin_cell((0.5, 0.88), (0, 1, 2), _PITCH).regions.count == 3
 
 
 def test_a_cylinder_mesh_ring_past_the_corner_is_refused() -> None:

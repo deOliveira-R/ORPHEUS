@@ -700,7 +700,7 @@ def test_mcmesh_vs_concentric_keff():
     geom_mesh = MCMesh(mesh, pitch=pitch, boundary_conditions={0: WallCondition.specular(1.0)})
 
     # concentric pin cell geometry
-    geom_concentric = concentric_pin_cell(radii, mat_ids, pitch)
+    geom_concentric = concentric_pin_cell(radii[:-1], mat_ids, pitch)
     params1 = MCParams(
         n_neutrons=200, n_inactive=50, n_active=300,
         seed=42, geometry=geom_concentric,

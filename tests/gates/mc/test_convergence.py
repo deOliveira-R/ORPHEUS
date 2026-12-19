@@ -83,7 +83,7 @@ def test_bias_decreases_with_histories():
     radii, mat_ids = gp["radii"], gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = concentric_pin_cell(radii, mat_ids, pitch)
+    geom = concentric_pin_cell(radii[:-1], mat_ids, pitch)
 
     n_neutrons_values = [50, 200, 800]
     biases = []
@@ -120,7 +120,7 @@ def test_inactive_cycles_reduce_bias():
     radii, mat_ids = gp["radii"], gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    geom = concentric_pin_cell(radii, mat_ids, pitch)
+    geom = concentric_pin_cell(radii[:-1], mat_ids, pitch)
 
     n_inactive_values = [0, 50, 200]
     biases = []

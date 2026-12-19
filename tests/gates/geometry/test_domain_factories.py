@@ -124,15 +124,22 @@ def test_the_one_axis_verb_returns_the_factor_of_a_one_axis_domain():
 
 
 def test_the_one_axis_verb_refuses_a_domain_that_is_not_cut_along_one_axis():
-    """A 1-D domain cut by a radial level and a plane cell are legal values of a domain and have no one axis factor: one refusal, one wording.
+    """A 1-D domain cut by a radial level, a plane cell cut along two axes and a plane cell cut along one (every ``slab_pin_cell``) are
+    legal values of a domain and are no domain of one axis: one refusal, one wording.
 
-    Mutation: the verb returns ``regions.factors[0]`` without asking it is an axis (the radial row stays green)."""
+    Mutation: the verb returns ``regions.factors[0]`` without asking it is an axis (the radial row reddens); without asking the box is of
+    dimension 1 (the plane-cell row reddens)."""
     from tests._harness import foreign_domains as foreign
 
     with pytest.raises(ValueError, match="one axis"):
         foreign.one_axis_cut_by_a_radial_level().one_axis_factor()
     with pytest.raises(ValueError, match="one axis"):
         foreign.plane_cell_cut_along_two_axes().one_axis_factor()
+    from orpheus.mc.solver import default_slab_pin_cell
+
+    for cell in (foreign.plane_cell_of_mirrors(), default_slab_pin_cell()):  # one factor, an axis, in a box of dimension 2
+        with pytest.raises(ValueError, match="one axis"):
+            cell.one_axis_factor()
 
 
 def test_the_pin_cell_half_cell_assigns_fuel_clad_coolant_to_its_regions_in_order():
@@ -142,6 +149,19 @@ def test_the_pin_cell_half_cell_assigns_fuel_clad_coolant_to_its_regions_in_orde
     cell = Domain.pwr_slab_half_cell()
     assert cell.materials == (2, 1, 0)
     assert [int(cell.material_at([x])) for x in (0.45, 1.0, 1.5)] == [2, 1, 0]
+
+
+@pytest.mark.parametrize("r_0", [0.0, 0.25, -1.5])
+def test_from_thicknesses_is_the_left_fold_of_the_widths_from_any_origin(r_0):
+    """The stored breakpoints are the left fold from ``r_0``, bit for bit, whatever its sign: the origin of a slab is free.
+
+    Mutation: ``initial=min(r_0, 0.0)`` (a positive origin clamped) reddens the 0.25 row; a dropped origin reddens both others."""
+    widths = (0.1, 0.2, 0.3, 0.4, 0.5)
+    folded = [r_0]
+    for t in widths:
+        folded.append(folded[-1] + t)
+    domain = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=widths, mat_ids=range(5), roles={_LOW: 0, _HIGH: 0}, r_0=r_0)
+    assert domain.one_axis_factor().breakpoints == tuple(folded) and domain.materials == (0, 1, 2, 3, 4)
 
 
 def test_from_thicknesses_is_the_left_fold_of_the_widths():

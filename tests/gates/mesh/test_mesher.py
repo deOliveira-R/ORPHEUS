@@ -653,7 +653,8 @@ def test_the_mesher_refuses_a_domain_that_is_not_cut_along_one_axis() -> None:
 
     Mutation: the mesher's check removed (the radial level then fails later, in ``partition``, with another message)."""
     from tests._harness import foreign_domains as foreign
+    from orpheus.mc.solver import default_slab_pin_cell
 
-    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes()):
+    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes(), foreign.plane_cell_of_mirrors(), default_slab_pin_cell()):
         with pytest.raises(ValueError, match=r"Mesher: .*one axis"):
             Mesher(domain)

@@ -76,7 +76,7 @@ def encode(value: Any) -> bytes:
         return _chunk(b"A", _chunk(b"s", shape) + _chunk(b"d", entries))
     if hasattr(value, "tocsr") and hasattr(value, "indptr") or type(value).__module__.startswith("scipy.sparse"):
         m = value.tocsr(copy=True)
-        m.data = np.asarray(m.data, dtype=np.float64) + 0.0
+        m.data = np.asarray(m.data, dtype=np.float64)  # a stored -0.0 is a zero, and eliminate_zeros drops it below
         m.sum_duplicates()
         m.eliminate_zeros()
         m.sort_indices()
