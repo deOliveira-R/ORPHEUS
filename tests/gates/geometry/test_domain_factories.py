@@ -135,9 +135,7 @@ def test_the_one_axis_verb_refuses_a_domain_that_is_not_cut_along_one_axis():
         foreign.one_axis_cut_by_a_radial_level().one_axis_factor()
     with pytest.raises(ValueError, match="one axis"):
         foreign.plane_cell_cut_along_two_axes().one_axis_factor()
-    from orpheus.mc.solver import default_slab_pin_cell
-
-    for cell in (foreign.plane_cell_of_mirrors(), default_slab_pin_cell()):  # one factor, an axis, in a box of dimension 2
+    for cell in (foreign.plane_cell_of_mirrors(), foreign.plane_cell_cut_along_one_axis()):  # one factor, an axis, in a box of dimension 2
         with pytest.raises(ValueError, match="one axis"):
             cell.one_axis_factor()
 

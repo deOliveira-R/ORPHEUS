@@ -55,6 +55,11 @@ def plane_cell_cut_along_two_axes() -> Domain:
     return Domain.periodic_cell(RegionPartition(cuts, Box((0.0, 0.0), (PITCH, PITCH))), (0, 1, 2, 0))
 
 
+def plane_cell_cut_along_one_axis() -> Domain:
+    """A plane cell cut at x = 0.7 and x = 2.9 only (the shape of every slab pin cell): one axis factor in a box of dimension 2."""
+    return Domain.periodic_cell(_plane_partition(), (0, 2, 0))
+
+
 def plane_cell_with_a_hole() -> Domain:
     """A periodic plane cell whose one radial factor is bounded at 1.5 about the centre: a corner of the box lies in no region."""
     c = PITCH / 2.0

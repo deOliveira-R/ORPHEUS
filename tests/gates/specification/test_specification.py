@@ -528,11 +528,10 @@ def test_a_geometry_specification_refuses_a_domain_that_is_not_cut_along_one_axi
 
     Mutation: the construction asks only the box dimension (the radial level is then admitted, and refused late by the mesher)."""
     from tests._harness import foreign_domains as foreign
-    from orpheus.mc.solver import default_slab_pin_cell
     from tests.gates.specification._fixtures import fuel, moderator
 
     materials = Materials({0: fuel(), 1: moderator()})
     question = Eigen(CellCoefficient.every(Channel.FISSION_EMISSION))
-    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes(), foreign.plane_cell_of_mirrors(), default_slab_pin_cell()):
+    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes(), foreign.plane_cell_of_mirrors(), foreign.plane_cell_cut_along_one_axis()):
         with pytest.raises(ValueError, match=r"GeometrySpecification: .*one axis"):
             GeometrySpecification(materials=materials, geometry=domain, question=question)
