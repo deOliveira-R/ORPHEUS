@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24094**
+Total tests collected: **24068**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2303, 9.6%
+   L0, 2302, 9.6%
    L1, 3048, 12.7%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 18159, 75.4%
+   foundation, 18134, 75.3%
    unmarked, 499, 2.1%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23516
+   explicit, 23490
    class-name, 46
    func-name, 0
    case, 33
@@ -302,7 +302,7 @@ Module × level grid
    derivations/test_peierls_white_slab_symbolic, 0, 0, 0, 0, 2, 0
    derivations/test_published_mixtures_balance, 0, 0, 0, 0, 53, 0
    derivations/test_quadrature, 7, 0, 0, 0, 45, 0
-   derivations/test_reference_body, 0, 0, 0, 0, 50, 0
+   derivations/test_reference_body, 0, 0, 0, 0, 51, 0
    derivations/test_reference_carry, 0, 0, 0, 0, 21, 0
    derivations/test_reference_exterior_admission, 0, 0, 0, 0, 0, 17
    derivations/test_reference_kernel, 0, 0, 0, 0, 33, 0
@@ -374,14 +374,14 @@ Module × level grid
    geometry/test_chord_refinement, 0, 0, 0, 0, 12, 0
    geometry/test_chord_transits, 88, 0, 0, 0, 1, 0
    geometry/test_colouring_symmetry, 0, 0, 0, 0, 22, 0
-   geometry/test_content_identity_geometry, 0, 0, 0, 0, 133, 0
+   geometry/test_content_identity_geometry, 0, 0, 0, 0, 120, 0
    geometry/test_coord, 0, 0, 0, 0, 14, 0
    geometry/test_deck, 0, 0, 0, 0, 7, 0
-   geometry/test_domain, 0, 0, 0, 0, 16, 5
-   geometry/test_domain_parity, 0, 0, 0, 0, 19, 0
+   geometry/test_domain, 0, 0, 0, 0, 17, 5
+   geometry/test_domain_factories, 0, 0, 0, 0, 46, 0
    geometry/test_domain_population, 0, 0, 0, 0, 4, 0
    geometry/test_face, 0, 0, 0, 0, 30, 1
-   geometry/test_face_roles, 0, 0, 0, 0, 38, 0
+   geometry/test_face_roles, 0, 0, 0, 0, 37, 0
    geometry/test_geometry, 0, 0, 0, 0, 14, 0
    geometry/test_geometry_extent, 0, 0, 0, 0, 8, 0
    geometry/test_geometry_faces, 0, 0, 0, 0, 14, 0
@@ -408,7 +408,6 @@ Module × level grid
    geometry/test_spatial_quotient, 0, 0, 0, 0, 0, 69
    geometry/test_spatial_quotient_law, 0, 0, 0, 0, 0, 8
    geometry/test_sphere_quotient_law, 0, 0, 0, 0, 0, 10
-   geometry/test_structured_geometry, 0, 0, 0, 0, 58, 0
    geometry/test_symmetry, 0, 0, 0, 0, 123, 2
    geometry/test_transformation, 0, 0, 0, 0, 96, 0
    homogeneous/test_assembly_of_the_homogeneous_loss, 0, 0, 0, 0, 2, 0
@@ -428,11 +427,12 @@ Module × level grid
    mc/test_convergence, 0, 0, 3, 0, 0, 0
    mc/test_cross_verification, 0, 0, 2, 0, 0, 0
    mc/test_gaps, 7, 10, 0, 0, 0, 0
+   mc/test_mc_admits_what_it_samples, 0, 0, 0, 0, 10, 0
    mc/test_mc_boundary_table, 0, 5, 0, 0, 3, 0
    mc/test_mc_dropped_laws_are_refused, 0, 0, 0, 0, 4, 0
    mc/test_mc_ring_past_the_corner, 0, 0, 0, 0, 2, 0
    mc/test_monte_carlo, 0, 12, 0, 0, 0, 0
-   mc/test_properties, 25, 0, 0, 0, 0, 0
+   mc/test_properties, 24, 0, 0, 0, 0, 0
    memo/test_memo_boot_loads_the_convention, 0, 0, 0, 0, 16, 0
    memo/test_memo_sources, 0, 0, 0, 0, 9, 0
    memo/test_traced_memo_apparatus, 0, 0, 0, 0, 21, 0
@@ -460,12 +460,13 @@ Module × level grid
    mesh/test_hub_and_frame_agree_on_the_moment_space, 0, 0, 0, 0, 38, 0
    mesh/test_hub_owns_the_moment_space, 0, 0, 0, 0, 13, 0
    mesh/test_mesh1d, 0, 0, 0, 0, 59, 0
+   mesh/test_mesh1d_areas, 0, 0, 0, 0, 4, 0
    mesh/test_mesh1d_cell_integrals, 0, 0, 0, 0, 26, 0
    mesh/test_mesh1d_regions, 0, 0, 0, 0, 31, 0
    mesh/test_mesh2d, 0, 0, 0, 0, 8, 0
    mesh/test_mesh2d_face_roles, 0, 0, 0, 0, 52, 0
    mesh/test_mesh_yields_an_indicator_basis, 0, 0, 0, 0, 2, 0
-   mesh/test_mesher, 0, 0, 0, 0, 117, 0
+   mesh/test_mesher, 0, 0, 0, 0, 118, 0
    mesh/test_method_space_door, 0, 0, 0, 0, 2, 0
    mesh/test_module_layout, 0, 0, 0, 0, 6, 0
    mesh/test_moment_space_is_read_off_the_frame_on_the_problem, 0, 0, 0, 0, 2, 0
@@ -786,10 +787,10 @@ Module × level grid
    spatial/test_spatial_moment_tail_is_the_schemes_axis, 0, 0, 0, 0, 2, 0
    spatial/test_trial_space, 0, 0, 0, 0, 9, 0
    spatial/test_ubld_reads_the_interval_basis, 0, 0, 0, 0, 5, 0
-   specification/test_content_identity_specification, 0, 0, 0, 0, 58, 0
+   specification/test_content_identity_specification, 0, 0, 0, 0, 59, 0
    specification/test_exterior, 0, 0, 0, 0, 28, 0
    specification/test_exterior_on_the_specification, 0, 0, 0, 0, 22, 0
-   specification/test_specification, 0, 0, 0, 0, 97, 0
+   specification/test_specification, 0, 0, 0, 0, 98, 0
    specification/test_specification_layer, 0, 0, 0, 0, 2, 0
    sweep/test_angular_cell_partition, 0, 0, 0, 0, 56, 0
    sweep/test_assembly_mode, 7, 0, 4, 0, 6, 0
@@ -803,14 +804,14 @@ Module × level grid
    test_concept_table, 0, 0, 0, 0, 45, 0
    test_concept_table_machinery, 0, 0, 0, 0, 67, 0
    test_concept_table_page, 0, 0, 0, 0, 36, 0
-   test_content_identity_census, 0, 0, 0, 0, 7, 0
+   test_content_identity_census, 0, 0, 0, 0, 9, 0
    test_dead_b_census_and_row_mutation, 0, 0, 0, 0, 2, 0
    test_dependencies_declared, 0, 0, 0, 0, 1, 0
    test_docstring_xrefs, 0, 0, 0, 0, 46, 0
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 590, 0
+   test_layer_imports, 0, 0, 0, 0, 589, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
