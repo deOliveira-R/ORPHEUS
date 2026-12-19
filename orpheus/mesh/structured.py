@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field, replace
+from functools import reduce
 from typing import assert_never
 
 import numpy as np
@@ -33,10 +34,10 @@ import numpy as np
 from orpheus.geometry.colouring import ColouringSymmetry, UncomputedSymmetries, colouring_symmetry
 from orpheus.geometry.deck import FaceRole
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.domain import Domain, orbit_space_of
 from orpheus.values.scalars import parse_entries, parse_index, parse_integer, parse_positions
 from orpheus.geometry.face import Face
-from orpheus.geometry.region_partition import Box
+from orpheus.geometry.region_partition import Bounded, Box, RegionPartition
 from orpheus.mesh.face_roles import FaceRoles
 from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
@@ -639,3 +640,148 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
             "Mesh2D.cell_integrals: a 2-D cell integral needs the mesh's region labels and the second "
             "coordinate of a symbolic weight (#569)"
         )
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# StructuredMesh
+# ═══════════════════════════════════════════════════════════════════════
+
+def _measure_ulps(exponent: int) -> int:
+    r"""How far a stored cell measure may sit from the integrated one, in ulp of :math:`c\,T(r_{j+1})` (:func:`_volume_ulps`, by exponent)."""
+    return 2 * exponent + 5
+
+
+@dataclass(frozen=True, eq=False)
+class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
+    r"""A domain with a second partition, the cells, and the cell measures: the one mesh of every dimension.
+
+    Parameters
+    ----------
+    domain : Domain
+        The box in an orbit space with its regions, their materials and the role of each face.
+    cells : RegionPartition
+        A product of bounded axis factors, one per axis of the domain's box, cutting the same box (a radial factor is refused: a
+        cell is a box). It need not refine the domain's regions; a cell's material is the domain's at the cell's centre.
+    measures : tuple of ndarray
+        One array per axis, the measures of that axis's cells. They are the rule's output and not derivable from the cuts alone:
+        an equal-volume cell is stored as its share :math:`m/n` and sits a few ulp from :math:`c\,(T(r_{j+1}) - T(r_j))` (ERR-020),
+        so a stored measure is checked against the integrated one within :func:`_measure_ulps`, never recomputed.
+        :meth:`over` derives them for a mesh nobody refined by a rule.
+
+    Notes
+    -----
+    The edges, widths, centres, cell volumes (the outer product of the measures, left to right), the material of each cell and the
+    areas of the faces of a body of one axis are derived once, at construction, from these three fields.
+    """
+
+    domain: Domain
+    cells: RegionPartition
+    measures: tuple[np.ndarray, ...]
+
+    edges: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    widths: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    centres: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    volumes: np.ndarray = field(init=False, repr=False, compare=False)
+    cell_materials: np.ndarray = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.domain, Domain):
+            raise TypeError(f"StructuredMesh.domain is a Domain, got {type(self.domain).__name__}")
+        if not isinstance(self.cells, RegionPartition):
+            raise TypeError(f"StructuredMesh.cells is a RegionPartition, got {type(self.cells).__name__}")
+        box = self.domain.box
+        d = box.dimension
+        if self.cells.box != box:
+            raise ValueError(f"StructuredMesh: the cells cover the box {self.cells.box.lower!r} to {self.cells.box.upper!r}, the domain's box is {box.lower!r} to {box.upper!r}")
+        factors = self.cells.factors
+        if len(factors) != d or any(not f.level.is_axis or f.level.axes != (a,) for a, f in enumerate(factors)):
+            raise ValueError(
+                f"StructuredMesh.cells is one axis factor per axis, in order (a cell is a box: a radial factor is a region and not a cell); "
+                f"got the levels {[f.level.axes for f in factors]!r} over {d} axis(es)"
+            )
+        if any(not (isinstance(f.lower, Bounded) and isinstance(f.upper, Bounded)) for f in factors):
+            raise ValueError("StructuredMesh.cells: an axis factor of the cells is bounded at both ends")
+        edges = tuple(np.array(f.breakpoints, dtype=float) for f in factors)
+        measures = tuple(parse_positions(m, f"StructuredMesh.measures[{a}]") for a, m in enumerate(_once_per_axis(self.measures, d)))
+        for a, (e, m) in enumerate(zip(edges, measures)):
+            if m.shape != (len(e) - 1,):
+                raise ValueError(f"StructuredMesh.measures[{a}]: {len(e) - 1} cell(s) need as many measures, got shape {m.shape}")
+            if not np.all(m > 0.0):
+                j = int(np.argmin(m))
+                raise ValueError(f"StructuredMesh.measures[{a}][{j}] = {m[j]!r}: a cell measure is positive")
+            integrated, exponent, constant = self._rule(a, e)
+            off = np.abs(m - integrated) / np.spacing(constant * np.power(e[1:], exponent))
+            band = _measure_ulps(exponent)
+            if not np.all(off <= band):
+                j = int(np.argmax(off))
+                raise ValueError(
+                    f"StructuredMesh.measures[{a}][{j}] = {m[j]!r} is not the measure of the cell [{e[j]!r}, {e[j + 1]!r}], "
+                    f"{integrated[j]!r} ({off[j]:.3g} ulp off; at most {band})"
+                )
+        widths = tuple(np.diff(e) for e in edges)
+        centres = tuple(0.5 * (e[:-1] + e[1:]) for e in edges)
+        volumes = reduce(np.multiply.outer, measures) if d > 1 else measures[0]
+        points = np.stack(np.meshgrid(*centres, indexing="ij"), axis=-1)
+        cell_materials = np.asarray(self.domain.material_at(points), dtype=int)
+        for array in (*edges, *measures, *widths, *centres, volumes, cell_materials):
+            array.flags.writeable = False
+        for name, value in (("edges", edges), ("measures", measures), ("widths", widths), ("centres", centres),
+                            ("volumes", volumes), ("cell_materials", cell_materials)):
+            object.__setattr__(self, name, value)
+
+    def _rule(self, axis: int, edges: np.ndarray) -> tuple[np.ndarray, int, float]:
+        """The integrated measures of the cells of ``axis``, with the exponent and constant of the rule: the orbit volume of the domain's quotient on
+        the axis whose ambient column is the radius, the width on every other."""
+        quotient = self.domain.quotient
+        if quotient.section.direction(axis) == quotient.radial_column:
+            volume = quotient.orbit_volume
+            return volume.cell_measures(edges), volume.exponent, volume.constant
+        return np.diff(edges), 1, 1.0
+
+    @classmethod
+    def over(cls, domain: Domain, cells: RegionPartition) -> "StructuredMesh":
+        """The mesh of ``cells`` over ``domain`` whose measures are the integrated ones, for cells no interval rule placed."""
+        probe = object.__new__(cls)
+        object.__setattr__(probe, "domain", domain)
+        edges = tuple(np.array(f.breakpoints, dtype=float) for f in cells.factors)
+        measures = tuple(probe._rule(a, e)[0] for a, e in enumerate(edges))
+        return cls(domain, cells, measures)
+
+    @property
+    def ndim(self) -> int:
+        """The number of axes."""
+        return self.domain.box.dimension
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        """The number of cells along each axis."""
+        return tuple(len(m) for m in self.measures)
+
+    @property
+    def areas(self) -> np.ndarray:
+        """The area of the level set at each edge of a body of one axis (:meth:`OrbitVolume.at`); not defined above one axis."""
+        if self.ndim != 1:
+            raise ValueError(f"StructuredMesh.areas: the area of a face is read on a body of one axis, this mesh has {self.ndim}")
+        return self.domain.quotient.orbit_volume.at(self.edges[0])
+
+    @property
+    def region_ids(self) -> np.ndarray:
+        """The region of the domain each cell's centre lies in, shape :attr:`shape`."""
+        points = np.stack(np.meshgrid(*self.centres, indexing="ij"), axis=-1)
+        return self.domain.regions.locate(points)
+
+    def per_cell(self, region_values: "np.typing.ArrayLike") -> np.ndarray:
+        """A per-region table read out to the cells."""
+        return np.asarray(region_values)[self.region_ids]
+
+    def with_distinct_cell_ids(self) -> "StructuredMesh":
+        """This mesh with every cell its own region and material id, ``0 .. N-1`` in C order."""
+        d = self.domain
+        distinct = Domain(d.quotient, self.cells, tuple(range(int(np.prod(self.shape)))), d.roles)
+        return StructuredMesh(distinct, self.cells, self.measures)
+
+
+def _once_per_axis(measures: object, d: int) -> tuple:
+    if not isinstance(measures, tuple) or len(measures) != d:
+        raise ValueError(f"StructuredMesh.measures is a tuple of one array per axis ({d}), got {type(measures).__name__} of length {len(measures) if hasattr(measures, '__len__') else '?'}")
+    return measures

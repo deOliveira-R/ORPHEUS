@@ -97,11 +97,11 @@ Summary
    * - quantity
      - count
    * - classes
-     - 703
+     - 704
    * - concepts
      - 90
    * - classes by role: ``head``
-     - 66
+     - 67
    * - classes by role: ``arm``
      - 130
    * - classes by role: ``weld``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 90
+     - 91
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -131,13 +131,13 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 66
+     - 67
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
      - 2
    * - concepts with head status ``missing``
-     - 14
+     - 13
 
 The concepts
 ------------
@@ -798,8 +798,8 @@ The concepts
      - mesh
      - W6
      - O23
-     - missing
-     - weld 3, part 9, component 1, interface 3, twin 2
+     - ``StructuredMesh`` (``orpheus/mesh/structured.py``)
+     - head 1, weld 3, part 9, component 1, interface 3, twin 2
      - - :ref:`architecture-layering <architecture-layering>`
    * - :ref:`multiplier <concept-multiplier>`
      - Multiplier
@@ -2377,6 +2377,10 @@ merge
 
 mesh
 ~~~~
+
+.. rubric:: head
+
+- ``StructuredMesh`` (``orpheus/mesh/structured.py``) ``set``
 
 .. rubric:: weld
 

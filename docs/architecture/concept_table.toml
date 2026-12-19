@@ -549,7 +549,6 @@ phase = "structure"
 layer = "mesh"
 wave = "W6"
 ruling = "O23"
-missing = true
 theory = ["ref:architecture-layering"]
 
 [[concept]]
