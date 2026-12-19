@@ -26,6 +26,8 @@ ROWS: tuple[Row, ...] = (
     Retired('orpheus/geometry/coord.py', 'compute_volumes_2d'),
     Retired('orpheus/geometry/coord.py', 'CoordSystem.measure_density'),
     Retired('orpheus/mc/solver.py', 'MCGeometry'),  # the walk samples a periodic cell: ``MCParams.geometry`` is ``Domain | MCMesh | None``
+    Retired('orpheus/mc/solver.py', 'SlabPinCell'),  # ``slab_pin_cell``, a function returning a ``Domain``
+    Retired('orpheus/mc/solver.py', 'ConcentricPinCell'),  # ``concentric_pin_cell``, a function returning a ``Domain``
     Retired('orpheus/mc/solver.py', '_cell_domain'),  # ``Domain.periodic_cell``
 )
 
