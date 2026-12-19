@@ -35,7 +35,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.quadrature import Quadrature
@@ -58,7 +58,7 @@ def _mixture():
 
 
 def _cylinder(rule: tuple[int, int]) -> SNProblem:
-    geom = StructuredGeometry.cylinder((0.0, 2.0), (0,), outer=0)
+    geom = Domain.cylinder((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(10)).mesh
     return SNProblem(
         mesh, Quadrature.folded_product(*rule), {0: _mixture()}, boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -66,7 +66,7 @@ def _cylinder(rule: tuple[int, int]) -> SNProblem:
 
 
 def _sphere() -> SNProblem:
-    geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0)
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(10)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), {0: _mixture()}, boundary_conditions=conditions_for(mesh, _CONDITIONS),

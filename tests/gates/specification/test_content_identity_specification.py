@@ -31,8 +31,9 @@ import pytest
 import sympy as sp
 
 from orpheus.data.cells import CellCoefficient, Channel
+from itertools import pairwise
 from orpheus.data.materials import Materials
-from orpheus.geometry import GeometryExtent, MirrorDeck, StructuredGeometry
+from orpheus.geometry import Domain, GeometryExtent, MirrorDeck
 from orpheus.values.content import FrozenMapping, content_digest
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.question import Eigen, FixedSource, Fundamental, Nearest, Response
@@ -146,9 +147,9 @@ _SPECIFICATION = Entry(
         ),
         "geometry": (
             leg("a breakpoint by one ULP", lambda: _spec(
-                geometry=StructuredGeometry.slab((0.0, _ulp(1.0), 3.0), (0, 1), left=MirrorDeck(), right=0))),
+                geometry=Domain.slab((0.0, _ulp(1.0), 3.0), (0, 1), left=MirrorDeck(), right=0))),
             leg("a face role", lambda: _spec(
-                geometry=StructuredGeometry.slab((0.0, 1.0, 3.0), (0, 1), left=0, right=0))),
+                geometry=Domain.slab((0.0, 1.0, 3.0), (0, 1), left=0, right=0))),
         ),
         "exterior": (
             leg("a wall's specular amplitude", lambda: _spec(exterior={0: WallAmplitudes(0.25, 0.0)})),
@@ -277,7 +278,7 @@ def test_s8_2_a_table_and_the_symbolic_it_lowers_to_are_one_rhs_and_two_keys() -
     census Q5.6: ``ContentIdentity.__eq__`` is ``NotImplemented`` across types)."""
     r = Symbolic.r
     geometry = slab2()
-    (a, b), (_, c) = geometry.intervals
+    (a, b), (_, c) = tuple(pairwise(geometry.one_axis_factor().breakpoints))
     per_group = [sp.Piecewise((float(_TABLE[0, g]), r < b), (float(_TABLE[1, g]), True)) for g in range(2)]
     symbolic = Symbolic.of(*per_group)
     for x in (0.5 * (a + b), 0.5 * (b + c), a + 1e-3 * (b - a), c - 1e-3 * (c - b)):
@@ -366,7 +367,8 @@ _PINNED: dict[str, str] = {
     # specification gained its trailing field ``exterior`` (the wall behind each tag, a ``WallAmplitudes``), so the
     # fixture's bytes moved once more at the final schema; the infinite medium holds no geometry and did not move.
     "k infinite medium": "53a6189aec3ad48cccbf4bac8d5bd7d992ae8d62b49742d06a775dc212367322",
-    "fixed source slab": "3fe84f2c1ae43b7445eef499664d55284897c111d569129e2dff541322d8f858",
+    # Re-pinned: the geometry inside the specification is a ``Domain``; the value of ``tests._harness.hand_encoding`` (G7j).
+    "fixed source slab": "87e1b970aeb8f25a729f040222864ff42e3c0842c3282f806d5d40654b107089",
 }
 
 
@@ -390,3 +392,14 @@ def test_s8_5_the_digest_bytes_are_recorded() -> None:
     for name, pin in _PINNED.items():
         require(got[name] == pin, f"{name}: the digest bytes moved ({got[name]} != {pin}): every "
                                   f"cache key holding a specification is invalidated; re-pin only with the reason")
+
+
+@pytest.mark.rests_on(f"{_HERE}::test_s8_5_the_digest_bytes_are_recorded")
+def test_g7j_the_recorded_specification_digest_is_its_hand_encoding() -> None:
+    """G7j. Each recorded digest equals the hand encoding of ``tests/_harness/hand_encoding.py``: the infinite medium is the control that the
+    hand encoder reproduces a record, and the fixed-source slab, whose geometry is a ``Domain``, is the one whose literal the geometry fixes.
+    Mutation: put a wrong literal in ``_PINNED``; this row and ``test_s8_5`` redden."""
+    from tests._harness.hand_encoding import hand_digest
+
+    for name, value in _fingerprint_values().items():
+        require(hand_digest(value) == _PINNED[name], f"{name}: the recorded digest is not its hand encoding")

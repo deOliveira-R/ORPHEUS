@@ -71,7 +71,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.operator import (
     IncompatibleOperatorComposition,
@@ -101,12 +102,7 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 
 
 def _sn(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 1) -> SNProblem:
-    geom = StructuredGeometry(
-        coord=coord,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=bcs,
-    )
+    geom = Domain.interval(coord, (0.0, 2.0), (0,), by_face(bcs))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     # Cylinder's angular redistribution needs a level-structured quadrature;
     # slab / sphere accept the 1-D Gauss–Legendre set.
@@ -196,7 +192,7 @@ def _scatter(rows: np.ndarray, values: np.ndarray, n_face: int) -> np.ndarray:
 
 def _boundary_under_test(declared: WallCondition):
     """The realized operator of ``xmin`` when it declares ``declared``, posed through a real slab whose other face is vacuum."""
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
     sn = SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
         boundary_conditions={0: declared, 1: WallCondition.vacuum()},
@@ -214,7 +210,7 @@ class TestBoundaryLeaves:
         this tier does not carry. If a future edit gave prescribed inflow its
         own zero-ish operator again, this row would fail.
         """
-        mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
+        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
         sn = SNProblem(
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.vacuum(), 1: WallCondition.uniform(2.5)},

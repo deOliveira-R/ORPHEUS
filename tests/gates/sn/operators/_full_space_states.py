@@ -28,7 +28,7 @@ from typing import Any
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.quadrature import Quadrature
@@ -66,7 +66,7 @@ def mixtures():
 
 
 def mesh_slab(left: str) -> SNProblem:
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0, 6.0, 8.0), (0, 1, 0, 1, 0),
         left=_ROLE[left], right=0,
     )
@@ -121,11 +121,11 @@ def mesh_cyl() -> SNProblem:
     # System B.  xmax-only trace layout — exercises the restore's
     # per-face membership loop on the curvilinear face set.
     return SNProblem(
-        Mesher(StructuredGeometry.cylinder(
+        Mesher(Domain.cylinder(
             (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh,
         Quadrature.folded_product(n_mu=4, n_phi=6),
-        mixtures(), boundary_conditions=conditions_for(Mesher(StructuredGeometry.cylinder(
+        mixtures(), boundary_conditions=conditions_for(Mesher(Domain.cylinder(
             (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh, _CONDITIONS),
     )
@@ -138,11 +138,11 @@ def mesh_sphere() -> SNProblem:
     # domain" note in test_loss_transpose_solve.G3); ERR-078's fix
     # covers both curvilinear arms, so both are gated here.
     return SNProblem(
-        Mesher(StructuredGeometry.sphere(
+        Mesher(Domain.sphere(
             (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh,
         Quadrature.gauss_legendre(n_ordinates=4),
-        mixtures(), boundary_conditions=conditions_for(Mesher(StructuredGeometry.sphere(
+        mixtures(), boundary_conditions=conditions_for(Mesher(Domain.sphere(
             (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh, _CONDITIONS),
     )

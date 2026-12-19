@@ -68,7 +68,7 @@ from orpheus.derivations.common.eigenvalue import (
 )
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.mesh import CellsByCount, Mesher
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import (
     _adjoint_posing_parts,
@@ -123,7 +123,7 @@ def _mix_arrays(mix):
 
 def _infinite_medium(ng_key: str):
     mix = get_mixture("A", ng_key)
-    mesh = Mesher(StructuredGeometry.from_homogeneous(5.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(10),
     ).mesh
     return {0: mix}, mesh, mix
@@ -131,7 +131,7 @@ def _infinite_medium(ng_key: str):
 
 def _het_slab():
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=MirrorDeck(), right=MirrorDeck(),
     )).partition((
         CellsByCount.uniform_width(2),
@@ -143,7 +143,7 @@ def _het_slab():
 
 def _sphere():
     mats = {0: get_mixture("A", "2g")}
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 3.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(6)).mesh
     return mats, mesh
@@ -393,7 +393,7 @@ def _het_sphere():
     regions make φ* differ from φ spatially AND angularly.
     """
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.5, 3.0), (0, 1), outer=0,
     )).partition(CellsByCount.uniform_width(3)).mesh
     return mats, mesh

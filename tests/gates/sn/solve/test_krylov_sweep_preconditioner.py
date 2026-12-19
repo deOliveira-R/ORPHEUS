@@ -432,7 +432,7 @@ def test_p200_5_no_inner_record_reads_unconverged_when_scipy_accepted(monkeypatc
     import warnings
 
     import orpheus.numerics.iteration as iteration_mod
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
     calls: list[tuple[int, float]] = []
@@ -444,7 +444,7 @@ def test_p200_5_no_inner_record_reads_unconverged_when_scipy_accepted(monkeypatc
         return x, info
 
     monkeypatch.setattr(iteration_mod.spla, "gmres", spy)
-    geometry = StructuredGeometry.slab((0.0, 10.0, 20.0), (0, 1), left=0, right=0)
+    geometry = Domain.slab((0.0, 10.0, 20.0), (0, 1), left=0, right=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

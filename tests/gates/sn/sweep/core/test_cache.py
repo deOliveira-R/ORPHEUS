@@ -31,7 +31,7 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -76,7 +76,7 @@ def _trivial_materials(ng: int = 1) -> dict:
 
 
 def _make_slab(nx: int = 10, N: int = 8) -> SNProblem:
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(N)
@@ -85,7 +85,7 @@ def _make_slab(nx: int = 10, N: int = 8) -> SNProblem:
 
 def _make_sphere(nx: int = 10, N: int = 8) -> SNProblem:
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0),
+        Domain.sphere((0.0, 1.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(N)
     return SNProblem(mesh, quad, _trivial_materials(ng=1), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -264,12 +264,7 @@ def test_collision_cache_invariance_under_source_iteration() -> None:
     fuel = get_mixture("A", "2g")
     mod = get_mixture("B", "2g")
     materials = {0: fuel, 1: mod}
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(0.5, 1.0, 0.5),
-        mat_ids=(0, 1, 0),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     mesh = Mesher(geom).partition(tuple(
         CellsByCount.uniform_volume(n) for n in (2, 4, 2)
     )).mesh
@@ -337,7 +332,7 @@ def test_geometry_coefficients_invariance_under_sigma_t_change() -> None:
         chi=np.zeros(1),  # non-fissile ⇒ null spectrum (S10a __post_init__ guard)
     )
     materials = {0: mix}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(5)).mesh
     quad = Quadrature.gauss_legendre(4)
@@ -656,7 +651,7 @@ def test_l0_streaming_equilibrium_preserved_after_2_5c() -> None:
         chi=np.zeros(1),  # non-fissile ⇒ null spectrum (S10a __post_init__ guard)
     )
     materials = {0: mix}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(10)).mesh
     quad = Quadrature.gauss_legendre(4)
@@ -827,7 +822,7 @@ def test_geometry_cache_builds_exactly_once_per_mesh() -> None:
     from orpheus.sn.sweep.cache import StreamingCoefficientCache
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.gauss_legendre(4)
@@ -937,7 +932,7 @@ def test_two_sigmas_on_one_strategy_give_two_answers() -> None:
     from orpheus.sn.loss_representation import default_for
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.gauss_legendre(4)

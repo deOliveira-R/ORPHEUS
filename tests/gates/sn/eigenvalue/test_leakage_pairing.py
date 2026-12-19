@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import SNSolver, _system_a_member, solve_sn
@@ -206,7 +206,7 @@ _ALBEDOS = (0.2, 0.3, 0.5, 0.6, 0.7)
 
 def _albedo_sphere(alpha: float):
     r"""A solid sphere whose one outer face returns the fraction ``alpha`` of its outflow specularly, solved to ``inner_tol = 1e-12``."""
-    geometry = StructuredGeometry.sphere((0.0, 4.0), (0,), outer=1)
+    geometry = Domain.sphere((0.0, 4.0), (0,), outer=1)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(20)).mesh
     conditions = conditions_for(mesh, {0: WallCondition.specular(alpha), 1: WallCondition.specular(alpha)})
     solver_box: list[SNSolver] = []

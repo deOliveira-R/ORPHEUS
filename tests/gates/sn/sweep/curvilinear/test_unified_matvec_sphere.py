@@ -45,7 +45,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
@@ -63,7 +63,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 def _build_sphere(n_cells: int = 5, n_ord: int = 4) -> SNProblem:
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0),
+        Domain.sphere((0.0, 2.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(n_cells)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))

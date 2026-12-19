@@ -61,24 +61,24 @@ _SCANNER = "tests/gates/transport/test_method_mesh_binding.py"
 
 def _sn(condition: Any) -> Any:
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
 
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: get_mixture("B", "2g")}, boundary_conditions={0: condition})
 
 
 def _diffusion(condition: Any) -> Any:
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.diffusion.augmented_mesh import DiffusionMesh
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
 
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
     return DiffusionMesh(mesh, {0: get_mixture("B", "2g")}, boundary_conditions={0: condition})
 
 

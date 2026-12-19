@@ -32,7 +32,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.discrete.sn import dsa
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellEdges, CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn.sweep._ordinate_assembly import assemble_ordinate_blocks
@@ -53,7 +53,7 @@ _RTOL = 1e-11  # sparse-order ≠ dense-order ⇒ never 0-ULP (the L16 gate valu
 @pytest.fixture(scope="module")
 def slab() -> SNProblem:
     """Heterogeneous, non-uniform 4-cell slab, S4, 2 groups, vacuum."""
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
     )
     mesh1d = Mesher(geom).partition((

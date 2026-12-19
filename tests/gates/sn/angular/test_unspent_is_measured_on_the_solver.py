@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.quadrature.registry import GEOMETRY_ANGULAR_SYMMETRY
@@ -96,7 +96,7 @@ def _evenness(psi: np.ndarray, perm: np.ndarray) -> float:
 @pytest.fixture(scope="module")
 def _cylinder_solution():
     quad = Quadrature.folded_product(4, 8)
-    mesh = Mesher(StructuredGeometry.cylinder((0.0, 2.0), (0,), outer=0),
+    mesh = Mesher(Domain.cylinder((0.0, 2.0), (0,), outer=0),
                   ).partition(CellsByCount.uniform_width(8)).mesh
     source = np.zeros((quad.n_ordinates, 1, 8))
     source[:, :, :4] = 1.0                     # r-ASYMMETRIC: no flat-flux nulling
@@ -126,7 +126,7 @@ def _plane_solution():
 @pytest.fixture(scope="module")
 def _slab_solution():
     quad = Quadrature.gauss_legendre(8)
-    mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0,
+    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0,
                                           right=0),
                   ).partition(CellsByCount.uniform_width(8)).mesh
     source = np.zeros((quad.n_ordinates, 1, 8))

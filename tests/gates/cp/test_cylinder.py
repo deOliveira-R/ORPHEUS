@@ -3,7 +3,7 @@
 import pytest
 
 from orpheus.derivations import get
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
@@ -46,7 +46,7 @@ def test_cylinder_cp_eigenvalue(case_name):
     """Cylindrical CP solver must match the analytical CP eigenvalue."""
     case = get(case_name)
     gp = case.geom_params
-    geometry = StructuredGeometry.cylinder(
+    geometry = Domain.cylinder(
         (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh

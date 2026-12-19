@@ -47,7 +47,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.convergence import default_iteration_budget
 from orpheus.numerics.quadrature import Quadrature
@@ -85,7 +85,7 @@ def _absorber(sig: tuple[float, float]):
 
 def _mesh(d: int):
     if d == 1:
-        return Mesher(StructuredGeometry.from_homogeneous(1.0, MirrorDeck())).partition(
+        return Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
             CellsByCount.uniform_width(3),
         ).mesh, (3,)
     if d == 2:

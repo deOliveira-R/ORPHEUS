@@ -30,7 +30,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.acceleration.dsa import DSACorrection
@@ -67,7 +67,7 @@ def _solve(
 ) -> Solution:
     """Het 2-zone, 2G, ℓ ≥ 1 slab, S4 — the Mode-9-honest config."""
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 10.0, 20.0), (0, 1), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
     )).partition(CellsByCount.uniform_width(20)).mesh
     return solve_sn_fixed_source(
@@ -150,7 +150,7 @@ class TestD6CorrectionVanishes:
         )
         from orpheus.transport.timed_full_field import TimedFullField
 
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0,
         )).partition(CellsByCount.uniform_width(20)).mesh
         problem = SNProblem(

@@ -34,7 +34,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.discrete.sn import dsa as dsa_reference
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -68,7 +68,7 @@ pytestmark = pytest.mark.foundation
 def _four_cell_mesh(left, right):
     """The non-uniform 4-cell slab: materials 0 | 1 | 0 on [0, 0.5, 3, 5],
     the middle region split at 1.5."""
-    return Mesher(StructuredGeometry.slab(
+    return Mesher(Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=left, right=right,
     )).partition((
         CellEdges(np.array([0.0, 0.5])),
@@ -236,7 +236,7 @@ class TestAdmissionTeeth:
         message (the admission is the operator build the entry calls)."""
         from orpheus.sn.solver import solve_sn_fixed_source
 
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 5.0), (0,),
             left=1,
             right=1,

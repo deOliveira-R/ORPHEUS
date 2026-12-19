@@ -56,7 +56,8 @@ from orpheus.derivations.continuous.sood_registry import (
     UD2O_1_0_SP,
 )
 from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR, VACUUM_TAG
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.specification.exterior import WallAmplitudes
 
 from .protocol import CrossMethodCase
@@ -395,12 +396,7 @@ def _build_reflected_slab_case(
     # Unit σ_t convention → cm ≡ mfp for these problems.
     refl_thickness_cm = float(reflector_half_thickness_mfp)
     core_thickness_cm = 2.0 * float(truth_value)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(refl_thickness_cm, core_thickness_cm, refl_thickness_cm),
-        mat_ids=(1, 0, 1),
-        face_roles=(VACUUM_TAG, VACUUM_TAG),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(refl_thickness_cm, core_thickness_cm, refl_thickness_cm), mat_ids=(1, 0, 1), roles={Face(0, -1): VACUUM_TAG, Face(0, 1): VACUUM_TAG})
     return CrossMethodCase(
         case_id=case_id,
         description=description,
@@ -542,12 +538,7 @@ CLOSED_SPHERE_KINF_CASES: list[CrossMethodCase] = [
         # response, never a deck)
         # (centreline reflective is implicit for SPH geometry).
         # R_cm = 5.0 (τ_R = σ_t · R_cm = 0.5 · 5.0 = 2.5).
-        structured_geometry=StructuredGeometry(
-            coord=CoordSystem.SPHERICAL,
-            breakpoints=(0.0, 5.0),
-            mat_ids=(0,),
-            face_roles=(0,),
-        ),
+        structured_geometry=Domain.sphere((0.0, 5.0), (0,), outer=0),
         exterior={0: WallAmplitudes.MIRROR},
         geometry="closed-sphere-1d",
         truth_tag="k_inf",

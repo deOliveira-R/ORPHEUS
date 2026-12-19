@@ -71,7 +71,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.sn.solver import solve_sn_adjoint
 from orpheus.numerics.quadrature import Quadrature
@@ -111,9 +111,9 @@ _SPHERE_K = 0.4845397047151718
 def _mesh(coord: CoordSystem) -> Mesh1D:
     """4 cells over ``[0, 5]`` — the cheapest carrying/non-carrying pair."""
     geom = (
-        StructuredGeometry.slab((0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+        Domain.slab((0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck())
         if coord is CoordSystem.CARTESIAN
-        else StructuredGeometry.uniform_boundary(coord, (0.0, 5.0), (0,), 0)
+        else Domain.uniform_boundary(coord, (0.0, 5.0), (0,), 0)
     )
     return Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
 

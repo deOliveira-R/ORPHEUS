@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
@@ -117,7 +117,7 @@ class SlabSweep:
 
     def setup(self) -> None:
         nx, ng = 160, 4
-        mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
             CellsByCount.uniform_width(nx),
         ).mesh
         self.problem = SNProblem(mesh, Quadrature.gauss_legendre(16), {0: get_mixture("A", f"{ng}g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -141,7 +141,7 @@ class CumprodAgainstSpine:
 
     def setup(self, representation: str) -> None:
         nx = 4096
-        mesh = Mesher(StructuredGeometry.from_homogeneous(10.0, 0)).partition(
+        mesh = Mesher(Domain.from_homogeneous(10.0, 0)).partition(
             CellsByCount.uniform_width(nx),
         ).mesh
         self.problem = SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=8), {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))

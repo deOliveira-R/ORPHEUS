@@ -39,6 +39,8 @@ from typing import Any, Callable
 
 import numpy as np
 
+from tests._harness.faces import by_face
+
 FIXTURE = Path(__file__).with_name("true_ends_acceptance.npz")
 REBASELINES = Path(__file__).with_name("true_ends_acceptance_rebaselines.json")
 
@@ -74,12 +76,10 @@ def _fuel_mod():
 
 def _slab_het_mesh(n: int, faces: tuple[Any, Any]):
     """Fuel | moderator slab, 2 regions of ``n`` cells each (``uniform_width`` counts per region), the two face roles given."""
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 1.5, 3.0), mat_ids=(1, 0), face_roles=faces,
-    )
+    geom = Domain.interval(CoordSystem.CARTESIAN, (0.0, 1.5, 3.0), (1, 0), by_face(faces))
     return Mesher(geom).partition(CellsByCount.uniform_width(n)).mesh
 
 
@@ -223,11 +223,10 @@ def _sn_cases() -> list[Case]:
 
 
 def _diffusion_mesh(coord: str):
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = StructuredGeometry(coord=getattr(CoordSystem, coord), breakpoints=(0.0, 1.5, 3.0), mat_ids=(1, 0),
-                              face_roles=_diffusion_faces(coord))
+    geom = Domain.interval(getattr(CoordSystem, coord), (0.0, 1.5, 3.0), (1, 0), by_face(_diffusion_faces(coord)))
     return Mesher(geom).partition(CellsByCount.uniform_width(6)).mesh
 
 

@@ -31,7 +31,7 @@ import warnings
 import pytest
 
 from orpheus.derivations.continuous.fn_method.moment_space import MomentSpace
-from orpheus.geometry.structured_geometry import StructuredGeometry
+from orpheus.geometry import Domain
 
 from .adapters import (
     FNSlabAdapter,
@@ -47,12 +47,12 @@ pytestmark = [pytest.mark.foundation]
 
 
 # ----------------------------------------------------------------------
-# Helpers — resolve the StructuredGeometry for a CrossMethodCase
+# Helpers — resolve the Domain for a CrossMethodCase
 # ----------------------------------------------------------------------
 
 
-def _structured_geom_for(case) -> StructuredGeometry:
-    """Resolve the :class:`StructuredGeometry` for a CrossMethodCase.
+def _structured_geom_for(case) -> Domain:
+    """Resolve the :class:`Domain` for a CrossMethodCase.
 
     Prefers the inline ``structured_geometry`` override (when set);
     otherwise builds it from ``case.registry_case.to_geometry()``.

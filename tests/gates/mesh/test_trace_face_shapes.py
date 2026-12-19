@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import AxisMesh, CellsByCount, Mesh2D, Mesher, axes_from_legacy_mesh, trace_face_shapes
 from orpheus.geometry.face import Face
@@ -24,14 +24,14 @@ pytestmark = pytest.mark.foundation
 
 
 def _radial(kind: str, inner: float) -> tuple:
-    build = StructuredGeometry.sphere if kind == "sphere" else StructuredGeometry.cylinder
+    build = Domain.sphere if kind == "sphere" else Domain.cylinder
     roles = {"outer": 0} if inner == 0.0 else {"outer": 0, "inner": 0}
     mesh = Mesher(build((inner, 1.0), (0,), **roles)).partition(CellsByCount.uniform_width(4)).mesh
     return axes_from_legacy_mesh(mesh)
 
 
 def _slab() -> tuple:
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+    geometry = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     return axes_from_legacy_mesh(Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh)
 
 

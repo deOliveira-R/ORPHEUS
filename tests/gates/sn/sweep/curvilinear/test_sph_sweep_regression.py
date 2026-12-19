@@ -13,7 +13,7 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -56,7 +56,7 @@ class TestAlphaCoefficients:
     @pytest.mark.parametrize("N", [4, 8, 16, 32])
     def test_alpha_boundary_conditions(self, N):
         """α_{1/2} = 0 and α_{N+1/2} = 0 by GL antisymmetry."""
-        mesh = Mesher(StructuredGeometry.sphere(
+        mesh = Mesher(Domain.sphere(
             (0.0, 1.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(N)
@@ -74,7 +74,7 @@ class TestAlphaCoefficients:
         wrong Bailey paper (a piecewise-linear FE *diffusion* paper,
         unrelated to curvilinear SN), retracted at #168 Phase B.
         """
-        mesh = Mesher(StructuredGeometry.sphere(
+        mesh = Mesher(Domain.sphere(
             (0.0, 1.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(8)
@@ -92,7 +92,7 @@ class TestAlphaCoefficients:
 
         Follows from GL symmetry (w_n = w_{N-1-n}, μ_n = -μ_{N-1-n}).
         """
-        mesh = Mesher(StructuredGeometry.sphere(
+        mesh = Mesher(Domain.sphere(
             (0.0, 1.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.gauss_legendre(8)

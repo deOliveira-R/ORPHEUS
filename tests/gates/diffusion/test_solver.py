@@ -35,7 +35,7 @@ import pytest
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver, solve_diffusion_1d
 from orpheus.diffusion import ZeroFluxCondition
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
@@ -104,7 +104,7 @@ def _het_mesh(left, right) -> tuple[Mesh1D, dict]:
     non-uniform cells, one ``CellEdges`` per material region. Each side is a deck or a condition;
     returns the mesh and the ``{tag: condition}`` its tags stand for (rule R1)."""
     (role_left, role_right), conditions = declare_sides(left, right)
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=role_left, right=role_right,
     )
     mesh = Mesher(geometry).partition((
@@ -191,7 +191,7 @@ class TestInfiniteMedium:
         # Non-uniform mesh — the constant mode is annihilated by L on ANY
         # spacing (the P4 gate), so k∞ must be reproduced exactly.
         mesh = Mesher(
-            StructuredGeometry.from_homogeneous(2.2, MirrorDeck()),
+            Domain.from_homogeneous(2.2, MirrorDeck()),
         ).partition(CellEdges(np.array([0.0, 0.7, 1.5, 2.2]))).mesh
         result = _solve_tight({0: mix}, mesh)
         reference = solve_homogeneous_infinite(mix)
@@ -213,7 +213,7 @@ class TestInfiniteMedium:
         flip trick — no 2G rearrangement reproduces it."""
         mix = _fuel_3g()
         mesh = Mesher(
-            StructuredGeometry.from_homogeneous(40.0, 0),
+            Domain.from_homogeneous(40.0, 0),
         ).partition(CellsByCount.uniform_width(8)).mesh
         result = _solve_tight({0: mix}, mesh, {0: ZeroFluxCondition()})
         # Leaky ⟹ strictly below k∞; positive fundamental mode.

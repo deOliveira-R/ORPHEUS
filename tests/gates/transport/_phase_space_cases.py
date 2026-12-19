@@ -25,7 +25,8 @@ from typing import NamedTuple
 import numpy as np
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -123,18 +124,18 @@ def posing_scheme(mesh: MaterialMesh) -> DiscretizationSchemeBase:
 
 def slab_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     """A 1-D slab of width 1, ``nx`` equal cells, its two faces tagged ``0``, ``ng`` groups of placeholder data."""
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(nx)).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
-def _one_d(geometry: StructuredGeometry, nx: int, ng: int) -> MaterialMesh:
+def _one_d(geometry: Domain, nx: int, ng: int) -> MaterialMesh:
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def slab(nx: int = 4, ng: int = 2, width: float = 1.0) -> MaterialMesh:
     """A mirror-bounded slab of ``nx`` equal cells."""
-    return _one_d(StructuredGeometry.slab((0.0, width), (0,), left=MirrorDeck(), right=MirrorDeck()), nx, ng)
+    return _one_d(Domain.slab((0.0, width), (0,), left=MirrorDeck(), right=MirrorDeck()), nx, ng)
 
 
 def stretched_slab(nx: int = 4, ng: int = 2) -> MaterialMesh:
@@ -144,7 +145,7 @@ def stretched_slab(nx: int = 4, ng: int = 2) -> MaterialMesh:
 
 def sphere(nx: int = 4, ng: int = 2, inner: float = 0.0) -> MaterialMesh:
     roles = {"outer": 0} if inner == 0.0 else {"outer": 0, "inner": 0}
-    return _one_d(StructuredGeometry.sphere((inner, 1.0), (0,), **roles), nx, ng)
+    return _one_d(Domain.sphere((inner, 1.0), (0,), **roles), nx, ng)
 
 
 def hollow_sphere(nx: int = 4, ng: int = 2) -> MaterialMesh:
@@ -153,7 +154,7 @@ def hollow_sphere(nx: int = 4, ng: int = 2) -> MaterialMesh:
 
 def cylinder(nx: int = 4, ng: int = 2, inner: float = 0.0) -> MaterialMesh:
     roles = {"outer": 0} if inner == 0.0 else {"outer": 0, "inner": 0}
-    return _one_d(StructuredGeometry.cylinder((inner, 1.0), (0,), **roles), nx, ng)
+    return _one_d(Domain.cylinder((inner, 1.0), (0,), **roles), nx, ng)
 
 
 def hollow_cylinder(nx: int = 4, ng: int = 2) -> MaterialMesh:
@@ -231,9 +232,7 @@ def two_region_fissile() -> "dict[int, Mixture]":
 
 def two_region_mesh(coord: CoordSystem, edges: np.ndarray, boundaries: tuple) -> Mesh1D:
     """Materials 0 | 1 with the interface at ``edges[2]``: two cells, then three."""
-    geometry = StructuredGeometry(
-        coord=coord, breakpoints=(edges[0], edges[2], edges[-1]), mat_ids=(0, 1), face_roles=boundaries,
-    )
+    geometry = Domain.interval(coord, (edges[0], edges[2], edges[-1]), (0, 1), by_face(boundaries))
     return Mesher(geometry).partition((CellEdges(edges[:3]), CellEdges(edges[2:]))).mesh
 
 

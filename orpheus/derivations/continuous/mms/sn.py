@@ -66,7 +66,7 @@ from orpheus.geometry.face import Face
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.numerics.quadrature import Quadrature
 
 from ...common.continuous_reference import (
@@ -147,7 +147,7 @@ class SNSlabMMSCase:
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
         """Uniform Cartesian slab mesh with ``n_cells`` equal cells."""
-        return Mesher(StructuredGeometry.slab(
+        return Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
@@ -417,7 +417,7 @@ class SNSlab2GHeterogeneousMMSCase:
         a unique material ID per cell."""
         # One interval per cell: the cross sections vary continuously, and
         # each cell samples them at its centre as its own material.
-        return Mesher(StructuredGeometry.slab(
+        return Mesher(Domain.slab(
             np.linspace(0.0, self.slab_length, n_cells + 1), range(n_cells),
             left=VACUUM_TAG, right=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(1)).mesh
@@ -1864,7 +1864,7 @@ class SNP1AnisoMMSCase:
         return np.sin(np.pi * np.asarray(x) / self.slab_length)
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.slab(
+        return Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
@@ -1994,7 +1994,7 @@ class SNSphericalMMSCase:
         return (np.pi / R) * np.cos(np.pi * np.asarray(r) / R)
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.sphere(
+        return Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 
@@ -2076,7 +2076,7 @@ class SNCylindricalMMSCase:
         return (np.pi / R) * np.cos(np.pi * np.asarray(r) / R)
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.cylinder(
+        return Mesher(Domain.cylinder(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 
@@ -3126,7 +3126,7 @@ class SNSphericalAnisotropicMMSCase:
     # ── Mesh + source construction ───────────────────────────────────
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.sphere(
+        return Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 
@@ -3314,7 +3314,7 @@ class SNSlabNonVacuumMMSCase:
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
         """VACUUM-BC slab mesh; prescribed inflow is the ``q.boundary`` slot."""
-        return Mesher(StructuredGeometry.slab(
+        return Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
@@ -3611,7 +3611,7 @@ class SNSphericalNonVacuumMMSCase:
         r"""Spherical mesh; r=0 symmetry (reflective), r=R VACUUM — the
         prescribed inflow at r=R is the ``q.boundary`` slot (NOT a mesh
         BC)."""
-        return Mesher(StructuredGeometry.sphere(
+        return Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 
@@ -3802,7 +3802,7 @@ class SNCylindricalAnisotropicMMSCase:
     # ── Mesh + source construction ───────────────────────────────────
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.cylinder(
+        return Mesher(Domain.cylinder(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 

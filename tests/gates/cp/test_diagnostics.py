@@ -3,7 +3,8 @@
 import pytest
 
 from orpheus.derivations import get
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import solve_cp, CPParams
 from orpheus.transport.boundary_conditions import WallCondition
@@ -25,16 +26,13 @@ def _make_mesh(case):
     """Build the one-cell-per-region CP mesh of a VerificationCase (white outer law)."""
     gp = case.geom_params
     if case.geometry == "slab":
-        geometry = StructuredGeometry.from_thicknesses(
-            coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"],
-            mat_ids=gp["mat_ids"], face_roles=(MirrorDeck(), 0),
-        )
+        geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"], mat_ids=gp["mat_ids"], roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
     elif case.geometry == "cyl1D":
-        geometry = StructuredGeometry.cylinder(
+        geometry = Domain.cylinder(
             (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
         )
     elif case.geometry == "sph1D":
-        geometry = StructuredGeometry.sphere(
+        geometry = Domain.sphere(
             (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
         )
     else:

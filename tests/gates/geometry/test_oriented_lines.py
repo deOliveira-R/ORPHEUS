@@ -47,7 +47,7 @@ import pytest
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.line import Line
 from orpheus.geometry.manifold import ORIENTED_LINES, LineQuotient, RealSpace
-from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume
+from orpheus.geometry.orbit_volume import OrbitVolume, unit_ball_volume, unit_sphere_area
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.symmetry import AxisRotation, FullRotation, NoRotation, Realization
 from tests.gates.geometry._spatial_population import tabled_groups
@@ -216,7 +216,11 @@ def _ratios_with_constant(monkeypatch: pytest.MonkeyPatch, weyl: int) -> dict[st
     def constant(self) -> float:
         return unit_ball_volume(self.exponent) * weyl / 2.0
 
+    def area_constant(self) -> float:
+        return unit_sphere_area(self.exponent) * weyl / 2.0
+
     monkeypatch.setattr(OrbitVolume, "constant", property(constant))
+    monkeypatch.setattr(OrbitVolume, "area_constant", property(area_constant))  # `at` reads the area form, `cell_measures` the volume form
     try:
         return {g.name: _cauchy_ratio(g, n=64) for g in _LAW}
     finally:
@@ -464,7 +468,7 @@ def test_g6d_the_verb_successors_on_the_three_rows() -> None:
         acts, d, factor = table[name]
         assert q.section.is_folded is acts
         assert q.orbit_volume.exponent == d
-        np.testing.assert_array_equal(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_density(np.array([0.5, 1.5])))
+        np.testing.assert_allclose(q.orbit_volume.at(np.array([0.5, 1.5])), coord.measure_constant * coord.measure_coordinate.derivative(np.array([0.5, 1.5])), rtol=4 * np.finfo(float).eps, atol=0)  # `at` is the closed-form area; c*T' is its derivation, within 2 ulp on the sphere
         assert ORIENTED_LINES.quotient(q.by).direction_factor.by.name == factor
 
 

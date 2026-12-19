@@ -20,7 +20,7 @@ Each :class:`La13511Case` carries:
   + ``geometry_kind: str`` (``"slab"`` / ``"sphere"`` /
   ``"cylinder"`` / ``"infinite"``). Use
   :meth:`La13511Case.to_geometry` to materialise a
-  :class:`StructuredGeometry`; production solvers consume
+  :class:`~orpheus.geometry.domain.Domain`; production solvers consume
   ``materials`` + a :class:`Mesh1D` built by a
   :class:`~orpheus.mesh.mesher.Mesher`.
 * **Tabulated truth values**: :math:`k_{\rm eff}` / :math:`k_\infty`,

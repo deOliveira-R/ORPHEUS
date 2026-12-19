@@ -2,13 +2,13 @@ r"""Foundation tests for the Galerkin spectral basis space (Phase D).
 
 These are software-invariant tests on the :class:`BasisSpace` facade
 — bit-equality preservation against the function-level API,
-StructuredGeometry input acceptance, and result-type contract
+Domain input acceptance, and result-type contract
 preservation.
 
 Phase D
 -------
 
-BasisSpace now consumes a :class:`StructuredGeometry` directly via
+BasisSpace now consumes a :class:`Domain` directly via
 its frozen ``__init__``. The ``d`` parameter (Galerkin spectral
 spatial dimension in mfp) MUST be passed explicitly to
 ``solve_critical`` — the pre-Phase-D fallback that read from
@@ -72,7 +72,7 @@ def _slab_geometry(d_mfp: float = 2.0) -> walls_of.Posed:
     The geometry's role for BasisSpace is structural (tag + materials
     lookup) — the ``d`` parameter is passed explicitly to
     :meth:`solve_critical`. We use the same value for the
-    StructuredGeometry's full extent so the geometry is dimensionally
+    Domain's full extent so the geometry is dimensionally
     coherent, but BasisSpace does not consult it.
     """
     return walls_of.posed(CoordSystem.CARTESIAN, (0.0, float(d_mfp)), (0,), (walls_of.VACUUM, walls_of.VACUUM))
@@ -96,7 +96,7 @@ def _hex(x: float) -> str:
 
 @pytest.mark.foundation
 def test_basis_space_constructs_with_structured_geometry() -> None:
-    r"""``BasisSpace`` accepts ``StructuredGeometry`` + ``dict[int, Mixture]``."""
+    r"""``BasisSpace`` accepts ``Domain`` + ``dict[int, Mixture]``."""
     mix = _make_1g_isotropic_mixture(1.0, 0.7, 0.6)
     geom = _slab_geometry()
     bs = BasisSpace(**geom._asdict(), materials={0: mix})

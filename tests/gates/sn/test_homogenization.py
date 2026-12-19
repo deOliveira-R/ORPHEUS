@@ -30,7 +30,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -54,7 +54,7 @@ _MAT_IDS = np.array([0, 0, 0, 1, 1, 0, 1, 1])     # heterogeneous, interleaved
 def _fine_mesh(left: FaceRole) -> Mesh1D:
     """The 8-cell interleaved slab: its material interfaces are the breakpoints
     (3, 2, 1, 2 cells of 0, 1, 0, 1); reflective on the right, ``left`` on the left."""
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.5, 2.5, 3.0, 4.0), (0, 1, 0, 1), left=left, right=MirrorDeck(),
     )
     width = CellsByCount.uniform_width
@@ -63,7 +63,7 @@ def _fine_mesh(left: FaceRole) -> Mesh1D:
 
 def _coarse_mesh(breakpoints: tuple[float, ...], *, left: FaceRole = MirrorDeck()) -> Mesh1D:
     """One coarse cell per interval, each its own region id (the homogenisation target)."""
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         breakpoints, range(len(breakpoints) - 1), left=left, right=MirrorDeck(),
     )
     return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
@@ -226,7 +226,7 @@ def test_identity_homogenization_recovers_per_cell_materials(solution, materials
 def test_single_material_region_recovers_material(materials):
     """A coarse cell containing only material m homogenizes to m (flux cancels)."""
     # Uniform single-material fine mesh → any coarse partition gives m back.
-    fine = Mesher(StructuredGeometry.from_homogeneous(3.0, MirrorDeck())).partition(
+    fine = Mesher(Domain.from_homogeneous(3.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(6),
     ).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
@@ -253,7 +253,7 @@ def test_homogenization_is_flux_weighted_not_volume_weighted(materials):
     Σ_t makes the φV-weighted effective Σ_t and the dV-weighted one numerically
     distinct; production MUST equal the φV one.  Reds a regression that drops φ
     from the weight (volume-only averaging)."""
-    fine = Mesher(StructuredGeometry.slab(
+    fine = Mesher(Domain.slab(
         (0.0, 1.0, 2.0), (0, 1),
         left=0, right=MirrorDeck(),   # strong flux tilt
     )).partition(CellsByCount.uniform_width(2)).mesh

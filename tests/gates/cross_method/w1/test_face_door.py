@@ -314,8 +314,10 @@ def test_the_face_adapters_take_the_orbit_space_and_the_domain_reads_the_word_on
         if any(isinstance(n, ast.Name) and n.id == "CoordSystem" for n in ast.walk(fn)):
             readers.add(qual)
     factories = {"Domain.slab", "Domain.cylinder", "Domain.sphere", "Domain.uniform_boundary", "Domain.from_thicknesses",
-                 "Domain.wigner_seitz_pin_cell", "Domain.pwr_slab_half_cell", "Domain._interval", "_interval_parts"}
-    assert readers <= factories | {"orbit_space_of"}, readers - factories
+                 "Domain.wigner_seitz_pin_cell", "Domain.pwr_slab_half_cell", "Domain.interval", "_interval_parts"}
+    # the door, the plane's orbit space (the one read a periodic cell makes) and the tagged reverse read
+    doors = {"orbit_space_of", "_plane", "coordinate_word"}
+    assert readers <= factories | doors, readers - factories - doors
 
 
 def test_the_axis_roles_are_keyed_by_the_inventory_of_the_domain_rule() -> None:

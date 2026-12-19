@@ -45,7 +45,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.basis.base import TruncatedBasis
 from orpheus.numerics.quadrature import Quadrature
@@ -96,7 +96,7 @@ _NX, _NG, _L = 4, 2, 1
 
 
 def _mesh():
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )
     return Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh

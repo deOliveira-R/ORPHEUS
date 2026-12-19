@@ -89,7 +89,7 @@ import pytest
 import orpheus.sn.coupled_system as _cs_mod
 import orpheus.sn.solver as _solver_mod
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.coupled_system import CoupledField
 from orpheus.numerics.quadrature import Quadrature
@@ -153,7 +153,7 @@ def _fissile_slab() -> "tuple[dict[int, Mixture], Mesh1D, Quadrature, int]":
     from orpheus.data.macro_xs.synthetic import get_mixture
 
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh

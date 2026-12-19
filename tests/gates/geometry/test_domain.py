@@ -213,6 +213,27 @@ def test_g7f_the_fields_are_total_and_the_refusals_raise() -> None:
         box_domain(C.CYLINDRICAL, (-1.0,), (1.0,), {Face(0, -1): 0, Face(0, 1): 0})
 
 
+@pytest.mark.foundation
+def test_a_domain_refuses_a_quotient_that_is_not_flat() -> None:
+    """The consumers of a domain read ``quotient.orbit_volume`` and ``quotient.angular_chart``, which only a flat orbit space declares, so
+    the field is a ``FlatQuotient`` and refuses any other kind of orbit space, whatever interpreter runs (an unconditional ``raise``, never an
+    ``assert``).  Every orbit space of R^3 that the constructors admit is flat, so the row builds a sphere quotient whose base it sets to R^3
+    past its constructor: the one object the check exists for.
+    Reddened by: removing the check from ``Domain.__post_init__`` (the construction then fails later, on a missing member)."""
+    from orpheus.geometry.manifold import RealSpace, Sphere, SphereQuotient
+    from orpheus.geometry.symmetry import Realization
+
+    _, _, _, Domain, _, _ = _parts()
+    domain = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
+    quotient = Sphere().quotient(Realization.trivial())
+    assert isinstance(quotient, SphereQuotient)
+    stranger = object.__new__(SphereQuotient)
+    object.__setattr__(stranger, "base", RealSpace(3))
+    object.__setattr__(stranger, "by", quotient.by)
+    with pytest.raises(TypeError, match="Domain.quotient is a FlatQuotient"):
+        Domain(stranger, domain.regions, domain.materials, domain.roles)
+
+
 @pytest.mark.rests_on(_F)
 def test_g7g_the_symmetry_preserves_both_colourings_on_the_merged_partition() -> None:
     """(0, 1, 2, 4) with (0, 0, 0) is one material on [0, 4] and has the mirror (an unmerged reading sees cells of widths 1,

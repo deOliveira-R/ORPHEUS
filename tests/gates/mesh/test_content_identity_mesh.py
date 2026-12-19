@@ -22,7 +22,8 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, FaceRoles, Mesh1D, Mesh2D, Mesher
 from orpheus.values.content import content_digest
@@ -76,10 +77,7 @@ def _volume_one_ulp_up() -> np.ndarray:
 
 def _meshed() -> Mesh1D:
     """The same cells as :func:`_m1`, built by the mesher from a geometry."""
-    geometry = StructuredGeometry(
-        coord=_SLAB, breakpoints=(0.5, 1.0, 2.0), mat_ids=(0, 1),
-        face_roles=(1, 0),
-    )
+    geometry = Domain.interval(_SLAB, (0.5, 1.0, 2.0), (0, 1), by_face((1, 0)))
     return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
 
 

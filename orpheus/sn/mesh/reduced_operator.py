@@ -19,13 +19,13 @@ the measurement that moved it is the **layer test**:
 
 `[M]` exactly one datum in the old module survived that test — ``face_areas`` —
 and it was a verbatim copy of :attr:`orpheus.mesh.structured.Mesh1D.areas`, already
-single-sourced in :func:`orpheus.geometry.coord.compute_areas_1d`.  Everything
+single-sourced in :meth:`orpheus.geometry.orbit_volume.OrbitVolume.at`.  Everything
 else is posing: ``delta_A`` is ``np.diff(mesh.areas)`` with **zero** non-SN
 consumers, and :class:`~orpheus.transport.spatial.scheme.StreamingTerms` carries
 ``mu``, ``abs_mu`` and :math:`\Delta A` divided by a **quadrature weight** — a
 per-direction quantity over a quadrature weight is not geometry.  `[M]` the old
 module was also an island inside its own package: every genuine geometry
-primitive (``CoordSystem``, ``Mesh1D``, ``StructuredGeometry``, ``RigidMotion``)
+primitive (``CoordSystem``, ``Mesh1D``, ``Domain``, ``RigidMotion``)
 had 1-4 intra-``geometry/`` consumers and this one had **0**.
 
 ✅ **The un-weld completed in three ordered moves** (order forced by the
@@ -67,7 +67,7 @@ name every one of them.  That is not an unfinished migration.
 
 ⚠ The exact patterns, the root, the occurrence semantics and the
 positive control are published **as a runnable predicate rather than a
-table of counts**, at ``docs/theory/foundations/structured_geometry.rst``
+table of counts**, at ``docs/theory/foundations/connection_coefficients.rst``
 ``§connection-coefficient-census``.  Do not copy counts back here: a
 control's value carries no part of the argument (only its non-zeroness
 does), and it moves under any edit to those packages — including this
@@ -89,7 +89,7 @@ cylindrical mesh (``moc/geometry.py`` ``MOCMesh``), CP ships a real
 sphere (``cp/solver.py`` ``_setup_spherical``) and MC a real cylinder
 (``mc/solver.py`` ``MCMesh``) — all three with no α anywhere.  Full
 argument and falsification conditions:
-``docs/theory/foundations/structured_geometry.rst``,
+``docs/theory/foundations/connection_coefficients.rst``,
 "Who needs a connection coefficient — and who does not".
 
 Per Cardinal Rule 2 (architecture), this primitive **MUST NOT** be
@@ -160,7 +160,7 @@ implementations were live.
      The flat-flux identity does NOT cover these — it recomputes
      ``dA / w`` instead of reading the production array.
    * ``face_areas`` — ``tests/gates/geometry/test_geometry.py`` pins the
-     producer :func:`~orpheus.geometry.coord.compute_areas_1d` against
+     producer :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at` against
      the closed form; the snapshots pin the forwarding.
 
    ``tests/gates/sn/sweep/curvilinear/test_tau_producer_equivalence.py`` is
@@ -192,7 +192,7 @@ See also
 * :class:`~orpheus.transport.spatial.scheme.StreamingTerms` — the packet this
   operator's :meth:`~ReducedStreamingOperator.streaming_terms` produces, now
   beside the scheme contract that consumes it.
-* :doc:`/theory/foundations/structured_geometry` — the architecture page; see
+* :doc:`/theory/foundations/connection_coefficients` — the architecture page; see
   "Connection coefficients (reduced streaming operator)".
 """
 
@@ -253,7 +253,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     ⛔ Until 2026-08-27 (P4.1b) this block read ``slab: face_areas ==
     None, delta_A == None`` and the two were stored fields.  They are
     derived now, and the slab is not a special case: its ``face_areas``
-    is ``ones(nx+1)`` (``compute_areas_1d`` returns a real unit
+    is ``ones(nx+1)`` (``OrbitVolume.at`` returns a real unit
     cross-section on CARTESIAN) and its ``delta_A`` is ``zeros(nx)`` —
     no area change, which is exactly what "no curvature" means.
 
@@ -334,7 +334,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     # once and no factory computes anything.
     #
     # ⭐ The slab's ``None`` was never "no value" — it was the value nobody
-    # asked for.  ``compute_areas_1d`` returns a real unit cross-section on
+    # asked for.  ``OrbitVolume.at`` returns a real unit cross-section on
     # CARTESIAN, so ``face_areas`` is ``ones(nx+1)`` and ``delta_A`` is
     # ``zeros(nx)``: a slab has no area change, which IS what "no
     # curvature" means.  Spelling it is a STRICTLY STRONGER claim than
@@ -637,7 +637,7 @@ def spherical_streaming(
         )
 
     # Cell face areas: A_{i+1/2} = 4πr² at each edge — sourced from the
-    # mesh, which routes through coord.compute_areas_1d().
+    # mesh, which routes through ``OrbitVolume.at``.
 
     # Cell face-area differences: ΔA_i = A_{i+1/2} − A_{i-1/2}
 

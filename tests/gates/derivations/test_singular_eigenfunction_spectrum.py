@@ -3,13 +3,13 @@ r"""Foundation tests for the Case singular-eigenfunction spectrum (Phase D).
 These are software-invariant tests on the
 :class:`~orpheus.derivations.continuous.singular_eigenfunction.spectrum.Spectrum`
 facade — bit-equality preservation against the function-level API,
-StructuredGeometry input acceptance, and result-type contract
+Domain input acceptance, and result-type contract
 preservation.
 
 Phase D
 -------
 
-Spectrum now consumes a :class:`StructuredGeometry` directly via
+Spectrum now consumes a :class:`Domain` directly via
 its frozen ``__init__`` (no GeometrySpec, no from_problem factory).
 Cylinder + linear-anisotropy validation moved to ``__post_init__``.
 """
@@ -102,7 +102,7 @@ def _cylinder_geometry() -> walls_of.Posed:
 
 @pytest.mark.foundation
 def test_spectrum_constructs_with_structured_geometry() -> None:
-    r"""``Spectrum`` accepts ``StructuredGeometry`` + ``dict[int, Mixture]``."""
+    r"""``Spectrum`` accepts ``Domain`` + ``dict[int, Mixture]``."""
     mix = _make_1g_mixture(1.0, 0.7, 0.6)
     geom = _slab_geometry()
     spec = Spectrum(**geom._asdict(), materials={0: mix})

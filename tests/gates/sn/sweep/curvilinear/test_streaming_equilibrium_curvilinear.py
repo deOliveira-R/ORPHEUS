@@ -61,7 +61,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
@@ -124,12 +124,7 @@ def test_homogeneous_streaming_equilibrium_sphere(
     inner solvers, on the canonical L0 gauntlet.
     """
     fuel = get_mixture("B", "1g")
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, _R_SPHERE),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, _R_SPHERE), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     N = quad.n_ordinates
@@ -227,12 +222,7 @@ def test_homogeneous_streaming_equilibrium_cylinder(
     additional information against the analytical limit.
     """
     fuel = get_mixture("B", "1g")
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, _R_CYL),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.cylinder((0.0, _R_CYL), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=4)
     N = quad.n_ordinates
@@ -293,12 +283,7 @@ def test_pomraning_pole_isotropy_sphere(inner_solver: str) -> None:
     mixture B; this gate pins cv ≤ 0.01.
     """
     fuel = get_mixture("B", "1g")
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, _R_SPHERE),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, _R_SPHERE), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(40)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     N = quad.n_ordinates

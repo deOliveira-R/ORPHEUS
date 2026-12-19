@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -68,7 +68,7 @@ def _mat_xs():
 
 
 def _sn(mat_xs):
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(_NX),
     ).mesh
     return MaterialMesh(mesh, mat_xs.materials)

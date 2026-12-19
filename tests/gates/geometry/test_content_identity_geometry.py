@@ -1,4 +1,4 @@
-r"""Content identity of the geometry layer: ``StructuredGeometry``, its decks, rigid motions, partitions and colouring
+r"""Content identity of the geometry layer: ``Domain``, its decks, rigid motions, partitions and colouring
 symmetry (#405 P1 step 5).
 
 Spec: ``.claude/plans/reference_p1_spec.md`` §1.5, the geometry legs of S5.2 and S5.3. The encoder and the mixin are
@@ -16,7 +16,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem
 from orpheus.geometry.manifold import RealSpace
 from orpheus.geometry.spatial_group import group_of
 from orpheus.geometry.chord import ConcentricPartition
@@ -50,45 +50,10 @@ _S51 = f"{_ENCODER}::test_s5_1_digests_and_hashes_are_seed_stable"
 _SPH, _CYL = CoordSystem.SPHERICAL, CoordSystem.CYLINDRICAL
 
 
-def _geometry(**over) -> StructuredGeometry:
-    """A hollow sphere, two intervals, the tags 1 (inner) and 0 (outer)."""
-    kw = dict(
-        coord=_SPH, breakpoints=(0.5, 1.0, 2.0), mat_ids=(0, 1),
-        face_roles=(1, 0),
-    )
-    kw.update(over)
-    return StructuredGeometry(**kw)  # type: ignore[arg-type]  # kwargs assembled for the perturbation table
-
-
-# ── The roster ──────────────────────────────────────────────────────────────
-
-_GEOMETRY = Entry(
-    cls=StructuredGeometry, base=_geometry,
-    parts=("coord", "breakpoints", "mat_ids", "face_roles"),
-    perturb={
-        "coord": (leg("cylinder", lambda: _geometry(coord=_CYL)),),
-        "breakpoints": (
-            leg("an interior breakpoint", lambda: _geometry(breakpoints=(0.5, 1.5, 2.0))),
-            leg("the outer breakpoint one ulp", lambda: _geometry(breakpoints=(0.5, 1.0, float(np.nextafter(2.0, 3.0))))),
-        ),
-        "mat_ids": (leg("a material id", lambda: _geometry(mat_ids=(0, 2))),),
-        "face_roles": (
-            leg("the inner tag", lambda: _geometry(face_roles=(2, 0))),
-            leg("the outer tag", lambda: _geometry(face_roles=(1, 3))),
-            leg("the tags swapped between the faces", lambda: _geometry(face_roles=(0, 1))),
-        ),
-    },
-    pairs=(
-        ("two builds", _geometry, _geometry),
-        ("int breakpoints", _geometry, lambda: _geometry(breakpoints=(0.5, 1, 2))),
-        ("a numpy-integer tag vs an int tag", _geometry, lambda: _geometry(face_roles=(np.int64(1), np.int64(0)))),
-    ),
-)
-
 # ── C1 (#405 P3 step 2c): paste into tests/gates/geometry/test_content_identity_geometry.py ──────────────────────
 # Imports to add: from orpheus.geometry.manifold import RealSpace; from orpheus.geometry.chord import ConcentricPartition;
 #                 from orpheus.geometry.transformation import RigidMotion; from orpheus.values.content import encode_exact
-# and the two entries appended to ROSTER: (..., _GEOMETRY, _RIGID_MOTION, _PARTITION).
+# and the two entries appended to ROSTER: (..., _RIGID_MOTION, _PARTITION).
 
 _Q90 = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])            # a quarter turn about z, exact
 
@@ -147,8 +112,6 @@ _PARTITION = Entry(
         ("a list of breakpoints", _partition, lambda: _partition(breakpoints=[0.0, 0.5, 1.5, 2.0])),
         ("the default pose is the identity", lambda: ConcentricPartition.of(_SPH, (0.0, 1.0)),
          lambda: ConcentricPartition.of(_SPH, (0.0, 1.0), RigidMotion.identity(3))),
-        ("of a geometry vs built", lambda: ConcentricPartition.of(_geometry().coord, _geometry().breakpoints),
-         lambda: ConcentricPartition.of(_SPH, (0.5, 1.0, 2.0))),
     ),
 )
 
@@ -406,7 +369,7 @@ _DOMAIN = Entry(
 )
 
 ROSTER: tuple[Entry, ...] = (
-    _GEOMETRY, _RIGID_MOTION, _PARTITION,
+    _RIGID_MOTION, _PARTITION,
     _BOX, _LEVEL, _BOUNDED, _UNBOUNDED, _LEVEL_CUTS, _REGION_PARTITION,
     _MIRROR_DECK, _TRANSLATION_DECK, _FACE_ISOMETRY, _COLOURING_SYMMETRY, _UNCOMPUTED_SYMMETRIES,
     _COORDINATE_SUBSPACE, _LATTICE, _REALIZATION, _DOMAIN,

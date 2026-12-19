@@ -11,7 +11,7 @@ projection on Legendre moments). With ``Spectrum`` landing the third
 sibling, the math-heart pattern crosses the "≥3 instances" threshold:
 three structurally-distinct mathematical attacks on the same
 boundary-value transport problem, all sharing the same method-agnostic
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry` /
+:class:`~orpheus.geometry.domain.Domain` /
 :class:`~orpheus.derivations.common.solution_types.CriticalSolution`
 contract.
 
@@ -63,7 +63,7 @@ solution:
 
 The class is intentionally a thin computational specialisation of the
 pure-geometry
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry` for
+:class:`~orpheus.geometry.domain.Domain` for
 the singular-eigenfunction family. The solve methods
 (:meth:`Spectrum.solve_critical`, :meth:`Spectrum.solve_fixed_source`)
 are thin wrappers around the existing function-level API in
@@ -82,7 +82,7 @@ Architectural role
   ``fn_method``.
 
 Both are method-specific computational specialisations of the
-method-agnostic :class:`StructuredGeometry`. They answer the same
+method-agnostic :class:`~orpheus.geometry.domain.Domain`. They answer the same
 triplet of questions:
 
 1. *"What is the critical configuration?"* — :meth:`solve_critical`
@@ -107,7 +107,7 @@ tried and retired: the Phase-D ``TransportSolver`` (in
 reference generators with discrete production solvers, which have
 functionally different roles, so the shared surface is the result
 types plus direct
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+:class:`~orpheus.geometry.domain.Domain`
 construction — no Protocol.
 
 References
@@ -167,7 +167,7 @@ from orpheus.derivations.common.reference_body import (
     refuse_unserved,
     specular_albedos,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
 
@@ -492,7 +492,7 @@ class Spectrum:
     third instance instead **falsified** it: Phase D deleted the
     Protocol, because it conflated continuous reference generators
     (which consume a
-    :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+    :class:`~orpheus.geometry.domain.Domain`
     directly through a frozen ``__init__``) with discrete production
     solvers (which consume ``(materials, mesh, params)`` through the
     canonical free functions) — two functionally different roles that
@@ -509,24 +509,22 @@ class Spectrum:
     Construction (Phase D)
     ----------------------
 
-    Direct construction with a :class:`StructuredGeometry` and
+    Direct construction with a :class:`~orpheus.geometry.domain.Domain` and
     a ``materials: dict[int, Mixture]`` payload::
 
-        from orpheus.geometry import CoordSystem, StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
 
-        geom = StructuredGeometry(
-            coord=CoordSystem.CARTESIAN,
-            breakpoints=(0.0, L_full),
-            mat_ids=(0,),
-            face_roles=(0, 0),            # one tag on both faces
+        geom = Domain.slab(
+            (0.0, L_full), (0,),
+            left=0, right=0,              # one tag on both faces
         )
         spec = Spectrum(geometry=geom, exterior=VACUUM_EXTERIOR, materials={0: mix})
         sol = spec.solve_critical()
 
     Parameters
     ----------
-    geometry : :class:`StructuredGeometry`
+    geometry : :class:`~orpheus.geometry.domain.Domain`
         Pure-geometry layer object: one material filling a slab or a
         solid cylinder or sphere, read by
         :func:`~orpheus.derivations.common.reference_body.reference_body` (a homogeneous body only).
@@ -545,7 +543,7 @@ class Spectrum:
         to 8.
     """
 
-    geometry: StructuredGeometry
+    geometry: Domain
     exterior: Mapping[int, WallAmplitudes]
     materials: dict[int, Mixture]
     n_modes: int = 8
@@ -634,7 +632,7 @@ class Spectrum:
                 missing="Atalay's slab solver puts one reflection coefficient on both faces",
             )
         reflection = albedos[-1]
-        if self.geometry.coord is CoordSystem.CYLINDRICAL and reflection != 0.0:
+        if self._body.coord is CoordSystem.CYLINDRICAL and reflection != 0.0:
             refuse_unserved(
                 f"reflected cylinder (R = {reflection})", owner="Spectrum",
                 missing="the singular-eigenfunction cylinder is bare only "
@@ -774,7 +772,7 @@ class Spectrum:
         :mod:`tests.gates.derivations.test_singular_eigenfunction_spectrum`
         (the foundation gate that pins the bit-equality invariant).
         """
-        coord = self.geometry.coord
+        coord = self._body.coord
         mixture = self._mixture
         sig_t = np.asarray(mixture.SigT, dtype=float)
         n_groups = sig_t.shape[0]
@@ -1025,7 +1023,7 @@ class Spectrum:
             :mod:`...fn_method.sphere.flux_reconstruction`).
         """
         del q  # reserved for future use
-        coord = self.geometry.coord
+        coord = self._body.coord
         if coord is not CoordSystem.CYLINDRICAL:
             raise NotImplementedError(
                 f"Spectrum.solve_fixed_source: flux reconstruction for "

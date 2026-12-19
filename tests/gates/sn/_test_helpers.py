@@ -272,13 +272,13 @@ def curvilinear_homogeneous_mesh(
     whose condition is :data:`CURVED_REFLECTIVE`. Any other ``role`` (a deck, or
     an ``int`` tag the caller declares a condition for) is taken verbatim.
     """
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
     if coord is None:
         coord = CoordSystem.CARTESIAN
     if role is None:
         role = reflective_role(coord)
-    geom = StructuredGeometry.uniform_boundary(coord, (0.0, total_width), (mat_id,), role)
+    geom = Domain.uniform_boundary(coord, (0.0, total_width), (mat_id,), role)
     return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
 
 
@@ -290,11 +290,11 @@ def curvilinear_two_region_mesh(
     role=None,
 ):
     """Two-region mesh; ``outers`` are the regions' outer positions (the default role as in :func:`curvilinear_homogeneous_mesh`)."""
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     if role is None:
         role = reflective_role(coord)
-    geom = StructuredGeometry.uniform_boundary(coord, (0.0, *outers), mat_ids, role)
+    geom = Domain.uniform_boundary(coord, (0.0, *outers), mat_ids, role)
     return Mesher(geom).partition(
         tuple(CellsByCount.uniform_volume(n) for n in n_cells),
     ).mesh
@@ -1181,12 +1181,12 @@ def realized_slab_faces(quadrature, left: str = "vacuum", right: str = "vacuum")
     low-order gates were written in; the faces come out of the real posing path (a throwaway one-cell ``SNProblem`` and its
     ``bc``), so a test that feeds them to ``DSALowOrderSystem._build`` exercises the shipped realization and not a hand-built twin.
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.sn.problem import SNProblem
 
     role = {"vacuum": 0, "reflective": MirrorDeck()}
-    mesh = Mesher(StructuredGeometry.slab((0.0, 1.0), (0,), left=role[left], right=role[right])).partition(
+    mesh = Mesher(Domain.slab((0.0, 1.0), (0,), left=role[left], right=role[right])).partition(
         CellsByCount.uniform_width(1),
     ).mesh
     problem = SNProblem(

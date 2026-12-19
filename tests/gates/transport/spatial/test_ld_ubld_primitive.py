@@ -42,7 +42,7 @@ import pytest
 import sympy as sp
 
 from orpheus.derivations.discrete.sn import ld_ubld as sym
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from tests.gates.transport._phase_space_cases import slab_streaming_terms
 from orpheus.numerics.quadrature import Quadrature
@@ -379,7 +379,7 @@ class TestProductionViewsAnchoredToPrimitive:
     @staticmethod
     def _slab_cell():
         """A concrete slab cell + ordinate: its streaming terms by hand (``slab_streaming_terms``)."""
-        mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
             CellsByCount.uniform_width(5),
         ).mesh
         quad = Quadrature.gauss_legendre(4)

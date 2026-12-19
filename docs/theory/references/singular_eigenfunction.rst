@@ -534,7 +534,7 @@ cylinder of Westfall and Metcalf 1973 is not built).
 sphere solvers, since the size drops out of the criticality condition
 under perfect reflection. The laws are read, and refused, when the
 ``Spectrum`` is constructed. Which laws each reference generator
-serves, and why: :ref:`structured-geometry-reference-body`.
+serves, and why: :ref:`reference-bodies`.
 
 **Sphere** (Atalay 1997 Eq. 54, derived via Mitsis 1963 parity flip).
 The antisymmetric BC :math:`\psi(x, \mu) = -\psi(-x, -\mu)` reduces
@@ -682,13 +682,13 @@ half-range Legendre projection).
 All three classes (``Billiard`` while it existed):
 
 1. Are **frozen dataclasses** that take a
-   :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+   :class:`~orpheus.geometry.domain.Domain`
    plus method-specific configuration (``fn_order`` for MomentSpace,
    ``quadrature`` for Billiard, ``n_modes`` for Spectrum). None takes a
    boundary parameter: each reads the boundary from the geometry's
    laws.
 2. Are constructed with the production-protocol input shape
-   ``(geometry: StructuredGeometry, materials: dict[int, Mixture], ...)``
+   ``(geometry: Domain, materials: dict[int, Mixture], ...)``
    — the same shape the discrete CP/SN/MOC solvers consume.
 3. Return a **shared cross-method result type** —
    :class:`CriticalSolution` from ``solve_critical``,
@@ -705,7 +705,7 @@ All three classes (``Billiard`` while it existed):
    ``GeometrySpec`` carrier and the ``TransportSolver`` Protocol; what
    survives is the shared **cross-method result types**
    (:class:`CriticalSolution` / :class:`FluxSolution`) and the common
-   ``(StructuredGeometry, materials-dict)`` construction shape — not a
+   ``(Domain, materials-dict)`` construction shape — not a
    formal Protocol the classes conform to. The "≥3 instances validates
    a unifying Protocol" narrative is retained here as design rationale,
    not as a description of a live abstraction.
@@ -734,13 +734,8 @@ isotropic):
        chi=np.array([1.0]),
        sig_s=np.array([[0.7]]),  # c = (0.7 + 0.6)/1.0 = 1.30
    )
-   from orpheus.geometry import CoordSystem, StructuredGeometry
-   geom = StructuredGeometry(
-       coord=CoordSystem.CYLINDRICAL,
-       breakpoints=(0.0, 1.72500292),
-       mat_ids=(0,),
-       face_roles=(0,),                 # one tag on the outer face
-   )
+   from orpheus.geometry import CoordSystem, Domain
+   geom = Domain.cylinder((0.0, 1.72500292), (0,), outer=0)   # one tag on the outer face
    spec = Spectrum(geometry=geom, exterior=VACUUM_EXTERIOR, materials={0: mix}, n_modes=24)
    sol = spec.solve_critical()
    # sol.parameter_value ≈ 1.7250035 mfp
@@ -762,12 +757,7 @@ different albedos is refused:
        sig_s=np.array([[0.7]]),
        sig_s1=np.array([[0.20 * 0.7]]),  # f1 = SigS[1]/SigS[0] = 0.20
    )
-   geom = StructuredGeometry(
-       coord=CoordSystem.CARTESIAN,
-       breakpoints=(0.0, 2.0),  # placeholder full width
-       mat_ids=(0,),
-       face_roles=(0, 0),               # one tag on both faces
-   )
+   geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)   # placeholder full width; one tag on both faces
    # R = 0.50 on both faces: the wall behind tag 0 returns half specularly
    spec = Spectrum(geometry=geom, exterior={0: WallAmplitudes(0.50, 0.0)}, materials={0: mix}, n_modes=8)
    sol = spec.solve_critical()

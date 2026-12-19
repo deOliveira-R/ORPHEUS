@@ -25,7 +25,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -82,9 +83,7 @@ def _build_mesh(coord: str) -> SNProblem:
         (MirrorDeck(), 0) if coord_sys is CoordSystem.CARTESIAN
         else (0,)
     )
-    mesh = Mesher(StructuredGeometry(
-        coord=coord_sys, breakpoints=(0.0, 1.0), mat_ids=(0,), face_roles=laws,
-    )).partition(CellsByCount.uniform_width(3)).mesh
+    mesh = Mesher(Domain.interval(coord_sys, (0.0, 1.0), (0,), by_face(laws))).partition(CellsByCount.uniform_width(3)).mesh
     quad = (
         Quadrature.gauss_legendre(8)
         if coord in ("slab", "sphere")

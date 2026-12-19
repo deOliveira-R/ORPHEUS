@@ -346,12 +346,12 @@ class TestNoMaterialMeshIsBuiltOnTheHomogeneousPath:
         (`vv` anti-#17: the harness lies before the code does, and it lies
         in the safe-looking direction).
         """
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
         calls = self._count(monkeypatch)
         MaterialMesh(
-            Mesher(StructuredGeometry.from_homogeneous(1.0, MirrorDeck()))
+            Mesher(Domain.from_homogeneous(1.0, MirrorDeck()))
             .partition(CellsByCount.uniform_width(1)).mesh,
             {0: _d5_cases()["homo_2eg"]},
         )

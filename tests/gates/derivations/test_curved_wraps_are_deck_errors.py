@@ -59,9 +59,9 @@ def _deck_error():
 
 
 def _radial(coord: str, breakpoints, mats, **faces):
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
 
-    build = StructuredGeometry.sphere if coord == "sphere" else StructuredGeometry.cylinder
+    build = Domain.sphere if coord == "sphere" else Domain.cylinder
     return build(breakpoints, mats, **faces)
 
 
@@ -76,7 +76,7 @@ def _radial(coord: str, breakpoints, mats, **faces):
     ids=["hollow-sphere", "hollow-cylinder", "solid-sphere", "solid-cylinder"],
 )
 def test_a_wrap_on_a_radial_face_is_a_deck_error_at_the_geometry(coord, breakpoints, mats, faces) -> None:
-    """``TranslationDeck`` on every radial face of a body: ``DeckError`` at ``StructuredGeometry`` construction, never at ``Walls``.
+    """``TranslationDeck`` on every radial face of a body: ``DeckError`` at ``Domain`` construction, never at ``Walls``.
 
     The first three ids are the three re-posed rows of ``test_characteristic_walls.py:212-216``; the fourth completes the
     chart set (a solid cylinder, which the old file had no row for). Positive leg inside the row: the same body with its
@@ -120,14 +120,14 @@ def test_an_unpaired_wrap_on_a_slab_is_a_deck_error_at_the_geometry() -> None:
     The two re-posed rows ``wrap_not_paired`` (wrap left, vacuum right) and ``wrap_not_paired_right`` (reflective left, wrap
     right) of ``test_characteristic_walls.py``, plus the tag partner. The positive legs: both faces wrapped builds, and a
     mirror next to a tag builds."""
-    from orpheus.geometry import MirrorDeck, StructuredGeometry, TranslationDeck
+    from orpheus.geometry import Domain, MirrorDeck, TranslationDeck
 
     bp, mats = (0.0, 1.0, 2.0), (0, 1)
-    StructuredGeometry.slab(bp, mats, left=TranslationDeck(), right=TranslationDeck())
-    StructuredGeometry.slab(bp, mats, left=MirrorDeck(), right=0)
+    Domain.slab(bp, mats, left=TranslationDeck(), right=TranslationDeck())
+    Domain.slab(bp, mats, left=MirrorDeck(), right=0)
     for left, right in ((TranslationDeck(), 0), (MirrorDeck(), TranslationDeck()), (0, TranslationDeck())):
         with pytest.raises(_deck_error()):
-            StructuredGeometry.slab(bp, mats, left=left, right=right)
+            Domain.slab(bp, mats, left=left, right=right)
 
 
 def test_walls_of_never_meets_a_curved_wrap() -> None:

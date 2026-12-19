@@ -65,7 +65,7 @@ import numpy as np
 from orpheus.numerics.metric import DenseMetric, NoForm
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.basis.base import Basis, GramStructure
 from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
@@ -176,7 +176,7 @@ class _ForeignTruncatedBasis(Basis):
 
 
 def _slab(nx: int = 4, n_ord: int = 4, ng: int = 2) -> SNProblem:
-    mesh = Mesher(StructuredGeometry.from_homogeneous(4.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(4.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     return SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=n_ord), placeholder_materials(ng=ng))

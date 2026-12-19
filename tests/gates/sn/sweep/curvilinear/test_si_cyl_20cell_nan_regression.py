@@ -64,7 +64,7 @@ alongside.
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -93,12 +93,7 @@ def homog_cyl_2g_thick2_n20():
     the module docstring), so the pins here are finite-ness and k_inf,
     not resonance-landing."""
     fuel = get_mixture('A', '2g')
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.cylinder((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
     quad = Quadrature.folded_product(n_mu=8, n_phi=16)
     return fuel, mesh, quad

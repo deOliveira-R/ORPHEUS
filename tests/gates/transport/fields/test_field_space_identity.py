@@ -31,7 +31,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellEdges, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -63,7 +63,7 @@ def _mesh(
 ) -> tuple[MaterialMesh, Quadrature]:
     """A slab material mesh and the rule its angular space is posed with (layer DAG Phase 4: the spaces are the raw
     constructors' on these two ingredients)."""
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (edges[0], edges[-1]), (0,), left=_ROLE[left], right=0,
     )
     mesh = Mesher(geometry).partition(CellEdges(edges)).mesh

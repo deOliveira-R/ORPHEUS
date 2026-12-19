@@ -12,7 +12,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.sn.boundary.realized_operators import RankOneReemission, ScaledOrdinatePermutation, ZeroMap
 from orpheus.sn.problem import SNProblem
@@ -42,7 +42,7 @@ def quad():
 
 @pytest.fixture
 def slab_mesh():
-    return Mesher(StructuredGeometry.slab(
+    return Mesher(Domain.slab(
         (0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(10)).mesh
 
@@ -99,7 +99,7 @@ class TestSNBCResolution:
         The refusal SN keeps is the scope boundary of issue #653: a diffuse (white) wall at a radial outer surface."""
         from orpheus.transport.boundary_conditions import BoundaryRefused
 
-        geom = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=1)
+        geom = Domain.sphere((0.0, 1.0), (0,), outer=1)
         mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
         with pytest.raises(BoundaryRefused, match="corner action is ruled only for a permuting return or a zero return") as refused:
             SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -134,7 +134,7 @@ class TestSNBCResolution:
         at the outer face. Vacuum support added in commits 655e3e5 / 37c5bbf
         (the curvilinear-only-reflective gate was removed and the inward
         sweep now branches on ``is_vacuum_outer``)."""
-        geom = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)
+        geom = Domain.sphere((0.0, 1.0), (0,), outer=0)
         mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
@@ -159,7 +159,7 @@ def _err052_fixture():
     case = get("sn_slab_2eg_1rg")
     mix = next(iter(case.materials.values()))
     materials = {0: mix}
-    mesh_refl = Mesher(StructuredGeometry.slab(
+    mesh_refl = Mesher(Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_volume(20)).mesh
     mesh_vac = replace(mesh_refl, face_roles={Face(0, -1): 0, Face(0, +1): 0})

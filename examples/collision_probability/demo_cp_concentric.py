@@ -16,7 +16,7 @@ import argparse
 from pathlib import Path
 
 from orpheus.data.macro_xs.recipes import borated_water, uo2_fuel, zircaloy_clad
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import CPParams, solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
@@ -52,7 +52,7 @@ def main():
     # 2. Set up Wigner-Seitz cylindrical geometry, then discretize.
     #    Geometry layer: shape + BCs only. Mesh layer: per-region cell
     #    counts and discretization scheme.
-    geom = StructuredGeometry.wigner_seitz_pin_cell(
+    geom = Domain.wigner_seitz_pin_cell(
         r_fuel=0.9, r_clad=1.1, pitch=3.6,
     )
     mesh = Mesher(geom).partition((

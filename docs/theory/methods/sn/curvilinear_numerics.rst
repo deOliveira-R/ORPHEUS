@@ -2580,7 +2580,7 @@ A forgotten cylinder site cannot silently fall back to the sphere value.
    all — their admissible range is :math:`[0, 1]` and their own
    :math:`S_2` example gives :math:`\tau_1 \approx 0.4226 < \tfrac12`.
    See :ref:`sn-tau-absorber-retirement` in
-   :doc:`/theory/foundations/structured_geometry`.
+   :doc:`/theory/foundations/connection_coefficients`.
 
 Why every gate stayed green — the blindness analysis
 -------------------------------------------------------
@@ -2926,7 +2926,7 @@ isotropic O(h²) result:
    truncation order — the thing :math:`\tau \equiv \tfrac12` optimises and
    the thing that is blind to the diffusion limit :math:`\tau` exists to
    fix.  Full account: :ref:`sn-tau-absorber-retirement` in
-   :doc:`/theory/foundations/structured_geometry`.
+   :doc:`/theory/foundations/connection_coefficients`.
 
 Session trail (V&V audit trail)
 ---------------------------------

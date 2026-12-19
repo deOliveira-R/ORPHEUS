@@ -23,7 +23,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.data.materials import InconsistentMaterialsError
 from orpheus.transport.mesh import (
@@ -52,7 +52,7 @@ def _mix(sig_t, *, ng):
 
 def _two_material_mesh(ng=2):
     mats = {0: _mix([1.0, 1.5][:ng], ng=ng), 1: _mix([1.2, 1.8][:ng], ng=ng)}
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 2.0, 4.0, 5.0), (0, 1, 0), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geometry).partition((
@@ -104,7 +104,7 @@ def test_material_mesh_builds_xs_field():
 # ── ng-consistency invariant (the defining law) ───────────────────────
 
 def test_inconsistent_ng_raises_at_construction():
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
@@ -114,7 +114,7 @@ def test_inconsistent_ng_raises_at_construction():
 
 
 def test_missing_material_id_raises():
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 7), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
@@ -135,7 +135,7 @@ def test_a_materials_declaration_must_cover_every_referenced_id():
     """A cell referencing material id 0 with a declaration lacking key 0
     fails loud at construction (parse, don't validate downstream) — the
     ``Materials.restrict`` guard, witnessed on a genuine one-cell carrier."""
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(1),
     ).mesh
     with pytest.raises(ValueError, match="references material ids"):
@@ -179,7 +179,7 @@ def test_bulk_space_on_a_MESHED_carrier_is_the_honest_scalar_bulk() -> None:
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from tests.gates.transport._phase_space_cases import scalar_full_field_space
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellEdges, Mesher
     from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -188,7 +188,7 @@ def test_bulk_space_on_a_MESHED_carrier_is_the_honest_scalar_bulk() -> None:
     # Non-uniform edges, so the volumes are NOT all-ones and the weights
     # survive canonicalization (a uniform unit mesh would collapse to the
     # counting spelling and this gate would assert nothing).
-    mesh1d = Mesher(StructuredGeometry.from_homogeneous(6.0, MirrorDeck())).partition(
+    mesh1d = Mesher(Domain.from_homogeneous(6.0, MirrorDeck())).partition(
         CellEdges(np.array([0.0, 1.0, 3.0, 6.0])),
     ).mesh
     carrier = MaterialMesh(mesh1d, {0: mix})
@@ -222,7 +222,7 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
     is structurally independent of every array it threads.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellEdges, Mesher
     from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -231,7 +231,7 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
     # Cartesian slab, edges 0|1|3|6 ⟹ BY HAND: widths (=volumes) 1,2,3;
     # centres 0.5, 2.0, 4.5. Non-uniform, so canonicalization keeps them.
     carrier = MaterialMesh(
-        Mesher(StructuredGeometry.from_homogeneous(6.0, MirrorDeck())).partition(
+        Mesher(Domain.from_homogeneous(6.0, MirrorDeck())).partition(
             CellEdges(np.array([0.0, 1.0, 3.0, 6.0])),
         ).mesh,
         {0: mix},

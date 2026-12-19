@@ -5,7 +5,7 @@ import warnings
 import numpy as np
 import pytest
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.iteration import KEigenvalue
@@ -44,7 +44,7 @@ def _sn_composite_triple():
 
     mix = get_mixture("A", "2g")
     materials = {0: mix}
-    mesh = Mesher(StructuredGeometry.from_homogeneous(5.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(10),
     ).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)
@@ -162,7 +162,7 @@ def test_keigenvalue_matches_solve_sn_2g_slab():
     # ``test_solver_components.py`` uses for component checks.
     mix = get_mixture("A", "2g")
     materials = {0: mix}
-    mesh = Mesher(StructuredGeometry.from_homogeneous(5.0, MirrorDeck())).partition(
+    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
         CellsByCount.uniform_width(10),
     ).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)

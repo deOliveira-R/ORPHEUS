@@ -60,7 +60,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.mesh.reduced_operator import spherical_streaming
 from orpheus.numerics.quadrature import Quadrature
@@ -155,7 +155,7 @@ def test_flat_field_coefficient_tau_independent():
     """
     R = 5.0
     nx = 20
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, R), (0,), outer=1,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(16)

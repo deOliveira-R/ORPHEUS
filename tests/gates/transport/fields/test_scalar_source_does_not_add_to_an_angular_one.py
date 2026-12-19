@@ -54,7 +54,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.transport.fields import AngularSourceSink, ScalarSourceSink
@@ -72,14 +72,14 @@ import orpheus
 print(orpheus.__file__)
 import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import Mesher, CellsByCount
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.transport.fields import ScalarSourceSink, AngularSourceSink
 from tests.gates.transport._phase_space_cases import angular_full_field_space, posing_quadrature, posing_scheme
 print('IMPORTED')
-sn = MaterialMesh(Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(20)).mesh, {{0: get_mixture("A", "2g")}})
+sn = MaterialMesh(Mesher(Domain.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(20)).mesh, {{0: get_mixture("A", "2g")}})
 interior = angular_full_field_space(sn, posing_quadrature(sn, 4), posing_scheme(sn)).summand("bulk")
 scalar_space = AxisRetractionOperator.of(interior, "angular").codomain
 iso = ScalarSourceSink(values=np.ones(scalar_space.shape), space=scalar_space)
@@ -112,7 +112,7 @@ def test_the_mixed_sum_is_refused(expr):
 
 
 def _slab(width: float = 1.0) -> MaterialMesh:
-    mesh = Mesher(StructuredGeometry.from_homogeneous(width, 0)).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = Mesher(Domain.from_homogeneous(width, 0)).partition(CellsByCount.uniform_width(20)).mesh
     return MaterialMesh(mesh, {0: get_mixture("A", "2g")})
 
 

@@ -26,7 +26,7 @@ import pytest
 
 from orpheus.data.cell_xs import assemble_cell_xs
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -50,7 +50,7 @@ def _require(cond: object, msg: str) -> None:
 
 
 def _mesh() -> Mesh1D:
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )
     return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh

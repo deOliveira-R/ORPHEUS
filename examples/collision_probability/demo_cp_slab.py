@@ -11,7 +11,8 @@ Reference results:
 from pathlib import Path
 
 from orpheus.data.macro_xs.recipes import borated_water, uo2_fuel, zircaloy_clad
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.cp.solver import solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
@@ -34,10 +35,7 @@ def main():
     # Geometry layer: shape + BCs only. Mesh layer: per-region cell counts.
     # CP's slab kernel images a mirror at the left face (the fuel centreline), and closes the right face
     # (the cell boundary) with the white wall: the right face is the tag 0, bound to the white wall at the solve.
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0),
-        face_roles=(MirrorDeck(), 0),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
     mesh = Mesher(geom).partition((
         CellsByCount.uniform_volume(10),  # fuel
         CellsByCount.uniform_volume(3),   # clad

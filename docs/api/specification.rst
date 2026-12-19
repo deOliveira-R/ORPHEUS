@@ -14,7 +14,7 @@ layer of the posing filtration the question is posed at is the type:
   geometry field;
 * :class:`~orpheus.specification.specification.GeometrySpecification`
   ``(materials, geometry, question)`` is posed on a finite
-  :class:`~orpheus.geometry.structured_geometry.StructuredGeometry` with
+  :class:`~orpheus.geometry.domain.Domain` with
   its boundary laws, and keeps only the materials the geometry assigns.
 
 ``Specification`` is the closed union of the two, and ``Coordinate =
@@ -36,7 +36,7 @@ The package is input-tier: it imports :mod:`orpheus.data`,
 them, and :mod:`orpheus.derivations` may import it
 (:ref:`architecture-layering`). The theory, with why the layer is the
 type, the canonical form, the coordinates, the datum's fit, what is
-deferred and the gates, is :ref:`structured-geometry-specification`.
+deferred and the gates, is :ref:`reference-specification`.
 
 .. automodule:: orpheus.specification
 

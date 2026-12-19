@@ -17,7 +17,7 @@ from orpheus.sn.coupled_system import build_within_group_system
 from orpheus.sn.problem import SNProblem
 import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -87,7 +87,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 def _slab(length: float = 4.0):
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, length / 2, length), (0, 1), left=MirrorDeck(), right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
@@ -95,7 +95,7 @@ def _slab(length: float = 4.0):
 
 
 def _carrying_sphere():
-    geometry = StructuredGeometry.sphere((0.0, 3.0), (0,), outer=0)
+    geometry = Domain.sphere((0.0, 3.0), (0,), outer=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
     return _as_problem(mesh, Quadrature.gauss_legendre(8), {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

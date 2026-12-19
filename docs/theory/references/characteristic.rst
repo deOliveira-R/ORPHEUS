@@ -6213,7 +6213,7 @@ content identity and one spelling per value:
   :class:`~orpheus.geometry.transformation.RigidMotion` (the partition's
   pose) are :class:`~orpheus.values.content.ContentIdentity` values:
   equality and hash by content digest, the same in every process
-  (:ref:`structured-geometry-content-identity`). A rigid motion stores
+  (:ref:`content-identity`). A rigid motion stores
   read-only float64 copies of its two parts, refuses a non-finite part,
   and, like the partition's breakpoints, folds ``-0.0`` onto ``0.0``
   through :func:`~orpheus.values.scalars.canonical_reals`; the exact key
@@ -6643,7 +6643,7 @@ not (the gate ``test_the_factory_returns_an_uncertified_reference_that_reads_a_r
 reads an eigen ratio equal to the unscaled flux's to
 :math:`10^{-13}`). The scale is therefore part of the question: an
 ``Eigen`` carries a ``gauge``, the production its flux is scaled by
-(:ref:`structured-geometry-question-values-gauge`). The specification
+(:ref:`question-values-gauge`). The specification
 resolves it: a declared gauge is a
 :class:`~orpheus.data.cells.CellCoefficient` (a set of emission cells,
 the same kind of key as the parameter) and must resolve on the

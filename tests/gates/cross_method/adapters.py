@@ -185,7 +185,7 @@ class CharacteristicAdapter:
 
     The successor of the three trajectory-resolvent adapters (P1 step (e1b) of
     ``.claude/plans/characteristic_reference_architecture.md``, the user's ruling 3 of 2026-10-10). One class serves
-    every geometry: the reference reads the chart and the walls off the case's :class:`StructuredGeometry`, so the
+    every geometry: the reference reads the chart and the walls off the case's :class:`Domain`, so the
     slab, the sphere and the closed sphere differ only in the name the cases key their tolerances on and in the
     tag (``k_inf`` for the closed body, whose k is the medium's). No convention is converted here: the geometry is
     in centimetres and the published critical dimension is read off it by the cases.
@@ -274,7 +274,7 @@ def _xs_from_materials_dict(
 
 
 def _structured_geometry_for(case: CrossMethodCase):
-    r"""Resolve the :class:`StructuredGeometry` for a case.
+    r"""Resolve the :class:`Domain` for a case.
 
     Reads from ``case.structured_geometry`` (inline / override path)
     or builds it via ``case.registry_case.to_geometry()`` (registry

@@ -312,7 +312,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # it on each solver-side mesh class.  (⛔ The reason recorded here
         # until 2026-08-27 was "so MoC and CP can consume the same
         # primitive".  They cannot and will not — neither forms an angular
-        # redistribution term; see structured_geometry.rst "Who needs a
+        # redistribution term; see connection_coefficients.rst "Who needs a
         # connection coefficient — and who does not".  The placement is
         # still right, for the chart-data reason above.)  The
         # Cartesian per-axis streaming stencils are SN-specific (DD

@@ -150,11 +150,11 @@ def test_the_default_pin_cell_outer_face_is_bound_to_white() -> None:
     """
     from orpheus.cp.solver import CPParams, solve_cp
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.transport.boundary_conditions import WallCondition
 
-    mesh = Mesher(StructuredGeometry.wigner_seitz_pin_cell()).partition(
+    mesh = Mesher(Domain.wigner_seitz_pin_cell()).partition(
         (CellsByCount.uniform_volume(10), CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(7))
     ).mesh
     ids = sorted({int(i) for i in mesh.mat_ids})

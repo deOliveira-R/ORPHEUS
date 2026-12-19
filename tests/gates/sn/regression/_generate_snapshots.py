@@ -40,7 +40,7 @@ from typing import Callable
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
@@ -68,12 +68,7 @@ def _n_groups(ng: str) -> int:
 
 def _slab_homogeneous(ng: str, n_cells: int) -> dict:
     fuel = get_mixture("A", ng)
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     return dict(
         materials={0: fuel}, mesh=mesh,
@@ -86,12 +81,7 @@ def _slab_3region(ng: str, n_cells: int) -> dict:
     """Fuel | moderator | fuel, equal thicknesses summing to 2 cm."""
     fuel = get_mixture("A", ng)
     mod = get_mixture("B", ng)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(0.5, 1.0, 0.5),
-        mat_ids=(0, 1, 0),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     # equal subdivision across regions: total cells split per outer thickness
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
     mesh = Mesher(geom).partition(
@@ -106,12 +96,7 @@ def _slab_3region(ng: str, n_cells: int) -> dict:
 
 def _sphere_homogeneous(ng: str, n_cells: int) -> dict:
     fuel = get_mixture("A", ng)
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     return dict(
         materials={0: fuel}, mesh=mesh,
@@ -123,12 +108,7 @@ def _sphere_homogeneous(ng: str, n_cells: int) -> dict:
 def _sphere_3region(ng: str, n_cells: int) -> dict:
     fuel = get_mixture("A", ng)
     mod = get_mixture("B", ng)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.SPHERICAL,
-        thicknesses=(0.5, 1.0, 0.5),
-        mat_ids=(0, 1, 0),
-        face_roles=(0,),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
     mesh = Mesher(geom).partition(
         tuple(CellsByCount.uniform_volume(n) for n in n_per_region),
@@ -142,12 +122,7 @@ def _sphere_3region(ng: str, n_cells: int) -> dict:
 
 def _cylinder_homogeneous(ng: str, n_cells: int, quad_kind: str) -> dict:
     fuel = get_mixture("A", ng)
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.cylinder((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     if quad_kind == "folded_4x8":
         quadrature = Quadrature.folded_product(n_mu=4, n_phi=8)
@@ -166,12 +141,7 @@ def _cylinder_homogeneous(ng: str, n_cells: int, quad_kind: str) -> dict:
 def _cylinder_3region(ng: str, n_cells: int, quad_kind: str) -> dict:
     fuel = get_mixture("A", ng)
     mod = get_mixture("B", ng)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CYLINDRICAL,
-        thicknesses=(0.5, 1.0, 0.5),
-        mat_ids=(0, 1, 0),
-        face_roles=(0,),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CYLINDRICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
     mesh = Mesher(geom).partition(
         tuple(CellsByCount.uniform_volume(n) for n in n_per_region),
@@ -208,12 +178,7 @@ def _slab_p1_aniso(ng: str, n_cells: int) -> dict:
     mod = get_mixture("B", ng)
     n_groups = _n_groups(ng)
     n_ord = 8
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(MirrorDeck(), MirrorDeck()),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)
     # Iso scalar source magnitude 1.0 ⇒ per-ordinate density 1.0/sum_w
@@ -243,12 +208,7 @@ def _sphere_p1_aniso(ng: str, n_cells: int) -> dict:
     mod = get_mixture("B", ng)
     n_groups = _n_groups(ng)
     n_ord = 8
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)
     sum_w = float(quadrature.weights.sum())
@@ -407,7 +367,7 @@ def _slab_fixed_source(ng: str, n_cells: int) -> dict:
     L = 2.0
     n_ord = 8
     n_groups = _n_groups(ng)
-    mesh = Mesher(StructuredGeometry.from_homogeneous(L, 1)).partition(
+    mesh = Mesher(Domain.from_homogeneous(L, 1)).partition(
         CellsByCount.uniform_width(n_cells),
     ).mesh
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)

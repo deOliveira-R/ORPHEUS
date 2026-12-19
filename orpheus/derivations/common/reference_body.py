@@ -5,7 +5,7 @@ and Galerkin-spectral families (``Spectrum``, ``MomentSpace``,
 ``BasisSpace``) solve a handful of body
 shapes, the ones the reference literature (Sood, Forster & Parsons 2003,
 and the papers it collects) states its benchmarks on. A
-:class:`~orpheus.geometry.StructuredGeometry` can say more than any one
+:class:`~orpheus.geometry.domain.Domain` can say more than any one
 generator solves, so each generator must read which shape it was handed and
 refuse the shapes it does not serve.
 
@@ -39,7 +39,9 @@ from dataclasses import dataclass
 from collections.abc import Mapping
 from typing import NoReturn, assert_never
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.domain import coordinate_word
+from orpheus.geometry.face import Face
 from orpheus.geometry.deck import FaceRole, MirrorDeck, TranslationDeck
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
@@ -113,8 +115,8 @@ class LayeredBody:
     mat_ids : tuple of int
         One material per run; adjacent runs differ.
     is_hollow : bool
-        The geometry's :attr:`~orpheus.geometry.StructuredGeometry.is_hollow`,
-        read at classification (the one place the centre's role is decided).
+        Whether the first breakpoint of a cylinder or a sphere is positive, read at classification (the one place the
+        centre's role is decided).
     """
 
     coord: CoordSystem
@@ -126,12 +128,35 @@ class LayeredBody:
 ReferenceBody = HomogeneousBody | HollowBody | ReflectedSlab | LayeredBody
 
 
-def _material_runs(geometry: StructuredGeometry) -> tuple[tuple[float, ...], tuple[int, ...]]:
+def _require_one_axis(geometry: object, where: str) -> Domain:
+    """``geometry`` as a :class:`~orpheus.geometry.domain.Domain` of one axis cut at its breakpoints, or a keyed refusal."""
+    if not isinstance(geometry, Domain):
+        raise TypeError(f"{where}: a reference body is read from a Domain, got {type(geometry).__name__}")
+    try:
+        geometry.one_axis_factor()
+    except ValueError as refusal:
+        raise ValueError(f"{where}: a reference body is a domain of one axis; {refusal}") from refusal
+    return geometry
+
+
+def body_coord(geometry: Domain) -> CoordSystem:
+    """The coordinate word of a one-axis domain, the word the reference bodies and forms are keyed by: the one conversion from
+    the domain's group, :func:`~orpheus.geometry.domain.coordinate_word` (the tagged read), called here and nowhere else in the references."""
+    return coordinate_word(_require_one_axis(geometry, "body_coord"))
+
+
+def axis_breakpoints(geometry: Domain) -> tuple[float, ...]:
+    """The breakpoints of a one-axis domain, ``(r_0, ..., r_R)``: the cuts of its one factor between its two bounded ends."""
+    return _require_one_axis(geometry, "axis_breakpoints").one_axis_factor().breakpoints
+
+
+def _material_runs(geometry: Domain) -> tuple[tuple[float, ...], tuple[int, ...]]:
     """The run boundaries and the material of each run (adjacent equal
     materials merged)."""
-    breakpoints = [geometry.breakpoints[0]]
+    cuts = axis_breakpoints(geometry)
+    breakpoints = [cuts[0]]
     mat_ids: list[int] = []
-    for (_, outer), mat_id in zip(itertools.pairwise(geometry.breakpoints), geometry.mat_ids):
+    for (_, outer), mat_id in zip(itertools.pairwise(cuts), geometry.materials):
         if mat_ids and mat_ids[-1] == mat_id:
             breakpoints[-1] = outer
         else:
@@ -156,12 +181,13 @@ def _equal_widths(breakpoints: tuple[float, ...]) -> bool:
     return math.isclose(r_1 - r_0, r_3 - r_2, rel_tol=0.0, abs_tol=4.0 * math.ulp(scale))
 
 
-def reference_body(geometry: StructuredGeometry) -> ReferenceBody:
+def reference_body(geometry: Domain) -> ReferenceBody:
     """The body shape ``geometry`` describes (total: every geometry is one)."""
     breakpoints, mat_ids = _material_runs(geometry)
-    coord = geometry.coord
+    coord = body_coord(geometry)
+    is_hollow = coord is not CoordSystem.CARTESIAN and Face(0, -1) in geometry.faces
     if len(mat_ids) == 1:
-        if geometry.is_hollow:
+        if is_hollow:
             return HollowBody(
                 coord=coord,
                 inner_radius_cm=breakpoints[0],
@@ -185,7 +211,7 @@ def reference_body(geometry: StructuredGeometry) -> ReferenceBody:
         )
     return LayeredBody(
         coord=coord, breakpoints=breakpoints, mat_ids=mat_ids,
-        is_hollow=geometry.is_hollow,
+        is_hollow=is_hollow,
     )
 
 
@@ -238,7 +264,7 @@ def amplitudes_at(role: FaceRole, exterior: Mapping[int, WallAmplitudes]) -> Wal
 
 
 def specular_albedos(
-    geometry: StructuredGeometry, exterior: Mapping[int, WallAmplitudes], *, owner: str
+    geometry: Domain, exterior: Mapping[int, WallAmplitudes], *, owner: str
 ) -> tuple[float, ...]:
     r"""The specular albedo :math:`\alpha \in [0, 1]` at each boundary point of ``geometry``, inner first.
 
@@ -259,7 +285,8 @@ def specular_albedos(
     """
     exterior = admit_exterior(exterior, geometry, owner=owner)
     albedos: list[float] = []
-    for role in geometry.face_roles:
+    for face in geometry.faces:
+        role = geometry.roles[face]
         if isinstance(role, TranslationDeck):
             refuse_unserved(
                 f"face role {role!r}", owner=owner,
@@ -278,7 +305,7 @@ def specular_albedos(
 
 
 def require_vacuum(
-    geometry: StructuredGeometry, exterior: Mapping[int, WallAmplitudes], *, owner: str, missing: str
+    geometry: Domain, exterior: Mapping[int, WallAmplitudes], *, owner: str, missing: str
 ) -> None:
     """Refuse a geometry any of whose boundary points is not vacuum."""
     albedos = specular_albedos(geometry, exterior, owner=owner)
@@ -297,6 +324,8 @@ __all__ = [
     "ReflectedSlab",
     "describe",
     "reference_body",
+    "axis_breakpoints",
+    "body_coord",
     "refuse_unserved",
     "require_vacuum",
     "specular_albedos",

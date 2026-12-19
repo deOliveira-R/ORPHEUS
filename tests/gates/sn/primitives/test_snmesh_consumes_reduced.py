@@ -50,7 +50,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.mesh.reduced_operator import ReducedStreamingOperator
 from orpheus.sn.problem import SNProblem
@@ -72,7 +72,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 
 def _slab_mesh() -> SNProblem:
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.gauss_legendre(4)
@@ -80,7 +80,7 @@ def _slab_mesh() -> SNProblem:
 
 
 def _sphere_mesh() -> SNProblem:
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.gauss_legendre(4)
@@ -88,7 +88,7 @@ def _sphere_mesh() -> SNProblem:
 
 
 def _cylinder_mesh() -> SNProblem:
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.01, 1.0), (0,), inner=0, outer=0,
     )).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.folded_product(n_mu=4, n_phi=4)

@@ -26,7 +26,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn import loss_representation as sweep_module
 from orpheus.sn.problem import SNProblem
@@ -45,7 +45,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 
 def _slab_setup(N: int = 4, nx: int = 8, ng: int = 2):
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     problem = SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=N), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -58,7 +58,7 @@ def _slab_setup(N: int = 4, nx: int = 8, ng: int = 2):
 
 def _sphere_setup(N: int = 4, nx: int = 8, ng: int = 2):
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0),
+        Domain.sphere((0.0, 1.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     problem = SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=N), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # Issue #196 PR-INDEX-5: Q principled (ng, nx, ny).

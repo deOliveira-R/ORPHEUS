@@ -3018,25 +3018,37 @@ density that is the volume of the orbit through the point, taken per unit measur
 (the coarea formula, which applies because the section is orthogonal to the orbits). The orbit through a point at distance
 :math:`r` from the rotation axis (or from the origin) is a copy of :math:`U` times a compact piece, and the compact piece is
 :math:`|W|/2` copies of a sphere :math:`S^{p-1}` of radius :math:`r` when the group rotates, and :math:`|W|` points when it
-does not. Writing :math:`p = 1 + (\text{generic orbit dimension}) - \dim U` and :math:`V_p` for the volume of the unit ball
-of :math:`\mathbb{R}^p` (:math:`V_0 = 1`, :math:`V_1 = 2`, :math:`V_p = V_{p-2}\,2\pi/p`, so that :math:`S^{p-1}` has area
-:math:`pV_p`), both cases are one formula,
+does not. Writing :math:`p = 1 + (\text{generic orbit dimension}) - \dim U` and :math:`S_{p-1}` for the area of the unit sphere
+:math:`S^{p-1} \subset \mathbb{R}^p`, the orbit has the area :math:`(|W|/2)\,S_{p-1}\,r^{p-1}` per unit measure of :math:`U`
+(:math:`|W|` points when the group does not rotate: :math:`S_0 = 2`, so :math:`(|W|/2) S_0 = |W|`). The areas of the unit spheres come from
+one recurrence, :math:`S_0 = 2`, :math:`S_1 = 2\pi` and :math:`S_{p-1} = S_{p-3}\,2\pi/(p-2)`
+(:func:`~orpheus.geometry.orbit_volume.unit_sphere_area`, defined for :math:`p \ge 1`: the zero-dimensional space has no sphere, and the
+recurrence would divide by zero), and the volumes of the unit balls from the same one, :math:`V_p = S_{p-1}/p`
+(:func:`~orpheus.geometry.orbit_volume.unit_ball_volume`, with :math:`V_0 = 1` its own arm). The density is the area itself,
 
-.. math:: \rho(r) = c\,T'(r), \qquad T(r) = r^p, \qquad c = V_p\,\frac{|W|}{2},
+.. math:: \rho(r) = \frac{|W|}{2}\,S_{p-1}\,r^{p-1},
    :label: manifold-orbit-volume
 
-because :math:`pV_p\,r^{p-1}\cdot|W|/2 = (V_p|W|/2)\,T'(r)`, and :math:`V_1|W|/2 = |W|` counts the points of a finite orbit.
-The measure of a cell between edges :math:`a < b` is :math:`c\,(T(b) - T(a))`, and equal-measure cells are equal steps of
-:math:`T`. Four checks: the slab with the mirror :math:`\sigma_x` has :math:`p = 1`, :math:`|W| = 2`, :math:`c = 2`; the
-one-dimensional cylinder (rotation about :math:`z` with the translations along :math:`z`) has :math:`p = 2`,
-:math:`c = \pi` and :math:`\rho = 2\pi r`; the :math:`(r,z)` cylinder has :math:`p = 2` and the same :math:`c`; the sphere
-has :math:`p = 3`, :math:`c = 4\pi/3` and :math:`\rho = 4\pi r^2`. The measure bodies of the coordinate words (``CoordSystem``) were captured before the derivation as a table of bytes
-(``tests/gates/geometry/_tables/coord_measures.py``); the derived density reproduces the densities bitwise on three rows, the
-cell measures reproduce the shell table bitwise, and the :math:`(r,z)` cells agree with their table to :math:`10^{-14}`. The one gap is a spelling: at :math:`r = 1.7` the areas
-:math:`4\pi r^2` and :math:`(4\pi/3)\cdot 3r^2` are two spellings of one quantity that differ by one ulp, and the gate pins
-the gap without moving it. The data are the exponent :math:`p`, the Weyl order :math:`|W|` and the rank :math:`\dim U`
-(:class:`~orpheus.geometry.orbit_volume.OrbitVolume`); the constant :math:`c` is derived from the first two, so a constant no
-group produces cannot be written, and the verbs call the one definition of :math:`T` (:class:`~orpheus.geometry.coord.MeasureCoordinate`).
+and the measure of the cells between edges :math:`a < b` is :math:`c\,(T(b) - T(a))` with :math:`T(r) = r^p` and
+:math:`c = V_p\,|W|/2`: because :math:`pV_p = S_{p-1}`, the density is :math:`c\,T'(r)` with :math:`T'(r) = p\,r^{p-1}`, so equal-measure cells
+are equal steps of :math:`T` and the density is the derivative of the measure of the cells. That identity is the *derivation* of the
+density and not its *evaluation*. Evaluated as :math:`c\,T'(r)`, the sphere's density is the product of two rounded numbers,
+:math:`(4\pi/3)` times :math:`3r^2`, and it differs from the area :math:`4\pi r^2` by one or two ulp on 37308 of 80000 random radii; the closed form is
+one rounded constant, :math:`(|W|/2)S_{p-1}` (:attr:`~orpheus.geometry.orbit_volume.OrbitVolume.area_constant`), times one power, and equals the
+areas :math:`1`, :math:`2\pi r` and :math:`4\pi r^2` that the coordinate words produced bitwise on all 80000 radii of each of the three
+rows. The constant :math:`c` keeps its bits on all fifteen (exponent, order, translation rank) triples that the tree builds, and so do the
+cell measures. Four checks: the slab with the mirror :math:`\sigma_x` has :math:`p = 1`, :math:`|W| = 2`, :math:`c = 2` and
+:math:`\rho = (|W|/2)S_0 = 2`; the one-dimensional cylinder (rotation about :math:`z` with the translations along :math:`z`) has :math:`p = 2`,
+:math:`c = \pi` and :math:`\rho = 2\pi r`; the :math:`(r,z)` cylinder has :math:`p = 2` and the same :math:`c`; the sphere has :math:`p = 3`,
+:math:`c = 4\pi/3` and :math:`\rho = 4\pi r^2`. The measure bodies of the coordinate words were captured before the derivation as a table of bytes
+(``tests/gates/geometry/_tables/coord_measures.py``): the density reproduces the areas bitwise on the three rows, the cell measures
+reproduce the shell table bitwise, and the :math:`(r,z)` cells agree with their table to :math:`10^{-14}`. The retired density
+:math:`c\,T'(r)` stays in the table as the record of what the first derivation produced: bitwise equal to the density on the slab and the cylinder, within
+two ulp on the sphere. The data are the exponent :math:`p`, the Weyl order :math:`|W|` and the rank :math:`\dim U`
+(:class:`~orpheus.geometry.orbit_volume.OrbitVolume`); the constants :math:`c` and :math:`(|W|/2)S_{p-1}` are derived from the first two, so a
+constant no group produces cannot be written, and the cell measures call the one definition of :math:`T`
+(:class:`~orpheus.geometry.coord.MeasureCoordinate`). The exponent :math:`p = 0` is not an orbit space of this tree
+(:class:`~orpheus.geometry.coord.MeasureCoordinate` refuses it), so :func:`~orpheus.geometry.orbit_volume.unit_sphere_area` refuses it too.
 
 **The invariance of a measure, read on orbits.** A continuous group :math:`G` leaves a finite set of orbits invariant only
 if its identity component fixes every orbit. Each one-parameter generator of :math:`G^0` (a rotation by the irrational angle
@@ -3059,9 +3071,11 @@ the constructible rows are unchanged; the new row adds two per geometry).
   :math:`C_2` about :math:`x` with the chamber :math:`y \ge 0` meets 20 of 124 grid orbits twice, and the inversion with
   :math:`x \ge 0` meets 24 of 124 twice. The Weyl group must be generated by reflections, and the door refuses the others
   as a declared scope boundary.
-* *The closed form* :math:`\pi^{d/2}/\Gamma(d/2+1)` *as the constant, and* :math:`c\,p\,r^{p-1}` *as the density.* Refuted:
-  the first misses the stored measure constant bitwise at :math:`d = 3`, the second misses the stored density on the sphere
-  on 921 of 2001 points (by at most two ulp). The density is :math:`c` times the derivative of the one coordinate.
+* *The closed form* :math:`\pi^{d/2}/\Gamma(d/2+1)` *as the constant.* Refuted: it misses the stored measure constant bitwise at :math:`d = 3`.
+  The constant is :math:`V_p = S_{p-1}/p` from the one recurrence, which keeps all the bits.
+* :math:`c\,T'(r)` *as the evaluation of the density.* Refuted for "does the density keep the areas the coordinate words produced?": two rounded
+  factors, so the sphere's density misses the stored areas on 37308 of 80000 random radii by one or two ulp (and :math:`c\,p\,r^{p-1}`, the
+  same product with the factors regrouped, on 921 of 2001 points). The density is the area :math:`(|W|/2)S_{p-1}r^{p-1}`; :math:`c\,T'(r)` is its derivation.
 * *Cached derived values with ``cached_property`` read by the digest or the pickle.* Refuted for "does a pickle carry
   it?": the caches live in the instance dictionary and no field, hash or digest reads them; a quotient with its caches
   filled has the digest of an untouched one.

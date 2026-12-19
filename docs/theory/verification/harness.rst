@@ -363,7 +363,7 @@ But some tests exist that are **not** about physics:
        slab, the cylinder and the sphere (``test_cartesian_single_cell``:
        the slab interval ``[1, 3]`` has measure ``2``). This is the
        geometry layer's mathematics, not neutron physics: the measure is
-       derived on :doc:`/theory/foundations/structured_geometry` in an
+       derived on :doc:`/theory/foundations/mesh_contract` in an
        unlabelled ``.. math::`` block, so the test has no ``verifies(...)`` target.
    * - ``test_mesher::test_equal_volume_{cylindrical,spherical}_invariant``
      - The cells of one equal-volume interval have exactly equal

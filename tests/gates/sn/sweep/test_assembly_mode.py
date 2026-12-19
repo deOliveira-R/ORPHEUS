@@ -62,7 +62,8 @@ import pytest
 from scipy.linalg import solve_triangular
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from orpheus.numerics.assembled_operator import MissingAssembly
@@ -102,7 +103,7 @@ _RTOL = 1e-11   # L16: sparse-order ≠ apply-order ⇒ never 0-ULP (measured ~6
 
 def _heterogeneous_slab_mesh1d():
     """Non-uniform cells on a heterogeneous slab (materials 0 | 1 | 0), vacuum faces."""
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
     )
     return Mesher(geom).partition((
@@ -536,7 +537,7 @@ def test_curvilinear_refuses_the_cartesian_walk():
     that honesty (the per-ordinate factorization does not exist there;
     see the #282 characterization below for WHY)."""
     mesh1d = Mesher(
-        StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0),
+        Domain.sphere((0.0, 1.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(4)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     problem = SNProblem(mesh1d, quad, {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh1d, _CONDITIONS))
@@ -708,10 +709,7 @@ def test_282_augmented_walk_order_is_triangular(coord):
       a Gauss-Lobatto sphere rule, #415. (The α-dome "telescoping the
       seed away" misreading stays corrected per #280 Phase 2.5b.)
     """
-    mesh1d = Mesher(StructuredGeometry(
-        coord=coord, breakpoints=(0.0, 0.3, 0.8, 1.0), mat_ids=(0, 1, 0),
-        face_roles=(0,),
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    mesh1d = Mesher(Domain.interval(coord, (0.0, 0.3, 0.8, 1.0), (0, 1, 0), by_face((0,)))).partition(CellsByCount.uniform_width(1)).mesh
     quad = (
         Quadrature.gauss_legendre(n_ordinates=4)
         if coord is CoordSystem.SPHERICAL
@@ -747,7 +745,7 @@ def test_282_teeth_coupling_direction_swap_reds():
     """
     from orpheus.sn.angular.closure import MorelMontryAngularSweep
 
-    mesh1d = Mesher(StructuredGeometry.sphere(
+    mesh1d = Mesher(Domain.sphere(
         (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
     problem = SNProblem(

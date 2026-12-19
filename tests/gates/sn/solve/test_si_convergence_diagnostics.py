@@ -26,7 +26,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -66,7 +66,7 @@ def _homogeneous_slab_solver(c: float, *, sigma_t: float = 1.0,
         SigS=[csr_matrix(np.array([[sig_s]]))],  # P0 within-group scatter
         Sig2=[csr_matrix((1, 1))], chi=z.copy(),
     )
-    mesh = Mesher(StructuredGeometry.from_homogeneous(width, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(width, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)

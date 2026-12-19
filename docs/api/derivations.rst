@@ -124,7 +124,7 @@ Submodules
        (see :ref:`vv-withdrawn-generators`).
    * - :mod:`~orpheus.derivations.common.reference_body`
      - The one reading of a
-       :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+       :class:`~orpheus.geometry.domain.Domain`
        as the body a continuous reference generator (``Spectrum``,
        ``MomentSpace``, ``BasisSpace``) solves on.
        :func:`~orpheus.derivations.common.reference_body.reference_body`
@@ -155,14 +155,14 @@ Submodules
        configuration (a body is worded by
        :func:`~orpheus.derivations.common.reference_body.describe`) and
        the solver it lacks (the table of which generator serves which
-       shape under which laws: :ref:`structured-geometry-reference-body`).
+       shape under which laws: :ref:`reference-bodies`).
 
 The angular measure and its two lifts (Branch 1)
 ------------------------------------------------
 
 The continuous measure on the direction sphere, its retraction, section
 and pullback, with the mass :math:`4\pi` derived by integration and never
-typed; the theory is :ref:`structured-geometry-two-lifts-branch-1`.
+typed; the theory is :ref:`mesh-free-two-lifts-branch-1`.
 
 .. automodule:: orpheus.derivations.common.angular_measure
    :members:

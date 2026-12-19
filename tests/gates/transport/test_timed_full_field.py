@@ -38,7 +38,7 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space
@@ -68,7 +68,7 @@ pytestmark = [pytest.mark.foundation]
 def _stretched_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     """Same shape as ``_slab_mesh``, doubled width — the cell VOLUMES differ,
     so the carrier mints an UNEQUAL space (the F2 content discriminator)."""
-    mesh = Mesher(StructuredGeometry.from_homogeneous(2.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(2.0, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     return MaterialMesh(mesh, placeholder_materials(ng=ng))

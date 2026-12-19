@@ -37,7 +37,8 @@ import pytest
 
 import orpheus.mesh
 import orpheus.mesh.structured as structured_module
-from orpheus.geometry import CoordSystem, compute_areas_1d
+from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import orbit_space_of
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import Mesh1D
 from tests.gates.geometry._measure import EXPONENT as _EXPONENT
@@ -248,10 +249,10 @@ class TestTheVolumeLaw:
         move it), or the row has lost its witness. The slab's worst, 3.08
         ulp, sits well inside its band of 7: the derivation is conservative
         there (no root, one rounding of the share)."""
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
-        geometry = StructuredGeometry.uniform_boundary(coord, (a, b), (0,), 0)
+        geometry = Domain.uniform_boundary(coord, (a, b), (0,), 0)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_volume(n)).mesh
         unit = np.spacing(coord.measure_constant * coord.measure_coordinate(mesh.edges[1:]))
         gap = float(np.max(np.abs(mesh.volumes - coord.measure(mesh.edges)) / unit))
@@ -337,7 +338,7 @@ class TestTheValue:
         mesh = _mesh(coord=coord, edges=edges)
         np.testing.assert_array_equal(mesh.widths, np.diff(edges))
         np.testing.assert_array_equal(mesh.centers, 0.5 * (edges[:-1] + edges[1:]))
-        np.testing.assert_array_equal(mesh.areas, compute_areas_1d(coord, edges))
+        np.testing.assert_array_equal(mesh.areas, orbit_space_of(coord, 1).orbit_volume.at(edges))
         assert mesh.N == len(edges) - 1 and mesh.total_width == edges[-1] - edges[0]
 
     def test_with_distinct_cell_ids(self):

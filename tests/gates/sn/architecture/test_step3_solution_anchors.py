@@ -82,7 +82,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.coupled_system import CoupledField
 from orpheus.numerics.eigenvalue import ProductionRateSolver, power_iteration
@@ -149,7 +149,7 @@ def _slab(length: float = _SUBCRITICAL_LENGTH, right: str = "vacuum"):
     spelled once here (its own ``_slab``); the two modules pin the same k.
     """
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, length / 2, length), (0, 1), left=MirrorDeck(), right=_ROLE[right],
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
@@ -160,7 +160,7 @@ def _carrying_sphere():
     """A CARRYING (System-B bearing) hub — the arm whose adjoint iterates on
     the coupled carrier while the seedless one iterates on a bare field."""
     materials = {0: get_mixture("A", "2g")}
-    geometry = StructuredGeometry.sphere((0.0, 3.0), (0,), outer=0)
+    geometry = Domain.sphere((0.0, 3.0), (0,), outer=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
     return materials, mesh, Quadrature.gauss_legendre(_QUAD_N)
 

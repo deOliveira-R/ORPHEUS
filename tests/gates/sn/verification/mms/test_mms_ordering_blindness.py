@@ -77,7 +77,7 @@ from orpheus.derivations.continuous.mms.sn import (
     build_cylindrical_mms_case,
     build_cylindrical_anisotropic_mms_case,
 )
-from orpheus.geometry import CoordSystem, StructuredGeometry, mirror_motion
+from orpheus.geometry import CoordSystem, Domain, mirror_motion
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.quadrature import (
     STAGGERED,
@@ -336,7 +336,7 @@ class _CylXiOddMMSCase:
         return self.A(r)
 
     def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(StructuredGeometry.cylinder(
+        return Mesher(Domain.cylinder(
             (0.0, self.radius), (self.mat_id,), outer=0,
         )).partition(CellsByCount.uniform_width(n_cells)).mesh
 

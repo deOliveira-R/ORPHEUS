@@ -1,6 +1,6 @@
 r"""The mesher: a meshing session on one geometry.
 
-Load a :class:`~orpheus.geometry.StructuredGeometry`, partition it by
+Load a one-dimensional :class:`~orpheus.geometry.domain.Domain`, partition it by
 interval rules, refine, and read the mesh::
 
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(8)).mesh
@@ -10,44 +10,50 @@ it previews: :meth:`Mesher.partition` builds it, :meth:`Mesher.refine`
 replaces it, and :attr:`Mesher.mesh` returns it. Quality measures, a preview,
 adaptive refinement on a field and a protocol for external meshers are #539.
 
-The mesher lifts the geometry onto the cells: each cell is labelled with the
-interval it lies in (its region; the geometry's region → material map comes
-with the labels), and each boundary face takes the geometry's role at that
-boundary point. Every breakpoint is a cell edge, so every cell lies in exactly
-one interval: the mesh refines the geometry's regions.
+The mesher lifts the domain onto the cells: each cell is labelled with the
+interval it lies in (its region; the domain's region → material map comes
+with the labels), and each boundary face takes the domain's role at that
+face. Every breakpoint is a cell edge, so every cell lies in exactly
+one interval: the mesh refines the domain's regions.
 """
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
-from orpheus.geometry.structured_geometry import StructuredGeometry
-from orpheus.geometry.domain import face_inventory, orbit_space_of
-from orpheus.geometry.region_partition import Box
+from orpheus.geometry.domain import Domain, coordinate_word
 from orpheus.mesh.partition import IntervalRule
 from orpheus.mesh.structured import Mesh1D
 
 
 class Mesher:  # concept: mesh | role: part | kind: morphism
-    r"""A meshing session on one geometry: partition by rules, refine, read the mesh.
+    r"""A meshing session on one domain: partition by rules, refine, read the mesh.
+
+    The mesh stores the coordinate word, which :func:`~orpheus.geometry.domain.coordinate_word` reads once from the domain.
 
     Parameters
     ----------
-    geometry : StructuredGeometry
-        The geometry to mesh.
+    domain : Domain
+        The domain to mesh: one axis cut at bounded breakpoints.
     """
 
-    def __init__(self, geometry: StructuredGeometry) -> None:
-        if not isinstance(geometry, StructuredGeometry):
+    def __init__(self, domain: Domain) -> None:
+        if not isinstance(domain, Domain):
             raise TypeError(
-                f"Mesher loads a StructuredGeometry, got {type(geometry).__name__}"
+                f"Mesher loads a Domain, got {type(domain).__name__}"
             )
-        self._geometry = geometry
+        try:
+            domain.one_axis_factor()
+        except ValueError as refusal:
+            raise ValueError(f"Mesher: the mesher meshes a domain of one axis; {refusal}") from refusal
+        self._geometry = domain
         self._rules: tuple[IntervalRule, ...] | None = None
         self._mesh: Mesh1D | None = None
 
     @property
-    def geometry(self) -> StructuredGeometry:
-        """The geometry this mesher meshes."""
+    def geometry(self) -> Domain:
+        """The domain this mesher meshes."""
         return self._geometry
 
     def partition(self, rule: "IntervalRule | tuple[IntervalRule, ...]") -> "Mesher":
@@ -55,7 +61,8 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
 
         Builds the current mesh and returns the mesher, so a session chains.
         """
-        intervals = self._geometry.intervals
+        breakpoints = self._geometry.one_axis_factor().breakpoints
+        intervals = tuple(itertools.pairwise(breakpoints))
         rules = rule if isinstance(rule, tuple) else (rule,) * len(intervals)
         if len(rules) != len(intervals):
             raise ValueError(
@@ -83,15 +90,12 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
         # Each cell's region is the interval it partitions: the label the mesh keeps.
         region_ids = np.repeat(np.arange(len(cells)), [len(v) for _, v in cells])
         self._mesh = Mesh1D(
-            coord=self._geometry.coord,
+            coord=coordinate_word(self._geometry),
             edges=edges,
             volumes=volumes,
             region_ids=region_ids,
-            region_materials=tuple(self._geometry.mat_ids),
-            face_roles=dict(zip(
-                face_inventory(orbit_space_of(self._geometry.coord, 1), Box((float(edges[0]),), (float(edges[-1]),))),
-                self._geometry.face_roles, strict=True,
-            )),
+            region_materials=self._geometry.materials,
+            face_roles=dict(self._geometry.roles),
         )
         self._rules = rules
         return self

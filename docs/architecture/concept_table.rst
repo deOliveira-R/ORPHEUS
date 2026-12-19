@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 707
+     - 703
    * - concepts
      - 90
    * - classes by role: ``head``
@@ -105,19 +105,19 @@ Summary
    * - classes by role: ``arm``
      - 130
    * - classes by role: ``weld``
-     - 75
+     - 72
    * - classes by role: ``part``
      - 129
    * - classes by role: ``component``
      - 76
    * - classes by role: ``interface``
-     - 33
+     - 32
    * - classes by role: ``twin``
      - 60
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 94
+     - 90
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -189,8 +189,8 @@ The concepts
      - O23
      - ``MeshFreeFunction`` (``orpheus/numerics/mesh_free_function.py``) (sum)
      - arm 2, part 1
-     - - :ref:`structured-geometry-mesh-free-functions <structured-geometry-mesh-free-functions>`
-       - :ref:`structured-geometry-two-lifts-branch-1 <structured-geometry-two-lifts-branch-1>`
+     - - :ref:`mesh-free-functions <mesh-free-functions>`
+       - :ref:`mesh-free-two-lifts-branch-1 <mesh-free-two-lifts-branch-1>`
    * - :ref:`EXT:enclosure <concept-ext-enclosure>`
      - Enclosure
      - A real number with a guaranteed non-negative error radius: the exact value lies in [v - b, v + b].
@@ -256,9 +256,9 @@ The concepts
      - O23
      - ``Specification`` (``orpheus/specification/specification.py``) (sum)
      - arm 2
-     - - :ref:`structured-geometry-specification <structured-geometry-specification>`
-       - :ref:`structured-geometry-specification-layer <structured-geometry-specification-layer>`
-       - :ref:`structured-geometry-specification-canonical <structured-geometry-specification-canonical>`
+     - - :ref:`reference-specification <reference-specification>`
+       - :ref:`reference-specification-layer <reference-specification-layer>`
+       - :ref:`reference-specification-canonical <reference-specification-canonical>`
    * - :ref:`EXT:subclass-registry <concept-ext-subclass-registry>`
      - Subclass registry
      - A self-registering, string-keyed registry of the concrete subclasses of a root class.
@@ -414,11 +414,10 @@ The concepts
      - ``CoordSystem`` (``orpheus/geometry/coord.py``)
      - head 1, component 2, twin 1
      - - ``orpheus.geometry.coord.CoordSystem.measure`` (``orpheus/geometry/coord.py``)
-       - ``orpheus.geometry.coord.CoordSystem.measure_density`` (``orpheus/geometry/coord.py``)
        - ``orpheus.geometry.coord.CoordSystem.angular_chart`` (``orpheus/geometry/coord.py``)
        - :eq:`geometry-radial-coordinate`
        - :eq:`geometry-measure-density`
-       - :ref:`structured-geometry-angular-chart <structured-geometry-angular-chart>`
+       - :ref:`mesh-free-angular-chart <mesh-free-angular-chart>`
    * - :ref:`covector <concept-covector>`
      - Covector
      - a co-vector
@@ -717,7 +716,7 @@ The concepts
      - W6
      - O23
      - ``Chord`` (``orpheus/geometry/chord.py``)
-     - head 1, weld 3, part 4, component 3, interface 1
+     - head 1, weld 1, part 4, component 3
      - - ``orpheus.geometry.region_partition.LevelCuts.interval_of`` (``orpheus/geometry/region_partition.py``)
        - ``orpheus.geometry.region_partition.RegionPartition.locate`` (``orpheus/geometry/region_partition.py``)
        - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
@@ -936,7 +935,7 @@ The concepts
      - missing
        arms: ``CellCoefficient`` (``orpheus/data/cells.py``), ``GeometryExtent`` (``orpheus/geometry/extent.py``)
      - arm 1, weld 1
-     - - :ref:`structured-geometry-specification-coordinates <structured-geometry-specification-coordinates>`
+     - - :ref:`reference-specification-coordinates <reference-specification-coordinates>`
    * - :ref:`pencil <concept-pencil>`
      - Pencil
      - the parameter curve of a question: `A − λF`
@@ -982,8 +981,8 @@ The concepts
      - O23
      - ``Question`` (``orpheus/numerics/question.py``) (sum)
      - arm 3, part 2
-     - - :ref:`structured-geometry-question-values <structured-geometry-question-values>`
-       - :ref:`structured-geometry-question-values-role <structured-geometry-question-values-role>`
+     - - :ref:`question-values <question-values>`
+       - :ref:`question-values-role <question-values-role>`
    * - :ref:`rate <concept-rate>`
      - Rate
      - a reaction rate: the metric pairing with a weight
@@ -1064,7 +1063,7 @@ The concepts
      - W6
      - O23
      - ``RegionPartition`` (``orpheus/geometry/region_partition.py``)
-     - head 1, weld 1, component 5
+     - head 1, component 5
      -
    * - :ref:`restrict <concept-restrict>`
      - Pullback pair
@@ -1244,7 +1243,7 @@ The concepts
      - O23
      - ``ContentIdentity`` (``orpheus/values/content.py``)
      - head 1, arm 1, part 1, twin 1, annex 1
-     - - :ref:`structured-geometry-question-values-point <structured-geometry-question-values-point>`
+     - - :ref:`question-values-point <question-values-point>`
    * - :ref:`walllaw <concept-walllaw>`
      - Wall law
      - a wall law: the response network (terms, chains, factors) on its cone
@@ -2164,8 +2163,6 @@ locate
 
 .. rubric:: weld
 
-- ``ConcentricPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
-- ``SlabPinCell`` (``orpheus/mc/solver.py``) ``set`` [welded: locate, regions, mesh]
 - ``Track`` (``orpheus/moc/geometry.py``) ``set`` [welded: locate, realized]
 
 .. rubric:: part
@@ -2180,10 +2177,6 @@ locate
 - ``AxialImage`` (``orpheus/geometry/chord.py``) ``morphism``
 - ``ConcentricPartition`` (``orpheus/geometry/chord.py``) ``set``
 - ``RadialImage`` (``orpheus/geometry/chord.py``) ``morphism``
-
-.. rubric:: interface
-
-- ``MCGeometry`` (``orpheus/mc/solver.py``) ``set``
 
 .. _concept-manifold:
 
@@ -2882,10 +2875,6 @@ regions
 
 - ``RegionPartition`` (``orpheus/geometry/region_partition.py``) ``set``
 
-.. rubric:: weld
-
-- ``StructuredGeometry`` (``orpheus/geometry/structured_geometry.py``) ``set`` [welded: regions, coord, role]
-
 .. rubric:: component
 
 - ``Bounded`` (``orpheus/geometry/region_partition.py``) ``element``
@@ -3274,8 +3263,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 60
      - W2 7, W3 20, W4 1, W5 15, W6 5, W7 5, W8a 3, W9 4
    * - ``weld``
-     - 84
-     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 10, W7 5, W8a 6
+     - 81
+     - W1 1, W2 20, W3 9, W4 14, W5 19, W6 7, W7 5, W8a 6
    * - ``role_test``
      - 5
      - W1 2, W6 3

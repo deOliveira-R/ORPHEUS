@@ -35,7 +35,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.manifold import SPHERE
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
@@ -76,7 +76,7 @@ _F_STRUCTURELESS = "level structure"
 
 
 def _cyl_mesh(nx: int = 4) -> Mesh1D:
-    geometry = StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0)
+    geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
 
 
@@ -146,7 +146,7 @@ def test_a_hand_built_sigma_y_quotient_constructs_without_the_factory_tag():
 def test_the_spherical_arm_is_untouched():
     """A-P3 — the guard is CYLINDRICAL-scoped: the open-GL sphere (carrying
     by the same predicate) constructs exactly as before the flip."""
-    geometry = StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)
+    geometry = Domain.sphere((0.0, 1.0), (0,), outer=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     if sn.radial_characteristic_levels != (0,):

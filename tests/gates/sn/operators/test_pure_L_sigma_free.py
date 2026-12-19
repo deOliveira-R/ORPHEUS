@@ -35,7 +35,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -62,15 +62,15 @@ pytestmark = pytest.mark.foundation
 
 def _build_sn_mesh(geometry: str, *, n_cells: int = 5, n_ord: int = 4) -> SNProblem:
     if geometry == "SPH":
-        geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0)
+        geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
         quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     elif geometry == "CYL":
-        geom = StructuredGeometry.cylinder(
+        geom = Domain.cylinder(
             (0.01, 2.0), (0,), inner=0, outer=0,
         )
         quad = Quadrature.folded_product(n_mu=n_ord, n_phi=2 * n_ord)
     elif geometry == "CART":
-        geom = StructuredGeometry.slab(
+        geom = Domain.slab(
             (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
         )
         quad = Quadrature.gauss_legendre(n_ordinates=n_ord)

@@ -38,7 +38,8 @@ from orpheus.cp.solver import CPParams, solve_cp
 from orpheus.derivations import get
 from orpheus.diffusion import solver as diffusion_solver
 from orpheus.diffusion.solver import solve_diffusion_1d
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.moc import core as moc_core
 from orpheus.moc.solver import solve_moc
@@ -67,17 +68,14 @@ def _slab(right):
     at its solve), a ``MirrorDeck()`` for diffusion (the old reflective face)."""
     case = get(_SLAB_CASE)
     gp = case.geom_params
-    geometry = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"],
-        mat_ids=gp["mat_ids"], face_roles=(MirrorDeck(), right),
-    )
+    geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"], mat_ids=gp["mat_ids"], roles={Face(0, -1): MirrorDeck(), Face(0, 1): right})
     return case, Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
 
 
 def _ws_pin():
     """Single-region Wigner-Seitz cell, as ``tests/gates/moc`` builds it."""
     r_cell = 3.6 / np.sqrt(np.pi)
-    geometry = StructuredGeometry.cylinder((0.0, r_cell), (0,), outer=0)
+    geometry = Domain.cylinder((0.0, r_cell), (0,), outer=0)
     return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
 
 

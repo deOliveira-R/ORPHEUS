@@ -59,7 +59,7 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.acceleration.dsa import DSACorrection, DSALowOrderSystem
@@ -113,7 +113,7 @@ def _uniform_solve_raw(
     max_inner: int = 4000,
 ) -> Solution:
     """1G homogeneous slab, K cells of optical thickness ``sth``."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, k * sth), (0,), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
     )).partition(CellsByCount.uniform_width(k)).mesh
     return solve_sn_fixed_source(
@@ -583,7 +583,7 @@ class TestS2Exactness:
     def test_heterogeneous_exactness(self):
         """K₂ = 0 is a property of the ANGULAR closure, not of material
         uniformity — the exact landing must survive heterogeneity."""
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0,
         )).partition(CellsByCount.uniform_width(10)).mesh
         sol = solve_sn_fixed_source(
@@ -638,7 +638,7 @@ def _p1_solve(
 ) -> Solution:
     """1G homogeneous ℓ≥1 slab (c₀ = 0.9, σ_t·h = 1), sweep retaining
     ℓ = 1 — the anisotropy-ladder configuration."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, float(k)), (0,), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
     )).partition(CellsByCount.uniform_width(k)).mesh
     return solve_sn_fixed_source(
@@ -1003,7 +1003,7 @@ class TestD9NoMasking:
     pytestmark = pytest.mark.l2
 
     def _solve_two_zone(self, mats, acceleration=None):
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 8.0, 16.0), (0, 1), left=0, right=0,
         )).partition(CellsByCount.uniform_width(16)).mesh
         return solve_sn_fixed_source(
@@ -1092,7 +1092,7 @@ class TestSigmaRFoldCaught:
     pytestmark = [pytest.mark.l2, pytest.mark.catches("ERR-070")]
 
     def _solve(self, mats, acceleration=None):
-        mesh = Mesher(StructuredGeometry.slab(
+        mesh = Mesher(Domain.slab(
             (0.0, 10.0, 20.0), (0, 1), left=0, right=0,
         )).partition(CellsByCount.uniform_width(20)).mesh
         return solve_sn_fixed_source(

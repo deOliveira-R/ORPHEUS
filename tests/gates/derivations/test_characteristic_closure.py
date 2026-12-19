@@ -42,6 +42,7 @@ arms O1-O3). Every other row is ``foundation``.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 from typing import Any
 
 import mpmath as mp
@@ -49,6 +50,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.characteristic import LinePeriod, TrappedSource, Walls
+from orpheus.geometry.spatial_group import coord_of
 from orpheus.geometry.chord import RadialImage
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import TranslationDeck
@@ -93,7 +95,7 @@ def _body(coord: str, *, inner: Any = None, outer: Any = None, left: Any = None,
 
 def _period(body: walls_of.Posed, points, directions) -> LinePeriod:
     line = Line.through(np.asarray(points, dtype=float), np.asarray(directions, dtype=float))
-    return LinePeriod.of(ConcentricPartition.of(body.geometry.coord, body.geometry.breakpoints).chord(line), Walls.of(*body))
+    return LinePeriod.of(ConcentricPartition.of(coord_of(body.geometry.quotient.by), body.geometry.one_axis_factor().breakpoints).chord(line), Walls.of(*body))
 
 
 def _in_plane(b: float, wz: float):
@@ -175,7 +177,7 @@ def test_the_period_matches_the_hand_counted_table(geometry, point, direction, e
            for k in range(m)]
     assert got == expected, f"{got} != {expected}"
     np.testing.assert_array_equal(period.amplitude[m:], 0.0)
-    n_plus_1 = len(geometry.geometry.breakpoints)
+    n_plus_1 = len(geometry.geometry.one_axis_factor().breakpoints)
     np.testing.assert_array_equal(period.exit_wall[m:], n_plus_1)
     np.testing.assert_array_equal(period.entry_wall[m:], n_plus_1)
     if m:
@@ -227,9 +229,9 @@ def _march(coord: str, body: walls_of.Posed, point, direction, steps: int):
     the partner of a wrap is the opposite face, written here.
     """
     geometry = body.geometry
-    partition = ConcentricPartition.of(geometry.coord, geometry.breakpoints)
-    periodic = isinstance(geometry.face_roles[0], TranslationDeck)
-    width = geometry.breakpoints[-1] - geometry.breakpoints[0]
+    partition = ConcentricPartition.of(coord_of(geometry.quotient.by), geometry.one_axis_factor().breakpoints)
+    periodic = isinstance(roles_in_face_order(geometry)[0], TranslationDeck)
+    width = geometry.one_axis_factor().breakpoints[-1] - geometry.one_axis_factor().breakpoints[0]
     line = Line.through(np.asarray(point, dtype=float), np.asarray(direction, dtype=float))
     start = None                                   # the parameter where the current transit begins
     out = []
@@ -316,7 +318,7 @@ def test_the_period_is_the_physically_unfolded_path(chart, geometry, point, dire
     period = _period(geometry, point, direction)
     m = int(period.rank)
     assert m >= 1
-    original = ConcentricPartition.of(geometry.geometry.coord, geometry.geometry.breakpoints).chord(
+    original = ConcentricPartition.of(coord_of(geometry.geometry.quotient.by), geometry.geometry.one_axis_factor().breakpoints).chord(
         Line.through(np.asarray(point, dtype=float), np.asarray(direction, dtype=float)))
     steps = _march(chart, geometry, point, _unit(direction), m + 1)
     image0 = original.image
@@ -329,16 +331,16 @@ def test_the_period_is_the_physically_unfolded_path(chart, geometry, point, dire
         np.testing.assert_allclose(lengths, want_lengths, rtol=64 * _EPS, atol=0.0, err_msg=f"step {k}: lengths")
         assert exit_wall == int(period.exit_wall[slot]), (k, exit_wall, period.exit_wall)
         # A3: the invariants the reflection keeps.
-        chord = ConcentricPartition.of(geometry.geometry.coord, geometry.geometry.breakpoints).chord(line)
+        chord = ConcentricPartition.of(coord_of(geometry.geometry.quotient.by), geometry.geometry.one_axis_factor().breakpoints).chord(line)
         np.testing.assert_allclose(chord.projected_speed, original.projected_speed, rtol=8 * _EPS)
         omega, omega0 = np.asarray(line.direction), _unit(direction)
         if chart == "slab":
-            sign = 1.0 if isinstance(geometry.geometry.face_roles[0], TranslationDeck) or k % 2 == 0 else -1.0
+            sign = 1.0 if isinstance(roles_in_face_order(geometry.geometry)[0], TranslationDeck) or k % 2 == 0 else -1.0
             np.testing.assert_allclose(omega[0], sign * omega0[0], rtol=4 * _EPS)
         else:
             assert isinstance(chord.image, RadialImage) and isinstance(image0, RadialImage)
             np.testing.assert_allclose(chord.image.impact_parameter, image0.impact_parameter,
-                                       rtol=64 * _EPS, atol=64 * _EPS * geometry.geometry.breakpoints[-1])
+                                       rtol=64 * _EPS, atol=64 * _EPS * geometry.geometry.one_axis_factor().breakpoints[-1])
             if chart.startswith("cylinder"):
                 np.testing.assert_allclose(omega[2], omega0[2], rtol=4 * _EPS, atol=4 * _EPS)
 
@@ -588,7 +590,7 @@ def test_every_amplitude_zero_adds_nothing(geometry) -> None:
     amplitude 1; the amplitude left out of the returned outflow.
     """
     bs = [0.0, 0.2, 0.7, 1.5, 2.5]
-    direction = (0.6, 0.8, 0.0) if geometry.geometry.coord.name == "CARTESIAN" else (0.0, 1.0, 0.0)
+    direction = (0.6, 0.8, 0.0) if coord_of(geometry.geometry.quotient.by).name == "CARTESIAN" else (0.0, 1.0, 0.0)
     period = _period(geometry, [(b, 0.0, 0.0) for b in bs], [direction] * len(bs))
     np.testing.assert_array_equal(period.amplitude, 0.0)
     rng = np.random.default_rng(4)
@@ -723,12 +725,12 @@ def test_a_chord_whose_walls_disagree_with_its_transits_is_refused(monkeypatch: 
     returns to its first traversal.
     """
     periodic = Walls.of(*_body("slab", left=walls_of.WRAP, right=walls_of.WRAP))
-    radial = ConcentricPartition.of(_body("sphere_solid", outer=walls_of.MIRROR).geometry.coord, _body("sphere_solid", outer=walls_of.MIRROR).geometry.breakpoints).chord(
+    radial = ConcentricPartition.of(coord_of(_body("sphere_solid", outer=walls_of.MIRROR).geometry.quotient.by), _body("sphere_solid", outer=walls_of.MIRROR).geometry.one_axis_factor().breakpoints).chord(
         Line.through(np.array([0.7, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])))
     with pytest.raises(RuntimeError, match="enters at the partner"):
         LinePeriod.of(radial, periodic)
     mirrors = Walls.of(*_body("slab", left=walls_of.MIRROR, right=walls_of.MIRROR))
-    chord = ConcentricPartition.of(_body("slab", left=walls_of.MIRROR, right=walls_of.MIRROR).geometry.coord, _body("slab", left=walls_of.MIRROR, right=walls_of.MIRROR).geometry.breakpoints).chord(
+    chord = ConcentricPartition.of(coord_of(_body("slab", left=walls_of.MIRROR, right=walls_of.MIRROR).geometry.quotient.by), _body("slab", left=walls_of.MIRROR, right=walls_of.MIRROR).geometry.one_axis_factor().breakpoints).chord(
         Line.through(np.array([0.5, 0.0, 0.0]), np.array([0.6, 0.8, 0.0])))
     assert int(LinePeriod.of(chord, mirrors).rank) == 2                 # the honest walls close
     monkeypatch.setattr(Walls, "partner_at", lambda self, bp, where=None: np.full(np.shape(bp), 3))

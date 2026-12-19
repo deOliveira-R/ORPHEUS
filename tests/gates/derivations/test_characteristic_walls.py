@@ -48,7 +48,7 @@ import pytest
 
 from orpheus.derivations.continuous.characteristic import Wall, Walls
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
-from orpheus.geometry.structured_geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.specification.exterior import WallAmplitudes
 
 _HERE = "tests/gates/derivations/test_characteristic_walls.py::"
@@ -58,8 +58,8 @@ _HOLLOW_BP = (0.4, 1.1, 2.0)            # n = 2: walls at 0 and 2
 _SOLID_BP = (0.0, 0.3, 1.1, 2.0)        # n = 3: one wall, at 3
 
 
-def _slab(left, right) -> StructuredGeometry:
-    return StructuredGeometry.slab(_SLAB_BP, (0, 1, 2), left=left, right=right)
+def _slab(left, right) -> Domain:
+    return Domain.slab(_SLAB_BP, (0, 1, 2), left=left, right=right)
 
 
 # ── the role table ───────────────────────────────────────────────────────
@@ -113,12 +113,12 @@ def test_a_body_has_a_wall_at_each_boundary_point_and_none_elsewhere() -> None:
     of by breakpoint (the solid body's only wall would answer at 0).
     """
     hollow = Walls.of(
-        StructuredGeometry.sphere(_HOLLOW_BP, (0, 1), inner=0, outer=1),
+        Domain.sphere(_HOLLOW_BP, (0, 1), inner=0, outer=1),
         {0: WallAmplitudes(0.3, 0.0), 1: WallAmplitudes(0.6, 0.0)},
     )
     assert [w.breakpoint for w in hollow.walls] == [0, 2]
     np.testing.assert_array_equal(hollow.specular_at(np.array([[2, 0], [0, 2]])), [[0.6, 0.3], [0.3, 0.6]])
-    solid = Walls.of(StructuredGeometry.sphere(_SOLID_BP, (0, 1, 2), outer=0), {0: WallAmplitudes.MIRROR})
+    solid = Walls.of(Domain.sphere(_SOLID_BP, (0, 1, 2), outer=0), {0: WallAmplitudes.MIRROR})
     assert solid.walls == (Wall(3, WallAmplitudes.MIRROR, 3),)
     for walls, non_walls in ((hollow, (1, 3)), (solid, (0, 1, 2, 4))):
         for k in non_walls:
@@ -134,7 +134,7 @@ def test_a_body_has_a_wall_at_each_boundary_point_and_none_elsewhere() -> None:
 @pytest.mark.parametrize(("make", "exterior", "unstated"), [
     (lambda: _slab(0, 0), {}, 0),
     (lambda: _slab(0, 1), {0: WallAmplitudes.VACUUM}, 1),
-    (lambda: StructuredGeometry.sphere(_HOLLOW_BP, (0, 1), inner=2, outer=0), {0: WallAmplitudes.VACUUM}, 2),
+    (lambda: Domain.sphere(_HOLLOW_BP, (0, 1), inner=2, outer=0), {0: WallAmplitudes.VACUUM}, 2),
 ], ids=["slab_no_entry", "slab_second_tag_missing", "hollow_inner_tag_missing"])
 def test_a_tag_the_exterior_does_not_state_is_refused_by_number(make, exterior, unstated: int) -> None:
     """``Walls.of`` on a tag with no amplitudes is a ``ValueError`` naming the tag.

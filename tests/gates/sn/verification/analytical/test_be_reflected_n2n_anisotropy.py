@@ -102,7 +102,8 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import compute_macro_xs
 from orpheus.data.micro_xs import load_isotope
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -183,12 +184,7 @@ def library():
 
 @pytest.fixture(scope="module")
 def mesh():
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(3.0, 4.0, 3.0),
-        mat_ids=(1, 0, 1),
-        face_roles=(0, 0),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(3.0, 4.0, 3.0), mat_ids=(1, 0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
     return Mesher(geom).partition((
         CellsByCount.uniform_volume(12),
         CellsByCount.uniform_volume(16),

@@ -49,7 +49,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_homogeneous
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.operators import streaming as sn_op
 from orpheus.sn import solve_sn
@@ -67,7 +67,7 @@ from orpheus.geometry.deck import MirrorDeck
 
 
 def _build_slab(n_cells: int = 5, n_ord: int = 4) -> SNProblem:
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(n_cells)).mesh
@@ -155,7 +155,7 @@ def test_unified_slab_l1_homogeneous_kinf_2g(nx: int) -> None:
         np.asarray(nu_sig_f), np.asarray(chi),
     )
 
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh

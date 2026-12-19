@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from tests.gates.derivations import _reference_carry_cases as cases
 
 if TYPE_CHECKING:
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.specification.exterior import WallAmplitudes
 
 
@@ -47,15 +47,15 @@ def roles_and_exterior(chart: str, faces: tuple[cases.Decl, ...]) -> tuple[tuple
     return tuple(roles), exterior
 
 
-def geometry_and_exterior(chart: str, breakpoints: tuple[float, ...], faces: tuple[cases.Decl, ...]) -> "tuple[StructuredGeometry, dict[int, WallAmplitudes]]":
+def geometry_and_exterior(chart: str, breakpoints: tuple[float, ...], faces: tuple[cases.Decl, ...]) -> "tuple[Domain, dict[int, WallAmplitudes]]":
     """The carved-tree geometry of a case and the exterior its tags state."""
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
 
     roles, exterior = roles_and_exterior(chart, faces)
     mats = cases.mat_ids(breakpoints)
     if chart == "slab":
-        return StructuredGeometry.slab(breakpoints, mats, left=roles[0], right=roles[1]), exterior
-    build = StructuredGeometry.sphere if chart == "sphere" else StructuredGeometry.cylinder
+        return Domain.slab(breakpoints, mats, left=roles[0], right=roles[1]), exterior
+    build = Domain.sphere if chart == "sphere" else Domain.cylinder
     if len(roles) == 1:
         return build(breakpoints, mats, outer=roles[0]), exterior
     return build(breakpoints, mats, inner=roles[0], outer=roles[1]), exterior

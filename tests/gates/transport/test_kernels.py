@@ -572,11 +572,11 @@ def _diffusion_binding():
     ``bulk (+) scalar trace`` (layer DAG Phase 4: the diffusion problem's spaces from the raw constructors)."""
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.transport._phase_space_cases import scalar_full_field_space
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
 
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
@@ -809,14 +809,14 @@ def test_isotropic_energy_inherits_the_parent_binding_space():
     """
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import FunctionSpace
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.operators.scattering import ScatteringOperator
     from tests.gates.transport._phase_space_cases import angular_full_field_space
 
     carrier = unit_cell_carrier({0: get_mixture("A", "2g")})
-    mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
         CellsByCount.uniform_width(4),
     ).mesh
     space = angular_full_field_space(MaterialMesh(mesh, carrier.materials), Quadrature.gauss_legendre(n_ordinates=4))
@@ -866,7 +866,7 @@ def test_energy_conformity_guard_three_rows():
        ships certified by a fixture family that reddens on demand while
        the axes-less real bindings never touch it.
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
@@ -926,7 +926,7 @@ def test_energy_conformity_guard_three_rows():
     # EnergyAxis, so the per-END guard reaches a bind the axes-less
     # composite alone could never let it see. The inertness this row
     # used to record is CLOSED, not merely relocated.
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh

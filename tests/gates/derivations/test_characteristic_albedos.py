@@ -69,7 +69,7 @@ def _read(specification: GeometrySpecification, observable: Any, resolution: Res
 
 
 def _eigen(body: walls_of.Posed, mixture) -> GeometrySpecification:
-    return walls_of.spec(body, {m: mixture for m in set(body.geometry.mat_ids)}, Eigen(_K))
+    return walls_of.spec(body, {m: mixture for m in set(body.geometry.materials)}, Eigen(_K))
 
 
 # ── B4c, the method of images ────────────────────────────────────────────
@@ -395,7 +395,7 @@ def test_a_vacuum_bodys_mode_is_positive_and_falls_from_its_centre_to_its_wall(k
     """
     geometry = _MODE_BODIES[kind]
     spec = _eigen(geometry, _ORDER_MIXTURE)
-    lo, hi = geometry.geometry.breakpoints[0], geometry.geometry.breakpoints[-1]
+    lo, hi = geometry.geometry.one_axis_factor().breakpoints[0], geometry.geometry.one_axis_factor().breakpoints[-1]
     centre, half = (0.0, hi) if kind != "slab" else (0.5 * (lo + hi), 0.5 * (hi - lo))
     for g in range(_ORDER_MIXTURE.SigT.size):
         profile = [_read(spec, PointValue(centre + f * half, g), _ORDER_VALUE) for f in _MODE_POINTS]

@@ -117,7 +117,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.boundary_conditions import WallCondition
@@ -204,12 +205,7 @@ def _slab(xmin=_PRESCRIBED, xmax=None) -> SNProblem:
             roles.append(len(conditions) - 1)
         else:
             roles.append(face)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(1.0, 2.0),
-        mat_ids=(0, 1),
-        face_roles=tuple(roles),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles=by_face(tuple(roles)))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=_N_ORD),

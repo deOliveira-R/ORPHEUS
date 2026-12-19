@@ -668,7 +668,7 @@ def test_a_closed_homogeneous_body_reads_the_exact_infinite_mediums_k_and_flux(b
     """
     mixture = _CLOSED_MIXTURES[name]
     geometry = body()
-    spec = _spec(geometry, _same(mixture, len(geometry.geometry.mat_ids)), Eigen(_K))
+    spec = _spec(geometry, _same(mixture, len(geometry.geometry.materials)), Eigen(_K))
     exact = exact_infinite_medium_reference(InfiniteMediumSpecification(0, mixture, Eigen(_K)))
     k = _read(spec, Eigenvalue())
     assert abs(k / exact.read(Eigenvalue()).value - 1.0) < 1e-12
@@ -906,7 +906,7 @@ def test_a_closed_body_with_a_uniform_source_reads_the_infinite_medium_flux_thro
     mixture is one).
     """
     geometry = body()
-    n = len(geometry.geometry.mat_ids)
+    n = len(geometry.geometry.materials)
     q = np.array([1.0, 0.4])
     spec = _spec(geometry, _same(_UP2N, n), FixedSource(_rwc(np.tile(q, (n, 1)))))
     loss, production = _zero_d(_UP2N)
@@ -1113,7 +1113,7 @@ def test_a_closed_bodys_importance_is_the_infinite_mediums_adjoint_solve(chart, 
     fission left untransposed.
     """
     geometry = body()
-    n = len(geometry.geometry.mat_ids)
+    n = len(geometry.geometry.materials)
     r = np.array([0.3, 1.0])
     spec = _spec(geometry, _same(_UP2N, n), Response(_rwc(np.tile(r, (n, 1)))))
     loss, production = _zero_d(_UP2N)

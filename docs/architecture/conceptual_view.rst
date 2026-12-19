@@ -134,7 +134,7 @@ affine condition is a linear operator plus a typed source.
 
 The posings are the question *bound* to a pencil. What is asked exists
 before any pencil, as a physics-free value
-(:ref:`structured-geometry-question-values`):
+(:ref:`question-values`):
 :class:`~orpheus.numerics.question.Eigen` names one direction of the
 system's parameter space by an opaque key, a base point by its offsets
 from the physical point, and a mode (the pole wanted);
@@ -147,7 +147,7 @@ of one ``Eigen``; the keys that exist are a set of cells,
 cell), and the width of one interval,
 :class:`~orpheus.geometry.extent.GeometryExtent`. A question is written
 down with the system it is asked of as a **reference specification**
-(:ref:`structured-geometry-specification`), the key a reference cache
+(:ref:`reference-specification`), the key a reference cache
 stores an answer under. The layer of the filtration it is posed at is its
 type: :class:`~orpheus.specification.specification.InfiniteMediumSpecification`
 holds one material and is posed on energy alone, the infinite medium being
@@ -619,14 +619,10 @@ guard is the same debt in another spelling. Measured 2026-09-21 on
   which chords its lines through a body's partition and through the
   panel partition refining it, and is built to replace the trajectory
   resolvents that hold those spellings (#405).
-- **The measure's density is spelled twice in the input layer**:
-  :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`,
-  the derivative of the one measure, and production's
-  ``compute_areas_1d``, the face areas of a 1-D mesh, which are the same
-  level-set areas. Retiring the second onto the first moves bits on the
-  sphere in S\ :sub:`N`, so it is its own step, `#584
-  <https://github.com/deOliveira-R/ORPHEUS/issues/584>`_
-  (:ref:`chart-and-chord-measure-density`).
+- **The measure's density is spelled once in the input layer**: the orbit volume of the orbit space
+  (:meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at`), the closed-form area of the level set, which the face areas of a 1-D mesh read;
+  the coordinate word's own density and the production function that computed the areas retired onto it (`#584
+  <https://github.com/deOliveira-R/ORPHEUS/issues/584>`_, :ref:`chart-and-chord-measure-density`).
 - **Exit-report members still listed as not yet built** (the outcome
   module's ``NotYet``):
   the carrying eigen exit's balance (#354, open) and the daggered eigen

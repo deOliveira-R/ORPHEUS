@@ -14,7 +14,7 @@ from collections.abc import Callable
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import AxisMesh, CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -88,10 +88,10 @@ def leaking_builders() -> dict[str, Callable[[], tuple]]:
 
     gl, fp, ls = Quadrature.gauss_legendre(8), Quadrature.folded_product(n_mu=4, n_phi=8), Quadrature.level_symmetric(sn_order=4)
     return {
-        "slab": lambda: _one_d(StructuredGeometry.slab((0.0, 4.0), (0,), left=0, right=1), gl, 20, _TABLE),
-        "sphere.solid": lambda: _one_d(StructuredGeometry.sphere((0.0, 4.0), (0,), outer=1), gl, 20, _SPHERICAL_TABLE),
-        "cylinder.solid": lambda: _one_d(StructuredGeometry.cylinder((0.0, 4.0), (0,), outer=1), fp, 12, _SPHERICAL_TABLE),
-        "sphere.hollow": lambda: _one_d(StructuredGeometry.sphere((1.0, 4.0), (0,), outer=1, inner=0), gl, 20, {0: _SPEC(1.0), 1: _SPEC(0.5)}),
+        "slab": lambda: _one_d(Domain.slab((0.0, 4.0), (0,), left=0, right=1), gl, 20, _TABLE),
+        "sphere.solid": lambda: _one_d(Domain.sphere((0.0, 4.0), (0,), outer=1), gl, 20, _SPHERICAL_TABLE),
+        "cylinder.solid": lambda: _one_d(Domain.cylinder((0.0, 4.0), (0,), outer=1), fp, 12, _SPHERICAL_TABLE),
+        "sphere.hollow": lambda: _one_d(Domain.sphere((1.0, 4.0), (0,), outer=1, inner=0), gl, 20, {0: _SPEC(1.0), 1: _SPEC(0.5)}),
         "box2d.square": lambda: _boxed((np.linspace(0, 1, 5), np.linspace(0, 1, 5)), [(0, 1), (2, 3)], ls),
         "box2d.nonsquare": lambda: _boxed((np.linspace(0, 1.3, 4), np.linspace(0, 0.7, 3)), [(0, 1), (2, 3)], ls),
         "box2d.graded": lambda: _boxed(([0, 0.1, 0.35, 0.9, 1.6], [0, 0.2, 0.5, 1.4]), [(0, 1), (2, 3)], ls),

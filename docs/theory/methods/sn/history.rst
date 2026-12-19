@@ -292,7 +292,7 @@ them.  Trust ``git``, not this column.
        resolver lost its reflective default for an undeclared face.
        ``None`` is no longer a boundary declaration anywhere: a
        ``Mesh2D`` declares ``face_laws`` by face name and each axis a
-       law per endpoint (:ref:`structured-geometry-no-default-law`).
+       law per endpoint (:ref:`mesh-contract-no-default-law`).
      - #405
      - ``4318adc5``
    * - 2026-09-23
@@ -2718,7 +2718,7 @@ them.  Trust ``git``, not this column.
        `[M]` its τ disagreed with production by up to 6.8e-2).  Full
        treatment: :ref:`sn-tau-absorber-retirement` and
        :eq:`angular-cell-partition` in
-       :doc:`/theory/foundations/structured_geometry`.
+       :doc:`/theory/foundations/connection_coefficients`.
      - #229 (record) · #327 (naming)
      - ``3dda18ca`` · ``d5067c4d``
    * - 2026-08-08

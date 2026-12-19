@@ -90,6 +90,7 @@ import numpy as np
 from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.derivations.common.eigenvalue import production_emission
 from orpheus.derivations.common.body_forms import BodyForms
+from orpheus.derivations.common.reference_body import axis_breakpoints, body_coord
 from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, Linear, PointValue
@@ -276,9 +277,9 @@ class CharacteristicDerivation(ContentIdentity):
         if question.point:
             raise ValueError(f"characteristic_reference answers at the physical point, got the point {dict(question.point)!r}")
         walls = Walls.of(geometry, specification.exterior)
-        basis = PanelBasis.of(BodyForms(geometry.coord), geometry.breakpoints, resolution.degree, resolution.layers, resolution.ratio)
+        basis = PanelBasis.of(BodyForms(body_coord(geometry)), axis_breakpoints(geometry), resolution.degree, resolution.layers, resolution.ratio)
         object.__setattr__(self, "basis", basis)
-        cross_sections = RegionCrossSections.of([specification.materials[m] for m in geometry.mat_ids])
+        cross_sections = RegionCrossSections.of([specification.materials[m] for m in geometry.materials])
         match question:
             case Eigen(parameter=parameter):
                 fission = CellCoefficient.every(Channel.FISSION_EMISSION).resolve(specification.materials)
@@ -329,7 +330,7 @@ class CharacteristicDerivation(ContentIdentity):
         def values(c: np.ndarray) -> np.ndarray:
             return np.stack([np.broadcast_to(np.asarray(f(c), dtype=float), c.shape) for f in evaluators])
 
-        breakpoints = self.specification.geometry.breakpoints
+        breakpoints = axis_breakpoints(self.specification.geometry)
         steps = scalar.steps((float(breakpoints[0]), float(breakpoints[-1])))
         return self.basis.project(values, self.resolution.source_points, steps)
 
@@ -353,7 +354,7 @@ class CharacteristicDerivation(ContentIdentity):
             case Eigen(mode=Fundamental(), gauge=CellCoefficient() as gauge):
                 mode = system.pencil.fundamental()
                 flux = system.flux(mode.vector)
-                materials, mat_ids = self.specification.materials, self.specification.geometry.mat_ids
+                materials, mat_ids = self.specification.materials, self.specification.geometry.materials
                 production = np.stack([production_emission(gauge, m, materials[m]) for m in mat_ids])  # (n, G): the declared production
                 scale = 1.0 / self._pairing(self.basis.on_nodes(production).T, flux)
                 return _FundamentalAnswer(mode.k, scale * flux, scale * mode.vector)

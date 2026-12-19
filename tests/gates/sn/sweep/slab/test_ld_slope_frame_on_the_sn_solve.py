@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -40,7 +40,7 @@ def test_ld_slope_moment_global_frame_consistency() -> None:
     sigma_t, c, length = 40.0, 0.99, 1.0
     nx = 16
     materials = {0: _make_1g_mixture(sigma_t, c * sigma_t)}
-    mesh = Mesher(StructuredGeometry.from_homogeneous(length, 0)).partition(
+    mesh = Mesher(Domain.from_homogeneous(length, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(8)

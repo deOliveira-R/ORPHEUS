@@ -73,7 +73,7 @@ _SEED_SCRIPT = textwrap.dedent(
     import orpheus
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.geometry.face import Face
     from orpheus.mesh import Mesh2D
     from orpheus.numerics.axis import EnergyAxis
@@ -90,9 +90,7 @@ _SEED_SCRIPT = textwrap.dedent(
         "panel basis": PanelBasis.of(BodyForms(CoordSystem.SPHERICAL), (0.0, 0.5, 2.0), 3, 2, 0.4),
         "mixture A 4g": get_mixture("A", "4g"),
         "materials": Materials({0: get_mixture("A", "2g"), 3: get_mixture("B", "2g")}),
-        "hollow sphere": StructuredGeometry(
-            coord=CoordSystem.SPHERICAL, breakpoints=(0.5, 1.0, 2.0), mat_ids=(0, 1),
-            face_roles=(1, 0)),
+        "hollow sphere": Domain.sphere((0.5, 1.0, 2.0), (0, 1), outer=0, inner=1),
         "mesh2d": Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), np.array([[0], [1]]),
             face_roles={Face(0, -1): 0, Face(0, +1): 1, Face(1, -1): 0, Face(1, +1): 1}),
     }

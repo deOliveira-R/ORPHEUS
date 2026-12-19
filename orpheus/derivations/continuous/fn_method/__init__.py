@@ -37,7 +37,7 @@ paper states the truth set, not the method):
   :mod:`orpheus.derivations.continuous.singular_eigenfunction.cylinder`
   (Westfall-Metcalf 1972).
 * :mod:`.moment_space` — :class:`~.moment_space.MomentSpace`, the
-  reference generator that reads a ``StructuredGeometry`` and routes it
+  reference generator that reads a ``Domain`` and routes it
   to these solvers.
 
 """

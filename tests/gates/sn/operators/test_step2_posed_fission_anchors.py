@@ -65,7 +65,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -97,7 +97,7 @@ def _slab_hub() -> SNProblem:
     unless it says otherwise.
     """
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
@@ -109,7 +109,7 @@ def _slab_hub() -> SNProblem:
 def _sphere_hub() -> SNProblem:
     """The CARRYING arm — a sphere, where the adjoint's ``F`` is the lift."""
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geom = StructuredGeometry.sphere(
+    geom = Domain.sphere(
         (0.01, 1.005, 2.0), (0, 1), inner=1, outer=1,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh

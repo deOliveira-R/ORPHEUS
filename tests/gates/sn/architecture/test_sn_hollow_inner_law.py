@@ -8,7 +8,7 @@ the inner site only at a unit specular return, ``Refused(PLUMBING, #511)`` other
 law gave bit-identical SN fluxes on a cylinder and a sphere with
 :math:`r_0 = 0.5` (``[M]`` 2026-09-25, the P1 specification's probe
 ``hollow_inner_law.py``). P1 step 2 makes a hollow body declarable on a
-:class:`~orpheus.geometry.StructuredGeometry`, so the guard lands with it
+:class:`~orpheus.geometry.Domain`, so the guard lands with it
 (the specification's gate S3.9, moved into step 2 by the user's ruling of
 2026-09-29).
 
@@ -29,7 +29,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -79,10 +80,7 @@ def _core_mixture(sigma: float):
 def _shell_flux_with_core(coord: CoordSystem, core, n_core: int = 4) -> np.ndarray:
     """The shell's scalar flux of a SOLID body whose core [0, 0.5] holds ``core``."""
     quadrature = _quadrature(coord)
-    geometry = StructuredGeometry(
-        coord=coord, breakpoints=(0.0, 0.5, 2.0), mat_ids=(1, 0),
-        face_roles=(_OUTER,),
-    )
+    geometry = Domain.interval(coord, (0.0, 0.5, 2.0), (1, 0), by_face((_OUTER,)))
     mesh = Mesher(geometry).partition(
         (CellsByCount.uniform_volume(n_core), CellsByCount.uniform_volume(8)),
     ).mesh

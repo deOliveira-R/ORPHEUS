@@ -387,7 +387,7 @@ march-start weights satisfy :math:`\tau \in [\tfrac14, \tfrac34]`
 with the reversal identity
 :math:`\tau_m + \tau_{M-1-m} = 1` to 0.5--12 ULP
 (:eq:`morel-montry-folded-arc` in
-:doc:`/theory/foundations/structured_geometry`; both numbers were
+:doc:`/theory/foundations/connection_coefficients`; both numbers were
 :math:`[\tfrac15, \tfrac45]` and *bit-exact* until the Q5.6.4 partition
 fix, whose retraction note explains why the older reading was exact —
 its two end cells were stretched symmetrically), and each level's

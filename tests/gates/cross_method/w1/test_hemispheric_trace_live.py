@@ -56,11 +56,13 @@ def test_the_face_weight_is_the_face_measure() -> None:
 def _diffusion_meshes():
     r"""The diffusion slab (face area 1), a sphere and a cylinder of outer radius 5 (face areas ``4 pi R^2`` and ``2 pi R``): one white wall each."""
     from orpheus.diffusion import DiffusionMesh
+    from orpheus.geometry import Domain
+    from tests._harness.faces import by_face
 
     yield "slab", fx.diffusion_problem(2)[0]
     for coord in (fx.CoordSystem.SPHERICAL, fx.CoordSystem.CYLINDRICAL):
         (role,), conditions = fx.declare_sides(fx.WallCondition.white(fx.WHITE_ALBEDO))
-        geometry = fx.StructuredGeometry.from_thicknesses(coord=coord, thicknesses=(0.5, 2.5, 2.0), mat_ids=(0, 1, 0), face_roles=(role,))
+        geometry = Domain.from_thicknesses(coord=coord, thicknesses=(0.5, 2.5, 2.0), mat_ids=(0, 1, 0), roles=by_face((role,)))
         mesh = fx.Mesher(geometry).partition(tuple(fx.CellEdges(np.array(e)) for e in fx.DIFFUSION_CELL_EDGES)).mesh
         yield coord.name.lower(), DiffusionMesh(mesh, fx._het_materials(), boundary_conditions=conditions)
 

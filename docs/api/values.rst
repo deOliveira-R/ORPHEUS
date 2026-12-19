@@ -23,7 +23,7 @@ and the numerics values all parse through: NaN refused, ``-0.0`` made
 ``+0.0``, an integer beyond :math:`2^{53}` and an overflow refused with
 their key. It was ``orpheus.geometry.scalars`` until #559. The theory,
 with what each function adds and why the encoder admits ``bool`` while
-the parsers refuse it, is :ref:`structured-geometry-one-real-parser`.
+the parsers refuse it, is :ref:`content-identity-one-real-parser`.
 
 .. automodule:: orpheus.values.scalars
    :members:
@@ -45,7 +45,7 @@ Content identity — :mod:`orpheus.values.content`, the one encoder
 behind every persistent key and every content ``==`` and ``hash``. Its
 module docstring is the design record; the theory, with the canonical
 form of each kind of value and its reason, the schema tag, the two
-refusals and the gates, is :ref:`structured-geometry-content-identity`.
+refusals and the gates, is :ref:`content-identity`.
 
 .. py:module:: orpheus.values.content
 

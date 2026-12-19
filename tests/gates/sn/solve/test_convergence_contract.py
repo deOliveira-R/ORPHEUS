@@ -1309,10 +1309,10 @@ class TestExitBalanceDefect:
         must cost the number, never the warning), and the number is absent
         rather than wrong.
         """
-        from orpheus.geometry import StructuredGeometry
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
-        geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=0)
+        geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
         mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
         with pytest.warns(ConvergenceWarning) as caught:
             sol = solve_sn(

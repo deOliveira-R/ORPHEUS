@@ -256,7 +256,7 @@ MC Properties
 
 (``tests/gates/mc/test_properties.py``)
 
-- **Geometry protocol**: ``ConcentricPinCell`` and ``SlabPinCell``
+- **Geometry protocol**: ``concentric_pin_cell`` and ``slab_pin_cell``
   return correct material IDs at known positions.
 - **1G deterministic**: homogeneous 1-group MC has :math:`\sigma = 0`
   (all neutrons see identical cross sections).

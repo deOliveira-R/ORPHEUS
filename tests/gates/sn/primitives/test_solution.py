@@ -33,7 +33,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.convergence import (
@@ -74,7 +74,7 @@ pytestmark = pytest.mark.foundation
 
 def _slab_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """Build a small slab :class:`SNProblem` for unit testing."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
@@ -84,7 +84,7 @@ def _slab_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
 def _quad8_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """GL(8) sibling — the ANGULAR-only discriminator: the (energy,
     spatial) marginal is identical, so only the ψ gate can refuse it."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     return SNProblem(
@@ -412,7 +412,7 @@ class TestSolutionCompare:
         """Two SNProblem wrappers over the same constituents realize ONE phase
         space (content identity) — ``compare`` must accept, and so must the
         state-on-Problem law (the state's space equals the sibling's by content)."""
-        geometry = Mesher(StructuredGeometry.slab(
+        geometry = Mesher(Domain.slab(
             (0.0, 1.0), (0,), left=0, right=0,
         )).partition(CellsByCount.uniform_width(4)).mesh
         quad = Quadrature.gauss_legendre(n_ordinates=4)

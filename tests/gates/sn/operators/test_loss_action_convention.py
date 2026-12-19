@@ -55,7 +55,7 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -79,7 +79,7 @@ pytestmark = [
 
 def _slab_2g(nx: int = 5) -> SNProblem:
     """1-D slab, reflective, 2G (CumprodScan → M_spatial._compute_LpC)."""
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh

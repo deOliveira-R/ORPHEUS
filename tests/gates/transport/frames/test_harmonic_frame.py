@@ -36,7 +36,7 @@ from orpheus.numerics.space import FunctionSpace
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.basis.indicator_basis import IndicatorBasis
 from orpheus.numerics.frame import GalerkinFrame
@@ -229,7 +229,7 @@ class TestMint:
         minted faces close the square on the SAME derived moment space."""
         from orpheus.transport.spatial import LinearDiscontinuous
 
-        mesh = Mesher(StructuredGeometry.from_homogeneous(1.0, 0)).partition(
+        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
             CellsByCount.uniform_width(4),
         ).mesh
         m = MaterialMesh(mesh, placeholder_materials(ng=2))

@@ -75,15 +75,11 @@ fingerprint = "blake2b:300c27cdf95192413e62591057c50568ceecfa383e7721f0c635a500d
 
 [[seed]]
 class = "orpheus/geometry/coord.py::CoordSystem"
-fingerprint = "blake2b:a537df78e0060bd38d4dc05676abfbf32d9b9c3376b9d0160f5bd585eedb0789"
+fingerprint = "blake2b:642fe783443aa47f0c35a7eb0eeebdb9af8c02bc4a739836b607e9c5481d33a1"
 
 [[seed]]
 class = "orpheus/geometry/deck.py::FacePairing"
 fingerprint = "blake2b:3bd107a32e36324b296431ce47f2a2df073c68280283f76abb7d775621d7d453"
-
-[[seed]]
-class = "orpheus/geometry/structured_geometry.py::StructuredGeometry"
-fingerprint = "blake2b:05920b0091d45607a3f484c47dfc7d18c0cee455220d880699bbba6f913c9cec"
 
 [[seed]]
 class = "orpheus/homogeneous/solver.py::HomogeneousProblem"
@@ -102,16 +98,12 @@ class = "orpheus/kinetics/solver.py::KineticsResult"
 fingerprint = "blake2b:57a8f793a5895f1a5f72be27ec7e128a592242e2e56233eee988c3ec49647c19"
 
 [[seed]]
-class = "orpheus/mc/solver.py::ConcentricPinCell"
-fingerprint = "blake2b:1dc7cf34e1f992791bef9921ab0950c1fae3573111d1bb1c7d831c42df4186dc"
-
-[[seed]]
 class = "orpheus/mc/solver.py::MCMesh"
 fingerprint = "blake2b:7a4431f2a9ca524d087f40824133d39a629f2dddbd42ba5b48e2b5583d26576d"
 
 [[seed]]
 class = "orpheus/mc/solver.py::MCParams"
-fingerprint = "blake2b:154b9bcd01bfac19a7867d8dd2ba7b9e84dbc734abfc3bc40c96fbe170de5eac"
+fingerprint = "blake2b:76a47f51b915653b8ed3bded7cabcea34d14a7c57f880ff5ee42e525801332ea"
 
 [[seed]]
 class = "orpheus/mc/solver.py::MCResult"
@@ -124,10 +116,6 @@ fingerprint = "blake2b:5eeb7f7b965bfb9d53d2c44e6e615c54fbf5da27588441d7000f62eac
 [[seed]]
 class = "orpheus/mc/solver.py::PeriodicWrap"
 fingerprint = "blake2b:68beac78faf88c2f60978fe5124325ea7172f6ff9bc71df1e0b9bc9536ebaa66"
-
-[[seed]]
-class = "orpheus/mc/solver.py::SlabPinCell"
-fingerprint = "blake2b:47aa8d9829449a95a1848a223a2d7cd63720a43ad4bed264cad39210cdfa013a"
 
 [[seed]]
 class = "orpheus/mc/solver.py::_PrecomputedXS"
@@ -147,11 +135,11 @@ fingerprint = "blake2b:fd590c82f8249690ca8b0fdb30583e906081c477fbd89f166c097e6c7
 
 [[seed]]
 class = "orpheus/mesh/structured.py::Mesh1D"
-fingerprint = "blake2b:728725cd8f2b963715afbd562c5e791550c5cc9945f568d7439dd25141420739"
+fingerprint = "blake2b:1621a148512d48a7219e11badb08a6e0a4a0509896ec7194317b3153d036944f"
 
 [[seed]]
 class = "orpheus/mesh/structured.py::Mesh2D"
-fingerprint = "blake2b:37fa2d5a750189aa799a9d0a89d6c4017c92b80f647a2776098db26153010ebd"
+fingerprint = "blake2b:6301d3ab4c637ffeb060d0fdb7af8791a7e678e1394fd38cf7cf9e8c44fe9aac"
 
 [[seed]]
 class = "orpheus/moc/core.py::MOCSolver"

@@ -34,7 +34,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.operator import LinearOperator
 from orpheus.sn.problem import SNProblem
@@ -63,7 +63,7 @@ pytestmark = pytest.mark.foundation
 
 
 def _slab_mesh(nx: int = 4, length: float = 1.0) -> SNProblem:
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
@@ -72,14 +72,14 @@ def _slab_mesh(nx: int = 4, length: float = 1.0) -> SNProblem:
 
 
 def _spherical_mesh(nx: int = 4, radius: float = 1.0) -> SNProblem:
-    geometry = StructuredGeometry.sphere((0.0, radius), (0,), outer=0)
+    geometry = Domain.sphere((0.0, radius), (0,), outer=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _cylindrical_mesh(nx: int = 4, radius: float = 1.0) -> SNProblem:
-    geometry = StructuredGeometry.cylinder(
+    geometry = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=0,
     )
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh

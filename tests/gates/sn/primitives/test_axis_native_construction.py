@@ -27,7 +27,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.mesh import AxisCoord, AxisMesh, RadialAxisMesh, coord_system
@@ -129,7 +130,7 @@ def test_1d_slab_metadata_byte_identical_axis_vs_legacy() -> None:
     edges = np.linspace(0.0, 4.0, 9)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
 
-    legacy_mesh = Mesher(StructuredGeometry.slab(
+    legacy_mesh = Mesher(Domain.slab(
         (0.0, 4.0), (0,), left=0, right=MirrorDeck(),
     )).partition(CellsByCount.uniform_width(8)).mesh
     legacy = SNProblem(
@@ -225,9 +226,7 @@ def test_from_axes_curvilinear_keeps_mesh1d_reduced_path(
         (_carrier4 := (RadialAxisMesh(edges=edges, coord=coord, role_outer=0),)),
         quad, _MATERIALS, boundary_conditions=conditions_for(_carrier4, _CONDITIONS),
     )
-    legacy_mesh = Mesher(StructuredGeometry(
-        coord=sys, breakpoints=(0.0, 1.0), mat_ids=(0,), face_roles=(0,),
-    )).partition(CellsByCount.uniform_width(5)).mesh
+    legacy_mesh = Mesher(Domain.interval(sys, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_width(5)).mesh
     legacy = SNProblem(
         legacy_mesh, quad, _MATERIALS, boundary_conditions=conditions_for(legacy_mesh, _CONDITIONS),
     )

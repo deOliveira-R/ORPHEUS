@@ -65,7 +65,7 @@ sys.path.insert(0, str(_REPO_ROOT))
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -144,7 +144,7 @@ def _slab_mesh(
     *, ng: int, bc_left, bc_right, nx: int = 20, N: int = 8,
 ) -> SNProblem:
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(StructuredGeometry.slab((0.0, 4.0), (0,), left=bc_left, right=bc_right)).partition(
+    mesh = Mesher(Domain.slab((0.0, 4.0), (0,), left=bc_left, right=bc_right)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(N)
@@ -153,7 +153,7 @@ def _slab_mesh(
 
 def _sphere_mesh(*, ng: int, nx: int = 20, N: int = 8) -> SNProblem:
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(StructuredGeometry.sphere((0.0, 4.0), (0,), outer=0)).partition(
+    mesh = Mesher(Domain.sphere((0.0, 4.0), (0,), outer=0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.gauss_legendre(N)
@@ -163,7 +163,7 @@ def _sphere_mesh(*, ng: int, nx: int = 20, N: int = 8) -> SNProblem:
 def _cylinder_mesh(*, ng: int, nx: int = 20, sn_order: int = 4) -> SNProblem:
     """Cylinder on the carrying folded family (μ-levels; LS until Q5.6.3)."""
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(StructuredGeometry.cylinder((0.0, 4.0), (0,), outer=0)).partition(
+    mesh = Mesher(Domain.cylinder((0.0, 4.0), (0,), outer=0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
     quad = Quadrature.folded_product(n_mu=sn_order, n_phi=2 * sn_order)

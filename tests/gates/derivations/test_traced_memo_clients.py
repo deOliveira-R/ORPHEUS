@@ -175,7 +175,7 @@ from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.data.materials import Materials
 from orpheus.data.macro_xs.synthetic import get_xs, make_mixture
 from orpheus.derivations.continuous.characteristic import CharacteristicDerivation, Resolution, TransportResolution
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.numerics.question import Eigen
 from orpheus.specification.exterior import WallAmplitudes
 from orpheus.specification.specification import GeometrySpecification
@@ -186,7 +186,7 @@ def tiny_sphere(radius=1.0):
     xs = get_xs("A", "2g")
     mixture = make_mixture(sig_t=xs["sig_t"], sig_c=xs["sig_c"], sig_f=xs["sig_f"], nu=xs["nu"], chi=xs["chi"],
                            sig_s=xs["sig_s"])
-    geometry = StructuredGeometry.sphere((0.0, radius), (0,), outer=0)
+    geometry = Domain.sphere((0.0, radius), (0,), outer=0)
     question = Eigen(CellCoefficient.every(Channel.FISSION_EMISSION))
     specification = GeometrySpecification(Materials({0: mixture}), geometry, question, exterior={0: WallAmplitudes.VACUUM})
     return CharacteristicDerivation(specification, Resolution(1, 0, 0.4, TransportResolution(4), 4))

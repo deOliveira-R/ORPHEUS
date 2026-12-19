@@ -65,7 +65,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.assembled_operator import assemble
 from orpheus.numerics.elementary_operators import DiagonalOperator
@@ -786,7 +786,7 @@ def _group_sigma(spatial_shape: tuple[int, ...], space_factor, ng: int = 2, sigm
 def _ld_slab_case():
     """LD slab, NON-UNIFORM h, group- and space-varying sigma (#310 C2)."""
     edges = np.array([0.0, 0.17, 0.45, 0.62, 1.0])
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+    geometry = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = MaterialMesh(Mesher(geometry).partition(CellEdges(edges)).mesh, placeholder_materials(ng=2))
     nx = mesh.spatial_shape[0]
     return mesh, Quadrature.gauss_legendre(4), LinearDiscontinuous(), _group_sigma(mesh.spatial_shape, 1.0 + 0.3 * np.arange(nx) / nx)
@@ -806,7 +806,7 @@ def _ld_2d_case():
 
 def _dd_slab_case():
     """DD slab, 4 equal cells, group-varying sigma."""
-    geometry = StructuredGeometry.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
+    geometry = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
     mesh = MaterialMesh(Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, placeholder_materials(ng=2))
     return mesh, Quadrature.gauss_legendre(4), DiamondDifference(), _group_sigma(mesh.spatial_shape, 1.0)
 

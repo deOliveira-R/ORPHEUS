@@ -17,6 +17,7 @@ isotropic), so the specification's materials are the P0 rebuilds.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import numpy as np
 import pytest
 
@@ -41,9 +42,9 @@ def _transport_data(mixture):
 @pytest.mark.parametrize("coord", _COORDS, ids=lambda c: c.name.lower())
 def test_r7b2_1_the_specification(coord) -> None:
     spec = aba_specification(coord)
-    assert spec.geometry.breakpoints == (0.0, *ABA_RADII)
-    assert tuple(spec.geometry.mat_ids) == ABA_MATERIAL_IDS
-    assert spec.geometry.face_roles == (0,)  # a curved face: a tag, bound to WallCondition.specular(1.0) (the meaning change, Appendix B)
+    assert spec.geometry.one_axis_factor().breakpoints == (0.0, *ABA_RADII)
+    assert tuple(spec.geometry.materials) == ABA_MATERIAL_IDS
+    assert roles_in_face_order(spec.geometry) == (0,)  # a curved face: a tag, bound to WallCondition.specular(1.0) (the meaning change, Appendix B)
     assert spec.n_groups == 2 and spec.n_regions == 3
     assert all(len(m.SigS) == 1 for m in spec.materials.values()), "the specification's materials are isotropic"
     assert aba_specification(coord) is spec  # one definition, built once
@@ -63,8 +64,8 @@ def test_r7b2_1_the_snapshot_fixtures_mesh_the_specifications_body(coord) -> Non
               else generator._cylinder_3region("2g", 40, "folded_4x8"))
     mesh, spec = config["mesh"], aba_specification(coord)
     assert mesh.coord is coord
-    assert set(spec.geometry.breakpoints) <= set(float(e) for e in mesh.edges)
-    assert mesh.region_materials == tuple(spec.geometry.mat_ids)
+    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges)
+    assert mesh.region_materials == tuple(spec.geometry.materials)
     assert mesh.outer_role == 0
     for mid, mixture in config["materials"].items():
         for a, b in zip(_transport_data(mixture), _transport_data(spec.materials[mid])):
@@ -77,8 +78,8 @@ def test_r7b2_1_the_uniform_width_mesh(coord) -> None:
     two builders and two ``_make_2g_mixture`` rebuilds): 40 cells of one width put 10, 20, 10 in the three regions,
     every breakpoint an edge, the labels the regions, the map the specification's."""
     mesh, spec = aba_uniform_width_mesh(coord, 40), aba_specification(coord)
-    assert set(spec.geometry.breakpoints) <= set(float(e) for e in mesh.edges)
+    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges)
     np.testing.assert_array_equal(np.bincount(mesh.region_ids), [10, 20, 10])
-    assert mesh.region_materials == tuple(spec.geometry.mat_ids)
+    assert mesh.region_materials == tuple(spec.geometry.materials)
     widths = np.diff(np.asarray(mesh.edges))
     assert float(np.max(np.abs(widths - 0.05))) <= 4 * np.spacing(2.0)

@@ -37,7 +37,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.loss_representation import (
@@ -83,7 +83,7 @@ def require(condition: bool, message: str) -> None:
 def _slab(scheme=None, ng: int = 2):
     """Reflective 2G slab; per-group-varying σ_t (the reciprocity-file recipe)."""
     quad = Quadrature.gauss_legendre(4)
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh

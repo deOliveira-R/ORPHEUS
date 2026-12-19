@@ -229,14 +229,11 @@ def test_s5_2_a_material_mesh_pickles() -> None:
     ``Materials``, so it could not be pickled either (``[M]`` 1dc31163)."""
     import pickle
 
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
-    geometry = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN, breakpoints=(0.0, 1.0, 2.0), mat_ids=(0, 3),
-        face_roles=(MirrorDeck(), 0),
-    )
+    geometry = Domain.slab((0.0, 1.0, 2.0), (0, 3), left=MirrorDeck(), right=0)
     mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
     mm = MaterialMesh(mesh, _materials())
     twin = pickle.loads(pickle.dumps(mm))

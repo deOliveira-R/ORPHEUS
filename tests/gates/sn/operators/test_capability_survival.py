@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.operator import NotInvertible
@@ -78,12 +78,7 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _slab_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0, 0),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -92,12 +87,7 @@ def _slab_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
 def _sphere_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
     # The seed-carrying geometry (R12a): the only mesh on which System B —
     # and therefore A_BB — exists.
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -129,7 +119,7 @@ class TestRealizedPrescribedInflowCapabilities:
     def _realized(self):
         """The realized operator of a face declaring a pure inflow (a wall with no return), read off the posing path: a ``ZeroMap``
         whose inflow is the binding's source, not the operator's."""
-        mesh = Mesher(StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=MirrorDeck())).partition(CellsByCount.uniform_volume(4)).mesh
+        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=MirrorDeck())).partition(CellsByCount.uniform_volume(4)).mesh
         sn = SNProblem(
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.uniform(2.5)},

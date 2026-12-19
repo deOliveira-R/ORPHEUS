@@ -4,7 +4,7 @@ Tests structural properties of the MC geometry and algorithmic components,
 each isolating a single mathematical operation against a hand calculation.
 
 Existing tests:
-- ConcentricPinCell / SlabPinCell material_id_at correctness
+- concentric and slab pin cell point-location correctness
 - 1G homogeneous gives deterministic result (σ=0)
 
 L0-MC-001 through L0-MC-014: new term-level tests for MCMesh geometry,
@@ -16,11 +16,8 @@ batch statistics, and scattering matrix convention.
 import numpy as np
 import pytest
 
-from orpheus.mc.solver import (
-    ConcentricPinCell, SlabPinCell, MCMesh, MCGeometry,
-    MCParams, solve_monte_carlo,
-)
-from orpheus.geometry import StructuredGeometry, TranslationDeck
+from orpheus.mc.solver import (MCMesh, MCParams, solve_monte_carlo, slab_pin_cell, concentric_pin_cell, default_slab_pin_cell, default_concentric_pin_cell)
+from orpheus.geometry import Domain, TranslationDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.boundary_conditions import BoundaryRefused, WallCondition
 from orpheus.derivations import get
@@ -42,53 +39,45 @@ _WHITE_TAG = {0: WallCondition.white()}
 # ═══════════════════════════════════════════════════════════════════════
 
 def test_concentric_pin_cell_materials():
-    """ConcentricPinCell must return correct material for known positions."""
-    geom = ConcentricPinCell(
-        radii=[0.5, 0.8, 1.2],
-        mat_ids=[2, 1, 0],
-        pitch=3.0,
-    )
+    """The concentric pin cell must return correct material for known positions."""
+    geom = concentric_pin_cell([0.5, 0.8], [2, 1, 0], 3.0)
     center = 1.5
 
     # At center → material 2 (innermost)
-    assert geom.material_id_at(center, center) == 2
+    assert geom.material_at((center, center)) == 2
 
     # Just inside first boundary
-    assert geom.material_id_at(center + 0.4, center) == 2
+    assert geom.material_at((center + 0.4, center)) == 2
 
     # Between first and second boundary
-    assert geom.material_id_at(center + 0.6, center) == 1
+    assert geom.material_at((center + 0.6, center)) == 1
 
     # Outside all boundaries
-    assert geom.material_id_at(center + 1.0, center) == 0
+    assert geom.material_at((center + 1.0, center)) == 0
 
 
 def test_slab_pin_cell_backward_compat():
-    """SlabPinCell.default_pwr must match the original hardcoded geometry."""
-    geom = SlabPinCell.default_pwr(pitch=3.6)
+    """default_slab_pin_cell must match the original hardcoded geometry."""
+    geom = default_slab_pin_cell(pitch=3.6)
 
     # Original MATLAB regions:
     # fuel: 0.9 < x < 2.7, clad: 0.7-0.9 or 2.7-2.9, cool: rest
-    assert geom.material_id_at(1.8, 1.0) == 2   # fuel
-    assert geom.material_id_at(0.8, 1.0) == 1   # clad
-    assert geom.material_id_at(2.8, 1.0) == 1   # clad
-    assert geom.material_id_at(0.3, 1.0) == 0   # cool
-    assert geom.material_id_at(3.2, 1.0) == 0   # cool
+    assert geom.material_at((1.8, 1.0)) == 2   # fuel
+    assert geom.material_at((0.8, 1.0)) == 1   # clad
+    assert geom.material_at((2.8, 1.0)) == 1   # clad
+    assert geom.material_at((0.3, 1.0)) == 0   # cool
+    assert geom.material_at((3.2, 1.0)) == 0   # cool
 
 
 def test_concentric_4_regions():
-    """ConcentricPinCell with 4 regions returns all 4 materials."""
-    geom = ConcentricPinCell(
-        radii=[0.3, 0.5, 0.7, 1.5],
-        mat_ids=[3, 2, 1, 0],
-        pitch=3.0,
-    )
+    """The concentric pin cell with 4 regions returns all 4 materials."""
+    geom = concentric_pin_cell([0.3, 0.5, 0.7], [3, 2, 1, 0], 3.0)
     center = 1.5
 
-    assert geom.material_id_at(center, center) == 3
-    assert geom.material_id_at(center + 0.4, center) == 2
-    assert geom.material_id_at(center + 0.6, center) == 1
-    assert geom.material_id_at(center + 1.0, center) == 0
+    assert geom.material_at((center, center)) == 3
+    assert geom.material_at((center + 0.4, center)) == 2
+    assert geom.material_at((center + 0.6, center)) == 1
+    assert geom.material_at((center + 1.0, center)) == 0
 
 
 # ── MC solver properties ─────────────────────────────────────────────
@@ -100,7 +89,7 @@ def test_1g_homogeneous_deterministic():
     materials = {0: mix}
 
     # Use slab geometry with single material everywhere
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=100, n_inactive=20, n_active=100,
         seed=42, geometry=geom,
@@ -115,7 +104,6 @@ def test_1g_homogeneous_deterministic():
 #: Strict ``xfail`` reasons for the two lookups whose carrier MC's table refuses (the wave-2 S4 integration replaced a non-strict
 #: ``xfail(raises=ValueError)`` citing #180, whose reason had decayed: the failure is now the table's refusal, not a missing realizer).
 #: MC's table holds only what its string registry held, a translation wrap (#654); #180 tracks MC's reflective and white walls.
-_REASON_654_MIRROR = "#654: MC's table admits only a translation wrap on a slab (what its registry held), so the half-cell's mirror plane is refused; #180 tracks the capability"
 _REASON_654_WHITE = "#654: MC's table admits no white wall (its registry held only the periodic wrap), so the Wigner-Seitz cell's white outer face is refused; #180 tracks the capability"
 
 
@@ -123,26 +111,13 @@ _REASON_654_WHITE = "#654: MC's table admits no white wall (its registry held on
 # L0-MC-001/002: MCMesh geometry lookup
 # ═══════════════════════════════════════════════════════════════════════
 
-@pytest.mark.xfail(strict=True, raises=BoundaryRefused, reason=_REASON_654_MIRROR)
-def test_mcmesh_satisfies_protocol():
-    """MCMesh must satisfy the MCGeometry runtime protocol."""
-    geom = StructuredGeometry.pwr_slab_half_cell()
-    mesh = Mesher(geom).partition((
-        CellsByCount.uniform_volume(10),  # fuel
-        CellsByCount.uniform_volume(3),   # clad
-        CellsByCount.uniform_volume(7),   # cool
-    )).mesh
-    mc = MCMesh(mesh, pitch=3.6)
-    assert isinstance(mc, MCGeometry)
-
-
 def test_mcmesh_cartesian_lookup():
     """L0-MC-001: MCMesh Cartesian returns correct material from x-position.
 
     Hand calculation: mesh edges [0, 0.5, 1.0], mat_ids [2, 0].
     x=0.25 → cell 0 → mat 2.  x=0.75 → cell 1 → mat 0.
     """
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck(),
     )).partition(CellsByCount.uniform_width(1)).mesh
     mc = MCMesh(mesh, pitch=2.0)
@@ -171,7 +146,7 @@ def test_mcmesh_cylindrical_lookup():
     no one-dimensional declaration describes). The radial ``material_id_at`` lookup of a cylinder is therefore ungated until MC takes
     the geometry value that describes what it computes; the Cartesian lookup above is unaffected.
     """
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, 0.5, 1.0), (2, 0), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
     mc = MCMesh(mesh, pitch=3.0, boundary_conditions=_SPECULAR_TAG)
@@ -187,11 +162,11 @@ def test_mcmesh_cylindrical_lookup():
 
 @pytest.mark.xfail(strict=True, raises=BoundaryRefused, reason=_REASON_654_WHITE)
 def test_mcmesh_cylindrical_matches_concentric():
-    """MCMesh from pwr_pin_equivalent must agree with ConcentricPinCell.
+    """MCMesh from pwr_pin_equivalent must agree with the concentric pin cell.
 
     10000 random points — zero mismatches expected.
     """
-    geom = StructuredGeometry.wigner_seitz_pin_cell(
+    geom = Domain.wigner_seitz_pin_cell(
         r_fuel=0.9, r_clad=1.1, pitch=3.6,
     )
     mesh = Mesher(geom).partition((
@@ -200,17 +175,17 @@ def test_mcmesh_cylindrical_matches_concentric():
         CellsByCount.uniform_volume(7),   # cool
     )).mesh
     mc = MCMesh(mesh, pitch=3.6, boundary_conditions=_WHITE_TAG)  # the Wigner-Seitz cell's outer tag is its white wall (R4)
-    ref = ConcentricPinCell.default_pwr(pitch=3.6)
+    ref = default_concentric_pin_cell(pitch=3.6)
 
     rng = np.random.default_rng(42)
     xs = rng.random(10_000) * 3.6
     ys = rng.random(10_000) * 3.6
 
     mismatches = sum(
-        mc.material_id_at(xs[i], ys[i]) != ref.material_id_at(xs[i], ys[i])
+        mc.material_id_at(xs[i], ys[i]) != ref.material_at((xs[i], ys[i]))
         for i in range(len(xs))
     )
-    assert mismatches == 0, f"MCMesh vs ConcentricPinCell: {mismatches}/10000 mismatches"
+    assert mismatches == 0, f"MCMesh vs concentric pin cell: {mismatches}/10000 mismatches"
 
 
 @pytest.mark.parametrize("wall", [_SPECULAR_TAG, _WHITE_TAG], ids=["specular", "white"])
@@ -223,7 +198,7 @@ def test_mcmesh_rejects_spherical(wall):
     ``test_properties.py:204`` is a SPHERE site, not one of the cylinder sites of decision 31 (the plan's "three MC cylinder sites"
     miscounted it), so it carries no #547 mark.
     """
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
     with pytest.raises(ValueError, match="SPHERICAL"):

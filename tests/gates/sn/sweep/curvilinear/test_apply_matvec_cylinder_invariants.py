@@ -54,7 +54,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
@@ -95,12 +95,7 @@ def test_cylinder_apply_matvec_preserves_flat_psi(
     """
     fuel = get_mixture("B", "1g")
     R = 2.0
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, R),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.cylinder((0.0, R), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -165,12 +160,7 @@ def test_cylinder_three_way_standoff(
 
     fuel = get_mixture("B", "1g")
     R = 2.0
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, R),
-        mat_ids=(0,),
-        face_roles=(0,),
-    )
+    geom = Domain.cylinder((0.0, R), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
     N = quad.n_ordinates

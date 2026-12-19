@@ -16,7 +16,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByMaxWidth, EqualWidth, Mesh1D, Mesher
 from orpheus.data.materials import InconsistentMaterialsError
 from orpheus.sn.problem import SNProblem
@@ -46,7 +46,7 @@ def _slab_mesh(
     breakpoints: tuple[float, ...] = (0.0, 1.0), mat_ids: tuple[int, ...] = (0,),
 ) -> Mesh1D:
     """A vacuum slab over ``[0, 1]`` in cells of width 1/4, one material per interval."""
-    return Mesher(StructuredGeometry.slab(
+    return Mesher(Domain.slab(
         breakpoints, mat_ids, left=0, right=0,
     )).partition(CellsByMaxWidth(0.25, EqualWidth())).mesh
 

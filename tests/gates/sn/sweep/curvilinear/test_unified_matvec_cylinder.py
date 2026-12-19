@@ -48,7 +48,7 @@ import functools
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.operators import streaming as sn_op
 from orpheus.sn import solve_sn
@@ -88,7 +88,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 def _build_cyl(n_cells: int, quad) -> SNProblem:
     """Build a homogeneous reflective hollow cylinder mesh."""
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.1, 1.0), (0,), inner=0, outer=0,
     )).partition(CellsByCount.uniform_width(n_cells)).mesh
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -473,7 +473,7 @@ def test_unified_cylinder_l1_homogeneous_kinf_2g() -> None:
 
     nx = 20
     mesh = Mesher(
-        StructuredGeometry.cylinder((0.0, 2.0), (0,), outer=0),
+        Domain.cylinder((0.0, 2.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
 

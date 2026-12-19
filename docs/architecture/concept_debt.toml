@@ -217,9 +217,6 @@ class = "orpheus/geometry/coord.py::CoordSystem"
 class = "orpheus/geometry/deck.py::FacePairing"
 
 [[weld]]
-class = "orpheus/geometry/structured_geometry.py::StructuredGeometry"
-
-[[weld]]
 class = "orpheus/homogeneous/solver.py::HomogeneousProblem"
 
 [[weld]]
@@ -229,9 +226,6 @@ class = "orpheus/homogeneous/solver.py::HomogeneousResult"
 class = "orpheus/kinetics/solver.py::KineticsParams"
 
 [[weld]]
-class = "orpheus/mc/solver.py::ConcentricPinCell"
-
-[[weld]]
 class = "orpheus/mc/solver.py::MCMesh"
 
 [[weld]]
@@ -239,9 +233,6 @@ class = "orpheus/mc/solver.py::MCParams"
 
 [[weld]]
 class = "orpheus/mc/solver.py::NeutronBank"
-
-[[weld]]
-class = "orpheus/mc/solver.py::SlabPinCell"
 
 [[weld]]
 class = "orpheus/mc/solver.py::_PrecomputedXS"

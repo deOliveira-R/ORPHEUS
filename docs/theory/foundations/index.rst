@@ -130,8 +130,22 @@ represented — not what collision, scattering, and fission *are*.
      - Quadrature and measure: axes, weights, and integration.
    * - :doc:`/theory/foundations/spherical_harmonics`
      - The angular basis and the addition theorem.
-   * - :doc:`/theory/foundations/structured_geometry`
-     - Meshes and structured geometry.
+   * - :doc:`/theory/foundations/mesh_contract`
+     - The mesh refines the domain: the one measure, the Mesher and the interval rules.
+   * - :doc:`/theory/foundations/hollow_bodies`
+     - Hollow bodies, and the roles each method reads.
+   * - :doc:`/theory/foundations/reference_bodies`
+     - The four body shapes the reference generators read, and their face roles.
+   * - :doc:`/theory/foundations/content_identity`
+     - Content identity: one encoder for every value a key covers.
+   * - :doc:`/theory/foundations/mesh_free_functions`
+     - Mesh-free functions: the source and the detector a specification states.
+   * - :doc:`/theory/foundations/question_values`
+     - The question values: what is asked of a system, with no physics in it.
+   * - :doc:`/theory/foundations/reference_specification`
+     - The reference specification: a question with its materials, keyed.
+   * - :doc:`/theory/foundations/connection_coefficients`
+     - The connection coefficients of the reduced streaming operator, and who needs them.
    * - :doc:`/theory/foundations/domain`
      - The **face** of a box (an axis and an outward sign, a value) and the
        frame law that reads a face's axis as a section coordinate, with the
@@ -171,8 +185,15 @@ represented — not what collision, scattering, and fission *are*.
    manifolds
    discrete_measures
    spherical_harmonics
-   structured_geometry
    domain
+   mesh_contract
+   hollow_bodies
+   reference_bodies
+   content_identity
+   mesh_free_functions
+   question_values
+   reference_specification
+   connection_coefficients
    chart_and_chord
    region_partition
    infinite_medium

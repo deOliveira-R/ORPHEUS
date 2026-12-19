@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.moc.geometry import MOCMesh
 from orpheus.moc.quadrature import MOCQuadrature
@@ -46,7 +46,7 @@ class TestMOC:
             MOCMesh(mesh, self._QUADRATURE, boundary_conditions={1: WallCondition.specular(1.0), 0: WallCondition.specular(1.0)})
 
     def test_the_solid_pin_cell_builds(self):
-        geometry = StructuredGeometry.cylinder(
+        geometry = Domain.cylinder(
             (0.0, 0.9, 1.1, 3.6 / np.sqrt(np.pi)), (2, 1, 0), outer=0,
         )
         mesh = Mesher(geometry).partition((

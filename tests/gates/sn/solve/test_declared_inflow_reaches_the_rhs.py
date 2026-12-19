@@ -33,7 +33,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.quadrature import Quadrature
@@ -69,7 +69,7 @@ def _slab(ng: int = 2, n_ord: int = 8, nx: int = 4, xmin=None, xmax=None) -> SNP
     """A homogeneous slab whose faces declare ``xmin`` and ``xmax`` (a ``WallCondition`` or a deck; vacuum by default): the
     declaration rides the posing path, the channel a user travels (until wave 2 the realized law was installed on a built problem)."""
     (left, right), conditions = _faces(xmin, xmax)
-    geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=left, right=right)
+    geom = Domain.slab((0.0, 2.0), (0,), left=left, right=right)
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions)
@@ -243,12 +243,7 @@ def _het_slab(n_ord: int = 8, xmin=None) -> SNProblem:
     from orpheus.data.macro_xs.synthetic import get_mixture
 
     (left, right), conditions = _faces(xmin, None)
-    geom = StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN,
-        thicknesses=(1.0, 2.0),
-        mat_ids=(0, 1),
-        face_roles=(left, right),
-    )
+    geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles={Face(0, -1): left, Face(0, 1): right})
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=n_ord),

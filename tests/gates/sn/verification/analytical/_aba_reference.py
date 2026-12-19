@@ -31,10 +31,12 @@ import pytest
 import sympy
 
 from orpheus.data.cells import CellCoefficient, Channel
+from itertools import pairwise
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import Materials
 from orpheus.data.macro_xs.synthetic import get_xs, make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, Ratio
@@ -73,12 +75,9 @@ def aba_materials() -> Materials:
 ABA_EXTERIOR = {0: WallAmplitudes.MIRROR}
 
 
-def aba_geometry(coord: CoordSystem) -> StructuredGeometry:
+def aba_geometry(coord: CoordSystem) -> Domain:
     """The A|B|A body on ``coord`` (spherical or cylindrical); its outer face carries tag 0, which ``ABA_EXTERIOR`` makes reflective."""
-    return StructuredGeometry.from_thicknesses(
-        coord=coord, thicknesses=tuple(np.diff((0.0, *ABA_RADII))), mat_ids=ABA_MATERIAL_IDS,
-        face_roles=(0,),
-    )
+    return Domain.from_thicknesses(coord=coord, thicknesses=tuple(np.diff((0.0, *ABA_RADII))), mat_ids=ABA_MATERIAL_IDS, roles=by_face((0,)))
 
 
 @functools.cache
@@ -90,9 +89,9 @@ def aba_specification(coord: CoordSystem) -> GeometrySpecification:
 def aba_uniform_width_mesh(coord: CoordSystem, n_cells: int) -> Mesh1D:
     """The A|B|A body meshed with ``n_cells`` cells of one width, each region holding its width's share of them."""
     geometry = aba_geometry(coord)
-    outer = geometry.breakpoints[-1]
+    outer = geometry.one_axis_factor().breakpoints[-1]
     return Mesher(geometry).partition(tuple(
-        CellsByCount.uniform_width(round(n_cells * (b - a) / outer)) for a, b in geometry.intervals
+        CellsByCount.uniform_width(round(n_cells * (b - a) / outer)) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))
     )).mesh
 
 

@@ -43,7 +43,7 @@ from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import scalar_trace_space
 from tests.gates.transport._phase_space_cases import scalar_full_field_space
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
@@ -82,7 +82,7 @@ def _mesh(n_cells: int = 4) -> MaterialMesh:
         sig_t=_SIG_T, sig_c=_SIG_T - _SIG_S.sum(axis=1),
         sig_f=np.zeros(2), nu=np.zeros(2), chi=np.zeros(2), sig_s=_SIG_S,
     )
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
     mesh1d = Mesher(geometry).partition(CellsByCount.uniform_width(n_cells)).mesh

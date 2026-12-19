@@ -23,7 +23,7 @@
   "tests/gates/geometry/test_named_face_constructors.py": 0.024000000000000014,
   "tests/gates/geometry/test_rays.py": 0.8450000000000002,
   "tests/gates/geometry/test_roots_of_unity.py": 0.22900000000000018,
-  "tests/gates/geometry/test_structured_geometry.py": 0.011000000000000003,
+  "tests/gates/geometry/test_domain_factories.py": 0.011000000000000003,
   "tests/gates/geometry/test_symmetry.py": 20.484,
   "tests/gates/geometry/test_transformation.py": 16.633999999999997,
   "tests/gates/memo/test_memo_boot_loads_the_convention.py": 2.608,

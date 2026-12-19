@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -68,7 +68,7 @@ class TestG73MeshNoneHasOneMeaning:
         """The retired 'no faces at all' arm's complement: every 1-D carrier
         answers ``areas`` (a Mesh1D concept), including a one-cell one."""
         one_cell = MaterialMesh(
-            Mesher(StructuredGeometry.from_homogeneous(1.0, MirrorDeck())).partition(
+            Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
                 CellsByCount.uniform_width(1),
             ).mesh,
             placeholder_materials(ng=2),

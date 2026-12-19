@@ -409,7 +409,7 @@ takes :math:`s` as a parameter — slab passes :math:`s = +1`,
 sphere passes :math:`s = -1` — and the recipe is identical
 otherwise. ``MomentSpace`` exposes this duality cleanly: the
 geometry tag (slab vs sphere, carried on the
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`)
+:class:`~orpheus.geometry.domain.Domain`)
 selects which of the two solver families is dispatched, but the
 underlying mathematical object is the same.
 
@@ -655,7 +655,7 @@ the function-level API (:func:`...slab.one_group.solve_fn_slab_bare_critical`,
 etc.). What the class adds:
 
 1. **Direct production-protocol input acceptance**. ``MomentSpace``
-   consumes ``dict[int, Mixture]`` + ``StructuredGeometry`` via its
+   consumes ``dict[int, Mixture]`` + a one-axis ``Domain`` via its
    frozen ``__init__``. Infinite-medium :math:`k_\infty` is split
    out as ``MomentSpace.solve_kinf(mixture)`` — no geometry needed.
 2. **Cross-method shared result types**.
@@ -2482,7 +2482,7 @@ asserts both, at each :math:`N`. It calls the bare
 :func:`~orpheus.derivations.continuous.fn_method.slab.reflected.solve_fn_slab_reflected_critical`,
 which the facade reaches bit for bit (the route gate above).
 Which shapes each reference generator serves, and why, is on
-:ref:`structured-geometry-reference-body`.
+:ref:`reference-bodies`.
 
 Path A.i / Path B agreement — the discrete-mode form
 =====================================================

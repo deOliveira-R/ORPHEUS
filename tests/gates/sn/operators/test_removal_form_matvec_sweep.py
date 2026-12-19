@@ -100,7 +100,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -149,24 +149,14 @@ def _role(kind: str, *, cartesian: bool):
 
 
 def _slab(nx: int = 6, n_ord: int = 4, ng: int = 2, bc: str = "vacuum") -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.CARTESIAN,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(_role(bc, cartesian=True), _role(bc, cartesian=True)),
-    )
+    geom = Domain.slab((0.0, 2.0), (0,), left=_role(bc, cartesian=True), right=_role(bc, cartesian=True))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.SPHERICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(_role(bc, cartesian=False),),
-    )
+    geom = Domain.sphere((0.0, 2.0), (0,), outer=_role(bc, cartesian=False))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     # Gauss-Legendre, NOT level_symmetric: the 1-D spherical closure's
     # weight-sum edge convention needs a μ-LINE rule (sorted, Σw = 2).
@@ -181,12 +171,7 @@ def _sphere(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
 
 
 def _cyl(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
-    geom = StructuredGeometry(
-        coord=CoordSystem.CYLINDRICAL,
-        breakpoints=(0.0, 2.0),
-        mat_ids=(0,),
-        face_roles=(_role(bc, cartesian=False),),
-    )
+    geom = Domain.cylinder((0.0, 2.0), (0,), outer=_role(bc, cartesian=False))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))

@@ -204,7 +204,7 @@ the same space" is a claim this corpus has **overturned**.
      (plus the fibration a rule declares), all read from the stored object; the
      slot that once recorded what minted an axis, declared ``field(compare=False)``
      (the content encoder's one spelling of "not content",
-     :ref:`structured-geometry-content-identity`), is retired. ``Axis.of_quadrature(q)`` and
+     :ref:`content-identity`), is retired. ``Axis.of_quadrature(q)`` and
      ``Axis.of_measure(q, "angular")`` are one axis
      (:ref:`spaces-generator-identity-exclusion`).
    - **The two one-line discriminators of the collapse doctrine.**
@@ -779,7 +779,7 @@ content — a length-prefixed, type-tagged content digest, never Python's
 ``hash()``, so it is stable across processes. The digest is
 :func:`~orpheus.values.content.name_digest` over the tuple of axes,
 the first 8 bytes of the one content encoder's digest in hexadecimal
-(:ref:`structured-geometry-content-identity`).
+(:ref:`content-identity`).
 
 **Until the flip that injectivity WAS the identity.** Space identity was
 ``(name, shape)`` for every space, so the only way an axis-built space
@@ -1932,7 +1932,7 @@ The identity of an axis is the content digest of the eight parts that the axis h
 plus one ninth part, ``fibration``, present only where a rule declares one:
 :math:`(\text{label}, \text{shape}, \text{restriction}, \text{form}, \text{kind}, \text{support}, \text{nodes}, \text{layout})`
 (:ref:`spaces-axis-identity`). Before unit N12 the axis also carried the object that minted it, in a field declared ``compare=False``,
-the content encoder's one spelling of "not content" (:ref:`structured-geometry-content-identity`), and the doctrine was that *two axes with
+the content encoder's one spelling of "not content" (:ref:`content-identity`), and the doctrine was that *two axes with
 the same content are the same axis whatever object minted them*. The doctrine stands and its exclusion is gone, because nothing is
 excluded: the stored object IS the content, and an axis built on a rule and the same axis built on that rule as a measure are one axis by
 construction (``Axis.of_quadrature(q) == Axis.of_measure(q, "angular")``, row I1d of ``tests/gates/numerics/test_axis_identity.py``), and two
@@ -7513,7 +7513,7 @@ The continuous counterpart, on :math:`S^2` with
 :math:`\mathrm d\Omega = \mathrm d\mu\,\mathrm d\varphi`, is Branch 1's
 :mod:`orpheus.derivations.common.angular_measure`, which derives the
 mass :math:`4\pi` by integration and proves both lifts in SymPy
-(:ref:`structured-geometry-two-lifts-branch-1`).
+(:ref:`mesh-free-two-lifts-branch-1`).
 
 **The first consumer: the S**\ :sub:`N` **adjoint entry.**
 :func:`~orpheus.sn.solver.solve_sn_adjoint_fixed_source` lifted its
@@ -11073,7 +11073,7 @@ status.
        generator exclusion is answered a third time: an inclusion now
        fails for both generator types
        (:ref:`spaces-generator-identity-third-answer`). Record of the
-       encoder: :ref:`structured-geometry-content-identity`.
+       encoder: :ref:`content-identity`.
      - #405
      - ``a5113ac0`` on ``main``
    * - 2026-09-12

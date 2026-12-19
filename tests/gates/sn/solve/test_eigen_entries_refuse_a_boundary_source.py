@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_adjoint
@@ -30,7 +30,7 @@ _QUADRATURE = Quadrature.gauss_legendre(8)
 
 def _slab():
     """The slab whose left face carries tag 0 and whose right face carries tag 1; the left condition is the test's variable."""
-    geometry = StructuredGeometry.slab((0.0, 2.0), (0,), left=0, right=1)
+    geometry = Domain.slab((0.0, 2.0), (0,), left=0, right=1)
     return Mesher(geometry).partition(CellsByCount.uniform_width(8)).mesh
 
 

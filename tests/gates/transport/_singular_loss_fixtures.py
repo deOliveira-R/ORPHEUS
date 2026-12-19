@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellsByCount, Mesher
 
@@ -40,7 +40,7 @@ FIS_REGULAR = mix([0.5, 0.5], [0.05, 0.02], [[0.3, 0.1], [0.0, 0.48]], sig_f=[0.
 def slab(left=None, right=None, bps=(0.0, 10.0), mats=(0,), n=(8,)):
     left = MirrorDeck() if left is None else left
     right = MirrorDeck() if right is None else right
-    g = StructuredGeometry.slab(bps, mats, left=left, right=right)
+    g = Domain.slab(bps, mats, left=left, right=right)
     return Mesher(g).partition(tuple(CellsByCount.uniform_width(k) for k in n)).mesh
 
 

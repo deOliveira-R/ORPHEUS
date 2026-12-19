@@ -25,7 +25,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from tests.gates.transport._phase_space_cases import slab_streaming_terms
 from orpheus.numerics.quadrature import Quadrature
@@ -39,7 +39,7 @@ source_emission = DiscretizationSchemeBase.source_emission
 
 
 def _slab_mesh(nx: int = 5, length: float = 1.0) -> Mesh1D:
-    return Mesher(StructuredGeometry.from_homogeneous(length, 0)).partition(
+    return Mesher(Domain.from_homogeneous(length, 0)).partition(
         CellsByCount.uniform_width(nx),
     ).mesh
 

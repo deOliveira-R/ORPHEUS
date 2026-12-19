@@ -5,7 +5,7 @@ The :mod:`orpheus.geometry` package is the geometry layer: the shapes,
 the coordinate systems and the boundary declarations of a problem, with
 no discretisation. It holds four things:
 
-* :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`: the
+* :class:`~orpheus.geometry.domain.Domain`: the
   1-D layered geometry (a coordinate system, breakpoints, one material id
   per interval and one boundary role per boundary point), a pure shape and
   boundary description that carries no cell counts. Reference solvers
@@ -57,11 +57,11 @@ sphere); :class:`~orpheus.mesh.structured.Mesh2D` has ``face_roles`` over its
 faces ``xmin``, ``xmax``, ``ymin``, ``ymax`` (no ``xmin`` on a solid
 :math:`(r, z)` mesh). Both are one value,
 :class:`~orpheus.mesh.face_roles.FaceRoles`. A
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`, both
+:class:`~orpheus.geometry.domain.Domain`, both
 meshes and the S\ :sub:`N` axis primitives refuse ``None``, through one
 parser, :func:`~orpheus.geometry.deck.parse_face_roles`, because a
 declaration states the problem and a default is a method's. No method fills
-an unstated face (:ref:`structured-geometry-no-default-law`).
+an unstated face (:ref:`mesh-contract-no-default-law`).
 
 The condition of an integer tag is a
 :class:`~orpheus.transport.boundary_conditions.WallCondition` (a wall's cone
@@ -79,7 +79,7 @@ Face Roles
 ----------
 
 A geometry names no boundary response. Each face of a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry` carries a
+:class:`~orpheus.geometry.domain.Domain` carries a
 *role*, a deck or an integer tag (``face_roles``). A deck
 (:class:`~orpheus.geometry.deck.MirrorDeck`,
 :class:`~orpheus.geometry.deck.TranslationDeck`) says the domain continues
@@ -90,13 +90,13 @@ the wave-2 carve (WF2.4).
 
 .. code-block:: python
 
-   from orpheus.geometry import StructuredGeometry
+   from orpheus.geometry import Domain
    from orpheus.geometry.deck import MirrorDeck
    from orpheus.geometry.face import Face
    from orpheus.mesh import CellsByCount, Mesher
 
    # A mirror on the left face, boundary tag 0 on the right face.
-   geom = StructuredGeometry.slab((0.0, 10.0), (0,), left=MirrorDeck(), right=0)
+   geom = Domain.slab((0.0, 10.0), (0,), left=MirrorDeck(), right=0)
    mesh = Mesher(geom).partition(CellsByCount.uniform_width(20)).mesh
    assert dict(mesh.face_roles) == {Face.parse("xmin"): MirrorDeck(), Face.parse("xmax"): 0}
    assert mesh.outer_role == 0
@@ -107,12 +107,10 @@ Coordinate Systems
 
 :mod:`orpheus.geometry.coord` defines the
 :class:`~orpheus.geometry.coord.CoordSystem` enum and the
-coordinate-aware volume / surface primitives:
-
-* ``compute_areas_1d(coord, edges)``
-* ``compute_volumes_2d(coord, edges_x, edges_y)``
-
-All three dispatch on ``coord`` and return NumPy arrays sized to
+coordinate word, the measure coordinate :math:`T` and the angular chart each word declares. The measure of the
+cells and the areas of the faces are the orbit volume of the orbit space the word poses
+(:class:`~orpheus.geometry.orbit_volume.OrbitVolume`: ``cell_measures(edges)`` and ``at(edges)``, the closed-form area of the orbit),
+which the meshes read; ``orbit_space_of(coord, dimension)`` is the one door from a word to its orbit space. They return NumPy arrays sized to
 match the mesh. The 1-D spherical volume formula,
 
 .. math::
@@ -137,7 +135,7 @@ Each coordinate system also declares the angular chart
 <orpheus.geometry.coord.CoordSystem.angular_chart>`, an
 :class:`~orpheus.geometry.coord.AngularChart` over the columns of the local
 direction frame (the theory, with why the sphere declares no azimuth
-reference: :ref:`structured-geometry-angular-chart`).
+reference: :ref:`mesh-free-angular-chart`).
 
 .. automodule:: orpheus.geometry.coord
    :members:
@@ -149,7 +147,7 @@ reference: :ref:`structured-geometry-angular-chart`).
 Structured geometry
 -------------------
 
-A :class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
+A :class:`~orpheus.geometry.domain.Domain`
 is the pure shape of a 1-D problem: its coordinate system ``coord``
 (a :class:`~orpheus.geometry.coord.CoordSystem` member), its
 ``breakpoints`` :math:`r_0 < \dots < r_R` (stored bit for bit as given),
@@ -159,32 +157,32 @@ declared: two on a slab, the outer surface alone on a solid cylinder or
 sphere (whose centre is an interior point and carries no role), inner
 and outer on a hollow one. It carries **no** cell counts. The reasons
 for each of these choices are on
-:doc:`/theory/foundations/structured_geometry`. Reference solution generators (``CharacteristicDerivation``, ``MomentSpace``,
+:doc:`/theory/foundations/domain`. Reference solution generators (``CharacteristicDerivation``, ``MomentSpace``,
 ``Spectrum``, ``BasisSpace``) consume it directly, because they need no
 mesh; the discrete production solvers consume the
 :class:`~orpheus.mesh.structured.Mesh1D` that a
 :class:`~orpheus.mesh.mesher.Mesher` builds from it (the construction
 path is on :doc:`/api/mesh`). The named-face constructors
-``StructuredGeometry.slab(breakpoints, mat_ids, left=, right=)``,
+``Domain.slab(breakpoints, mat_ids, left=, right=)``,
 ``cylinder`` and ``sphere`` (``outer=``, and ``inner=`` exactly when the
 body is hollow), ``uniform_boundary(coord, breakpoints, mat_ids, role)``
 and ``from_homogeneous(width, boundary)`` name each boundary point's role
 at the call site.
 
 A configuration published as thicknesses is built with
-:meth:`StructuredGeometry.from_thicknesses
-<orpheus.geometry.structured_geometry.StructuredGeometry.from_thicknesses>`,
+:meth:`Domain.from_thicknesses
+<orpheus.geometry.domain.Domain.from_thicknesses>`,
 the left fold :math:`r_{k+1} = r_k + t_k`. Two conventional PWR shapes
-ship as :class:`StructuredGeometry` classmethods:
+ship as :class:`Domain` classmethods:
 
-* :meth:`StructuredGeometry.pwr_slab_half_cell
-  <orpheus.geometry.structured_geometry.StructuredGeometry.pwr_slab_half_cell>`
+* :meth:`Domain.pwr_slab_half_cell
+  <orpheus.geometry.domain.Domain.pwr_slab_half_cell>`
   — Cartesian 3-region (fuel / clad / coolant) half-cell starting at
   the symmetry plane :math:`x = 0`. Both faces are
   :class:`~orpheus.geometry.deck.MirrorDeck` faces, and that is part of the
   model (both are symmetry planes of the lattice), not a parameter.
-* :meth:`StructuredGeometry.wigner_seitz_pin_cell
-  <orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell>`
+* :meth:`Domain.wigner_seitz_pin_cell
+  <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`
   — cylindrical Wigner--Seitz equivalent pin cell. The square unit
   cell of side *pitch* is replaced by a cylinder of equal
   cross-sectional area, :math:`r_{\rm cell} = {\rm pitch} /
@@ -195,16 +193,16 @@ ship as :class:`StructuredGeometry` classmethods:
 
 Neither named cell takes a role: the half-cell's two faces are mirror
 decks, and the pin cell's outer face is tag ``0``. The same stack under other
-faces is a different body, built with ``StructuredGeometry.slab`` or
-``StructuredGeometry.cylinder``.
+faces is a different body, built with ``Domain.slab`` or
+``Domain.cylinder``.
 
 **Material ID convention:**
 ``2 = fuel``, ``1 = clad``, ``0 = coolant / moderator``. This
 ordering matches the synthetic cross-section library used by the
 L0 / L1 verification suites.
 
-.. automodule:: orpheus.geometry.structured_geometry
-   :members:
+.. automodule:: orpheus.geometry.domain
+   :members: Domain
    :undoc-members:
    :show-inheritance:
    :noindex:
@@ -220,9 +218,8 @@ as the orbit space of space by its symmetry group :math:`G_c`,
 its group, a :class:`~orpheus.geometry.symmetry.Realization`: the orbit
 coordinate, the membership of a rigid motion in :math:`G_c`
 (``contains_element``), the isotropy at the singular stratum, the measure
-and its density (the orbit volume, equal to
-:meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`,
-the derivative of the one measure and the area of a level set) and the
+and its density (the orbit volume, :class:`~orpheus.geometry.orbit_volume.OrbitVolume`: its density is the area of the level set in closed form,
+and the derivative of the one measure its derivation) and the
 projected speed :math:`|P\Omega|`
 (:meth:`~orpheus.geometry.symmetry.Realization.projected_speed`).
 
@@ -433,12 +430,12 @@ The geometric extent
 
 :class:`~orpheus.geometry.extent.GeometryExtent` ``(interval)`` is the
 coordinate of a critical-size question: the width of one interval of a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`, in cm,
+:class:`~orpheus.geometry.domain.Domain`, in cm,
 every interval outside it translated outward. It is an opaque key an
 :class:`~orpheus.numerics.question.Eigen` holds, resolved against its
 geometry by the reference specification; its chart (zero, physical value,
 admissible range) is read by the mode law of #529. The theory is
-:ref:`structured-geometry-specification-coordinates`.
+:ref:`reference-specification-coordinates`.
 
 .. automodule:: orpheus.geometry.extent
 

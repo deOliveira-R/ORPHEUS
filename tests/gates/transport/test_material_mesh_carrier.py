@@ -45,10 +45,10 @@ def _materials(ids: tuple[int, ...]) -> dict:
 
 
 def _mesh(coord: str, breakpoints: tuple[float, ...], mats: tuple[int, ...], **roles):
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    build = {"slab": StructuredGeometry.slab, "cylinder": StructuredGeometry.cylinder}[coord]
+    build = {"slab": Domain.slab, "cylinder": Domain.cylinder}[coord]
     return Mesher(build(breakpoints, mats, **roles)).partition(tuple(CellsByCount.uniform_volume(2) for _ in mats)).mesh
 
 

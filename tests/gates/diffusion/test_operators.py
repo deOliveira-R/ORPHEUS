@@ -40,6 +40,7 @@ layout (ng=2, nx=4): bulk ``g*nx + i`` → indices 0–7; trace xmin slot
 from __future__ import annotations
 
 from orpheus.transport.fields.cross_section_field import CrossSectionField
+from itertools import pairwise
 
 from typing import Any
 
@@ -53,7 +54,7 @@ from orpheus.diffusion import (
     LeakageOperator,
 )
 from orpheus.diffusion import ZeroFluxCondition
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
@@ -132,11 +133,11 @@ def _fixture_mesh1d(left: Any, right: Any, scale: float = 1.0) -> Mesh1D:
     """The fixture's non-uniform cells (``scale * _EDGES``), one
     ``CellEdges`` per material region, with the ``left``/``right`` roles."""
     edges = scale * _EDGES
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         tuple(scale * b for b in _BREAKPOINTS), _REGION_MATS, left=left, right=right,
     )
     return Mesher(geometry).partition(tuple(
-        CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in geometry.intervals
+        CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))
     )).mesh
 
 
@@ -544,7 +545,7 @@ class TestLeakageOperator:
         + φ_{i−1})/h² in the interior — the classic 3-point stencil."""
         mats = _fixture_materials()
         mesh1d = Mesher(
-            StructuredGeometry.from_homogeneous(4.0, MirrorDeck()),
+            Domain.from_homogeneous(4.0, MirrorDeck()),
         ).partition(CellsByCount.uniform_width(4)).mesh
         mm = DiffusionMesh(mesh1d, {0: mats[0]})
         L = LeakageOperator(mm)

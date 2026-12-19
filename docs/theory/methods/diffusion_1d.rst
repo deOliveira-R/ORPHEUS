@@ -217,14 +217,14 @@ Key Facts
 
   .. code-block:: python
 
-     from orpheus.geometry import StructuredGeometry, MirrorDeck
+     from orpheus.geometry import Domain, MirrorDeck
      from orpheus.mesh import Mesher, CellsByCount
      from orpheus.diffusion.solver import solve_diffusion_1d
      from orpheus.diffusion.zero_flux import ZeroFluxCondition
      from orpheus.transport.boundary_conditions import WallCondition
      from orpheus.data.macro_xs.synthetic import get_mixture
 
-     geom = StructuredGeometry.slab((0.0, 4.0), (0,), left=MirrorDeck(), right=0)
+     geom = Domain.slab((0.0, 4.0), (0,), left=MirrorDeck(), right=0)
      mesh = Mesher(geom).partition((CellsByCount.uniform_volume(40),)).mesh
      mix = {0: get_mixture("A", "2g")}
      for label, c in [("ZeroFluxCondition()", ZeroFluxCondition()),
@@ -274,7 +274,7 @@ Key Facts
      Robin-face reference is the close-out follow-up **#293**.
 
   Boundary conditions are **declared as integer face tags on the geometry**
-  (a face carries a deck or a tag, ``StructuredGeometry.slab(...,
+  (a face carries a deck or a tag, ``Domain.slab(...,
   right=0)``) and **bound to conditions at construction**: the
   ``boundary_conditions`` keyword of
   :class:`~orpheus.diffusion.augmented_mesh.DiffusionMesh` and

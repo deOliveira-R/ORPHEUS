@@ -36,7 +36,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
@@ -72,7 +72,7 @@ pytestmark = pytest.mark.foundation
 
 def _slab_2g_2region(n_per_region: int = 3) -> tuple:
     """1-D slab, 2 regions (fuel | moderator), 2G, vacuum BCs."""
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 1.0, 2.0), (1, 0), left=0, right=0,
     )).partition(CellsByCount.uniform_width(n_per_region)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
@@ -88,7 +88,7 @@ def _sphere_2g_2region(n_per_region: int = 3) -> tuple:
     (overriding the curvilinear ``"krylov"`` default) — i.e. it exercises the
     SAME SI primitive on a curvilinear mesh.
     """
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.0, 2.0), (1, 0), outer=0,
     )).partition(CellsByCount.uniform_width(n_per_region)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=8)

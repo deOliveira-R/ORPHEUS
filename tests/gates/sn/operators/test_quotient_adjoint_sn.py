@@ -22,7 +22,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.operator import AdjointOperator, OperatorProduct, OperatorSum, adjointable
@@ -61,18 +61,18 @@ def _mesh(geom):
 
 #: the census's cases: (geometry, quadrature, number of faces carrying a trace)
 _CASES = {
-    "cyl_refl_fp26": (lambda: StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0),
+    "cyl_refl_fp26": (lambda: Domain.cylinder((0.0, 1.0), (0,), outer=0),
                       lambda: Quadrature.folded_product(n_mu=2, n_phi=6), 1),
-    "cyl_vac_fp26": (lambda: StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=1),
+    "cyl_vac_fp26": (lambda: Domain.cylinder((0.0, 1.0), (0,), outer=1),
                      lambda: Quadrature.folded_product(n_mu=2, n_phi=6), 1),
-    "sph_vac_gl7": (lambda: StructuredGeometry.sphere((0.0, 3.0), (0,), outer=1),
+    "sph_vac_gl7": (lambda: Domain.sphere((0.0, 3.0), (0,), outer=1),
                     lambda: Quadrature.gauss_legendre(n_ordinates=7), 1),
-    "slab_refl_gl7": (lambda: StructuredGeometry.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=1),
+    "slab_refl_gl7": (lambda: Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=1),
                       lambda: Quadrature.gauss_legendre(n_ordinates=7), 2),
     # full-rank controls
-    "cyl_refl_fp48": (lambda: StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0),
+    "cyl_refl_fp48": (lambda: Domain.cylinder((0.0, 1.0), (0,), outer=0),
                       lambda: Quadrature.folded_product(n_mu=4, n_phi=8), 1),
-    "sph_vac_gl8": (lambda: StructuredGeometry.sphere((0.0, 3.0), (0,), outer=1),
+    "sph_vac_gl8": (lambda: Domain.sphere((0.0, 3.0), (0,), outer=1),
                     lambda: Quadrature.gauss_legendre(n_ordinates=8), 1),
 }
 _DEGENERATE = ["cyl_refl_fp26", "cyl_vac_fp26", "sph_vac_gl7", "slab_refl_gl7"]

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.derivations import get
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.verifies(
 def _build_homogeneous_mesh(mix):
     """Build a single-region Wigner-Seitz mesh for homogeneous tests."""
     r_cell = 3.6 / np.sqrt(np.pi)
-    return Mesher(StructuredGeometry.cylinder(
+    return Mesher(Domain.cylinder(
         (0.0, r_cell), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(1)).mesh
 

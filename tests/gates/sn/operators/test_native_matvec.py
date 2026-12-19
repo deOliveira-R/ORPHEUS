@@ -78,7 +78,7 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
@@ -109,7 +109,7 @@ pytestmark = pytest.mark.foundation
 
 def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 1) -> SNProblem:
     """1-D slab with vacuum BCs + GL N=4."""
-    geom = StructuredGeometry.slab((0.0, length), (0,), left=0, right=0)
+    geom = Domain.slab((0.0, length), (0,), left=0, right=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -117,7 +117,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 1) -> SNProblem:
 
 def _sphere_mesh(nx: int = 4, radius: float = 1.0, ng: int = 1) -> SNProblem:
     """1-D sphere with reflective inner / vacuum outer + GL N=4."""
-    geom = StructuredGeometry.sphere((0.0, radius), (0,), outer=0)
+    geom = Domain.sphere((0.0, radius), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -125,7 +125,7 @@ def _sphere_mesh(nx: int = 4, radius: float = 1.0, ng: int = 1) -> SNProblem:
 
 def _cylinder_mesh(nx: int = 4, radius: float = 1.0, ng: int = 1) -> SNProblem:
     """1-D cylinder with reflective inner / vacuum outer + the folded rule."""
-    geom = StructuredGeometry.cylinder(
+    geom = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
@@ -251,7 +251,7 @@ def _make_reflective_slab(nx: int = 4, length: float = 1.0) -> SNProblem:
     """Reflective slab (homogeneous infinite slab) — flat-flux invariant
     needs reflective BC so the outflow at the boundary reflects back as
     inflow, nulling the net streaming on uniform ψ."""
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, length), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
@@ -264,7 +264,7 @@ def _make_reflective_sphere(nx: int = 4, radius: float = 1.0) -> SNProblem:
     the outer BC to reflect the outflow back as inflow (so the net
     radial streaming on uniform ψ cancels).  Pole at r=0 always
     handles regularity via M-M Carlson seed."""
-    geom = StructuredGeometry.sphere((0.0, radius), (0,), outer=1)
+    geom = Domain.sphere((0.0, radius), (0,), outer=1)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -272,7 +272,7 @@ def _make_reflective_sphere(nx: int = 4, radius: float = 1.0) -> SNProblem:
 
 def _make_reflective_cylinder(nx: int = 4, radius: float = 1.0) -> SNProblem:
     """Reflective outer cylinder — same flat-flux logic as sphere."""
-    geom = StructuredGeometry.cylinder(
+    geom = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=1,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh

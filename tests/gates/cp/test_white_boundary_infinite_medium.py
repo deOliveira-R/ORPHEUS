@@ -90,7 +90,7 @@ from orpheus.cp.solver import CPParams, CPResult, solve_cp
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations import get as get_case
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
 from tests.gates.cp._cp_geometry import cp_body

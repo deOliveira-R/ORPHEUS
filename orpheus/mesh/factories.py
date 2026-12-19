@@ -1,11 +1,11 @@
 """Mesh construction factories — 2-D Cartesian only.
 
 The 1-D path is :class:`~orpheus.mesh.mesher.Mesher` over a
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`, with
-:meth:`StructuredGeometry.wigner_seitz_pin_cell` and
-:meth:`StructuredGeometry.pwr_slab_half_cell` for the conventional PWR
+:class:`~orpheus.geometry.domain.Domain`, with
+:meth:`Domain.wigner_seitz_pin_cell` and
+:meth:`Domain.pwr_slab_half_cell` for the conventional PWR
 pin-cell shapes. What survives here is :func:`pwr_pin_2d`, the 2-D Cartesian
-factory: there is no 2-D :class:`StructuredGeometry` yet.
+factory: the mesher meshes a one-axis domain only.
 """
 
 from __future__ import annotations

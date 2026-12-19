@@ -8,7 +8,8 @@ builders of that file, unchanged.
 """
 from __future__ import annotations
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from tests.gates._exterior import declare_sides
 
@@ -16,11 +17,11 @@ from tests.gates._exterior import declare_sides
 def _slab(left, right) -> tuple[Mesh1D, dict]:
     """A slab with its faces declared BY VALUE (rule R1: equal conditions share a tag): the mesh and its ``{tag: condition}``."""
     roles, conditions = declare_sides(left, right)
-    geometry = StructuredGeometry.slab((0.0, 2.0), (0,), left=roles[0], right=roles[1])
+    geometry = Domain.slab((0.0, 2.0), (0,), left=roles[0], right=roles[1])
     return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, conditions
 
 
 def _hollow(coord: CoordSystem, inner: int = 1, outer: int = 0) -> Mesh1D:
     """A hollow body [0.5, 2.0]: the inner face is the tag ``inner`` and the outer face the tag ``outer`` (rule R6)."""
-    geometry = StructuredGeometry(coord=coord, breakpoints=(0.5, 2.0), mat_ids=(0,), face_roles=(inner, outer))
+    geometry = Domain.interval(coord, (0.5, 2.0), (0,), by_face((inner, outer)))
     return Mesher(geometry).partition(CellsByCount.uniform_volume(4)).mesh

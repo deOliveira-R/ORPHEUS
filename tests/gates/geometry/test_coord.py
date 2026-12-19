@@ -5,7 +5,7 @@ The measure of the cells of an interval is owned by the coordinate system,
 numpy (``CoordSystem.measure``, :mod:`orpheus.geometry.coord`). This file pins
 that definition (``TestTheOneMeasure``): the measure is ``c * diff(T(edges))``
 bitwise, the measure coordinate
-``T`` is the system's, and a ``StructuredGeometry`` asks it. It also holds the
+``T`` is the system's, and a ``Domain`` asks it. It also holds the
 witness that the tests' oracle of the measure is written once
 (``TestTheMeasureOracleHasOneHome``).
 
@@ -33,6 +33,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem
+from itertools import pairwise
 from orpheus.geometry.coord import MeasureCoordinate
 from tests.gates.geometry._measure import CONSTANT as _CONSTANT
 from tests.gates.geometry._measure import EXPONENT as _EXPONENT
@@ -91,9 +92,9 @@ class TestTheOneMeasure:
 
     def test_the_geometry_s_intervals_and_measure(self):
         g = _geometry(_CYLINDER, (0.0, 0.5, 1.5, 2.0))
-        assert g.intervals == ((0.0, 0.5), (0.5, 1.5), (1.5, 2.0))
+        assert tuple(pairwise(g.one_axis_factor().breakpoints)) == ((0.0, 0.5), (0.5, 1.5), (1.5, 2.0))
         edges = np.array([0.0, 0.5, 1.5, 2.0])
-        np.testing.assert_array_equal(g.measure(edges), _CYLINDER.measure(edges))
+        np.testing.assert_array_equal(g.quotient.orbit_volume.cell_measures(edges), _CYLINDER.measure(edges))
 
 
 # ─────────────────────────────────────────────────────────────────────

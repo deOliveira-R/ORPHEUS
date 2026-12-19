@@ -667,9 +667,9 @@ source and the detector a specification states before any mesh exists:
 a per-(region, group) table on the angle-integrated space and a SymPy
 function on phase space stored as text. The theory, with the two arrows
 into phase space, the storage and parse rules, the isotropy predicate
-and the gates, is :ref:`structured-geometry-mesh-free-functions`; the
+and the gates, is :ref:`mesh-free-functions`; the
 chart the direction is read in is
-:ref:`structured-geometry-angular-chart`.
+:ref:`mesh-free-angular-chart`.
 
 .. automodule:: orpheus.numerics.mesh_free_function
 
@@ -687,7 +687,7 @@ are opaque keys a specification resolves; the question's type is its
 role, and no value carries an adjoint flag. The theory, with the three
 questions on one family of operators, the point, the modes and what is
 deferred, the rulings and the retired 2026-09-25 cases, and the gates, is
-:ref:`structured-geometry-question-values`.
+:ref:`question-values`.
 
 .. automodule:: orpheus.numerics.question
 

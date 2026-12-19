@@ -76,7 +76,7 @@ from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_2g_continuous,
 )
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -127,7 +127,7 @@ def _reflective_slab(mat: str, ng_key: str, nx: int = 20, length: float = 2.0):
     """B-mixture reflective slab fixture: (mixture, materials, mesh, quad)."""
     m = get_mixture(mat, ng_key)
     mats = {0: m}
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, length), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
@@ -145,7 +145,7 @@ def _vacuum_slab(mat: str, ng_key: str, nx: int = 20, length: float = 2.0):
     """
     m = get_mixture(mat, ng_key)
     mats = {0: m}
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
@@ -349,7 +349,7 @@ def test_recovery_preserves_kinf_2g():
     """
     case = derive_2g_continuous()
     mat_id = next(iter(case.problem.materials.keys()))
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 2.0), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(10)).mesh
@@ -473,7 +473,7 @@ def test_eigenvalue_path_surfaces_total_inner_iterations():
     :func:`test_recovery_preserves_kinf_2g`)."""
     case = derive_2g_continuous()
     mat_id = next(iter(case.problem.materials.keys()))
-    geom = StructuredGeometry.slab(
+    geom = Domain.slab(
         (0.0, 2.0), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(10)).mesh

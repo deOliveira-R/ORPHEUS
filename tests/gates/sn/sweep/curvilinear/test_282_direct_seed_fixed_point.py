@@ -33,7 +33,7 @@ import pytest
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -86,7 +86,7 @@ def _mixture(sig_t: float, sig_s: float, ng: int = 2) -> Mixture:
 
 def _operator(coord: CoordSystem, nx: int, *, sigma: float, ng: int = 2):
     """``A = L + C`` on a homogeneous curvilinear/slab mesh + its SNProblem."""
-    mesh = Mesher(StructuredGeometry.uniform_boundary(
+    mesh = Mesher(Domain.uniform_boundary(
         coord, (0.0, 4.0), (0,), 0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = (
@@ -260,7 +260,7 @@ def test_ciii_coarse_sphere_fixed_source_finite_positive():
     robustness gate (flux-shape layer), not a precision claim."""
     nx = 16
     mesh = Mesher(
-        StructuredGeometry.sphere((0.0, 8.0), (0,), outer=0),
+        Domain.sphere((0.0, 8.0), (0,), outer=0),
     ).partition(CellsByCount.uniform_width(nx)).mesh
     materials = {0: _mixture(1.0, 0.5, ng=2)}
     source = np.ones((Quadrature.gauss_legendre(8).n_ordinates, 2, nx))
@@ -283,7 +283,7 @@ def test_civ_pure_absorber_sphere_cold_solve_exact():
     so the cold solve IS the answer.  Pre-fix it NaN'd (the seed lag with
     no SI loop to mask it); post-fix the direct solve is a genuine
     single-pass exact inverse (C(i) < 1e-11, finite + positive)."""
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 4.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(4)).mesh
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(0.8, 0.0)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))

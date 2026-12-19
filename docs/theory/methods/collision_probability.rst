@@ -114,8 +114,9 @@ two layers:
 
 1. **Base geometry** --- :class:`~orpheus.mesh.structured.Mesh1D` stores cell edges,
    material IDs, and the coordinate system.  It computes volumes and
-   face areas via :meth:`~geometry.coord.CoordSystem.measure` and
-   :func:`~geometry.coord.compute_areas_1d`.
+   face areas via the orbit volume of its coordinate word,
+   :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.cell_measures` and
+   :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at`.
 
 2. **Augmented geometry** --- :class:`CPMesh` wraps a ``Mesh1D`` and adds
    the CP-specific kernel, :term:`quadrature`, and
@@ -357,7 +358,7 @@ The surface-to-region probability is:
    others.
 
 .. implements:: surface-to-region
-   :by: orpheus.geometry.coord.compute_areas_1d
+   :by: orpheus.geometry.orbit_volume.OrbitVolume.at
 
 .. implements:: surface-to-region
    :by: orpheus.derivations.continuous.flat_source_cp.geometry.FlatSourceCPGeometry.surface_area
@@ -366,7 +367,7 @@ The surface-to-region probability is:
    :by: orpheus.derivations.continuous.flat_source_cp.geometry.build_cp_matrix
 
 where :math:`S` is the cell surface area, accessed uniformly via
-``mesh.areas[-1]`` (:func:`~geometry.coord.compute_areas_1d`):
+``mesh.areas[-1]`` (:meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at`):
 
 .. list-table::
    :header-rows: 1
@@ -499,7 +500,7 @@ face and calls the table:
 .. code-block:: python
 
    # Declaration (where the method is known)
-   mesh = Mesher(StructuredGeometry.cylinder(..., outer=0)).partition(...).mesh
+   mesh = Mesher(Domain.cylinder(..., outer=0)).partition(...).mesh
    cp = CPMesh(mesh, boundary_conditions={0: WallCondition.white()})
 
    # Realization (in CPMesh.__init__, through Mesh1DMethodMesh)
@@ -545,7 +546,7 @@ hollow cylinder or sphere, raises
 :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` naming
 #513.  The table of what each method reads, and the measurement that the
 slab's left face is a mirror, are
-:ref:`structured-geometry-hollow-inner-law`.
+:ref:`hollow-inner-law`.
 
 .. plot::
    :caption: White-BC geometric series: a neutron born in region :math:`i` either collides within the cell (:math:`P_{ij}^{\text{cell}}`) or escapes, re-enters isotropically, and the chain repeats.  The infinite sum converges to :math:`P_{ij}^{\infty}`.
@@ -1655,11 +1656,11 @@ whatever law is declared there, so CP admits a slab only with a
 reflective left law, and any other left law raises
 ``NotImplementedError`` naming #513. The cell edge carries CP's outer
 law, white or vacuum.  The stack (fuel, cladding, coolant) is the one
-:meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.pwr_slab_half_cell`
+:meth:`~orpheus.geometry.domain.Domain.pwr_slab_half_cell`
 builds; that factory declares reflective laws on both faces (the
 infinite-lattice model), and CP's registry has no reflective outer
 law, so CP poses the same stack as
-``StructuredGeometry.from_thicknesses(coord=CoordSystem.CARTESIAN,
+``Domain.from_thicknesses(coord=CoordSystem.CARTESIAN,
 thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), boundaries=(BC.reflective,
 BC.white))``, meshed by a
 :class:`~orpheus.mesh.mesher.Mesher`; the Cartesian
@@ -1774,7 +1775,7 @@ area.  From area equivalence :math:`p^2 = \pi R_{\text{cell}}^2`:
 
    R_{\text{cell}} = \frac{p}{\sqrt{\pi}}
 
-Geometry built via :meth:`~orpheus.geometry.structured_geometry.StructuredGeometry.wigner_seitz_pin_cell`
+Geometry built via :meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`
 (``coord = CoordSystem.CYLINDRICAL``).
 
 .. plot::
@@ -2610,7 +2611,7 @@ The ``EqualVolume`` spacing rule
 (:class:`~orpheus.mesh.partition.EqualVolume`, which
 ``CellsByCount.uniform_volume(n)`` applies) creates equal-volume cells by
 stepping evenly in the coordinate system's measure coordinate
-:math:`T(r) = r^d` (:ref:`structured-geometry-mesh`); the edges are:
+:math:`T(r) = r^d` (:ref:`mesh-contract`); the edges are:
 
 **Cartesian:** :math:`x_k = x_0 + k(x_N - x_0)/N`.
 

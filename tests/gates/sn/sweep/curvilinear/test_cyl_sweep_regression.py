@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -128,7 +128,7 @@ class TestAzimuthalRedistribution:
         Failure means the ξ-weighted sum doesn't vanish, which would
         cause non-physical angular flux generation.
         """
-        mesh = Mesher(StructuredGeometry.cylinder(
+        mesh = Mesher(Domain.cylinder(
             (0.0, 1.0), (0,), outer=0,
         )).partition(CellsByCount.uniform_width(1)).mesh
         quad = Quadrature.folded_product(n_mu=4, n_phi=8)

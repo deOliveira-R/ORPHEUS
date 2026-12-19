@@ -1,7 +1,7 @@
 r"""The mesher lifts a geometry onto cells (P1 step 3b).
 
 ``Mesher(geometry).partition(rule | (rule_0, rule_1, ...)).mesh`` is the one
-call site that builds a mesh from a :class:`~orpheus.geometry.StructuredGeometry`
+call site that builds a mesh from a :class:`~orpheus.geometry.Domain`
 (the user's ruling of 2026-09-29). It applies an interval rule to every
 interval (or one rule per interval), concatenates the cells, gives each cell
 the material of its interval and each boundary face the geometry's role at
@@ -28,13 +28,17 @@ also serves ``test_partition.py`` and ``tests/gates/geometry/test_coord.py``.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import itertools
 import re
 
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from itertools import pairwise
+from orpheus.geometry.spatial_group import coord_of
+from tests._harness.faces import by_face
 from orpheus.mesh import (
     CellEdges,
     CellsByCount,
@@ -66,13 +70,13 @@ _CURVILINEAR = (_CYLINDER, _SPHERE)
 _TAG = 3  # the outer role: a tag, so that it differs from the inner role and from a deck
 
 
-def _geometry(coord: CoordSystem, breakpoints: tuple[float, ...]) -> StructuredGeometry:
+def _geometry(coord: CoordSystem, breakpoints: tuple[float, ...]) -> Domain:
     """Distinct materials (7, 3, 5, ...) so a lift that indexes by position
     rather than by interval is seen; distinct roles on the two faces."""
     mat_ids = (7, 3, 5, 1)[: len(breakpoints) - 1]
     if coord is _SLAB:
-        return StructuredGeometry.slab(breakpoints, mat_ids, left=MirrorDeck(), right=_TAG)
-    build = StructuredGeometry.cylinder if coord is _CYLINDER else StructuredGeometry.sphere
+        return Domain.slab(breakpoints, mat_ids, left=MirrorDeck(), right=_TAG)
+    build = Domain.cylinder if coord is _CYLINDER else Domain.sphere
     if breakpoints[0] > 0.0:
         return build(breakpoints, mat_ids, inner=1, outer=_TAG)
     return build(breakpoints, mat_ids, outer=_TAG)
@@ -126,21 +130,21 @@ class TestTheLift:
     def test_the_mesh_is_the_intervals_cells(self, rule, coord, body):
         g = _geometry(coord, _BODIES[body])
         mesh = Mesher(g).partition(rule).mesh
-        cells = [_rule_for(rule, k).cells(g, iv) for k, iv in enumerate(g.intervals)]
+        cells = [_rule_for(rule, k).cells(g, iv) for k, iv in enumerate(tuple(pairwise(g.one_axis_factor().breakpoints)))]
         counts = [len(v) for _, v in cells]
         np.testing.assert_array_equal(
             mesh.edges, np.concatenate([cells[0][0], *(e[1:] for e, _ in cells[1:])]),
         )
         np.testing.assert_array_equal(mesh.volumes, np.concatenate([v for _, v in cells]))
-        np.testing.assert_array_equal(mesh.mat_ids, np.repeat(g.mat_ids, counts))
-        assert mesh.coord is g.coord
+        np.testing.assert_array_equal(mesh.mat_ids, np.repeat(g.materials, counts))
+        assert mesh.coord is coord_of(g.quotient.by)
         # the geometry's roles, one per boundary point inner first, land on the
         # faces named by the inventory rule: xmin/xmax, or xmax alone on a
         # solid radial body (written here by hand, not read from face_inventory)
-        faces = (Face(0, -1), Face(0, +1)) if len(g.boundary_points) == 2 else (Face(0, +1),)
+        faces = (Face(0, -1), Face(0, +1)) if len(((g.box.lower if len(g.faces) == 2 else ()) + g.box.upper)) == 2 else (Face(0, +1),)
         assert tuple(mesh.face_roles) == faces
-        assert all(mesh.face_roles[f] == role for f, role in zip(faces, g.face_roles, strict=True))
-        assert mesh.boundary_points == g.boundary_points
+        assert all(mesh.face_roles[f] == role for f, role in zip(faces, roles_in_face_order(g), strict=True))
+        assert mesh.boundary_points == ((g.box.lower if len(g.faces) == 2 else ()) + g.box.upper)
 
     @pytest.mark.rests_on(f"{_HERE}::TestTheLift::test_the_mesh_is_the_intervals_cells")
     @pytest.mark.parametrize("body", _BODIES, ids=str)
@@ -154,13 +158,13 @@ class TestTheLift:
         of the mesher's grouping."""
         g = _geometry(coord, _BODIES[body])
         mesh = Mesher(g).partition(rule).mesh
-        r = np.asarray(g.breakpoints)
+        r = np.asarray(g.one_axis_factor().breakpoints)
         left, right = mesh.edges[:-1], mesh.edges[1:]
         contained = (r[None, :-1] <= left[:, None]) & (right[:, None] <= r[None, 1:])
         np.testing.assert_array_equal(contained.sum(axis=1), np.ones(mesh.N, dtype=int))
         owner = np.argmax(contained, axis=1)
-        np.testing.assert_array_equal(mesh.mat_ids, np.asarray(g.mat_ids)[owner])
-        counts = np.bincount(owner, minlength=len(g.intervals))
+        np.testing.assert_array_equal(mesh.mat_ids, np.asarray(g.materials)[owner])
+        counts = np.bincount(owner, minlength=len(tuple(pairwise(g.one_axis_factor().breakpoints))))
         offsets = np.concatenate([[0], np.cumsum(counts)])
         np.testing.assert_array_equal(mesh.edges[offsets], r)
 
@@ -230,11 +234,11 @@ class TestRefine:
 # The session's refusals
 # ─────────────────────────────────────────────────────────────────────
 
-_G = StructuredGeometry.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=0)
+_G = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=0)
 
 _SESSION_REFUSALS = [
-    ("not-a-geometry", lambda: Mesher(_G.breakpoints), TypeError,  # type: ignore[arg-type]  # a refusal input
-     "Mesher loads a StructuredGeometry"),
+    ("not-a-geometry", lambda: Mesher(_G.one_axis_factor().breakpoints), TypeError,  # type: ignore[arg-type]  # a refusal input
+     "Mesher loads a Domain"),
     ("mesh-before-partition", lambda: Mesher(_G).mesh, ValueError,
      "Mesher.mesh: partition the geometry first"),
     ("refine-before-partition", lambda: Mesher(_G).refine(2), ValueError,
@@ -258,7 +262,7 @@ class _ShiftedRule:
     def cells(self, geometry, interval):
         a, b = interval
         edges = np.array([a, 0.5 * (a + b), float(np.nextafter(b, a))])
-        return edges, geometry.measure(edges)
+        return edges, geometry.quotient.orbit_volume.cell_measures(edges)
 
     def __rmul__(self, factor):
         raise TypeError("a stub rule has no refinement")
@@ -270,7 +274,7 @@ class _GappedRule:
     def cells(self, geometry, interval):
         a, b = interval
         edges = np.array([float(np.nextafter(a, b)), 0.5 * (a + b), b])
-        return edges, geometry.measure(edges)
+        return edges, geometry.quotient.orbit_volume.cell_measures(edges)
 
     def __rmul__(self, factor):
         raise TypeError("a stub rule has no refinement")
@@ -445,12 +449,7 @@ _THREE_REGION_CELLS = (5, 7, 11)
 
 def _three_region_mesh(coord: CoordSystem) -> Mesh1D:
     """The three-region mesh, built the way production builds one."""
-    g = StructuredGeometry.from_thicknesses(
-        coord=coord,
-        thicknesses=_THREE_REGION_THICKNESS,
-        mat_ids=_THREE_REGION_MAT_IDS,
-        face_roles=(0, 0) if coord is _SLAB else (0,),
-    )
+    g = Domain.from_thicknesses(coord=coord, thicknesses=_THREE_REGION_THICKNESS, mat_ids=_THREE_REGION_MAT_IDS, roles=by_face((0, 0) if coord is _SLAB else (0,)))
     return Mesher(g).partition(tuple(
         CellsByCount.uniform_volume(n) for n in _THREE_REGION_CELLS
     )).mesh
@@ -458,12 +457,7 @@ def _three_region_mesh(coord: CoordSystem) -> Mesh1D:
 
 class TestMeshingAGeometry:
     def test_single_region_sphere_equal_volume(self):
-        g = StructuredGeometry(
-            coord=CoordSystem.SPHERICAL,
-            breakpoints=(0.0, 2.0),
-            mat_ids=(0,),
-            face_roles=(0,),
-        )
+        g = Domain.sphere((0.0, 2.0), (0,), outer=0)
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(8)).mesh
         assert mesh.N == 8
         assert mesh.coord == CoordSystem.SPHERICAL
@@ -476,12 +470,7 @@ class TestMeshingAGeometry:
         assert dict(mesh.face_roles) == {Face(0, +1): 0}
 
     def test_single_region_slab_uniform(self):
-        g = StructuredGeometry(
-            coord=CoordSystem.CARTESIAN,
-            breakpoints=(0.0, 4.0),
-            mat_ids=(0,),
-            face_roles=(0, MirrorDeck()),
-        )
+        g = Domain.slab((0.0, 4.0), (0,), left=0, right=MirrorDeck())
         mesh = Mesher(g).partition(CellsByCount.uniform_width(4)).mesh
         assert mesh.N == 4
         assert mesh.coord == CoordSystem.CARTESIAN
@@ -490,12 +479,7 @@ class TestMeshingAGeometry:
         assert dict(mesh.face_roles) == {Face(0, -1): 0, Face(0, +1): MirrorDeck()}
 
     def test_multi_region_slab(self):
-        g = StructuredGeometry.from_thicknesses(
-            coord=CoordSystem.CARTESIAN,
-            thicknesses=(0.5, 2.0, 0.5),
-            mat_ids=(1, 0, 1),
-            face_roles=(0, 0),
-        )
+        g = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 2.0, 0.5), mat_ids=(1, 0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
         mesh = Mesher(g).partition((
             CellsByCount.uniform_width(2),
             CellsByCount.uniform_width(4),
@@ -518,7 +502,7 @@ class TestMeshingAGeometry:
         each of the three regions the cell volumes are EXACTLY equal and
         sum to the closed-form annulus volume (ERR-020, multi-region).
         """
-        g = StructuredGeometry.wigner_seitz_pin_cell(
+        g = Domain.wigner_seitz_pin_cell(
             r_fuel=0.9, r_clad=1.1, pitch=3.6,
         )
         mesh = Mesher(g).partition((
@@ -546,24 +530,14 @@ class TestMeshingAGeometry:
     def test_length_mismatch_raises(self):
         """RE-POSED from the ``from_geometry`` count mismatch: a tuple of
         rules pairs one to one with the intervals."""
-        g = StructuredGeometry.from_thicknesses(
-            coord=CoordSystem.CARTESIAN,
-            thicknesses=(1.0, 1.0),
-            mat_ids=(0, 1),
-            face_roles=(0, 0),
-        )
+        g = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 1.0), mat_ids=(0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
         with pytest.raises(ValueError, match=r"1 rule\(s\) for 2 interval\(s\)"):
             Mesher(g).partition((CellsByCount.uniform_volume(4),))
 
     def test_the_first_breakpoint_is_the_origin(self):
         """RE-POSED from ``test_origin_offset``: ``origin=`` retired, since
         the geometry's first breakpoint states where the mesh starts."""
-        g = StructuredGeometry(
-            coord=CoordSystem.CARTESIAN,
-            breakpoints=(5.0, 7.0),
-            mat_ids=(0,),
-            face_roles=(0, 0),
-        )
+        g = Domain.slab((5.0, 7.0), (0,), left=0, right=0)
         mesh = Mesher(g).partition(CellsByCount.uniform_width(2)).mesh
         np.testing.assert_allclose(mesh.edges, [5.0, 6.0, 7.0])
 
@@ -571,12 +545,7 @@ class TestMeshingAGeometry:
     def test_a_hollow_body_propagates_its_inner_role(self, coord):
         """The two roles of a hollow body are its two face roles, inner
         first (both tags: no radial face is a deck), and the mesh starts at the inner radius."""
-        g = StructuredGeometry(
-            coord=coord,
-            breakpoints=(0.5, 2.0),
-            mat_ids=(0,),
-            face_roles=(1, 0),
-        )
+        g = Domain.interval(coord, (0.5, 2.0), (0,), by_face((1, 0)))
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(4)).mesh
         assert mesh.edges[0] == 0.5
         assert mesh.edges[-1] == 2.0
@@ -586,12 +555,7 @@ class TestMeshingAGeometry:
     @pytest.mark.catches("ERR-020")
     def test_equal_volume_cylindrical_invariant(self):
         """Equal-volume cells in a cylindrical zone are bit-identical."""
-        g = StructuredGeometry(
-            coord=CoordSystem.CYLINDRICAL,
-            breakpoints=(0.0, 2.0),
-            mat_ids=(0,),
-            face_roles=(0,),
-        )
+        g = Domain.cylinder((0.0, 2.0), (0,), outer=0)
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(10)).mesh
         # All cells exactly equal volume — no ULP drift.
         assert np.all(mesh.volumes == mesh.volumes[0])
@@ -601,12 +565,7 @@ class TestMeshingAGeometry:
 
     @pytest.mark.catches("ERR-020")
     def test_equal_volume_spherical_invariant(self):
-        g = StructuredGeometry(
-            coord=CoordSystem.SPHERICAL,
-            breakpoints=(0.0, 3.0),
-            mat_ids=(0,),
-            face_roles=(0,),
-        )
+        g = Domain.sphere((0.0, 3.0), (0,), outer=0)
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(12)).mesh
         assert np.all(mesh.volumes == mesh.volumes[0])
         expected_total = (4.0 / 3.0) * np.pi * 3.0 ** 3
@@ -687,3 +646,14 @@ class TestMeshingAGeometry:
                 ),
             )
             start += n
+
+
+def test_the_mesher_refuses_a_domain_that_is_not_cut_along_one_axis() -> None:
+    """A 1-D domain cut by a radial level and a plane cell are refused by the mesher at construction, naming the one axis.
+
+    Mutation: the mesher's check removed (the radial level then fails later, in ``partition``, with another message)."""
+    from tests._harness import foreign_domains as foreign
+
+    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes(), foreign.plane_cell_of_mirrors(), foreign.plane_cell_cut_along_one_axis()):
+        with pytest.raises(ValueError, match=r"Mesher: .*one axis"):
+            Mesher(domain)

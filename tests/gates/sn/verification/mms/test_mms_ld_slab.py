@@ -169,7 +169,7 @@ def test_ld_two_paths_scan_equals_dag_oracle() -> None:
     a non-flat random per-ordinate source.  One sweep each, on a fresh boundary
     (the sweep mutates it in place).
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
@@ -179,7 +179,7 @@ def test_ld_two_paths_scan_equals_dag_oracle() -> None:
     materials = {0: _make_2g_asymmetric_mixture(
         np.array([1.0, 1.5]), np.array([[0.3, 0.2], [0.0, 0.6]]),
     )}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, 5.0), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(8)
@@ -227,14 +227,14 @@ def test_ld_curvilinear_solve_fails_fast() -> None:
     predicate (a *value* signal — P4.9a: the assembled ``angular_denom_term``
     non-neutral) instead of a path that merely happened to reach it.
     """
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
 
     nx = 8
     materials = {0: _make_1g_mixture(1.0, 0.5)}
-    sphere = Mesher(StructuredGeometry.sphere(
+    sphere = Mesher(Domain.sphere(
         (0.0, 1.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(8)
@@ -326,13 +326,13 @@ def test_ld_thick_diffusive_limit() -> None:
     Σ_s^T·φ̂ couples groups; a 1G-only gate is a degeneracy guard failure).
     """
     from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
 
     nx, length, sigma_t, c = 4, 1.0, 40.0, 0.99   # σ_t·h = 10/cell (thick), c→1
     materials = {0: _make_1g_mixture(sigma_t, c * sigma_t)}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(8)
@@ -377,7 +377,7 @@ def test_ld_thick_diffusive_limit_2g() -> None:
     the 1G gate (the `vv-principles` 1-group-degeneracy rule / H1; #240 D5b-S3 GATE 5).
     """
     from orpheus.derivations.continuous.mms.sn import _make_2g_asymmetric_mixture
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.numerics.quadrature import Quadrature
 
@@ -386,7 +386,7 @@ def test_ld_thick_diffusive_limit_2g() -> None:
     sig_t = np.array([40.0, 40.0])
     sig_s = np.array([[30.0, 9.6], [0.0, 39.6]])   # c≈0.99 each group, asym
     materials = {0: _make_2g_asymmetric_mixture(sig_t, sig_s)}
-    mesh = Mesher(StructuredGeometry.slab(
+    mesh = Mesher(Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(8)

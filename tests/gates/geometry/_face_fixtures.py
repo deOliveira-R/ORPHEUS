@@ -15,9 +15,11 @@ mesh rows that assert the mesh agrees with it: geometry owns it, so ``tests/gate
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 from typing import Any
 
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.spatial_group import coord_of
 from orpheus.geometry.colouring import colouring_symmetry
 from orpheus.geometry.face import Face
 
@@ -32,15 +34,17 @@ FIRST_AXIS = {
 }
 
 
-def slab_geometry(breakpoints: tuple[float, ...], ids: tuple[int, ...], low: object, high: object) -> StructuredGeometry:
-    return StructuredGeometry.slab(breakpoints, ids, left=low, right=high)  # type: ignore[arg-type]
+def slab_geometry(breakpoints: tuple[float, ...], ids: tuple[int, ...], low: object, high: object) -> Domain:
+    return Domain.slab(breakpoints, ids, left=low, right=high)  # type: ignore[arg-type]
 
 
-def reference_group(geometry: StructuredGeometry) -> Any:
-    """The expected group, by a direct call on the geometry's raw data (no mesh anywhere on this route)."""
+def reference_group(geometry: Domain) -> Any:
+    """The expected group, by a direct call on the geometry's raw data (no mesh anywhere on this route): the retired
+    the symmetry of the retired one-axis geometry class, whose body this is."""
+    breakpoints = geometry.one_axis_factor().breakpoints
+    roles = roles_in_face_order(geometry)
     return colouring_symmetry(
-        _CART, (geometry.breakpoints[0], geometry.breakpoints[-1]), geometry.breakpoints, geometry.mat_ids,
-        geometry.face_roles[0], geometry.face_roles[1],
+        coord_of(geometry.quotient.by), (breakpoints[0], breakpoints[-1]), breakpoints, geometry.materials, roles[0], roles[-1],
     )
 
 

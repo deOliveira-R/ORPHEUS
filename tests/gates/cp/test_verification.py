@@ -22,7 +22,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, MirrorDeck, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain, MirrorDeck
+from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from orpheus.transport.boundary_conditions import WallCondition
 
@@ -135,7 +136,7 @@ def _make_mixture_with_upscatter(ng_key: str = "2g") -> Mixture:
 
 def _slab_mesh_homogeneous(thickness: float, mat_id: int = 0) -> Mesh1D:
     """Single-region, single-cell slab mesh: a mirror on the left (CP's kernel), white on the right."""
-    geometry = StructuredGeometry.slab(
+    geometry = Domain.slab(
         (0.0, thickness), (mat_id,), left=MirrorDeck(), right=0,
     )
     return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
@@ -148,12 +149,9 @@ def _slab_mesh_2region(t1: float, t2: float) -> Mesh1D:
     ).mesh
 
 
-def _slab_geometry(thicknesses, mat_ids) -> StructuredGeometry:
+def _slab_geometry(thicknesses, mat_ids) -> Domain:
     """The slab stacked from ``thicknesses``: a mirror on the left (CP's kernel), white on the right."""
-    return StructuredGeometry.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=thicknesses,
-        mat_ids=mat_ids, face_roles=(MirrorDeck(), 0),
-    )
+    return Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=thicknesses, mat_ids=mat_ids, roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
 
 
 def _case_mesh(case) -> Mesh1D:
@@ -162,7 +160,7 @@ def _case_mesh(case) -> Mesh1D:
     if case.geometry == "slab":
         geometry = _slab_geometry(gp["thicknesses"], gp["mat_ids"])
     else:
-        geometry = StructuredGeometry.cylinder(
+        geometry = Domain.cylinder(
             (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
         )
     return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh

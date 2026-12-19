@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -78,7 +78,7 @@ class TestC2ComparativeKeffOrder:
         mats = _contrast_materials(eps)
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         # One material per cell: every edge is a material interface.
-        fine = Mesher(StructuredGeometry.slab(
+        fine = Mesher(Domain.slab(
             self._EDGES16, self._MAT16, left=0, right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(1)).mesh
         fwd = solve_sn(mats, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
@@ -87,7 +87,7 @@ class TestC2ComparativeKeffOrder:
         assert k_fine is not None
 
         P = 2
-        coarse = Mesher(StructuredGeometry.slab(
+        coarse = Mesher(Domain.slab(
             (0.0, 4.0), (0,), left=0, right=MirrorDeck(),
         )).partition(CellsByCount.uniform_width(P)).mesh
         gaps = {}
@@ -97,7 +97,7 @@ class TestC2ComparativeKeffOrder:
         ):
             # SAME-MESH replacement: the fine geometry, region-constant XS. The
             # coarse cells are the material intervals, each holding its fine cells.
-            replaced = Mesher(StructuredGeometry.slab(
+            replaced = Mesher(Domain.slab(
                 coarse.edges, range(P), left=0, right=MirrorDeck(),
             )).partition(CellsByCount.uniform_width((self._EDGES16.size - 1) // P)).mesh
             k = solve_sn(dict(mm.materials), replaced, quad,

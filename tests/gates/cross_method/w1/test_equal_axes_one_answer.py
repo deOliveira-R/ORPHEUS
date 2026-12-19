@@ -61,15 +61,15 @@ def _axes(q):
 
 def _problem(rule: str):
     """The mesh and the reduced operator a rule is posed on: the sphere for the two single-level rules, the cylinder for the folded product."""
-    from orpheus.geometry import StructuredGeometry
+    from orpheus.geometry import Domain
     from orpheus.mesh import CellsByCount, Mesher
     from orpheus.sn.mesh.reduced_operator import cylindrical_streaming, spherical_streaming
 
     q = _rules()[rule]()
     if not rule.startswith("folded"):
-        mesh = Mesher(StructuredGeometry.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
         return q, mesh, spherical_streaming(mesh, q)
-    mesh = Mesher(StructuredGeometry.cylinder((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = Mesher(Domain.cylinder((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
     return q, mesh, cylindrical_streaming(mesh, q)
 
 

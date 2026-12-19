@@ -20,7 +20,7 @@ Orbit spaces, lines and chords — the geometric kernel of a 1-D geometry
       concept: orbit space of a 1-D coordinate system, line, chord, exact level of a line's image, measure density, oriented lines as a G-space, line quotient and its fibre over a direction, line measure, Cauchy's law
       role: "the spatial geometry a 1-D problem keeps: the coordinate c of a coordinate system as the orbit coordinate of R^3 modulo its symmetry group G_c, the density of its one measure (the area of a level set), oriented lines in Plücker coordinates, the chord of a line through the level sets of c solved once in the orbit space, every half-chord formed from the image's exact level, point location, the oriented lines as a G-space of their own and their orbit space as a bundle over the directions whose fibre over a direction is an orbit space of the impact plane, the invariant measure on lines read off that fibre and gated by Cauchy's law; the references' own closed forms of the directions at a point and of the line box"
       code: [orpheus.geometry.manifold, orpheus.geometry.symmetry, orpheus.geometry.spatial_group, orpheus.geometry.orbit_volume, orpheus.geometry.line, orpheus.geometry.chord, orpheus.geometry.coord, orpheus.derivations.common.body_forms]
-      depends_on: [structured_geometry, manifolds]
+      depends_on: [domain, manifolds]
       related: [collision_probability, boundary_conditions, characteristic]
 
 
@@ -47,9 +47,8 @@ Key facts
 - **The measure has one density, and it is the area of a level set.**
   The orbit volume :attr:`FlatQuotient.orbit_volume
   <orpheus.geometry.manifold.FlatQuotient.orbit_volume>` and
-  :meth:`CoordSystem.measure_density
-  <orpheus.geometry.coord.CoordSystem.measure_density>` both read the
-  derivative of the one definition, :math:`c_d\,d\,r^{d-1}`
+  the references' ``BodyForms.measure_density`` read the
+  area of the level set, :math:`c_d\,d\,r^{d-1}`
   (:eq:`geometry-measure-density`): :math:`1`, :math:`2\pi r` and
   :math:`4\pi r^2`. Because the orbit coordinate has unit gradient, the
   coarea formula makes the same number the area of the level set
@@ -235,9 +234,8 @@ census).
   :func:`~orpheus.geometry.spatial_group.group_of` names the group of a
   coordinate word, and the orbit volume is
   :class:`~orpheus.geometry.orbit_volume.OrbitVolume`. The density of the
-  measure is also :meth:`CoordSystem.measure_density
-  <orpheus.geometry.coord.CoordSystem.measure_density>` in
-  :mod:`orpheus.geometry.coord`, beside the measure it differentiates.
+  measure is the orbit volume's own, :meth:`OrbitVolume.at
+  <orpheus.geometry.orbit_volume.OrbitVolume.at>`, the closed-form area of the level set; the derivative of the measure coordinate is its derivation.
 - :mod:`orpheus.geometry.line` holds :class:`~orpheus.geometry.line.Line`.
 - :mod:`orpheus.geometry.chord` holds
   :class:`~orpheus.geometry.chord.ConcentricPartition` (the level sets
@@ -262,8 +260,8 @@ census).
   production's numerics (:ref:`chart-and-chord-directions`).
 
 **Relation to the shape of a 1-D problem.** A
-:class:`~orpheus.geometry.structured_geometry.StructuredGeometry`
-(:ref:`structured-geometry-value`) is a coordinate system, breakpoints,
+:class:`~orpheus.geometry.domain.Domain`
+(:ref:`domain-one-axis`) is a coordinate system, breakpoints,
 materials and boundary laws.
 :meth:`ConcentricPartition.of <orpheus.geometry.chord.ConcentricPartition.of>`
 reads the first two only, ``of(geometry.coord, geometry.breakpoints)``:
@@ -274,7 +272,7 @@ position; the partition is posed in space by a
 :class:`~orpheus.geometry.transformation.RigidMotion` from its canonical
 frame, the identity by default (the user's ruling of 2026-10-05). The
 canonical frame is the one the angular chart already declares
-(:ref:`structured-geometry-angular-chart`): the slab's normal is
+(:ref:`mesh-free-angular-chart`): the slab's normal is
 :math:`\hat e_x`, the cylinder's axis :math:`\hat e_z`, the sphere's
 centre the origin.
 
@@ -564,7 +562,7 @@ The measure is :meth:`CoordSystem.measure
 :math:`m_j = c_d\,(r_{j+1}^d - r_j^d)` with
 :math:`(c_d, d) = (1, 1), (\pi, 2), (\tfrac43\pi, 3)`, a slab's length per
 unit transverse area, a cylinder's area per unit height, a sphere's volume
-(:ref:`structured-geometry-one-measure`). The orbit space reads the same
+(:ref:`mesh-contract-one-measure`). The orbit space reads the same
 measure coordinate: ``orbit_volume.cell_measures`` is
 :math:`c\,(T(b) - T(a))` with :math:`T = r^d` from
 :class:`~orpheus.geometry.coord.MeasureCoordinate` and the constant
@@ -600,14 +598,13 @@ is also the area of the level set at :math:`r`:
    \end{cases}
 
 .. implements:: geometry-measure-density
-   :by: orpheus.geometry.coord.CoordSystem.measure_density
+   :by: orpheus.geometry.orbit_volume.OrbitVolume.at
 
-   **Implemented by** ``CoordSystem.measure_density``, which returns
-   :math:`c_d\,T'(r)` with :math:`T'` from
-   ``MeasureCoordinate.derivative``; the orbit space's ``OrbitVolume.at``
-   returns :math:`c\,T'(r)` with the group's constant, equal to it bit for
-   bit on the three rows; the references' ``BodyForms.measure_density``
-   delegates to ``CoordSystem.measure_density``.
+   **Implemented by** ``OrbitVolume.at``, which returns the closed-form area
+   :math:`(|W|/2)\,S_{p-1}\,r^{p-1}` of the orbit; the references'
+   ``BodyForms.measure_density`` forms :math:`c\,T'(r)` from the derivative
+   of the measure coordinate (``MeasureCoordinate.derivative``), allclose to it
+   on the three rows (and bitwise off the sphere).
 
 .. implements:: geometry-measure-density
    :by: orpheus.geometry.coord.MeasureCoordinate.derivative
@@ -641,11 +638,10 @@ one number agree only by construction, so the third rung's ruling of the
 same day (the plan's ledger, "on P1 step (b)'s third rung", Q4) moved the
 density to the kernel, as the derivative of the measure and not as a
 second formula, and retired the basis's own ``PanelBasis.volume_density``
-onto it. A third spelling stands in production:
-``orpheus.geometry.coord.compute_areas_1d``, the face areas of a 1-D
-mesh. Retiring it onto this verb moves bits on the sphere in production
-S\ :sub:`N`, so it is filed separately, `#584
-<https://github.com/deOliveira-R/ORPHEUS/issues/584>`_.
+onto it. A third spelling stood in production, ``compute_areas_1d``, the face
+areas of a 1-D mesh; it retired onto the orbit volume's closed-form
+density, which equals it bit for bit on the 316 captured entries (`#584
+<https://github.com/deOliveira-R/ORPHEUS/issues/584>`_).
 
 **The gates.** ``tests/gates/geometry/test_measure_density.py``:
 ``test_the_measure_density_is_each_charts_level_set_area`` compares the
@@ -4018,11 +4014,9 @@ deleted. The Monte Carlo distance to boundary is #534.
   (:ref:`chart-and-chord-directions`); a production reading at a point
   would read the point-isotropy and the direction quotient, and the
   barycentre lift of :math:`S^2/D_{1h}` is not a right inverse (#581);
-- a third spelling of the measure density in production,
-  ``compute_areas_1d``, whose retirement onto
-  :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`
-  moves bits on the sphere in S\ :sub:`N`
-  (`#584 <https://github.com/deOliveira-R/ORPHEUS/issues/584>`_,
+- the third spelling of the measure density in production,
+  ``compute_areas_1d``, retired onto the orbit volume's density with no
+  bit moved (`#584 <https://github.com/deOliveira-R/ORPHEUS/issues/584>`_,
   :ref:`chart-and-chord-measure-density`).
 
 **A limit at extreme radii (#582).** The chord's half-chord
@@ -4463,7 +4457,7 @@ Development history
      - Two verbs for the characteristic reference's third rung, each by
        ruling ("Q2: the line domain is a kernel verb on Chart"; "Q4: the
        volume density moves to the kernel"):
-       :meth:`CoordSystem.measure_density <orpheus.geometry.coord.CoordSystem.measure_density>`,
+       ``CoordSystem.measure_density`` (since retired onto :meth:`OrbitVolume.at <orpheus.geometry.orbit_volume.OrbitVolume.at>`),
        the derivative of the one measure and the area of a level set, onto
        which the reference's ``PanelBasis.volume_density`` retired; and
        ``Chart.line_domain``,
@@ -4472,7 +4466,7 @@ Development history
        polar angle (the user's ruling of 2026-10-06, after the axial
        cosine's square-root end cost the escape probability
        :math:`5.4 \times 10^{-4}` at 8 points). The production twin
-       ``compute_areas_1d`` is #584.
+       ``compute_areas_1d`` was #584 and has retired.
      - ``71a207fa``
      - #405, #584
    * - 2026-10-08

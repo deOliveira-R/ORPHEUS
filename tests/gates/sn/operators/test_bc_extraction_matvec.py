@@ -121,7 +121,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, StructuredGeometry
+from orpheus.geometry import CoordSystem, Domain
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -189,14 +189,14 @@ def _build_sn_mesh(
     cart_role = {"vacuum": 0, "reflective": MirrorDeck()}[bc]
     curved_role = {"vacuum": 0, "reflective": 1}[bc]
     if geometry == "SLB":
-        geom = StructuredGeometry.slab((0.0, 2.0), (0,), left=cart_role, right=cart_role)
+        geom = Domain.slab((0.0, 2.0), (0,), left=cart_role, right=cart_role)
         quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     elif geometry == "SPH":
         # r=0 is the pole (regularity, not a boundary): no law there.
-        geom = StructuredGeometry.sphere((0.0, 2.0), (0,), outer=curved_role)
+        geom = Domain.sphere((0.0, 2.0), (0,), outer=curved_role)
         quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     elif geometry == "CYL":
-        geom = StructuredGeometry.cylinder(
+        geom = Domain.cylinder(
             (0.01, 2.0), (0,), inner=1, outer=curved_role,
         )
         quad = Quadrature.folded_product(n_mu=n_ord, n_phi=2 * n_ord)

@@ -48,7 +48,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.geometry.transformation import mirror_motion
 from orpheus.sn.problem import SNProblem
@@ -105,7 +105,7 @@ def _make_spherical_sn_mesh(
         quad = Quadrature.gauss_legendre(8)
     else:
         raise ValueError(quad_name)
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, R), (0,), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     problem = SNProblem(mesh, quad, placeholder_materials(), angular_closure=pole_closure, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -129,7 +129,7 @@ def _make_cylindrical_sn_mesh(
         quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     else:
         raise ValueError(quad_name)
-    mesh = Mesher(StructuredGeometry.cylinder(
+    mesh = Mesher(Domain.cylinder(
         (0.0, R), (0,), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     problem = SNProblem(mesh, quad, placeholder_materials(), angular_closure=pole_closure, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -574,7 +574,7 @@ def test_bc_trace_contract_respected_by_matvec_vacuum_sphere():
     are zero at zero input (linearity guard on the composite carrier).
     """
     nx = 6
-    mesh = Mesher(StructuredGeometry.sphere(
+    mesh = Mesher(Domain.sphere(
         (0.0, 1.0), (0,), outer=0,
     )).partition(CellsByCount.uniform_width(nx)).mesh
     quad = Quadrature.gauss_legendre(4)

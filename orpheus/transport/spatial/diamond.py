@@ -71,7 +71,7 @@ error class this file has already paid for (theory-page record:
   §5.3 (Diamond Difference, weighted-DD, Step, Linear Discontinuous;
   the negative-flux failure mode).  ⚠ §4.5 does **not** prescribe the
   retired :math:`[\tfrac12, 1]` clamp — that mis-citation is recorded at
-  ``docs/theory/foundations/structured_geometry.rst
+  ``docs/theory/foundations/connection_coefficients.rst
   §sn-tau-absorber-retirement``.
 
 See also

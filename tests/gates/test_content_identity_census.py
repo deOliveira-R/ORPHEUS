@@ -21,6 +21,7 @@ classes, not the modules it visited, so no row here asserts the roster's members
 
 from __future__ import annotations
 
+import dataclasses
 import enum
 import importlib
 import inspect
@@ -368,7 +369,8 @@ _PIN_AFTER_5B = "PIN-AFTER-5B"
 # each old pin byte for byte (the tag alone reproduces 11 of the 14; the commit body lists old -> new).
 _PINNED: dict[str, str] = {
     "mixture A 2g": "905ce741c85384eefb289905ea4dbd8591499002889a16b1e481e73992d845e6",
-    "hollow sphere, three intervals": "42c18f89853f810317774beeb060bc4ddc7186bfcaa8c843c062e3a39fcdb2d9",
+    # Re-pinned: the geometry is a ``Domain``, the value of ``tests._harness.hand_encoding`` (G7j), never taken from the built object.
+    "hollow sphere, three intervals": "123f338e49f6566ac414149528ad7881e0d5dd2a07273c1d7a688348ab298bf4",
     "materials of two mixtures": "3ae54bab38bf8af73ec713740aa69963d2b86aa73ae8b489b6e63b0eae6f34e6",
 }
 
@@ -376,13 +378,11 @@ _PINNED: dict[str, str] = {
 def _fingerprint_values() -> dict[str, object]:
     from orpheus.data.materials import Materials
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import CoordSystem, StructuredGeometry
+    from orpheus.geometry import CoordSystem, Domain
 
     return {
         "mixture A 2g": get_mixture("A", "2g"),
-        "hollow sphere, three intervals": StructuredGeometry(
-            coord=CoordSystem.SPHERICAL, breakpoints=(0.25, 0.5, 1.0, 2.0), mat_ids=(0, 1, 0),
-            face_roles=(1, 0)),
+        "hollow sphere, three intervals": Domain.sphere((0.25, 0.5, 1.0, 2.0), (0, 1, 0), outer=0, inner=1),
         "materials of two mixtures": Materials({0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}),
     }
 
@@ -401,3 +401,40 @@ def test_s5_7_the_production_digest_bytes_are_recorded() -> None:
             f"{name}: the digest bytes moved ({got[name]} != {pin}): every cache key of P3 "
             f"is invalidated; re-pin only with the reason",
         )
+
+
+@pytest.mark.rests_on(_HERE + "::test_s5_7_the_production_digest_bytes_are_recorded")
+def test_g7j_the_recorded_geometry_digest_is_its_hand_encoding() -> None:
+    """G7j. The recorded digests are the digests of a canonical encoding written by hand in ``tests/_harness/hand_encoding.py`` (the module
+    docstring of ``values/content.py`` read a second time), not values copied from the built objects. The hand encoder is first shown to
+    reproduce a recorded digest (the mixture), so that its agreement on the geometry carries information.
+    Mutation: put a wrong literal in ``_PINNED``; this row and ``test_s5_7`` redden."""
+    from tests._harness.hand_encoding import hand_digest
+
+    values = _fingerprint_values()
+    require(hand_digest(values["mixture A 2g"]) == _PINNED["mixture A 2g"], "control: the hand encoder reproduces a record")
+    require(hand_digest(values["hollow sphere, three intervals"]) == _PINNED["hollow sphere, three intervals"], "the geometry's recorded digest is not its hand encoding")
+
+
+@dataclasses.dataclass(frozen=True)
+class _WithProvenance:
+    """A frozen value whose ``note`` is declared ``compare=False``: provenance, not content."""
+
+    value: float
+    note: str = dataclasses.field(default="", compare=False)
+
+
+@pytest.mark.rests_on(_HERE + "::test_g7j_the_recorded_geometry_digest_is_its_hand_encoding")
+def test_g7j_each_branch_of_the_hand_encoder_has_a_witness() -> None:
+    """The recorded literals' fixtures do not reach two branches of the hand encoder; these witnesses do, each against production's digest.
+    A ``compare=False`` field is no content, and ``-0.0`` is the stored ``+0.0`` (a scalar and an array entry).
+    Mutation: drop the ``f.compare`` filter of the dataclass branch (the first row reddens); drop the ``+ 0.0`` of ``_real`` or of the array
+    branch (the second and third rows redden)."""
+    from tests._harness.hand_encoding import hand_digest
+
+    one, other = _WithProvenance(1.0, "first"), _WithProvenance(1.0, "second")
+    require(content_digest(one) == content_digest(other), "control: production's digest ignores a compare=False field")
+    require(hand_digest(one) == hand_digest(other), "a compare=False field entered the hand encoding")
+    require(hand_digest(-0.0) == hand_digest(0.0) == content_digest(-0.0).hex(), "a scalar -0.0 is not the stored +0.0")
+    negative, positive = np.array([-0.0, 1.0]), np.array([0.0, 1.0])
+    require(hand_digest(negative) == hand_digest(positive) == content_digest(negative).hex(), "an array entry -0.0 is not the stored +0.0")

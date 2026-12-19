@@ -57,7 +57,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import StructuredGeometry
+from orpheus.geometry import Domain
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -125,7 +125,7 @@ def _build_sphere(nx: int, ng: int, sigma: float):
     adjoint-structure claims here are geometry/algebra facts, insensitive to the
     specific σ values.
     """
-    geom = StructuredGeometry.sphere((0.0, 4.0), (0,), outer=0)
+    geom = Domain.sphere((0.0, 4.0), (0,), outer=0)
     mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(sigma, 0.4 * sigma, ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from orpheus.derivations import get
-from orpheus.mc.solver import MCParams, ConcentricPinCell, SlabPinCell, solve_monte_carlo
+from orpheus.mc.solver import MCParams, solve_monte_carlo, concentric_pin_cell, slab_pin_cell
 
 pytestmark = [pytest.mark.l1, pytest.mark.verifies(
     "free-flight",
@@ -45,7 +45,7 @@ def test_mc_zscore(case_name, n_active):
     mix = next(iter(case.materials.values()))
 
     # Homogeneous: single material everywhere
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=n_active,
         seed=42, geometry=geom,
@@ -72,7 +72,7 @@ def test_mc_high_stats(case_name):
     case = get(case_name)
     mix = next(iter(case.materials.values()))
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=500, n_inactive=100, n_active=2000,
         seed=42, geometry=geom,
@@ -97,7 +97,7 @@ def test_mc_high_stats_2g():
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=200, n_inactive=50, n_active=500,
         seed=42, geometry=geom,
@@ -116,7 +116,7 @@ def test_mc_high_stats_2g():
 # ═══════════════════════════════════════════════════════════════════════
 
 def _build_heterogeneous_geom(case):
-    """Build ConcentricPinCell geometry from verification case.
+    """Build the concentric pin cell geometry from verification case.
 
     The pitch is the side length of the square unit cell that has the
     same area as the Wigner-Seitz circle: pitch = r_cell * sqrt(pi).
@@ -126,7 +126,7 @@ def _build_heterogeneous_geom(case):
     mat_ids = gp["mat_ids"]
     r_cell = radii[-1]
     pitch = r_cell * np.sqrt(np.pi)
-    return ConcentricPinCell(radii=radii, mat_ids=mat_ids, pitch=pitch)
+    return concentric_pin_cell(radii[:-1], mat_ids, pitch)
 
 
 @pytest.mark.slow
@@ -214,7 +214,7 @@ def test_mc_weight_ratio_consistency():
     case = get("mc_cyl1D_2eg_1rg")
     mix = next(iter(case.materials.values()))
 
-    geom = SlabPinCell(boundaries=[], mat_ids=[0], pitch=3.6)
+    geom = slab_pin_cell([], [0], 3.6)
     params = MCParams(
         n_neutrons=200, n_inactive=30, n_active=200,
         seed=42, geometry=geom,
