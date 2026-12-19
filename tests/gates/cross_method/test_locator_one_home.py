@@ -236,7 +236,8 @@ def test_a_material_list_that_does_not_match_the_partition_is_refused_at_constru
     """The partition's count is known at construction, so a ``mat_ids`` list of another length is a ``ValueError`` there, not an
     ``IndexError`` in the middle of a random walk, and a pin cell given a radius for every annulus (``len(radii) == len(mat_ids)``, the
     retired convention) or too few materials does not silently lose its outer material (the interfaces are one fewer than the materials).
-    Named red input (X1): ``concentric_pin_cell([0.9, 1.1], [2, 1], 3.6)`` read material 1 at ``(1.5, 1.5)`` where the base read 0.
+    Named red input (X1), as measured when the gate landed: the retired class ``ConcentricPinCell(radii=[0.9, 1.1], mat_ids=[2, 1, 0],
+    pitch=3.6)`` constructed before the refusal and read material 1 at ``(1.5, 1.5)`` where the base read 0.
     Mutation for the reviewers: delete a ``len`` comparison of ``__post_init__``; its row reddens.
     """
     import orpheus.mc.solver as solver
