@@ -520,7 +520,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         each of its four faces. :meth:`periodic_pitch` answers whether the box is the square :math:`[0, p]^2`."""
         if regions.box.dimension != 2:
             raise ValueError(f"Domain.periodic_cell: a periodic cell is a box of the plane, got a box of dimension {regions.box.dimension}")
-        roles = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
+        roles: FrozenMapping[Face, FaceRole] = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
         return cls(_plane(), regions, tuple(mat_ids), roles)
 
 
