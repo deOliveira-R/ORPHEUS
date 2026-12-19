@@ -22,6 +22,7 @@ from orpheus.geometry.deck import TranslationDeck
 from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
 from orpheus.mc import solver as mc
+from orpheus.values.content import FrozenMapping
 from tests._harness import foreign_domains as foreign
 
 pytestmark = pytest.mark.foundation
@@ -94,3 +95,15 @@ def test_a_concentric_pin_cell_refuses_radii_that_do_not_grow_from_zero() -> Non
         with pytest.raises(ValueError, match="strictly increasing"):
             mc.concentric_pin_cell(radii, (0, 1, 2), foreign.PITCH)
     assert mc.concentric_pin_cell((0.5, 1.0, 2.0), (0, 1, 2), foreign.PITCH).regions.count == 3
+
+
+def test_the_cylinder_quotient_cannot_carry_a_translation_on_every_face() -> None:
+    """The quotient clause of ``periodic_pitch`` is implied by its role clause: a translation does not normalise the Weyl group of the (r, z)
+    orbit space, so no domain of it carries translations on all its faces and the cylinder is refused by its tags (the mutation that removes the
+    quotient clause alone is an equivalent mutant, and this row is the proof). Mutation: the deck admission accepts a translation on a curved face."""
+    from orpheus.geometry.deck import DeckError
+
+    roles = {Face(0, 1): TranslationDeck(), Face(1, -1): TranslationDeck(), Face(1, 1): TranslationDeck()}
+    rz = foreign.rz_cylinder_cell()
+    with pytest.raises(DeckError, match="does not normalise the Weyl group"):
+        Domain(rz.quotient, rz.regions, rz.materials, FrozenMapping(roles))

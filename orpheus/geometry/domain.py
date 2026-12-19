@@ -105,6 +105,11 @@ def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
     return RealSpace(3).quotient(group_of(coord, dimension))
 
 
+def _plane() -> FlatQuotient:
+    """The orbit space of the Cartesian plane, the one a periodic cell lives in."""
+    return orbit_space_of(CoordSystem.CARTESIAN, 2)
+
+
 def coordinate_word(domain: "Domain") -> CoordSystem:
     r"""The coordinate word of a domain of one axis, read back from its group: the reverse of the door :func:`orbit_space_of`, the one
     place a domain is asked for its word.
@@ -388,7 +393,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         r"""The pitch :math:`p` of a domain that is a periodic square cell, the box :math:`[0, p]^2` of the Cartesian plane with a translation
         deck on each of its four faces, or a refusal that says which of the three it is not."""
         box = self.box
-        if self.quotient != orbit_space_of(CoordSystem.CARTESIAN, 2):
+        if self.quotient != _plane():
             raise ValueError(f"Domain.periodic_pitch: a periodic cell is a box of the Cartesian plane, this domain is in {self.quotient.name}")
         if box.lower != (0.0, 0.0) or box.upper[0] != box.upper[1]:
             raise ValueError(f"Domain.periodic_pitch: a periodic cell is the box [0, p]^2, got {box.lower!r} to {box.upper!r}")
@@ -516,7 +521,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         if regions.box.dimension != 2:
             raise ValueError(f"Domain.periodic_cell: a periodic cell is a box of the plane, got a box of dimension {regions.box.dimension}")
         roles = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
-        return cls(orbit_space_of(CoordSystem.CARTESIAN, 2), regions, tuple(mat_ids), roles)
+        return cls(_plane(), regions, tuple(mat_ids), roles)
 
 
 #: The two faces of a 1-D domain's axis: the face at its lower end (the left of a slab, the inner surface of a hollow body)
