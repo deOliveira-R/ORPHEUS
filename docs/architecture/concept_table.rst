@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 704
+     - 703
    * - concepts
      - 90
    * - classes by role: ``head``
@@ -111,13 +111,13 @@ Summary
    * - classes by role: ``component``
      - 76
    * - classes by role: ``interface``
-     - 33
+     - 32
    * - classes by role: ``twin``
      - 60
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 91
+     - 90
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -716,7 +716,7 @@ The concepts
      - W6
      - O23
      - ``Chord`` (``orpheus/geometry/chord.py``)
-     - head 1, weld 1, part 4, component 3, interface 1
+     - head 1, weld 1, part 4, component 3
      - - ``orpheus.geometry.region_partition.LevelCuts.interval_of`` (``orpheus/geometry/region_partition.py``)
        - ``orpheus.geometry.region_partition.RegionPartition.locate`` (``orpheus/geometry/region_partition.py``)
        - :ref:`chart-and-chord-chord <chart-and-chord-chord>`
@@ -2177,10 +2177,6 @@ locate
 - ``AxialImage`` (``orpheus/geometry/chord.py``) ``morphism``
 - ``ConcentricPartition`` (``orpheus/geometry/chord.py``) ``set``
 - ``RadialImage`` (``orpheus/geometry/chord.py``) ``morphism``
-
-.. rubric:: interface
-
-- ``MCGeometry`` (``orpheus/mc/solver.py``) ``set``
 
 .. _concept-manifold:
 

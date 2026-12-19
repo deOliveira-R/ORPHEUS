@@ -245,6 +245,21 @@ of any mismatch. An iterator of breakpoints is read once at the factory's edge,
 and a factory that derives its breakpoints (``wigner_seitz_pin_cell``,
 ``from_thicknesses``) refuses in the names of its own arguments.
 
+**The Wigner–Seitz factory states radii.** A pin cell is published as radii (fuel, cladding, cell), so
+``wigner_seitz_pin_cell`` stores ``(0, r_fuel, r_clad, r_cell)`` as literal breakpoints, with :math:`r_{\rm cell} = {\rm pitch}/\sqrt{\pi}`.
+`[M]` 2026-12-19, ``Domain.wigner_seitz_pin_cell().one_axis_factor().breakpoints`` at the default arguments ``(0.9, 1.1, 3.6)``:
+``(0.0, 0.9, 1.1, 2.0310825007719226)``, so no mesh built on the default pin cell moves. The half-cell slab
+(``pwr_slab_half_cell``) is published as thicknesses and uses ``from_thicknesses``, the left fold of its widths.
+
+**The readers of one axis ask the domain.** :meth:`~orpheus.geometry.domain.Domain.one_axis_factor` returns the one factor of a domain cut
+along one axis, or raises one ``ValueError``; the mesher, the reference specification and the reference door (``body_coord``,
+``axis_breakpoints``) each state their own refusal around it, so a domain cut by a radial level, or along two axes, is refused where it is posed
+and not by a later reader. :meth:`~orpheus.geometry.domain.Domain.interval` is the factory every named one-axis factory calls, with ``roles`` keyed
+by face. A periodic cell of the plane is :meth:`~orpheus.geometry.domain.Domain.periodic_cell` (a translation on each of its four faces), and
+:meth:`~orpheus.geometry.domain.Domain.periodic_pitch` answers whether a domain is the square :math:`[0, p]^2` of one; the Monte Carlo walk
+admits that domain and refuses every other one. The coordinate word a one-axis domain was posed with is read back by
+:func:`~orpheus.geometry.domain.coordinate_word`, the one tagged read.
+
 .. _domain-one-spelling:
 
 **One domain, one spelling.** A factor of the partition is a function on all of
@@ -629,7 +644,7 @@ The factories keep the keyword names of the class they replaced: ``Domain.slab(b
 ``Domain.uniform_boundary(coord, breakpoints, mat_ids, role)``, ``Domain.from_homogeneous(width, boundary)``,
 ``Domain.from_thicknesses(coord=, thicknesses=, mat_ids=, roles=, r_0=)`` and the two conventional pin-cell shapes
 ``Domain.wigner_seitz_pin_cell`` and ``Domain.pwr_slab_half_cell``. What a one-axis domain no longer carries as a member is
-what is derived from the four: the breakpoints are ``domain.regions.factors[0].breakpoints``, the material ids ``domain.materials``,
+what is derived from the four: the breakpoints are ``domain.one_axis_factor().breakpoints``, the material ids ``domain.materials``,
 the roles ``domain.roles`` (one per face, not one per boundary point in a tuple), the tags ``tags_of(domain.roles.values())``, the cell
 measure ``domain.quotient.orbit_volume.cell_measures``, and a domain is hollow when its word is radial and its first breakpoint positive.
 A coordinate string is refused at the door of the group: ``group_of reads a CoordSystem, got str``. (The retired class refused the kind
@@ -660,7 +675,7 @@ A declaration for each shape of boundary:
 
    # A reflected slab (reflector | core | reflector): two faces, one tag.
    slab = Domain.slab((0.0, 0.5, 2.5, 3.0), (1, 0, 1), left=0, right=0)
-   assert slab.regions.factors[0].breakpoints == (0.0, 0.5, 2.5, 3.0) and len(slab.faces) == 2
+   assert slab.one_axis_factor().breakpoints == (0.0, 0.5, 2.5, 3.0) and len(slab.faces) == 2
 
    # A hollow sphere: an inner and an outer role, two tags.
    shell = Domain.sphere((0.5, 1.0, 2.0), (1, 0), outer=0, inner=1)

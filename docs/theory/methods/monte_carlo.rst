@@ -131,23 +131,13 @@ The MC solver follows the same three-layer geometry pattern as CP and SN:
 
 3. **Solver** --- :func:`solve_monte_carlo` receives a pin-cell
    :class:`~orpheus.geometry.domain.Domain` (from ``concentric_pin_cell`` or
-   ``slab_pin_cell``) or an :class:`MCGeometry` protocol object (satisfied by :class:`MCMesh`).
+   ``slab_pin_cell``) or an :class:`MCMesh`. The domain is admitted only as the periodic square cell :math:`[0, p]^2` of the
+   Cartesian plane with a translation on each face (:meth:`~orpheus.geometry.domain.Domain.periodic_cell`); any other domain is refused.
 
 **Design rationale (MT-20260406-001).**  Delta-tracking only needs the
 material at the collision point --- no distance-to-surface calculation.
-This makes the geometry interface minimal:
-
-.. code-block:: python
-
-   @runtime_checkable
-   class MCGeometry(Protocol):
-       pitch: float
-       def material_id_at(self, x: float, y: float) -> int: ...
-
-The :class:`MCGeometry` protocol is runtime-checkable, enabling
-:class:`MCMesh` (wrapping ``Mesh1D``) to be used where a pin-cell
-:class:`~orpheus.geometry.domain.Domain` is, the walk reading the material at a point of either.  Verified by
-``test_mc_properties.py::test_mcmesh_satisfies_protocol``.
+This makes the geometry interface minimal: the walk reads the pitch and the material id at a point, from a pin-cell
+:class:`~orpheus.geometry.domain.Domain` (``Domain.material_at_point``) or from an :class:`MCMesh` (wrapping ``Mesh1D``).
 
 **MCMesh vs standalone geometry classes.**  The standalone classes
 predate the unified geometry module.  :class:`MCMesh` integrates with the
@@ -1305,7 +1295,7 @@ Solver Parameters and Results
      - RNG seed (None = random)
    * - ``geometry``
      - None
-     - :class:`MCGeometry` (None → default slab)
+     - :class:`~orpheus.geometry.domain.Domain` or :class:`MCMesh` (None → default slab)
 
 .. list-table:: :class:`MCResult` fields
    :header-rows: 1

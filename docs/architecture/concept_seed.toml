@@ -139,7 +139,7 @@ fingerprint = "blake2b:1621a148512d48a7219e11badb08a6e0a4a0509896ec7194317b3153d
 
 [[seed]]
 class = "orpheus/mesh/structured.py::Mesh2D"
-fingerprint = "blake2b:c2bfa0785d0bcc443637ab2c5aca1bdee0caa2c85e658424f98bd69a64e3f219"
+fingerprint = "blake2b:8194b4b1c7921ba126a892c8158f6e7f8eb94ed746c1e1ee73fdda5a568daae7"
 
 [[seed]]
 class = "orpheus/moc/core.py::MOCSolver"

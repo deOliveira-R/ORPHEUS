@@ -3038,7 +3038,7 @@ one rounded constant, :math:`(|W|/2)S_{p-1}` (:attr:`~orpheus.geometry.orbit_vol
 areas :math:`1`, :math:`2\pi r` and :math:`4\pi r^2` that the coordinate words produced bitwise on all 80000 radii of each of the three
 rows. The constant :math:`c` keeps its bits on all fifteen (exponent, order, translation rank) triples that the tree builds, and so do the
 cell measures. Four checks: the slab with the mirror :math:`\sigma_x` has :math:`p = 1`, :math:`|W| = 2`, :math:`c = 2` and
-:math:`\rho = 1`; the one-dimensional cylinder (rotation about :math:`z` with the translations along :math:`z`) has :math:`p = 2`,
+:math:`\rho = (|W|/2)S_0 = 2`; the one-dimensional cylinder (rotation about :math:`z` with the translations along :math:`z`) has :math:`p = 2`,
 :math:`c = \pi` and :math:`\rho = 2\pi r`; the :math:`(r,z)` cylinder has :math:`p = 2` and the same :math:`c`; the sphere has :math:`p = 3`,
 :math:`c = 4\pi/3` and :math:`\rho = 4\pi r^2`. The measure bodies of the coordinate words were captured before the derivation as a table of bytes
 (``tests/gates/geometry/_tables/coord_measures.py``): the density reproduces the areas bitwise on the three rows, the cell measures

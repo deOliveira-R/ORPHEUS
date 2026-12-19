@@ -28,10 +28,9 @@ ray-casting to surfaces. Distance-to-collision is sampled from
 the *majorant* :math:`\Sigma_{\rm maj} = \max_m \Sigma_{t,m}`
 over all materials; the collision point is then rejected with
 probability :math:`1 - \Sigma_t(\mathbf r)/\Sigma_{\rm maj}`. This
-lets the geometry interface expose only ``material_id_at(x, y)``
+lets the geometry interface expose only the material at a point
 and skip distance-to-surface computation entirely — a huge win
-for complex CSG and the key reason the
-:class:`~orpheus.mc.solver.MCGeometry` protocol is so small.
+for complex CSG and the key reason the geometry interface of the walk is so small.
 
 **Analog absorption with fission weight.**
 Collisions are handled analog (a sampled reaction type decides
@@ -108,10 +107,8 @@ A periodic square cell is a two-dimensional Cartesian :class:`~orpheus.geometry.
   ``fuel_half = 0.9`` / ``clad_thick = 0.2`` / ``cool_thick = 0.7``
   reflected about the fuel centreline).
 
-Both implement the runtime-checkable
-:class:`~orpheus.mc.solver.MCGeometry` protocol, so user code can
-pass in any duck-typed geometry that exposes ``pitch`` and
-``material_id_at(x, y)``.
+Both are periodic cells, built through :meth:`~orpheus.geometry.domain.Domain.periodic_cell`; the solver accepts a
+:class:`~orpheus.geometry.domain.Domain` that is a periodic square cell, or an :class:`~orpheus.mc.solver.MCMesh`.
 
 
 Source Iteration / Cycle Loop
