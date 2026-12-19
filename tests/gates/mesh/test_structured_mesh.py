@@ -361,7 +361,7 @@ def test_the_group_of_a_slab_is_the_hand_counted_one_and_its_faces_swap(material
 
 def test_the_content_digest_of_the_mesh_is_the_independent_hand_encoding_and_depends_on_every_part() -> None:
     """The digest of a mesh equals the hand encoding of its content parts (``tests/_harness/hand_encoding.py``, a second encoder), and changes
-    with the domain, the cells and a measure (a one-ulp change of one stored measure moves it: the stored measures are content)."""
+    with the domain (cylinder to sphere) and with a measure (a one-ulp change of one stored measure moves it: the stored measures are content). The cells are not varied here."""
     from orpheus.mesh.structured import StructuredMesh
     from orpheus.values.content import content_digest
     from tests._harness.hand_encoding import hand_digest
