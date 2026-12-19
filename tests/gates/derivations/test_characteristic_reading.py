@@ -1098,7 +1098,7 @@ def _point(specification: GeometrySpecification, x: float, g: int, resolution: R
 def _door_volume_integral(specification, resolution, weight_of_region: np.ndarray) -> float:
     """sum_g int w_g(x) phi_g(x) dV over the door's point readings, by the graded volume rule written here."""
     derivation = _door(specification, resolution)
-    breakpoints = np.asarray(specification.geometry.regions.factors[0].breakpoints, dtype=float)
+    breakpoints = np.asarray(specification.geometry.one_axis_factor().breakpoints, dtype=float)
     xs, ws = _volume_rule(np.asarray(derivation.basis.partition.breakpoints), "sphere", layers=4, points=8)
     region = np.clip(np.searchsorted(breakpoints, xs, side="right") - 1, 0, len(breakpoints) - 2)
     total = 0.0

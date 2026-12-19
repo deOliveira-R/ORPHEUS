@@ -21,6 +21,7 @@ rows under the same class names: a citation names the file.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import inspect
 
 import numpy as np
@@ -87,5 +88,5 @@ class TestTheNamedCells:
         assert inspect.Parameter.VAR_KEYWORD not in {p.kind for p in parameters.values()}, name
 
     def test_the_models_roles(self):
-        assert tuple(Domain.wigner_seitz_pin_cell().roles.values()) == (0,)
-        assert tuple(Domain.pwr_slab_half_cell().roles.values()) == (MirrorDeck(), MirrorDeck())
+        assert roles_in_face_order(Domain.wigner_seitz_pin_cell()) == (0,)
+        assert roles_in_face_order(Domain.pwr_slab_half_cell()) == (MirrorDeck(), MirrorDeck())

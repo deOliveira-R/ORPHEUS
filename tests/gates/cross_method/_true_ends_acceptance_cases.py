@@ -39,7 +39,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 
 FIXTURE = Path(__file__).with_name("true_ends_acceptance.npz")
 REBASELINES = Path(__file__).with_name("true_ends_acceptance_rebaselines.json")
@@ -79,7 +79,7 @@ def _slab_het_mesh(n: int, faces: tuple[Any, Any]):
     from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = interval_domain(CoordSystem.CARTESIAN, (0.0, 1.5, 3.0), (1, 0), faces)
+    geom = Domain.interval(CoordSystem.CARTESIAN, (0.0, 1.5, 3.0), (1, 0), by_face(faces))
     return Mesher(geom).partition(CellsByCount.uniform_width(n)).mesh
 
 
@@ -226,7 +226,7 @@ def _diffusion_mesh(coord: str):
     from orpheus.geometry import CoordSystem, Domain
     from orpheus.mesh import CellsByCount, Mesher
 
-    geom = interval_domain(getattr(CoordSystem, coord), (0.0, 1.5, 3.0), (1, 0), _diffusion_faces(coord))
+    geom = Domain.interval(getattr(CoordSystem, coord), (0.0, 1.5, 3.0), (1, 0), by_face(_diffusion_faces(coord)))
     return Mesher(geom).partition(CellsByCount.uniform_width(6)).mesh
 
 

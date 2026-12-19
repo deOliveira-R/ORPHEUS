@@ -112,8 +112,6 @@ _PARTITION = Entry(
         ("a list of breakpoints", _partition, lambda: _partition(breakpoints=[0.0, 0.5, 1.5, 2.0])),
         ("the default pose is the identity", lambda: ConcentricPartition.of(_SPH, (0.0, 1.0)),
          lambda: ConcentricPartition.of(_SPH, (0.0, 1.0), RigidMotion.identity(3))),
-        ("of a geometry vs built", lambda: ConcentricPartition.of(_SPH, (0.5, 1.0, 2.0)),
-         lambda: ConcentricPartition.of(_SPH, (0.5, 1.0, 2.0))),
     ),
 )
 

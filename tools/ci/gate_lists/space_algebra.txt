@@ -165,3 +165,4 @@ tests/gates/cross_method/w1/test_face_door.py
 tests/gates/cross_method/w1/test_rz_frame.py
 tests/gates/geometry/test_domain_factories.py
 tests/gates/mesh/test_mesh1d_areas.py
+tests/gates/mc/test_mc_admits_what_it_samples.py

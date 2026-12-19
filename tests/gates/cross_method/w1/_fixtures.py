@@ -21,7 +21,7 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain_from_thicknesses
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import DeckTransformation, MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.mesh.axis import roles_of_axes
@@ -184,7 +184,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
         note = f"slab, thicknesses {SLAB_THICKNESSES}, faces (MirrorDeck, tag 1 vacuum)"
     elif kind in ("sphere", "cylinder"):
         coord = CoordSystem.SPHERICAL if kind == "sphere" else CoordSystem.CYLINDRICAL
-        geometry = interval_domain_from_thicknesses(coord, SLAB_THICKNESSES, (0, 1, 0), (0,))
+        geometry = Domain.from_thicknesses(coord=coord, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), roles=by_face((0,)))
         mesh = Mesher(geometry).partition(_regions(SLAB_REGION_CELLS)).mesh
         if kind == "sphere":
             quad = Quadrature.gauss_legendre(n_ordinates=GAUSS_LEGENDRE_ORDER)

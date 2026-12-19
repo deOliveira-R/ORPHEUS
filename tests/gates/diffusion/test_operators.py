@@ -137,7 +137,7 @@ def _fixture_mesh1d(left: Any, right: Any, scale: float = 1.0) -> Mesh1D:
         tuple(scale * b for b in _BREAKPOINTS), _REGION_MATS, left=left, right=right,
     )
     return Mesher(geometry).partition(tuple(
-        CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in tuple(pairwise(geometry.regions.factors[0].breakpoints))
+        CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))
     )).mesh
 
 

@@ -28,7 +28,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.mesh import AxisCoord, AxisMesh, RadialAxisMesh, coord_system
@@ -226,7 +226,7 @@ def test_from_axes_curvilinear_keeps_mesh1d_reduced_path(
         (_carrier4 := (RadialAxisMesh(edges=edges, coord=coord, role_outer=0),)),
         quad, _MATERIALS, boundary_conditions=conditions_for(_carrier4, _CONDITIONS),
     )
-    legacy_mesh = Mesher(interval_domain(sys, (0.0, 1.0), (0,), (0,))).partition(CellsByCount.uniform_width(5)).mesh
+    legacy_mesh = Mesher(Domain.interval(sys, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_width(5)).mesh
     legacy = SNProblem(
         legacy_mesh, quad, _MATERIALS, boundary_conditions=conditions_for(legacy_mesh, _CONDITIONS),
     )

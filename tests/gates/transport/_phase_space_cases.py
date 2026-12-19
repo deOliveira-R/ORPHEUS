@@ -26,7 +26,7 @@ import numpy as np
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
@@ -232,7 +232,7 @@ def two_region_fissile() -> "dict[int, Mixture]":
 
 def two_region_mesh(coord: CoordSystem, edges: np.ndarray, boundaries: tuple) -> Mesh1D:
     """Materials 0 | 1 with the interface at ``edges[2]``: two cells, then three."""
-    geometry = interval_domain(coord, (edges[0], edges[2], edges[-1]), (0, 1), boundaries)
+    geometry = Domain.interval(coord, (edges[0], edges[2], edges[-1]), (0, 1), by_face(boundaries))
     return Mesher(geometry).partition((CellEdges(edges[:3]), CellEdges(edges[2:]))).mesh
 
 

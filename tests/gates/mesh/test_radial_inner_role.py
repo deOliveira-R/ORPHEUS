@@ -27,6 +27,7 @@ consulted for ``role_inner`` (the deck row); ``face_labels`` listing the inner r
 
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import ast
 from pathlib import Path
 from typing import Any
@@ -82,7 +83,7 @@ class TestTheHollowInnerFaceIsATag:
     def test_the_geometry_and_the_mesher_carry_it(self, kind: str) -> None:
         build, _ = _RADIAL[kind]
         geometry = build((0.5, 1.0, 2.0), (0, 1), outer=0, inner=1)
-        require(tuple(geometry.roles.values()) == (1, 0), f"inner first: {tuple(geometry.roles.values())!r}")
+        require(roles_in_face_order(geometry) == (1, 0), f"inner first: {roles_in_face_order(geometry)!r}")
         mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
         require(dict(mesh.face_roles) == {Face(0, -1): 1, Face(0, +1): 0}, f"{dict(mesh.face_roles)}")
         require(tuple(mesh.face_roles) == (Face(0, -1), Face(0, +1)), "in inventory order")

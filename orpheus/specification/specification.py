@@ -164,11 +164,12 @@ class GeometrySpecification(ContentIdentity):  # concept: EXT:specification | ro
             raise TypeError(f"GeometrySpecification: the materials are a Materials, got a {type(self.materials).__name__}")
         if not isinstance(self.geometry, Domain):
             raise TypeError(f"GeometrySpecification: the geometry is a Domain, got a {type(self.geometry).__name__}")
-        if self.geometry.box.dimension != 1:
-            raise ValueError(
-                f"GeometrySpecification: a reference specification poses a one-dimensional domain, got a box of dimension "
-                f"{self.geometry.box.dimension}"
-            )
+        try:
+            if self.geometry.box.dimension != 1:
+                raise ValueError(f"a reference specification poses a one-dimensional domain, got a box of dimension {self.geometry.box.dimension}")
+            self.geometry.one_axis_factor()
+        except ValueError as refusal:
+            raise ValueError(f"GeometrySpecification: a reference specification poses a domain of one axis; {refusal}") from refusal
         object.__setattr__(self, "materials", self.materials.restrict(set(self.geometry.materials)))
         self.n_groups  # the group-count rule, read once over the materials kept, before the keys resolve
         object.__setattr__(self, "exterior", admit_exterior(self.exterior, self.geometry, owner="GeometrySpecification"))

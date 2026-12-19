@@ -49,7 +49,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain_from_thicknesses
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -73,7 +73,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 def _mesh(regions, bc, coord):
     """regions = [(mat_id, thickness_cm, n_cells), ...]; ``bc`` is the role of every face (``_VACUUM`` or ``_REFLECTIVE``)."""
-    geom = interval_domain_from_thicknesses(coord, tuple(t for _, t, _ in regions), tuple(m for m, _, _ in regions), (bc, bc) if coord is CoordSystem.CARTESIAN else (bc,))
+    geom = Domain.from_thicknesses(coord=coord, thicknesses=tuple(t for _, t, _ in regions), mat_ids=tuple(m for m, _, _ in regions), roles=by_face((bc, bc) if coord is CoordSystem.CARTESIAN else (bc,)))
     return Mesher(geom).partition(
         tuple(CellsByCount.uniform_volume(n) for *_, n in regions),
     ).mesh

@@ -173,10 +173,10 @@ class Walls:
         """
         exterior = admit_exterior(exterior, geometry, owner="Walls.of")
         n = geometry.regions.count
-        indices = (n,) if len(geometry.faces) == 1 else (0, n)
         walls = tuple(
-            _wall_at_face(role, k, opposite=n - k, exterior=exterior)
-            for role, k in zip(geometry.roles.values(), indices, strict=True)
+            _wall_at_face(geometry.roles[face], k, opposite=n - k, exterior=exterior)
+            for face in geometry.faces
+            for k in (0 if face.sign < 0 else n,)
         )
         return cls(walls, n, BodyForms(body_coord(geometry)))
 

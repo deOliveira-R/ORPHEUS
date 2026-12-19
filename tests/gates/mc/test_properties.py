@@ -16,7 +16,7 @@ batch statistics, and scattering matrix convention.
 import numpy as np
 import pytest
 
-from orpheus.mc.solver import (MCMesh, MCGeometry, MCParams, solve_monte_carlo, slab_pin_cell, concentric_pin_cell, default_slab_pin_cell, default_concentric_pin_cell)
+from orpheus.mc.solver import (MCMesh, MCParams, solve_monte_carlo, slab_pin_cell, concentric_pin_cell, default_slab_pin_cell, default_concentric_pin_cell)
 from orpheus.geometry import Domain, TranslationDeck
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.transport.boundary_conditions import BoundaryRefused, WallCondition
@@ -104,26 +104,12 @@ def test_1g_homogeneous_deterministic():
 #: Strict ``xfail`` reasons for the two lookups whose carrier MC's table refuses (the wave-2 S4 integration replaced a non-strict
 #: ``xfail(raises=ValueError)`` citing #180, whose reason had decayed: the failure is now the table's refusal, not a missing realizer).
 #: MC's table holds only what its string registry held, a translation wrap (#654); #180 tracks MC's reflective and white walls.
-_REASON_654_MIRROR = "#654: MC's table admits only a translation wrap on a slab (what its registry held), so the half-cell's mirror plane is refused; #180 tracks the capability"
 _REASON_654_WHITE = "#654: MC's table admits no white wall (its registry held only the periodic wrap), so the Wigner-Seitz cell's white outer face is refused; #180 tracks the capability"
 
 
 # ═══════════════════════════════════════════════════════════════════════
 # L0-MC-001/002: MCMesh geometry lookup
 # ═══════════════════════════════════════════════════════════════════════
-
-@pytest.mark.xfail(strict=True, raises=BoundaryRefused, reason=_REASON_654_MIRROR)
-def test_mcmesh_satisfies_protocol():
-    """MCMesh must satisfy the MCGeometry runtime protocol."""
-    geom = Domain.pwr_slab_half_cell()
-    mesh = Mesher(geom).partition((
-        CellsByCount.uniform_volume(10),  # fuel
-        CellsByCount.uniform_volume(3),   # clad
-        CellsByCount.uniform_volume(7),   # cool
-    )).mesh
-    mc = MCMesh(mesh, pitch=3.6)
-    assert isinstance(mc, MCGeometry)
-
 
 def test_mcmesh_cartesian_lookup():
     """L0-MC-001: MCMesh Cartesian returns correct material from x-position.

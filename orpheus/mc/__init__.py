@@ -1,5 +1,4 @@
 from .solver import (
-    MCGeometry,
     MCMesh,
     MCParams,
     MCResult,

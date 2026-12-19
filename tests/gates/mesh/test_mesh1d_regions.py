@@ -37,7 +37,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
-from tests._harness.interval_domain import interval_domain_from_thicknesses
+from tests._harness.faces import by_face
 from orpheus.mesh import AxisCoord, AxisMesh, CellsByCount, Mesh1D, Mesher, RadialAxisMesh
 from orpheus.values.content import content_digest
 from orpheus.geometry.face import Face
@@ -62,7 +62,7 @@ def _mesh(region_ids=(0, 1, 2), region_materials=(0, 1, 0), edges=(0.0, 0.5, 1.5
 
 def _aba(coord: CoordSystem, cells_per_region: tuple[int, int, int] = (2, 4, 2)) -> tuple[Domain, Mesh1D]:
     """The A|B|A body of the SN reference cross-check (the characteristic reference's since step (d)): 0.5, 1.5, 2.0 cm, materials (0, 1, 0)."""
-    g = interval_domain_from_thicknesses(coord, (0.5, 1.0, 0.5), (0, 1, 0), (0,) if coord is not _SLAB else (MirrorDeck(), 0))
+    g = Domain.from_thicknesses(coord=coord, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles=by_face((0,) if coord is not _SLAB else (MirrorDeck(), 0)))
     return g, Mesher(g).partition(tuple(CellsByCount.uniform_width(n) for n in cells_per_region)).mesh
 
 
@@ -181,7 +181,7 @@ def test_r7b2_0_4_the_mesher_labels_are_the_interval_indices(coord) -> None:
     """Each cell's label is the index of the geometry interval containing it (decided by containment,
     independently of the mesher's grouping), and the map is the geometry's ``mat_ids``."""
     g, mesh = _aba(coord)
-    r = np.asarray(g.regions.factors[0].breakpoints)
+    r = np.asarray(g.one_axis_factor().breakpoints)
     left, right = mesh.edges[:-1], mesh.edges[1:]
     contained = (r[None, :-1] <= left[:, None]) & (right[:, None] <= r[None, 1:])
     owner = np.argmax(contained, axis=1)

@@ -1,7 +1,7 @@
 """The rows of the unit that replaces ``StructuredGeometry`` by ``Domain``: ``orpheus/geometry/structured_geometry.py`` is gone, and so are
 the functions and the method that computed its measures.
 
-``Domain`` is the one description of a one-axis (or box) body: the breakpoints are ``regions.factors[0].breakpoints``, the material ids
+``Domain`` is the one description of a one-axis (or box) body: the breakpoints are ``one_axis_factor().breakpoints``, the material ids
 ``materials``, the face roles ``roles`` (a mapping keyed by ``Face``), the coordinate word ``coord_of(quotient.by)``. The face areas and
 the cell measures of a mesh are the density and the cell measures of ``Quotient.orbit_volume`` (an ``OrbitVolume``), so
 ``compute_areas_1d``, ``compute_volumes_2d`` and ``CoordSystem.measure_density`` are ``Retired`` rows bound by definition site. The
@@ -25,6 +25,8 @@ ROWS: tuple[Row, ...] = (
     Retired('orpheus/geometry/coord.py', 'compute_areas_1d'),
     Retired('orpheus/geometry/coord.py', 'compute_volumes_2d'),
     Retired('orpheus/geometry/coord.py', 'CoordSystem.measure_density'),
+    Retired('orpheus/mc/solver.py', 'MCGeometry'),  # the walk samples a periodic cell: ``MCParams.geometry`` is ``Domain | MCMesh | None``
+    Retired('orpheus/mc/solver.py', '_cell_domain'),  # ``Domain.periodic_cell``
 )
 
 KEPT: tuple[Kept, ...] = ()

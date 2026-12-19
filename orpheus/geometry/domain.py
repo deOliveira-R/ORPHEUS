@@ -43,6 +43,7 @@ from orpheus.geometry.deck import (
     DeckTransformation,
     FaceRole,
     MirrorDeck,
+    TranslationDeck,
     check_pairings_close,
     deck_motion,
     exact_deck_motion,
@@ -51,13 +52,13 @@ from orpheus.geometry.deck import (
 from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.manifold import FlatQuotient, Quotient, RealSpace
 from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition, Unbounded
-from orpheus.geometry.spatial_group import Section, group_of
+from orpheus.geometry.spatial_group import Section, coord_of, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.values.content import ContentIdentity, FrozenMapping
 from orpheus.values.scalars import parse_entries, parse_integer, parse_positions, parse_positive_real, parse_real
 
-__all__ = ["Domain", "face_inventory", "orbit_space_of", "require_box_in_chamber", "why_faces_differ"]
+__all__ = ["Domain", "coordinate_word", "face_inventory", "orbit_space_of", "require_box_in_chamber", "why_faces_differ"]
 
 
 def _wall_faces(section: Section, box: Box) -> frozenset[Face]:
@@ -96,12 +97,24 @@ def orbit_space_of(coord: CoordSystem, dimension: int) -> FlatQuotient:
     r"""The orbit space a coordinate word poses in ``dimension`` dimensions: :math:`\mathbb{R}^3` modulo
     :func:`~orpheus.geometry.spatial_group.group_of` ``(coord, dimension)``. The one door from a coordinate word to an orbit space.
 
-    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the structured geometry, the legacy meshes, the mesher, the colouring) hold a coordinate word and read their orbit space here, then their faces from :func:`face_inventory`.
+    SCOPE-BOUNDARY[face-adapter] the carriers not yet posed on a domain (the legacy meshes, the mesher, the colouring) hold a coordinate word and read their orbit space here, then their faces from :func:`face_inventory`.
     machinery: the carrier posed on a :class:`Domain`, whose :attr:`Domain.faces` it then reads
     ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the done-when script of the specification rises
-    revisit: when the structured geometry is posed on a domain
+    revisit: when the meshes hold a domain, which deletes this read together with the stored coordinate word
     """
     return RealSpace(3).quotient(group_of(coord, dimension))
+
+
+def coordinate_word(domain: "Domain") -> CoordSystem:
+    r"""The coordinate word of a domain of one axis, read back from its group: the reverse of the door :func:`orbit_space_of`, the one
+    place a domain is asked for its word.
+
+    SCOPE-BOUNDARY[face-adapter] the meshes and the reference bodies key their tables by the coordinate word, which they read once, here.
+    machinery: a mesh that holds its domain and reference bodies keyed by the group, whose tables the domain's quotient then serves
+    ruling: the orchestrator, 2026-12-19 (the elegance review of the domain unit, S6), on the ruling of 2026-12-18 for the mesher's read
+    revisit: when the meshes hold a domain, which deletes this function together with the stored coordinate word
+    """
+    return coord_of(domain.quotient.by)
 
 
 def face_inventory(space: Quotient, box: Box) -> tuple[Face, ...]:
@@ -191,7 +204,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
                 f"of a group acting on physical space (a slab is R^3 by its slab group, never R^1 by the trivial one, so one "
                 f"domain has one spelling)"
             )
-        if not isinstance(self.quotient, FlatQuotient):  # narrows the type: only a flat orbit space has an orbit volume and an angular chart (the trivial quotient of R^3 has neither)
+        if not isinstance(self.quotient, FlatQuotient):  # narrows the type; no value reaches it, since every group on R^3 is a FlatQuotient (the trivial one included)
             raise TypeError(f"Domain.quotient is a FlatQuotient (the orbit space of a group acting on R^3), got {type(self.quotient).__name__}")
         if not isinstance(self.regions, RegionPartition):
             raise TypeError(f"Domain.regions is a RegionPartition, got {type(self.regions).__name__}")
@@ -353,6 +366,45 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
             raise ValueError("Domain.material_at: a point of the box lies in no region (inside a hole of a level)")
         return np.asarray(self.materials, dtype=int)[codes]
 
+    def one_axis_factor(self) -> LevelCuts:
+        r"""The one axis factor of a domain of one axis cut at its breakpoints, or a refusal: the one answer to "which cuts does this domain
+        have along its axis", asked by the mesher, the specification and the reference door, which each state their own refusal around it.
+
+        SCOPE-BOUNDARY[guard] a domain cut by a radial level, or along more than one axis, is a legal value that no reader of one axis reads.
+        machinery: a mesher and reference readers over a box of more than one axis, with the level of each factor
+        ruling: the orchestrator, 2026-12-19 (the elegance review of the domain unit, S1)
+        revisit: when a mesher meshes a box of more than one axis
+        The factor's ``breakpoints`` are :math:`r_0, \dots, r_R`, the two ends of the box and the cuts between them.
+        """
+        factors = self.regions.factors
+        if len(factors) != 1 or not factors[0].level.is_axis:
+            raise ValueError(
+                f"Domain.one_axis_factor: a domain cut along one axis at its breakpoints is read here; this domain has {len(factors)} "
+                f"factor(s) over a box of dimension {self.box.dimension}, and a factor is an axis or a radial level (a radial level is not cut along one axis)"
+            )
+        return factors[0]
+
+    def periodic_pitch(self) -> float:
+        r"""The pitch :math:`p` of a domain that is a periodic square cell, the box :math:`[0, p]^2` of the Cartesian plane with a translation
+        deck on each of its four faces, or a refusal that says which of the three it is not."""
+        box = self.box
+        if self.quotient != orbit_space_of(CoordSystem.CARTESIAN, 2):
+            raise ValueError(f"Domain.periodic_pitch: a periodic cell is a box of the Cartesian plane, this domain is in {self.quotient.name}")
+        if box.lower != (0.0, 0.0) or box.upper[0] != box.upper[1]:
+            raise ValueError(f"Domain.periodic_pitch: a periodic cell is the box [0, p]^2, got {box.lower!r} to {box.upper!r}")
+        if not all(isinstance(role, TranslationDeck) for role in self.roles.values()):
+            raise ValueError("Domain.periodic_pitch: a periodic cell carries a translation deck on each of its four faces")
+        return float(box.upper[0])
+
+    def material_at_point(self, point: tuple[float, float]) -> int:
+        r"""The material id at one point given as floats, for a caller that has already kept the point in the box (the walk of a periodic
+        cell wraps every position before it asks): the scalar form of :meth:`material_at` without its array admission of the box (about
+        20 microseconds a call against 1.5). A point of the box that no region holds raises ``ValueError``, as :meth:`material_at` does."""
+        code = self.regions.locate_point(point)
+        if code == self.regions.outside:
+            raise ValueError("Domain.material_at_point: a point of the box lies in no region (inside a hole of a level)")
+        return self.materials[code]
+
     def face_action(self) -> tuple[tuple[RigidMotion, FrozenMapping[Face, Face]], ...]:
         """The action of :attr:`symmetry` on the faces of the domain: each element with the permutation it induces, from one
         derivation of the group (a caller that walks the group asks this once, never :meth:`face_permutation` per element,
@@ -388,17 +440,17 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
     @classmethod
     def slab(cls, breakpoints: Iterable[float], mat_ids: Iterable[int], *, left: FaceRole, right: FaceRole) -> "Domain":
         r"""A slab, with the role at its left and at its right face."""
-        return cls._interval(CoordSystem.CARTESIAN, breakpoints, mat_ids, {_LOW: left, _HIGH: right})
+        return cls.interval(CoordSystem.CARTESIAN, breakpoints, mat_ids, {_LOW: left, _HIGH: right})
 
     @classmethod
     def cylinder(cls, breakpoints: Iterable[float], mat_ids: Iterable[int], *, outer: FaceRole, inner: FaceRole | None = None) -> "Domain":
         r"""A cylinder (the 1-D radial row), with the role at its outer surface, and at its inner one when hollow."""
-        return cls._interval(CoordSystem.CYLINDRICAL, breakpoints, mat_ids, _radial_roles(outer, inner))
+        return cls.interval(CoordSystem.CYLINDRICAL, breakpoints, mat_ids, _radial_roles(outer, inner))
 
     @classmethod
     def sphere(cls, breakpoints: Iterable[float], mat_ids: Iterable[int], *, outer: FaceRole, inner: FaceRole | None = None) -> "Domain":
         r"""A sphere, with the role at its outer surface, and at its inner one when hollow."""
-        return cls._interval(CoordSystem.SPHERICAL, breakpoints, mat_ids, _radial_roles(outer, inner))
+        return cls.interval(CoordSystem.SPHERICAL, breakpoints, mat_ids, _radial_roles(outer, inner))
 
     @classmethod
     def uniform_boundary(cls, coord: CoordSystem, breakpoints: Iterable[float], mat_ids: Iterable[int], role: FaceRole) -> "Domain":
@@ -425,7 +477,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
             (parse_positive_real(t, "Domain.from_thicknesses", f"thicknesses[{k}]") for k, t in enumerate(thicknesses)),
             initial=parse_real(r_0, "Domain.from_thicknesses: r_0"),
         ))
-        return cls._interval(coord, breakpoints, mat_ids, roles)
+        return cls.interval(coord, breakpoints, mat_ids, roles)
 
     @classmethod
     def wigner_seitz_pin_cell(cls, *, r_fuel: float = 0.9, r_clad: float = 1.1, pitch: float = 3.6) -> "Domain":
@@ -440,7 +492,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
                 f"Domain.wigner_seitz_pin_cell: r_fuel < r_clad < pitch/sqrt(pi) (the cell radius {r_cell!r}); got r_fuel="
                 f"{r_fuel!r}, r_clad={r_clad!r}, pitch={pitch!r}"
             )
-        return cls._interval(CoordSystem.CYLINDRICAL, (0.0, *radii, r_cell), (2, 1, 0), {_HIGH: 0})
+        return cls.interval(CoordSystem.CYLINDRICAL, (0.0, *radii, r_cell), (2, 1, 0), {_HIGH: 0})
 
     @classmethod
     def pwr_slab_half_cell(cls, *, fuel_half: float = 0.9, clad_thick: float = 0.2, cool_thick: float = 0.7) -> "Domain":
@@ -451,10 +503,20 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         )
 
     @classmethod
-    def _interval(cls, coord: CoordSystem, breakpoints: Iterable[float], mat_ids: Iterable[int], roles: Mapping[Face, FaceRole]) -> "Domain":
-        """The 1-D domain of a coordinate word: the breakpoints cut one axis level; the roles are keyed by face."""
+    def interval(cls, coord: CoordSystem, breakpoints: Iterable[float], mat_ids: Iterable[int], roles: Mapping[Face, FaceRole]) -> "Domain":
+        """The 1-D domain of a coordinate word: the breakpoints cut one axis level; the roles are keyed by :class:`~orpheus.geometry.face.Face`
+        (the face of the lower end is ``Face(0, -1)``, the upper end's ``Face(0, +1)``). The factory every named one-axis factory calls."""
         quotient, regions = _interval_parts(coord, breakpoints)
         return cls(quotient, regions, tuple(mat_ids), FrozenMapping(roles))
+
+    @classmethod
+    def periodic_cell(cls, regions: RegionPartition, mat_ids: Iterable[int]) -> "Domain":
+        r"""A periodic cell of the Cartesian plane: the box of ``regions`` (a box of dimension 2) coloured by ``mat_ids``, with a translation deck on
+        each of its four faces. :meth:`periodic_pitch` answers whether the box is the square :math:`[0, p]^2`."""
+        if regions.box.dimension != 2:
+            raise ValueError(f"Domain.periodic_cell: a periodic cell is a box of the plane, got a box of dimension {regions.box.dimension}")
+        roles = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
+        return cls(orbit_space_of(CoordSystem.CARTESIAN, 2), regions, tuple(mat_ids), roles)
 
 
 #: The two faces of a 1-D domain's axis: the face at its lower end (the left of a slab, the inner surface of a hollow body)

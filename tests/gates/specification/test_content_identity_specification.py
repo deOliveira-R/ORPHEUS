@@ -278,7 +278,7 @@ def test_s8_2_a_table_and_the_symbolic_it_lowers_to_are_one_rhs_and_two_keys() -
     census Q5.6: ``ContentIdentity.__eq__`` is ``NotImplemented`` across types)."""
     r = Symbolic.r
     geometry = slab2()
-    (a, b), (_, c) = tuple(pairwise(geometry.regions.factors[0].breakpoints))
+    (a, b), (_, c) = tuple(pairwise(geometry.one_axis_factor().breakpoints))
     per_group = [sp.Piecewise((float(_TABLE[0, g]), r < b), (float(_TABLE[1, g]), True)) for g in range(2)]
     symbolic = Symbolic.of(*per_group)
     for x in (0.5 * (a + b), 0.5 * (b + c), a + 1e-3 * (b - a), c - 1e-3 * (c - b)):

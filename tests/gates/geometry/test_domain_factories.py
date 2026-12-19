@@ -16,6 +16,7 @@ import pytest
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.coord import MeasureCoordinate
 from orpheus.geometry.domain import Domain, orbit_space_of
+from orpheus.geometry.face import Face
 
 pytestmark = pytest.mark.foundation
 
@@ -42,11 +43,11 @@ class TestBreakpointLaws:
 
     def test_a_slab_admits_any_origin(self):
         d = Domain.slab((-1.0, 0.0, 2.0), (0, 1), left=0, right=0)
-        assert d.regions.factors[0].breakpoints == (-1.0, 0.0, 2.0)
+        assert d.one_axis_factor().breakpoints == (-1.0, 0.0, 2.0)
 
     def test_a_sphere_may_be_hollow(self):
         d = Domain.sphere((0.1, 1.0), (0,), outer=0, inner=1)
-        assert d.regions.factors[0].breakpoints[0] == 0.1
+        assert d.one_axis_factor().breakpoints[0] == 0.1
 
 
 _BOUNDARY_TABLE = [
@@ -109,3 +110,129 @@ def test_g7l_the_face_areas_are_the_closed_forms_bitwise():
     v = orbit_space_of(CoordSystem.SPHERICAL, 1).orbit_volume
     derived = v.constant * MeasureCoordinate(v.exponent).derivative(edges)
     assert np.any(derived != closed[CoordSystem.SPHERICAL]), "control: c * T' is a different rounding of the sphere's area"
+
+
+# -- the one-axis verb, and the two pins the retired geometry's tests held ----------------------------------------------------------------
+
+
+def test_the_one_axis_verb_returns_the_factor_of_a_one_axis_domain():
+    """``Domain.one_axis_factor`` is the one answer to "the axis factor of this domain, or a refusal": the cuts of a slab, a cylinder and a
+    sphere, written here by hand, end to end."""
+    assert Domain.slab((0.0, 0.5, 2.5, 3.0), (1, 0, 1), left=0, right=0).one_axis_factor().breakpoints == (0.0, 0.5, 2.5, 3.0)
+    assert Domain.cylinder((0.0, 0.25, 1.0), (1, 0), outer=0).one_axis_factor().breakpoints == (0.0, 0.25, 1.0)
+    assert Domain.sphere((0.5, 1.0, 2.0), (1, 0), outer=0, inner=1).one_axis_factor().breakpoints == (0.5, 1.0, 2.0)
+
+
+def test_the_one_axis_verb_refuses_a_domain_that_is_not_cut_along_one_axis():
+    """A 1-D domain cut by a radial level and a plane cell are legal values of a domain and have no one axis factor: one refusal, one wording.
+
+    Mutation: the verb returns ``regions.factors[0]`` without asking it is an axis (the radial row stays green)."""
+    from tests._harness import foreign_domains as foreign
+
+    with pytest.raises(ValueError, match="one axis"):
+        foreign.one_axis_cut_by_a_radial_level().one_axis_factor()
+    with pytest.raises(ValueError, match="one axis"):
+        foreign.plane_cell_cut_along_two_axes().one_axis_factor()
+
+
+def test_the_pin_cell_half_cell_assigns_fuel_clad_coolant_to_its_regions_in_order():
+    """The half cell is fuel | clad | coolant, ids 2, 1, 0, from the left: read against the regions at one point of each, by hand.
+
+    Mutation: the ids reversed ``(0, 1, 2)``."""
+    cell = Domain.pwr_slab_half_cell()
+    assert cell.materials == (2, 1, 0)
+    assert [int(cell.material_at([x])) for x in (0.45, 1.0, 1.5)] == [2, 1, 0]
+
+
+def test_from_thicknesses_is_the_left_fold_of_the_widths():
+    """``from_thicknesses`` stores the left fold :math:`((r_0 + t_0) + t_1) + t_2`, bit for bit; a correctly rounded sum of the same widths
+    (``math.fsum``) is another float, so a different fold is seen.
+
+    Mutation: the breakpoints from a prefix ``math.fsum``."""
+    widths = (0.1, 0.2, 0.3)
+    left_fold = ((0.0 + 0.1) + 0.2) + 0.3
+    assert left_fold != math.fsum(widths), "control: the left fold and the exact sum differ on this witness"
+    domain = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=widths, mat_ids=(0, 1, 2), roles={_LOW: 0, _HIGH: 0})
+    assert domain.one_axis_factor().breakpoints[-1] == left_fold
+
+
+_LOW, _HIGH = Face(0, -1), Face(0, +1)
+
+
+# -- the invariants of the retired structured geometry's own gates, held by the domain's factories -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "thicknesses, r_0",
+    [(("0.5", "2.0"), 0.0), ((True, True), 0.0), ((0.5, 2.0), "0.0")],
+    ids=["string-thickness", "bool-thickness", "string-origin"],
+)
+def test_from_thicknesses_refuses_a_scalar_that_is_not_a_real_number(thicknesses, r_0):
+    """No coercion of a string or a bool into a width or an origin. Mutation: the factory casts with ``float``."""
+    with pytest.raises(TypeError, match="must be a real number"):
+        Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=thicknesses, mat_ids=(0, 1), roles={_LOW: 0, _HIGH: 0}, r_0=r_0)
+
+
+def test_a_role_is_a_deck_or_a_tag_and_a_deck_is_accepted():
+    """``None`` and a string are no role (the refusal names the three kinds); a mirror and a tag are. Mutation: the parse admits ``None``."""
+    from orpheus.geometry import MirrorDeck
+
+    for bad in (None, "vacuum"):
+        with pytest.raises(TypeError, match="a face role is a MirrorDeck, a TranslationDeck or an int tag"):
+            Domain.slab((0.0, 1.0), (0,), left=bad, right=0)
+    built = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=3)
+    assert built.roles[_LOW] == MirrorDeck() and built.roles[_HIGH] == 3
+
+
+def test_the_roles_are_exactly_the_faces_of_the_body():
+    """A role at the centre of a solid body, a hollow body without its inner role and a slab with one role are refused by the faces' own law.
+
+    Mutation: ``Domain.roles`` checked for membership of the faces rather than equality with them."""
+    with pytest.raises(ValueError, match="are not the faces"):
+        Domain.interval(CoordSystem.SPHERICAL, (0.0, 2.0), (0,), {_LOW: 0, _HIGH: 0})
+    with pytest.raises(ValueError, match="are not the faces"):
+        Domain.interval(CoordSystem.CYLINDRICAL, (0.5, 2.0), (0,), {_HIGH: 0})
+    with pytest.raises(ValueError, match="are not the faces"):
+        Domain.interval(CoordSystem.CARTESIAN, (0.0, 1.0), (0,), {_LOW: 0})
+
+
+def test_a_string_coordinate_is_refused_by_the_door():
+    """The coordinate is a ``CoordSystem`` member, never the retired kind tag. Mutation: the door accepts ``'SLB'``."""
+    with pytest.raises(TypeError, match="reads a CoordSystem"):
+        Domain.interval("SLB", (0.0, 1.0), (0,), {_LOW: 0, _HIGH: 0})
+
+
+def test_breakpoints_are_stored_not_re_derived_and_numpy_and_int_inputs_are_canonical():
+    """Five breakpoints whose widths re-add to other floats round-trip bitwise; integer and numpy inputs are stored as ``float`` and ``int``;
+    ``-0.0`` is the stored ``+0.0``. Mutation: the factory stores the widths' running sum."""
+    import numpy as np
+
+    edges = (0.0, 0.17, 0.45, 0.62, 1.0)
+    widths = np.diff(edges).tolist()
+    refolded = ((((0.0 + widths[0]) + widths[1]) + widths[2]) + widths[3])
+    assert refolded != edges[-2], "control: the widths re-add to another float"
+    assert Domain.slab(edges, (0, 1, 2, 3), left=0, right=0).one_axis_factor().breakpoints == edges
+    d = Domain.slab((0, np.float64(1.0), 2), (np.int64(3), 1), left=0, right=0)
+    factor = d.one_axis_factor()
+    assert all(type(b) is float for b in factor.breakpoints) and factor.breakpoints == (0.0, 1.0, 2.0)
+    assert all(type(m) is int for m in d.materials) and d.materials == (3, 1)
+    assert math.copysign(1.0, Domain.slab((-0.0, 1.0), (0,), left=0, right=0).one_axis_factor().breakpoints[0]) == 1.0
+
+
+def test_the_pin_cells_are_the_documented_bodies():
+    """The Wigner-Seitz cell is a cylinder cut at the radii and the cell radius, ids 2, 1, 0, outer tag 0 on its one face; the half cell is
+    the thickness fold with a mirror on each face. Mutation: the outer tag moved, or a radius dropped."""
+    ws = Domain.wigner_seitz_pin_cell(r_fuel=0.9, r_clad=1.1, pitch=3.6)
+    assert (ws.one_axis_factor().breakpoints, ws.materials, dict(ws.roles)) == ((0.0, 0.9, 1.1, float(3.6 / math.sqrt(math.pi))), (2, 1, 0), {_HIGH: 0})
+    from orpheus.geometry import MirrorDeck
+
+    half = Domain.pwr_slab_half_cell(fuel_half=0.9, clad_thick=0.2, cool_thick=0.7)
+    assert half == Domain.from_thicknesses(
+        coord=CoordSystem.CARTESIAN, thicknesses=(0.9, 0.2, 0.7), mat_ids=(2, 1, 0), roles={_LOW: MirrorDeck(), _HIGH: MirrorDeck()},
+    )
+
+
+def test_adjacent_regions_may_share_a_material():
+    """Two neighbouring regions with one id are legal (the colouring is not required to be injective). Mutation: ``Domain`` refuses a repeated id."""
+    d = Domain.slab((0.0, 1.0, 2.0), (3, 3), left=0, right=0)
+    assert d.materials == (3, 3) and d.material_at([[0.5]]).tolist() == [3]

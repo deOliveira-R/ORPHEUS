@@ -327,7 +327,7 @@ def admitted_decks(coord: CoordSystem, axis: int) -> frozenset[type[DeckTransfor
     quotient is trivial, so a reflecting curved wall is a response (a tagged face with a specular wall
     condition), never a deck.
 
-    SCOPE-BOUNDARY[face-adapter] the radial axis is read from the coordinate word, a twin of :meth:`FlatQuotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`: of the three carriers that reach it through :func:`parse_face_role_on`, the radial axis mesh holds only the word, while the structured geometry and the mesh's face roles hold an orbit space.
+    SCOPE-BOUNDARY[face-adapter] the radial axis is read from the coordinate word, a twin of :meth:`FlatQuotient.is_curved <orpheus.geometry.manifold.FlatQuotient.is_curved>`: of the three carriers that reach it through :func:`parse_face_role_on`, the radial axis mesh holds only the word, while the domain and the mesh's face roles hold an orbit space.
     machinery: the carriers posed on a :class:`~orpheus.geometry.domain.Domain`, whose quotient answers ``is_curved`` for each face
     ruling: the orchestrator, 2026-12-18: tagged and reported rather than re-signed while one carrier holds only the word
     revisit: when the radial axis mesh is posed on a domain

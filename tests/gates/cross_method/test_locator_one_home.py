@@ -263,7 +263,7 @@ def test_a_pin_cell_is_immutable() -> None:
     radii[0] = boundaries[0] = 0.1
     again = concentric_pin_cell((0.9, 1.1, 2.0), (2, 1, 0), 3.6)
     assert pin == again and hash(pin) == hash(again)
-    assert slab.regions.factors[0].breakpoints == (0.0, 0.7, 0.9, 3.6)
+    assert slab.one_axis_factor().breakpoints == (0.0, 0.7, 0.9, 3.6)
 
 
 @pytest.mark.parametrize("make", [

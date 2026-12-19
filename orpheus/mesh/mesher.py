@@ -22,8 +22,7 @@ import itertools
 
 import numpy as np
 
-from orpheus.geometry.domain import Domain
-from orpheus.geometry.spatial_group import coord_of
+from orpheus.geometry.domain import Domain, coordinate_word
 from orpheus.mesh.partition import IntervalRule
 from orpheus.mesh.structured import Mesh1D
 
@@ -31,12 +30,7 @@ from orpheus.mesh.structured import Mesh1D
 class Mesher:  # concept: mesh | role: part | kind: morphism
     r"""A meshing session on one domain: partition by rules, refine, read the mesh.
 
-    SCOPE-BOUNDARY[face-adapter] the mesh stores the coordinate word, which this class reads once from the domain.
-    machinery: a mesh that holds its domain, whose quotient is the successor of the stored coordinate word
-    ruling: the orchestrator, 2026-12-18
-    revisit: when the meshes hold a domain, which deletes this read together with the stored word
-    The read is :func:`~orpheus.geometry.spatial_group.coord_of` on the domain's group, the reverse of the door
-    :func:`~orpheus.geometry.domain.orbit_space_of`.
+    The mesh stores the coordinate word, which :func:`~orpheus.geometry.domain.coordinate_word` reads once from the domain.
 
     Parameters
     ----------
@@ -49,12 +43,10 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
             raise TypeError(
                 f"Mesher loads a Domain, got {type(domain).__name__}"
             )
-        factors = domain.regions.factors
-        if len(factors) != 1 or not factors[0].level.is_axis:
-            raise ValueError(
-                f"Mesher meshes a domain of one axis cut at its breakpoints, got a domain of {len(factors)} factor(s) "
-                f"over a box of dimension {domain.box.dimension}"
-            )
+        try:
+            domain.one_axis_factor()
+        except ValueError as refusal:
+            raise ValueError(f"Mesher: the mesher meshes a domain of one axis; {refusal}") from refusal
         self._geometry = domain
         self._rules: tuple[IntervalRule, ...] | None = None
         self._mesh: Mesh1D | None = None
@@ -69,7 +61,7 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
 
         Builds the current mesh and returns the mesher, so a session chains.
         """
-        breakpoints = self._geometry.regions.factors[0].breakpoints
+        breakpoints = self._geometry.one_axis_factor().breakpoints
         intervals = tuple(itertools.pairwise(breakpoints))
         rules = rule if isinstance(rule, tuple) else (rule,) * len(intervals)
         if len(rules) != len(intervals):
@@ -98,7 +90,7 @@ class Mesher:  # concept: mesh | role: part | kind: morphism
         # Each cell's region is the interval it partitions: the label the mesh keeps.
         region_ids = np.repeat(np.arange(len(cells)), [len(v) for _, v in cells])
         self._mesh = Mesh1D(
-            coord=coord_of(self._geometry.quotient.by),
+            coord=coordinate_word(self._geometry),
             edges=edges,
             volumes=volumes,
             region_ids=region_ids,

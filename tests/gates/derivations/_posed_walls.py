@@ -25,7 +25,7 @@ from typing import Any, NamedTuple
 
 from orpheus.data.materials import Materials
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck, TranslationDeck
-from tests._harness.interval_domain import interval_domain, interval_domain_from_thicknesses
+from tests._harness.faces import by_face
 from orpheus.specification.exterior import WallAmplitudes
 from orpheus.specification.specification import GeometrySpecification
 
@@ -105,7 +105,7 @@ def posed(coord: CoordSystem, breakpoints: Sequence[float], mat_ids: Sequence[in
     """The geometry and its ``exterior``, from one list of declared walls."""
     walls = (VACUUM,) * _faces(coord, breakpoints) if declared is None else tuple(declared)
     roles, exterior = _numbered(coord, walls)
-    return Posed(interval_domain(coord, tuple(breakpoints), tuple(mat_ids), roles), exterior)
+    return Posed(Domain.interval(coord, tuple(breakpoints), tuple(mat_ids), by_face(roles)), exterior)
 
 
 def from_thicknesses(coord: CoordSystem, thicknesses: Sequence[float], mat_ids: Sequence[int], declared: Sequence[Declared] | None = None, *, r_0: float = 0.0) -> Posed:
@@ -115,7 +115,7 @@ def from_thicknesses(coord: CoordSystem, thicknesses: Sequence[float], mat_ids: 
         breakpoints.append(breakpoints[-1] + t)
     walls = (VACUUM,) * _faces(coord, breakpoints) if declared is None else tuple(declared)
     roles, exterior = _numbered(coord, walls)
-    built = interval_domain_from_thicknesses(coord, thicknesses, mat_ids, roles, r_0=r_0)
+    built = Domain.from_thicknesses(coord=coord, thicknesses=thicknesses, mat_ids=mat_ids, roles=by_face(roles), r_0=r_0)
     return Posed(built, exterior)
 
 

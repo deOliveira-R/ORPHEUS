@@ -48,7 +48,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -246,7 +246,7 @@ class TestHonestCurvilinearSchemeSelection:
             if coord is CoordSystem.SPHERICAL
             else Quadrature.folded_product(n_mu=4, n_phi=8)
         )
-        mesh = Mesher(interval_domain(coord, (0.0, 1.0), (0,), (0,))).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_width(8)).mesh
         kwargs = {} if scheme is None else {"scheme": scheme}
         return SNProblem(mesh, quad, placeholder_materials(), **kwargs, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

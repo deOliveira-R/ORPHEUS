@@ -82,7 +82,8 @@ pytestmark = [
 from dataclasses import replace
 
 from orpheus.geometry.spatial_group import coord_of
-from tests._harness.interval_domain import interval_domain
+from orpheus.geometry import Domain
+from tests._harness.faces import by_face
 from orpheus.geometry import CoordSystem
 
 from .adapters import (
@@ -156,7 +157,7 @@ def _shadow_with_thickness_mfp(
     # published critical dimension IS the radius.
     coord = coord_of(base_geom.quotient.by)
     extent_cm = 2.0 * cd_cm if coord is CoordSystem.CARTESIAN else cd_cm
-    new_geom = interval_domain(coord, (0.0, extent_cm), (0,), tuple(base_geom.roles.values()))
+    new_geom = Domain.interval(coord, (0.0, extent_cm), (0,), base_geom.roles)
     return replace(case, structured_geometry=new_geom)
 
 

@@ -541,8 +541,16 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 
     @property
     def volumes(self) -> np.ndarray:
-        """Cell volumes of shape ``(Nx, Ny)``: the first axis' cell measures of the orbit space ``coord`` poses, times the second axis' widths."""
-        return orbit_space_of(self.coord, 2).orbit_volume.cell_measures(self.edges_x)[:, np.newaxis] * np.diff(self.edges_y)[np.newaxis, :]
+        """Cell volumes of shape ``(Nx, Ny)``: the cell measures of the orbit space ``coord`` poses along its radial axis, times the widths along the other.
+
+        The radial axis is the section axis whose ambient column is the quotient's :attr:`~orpheus.geometry.manifold.FlatQuotient.radial_column`
+        (the first axis of every word the 2-D meshes carry), so the orbit space says which axis the measure lies on."""
+        space = orbit_space_of(self.coord, 2)
+        edges = (self.edges_x, self.edges_y)
+        radial = next(k for k in range(2) if space.section.direction(k) == space.radial_column)
+        measures = space.orbit_volume.cell_measures(edges[radial])
+        widths = np.diff(edges[1 - radial])
+        return measures[:, np.newaxis] * widths[np.newaxis, :] if radial == 0 else widths[:, np.newaxis] * measures[np.newaxis, :]
 
     @property
     def volume_measure(self):

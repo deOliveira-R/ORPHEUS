@@ -1100,9 +1100,9 @@ def solve_cp(
     t_start = time.perf_counter()
 
     if mesh is None:
-        from orpheus.geometry import Domain as _SG
+        from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount as _N, Mesher as _Mesher
-        mesh = _Mesher(_SG.wigner_seitz_pin_cell()).partition((
+        mesh = _Mesher(Domain.wigner_seitz_pin_cell()).partition((
             _N.uniform_volume(10),  # fuel
             _N.uniform_volume(3),   # clad
             _N.uniform_volume(7),   # cool

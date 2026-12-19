@@ -63,7 +63,7 @@ from scipy.linalg import solve_triangular
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from orpheus.numerics.assembled_operator import MissingAssembly
@@ -709,7 +709,7 @@ def test_282_augmented_walk_order_is_triangular(coord):
       a Gauss-Lobatto sphere rule, #415. (The α-dome "telescoping the
       seed away" misreading stays corrected per #280 Phase 2.5b.)
     """
-    mesh1d = Mesher(interval_domain(coord, (0.0, 0.3, 0.8, 1.0), (0, 1, 0), (0,))).partition(CellsByCount.uniform_width(1)).mesh
+    mesh1d = Mesher(Domain.interval(coord, (0.0, 0.3, 0.8, 1.0), (0, 1, 0), by_face((0,)))).partition(CellsByCount.uniform_width(1)).mesh
     quad = (
         Quadrature.gauss_legendre(n_ordinates=4)
         if coord is CoordSystem.SPHERICAL

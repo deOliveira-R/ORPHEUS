@@ -28,6 +28,7 @@ also serves ``test_partition.py`` and ``tests/gates/geometry/test_coord.py``.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import itertools
 import re
 
@@ -37,7 +38,7 @@ import pytest
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from itertools import pairwise
 from orpheus.geometry.spatial_group import coord_of
-from tests._harness.interval_domain import interval_domain, interval_domain_from_thicknesses
+from tests._harness.faces import by_face
 from orpheus.mesh import (
     CellEdges,
     CellsByCount,
@@ -129,7 +130,7 @@ class TestTheLift:
     def test_the_mesh_is_the_intervals_cells(self, rule, coord, body):
         g = _geometry(coord, _BODIES[body])
         mesh = Mesher(g).partition(rule).mesh
-        cells = [_rule_for(rule, k).cells(g, iv) for k, iv in enumerate(tuple(pairwise(g.regions.factors[0].breakpoints)))]
+        cells = [_rule_for(rule, k).cells(g, iv) for k, iv in enumerate(tuple(pairwise(g.one_axis_factor().breakpoints)))]
         counts = [len(v) for _, v in cells]
         np.testing.assert_array_equal(
             mesh.edges, np.concatenate([cells[0][0], *(e[1:] for e, _ in cells[1:])]),
@@ -142,7 +143,7 @@ class TestTheLift:
         # solid radial body (written here by hand, not read from face_inventory)
         faces = (Face(0, -1), Face(0, +1)) if len(((g.box.lower if len(g.faces) == 2 else ()) + g.box.upper)) == 2 else (Face(0, +1),)
         assert tuple(mesh.face_roles) == faces
-        assert all(mesh.face_roles[f] == role for f, role in zip(faces, tuple(g.roles.values()), strict=True))
+        assert all(mesh.face_roles[f] == role for f, role in zip(faces, roles_in_face_order(g), strict=True))
         assert mesh.boundary_points == ((g.box.lower if len(g.faces) == 2 else ()) + g.box.upper)
 
     @pytest.mark.rests_on(f"{_HERE}::TestTheLift::test_the_mesh_is_the_intervals_cells")
@@ -157,13 +158,13 @@ class TestTheLift:
         of the mesher's grouping."""
         g = _geometry(coord, _BODIES[body])
         mesh = Mesher(g).partition(rule).mesh
-        r = np.asarray(g.regions.factors[0].breakpoints)
+        r = np.asarray(g.one_axis_factor().breakpoints)
         left, right = mesh.edges[:-1], mesh.edges[1:]
         contained = (r[None, :-1] <= left[:, None]) & (right[:, None] <= r[None, 1:])
         np.testing.assert_array_equal(contained.sum(axis=1), np.ones(mesh.N, dtype=int))
         owner = np.argmax(contained, axis=1)
         np.testing.assert_array_equal(mesh.mat_ids, np.asarray(g.materials)[owner])
-        counts = np.bincount(owner, minlength=len(tuple(pairwise(g.regions.factors[0].breakpoints))))
+        counts = np.bincount(owner, minlength=len(tuple(pairwise(g.one_axis_factor().breakpoints))))
         offsets = np.concatenate([[0], np.cumsum(counts)])
         np.testing.assert_array_equal(mesh.edges[offsets], r)
 
@@ -236,7 +237,7 @@ class TestRefine:
 _G = Domain.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=0)
 
 _SESSION_REFUSALS = [
-    ("not-a-geometry", lambda: Mesher(_G.regions.factors[0].breakpoints), TypeError,  # type: ignore[arg-type]  # a refusal input
+    ("not-a-geometry", lambda: Mesher(_G.one_axis_factor().breakpoints), TypeError,  # type: ignore[arg-type]  # a refusal input
      "Mesher loads a Domain"),
     ("mesh-before-partition", lambda: Mesher(_G).mesh, ValueError,
      "Mesher.mesh: partition the geometry first"),
@@ -448,7 +449,7 @@ _THREE_REGION_CELLS = (5, 7, 11)
 
 def _three_region_mesh(coord: CoordSystem) -> Mesh1D:
     """The three-region mesh, built the way production builds one."""
-    g = interval_domain_from_thicknesses(coord, _THREE_REGION_THICKNESS, _THREE_REGION_MAT_IDS, (0, 0) if coord is _SLAB else (0,))
+    g = Domain.from_thicknesses(coord=coord, thicknesses=_THREE_REGION_THICKNESS, mat_ids=_THREE_REGION_MAT_IDS, roles=by_face((0, 0) if coord is _SLAB else (0,)))
     return Mesher(g).partition(tuple(
         CellsByCount.uniform_volume(n) for n in _THREE_REGION_CELLS
     )).mesh
@@ -544,7 +545,7 @@ class TestMeshingAGeometry:
     def test_a_hollow_body_propagates_its_inner_role(self, coord):
         """The two roles of a hollow body are its two face roles, inner
         first (both tags: no radial face is a deck), and the mesh starts at the inner radius."""
-        g = interval_domain(coord, (0.5, 2.0), (0,), (1, 0))
+        g = Domain.interval(coord, (0.5, 2.0), (0,), by_face((1, 0)))
         mesh = Mesher(g).partition(CellsByCount.uniform_volume(4)).mesh
         assert mesh.edges[0] == 0.5
         assert mesh.edges[-1] == 2.0
@@ -645,3 +646,14 @@ class TestMeshingAGeometry:
                 ),
             )
             start += n
+
+
+def test_the_mesher_refuses_a_domain_that_is_not_cut_along_one_axis() -> None:
+    """A 1-D domain cut by a radial level and a plane cell are refused by the mesher at construction, naming the one axis.
+
+    Mutation: the mesher's check removed (the radial level then fails later, in ``partition``, with another message)."""
+    from tests._harness import foreign_domains as foreign
+
+    for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes()):
+        with pytest.raises(ValueError, match=r"Mesher: .*one axis"):
+            Mesher(domain)

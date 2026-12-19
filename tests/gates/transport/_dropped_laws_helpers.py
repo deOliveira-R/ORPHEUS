@@ -9,7 +9,7 @@ builders of that file, unchanged.
 from __future__ import annotations
 
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh1D, Mesher
 from tests.gates._exterior import declare_sides
 
@@ -23,5 +23,5 @@ def _slab(left, right) -> tuple[Mesh1D, dict]:
 
 def _hollow(coord: CoordSystem, inner: int = 1, outer: int = 0) -> Mesh1D:
     """A hollow body [0.5, 2.0]: the inner face is the tag ``inner`` and the outer face the tag ``outer`` (rule R6)."""
-    geometry = interval_domain(coord, (0.5, 2.0), (0,), (inner, outer))
+    geometry = Domain.interval(coord, (0.5, 2.0), (0,), by_face((inner, outer)))
     return Mesher(geometry).partition(CellsByCount.uniform_volume(4)).mesh

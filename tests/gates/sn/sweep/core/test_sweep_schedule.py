@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -45,7 +45,7 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _slab(bcs: tuple, nx: int = 4, ng: int = 1) -> SNProblem:
-    geom = interval_domain(CoordSystem.CARTESIAN, (0.0, 2.0), (0,), bcs)
+    geom = Domain.interval(CoordSystem.CARTESIAN, (0.0, 2.0), (0,), by_face(bcs))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))

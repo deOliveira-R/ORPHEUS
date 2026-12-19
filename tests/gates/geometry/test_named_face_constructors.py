@@ -20,6 +20,7 @@ stated.
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import dataclasses
 import math
 import re
@@ -30,7 +31,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.spatial_group import coord_of
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 
 pytestmark = pytest.mark.foundation
 
@@ -55,7 +56,7 @@ def _typed_law():
 
 
 def _bare(coord, breakpoints, mat_ids, face_roles) -> Domain:
-    return interval_domain(coord, breakpoints, mat_ids, face_roles)
+    return Domain.interval(coord, breakpoints, mat_ids, by_face(face_roles))
 
 
 def _assert_same_value(named: Domain, bare: Domain) -> None:
@@ -129,7 +130,7 @@ def test_negative_zero_is_one_position():
     """qa F4: ``-0.0`` is canonicalised to ``+0.0`` by the shared parser, so
     a slab from ``-0.0`` is the slab from ``0.0``, bit for bit."""
     g = Domain.slab((-0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
-    assert math.copysign(1.0, g.regions.factors[0].breakpoints[0]) == 1.0
+    assert math.copysign(1.0, g.one_axis_factor().breakpoints[0]) == 1.0
     assert g == Domain.slab((0.0, 1.0), (0,), left=_LAW_A, right=_LAW_A)
 
 
@@ -193,8 +194,8 @@ class TestRadial:
     @pytest.mark.parametrize("name", _RADIAL)
     def test_an_absent_inner_is_never_a_stored_none(self, name):
         g = getattr(Domain, name)((0.0, 2.0), (0,), outer=_LAW_A)
-        assert tuple(g.roles.values()) == (_LAW_A,)
-        assert None not in tuple(g.roles.values())
+        assert roles_in_face_order(g) == (_LAW_A,)
+        assert None not in roles_in_face_order(g)
 
 
 def _radial_refusals(name: str):
@@ -236,7 +237,7 @@ class TestRadialRefusals:
         assert _message(lambda: build((0.5, 2.0), (0,), outer=_LAW_A, inner=None), ValueError) == (
             _message(lambda: build((0.5, 2.0), (0,), outer=_LAW_A), ValueError)
         )
-        assert tuple(build((0.0, 2.0), (0,), outer=_LAW_A, inner=None).roles.values()) == (_LAW_A,)
+        assert roles_in_face_order(build((0.0, 2.0), (0,), outer=_LAW_A, inner=None)) == (_LAW_A,)
 
     @pytest.mark.parametrize("name", _RADIAL)
     def test_the_refusals_are_the_bare_constructors(self, name):
@@ -296,9 +297,9 @@ class TestUniformBoundary:
         second hollowness test on the RAW input refused the Fraction row
         ([M] 2026-09-29, before the fix)."""
         g = Domain.uniform_boundary(coord, (r_0, 1.0), (0,), _LAW_A)
-        assert not (g.regions.factors[0].breakpoints[0] > 0.0 and coord_of(g.quotient.by) is not CoordSystem.CARTESIAN)
-        assert tuple(g.roles.values()) == (_LAW_A,)
-        assert math.copysign(1.0, g.regions.factors[0].breakpoints[0]) == 1.0
+        assert not (g.one_axis_factor().breakpoints[0] > 0.0 and coord_of(g.quotient.by) is not CoordSystem.CARTESIAN)
+        assert roles_in_face_order(g) == (_LAW_A,)
+        assert math.copysign(1.0, g.one_axis_factor().breakpoints[0]) == 1.0
 
     @pytest.mark.parametrize("breakpoints", [(-1.0, 1.0), (0.0, 1.0)], ids=["negative-origin", "origin"])
     def test_a_string_coordinate_gets_the_retirement_refusal(self, breakpoints):
@@ -332,15 +333,15 @@ class TestFromHomogeneous:
         law = _typed_law()
         g = Domain.from_homogeneous(width, law)
         _assert_same_value(g, Domain.slab((0.0, width), (0,), left=law, right=law))
-        assert g.regions.factors[0].breakpoints == (0.0, float(width))
+        assert g.one_axis_factor().breakpoints == (0.0, float(width))
         assert g.materials == (0,)
         assert coord_of(g.quotient.by) is _SLAB
-        assert tuple(g.roles.values())[0] == law and tuple(g.roles.values())[1] == law
+        assert roles_in_face_order(g)[0] == law and roles_in_face_order(g)[1] == law
 
     @pytest.mark.parametrize("law", [MirrorDeck(), 0, 7], ids=["mirror", "tag-0", "tag-7"])
     def test_both_faces_carry_the_role(self, law):
         g = Domain.from_homogeneous(1.0, law)
-        assert tuple(g.roles.values()) == (law, law)
+        assert roles_in_face_order(g) == (law, law)
 
 
 _HOMOGENEOUS_REFUSALS = [

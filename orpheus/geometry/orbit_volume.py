@@ -6,13 +6,15 @@ Weyl group :math:`W`), and Lebesgue measure on :math:`\mathbb{R}^d` pushes forwa
 :math:`x` (the coarea formula: the section is orthogonal to the orbits).  The orbit through :math:`x` is a copy of the
 continuous translations :math:`U` times a compact piece, so the volume is stated per unit measure of :math:`U`; the compact
 piece is :math:`|W|/2` copies of a sphere :math:`S^{p-1}` of radius :math:`r` (the distance from the rotation axis, or from
-the origin) when the group rotates, and :math:`|W|` points when it does not.  Both cases are one formula,
+the origin) when the group rotates, and :math:`|W|` points when it does not.  Both cases are one formula, the closed form of the area,
 
-.. math:: \rho(r) = c\,T'(r), \qquad T(r) = r^p, \qquad c = V_p\,|W|/2,
+.. math:: \rho(r) = \frac{|W|}{2}\,S_{p-1}\,r^{p-1},
 
-with :math:`p = 1 + (\text{generic orbit dimension}) - \dim U` and :math:`V_p` the volume of the unit ball of
-:math:`\mathbb{R}^p` (:math:`V_0 = 1`, :math:`V_1 = 2`, :math:`V_p = V_{p-2}\,2\pi/p`): the sphere :math:`S^{p-1}` has area
-:math:`p V_p`, and :math:`V_1 |W|/2 = |W|` counts the points.
+with :math:`p = 1 + (\text{generic orbit dimension}) - \dim U` and :math:`S_{p-1}` the area of the unit sphere :math:`S^{p-1} \subset
+\mathbb{R}^p` (:math:`S_0 = 2`, :math:`S_1 = 2\pi`, :math:`S_{p-1} = S_{p-3}\,2\pi/(p-2)`): :math:`S_0 |W|/2 = |W|` counts the points.  The
+density is also :math:`c\,T'(r)` with :math:`T(r) = r^p` and :math:`c = V_p\,|W|/2`, an identity (:math:`T' = p\,r^{p-1}` and
+:math:`p V_p = S_{p-1}`, so :math:`V_p = S_{p-1}/p`) that is the derivation of the cell measures :math:`c\,(T(b) - T(a))`, the integral of the
+area; the area itself is evaluated from the closed form.
 
 This module imports :class:`~orpheus.geometry.coord.MeasureCoordinate` (the map :math:`T`) and nothing else from
 :mod:`orpheus`; :mod:`~orpheus.geometry.coord` never imports it.
@@ -64,8 +66,8 @@ class OrbitVolume:  # concept: orbit | role: component | kind: element
     dimension the volume is stated per unit measure of (per unit area on the slab, per unit height on the 1-D cylinder).
     The :attr:`constant` :math:`c = V_p |W| / 2` and the :attr:`area_constant` :math:`(|W|/2)\,S_{p-1} = p\,c` are derived from the first
     two, so a constant no group produces cannot be written.
-    Data, not a callable, so that it encodes; :meth:`at` and :meth:`cell_measures` each call the one definition of
-    :math:`T`.
+    Data, not a callable, so that it encodes. :meth:`at` evaluates the closed form of the area; :meth:`cell_measures` integrates it through the
+    one definition of :math:`T` (:class:`~orpheus.geometry.coord.MeasureCoordinate`).
     """
 
     exponent: int

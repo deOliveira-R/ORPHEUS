@@ -311,7 +311,7 @@ class TestEqualVolume:
         each interval the shares are that interval's measure over its count,
         so a share computed from the origin reds beyond the first interval."""
         g = _geometry(coord, (0.0, 0.5, 1.5, 2.0))
-        for (a, b), n in zip(tuple(pairwise(g.regions.factors[0].breakpoints)), (5, 7, 11), strict=True):
+        for (a, b), n in zip(tuple(pairwise(g.one_axis_factor().breakpoints)), (5, 7, 11), strict=True):
             _, measures = CellsByCount(n, EqualVolume()).cells(g, (a, b))
             np.testing.assert_array_equal(
                 measures, np.full(n, _measure(coord, [a, b])[0] / n),

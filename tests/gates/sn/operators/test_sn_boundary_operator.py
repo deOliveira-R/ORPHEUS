@@ -72,7 +72,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.operator import (
     IncompatibleOperatorComposition,
@@ -102,7 +102,7 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 
 
 def _sn(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 1) -> SNProblem:
-    geom = interval_domain(coord, (0.0, 2.0), (0,), bcs)
+    geom = Domain.interval(coord, (0.0, 2.0), (0,), by_face(bcs))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     # Cylinder's angular redistribution needs a level-structured quadrature;
     # slab / sphere accept the 1-D Gauss–Legendre set.

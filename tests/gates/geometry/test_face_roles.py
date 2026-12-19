@@ -46,6 +46,7 @@ Mutations, for the reviewers (each on a COPY, never by ``git checkout``):
 
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import ast
 import importlib.util
 import inspect
@@ -60,7 +61,7 @@ import pytest
 import orpheus.geometry as geometry_package
 from orpheus.geometry import CoordSystem, Domain, symmetry
 from orpheus.geometry.deck import tags_of
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.geometry.deck import DeckError, MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.values.content import content_digest
@@ -103,7 +104,7 @@ class TestACurvedFaceCarriesNoDeck:
     def test_a_solid_outer_face(self, coord: CoordSystem, deck: Any) -> None:
         build = Domain.cylinder if coord is _CYL else Domain.sphere
         built = build(_SOLID, _IDS, outer=0)
-        require(tuple(built.roles.values()) == (0,), f"the control: a solid {coord.name.lower()} with outer tag 0 builds, got {tuple(built.roles.values())!r}")
+        require(roles_in_face_order(built) == (0,), f"the control: a solid {coord.name.lower()} with outer tag 0 builds, got {roles_in_face_order(built)!r}")
         with pytest.raises(DeckError, match=_REFUSAL):
             build(_SOLID, _IDS, outer=deck)
 
@@ -114,7 +115,7 @@ class TestACurvedFaceCarriesNoDeck:
         """The inner face of a hollow body is a tag (D5) and neither of its faces is a deck."""
         build = Domain.cylinder if coord is _CYL else Domain.sphere
         built = build(_HOLLOW, _IDS, outer=0, inner=1)
-        require(tuple(built.roles.values()) == (1, 0), f"the control: tags on both faces build, inner first, got {tuple(built.roles.values())!r}")
+        require(roles_in_face_order(built) == (1, 0), f"the control: tags on both faces build, inner first, got {roles_in_face_order(built)!r}")
         roles = {"inner": 1, "outer": 0, where: deck}
         with pytest.raises(DeckError, match=_REFUSAL):
             build(_HOLLOW, _IDS, outer=roles["outer"], inner=roles["inner"])
@@ -122,9 +123,9 @@ class TestACurvedFaceCarriesNoDeck:
     def test_the_slab_admits_both_decks_and_closes_the_pairing(self) -> None:
         """A Cartesian face admits both decks; a translation needs a translation on the opposite face."""
         mirror = Domain.slab((0.0, 1.0, 2.0), _IDS, left=MirrorDeck(), right=0)
-        require(tuple(mirror.roles.values()) == (MirrorDeck(), 0), f"mirror on the left, tag on the right: {tuple(mirror.roles.values())!r}")
+        require(roles_in_face_order(mirror) == (MirrorDeck(), 0), f"mirror on the left, tag on the right: {roles_in_face_order(mirror)!r}")
         torus = Domain.slab((0.0, 1.0, 2.0), _IDS, left=TranslationDeck(), right=TranslationDeck())
-        require(tuple(torus.roles.values()) == (TranslationDeck(), TranslationDeck()), f"the periodic slab: {tuple(torus.roles.values())!r}")
+        require(roles_in_face_order(torus) == (TranslationDeck(), TranslationDeck()), f"the periodic slab: {roles_in_face_order(torus)!r}")
         for left, right in ((TranslationDeck(), 0), (0, TranslationDeck()), (TranslationDeck(), MirrorDeck())):
             with pytest.raises(DeckError, match="TranslationDeck"):
                 Domain.slab((0.0, 1.0, 2.0), _IDS, left=left, right=right)
@@ -247,10 +248,10 @@ class TestGeometryAndMeshNameNoResponse:
         ``ReflectiveBoundary`` retired with their classes in WF2.4; their successors are the two ``WallCondition`` rows, the response
         type that replaced the law family: a response is not a role.)
         """
-        built = interval_domain(_CART, (0.0, 1.0), (0,), (0, 1))
-        require(tuple(built.roles.values()) == (0, 1), f"the control builds: {tuple(built.roles.values())!r}")
+        built = Domain.interval(_CART, (0.0, 1.0), (0,), by_face((0, 1)))
+        require(roles_in_face_order(built) == (0, 1), f"the control builds: {roles_in_face_order(built)!r}")
         with pytest.raises(TypeError, match=re.escape(repr(stand_in))):
-            interval_domain(_CART, (0.0, 1.0), (0,), (stand_in, 1))  # type: ignore[call-arg]
+            Domain.interval(_CART, (0.0, 1.0), (0,), by_face((stand_in, 1)))  # type: ignore[call-arg]
 
 
 # ── gate 3 ───────────────────────────────────────────────────────────────────
@@ -323,9 +324,9 @@ def test_the_presets() -> None:
     half cell is a lattice's symmetry planes on both faces.
     """
     wigner_seitz = Domain.wigner_seitz_pin_cell()
-    require(tuple(wigner_seitz.roles.values()) == (0,), f"{tuple(wigner_seitz.roles.values())!r}")
+    require(roles_in_face_order(wigner_seitz) == (0,), f"{roles_in_face_order(wigner_seitz)!r}")
     half_cell = Domain.pwr_slab_half_cell()
-    require(tuple(half_cell.roles.values()) == (MirrorDeck(), MirrorDeck()), f"{tuple(half_cell.roles.values())!r}")
+    require(roles_in_face_order(half_cell) == (MirrorDeck(), MirrorDeck()), f"{roles_in_face_order(half_cell)!r}")
     require(tags_of(half_cell.roles.values()) == frozenset() and tags_of(wigner_seitz.roles.values()) == frozenset({0}), "the tags each preset carries")
     require("WallCondition.white" in (Domain.wigner_seitz_pin_cell.__doc__ or ""), "the docstring says the model binds the wall")
 

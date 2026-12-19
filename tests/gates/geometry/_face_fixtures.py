@@ -15,6 +15,7 @@ mesh rows that assert the mesh agrees with it: geometry owns it, so ``tests/gate
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 from typing import Any
 
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
@@ -40,8 +41,8 @@ def slab_geometry(breakpoints: tuple[float, ...], ids: tuple[int, ...], low: obj
 def reference_group(geometry: Domain) -> Any:
     """The expected group, by a direct call on the geometry's raw data (no mesh anywhere on this route): the retired
     the symmetry of the retired one-axis geometry class, whose body this is."""
-    breakpoints = geometry.regions.factors[0].breakpoints
-    roles = tuple(geometry.roles.values())
+    breakpoints = geometry.one_axis_factor().breakpoints
+    roles = roles_in_face_order(geometry)
     return colouring_symmetry(
         coord_of(geometry.quotient.by), (breakpoints[0], breakpoints[-1]), breakpoints, geometry.materials, roles[0], roles[-1],
     )

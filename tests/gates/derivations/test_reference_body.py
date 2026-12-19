@@ -308,7 +308,7 @@ class TestReflectedSlabRoute:
         import math
 
         g = _reflected_slab(thicknesses=(0.3, 1.1, 0.3)).geometry
-        bp = g.regions.factors[0].breakpoints
+        bp = g.one_axis_factor().breakpoints
         assert (bp[1] - bp[0]) != (bp[3] - bp[2])
         assert isinstance(reference_body(g), ReflectedSlab)
         r_3 = bp[3] + 5 * math.ulp(bp[3])
@@ -332,3 +332,19 @@ class TestReflectedSlabRoute:
         assert doubled.parameter_value == unit.parameter_value
 
 
+
+
+def test_the_reference_door_refuses_a_domain_that_is_not_cut_along_one_axis() -> None:
+    """``body_coord`` and ``axis_breakpoints`` (the door the references read a body through) refuse a 1-D domain cut by a radial level and a
+    plane cell, each by name, and a non-domain by type.
+
+    Mutation: ``_require_one_axis`` returns its argument unchecked."""
+    from orpheus.derivations.common.reference_body import axis_breakpoints, body_coord
+    from tests._harness import foreign_domains as foreign
+
+    for door in (body_coord, axis_breakpoints):
+        for domain in (foreign.one_axis_cut_by_a_radial_level(), foreign.plane_cell_cut_along_two_axes()):
+            with pytest.raises(ValueError, match=rf"{door.__name__}: .*one axis"):
+                door(domain)
+        with pytest.raises(TypeError, match=rf"{door.__name__}: a reference body is read from a Domain"):
+            door("not a domain")  # type: ignore[arg-type]

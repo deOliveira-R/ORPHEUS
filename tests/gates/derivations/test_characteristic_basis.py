@@ -100,7 +100,7 @@ def _chart_name(name: str) -> str:
 
 
 def _basis(geometry: Domain, degree: int, layers: int, ratio: float) -> PanelBasis:
-    return PanelBasis.of(BodyForms(coord_of(geometry.quotient.by)), geometry.regions.factors[0].breakpoints, degree, layers, ratio)
+    return PanelBasis.of(BodyForms(coord_of(geometry.quotient.by)), geometry.one_axis_factor().breakpoints, degree, layers, ratio)
 
 
 def _cases():
@@ -125,7 +125,7 @@ def _conditioning(a: float, b: float) -> float:
 
 
 def _solid(name: str) -> bool:
-    return _BODIES[name].regions.factors[0].breakpoints[0] == 0.0 and not name.startswith("slab")
+    return _BODIES[name].one_axis_factor().breakpoints[0] == 0.0 and not name.startswith("slab")
 
 
 # ── P1: the panel ends ────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ def test_every_breakpoint_is_a_panel_end_and_each_panel_lies_in_one_region(name,
     """
     geometry = _BODIES[name]
     basis = _basis(geometry, degree, layers, ratio)
-    r = geometry.regions.factors[0].breakpoints
+    r = geometry.one_axis_factor().breakpoints
     ends = basis.partition.breakpoints
     missing = [v for v in r if v not in ends]
     assert not missing, f"breakpoints {missing} are not panel ends: {ends}"
@@ -209,10 +209,10 @@ def test_panels_grade_toward_walls_and_interfaces_and_not_toward_a_singular_stra
     geometry = _BODIES[name]
     basis = _basis(geometry, degree, layers, ratio)
     solid = _solid(name)
-    want = [float(v) for v in _hand_ends(geometry.regions.factors[0].breakpoints, solid, layers, ratio)]
+    want = [float(v) for v in _hand_ends(geometry.one_axis_factor().breakpoints, solid, layers, ratio)]
     got = np.asarray(basis.partition.breakpoints)
     assert got.shape == (len(want),), f"{len(got)} ends, the law places {len(want)}"
-    np.testing.assert_allclose(got, want, rtol=0.0, atol=4 * _EPS * abs(geometry.regions.factors[0].breakpoints[-1]))
+    np.testing.assert_allclose(got, want, rtol=0.0, atol=4 * _EPS * abs(geometry.one_axis_factor().breakpoints[-1]))
     if layers == 0:
         return
     widths = np.diff(got)
@@ -251,7 +251,7 @@ def test_the_nodes_are_each_panels_gauss_legendre_points(name, degree, layers, r
     np.testing.assert_array_equal(panel, np.repeat(np.arange(n_panels), degree + 1))
     lo, hi = np.asarray(ends)[panel], np.asarray(ends)[panel + 1]
     assert np.all((lo < nodes) & (nodes < hi)), "a node lies on a panel end"
-    r = np.asarray(geometry.regions.factors[0].breakpoints)
+    r = np.asarray(geometry.one_axis_factor().breakpoints)
     region = np.asarray(basis.region)
     assert np.all((r[region] < nodes) & (nodes < r[region + 1]))
 
@@ -346,7 +346,7 @@ def test_the_interpolant_reproduces_every_per_region_polynomial_of_degree_p(name
     """
     geometry = _BODIES[name]
     basis = _basis(geometry, degree, layers, ratio)
-    n = len(geometry.regions.factors[0].breakpoints) - 1
+    n = len(geometry.one_axis_factor().breakpoints) - 1
     assert _interpolant_error(basis, _random_polynomial(n, degree, 11, even_first=_solid(name)), n) <= 64 * _EPS
     loaded = _interpolant_error(basis, _random_polynomial(n, degree + 1, 13), n, conditioned=False)
     assert loaded > 1e-8, f"a degree-{degree + 1} polynomial is reproduced to {loaded:.1e}: the row cannot see the degree"
@@ -440,14 +440,14 @@ def test_each_panels_mass_is_its_chart_measure(name, degree, layers, ratio) -> N
     W = np.asarray(basis.mass)
     p1 = degree + 1
     ends = np.asarray(basis.partition.breakpoints)
-    chart = ConcentricPartition.of(coord_of(geometry.quotient.by), geometry.regions.factors[0].breakpoints).quotient.orbit_volume
+    chart = ConcentricPartition.of(coord_of(geometry.quotient.by), geometry.one_axis_factor().breakpoints).quotient.orbit_volume
     measure = chart.cell_measures(ends)
     tol = 16 * p1 * p1 * _EPS
     for p in range(len(ends) - 1):
         total = W[p * p1:(p + 1) * p1, p * p1:(p + 1) * p1].sum()
         np.testing.assert_allclose(total, measure[p], rtol=tol, atol=0.0, err_msg=f"panel {p}")
         np.testing.assert_allclose(total, float(R.volume(_chart_name(name), ends[p], ends[p + 1])), rtol=tol, atol=0.0)
-    np.testing.assert_allclose(W.sum(), chart.cell_measures(np.asarray(geometry.regions.factors[0].breakpoints)).sum(), rtol=tol, atol=0.0)
+    np.testing.assert_allclose(W.sum(), chart.cell_measures(np.asarray(geometry.one_axis_factor().breakpoints)).sum(), rtol=tol, atol=0.0)
 
 
 # ── EB1-EB3: the even panel at a singular stratum (rung 3) ─────────────────
@@ -578,7 +578,7 @@ def test_a_basis_refuses_a_partition_that_does_not_refine_the_body_with_its_ends
     """
     geometry = walls_of.sphere(_MR3, (0, 1, 2), outer=_spec(0.6)).geometry
     forms = BodyForms(coord_of(geometry.quotient.by))
-    good = PanelBasis.of(forms, geometry.regions.factors[0].breakpoints, 2, 1, 0.5)
+    good = PanelBasis.of(forms, geometry.one_axis_factor().breakpoints, 2, 1, 0.5)
 
     def panels(ends):
         return PanelBasis(forms, good.breakpoints, tuple(ends), 2)

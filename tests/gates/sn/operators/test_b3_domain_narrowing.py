@@ -46,7 +46,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realizer import SN_REALIZERS
@@ -75,7 +75,7 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _sn_1d(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 2) -> SNProblem:
-    geom = interval_domain(coord, (0.0, 2.0), (0,), bcs)
+    geom = Domain.interval(coord, (0.0, 2.0), (0,), by_face(bcs))
     mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
     quad = (
         Quadrature.folded_product(n_mu=2, n_phi=4)

@@ -249,7 +249,7 @@ class TestMeshesStoreFaceRoles:
 # ── gate 6 ───────────────────────────────────────────────────────────────────
 
 def _meshed(geometry: Domain, how: str) -> Mesh1D:
-    n = len(tuple(pairwise(geometry.regions.factors[0].breakpoints)))
+    n = len(tuple(pairwise(geometry.one_axis_factor().breakpoints)))
     if how == "refined":
         return Mesher(geometry).partition(CellsByCount.uniform_width(2)).refine(2).mesh
     rule = CellsByCount.uniform_width(3) if how == "uniform" else tuple(

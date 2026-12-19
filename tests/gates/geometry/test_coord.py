@@ -92,7 +92,7 @@ class TestTheOneMeasure:
 
     def test_the_geometry_s_intervals_and_measure(self):
         g = _geometry(_CYLINDER, (0.0, 0.5, 1.5, 2.0))
-        assert tuple(pairwise(g.regions.factors[0].breakpoints)) == ((0.0, 0.5), (0.5, 1.5), (1.5, 2.0))
+        assert tuple(pairwise(g.one_axis_factor().breakpoints)) == ((0.0, 0.5), (0.5, 1.5), (1.5, 2.0))
         edges = np.array([0.0, 0.5, 1.5, 2.0])
         np.testing.assert_array_equal(g.quotient.orbit_volume.cell_measures(edges), _CYLINDER.measure(edges))
 

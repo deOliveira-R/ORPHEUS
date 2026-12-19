@@ -51,7 +51,7 @@ import pytest
 
 import orpheus.geometry.deck as deck_module
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck, TranslationDeck
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import AxisCoord, AxisMesh, Mesh1D, Mesh2D, RadialAxisMesh
 from orpheus.mesh.face_roles import FaceRoles
 from tests.gates.geometry._face_fixtures import FIRST_AXIS as _FIRST_AXIS
@@ -274,7 +274,7 @@ def _build_radial(low, high):
 
 
 def _build_geometry(low, high):
-    return interval_domain(_CART, (0.0, 2.0), (0,), (low, high))
+    return Domain.interval(_CART, (0.0, 2.0), (0,), by_face((low, high)))
 
 
 #: (owner, the builder, the slot name the refusal names).

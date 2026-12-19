@@ -30,7 +30,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -80,7 +80,7 @@ def _core_mixture(sigma: float):
 def _shell_flux_with_core(coord: CoordSystem, core, n_core: int = 4) -> np.ndarray:
     """The shell's scalar flux of a SOLID body whose core [0, 0.5] holds ``core``."""
     quadrature = _quadrature(coord)
-    geometry = interval_domain(coord, (0.0, 0.5, 2.0), (1, 0), (_OUTER,))
+    geometry = Domain.interval(coord, (0.0, 0.5, 2.0), (1, 0), by_face((_OUTER,)))
     mesh = Mesher(geometry).partition(
         (CellsByCount.uniform_volume(n_core), CellsByCount.uniform_volume(8)),
     ).mesh

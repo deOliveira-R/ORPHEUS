@@ -24,6 +24,7 @@ These tests cover:
 """
 from __future__ import annotations
 
+from tests._harness.faces import roles_in_face_order
 import math
 
 import pytest
@@ -72,16 +73,16 @@ def test_slab_to_geometry_full_width_with_vacuum_bcs() -> None:
     assert isinstance(geom, Domain)
     assert coord_of(geom.quotient.by) is CoordSystem.CARTESIAN
     assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.regions.factors[0].breakpoints[0] == 0.0
-    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_full_width_cm, rel_tol=1e-12)
+    assert geom.one_axis_factor().breakpoints[0] == 0.0
+    assert math.isclose(geom.one_axis_factor().breakpoints[-1], expected_full_width_cm, rel_tol=1e-12)
     assert math.isclose(
-        geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_full_width_cm, rel_tol=1e-12,
+        geom.one_axis_factor().breakpoints[-1] - geom.one_axis_factor().breakpoints[0], expected_full_width_cm, rel_tol=1e-12,
     )
 
     # A slab has two boundary points (left, right); both carry the one vacuum tag, which the
     # exterior binds to the vacuum wall (nothing returned).
-    assert (geom.box.lower[0], geom.box.upper[0]) == (0.0, geom.regions.factors[0].breakpoints[-1])
-    assert tuple(geom.roles.values()) == (VACUUM_TAG, VACUUM_TAG)
+    assert (geom.box.lower[0], geom.box.upper[0]) == (0.0, geom.one_axis_factor().breakpoints[-1])
+    assert roles_in_face_order(geom) == (VACUUM_TAG, VACUUM_TAG)
     assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
@@ -110,14 +111,14 @@ def test_sphere_to_geometry_radius_with_vacuum_outer_bc() -> None:
     assert isinstance(geom, Domain)
     assert coord_of(geom.quotient.by) is CoordSystem.SPHERICAL
     assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.regions.factors[0].breakpoints[0] == 0.0
-    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_R_cm, rel_tol=1e-12)
-    assert math.isclose(geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_R_cm, rel_tol=1e-12)
+    assert geom.one_axis_factor().breakpoints[0] == 0.0
+    assert math.isclose(geom.one_axis_factor().breakpoints[-1], expected_R_cm, rel_tol=1e-12)
+    assert math.isclose(geom.one_axis_factor().breakpoints[-1] - geom.one_axis_factor().breakpoints[0], expected_R_cm, rel_tol=1e-12)
 
     # A solid body has one boundary point, the outer surface; the centre
     # is an interior point and carries no role.
-    assert geom.box.upper[0] == geom.regions.factors[0].breakpoints[-1] and len(geom.faces) == 1
-    assert tuple(geom.roles.values()) == (VACUUM_TAG,)
+    assert geom.box.upper[0] == geom.one_axis_factor().breakpoints[-1] and len(geom.faces) == 1
+    assert roles_in_face_order(geom) == (VACUUM_TAG,)
     assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
@@ -145,14 +146,14 @@ def test_cylinder_to_geometry_radius_with_vacuum_outer_bc() -> None:
     assert isinstance(geom, Domain)
     assert coord_of(geom.quotient.by) is CoordSystem.CYLINDRICAL
     assert geom.materials == (0,)  # registry convention: primary mixture at mat_id=0
-    assert geom.regions.factors[0].breakpoints[0] == 0.0
-    assert math.isclose(geom.regions.factors[0].breakpoints[-1], expected_R_cm, rel_tol=1e-12)
-    assert math.isclose(geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0], expected_R_cm, rel_tol=1e-12)
+    assert geom.one_axis_factor().breakpoints[0] == 0.0
+    assert math.isclose(geom.one_axis_factor().breakpoints[-1], expected_R_cm, rel_tol=1e-12)
+    assert math.isclose(geom.one_axis_factor().breakpoints[-1] - geom.one_axis_factor().breakpoints[0], expected_R_cm, rel_tol=1e-12)
 
     # A solid body has one boundary point, the outer surface; the centre
     # is an interior point and carries no role.
-    assert geom.box.upper[0] == geom.regions.factors[0].breakpoints[-1] and len(geom.faces) == 1
-    assert tuple(geom.roles.values()) == (VACUUM_TAG,)
+    assert geom.box.upper[0] == geom.one_axis_factor().breakpoints[-1] and len(geom.faces) == 1
+    assert roles_in_face_order(geom) == (VACUUM_TAG,)
     assert tags_of(geom.roles.values()) == frozenset(VACUUM_EXTERIOR)
 
 
@@ -217,7 +218,7 @@ def test_to_geometry_extent_matches_truth_mfp(case_id: str) -> None:
     sigma_t = float(case.materials[0].SigT[0])
     cd_cm = float(case.truth.critical_dimension_mfp) / sigma_t
     expected_cm = 2.0 * cd_cm if case.geometry_kind == "slab" else cd_cm
-    extent = geom.regions.factors[0].breakpoints[-1] - geom.regions.factors[0].breakpoints[0]
+    extent = geom.one_axis_factor().breakpoints[-1] - geom.one_axis_factor().breakpoints[0]
     assert math.isclose(extent, expected_cm, rel_tol=1e-12), (
         f"{case_id}: truth-derived extent={expected_cm}, "
         f"to_geometry()={extent}"

@@ -40,7 +40,8 @@ from collections.abc import Mapping
 from typing import NoReturn, assert_never
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.geometry.spatial_group import coord_of
+from orpheus.geometry.domain import coordinate_word
+from orpheus.geometry.face import Face
 from orpheus.geometry.deck import FaceRole, MirrorDeck, TranslationDeck
 from orpheus.specification.exterior import WallAmplitudes, admit_exterior
 
@@ -131,24 +132,22 @@ def _require_one_axis(geometry: object, where: str) -> Domain:
     """``geometry`` as a :class:`~orpheus.geometry.domain.Domain` of one axis cut at its breakpoints, or a keyed refusal."""
     if not isinstance(geometry, Domain):
         raise TypeError(f"{where}: a reference body is read from a Domain, got {type(geometry).__name__}")
-    factors = geometry.regions.factors
-    if len(factors) != 1 or not factors[0].level.is_axis:
-        raise ValueError(
-            f"{where}: a reference body is a domain of one axis cut at its breakpoints, got {len(factors)} factor(s) "
-            f"over a box of dimension {geometry.box.dimension}"
-        )
+    try:
+        geometry.one_axis_factor()
+    except ValueError as refusal:
+        raise ValueError(f"{where}: a reference body is a domain of one axis; {refusal}") from refusal
     return geometry
 
 
 def body_coord(geometry: Domain) -> CoordSystem:
     """The coordinate word of a one-axis domain, the word the reference bodies and forms are keyed by: the one conversion from
-    the domain's group, read here and nowhere else in the references."""
-    return coord_of(_require_one_axis(geometry, "body_coord").quotient.by)
+    the domain's group, :func:`~orpheus.geometry.domain.coordinate_word` (the tagged read), called here and nowhere else in the references."""
+    return coordinate_word(_require_one_axis(geometry, "body_coord"))
 
 
 def axis_breakpoints(geometry: Domain) -> tuple[float, ...]:
     """The breakpoints of a one-axis domain, ``(r_0, ..., r_R)``: the cuts of its one factor between its two bounded ends."""
-    return _require_one_axis(geometry, "axis_breakpoints").regions.factors[0].breakpoints
+    return _require_one_axis(geometry, "axis_breakpoints").one_axis_factor().breakpoints
 
 
 def _material_runs(geometry: Domain) -> tuple[tuple[float, ...], tuple[int, ...]]:
@@ -186,7 +185,7 @@ def reference_body(geometry: Domain) -> ReferenceBody:
     """The body shape ``geometry`` describes (total: every geometry is one)."""
     breakpoints, mat_ids = _material_runs(geometry)
     coord = body_coord(geometry)
-    is_hollow = coord is not CoordSystem.CARTESIAN and axis_breakpoints(geometry)[0] > 0.0
+    is_hollow = coord is not CoordSystem.CARTESIAN and Face(0, -1) in geometry.faces
     if len(mat_ids) == 1:
         if is_hollow:
             return HollowBody(
@@ -286,7 +285,8 @@ def specular_albedos(
     """
     exterior = admit_exterior(exterior, geometry, owner=owner)
     albedos: list[float] = []
-    for role in geometry.roles.values():
+    for face in geometry.faces:
+        role = geometry.roles[face]
         if isinstance(role, TranslationDeck):
             refuse_unserved(
                 f"face role {role!r}", owner=owner,

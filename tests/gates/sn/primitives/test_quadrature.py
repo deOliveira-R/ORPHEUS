@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.geometry.transformation import RigidMotion
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import placeholder_materials
@@ -319,7 +319,7 @@ class TestL0TermVerification:
         else:
             quad = Quadrature.folded_product(n_mu=4, n_phi=8)
 
-        mesh = Mesher(interval_domain(coord, (0.0, 1.0), (0,), (0,))).partition(CellsByCount.uniform_volume(10)).mesh
+        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_volume(10)).mesh
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         reduced = sn.reduced
         assert reduced is not None  # 1-D mesh => minted by the ctor (narrowing)
@@ -359,7 +359,7 @@ class TestL0TermVerification:
         from orpheus.mesh import CellsByCount, Mesher
         from orpheus.sn.problem import SNProblem
 
-        mesh = Mesher(interval_domain(coord, (0.0, 1.0), (0,), (0,))).partition(CellsByCount.uniform_volume(5)).mesh
+        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_volume(5)).mesh
         if coord == CoordSystem.SPHERICAL:
             quad = Quadrature.gauss_legendre(4)
         else:

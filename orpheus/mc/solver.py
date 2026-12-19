@@ -27,11 +27,10 @@ describes. Every other declaration is ``Refused(PLUMBING, #654)``: the retired s
 
 from __future__ import annotations
 
-import functools
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import ClassVar, Protocol, assert_never, runtime_checkable
+from typing import ClassVar, assert_never
 
 import numpy as np
 
@@ -46,10 +45,7 @@ _N2N_MULTIPLICITY = float(N2N_MULTIPLICITY)
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
 from orpheus.geometry import Domain
-from orpheus.geometry.domain import orbit_space_of
-from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
-from orpheus.values.content import FrozenMapping
 from orpheus.values.scalars import parse_positions, parse_positive_real
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.mesh import Mesh1D
@@ -75,46 +71,8 @@ from orpheus.transport.method import Mesh1DMethodMesh
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# Geometry protocol — designed for delta-tracking (no distance-to-surface)
+# The periodic cell: the one domain the walk samples
 # ═══════════════════════════════════════════════════════════════════════
-
-@runtime_checkable
-class MCGeometry(Protocol):  # concept: locate | role: interface | kind: set
-    """What the walk reads of a geometry that is not a domain: a point locator on the periodic unit cell.
-
-    Implementations must provide:
-    - ``material_id_at(x, y)`` — return the material ID at position (x, y), for a point in the closed pitch box
-    - ``pitch`` — unit cell side length for periodic boundary conditions
-
-    The delta-tracking algorithm only needs the material at the collision
-    point, not distance-to-surface. This makes the interface simple and
-    extensible to future CSG implementations. A :class:`~orpheus.geometry.domain.Domain` on the pitch box needs no
-    implementation of it: the walk reads its :meth:`~orpheus.geometry.domain.Domain.material_at`.
-    """
-
-    @property
-    def pitch(self) -> float:
-        """The unit cell side length (cm), read-only: an immutable implementor satisfies it."""
-        ...
-
-    def material_id_at(self, x: float, y: float) -> int:
-        """Return the material ID at position (x, y).
-
-        Raises
-        ------
-        ValueError
-            The point lies outside the closed pitch box ``[0, pitch]^2``.
-        """
-        ...
-
-
-def _cell_domain(
-    partition: RegionPartition, mat_ids: Sequence[int], pitch: float,
-) -> Domain:
-    """The domain of a periodic square unit cell: the pitch box in the plane :math:`xy` (a Cartesian 2-D orbit space), a
-    translation deck on each of its four faces, the regions of ``partition`` coloured by ``mat_ids``."""
-    roles = FrozenMapping({Face(axis, sign): TranslationDeck() for axis in (0, 1) for sign in (-1, +1)})
-    return Domain(orbit_space_of(CoordSystem.CARTESIAN, 2), partition, tuple(mat_ids), roles)
 
 
 def slab_pin_cell(boundaries: Sequence[float], mat_ids: Sequence[int], pitch: float) -> Domain:
@@ -132,9 +90,7 @@ def slab_pin_cell(boundaries: Sequence[float], mat_ids: Sequence[int], pitch: fl
             f"{len(boundaries)} boundaries and {len(mat_ids)} material ids"
         )
     box = _pitch_box(pitch)
-    return _cell_domain(
-        RegionPartition((LevelCuts(Level.axis(0), boundaries, Bounded(0.0), Bounded(float(pitch))),), box), mat_ids, pitch,
-    )
+    return Domain.periodic_cell(RegionPartition((LevelCuts(Level.axis(0), boundaries, Bounded(0.0), Bounded(float(pitch))),), box), mat_ids)
 
 
 def concentric_pin_cell(radii: Sequence[float], mat_ids: Sequence[int], pitch: float) -> Domain:
@@ -150,10 +106,10 @@ def concentric_pin_cell(radii: Sequence[float], mat_ids: Sequence[int], pitch: f
         raise ValueError(
             f"a pin cell has one material per annulus: {len(radii)} radii and {len(mat_ids)} material ids"
         )
+    if any(b <= a for a, b in zip((0.0, *radii), radii)):
+        raise ValueError(f"concentric_pin_cell.radii must be positive and strictly increasing (the last one included), got {radii!r}")
     centre = pitch / 2.0
-    return _cell_domain(
-        RegionPartition.shells((0, 1), (centre, centre), tuple(float(r) for r in radii[:-1]), _pitch_box(pitch)), mat_ids, pitch,
-    )
+    return Domain.periodic_cell(RegionPartition.shells((0, 1), (centre, centre), radii[:-1], _pitch_box(pitch)), mat_ids)
 
 
 def default_slab_pin_cell(pitch: float = 3.6) -> Domain:
@@ -172,12 +128,20 @@ def default_concentric_pin_cell(pitch: float = 3.6) -> Domain:
 
 
 def _pitch_of(domain: Domain) -> float:
-    """The pitch of a domain that is a periodic square cell: its box is :math:`[0, p]^2`."""
-    box = domain.box
-    p = box.upper[0]
-    if box.dimension != 2 or box.lower != (0.0, 0.0) or box.upper[1] != p:
-        raise ValueError(f"MC samples a periodic square cell [0, p]^2, got the box {box.lower!r} to {box.upper!r}")
-    return float(p)
+    """The pitch of a domain that is a periodic square cell, or a refusal: the walk samples that one domain and no other.
+
+    The walk wraps every position by the pitch and reads neither a role nor an orbit space, so a mirror, a vacuum tag or the (r, z) orbit space
+    would be solved as the periodic cell without being read (measured: each returned the periodic cell's eigenvalue to the bit).
+
+    SCOPE-BOUNDARY[guard] the walk samples the periodic plane cell and refuses every other domain.
+    machinery: the MC realizer table over the faces of a domain (a particle reflected, absorbed or wrapped by the role of the face it meets)
+    ruling: the orchestrator, 2026-12-19 (the QA review of the domain unit, MC admission)
+    revisit: when the walk's faces are realized from the domain's roles through :data:`MC_REALIZERS`
+    """
+    try:
+        return domain.periodic_pitch()
+    except ValueError as refusal:
+        raise ValueError(f"MC samples a periodic square cell [0, p]^2 with a translation on each face; {refusal}") from refusal
 
 
 def _pitch_box(pitch: float) -> Box:
@@ -189,8 +153,9 @@ def _point_in_box(partition: RegionPartition, x: float, y: float) -> tuple[float
     """The point ``(x, y)``, which must lie in the partition's closed box (a ``ValueError`` otherwise).
 
     ELEGANCE-DEBT[guard] #808: the box is asked here, once per point,
-    because no domain object admits a point yet; this guard retires when ``Domain.material_at`` is the one admission and the three
-    locators of this module call it.
+    because no domain object admits a point yet; this guard retires when ``Domain.material_at`` is the one admission and
+    ``MCMesh.material_id_at``, the one locator of this module that still asks, calls it. (The walk's own lookup of a domain is
+    ``Domain.material_at_point``, which asks no box because the walk wraps every position first.)
     """
     point = (x, y)
     if not partition.box.contains_point(point):
@@ -753,11 +718,9 @@ def solve_monte_carlo(
     if isinstance(geom, Domain):
         pitch = _pitch_of(geom)
         # The walk wraps every point into [0, pitch) before it asks, so the box admission of ``Domain.material_at`` (about 20 us a call,
-        # an array verb) has nothing to refuse: the colouring is read straight off the regions (about 1.5 us), as the retired locators did.
-        regions, colours = geom.regions, geom.materials
-
+        # an array verb) has nothing to refuse: ``material_at_point`` reads the colouring straight off the regions (about 1.5 us).
         def material_id_at(x: float, y: float) -> int:
-            return int(colours[regions.locate_point((x, y))])
+            return geom.material_at_point((x, y))
     else:
         pitch = geom.pitch
         material_id_at = geom.material_id_at

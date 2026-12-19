@@ -147,7 +147,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.interval_domain import interval_domain
+from tests._harness.faces import by_face
 from orpheus.mesh import CellsByCount, Mesher
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -171,7 +171,7 @@ pytestmark = pytest.mark.foundation
 
 def _two_region_2g(coord: CoordSystem, quad: Quadrature, *, nx: int) -> SNProblem:
     """Fuel-like A inside r < 1, moderator-like B outside, vacuum at R = 2."""
-    mesh = Mesher(interval_domain(coord, (0.0, 1.0, 2.0), (0, 1), (0,))).partition(CellsByCount.uniform_width(nx // 2)).mesh
+    mesh = Mesher(Domain.interval(coord, (0.0, 1.0, 2.0), (0, 1), by_face((0,)))).partition(CellsByCount.uniform_width(nx // 2)).mesh
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
     return SNProblem(mesh, quad, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
