@@ -155,7 +155,35 @@ _MESH2D = Entry(
     ),
 )
 
-ROSTER: tuple[Entry, ...] = (_FACE_ROLES, _CELL_EDGES, _MESH1D, _MESH2D)
+
+def _structured(word="slab", edges=(0.0, 1.0, 2.0), measures=None):
+    """A ``StructuredMesh`` of one axis: the two-region body of the structured-mesh gates cut at ``edges``."""
+    from orpheus.mesh.structured import StructuredMesh
+    from tests.gates.mesh.test_structured_mesh import _body, _cells_of
+
+    cells = _cells_of(np.array(edges))
+    if measures is None:
+        return StructuredMesh.over(_body(word), cells)
+    return StructuredMesh(_body(word), cells, (np.array(measures),))
+
+
+def _structured_class():
+    from orpheus.mesh.structured import StructuredMesh
+
+    return StructuredMesh
+
+
+_STRUCTURED = Entry(
+    cls=_structured_class(), base=_structured, parts=("domain", "cells", "measures"),
+    perturb={
+        "domain": (leg("the body (slab to sphere, cut at the same edges)", lambda: _structured("sphere", (0.0, 1.0, 1.7)), "cells", "measures"),),
+        "cells": (leg("an interior edge", lambda: _structured(edges=(0.0, 0.5, 2.0)), "measures"),),
+        "measures": (leg("one measure one ulp", lambda: _structured(measures=(1.0, float(np.nextafter(1.0, 2.0))))),),
+    },
+    pairs=(("two builds", _structured, _structured),),
+)
+
+ROSTER: tuple[Entry, ...] = (_FACE_ROLES, _CELL_EDGES, _MESH1D, _MESH2D, _STRUCTURED)
 
 
 # ── S5.3 ─────────────────────────────────────────────────────────────────────

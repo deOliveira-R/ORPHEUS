@@ -783,5 +783,5 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
 
 def _once_per_axis(measures: object, d: int) -> tuple:
     if not isinstance(measures, tuple) or len(measures) != d:
-        raise ValueError(f"StructuredMesh.measures is a tuple of one array per axis ({d}), got {type(measures).__name__} of length {len(measures) if hasattr(measures, '__len__') else '?'}")
+        raise ValueError(f"StructuredMesh.measures is a tuple of one array per axis ({d}), got {type(measures).__name__}")
     return measures
