@@ -96,7 +96,7 @@ A periodic square cell is a two-dimensional Cartesian :class:`~orpheus.geometry.
 
 * :func:`~orpheus.mc.solver.concentric_pin_cell` ``(radii, mat_ids, pitch)`` — nested annuli
   inside a square lattice, material looked up by radial distance
-  from the cell centre; :func:`~orpheus.mc.solver.default_concentric_pin_cell` is the standard PWR pin cell.
+  from the cell centre (``radii`` are the interfaces between annuli, one fewer than ``mat_ids``, as ``boundaries`` of the slab cell); :func:`~orpheus.mc.solver.default_concentric_pin_cell` is the standard PWR pin cell.
 * :func:`~orpheus.mc.solver.slab_pin_cell` ``(boundaries, mat_ids, pitch)`` — Cartesian slab layout
   (the :func:`~orpheus.mc.solver.default_slab_pin_cell` function lays down the mirrored FULL cell
   ``cool | clad | fuel | clad | cool`` of the

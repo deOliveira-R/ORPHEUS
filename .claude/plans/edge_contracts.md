@@ -104,8 +104,8 @@ LOWER node (or the meet of several), because only the lower node can be imported
   implementer live in the implementer's tree (it imports the Protocol), with the law suite itself defined once at the
   lower node and parametrised by the implementers (as the operator-law gates are today; to be verified, M4).
 - A Protocol in a HIGHER node is legitimate only when its vocabulary is the higher node's own, i.e. it names a role
-  that exists only there. `[M]` 2026-10-31 an example candidate: `mc/solver.py:76` `MCGeometry` (to be read before
-  classifying, M1).
+  that exists only there. `[M]` 2026-10-31 an example candidate was `mc/solver.py:76` `MCGeometry` (read before classifying,
+  M1; it was retired with the periodic-cell unit, 2026-12-19, its one implementor being `MCMesh`).
 
 `[M]` 2026-10-31 the tree already leans this way: of the 42 `Protocol` classes in `orpheus/` (AST: a `ClassDef` whose
 base name ends in `Protocol`; script `scratchpad/protocols.py`, not tracked), 23 are in `numerics/`, 8 `transport/`,
