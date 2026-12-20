@@ -648,19 +648,27 @@ def _synth(name: str, domain: Any, codomain: Any) -> LinearOperator:
 
 
 def planted_verdicts(population: Population) -> list[tuple[str, str, str]]:
-    """``(what is planted, want, got)`` for the three planted controls of the verdict function, on the slab hub's own spaces.
-    A synthetic ``MultiplicationOperator`` (the atom ``flux -> source``) is declared ``(W, V)`` with ``W`` a space on a label
-    outside the four spaces (``wrong space``), ``(V, V.dual())`` (``wrong variance``), and with a literal ``None`` end (``no ends``)."""
+    """``(what is planted, want, got)`` for the planted controls of the verdict function, on the slab hub's own spaces: three
+    negatives (a domain on a foreign label reads wrong space, ``(V, V.dual())`` wrong variance, a literal ``None`` end no ends) and,
+    beside them, the positives of every branch that can read FITS: an ``arrow`` atom bound the right way round, the same atom bound
+    the wrong way round (wrong variance), a ``partner`` leg from flux to response, a ``same`` atom on one space, a ``free`` atom on
+    two. A verdict function that reads an arrow backwards, never reads FITS, or reads ``partner`` as ``same`` reddens one of them."""
     table = population.hubs["sn_slab"]
     fs = _slab_four_spaces()
     V = fs.flux
     ax = Axis.on_finite_set("planted_label", (2,), DiagonalMetric(np.ones(2)))
     W = TensorSpace.of_axes(Factor(ax, Variance(Kind.FUNCTION, VarianceChart.DENSITY), Subquotient.whole(2)))
     out = []
-    for what, want, d, c in (("(W, V): domain on a foreign label", "wrong space", W, V),
-                             ("(V, V.dual())", "wrong variance", V, V.dual()),
-                             ("a literal None end", "no ends", None, V)):
-        got, _ = verdict(_synth("MultiplicationOperator", d, c), table)
+    for what, name, want, d, c in (
+            ("(W, V): domain on a foreign label", "MultiplicationOperator", "wrong space", W, V),
+            ("(V, V.dual())", "MultiplicationOperator", "wrong variance", V, V.dual()),
+            ("a literal None end", "MultiplicationOperator", "no ends", None, V),
+            ("arrow, flux -> source", "MultiplicationOperator", "FITS", fs.flux, fs.source),
+            ("arrow, source -> flux (the wrong way round)", "MultiplicationOperator", "wrong variance", fs.source, fs.flux),
+            ("partner, flux -> response", "RieszLowerOperator", "FITS", fs.flux, fs.response),
+            ("same, flux -> flux", "PermutationOperator", "FITS", fs.flux, fs.flux),
+            ("free, flux -> source", "DiagonalOperator", "FITS", fs.flux, fs.source)):
+        got, _ = verdict(_synth(name, d, c), table)
         out.append((what, want, got))
     return out
 

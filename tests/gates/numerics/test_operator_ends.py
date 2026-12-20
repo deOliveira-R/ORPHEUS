@@ -50,9 +50,10 @@ def verdicts() -> dict[str, str]:
 
 
 def test_the_three_planted_controls_are_found():
-    """G0a: a synthetic atom declared (W, V), (V, V.dual()) and with a None end reads wrong space, wrong variance, no ends."""
+    """G0a: a synthetic atom declared (W, V), (V, V.dual()) and with a None end reads wrong space, wrong variance, no ends; beside them
+    the positives of the arrow, partner, same and free branches read FITS and the arrow bound backwards reads wrong variance."""
     got = H.planted_verdicts(population())
-    assert [g[2] for g in got] == ["wrong space", "wrong variance", "no ends"], got
+    assert [g[2] for g in got] == ["wrong space", "wrong variance", "no ends", "FITS", "wrong variance", "FITS", "FITS", "FITS"], got
     assert all(want == read for _, want, read in got)
 
 
@@ -60,8 +61,8 @@ def test_a_verdict_function_that_returns_fits_everywhere_loses_the_controls(monk
     """Mutation (1), in-process: the controls are read red 3 of 3 (the planted verdicts differ from what they must read)."""
     monkeypatch.setattr(H, "verdict", lambda op, table: ("FITS", "mutated"))
     got = H.planted_verdicts(population())
-    assert [read for _, _, read in got] == ["FITS"] * 3
-    assert sum(1 for _, want, read in got if want != read) == 3
+    assert [read for _, _, read in got] == ["FITS"] * 8
+    assert sum(1 for _, want, read in got if want != read) == 4  # the four non-FITS wants
 
 
 def test_the_walk_reaches_every_concrete_class_and_the_tables_agree():
