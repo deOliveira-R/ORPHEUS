@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24310**
+Total tests collected: **24317**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3048, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18376, 75.6%
+   foundation, 18383, 75.6%
    unmarked, 499, 2.1%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23732
+   explicit, 23739
    class-name, 46
    func-name, 0
    case, 33
@@ -590,7 +590,6 @@ Module × level grid
    numerics/test_observable, 0, 0, 0, 0, 50, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
-   numerics/test_operator_ends, 0, 0, 0, 0, 96, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
    numerics/test_outcome, 0, 0, 0, 0, 17, 0
    numerics/test_outer_dyad, 9, 0, 0, 0, 0, 0
@@ -846,8 +845,9 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
+   tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
-   tools/test_w2_donewhen, 0, 0, 0, 0, 23, 0
+   tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
    tools/test_w6_donewhen, 0, 0, 0, 0, 11, 0
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
    transport/test_absorbing_chain_predictor, 15, 0, 0, 0, 0, 0
