@@ -14,7 +14,9 @@ The package holds seven modules:
 
 * :mod:`orpheus.mesh.structured`: the structured meshes
   :class:`~orpheus.mesh.structured.Mesh1D` and
-  :class:`~orpheus.mesh.structured.Mesh2D`.
+  :class:`~orpheus.mesh.structured.Mesh2D`, and the one mesh of every
+  dimension that succeeds them,
+  :class:`~orpheus.mesh.structured.StructuredMesh`.
 * :mod:`orpheus.mesh.face_roles`: the value
   :class:`~orpheus.mesh.face_roles.FaceRoles` both meshes store their
   boundary roles in, over the faces the one inventory rule
@@ -252,6 +254,41 @@ Structured meshes
 -----------------
 
 .. automodule:: orpheus.mesh.structured
+   :members:
+   :undoc-members:
+   :show-inheritance:
+   :noindex:
+
+
+The structured mesh
+-------------------
+
+:class:`~orpheus.mesh.structured.StructuredMesh` is a
+:class:`~orpheus.geometry.domain.Domain`, a second partition of its box
+(the cells: one bounded interval per axis) and one array of cell
+measures per axis. It is a refinement of the domain's region partition
+with a stored measure per axis: the material of a cell is the domain's
+at the cell's centre, the cell volume is the outer product of the axis
+measures (the shell of the orbit volume on a radial axis, the width on
+any other), and the edges, widths, centres and volumes are derived once
+at construction. The measures are stored content: of 960 meshes of the
+:class:`~orpheus.mesh.mesher.Mesher`, 581 hold volumes that differ
+bitwise from the integrated shell of their own edges (the equal-volume
+share is not the shell), and the constructor checks each stored
+measure against the integrated one within :math:`2p + 5` ulp rather than
+recomputing it; :meth:`~orpheus.mesh.structured.StructuredMesh.over`
+derives them for a mesh no interval rule placed. The member verbs
+``indicator_basis``, ``volume_measure``, ``cell_integrals``, ``per_cell``
+and ``with_distinct_cell_ids`` are members of the class; the theory is
+on :ref:`domain-structured-mesh`.
+
+A mesh on the :math:`(r, z)` orbit space of the cylinder builds. The
+operators that would stream through it are not built, and
+:func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d`
+is the one door that refuses it, raising ``NotImplementedError`` under
+both interpreters (scope boundary ``rz-mesh``).
+
+.. automodule:: orpheus.transport.mesh.curvilinear_scope
    :members:
    :undoc-members:
    :show-inheritance:

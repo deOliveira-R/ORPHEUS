@@ -736,6 +736,41 @@ thicknesses ``(0.1, 0.5, 0.1, 0.2)`` give the last breakpoint ``0.89999999999999
 therefore asks for them up to the rounding of the breakpoints and not bitwise (:ref:`reference-bodies`). Re-deriving the breakpoints
 from the widths at each read would give a second spelling of one quantity.
 
+.. _domain-structured-mesh:
+
+The mesh: a refinement of the domain, with a stored measure per axis
+--------------------------------------------------------------------
+
+A :class:`~orpheus.mesh.structured.StructuredMesh` is a domain, a second partition of the same box (the cells) and one array of cell measures per axis.
+The cells are a product of bounded intervals, one factor per axis of the box in order, so a cell is a box and a distance level (a region of a radial
+orbit space, not a cell) is refused. The cells need not refine the domain's regions edge for edge: the material of a cell is the domain's material at
+the cell's centre, a quantity the mesh derives once at construction (``cell_materials``) and never stores a second time as a free map. A body whose
+materials are a free colouring, one per cell, is the domain whose regions are its cells; a constant fill is a domain of one region.
+
+**The measure of a cell.** On an axis whose ambient column is the radius, the measure of the cell :math:`[r_j, r_{j+1}]` is the shell
+:math:`c\,(T(r_{j+1}) - T(r_j))` of the orbit volume, :math:`T(r) = r^p` (:math:`p = 1, 2, 3` on a slab, a cylinder and a sphere); on every other axis it is the
+width :math:`r_{j+1} - r_j`. The cell volume is the outer product of the axis measures, taken left to right, so a 3-D box and the :math:`(r, z)` mesh of the
+cylinder (the volumes :math:`2\pi \tfrac12 (r_{j+1}^2 - r_j^2)\,\Delta z`, summing to :math:`\pi R^2 H`) are the same construction.
+
+**Why the measures are stored.** An equal-volume interval of a curved body stores each cell as the share :math:`m/n` of the interval's measure and not as
+the shell between its realised edges: the shell goes through a root and a power and moves by an ulp, and the equal-volume invariant (every cell of the
+interval is bit-identical, ERR-020) would break. The shares are therefore content and not derivable from the edges. `[M]` Of 960 meshes of the mesher
+(three coordinate words, solid and hollow, four interval rules, random breakpoints), 581 store volumes that differ bitwise from the integrated shell of
+their own edges. The constructor keeps what it is given and checks each stored measure against the integrated one within :math:`2p + 5` ulp of
+:math:`c\,T(r_{j+1})` (7 on a slab, 9 on a cylinder, 11 on a sphere; the derivation is on :ref:`mesh-contract`); ``StructuredMesh.over(domain, cells)``
+derives the measures for a mesh that no interval rule placed. `[M]` On the mesher's meshes built from ``CellEdges`` the stored measures are the integrated
+ones (0 ulp), and from ``Refined`` rules the largest deviation measured is 2.0 (slab), 6.0 (cylinder) and 6.0 (sphere) ulp in the band's own unit.
+
+**The verbs.** ``indicator_basis`` (the cells as a piecewise-constant basis), ``volume_measure`` (atoms at the cell centres, weights the stored volumes),
+``cell_integrals`` (a weight integrated against the continuous measure, not the midpoint rule), ``per_cell`` and ``with_distinct_cell_ids`` are members of
+the mesh; each is checked against a hand table.
+
+**The two-dimensional curved door.** A mesh on the :math:`(r, z)` orbit space of the cylinder builds and its volumes and faces are correct. The streaming
+and diffusion operators of that geometry are not built, so
+:func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d` is the one place that refuses it: it raises ``NotImplementedError`` (an
+unconditional ``raise``, so it holds under ``python -O``) for a mesh of two axes whose orbit space folds, and the message names the scope boundary
+``rz-mesh``.
+
 .. _domain-history:
 
 Development history

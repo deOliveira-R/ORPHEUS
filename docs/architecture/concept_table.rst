@@ -3276,8 +3276,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 14
      - W2 2, W3 5, W4 2, W5 3, W7 2
    * - ``edge``
-     - 42
-     - W2 7, W4 5, W5 23, W6 4, W7 3
+     - 44
+     - W2 7, W4 5, W5 23, W6 6, W7 3
    * - ``cycle``
      - 3
      - W1 1, W2 2, W3 1, W4 2, W5 2, W6 2, W7 1, W8a 2
@@ -3327,6 +3327,8 @@ edge
 - ``orpheus/mesh/structured.py::Mesh1D -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
 - ``orpheus/mesh/structured.py::Mesh2D -> orpheus/numerics/mesh_free_function.py::RegionwiseConstant [top]``
 - ``orpheus/mesh/structured.py::Mesh2D -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
+- ``orpheus/mesh/structured.py::StructuredMesh -> orpheus/numerics/mesh_free_function.py::RegionwiseConstant [top]``
+- ``orpheus/mesh/structured.py::StructuredMesh -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::Asserted [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::Measured [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::NotApplicable [top]``
