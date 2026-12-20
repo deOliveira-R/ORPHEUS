@@ -134,7 +134,7 @@ def test_a_three_way_partition_resolves_the_identity() -> None:
 def test_composes_along_a_trailing_axis_leaving_others_untouched() -> None:
     """``axis`` selects the gathered axis; the rest broadcast."""
     x = np.arange(2 * 5 * 3.0).reshape(2, 5, 3)
-    gamma = trace_restriction_on(np.array([1, 4]), n_total=5, axis=1)
+    gamma = trace_restriction_on(np.array([1, 4]), n_total=5, axis=1, shape=(2, 5, 3))
     assert np.array_equal(gamma.apply(x), x[:, [1, 4], :])
 
 

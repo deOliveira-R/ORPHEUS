@@ -277,7 +277,7 @@ sum = "orpheus/numerics/factor.py:VarianceArms"
 [[concept]]
 id = "ends"
 name = "Operator with true ends"
-definition = "an operator with true ends"
+definition = "an arrow with true ends: an end is the function space whose member the operator takes in (its domain) or returns (its codomain), and an operator that stores its two ends does so through StoredEndsOperator, two required write-once spaces"
 kind = "morphism"
 phase = "structure"
 layer = "numerics"

@@ -156,7 +156,7 @@ def test_composition_is_function_composition():
 def test_axis_nonzero_apply_2d():
     """L0: shape ``(3, 4)``, axis=1, perm=[3, 0, 2, 1] reorders each row."""
     perm = np.array([3, 0, 2, 1])
-    P = permutation_on(perm, axis=1)
+    P = permutation_on(perm, axis=1, shape=(3, 4))
     x = np.array(
         [
             [1, 2, 3, 4],

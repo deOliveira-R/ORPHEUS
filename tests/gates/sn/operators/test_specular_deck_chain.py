@@ -172,18 +172,6 @@ def _fixture(case: str):
     return quad, trace, method_space, gamma_out, kernel, axis, face
 
 
-def _copied_twin(kernel: PermutationOperator) -> PermutationOperator:
-    """The same permutation on the same two spaces — the control for every gate here.
-
-    Built from a COPY of the array, so the twin shares no state with
-    production: any difference in behaviour is attributable to aliasing
-    and not to the binding, which the twin repeats.
-    """
-    return PermutationOperator(
-        np.asarray(kernel.perm).copy(), axis=kernel.axis, domain=kernel.domain, codomain=kernel.codomain,
-    )
-
-
 # ─────────────────────────────────────────────────────────────────────
 # The square does not exist — the retired flag's claim, asked of the algebra
 # ─────────────────────────────────────────────────────────────────────
@@ -231,15 +219,14 @@ class TestTheSquareDoesNotExist:
         assert back_then_forward.domain is kernel.domain
         assert back_then_forward.codomain is kernel.domain
 
-    @pytest.mark.parametrize("case", list(_CASES))
-    def test_a_permutation_without_its_ends_is_refused(self, case: str) -> None:
+    def test_a_permutation_without_its_ends_is_refused(self) -> None:
         """Control: the ends are required, so no permutation exists without the binding that ``P @ P`` reads.
 
         The same permutation array built with no ends raises ``TypeError`` naming both missing
-        keyword-only arguments, so ``P @ P`` raising is always a statement about the spaces this operator was
+        keyword-only arguments (once, not per case), so ``P @ P`` raising is always a statement about the spaces this operator was
         given, not about permutations in general.
         """
-        _, _, _, _, kernel, _, _ = _fixture(case)
+        _, _, _, _, kernel, _, _ = _fixture(next(iter(_CASES)))
         with pytest.raises(TypeError, match="missing 2 required keyword-only arguments: 'domain' and 'codomain'"):
             PermutationOperator(np.asarray(kernel.perm).copy(), axis=kernel.axis)
 
@@ -395,14 +382,12 @@ class TestTheInverseSwapsItsEnds:
         assert round_trip.codomain is kernel.codomain
         np.testing.assert_array_equal(round_trip.perm, kernel.perm)
 
-    @pytest.mark.parametrize("case", list(_CASES))
-    def test_a_permutation_with_one_end_is_refused(self, case: str) -> None:
-        """Negative leg: the swap is produced by the binding, not the method.
+    def test_a_permutation_with_one_end_is_refused(self) -> None:
+        """A permutation with the codomain missing raises ``TypeError`` naming the one missing keyword-only argument.
 
-        A permutation with the codomain missing raises ``TypeError`` naming the one missing keyword-only
-        argument, so an ``inverse()`` has nothing to swap but two given ends.
+        The refusal does not depend on the quadrature case, so it is asserted once, on the first case.
         """
-        _, _, _, _, kernel, _, _ = _fixture(case)
+        _, _, _, _, kernel, _, _ = _fixture(next(iter(_CASES)))
         with pytest.raises(TypeError, match="missing 1 required keyword-only argument: 'codomain'"):
             PermutationOperator(np.asarray(kernel.perm).copy(), axis=kernel.axis, domain=kernel.domain)
 
@@ -413,31 +398,30 @@ class TestTheInverseSwapsItsEnds:
 
 
 class TestTheBindingIsFreeOfArithmetic:
-    """Bound production against a twin built from a copy of the array, bit-for-bit.
+    """Bound production against a hand-written gather of the same permutation, bit-for-bit.
 
-    The comparison is against an operator built from a **copy** of the
-    permutation array, not against production re-read — the campaign has
-    twice been bitten by a "two implementations" pin that had quietly become
-    a value compared with itself.
+    The comparison is against ``x[perm]`` by fancy indexing, not against
+    production re-read or a copy of production — the campaign has twice been
+    bitten by a "two implementations" pin that had quietly become a value
+    compared with itself.
     """
 
     @pytest.mark.parametrize("case", list(_CASES))
-    def test_apply_and_transpose_are_bit_identical_to_the_copied_twin(
+    def test_apply_and_transpose_are_bit_identical_to_a_hand_written_gather(
         self, case: str
     ) -> None:
-        """The twin shares no array with production; every gathered row is the same row."""
+        """Binding adds metadata; every gathered row is the row the literal permutation picks (fancy indexing, not ``np.take``)."""
         _, _, _, _, kernel, _, _ = _fixture(case)
-        twin = _copied_twin(kernel)
-        assert twin is not kernel and twin.perm is not kernel.perm
+        perm = np.asarray(kernel.perm)
+
+        def gather(a: np.ndarray, rows: np.ndarray) -> np.ndarray:
+            return np.moveaxis(np.moveaxis(a, kernel.axis, 0)[rows], 0, kernel.axis)
+
         rng = np.random.default_rng(20260805)
         x = rng.standard_normal((kernel.n, _NG))
-        np.testing.assert_array_equal(kernel.apply(x), twin.apply(x))
-        np.testing.assert_array_equal(
-            kernel.apply_transpose(x), twin.apply_transpose(x)
-        )
-        np.testing.assert_array_equal(
-            kernel.inverse().apply(x), twin.inverse().apply(x)
-        )
+        np.testing.assert_array_equal(kernel.apply(x), gather(x, perm))
+        np.testing.assert_array_equal(kernel.apply_transpose(x), gather(x, np.argsort(perm)))
+        np.testing.assert_array_equal(kernel.inverse().apply(x), gather(x, np.argsort(perm)))
 
 
 # ─────────────────────────────────────────────────────────────────────

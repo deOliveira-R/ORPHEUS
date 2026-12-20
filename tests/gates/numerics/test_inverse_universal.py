@@ -71,7 +71,7 @@ def _rows():
         (
             "tensor_diag_perm",
             TensorProductOperator(
-                (DiagonalOperator(_C5, shape=(5, 4), spans=(0,)), permutation_on(_P4, axis=1))
+                (DiagonalOperator(_C5, shape=(5, 4), spans=(0,)), permutation_on(_P4, axis=1, shape=(5, 4)))
             ),
             lambda q: np.take(q / _C5[:, None], np.argsort(_P4), axis=1),
             _X54,

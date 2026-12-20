@@ -88,12 +88,11 @@ from typing import (
 
 import numpy as np
 
-from orpheus.numerics.space import Covector
+from orpheus.numerics.space import Covector, FunctionSpace
 from orpheus.numerics.vector import Vector
 
 if TYPE_CHECKING:
     from orpheus.numerics.functional import Functional
-    from orpheus.numerics.space import FunctionSpace
 
 
 # ── Two-parameter operator typevars (#65 / P4.5) ──────────────────────
@@ -958,12 +957,15 @@ class StoredEndsOperator(
     reversed arrow) cannot be spelled silently. Each end is a
     :class:`~orpheus.numerics.space.FunctionSpace`: an end that is ``None`` is refused with a
     ``TypeError``, and an end is **write-once**, so an arrow's end cannot be re-bound after
-    construction (``dataclasses.replace`` builds a new instance through ``__init__``, which is
-    the respelling). The base declares ``apply`` abstract, so it is never built bare.
+    construction (the respelling is a new operator built with the other end; for a dataclass
+    subclass, ``dataclasses.replace`` does that). The base declares ``apply`` abstract, so it is never built bare.
 
     A subclass is either a dataclass, which inherits the generated keyword-only ``__init__``
     and puts its own datum before the ends, or a class with a hand-written ``__init__`` that
     calls ``super().__init__(domain=domain, codomain=codomain)`` first.
+
+    Twenty classes of ``orpheus/`` are subclasses (by an AST walk) and eight still hold their ends by hand; both lists are
+    in :ref:`bound-operator`.
     """
 
     #: The function space this operator consumes: mandatory, keyword-only.
@@ -997,15 +999,14 @@ def _write_once_end(name: str) -> property:
         return getattr(self, storage)
 
     def fset(self: "StoredEndsOperator", value: "FunctionSpace") -> None:
-        if value is None:
+        if not isinstance(value, FunctionSpace):
             raise TypeError(
-                f"{type(self).__name__}.{name} is a mandatory end, a FunctionSpace; got None."
+                f"{type(self).__name__}.{name} is a mandatory end, a FunctionSpace; got {value!r}."
             )
         if hasattr(self, storage):
             raise AttributeError(
                 f"{type(self).__name__}.{name} is write-once: an arrow's end cannot be "
-                f"re-bound after construction; build a new operator "
-                f"(dataclasses.replace re-runs the admissions)."
+                f"re-bound after construction; build a new operator with the other end."
             )
         object.__setattr__(self, storage, value)
 
@@ -1817,9 +1818,9 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
     sum), so a spaceless term plus a placed zero is a one-term sum on the zero's spaces, which no
     function of the surviving terms returns.
 
-    ELEGANCE-DEBT[ends] #330 (W2a): the ends are the hand-held ``_domain`` and ``_codomain``; this retires
-    with A2's placement (W2-U7), when *unplaced* becomes a state of the identity and the zero and
-    the sum takes the one mechanism, :class:`StoredEndsOperator`.
+    ELEGANCE-DEBT[ends] #330 (W2b): the ends are the hand-held ``_domain`` and ``_codomain``; this retires
+    in W2b, the unit that makes *unplaced* a state of an operator, when the sum takes the one
+    mechanism, :class:`StoredEndsOperator`.
 
     Minted by :func:`linear_combination` — every ``+``, ``-``, ``α *`` routes
     there — which normalises; constructing the class directly is reserved to

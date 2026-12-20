@@ -67,10 +67,8 @@ matrix is the map in those charts, so ``apply`` takes a member of ``domain``
 and returns an element of ``codomain`` in its exact shape, both through
 :func:`~orpheus.numerics.space.act_on_flat_coordinates`; a matrix whose
 dimensions disagree with its bound ends is refused at construction
-(:func:`~orpheus.numerics.space.admit_matrix`), as is a carrier posed on one
-end only. A composite space's shape is already its flat chart, so its members
-are the flat vectors. An unposed carrier acts between the coordinate spaces
-:math:`\mathbb R^{\text{cols}} \to \mathbb R^{\text{rows}}`.
+(:func:`~orpheus.numerics.space.admit_matrix`). A composite space's shape is already its flat chart, so its members
+are the flat vectors. Both ends are required: an operand with no ends is not assembled (:func:`assemble` refuses it).
 
 ``apply_transpose`` is the exact CSR transpose (``is_adjointable`` True);
 ``is_invertible`` stays the base ``False`` (inversion goes through an
@@ -207,8 +205,7 @@ class SparseAssembledOperator(StoredEndsOperator):  # concept: ends | role: arm 
         # dimension read below consumes the well-typed frozen tuple.
         rows, cols = cast("tuple[int, int]", self.matrix.shape)
         self._shape: tuple[int, int] = (int(rows), int(cols))
-        #: The charts the matrix acts between: its two ends, or ℝ^cols → ℝ^rows unposed.
-        self._source, self._target = admit_matrix(self._shape, domain, codomain, owner=repr(self))
+        admit_matrix(self._shape, domain, codomain, owner=repr(self))
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -217,11 +214,11 @@ class SparseAssembledOperator(StoredEndsOperator):  # concept: ends | role: arm 
 
     def apply(self, x: "np.ndarray", /) -> np.ndarray:
         r"""Return :math:`M\,x`, an element of the codomain, for ``x`` a member of the domain."""
-        return act_on_flat_coordinates(self._source, self._target, x, lambda v: np.asarray(self.matrix @ v))
+        return act_on_flat_coordinates(self.domain, self.codomain, x, lambda v: np.asarray(self.matrix @ v))
 
     def apply_transpose(self, x: "np.ndarray", /) -> np.ndarray:
         r"""Return :math:`M^{\mathsf T}\,x`, the exact CSR transpose: :meth:`apply` with the ends swapped."""
-        return act_on_flat_coordinates(self._target, self._source, x, lambda v: np.asarray(self.matrix.T @ v))
+        return act_on_flat_coordinates(self.codomain, self.domain, x, lambda v: np.asarray(self.matrix.T @ v))
 
     @property
     def is_adjointable(self) -> bool:
@@ -292,20 +289,25 @@ def assemble(op: "LinearOperator") -> SparseAssembledOperator:
     An assembled operator is its own assembly. Otherwise the raw emission
     (:func:`_emit`) is wrapped once, posed on ``op``'s ends, which admit it
     (:func:`~orpheus.numerics.space.admit_matrix`): the carrier acts on the
-    same members ``op`` does. An operand with no ends is posed on the
-    coordinate spaces of the matrix's own shape, and an operand with one end
-    is refused.
+    same members ``op`` does. An operand with a missing end is refused:
+    no space is invented for it.
 
     Raises
     ------
     MissingAssembly
         Some part of ``op`` emits no stencil; the message names it.
+    TypeError
+        ``op`` has no domain or no codomain; the message names the operand.
     """
     if isinstance(op, SparseAssembledOperator):
         return op
     matrix = _emit(op)
-    source, target = admit_matrix(cast("tuple[int, int]", matrix.shape), op.domain, op.codomain, owner=type(op).__name__)
-    return SparseAssembledOperator(matrix, domain=source, codomain=target)
+    if op.domain is None or op.codomain is None:
+        raise TypeError(
+            f"assemble: {type(op).__name__} has no {'domain' if op.domain is None else 'codomain'}, so there is no space for its matrix to "
+            f"act between; place the operand on its spaces before assembling it."
+        )
+    return SparseAssembledOperator(matrix, domain=op.domain, codomain=op.codomain)
 
 
 def _emit(op: "LinearOperator", law: str = "assemble") -> "sparse.csr_array":

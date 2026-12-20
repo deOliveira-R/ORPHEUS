@@ -125,13 +125,15 @@ def test_each_row_has_a_control_that_the_tree_does_not_supply():
 
 
 def test_a_script_that_prints_met_for_a_missed_row_is_not_the_pinned_table():
-    """Mutation (5), in-process: DW-A4's reading is read as at target; the printed line differs from the literal."""
+    """Mutation (5), in-process: the first row that reads MISSED is read as at target; the printed line differs from the literal."""
     mod = script()
-    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == "DW-A4" else r for r in mod.build_rows())
+    missed = next(i for i, line in enumerate(PINNED_ROWS) if line.endswith("| MISSED"))
+    row_id = PINNED_ROWS[missed].split(" | ")[0]
+    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == row_id else r for r in mod.build_rows())
     lines, _ = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     printed = [l for l in lines if l.startswith("DW-")]
     assert printed != list(PINNED_ROWS)
-    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[3].replace("| MISSED", "| MET")]
+    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[missed].replace("| MISSED", "| MET")]
 
 
 def test_the_script_exits_2_with_no_tree_and_with_a_tree_that_is_not_one():

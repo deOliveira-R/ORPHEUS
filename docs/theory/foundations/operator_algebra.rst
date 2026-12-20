@@ -702,14 +702,27 @@ question (``scratch/_definitions/round2/domain_census2.py``, which
 separates the homonyms).
 
 **Where it is realised.** The contract is the two abstract properties of
-:class:`~orpheus.numerics.operator.LinearOperator`. The one mechanism that
+:class:`~orpheus.numerics.operator.LinearOperator`. The mechanism that
 stores the two ends is
 :class:`~orpheus.numerics.operator.StoredEndsOperator`, an abstract
-dataclass whose two ends are **keyword-only, mandatory and write-once**
-(``TraceRestrictionOperator``, ``PermutationOperator``,
-``SparseAssembledOperator``, ``CrossGramInverse`` and ``ZeroMorphism`` of
-``numerics/`` are its leaves, and a construction with an end missing
-raises ``TypeError``); the transport layer's concrete base is
+dataclass whose two ends are **keyword-only, mandatory, write-once and
+spaces** (a missing end, or an end that is not a
+:class:`~orpheus.numerics.space.FunctionSpace`, raises ``TypeError``).
+By an AST walk over ``orpheus/`` (control: ``CrossGramInverse`` found) 20
+classes are its subclasses: ``TraceRestrictionOperator``,
+``PermutationOperator``, ``SparseAssembledOperator``, ``CrossGramInverse``
+and ``ZeroMorphism`` of ``numerics/``, and ``BoundOperator`` with the 14
+classes of the transport layer under it. Eight classes still hold their ends
+by hand, by the same walk: ``OperatorSum`` (its ends are the pair agreed over
+everything that entered it; it takes the mechanism in W2b, the unit that
+makes *unplaced* a state), ``CoupledOperator`` and
+``SystemRestrictionOperator`` (W2b, with the axis operators),
+``PartialCurrentOperator`` and ``IsotropicEmissionOperator`` (named in the
+ontology chart as second spellings of the axis retraction and section, units
+U01 and U11), ``HarmonicAnalysisOperator`` and
+``HarmonicReconstructionOperator`` (each tagged ``ELEGANCE-DEBT[ends]``) and
+``BulkAnalysisOperator``, which no plan names and whose tag is owed by the
+unit that owns its file. The transport layer's concrete base is
 :class:`~orpheus.transport.operators.bound_operator.BoundOperator`, a
 subclass of it that adds the per-end energy-extent check below.
 The ends are keyword-only so that both ends are NAMED at every exact-constructor site,
@@ -717,7 +730,8 @@ which makes the domain/codomain swap (the ERR-002 / ERR-076 family, which
 type-checks and yields a well-formed *reversed* arrow only a reciprocity
 gate would catch) unspellable without a visible mistake; write-once so
 that ``op.domain = other`` cannot re-bind an arrow after construction
-(``dataclasses.replace`` builds a new binding and re-runs every
+(a new operator is built with the other end; the dataclass bindings of
+the transport layer do it with ``dataclasses.replace``, which re-runs every
 admission). The transport subclass also supplies a per-end energy-extent admission,
 which the multiplication and isotropic-transfer bindings call (`[M]`
 2026-09-22: 3 call sites in 2 modules; the transfer, scattering,

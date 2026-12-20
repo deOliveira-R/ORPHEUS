@@ -493,7 +493,7 @@ The concepts
      -
    * - :ref:`ends <concept-ends>`
      - Operator with true ends
-     - an operator with true ends
+     - an arrow with true ends: an end is the function space whose member the operator takes in (its domain) or returns (its codomain), and an operator that stores its two ends does so through StoredEndsOperator, two required write-once spaces
      - morphism
      - structure
      - numerics

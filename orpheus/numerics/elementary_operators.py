@@ -177,16 +177,9 @@ class PermutationOperator(StoredEndsOperator):  # concept: restrict | role: arm 
         self.inverse_perm = np.argsort(perm)
         self.axis = int(axis)
         self.n = n
-        super().__init__(
-            domain=checked_space_extent(
-                domain, n, axis=self.axis,
-                owner="PermutationOperator", role="domain",
-            ),
-            codomain=checked_space_extent(
-                codomain, n, axis=self.axis,
-                owner="PermutationOperator", role="codomain",
-            ),
-        )
+        super().__init__(domain=domain, codomain=codomain)
+        checked_space_extent(self.domain, n, axis=self.axis, owner="PermutationOperator", role="domain")
+        checked_space_extent(self.codomain, n, axis=self.axis, owner="PermutationOperator", role="codomain")
 
     def apply(self, x: np.ndarray) -> np.ndarray:
         return np.take(x, self.perm, axis=self.axis)
@@ -468,9 +461,10 @@ class TraceRestrictionOperator(StoredEndsOperator):  # concept: restrict | role:
         self.indices = idx
         self.n_total = n_total
         self.axis = int(axis)
-        checked_codomain = self._checked_space(codomain, idx.size, "codomain")
-        super().__init__(domain=self._checked_space(domain, n_total, "domain"), codomain=checked_codomain)
-        self._check_codomain_rows(checked_codomain)
+        super().__init__(domain=domain, codomain=codomain)
+        self._checked_space(self.domain, n_total, "domain")
+        self._checked_space(codomain, idx.size, "codomain")
+        self._check_codomain_rows(codomain)
 
     @classmethod
     def onto(cls, view: "TensorSpace", summand: "TensorSpace") -> "TraceRestrictionOperator":

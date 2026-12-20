@@ -2,11 +2,13 @@ r"""The stored-ends mechanism (W2a, unit A1): one base, ``StoredEndsOperator``, 
 
 The rows:
 
-* G1a: the five leaves of ``numerics/`` that stored their ends by hand are subclasses of the base, and an end is write-once;
+* G1a: the five leaves of ``numerics/`` that stored their ends by hand are subclasses of the base, an end is write-once, and no subclass
+  of the base writes an end outside the mechanism (an AST walk with a planted control);
 * G1b: the transport subclass adds no storage and assigns neither end (by AST, with a planted subclass that does);
 * G1c: the modules that hold or use the base import first in a fresh interpreter, in both orders of numerics and transport,
   and a planted pair of modules that import each other is found red by the same probe;
-* G1d: the three classes with optional ends take both as required keywords, and a ``None`` end is refused;
+* G1d: each leaf takes both ends as required keywords and admits only a space for each;
+* G1k, G1l: ``assemble`` refuses an operand with no end, and the assembly of a posed operand composes, adds and adjoins on its own spaces;
 * G1i: the base, and a subclass that defines no ``apply``, are abstract;
 * G1j: the ends of a sum are stored, because they are agreed over everything that entered it: a spaceless term plus a placed
   zero is a one-term sum on the zero's spaces, and its dual keeps them (SQ33).
@@ -25,11 +27,14 @@ import tempfile
 
 import numpy as np
 import pytest
+from scipy import sparse
 
+from orpheus.numerics.assembled_operator import SparseAssembledOperator, assemble
 from orpheus.numerics.frame_faces import CrossGramInverse
 from orpheus.numerics.operator import (
     IdentityOperator,
     IncompatibleOperatorComposition,
+    LinearOperator,
     OperatorSum,
     StoredEndsOperator,
     ZeroMorphism,
@@ -38,7 +43,6 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.space import TensorSpace, coordinate_space_of
 from orpheus.numerics.elementary_operators import PermutationOperator, TraceRestrictionOperator
-from orpheus.numerics.assembled_operator import SparseAssembledOperator
 from tests._harness.operator_spaces import assembled_on, permutation_on, trace_restriction_on
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -112,6 +116,49 @@ def test_g1b_the_transport_subclass_adds_no_storage_and_spells_neither_end() -> 
     assert _assigned_ends(BOUND.read_text(encoding="utf-8")) == []
 
 
+def _subclasses_of_the_base(trees: dict[str, ast.Module]) -> dict[str, ast.ClassDef]:
+    """The classes of ``trees`` that are, by their base names and transitively, subclasses of ``StoredEndsOperator``."""
+    classes = {n.name: n for tree in trees.values() for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+    found: set[str] = set()
+    grew = True
+    while grew:
+        grew = False
+        for name, node in classes.items():
+            bases = {ast.unparse(b).split("[")[0].split(".")[-1] for b in node.bases}
+            if name not in found and bases & ({"StoredEndsOperator"} | found):
+                found.add(name)
+                grew = True
+    return {n: classes[n] for n in sorted(found)}
+
+
+def _writes_an_end_outside_the_mechanism(node: ast.ClassDef) -> bool:
+    """Whether the class assigns ``self._domain`` or ``self._codomain``, or writes an end by ``object.__setattr__`` or ``setattr``."""
+    for inner in ast.walk(node):
+        targets = inner.targets if isinstance(inner, ast.Assign) else [inner.target] if isinstance(inner, (ast.AnnAssign, ast.AugAssign)) else []
+        if any(isinstance(t, ast.Attribute) and t.attr in ("_domain", "_codomain") for t in targets):
+            return True
+        if isinstance(inner, ast.Call) and ast.unparse(inner.func) in ("object.__setattr__", "setattr", "super().__setattr__"):
+            return True
+    return False
+
+
+@pytest.mark.l0
+def test_g1a_no_subclass_of_the_base_writes_an_end_outside_the_mechanism_and_a_planted_one_is_found() -> None:
+    planted = ast.parse(
+        "class Planted(StoredEndsOperator):\n    def __init__(self, d):\n        object.__setattr__(self, '_domain', d)\n"
+        "class PlantedAssign(Planted):\n    def f(self, d):\n        self._codomain = d\n"
+        "class Clean(StoredEndsOperator):\n    def apply(self, x):\n        return self.domain\n"
+    )
+    found = _subclasses_of_the_base({"p": planted})
+    if sorted(found) != ["Clean", "Planted", "PlantedAssign"] or [n for n, c in found.items() if _writes_an_end_outside_the_mechanism(c)] != ["Planted", "PlantedAssign"]:
+        raise AssertionError("the reader does not find the planted writers (and only them)")
+    trees = {str(p): ast.parse(p.read_text(encoding="utf-8")) for p in (ROOT / "orpheus").rglob("*.py")}
+    subclasses = _subclasses_of_the_base(trees)
+    if "CrossGramInverse" not in subclasses or "BoundOperator" not in subclasses:
+        raise AssertionError("the walk does not reach the subclasses it must")
+    assert [n for n, c in subclasses.items() if _writes_an_end_outside_the_mechanism(c)] == []
+
+
 def _imports_first(module: str, path: str | None = None) -> bool:
     """Whether ``module`` imports first in a fresh interpreter, under the flag of this session."""
     flags = [] if __debug__ else ["-O"]
@@ -130,16 +177,41 @@ def test_g1c_the_modules_import_first_and_a_planted_cycle_is_found_red() -> None
     assert [m for m in MODULES if not _imports_first(m)] == []
 
 
+_DATA = {
+    "TraceRestrictionOperator": (np.array([0, 2]), 3),
+    "PermutationOperator": (np.array([2, 0, 1]),),
+    "SparseAssembledOperator": (np.eye(3),),
+    "CrossGramInverse": (np.ones(3),),
+    "ZeroMorphism": (),
+}
+_CLASSES = {"TraceRestrictionOperator": TraceRestrictionOperator, "PermutationOperator": PermutationOperator, "SparseAssembledOperator": SparseAssembledOperator,
+            "CrossGramInverse": CrossGramInverse, "ZeroMorphism": ZeroMorphism}
+
+
 @pytest.mark.l0
-@pytest.mark.parametrize("cls", [TraceRestrictionOperator, PermutationOperator, SparseAssembledOperator], ids=lambda c: c.__name__)
-def test_g1d_the_three_ends_are_required_keywords(cls: type) -> None:
-    datum = {"TraceRestrictionOperator": (np.array([0, 2]), 3), "PermutationOperator": (np.array([2, 0, 1]),), "SparseAssembledOperator": (np.eye(3),)}[cls.__name__]
+@pytest.mark.parametrize("name", list(_CLASSES))
+def test_g1d_each_leaf_requires_both_ends_and_admits_only_a_space(name: str) -> None:
+    cls, datum = _CLASSES[name], _DATA[name]
     with pytest.raises(TypeError, match="missing 2 required keyword-only arguments: 'domain' and 'codomain'"):
         cls(*datum)
     with pytest.raises(TypeError, match="missing 1 required keyword-only argument: 'codomain'"):
         cls(*datum, domain=V)
-    with pytest.raises(TypeError, match="mandatory end"):
-        cls(*datum, domain=None, codomain=None)
+    refusal = "mandatory end|demands BOTH spaces" if name == "ZeroMorphism" else "mandatory end"
+    for bad in (None, "V", 3):
+        with pytest.raises(TypeError, match=refusal):
+            cls(*datum, domain=bad, codomain=bad)
+
+
+@pytest.mark.l0
+def test_g1d_a_stored_ends_operator_of_the_tree_that_a_subclass_defines_admits_only_a_space() -> None:
+    class Probe(StoredEndsOperator):
+        def apply(self, x, /):
+            return x
+
+    assert Probe(domain=V, codomain=W).codomain is W
+    for bad in (None, "V", 3):
+        with pytest.raises(TypeError, match="mandatory end"):
+            Probe(domain=V, codomain=bad)
 
 
 @pytest.mark.l0
@@ -187,3 +259,71 @@ def test_g1j_a_spaceless_term_plus_a_placed_zero_is_a_one_term_sum_on_the_zeros_
 def test_g1j_a_sum_of_unlike_ends_is_refused() -> None:
     with pytest.raises(IncompatibleOperatorComposition, match="equal domains"):
         ZeroMorphism(domain=V, codomain=V) + ZeroMorphism(domain=W, codomain=V)
+
+
+@pytest.mark.l0
+def test_the_builders_pose_the_shape_the_operator_acts_on_and_refuse_an_axis_without_it() -> None:
+    perm = permutation_on(np.array([3, 0, 2, 1]), axis=1, shape=(3, 4))
+    assert perm.domain.shape == (3, 4) and perm.codomain.shape == (3, 4)
+    gamma = trace_restriction_on(np.array([1, 4]), 5, axis=1, shape=(2, 5, 3))
+    assert gamma.domain.shape == (2, 5, 3) and gamma.codomain.shape == (2, 2, 3)
+    with pytest.raises(ValueError, match="along axis 1 the shape"):
+        permutation_on(np.array([3, 0, 2, 1]), axis=1)
+    with pytest.raises(ValueError, match="no extent 4 along axis 0"):
+        permutation_on(np.array([3, 0, 2, 1]), shape=(5,))
+
+
+class _Assemblable(LinearOperator):
+    """A leaf that emits a 2x2 stencil, posed on the ends it is given (``None`` where it has none)."""
+
+    def __init__(self, domain, codomain) -> None:
+        self._ends = (domain, codomain)
+
+    @property
+    def domain(self):
+        return self._ends[0]
+
+    @property
+    def codomain(self):
+        return self._ends[1]
+
+    def apply(self, x, /):
+        return np.eye(2) @ np.asarray(x, dtype=float)
+
+    @property
+    def is_assemblable(self) -> bool:
+        return True
+
+    def assembled_matrix(self, emit, /):
+        return sparse.csr_array(np.eye(2))
+
+
+@pytest.mark.l0
+def test_g1k_assemble_refuses_an_operand_with_no_end_and_names_it() -> None:
+    plane = coordinate_space_of((2,))
+    with pytest.raises(TypeError, match=r"assemble: _Assemblable has no domain"):
+        assemble(_Assemblable(None, None))
+    with pytest.raises(TypeError, match=r"assemble: _Assemblable has no codomain"):
+        assemble(_Assemblable(plane, None))
+
+
+@pytest.mark.l0
+def test_g1l_the_assembly_of_a_posed_operand_composes_adds_and_adjoins_on_its_own_spaces() -> None:
+    plane = coordinate_space_of((2,))
+    posed = assemble(_Assemblable(plane, plane))
+    other = permutation_on(np.array([1, 0]))
+    assert posed.domain is plane and posed.codomain is plane
+    assert (posed + other).domain == plane and (posed @ other).codomain == plane
+    adjoint = posed.H
+    assert adjoint.domain == plane and adjoint.codomain == plane
+
+
+@pytest.mark.l0
+def test_g1h_the_ends_of_a_sum_are_the_pair_agreed_over_everything_that_entered_it() -> None:
+    p, q = permutation_on(np.array([2, 0, 1])), permutation_on(np.array([1, 2, 0]))
+    total = p + 2.0 * q
+    assert isinstance(total, OperatorSum) and total.domain == V and total.codomain == V
+    cancelled = IdentityOperator() + p - p
+    assert isinstance(cancelled, OperatorSum) and len(cancelled.terms) == 1 and cancelled.domain == V and cancelled.codomain == V
+    zero = ZeroMorphism(domain=V, codomain=W) + ZeroMorphism(domain=V, codomain=W)
+    assert zero.domain == V and zero.codomain == W

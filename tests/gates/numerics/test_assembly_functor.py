@@ -53,7 +53,7 @@ from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import IdentityOperator, LinearOperator, MatrixTooLarge, OperatorSum
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.space import FunctionSpace, coordinate_space_of
 
 from tests.gates.numerics._assembly_functor import (
     EXPECTED_ASSEMBLABLE,
@@ -98,12 +98,12 @@ class _Leaf(LinearOperator):
         self.received: list[object] = []
 
     @property
-    def domain(self) -> Optional[FunctionSpace]:
-        return None
+    def domain(self) -> FunctionSpace:
+        return coordinate_space_of((self.matrix.shape[1],))
 
     @property
-    def codomain(self) -> Optional[FunctionSpace]:
-        return None
+    def codomain(self) -> FunctionSpace:
+        return coordinate_space_of((self.matrix.shape[0],))
 
     def apply(self, x, /):
         return self.matrix @ np.asarray(x, dtype=float).ravel()

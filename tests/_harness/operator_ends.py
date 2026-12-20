@@ -292,7 +292,7 @@ CLASS_LEDGER.update({
     'SweepOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/sweep_operator.py::SweepOperator
     'SystemRestrictionOperator': (Same(), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::SystemRestrictionOperator
     'TensorProductOperator': (None, Verdict.NO_ENDS),  # orpheus/numerics/operator.py::TensorProductOperator
-    'TraceRestrictionOperator': (Same(), Verdict.UNDECIDED),  # orpheus/numerics/elementary_operators.py::TraceRestrictionOperator
+    'TraceRestrictionOperator': (Outside('restriction onto a subset of a trace space'), Verdict.UNDECIDED),  # orpheus/numerics/elementary_operators.py::TraceRestrictionOperator
     'TransferOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/transfer.py::TransferOperator
     'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::WindowedSweep
     'ZeroMap': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ZeroMap
