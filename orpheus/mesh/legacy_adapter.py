@@ -19,6 +19,10 @@ read axes (#646): :func:`legacy_mesh_from_axes` when no consumer reads
 ``SNProblem.mesh`` at d <= 2, :func:`axes_from_legacy_mesh` when the
 ``Mesh1D``/``Mesh2D`` entry surfaces are axis-native. Retiring both is
 deleting this module.
+
+:func:`structured_of` is the one door by which a carrier takes a mesh: an old mesh, or an axis tuple with its cell table, becomes the
+:class:`~orpheus.mesh.structured.StructuredMesh` over the coarsest domain that carries it, and a structured mesh passes unchanged. It is an interim
+whose only callers are the constructors of the carriers; it retires with this module.
 """
 
 from __future__ import annotations
@@ -27,6 +31,8 @@ import numpy as np
 
 from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import Domain, orbit_space_of
+from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
 from orpheus.mesh.axis import (
     Axis1D,
     AxisCoord,
@@ -36,7 +42,8 @@ from orpheus.mesh.axis import (
     roles_of_axes,
     spatial_shape,
 )
-from orpheus.mesh.structured import Mesh1D, Mesh2D
+from orpheus.mesh.structured import Mesh1D, Mesh2D, StructuredMesh
+from orpheus.values.content import FrozenMapping
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -207,3 +214,68 @@ def legacy_mesh_from_axes(
         f"construct via SNProblem.from_axes (C5.5, #225), which passes "
         f"mesh=None at d≥3 and never calls this builder."
     )
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# Old mesh / axis tuple → StructuredMesh (the door of the carriers)
+# ═══════════════════════════════════════════════════════════════════════
+
+def _cells_of(edges_per_axis: tuple[np.ndarray, ...]) -> RegionPartition:
+    """The cells of a product of bounded axes: one factor per axis, cut at the interior edges, the ends its bounds."""
+    factors = tuple(
+        LevelCuts(Level.axis(a), tuple(float(x) for x in e[1:-1]), Bounded(float(e[0])), Bounded(float(e[-1])))
+        for a, e in enumerate(edges_per_axis)
+    )
+    return RegionPartition(factors, Box(tuple(float(e[0]) for e in edges_per_axis), tuple(float(e[-1]) for e in edges_per_axis)))
+
+
+def _structured_of_table(
+    coord: CoordSystem, edges_per_axis: tuple[np.ndarray, ...], table: np.ndarray, roles: "dict[Face, object]",
+) -> StructuredMesh:
+    """The mesh of the cells cut by ``edges_per_axis`` over the coarsest domain carrying ``table``, one material per cell (the integrated measures)."""
+    cells = _cells_of(edges_per_axis)
+    domain = Domain.carrying(orbit_space_of(coord, len(edges_per_axis)), cells, np.asarray(table, dtype=int), roles)
+    return StructuredMesh.over(domain, cells)
+
+
+def _structured_of_mesh1d(mesh: Mesh1D) -> StructuredMesh:
+    """A ``Mesh1D`` keeps its regions: a region is a maximal run of one label, so two adjacent intervals of one material stay two regions, and its stored measures."""
+    edges = np.asarray(mesh.edges, dtype=float)
+    ids = np.asarray(mesh.region_ids)
+    starts = np.flatnonzero(np.r_[True, ids[1:] != ids[:-1]])
+    breakpoints = [float(edges[0]), *(float(edges[j]) for j in starts[1:]), float(edges[-1])]
+    domain = Domain.interval(mesh.coord, breakpoints, [int(mesh.mat_ids[j]) for j in starts], dict(mesh.face_roles))
+    return StructuredMesh(domain, _cells_of((edges,)), (np.asarray(mesh.volumes),))
+
+
+def structured_of(mesh, cell_materials: np.ndarray | None = None) -> StructuredMesh:
+    r"""The :class:`~orpheus.mesh.structured.StructuredMesh` an old mesh, or an axis tuple with its cell table, describes; a structured mesh is returned as it is.
+
+    * A :class:`~orpheus.mesh.structured.Mesh1D` keeps its regions (a regionwise integral tells two regions of one material apart) and its stored cell measures, so
+      its volumes, edges, cell materials and face roles are the old mesh's bit for bit. The labels of its regions are renumbered in order of appearance.
+    * A :class:`~orpheus.mesh.structured.Mesh2D`, or a tuple of :class:`~orpheus.mesh.axis.AxisMesh` / :class:`~orpheus.mesh.axis.RadialAxisMesh` with a cell table
+      (``cell_materials``, one material per cell; all zeros when omitted), holds no region: its domain is the coarsest one carrying the table
+      (:meth:`~orpheus.geometry.domain.Domain.carrying`) and its measures are the integrated ones. A tuple of two or more axes that is not Cartesian is refused as
+      :func:`~orpheus.mesh.axis.coord_system` refuses it.
+    * A mesh that is already structured holds its cell materials, so none is given beside it.
+
+    ELEGANCE-DEBT[door] #646: retires when no carrier or test builder is given an old mesh or an axis tuple, at step 5 of the flip of the consumers (U9b); this module goes with it.
+    """
+    if isinstance(mesh, StructuredMesh):
+        if cell_materials is not None:
+            raise TypeError("structured_of: a StructuredMesh holds its cell materials; none is given beside it")
+        return mesh
+    if isinstance(mesh, (Mesh1D, Mesh2D)):
+        if cell_materials is not None:
+            raise TypeError(f"structured_of: a {type(mesh).__name__} holds its cell materials; none is given beside it")
+        if isinstance(mesh, Mesh1D):
+            return _structured_of_mesh1d(mesh)
+        return _structured_of_table(mesh.coord, (np.asarray(mesh.edges_x, dtype=float), np.asarray(mesh.edges_y, dtype=float)), mesh.mat_map, dict(mesh.face_roles))
+    if isinstance(mesh, tuple) and mesh and all(isinstance(a, (AxisMesh, RadialAxisMesh)) for a in mesh):
+        edges = tuple(np.asarray(a.edges, dtype=float) for a in mesh)
+        cells_shape = tuple(len(e) - 1 for e in edges)
+        table = np.zeros(cells_shape, dtype=int) if cell_materials is None else np.asarray(cell_materials, dtype=int)
+        if table.shape != cells_shape:
+            raise ValueError(f"structured_of: the cell table has shape {table.shape}, the cells have shape {cells_shape}")
+        return _structured_of_table(coord_system(mesh), edges, table, roles_of_axes(mesh))
+    raise TypeError(f"structured_of: a Mesh1D, a Mesh2D, a StructuredMesh or a non-empty tuple of axes, got {type(mesh).__name__}")

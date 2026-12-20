@@ -521,6 +521,24 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         return cls(quotient, regions, tuple(mat_ids), FrozenMapping(roles))
 
     @classmethod
+    def carrying(cls, quotient: FlatQuotient, cells: RegionPartition, cell_materials: Iterable[int], roles: Mapping[Face, FaceRole]) -> "Domain":
+        r"""The coarsest domain that carries a cell table: ``cell_materials`` holds one material id per cell of ``cells`` (in C order, or as an array of the cells' shape),
+        and the regions of the domain are the coarsest product partition on which that function of the box is the same (a cut of an axis is kept only where the
+        materials on its two sides differ on some slice of the other axes). A table of one material is a one-region domain; a table that is a product of cuts is that product;
+        a table with no repetition has one region per cell. The cells then refine the regions, so the mesh of ``cells`` over the domain is exact
+        (:attr:`~orpheus.mesh.structured.StructuredMesh.is_exact`). The one door by which a material per cell enters the domain: no reader builds the regions of a table itself.
+        """
+        if not isinstance(cells, RegionPartition):
+            raise TypeError(f"Domain.carrying: the cells are a RegionPartition, got {type(cells).__name__}")
+        table = np.asarray(cell_materials)
+        if table.ndim > 1 and table.shape != cells.shape:
+            raise ValueError(f"Domain.carrying: the cell table has shape {table.shape}, the cells have shape {cells.shape}")
+        if table.size != int(np.prod(cells.shape)):
+            raise ValueError(f"Domain.carrying: the cell table has {table.size} entries, the cells number {int(np.prod(cells.shape))}")
+        regions, materials = _coarsest_colouring(cells, tuple(parse_integer(m, "Domain.carrying cell_materials", "a material id") for m in table.ravel()))
+        return cls(quotient, regions, materials, FrozenMapping(roles))
+
+    @classmethod
     def periodic_cell(cls, regions: RegionPartition, mat_ids: Iterable[int]) -> "Domain":
         r"""A periodic cell of the Cartesian plane: the box of ``regions`` (a box of dimension 2) coloured by ``mat_ids``, with a translation deck on
         each of its four faces. :meth:`periodic_pitch` answers whether the box is the square :math:`[0, p]^2`."""
