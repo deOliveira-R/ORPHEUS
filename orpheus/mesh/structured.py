@@ -648,7 +648,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         """
         raise NotImplementedError(
             "Mesh2D.cell_integrals: a 2-D cell integral needs the mesh's region labels and the second "
-            "coordinate of a symbolic weight (#569)"
+            "coordinate of a symbolic weight (region labels: #569; the coordinate: #824)"
         )
 
 
